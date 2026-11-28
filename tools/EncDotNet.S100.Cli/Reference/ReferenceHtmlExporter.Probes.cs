@@ -25,8 +25,10 @@ internal sealed partial class ReferenceHtmlExporter
 
     private const string SimplifiedSymbols = "SimplifiedSymbols";
 
-    // How it is drawn (C1): two inputs as rows and columns, one table per
-    // combination of the other varied inputs, tables that draw alike merged.
+    // How it is drawn (C1, #1749): two inputs as rows and columns and one
+    // block of tables per symbol style. Within a style, inputs that change no
+    // cell are named once and dropped, combinations of the others that draw
+    // alike share a table, and selectors (with scripts) show one table.
     private async Task VariantTablesAsync(Page page, FeatureTypeEntry feature, FeatureTypeProbe probe)
     {
         var html = new StringBuilder();
@@ -54,85 +56,283 @@ internal sealed partial class ReferenceHtmlExporter
             {
                 ProbeInputKind.Attribute => 0,
                 ProbeInputKind.Primitive => 1,
-                _ when probe.Inputs[i].Code == SimplifiedSymbols => 3,
+                _ when IsStyle(probe.Inputs[i]) => 3,
                 _ => 2,
             })
             .ThenBy(i => i)
             .ToList();
-        var row = axes[0];
-        int? column = axes.Count > 1 && probe.Inputs[axes[1]].Kind == ProbeInputKind.Attribute ? axes[1] : null;
-        var rest = varied.Where(i => i != row && i != column).ToList();
+        var shape = new GridShape(probe, axes[0], axes.Count > 1 && probe.Inputs[axes[1]].Kind == ProbeInputKind.Attribute ? axes[1] : null, CanonicalOutcomes(probe));
+        var style = varied.FirstOrDefault(i => i != shape.Row && IsStyle(probe.Inputs[i]), -1);
+        var rest = varied.Where(i => i != shape.Row && i != shape.Column && i != style).ToList();
 
-        // Each combination of the other inputs gives a grid of outcome
-        // indexes; combinations with the same grid share a table.
-        var tables = new List<(int[] Grid, List<int[]> Combos)>();
-        var hidden = 0;
-        foreach (var combo in Combinations(rest.Select(i => probe.Inputs[i].Values.Count).ToList()))
+        // Simplified and Paper chart always get their own tables, as in the viewer.
+        var groups = (style < 0 ? new[] { -1 } : Enumerable.Range(0, probe.Inputs[style].Values.Count))
+            .Select(s => VariantGroup.Build(shape, style, s, rest))
+            .ToList();
+
+        var inertEverywhere = rest.Where(i => groups.All(g => g.Inert.Contains(i))).ToList();
+        if (inertEverywhere.Count > 0)
+            html.Append(InertNote(page, probe, inertEverywhere, groups.Count > 1 ? " in either style" : string.Empty));
+
+        var selectors = false;
+        foreach (var group in groups)
         {
-            var values = new int[probe.Inputs.Count];
-            for (var r = 0; r < rest.Count; r++)
-                values[rest[r]] = combo[r];
-            var columns = column is { } c ? probe.Inputs[c].Values.Count : 1;
-            var grid = new int[probe.Inputs[row].Values.Count * columns];
-            for (var y = 0; y < probe.Inputs[row].Values.Count; y++)
+            if (style >= 0)
+                html.Append("<h3>").Append(StyleName(probe.Inputs[style].Values[group.Style])).Append("</h3>");
+            var inertHere = group.Inert.Where(i => !inertEverywhere.Contains(i)).ToList();
+            if (inertHere.Count > 0)
+                html.Append(InertNote(page, probe, inertHere, string.Empty));
+
+            html.Append("<div class=\"variant-set\">");
+            if (group.Live.Count > 0)
             {
-                values[row] = y;
-                for (var x = 0; x < columns; x++)
+                selectors = true;
+                html.Append("<div class=\"pickers\" hidden>");
+                foreach (var input in group.Live)
                 {
-                    if (column is { } cc)
-                        values[cc] = x;
-                    grid[(y * columns) + x] = OutcomeIndex(probe, values);
-                }
-            }
-
-            var same = tables.FindIndex(t => t.Grid.AsSpan().SequenceEqual(grid));
-            if (same >= 0)
-                tables[same].Combos.Add(combo);
-            else if (tables.Count < MaxTables)
-                tables.Add((grid, [combo]));
-            else
-                hidden++;
-        }
-
-        foreach (var (grid, combos) in tables)
-        {
-            if (rest.Count > 0)
-            {
-                html.Append("<ul class=\"caption\">");
-                foreach (var combo in combos.Take(MaxCaptions))
-                    html.Append("<li>").Append(string.Join(" · ", rest.Select((input, r) => InputValue(page, probe.Inputs[input], combo[r], withName: true)))).Append("</li>");
-                if (combos.Count > MaxCaptions)
-                    html.Append(CultureInfo.InvariantCulture, $"<li>and {combos.Count - MaxCaptions} more combinations that draw the same</li>");
-                html.Append("</ul>");
-            }
-
-            var columns = column is { } c ? probe.Inputs[c].Values.Count : 1;
-            html.Append("<div class=\"scroll\"><table class=\"variants\"><thead><tr><th>").Append(InputName(page, probe.Inputs[row]));
-            if (column is { } cn)
-                html.Append(" \\ ").Append(InputName(page, probe.Inputs[cn]));
-            html.Append("</th>");
-            for (var x = 0; x < columns; x++)
-                html.Append("<th>").Append(column is { } cx ? InputValue(page, probe.Inputs[cx], x, withName: false) : "Drawn").Append("</th>");
-            html.Append("</tr></thead><tbody>");
-            for (var y = 0; y < probe.Inputs[row].Values.Count; y++)
-            {
-                html.Append("<tr><th>").Append(InputValue(page, probe.Inputs[row], y, withName: false)).Append("</th>");
-                for (var x = 0; x < columns; x++)
-                {
-                    var outcome = grid[(y * columns) + x];
-                    html.Append("<td>").Append(outcome < 0 ? "–" : await OutcomeAsync(page, probe.Outcomes[outcome]).ConfigureAwait(false)).Append("</td>");
+                    html.Append("<label>").Append(Html.E(InputNameText(probe.Inputs[input]))).Append(" <select>");
+                    for (var v = 0; v < probe.Inputs[input].Values.Count; v++)
+                        html.Append(CultureInfo.InvariantCulture, $"<option value=\"{v}\">").Append(Html.E(InputValueText(probe.Inputs[input], v))).Append("</option>");
+                    html.Append("</select></label>");
                 }
 
-                html.Append("</tr>");
+                html.Append("</div>");
             }
 
-            html.Append("</tbody></table></div>");
+            foreach (var (grid, combos) in group.Tables)
+            {
+                html.Append("<div class=\"variant\"");
+                if (group.Live.Count > 0)
+                {
+                    html.Append(" data-combos=\"").Append(ComboKeys(combos)).Append("\">")
+                        .Append(Caption(page, probe, group.Live, combos));
+                }
+                else
+                {
+                    html.Append('>');
+                }
+
+                await TableAsync(html, page, shape, grid).ConfigureAwait(false);
+                html.Append("</div>");
+            }
+
+            if (group.Hidden.Count > 0)
+            {
+                html.Append("<p class=\"note variant\" data-combos=\"").Append(ComboKeys(group.Hidden)).Append(CultureInfo.InvariantCulture, $"\">{group.Hidden.Count} more combinations of the other inputs draw differently and aren't shown.</p>");
+            }
+
+            html.Append("</div>");
         }
 
-        if (hidden > 0)
-            html.Append(CultureInfo.InvariantCulture, $"<p class=\"note\">{hidden} more combinations of the other inputs draw differently and aren't shown.</p>");
+        if (selectors)
+            html.Append("<script>").Append(ReferenceAssets.VariantScript).Append("</script>");
 
         page.Raw("How it is drawn", html.ToString());
+    }
+
+    private async Task TableAsync(StringBuilder html, Page page, GridShape shape, int[] grid)
+    {
+        var probe = shape.Probe;
+        html.Append("<div class=\"scroll\"><table class=\"variants\"><thead><tr><th>").Append(InputName(page, probe.Inputs[shape.Row]));
+        if (shape.Column is { } cn)
+            html.Append(" \\ ").Append(InputName(page, probe.Inputs[cn]));
+        html.Append("</th>");
+        for (var x = 0; x < shape.Columns; x++)
+            html.Append("<th>").Append(shape.Column is { } cx ? InputValue(page, probe.Inputs[cx], x, withName: false) : "Drawn").Append("</th>");
+        html.Append("</tr></thead><tbody>");
+        for (var y = 0; y < shape.Rows; y++)
+        {
+            html.Append("<tr><th>").Append(InputValue(page, probe.Inputs[shape.Row], y, withName: false)).Append("</th>");
+            for (var x = 0; x < shape.Columns; x++)
+            {
+                var outcome = grid[(y * shape.Columns) + x];
+                html.Append("<td>").Append(outcome < 0 ? "–" : await OutcomeAsync(page, probe.Outcomes[outcome]).ConfigureAwait(false)).Append("</td>");
+            }
+
+            html.Append("</tr>");
+        }
+
+        html.Append("</tbody></table></div>");
+    }
+
+    private string InertNote(Page page, FeatureTypeProbe probe, List<int> inputs, string where)
+    {
+        var names = inputs.Select(i => InputName(page, probe.Inputs[i])).ToList();
+        var list = names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " or " + names[^1];
+        return $"<p class=\"note inert\">What is drawn doesn't depend on {list}{where}.</p>";
+    }
+
+    // The combinations a merged table covers, folded into as few lines as
+    // possible: "Visual prominence: any · Category of lateral mark = Port-Hand".
+    private string Caption(Page page, FeatureTypeProbe probe, List<int> live, List<int[]> combos)
+    {
+        var html = new StringBuilder("<ul class=\"caption\">");
+        var lines = Fold(combos, live.Count);
+        foreach (var line in lines.Take(MaxCaptions))
+        {
+            html.Append("<li>").Append(string.Join(" · ", live.Select((input, r) =>
+            {
+                var values = line[r];
+                if (values.Count == probe.Inputs[input].Values.Count)
+                    return InputName(page, probe.Inputs[input]) + ": any";
+                if (values.Count == 1)
+                    return InputValue(page, probe.Inputs[input], values[0], withName: true);
+                var op = probe.Inputs[input].Kind == ProbeInputKind.ContextParameter ? "is" : "=";
+                return $"{InputName(page, probe.Inputs[input])} {op} {string.Join(" or ", values.Select(v => InputValue(page, probe.Inputs[input], v, withName: false)))}";
+            }))).Append("</li>");
+        }
+
+        if (lines.Count > MaxCaptions)
+            html.Append(CultureInfo.InvariantCulture, $"<li>and {lines.Count - MaxCaptions} more combinations that draw the same</li>");
+        return html.Append("</ul>").ToString();
+    }
+
+    /// <summary>
+    /// Folds combinations into lines that each hold a set of values per
+    /// input, merging two lines that differ in one input only, until none do.
+    /// Deterministic: lines keep the order of their first combination.
+    /// </summary>
+    internal static List<List<int>[]> Fold(IReadOnlyList<int[]> combos, int width)
+    {
+        var lines = combos.Select(c => Enumerable.Range(0, width).Select(r => new List<int> { c[r] }).ToArray()).ToList();
+        for (var merged = true; merged;)
+        {
+            merged = false;
+            for (var a = 0; a < lines.Count && !merged; a++)
+            {
+                for (var b = a + 1; b < lines.Count && !merged; b++)
+                {
+                    var differ = -1;
+                    for (var r = 0; r < width; r++)
+                    {
+                        if (lines[a][r].SequenceEqual(lines[b][r]))
+                            continue;
+                        if (differ >= 0)
+                        {
+                            differ = -2;
+                            break;
+                        }
+
+                        differ = r;
+                    }
+
+                    if (differ < 0)
+                        continue;
+                    lines[a][differ] = [.. lines[a][differ].Union(lines[b][differ]).Order()];
+                    lines.RemoveAt(b);
+                    merged = true;
+                }
+            }
+        }
+
+        return lines;
+    }
+
+    private static string ComboKeys(IEnumerable<int[]> combos) =>
+        string.Join(' ', combos.Select(c => string.Join('.', c.Select(v => v.ToString(CultureInfo.InvariantCulture)))));
+
+    // Outcomes that draw alike (same parts, same error state) share the
+    // index of the first, so tables that look the same merge.
+    private static int[] CanonicalOutcomes(FeatureTypeProbe probe)
+    {
+        var first = new Dictionary<string, int>(StringComparer.Ordinal);
+        var canonical = new int[probe.Outcomes.Count];
+        for (var o = 0; o < canonical.Length; o++)
+        {
+            var key = (probe.Outcomes[o].IsError ? "!" : string.Empty) + string.Join('\n', probe.Outcomes[o].Parts);
+            canonical[o] = first.TryGetValue(key, out var seen) ? seen : first[key] = o;
+        }
+
+        return canonical;
+    }
+
+    private static bool IsStyle(ProbeInput input) =>
+        input.Kind == ProbeInputKind.ContextParameter && string.Equals(input.Code, SimplifiedSymbols, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The row and column inputs of a feature type's variant tables.</summary>
+    private sealed record GridShape(FeatureTypeProbe Probe, int Row, int? Column, int[] Canonical)
+    {
+        public int Rows => Probe.Inputs[Row].Values.Count;
+
+        public int Columns => Column is { } c ? Probe.Inputs[c].Values.Count : 1;
+
+        // The outcome of each cell, with the other inputs held at values.
+        public int[] Grid(int[] values)
+        {
+            var grid = new int[Rows * Columns];
+            for (var y = 0; y < Rows; y++)
+            {
+                values[Row] = y;
+                for (var x = 0; x < Columns; x++)
+                {
+                    if (Column is { } c)
+                        values[c] = x;
+                    var outcome = OutcomeIndex(Probe, values);
+                    grid[(y * Columns) + x] = outcome < 0 ? -1 : Canonical[outcome];
+                }
+            }
+
+            return grid;
+        }
+    }
+
+    /// <summary>
+    /// The tables of one symbol style: the inputs that change no cell, the
+    /// ones that do, and each distinct table with the combinations of those
+    /// inputs it holds for.
+    /// </summary>
+    private sealed record VariantGroup(int Style, List<int> Inert, List<int> Live, List<(int[] Grid, List<int[]> Combos)> Tables, List<int[]> Hidden)
+    {
+        public static VariantGroup Build(GridShape shape, int style, int styleValue, List<int> rest)
+        {
+            var probe = shape.Probe;
+            int[] GridOf(IReadOnlyList<int> inputs, int[] combo)
+            {
+                var values = new int[probe.Inputs.Count];
+                if (style >= 0)
+                    values[style] = styleValue;
+                for (var r = 0; r < inputs.Count; r++)
+                    values[inputs[r]] = combo[r];
+                return shape.Grid(values);
+            }
+
+            // An input is inert when changing it alone never changes a cell.
+            var all = Combinations(rest.Select(i => probe.Inputs[i].Values.Count).ToList()).ToList();
+            var grids = all.Select(c => GridOf(rest, c)).ToList();
+            var inert = new List<int>();
+            for (var r = 0; r < rest.Count; r++)
+            {
+                var stride = 1;
+                for (var q = r + 1; q < rest.Count; q++)
+                    stride *= probe.Inputs[rest[q]].Values.Count;
+                var same = true;
+                for (var n = 0; n < all.Count && same; n++)
+                {
+                    var base0 = n - (all[n][r] * stride);
+                    same = grids[n].AsSpan().SequenceEqual(grids[base0]);
+                }
+
+                if (same)
+                    inert.Add(rest[r]);
+            }
+
+            var live = rest.Where(i => !inert.Contains(i)).ToList();
+            var tables = new List<(int[] Grid, List<int[]> Combos)>();
+            var hidden = new List<int[]>();
+            foreach (var combo in Combinations(live.Select(i => probe.Inputs[i].Values.Count).ToList()))
+            {
+                var grid = GridOf(live, combo);
+                var same = tables.FindIndex(t => t.Grid.AsSpan().SequenceEqual(grid));
+                if (same >= 0)
+                    tables[same].Combos.Add(combo);
+                else if (tables.Count < MaxTables)
+                    tables.Add((grid, [combo]));
+                else
+                    hidden.Add(combo);
+            }
+
+            return new VariantGroup(styleValue, inert, live, tables, hidden);
+        }
     }
 
     // Symbols by value (C3): for each feature type whose probe varies the
@@ -358,6 +558,29 @@ internal sealed partial class ReferenceHtmlExporter
             ? page.Link(s.Key, RuleConditionText.SentenceCase(s.Name))
             : Html.E(input.Code),
     };
+
+    // An input's name as plain text, for a selector's label.
+    private string InputNameText(ProbeInput input) => ReferenceWords.Capitalise(input.Kind switch
+    {
+        ProbeInputKind.Primitive => "Geometry",
+        ProbeInputKind.Attribute => _index.TryGet(new ReferenceKey(_index.Spec, ReferenceKind.Attribute, input.Code), out var a) ? RuleConditionText.SentenceCase(a.Name) : input.Code,
+        _ => _index.TryGet(new ReferenceKey(_index.Spec, ReferenceKind.DisplaySetting, input.Code), out var s) ? RuleConditionText.SentenceCase(s.Name) : input.Code,
+    });
+
+    // A value of an input as plain text, for a selector's option.
+    private string InputValueText(ProbeInput input, int index)
+    {
+        var raw = input.Values[index];
+        return input.Kind switch
+        {
+            ProbeInputKind.Primitive => ReferenceWords.Capitalise(RuleConditionText.Geometry(raw)),
+            ProbeInputKind.Attribute when raw is null => "not given",
+            ProbeInputKind.Attribute => _index.TryGet(new ReferenceKey(_index.Spec, ReferenceKind.Attribute, input.Code), out var e) && e is AttributeEntry attribute && attribute.ListedValuesOf(raw) is { } listed
+                ? string.Join(", ", listed.Select(l => l.Label))
+                : raw,
+            _ => ReferenceWords.SettingValue(raw),
+        };
+    }
 
     // A value of an input in words: a listed value's label, linked to its
     // row; a setting's On or Off; a geometry's name.
