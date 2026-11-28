@@ -80,6 +80,37 @@ internal static class ReferenceAssets
         .missing { color: var(--muted); }
         ul.caption { margin: 16px 0 4px; padding-left: 20px; color: var(--muted); }
         .hidden { display: none !important; }
+        .pickers { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0; }
+        .pickers[hidden], .variant-set.picking ul.caption { display: none; }
+        .pickers select { margin-left: 6px; font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
+        """;
+
+    /// <summary>
+    /// A feature type page's variant selectors (#1749), inlined in the page:
+    /// shows each style's selectors and the one table that holds for the
+    /// chosen values. Without scripts, every merged table shows with the
+    /// combinations it covers.
+    /// </summary>
+    public const string VariantScript = """
+        (function () {
+          "use strict";
+          Array.prototype.forEach.call(document.querySelectorAll(".variant-set"), function (set) {
+            var pickers = set.querySelector(".pickers");
+            if (!pickers) return;
+            var selects = Array.prototype.slice.call(pickers.querySelectorAll("select"));
+            var variants = Array.prototype.slice.call(set.querySelectorAll(".variant"));
+            function apply() {
+              var key = " " + selects.map(function (s) { return s.value; }).join(".") + " ";
+              variants.forEach(function (v) {
+                v.classList.toggle("hidden", (" " + v.getAttribute("data-combos") + " ").indexOf(key) < 0);
+              });
+            }
+            pickers.hidden = false;
+            set.classList.add("picking");
+            selects.forEach(function (s) { s.addEventListener("change", apply); });
+            apply();
+          });
+        })();
         """;
 
     /// <summary>

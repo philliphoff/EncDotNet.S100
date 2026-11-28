@@ -2534,7 +2534,12 @@ stick or a static web host.
 - **Variant tables.** When the rules have been probed for the catalogues
   (`reference probe`; the results are committed for the bundled S-101
   catalogues), feature type pages show what each combination of values
-  draws, with two inputs as rows and columns. Attribute pages show what each
+  draws, with two inputs as rows and columns and a separate block for
+  simplified and paper chart symbols. Within a block, combinations of the
+  other inputs that draw the same share one table, an input that changes
+  nothing is named once, and selectors pick the table to show; without
+  scripts, every merged table shows with the combinations it covers.
+  Attribute pages show what each
   listed value draws, in simplified and paper chart symbols, and display
   setting pages show before and after pairs. A feature type with more
   combinations than were probed is marked **Partial**.
