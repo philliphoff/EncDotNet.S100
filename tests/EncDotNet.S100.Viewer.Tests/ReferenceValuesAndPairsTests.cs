@@ -261,17 +261,105 @@ public sealed class ReferenceValuesAndPairsTests : IDisposable
 
         Assert.True(entry.HasBeforeAfter);
         Assert.False(entry.IsToggle);
-        Assert.Equal("Either side of 10 m", entry.BeforeAfterNote);
+        Assert.StartsWith("Either side of 10 m.", entry.BeforeAfterNote);
         var wreck = entry.BeforeAfter.Single(g => g.Feature.Code == "Wreck");
         // Shallower than the safety contour, a wreck is an isolated danger.
         var pair = wreck.Pairs.First(p => p.Before.Label == "ISODGR01");
         Assert.NotEqual(pair.Before.Label, pair.After.Label);
-        Assert.Equal("Value of Sounding 9.9 → 10.1", pair.Caption);
+        Assert.Equal("Value of Sounding 9.9 m → 10.1 m, with Safety contour 10 m", pair.Caption);
 
         // The caption follows the setting.
         settings.SafetyContour = 20;
-        Assert.Equal("Value of Sounding 19.9 → 20.1", pair.Caption);
-        Assert.Equal("Either side of 20 m", entry.BeforeAfterNote);
+        Assert.Equal("Value of Sounding 19.9 m → 20.1 m, with Safety contour 20 m", pair.Caption);
+        Assert.StartsWith("Either side of 20 m.", entry.BeforeAfterNote);
+        entry.Close();
+    }
+
+    [Theory]
+    [InlineData("SafetyContour")]
+    [InlineData("SafetyDepth")]
+    [InlineData("DeepContour")]
+    [InlineData("ShallowContour")]
+    public async Task A_number_settings_pairs_are_captioned_by_the_attribute_that_differs_below_then_above(string code)
+    {
+        using var f = new ChartReferenceServiceTests.Fixture("S-101");
+        var index = (await f.Service.GetIndexAsync(S101, TestContext.Current.CancellationToken))!;
+        var probes = Assert.IsType<RuleProbeSet>(index.Probes);
+        using var cache = new ChartReferenceGlyphCache(PaletteType.Day);
+        var entry = Assert.IsType<DisplaySettingEntryViewModel>(Entry(index, f, cache, Key(ReferenceKind.DisplaySetting, code)));
+        Assert.True(index.TryGet(Key(ReferenceKind.DisplaySetting, code), out var settingEntry));
+        var setting = Assert.IsType<DisplaySettingEntry>(settingEntry);
+        Assert.True(ProbeParts.TryNumber(setting.Default, out var probedAt));
+        var caption = new System.Text.RegularExpressions.Regex(
+            $@"^(?<attribute>.+) (?<below>[\d.]+) m → (?<above>[\d.]+) m, with {System.Text.RegularExpressions.Regex.Escape(setting.Name)} (?<value>[\d.]+) m$");
+
+        Assert.True(entry.HasBeforeAfter);
+        foreach (var group in entry.BeforeAfter)
+        {
+            var probe = probes.FeatureTypes.Single(p => p.Code == group.Feature.Code);
+            // The setting isn't varied: the probe holds it at its default.
+            Assert.Equal(-1, ProbeParts.InputOf(probe, ProbeInputKind.ContextParameter, code));
+            foreach (var pair in group.Pairs)
+            {
+                var match = caption.Match(pair.Caption ?? string.Empty);
+                Assert.True(match.Success, $"{group.Feature.Code}: {pair.Caption}");
+                var below = double.Parse(match.Groups["below"].Value, CultureInfo.InvariantCulture);
+                var above = double.Parse(match.Groups["above"].Value, CultureInfo.InvariantCulture);
+                Assert.Equal(probedAt, double.Parse(match.Groups["value"].Value, CultureInfo.InvariantCulture));
+                // Below the setting first, then above.
+                Assert.True(below < probedAt && probedAt < above, pair.Caption);
+
+                // The named attribute is the one input that differs between the two outcomes.
+                var attribute = index.Attributes.Single(a => a.Name == match.Groups["attribute"].Value);
+                var input = ProbeParts.InputOf(probe, ProbeInputKind.Attribute, attribute.Code);
+                Assert.True(input >= 0, $"{group.Feature.Code} doesn't probe {attribute.Code}");
+                var low = probe.Inputs[input].Values.ToList().FindIndex(v => ProbeParts.TryNumber(v, out var n) && n == below);
+                var high = probe.Inputs[input].Values.ToList().FindIndex(v => ProbeParts.TryNumber(v, out var n) && n == above);
+                Assert.Contains(probe.GetVariants(), v =>
+                {
+                    if (v.Values[input] != low || v.Outcome.IsError || ProbeValues.MainPart(v.Outcome) is not { } before)
+                        return false;
+                    var other = v.Values.ToArray();
+                    other[input] = high;
+                    return probe.OutcomeOf(other) is { IsError: false } then
+                        && before == pair.Before.Part
+                        && ProbeValues.MainPart(then) == pair.After.Part;
+                });
+            }
+        }
+
+        entry.Close();
+    }
+
+    [Fact]
+    public async Task Safety_contour_pairs_for_rocks_wrecks_and_depth_areas_all_read_with_the_attribute_rising()
+    {
+        using var f = new ChartReferenceServiceTests.Fixture("S-101");
+        var index = (await f.Service.GetIndexAsync(S101, TestContext.Current.CancellationToken))!;
+        using var cache = new ChartReferenceGlyphCache(PaletteType.Day);
+        var entry = Assert.IsType<DisplaySettingEntryViewModel>(Entry(index, f, cache, Key(ReferenceKind.DisplaySetting, "SafetyContour")));
+
+        // Depth area: shallower than the safety contour, then deeper.
+        var area = entry.BeforeAfter.Single(g => g.Feature.Code == "DepthArea");
+        Assert.Contains(area.Pairs, p => p.After.Label == "DEPDW" && p.Caption == "Depth Range Minimum Value 29.9 m → 30.1 m, with Safety contour 30 m");
+
+        // A rock is an isolated danger once its surroundings are deeper than
+        // the safety contour: the surrounding depth moves, not the setting.
+        var rock = entry.BeforeAfter.Single(g => g.Feature.Code == "UnderwaterAwashRock");
+        Assert.Contains(rock.Pairs, p => p.After.Label == "ISODGR01" && p.Caption == "Surrounding Depth 29.9 m → 30.1 m, with Safety contour 30 m");
+
+        // A wreck shallower than the safety contour is one, deeper is not.
+        var wreck = entry.BeforeAfter.Single(g => g.Feature.Code == "Wreck");
+        Assert.Contains(wreck.Pairs, p => p.Before.Label == "ISODGR01" && p.Caption == "Value of Sounding 29.9 m → 30.1 m, with Safety contour 30 m");
+
+        Assert.All(
+            ((ReferencePairGroup[])[area, rock, wreck]).SelectMany(g => g.Pairs),
+            p => Assert.Matches(@" 29\.9 m → 30\.1 m, with Safety contour 30 m$", p.Caption));
+
+        // Safety depth and deep contour were probed at 30 m too.
+        Assert.Equal(
+            "Either side of 30 m. Probed at the same value as Deep contour, Safety depth, so a pair may be theirs instead",
+            entry.BeforeAfterNote);
         entry.Close();
     }
 

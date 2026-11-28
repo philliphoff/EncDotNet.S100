@@ -19,9 +19,9 @@ internal sealed class ReferencePair : ViewModelBase
 
     /// <summary>Creates a pair.</summary>
     /// <param name="feature">The feature type's name.</param>
-    /// <param name="before">The glyph with the setting off, or below its value.</param>
-    /// <param name="after">The glyph with the setting on, or above its value.</param>
-    /// <param name="caption">The values either side, for a number; <see langword="null"/> for an on/off setting.</param>
+    /// <param name="before">The glyph with the setting off, or, for a number, with the attribute below the setting.</param>
+    /// <param name="after">The glyph with the setting on, or, for a number, with the attribute above the setting.</param>
+    /// <param name="caption">The attribute's values either side of the setting, for a number; <see langword="null"/> for an on/off setting.</param>
     public ReferencePair(string feature, ReferenceGlyphTile before, ReferenceGlyphTile after, string? caption = null)
     {
         Feature = feature;
@@ -33,13 +33,17 @@ internal sealed class ReferencePair : ViewModelBase
     /// <summary>The feature type's name.</summary>
     public string Feature { get; }
 
-    /// <summary>The glyph with the setting off, or below its value.</summary>
+    /// <summary>The glyph with the setting off, or, for a number, with the attribute below the setting.</summary>
     public ReferenceGlyphTile Before { get; }
 
-    /// <summary>The glyph with the setting on, or above its value.</summary>
+    /// <summary>The glyph with the setting on, or, for a number, with the attribute above the setting.</summary>
     public ReferenceGlyphTile After { get; }
 
-    /// <summary>"valueOfSounding 29.9 → 30.1", or <see langword="null"/>.</summary>
+    /// <summary>
+    /// "Value of Sounding 29.9 m → 30.1 m, with Safety contour 30 m": the
+    /// attribute that differs between the two glyphs, below then above the
+    /// setting; <see langword="null"/> for an on/off setting.
+    /// </summary>
     public string? Caption
     {
         get => _caption;
@@ -142,9 +146,11 @@ internal sealed class ReferencePairGroup : ViewModelBase
 /// A number (safety contour, safety depth) was held at the catalogue's
 /// default while the attributes compared with it were probed a step either
 /// side. Its pairs are the combinations that differ only in such an
-/// attribute, from just below the default to just above it. The rules
-/// compare the two, so the same pair holds either side of the value set
-/// now, and the caption says so.
+/// attribute, from just below the default to just above it: the setting
+/// itself never differs within a pair, so the caption names the attribute
+/// (#1748), and every pair of an entry reads in that one direction. The
+/// rules compare the two, so the same pair holds either side of the value
+/// set now, and the caption says so.
 /// </para>
 /// <para>
 /// A pair counts when both sides drew something other than the default
