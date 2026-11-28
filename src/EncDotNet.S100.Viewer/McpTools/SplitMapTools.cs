@@ -19,9 +19,9 @@ internal sealed record MapViewportDto(
 /// <summary>What of the Datasets list a map draws, as <c>list_maps</c> reports it.</summary>
 [Description("What of the Datasets list a map draws.")]
 internal sealed record MapDatasetsDto(
-    [property: Description("How many datasets the map draws: visible in it (set_dataset_state with map) and not hidden by the display settings.")] int Shown,
+    [property: Description("How many datasets are visible in the map (set_dataset_state with map), as its header's 'n of m datasets' says. The display settings can still hide some.")] int Shown,
     [property: Description("How many datasets the Datasets list holds.")] int Total,
-    [property: Description("The ids of the datasets the map doesn't draw, as list_datasets reports them, in Datasets-list order (usually the shorter list).")] IReadOnlyList<string> Hidden);
+    [property: Description("The ids of the datasets hidden in the map, as list_datasets reports them, in Datasets-list order (usually the shorter list).")] IReadOnlyList<string> Hidden);
 
 /// <summary>One map, as <c>list_maps</c> reports it.</summary>
 [Description("One map of the window.")]
@@ -194,8 +194,8 @@ internal static class SplitMapMcpAdapters
             + "('Map 1', 'Map 2' in reading order); its 'name' (set_map_name); whether it's 'active' (the map those "
             + "tools act on when given no map, which the status bar and Legend follow); 'linked'; 'folded' (its pane "
             + "folded to a strip); and its 'viewport' (south, west, north, east, centerLatitude, centerLongitude, "
-            + "scaleDenominator); and its 'datasets': how many of the Datasets list it draws ('shown' of 'total') and "
-            + "the ids it doesn't draw ('hidden'). Also returns 'split', 'linked' and the 'active' id. Read-only; "
+            + "scaleDenominator); and its 'datasets': how many of the Datasets list are visible in it ('shown' of "
+            + "'total', as its header's count says) and the ids hidden in it ('hidden'). Also returns 'split', 'linked' and the 'active' id. Read-only; "
             + "viewer-injected tool.");
 
         yield return Tool(

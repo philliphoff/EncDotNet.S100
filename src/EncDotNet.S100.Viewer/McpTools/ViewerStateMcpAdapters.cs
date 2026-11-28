@@ -107,7 +107,7 @@ internal static class ViewerStateMcpAdapters
             + "every map, as the eye does with one map. Opacity and order are the same in every map, so pairing them "
             + "with 'map' fails with invalid_argument; an unknown map fails with map_not_found. With no change given it "
             + "only reports the current state. Returns the state before and after ('visible' is for the named map, else "
-            + "any map) and 'shownIn', the ids of the maps that draw it. Mutating; viewer-injected tool.");
+            + "any map) and 'shownIn', the ids of the maps it's visible in. Mutating; viewer-injected tool.");
     }
 
     /// <summary>Creates <c>select_dataset</c>.</summary>

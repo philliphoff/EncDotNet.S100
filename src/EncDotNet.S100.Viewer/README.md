@@ -581,8 +581,11 @@ Each map shows its own subset of the loaded datasets, so one map can show
 S-57 and the other S-101 over the same harbour. While the map is split, each
 Datasets row's eye becomes one number chip per map: a filled chip means the
 map draws the dataset. Click a chip to show or hide the dataset in that map;
-Alt-click shows it in that map only. The Datasets header's count opens a
-checklist for the active map. A dataset hidden in one map stays loaded, and
+Alt-click shows it in that map only. Each map's header says how many
+datasets it shows, such as **2 of 4 datasets**; click it for that map's
+checklist, with one row per exchange set (on, off or mixed) and then the
+loose datasets, ending with **Open Datasets**. A received route's row shows or
+hides it in every map. A dataset hidden in one map stays loaded, and
 the other map, route checks and UKC still use it. The Legend and DEPTHS follow
 the active map. A pick on a feature that one map hides is drawn there as a
 ghost, and Object information says where it's hidden. Opacity, draw order and

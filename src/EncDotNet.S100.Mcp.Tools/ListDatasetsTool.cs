@@ -38,7 +38,7 @@ public sealed record DatasetSummary(
     [property: Description("Geographic extent of the dataset in decimal degrees, WGS-84.")] BoundingBox Bounds,
     [property: Description("UTC time interval covered by the dataset; null for static products such as S-102.")] TimeRange? TimeRange,
     [property: Description("NATO Additional Military Layers facts when the dataset is AML (military overlay data, not a chart); otherwise null.")] AmlDatasetSummary? Aml = null,
-    [property: Description("In a host with maps (the SoundCharts viewer), the ids of the maps that draw the dataset, in reading order (list_maps); empty when none does. Null in a host without maps (s100 mcp serve).")] IReadOnlyList<string>? ShownIn = null);
+    [property: Description("In a host with maps (the SoundCharts viewer), the ids of the maps the dataset is shown in, in reading order (list_maps); empty when none shows it. Null in a host without maps (s100 mcp serve).")] IReadOnlyList<string>? ShownIn = null);
 
 /// <summary>Result of <see cref="ListDatasetsTool"/>.</summary>
 /// <param name="Datasets">Page of dataset summaries, in catalog order.</param>

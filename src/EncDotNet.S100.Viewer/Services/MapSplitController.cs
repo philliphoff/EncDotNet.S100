@@ -22,9 +22,9 @@ internal sealed record MapPaneState(
     MapDatasetsState Datasets);
 
 /// <summary>What of the Datasets list a map draws (split map step 2 §2.7, D28).</summary>
-/// <param name="Shown">How many datasets it draws.</param>
+/// <param name="Shown">How many datasets are visible in it, as its header's count says.</param>
 /// <param name="Total">How many datasets the Datasets list holds.</param>
-/// <param name="Hidden">The ids of the datasets it doesn't draw, in Datasets-list order.</param>
+/// <param name="Hidden">The ids of the datasets hidden in it, in Datasets-list order.</param>
 internal sealed record MapDatasetsState(int Shown, int Total, IReadOnlyList<string> Hidden);
 
 /// <summary>The window's maps (split map D28).</summary>
@@ -168,9 +168,9 @@ internal sealed class MapSplitController
         ]);
 
     /// <summary>
-    /// The ids of the maps that draw <paramref name="entry"/>, in reading
-    /// order (split map step 2 §2.7): it's visible in the map and the display
-    /// settings don't hide it. Call on the UI thread.
+    /// The ids of the maps that show <paramref name="entry"/>, in reading
+    /// order (split map step 2 §2.7): it's visible there, as the row's number
+    /// chips and the pane header's count say. Call on the UI thread.
     /// </summary>
     /// <param name="entry">A row of the Datasets list.</param>
     /// <returns>The map ids; empty when no map draws it.</returns>
@@ -212,8 +212,11 @@ internal sealed class MapSplitController
     /// <returns>The error.</returns>
     public MapNotFound NotFound(string map) => new(map, [.. _split.Panes.Select(p => p.Id.Value)]);
 
-    /// <summary>Whether the map draws the dataset: visible there, and not hidden by the display settings.</summary>
-    private static bool Draws(DatasetEntry entry, MapViewId map) => entry.IsVisibleIn(map) && !entry.IsHiddenByDisplay;
+    /// <summary>
+    /// Whether the map shows the dataset: visible there, as the pane header's
+    /// "n of m datasets" counts it (D18). The display settings can still hide it.
+    /// </summary>
+    private static bool Draws(DatasetEntry entry, MapViewId map) => entry.IsVisibleIn(map);
 
     /// <summary>
     /// Whether the map's session draws the dataset (D10): it holds it, active

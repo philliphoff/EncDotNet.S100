@@ -158,7 +158,7 @@ internal sealed record DatasetStateDto(
     [property: Description("Row in the draw order after the call; 0 paints on top.")] int Position,
     [property: Description("Row in the draw order before the call.")] int PreviousPosition,
     [property: Description("The dataset's own viewing-group filter on top of the display settings, or null for none. Check route sets it on a received S-421 route's dataset to keep only its action points.")] DatasetViewingGroupsDto? ViewingGroups,
-    [property: Description("The ids of the maps that draw the dataset after the call, in reading order (list_maps): visible there and not hidden by the display settings. Empty when no map draws it.")] IReadOnlyList<string> ShownIn);
+    [property: Description("The ids of the maps the dataset is visible in after the call, in reading order (list_maps), as its number chips show. Empty when it's hidden in every map.")] IReadOnlyList<string> ShownIn);
 
 /// <summary>A dataset's own viewing-group filter (see <see cref="ViewingGroupFilter"/>).</summary>
 [Description("A dataset's own viewing-group filter, applied on top of the map-wide display settings.")]
