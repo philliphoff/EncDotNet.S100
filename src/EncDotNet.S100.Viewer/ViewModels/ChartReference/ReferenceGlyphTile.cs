@@ -43,7 +43,7 @@ internal sealed class ReferenceGlyphTile : ViewModelBase
     /// <summary>Whether it is a term, so it opens an entry.</summary>
     public bool IsKnown => Key is not null;
 
-    /// <summary>"BCNLAT21", "DEPDW", or "Nothing drawn".</summary>
+    /// <summary>"BCNLAT21", "DEPDW", "Line: DEPCN", or "Nothing drawn".</summary>
     public string Label { get; }
 
     /// <summary>Whether the rule drew something it can be shown by.</summary>
@@ -83,9 +83,14 @@ internal sealed class ReferenceGlyphTile : ViewModelBase
         var lead = ProbeParts.GlyphOf(part, spec);
         if (lead is null)
             return new ReferenceGlyphTile(part, null, null, Strings.Reference_NothingDrawn, open);
-        var isItem = lead.Kind != LeadGlyphKind.Area;
+        var isItem = lead.Kind is not (LeadGlyphKind.Area or LeadGlyphKind.Pen);
         var key = isItem && index.TryGet(lead.Key, out _) ? lead.Key : (ReferenceKey?)null;
-        var label = isItem ? lead.ItemId! : lead.Tokens![0];
+        var label = lead.Kind switch
+        {
+            LeadGlyphKind.Area => lead.Tokens![0],
+            LeadGlyphKind.Pen => ReferenceTileLabels.Line(lead.Pen!, colourName: null),
+            _ => lead.ItemId!,
+        };
         return new ReferenceGlyphTile(part, lead, key, label, open);
     }
 

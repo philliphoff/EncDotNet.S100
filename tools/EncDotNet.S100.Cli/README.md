@@ -139,6 +139,11 @@ dotnet run --project tools/EncDotNet.S100.Cli -c Release -- reference probe --sp
   rule reads; display settings the rule branches on take `true` and `false`.
   At most 512 combinations per feature type (`--cap`): past that, the inputs
   tested least lose values first, and the feature type is marked partial.
+- **Parts.** Each outcome lists what it draws: `symbol:BCNLAT21`,
+  `line:CBLSUB06`, `fill:DRGARE01`, `colour:DEPVS`, `text:…`, and a plain
+  line by its pen, `pen:DEPCN,0.32,solid` (colour, width in mm, `solid`,
+  `dash` or `dot`). Results written before #1750 hold `line:_simple_` for a
+  plain line instead; the chart reference draws it as a grey line.
 - **Output.** Compact JSON, one feature type per line, the same bytes for the
   same catalogues. For S-101 it takes about 5 seconds on 4 cores and writes
   about 240 KB.

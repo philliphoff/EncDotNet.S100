@@ -497,6 +497,8 @@ internal sealed partial class ReferenceHtmlExporter
     {
         var colon = part.IndexOf(':', StringComparison.Ordinal);
         var (kind, id) = colon < 0 ? (part, string.Empty) : (part[..colon], part[(colon + 1)..]);
+        if (PenUse.FromPart(part) is { } plain)
+            return await PenPartAsync(page, part, plain).ConfigureAwait(false);
         switch (kind)
         {
             case "symbol":
@@ -523,27 +525,24 @@ internal sealed partial class ReferenceHtmlExporter
                     return $"<span class=\"part\" title=\"Colour fill {Html.E(id)}\">{Tile(page.Path, src, _palette, "small")}<span class=\"id\">{Html.E(id)}</span></span>";
                 }
 
-            case "pen":
-                {
-                    var bits = id.Split(',');
-                    var pen = new PenUse
-                    {
-                        Token = bits[0],
-                        Width = bits.Length > 1 && double.TryParse(bits[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var w) ? w : 0.32,
-                        Dash = bits.Length > 2 ? bits[2] : "solid",
-                        RuleFile = string.Empty,
-                    };
-                    var glyph = new LeadGlyph(LeadGlyphKind.Pen, new ReferenceKey(_index.Spec, ReferenceKind.FeatureType, id), Pen: pen);
-                    var src = await _glyphs.PathAsync(glyph, _palette, _cancellationToken).ConfigureAwait(false);
-                    return $"<span class=\"part\" title=\"Line {Html.E(id)}\">{Tile(page.Path, src, _palette, "small")}<span class=\"id\">{Html.E(bits[0])}</span></span>";
-                }
-
             case "text":
                 return $"<span class=\"part text\" title=\"Text\">“{Html.E(id)}”</span>";
 
             default:
                 return $"<span class=\"part\">{Html.E(part)}</span>";
         }
+    }
+
+    // A plain line: a short sample in its pen, named by its colour, "Line:
+    // Depth contour", not by the "_simple_" line style it has no entry for (#1750).
+    private async Task<string> PenPartAsync(Page page, string part, PenUse pen)
+    {
+        var glyph = new LeadGlyph(LeadGlyphKind.Pen, new ReferenceKey(_index.Spec, ReferenceKind.FeatureType, part), Pen: pen);
+        var src = await _glyphs.PathAsync(glyph, _palette, _cancellationToken).ConfigureAwait(false);
+        var colour = await _glyphs.ColourNameAsync(pen.Token, _cancellationToken).ConfigureAwait(false);
+        var label = colour is { Length: > 0 } ? $"Line: {char.ToUpperInvariant(colour[0])}{colour[1..]}" : "Line";
+        var title = pen.Token.StartsWith('#') ? label : $"{label} ({pen.Token}, {pen.Width.ToString("0.##", CultureInfo.InvariantCulture)} mm, {pen.Dash})";
+        return $"<span class=\"part\" title=\"{Html.E(title)}\">{Tile(page.Path, src, _palette, "small")}<span class=\"id\">{Html.E(label)}</span></span>";
     }
 
     // ---- Inputs ----

@@ -134,6 +134,19 @@ public sealed partial class ReferenceExportCommandTests(ReferenceExportFixture f
     }
 
     [Fact]
+    public void A_plain_line_in_a_variant_cell_is_a_line_sample_named_by_its_colour()
+    {
+        // #1750: Depth Contour's cells drew "_simple_" over an empty tile.
+        var contour = File.ReadAllText(Path.Combine(fixture.WithProbes, "feature-types", "DepthContour.html"));
+        Assert.Contains("Line: Depth contour", contour, StringComparison.Ordinal);
+        Assert.Contains("glyphs/day/lines/DEPCN_0.32_solid.png", contour, StringComparison.Ordinal);
+        Assert.DoesNotContain("_simple_", contour, StringComparison.Ordinal);
+
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(fixture.WithProbes, "feature-types"), "*.html"))
+            Assert.DoesNotContain(">_simple_<", File.ReadAllText(file), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Lateral_beacon_merges_tables_per_style_and_names_inputs_that_change_nothing()
     {
         var beacon = File.ReadAllText(Path.Combine(fixture.WithProbes, "feature-types", "LateralBeacon.html"));

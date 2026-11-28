@@ -294,7 +294,8 @@ internal static class ProbeParts
 
     /// <summary>
     /// The glyph a part is shown by: a point symbol, area fill or line style is
-    /// its item; a colour fill is a patch, cached by its token.
+    /// its item; a colour fill is a patch, cached by its token; a plain line
+    /// is a sample in its pen, cached by the part (#1750).
     /// </summary>
     /// <param name="part">The part, or <see langword="null"/>.</param>
     /// <param name="spec">The product.</param>
@@ -306,6 +307,8 @@ internal static class ProbeParts
         var (kind, id) = ProbeValues.Split(part);
         if (kind == "colour" && id.Length > 0)
             return new LeadGlyph(LeadGlyphKind.Area, new ReferenceKey(spec, ReferenceKind.AreaFill, part), Tokens: [id]);
+        if (PenUse.FromPart(part) is { } pen)
+            return new LeadGlyph(LeadGlyphKind.Pen, new ReferenceKey(spec, ReferenceKind.LineStyle, part), Pen: pen);
         if (ProbeValues.KeyOf(spec, part) is not { } key)
             return null;
         var glyph = key.Kind switch

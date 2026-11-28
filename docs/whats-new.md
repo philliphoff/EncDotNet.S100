@@ -12,7 +12,9 @@ month. For package versions and release assets, see
   no symbol, line or fill no longer show an empty tile: the Chart reference
   activity, its study page, the Reference tab and `s100 reference export`
   say **Text only** when the rules draw the feature's name, as for Deep
-  Water Route, and **Not drawn** otherwise, as for Data Coverage
+  Water Route, and **Not drawn** otherwise, as for Data Coverage. In the
+  variant tables, a plain line is a line sample named by its colour, such
+  as **Line: Depth contour**, instead of `_simple_` over an empty tile
   ([#1750](https://github.com/philliphoff/EncDotNet.S100/issues/1750)).
 
 - **Shorter feature type pages in the exported chart reference.**

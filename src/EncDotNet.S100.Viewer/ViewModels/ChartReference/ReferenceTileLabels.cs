@@ -1,3 +1,4 @@
+using System.Globalization;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
 using EncDotNet.S100.Viewer.Resources;
 
@@ -17,6 +18,22 @@ internal static class ReferenceTileLabels
         LeadGlyphKind.TextOnly => Strings.ChartReference_TextOnly,
         _ => null,
     };
+
+    /// <summary>
+    /// A plain line's name: "Line: Depth contour" by its colour's name, or
+    /// "Line: DEPCN" by its token until the name is read (#1750).
+    /// </summary>
+    /// <param name="pen">The line's pen.</param>
+    /// <param name="colourName">The colour's name from the colour profile, or <see langword="null"/>.</param>
+    public static string Line(PenUse pen, string? colourName)
+    {
+        ArgumentNullException.ThrowIfNull(pen);
+        if (colourName is { Length: > 0 })
+            return string.Format(CultureInfo.CurrentCulture, Strings.Reference_LineNamed, char.ToUpper(colourName[0], CultureInfo.CurrentCulture) + colourName[1..]);
+        return pen.Token.StartsWith('#')
+            ? Strings.Reference_Line
+            : string.Format(CultureInfo.CurrentCulture, Strings.Reference_LineNamed, pen.Token);
+    }
 
     /// <summary>The label's meaning in a sentence, or <see langword="null"/>.</summary>
     /// <param name="lead">The lead glyph.</param>

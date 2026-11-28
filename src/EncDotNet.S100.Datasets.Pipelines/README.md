@@ -1000,6 +1000,10 @@ they draw text (`FeatureTypeEntry.DrawsText`, as for Deep Water Route's name)
 and `NotDrawn` otherwise (Data Coverage); `ShowsLabel` tells a host to show
 a label instead of artwork.
 
+A probe outcome records a plain line as `pen:DEPCN,0.32,solid`;
+`PenUse.FromPart` reads it back (and an older `line:_simple_` as a grey
+line), so a host can draw a variant cell's line as a `LeadGlyphKind.Pen`.
+
 ```csharp
 var beacon = (FeatureTypeEntry)index.FeatureTypes.First(f => f.Code == "LateralBeacon");
 foreach (var use in beacon.Uses)

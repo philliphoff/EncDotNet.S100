@@ -9797,6 +9797,14 @@
     <value>Every case</value>
     <comment>Row label of a variant table whose drawing no attribute changes</comment>
   </data>
+  <data name="Reference_Line" xml:space="preserve">
+    <value>Line</value>
+    <comment>Name of a plain line a rule draws when its colour is unknown (#1750)</comment>
+  </data>
+  <data name="Reference_LineNamed" xml:space="preserve">
+    <value>Line: {0}</value>
+    <comment>Name of a plain line a rule draws, by its colour's name, such as "Line: Depth contour" (#1750). {0} is the colour.</comment>
+  </data>
   <data name="Reference_Variants_NotDrawn" xml:space="preserve">
     <value>Not drawn</value>
     <comment>A variant table cell where the rule draws nothing</comment>
