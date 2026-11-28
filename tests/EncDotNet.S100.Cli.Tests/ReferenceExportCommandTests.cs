@@ -111,6 +111,75 @@ public sealed partial class ReferenceExportCommandTests(ReferenceExportFixture f
     }
 
     [Fact]
+    public void Lateral_beacon_merges_tables_per_style_and_names_inputs_that_change_nothing()
+    {
+        var beacon = File.ReadAllText(Path.Combine(fixture.WithProbes, "feature-types", "LateralBeacon.html"));
+        var sets = VariantSets(beacon);
+
+        // Simplified and Paper chart each get their own block, as in the viewer (#1749).
+        Assert.Contains("<h3>Simplified</h3>", beacon, StringComparison.Ordinal);
+        Assert.Contains("<h3>Paper chart</h3>", beacon, StringComparison.Ordinal);
+        Assert.Equal(2, sets.Count);
+
+        // Category of lateral mark changes no Simplified cell: said once, not
+        // repeated on every table, and no Simplified table is a copy of another.
+        Assert.Contains("doesn't depend on <a", beacon, StringComparison.Ordinal);
+        var simplified = sets[0];
+        Assert.DoesNotContain("lateral mark", string.Concat(Captions(simplified)), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(Tables(simplified).Count, Tables(simplified).Distinct(StringComparer.Ordinal).Count());
+        Assert.True(Tables(simplified).Count <= 2, $"{Tables(simplified).Count} Simplified tables.");
+
+        // Selectors over the merged tables, with the merged view as the no-script fallback.
+        Assert.Contains("<div class=\"pickers\" hidden>", beacon, StringComparison.Ordinal);
+        Assert.Single(Regex.Matches(beacon, "<script>"));
+    }
+
+    [Fact]
+    public void A_filter_input_that_changes_cells_keeps_separate_tables()
+    {
+        // In Paper chart style, Category of lateral mark picks the withy's
+        // symbol (PRICKE03 / PRICKE04), so its tables stay apart.
+        var beacon = File.ReadAllText(Path.Combine(fixture.WithProbes, "feature-types", "LateralBeacon.html"));
+        var paper = VariantSets(beacon)[1];
+
+        Assert.True(Tables(paper).Count > 1);
+        Assert.Contains("PRICKE03", paper, StringComparison.Ordinal);
+        Assert.Contains("PRICKE04", paper, StringComparison.Ordinal);
+        Assert.Contains(Captions(paper), c => c.Contains("lateral mark", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void No_feature_type_page_repeats_a_table_within_a_style()
+    {
+        var pages = 0;
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(fixture.WithProbes, "feature-types"), "*.html"))
+        {
+            foreach (var set in VariantSets(File.ReadAllText(file)))
+            {
+                var tables = Tables(set);
+                Assert.True(tables.Count == tables.Distinct(StringComparer.Ordinal).Count(), $"{Path.GetFileName(file)} repeats a table.");
+                pages++;
+            }
+        }
+
+        Assert.True(pages > 100, $"Only {pages} variant blocks checked.");
+    }
+
+    [Fact]
+    public void Fold_lists_inputs_that_take_every_value_as_one_line()
+    {
+        // 2 × 3 combinations, all drawn alike, fold to one line.
+        int[][] all = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]];
+        var line = Assert.Single(ReferenceHtmlExporter.Fold(all, 2));
+        Assert.Equal([0, 1], line[0]);
+        Assert.Equal([0, 1, 2], line[1]);
+
+        // An L shape can't fold into one product.
+        int[][] some = [[0, 0], [0, 1], [1, 0]];
+        Assert.Equal(2, ReferenceHtmlExporter.Fold(some, 2).Count);
+    }
+
+    [Fact]
     public void Partial_feature_types_are_marked()
     {
         // Tests run inside the repository, next to the committed results.
@@ -252,6 +321,19 @@ public sealed partial class ReferenceExportCommandTests(ReferenceExportFixture f
             .Select(f => Path.GetRelativePath(root, f).Replace('\\', '/'))
             .Order(StringComparer.Ordinal),
     ];
+
+    private static List<string> VariantSets(string page) =>
+        [.. page.Split("<div class=\"variant-set\">").Skip(1).Select(s => s.Split("<h3>")[0])];
+
+    private static List<string> Tables(string set) => [.. TablePattern().Matches(set).Select(m => m.Value)];
+
+    private static List<string> Captions(string set) => [.. CaptionPattern().Matches(set).Select(m => m.Value)];
+
+    [GeneratedRegex("<table class=\"variants\">.*?</table>", RegexOptions.Singleline)]
+    private static partial Regex TablePattern();
+
+    [GeneratedRegex("<ul class=\"caption\">.*?</ul>", RegexOptions.Singleline)]
+    private static partial Regex CaptionPattern();
 
     [GeneratedRegex("(?:href|src)=\"(?<url>[^\"]*)\"")]
     private static partial Regex LinkPattern();
