@@ -289,6 +289,42 @@ public sealed class DatasetsPaneChipsViewTests
         Assert.Equal(Avalonia.Automation.Provider.ToggleState.Off, toggle.ToggleState);
     }
 
+    [AvaloniaFact]
+    public void The_chips_and_the_pane_header_checklist_stay_in_step()
+    {
+        // Slice 5's "n of m datasets" checklist and the row chips set and read
+        // the same per-map visibility (D18).
+        using var f = new Fixture();
+        var other = f.Datasets.Add("/data/US5OTHER.000", "S-57");
+        var cell = f.Datasets.Add("/data/US5SEAFL.000", "S-57");
+        f.Split.OpenSplit();
+        using var checklist = new MapPaneDatasetsViewModel(
+            f.Split.Panes[1], f.Datasets, drawnInEveryMap: e => e.HasOneEye, openDatasets: () => { }, dispatch: action => action());
+        checklist.IsOpen = true;
+        MapPaneDatasetRow Row(DatasetEntry entry) => checklist.Rows.Single(r => ReferenceEquals(r.Entry, entry));
+
+        using var host = Show(f.Datasets);
+        host.Click(host.Find<TabItem>("Datasets.DatasetsTab"));
+        Assert.Equal(2, checklist.Shown);
+
+        // A chip click unticks the checklist row.
+        host.Click(Chip(host, "Datasets.Row.Chip", DatasetsPaneChipsViewTests.Row(host, cell), "Map 2"));
+        Assert.Equal(1, checklist.Shown);
+        Assert.False(Row(cell).IsChecked);
+        Assert.True(Row(other).IsChecked);
+
+        // A checklist tick fills the chip.
+        Row(cell).Toggle();
+        host.Settle();
+        Assert.True(Chip(host, "Datasets.Row.Chip", DatasetsPaneChipsViewTests.Row(host, cell), "Map 2").IsChecked);
+        Assert.Equal(2, checklist.Shown);
+
+        // Alt-click on Map 1 hides it in Map 2 too.
+        host.Click(Chip(host, "Datasets.Row.Chip", DatasetsPaneChipsViewTests.Row(host, cell), "Map 1"), RawInputModifiers.Alt);
+        Assert.False(Row(cell).IsChecked);
+        Assert.Equal(1, checklist.Shown);
+    }
+
     private static void Invoke(MenuItem item) => item.Command!.Execute(item.CommandParameter);
 
     private static LayerStackEntry StackEntry(string id, S98DisplayPlane plane, int priority)
