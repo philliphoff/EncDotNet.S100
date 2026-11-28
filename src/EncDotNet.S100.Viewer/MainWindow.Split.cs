@@ -344,12 +344,12 @@ public partial class MainWindow
     {
         if (_paneDatasets.TryGetValue(pane.Id, out var existing))
             return existing;
-        var routes = App.Services.GetRequiredService<ReceivedRoutesService>();
         var datasets = new MapPaneDatasetsViewModel(
             pane,
             _viewModel.Datasets,
-            // A received route is drawn in every pane or none (Q4).
-            drawnInEveryMap: entry => routes.RouteOf(entry) is not null,
+            // A received route is drawn in every pane or none (Q4); the same
+            // flag keeps its Datasets row to one eye.
+            drawnInEveryMap: entry => entry.HasOneEye,
             openDatasets: OpenDatasetsTab,
             dispatch: UiThread.RunOrPost);
         _paneDatasets[pane.Id] = datasets;

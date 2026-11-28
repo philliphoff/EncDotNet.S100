@@ -96,7 +96,9 @@ uses, from the bundled catalogues or `--catalogue <path>`, and writes:
 Cases are put into words by `RuleConditionText`, the same reader the
 Reference tab uses, from `EncDotNet.S100.Datasets.Pipelines.Reference`. With
 the committed probe results (`reference probe`), feature types get variant
-tables, attributes the symbol each value gives, and display settings
+tables (one block per symbol style; identical tables merged, inputs that
+change nothing named once, and a small inline script that adds selectors),
+attributes the symbol each value gives, and display settings
 before/after pairs.
 
 The output is deterministic: a fixed order, invariant numbers and no

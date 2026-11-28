@@ -16,6 +16,14 @@ month. For package versions and release assets, see
   Safety depth and Deep contour at 30 m, since a pair may be theirs
   ([#1748](https://github.com/philliphoff/EncDotNet.S100/issues/1748)).
 
+- **Shorter feature type pages in the exported chart reference.**
+  `s100 reference export` now splits a feature type's variant tables into
+  Simplified and Paper chart blocks, merges the tables that draw the same,
+  and names an input that changes nothing once instead of repeating it on
+  every table. Selectors above each block show one table at a time; without
+  scripts, the merged tables show with the combinations each covers
+  ([#1749](https://github.com/philliphoff/EncDotNet.S100/issues/1749)).
+
 - **Open an ArcGIS Maritime NIS directly.** `tiles serve`, `tiles export`,
   `render`, `identify`, `info` and `mcp serve` take an S-57 NIS file
   geodatabase: a `.gdb` is one S-57 dataset per cell, and
