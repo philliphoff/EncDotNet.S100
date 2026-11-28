@@ -16,9 +16,11 @@ month. For package versions and release assets, see
 
 - **A dataset subset per split map.** Each map of a split shows its own
   subset of the loaded datasets, such as S-57 in one map and S-101 in the
-  other. While split, each Datasets row has a number chip per map in place
-  of its eye, and each map's header shows its count, such as **2 of 4
-  datasets**, which opens that map's checklist. Over MCP, `set_dataset_state` takes `map` to show or hide a
+  other. While split, each Datasets row, exchange-set header and Layer stack
+  row has a number chip per map in place of its eye: click to show or hide
+  it in that map, Alt-click (Option-click) to show it only there, or use the
+  row menu's **Show in**. Each map's header shows its count, such as **2 of
+  4 datasets**, which opens that map's checklist. Over MCP, `set_dataset_state` takes `map` to show or hide a
   dataset in one map (without it, `visible` applies to every map; `opacity`
   and `order` stay global and refuse `map`). `list_maps` reports each map's
   `datasets` (`shown`, `total` and the `hidden` ids), and `list_datasets` and
