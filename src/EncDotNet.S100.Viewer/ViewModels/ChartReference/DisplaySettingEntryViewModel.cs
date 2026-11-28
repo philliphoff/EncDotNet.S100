@@ -22,6 +22,7 @@ namespace EncDotNet.S100.Viewer.ViewModels.ChartReference;
 internal sealed class DisplaySettingEntryViewModel : ReferenceEntryViewModel
 {
     private readonly DisplaySettingEntry _setting;
+    private readonly string? _shared;
     private string? _current;
     private double? _currentNumber;
     private string? _currentValue;
@@ -44,6 +45,7 @@ internal sealed class DisplaySettingEntryViewModel : ReferenceEntryViewModel
         ChangeCommand = new RelayCommand(() => context.ChangeSetting?.Invoke(setting.Code));
         IsToggle = Toggle(setting.Default) is not null;
         BeforeAfter = PairsOf(setting);
+        _shared = SharedWith(setting, BeforeAfter);
         ReadCurrent();
     }
 
@@ -94,13 +96,23 @@ internal sealed class DisplaySettingEntryViewModel : ReferenceEntryViewModel
     /// <summary>Whether it is on or off, rather than a number.</summary>
     public bool IsToggle { get; }
 
-    /// <summary>"Off, then on", or "Either side of 30 m": how to read the pairs.</summary>
-    public string BeforeAfterNote => IsToggle
-        ? Strings.Reference_PairsOffOn
-        : string.Format(
-            CultureInfo.CurrentCulture,
-            Strings.Reference_PairsEitherSide,
-            _currentValue ?? string.Format(CultureInfo.CurrentCulture, Strings.Reference_Metres, _setting.Default));
+    /// <summary>
+    /// "Off, then on", or "Either side of 30 m": how to read the pairs. For a
+    /// number, it also names any other setting the same rules read that was
+    /// probed at the same value, since the probe can't tell their pairs apart.
+    /// </summary>
+    public string BeforeAfterNote
+    {
+        get
+        {
+            if (IsToggle)
+                return Strings.Reference_PairsOffOn;
+            var now = _currentValue ?? Metres(_setting.Default);
+            return _shared is null
+                ? string.Format(CultureInfo.CurrentCulture, Strings.Reference_PairsEitherSide, now)
+                : string.Format(CultureInfo.CurrentCulture, Strings.Reference_PairsEitherSideShared, now, _shared);
+        }
+    }
 
     /// <inheritdoc />
     protected override IEnumerable<ReferenceGlyphTile> Tiles =>
@@ -120,12 +132,17 @@ internal sealed class DisplaySettingEntryViewModel : ReferenceEntryViewModel
         Relabel();
     }
 
-    // A number's pairs say the values either side of the one set now.
+    // A number's pairs were probed with the setting held at its default and
+    // an attribute a step below it, then a step above: the attribute is what
+    // differs between the two glyphs, so the caption names it, below then
+    // above the value set now, with the setting's value (#1748). The rules
+    // compare the two, so the same pair holds either side of any value.
     private void Relabel()
     {
         if (IsToggle || !ProbeParts.TryNumber(_setting.Default, out var probedAt))
             return;
         var now = _currentNumber ?? probedAt;
+        var name = ChartReferenceRowViewModel.NameOf(_setting);
         foreach (var pair in BeforeAfter.SelectMany(g => g.Pairs))
         {
             if (pair.Offsets is not { } o)
@@ -134,9 +151,35 @@ internal sealed class DisplaySettingEntryViewModel : ReferenceEntryViewModel
                 CultureInfo.CurrentCulture,
                 Strings.Reference_PairCaption,
                 o.Attribute,
-                (now - (probedAt - o.Below)).ToString("0.##", CultureInfo.CurrentCulture),
-                (now + (o.Above - probedAt)).ToString("0.##", CultureInfo.CurrentCulture));
+                Metres(now - (probedAt - o.Below)),
+                Metres(now + (o.Above - probedAt)),
+                name,
+                Metres(now));
         }
+    }
+
+    private static string Metres(double value) =>
+        string.Format(CultureInfo.CurrentCulture, Strings.Reference_Metres, value.ToString("0.##", CultureInfo.CurrentCulture));
+
+    private static string Metres(string value) =>
+        ProbeParts.TryNumber(value, out var n) ? Metres(n) : string.Format(CultureInfo.CurrentCulture, Strings.Reference_Metres, value);
+
+    // The other numbers the rules with pairs here also read, held at the same
+    // default when probed: the probe can't tell whose threshold a pair is.
+    private string? SharedWith(DisplaySettingEntry setting, IReadOnlyList<ReferencePairGroup> groups)
+    {
+        if (groups.Count == 0 || !ProbeParts.TryNumber(setting.Default, out var probedAt))
+            return null;
+        var paired = groups.Select(g => g.Feature.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var others = Index.DisplaySettings
+            .Where(s => !string.Equals(s.Code, setting.Code, StringComparison.OrdinalIgnoreCase)
+                && Toggle(s.Default) is null
+                && ProbeParts.TryNumber(s.Default, out var d) && d == probedAt
+                && s.ConditionedFeatureTypes.Any(paired.Contains))
+            .Select(s => ChartReferenceRowViewModel.NameOf(s))
+            .OrderBy(n => n, StringComparer.CurrentCulture)
+            .ToList();
+        return others.Count == 0 ? null : string.Join(CultureInfo.CurrentCulture.TextInfo.ListSeparator + " ", others);
     }
 
     private List<ReferencePairGroup> PairsOf(DisplaySettingEntry setting)

@@ -1078,7 +1078,12 @@ glyph large and at the size the chart draws it, in millimetres:
 - a **display setting** gives its default and current state, with **Change in
   Display settings**, before/after pairs by feature type (off then on, or
   either side of a depth such as the safety contour, the first six with
-  **Show all**), and the feature types it changes.
+  **Show all**), and the feature types it changes. A depth's pair is
+  captioned by the attribute that differs between its two glyphs, below the
+  setting then above it, with the setting's value now: "Surrounding Depth
+  29.9 m → 30.1 m, with Safety contour 30 m". When another depth setting the
+  same rules read has the same default, the note under the pairs names it,
+  since the probe can't tell their pairs apart.
 
 The value symbols and pairs come from the rule probe results committed with
 the S-101 catalogue (`ChartReferenceIndex.Probes`). Each glyph is a term for
