@@ -484,6 +484,7 @@ public sealed partial class ChartReferenceIndex
             var fills = new List<ColorFillUse>();
             var pens = new List<PenUse>();
             var groups = new List<ViewingGroupUse>();
+            var drawsText = false;
 
             foreach (var (fact, ruleFile, path) in facts)
             {
@@ -529,6 +530,9 @@ public sealed partial class ChartReferenceIndex
                             RulePath = path,
                         });
                         break;
+                    case RuleFactKind.Text:
+                        drawsText = true;
+                        break;
                     case RuleFactKind.ViewingGroup:
                         groups.Add(new ViewingGroupUse
                         {
@@ -556,6 +560,7 @@ public sealed partial class ChartReferenceIndex
                 Uses = uses,
                 ColorFills = fills,
                 Pens = pens,
+                DrawsText = drawsText || IsTextPlacement(type.Code),
                 ViewingGroups = groups,
                 PrimaryViewingGroup = viewingGroups.MostVisible(groups),
             });
@@ -580,6 +585,11 @@ public sealed partial class ChartReferenceIndex
 
         return false;
     }
+
+    // S-101's TextPlacement only positions text other features' rules make:
+    // its rule replays their stored text instructions, which a static read
+    // can't see (TextPlacement.lua, PortrayalModel.lua).
+    private static bool IsTextPlacement(string code) => string.Equals(code, "TextPlacement", StringComparison.Ordinal);
 
     private static string DedupeKey(RuleFact fact, string ruleFile)
     {

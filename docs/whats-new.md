@@ -6,6 +6,15 @@ month. For package versions and release assets, see
 
 ## November 2026
 
+- **Chart reference lead glyphs.** Depth Contour now shows its line instead
+  of a "0" safety contour label, Dredged Area its depth shade, and Cable
+  Overhead and Pipeline Overhead their line. Feature types whose rules draw
+  no symbol, line or fill no longer show an empty tile: the Chart reference
+  activity, its study page, the Reference tab and `s100 reference export`
+  say **Text only** when the rules draw the feature's name, as for Deep
+  Water Route, and **Not drawn** otherwise, as for Data Coverage
+  ([#1750](https://github.com/philliphoff/EncDotNet.S100/issues/1750)).
+
 - **Open an ArcGIS Maritime NIS directly.** `tiles serve`, `tiles export`,
   `render`, `identify`, `info` and `mcp serve` take an S-57 NIS file
   geodatabase: a `.gdb` is one S-57 dataset per cell, and

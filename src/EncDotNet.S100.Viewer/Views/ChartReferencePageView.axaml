@@ -289,6 +289,16 @@
                                                                HorizontalAlignment="Center"
                                                                VerticalAlignment="Center"
                                                                Opacity="0.5" />
+                                                    <TextBlock Text="{Binding TileLabel}"
+                                                               IsVisible="{Binding ShowsLabel}"
+                                                               ToolTip.Tip="{Binding TileLabelTip}"
+                                                               AutomationProperties.AutomationId="ChartReferencePage.Tile.Label"
+                                                               FontSize="11"
+                                                               TextWrapping="Wrap"
+                                                               TextAlignment="Center"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center"
+                                                               Opacity="0.6" />
                                                     <Border IsVisible="{Binding HasCategoryTag}"
                                                             HorizontalAlignment="Left"
                                                             VerticalAlignment="Top"

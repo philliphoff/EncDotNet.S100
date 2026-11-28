@@ -258,7 +258,8 @@ public sealed class ChartReferenceViewModelTests : IDisposable
 
         Assert.Equal("BCNLAT21", Row(vm, "LateralBeacon").Lead.ItemId);
         Assert.False(Row(vm, "DataCoverage").HasGlyph);
-        Assert.True(Row(vm, "DataCoverage").HasNoGlyph);
+        Assert.False(Row(vm, "DataCoverage").HasNoGlyph);
+        Assert.True(Row(vm, "DataCoverage").ShowsLabel);
     }
 
     [AvaloniaFact]

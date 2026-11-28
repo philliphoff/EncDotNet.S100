@@ -82,7 +82,19 @@ internal sealed partial class ChartReferenceRowViewModel : ChartReferenceListIte
     public bool HasGlyph => Lead.HasGlyph;
 
     /// <summary>Whether the tile is empty because the entry has no symbol of its own.</summary>
-    public bool HasNoGlyph => !Lead.HasGlyph;
+    public bool HasNoGlyph => !Lead.HasGlyph && !Lead.ShowsLabel;
+
+    /// <summary>
+    /// Whether the tile shows <see cref="TileLabel"/>: the rules draw no
+    /// symbol, line or fill for the feature type (#1750).
+    /// </summary>
+    public bool ShowsLabel => Lead.ShowsLabel;
+
+    /// <summary>"Not drawn" or "Text only".</summary>
+    public string? TileLabel => ReferenceTileLabels.Label(Lead);
+
+    /// <summary>What <see cref="TileLabel"/> means, for its tooltip.</summary>
+    public string? TileLabelTip => ReferenceTileLabels.Tip(Lead);
 
     /// <summary>The tile under the glyph: the palette's chart background.</summary>
     public IBrush Tile => _host.Tile;

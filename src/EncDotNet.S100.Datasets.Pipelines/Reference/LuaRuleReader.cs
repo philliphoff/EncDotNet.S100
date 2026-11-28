@@ -135,6 +135,10 @@ internal static class LuaRuleReader
                     }
                     break;
 
+                case LuaTokenKind.Name when token.Text == "AddTextInstruction" && i > 0 && tokens[i - 1].IsSymbol(":"):
+                    result.Facts.Add(new RuleFact(RuleFactKind.Text, "text", Conditions(stack), token.Line, null));
+                    break;
+
                 case LuaTokenKind.Name when token.Text == "viewingGroup":
                     if (i + 2 < tokens.Count
                         && tokens[i + 1].IsSymbol("=")

@@ -131,7 +131,7 @@ internal sealed partial class ReferenceHtmlExporter
         if (feature.IsAbstract)
             badges.Add(Badge("Abstract", null));
         if (!feature.IsPortrayed)
-            badges.Add(Badge("Not portrayed", "No rule draws anything for it."));
+            badges.Add(feature.DrawsText ? Badge("Text only", TextOnlyTitle) : Badge("Not portrayed", NotDrawnTitle));
         await page.HeaderAsync(lead, feature.Alias is { Length: > 0 } alias ? $"{feature.Code} · {alias}" : feature.Code, badges).ConfigureAwait(false);
         page.Definition(feature.Definition);
 
@@ -409,7 +409,9 @@ internal sealed partial class ReferenceHtmlExporter
             var described = entry is PortrayalItemEntry ? entry.Definition : null;
             var search = string.Join(' ', new[] { entry.Name, entry.Code, alias, described }.Where(s => !string.IsNullOrEmpty(s))).ToLowerInvariant();
             body.Append("<li data-s=\"").Append(Html.E(search)).Append("\"><a href=\"").Append(Html.E(ReferenceSite.PageOf(entry.Key))).Append("\">");
-            if (lead is not null)
+            if (lead is { ShowsLabel: true })
+                body.Append(LabelTile(lead, _palette, "small"));
+            else if (lead is not null)
                 body.Append(Tile(ReferenceSite.IndexPage, src, _palette, "small"));
             body.Append("<span class=\"label\"><span class=\"name\">").Append(Html.E(entry.Name)).Append("</span>");
             if (!string.Equals(entry.Name, entry.Code, StringComparison.Ordinal) || alias is { Length: > 0 })
@@ -474,6 +476,18 @@ internal sealed partial class ReferenceHtmlExporter
             ? $"<span class=\"tile {ReferenceGlyphs.Name(palette)} {size} empty\"></span>"
             : $"<span class=\"tile {ReferenceGlyphs.Name(palette)} {size}\"><img src=\"{Html.E(ReferenceSite.Href(from, src))}\" alt=\"\" loading=\"lazy\"></span>";
 
+    // A feature type the rules draw no symbol, line or fill for: a
+    // deliberate label, not an empty tile (#1750).
+    private static string LabelTile(LeadGlyph lead, PaletteType palette, string size)
+    {
+        var (text, title) = lead.Kind == LeadGlyphKind.TextOnly ? ("Text only", TextOnlyTitle) : ("Not drawn", NotDrawnTitle);
+        return $"<span class=\"tile {ReferenceGlyphs.Name(palette)} {size} not-drawn\" title=\"{Html.E(title)}\"><span>{text}</span></span>";
+    }
+
+    private const string NotDrawnTitle = "Not drawn on the chart: no rule draws a symbol, line, fill or text for it.";
+
+    private const string TextOnlyTitle = "Drawn as text only, such as its name: no symbol, line or fill.";
+
     private string Layout(string path, string title, string body, bool script)
     {
         var html = new StringBuilder();
@@ -518,6 +532,10 @@ internal sealed partial class ReferenceHtmlExporter
             {
                 var src = await owner._glyphs.PathAsync(lead, owner._palette, owner._cancellationToken).ConfigureAwait(false);
                 _body.Append(Tile(Path, src, owner._palette, "big"));
+            }
+            else if (lead is { ShowsLabel: true })
+            {
+                _body.Append(LabelTile(lead, owner._palette, "big"));
             }
 
             _body.Append("<div><p class=\"kind\">").Append(ReferenceWords.KindOf(Entry)).Append("</p><h1>").Append(Html.E(Entry.Name)).Append("</h1>")

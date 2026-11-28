@@ -749,6 +749,14 @@
                                    HorizontalAlignment="Center"
                                    VerticalAlignment="Center"
                                    Opacity="0.6" />
+                        <TextBlock Text="{Binding TileLabelTip}"
+                                   IsVisible="{Binding ShowsLabel}"
+                                   AutomationProperties.AutomationId="Reference.Entry.TileLabel"
+                                   TextWrapping="Wrap"
+                                   TextAlignment="Center"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   Opacity="0.6" />
                     </Panel>
                     <Image Grid.Column="1"
                            Source="{Binding ChartGlyph}"

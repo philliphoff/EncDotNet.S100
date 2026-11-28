@@ -88,6 +88,26 @@ public class LuaRuleReaderTests
     }
 
     [Fact]
+    public void A_text_instruction_is_a_text_fact()
+    {
+        // As DeepWaterRoute.lua labels the route with its name (#1750).
+        const string source = """
+            function R(feature, featurePortrayal, contextParameters)
+                if feature.featureName[1] then
+                    featurePortrayal:AddTextInstruction(EncodeString(GetFeatureName(feature, contextParameters), '%s'), 21, 24, 21060, 15)
+                end
+            end
+            local function AddTextInstruction(text) end
+            """;
+
+        var facts = LuaRuleReader.Read("R", source, Vocabulary);
+
+        var text = Assert.Single(facts.Facts, f => f.Kind == RuleFactKind.Text);
+        Assert.Equal(3, text.Line);
+        Assert.Single(text.Conditions);
+    }
+
+    [Fact]
     public void Or_and_computed_values_stay_expressions()
     {
         const string source = """

@@ -24,6 +24,20 @@ public enum LeadGlyphKind
 
     /// <summary>A plain line (<see cref="LeadGlyph.Pen"/>).</summary>
     Pen,
+
+    /// <summary>
+    /// Nothing, on purpose: the rules never draw the feature type, as for
+    /// meta features such as Data Coverage. The tile says "Not drawn"
+    /// instead of looking like a missing image (#1750).
+    /// </summary>
+    NotDrawn,
+
+    /// <summary>
+    /// Text only: the rules draw the feature type's name or other text but
+    /// no symbol, line or fill, as for aggregates such as Deep Water Route.
+    /// The tile says "Text only" (#1750).
+    /// </summary>
+    TextOnly,
 }
 
 /// <summary>
@@ -76,15 +90,31 @@ public sealed record LeadGlyph(
     public static IReadOnlySet<string> DefaultSymbols { get; } =
         new HashSet<string>(["BCNDEF13", "QUESMRK1"], StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>Whether the tile shows anything.</summary>
-    public bool HasGlyph => Kind != LeadGlyphKind.None;
+    /// <summary>
+    /// Whether a <see cref="LeadGlyphKind.Symbol"/> is a member of a symbol
+    /// family the rule assembles from a computed value, such as a sounding's
+    /// or a depth contour label's digits, rather than a symbol of its own.
+    /// </summary>
+    public bool IsFamilyMember { get; init; }
+
+    /// <summary>Whether the tile shows artwork.</summary>
+    public bool HasGlyph => Kind is not (LeadGlyphKind.None or LeadGlyphKind.NotDrawn or LeadGlyphKind.TextOnly);
+
+    /// <summary>
+    /// Whether the tile shows a label instead of artwork, because the rules
+    /// draw no symbol, line or fill for the feature type:
+    /// <see cref="LeadGlyphKind.NotDrawn"/> or <see cref="LeadGlyphKind.TextOnly"/>.
+    /// </summary>
+    public bool ShowsLabel => Kind is LeadGlyphKind.NotDrawn or LeadGlyphKind.TextOnly;
 
     /// <summary>
     /// The lead glyph of a feature type, in order of preference: its own point
     /// symbol, never the default <c>?</c>; else its colour fills as an area patch;
-    /// else its area fill pattern; else its line; else nothing.
+    /// else its area fill pattern; else its line; else a symbol of a family
+    /// the rule assembles, such as a sounding's digits; else nothing.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// Uses the feature type's own rule makes come before uses from a shared
     /// rule (<see cref="RuleUse.ViaRule"/>): every step is tried on its own
     /// rule first. Of the shared rule's uses, those that don't depend on an
@@ -94,6 +124,21 @@ public sealed record LeadGlyph(
     /// leads with <c>BCNLAT21</c> when Simplified symbols is on and with the
     /// paper chart branch's first symbol, <c>BCNTOW30</c>, when it is off.
     /// Otherwise the rule's order decides: the first case wins.
+    /// </para>
+    /// <para>
+    /// A line feature type (one whose only primitive is <c>curve</c>) leads
+    /// with its line whatever the tier, and of plain lines a solid one comes
+    /// first, so Depth Contour leads with its solid <c>DEPCN</c> line and not
+    /// with the safety contour label <c>SAFCON01</c> draws for one contour
+    /// only (#1750). A symbol family's member leads only when nothing else
+    /// does, as for Sounding.
+    /// </para>
+    /// <para>
+    /// A feature type whose rules draw no symbol, line or fill is
+    /// <see cref="LeadGlyphKind.TextOnly"/> when they draw text, such as Deep
+    /// Water Route's name, and <see cref="LeadGlyphKind.NotDrawn"/> otherwise,
+    /// such as Data Coverage.
+    /// </para>
     /// </remarks>
     /// <param name="feature">The feature type.</param>
     /// <param name="index">The index the feature type belongs to, which holds its items.</param>
@@ -104,15 +149,21 @@ public sealed record LeadGlyph(
         ArgumentNullException.ThrowIfNull(feature);
         ArgumentNullException.ThrowIfNull(index);
 
-        for (int tier = 0; tier < 3; tier++)
+        if (!feature.IsPortrayed)
+            return new LeadGlyph(feature.DrawsText ? LeadGlyphKind.TextOnly : LeadGlyphKind.NotDrawn, feature.Key);
+
+        if (IsLineType(feature))
         {
-            var symbol = feature.Uses
-                .Where(u => u.ItemKind == ReferenceKind.Symbol && Tier(u) == tier)
-                .Select((u, order) => (Use: u, Order: order))
-                .OrderBy(x => Contradicts(x.Use, simplifiedSymbols) ? 1 : 0)
-                .ThenBy(x => x.Order)
-                .Select(x => SymbolId(x.Use, index))
-                .FirstOrDefault(id => id is not null && !DefaultSymbols.Contains(id));
+            for (int tier = 0; tier < Tiers; tier++)
+            {
+                if (Line(feature, index, tier) is { } line)
+                    return line;
+            }
+        }
+
+        for (int tier = 0; tier < Tiers; tier++)
+        {
+            var symbol = Symbol(feature, index, tier, simplifiedSymbols, families: false);
             if (symbol is not null)
                 return new LeadGlyph(LeadGlyphKind.Symbol, new ReferenceKey(index.Spec, ReferenceKind.Symbol, symbol), symbol);
 
@@ -133,16 +184,36 @@ public sealed record LeadGlyph(
             if (fill is not null)
                 return new LeadGlyph(LeadGlyphKind.AreaFill, new ReferenceKey(index.Spec, ReferenceKind.AreaFill, fill.ItemId), fill.ItemId);
 
-            var line = feature.Uses.FirstOrDefault(u => u.ItemKind == ReferenceKind.LineStyle && !u.IsFamily && Tier(u) == tier);
-            if (line is not null)
-                return new LeadGlyph(LeadGlyphKind.LineStyle, new ReferenceKey(index.Spec, ReferenceKind.LineStyle, line.ItemId), line.ItemId);
+            if (Line(feature, index, tier) is { } line)
+                return line;
+        }
 
-            var pen = feature.Pens.FirstOrDefault(p => Tier(p) == tier);
-            if (pen is not null)
-                return new LeadGlyph(LeadGlyphKind.Pen, feature.Key, Pen: pen);
+        // Composed glyphs last: a sounding's digits, a contour's label.
+        for (int tier = 0; tier < Tiers; tier++)
+        {
+            var member = Symbol(feature, index, tier, simplifiedSymbols, families: true);
+            if (member is not null)
+            {
+                return new LeadGlyph(LeadGlyphKind.Symbol, new ReferenceKey(index.Spec, ReferenceKind.Symbol, member), member)
+                {
+                    IsFamilyMember = true,
+                };
+            }
         }
 
         return new LeadGlyph(LeadGlyphKind.None, feature.Key);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="feature"/> is a line feature type: its only
+    /// permitted primitive is <c>curve</c>.
+    /// </summary>
+    /// <param name="feature">The feature type.</param>
+    public static bool IsLineType(FeatureTypeEntry feature)
+    {
+        ArgumentNullException.ThrowIfNull(feature);
+        return feature.PermittedPrimitives.Count > 0
+            && feature.PermittedPrimitives.All(p => string.Equals(p, "curve", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -158,7 +229,7 @@ public sealed record LeadGlyph(
         if (item.IsFamily)
         {
             return item.Members.Count > 0
-                ? new LeadGlyph(LeadGlyphKind.Symbol, new ReferenceKey(spec, ReferenceKind.Symbol, item.Members[0]), item.Members[0])
+                ? new LeadGlyph(LeadGlyphKind.Symbol, new ReferenceKey(spec, ReferenceKind.Symbol, item.Members[0]), item.Members[0]) { IsFamilyMember = true }
                 : new LeadGlyph(LeadGlyphKind.None, item.Key);
         }
 
@@ -171,6 +242,31 @@ public sealed record LeadGlyph(
         };
         return new LeadGlyph(kind, item.Key, kind == LeadGlyphKind.None ? null : item.Code);
     }
+
+    private const int Tiers = 3;
+
+    // A catalogue line style, else a plain line, solid before dashed.
+    private static LeadGlyph? Line(FeatureTypeEntry feature, ChartReferenceIndex index, int tier)
+    {
+        var style = feature.Uses.FirstOrDefault(u => u.ItemKind == ReferenceKind.LineStyle && !u.IsFamily && Tier(u) == tier);
+        if (style is not null)
+            return new LeadGlyph(LeadGlyphKind.LineStyle, new ReferenceKey(index.Spec, ReferenceKind.LineStyle, style.ItemId), style.ItemId);
+
+        var pen = feature.Pens
+            .Where(p => Tier(p) == tier)
+            .OrderBy(p => string.Equals(p.Dash, "solid", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .FirstOrDefault();
+        return pen is null ? null : new LeadGlyph(LeadGlyphKind.Pen, feature.Key, Pen: pen);
+    }
+
+    private static string? Symbol(FeatureTypeEntry feature, ChartReferenceIndex index, int tier, bool simplifiedSymbols, bool families) =>
+        feature.Uses
+            .Where(u => u.ItemKind == ReferenceKind.Symbol && u.IsFamily == families && Tier(u) == tier)
+            .Select((u, order) => (Use: u, Order: order))
+            .OrderBy(x => Contradicts(x.Use, simplifiedSymbols) ? 1 : 0)
+            .ThenBy(x => x.Order)
+            .Select(x => SymbolId(x.Use, index))
+            .FirstOrDefault(id => id is not null && !DefaultSymbols.Contains(id));
 
     // 0: the feature type's own rule; 1: a shared rule, whatever the
     // attributes; 2: a shared rule, for some attribute values only.

@@ -65,6 +65,14 @@ internal static partial class Strings
 
     public static string ChartReference_NoSymbol => Get(nameof(ChartReference_NoSymbol));
 
+    public static string ChartReference_NotDrawn => Get(nameof(ChartReference_NotDrawn));
+
+    public static string ChartReference_NotDrawnTip => Get(nameof(ChartReference_NotDrawnTip));
+
+    public static string ChartReference_TextOnly => Get(nameof(ChartReference_TextOnly));
+
+    public static string ChartReference_TextOnlyTip => Get(nameof(ChartReference_TextOnlyTip));
+
     public static string ChartReference_Tag_Base => Get(nameof(ChartReference_Tag_Base));
 
     public static string ChartReference_Tag_Standard => Get(nameof(ChartReference_Tag_Standard));

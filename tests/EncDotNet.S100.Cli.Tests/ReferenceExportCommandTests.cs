@@ -111,6 +111,29 @@ public sealed partial class ReferenceExportCommandTests(ReferenceExportFixture f
     }
 
     [Fact]
+    public void Feature_types_the_rules_never_draw_say_so_instead_of_an_empty_tile()
+    {
+        // #1750: Data Coverage draws nothing, so its tile says "Not drawn".
+        var index = File.ReadAllText(Path.Combine(fixture.WithProbes, "index.html"));
+        var row = Regex.Match(index, "<a href=\"feature-types/DataCoverage.html\">(.*?)</a>").Groups[1].Value;
+        Assert.Contains("not-drawn", row, StringComparison.Ordinal);
+        Assert.Contains(">Not drawn<", row, StringComparison.Ordinal);
+        Assert.DoesNotContain(" empty\"", row, StringComparison.Ordinal);
+
+        var page = File.ReadAllText(Path.Combine(fixture.WithProbes, "feature-types", "DataCoverage.html"));
+        Assert.Contains("tile day big not-drawn", page, StringComparison.Ordinal);
+
+        // Deep Water Route draws its name only.
+        var route = Regex.Match(index, "<a href=\"feature-types/DeepWaterRoute.html\">(.*?)</a>").Groups[1].Value;
+        Assert.Contains(">Text only<", route, StringComparison.Ordinal);
+
+        // Depth Contour leads with its line, not a safety contour label's digits.
+        var contour = Regex.Match(index, "<a href=\"feature-types/DepthContour.html\">(.*?)</a>").Groups[1].Value;
+        Assert.DoesNotContain("SAFCON", contour, StringComparison.Ordinal);
+        Assert.Contains("<img", contour, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Partial_feature_types_are_marked()
     {
         // Tests run inside the repository, next to the committed results.

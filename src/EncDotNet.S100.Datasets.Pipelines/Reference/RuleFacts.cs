@@ -17,6 +17,9 @@ internal enum RuleFactKind
 
     /// <summary>A viewing group id.</summary>
     ViewingGroup,
+
+    /// <summary>A text instruction, such as a feature's name.</summary>
+    Text,
 }
 
 /// <summary>

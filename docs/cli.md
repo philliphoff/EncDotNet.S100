@@ -2539,7 +2539,10 @@ stick or a static web host.
   setting pages show before and after pairs. A feature type with more
   combinations than were probed is marked **Partial**.
 - **Glyphs** are PNG files drawn the way SoundCharts draws its legend, in the
-  chosen palette, on that palette's chart background.
+  chosen palette, on that palette's chart background. A line feature type,
+  such as Depth Contour, shows its line. A feature type the rules draw no
+  symbol, line or fill for shows **Text only** when they draw its name, such
+  as Deep Water Route, and **Not drawn** otherwise, such as Data Coverage.
 - **Deterministic.** Exporting the same catalogues again writes the same
   bytes, so the site can be kept in version control.
 

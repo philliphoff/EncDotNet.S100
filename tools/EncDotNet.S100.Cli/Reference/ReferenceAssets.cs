@@ -45,6 +45,8 @@ internal static class ReferenceAssets
         .tile.big { width: 96px; height: 96px; }
         .tile img { width: 100%; height: 100%; }
         .tile.empty { background: transparent !important; border-style: dashed; }
+        .tile.not-drawn { background: var(--badge) !important; color: var(--muted); text-align: center; line-height: 1.05; font-size: 9px; }
+        .tile.big.not-drawn { font-size: 14px; }
         .crumbs { max-width: 1100px; margin: 0 auto; padding: 16px 0 0; font-size: 0.9em; }
         .entry .head { display: flex; gap: 16px; align-items: center; margin: 16px 0; }
         .definition { max-width: 760px; }
