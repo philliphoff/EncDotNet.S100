@@ -6,6 +6,16 @@ month. For package versions and release assets, see
 
 ## November 2026
 
+- **Before/after captions say what changes.** In a depth setting's entry,
+  such as **Safety contour**, each pair is captioned by the attribute that
+  differs between its two glyphs, below the setting then above it, with the
+  setting's value and units: "Surrounding Depth 29.9 m → 30.1 m, with Safety
+  contour 30 m". So a rock that becomes an isolated danger reads as its
+  surroundings getting deeper, not the safety contour moving. The note under
+  the pairs also names any other setting probed at the same value, such as
+  Safety depth and Deep contour at 30 m, since a pair may be theirs
+  ([#1748](https://github.com/philliphoff/EncDotNet.S100/issues/1748)).
+
 - **Shorter feature type pages in the exported chart reference.**
   `s100 reference export` now splits a feature type's variant tables into
   Simplified and Paper chart blocks, merges the tables that draw the same,
