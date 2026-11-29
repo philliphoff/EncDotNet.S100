@@ -317,7 +317,9 @@ public sealed class ReferenceTermTests : IDisposable
         using var f = ChartReferenceServiceTests.Fixture.WithoutProbes("S-101");
         using var cache = new ChartReferenceGlyphCache(PaletteType.Day);
         var nav = new ReferenceNavigator();
-        using var tab = new ReferenceViewModel(nav, f.Service, cache, post: a => Dispatcher.UIThread.Post(a))
+        // Simplified symbols on, so Drawn with lists the simplified items (#1683).
+        var settings = new ViewerSettingsService(new ViewerSettings { SettingsFilePath = Path.Combine(Path.GetTempPath(), $"terms-{Guid.NewGuid():N}.json") }) { SimplifiedSymbols = true };
+        using var tab = new ReferenceViewModel(nav, f.Service, cache, settings, post: a => Dispatcher.UIThread.Post(a))
         {
             Terms = Terms(f, nav),
         };
@@ -362,7 +364,9 @@ public sealed class ReferenceTermTests : IDisposable
         using var f = ChartReferenceServiceTests.Fixture.WithoutProbes("S-101");
         using var cache = new ChartReferenceGlyphCache(PaletteType.Day);
         var nav = new ReferenceNavigator();
-        using var tab = new ReferenceViewModel(nav, f.Service, cache, post: a => Dispatcher.UIThread.Post(a));
+        // Simplified symbols on, so Drawn with lists the simplified items (#1683).
+        var settings = new ViewerSettingsService(new ViewerSettings { SettingsFilePath = Path.Combine(Path.GetTempPath(), $"terms-{Guid.NewGuid():N}.json") }) { SimplifiedSymbols = true };
+        using var tab = new ReferenceViewModel(nav, f.Service, cache, settings, post: a => Dispatcher.UIThread.Post(a));
         using var host = ViewHost.Show(new ReferenceView { DataContext = tab }, 360, 900);
         nav.Open(Key(ReferenceKind.FeatureType, "LateralBeacon"));
         await tab.Loading;

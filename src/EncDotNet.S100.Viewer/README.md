@@ -1085,6 +1085,9 @@ glyph large and at the size the chart draws it, in millimetres:
   Products whose rules are XSLT show **Drawn with** instead: each symbol with
   the conditions that choose it in words, as does a user-added catalogue
   while its rules are probed in the background ("Working out variants…").
+  Drawn with lists the symbols drawn in the **Simplified symbols** style in
+  use and folds the other style's under **Paper chart symbols (n)** or
+  **Simplified symbols (n)**, following the setting while the entry is open.
   Symbols drawn by shared rules, such as a topmark or a light, are links
   under the table, and the catalogue's fallback **?** has its own line;
 - a **symbol**, line style or area fill shows Day, Dusk and Night side by side,

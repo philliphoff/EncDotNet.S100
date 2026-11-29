@@ -57,8 +57,12 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
                 : group.Id;
 
         var (own, shared, fallback) = DrawnWithOf(feature);
-        DrawnWith = [.. own.Where(o => !o.PaperChart).Select(o => o.Link)];
-        PaperChart = [.. own.Where(o => o.PaperChart).Select(o => o.Link)];
+        // Drawn with lists what the chart draws in the style in use; the
+        // other style's items fold under its own heading (#1683).
+        var unused = context.SimplifiedSymbols ? SymbolStyle.PaperChart : SymbolStyle.Simplified;
+        DrawnWith = [.. own.Where(o => o.Style != unused).Select(o => o.Link)];
+        OtherStyle = [.. own.Where(o => o.Style == unused).Select(o => o.Link)];
+        OtherStyleHeading = context.SimplifiedSymbols ? Strings.Reference_PaperChartSymbols : Strings.Reference_SimplifiedSymbols;
         DrawnByShared = shared;
         Fallback = fallback;
         FindCommand = new RelayCommand(Find, () => CanFind);
@@ -109,24 +113,32 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
     /// <summary>Whether the probe results are being worked out in the background: "Working out variants…".</summary>
     public bool IsWorkingOutVariants { get; }
 
-    /// <summary>The items the feature type's own rule draws, each with its cases in words.</summary>
+    /// <summary>
+    /// The items the feature type's own rule draws in the symbol style in
+    /// use (the entry's <see cref="ReferenceEntryContext.SimplifiedSymbols"/>),
+    /// and those it draws in either style, each with its cases in words.
+    /// </summary>
     public IReadOnlyList<ChartReferenceLinkViewModel> DrawnWith { get; }
 
     /// <summary>Whether its own rule draws anything listed.</summary>
-    public bool HasDrawnWith => DrawnWith.Count > 0 || PaperChart.Count > 0;
+    public bool HasDrawnWith => DrawnWith.Count > 0 || OtherStyle.Count > 0;
 
     /// <summary>
-    /// The items drawn only when Simplified symbols is off, folded under
-    /// <see cref="PaperChartHeader"/> so the simplified and always-drawn
-    /// items come first.
+    /// The items drawn only in the symbol style that isn't in use, folded
+    /// under <see cref="OtherStyleHeader"/> so what the chart draws comes
+    /// first (#1683): the paper-chart items with Simplified symbols on, the
+    /// simplified ones with it off.
     /// </summary>
-    public IReadOnlyList<ChartReferenceLinkViewModel> PaperChart { get; }
+    public IReadOnlyList<ChartReferenceLinkViewModel> OtherStyle { get; }
 
-    /// <summary>Whether there are paper-chart items to fold.</summary>
-    public bool HasPaperChart => PaperChart.Count > 0;
+    /// <summary>Whether there are items of the other style to fold.</summary>
+    public bool HasOtherStyle => OtherStyle.Count > 0;
 
-    /// <summary>"Paper chart symbols (15)".</summary>
-    public string PaperChartHeader => Counted(Strings.Reference_PaperChartSymbols, PaperChart.Count);
+    /// <summary>"Paper chart symbols" with Simplified symbols on, "Simplified symbols" with it off.</summary>
+    public string OtherStyleHeading { get; }
+
+    /// <summary>"Paper chart symbols (15)" or "Simplified symbols (13)".</summary>
+    public string OtherStyleHeader => Counted(OtherStyleHeading, OtherStyle.Count);
 
     /// <summary>"Drawn by shared rules (30)", the folded header of <see cref="DrawnByShared"/>.</summary>
     public string DrawnBySharedHeader => Counted(Strings.Reference_DrawnByShared, DrawnByShared.Count);
@@ -241,10 +253,10 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
 
     // Drawn with: each item the rule draws, once, with its cases in words;
     // shared-rule items and the fallback apart.
-    private (List<(ChartReferenceLinkViewModel Link, bool PaperChart)> Own, List<ChartReferenceLinkViewModel> Shared, ChartReferenceLinkViewModel? Fallback) DrawnWithOf(FeatureTypeEntry feature)
+    private (List<(ChartReferenceLinkViewModel Link, SymbolStyle Style)> Own, List<ChartReferenceLinkViewModel> Shared, ChartReferenceLinkViewModel? Fallback) DrawnWithOf(FeatureTypeEntry feature)
     {
         bool geometry = feature.PermittedPrimitives.Count != 1;
-        var own = new List<(ChartReferenceLinkViewModel, bool)>();
+        var own = new List<(ChartReferenceLinkViewModel, SymbolStyle)>();
         var shared = new List<ChartReferenceLinkViewModel>();
         ChartReferenceLinkViewModel? fallback = null;
         foreach (var g in feature.Uses.GroupBy(u => (u.ItemKind, u.ItemId)))
@@ -263,7 +275,7 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
                 continue;
             }
 
-            own.Add((Link(key, CasesOf(g, geometry), null), g.All(IsPaperChart)));
+            own.Add((Link(key, CasesOf(g, geometry), null), StyleOf(g)));
         }
 
         return (own, shared, fallback);
@@ -377,17 +389,52 @@ internal sealed class FeatureTypeEntryViewModel : ReferenceEntryViewModel
     private ChartReferenceLinkViewModel Link(ReferenceKey key, IReadOnlyList<TermText> cases, string? note) =>
         LinkTo(key, cases, note) ?? new ChartReferenceLinkViewModel(key, key.Code, cases, note, Context.Open) { IsKnown = false };
 
-    // A use drawn only when Simplified symbols is off.
-    private static bool IsPaperChart(RuleUse use) =>
-        use.Conditions.Any(c =>
-            c.Kind == RuleConditionKind.ContextParameter
-            && string.Equals(c.Subject, "SimplifiedSymbols", StringComparison.OrdinalIgnoreCase)
-            && (c.Operator == ConditionOperator.IsFalse
-                || c.Operator == ConditionOperator.Equal && string.Equals(c.Value, "false", StringComparison.OrdinalIgnoreCase)));
+    // The style an item's uses are all drawn in, or Either.
+    private static SymbolStyle StyleOf(IEnumerable<RuleUse> uses)
+    {
+        var styles = uses.Select(StyleOf).Distinct().ToList();
+        return styles.Count == 1 ? styles[0] : SymbolStyle.Either;
+    }
+
+    // A use drawn only when Simplified symbols is on or off, from its
+    // SimplifiedSymbols context parameter condition.
+    private static SymbolStyle StyleOf(RuleUse use)
+    {
+        foreach (var c in use.Conditions)
+        {
+            if (c.Kind != RuleConditionKind.ContextParameter
+                || !string.Equals(c.Subject, ProbeValues.SimplifiedSymbols, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (c.Operator == ConditionOperator.IsFalse
+                || c.Operator == ConditionOperator.Equal && string.Equals(c.Value, "false", StringComparison.OrdinalIgnoreCase))
+            {
+                return SymbolStyle.PaperChart;
+            }
+
+            if (c.Operator == ConditionOperator.IsTrue
+                || c.Operator == ConditionOperator.Equal && string.Equals(c.Value, "true", StringComparison.OrdinalIgnoreCase))
+            {
+                return SymbolStyle.Simplified;
+            }
+        }
+
+        return SymbolStyle.Either;
+    }
 
     private static string Counted(string heading, int count) =>
         string.Format(CultureInfo.CurrentCulture, Strings.Reference_HeadingCount, heading, count);
 
     private static string Capitalise(string text) =>
         text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..];
+
+    // The symbol style a Drawn with item is drawn in.
+    private enum SymbolStyle
+    {
+        Either,
+        Simplified,
+        PaperChart,
+    }
 }

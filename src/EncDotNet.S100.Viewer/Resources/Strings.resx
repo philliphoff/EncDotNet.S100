@@ -9979,7 +9979,11 @@
   </data>
   <data name="Reference_PaperChartSymbols" xml:space="preserve">
     <value>Paper chart symbols</value>
-    <comment>Folded heading of the symbols drawn only when Simplified symbols is off</comment>
+    <comment>Folded heading of the symbols drawn only when Simplified symbols is off, shown folded while it is on</comment>
+  </data>
+  <data name="Reference_SimplifiedSymbols" xml:space="preserve">
+    <value>Simplified symbols</value>
+    <comment>Folded heading of the symbols drawn only when Simplified symbols is on, shown folded while it is off</comment>
   </data>
   <data name="Reference_HeadingCount" xml:space="preserve">
     <value>{0} ({1})</value>

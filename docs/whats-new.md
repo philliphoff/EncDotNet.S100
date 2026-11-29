@@ -18,9 +18,18 @@ month. For package versions and release assets, see
   the value the setting was probed at, "… with Safety depth 40 m", rather than
   the value set now, and the note under the pairs reads "Either side of 40 m,
   the value it was probed at". The note that these settings share a default
-  is gone. The export, which listed pairs only
-  for on/off settings, now lists them for depth settings too
+  is gone. The export, which listed pairs only for on/off settings, now
+  lists them for depth settings too
   ([#1788](https://github.com/philliphoff/EncDotNet.S100/issues/1788)).
+
+- **Drawn with folds the style you aren't using.** In a feature type's
+  entry, **Drawn with** now lists the symbols the chart draws with your
+  **Simplified symbols** setting and folds the others: **Paper chart
+  symbols (n)** while it is on, as before, and **Simplified symbols (n)**
+  while it is off. The fold follows the setting when you change it with the
+  entry open, as the variant table's **Simplified / Paper chart** switch
+  starts on the style in use
+  ([#1683](https://github.com/philliphoff/EncDotNet.S100/issues/1683)).
 
 - **Chart reference lead glyphs.** Depth Contour now shows its line instead
   of a "0" safety contour label, Dredged Area its depth shade, and Cable
