@@ -93,7 +93,16 @@ internal abstract class ReferenceEntryViewModel : ViewModelBase
     public bool HasGlyph => Lead is { HasGlyph: true };
 
     /// <summary>Whether the glyph band says the entry has no symbol of its own.</summary>
-    public bool HasNoGlyph => Lead is { HasGlyph: false };
+    public bool HasNoGlyph => Lead is { HasGlyph: false, ShowsLabel: false };
+
+    /// <summary>
+    /// Whether the glyph band says what the rules draw instead of a glyph:
+    /// nothing, or text only (#1750).
+    /// </summary>
+    public bool ShowsLabel => Lead is { ShowsLabel: true };
+
+    /// <summary>The glyph band's sentence when <see cref="ShowsLabel"/>.</summary>
+    public string? TileLabelTip => Lead is null ? null : ReferenceTileLabels.Tip(Lead);
 
     /// <summary>The tile under the large glyph: the palette's chart background.</summary>
     public IBrush Tile => Context.Glyphs.Tile;

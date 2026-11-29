@@ -105,6 +105,15 @@ internal sealed class ReferenceGlyphs
         return hex;
     }
 
+    /// <summary>
+    /// What a colour token stands for, from the colour profile, such as
+    /// "Depth contour" for <c>DEPCN</c>; <see langword="null"/> when it names none.
+    /// </summary>
+    /// <param name="token">The colour token.</param>
+    /// <param name="cancellationToken">Cancels the read of the colour profile.</param>
+    public Task<string?> ColourNameAsync(string token, CancellationToken cancellationToken) =>
+        token.StartsWith('#') ? Task.FromResult<string?>(null) : _artwork.ColourNameAsync(token, cancellationToken);
+
     // A plain line by its look, so lines that look alike share a file.
     private static string PenName(LeadGlyph glyph) =>
         glyph.Pen is { } pen

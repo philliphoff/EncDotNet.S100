@@ -454,6 +454,12 @@ public static partial class RuleProber
         }
     }
 
+    // S-52's dot is a 0.6 mm dash: short dashes read as dots.
+    private static string DashOf(LineInstruction line) =>
+        line.Dashes is not { Count: > 0 } dashes ? "solid"
+        : dashes.All(d => d.Length <= 0.6) ? "dot"
+        : "dash";
+
     /// <summary>The drawn parts of a feature's instructions, in order, without repeats.</summary>
     internal static List<string> Parts(IEnumerable<DrawingInstruction> instructions, out List<int> viewingGroups)
     {
@@ -466,10 +472,12 @@ public static partial class RuleProber
             var part = instruction switch
             {
                 PointInstruction { SymbolReference: { Length: > 0 } symbol } => "symbol:" + symbol,
-                LineInstruction { LineStyleReference: { Length: > 0 } style } => "line:" + style,
+                // A simple line style carries its pen on the instruction, so it
+                // is a pen part, not a line style the catalogue lacks (#1750).
+                LineInstruction { LineStyleReference: { Length: > 0 } style } when style != LineInstruction.SimpleLineStyleReference => "line:" + style,
                 LineInstruction line => string.Create(
                     CultureInfo.InvariantCulture,
-                    $"pen:{line.LineColor},{Math.Round(line.LineWidth, 3)},{(line.Dashes is { Count: > 0 } ? "dash" : "solid")}"),
+                    $"pen:{line.LineColor},{Math.Round(line.LineWidth, 3)},{DashOf(line)}"),
                 AreaInstruction { AreaFillReference: { Length: > 0 } fill } => "fill:" + fill,
                 AreaInstruction { FillColor: { Length: > 0 } colour } => "colour:" + colour,
                 TextInstruction text => "text:" + text.Text,

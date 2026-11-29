@@ -261,7 +261,7 @@ internal sealed class VariantTableViewModel : ViewModelBase
         var where = string.Join(
             RuleConditionText.Separator,
             ShownInputs().Select(i => string.Format(CultureInfo.CurrentCulture, Strings.Reference_Variants_InputValue, NameOf(i).Text, ValueOf(i, _probe.Inputs[i].Values[values[i]]).Text)));
-        if (outcome is null || ProbeValues.MainPart(outcome) is not { } lead)
+        if (outcome is null || ProbeValues.MainPart(outcome, LeadGlyph.IsLineType(_feature)) is not { } lead)
             return new VariantCellViewModel(null, null, Strings.Reference_Variants_NotDrawn, Strings.Reference_Variants_NotDrawn, where, ringed, isFallback: false);
 
         var key = ProbeValues.KeyOf(spec, lead);
@@ -273,11 +273,14 @@ internal sealed class VariantTableViewModel : ViewModelBase
             "line" when key is { } k => new LeadGlyph(LeadGlyphKind.LineStyle, k, id),
             // A plain colour fill has no entry: its glyph is keyed by the token.
             "colour" => new LeadGlyph(LeadGlyphKind.Area, new ReferenceKey(spec, ReferenceKind.FeatureType, $"{_feature.Code}|{lead}"), Tokens: [id]),
-            _ => null,
+            // A plain line has no entry either: a sample in its pen (#1750).
+            _ => ProbeParts.GlyphOf(lead, spec) is { Kind: LeadGlyphKind.Pen } pen ? pen : null,
         };
         var text = kind == "text" ? id : key is null && glyph is null ? lead : null;
-        var name = key?.Code ?? (kind == "text" ? id : lead);
-        var drawn = string.Join(", ", outcome.Parts.Select(p => ProbeValues.Split(p).Id).Where(p => p.Length > 0 && p[0] != '_'));
+        var name = key?.Code ?? (glyph?.Pen is { } line ? ReferenceTileLabels.Line(line, colourName: null) : kind == "text" ? id : lead);
+        var drawn = string.Join(", ", outcome.Parts
+            .Select(p => PenUse.FromPart(p) is { } line ? ReferenceTileLabels.Line(line, colourName: null) : ProbeValues.Split(p).Id)
+            .Where(p => p.Length > 0 && p[0] != '_'));
         bool fallback = outcome.IsError || (kind == "symbol" && LeadGlyph.DefaultSymbols.Contains(id));
         if (fallback)
             drawn = string.Format(CultureInfo.CurrentCulture, Strings.Reference_Variants_FallbackDrawn, drawn);
@@ -355,6 +358,30 @@ internal sealed class VariantTableViewModel : ViewModelBase
     private AttributeEntry? AttributeOf(string code) =>
         _context.Index.TryGet(new ReferenceKey(_context.Index.Spec, ReferenceKind.Attribute, code), out var entry) ? entry as AttributeEntry : null;
 
+    // A plain line's cell is named by its colour, "Line: Depth contour",
+    // once the colour profile is read.
+    private void NameLines(ChartReferenceArtwork artwork, int version)
+    {
+        foreach (var group in Cells.Where(c => c.Lead?.Pen is { } p && !p.Token.StartsWith('#')).GroupBy(c => c.Lead!.Pen!.Token))
+        {
+            var cells = group.ToList();
+            var pen = cells[0].Lead!.Pen!;
+            var named = Task.Run(() => artwork.ColourNameAsync(pen.Token)).ContinueWith(
+                t => _context.Post(() =>
+                {
+                    if (version != _drawVersion || t.Result is not { Length: > 0 } colour)
+                        return;
+                    foreach (var cell in cells)
+                        cell.Name = ReferenceTileLabels.Line(cell.Lead!.Pen!, colour);
+                }),
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously | TaskContinuationOptions.OnlyOnRanToCompletion,
+                TaskScheduler.Default);
+            lock (_drawing)
+                _drawing.Add(named);
+        }
+    }
+
     private void DrawGlyphs()
     {
         var version = ++_drawVersion;
@@ -362,6 +389,7 @@ internal sealed class VariantTableViewModel : ViewModelBase
             return;
         var glyphs = _context.Glyphs;
         var palette = glyphs.Palette;
+        NameLines(artwork, version);
         foreach (var group in Cells.Where(c => c.Lead is not null).GroupBy(c => c.Lead!.Key))
         {
             var lead = group.First().Lead!;
@@ -433,6 +461,7 @@ internal sealed record VariantRowViewModel(VariantLabel Label, IReadOnlyList<Var
 internal sealed class VariantCellViewModel : ViewModelBase
 {
     private IImage? _glyph;
+    private string _name;
 
     /// <summary>Creates a cell.</summary>
     /// <param name="key">The drawn item's entry, or <see langword="null"/> for one without (a colour, text).</param>
@@ -447,7 +476,7 @@ internal sealed class VariantCellViewModel : ViewModelBase
         Key = key;
         Lead = lead;
         Text = text;
-        Name = name;
+        _name = name;
         Description = description;
         IsRinged = isRinged;
         IsFallback = isFallback;
@@ -468,8 +497,15 @@ internal sealed class VariantCellViewModel : ViewModelBase
     /// <summary>Whether the cell shows text.</summary>
     public bool HasText => Text is not null && _glyph is null;
 
-    /// <summary>The drawn item's name: the cell's accessible name.</summary>
-    public string Name { get; }
+    /// <summary>
+    /// The drawn item's name: the cell's accessible name. A plain line's is
+    /// set again once its colour's name is read.
+    /// </summary>
+    public string Name
+    {
+        get => _name;
+        set => SetProperty(ref _name, value);
+    }
 
     /// <summary>Everything drawn, then the values the cell stands for: the tooltip and help text.</summary>
     public string Description { get; }

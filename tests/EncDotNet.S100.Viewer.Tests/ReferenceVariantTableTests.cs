@@ -243,6 +243,42 @@ public sealed class ReferenceVariantTableTests : IDisposable
         // The fallback symbol comes after anything else drawn.
         Assert.Equal("line:LINE1", ProbeValues.MainPart(new ProbeOutcome { Parts = ["symbol:QUESMRK1", "line:LINE1"] }));
         Assert.Equal("symbol:QUESMRK1", ProbeValues.MainPart(new ProbeOutcome { Parts = ["symbol:QUESMRK1", "line:_simple_"] }));
+        // A line feature type is shown by its line, a styled one first (#1750).
+        Assert.Equal("pen:DEPCN,0.32,solid", ProbeValues.MainPart(new ProbeOutcome { Parts = ["pen:DEPCN,0.32,solid", "symbol:SAFCON00"] }, lineType: true));
+        Assert.Equal("line:LINE1", ProbeValues.MainPart(new ProbeOutcome { Parts = ["pen:DEPCN,0.32,solid", "line:LINE1"] }, lineType: true));
+        Assert.Equal("symbol:SAFCON00", ProbeValues.MainPart(new ProbeOutcome { Parts = ["pen:DEPCN,0.32,solid", "symbol:SAFCON00"] }));
+    }
+
+    [AvaloniaFact]
+    public async Task Depth_Contours_cells_show_its_line_named_by_its_colour()
+    {
+        using var f = new ChartReferenceServiceTests.Fixture("S-101");
+        using var cache = new ChartReferenceGlyphCache(PaletteType.Day);
+        var entry = await EntryAsync(f, cache, "DepthContour", simplified: false);
+        var table = Assert.IsType<VariantTableViewModel>(entry.Variants);
+
+        // Each cell is a sample of the solid DEPCN line, not the safety
+        // contour label or a "_simple_" line style without an entry (#1750).
+        var cells = table.Cells.ToList();
+        Assert.NotEmpty(cells);
+        Assert.All(cells, c =>
+        {
+            Assert.Equal(LeadGlyphKind.Pen, c.Lead?.Kind);
+            Assert.Equal("DEPCN", c.Lead?.Pen?.Token);
+            Assert.Equal("solid", c.Lead?.Pen?.Dash);
+            Assert.Null(c.Key);
+            Assert.Null(c.Text);
+            Assert.DoesNotContain("_simple_", c.Name, StringComparison.Ordinal);
+        });
+
+        entry.Start();
+        await table.GlyphsDrawn;
+        Dispatcher.UIThread.RunJobs();
+        Assert.All(cells, c =>
+        {
+            Assert.NotNull(c.Glyph);
+            Assert.Equal("Line: Depth contour", c.Name);
+        });
     }
 
     [Fact]

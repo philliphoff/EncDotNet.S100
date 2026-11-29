@@ -6,6 +6,17 @@ month. For package versions and release assets, see
 
 ## November 2026
 
+- **Chart reference lead glyphs.** Depth Contour now shows its line instead
+  of a "0" safety contour label, Dredged Area its depth shade, and Cable
+  Overhead and Pipeline Overhead their line. Feature types whose rules draw
+  no symbol, line or fill no longer show an empty tile: the Chart reference
+  activity, its study page, the Reference tab and `s100 reference export`
+  say **Text only** when the rules draw the feature's name, as for Deep
+  Water Route, and **Not drawn** otherwise, as for Data Coverage. In the
+  variant tables, a plain line is a line sample named by its colour, such
+  as **Line: Depth contour**, instead of `_simple_` over an empty tile
+  ([#1750](https://github.com/philliphoff/EncDotNet.S100/issues/1750)).
+
 - **Before/after captions say what changes.** In a depth setting's entry,
   such as **Safety contour**, each pair is captioned by the attribute that
   differs between its two glyphs, below the setting then above it, with the

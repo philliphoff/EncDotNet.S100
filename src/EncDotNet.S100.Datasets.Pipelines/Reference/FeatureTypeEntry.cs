@@ -49,8 +49,15 @@ public sealed class FeatureTypeEntry : ReferenceEntry
     public ViewingGroupInfo? PrimaryViewingGroup { get; init; }
 
     /// <summary>
-    /// Whether the rule draws anything: a portrayal item, a colour fill or
-    /// a plain line.
+    /// Whether the rule, or a shared rule it requires, draws text, such as
+    /// the feature's name. Text isn't a portrayal item, so a feature type that
+    /// draws text only is not <see cref="IsPortrayed"/>.
+    /// </summary>
+    public bool DrawsText { get; init; }
+
+    /// <summary>
+    /// Whether the rule draws anything but text: a portrayal item, a colour
+    /// fill or a plain line.
     /// </summary>
     public bool IsPortrayed => Uses.Count > 0 || ColorFills.Count > 0 || Pens.Count > 0;
 }

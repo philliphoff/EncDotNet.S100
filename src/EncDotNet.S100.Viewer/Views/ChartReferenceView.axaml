@@ -211,6 +211,16 @@
                                                    HorizontalAlignment="Center"
                                                    VerticalAlignment="Center"
                                                    Opacity="0.5" />
+                                        <TextBlock Text="{Binding TileLabel}"
+                                                   IsVisible="{Binding ShowsLabel}"
+                                                   ToolTip.Tip="{Binding TileLabelTip}"
+                                                   AutomationProperties.AutomationId="ChartReference.Row.TileLabel"
+                                                   FontSize="10"
+                                                   TextWrapping="Wrap"
+                                                   TextAlignment="Center"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   Opacity="0.6" />
                                     </Panel>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">

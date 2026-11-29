@@ -67,9 +67,73 @@ public sealed class ChartReferenceLeadGlyphTests
         Assert.Equal(LeadGlyphKind.Pen, coastline.Kind);
         Assert.Equal("CSTLN", coastline.Pen?.Token);
 
-        var coverage = LeadGlyph.For(ChartReferenceIndexes.Feature(index, "DataCoverage"), index, false);
-        Assert.Equal(LeadGlyphKind.None, coverage.Kind);
-        Assert.False(coverage.HasGlyph);
+    }
+
+    [Fact]
+    public async Task Depth_Contour_leads_with_its_solid_line_not_the_safety_contour_label()
+    {
+        var index = await ChartReferenceIndexes.S101Async();
+        var contour = ChartReferenceIndexes.Feature(index, "DepthContour");
+        // The rule draws SAFCON digits for the safety contour only (#1750).
+        Assert.Contains(contour.Uses, u => u.IsFamily && u.ItemId == "SAFCON");
+
+        var lead = LeadGlyph.For(contour, index, simplifiedSymbols: false);
+
+        Assert.True(LeadGlyph.IsLineType(contour));
+        Assert.Equal(LeadGlyphKind.Pen, lead.Kind);
+        Assert.Equal("DEPCN", lead.Pen?.Token);
+        Assert.Equal("solid", lead.Pen?.Dash);
+        Assert.False(lead.IsFamilyMember);
+    }
+
+    [Fact]
+    public async Task Soundings_lead_with_digits_and_a_dredged_area_with_its_depth_shade()
+    {
+        var index = await ChartReferenceIndexes.S101Async();
+
+        // A sounding is its digits, so the family still leads, marked as such.
+        var noBottom = LeadGlyph.For(ChartReferenceIndexes.Feature(index, "DepthNoBottomFound"), index, false);
+        Assert.Equal(LeadGlyphKind.Symbol, noBottom.Kind);
+        Assert.True(noBottom.IsFamilyMember);
+
+        // A dredged area's patch, not the depth label its shared rule draws.
+        var dredged = LeadGlyph.For(ChartReferenceIndexes.Feature(index, "DredgedArea"), index, false);
+        Assert.NotEqual(LeadGlyphKind.Symbol, dredged.Kind);
+    }
+
+    [Fact]
+    public async Task Data_Coverage_reads_as_not_drawn()
+    {
+        var index = await ChartReferenceIndexes.S101Async();
+        var coverage = ChartReferenceIndexes.Feature(index, "DataCoverage");
+
+        var lead = LeadGlyph.For(coverage, index, false);
+
+        Assert.False(coverage.IsPortrayed);
+        Assert.False(coverage.DrawsText);
+        Assert.Equal(LeadGlyphKind.NotDrawn, lead.Kind);
+        Assert.True(lead.ShowsLabel);
+        Assert.False(lead.HasGlyph);
+    }
+
+    [Fact]
+    public async Task Aggregates_that_draw_only_their_name_read_as_text_only()
+    {
+        var index = await ChartReferenceIndexes.S101Async();
+
+        // C_AGGR aggregates and Chart 1 Feature label themselves with a name;
+        // Text Placement positions other features' text
+        // but draw no symbol, line or fill (#1750).
+        foreach (var code in new[] { "ArchipelagicSeaLane", "DeepWaterRoute", "Chart1Feature", "TextPlacement" })
+        {
+            var feature = ChartReferenceIndexes.Feature(index, code);
+            var lead = LeadGlyph.For(feature, index, false);
+            Assert.False(feature.IsPortrayed);
+            Assert.True(feature.DrawsText, code);
+            Assert.Equal(LeadGlyphKind.TextOnly, lead.Kind);
+            Assert.True(lead.ShowsLabel);
+            Assert.False(lead.HasGlyph);
+        }
     }
 
     [Fact]

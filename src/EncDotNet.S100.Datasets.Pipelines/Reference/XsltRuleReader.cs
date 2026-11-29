@@ -113,6 +113,9 @@ internal static partial class XsltRuleReader
                 case "viewingGroup" when int.TryParse(element.Value.Trim(), out _):
                     facts.Add(new RuleFact(RuleFactKind.ViewingGroup, element.Value.Trim(), conditions, line, owner));
                     break;
+                case "textInstruction":
+                    facts.Add(new RuleFact(RuleFactKind.Text, "text", conditions, line, owner));
+                    break;
                 case "colorFill":
                     if (element.Elements().FirstOrDefault(e => e.Name.LocalName == "color") is { } color
                         && NamePattern().IsMatch(color.Value.Trim()))

@@ -989,6 +989,21 @@ artwork and builds its legend row for `LegendGlyphRenderer`. SoundCharts'
 Reference tab and `s100 reference export` both use them, so they say and
 draw the same things.
 
+`LeadGlyph.For` prefers, in turn: the feature type's own point symbol (never
+the default `?`), its colour fills as an area patch, its area fill, then its
+line. A line feature type (only the `curve` primitive) tries its line first,
+solid before dashed, so Depth Contour leads with its `DEPCN` line rather than
+the safety contour label. A symbol family a rule assembles from digits, such
+as `SOUNDG`, leads only when nothing else does, and `IsFamilyMember` marks
+it. When the rules draw no symbol, line or fill, the kind is `TextOnly` if
+they draw text (`FeatureTypeEntry.DrawsText`, as for Deep Water Route's name)
+and `NotDrawn` otherwise (Data Coverage); `ShowsLabel` tells a host to show
+a label instead of artwork.
+
+A probe outcome records a plain line as `pen:DEPCN,0.32,solid`;
+`PenUse.FromPart` reads it back (and an older `line:_simple_` as a grey
+line), so a host can draw a variant cell's line as a `LeadGlyphKind.Pen`.
+
 ```csharp
 var beacon = (FeatureTypeEntry)index.FeatureTypes.First(f => f.Code == "LateralBeacon");
 foreach (var use in beacon.Uses)

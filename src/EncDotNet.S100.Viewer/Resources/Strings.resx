@@ -9437,6 +9437,22 @@
     <value>No symbol of its own</value>
     <comment>Shown on a Chart reference tile when the feature type draws nothing of its own</comment>
   </data>
+  <data name="ChartReference_NotDrawn" xml:space="preserve">
+    <value>Not drawn</value>
+    <comment>Shown on a Chart reference tile when no portrayal rule draws the feature type, such as an aggregate or Data Coverage (#1750)</comment>
+  </data>
+  <data name="ChartReference_NotDrawnTip" xml:space="preserve">
+    <value>Not drawn on the chart: no rule draws a symbol, line, fill or text for it.</value>
+    <comment>Tooltip and large-glyph text of a Chart reference tile whose feature type no rule draws (#1750)</comment>
+  </data>
+  <data name="ChartReference_TextOnly" xml:space="preserve">
+    <value>Text only</value>
+    <comment>Shown on a Chart reference tile when the rules draw only text, such as the feature's name, for the feature type (#1750)</comment>
+  </data>
+  <data name="ChartReference_TextOnlyTip" xml:space="preserve">
+    <value>Drawn as text only, such as its name: no symbol, line or fill.</value>
+    <comment>Tooltip and large-glyph text of a Chart reference tile whose feature type the rules draw as text only (#1750)</comment>
+  </data>
   <data name="ChartReference_Tag_Base" xml:space="preserve">
     <value>Base</value>
     <comment>Display category tag: Display Base</comment>
@@ -9780,6 +9796,14 @@
   <data name="Reference_Variants_EveryCase" xml:space="preserve">
     <value>Every case</value>
     <comment>Row label of a variant table whose drawing no attribute changes</comment>
+  </data>
+  <data name="Reference_Line" xml:space="preserve">
+    <value>Line</value>
+    <comment>Name of a plain line a rule draws when its colour is unknown (#1750)</comment>
+  </data>
+  <data name="Reference_LineNamed" xml:space="preserve">
+    <value>Line: {0}</value>
+    <comment>Name of a plain line a rule draws, by its colour's name, such as "Line: Depth contour" (#1750). {0} is the colour.</comment>
   </data>
   <data name="Reference_Variants_NotDrawn" xml:space="preserve">
     <value>Not drawn</value>

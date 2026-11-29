@@ -133,10 +133,25 @@ internal static class ProbeValues
     /// contour pair is told apart by colour alone (<c>colour:DEPMD</c>,
     /// <c>colour:DEPDW</c>).
     /// </summary>
+    /// <remarks>
+    /// For a line feature type (<paramref name="lineType"/>) a line style or
+    /// plain line comes first, as <see cref="LeadGlyph.For(FeatureTypeEntry, ChartReferenceIndex, bool)"/>
+    /// leads with it, so Depth Contour's cells show its line, not the safety
+    /// contour label (#1750).
+    /// </remarks>
     /// <param name="outcome">The outcome.</param>
-    public static string? MainPart(ProbeOutcome outcome)
+    /// <param name="lineType">Whether the outcome's feature type is a line feature type.</param>
+    public static string? MainPart(ProbeOutcome outcome, bool lineType = false)
     {
         ArgumentNullException.ThrowIfNull(outcome);
+        if (lineType)
+        {
+            var line = outcome.Parts.FirstOrDefault(p => Split(p).Kind == "line" && !IsPlainLine(p))
+                ?? outcome.Parts.FirstOrDefault(IsPlainLine);
+            if (line is not null)
+                return line;
+        }
+
         var symbol = outcome.Parts.FirstOrDefault(p => Split(p) is ("symbol", var id) && !LeadGlyph.DefaultSymbols.Contains(id));
         if (symbol is not null)
             return symbol;

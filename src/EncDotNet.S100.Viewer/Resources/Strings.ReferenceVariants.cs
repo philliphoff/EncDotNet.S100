@@ -31,6 +31,10 @@ internal static partial class Strings
 
     public static string Reference_Variants_NotDrawn => Get(nameof(Reference_Variants_NotDrawn));
 
+    public static string Reference_Line => Get(nameof(Reference_Line));
+
+    public static string Reference_LineNamed => Get(nameof(Reference_LineNamed));
+
     public static string Reference_Variants_FallbackDrawn => Get(nameof(Reference_Variants_FallbackDrawn));
 
     public static string Reference_Variants_InputValue => Get(nameof(Reference_Variants_InputValue));

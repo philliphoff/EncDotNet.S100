@@ -111,6 +111,42 @@ public sealed partial class ReferenceExportCommandTests(ReferenceExportFixture f
     }
 
     [Fact]
+    public void Feature_types_the_rules_never_draw_say_so_instead_of_an_empty_tile()
+    {
+        // #1750: Data Coverage draws nothing, so its tile says "Not drawn".
+        var index = File.ReadAllText(Path.Combine(fixture.WithProbes, "index.html"));
+        var row = Regex.Match(index, "<a href=\"feature-types/DataCoverage.html\">(.*?)</a>").Groups[1].Value;
+        Assert.Contains("not-drawn", row, StringComparison.Ordinal);
+        Assert.Contains(">Not drawn<", row, StringComparison.Ordinal);
+        Assert.DoesNotContain(" empty\"", row, StringComparison.Ordinal);
+
+        var page = File.ReadAllText(Path.Combine(fixture.WithProbes, "feature-types", "DataCoverage.html"));
+        Assert.Contains("tile day big not-drawn", page, StringComparison.Ordinal);
+
+        // Deep Water Route draws its name only.
+        var route = Regex.Match(index, "<a href=\"feature-types/DeepWaterRoute.html\">(.*?)</a>").Groups[1].Value;
+        Assert.Contains(">Text only<", route, StringComparison.Ordinal);
+
+        // Depth Contour leads with its line, not a safety contour label's digits.
+        var contour = Regex.Match(index, "<a href=\"feature-types/DepthContour.html\">(.*?)</a>").Groups[1].Value;
+        Assert.DoesNotContain("SAFCON", contour, StringComparison.Ordinal);
+        Assert.Contains("<img", contour, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_plain_line_in_a_variant_cell_is_a_line_sample_named_by_its_colour()
+    {
+        // #1750: Depth Contour's cells drew "_simple_" over an empty tile.
+        var contour = File.ReadAllText(Path.Combine(fixture.WithProbes, "feature-types", "DepthContour.html"));
+        Assert.Contains("Line: Depth contour", contour, StringComparison.Ordinal);
+        Assert.Contains("glyphs/day/lines/DEPCN_0.32_solid.png", contour, StringComparison.Ordinal);
+        Assert.DoesNotContain("_simple_", contour, StringComparison.Ordinal);
+
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(fixture.WithProbes, "feature-types"), "*.html"))
+            Assert.DoesNotContain(">_simple_<", File.ReadAllText(file), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Lateral_beacon_merges_tables_per_style_and_names_inputs_that_change_nothing()
     {
         var beacon = File.ReadAllText(Path.Combine(fixture.WithProbes, "feature-types", "LateralBeacon.html"));

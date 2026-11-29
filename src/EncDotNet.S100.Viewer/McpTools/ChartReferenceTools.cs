@@ -200,7 +200,7 @@ internal static class ChartReferenceWire
     private static string FeatureTypeSummary(FeatureTypeEntry f)
     {
         if (!f.IsPortrayed)
-            return f.IsAbstract ? "Abstract; not drawn" : "Not drawn by a rule";
+            return f.IsAbstract ? "Abstract; not drawn" : f.DrawsText ? "Text only" : "Not drawn by a rule";
         var draws = f.Uses.Select(u => u.ItemId)
             .Concat(f.ColorFills.Select(c => c.Token))
             .Distinct(StringComparer.Ordinal)
