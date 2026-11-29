@@ -91,8 +91,8 @@ public sealed class TidePredictionDepthBasisTests
     public void With_only_predictions_the_Timeline_shows_the_next_48_hours()
     {
         var now = new DateTime(2026, 11, 12, 22, 20, 0, DateTimeKind.Utc);
-        var service = new GlobalTimeService { Clock = new FakeTimeProvider(new DateTimeOffset(now)) };
-        var timeline = new TimelineViewModel(service, timeFormat: null, new FakeTimeProvider(new DateTimeOffset(now)), action => action(), refresher: null, progress: null, scope: null, library: null);
+        var service = new TestTime(new FakeTimeProvider(new DateTimeOffset(now)));
+        var timeline = new TimelineViewModel(service.WithClock(new FakeTimeProvider(new DateTimeOffset(now))), timeFormat: null, action => action(), refresher: null, progress: null, scope: null, library: null);
         Assert.False(timeline.IsActive);
 
         service.SetOpenEndedTime(true);

@@ -347,7 +347,7 @@ public sealed class LegendLinkTests : IDisposable
         var report = scene.Report();
         var pickTab = new Tab { Id = ShellLayoutViewModel.PickReportTabId, Order = 10, Title = "Object information", ViewModel = report };
         var legendTab = new Tab { Id = ShellLayoutViewModel.LegendTabId, Order = 20, Title = "Legend", ViewModel = legendVm };
-        var timeline = new TimelineViewModel(new GlobalTimeService(), null, new FakeTimeProvider(), dispatch: action => action(), refresher: null, progress: null, scope: null, library: null);
+        var timeline = new TimelineViewModel(new TestTime(new FakeTimeProvider()).View, null, dispatch: action => action(), refresher: null, progress: null, scope: null, library: null);
         var layout = new ShellLayoutViewModel(new ViewerSettings { SettingsFilePath = _settingsPath }, [legendTab, pickTab], timeline, action => action());
         legendVm.CollapseAllCommand.Execute(null);
         LegendRevealEventArgs? reveal = null;

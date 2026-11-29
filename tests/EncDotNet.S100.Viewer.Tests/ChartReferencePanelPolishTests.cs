@@ -6,7 +6,6 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
 using EncDotNet.S100.Pipelines;
-using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.ChartReference;
 using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -202,7 +201,7 @@ public sealed class ChartReferencePanelPolishTests : IDisposable
         var page = new FakeTab { Id = ShellLayoutViewModel.ChartReferencePageTabId, Order = 53, FillsContent = true };
         var activity = new FakeTab { Id = ShellLayoutViewModel.ChartReferenceTabId, Order = 52 };
         var legend = new FakeTab { Id = ShellLayoutViewModel.LegendTabId, Order = 20, Dock = TabDock.Right, Title = "Legend" };
-        var timeline = new TimelineViewModel(new GlobalTimeService(), null, new FakeTimeProvider(), dispatch: action => action(), refresher: null, progress: null, scope: null, library: null);
+        var timeline = new TimelineViewModel(new TestTime(new FakeTimeProvider()).View, null, dispatch: action => action(), refresher: null, progress: null, scope: null, library: null);
         var layout = new ShellLayoutViewModel(new ViewerSettings { SettingsFilePath = _settingsPath }, [activity, page, legend], timeline, action => action())
         {
             MapWidth = 700, // an 1100 px window with the left dock open

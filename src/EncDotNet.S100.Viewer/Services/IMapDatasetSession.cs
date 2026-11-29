@@ -10,7 +10,7 @@ namespace EncDotNet.S100.Viewer.Services;
 /// <summary>
 /// What the viewer drives on one map's dataset session: the part of
 /// <see cref="MapsuiDatasetLayerSession"/> that <see cref="DatasetLoaderService"/>
-/// and <see cref="GlobalTimeService"/> use (split map, #1731).
+/// and <see cref="TimelineRange"/> use (split map, #1731).
 /// </summary>
 /// <remarks>
 /// Each map view has its own session over the one shared

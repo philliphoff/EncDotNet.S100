@@ -49,7 +49,7 @@ public sealed class PassageTimelineTests : IDisposable
 
     private sealed record Setup(
         PassageCheckFixture F,
-        GlobalTimeService Time,
+        TestTime Time,
         TimelineViewModel Timeline,
         FollowPassageService Follow,
         FakeTimeProvider Clock)
@@ -59,12 +59,12 @@ public sealed class PassageTimelineTests : IDisposable
 
     private static Setup Create(bool routeDeparture = true, Func<DateTime, float>? tide = null, Action<Action>? post = null)
     {
-        var time = new GlobalTimeService();
         var clock = new FakeTimeProvider(Now);
-        var f = new PassageCheckFixture(tide: tide ?? PassageCheckFixture.HighWaterUntil0750, viewTime: new TimelineViewTime(time, clock), post: post);
+        var time = new TestTime(clock);
+        var f = new PassageCheckFixture(tide: tide ?? PassageCheckFixture.HighWaterUntil0750, viewTime: time.View, post: post);
         if (!routeDeparture)
             f.Route.SetDeparture(null);
-        var timeline = new TimelineViewModel(time, new Utc(), clock, action => action(), refresher: null, progress: null, scope: null, library: null);
+        var timeline = new TimelineViewModel(time.WithClock(clock), new Utc(), action => action(), refresher: null, progress: null, scope: null, library: null);
         var follow = new FollowPassageService(f.Check, time);
         timeline.AttachPassage(f.Check, follow);
 
@@ -82,6 +82,7 @@ public sealed class PassageTimelineTests : IDisposable
                 new MapsuiMapTimedDataset("111FIXTURE", samples[0], samples[^1]) { ProductSpec = "S-111", DatasetId = "111FIXTURE", Samples = samples, ForecastRun = new DatasetForecastRun("S-111") },
             ],
         });
+        time.SetCurrentTime(At(7, 0));
         return new Setup(f, time, timeline, follow, clock);
     }
 

@@ -153,6 +153,8 @@ public sealed class CurrentStationOverlayTests : IDisposable
 
     private sealed class FixedViewTime(DateTime utc) : IViewTime
     {
+        DateTime? IViewTime.Time => ((IViewTime)this).Current.UtcDateTime;
+
         public DateTimeOffset Current => new(utc);
 
         public event EventHandler? Changed { add { } remove { } }

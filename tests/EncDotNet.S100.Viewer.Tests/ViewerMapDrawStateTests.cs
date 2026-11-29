@@ -23,7 +23,7 @@ public class ViewerMapDrawStateTests
         using var catalog = new ViewerDatasetCatalog(loader);
         var entry = new DatasetEntry(Fixture, "S-124");
         loader.RaiseLoaded(entry);
-        var drawState = new ViewerMapDrawState(new GlobalTimeService(), catalog);
+        var drawState = new ViewerMapDrawState(new TestTime(), catalog);
         var identify = new IdentifyFeaturesTool(catalog, drawState);
         // Part f1 is a point at 36.95N 76.0133W.
         var request = new IdentifyFeaturesRequest(36.95, -76.0133, RadiusMeters: 100);

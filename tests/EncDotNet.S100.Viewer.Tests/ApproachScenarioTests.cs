@@ -86,7 +86,7 @@ public sealed class ApproachScenarioTests(ApproachScenarioFixture fixture) : ICl
         public override DateTimeOffset GetUtcNow() => now;
     }
 
-    private sealed record Setup(RoutesService Routes, Route Route, PassageCheckService Check, GlobalTimeService Time, FollowPassageService Follow, RouteFindingsService Findings) : IDisposable
+    private sealed record Setup(RoutesService Routes, Route Route, PassageCheckService Check, TestTime Time, FollowPassageService Follow, RouteFindingsService Findings) : IDisposable
     {
         public void Dispose()
         {
@@ -191,7 +191,7 @@ public sealed class ApproachScenarioTests(ApproachScenarioFixture fixture) : ICl
         var catalog = new PassageCheckFixture.FixedCatalog(fixture.Datasets);
         var check = new PassageCheckService(routes, catalog, checks: () => [new ClearanceCheck()], debounce: TimeSpan.Zero, post: PassageCheckFixture.SerialPost, weather: new FixedWeatherLimits(), sources: PassageCheckFixture.NewSources(), warnings: null, mariner: null, options: null);
 
-        var time = new GlobalTimeService();
+        var time = new TestTime();
         var samples = CoverageWriters.Times(definition.WaterLevelStart, definition.WaterLevelEnd, TimeSpan.FromMinutes(10)).ToArray();
         time.ApplySnapshot(new MapsuiMapTimeSnapshot
         {

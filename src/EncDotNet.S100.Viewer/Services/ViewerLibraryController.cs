@@ -15,20 +15,20 @@ internal sealed class ViewerLibraryController : ILibraryReader
 {
     private readonly LibraryTreeViewModel _tree;
     private readonly LibraryRows _rows;
-    private readonly GlobalTimeService _viewTime;
+    private readonly ActiveViewTime _viewTime;
     private readonly Func<IReadOnlyList<KnownCatalogueSource>> _userCatalogues;
     private readonly Func<Action, Task> _dispatch;
 
     /// <summary>Creates the reader.</summary>
     /// <param name="tree">The Library tree, whose collections, sources and status lines the tools report.</param>
     /// <param name="rows">The Library's rows.</param>
-    /// <param name="viewTime">The Timeline's view time, for the <c>validAt</c> filter.</param>
+    /// <param name="viewTime">The active map's view time (D6), for the <c>validAt</c> filter.</param>
     /// <param name="userCatalogues">The catalogues the user added to the known sources.</param>
     /// <param name="dispatch">Runs a read on the UI thread.</param>
     public ViewerLibraryController(
         LibraryTreeViewModel tree,
         LibraryRows rows,
-        GlobalTimeService viewTime,
+        ActiveViewTime viewTime,
         Func<IReadOnlyList<KnownCatalogueSource>> userCatalogues,
         Func<Action, Task> dispatch)
     {
@@ -92,7 +92,7 @@ internal sealed class ViewerLibraryController : ILibraryReader
         if (query.ValidAtViewTime)
         {
             // No view time (no time-aware data loaded): nothing is valid at it.
-            if ((_viewTime.IsActive ? _viewTime.CurrentTime : (DateTime?)null) is not { } viewTime)
+            if ((_viewTime.Range.IsActive ? _viewTime.Time : null) is not { } viewTime)
                 return LibraryQuery.ScopeOf(_rows.Collections, query.SourceId) is null ? null : [];
             validAt = viewTime;
         }

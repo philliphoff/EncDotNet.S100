@@ -104,9 +104,9 @@ public sealed partial class LiveAccessibleNameTests
     [AvaloniaFact]
     public async Task Timeline_lanes_have_real_names()
     {
-        var service = new GlobalTimeService();
+        var service = new TestTime();
         var timeline = new TimelineViewModel(
-            service, null, new FakeTimeProvider(new DateTimeOffset(Run.AddHours(5))), action => action(),
+            service.WithClock(new FakeTimeProvider(new DateTimeOffset(Run.AddHours(5)))), null, action => action(),
             refresher: null,
             progress: null,
             scope: null,

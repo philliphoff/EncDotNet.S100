@@ -383,7 +383,7 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         _ = new EncDotNet.S100.Viewer.Services.LibraryTimelineLink(
             App.Services.GetRequiredService<LibraryPanelViewModel>(),
             _viewModel.Timeline,
-            App.Services.GetRequiredService<EncDotNet.S100.Viewer.Services.GlobalTimeService>(),
+            App.Services.GetRequiredService<EncDotNet.S100.Viewer.Services.ActiveViewTime>(),
             _viewModel.Layout);
 
         // Navigational warnings (#932): the no-sources state's Open Library.
@@ -810,11 +810,11 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         if (_startupOptions?.TimeStep is not { } raw || string.IsNullOrWhiteSpace(raw))
             return false;
 
-        var globalTime = App.Services.GetService<GlobalTimeService>();
-        if (globalTime is null || !globalTime.IsActive)
+        var times = App.Services.GetService<MapTimes>();
+        if (times is null || !times.Range.IsActive)
             return false;
 
-        var samples = globalTime.AllSamples;
+        var samples = times.Range.AllSamples;
         if (samples.Count == 0)
             return false;
 
@@ -839,7 +839,8 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
             return false;
         }
 
-        globalTime.SetCurrentTime(target);
+        // The active map's time; the link moves the others (split map step 3).
+        times.SetTime(null, target);
         return true;
     }
 

@@ -226,7 +226,7 @@ public sealed class KeysAndCertificatesViewModelTests : IDisposable
     {
         using var page = _keys.Page();
         var settings = TestSettings.Shell(new ViewerSettingsService(_keys.Settings), page);
-        var timeline = new TimelineViewModel(new GlobalTimeService(), null, _keys.Time, dispatch: UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
+        var timeline = new TimelineViewModel(new TestTime(_keys.Time).View, null, dispatch: UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
         var layout = new ShellLayoutViewModel(_keys.Settings, [], timeline, UiThread.Post);
 
         new KeysNavigator(() => page, () => settings, () => layout).Open(KeysTab.Authorities);

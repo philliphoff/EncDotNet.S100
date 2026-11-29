@@ -131,7 +131,7 @@ internal sealed partial class TimelineViewModel
             var spec = entries[0].Spec;
             if (!_lanes.TryGetValue(key, out var lane))
             {
-                lane = new TimelineLaneViewModel(key, null, spec, Product(spec).Color, _service.SetCurrentTime, _library);
+                lane = new TimelineLaneViewModel(key, null, spec, Product(spec).Color, _view.SetTime, _library);
                 _lanes[key] = lane;
             }
             var inView = filtering ? entries.Where(IsInView).ToList() : entries;

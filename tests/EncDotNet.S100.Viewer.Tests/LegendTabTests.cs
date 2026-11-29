@@ -484,7 +484,7 @@ public sealed class LegendTabTests : IDisposable
         var pickVm = TestPickReport.Create();
         var pick = new Tab2 { Id = ShellLayoutViewModel.PickReportTabId, Order = 10, Title = "Object information", ViewModel = pickVm };
         var legend = new Tab2 { Id = ShellLayoutViewModel.LegendTabId, Order = 20, Title = "Legend", ViewModel = legendVm };
-        var timeline = new TimelineViewModel(new GlobalTimeService(), null, new FakeTimeProvider(), dispatch: action => action(), refresher: null, progress: null, scope: null, library: null);
+        var timeline = new TimelineViewModel(new TestTime(new FakeTimeProvider()).View, null, dispatch: action => action(), refresher: null, progress: null, scope: null, library: null);
         var layout = new ShellLayoutViewModel(settings, [legend, pick], timeline, action => action());
         return (layout, pick, legend, legendVm, service, pickVm, settings);
     }

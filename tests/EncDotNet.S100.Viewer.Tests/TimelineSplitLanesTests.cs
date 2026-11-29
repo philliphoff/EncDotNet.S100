@@ -40,8 +40,8 @@ public sealed class TimelineSplitLanesTests
                 Datasets.Entries.Add(new DatasetEntry($"/tmp/{name}.h5", "S-111"));
             Panes = new TimelinePanes(Split, Datasets);
 
-            var service = new GlobalTimeService();
-            Timeline = new TimelineViewModel(service, null, new FakeTimeProvider(new DateTimeOffset(Run.AddHours(5))), action => action(), refresher: null, progress: null, scope: null, library: null);
+            var service = new TestTime();
+            Timeline = new TimelineViewModel(service.WithClock(new FakeTimeProvider(new DateTimeOffset(Run.AddHours(5)))), null, action => action(), refresher: null, progress: null, scope: null, library: null);
             var samples = Enumerable.Range(0, 49).Select(h => Run.AddHours(h)).ToArray();
             service.ApplySnapshot(new MapsuiMapTimeSnapshot
             {

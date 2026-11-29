@@ -24,12 +24,17 @@ internal interface ITimeAwareDataset
     }
 }
 
-internal static class GlobalTimeServiceTestSupport
+internal static class TimelineRangeTestSupport
 {
-    private static readonly ConditionalWeakTable<GlobalTimeService, State> States = new();
+    private static readonly ConditionalWeakTable<TimelineRange, State> States = new();
+
+    public static void Register(this TestTime time, DatasetEntry entry, ITimeAwareDataset dataset) =>
+        time.Range.Register(entry, dataset);
+
+    public static void Unregister(this TestTime time, DatasetEntry entry) => time.Range.Unregister(entry);
 
     public static void Register(
-        this GlobalTimeService service,
+        this TimelineRange service,
         DatasetEntry entry,
         ITimeAwareDataset dataset)
     {
@@ -38,7 +43,7 @@ internal static class GlobalTimeServiceTestSupport
     }
 
     public static void Unregister(
-        this GlobalTimeService service,
+        this TimelineRange service,
         DatasetEntry entry)
     {
         if (States.TryGetValue(service, out var state))
@@ -46,7 +51,7 @@ internal static class GlobalTimeServiceTestSupport
         Apply(service);
     }
 
-    private static void Apply(GlobalTimeService service)
+    private static void Apply(TimelineRange service)
     {
         var datasets = States.GetOrCreateValue(service).Datasets.Values;
         var samples = datasets
@@ -56,25 +61,11 @@ internal static class GlobalTimeServiceTestSupport
             .ToArray();
         var minimum = samples.Length > 0 ? samples[0] : (DateTime?)null;
         var maximum = samples.Length > 0 ? samples[^1] : (DateTime?)null;
-        var current = service.CurrentTime;
-        if (minimum is null || maximum is null)
-        {
-            current = null;
-        }
-        else if (current is null || current < minimum)
-        {
-            current = minimum;
-        }
-        else if (current > maximum)
-        {
-            current = maximum;
-        }
-
         service.ApplySnapshot(new MapsuiMapTimeSnapshot
         {
             Minimum = minimum,
             Maximum = maximum,
-            Current = current,
+            Current = minimum,
             Samples = samples,
             CoverageSegments = MergeSegments(
                 datasets,

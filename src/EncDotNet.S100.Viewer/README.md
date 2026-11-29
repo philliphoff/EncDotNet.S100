@@ -2303,8 +2303,20 @@ owns processor-to-layer rendering, replacement and removal, S-98
 cross-product order and suppression, active, visible, opacity and sub-layer
 state, scale windows, overlap suppression, time-aware registration and gating,
 render cancellation, and coalesced time and presentation refreshes.
-`MapPresentationState` creates product render contexts for the session, and
-`GlobalTimeService` only projects the session clock into timeline bindings.
+`MapPresentationState` creates product render contexts for the session.
+
+The view time is per map (split map step 3, #1797). `TimelineRange` projects
+the primary session's loaded range, samples, coverage and timed datasets into
+the Timeline, plus whether open-ended tide predictions give the view time a
+meaning. `MapTimes` keeps each map's time, its mode (Live or Pinned) and its
+Live offset, and the time link between maps: linked moves keep fixed offsets,
+and one map can be set alone (`SetTimeAlone`). It seeds a new pane from the
+active one, drops a closed pane, and runs the one-minute Live tick. Consumers
+read an `IViewTime` kind: `ActiveViewTime` (the Timeline, Library, Legend,
+DEPTHS, warnings panel and drawing services), `PickedViewTime` (Object
+information's charts and cards) or `MapViewTime` for one map. Until each
+session draws its own map's time, the loader pushes the active map's time to
+every session.
 
 ### Viewer coordinator boundary
 

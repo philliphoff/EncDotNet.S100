@@ -185,6 +185,8 @@ public sealed class ChartWaterLevelAdjustmentServiceTests
 
     private sealed class Time(DateTime current) : IViewTime
     {
+        DateTime? IViewTime.Time => ((IViewTime)this).Current.UtcDateTime;
+
         public DateTimeOffset Current { get; private set; } = new(current);
 
         public event EventHandler? Changed;

@@ -105,7 +105,7 @@ internal sealed class TestLibrary
         TimeProvider time,
         Func<CollectionSource, FeedHealth?>? feedHealth,
         INotificationService? notifications,
-        GlobalTimeService? viewTime,
+        TestTime? viewTime,
         ITimeFormatProvider? timeFormat,
         LibrarySync? sync,
         SecomIdentityDirectory? identities = null,
@@ -120,7 +120,7 @@ internal sealed class TestLibrary
         Action<Action> coalesce,
         TimeProvider time,
         Func<CollectionSource, FeedHealth?>? feedHealth,
-        GlobalTimeService? viewTime,
+        TestTime? viewTime,
         ITimeFormatProvider? timeFormat,
         LibrarySync? sync,
         SecomIdentityDirectory? identities = null,
@@ -128,8 +128,8 @@ internal sealed class TestLibrary
     {
         var tree = new LibraryTreeViewModel(
             _library, importer, new LibraryNodeStatus(_downloader, Download, sync, feedHealth, time), timeFormat, dispatch, time, identities, openKeys);
-        var details = new LibraryDetailsViewModel(_library, _downloader, Open, Download, OpenAsRoute, LoadLatest, PinRun, viewTime);
-        var list = new LibraryListViewModel(tree, Rows, _downloader, Open, Download, new CoalescingUiDispatcher(coalesce), viewTime);
+        var details = new LibraryDetailsViewModel(_library, _downloader, Open, Download, OpenAsRoute, LoadLatest, PinRun, viewTime?.View);
+        var list = new LibraryListViewModel(tree, Rows, _downloader, Open, Download, new CoalescingUiDispatcher(coalesce), viewTime?.View);
         return new(tree, list, details, portrayalWarm: null);
     }
 

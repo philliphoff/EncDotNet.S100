@@ -41,9 +41,9 @@ public sealed class ViewFrameTests
     [AvaloniaFact]
     public Task Time_hud_pinned_off_now()
     {
-        var service = new GlobalTimeService();
+        var service = new TestTime();
         var timeline = new TimelineViewModel(
-            service, new UtcTimeFormat(), new FakeTimeProvider(new DateTimeOffset(Run.AddHours(5))), action => action(),
+            service.WithClock(new FakeTimeProvider(new DateTimeOffset(Run.AddHours(5)))), new UtcTimeFormat(), action => action(),
             refresher: null,
             progress: null,
             scope: null,

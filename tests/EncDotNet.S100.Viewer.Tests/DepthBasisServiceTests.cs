@@ -207,6 +207,8 @@ public sealed class DepthBasisServiceTests : IDisposable
 
     private sealed class ManualViewTime : IViewTime
     {
+        DateTime? IViewTime.Time => ((IViewTime)this).Current.UtcDateTime;
+
         public DateTimeOffset Current { get; private set; } = new(2026, 10, 31, 14, 20, 0, TimeSpan.Zero);
 
         public event EventHandler? Changed;

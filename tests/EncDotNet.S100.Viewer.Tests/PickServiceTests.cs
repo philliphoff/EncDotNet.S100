@@ -28,7 +28,7 @@ public class PickServiceTests
             loader,
             notifications,
             viewModel.PickReport.Selection,
-            new GlobalTimeService(),
+            new TestTime(),
             new ViewerDatasetCatalog(loader),
             new EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache(new EncDotNet.S100.Crs.ProjNet.ProjNetCrsTransformFactory()),
             new NoWaterLevelSettings());
@@ -100,7 +100,7 @@ public class PickServiceTests
         var settings = new ViewerSettings();
         var catalogues = new PortrayalCatalogueManager();
         var datasets = new DatasetsViewModel(new StubLoader());
-        var timeline = new TimelineViewModel(new GlobalTimeService(), null, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(), dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
+        var timeline = new TimelineViewModel(new TestTime(new Microsoft.Extensions.Time.Testing.FakeTimeProvider()).View, null, dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
         var settingsVm = new ViewerSettingsService(settings);
         var routeStore = new EncDotNet.S100.Viewer.Services.RoutesService(new EncDotNet.S100.Viewer.Services.ClockViewTime(TimeProvider.System));
         var shellLayout = new ShellLayoutViewModel(settings, [], timeline, EncDotNet.S100.Viewer.Services.UiThread.Post);

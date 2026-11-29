@@ -63,7 +63,7 @@ public class DatasetOpeningOpenRecentTests : IDisposable
         recent = new StubRecentFilesService();
         notifications = Notifications.TestNotifications.Create();
         var datasets = new DatasetsViewModel(loader);
-        var timeline = new TimelineViewModel(new GlobalTimeService(), null, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(), dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
+        var timeline = new TimelineViewModel(new TestTime(new Microsoft.Extensions.Time.Testing.FakeTimeProvider()).View, null, dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
         return new DatasetOpeningViewModel(
             recent,
             notifications,

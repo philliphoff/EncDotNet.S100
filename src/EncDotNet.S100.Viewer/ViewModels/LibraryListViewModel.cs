@@ -48,7 +48,7 @@ internal sealed class LibraryListViewModel : ViewModelBase, ILibraryTapList, IDi
     private readonly Services.Notifications.IUiDispatcher _ui;
     private readonly TimeProvider _time;
     private readonly ITimer? _clock;
-    private readonly Services.GlobalTimeService? _viewTime;
+    private readonly Services.ActiveViewTime? _viewTime;
     private readonly Func<TimeFormat> _runFormat;
     private bool _atViewTime;
     private IReadOnlyList<LibraryItemViewModel> _textMatched = [];
@@ -70,7 +70,7 @@ internal sealed class LibraryListViewModel : ViewModelBase, ILibraryTapList, IDi
     /// <param name="open">Opens the listed items (Load as you pan).</param>
     /// <param name="download">Downloads the listed items (Download listed), and says which packages it unpacked.</param>
     /// <param name="ui">The UI thread: changes from other threads run there, and bursts of changes are coalesced into one refresh.</param>
-    /// <param name="viewTime">The time the map shows; <see langword="null"/> without a timeline.</param>
+    /// <param name="viewTime">The active map's time (D6); <see langword="null"/> without a timeline.</param>
     public LibraryListViewModel(
         LibraryTreeViewModel tree,
         LibraryRows rows,
@@ -78,7 +78,7 @@ internal sealed class LibraryListViewModel : ViewModelBase, ILibraryTapList, IDi
         OpenLibraryItemsWorkflow open,
         DownloadLibraryItemsWorkflow download,
         Services.Notifications.IUiDispatcher ui,
-        Services.GlobalTimeService? viewTime)
+        Services.ActiveViewTime? viewTime)
     {
         ArgumentNullException.ThrowIfNull(tree);
         ArgumentNullException.ThrowIfNull(rows);
@@ -111,8 +111,7 @@ internal sealed class LibraryListViewModel : ViewModelBase, ILibraryTapList, IDi
         if (_viewTime is not null)
         {
             // The "At view time" facet follows the Timeline (#711, handoff G2).
-            _viewTime.CurrentTimeChanged += _ => Dispatch(OnViewTimeChanged);
-            _viewTime.RangeChanged += () => Dispatch(OnViewTimeChanged);
+            _viewTime.Changed += (_, _) => Dispatch(OnViewTimeChanged);
         }
         _rows.StateChanged += OnLoaderChanged;
         _rows.ProgressChanged += OnDownloadProgress;
@@ -310,7 +309,7 @@ internal sealed class LibraryListViewModel : ViewModelBase, ILibraryTapList, IDi
     public string AtViewTimeTooltip => string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_LibraryAtViewTimeFormat, AtViewTimeCount);
 
     /// <summary>True when the Timeline has a view time, so "At view time" and the row's Timeline actions apply.</summary>
-    public bool HasViewTime => _viewTime?.CurrentTime is not null && _viewTime.IsActive;
+    public bool HasViewTime => _viewTime?.Time is not null && _viewTime.Range.IsActive;
 
     /// <summary>Of the datasets matching the text, how many hold data at the view time.</summary>
     public int AtViewTimeCount { get; private set; }
@@ -1013,7 +1012,7 @@ internal sealed class LibraryListViewModel : ViewModelBase, ILibraryTapList, IDi
         OnPropertyChanged(nameof(BulkScope));
     }
 
-    private DateTime? ViewTime => _viewTime?.IsActive == true ? _viewTime.CurrentTime : null;
+    private DateTime? ViewTime => _viewTime?.Range.IsActive == true ? _viewTime.Time : null;
 
     /// <summary>The Timeline's view time, while it has one (for the MCP <c>validAt</c> filter).</summary>
     internal DateTime? CurrentViewTime => ViewTime;

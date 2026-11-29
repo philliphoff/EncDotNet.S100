@@ -24,7 +24,7 @@ public sealed class DatasetLoaderSplitMapTests : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("split-map-loader-").FullName;
     private readonly DatasetProcessorOwner _owner = new();
-    private readonly GlobalTimeService _time = new();
+    private readonly TestTime _time = new();
     private readonly MapViews _views = new(new(), new(), new(), new DemandPlannerSet());
     private readonly CollectionLibrary _library;
     private readonly DatasetLoaderService _loader;
