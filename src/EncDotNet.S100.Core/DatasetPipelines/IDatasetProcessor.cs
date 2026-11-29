@@ -91,6 +91,26 @@ public interface IDatasetProcessor
     FeatureInfo? GetFeatureInfo(string featureRef);
 
     /// <summary>
+    /// Returns information about a feature identified by its reference string
+    /// at <paramref name="time"/>: a feature whose values vary with time (an
+    /// S-104 or S-111 station) reports the sample nearest it. Products whose
+    /// features don't vary with time ignore it and answer as
+    /// <see cref="GetFeatureInfo(string)"/>, which is the default.
+    /// </summary>
+    /// <remarks>
+    /// The time is the picked map's, not the last render's: two map panes can
+    /// render one processor at two times, so a processor keeps no selected
+    /// time for picks to read.
+    /// </remarks>
+    /// <param name="featureRef">The feature's reference string.</param>
+    /// <param name="time">
+    /// The time the picked map shows, or <c>null</c> for the feature's first
+    /// sample.
+    /// </param>
+    /// <returns>The feature's information, or <c>null</c> if it cannot be found.</returns>
+    FeatureInfo? GetFeatureInfo(string featureRef, DateTime? time) => GetFeatureInfo(featureRef);
+
+    /// <summary>
     /// Returns information about the feature at the given enumeration
     /// ordinal — the same index reported via
     /// <see cref="FeatureSummary.Ordinal"/> from
@@ -173,7 +193,7 @@ public interface IDatasetProcessor
     /// curve features), in feature-enumeration order. The reusable geographic
     /// complement to <see cref="GetCoverageInfo"/>: a caller resolves each hit
     /// to full attributes via <see cref="GetFeatureInfoAt"/> (or
-    /// <see cref="GetFeatureInfo"/>) and ranks the results across datasets
+    /// <see cref="GetFeatureInfo(string)"/>) and ranks the results across datasets
     /// itself — for example by a rendering paint stack, which the processor
     /// contract deliberately knows nothing about.
     /// </summary>
@@ -199,7 +219,7 @@ public interface IDatasetProcessor
     /// <summary>
     /// Enumerates a lightweight summary of every feature exposed by this
     /// processor — used to seed the viewer's feature-search index without
-    /// forcing a full <see cref="GetFeatureInfo"/> call per feature.
+    /// forcing a full <see cref="GetFeatureInfo(string)"/> call per feature.
     /// </summary>
     /// <remarks>
     /// Coverage products (S-102, S-104, S-111) and any processor that does
@@ -317,7 +337,7 @@ public sealed class FeatureInfo
     /// information bindings, S-421 route topology). Each reference's
     /// <see cref="FeatureReference.TargetRef"/> resolves against the
     /// same dataset's feature collection via
-    /// <see cref="IDatasetProcessor.GetFeatureInfo"/>. Empty for
+    /// <see cref="IDatasetProcessor.GetFeatureInfo(string)"/>. Empty for
     /// products that do not model cross-references.
     /// </summary>
     public IReadOnlyList<FeatureReference> References { get; init; }

@@ -142,7 +142,7 @@ public sealed class DynamicSourceProcessor :
     /// The source's snapshot can change between a hit test and the pick that
     /// follows it, so an ordinal isn't stable: this returns
     /// <see langword="null"/>, and hosts fall back to
-    /// <see cref="GetFeatureInfo"/> with the hit's feature reference.
+    /// <see cref="GetFeatureInfo(string)"/> with the hit's feature reference.
     /// </remarks>
     public FeatureInfo? GetFeatureInfoAt(int ordinal) => null;
 

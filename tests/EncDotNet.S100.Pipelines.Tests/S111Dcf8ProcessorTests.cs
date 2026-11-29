@@ -256,7 +256,7 @@ public class S111Dcf8ProcessorTests
     }
 
     [Fact]
-    public async Task GetFeatureInfo_StationRef_AfterRender_ReturnsCurrentTimeSample()
+    public async Task GetFeatureInfo_StationRef_ReportsTheSampleAtTheTimeAsked_NotTheLastRender()
     {
         var path = WriteFixture();
         try
@@ -264,11 +264,13 @@ public class S111Dcf8ProcessorTests
             using var catalogues = S111TestCatalogues.Create();
             var p = new S111DatasetProcessor(path, catalogues, IdentityFactory.Instance);
 
-            // Render at the second time-step; expected S1 speed = 0.6, dir = 50.
+            // Render at the third time-step, as another map pane would, then
+            // pick at the second: expected S1 speed = 0.6, dir = 50 (#1796).
             var secondStep = new DateTime(2024, 1, 1, 1, 0, 0, DateTimeKind.Utc);
-            _ = await new MapsuiDatasetRenderer(IdentityFactory.Instance).RenderAsync(p, new RenderContext { TimeStep = secondStep }, TestContext.Current.CancellationToken);
+            var thirdStep = new DateTime(2024, 1, 1, 2, 0, 0, DateTimeKind.Utc);
+            _ = await new MapsuiDatasetRenderer(IdentityFactory.Instance).RenderAsync(p, new RenderContext { TimeStep = thirdStep }, TestContext.Current.CancellationToken);
 
-            var info = p.GetFeatureInfo("station:S1");
+            var info = p.GetFeatureInfo("station:S1", secondStep);
 
             Assert.NotNull(info);
             Assert.Equal("SurfaceCurrent", info!.FeatureType);

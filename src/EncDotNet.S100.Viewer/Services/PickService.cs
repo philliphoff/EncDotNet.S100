@@ -180,7 +180,7 @@ internal sealed class PickService : IPickService
                     out var processor))
                 continue;
 
-            var info = processor.GetFeatureInfo(feature.FeatureRef);
+            var info = processor.GetFeatureInfo(feature.FeatureRef, _times.TimeOf(map));
             if (info is null)
                 continue;
 
@@ -375,7 +375,7 @@ internal sealed class PickService : IPickService
         ArgumentNullException.ThrowIfNull(featureRef);
         ArgumentNullException.ThrowIfNull(datasetFileName);
 
-        var info = processor.GetFeatureInfo(featureRef);
+        var info = processor.GetFeatureInfo(featureRef, _times.TimeOf(map: null));
         return PublishFeatureInfo(processor, info, datasetFileName);
     }
 

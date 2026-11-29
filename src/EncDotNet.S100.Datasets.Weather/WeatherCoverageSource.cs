@@ -49,8 +49,12 @@ namespace EncDotNet.S100.Datasets.Weather;
 /// </remarks>
 public sealed class WeatherCoverageSource : ICoverageSource
 {
-    /// <summary>The default number of decoded time steps kept, <c>2</c>.</summary>
-    public const int DefaultCacheCapacity = 2;
+    /// <summary>
+    /// The default number of decoded time steps kept, <c>4</c>: the current and
+    /// next step for each of two map panes at different times, so neither pane
+    /// evicts the other's steps.
+    /// </summary>
+    public const int DefaultCacheCapacity = 4;
 
     /// <summary>The coarsest overview level: level 2, the grid decimated 4× per axis.</summary>
     public const int MaxOverviewLevel = 2;

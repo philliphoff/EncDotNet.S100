@@ -956,7 +956,7 @@ internal enum TropicalCyclonePartKind
 /// <summary>
 /// One drawn part of a storm as a feature: a point, a line or an area, for
 /// drawing, hit tests and the catalog. Every part reports the storm when
-/// picked (<see cref="TropicalCycloneDatasetProcessor.GetFeatureInfo"/>).
+/// picked (<see cref="TropicalCycloneDatasetProcessor.GetFeatureInfo(string)"/>).
 /// </summary>
 internal sealed record TropicalCyclonePart : IS100Feature
 {

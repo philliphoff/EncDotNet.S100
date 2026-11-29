@@ -45,17 +45,9 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
     private readonly Dictionary<string, WaterLevelStation> _stationsById = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Last time-step selected via <see cref="RenderHeadlessAsync"/> for a station
-    /// series. Cached so <see cref="GetFeatureInfo"/> reports the sample
-    /// at the same time the rendered glyph is showing. <c>null</c> until
-    /// the first render.
-    /// </summary>
-    private DateTime? _stationSelectedTime;
-
-    /// <summary>
     /// Prefix used on the renderer's feature-ref tag for station-series
     /// point features. The remainder is the station identifier.
-    /// <see cref="GetFeatureInfo"/> recognises this prefix to route station
+    /// <see cref="GetFeatureInfo(string)"/> recognises this prefix to route station
     /// picks back through this processor.
     /// </summary>
     internal const string StationFeatureRefPrefix = "station:";
@@ -342,11 +334,12 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
 
     private Task<CoveragePortrayalResult> BuildGriddedAsync(RenderContext? context, CancellationToken cancellationToken)
     {
-        var source = _source!;
         var dataset = ((S104DatasetData.GriddedCoverage)_data).Dataset;
         int step = SelectedStep(context);
         var selectedTime = dataset.Coverages[step].TimePoint;
-        source.SelectTime(selectedTime);
+        // A copy at the step: the shared source never moves, so picks and
+        // site searches outside the render gate read a stable source.
+        var source = _source!.AtTime(selectedTime);
 
         var subLayer = BuildIsolineSubLayer(step, context, cancellationToken);
 
@@ -587,8 +580,6 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
             selectedTime = ds.MinTime ?? DateTime.UtcNow;
         }
 
-        _stationSelectedTime = selectedTime;
-
         var nativeToWgs84 = _crsTransformFactory.Create($"EPSG:{ds.HorizontalCRS ?? 4326}", "EPSG:4326");
         var palette = context?.Palette ?? PaletteType.Day;
 
@@ -705,13 +696,22 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
     };
 
     /// <summary>
-    /// Resolves dcf8 station picks routed via the renderer's feature-ref tag
-    /// the glyph layer attaches to each station point. Refs are formatted as
-    /// <c>"station:&lt;id&gt;"</c> (see <see cref="StationFeatureRefPrefix"/>).
-    /// For dcf2 gridded datasets and other refs this returns <c>null</c>;
-    /// callers should fall back to <see cref="GetCoverageInfo"/>.
+    /// Resolves a station pick at the station's first sample; see
+    /// <see cref="GetFeatureInfo(string, DateTime?)"/> to pick at a time.
     /// </summary>
-    public FeatureInfo? GetFeatureInfo(string featureRef)
+    public FeatureInfo? GetFeatureInfo(string featureRef) => GetFeatureInfo(featureRef, time: null);
+
+    /// <summary>
+    /// Resolves a station pick (<c>"station:&lt;id&gt;"</c>, see
+    /// <see cref="StationFeatureRefPrefix"/>) at the sample nearest
+    /// <paramref name="time"/>, or the station's first sample when it is
+    /// <c>null</c>. Returns <c>null</c> for a gridded dataset and other refs;
+    /// callers fall back to <see cref="GetCoverageInfo"/>.
+    /// </summary>
+    /// <param name="featureRef">The station's feature ref.</param>
+    /// <param name="time">The time the picked map shows, or <c>null</c>.</param>
+    /// <returns>The station's information, or <c>null</c>.</returns>
+    public FeatureInfo? GetFeatureInfo(string featureRef, DateTime? time)
     {
         ArgumentNullException.ThrowIfNull(featureRef);
 
@@ -723,7 +723,7 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         if (!_stationsById.TryGetValue(id, out var station))
             return null;
 
-        return BuildStationFeatureInfo(station, _stationSelectedTime);
+        return BuildStationFeatureInfo(station, time);
     }
 
     private FeatureInfo BuildStationFeatureInfo(WaterLevelStation station, DateTime? time)
@@ -862,8 +862,10 @@ public sealed class S104DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         if (source.AvailableTimes.Count == 0)
             return null;
 
+        // Sample a copy positioned at the time, so the pick neither races a
+        // render of another map pane nor moves the shared selection.
         var selectedTime = time ?? source.AvailableTimes[0];
-        source.SelectTime(selectedTime);
+        source = source.AtTime(selectedTime);
 
         var sample = CoveragePickHelper.Sample(source, _crsTransformFactory, latitude, longitude);
         if (sample is null)

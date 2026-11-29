@@ -1713,7 +1713,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
                 // level), when the render returned one.
                 var info = drawn is not null
                     ? drawn.GetFeatureInfoAt(hit.Ordinal) ?? drawn.GetFeatureInfo(hit.FeatureRef)
-                    : processor.GetFeatureInfoAt(hit.Ordinal) ?? processor.GetFeatureInfo(hit.FeatureRef);
+                    : processor.GetFeatureInfoAt(hit.Ordinal) ?? processor.GetFeatureInfo(hit.FeatureRef, currentTime);
                 if (info is null)
                     continue;
                 info = PickContributorRegistry.Default.Apply(info, processor);

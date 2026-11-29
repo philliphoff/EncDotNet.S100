@@ -191,19 +191,21 @@ public class S104Dcf8ProcessorTests
     }
 
     [Fact]
-    public async Task GetFeatureInfo_StationRef_AfterRender_ReturnsCurrentTimeSample()
+    public async Task GetFeatureInfo_StationRef_ReportsTheSampleAtTheTimeAsked_NotTheLastRender()
     {
         var path = WriteFixture();
         try
         {
             var p = new S104DatasetProcessor(path, IdentityFactory.Instance);
 
-            // Render at the second time-step; GetFeatureInfo should report
-            // the value at the same step (height = 1.5, trend = 2 for Alpha).
+            // Render at the third time-step, as another map pane would, then
+            // pick at the second: the pick reports the second step
+            // (height = 1.5, trend = 2 for Alpha), not the render's (#1796).
             var secondStep = new DateTime(2024, 1, 1, 1, 0, 0, DateTimeKind.Utc);
-            _ = await new MapsuiDatasetRenderer(IdentityFactory.Instance).RenderAsync(p, new RenderContext { TimeStep = secondStep }, TestContext.Current.CancellationToken);
+            var thirdStep = new DateTime(2024, 1, 1, 2, 0, 0, DateTimeKind.Utc);
+            _ = await new MapsuiDatasetRenderer(IdentityFactory.Instance).RenderAsync(p, new RenderContext { TimeStep = thirdStep }, TestContext.Current.CancellationToken);
 
-            var info = p.GetFeatureInfo("station:Alpha");
+            var info = p.GetFeatureInfo("station:Alpha", secondStep);
 
             Assert.NotNull(info);
             Assert.Equal("WaterLevel", info!.FeatureType);

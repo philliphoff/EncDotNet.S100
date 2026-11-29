@@ -155,6 +155,8 @@ application but not under NativeAOT. Reading works under both.
   `null` height. The MCP server's `sample` tool uses it for time
   windows.
 - **`S104CoverageSource`**: the `ICoverageSource` for the coverage pipeline.
+  `AtTime` returns a copy at another time step without moving this one, so
+  a pick at one time can run beside a render at another.
 - **`S104CoverageStyle`**: the SoundCharts portrayal of water level: the
   palette, station symbols, instruction builders, isoline interval and label
   formats. See [Portrayal](#portrayal).
