@@ -96,11 +96,12 @@ public sealed class ChartReferenceArtwork
                             return null;
                         }
 
-                        return Builder(colors).Fill(id, label);
+                        // An inset patch with an edge, as a colour fill's (#1682).
+                        return Builder(colors).Fill(id, label) with { Edge = EdgeOf(colors) };
                     }
 
                 case LeadGlyphKind.Area when glyph.AreaToken is { } token:
-                    return new SymbolLegendEntry(Patch(Resolve(colors, token), colors.TryResolve("CHGRD", out var edge) ? edge : "#808080"), label);
+                    return new SymbolLegendEntry(Patch(Resolve(colors, token), EdgeOf(colors)), label);
 
                 case LeadGlyphKind.Pen when glyph.Pen is { } pen:
                     return new LineLegendEntry(Sample(pen, Resolve(colors, pen.Token)), label);
@@ -119,6 +120,8 @@ public sealed class ChartReferenceArtwork
     /// A small area patch, as the Legend shows an area: a rounded square
     /// filled with <paramref name="fill"/> and edged with
     /// <paramref name="edge"/>, as a symbol SVG so a tile keeps it inset (#1650).
+    /// An area fill pattern is drawn as the same patch, with its
+    /// <see cref="FillLegendEntry.Edge"/> (#1682).
     /// </summary>
     /// <param name="fill">The fill colour as a hex string.</param>
     /// <param name="edge">The edge colour as a hex string.</param>
@@ -131,6 +134,10 @@ public sealed class ChartReferenceArtwork
             CultureInfo.InvariantCulture,
             $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12mm\" height=\"12mm\" viewBox=\"0 0 12 12\"><rect x=\"0.3\" y=\"0.3\" width=\"11.4\" height=\"11.4\" rx=\"1.6\" fill=\"{fill}\" stroke=\"{edge}\" stroke-width=\"0.6\" /></svg>");
     }
+
+    // The edge of an area patch: the chart grey, CHGRD.
+    private static string EdgeOf(ColorPalette palette) =>
+        palette.TryResolve("CHGRD", out var edge) ? edge : "#808080";
 
     private static LegendLineSample Sample(PenUse pen, string color)
     {

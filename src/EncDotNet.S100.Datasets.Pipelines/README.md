@@ -1000,6 +1000,12 @@ they draw text (`FeatureTypeEntry.DrawsText`, as for Deep Water Route's name)
 and `NotDrawn` otherwise (Data Coverage); `ShowsLabel` tells a host to show
 a label instead of artwork.
 
+`ChartReferenceArtwork.BuildAsync` draws both kinds of area as the same
+inset patch: a rounded square edged in the palette's `CHGRD`. A colour fill
+is a `SymbolLegendEntry` of that square; an area fill is a `FillLegendEntry`
+with its `Edge` set, so `LegendGlyphRenderer` clips the pattern inside the
+square instead of filling the whole tile, as Seabed Area's `RCKLDG01` shows.
+
 A probe outcome records a plain line as `pen:DEPCN,0.32,solid`;
 `PenUse.FromPart` reads it back (and an older `line:_simple_` as a grey
 line), so a host can draw a variant cell's line as a `LeadGlyphKind.Pen`.
