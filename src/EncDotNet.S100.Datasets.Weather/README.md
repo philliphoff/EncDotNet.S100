@@ -174,7 +174,8 @@ expects:
 - **Time.** `AvailableTimes` is the union of the parameters' valid times.
   `SelectTime` picks the exact match, or else the nearest.
 - **Lazy decoding.** A step is decoded the first time `Sample` needs it, and
-  the most recently used steps are kept (`CacheCapacity`, default 2).
+  the most recently used steps are kept (`CacheCapacity`, default 4: two
+  steps for each of two map panes).
 - **Overview levels.** Levels 1 and 2 decimate the grid 2× and 4× per axis
   (keeping every second or fourth point), offered while both axes keep at
   least two points.

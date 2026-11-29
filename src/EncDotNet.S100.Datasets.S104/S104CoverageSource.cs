@@ -85,6 +85,26 @@ public class S104CoverageSource : ICoverageSource
         }
     }
 
+    /// <summary>
+    /// Returns a new source over the same dataset, positioned at the time
+    /// step <see cref="SelectTime"/> would choose for <paramref name="time"/>.
+    /// This source's own selection is left as it is.
+    /// </summary>
+    /// <remarks>
+    /// The copy shares the decoded grids and costs one small object, so a
+    /// caller that samples one time while another thread renders this source
+    /// at another time (a pick in one map pane during a render of a second
+    /// pane) can use it instead of serialising select-then-sample.
+    /// </remarks>
+    /// <param name="time">The requested time.</param>
+    /// <returns>A source positioned at the step nearest <paramref name="time"/>.</returns>
+    public S104CoverageSource AtTime(DateTime time)
+    {
+        var source = new S104CoverageSource(_dataset);
+        source.SelectTime(time);
+        return source;
+    }
+
     /// <inheritdoc/>
     public IReadOnlyList<DateTime> AvailableTimes =>
         _dataset.Coverages.Select(c => c.TimePoint).ToList();

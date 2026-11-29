@@ -297,6 +297,52 @@ public class S102CoveragePyramidTests
         }
     }
 
+    [Fact]
+    public async Task Processor_PickAfterZoomedOutRender_SamplesTheBaseGrid()
+    {
+        // A zoomed-out render (another map pane's) leaves its overview level
+        // on the render source; a pick still reads the full-resolution cell
+        // (#1796).
+        var path = WriteSyntheticGrid();
+        using var manager = CreateCatalogueManager();
+        using var processor = new S102DatasetProcessor(
+            path,
+            manager,
+            TestLuaEngine.Create(),
+            new ProjNetCrsTransformFactory());
+
+        try
+        {
+            await processor.BuildCoveragePortrayalAsync(
+                new RenderContext
+                {
+                    Viewport = new Viewport
+                    {
+                        MinLatitude = 49.9,
+                        MaxLatitude = 50.18,
+                        MinLongitude = -1.1,
+                        MaxLongitude = -0.82,
+                        WidthPixels = 4,
+                        HeightPixels = 4,
+                        ScaleDenominator = 200_000,
+                    },
+                },
+                TestContext.Current.CancellationToken);
+
+            // Cell (5,6): depth 10 + 5 + 0.6.
+            var info = processor.GetCoverageInfo(50.055, -0.935, time: null);
+
+            Assert.NotNull(info);
+            Assert.Equal("(5,6)", info.FeatureRef);
+            Assert.Equal("15.6", info.Attributes.Single(a => a.Code == "depth").RawValue);
+            Assert.Equal(15.6f, (float)processor.SampleBaseDepth(50.055, -0.935)!.Value.DepthMetres, 3);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static PortrayalCatalogueManager CreateCatalogueManager()
     {
         var manager = new PortrayalCatalogueManager();

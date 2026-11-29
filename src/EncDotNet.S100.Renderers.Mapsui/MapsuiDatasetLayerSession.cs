@@ -1709,7 +1709,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             foreach (var hit in hits)
             {
                 var info = processor.GetFeatureInfoAt(hit.Ordinal)
-                    ?? processor.GetFeatureInfo(hit.FeatureRef);
+                    ?? processor.GetFeatureInfo(hit.FeatureRef, currentTime);
                 if (info is null)
                     continue;
                 info = PickContributorRegistry.Default.Apply(info, processor);

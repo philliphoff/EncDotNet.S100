@@ -111,6 +111,8 @@ trimmed application but not under NativeAOT. Reading works under both.
   **`SurfaceCurrentStation`**: a grid at one time step, its values, and one
   station's series.
 - **`S111CoverageSource`**: the `ICoverageSource` for the coverage pipeline.
+  `AtTime` returns a copy at another time step without moving this one, so
+  a pick at one time can run beside a render at another.
 - **`S111PortrayalCatalogue`**: the arrow portrayal. See
   [Portrayal](#portrayal).
 - **`S111SpeedBandReader`**: reads the nine speed bands and three scale

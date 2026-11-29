@@ -597,6 +597,14 @@ state of each dataset when layers are replaced. The session also uses
 ordering, suppression, authority changes and the active dataset's layer band,
 so SoundCharts doesn't have to.
 
+A processor keeps no time for picks to read. Two map panes can render one
+processor at two times, so a pick passes the picked map's time:
+`GetCoverageInfo(latitude, longitude, time)` samples at that time, and
+`GetFeatureInfo(featureRef, time)` reports an S-104 or S-111 station at the
+sample nearest it. The S-104 and S-111 processors render and pick from a copy
+of their coverage source at the time (`AtTime`), so a pick never waits for or
+races a render at another time.
+
 ## Pick services and dataset catalog
 
 The pick logic, which finds the vector features and samples the coverage values
