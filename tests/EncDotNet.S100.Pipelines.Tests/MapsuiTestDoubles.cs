@@ -123,6 +123,14 @@ internal class StubProcessor :
 
     public TimeSpan Delay { get; set; }
 
+    /// <summary>
+    /// When set, a render that starts blocks until
+    /// <see cref="ReleaseDelayedRender"/> completes or the render is
+    /// cancelled. Unlike <see cref="Delay"/> there is no timer, so a test the
+    /// runner holds up can't find the render already finished (#1684).
+    /// </summary>
+    public bool HoldUntilReleased { get; set; }
+
     public TaskCompletionSource? RenderStarted { get; set; }
 
     public TaskCompletionSource ReleaseDelayedRender { get; } =
@@ -212,10 +220,15 @@ internal class StubProcessor :
             throw new InvalidOperationException("Render failed.");
         var version = Version;
         var delay = Delay;
+        var hold = HoldUntilReleased;
         RenderStarted?.TrySetResult();
         if (RenderHook is { } hook)
             await hook(cancellationToken);
-        if (delay > TimeSpan.Zero)
+        if (hold)
+        {
+            await ReleaseDelayedRender.Task.WaitAsync(cancellationToken);
+        }
+        else if (delay > TimeSpan.Zero)
         {
             await Task.WhenAny(
                 Task.Delay(delay, cancellationToken),
