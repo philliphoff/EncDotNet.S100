@@ -200,10 +200,14 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
     public IReadOnlyList<ILayer> CurrentStackedLayers =>
         _sessions.Reader?.GetStackedLayers() ?? [];
 
-    public Task<IReadOnlyList<S100Pick>> PickAsync(GeographicPickQuery query, CancellationToken cancellationToken = default) =>
-        _sessions.Reader is not { } session
+    public Task<IReadOnlyList<S100Pick>> PickAsync(GeographicPickQuery query, MapViewId? map, CancellationToken cancellationToken = default)
+    {
+        // The picked map's own session (split map step 3 §2.8), else the active map's.
+        var session = (map is { } picked ? _sessions.SessionOf(picked) : null) ?? _sessions.Reader;
+        return session is null
             ? Task.FromResult<IReadOnlyList<S100Pick>>([])
             : session.Query.PickAsync(query, cancellationToken);
+    }
 
     public IReadOnlyList<LayerStackEntry> CurrentStackEntries =>
         _sessions.Reader?.GetLayerStackEntries() ?? [];

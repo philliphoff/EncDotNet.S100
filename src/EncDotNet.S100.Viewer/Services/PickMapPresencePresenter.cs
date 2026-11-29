@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.ViewModels;
 
@@ -9,7 +10,8 @@ namespace EncDotNet.S100.Viewer.Services;
 /// <summary>
 /// Fills Object information's "Shown in" chips and "Other maps" rows while
 /// the map is split (split map design note D11, #1733). The report itself is
-/// at the picked map's time. The picked map is the one the pick names
+/// at the picked map's time; each Other maps row gives another map's time
+/// and, for a time-varying value, the value then (step 3 §2.8). The picked map is the one the pick names
 /// (<see cref="PickReportViewModel.PickedMap"/>, #1763), which need not be
 /// active: an MCP <c>pick_features</c> with <c>select</c> and a <c>map</c>
 /// doesn't activate it. A pick that names no map is reported at the map
@@ -112,8 +114,9 @@ internal sealed class PickMapPresencePresenter : IDisposable
                 command));
         }
 
-        // Other maps at a time other than the picked map's (step 3). In
-        // step 1 every map has the same time, so there are none.
+        // Other maps at a time other than the picked map's, with the value
+        // at that map's time (step 3 §2.8). With times linked at no offset
+        // there are none.
         var picked = _pickedView is { } view && panes.Any(p => ReferenceEquals(p.View, view))
             ? view
             : _split.Views.Active;
@@ -127,16 +130,71 @@ internal sealed class PickMapPresencePresenter : IDisposable
             {
                 continue;
             }
-            rows.Add(new PickOtherMapRow(
-                string.Format(
-                    CultureInfo.CurrentCulture,
-                    Strings.SplitMap_OtherMapAtFormat,
-                    pane.Label,
-                    TimeFormatting.FormatClock(time, _timeFormat.Current)),
-                $"PickReport.OtherMaps.{pane.Id.Value}"));
+            var clock = TimeFormatting.FormatClock(time, _timeFormat.Current);
+            var text = ValueAt(pane.View, hit, time) is { } value
+                ? string.Format(CultureInfo.CurrentCulture, Strings.SplitMap_OtherMapValueFormat, pane.Label, clock, value)
+                : string.Format(CultureInfo.CurrentCulture, Strings.SplitMap_OtherMapAtFormat, pane.Label, clock);
+            rows.Add(new PickOtherMapRow(text, $"PickReport.OtherMaps.{pane.Id.Value}"));
         }
 
         _report.SetMapPresence(chips, rows);
+    }
+
+    // The attributes whose value changes with time and is worth a row: the
+    // water level (S-104 §10.2) and the current (S-111 §10.2).
+    private static readonly string[] TimeVaryingCodes = ["waterLevelHeight", "surfaceCurrentSpeed", "surfaceCurrentDirection"];
+
+    private const string StationFeatureRefPrefix = "station:";
+
+    /// <summary>
+    /// The picked feature's value in <paramref name="view"/> at its
+    /// <paramref name="time"/> (D11): whether a warning is in force there,
+    /// "No data" when the dataset has no sample then, or the water level or
+    /// current sampled from the same processor at that time (coverage picks
+    /// are stateless, step 3 slice 0b). <see langword="null"/> when the
+    /// feature has no time-varying value, or the map doesn't draw its dataset.
+    /// </summary>
+    private string? ValueAt(IMapViewCapabilities view, PickHit hit, DateTime time)
+    {
+        var presence = PickPresence.Judge(view, hit);
+        if (presence == PickPresenceKind.DatasetHidden)
+            return null;
+        if (hit.NavigationalWarning is not null || NavigationalWarningsService.IsWarningProduct(hit.ProductSpec))
+            return presence == PickPresenceKind.NotInForce ? Strings.SplitMap_NotInForce : Strings.SplitMap_InForce;
+        if (presence == PickPresenceKind.NoData)
+            return Strings.SplitMap_NoData;
+        if (hit.OwningProcessor is not { } processor || hit.FeatureRef is not { Length: > 0 } featureRef
+            || !hit.Attributes.Any(a => TimeVaryingCodes.Contains(a.Code)))
+        {
+            return null;
+        }
+
+        FeatureInfo? info;
+        try
+        {
+            // A station answers at the sample nearest the time; a grid cell is
+            // sampled again at the pick's location, and must be the same cell.
+            info = featureRef.StartsWith(StationFeatureRefPrefix, StringComparison.Ordinal)
+                ? processor.GetFeatureInfo(featureRef, time)
+                : _report.Location is { } at
+                    && processor.GetCoverageInfo(at.Latitude, at.Longitude, time) is { } sampled
+                    && string.Equals(sampled.FeatureRef, featureRef, StringComparison.Ordinal)
+                    ? sampled
+                    : null;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A grid that can't be read leaves the row with its time only.
+            return null;
+        }
+
+        if (info is null)
+            return null;
+        var values = TimeVaryingCodes
+            .Select(code => info.Attributes.FirstOrDefault(a => a.Code == code)?.DisplayValue)
+            .Where(v => v is { Length: > 0 })
+            .ToList();
+        return values.Count == 0 ? null : string.Join(" ", values);
     }
 
     /// <summary>Unsubscribes. Idempotent.</summary>

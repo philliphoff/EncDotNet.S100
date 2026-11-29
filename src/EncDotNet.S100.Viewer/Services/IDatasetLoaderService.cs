@@ -243,10 +243,16 @@ internal interface IDatasetLoaderService
     /// S-98 stack (map rendering slice&#160;8). Empty when there is no map.
     /// </summary>
     /// <param name="query">The point, radius and resolution to pick at.</param>
+    /// <param name="map">
+    /// The map picked in: its own session picks, so the pick sees that map's
+    /// hidden warnings and samples at its time (split map step 3 §2.8). An
+    /// unknown map, or <see langword="null"/>, picks on the active map's.
+    /// </param>
     /// <param name="cancellationToken">Cancels the pick.</param>
     /// <returns>The picks, topmost first.</returns>
     Task<IReadOnlyList<EncDotNet.S100.Renderers.Mapsui.S100Pick>> PickAsync(
         EncDotNet.S100.Renderers.Mapsui.GeographicPickQuery query,
+        MapViewId? map,
         CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<EncDotNet.S100.Renderers.Mapsui.S100Pick>>([]);
 

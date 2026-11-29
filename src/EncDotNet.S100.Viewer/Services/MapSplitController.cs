@@ -1,4 +1,3 @@
-using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Viewer.ViewModels;
 
@@ -61,7 +60,10 @@ internal sealed class MapSplitController
     /// <summary>The reason a map doesn't draw the feature's dataset.</summary>
     public const string DatasetHidden = "dataset_hidden";
 
-    /// <summary>The reason the feature doesn't exist at the map's time (step 3).</summary>
+    /// <summary>
+    /// The reason the feature isn't drawn at the map's time (step 3 §2.8): an
+    /// S-124 part not in force then, or a dataset with no sample then.
+    /// </summary>
     public const string NotAtTime = "not_at_time";
 
     /// <summary>The reason the pick is outside the map's view, or its pane is folded.</summary>
@@ -149,19 +151,27 @@ internal sealed class MapSplitController
 
     /// <summary>
     /// Which maps show a picked feature at a point (D10, D28): a map shows it
-    /// when it draws the feature's dataset and the point is in its view.
+    /// when it draws the feature's dataset, draws the feature at its own time
+    /// (step 3 §2.8, <see cref="PickPresence.Judge(IMapViewCapabilities, string?, string?)"/>)
+    /// and the point is in its view.
     /// </summary>
     /// <param name="datasetId">The feature's dataset, or <see langword="null"/> for an overlay feature every map draws.</param>
+    /// <param name="featureRef">The feature's id in its dataset, or <see langword="null"/>.</param>
     /// <param name="latitude">The pick's latitude.</param>
     /// <param name="longitude">The pick's longitude, in any world copy.</param>
     /// <returns>One entry per map, in reading order.</returns>
-    public Task<IReadOnlyList<MapShownIn>> ShownInAsync(string? datasetId, double latitude, double longitude) =>
+    public Task<IReadOnlyList<MapShownIn>> ShownInAsync(string? datasetId, string? featureRef, double latitude, double longitude) =>
         RunAsync<IReadOnlyList<MapShownIn>>(() =>
         [
             .. _split.Panes.Select(pane =>
             {
-                var reason = !Draws(pane.View, datasetId) ? DatasetHidden
-                    : pane.IsFolded || !InView(pane.View.Viewport.Current, latitude, longitude) ? OutOfView
+                var reason = PickPresence.Judge(pane.View, datasetId, featureRef) switch
+                {
+                    PickPresenceKind.DatasetHidden => DatasetHidden,
+                    PickPresenceKind.NotInForce or PickPresenceKind.NoData => NotAtTime,
+                    _ => null,
+                };
+                reason ??= pane.IsFolded || !InView(pane.View.Viewport.Current, latitude, longitude) ? OutOfView
                     : null;
                 return new MapShownIn(pane.Id.Value, reason is null, reason);
             }),
@@ -217,14 +227,6 @@ internal sealed class MapSplitController
     /// "n of m datasets" counts it (D18). The display settings can still hide it.
     /// </summary>
     private static bool Draws(DatasetEntry entry, MapViewId map) => entry.IsVisibleIn(map);
-
-    /// <summary>
-    /// Whether the map's session draws the dataset (D10): it holds it, active
-    /// and visible there, as <see cref="PickPresence.Draws"/> asks.
-    /// </summary>
-    private static bool Draws(IMapViewCapabilities view, string? datasetId) =>
-        datasetId is not { Length: > 0 } id
-        || view.DatasetSession.GetDataset(new MapDatasetId(id)) is { Dataset: { IsActive: true, IsVisible: true } };
 
     private MapDatasetsState DatasetsOf(MapViewId map)
     {

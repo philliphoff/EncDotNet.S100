@@ -233,7 +233,8 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         _statusFocus = new MapStatusFocus(_mapViews);
         _statusFocus.Changed += (_, _) => OnStatusMapChanged();
         _splitServices = new MapSplitServices(
-            _mapViews, _split, _statusFocus, new MapCursorEcho(), new PickPresence(_mapViews));
+            _mapViews, _split, _statusFocus, new MapCursorEcho(),
+            new PickPresence(_mapViews, App.Services.GetRequiredService<ITimeFormatProvider>()));
         // Object information says which maps draw the pick (D11, #1733).
         _pickMapPresence = new PickMapPresencePresenter(
             App.Services.GetRequiredService<PickReportViewModel>(),

@@ -142,12 +142,12 @@ public sealed class NavigationalWarningClassificationTests : IDisposable
         var f = new Fixture();
         f.Service.SetClassification(f.Find(2), NavigationalWarningClassification.OffChart);
 
-        f.Drawing.SetOpenWarning(f.Entry.DisplayName, PartId(2));
+        f.Drawing.SetOpenWarning(f.Entry.DisplayName, PartId(2), map: null);
 
         Assert.DoesNotContain(PartId(2), f.Hidden);
         Assert.True(f.Drawing.IsDrawnForCard(f.Find(2), map: null));
 
-        f.Drawing.SetOpenWarning(null, null);
+        f.Drawing.SetOpenWarning(null, null, map: null);
         Assert.Contains(PartId(2), f.Hidden);
     }
 
@@ -156,7 +156,7 @@ public sealed class NavigationalWarningClassificationTests : IDisposable
     {
         var f = new Fixture();
         f.Service.SetClassification(f.Find(2), NavigationalWarningClassification.Information);
-        f.Drawing.SetOpenWarning(f.Entry.DisplayName, PartId(2));
+        f.Drawing.SetOpenWarning(f.Entry.DisplayName, PartId(2), map: null);
 
         f.Display.SetShowNavigationalWarnings(false);
 
