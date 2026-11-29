@@ -617,6 +617,17 @@ the map stops shrinking; it stays a strip until you click it. Object information
 the map is split. The split and each map's view come back the next time you
 start SoundCharts.
 
+Each map has its own time. While the map is split, each header shows it in a
+chip: the time, **Live**, or **Live +6 h** for a map following now at an
+offset. **LW** or **HW** is added within ten minutes of a low or high water at
+the tide station in that map's view. The chip's menu has **Go live**, **Same
+time as Map 1**, **Next low water** and **Next high water** at that station
+(with the time and height), and **Pick a time…**, which opens the Timeline.
+Each one makes that map active and moves it alone, so one map can show low
+water and the other high water while their times stay linked. A map that
+isn't in real time, because it's pinned or Live at an offset, shows *Display
+Not Real Time* when date-dependent data is loaded (S-98 §12.8.2).
+
 An agent can split, drive and link the maps over MCP: `list_maps`,
 `set_split_map`, `set_active_map`, `set_map_link` and `set_map_name`, and a
 `map` argument on the map tools. `set_dataset_state` with `map` shows or hides
@@ -2319,6 +2330,11 @@ DEPTHS, warnings panel and drawing services), `PickedViewTime` (Object
 information's charts and cards) or `MapViewTime` for one map. Until each
 session draws its own map's time, the loader pushes the active map's time to
 every session.
+
+`MapTimeViewModel` is one pane's time (#1801): the header chip's text and
+**LW**/**HW** tag, its menu (`BuildMenu`; the tide jumps use
+`ITidePredictionsInView.StationFor` and `ITidePredictor.FindExtremes`), and the
+pane's stamp. A map is in real time only when it's Live at a zero offset.
 
 ### Viewer coordinator boundary
 

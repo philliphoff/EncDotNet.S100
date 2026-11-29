@@ -317,4 +317,31 @@ public sealed class TimelineNowTests
         Assert.False(timeline.IsNotRealTime);
         Assert.DoesNotContain("Display Not Real Time", timeline.StampText, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void A_map_live_at_an_offset_is_not_in_real_time()
+    {
+        // Split map step 3 §2.3: "Live +6 h" isn't real time, so it says so (D24).
+        var (service, timeline, _) = Create(Run.AddHours(1));
+        var one = new MapViewsTests.FakeMapView("map-1");
+        var two = new MapViewsTests.FakeMapView("map-2");
+        service.Views.Add(one);
+        service.Views.Add(two);
+        service.ApplySnapshot(RunSnapshot(Run, current: null));
+        timeline.HasDateDependentData = true;
+        MapTimes times = service;
+        times.SetLinked(false);
+        times.SetTime(one.Id, Run);
+        times.SetTime(two.Id, Run.AddHours(6));
+        times.SetLinked(true);
+        times.GoLive(one.Id);
+
+        // With Map 2 active, the Timeline follows a map Live six hours ahead.
+        service.Views.Activate(two);
+        Assert.True(timeline.IsLive);
+        Assert.True(timeline.IsNotRealTime);
+
+        service.Views.Activate(one);
+        Assert.False(timeline.IsNotRealTime);
+    }
 }
