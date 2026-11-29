@@ -14,6 +14,15 @@ month. For package versions and release assets, see
   south of the equator too
   ([#1697](https://github.com/philliphoff/EncDotNet.S100/issues/1697)).
 
+- **Patterned areas in the chart reference match colour areas.** A feature
+  type led by an area fill pattern, such as Seabed Area or Quality of
+  Bathymetric Data, now shows the pattern inside the same inset, edged
+  rounded patch as a colour-fill area such as Depth Area, instead of filling
+  the whole tile. This applies in the Chart reference activity, its study
+  page, the Reference tab's entries and variant tables, and
+  `s100 reference export`. The Legend tab's fill rows are unchanged
+  ([#1682](https://github.com/philliphoff/EncDotNet.S100/issues/1682)).
+
 - **Drawn with folds the style you aren't using.** In a feature type's
   entry, **Drawn with** now lists the symbols the chart draws with your
   **Simplified symbols** setting and folds the others: **Paper chart
