@@ -248,6 +248,7 @@ public sealed class ComplexLineStyleTests
         Assert.Throws<KeyNotFoundException>(() => withSymbols.Line(FrontPipFixtures.Cold with { Symbols = ["NOPE"] }, "x"));
     }
 
+    // Each row carries its band index, so a pick finds its row by band, not label (#1697).
     [Fact]
     public void A_scheme_legend_is_one_swatch_per_band()
     {
@@ -261,6 +262,6 @@ public sealed class ComplexLineStyleTests
             ],
         };
 
-        Assert.Equal([new SwatchLegendEntry("#111111", "low"), new SwatchLegendEntry("#222222", "high")], LegendEntry.FromScheme(scheme));
+        Assert.Equal([new SwatchLegendEntry("#111111", "low") { Band = 0 }, new SwatchLegendEntry("#222222", "high") { Band = 1 }], LegendEntry.FromScheme(scheme));
     }
 }

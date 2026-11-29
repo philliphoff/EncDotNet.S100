@@ -144,8 +144,10 @@ internal sealed class LegendBandTinter
     }
 
     /// <summary>
-    /// The band a legend row is in a ramp of <paramref name="bandCount"/>
-    /// bands: the row's index when the rows are the bands, lowest first
+    /// The band a legend row is in a ramp of <paramref name="bandLabels"/>
+    /// bands: the row's <see cref="LegendEntry.Band"/> when it has one (the
+    /// inverse of <see cref="LegendService.RowOfBand"/>, #1697); else the
+    /// row's index when the rows are the bands, lowest first
     /// (<see cref="LegendEntry.FromScheme"/>, S-102's depth legend, S-111's
     /// speed legend); otherwise the band labelled as the row; null when neither.
     /// </summary>
@@ -156,6 +158,11 @@ internal sealed class LegendBandTinter
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(bandLabels);
+        if (rows.FirstOrDefault(r => string.Equals(r.Label, rowLabel, StringComparison.Ordinal)) is { Band: { } band }
+            && band < bandLabels.Count)
+        {
+            return band;
+        }
         if (rows.Count == bandLabels.Count)
         {
             for (var i = 0; i < rows.Count; i++)
