@@ -19,6 +19,7 @@ public partial class MapPane : UserControl
 {
     private MapPaneViewModel? _pane;
     private MapPaneDatasetsViewModel? _datasets;
+    private MapTimeViewModel? _time;
 
     /// <summary>Creates the pane.</summary>
     public MapPane()
@@ -45,14 +46,18 @@ public partial class MapPane : UserControl
     /// <summary>
     /// Binds the header and the folded strip to the pane's view-model, the
     /// header's dataset count and checklist to <paramref name="datasets"/>
-    /// (D18), and names the pane's controls for UI automation after its map id.
+    /// (D18), the header's time chip and the map stamp to
+    /// <paramref name="time"/> (step 3 D22, D24), and names the pane's
+    /// controls for UI automation after its map id.
     /// </summary>
     /// <param name="pane">The pane's view-model.</param>
     /// <param name="datasets">The pane's dataset count and checklist.</param>
-    internal void Bind(MapPaneViewModel pane, MapPaneDatasetsViewModel datasets)
+    /// <param name="time">The pane's time.</param>
+    internal void Bind(MapPaneViewModel pane, MapPaneDatasetsViewModel datasets, MapTimeViewModel time)
     {
         ArgumentNullException.ThrowIfNull(pane);
         ArgumentNullException.ThrowIfNull(datasets);
+        ArgumentNullException.ThrowIfNull(time);
         if (_pane is not null)
             _pane.PropertyChanged -= OnPanePropertyChanged;
         if (_datasets is not null)
@@ -62,6 +67,9 @@ public partial class MapPane : UserControl
         Header.DataContext = pane;
         FoldStrip.DataContext = pane;
         DatasetsButton.DataContext = datasets;
+        _time = time;
+        TimeChipButton.DataContext = time;
+        Stamp.DataContext = time;
         pane.PropertyChanged += OnPanePropertyChanged;
         datasets.PropertyChanged += OnDatasetsPropertyChanged;
         MapContent.IsVisible = !pane.IsFolded;
@@ -76,6 +84,63 @@ public partial class MapPane : UserControl
         AutomationProperties.SetAutomationId(NameEditor, $"{prefix}.NameEditor");
         AutomationProperties.SetAutomationId(DatasetsButton, $"{prefix}.Datasets");
         AutomationProperties.SetAutomationId(OpenDatasetsButton, $"{prefix}.Datasets.Open");
+        AutomationProperties.SetAutomationId(TimeChipButton, $"{prefix}.Header.TimeChip");
+    }
+
+    /// <summary>The pane's time chip (step 3 D22).</summary>
+    internal Button TimeChip => TimeChipButton;
+
+    // D25: the menu is built as it opens, from the pane's time and the tide
+    // station in its view then. Each item is a MenuItem with a command, so the
+    // keyboard and automation reach it; its id is the chip's plus the item's.
+    private void OnTimeMenuOpening(object? sender, EventArgs e)
+    {
+        if (sender is not MenuFlyout menu || _time is not { } time)
+            return;
+        var chipId = AutomationProperties.GetAutomationId(TimeChipButton);
+        menu.Items.Clear();
+        foreach (var entry in time.BuildMenu())
+        {
+            if (entry.Action == MapTimeMenuAction.PickTime)
+                menu.Items.Add(new Separator());
+            var item = new MenuItem
+            {
+                Header = entry.Header,
+                Command = entry.Command,
+                IsEnabled = entry.IsEnabled,
+            };
+            if (entry.Detail is { } detail)
+            {
+                // The time and height sit on the right, where a shortcut would.
+                item.Header = new DockPanel
+                {
+                    Children =
+                    {
+                        WithDock(new TextBlock { Text = detail, Opacity = 0.7, Margin = new Avalonia.Thickness(16, 0, 0, 0) }, Dock.Right),
+                        new TextBlock { Text = entry.Header },
+                    },
+                };
+                AutomationProperties.SetHelpText(item, detail);
+            }
+
+            AutomationProperties.SetName(item, entry.Header);
+            AutomationProperties.SetAutomationId(item, $"{chipId}.{entry.AutomationSuffix}");
+            if (entry.ToolTip is { } tip)
+            {
+                ToolTip.SetTip(item, tip);
+                // A disabled item gets no pointer, so the reason is its help text too.
+                ToolTip.SetShowOnDisabled(item, true);
+                AutomationProperties.SetHelpText(item, tip);
+            }
+
+            menu.Items.Add(item);
+        }
+    }
+
+    private static Control WithDock(Control control, Dock dock)
+    {
+        DockPanel.SetDock(control, dock);
+        return control;
     }
 
     /// <summary>

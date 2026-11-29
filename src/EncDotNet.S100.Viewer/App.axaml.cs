@@ -2174,6 +2174,11 @@ public partial class App : Application
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.IMapViewportNotifier>(),
             sp.GetRequiredService<TimeProvider>(),
             UiThread.RunOrPost));
+        // The tide stations in a view: DEPTHS and each pane's time chip (split map step 3 D25).
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.Tides.ITidePredictionsInView>(sp =>
+            new EncDotNet.S100.Viewer.Services.Tides.TidePredictionsInViewSource(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Tides.TideStationListService>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Depth.TidePredictionSourceService>()));
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.Depth.DepthBasisService(
             sp.GetRequiredService<IDatasetLoaderService>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.IMapViewportNotifier>(),
@@ -2182,9 +2187,7 @@ public partial class App : Application
             sp.GetRequiredService<ITimelineMapScope>(),
             UiThread.PostBackground,
             Task.Run,
-            new EncDotNet.S100.Viewer.Services.Tides.TidePredictionsInViewSource(
-                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Tides.TideStationListService>(),
-                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Depth.TidePredictionSourceService>())));
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Tides.ITidePredictionsInView>()));
         // The S-98 position legend (#1407, legends D17): the Legend tab's first row.
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.Legends.PositionLegendService(
             sp.GetRequiredService<IDatasetLoaderService>(),

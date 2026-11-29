@@ -291,7 +291,11 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
     /// loaded: the map stamp then starts "Display Not Real Time" and stays on
     /// the map (S-98 Edition 2.0.0 §12.7.2; #993).
     /// </summary>
-    public bool IsNotRealTime => IsActive && !IsLive && _hasDateDependentData;
+    /// <remarks>
+    /// A map Live at an offset from now ("Live +6 h", split map step 3
+    /// §2.3) isn't in real time either.
+    /// </remarks>
+    public bool IsNotRealTime => IsActive && !(IsLive && _view.LiveOffset.Duration() < TimeSpan.FromMinutes(1)) && _hasDateDependentData;
 
     /// <summary>The Time HUD's Live toggle: "Live" while live, else "Go live" (design note time-overlays D5).</summary>
     public string LiveToggleText => IsLive ? Strings.TimeHud_Live : Strings.TimelinePanel_GoLive;

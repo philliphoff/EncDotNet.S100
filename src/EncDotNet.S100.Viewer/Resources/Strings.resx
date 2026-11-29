@@ -10794,4 +10794,76 @@
     <value>Every map</value>
     <comment>Datasets row menu, Show in: show the dataset in every map pane</comment>
   </data>
+  <data name="SplitMap_TimeChipNameFormat" xml:space="preserve">
+    <value>{0} time</value>
+    <comment>Accessible name of a pane header's time chip (split map step 3 D22). {0} is the pane's label, e.g. Map 2</comment>
+  </data>
+  <data name="SplitMap_TimeChipToolTipFormat" xml:space="preserve">
+    <value>{0} time: {1} ({2}). Click to go live, jump to a tide or pick a time.</value>
+    <comment>Tooltip of a pane header's time chip (split map step 3 D22, D25). {0} is the pane's label, {1} the full time, {2} Live, Live +6 h or an offset from now such as in 6 h</comment>
+  </data>
+  <data name="SplitMap_TimeChipLiveOffsetFormat" xml:space="preserve">
+    <value>Live {0}</value>
+    <comment>A pane header's time chip while the pane is Live at an offset from now (split map step 3 D24). {0} is the offset, e.g. +6 h 12 m</comment>
+  </data>
+  <data name="SplitMap_OffsetMinutesFormat" xml:space="preserve">
+    <value>{0}{1:N0} min</value>
+    <comment>A pane's time offset (split map step 3). {0} is + or −, {1} minutes</comment>
+  </data>
+  <data name="SplitMap_OffsetHoursFormat" xml:space="preserve">
+    <value>{0}{1:N0} h</value>
+    <comment>A pane's time offset (split map step 3). {0} is + or −, {1} hours</comment>
+  </data>
+  <data name="SplitMap_OffsetHoursMinutesFormat" xml:space="preserve">
+    <value>{0}{1:N0} h {2:N0} m</value>
+    <comment>A pane's time offset (split map step 3). {0} is + or −, {1} hours, {2} minutes, e.g. +6 h 12 m</comment>
+  </data>
+  <data name="SplitMap_OffsetDaysHoursFormat" xml:space="preserve">
+    <value>{0}{1:N0} d {2:N0} h</value>
+    <comment>A pane's time offset (split map step 3). {0} is + or −, {1} days, {2} hours</comment>
+  </data>
+  <data name="SplitMap_TideTagLow" xml:space="preserve">
+    <value>LW</value>
+    <comment>Tag on a pane's time chip while its time is within ten minutes of a low water (split map step 3 §2.6). Keep it short</comment>
+  </data>
+  <data name="SplitMap_TideTagHigh" xml:space="preserve">
+    <value>HW</value>
+    <comment>Tag on a pane's time chip while its time is within ten minutes of a high water (split map step 3 §2.6). Keep it short</comment>
+  </data>
+  <data name="SplitMap_TimeMenuSameTimeAsFormat" xml:space="preserve">
+    <value>Same time as {0}</value>
+    <comment>Time chip menu item (split map step 3 D25). {0} is another pane's name, e.g. Map 1</comment>
+  </data>
+  <data name="SplitMap_TimeMenuNextLowWater" xml:space="preserve">
+    <value>Next low water</value>
+    <comment>Time chip menu item while no tide station is in the pane's view (split map step 3 D25)</comment>
+  </data>
+  <data name="SplitMap_TimeMenuNextHighWater" xml:space="preserve">
+    <value>Next high water</value>
+    <comment>Time chip menu item while no tide station is in the pane's view (split map step 3 D25)</comment>
+  </data>
+  <data name="SplitMap_TimeMenuNextLowWaterFormat" xml:space="preserve">
+    <value>Next low water · {0}</value>
+    <comment>Time chip menu item (split map step 3 D25). {0} is the tide station, e.g. Seattle 9447130</comment>
+  </data>
+  <data name="SplitMap_TimeMenuNextHighWaterFormat" xml:space="preserve">
+    <value>Next high water · {0}</value>
+    <comment>Time chip menu item (split map step 3 D25). {0} is the tide station, e.g. Seattle 9447130</comment>
+  </data>
+  <data name="SplitMap_TimeMenuTideDetailFormat" xml:space="preserve">
+    <value>{0} · {1:0.0} m</value>
+    <comment>Time and predicted height of the next low or high water in the time chip menu. {0} is the time, {1} the height in metres above MLLW</comment>
+  </data>
+  <data name="SplitMap_TimeMenuNoStation" xml:space="preserve">
+    <value>No tide-prediction station in this map's view</value>
+    <comment>Tooltip of the disabled tide items in the time chip menu (split map step 3 §2.6)</comment>
+  </data>
+  <data name="SplitMap_TimeMenuNoTide" xml:space="preserve">
+    <value>No prediction in the next two days</value>
+    <comment>Tooltip of a disabled tide item in the time chip menu when the station predicts none</comment>
+  </data>
+  <data name="SplitMap_TimeMenuPickTime" xml:space="preserve">
+    <value>Pick a time…</value>
+    <comment>Time chip menu item: opens the Timeline with the pane's cursor focused (split map step 3 D25)</comment>
+  </data>
 </root>

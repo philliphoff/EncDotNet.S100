@@ -82,8 +82,8 @@ public sealed class MapPaneDatasetsTests
         {
             var left = new MapPane();
             var right = new MapPane();
-            left.Bind(Split.Panes[0], Left);
-            right.Bind(Split.Panes[1], Right);
+            left.Bind(Split.Panes[0], Left, MapTimeChipTests.NoTime(Split, Split.Panes[0]));
+            right.Bind(Split.Panes[1], Right, MapTimeChipTests.NoTime(Split, Split.Panes[1]));
             var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*") };
             Grid.SetColumn(right, 1);
             grid.Children.Add(left);
