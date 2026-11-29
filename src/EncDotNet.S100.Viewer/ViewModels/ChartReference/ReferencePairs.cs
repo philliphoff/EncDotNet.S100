@@ -15,7 +15,7 @@ namespace EncDotNet.S100.Viewer.ViewModels.ChartReference;
 /// </summary>
 internal sealed class ReferencePair : ViewModelBase
 {
-    private string? _caption;
+    private readonly string? _caption;
 
     /// <summary>Creates a pair.</summary>
     /// <param name="feature">The feature type's name.</param>
@@ -42,20 +42,9 @@ internal sealed class ReferencePair : ViewModelBase
     /// <summary>
     /// "Value of Sounding 29.9 m → 30.1 m, with Safety contour 30 m": the
     /// attribute that differs between the two glyphs, below then above the
-    /// setting; <see langword="null"/> for an on/off setting.
+    /// value the setting was probed at; <see langword="null"/> for an on/off setting.
     /// </summary>
-    public string? Caption
-    {
-        get => _caption;
-        set
-        {
-            if (SetProperty(ref _caption, value))
-            {
-                OnPropertyChanged(nameof(HasCaption));
-                OnPropertyChanged(nameof(AccessibleName));
-            }
-        }
-    }
+    public string? Caption => _caption;
 
     /// <summary>Whether there is a caption.</summary>
     public bool HasCaption => _caption is not null;
@@ -64,9 +53,6 @@ internal sealed class ReferencePair : ViewModelBase
     public string AccessibleName => _caption is null
         ? string.Format(CultureInfo.CurrentCulture, Strings.Reference_PairName, Feature, Before.Label, After.Label)
         : string.Format(CultureInfo.CurrentCulture, Strings.Reference_PairNameCaption, Feature, Before.Label, After.Label, _caption);
-
-    /// <summary>The values either side of a number, for <see cref="Caption"/>; the probe's difference from the value it was probed at.</summary>
-    internal (string Attribute, double Below, double Above)? Offsets { get; init; }
 }
 
 /// <summary>
@@ -143,14 +129,17 @@ internal sealed class ReferencePairGroup : ViewModelBase
 /// symbols that is the paper-chart form beside the simplified one.
 /// </para>
 /// <para>
-/// A number (safety contour, safety depth) was held at the catalogue's
-/// default while the attributes compared with it were probed a step either
-/// side. Its pairs are the combinations that differ only in such an
-/// attribute, from just below the default to just above it: the setting
-/// itself never differs within a pair, so the caption names the attribute
-/// (#1748), and every pair of an entry reads in that one direction. The
-/// rules compare the two, so the same pair holds either side of the value
-/// set now, and the caption says so.
+/// A number (safety contour, safety depth) was held at its probed value
+/// (<see cref="RuleProbeSet.SettingValues"/>), apart from the other
+/// numbers' (#1788), while the attributes compared with it were probed a
+/// step either side. Its pairs are the combinations that differ only in
+/// such an attribute, from just below its value to just above it, so each
+/// pair is the setting's own: the setting itself never differs within a
+/// pair, so the caption names the attribute (#1748), and every pair of an
+/// entry reads in that one direction. The rules compare the two, so the
+/// same pair holds either side of any value the setting is set to while the
+/// other depth settings keep their order around it; the caption gives the
+/// value it was probed at.
 /// </para>
 /// <para>
 /// A pair counts when both sides drew something other than the default
@@ -160,9 +149,6 @@ internal sealed class ReferencePairGroup : ViewModelBase
 /// </remarks>
 internal static class ReferencePairFinder
 {
-    /// <summary>The furthest from the default a probed number is taken as "either side" of it.</summary>
-    public const double MaxStep = 1;
-
     /// <summary>The pairs of an on/off setting in <paramref name="probe"/>, off then on, as parts.</summary>
     /// <param name="probe">The feature type's probe.</param>
     /// <param name="setting">The setting's id.</param>
@@ -180,39 +166,24 @@ internal static class ReferencePairFinder
     }
 
     /// <summary>
-    /// The pairs of a number held at <paramref name="value"/> in
-    /// <paramref name="probe"/>: for each attribute probed a step either
-    /// side of it, below then above.
+    /// The pairs of a number in <paramref name="probe"/>: for each numeric
+    /// attribute probed a step either side of the value the setting was held
+    /// at (<see cref="ChartReferenceIndex.SettingStraddles"/>), below then above.
     /// </summary>
+    /// <param name="index">The chart reference, with its probes.</param>
     /// <param name="probe">The feature type's probe.</param>
-    /// <param name="value">The value the setting was probed at: its catalogue default.</param>
+    /// <param name="setting">The setting's id.</param>
     /// <returns>The pairs, with the attribute and its two values.</returns>
-    public static IReadOnlyList<(string Before, string After, string Attribute, double Below, double Above)> Either(FeatureTypeProbe probe, double value)
+    public static IReadOnlyList<(string Before, string After, string Attribute, double Below, double Above)> Either(
+        ChartReferenceIndex index, FeatureTypeProbe probe, string setting)
     {
         var found = new List<(string, string, string, double, double)>();
-        for (var input = 0; input < probe.Inputs.Count; input++)
+        foreach (var straddle in index.SettingStraddles(probe, setting))
         {
-            var values = probe.Inputs[input];
-            if (values.Kind != ProbeInputKind.Attribute)
-                continue;
-            int below = -1, above = -1;
-            double low = double.MinValue, high = double.MaxValue;
-            for (var i = 0; i < values.Values.Count; i++)
-            {
-                if (!ProbeParts.TryNumber(values.Values[i], out var n))
-                    continue;
-                if (n < value && n >= value - MaxStep && n > low)
-                    (below, low) = (i, n);
-                else if (n > value && n <= value + MaxStep && n < high)
-                    (above, high) = (i, n);
-            }
-
-            if (below < 0 || above < 0)
-                continue;
-            foreach (var (before, after) in Pairs(probe, input, below, above))
+            foreach (var (before, after) in Pairs(probe, straddle.Input, straddle.Below, straddle.Above))
             {
                 if (!found.Any(f => f.Item1 == before && f.Item2 == after))
-                    found.Add((before, after, values.Code, low, high));
+                    found.Add((before, after, probe.Inputs[straddle.Input].Code, straddle.Low, straddle.High));
             }
         }
 

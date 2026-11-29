@@ -153,7 +153,7 @@ public class PortrayalCatalogueManagerTests
     }
 
     [Fact]
-    public async Task GetProvider_Concurrent_FirstMisses_CollapseToSingleOpen()
+    public void GetProvider_Concurrent_FirstMisses_CollapseToSingleOpen()
     {
         // SetPath + concurrent GetProvider — N threads race on the same
         // spec slot; the Lazy with ExecutionAndPublication must produce
@@ -167,20 +167,41 @@ public class PortrayalCatalogueManagerTests
             File.WriteAllText(Path.Combine(tmp, "portrayal_catalogue.xml"), MinimalPcXml);
             mgr.SetPath("S-101", tmp);
 
+            // Dedicated threads, not the thread pool: N pool threads parked
+            // on a barrier starve the whole test process until the pool grows
+            // past N, about one thread a second on a busy runner, and every
+            // other test's continuations and timers wait behind them (#1684).
             const int threads = 16;
             using var ready = new Barrier(threads);
-            var results = new PortrayalCatalogueProvider[threads];
-            var tasks = new Task[threads];
+            var results = new PortrayalCatalogueProvider?[threads];
+            var errors = new Exception?[threads];
+            var workers = new Thread[threads];
             for (int i = 0; i < threads; i++)
             {
                 int idx = i;
-                tasks[idx] = Task.Run(() =>
+                workers[idx] = new Thread(() =>
                 {
-                    ready.SignalAndWait();
-                    results[idx] = mgr.GetProvider("S-101");
-                }, TestContext.Current.CancellationToken);
+                    try
+                    {
+                        if (!ready.SignalAndWait(TimeSpan.FromMinutes(1)))
+                            throw new TimeoutException("The other threads never reached the barrier.");
+                        results[idx] = mgr.GetProvider("S-101");
+                    }
+                    catch (Exception ex)
+                    {
+                        errors[idx] = ex;
+                    }
+                })
+                {
+                    IsBackground = true,
+                    Name = $"GetProvider racer {idx}",
+                };
+                workers[idx].Start();
             }
-            await Task.WhenAll(tasks);
+
+            foreach (var worker in workers)
+                Assert.True(worker.Join(TimeSpan.FromMinutes(1)), $"{worker.Name} never finished.");
+            Assert.All(errors, Assert.Null);
 
             // Every thread must see the same provider instance.
             var first = results[0];

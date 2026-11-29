@@ -16,7 +16,8 @@ namespace EncDotNet.S100.Datasets.Pipelines.Reference;
 /// diffs by feature type:
 /// </para>
 /// <code>
-/// {"format":1,"spec":"S-101","fc":"&lt;hash&gt;","pc":"&lt;hash&gt;","cap":512,"featureTypes":[
+/// {"format":2,"spec":"S-101","fc":"&lt;hash&gt;","pc":"&lt;hash&gt;","cap":512,
+///  "settings":{"DeepContour":50,"SafetyContour":30,"SafetyDepth":40,"ShallowContour":2},"featureTypes":[
 /// {"code":"LateralBeacon","partial":true,
 ///  "inputs":[["primitive","PrimitiveType",["Point"]],["attribute","colour",["3,4,3","3",null]],["context","SimplifiedSymbols",["true","false"]]],
 ///  "lines":[["LateralBeacon",23],["LateralBeacon",24]],
@@ -25,7 +26,8 @@ namespace EncDotNet.S100.Datasets.Pipelines.Reference;
 /// ]}
 /// </code>
 /// <para>
-/// The keys follow <see cref="RuleProbeSet"/>, <see cref="FeatureTypeProbe"/>,
+/// The keys follow <see cref="RuleProbeSet"/> (<c>settings</c> is
+/// <see cref="RuleProbeSet.SettingValues"/>, by id in ordinal order), <see cref="FeatureTypeProbe"/>,
 /// <see cref="ProbeInput"/> (kind, code, values), <see cref="ProbeConditionLine"/>
 /// (file, line) and <see cref="ProbeOutcome"/>; <c>"error":true</c> marks
 /// <see cref="ProbeOutcome.IsError"/>. Writing the same set gives the same
@@ -57,6 +59,10 @@ public static class RuleProbeStore
             writer.WriteString("fc", set.FeatureCatalogueHash);
             writer.WriteString("pc", set.PortrayalCatalogueHash);
             writer.WriteNumber("cap", set.Cap);
+            writer.WriteStartObject("settings");
+            foreach (var (id, value) in set.SettingValues.OrderBy(p => p.Key, StringComparer.Ordinal))
+                writer.WriteNumber(id, value);
+            writer.WriteEndObject();
             writer.WritePropertyName("featureTypes");
             writer.WriteStartArray();
             writer.Flush();
@@ -364,6 +370,9 @@ public static class RuleProbeStore
         }
 
         types.Sort((a, b) => string.CompareOrdinal(a.Code, b.Code));
+        var settings = new Dictionary<string, double>(StringComparer.Ordinal);
+        foreach (var setting in root.GetProperty("settings").EnumerateObject())
+            settings[setting.Name] = setting.Value.GetDouble();
         return new RuleProbeSet
         {
             FormatVersion = format,
@@ -371,6 +380,7 @@ public static class RuleProbeStore
             FeatureCatalogueHash = root.GetProperty("fc").GetString() ?? throw new FormatException("No feature catalogue hash."),
             PortrayalCatalogueHash = root.GetProperty("pc").GetString() ?? throw new FormatException("No portrayal catalogue hash."),
             Cap = root.GetProperty("cap").GetInt32(),
+            SettingValues = settings,
             FeatureTypes = types,
         };
     }

@@ -13,6 +13,11 @@ public sealed class AttributeEntry : ReferenceEntry
     /// <summary>The value type, such as <c>enumeration</c> or <c>real</c>.</summary>
     public required string ValueType { get; init; }
 
+    /// <summary>Whether the value is a number: <see cref="ValueType"/> <c>integer</c> or <c>real</c>.</summary>
+    public bool IsNumber =>
+        string.Equals(ValueType, "integer", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(ValueType, "real", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>The listed values, with their labels, codes and definitions.</summary>
     public IReadOnlyList<ListedValue> ListedValues { get; init; } = [];
 
