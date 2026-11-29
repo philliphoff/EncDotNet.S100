@@ -21,6 +21,27 @@ testing only finds content that was actually drawn, such as the text of a tab
 header whose template has no background. The font makes text look the same on
 every OS.
 
+### Background work and the UI dispatcher
+
+Each headless test gets a fresh application. Between tests Avalonia clears its
+UI dispatcher, and the next thread to read `Dispatcher.UIThread` becomes the UI
+thread. `TestAppBuilder` reads it on the session thread as the first step of each
+test's setup, so work left over from an earlier test can no longer take it over
+and fail that setup with "a different thread owns it" (#1814). If it still
+happens, the setup fails with "took Avalonia's UI dispatcher between headless
+tests": the cause is an earlier test, not the one that failed.
+
+Don't leave work running when a test ends that reaches the dispatcher:
+
+- Give services with timers a `FakeTimeProvider` and drive them yourself
+  (`LogBuffer.Flush()`), rather than the system clock.
+- Await or cancel the tasks a test starts.
+- Pass view models an inline `post` delegate instead of the app's `UiThread`.
+
+Mapsui's `MapControl` is the one known exception: its render loop posts to
+`Dispatcher.UIThread` from the thread pool about 12 ms after the control is
+created, and again when it is disposed, and the tests cannot wait for it.
+
 ## Driving a view: `ViewHost`
 
 `Headless/ViewHost.cs` shows a view in a headless window and drives it the way

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Headless;
+using Avalonia.Threading;
 using EncDotNet.S100.Viewer.Tests;
 
 [assembly: AvaloniaTestApplication(typeof(TestAppBuilder))]
@@ -19,14 +20,59 @@ namespace EncDotNet.S100.Viewer.Tests;
 public static class TestAppBuilder
 {
     public static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<HeadlessViewerApp>()
+        => ClaimUiDispatcherFirst(AppBuilder.Configure<HeadlessViewerApp>()
             .UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
             // As the app does (Program.BuildAvaloniaApp): the embedded Inter as the
             // default font on every OS, so text lays out and renders alike in CI
             // and locally.
             .WithInterFont()
-            .With(ViewerCommand.CreateFontOptions());
+            .With(ViewerCommand.CreateFontOptions()));
+
+    /// <summary>
+    /// Makes the session thread the UI thread as the first step of each test's
+    /// setup, before the platform subsystems initialize (#1814).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Per-test isolation resets Avalonia's dispatcher state
+    /// (<c>Dispatcher.ResetBeforeUnitTests</c>), then sets the application up.
+    /// Until something on the session thread reads
+    /// <see cref="Dispatcher.UIThread"/>, the UI dispatcher is unassigned, and
+    /// whichever thread reads it first becomes the UI thread. Left alone, the
+    /// first read is the headless platform's <c>new Compositor</c>, after the
+    /// runtime, text shaping and Skia subsystems have initialized: a window of
+    /// milliseconds, longer on a loaded runner. Work an earlier test left on the
+    /// thread pool that reads <see cref="Dispatcher.UIThread"/> in that window
+    /// (Mapsui's <c>MapControl</c> render loop does, about 12 ms after the control
+    /// is created) took the UI dispatcher, and the setup then failed with "a
+    /// different thread owns it" in a test that had nothing to do with it.
+    /// </para>
+    /// <para>
+    /// The runtime platform subsystem is the first initializer setup runs, so
+    /// reading <see cref="Dispatcher.UIThread"/> there closes the window. If a
+    /// stray thread got there first anyway, setup fails here and says so.
+    /// </para>
+    /// </remarks>
+    internal static AppBuilder ClaimUiDispatcherFirst(AppBuilder builder)
+    {
+        var runtimePlatform = builder.RuntimePlatformServicesInitializer;
+        return builder.UseRuntimePlatformSubsystem(
+            () =>
+            {
+                var ui = Dispatcher.UIThread;
+                if (!ui.CheckAccess())
+                {
+                    throw new InvalidOperationException(
+                        $"Thread {ui.Thread.ManagedThreadId} ('{ui.Thread.Name}', pool: {ui.Thread.IsThreadPoolThread}) "
+                        + "took Avalonia's UI dispatcher between headless tests. Work left over from an earlier "
+                        + "test read Dispatcher.UIThread after that test ended; see TestAppBuilder.ClaimUiDispatcherFirst.");
+                }
+
+                runtimePlatform?.Invoke();
+            },
+            builder.RuntimePlatformServicesName ?? "");
+    }
 }
 
 /// <summary>
