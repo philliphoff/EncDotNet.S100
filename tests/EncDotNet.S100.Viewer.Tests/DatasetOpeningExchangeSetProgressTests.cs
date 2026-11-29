@@ -45,7 +45,7 @@ public class DatasetOpeningExchangeSetProgressTests : IDisposable
     {
         var settings = new ViewerSettings { SettingsFilePath = _tempSettingsPath };
         var datasets = new DatasetsViewModel(new NoopLoader());
-        var timeline = new TimelineViewModel(new GlobalTimeService(), null, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(), dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
+        var timeline = new TimelineViewModel(new TestTime(new Microsoft.Extensions.Time.Testing.FakeTimeProvider()).View, null, dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
         return new DatasetOpeningViewModel(
             new StubRecentFilesService(),
             Notifications.TestNotifications.Create(),

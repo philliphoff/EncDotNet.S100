@@ -266,7 +266,10 @@ resolves each hit to a full `FeatureInfo` with its pick sections (such as an
 S-411 egg code), and samples coverage datasets that
 have no vector hit at the session's current time. Results are ordered topmost
 first by the S-98 paint order, then within a dataset by geometry (point, then
-curve, then area) and distance.
+curve, then area) and distance. A feature is described as this session last
+drew it (`VectorPortrayalResult.DrawnFeatures`): its drawing priority and any
+water level adjustment are this map's, even when another map has rendered the
+same processor since.
 
 - `RadiusMeters` (default 50 m) sets the tolerance for points and curves.
 - `MaxResults` limits the number of picks returned.

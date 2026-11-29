@@ -545,7 +545,16 @@ Mapsui layers. Instead they return renderer-neutral portrayal output:
   the scale at which the cell goes out of its scale band, the cell's coverage
   areas (`CoverageAreas`, EPSG:4326 polygons from its `DataCoverage` surfaces,
   used to suppress overlap between cells), and the S-98 display plane
-  metadata.
+  metadata. It also carries what that render drew for its pick report:
+  `DrawnFeatures` (`IDrawnFeatureInfoSource`) gives each feature's drawing
+  priority in the render's display list and, for S-101, the water level
+  adjustment it applied (S-98 Appendix D-3), and `PortrayalTimeIntervals`
+  lists its date-dependent intervals. One processor can render a cell for
+  several maps at different times and water levels, so a host that keeps
+  per-map results picks through the result of the map it picks in. The S-101
+  processor keeps the last four adjusted display lists, so maps at different
+  water levels don't re-run the depth re-portrayal on each render, and its own
+  `GetFeatureInfo` reports the charted feature, with no map's adjustment.
 - `ICoveragePortrayalSource.BuildCoveragePortrayalAsync(...)` returns a
   `CoveragePortrayalResult`. It holds the `StyledCoverageLayer`s, the viewport
   and georeferencing, feature info, layer keys, and, for S-111, the arrow
@@ -1007,6 +1016,12 @@ it. When the rules draw no symbol, line or fill, the kind is `TextOnly` if
 they draw text (`FeatureTypeEntry.DrawsText`, as for Deep Water Route's name)
 and `NotDrawn` otherwise (Data Coverage); `ShowsLabel` tells a host to show
 a label instead of artwork.
+
+`ChartReferenceArtwork.BuildAsync` draws both kinds of area as the same
+inset patch: a rounded square edged in the palette's `CHGRD`. A colour fill
+is a `SymbolLegendEntry` of that square; an area fill is a `FillLegendEntry`
+with its `Edge` set, so `LegendGlyphRenderer` clips the pattern inside the
+square instead of filling the whole tile, as Seabed Area's `RCKLDG01` shows.
 
 A probe outcome records a plain line as `pen:DEPCN,0.32,solid`;
 `PenUse.FromPart` reads it back (and an older `line:_simple_` as a grey

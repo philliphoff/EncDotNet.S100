@@ -6,7 +6,7 @@ namespace EncDotNet.S100.Viewer.Tests;
 
 /// <summary>
 /// Tests for the timeline data-coverage band: the merged
-/// <see cref="GlobalTimeService.CoverageSegments"/> and their
+/// <see cref="TestTime.CoverageSegments"/> and their
 /// normalization to <see cref="TimelineViewModel.CoverageBands"/>.
 /// </summary>
 public sealed class CoverageBandTests
@@ -43,14 +43,14 @@ public sealed class CoverageBandTests
     [Fact]
     public void Empty_service_has_no_coverage()
     {
-        var s = new GlobalTimeService();
+        var s = new TestTime();
         Assert.Empty(s.CoverageSegments);
     }
 
     [Fact]
     public void Touching_ranges_merge_into_one_segment()
     {
-        var s = new GlobalTimeService();
+        var s = new TestTime();
         s.Register(NewEntry(), new Stub(new[] { T0, T0.AddHours(2) }));
         s.Register(NewEntry(), new Stub(new[] { T0.AddHours(2), T0.AddHours(4) }));
 
@@ -62,7 +62,7 @@ public sealed class CoverageBandTests
     [Fact]
     public void Disjoint_ranges_stay_separate_with_a_gap()
     {
-        var s = new GlobalTimeService();
+        var s = new TestTime();
         s.Register(NewEntry(), new Stub(new[] { T0, T0.AddHours(2) }));
         s.Register(NewEntry(), new Stub(new[] { T0.AddHours(8), T0.AddHours(10) }));
 
@@ -76,7 +76,7 @@ public sealed class CoverageBandTests
     [Fact]
     public void Open_ended_interval_is_clamped_to_max_time()
     {
-        var s = new GlobalTimeService();
+        var s = new TestTime();
         // Dataset A defines the aggregate range [T0, T0+10h].
         s.Register(NewEntry(), new Stub(new[] { T0, T0.AddHours(10) }));
         // Dataset B is an open-ended snapshot starting at T0+5h.
@@ -93,12 +93,12 @@ public sealed class CoverageBandTests
     [Fact]
     public void CoverageBands_collapse_gaps_on_the_axis()
     {
-        var s = new GlobalTimeService();
+        var s = new TestTime();
         s.Register(NewEntry(), new Stub(new[] { T0, T0.AddHours(2) }));
         s.Register(NewEntry(), new Stub(new[] { T0.AddHours(32), T0.AddHours(34) }));
 
         // Now inside the data, so the axis (which always includes now) is just the data.
-        var vm = new TimelineViewModel(s, null, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(T0.AddHours(1))), dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
+        var vm = new TimelineViewModel(s.WithClock(new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(T0.AddHours(1)))), null, dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
         var bands = vm.CoverageBands;
 
         // Two equal 2h data clusters separated by a 30h gap: the gap is
@@ -114,18 +114,18 @@ public sealed class CoverageBandTests
     [Fact]
     public void CoverageBands_empty_for_degenerate_range()
     {
-        var s = new GlobalTimeService();
+        var s = new TestTime();
         s.Register(NewEntry(), new Stub(new[] { T0 })); // single sample => min==max
 
-        var vm = new TimelineViewModel(s, null, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(), dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
+        var vm = new TimelineViewModel(s.WithClock(new Microsoft.Extensions.Time.Testing.FakeTimeProvider()), null, dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
         Assert.Empty(vm.CoverageBands);
     }
 
     [Fact]
     public void CoverageBands_property_changes_when_range_changes()
     {
-        var s = new GlobalTimeService();
-        var vm = new TimelineViewModel(s, null, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(), dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
+        var s = new TestTime();
+        var vm = new TimelineViewModel(s.WithClock(new Microsoft.Extensions.Time.Testing.FakeTimeProvider()), null, dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
         var raised = new List<string?>();
         ((INotifyPropertyChanged)vm).PropertyChanged += (_, e) => raised.Add(e.PropertyName);
 

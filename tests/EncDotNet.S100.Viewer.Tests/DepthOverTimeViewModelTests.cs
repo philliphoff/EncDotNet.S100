@@ -1,5 +1,4 @@
 using EncDotNet.S100.Pipelines;
-using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Depth;
 using EncDotNet.S100.Viewer.ViewModels;
 using LiveChartsCore.Defaults;
@@ -41,9 +40,9 @@ public sealed class DepthOverTimeViewModelTests
         return new DepthAssimilationService().Assimilate(baseDepth, withTide ? [series] : [])!;
     }
 
-    private static GlobalTimeService GlobalTimeOver(IReadOnlyList<DateTime> times)
+    private static TestTime GlobalTimeOver(IReadOnlyList<DateTime> times)
     {
-        var globalTime = new GlobalTimeService();
+        var globalTime = new TestTime();
         globalTime.Register(new DatasetEntry("/tmp/depth.h5", "S-104"), new FakeTimeAware(times));
         return globalTime;
     }

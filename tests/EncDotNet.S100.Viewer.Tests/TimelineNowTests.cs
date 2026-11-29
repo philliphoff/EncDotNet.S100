@@ -29,12 +29,12 @@ public sealed class TimelineNowTests
         };
     }
 
-    private static (GlobalTimeService Service, TimelineViewModel Timeline, FakeTimeProvider Clock) Create(
+    private static (TestTime Service, TimelineViewModel Timeline, FakeTimeProvider Clock) Create(
         DateTime now, IForecastRunRefresher? refresher = null)
     {
-        var service = new GlobalTimeService();
+        var service = new TestTime();
         var clock = new FakeTimeProvider(new DateTimeOffset(now));
-        var timeline = new TimelineViewModel(service, timeFormat: null, clock, action => action(), refresher, progress: null, scope: null, library: null);
+        var timeline = new TimelineViewModel(service.WithClock(clock), timeFormat: null, action => action(), refresher, progress: null, scope: null, library: null);
         return (service, timeline, clock);
     }
 
@@ -254,6 +254,7 @@ public sealed class TimelineNowTests
             CoverageSegments = [new MapsuiMapTimeSegment(samples[0], samples[^1])],
             Datasets = [new MapsuiMapTimedDataset("104US00_levels", samples[0], samples[^1]) { Samples = samples }],
         });
+        service.SetCurrentTime(samples[100]);
 
         // The default 1 h step lands on whole hours.
         Assert.True(timeline.NextStepCommand.CanExecute(null));

@@ -138,6 +138,12 @@ internal class StubProcessor :
 
     public string? FeatureType { get; set; }
 
+    /// <summary>
+    /// When set, gives each render's <see cref="VectorPortrayalResult.DrawnFeatures"/>
+    /// from the render's number (1 for the first render).
+    /// </summary>
+    public Func<int, IDrawnFeatureInfoSource?>? DrawnFeatures { get; set; }
+
     /// <summary>The portrayal result's content scope, which keys its tile disk namespace; null for none.</summary>
     public string? ContentScope { get; set; }
 
@@ -261,6 +267,7 @@ internal class StubProcessor :
             CoverageAreas = CoverageAreas,
             GeographicExtent = GeographicExtent,
             ContentScope = ContentScope,
+            DrawnFeatures = DrawnFeatures?.Invoke(RenderCount),
         };
     }
 

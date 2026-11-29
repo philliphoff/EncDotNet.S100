@@ -46,6 +46,8 @@ public sealed class NavigationalWarningDrawingTests : IDisposable
 
     private sealed class MovableViewTime(DateTimeOffset current) : IViewTime
     {
+        DateTime? IViewTime.Time => ((IViewTime)this).Current.UtcDateTime;
+
         public DateTimeOffset Current { get; private set; } = current;
         public event EventHandler? Changed;
 

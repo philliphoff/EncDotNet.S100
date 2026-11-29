@@ -62,7 +62,7 @@ internal static class TideStationsServiceCollectionExtensions
                 var settings = sp.GetRequiredService<ViewerSettingsService>();
                 return new TideCardContext(
                     sp.GetRequiredService<StationChartContext>(),
-                    sp.GetRequiredService<IViewTime>(),
+                    sp.GetRequiredService<PickedViewTime>(),
                     sp.GetRequiredService<TimeProvider>(),
                     sp.GetRequiredService<ViewerWaterLevelCatalog>(),
                     () => settings.UseTidePredictions,
@@ -75,12 +75,12 @@ internal static class TideStationsServiceCollectionExtensions
             sp.GetRequiredService<TideStationsOverlay>().Currents,
             () => new CurrentCardContext(
                 sp.GetRequiredService<StationChartContext>(),
-                sp.GetRequiredService<IViewTime>(),
+                sp.GetRequiredService<PickedViewTime>(),
                 sp.GetRequiredService<TimeProvider>(),
                 UiThread.RunOrPost)));
 
         services.AddSingleton(sp => new TidePredictionTimeService(
-            sp.GetRequiredService<GlobalTimeService>(),
+            sp.GetRequiredService<MapTimes>(),
             sp.GetRequiredService<ViewerSettingsService>(),
             sp.GetRequiredService<TideStationsOverlay>().Source,
             sp.GetRequiredService<TideStationsOverlay>().Currents));

@@ -227,7 +227,8 @@ public sealed class ReferenceTabTests : IDisposable
         Assert.Equal(ShellLayoutViewModel.PickReportTabId, layout.SelectedRightTabId);
 
         // A link in the entry opens its entry in the tab, and back returns.
-        entry.DrawnWith.Single(l => l.Code == "BCNLAT21").OpenCommand.Execute(null);
+        // BCNLAT21 is a simplified symbol: with Simplified symbols off (no settings) it is folded (#1683).
+        entry.OtherStyle.Single(l => l.Code == "BCNLAT21").OpenCommand.Execute(null);
         await tab.Loading;
         Assert.Equal(ShellLayoutViewModel.ReferenceTabId, layout.SelectedRightTabId);
         Assert.IsType<SymbolEntryViewModel>(tab.Entry);
@@ -258,7 +259,8 @@ public sealed class ReferenceTabTests : IDisposable
         Assert.False(entry.CanShowInView); // The page covers the map.
 
         // A link selects the symbol's tile on the page, and never opens the tab.
-        entry.DrawnWith.Single(l => l.Code == "BCNLAT21").OpenCommand.Execute(null);
+        // BCNLAT21 is a simplified symbol: with Simplified symbols off (no settings) it is folded (#1683).
+        entry.OtherStyle.Single(l => l.Code == "BCNLAT21").OpenCommand.Execute(null);
         Assert.Equal(Key(ReferenceKind.Symbol, "BCNLAT21"), page.SelectedTile?.Key);
         Assert.IsType<SymbolEntryViewModel>(page.Entry);
         Assert.Null(nav.Current);
@@ -480,7 +482,7 @@ public sealed class ReferenceTabTests : IDisposable
         foreach (var feature in index.FeatureTypes)
         {
             var entry = Assert.IsType<FeatureTypeEntryViewModel>(ReferenceEntryViewModel.Create(feature, context));
-            var links = entry.DrawnWith.Concat(entry.PaperChart).Concat(entry.DrawnByShared);
+            var links = entry.DrawnWith.Concat(entry.OtherStyle).Concat(entry.DrawnByShared);
             if (entry.Fallback is { } fallback)
                 links = links.Append(fallback);
             cases.AddRange(links.SelectMany(l => l.Cases.Append(l.Name)).Select(c => (feature.Code, c)));
@@ -502,7 +504,7 @@ public sealed class ReferenceTabTests : IDisposable
         // Depth Area's "no depth range" case reads in the catalogue's words.
         var depth = Assert.IsType<FeatureTypeEntryViewModel>(ReferenceEntryViewModel.Create(ChartReferenceIndexes.Feature(index, "DepthArea"), context));
         Assert.Contains(
-            depth.DrawnWith.Concat(depth.PaperChart).SelectMany(l => l.Cases),
+            depth.DrawnWith.Concat(depth.OtherStyle).SelectMany(l => l.Cases),
             c => c.Contains("Depth range minimum value is not given", StringComparison.Ordinal));
     }
 
@@ -562,7 +564,8 @@ public sealed class ReferenceTabTests : IDisposable
         using var f = ChartReferenceServiceTests.Fixture.WithoutProbes("S-101");
         using var cache = new ChartReferenceGlyphCache(PaletteType.Day);
         var nav = new ReferenceNavigator();
-        using var tab = new ReferenceViewModel(nav, f.Service, cache, post: a => Dispatcher.UIThread.Post(a));
+        var settings = new ViewerSettingsService(new ViewerSettings { SettingsFilePath = _settingsPath }) { SimplifiedSymbols = true };
+        using var tab = new ReferenceViewModel(nav, f.Service, cache, settings, post: a => Dispatcher.UIThread.Post(a));
         using var host = ViewHost.Show(new ReferenceView { DataContext = tab }, 360, 900);
 
         nav.Open(Key(ReferenceKind.FeatureType, "LateralBeacon"));
@@ -582,12 +585,12 @@ public sealed class ReferenceTabTests : IDisposable
         Assert.Equal(Left(kind), Left(label), 1);
         Assert.Equal(Left(kind), Left(linkText), 1);
 
-        // Folded by default: the paper-chart symbols and the shared rules' parts.
+        // Folded by default: the paper-chart symbols (Simplified symbols is on) and the shared rules' parts.
         var entry = Assert.IsType<FeatureTypeEntryViewModel>(tab.Entry);
-        Assert.True(entry.HasPaperChart);
+        Assert.True(entry.HasOtherStyle);
         Assert.True(entry.HasDrawnByShared);
         Assert.Equal($"Drawn by shared rules ({entry.DrawnByShared.Count})", entry.DrawnBySharedHeader);
-        Assert.StartsWith("Paper chart symbols (", entry.PaperChartHeader, StringComparison.Ordinal);
+        Assert.StartsWith("Paper chart symbols (", entry.OtherStyleHeader, StringComparison.Ordinal);
         var paper = host.Find<Expander>("Reference.Entry.PaperChartFold");
         var shared = host.Find<Expander>("Reference.Entry.SharedFold");
 
@@ -611,7 +614,86 @@ public sealed class ReferenceTabTests : IDisposable
         int after = host.FindAll<StackPanel>("Reference.Link").Count(b => b.IsEffectivelyVisible);
         var folded = host.Find<ItemsControl>("Reference.Entry.Shared").GetVisualDescendants().OfType<ReferenceTerm>().First();
         Assert.Equal(Left(kind), Left(folded.GetVisualDescendants().OfType<TextBlock>().First()), 1);
-        Assert.Equal(before + entry.DrawnByShared.Count + entry.PaperChart.Count, after);
+        Assert.Equal(before + entry.DrawnByShared.Count + entry.OtherStyle.Count, after);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true, LateralBeaconEither + LateralBeaconSimplified, "Paper chart symbols", LateralBeaconPaperChart)]
+    [InlineData(false, LateralBeaconEither + LateralBeaconPaperChart, "Simplified symbols", LateralBeaconSimplified)]
+    public async Task Drawn_with_folds_the_symbol_style_that_is_not_in_use(bool simplified, int shown, string heading, int folded)
+    {
+        // #1683: the fold follows Simplified symbols, so what the chart draws is listed first.
+        using var f = ChartReferenceServiceTests.Fixture.WithoutProbes("S-101");
+        using var cache = new ChartReferenceGlyphCache(PaletteType.Day);
+        var nav = new ReferenceNavigator();
+        var settings = new ViewerSettingsService(new ViewerSettings { SettingsFilePath = _settingsPath }) { SimplifiedSymbols = simplified };
+        using var tab = new ReferenceViewModel(nav, f.Service, cache, settings, post: a => Dispatcher.UIThread.Post(a));
+        using var host = ViewHost.Show(new ReferenceView { DataContext = tab }, 360, 900);
+
+        nav.Open(Key(ReferenceKind.FeatureType, "LateralBeacon"));
+        await ShownAsync(tab, host);
+
+        var entry = Assert.IsType<FeatureTypeEntryViewModel>(tab.Entry);
+        Assert.Equal(shown, entry.DrawnWith.Count);
+        Assert.Equal(folded, entry.OtherStyle.Count);
+        Assert.Equal($"{heading} ({folded})", entry.OtherStyleHeader);
+        var fold = host.Find<Expander>("Reference.Entry.PaperChartFold");
+        Assert.True(fold.IsEffectivelyVisible);
+        Assert.False(fold.IsExpanded);
+        Assert.Equal($"{heading} ({folded})", Avalonia.Automation.AutomationProperties.GetName(fold));
+        Assert.Equal(shown, host.Find<ItemsControl>("Reference.Entry.DrawnWith").ItemCount);
+    }
+
+    [AvaloniaFact]
+    public async Task Drawn_with_switches_its_fold_when_Simplified_symbols_changes_while_the_entry_is_open()
+    {
+        using var f = ChartReferenceServiceTests.Fixture.WithoutProbes("S-101");
+        using var cache = new ChartReferenceGlyphCache(PaletteType.Day);
+        var nav = new ReferenceNavigator();
+        var settings = new ViewerSettingsService(new ViewerSettings { SettingsFilePath = _settingsPath }) { SimplifiedSymbols = true };
+        using var tab = new ReferenceViewModel(nav, f.Service, cache, settings, post: a => Dispatcher.UIThread.Post(a));
+        using var host = ViewHost.Show(new ReferenceView { DataContext = tab }, 360, 900);
+
+        nav.Open(Key(ReferenceKind.FeatureType, "LateralBeacon"));
+        await ShownAsync(tab, host);
+        var on = Assert.IsType<FeatureTypeEntryViewModel>(tab.Entry);
+        Assert.Equal($"Paper chart symbols ({LateralBeaconPaperChart})", on.OtherStyleHeader);
+
+        settings.SimplifiedSymbols = false;
+        Dispatcher.UIThread.RunJobs();
+        await ShownAsync(tab, host);
+        var off = Assert.IsType<FeatureTypeEntryViewModel>(tab.Entry);
+        Assert.NotSame(on, off);
+        Assert.Equal(LateralBeaconEither + LateralBeaconPaperChart, off.DrawnWith.Count);
+        Assert.Equal($"Simplified symbols ({LateralBeaconSimplified})", off.OtherStyleHeader);
+        Assert.Equal(off.OtherStyleHeader, Avalonia.Automation.AutomationProperties.GetName(host.Find<Expander>("Reference.Entry.PaperChartFold")));
+
+        // The paper-chart items listed now are the ones folded before.
+        Assert.Equal(
+            on.OtherStyle.Select(l => l.Key.Code).Order(),
+            off.DrawnWith.Select(l => l.Key.Code).Except(on.DrawnWith.Select(l => l.Key.Code)).Order());
+
+        settings.SimplifiedSymbols = true;
+        Dispatcher.UIThread.RunJobs();
+        await ShownAsync(tab, host);
+        var back = Assert.IsType<FeatureTypeEntryViewModel>(tab.Entry);
+        Assert.Equal(on.OtherStyleHeader, back.OtherStyleHeader);
+        Assert.Equal(on.OtherStyleHeader, Avalonia.Automation.AutomationProperties.GetName(host.Find<Expander>("Reference.Entry.PaperChartFold")));
+    }
+
+    // Lateral Beacon's own Drawn with items in the bundled S-101 catalogue:
+    // drawn in either style, only with Simplified symbols on, and only with it off.
+    private const int LateralBeaconEither = 2;
+    private const int LateralBeaconSimplified = 4;
+    private const int LateralBeaconPaperChart = 15;
+
+    private static async Task ShownAsync(ReferenceViewModel tab, ViewHost host)
+    {
+        await tab.Loading;
+        Dispatcher.UIThread.RunJobs();
+        await tab.Entry!.GlyphsDrawn;
+        Dispatcher.UIThread.RunJobs();
+        host.Settle();
     }
 
     // ---- MCP ----
@@ -666,7 +748,9 @@ public sealed class ReferenceTabTests : IDisposable
         using var f = ChartReferenceServiceTests.Fixture.WithoutProbes("S-101");
         using var cache = new ChartReferenceGlyphCache(PaletteType.Day);
         var nav = new ReferenceNavigator();
-        using var tab = new ReferenceViewModel(nav, f.Service, cache, post: a => Dispatcher.UIThread.Post(a));
+        // Simplified symbols on, so BCNLAT21 is listed (#1683).
+        var settings = new ViewerSettingsService(new ViewerSettings { SettingsFilePath = _settingsPath }) { SimplifiedSymbols = true };
+        using var tab = new ReferenceViewModel(nav, f.Service, cache, settings, post: a => Dispatcher.UIThread.Post(a));
         using var host = ViewHost.Show(new ReferenceView { DataContext = tab }, 360, 900);
 
         nav.Open(Key(ReferenceKind.FeatureType, "LateralBeacon"));
@@ -735,7 +819,7 @@ public sealed class ReferenceTabTests : IDisposable
     private ShellLayoutViewModel Layout(params IActivityTab[] tabs)
     {
         var settings = new ViewerSettings { SettingsFilePath = _settingsPath };
-        var timeline = new TimelineViewModel(new GlobalTimeService(), null, new FakeTimeProvider(), dispatch: action => action(), refresher: null, progress: null, scope: null, library: null);
+        var timeline = new TimelineViewModel(new TestTime(new FakeTimeProvider()).View, null, dispatch: action => action(), refresher: null, progress: null, scope: null, library: null);
         return new ShellLayoutViewModel(settings, tabs, timeline, action => action());
     }
 

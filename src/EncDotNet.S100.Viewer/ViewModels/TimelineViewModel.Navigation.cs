@@ -132,7 +132,7 @@ internal sealed partial class TimelineViewModel
             var (min, max) = range;
             var start = min < now ? min : now;
             var end = max > now ? max : now;
-            if (_service.CurrentTime is { } current)
+            if (_view.Time is { } current)
             {
                 start = current < start ? current : start;
                 end = current > end ? current : end;
@@ -176,7 +176,7 @@ internal sealed partial class TimelineViewModel
 
         var (start, end) = _zoom ?? full;
         var focus = new List<DateTime>(2) { Now };
-        if (_service.CurrentTime is { } current)
+        if (_view.Time is { } current)
             focus.Add(current);
         // Predictions have no gaps: with only them, nothing is collapsed (D14).
         IReadOnlyList<CoverageSegment> coverage = IsPredictionsOnly ? [new CoverageSegment(start, end)] : AxisCoverage;
@@ -386,7 +386,7 @@ internal sealed partial class TimelineViewModel
     /// <summary>Where one step of <paramref name="kind"/> in <paramref name="direction"/> lands, or null.</summary>
     internal DateTime? StepTarget(TimelineStepKind kind, int direction)
     {
-        if (!IsActive || _service.CurrentTime is not { } current)
+        if (!IsActive || _view.Time is not { } current)
             return null;
         var now = Now;
         (DateTime, DateTime) limits;
@@ -406,7 +406,7 @@ internal sealed partial class TimelineViewModel
     internal void StepBy(int direction, TimelineStepKind? kind = null)
     {
         if (StepTarget(kind ?? StepKind, direction) is { } target)
-            _service.SetCurrentTime(target);
+            _view.SetTime(target);
     }
 
     private void RaiseSteps()
@@ -508,7 +508,7 @@ internal sealed partial class TimelineViewModel
     {
         if (Axis is not { } axis || FullWindow is not { } full)
             return;
-        var anchor = _service.CurrentTime ?? axis.Start + (axis.End - axis.Start) / 2;
+        var anchor = _view.Time ?? axis.Start + (axis.End - axis.Start) / 2;
         var span = axis.End - axis.Start;
         var relative = span.Ticks > 0 ? (double)(anchor - axis.Start).Ticks / span.Ticks : 0.5;
         var newSpan = TimeSpan.FromTicks(Math.Max(MinimumZoomSpan.Ticks, (long)(span.Ticks * factor)));
@@ -575,7 +575,7 @@ internal sealed partial class TimelineViewModel
     /// <summary>The span of the dataset holding the view time (or the nearest one).</summary>
     private (DateTime, DateTime)? ThisRun()
     {
-        if (_service.CurrentTime is not { } t || _service.TimedDatasets.Count == 0)
+        if (_view.Time is not { } t || _service.TimedDatasets.Count == 0)
             return null;
         var run = _service.TimedDatasets.FirstOrDefault(d => t >= d.First && t <= d.Last)
             ?? _service.TimedDatasets.MinBy(d => Math.Min(Math.Abs((d.First - t).Ticks), Math.Abs((d.Last - t).Ticks)))!;
@@ -610,10 +610,10 @@ internal sealed partial class TimelineViewModel
         switch (key)
         {
             case Key.Home when Axis is { } axis:
-                _service.SetCurrentTime(axis.Start);
+                _view.SetTime(axis.Start);
                 return true;
             case Key.End when Axis is { } axis:
-                _service.SetCurrentTime(axis.End);
+                _view.SetTime(axis.End);
                 return true;
             case Key.N:
                 if (NowCommand.CanExecute(null))

@@ -23,6 +23,8 @@ public class ViewerPassageRouteProviderTests
 
     private sealed class FixedViewTime(DateTimeOffset now) : IViewTime
     {
+        DateTime? IViewTime.Time => ((IViewTime)this).Current.UtcDateTime;
+
         public DateTimeOffset Current => now;
 
         public event EventHandler? Changed { add { } remove { } }

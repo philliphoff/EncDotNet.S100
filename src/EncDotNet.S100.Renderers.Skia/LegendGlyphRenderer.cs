@@ -32,6 +32,11 @@ namespace EncDotNet.S100.Renderers.Skia;
 /// A fill's pattern is drawn the same way at either size: scaled so the
 /// shorter side of the box holds <see cref="FillCellsAcross"/> cells of the
 /// pattern's lattice, on the fill's colour or on a transparent background.
+/// A fill with an <see cref="FillLegendEntry.Edge"/>, as Chart reference
+/// makes, is instead an area patch: a rounded square centred in the box,
+/// inset by the padding, with the pattern clipped inside it and an edge
+/// round it, the same shape as a colour fill's patch (#1682). The Legend's
+/// rows have no edge and fill their box.
 /// </para>
 /// </remarks>
 public static class LegendGlyphRenderer
@@ -102,8 +107,9 @@ public static class LegendGlyphRenderer
     /// <param name="deviceScale">Device pixels per logical pixel, e.g. 2 on a Retina display.</param>
     /// <param name="padding">
     /// Logical pixels between the box's edges and a symbol or line sample,
-    /// e.g. 5.6 on a 40 px reference tile; a swatch, area or fill still fills
-    /// the box, so it reads as an area. See <see cref="DrawFitted"/>.
+    /// e.g. 5.6 on a 40 px reference tile; a swatch, area or fill without an
+    /// <see cref="FillLegendEntry.Edge"/> still fills the box, so it reads as
+    /// an area. See <see cref="DrawFitted"/>.
     /// </param>
     public static SKBitmap RenderFitted(LegendEntry entry, int width, int height, float deviceScale = 1f, float padding = 0f)
     {
@@ -142,7 +148,7 @@ public static class LegendGlyphRenderer
                 DrawLine(canvas, line.Line, width, height, MillimetresPerPixel);
                 break;
             case FillLegendEntry fill:
-                DrawFill(canvas, fill.Fill, width, height);
+                DrawFill(canvas, fill, width, height);
                 break;
         }
     }
@@ -154,7 +160,9 @@ public static class LegendGlyphRenderer
     /// keeping its aspect ratio; a line sample at
     /// <see cref="ChartMillimetresPerPixel"/>, or smaller so that the sample
     /// shows at least one whole interval of its dashes and symbols; a swatch,
-    /// area or fill filling the box.
+    /// area or fill filling the box, except a fill with an
+    /// <see cref="FillLegendEntry.Edge"/>, which is an area patch kept
+    /// <paramref name="padding"/> inside it, as a symbol is.
     /// </summary>
     /// <param name="canvas">The canvas.</param>
     /// <param name="entry">The legend row.</param>
@@ -163,8 +171,8 @@ public static class LegendGlyphRenderer
     /// <param name="padding">
     /// The space kept between the box's edges and a symbol or line sample,
     /// which are fitted to the box less this on each side, at most a third of
-    /// the box's shorter side; a swatch, area or fill ignores it and fills
-    /// the box.
+    /// the box's shorter side; a swatch, area or fill without an edge ignores
+    /// it and fills the box.
     /// </param>
     public static void DrawFitted(SKCanvas canvas, LegendEntry entry, float width, float height, float padding = 0f)
     {
@@ -183,8 +191,11 @@ public static class LegendGlyphRenderer
             case LineLegendEntry line:
                 Inset(canvas, width, height, padding, (w, h) => DrawLine(canvas, line.Line, w, h, FittedLineScale(line.Line, w)));
                 break;
+            case FillLegendEntry { Edge: not null } fill:
+                Inset(canvas, width, height, padding, (w, h) => DrawFill(canvas, fill, w, h));
+                break;
             case FillLegendEntry fill:
-                DrawFill(canvas, fill.Fill, width, height);
+                DrawFill(canvas, fill, width, height);
                 break;
         }
     }
@@ -271,13 +282,48 @@ public static class LegendGlyphRenderer
         return bitmap;
     }
 
-    private static void DrawFill(SKCanvas canvas, LegendFillPattern fill, float width, float height)
+    private static void DrawFill(SKCanvas canvas, FillLegendEntry entry, float width, float height)
     {
-        var rect = new SKRect(0.5f, 0.5f, width - 0.5f, height - 0.5f);
+        if (entry.Edge is not { } edge)
+        {
+            var rect = new SKRect(0.5f, 0.5f, width - 0.5f, height - 0.5f);
+            DrawPattern(canvas, entry.Fill, rect, 2, width, height);
+            return;
+        }
+
+        // The patch ChartReferenceArtwork.Patch draws as a symbol: a square
+        // of 12 units fitted to the box less half a pixel each side, as a
+        // symbol is, with a rect 0.3 in from its sides, corners of 1.6 and a
+        // 0.6 edge.
+        float side = Math.Min(width, height) - 1f;
+        if (side <= 0)
+            return;
+        float unit = side / 12f;
+        float left = (width - side) / 2f + 0.3f * unit;
+        float top = (height - side) / 2f + 0.3f * unit;
+        var patch = SKRect.Create(left, top, 11.4f * unit, 11.4f * unit);
+        float radius = 1.6f * unit;
+        DrawPattern(canvas, entry.Fill, patch, radius, patch.Width, patch.Height);
+
+        using var stroke = new SKPaint
+        {
+            IsAntialias = true,
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 0.6f * unit,
+            Color = Parse(edge),
+        };
+        canvas.DrawRoundRect(patch, radius, radius, stroke);
+    }
+
+    // Fills `rect`, clipped to its rounded corners, with the fill's colour and
+    // pattern, the pattern scaled for a glyph of `width` × `height` and
+    // starting at the rect's corner.
+    private static void DrawPattern(SKCanvas canvas, LegendFillPattern fill, SKRect rect, float radius, float width, float height)
+    {
         canvas.Save();
         using (var clip = new SKPath())
         {
-            clip.AddRoundRect(rect, 2, 2);
+            clip.AddRoundRect(rect, radius, radius);
             canvas.ClipPath(clip, antialias: true);
         }
 
@@ -297,11 +343,15 @@ public static class LegendGlyphRenderer
             if (tile is not null && tileRect.Width > 0 && tileRect.Height > 0)
             {
                 float scale = (float)pixelsPerMillimetre;
+                // A whole-pixel origin keeps the Legend's fills, which start
+                // at the box's corner, as they were.
+                var matrix = SKMatrix.CreateScale(scale, scale)
+                    .PostConcat(SKMatrix.CreateTranslation(MathF.Floor(rect.Left), MathF.Floor(rect.Top)));
                 using var shader = tile.ToShader(
                     SKShaderTileMode.Repeat,
                     SKShaderTileMode.Repeat,
                     SKFilterMode.Linear,
-                    SKMatrix.CreateScale(scale, scale),
+                    matrix,
                     tileRect);
                 using var paint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Shader = shader };
                 canvas.DrawRect(rect, paint);

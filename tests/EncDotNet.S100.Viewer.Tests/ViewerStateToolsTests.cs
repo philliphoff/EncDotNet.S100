@@ -37,11 +37,11 @@ public sealed class ViewerStateToolsTests
         };
     }
 
-    private static (GlobalTimeService Time, ViewerTimelineController Controller, FakeTimeProvider Clock) Timeline(DateTime now)
+    private static (TestTime Time, ViewerTimelineController Controller, FakeTimeProvider Clock) Timeline(DateTime now)
     {
-        var time = new GlobalTimeService();
+        var time = new TestTime();
         var clock = new FakeTimeProvider(new DateTimeOffset(now));
-        var timeline = new TimelineViewModel(time, timeFormat: null, clock, action => action(), refresher: null, progress: null, scope: null, library: null);
+        var timeline = new TimelineViewModel(time.WithClock(clock), timeFormat: null, action => action(), refresher: null, progress: null, scope: null, library: null);
         var controller = new ViewerTimelineController(
             time, timeline, new DatasetsViewModel(new FakeDatasetLoaderService()), clock, Immediate);
         return (time, controller, clock);
@@ -440,9 +440,9 @@ public sealed class ViewerStateToolsTests
     [Fact]
     public void Moving_the_test_clock_moves_a_live_timeline_at_once()
     {
-        var time = new GlobalTimeService();
+        var time = new TestTime();
         var clock = new AdjustableTimeProvider(new FakeTimeProvider(new DateTimeOffset(Run.AddHours(9))));
-        _ = new TimelineViewModel(time, timeFormat: null, clock, action => action(), refresher: null, progress: null, scope: null, library: null);
+        _ = new TimelineViewModel(time.WithClock(clock), timeFormat: null, action => action(), refresher: null, progress: null, scope: null, library: null);
         time.ApplySnapshot(RunSnapshot());
         Assert.Equal(TimeMode.Live, time.Mode);
 

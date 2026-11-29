@@ -6,7 +6,6 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
 using EncDotNet.S100.Pipelines;
-using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.ChartReference;
 using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -62,7 +61,7 @@ public sealed class ChartReferencePanelPolishTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task A_symbol_keeps_its_inset_inside_the_tile_and_a_fill_still_fills_it()
+    public async Task A_symbol_and_a_fill_patch_keep_their_inset_inside_the_tile()
     {
         using var f = new ChartReferenceServiceTests.Fixture("S-101");
         using var cache = new ChartReferenceGlyphCache(PaletteType.Day);
@@ -93,13 +92,17 @@ public sealed class ChartReferencePanelPolishTests : IDisposable
             p.X >= inset && p.Y >= inset && p.X < symbol.Width - inset && p.Y < symbol.Height - inset,
             $"ink at {p} in the {inset} px inset"));
 
-        // A fill reads as an area: its pattern spans more than an inset glyph could.
+        // A fill is an inset area patch, as a colour fill is (#1682): its
+        // pattern and edge keep the same inset, and the edged patch spans it.
         using var area = Decode(fill.Glyph);
-        var pattern = Inked(area);
-        Assert.NotEmpty(pattern);
+        var patch = Inked(area);
+        Assert.NotEmpty(patch);
+        Assert.All(patch, p => Assert.True(
+            p.X >= inset && p.Y >= inset && p.X < area.Width - inset && p.Y < area.Height - inset,
+            $"ink at {p} in the {inset} px inset"));
         Assert.True(
-            pattern.Max(p => p.X) - pattern.Min(p => p.X) > area.Width - 2 * inset,
-            $"pattern spans {pattern.Min(p => p.X)}..{pattern.Max(p => p.X)} of {area.Width}");
+            patch.Max(p => p.X) - patch.Min(p => p.X) >= 0.85 * (area.Width - 2 * inset),
+            $"patch spans {patch.Min(p => p.X)}..{patch.Max(p => p.X)} of {area.Width}");
     }
 
     [AvaloniaFact]
@@ -198,7 +201,7 @@ public sealed class ChartReferencePanelPolishTests : IDisposable
         var page = new FakeTab { Id = ShellLayoutViewModel.ChartReferencePageTabId, Order = 53, FillsContent = true };
         var activity = new FakeTab { Id = ShellLayoutViewModel.ChartReferenceTabId, Order = 52 };
         var legend = new FakeTab { Id = ShellLayoutViewModel.LegendTabId, Order = 20, Dock = TabDock.Right, Title = "Legend" };
-        var timeline = new TimelineViewModel(new GlobalTimeService(), null, new FakeTimeProvider(), dispatch: action => action(), refresher: null, progress: null, scope: null, library: null);
+        var timeline = new TimelineViewModel(new TestTime(new FakeTimeProvider()).View, null, dispatch: action => action(), refresher: null, progress: null, scope: null, library: null);
         var layout = new ShellLayoutViewModel(new ViewerSettings { SettingsFilePath = _settingsPath }, [activity, page, legend], timeline, action => action())
         {
             MapWidth = 700, // an 1100 px window with the left dock open

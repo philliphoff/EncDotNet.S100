@@ -101,10 +101,16 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     // Guarded by _renderGate.
     private string? _cachedPortrayalKey;
 
-    // Chart-wide water level adjustment (#1132): the last adjusted display
-    // list and what it was built from. Memory only; guarded by _renderGate.
-    private (string Key, S101DepthAdjustmentPortrayal.Result? Result)? _adjustedPortrayal;
-    private volatile S101DepthAdjustmentPortrayal.Result? _drawnAdjustment;
+    // Chart-wide water level adjustment (#1132): the adjusted display lists
+    // most recently used first, keyed by the rule key and the adjustment, so
+    // two maps at two times (split map step 3) each keep theirs and the depth
+    // re-portrayal doesn't re-run on every render. Memory only; guarded by
+    // _renderGate.
+    private readonly List<(string Key, S101DepthAdjustmentPortrayal.Result? Result)> _adjustedPortrayals = [];
+
+    /// <summary>How many adjusted display lists <see cref="_adjustedPortrayals"/> keeps.</summary>
+    internal const int AdjustedPortrayalCapacity = 4;
+
     private IReadOnlyList<DrawingInstruction>? _cachedPortrayalInstructions;
 
     // Cross-load cache of the unfiltered rule output. The
@@ -120,12 +126,17 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     // _renderGate.
     private readonly IPortrayalInstructionCache _instructionCache;
 
-    // Distinct time intervals of the last portrayal (IDateDependentDatasetProcessor).
+    // Distinct time intervals of the cached charted rule output
+    // (IDateDependentDatasetProcessor). They depend on the mariner settings
+    // only, not on a map's time or water level.
     private volatile IReadOnlyList<PortrayalTimeInterval> _portrayalTimeIntervals = [];
 
-    // Each drawn feature's highest drawing priority in the last portrayal,
-    // which orders the pick report (S-98 15.1, #1159). Null until portrayed.
-    private volatile IReadOnlyDictionary<string, int>? _drawingPriorities;
+    // Each feature's highest drawing priority in the charted rule output under
+    // the display settings, before a map's time filter or water level: what a
+    // host without a render result reads (identify, Object Information opened
+    // by reference). A render's own priorities go with its result
+    // (DrawnFeatures). Null until portrayed.
+    private volatile IReadOnlyDictionary<string, int>? _chartedDrawingPriorities;
 
     // Memoized portrayal-content hash forming the cross-load instruction-cache
     // key prefix (and strengthening the pattern-clip key). Computed once on
@@ -159,6 +170,13 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// cell). Exposed for tests.
     /// </summary>
     internal long SharedInstructionCacheHits => _instructionCache.Hits;
+
+    /// <summary>
+    /// Number of times the water level adjustment re-portrayed the depth
+    /// features (S-98 Appendix D), that is renders whose adjusted display list
+    /// wasn't cached. Exposed for tests.
+    /// </summary>
+    internal int DepthAdjustmentPasses { get; private set; }
 
     // Canonical "no filter" ECDIS state used when a render supplies no
     // EcdisDisplay. Category.All maps to a null display mode (every
@@ -209,7 +227,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         new S101DatasetData(_dataset, _externalTextResolver)
         {
             Alerts = AlertPortrayal,
-            DrawingPriority = DrawingPriority,
+            DrawingPriority = ChartedDrawingPriority,
         };
 
     /// <inheritdoc />
@@ -870,8 +888,11 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             }, cancellationToken).ConfigureAwait(false);
             _cachedPortrayalKey = ruleKey;
             _cachedPortrayalInstructions = unfiltered;
+            _portrayalTimeIntervals = PortrayalTimeFilter.Intervals(unfiltered);
             PortrayalCacheMisses++;
         }
+
+        var charted = unfiltered;
 
         // S-98 Appendix D: with a water level adjustment, the depth features
         // in its footprint are re-portrayed with the water level added. The
@@ -882,8 +903,12 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         {
             _featureIndex ??= BuildFeatureIndex();
             var adjustedKey = $"{ruleKey}|{depthAdjustment.Key}";
-            if (_adjustedPortrayal is { } cachedAdjustment && cachedAdjustment.Key == adjustedKey)
+            var cachedAt = _adjustedPortrayals.FindIndex(e => string.Equals(e.Key, adjustedKey, StringComparison.Ordinal));
+            if (cachedAt >= 0)
             {
+                var cachedAdjustment = _adjustedPortrayals[cachedAt];
+                _adjustedPortrayals.RemoveAt(cachedAt);
+                _adjustedPortrayals.Insert(0, cachedAdjustment);
                 adjusted = cachedAdjustment.Result;
             }
             else
@@ -895,27 +920,37 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
                     (lat, lon) => SoundingDatumAt(lat, lon) ?? SoundingDatum,
                     (shift, ct) => new S101LuaRuleExecutor(_luaEngine, _dataset, s101Cat, fc, shift).OpenSessionAsync(mariner, ct),
                     cancellationToken).ConfigureAwait(false);
-                _adjustedPortrayal = (adjustedKey, adjusted);
+                DepthAdjustmentPasses++;
+                _adjustedPortrayals.Insert(0, (adjustedKey, adjusted));
+                if (_adjustedPortrayals.Count > AdjustedPortrayalCapacity)
+                    _adjustedPortrayals.RemoveAt(_adjustedPortrayals.Count - 1);
             }
 
             if (adjusted is not null)
                 unfiltered = adjusted.Instructions;
         }
 
-        _drawnAdjustment = adjusted;
-
         // S-100 Part 9 timeValid: leave out what isn't drawn at the view
         // time. The cached list keeps every instruction, so moving the view
         // time never re-runs the Lua rules.
-        _portrayalTimeIntervals = PortrayalTimeFilter.Intervals(unfiltered);
-        var prepared = PortrayalTimeFilter.Apply(
-            VectorPipeline.ApplyDisplayFilters(unfiltered, s101Cat), context?.PortrayalTime);
+        var displayed = VectorPipeline.ApplyDisplayFilters(unfiltered, s101Cat);
+        var timeIntervals = ReferenceEquals(unfiltered, charted)
+            ? _portrayalTimeIntervals
+            : PortrayalTimeFilter.Intervals(unfiltered);
+        var prepared = PortrayalTimeFilter.Apply(displayed, context?.PortrayalTime);
         // AML CLB drawn over the chart: the safety contour keeps its weight
         // and gains a halo (AML design handoff decision 22).
         if (context?.SafetyContourHalo == true)
             prepared = SafetyContourHalo.Apply(prepared);
         Console.WriteLine($"[S101] {prepared.Count} of {unfiltered.Count} drawing instructions shown");
-        _drawingPriorities = DrawingPriorities(prepared);
+        var drawingPriorities = DrawingPriorities(prepared);
+
+        // The fallback a host without this result reads: the charted list
+        // under the display settings, which no map's time or water level
+        // changes. It is the same list as this render's when neither applied.
+        _chartedDrawingPriorities = ReferenceEquals(unfiltered, charted) && ReferenceEquals(prepared, displayed)
+            ? drawingPriorities
+            : DrawingPriorities(VectorPipeline.ApplyDisplayFilters(charted, s101Cat));
 
         // S-98 R-101-102-A (Annex A §A-6.9.1): S-102 must render between
         // S-101 area fills and S-101 line work / points / text. We split
@@ -1035,6 +1070,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             CellMinimumDisplayScale = cellMinimumDisplayScale,
             CellMaximumDisplayScale = ResolveCellMaximumDisplayScale(_featureIndex.Values),
             CoverageAreas = coverageAreas,
+            DrawnFeatures = new DrawnFeatureInfo(this, drawingPriorities, adjusted),
+            PortrayalTimeIntervals = timeIntervals,
         };
     }
 
@@ -1258,19 +1295,15 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     }
 
     /// <inheritdoc/>
-    public FeatureInfo? GetFeatureInfo(string featureRef)
-    {
-        if (!long.TryParse(featureRef, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var featureId))
-            return null;
-
-        _featureIndex ??= BuildFeatureIndex();
-
-        if (!_featureIndex.TryGetValue(featureId, out var feature))
-            return null;
-
-        EnsureDecoder();
-        return BuildFeatureInfo(feature);
-    }
+    /// <remarks>
+    /// Reports the feature as the charted display list draws it, with no
+    /// map's time filter or water level adjustment. The report of what one
+    /// render drew is that render's <see cref="VectorPortrayalResult.DrawnFeatures"/>.
+    /// </remarks>
+    public FeatureInfo? GetFeatureInfo(string featureRef) =>
+        FeatureAt(featureRef) is { } feature
+            ? BuildFeatureInfo(feature, _chartedDrawingPriorities, adjustment: null)
+            : null;
 
     /// <summary>
     /// Samples the nearest charted S-101 <c>Sounding</c> (per-point depth) to a
@@ -1372,17 +1405,11 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     }
 
     /// <inheritdoc/>
-    public FeatureInfo? GetFeatureInfoAt(int ordinal)
-    {
-        _featureIndex ??= BuildFeatureIndex();
-        if (ordinal < 0 || ordinal >= _featureIndex.Count)
-            return null;
-        EnsureDecoder();
-        // Dictionary preserves insertion order; the ordinal matches
-        // EnumerateFeatures' enumeration position.
-        var feature = System.Linq.Enumerable.ElementAt(_featureIndex.Values, ordinal);
-        return BuildFeatureInfo(feature);
-    }
+    /// <remarks>As <see cref="GetFeatureInfo"/>: the charted report, not one render's.</remarks>
+    public FeatureInfo? GetFeatureInfoAt(int ordinal) =>
+        FeatureAt(ordinal) is { } feature
+            ? BuildFeatureInfo(feature, _chartedDrawingPriorities, adjustment: null)
+            : null;
 
     /// <inheritdoc/>
     public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(
@@ -1470,9 +1497,9 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         return result;
     }
 
-    // The feature's drawing priority in the last portrayal, or null.
-    private int? DrawingPriority(string featureRef) =>
-        _drawingPriorities is { } priorities && priorities.TryGetValue(featureRef, out var priority) ? priority : null;
+    // The feature's drawing priority in the charted display list, or null.
+    private int? ChartedDrawingPriority(string featureRef) =>
+        _chartedDrawingPriorities is { } priorities && priorities.TryGetValue(featureRef, out var priority) ? priority : null;
 
     private S101FeatureRecord? FeatureRecord(long featureId)
     {
@@ -1482,7 +1509,12 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         return _featureRecords.GetValueOrDefault(featureId);
     }
 
-    private FeatureInfo BuildFeatureInfo(EncDotNet.S100.Pipelines.Vector.Feature feature)
+    // The pick report of a feature as a render drew it: the drawing priorities
+    // of its display list, and the water level adjustment it applied, if any.
+    private FeatureInfo BuildFeatureInfo(
+        EncDotNet.S100.Pipelines.Vector.Feature feature,
+        IReadOnlyDictionary<string, int>? drawingPriorities,
+        S101DepthAdjustmentPortrayal.Result? adjustment)
     {
         // Read the attributes from the feature record, not the portrayal's
         // attribute dictionary, which keeps one value per code (#1156), and
@@ -1509,8 +1541,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
 
         // S-98 Appendix D-3 / S-164 WLAFeatureInformation: a depth feature the
         // drawn chart adjusted says by how much and what it now shows.
-        if (_drawnAdjustment is { } drawn)
-            attributes = [.. attributes, .. AdjustmentRows(drawn, feature)];
+        if (adjustment is not null)
+            attributes = [.. attributes, .. AdjustmentRows(adjustment, feature)];
 
         var featureRef = feature.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
         return new FeatureInfo
@@ -1520,7 +1552,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             FeatureTypeName = _decoder?.ResolveFeatureTypeName(feature.FeatureType),
             Attributes = attributes,
             References = references,
-            DrawingPriority = DrawingPriority(featureRef),
+            DrawingPriority = drawingPriorities is not null && drawingPriorities.TryGetValue(featureRef, out var priority) ? priority : null,
             Geometry = ((IS100Feature)feature).GeometryType,
         };
     }
@@ -1584,6 +1616,55 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
                 FeatureTypeName = _decoder?.ResolveFeatureTypeName(feature.FeatureType),
             };
         }
+    }
+
+    /// <summary>
+    /// The pick report as one render drew it (<see cref="VectorPortrayalResult.DrawnFeatures"/>):
+    /// that render's drawing priorities and water level adjustment, so a pick
+    /// in a map reports what that map drew even when another map rendered the
+    /// cell since.
+    /// </summary>
+    private sealed class DrawnFeatureInfo(
+        S101DatasetProcessor owner,
+        IReadOnlyDictionary<string, int> drawingPriorities,
+        S101DepthAdjustmentPortrayal.Result? adjustment) : IDrawnFeatureInfoSource
+    {
+        /// <inheritdoc />
+        public FeatureInfo? GetFeatureInfo(string featureRef) =>
+            owner.FeatureAt(featureRef) is { } feature
+                ? owner.BuildFeatureInfo(feature, drawingPriorities, adjustment)
+                : null;
+
+        /// <inheritdoc />
+        public FeatureInfo? GetFeatureInfoAt(int ordinal) =>
+            owner.FeatureAt(ordinal) is { } feature
+                ? owner.BuildFeatureInfo(feature, drawingPriorities, adjustment)
+                : null;
+    }
+
+    private EncDotNet.S100.Pipelines.Vector.Feature? FeatureAt(string featureRef)
+    {
+        if (!long.TryParse(featureRef, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var featureId))
+            return null;
+
+        _featureIndex ??= BuildFeatureIndex();
+        if (!_featureIndex.TryGetValue(featureId, out var feature))
+            return null;
+
+        EnsureDecoder();
+        return feature;
+    }
+
+    private EncDotNet.S100.Pipelines.Vector.Feature? FeatureAt(int ordinal)
+    {
+        _featureIndex ??= BuildFeatureIndex();
+        if (ordinal < 0 || ordinal >= _featureIndex.Count)
+            return null;
+
+        EnsureDecoder();
+        // Dictionary preserves insertion order; the ordinal matches
+        // EnumerateFeatures' enumeration position.
+        return System.Linq.Enumerable.ElementAt(_featureIndex.Values, ordinal);
     }
 
     private Dictionary<long, EncDotNet.S100.Pipelines.Vector.Feature> BuildFeatureIndex()

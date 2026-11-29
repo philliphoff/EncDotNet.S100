@@ -5,7 +5,7 @@ namespace EncDotNet.S100.Viewer.Services;
 /// <summary>
 /// Maps between real wall-clock time and a normalized <c>[0,1]</c> slider
 /// position using a <b>gap-collapsing</b> (focus+context) axis: time ranges
-/// that have data (the <see cref="GlobalTimeService.CoverageSegments"/>)
+/// that have data (the <see cref="TimelineRange.CoverageSegments"/>)
 /// and short gaps are laid out to scale, while long gaps are collapsed to a
 /// width that grows with the log of their length, so a 6-hour gap and an
 /// 8-month gap stay distinguishable (#708, handoff C1).

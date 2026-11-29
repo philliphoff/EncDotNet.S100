@@ -313,9 +313,11 @@ public sealed class PickDrawnAsTests
 
         // The key line is the Legend's, as before Drawn as: Object information
         // shows what FindRow matches, and Drawn as stays out of the way.
-        Assert.Equal(
-            scene.Service.FindRow(depth, latitude: null)?.Row.Label,
-            Assert.Single(scene.Report.LegendKey.Select(l => l.RowLabel).DefaultIfEmpty()));
+        // The row is the Legend's, its band named with its range (#1697).
+        var row = scene.Service.FindRow(depth, latitude: null)?.Row;
+        Assert.NotNull(row);
+        Assert.EndsWith(" m", row.Label, StringComparison.Ordinal);
+        Assert.Equal(row.Label, Assert.Single(scene.Report.LegendKey).RowLabel);
         Assert.False(scene.DrawnAs.HasParts);
         Assert.False(scene.DrawnAs.HasGlyph);
 

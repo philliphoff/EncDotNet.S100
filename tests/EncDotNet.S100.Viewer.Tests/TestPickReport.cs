@@ -95,12 +95,12 @@ internal static class TestStationCharts
     /// one, Local times, metres, and a light theme unless given.
     /// </summary>
     public static StationChartContext Context(
-        GlobalTimeService? time = null,
+        TestTime? time = null,
         ITimeFormatProvider? timeFormat = null,
         IThemeService? theme = null,
         IMarinerSettingsProvider? marinerSettings = null) =>
         new(
-            time ?? new GlobalTimeService(),
+            (time ?? new TestTime()).Picked,
             timeFormat ?? new FixedTimeFormat(TimeFormat.Local),
             marinerSettings ?? new FixedMariner(),
             theme ?? new LightTheme());

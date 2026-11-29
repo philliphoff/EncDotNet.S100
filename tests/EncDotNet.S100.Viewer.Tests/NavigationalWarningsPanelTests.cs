@@ -61,6 +61,8 @@ public sealed class NavigationalWarningsPanelTests : IDisposable
 
     private sealed class ViewTime(DateTimeOffset current) : IViewTime
     {
+        DateTime? IViewTime.Time => ((IViewTime)this).Current.UtcDateTime;
+
         public DateTimeOffset Current { get; } = current;
         public event EventHandler? Changed { add { } remove { } }
     }

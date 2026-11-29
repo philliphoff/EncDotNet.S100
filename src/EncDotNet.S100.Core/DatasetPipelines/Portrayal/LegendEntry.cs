@@ -39,8 +39,19 @@ public abstract record LegendEntry(string Label)
     public string? FeatureType { get; init; }
 
     /// <summary>
-    /// The legend of a colour scheme: one swatch per band, lowest first, or
-    /// empty when any band has no <see cref="ColorBand.Label"/> (a legend with
+    /// The index of the band the row stands for in its sub-layer's colour or
+    /// symbol scheme (<see cref="CoverageColorScheme.Bands"/>,
+    /// <see cref="CoverageSymbolScheme.Bands"/>), lowest first, so a viewer
+    /// finds a picked value's row by the band it falls in rather than by the
+    /// row's text, which may add the band's range (S-102's "Shallow water,
+    /// 0–30 m"). <see langword="null"/> (the default) for a row that is no
+    /// band of a ramp.
+    /// </summary>
+    public int? Band { get; init; }
+
+    /// <summary>
+    /// The legend of a colour scheme: one swatch per band, lowest first, with
+    /// its <see cref="Band"/>, or empty when any band has no <see cref="ColorBand.Label"/> (a legend with
     /// gaps would mislead).
     /// </summary>
     /// <param name="scheme">The colour scheme, with colours already resolved.</param>
@@ -53,7 +64,7 @@ public abstract record LegendEntry(string Label)
             var band = scheme.Bands[i];
             if (string.IsNullOrWhiteSpace(band.Label))
                 return [];
-            entries[i] = new SwatchLegendEntry(band.Color, band.Label);
+            entries[i] = new SwatchLegendEntry(band.Color, band.Label) { Band = i };
         }
 
         return entries;
@@ -123,6 +134,16 @@ public sealed record FillLegendEntry(LegendFillPattern Fill, string Label) : Leg
     /// drawn for the legend alone.
     /// </summary>
     public string? AreaFillName { get; init; }
+
+    /// <summary>
+    /// The colour of an edge round the fill as a hex string, or
+    /// <see langword="null"/> (the default). With an edge the glyph is an
+    /// inset area patch, a rounded square with the pattern clipped inside it
+    /// and edged in this colour, as Chart reference shows a colour-fill
+    /// feature type (#1682); without one the fill fills the glyph box, as the
+    /// Legend shows it.
+    /// </summary>
+    public string? Edge { get; init; }
 }
 
 /// <summary>

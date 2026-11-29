@@ -4,19 +4,19 @@ namespace EncDotNet.S100.Viewer.Services;
 
 /// <summary>
 /// Default <see cref="IViewerTimelineController"/> over the viewer's
-/// <see cref="GlobalTimeService"/>, <see cref="TimelineViewModel"/> and
+/// active map's time (<see cref="ActiveViewTime"/>), <see cref="TimelineViewModel"/> and
 /// <see cref="DatasetsViewModel"/>.
 /// </summary>
 internal sealed class ViewerTimelineController : IViewerTimelineController
 {
-    private readonly GlobalTimeService _time;
+    private readonly ActiveViewTime _time;
     private readonly TimelineViewModel _timeline;
     private readonly DatasetsViewModel _datasets;
     private readonly TimeProvider _clock;
     private readonly Func<Action, Task> _dispatch;
 
     public ViewerTimelineController(
-        GlobalTimeService time,
+        ActiveViewTime time,
         TimelineViewModel timeline,
         DatasetsViewModel datasets,
         TimeProvider clock,
@@ -65,7 +65,7 @@ internal sealed class ViewerTimelineController : IViewerTimelineController
         ViewerTimelineState? state = null;
         await _dispatch(() =>
         {
-            if (!_time.IsActive)
+            if (!_time.Range.IsActive)
             {
                 reason = "no time-aware dataset is loaded";
             }
@@ -96,7 +96,7 @@ internal sealed class ViewerTimelineController : IViewerTimelineController
                 reason = "the map view is not available";
             else if (change.ShowOnline is not null && !_timeline.IsShowOnlineAvailable)
                 reason = "the Library is not available";
-            else if (windowed && !_time.IsActive)
+            else if (windowed && !_time.Range.IsActive)
                 reason = "no time-aware dataset is loaded";
             else
             {
@@ -121,7 +121,7 @@ internal sealed class ViewerTimelineController : IViewerTimelineController
 
     private string? Apply(DateTime? time, bool snapToNearestSample)
     {
-        if (!_time.IsActive)
+        if (!_time.Range.IsActive)
             return "no time-aware dataset is loaded";
 
         if (time is null)
@@ -134,29 +134,29 @@ internal sealed class ViewerTimelineController : IViewerTimelineController
         }
 
         var target = time.Value;
-        var samples = _time.AllSamples;
+        var samples = _time.Range.AllSamples;
         if (snapToNearestSample && samples.Count > 0)
             target = samples.MinBy(sample => (sample - target).Duration());
-        _time.SetCurrentTime(target);
+        _time.SetTime(target);
         return null;
     }
 
     private ViewerTimelineState Snapshot()
     {
-        var viewTime = _time.CurrentTime;
+        var viewTime = _time.Time;
         var layers = _datasets.Entries
             .Where(entry => entry.HasTimeSteps)
             .Select(entry => Layer(entry, viewTime))
             .ToArray();
         return new ViewerTimelineState(
-            Active: _time.IsActive,
+            Active: _time.Range.IsActive,
             Now: _clock.GetUtcNow().UtcDateTime,
             ViewTime: viewTime,
             FollowingNow: _time.Mode == TimeMode.Live,
-            Minimum: _time.MinTime,
-            Maximum: _time.MaxTime,
-            SampleCount: _time.AllSamples.Count,
-            Coverage: _time.CoverageSegments,
+            Minimum: _time.Range.MinTime,
+            Maximum: _time.Range.MaxTime,
+            SampleCount: _time.Range.AllSamples.Count,
+            Coverage: _time.Range.CoverageSegments,
             Runs: _timeline.Runs,
             NowInCoverage: _timeline.IsNowInCoverage,
             ForecastEnded: _timeline.IsForecastEnded,

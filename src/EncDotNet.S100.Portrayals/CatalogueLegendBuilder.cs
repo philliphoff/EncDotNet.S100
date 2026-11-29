@@ -179,7 +179,7 @@ public sealed class CatalogueLegendBuilder
 
     /// <summary>
     /// The legend of a symbol scheme: one symbol row per band, lowest first,
-    /// with the band's label, or empty when any band has no
+    /// with the band's label and index (<see cref="LegendEntry.Band"/>), or empty when any band has no
     /// <see cref="SymbolBand.Label"/>.
     /// </summary>
     /// <param name="scheme">The symbol scheme, e.g. the S-111 speed bands.</param>
@@ -192,7 +192,7 @@ public sealed class CatalogueLegendBuilder
             var band = scheme.Bands[i];
             if (string.IsNullOrWhiteSpace(band.Label))
                 return [];
-            entries[i] = Symbol(band.SymbolRef, band.Label);
+            entries[i] = Symbol(band.SymbolRef, band.Label) with { Band = i };
         }
 
         return entries;

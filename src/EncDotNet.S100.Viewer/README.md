@@ -1085,6 +1085,9 @@ glyph large and at the size the chart draws it, in millimetres:
   Products whose rules are XSLT show **Drawn with** instead: each symbol with
   the conditions that choose it in words, as does a user-added catalogue
   while its rules are probed in the background ("Working out variants…").
+  Drawn with lists the symbols drawn in the **Simplified symbols** style in
+  use and folds the other style's under **Paper chart symbols (n)** or
+  **Simplified symbols (n)**, following the setting while the entry is open.
   Symbols drawn by shared rules, such as a topmark or a light, are links
   under the table, and the catalogue's fallback **?** has its own line;
 - a **symbol**, line style or area fill shows Day, Dusk and Night side by side,
@@ -2300,8 +2303,20 @@ owns processor-to-layer rendering, replacement and removal, S-98
 cross-product order and suppression, active, visible, opacity and sub-layer
 state, scale windows, overlap suppression, time-aware registration and gating,
 render cancellation, and coalesced time and presentation refreshes.
-`MapPresentationState` creates product render contexts for the session, and
-`GlobalTimeService` only projects the session clock into timeline bindings.
+`MapPresentationState` creates product render contexts for the session.
+
+The view time is per map (split map step 3, #1797). `TimelineRange` projects
+the primary session's loaded range, samples, coverage and timed datasets into
+the Timeline, plus whether open-ended tide predictions give the view time a
+meaning. `MapTimes` keeps each map's time, its mode (Live or Pinned) and its
+Live offset, and the time link between maps: linked moves keep fixed offsets,
+and one map can be set alone (`SetTimeAlone`). It seeds a new pane from the
+active one, drops a closed pane, and runs the one-minute Live tick. Consumers
+read an `IViewTime` kind: `ActiveViewTime` (the Timeline, Library, Legend,
+DEPTHS, warnings panel and drawing services), `PickedViewTime` (Object
+information's charts and cards) or `MapViewTime` for one map. Until each
+session draws its own map's time, the loader pushes the active map's time to
+every session.
 
 ### Viewer coordinator boundary
 

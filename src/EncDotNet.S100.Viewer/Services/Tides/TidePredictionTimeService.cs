@@ -10,18 +10,18 @@ namespace EncDotNet.S100.Viewer.Services.Tides;
 /// </summary>
 internal sealed class TidePredictionTimeService : IDisposable
 {
-    private readonly GlobalTimeService _time;
+    private readonly MapTimes _time;
     private readonly IWaterLevelAdjustmentSettings _settings;
     private readonly TideStationSource _stations;
     private readonly CurrentStationSource _currents;
 
     /// <summary>Creates the service and applies the current state.</summary>
-    /// <param name="time">The view time.</param>
+    /// <param name="time">Each map's view time, whose range it sets open-ended; the maps then start Live.</param>
     /// <param name="settings">The tide predictions source switch.</param>
     /// <param name="stations">The tide station overlay's source.</param>
     /// <param name="currents">The current station overlay's source.</param>
     public TidePredictionTimeService(
-        GlobalTimeService time,
+        MapTimes time,
         IWaterLevelAdjustmentSettings settings,
         TideStationSource stations,
         CurrentStationSource currents)
@@ -50,5 +50,5 @@ internal sealed class TidePredictionTimeService : IDisposable
 
     private void OnActiveChanged(object? sender, EventArgs e) => UiThread.RunOrPost(Apply);
 
-    private void Apply() => _time.SetOpenEndedTime(_settings.UseTidePredictions || _stations.IsActive || _currents.IsActive);
+    private void Apply() => _time.Range.SetOpenEndedTime(_settings.UseTidePredictions || _stations.IsActive || _currents.IsActive);
 }

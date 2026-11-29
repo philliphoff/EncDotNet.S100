@@ -24,7 +24,7 @@ internal sealed class LibraryDetailsViewModel : ViewModelBase
     private readonly OpenLibraryItemAsRouteWorkflow _openAsRoute;
     private readonly LoadLatestWeatherRunWorkflow _loadLatest;
     private readonly PinWeatherRunWorkflow _pinRun;
-    private readonly Services.GlobalTimeService? _viewTime;
+    private readonly Services.ActiveViewTime? _viewTime;
     private LibraryItemViewModel? _item;
     private LibraryPairing? _pairing;
 
@@ -35,7 +35,7 @@ internal sealed class LibraryDetailsViewModel : ViewModelBase
     /// <param name="openAsRoute">Opens an S-421 dataset as a route.</param>
     /// <param name="loadLatest">Loads a weather source's latest run.</param>
     /// <param name="pinRun">Pins and unpins weather runs.</param>
-    /// <param name="viewTime">The time the map shows; <see langword="null"/> without a timeline.</param>
+    /// <param name="viewTime">The active map's time (D6); <see langword="null"/> without a timeline.</param>
     public LibraryDetailsViewModel(
         CollectionLibrary library,
         ILibraryDownloader downloader,
@@ -44,7 +44,7 @@ internal sealed class LibraryDetailsViewModel : ViewModelBase
         OpenLibraryItemAsRouteWorkflow openAsRoute,
         LoadLatestWeatherRunWorkflow loadLatest,
         PinWeatherRunWorkflow pinRun,
-        Services.GlobalTimeService? viewTime)
+        Services.ActiveViewTime? viewTime)
     {
         ArgumentNullException.ThrowIfNull(library);
         ArgumentNullException.ThrowIfNull(downloader);
@@ -165,7 +165,7 @@ internal sealed class LibraryDetailsViewModel : ViewModelBase
     public ICommand UnpinRunCommand { get; }
 
     /// <summary>True when the Timeline has a view time, so the Timeline actions apply.</summary>
-    public bool HasViewTime => _viewTime?.CurrentTime is not null && _viewTime.IsActive;
+    public bool HasViewTime => _viewTime?.Time is not null && _viewTime.Range.IsActive;
 
     /// <summary>True when the dataset has a time window (forecast run or time coverage).</summary>
     public bool HasValidWindow => _item?.ValidWindow is not null;

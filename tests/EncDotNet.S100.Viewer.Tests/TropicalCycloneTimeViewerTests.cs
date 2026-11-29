@@ -41,10 +41,10 @@ public sealed class TropicalCycloneTimeViewerTests
     private static LayerTime Describe(DateTime at) =>
         LayerTimes.Describe(Zelda(), at, drawing: false, TimeFormat.Utc, TimeZoneInfo.Utc);
 
-    private static (GlobalTimeService Service, TimelineViewModel Timeline) Load(DateTime now, DateTime view)
+    private static (TestTime Service, TimelineViewModel Timeline) Load(DateTime now, DateTime view)
     {
-        var service = new GlobalTimeService();
-        var timeline = new TimelineViewModel(service, new UtcFormat(), new FakeTimeProvider(new DateTimeOffset(now)), action => action(), refresher: null, progress: null, scope: null, library: null);
+        var service = new TestTime();
+        var timeline = new TimelineViewModel(service.WithClock(new FakeTimeProvider(new DateTimeOffset(now))), new UtcFormat(), action => action(), refresher: null, progress: null, scope: null, library: null);
         var zelda = Zelda();
         service.ApplySnapshot(new MapsuiMapTimeSnapshot
         {
@@ -55,6 +55,8 @@ public sealed class TropicalCycloneTimeViewerTests
             CoverageSegments = zelda.Coverage,
             Datasets = [zelda],
         });
+        if (service.CurrentTime != view)
+            service.SetCurrentTime(view);
         return (service, timeline);
     }
 

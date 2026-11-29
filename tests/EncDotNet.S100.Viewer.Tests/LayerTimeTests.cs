@@ -110,9 +110,9 @@ public sealed class LayerTimeTests
     [Fact]
     public void The_timeline_lists_a_Library_tiles_run()
     {
-        var service = new GlobalTimeService();
+        var service = new TestTime();
         var library = new StaticLibrary(new LibraryTimedEntry("feed:cbofs/111US00_CBOFS_US4MD1DD", "111US00_CBOFS_US4MD1DD", "S-111", Run, Run.AddHours(48), LibraryTimedState.Loaded) { Run = Run });
-        var timeline = new TimelineViewModel(service, null, new FakeTimeProvider(new DateTimeOffset(Run.AddHours(2))), action => action(), library: library, refresher: null, progress: null, scope: null);
+        var timeline = new TimelineViewModel(service.WithClock(new FakeTimeProvider(new DateTimeOffset(Run.AddHours(2)))), null, action => action(), library: library, refresher: null, progress: null, scope: null);
         var tile = LibraryTile();
         service.ApplySnapshot(new MapsuiMapTimeSnapshot
         {
@@ -218,13 +218,13 @@ public sealed class LayerTimeTests
         Assert.Equal(Run.AddHours(2), progress.Drawn);
     }
 
-    private static (GlobalTimeService Service, TimelineViewModel Timeline, TimeRefreshProgress Progress) Scenario4()
+    private static (TestTime Service, TimelineViewModel Timeline, TimeRefreshProgress Progress) Scenario4()
     {
         // Pinned 3.5 h ahead: cbofs draws, the Baltimore station (observations up to now) has nothing.
-        var service = new GlobalTimeService();
+        var service = new TestTime();
         var progress = new TimeRefreshProgress();
         var now = Run.AddHours(10);
-        var timeline = new TimelineViewModel(service, null, new FakeTimeProvider(new DateTimeOffset(now)), action => action(), null, progress, scope: null, library: null);
+        var timeline = new TimelineViewModel(service.WithClock(new FakeTimeProvider(new DateTimeOffset(now))), null, action => action(), null, progress, scope: null, library: null);
         var cbofs = Cbofs();
         var baltimore = Baltimore(Run, 100);
         var samples = cbofs.Samples.Concat(baltimore.Samples).Distinct().Order().ToArray();

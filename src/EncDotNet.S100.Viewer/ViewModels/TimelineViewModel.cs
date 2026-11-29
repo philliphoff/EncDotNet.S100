@@ -10,12 +10,14 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 /// View-model backing the bottom timeline panel. Exposes
 /// slider-friendly bindings (long-tick representations of
 /// <see cref="DateTime"/>) over the underlying
-/// <see cref="GlobalTimeService"/> and forwards user scrubs back to
-/// the service via <see cref="GlobalTimeService.SetCurrentTime"/>.
+/// loaded range (<see cref="TimelineRange"/>) and the active map's time
+/// (<see cref="ActiveViewTime"/>, D6), and forwards user scrubs back to it.
 /// </summary>
 internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.Viewer.ViewModels.Activities.IActivityTabContentSignal
 {
-    private readonly GlobalTimeService _service;
+    private readonly TimelineRange _service;
+    private readonly ActiveViewTime _view;
+    private DateTime? _shownTime;
     private readonly ITimeFormatProvider? _timeFormat;
     private readonly TimeProvider _time;
     private readonly ITimer? _clock;
@@ -24,21 +26,20 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
     private TimelineAxisMap? _axis;
 
     internal TimelineViewModel(
-        GlobalTimeService service,
+        ActiveViewTime view,
         ITimeFormatProvider? timeFormat,
-        TimeProvider time,
         Action<Action> dispatch,
         IForecastRunRefresher? refresher,
         TimeRefreshProgress? progress,
         ITimelineMapScope? scope,
         ILibraryTimeSource? library)
     {
-        ArgumentNullException.ThrowIfNull(service);
-        ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(dispatch);
-        _service = service;
+        _view = view;
+        _service = view.Range;
         _timeFormat = timeFormat;
-        _time = time;
+        _time = view.Clock;
         _refresher = refresher;
         _progress = progress;
 
@@ -59,7 +60,7 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
             () =>
             {
                 if (_progress?.Drawn is { } drawn)
-                    _service.SetCurrentTime(drawn);
+                    _view.SetTime(drawn);
             },
             () => IsDrawing && _progress?.Drawn is not null);
         ShowLayersCommand = new RelayCommand(
@@ -73,12 +74,17 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
             _progress.Changed += () => dispatch(RaiseNow);
 
         _service.RangeChanged += OnRangeChanged;
-        _service.CurrentTimeChanged += _ =>
+        _shownTime = _view.Time;
+        _view.Changed += (_, _) =>
         {
+            // The range raises Changed too; OnRangeChanged handles that.
+            if (_view.Time == _shownTime)
+                return;
+            _shownTime = _view.Time;
             // A time outside the window or inside a collapsed gap rebuilds the
             // axis around it (#713, #708), but not under a scrub, which would
             // move the axis under the pointer.
-            if (!_scrubbing && _service.CurrentTime is { } current && NeedsAxisFor(current))
+            if (!_scrubbing && _view.Time is { } current && NeedsAxisFor(current))
             {
                 KeepInView(current);
                 RebuildAxis();
@@ -89,10 +95,11 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
             RaiseSteps();
             RaiseNow();
         };
-        _service.ModeChanged += _ => RaiseNow();
+        _view.ModeChanged += (_, _) => RaiseNow();
 
-        // Now moves by the minute: the NOW line, the offset, "every forecast
-        // ended" and a Live view time follow the clock (#685, #706, #713).
+        // Now moves by the minute: the NOW line, the offset and "every
+        // forecast ended" follow the clock (#685, #713). A Live view time
+        // follows it through MapTimes' own tick (split map step 3 §2.1).
         _clock = _time.CreateTimer(_ => dispatch(OnClockTick), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
 
         if (_timeFormat is not null)
@@ -210,25 +217,25 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
 
     /// <summary>
     /// Two-way slider value as a normalized <c>[0,1]</c> position on the
-    /// gap-collapsing axis. The getter maps <see cref="GlobalTimeService.CurrentTime"/>
+    /// gap-collapsing axis. The getter maps the active map's time
     /// through the axis; the setter maps the position back to a wall-clock
-    /// time and pushes it through <see cref="GlobalTimeService.SetCurrentTime"/>,
+    /// time and pins the active map there (<see cref="MapTimes.SetTime"/>),
     /// after which the loader debounces and fans the change out to every
     /// registered dataset.
     /// </summary>
     public double SliderValue
     {
-        get => _service.CurrentTime is { } t && Axis is { } axis ? axis.ToPosition(t) : 0d;
+        get => _view.Time is { } t && Axis is { } axis ? axis.ToPosition(t) : 0d;
         set
         {
             if (Axis is not { } axis) return;
             // The slider echoing the position it was given is not a user's
             // choice of time and must not leave Live.
-            if (_service.CurrentTime is { } current && axis.ToPosition(current) == value) return;
+            if (_view.Time is { } current && axis.ToPosition(current) == value) return;
             _scrubbing = true;
             try
             {
-                _service.SetCurrentTime(axis.ToTime(value));
+                _view.SetTime(axis.ToTime(value));
             }
             finally
             {
@@ -258,7 +265,7 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
     public ICommand JumpToDataCommand { get; }
 
     /// <summary>True while the view time follows now.</summary>
-    public bool IsLive => _service.Mode == TimeMode.Live;
+    public bool IsLive => _view.Mode == TimeMode.Live;
 
     private bool _hasDateDependentData;
 
@@ -339,7 +346,7 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
     public double BandOpacity => IsForecastEnded ? 0.45 : 1.0;
 
     /// <summary>The view time's offset from now: "now", "in 11 h 30", "5 h ago".</summary>
-    public string OffsetText => _service.CurrentTime is { } t ? Offset(t - Now) : string.Empty;
+    public string OffsetText => _view.Time is { } t ? Offset(t - Now) : string.Empty;
 
     /// <summary>
     /// The map stamp: "01.10.2026 20:30 · now" or "02.10.2026 08:00 · in 11 h 30"
@@ -347,7 +354,7 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
     /// the same order as the Time HUD; while <see cref="IsNotRealTime"/>,
     /// "Display Not Real Time · 02.10.2026 08:00 · in 11 h 30".
     /// </summary>
-    public string StampText => _service.CurrentTime is { } t
+    public string StampText => _view.Time is { } t
         ? IsDrawing && _progress?.Drawn is { } drawn && _progress.Target is { } target
             ? string.Format(CultureInfo.CurrentCulture, Strings.TimelinePanel_StampDrawingFormat, TimeFormatting.Format(drawn, ActiveFormat), TimeFormatting.Format(target, ActiveFormat))
         : IsNotRealTime
@@ -409,7 +416,7 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
             ? CancelDrawingCommand.CanExecute(null) ? Strings.TimelinePanel_Cancel : string.Empty
         : IsStatusError
             ? CheckForNewRunsCommand.CanExecute(null) ? Strings.TimelinePanel_CheckForNewRuns : string.Empty
-        : IsStatusWarning && NearestData() is { } target && _service.CurrentTime is { } t
+        : IsStatusWarning && NearestData() is { } target && _view.Time is { } t
             ? target > t ? Strings.TimelinePanel_NextData : Strings.TimelinePanel_PreviousData
         : string.Empty;
 
@@ -439,7 +446,7 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
     {
         var datasets = _service.TimedDatasets;
         var samples = _service.AllSamples;
-        var time = _service.CurrentTime;
+        var time = _view.Time;
         if (_dataStatus is { } cached
             && ReferenceEquals(cached.Datasets, datasets)
             && ReferenceEquals(cached.Samples, samples)
@@ -571,16 +578,14 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
     private void JumpToData()
     {
         if (NearestData() is { } target)
-            _service.SetCurrentTime(target);
+            _view.SetTime(target);
     }
 
     /// <summary>Enters Live: the view time becomes now and follows it.</summary>
-    private void GoLive() => _service.GoLive(Now);
+    private void GoLive() => _view.GoLive();
 
     private void OnClockTick()
     {
-        if (IsLive)
-            GoLive();
         KeepInView(Now);
         RebuildAxis();
         RaiseSteps();
@@ -668,7 +673,7 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
     /// 2:00 PM, in 23 min, pinned" or "10/31/2026 2:00 PM, live".
     /// </summary>
     public string TimeReading =>
-        _service.CurrentTime is null
+        _view.Time is null
             ? string.Empty
             : IsLive
                 ? string.Format(CultureInfo.CurrentCulture, Strings.TimeHud_ReadingLiveFormat, CurrentTimeLabel)
@@ -676,7 +681,7 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
 
     /// <summary>Display text for the currently selected time, formatted via <see cref="TimeFormatting"/>.</summary>
     public string CurrentTimeLabel =>
-        _service.CurrentTime is { } t
+        _view.Time is { } t
             ? TimeFormatting.Format(t, ActiveFormat)
             : string.Empty;
 

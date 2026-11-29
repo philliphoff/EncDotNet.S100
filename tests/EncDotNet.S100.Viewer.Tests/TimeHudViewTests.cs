@@ -23,11 +23,11 @@ public sealed class TimeHudViewTests
     private static readonly DateTime Run = new(2026, 10, 2, 0, 0, 0, DateTimeKind.Utc);
 
     /// <summary>Hourly S-111 samples over two days; the clock is five hours in.</summary>
-    private static (GlobalTimeService Service, TimelineViewModel Timeline) CreateTimeline()
+    private static (TestTime Service, TimelineViewModel Timeline) CreateTimeline()
     {
-        var service = new GlobalTimeService();
+        var service = new TestTime();
         var timeline = new TimelineViewModel(
-            service, null, new FakeTimeProvider(new DateTimeOffset(Run.AddHours(5))), action => action(),
+            service.WithClock(new FakeTimeProvider(new DateTimeOffset(Run.AddHours(5)))), null, action => action(),
             refresher: null,
             progress: null,
             scope: null,
