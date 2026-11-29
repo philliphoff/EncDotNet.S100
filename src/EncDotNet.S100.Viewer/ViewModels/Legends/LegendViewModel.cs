@@ -54,7 +54,7 @@ internal sealed class LegendViewModel : ViewModelBase, IActivityTabShown, IActiv
 
     /// <summary>Creates the tab over the service.</summary>
     /// <param name="service">The sections.</param>
-    /// <param name="viewTime">The view time, for "No data at 14:20".</param>
+    /// <param name="viewTime">The active map's view time (D6), for "No data at 14:20".</param>
     /// <param name="timeFormat">The user's Local/UTC setting.</param>
     /// <param name="find">
     /// Hover to find (D19, #1412): rings a hovered or focused row's features
@@ -87,6 +87,7 @@ internal sealed class LegendViewModel : ViewModelBase, IActivityTabShown, IActiv
         _service.Changed += OnServiceChanged;
         _service.ShowRequested += OnShowRequested;
         _timeFormat.TimeFormatChanged += OnTimeFormatChanged;
+        _viewTime.Changed += OnViewTimeChanged;
         Rebuild();
     }
 
@@ -295,6 +296,7 @@ internal sealed class LegendViewModel : ViewModelBase, IActivityTabShown, IActiv
         _service.Changed -= OnServiceChanged;
         _service.ShowRequested -= OnShowRequested;
         _timeFormat.TimeFormatChanged -= OnTimeFormatChanged;
+        _viewTime.Changed -= OnViewTimeChanged;
     }
 
     private void OnServiceChanged(object? sender, EventArgs e)
@@ -311,6 +313,15 @@ internal sealed class LegendViewModel : ViewModelBase, IActivityTabShown, IActiv
     }
 
     private void OnTimeFormatChanged(TimeFormat format) => Rebuild();
+
+    // "No data at 14:20" names the active pane's time (D6): a scrub, or a
+    // switch to a pane at another time, renames it even when the layer times
+    // didn't change.
+    private void OnViewTimeChanged(object? sender, EventArgs e)
+    {
+        if (_service.Sections.Any(section => section.HasNoDataAtViewTime))
+            Rebuild();
+    }
 
     private void CollapseAll()
     {

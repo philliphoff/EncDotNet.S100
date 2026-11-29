@@ -393,7 +393,7 @@ the link toggle `Timeline.LinkTimes`, and the chip
 | Overlay | Step 3 |
 |---|---|
 | Adjusted-area edge | Each pane, from its own applied adjustment (§2.5) |
-| Tide stations | Each pane, values at its own time. `TideStationsOverlay` becomes one per pane, over `MapViewTime(map)` |
+| Tide stations | Each pane, values at its own time. As built (#1803): the stations are one live dataset drawn in every session, so instead of one overlay per pane the tide and current sources are `ITimeDependentDynamicSource`s, each map's entry gets its `PortrayalTimeIn`, and `DynamicSourceProcessor` draws `FeaturesAt` that time. The stations in view still follow the active pane's viewport |
 | Map stamp | Each pane not in real time (§2.6) |
 | Pick highlight | Ghost where the feature isn't drawn at the pane's time (§2.8) |
 | AIS and own ship | Every pane, live, unchanged. They never read the view time |

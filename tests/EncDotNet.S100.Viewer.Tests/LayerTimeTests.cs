@@ -309,6 +309,46 @@ public sealed class LayerTimeTests
         Assert.False(baltimoreRow.IsLayerHidden);
     }
 
+    [Fact]
+    public void Row_layer_times_follow_the_active_panes_time()
+    {
+        // Split map step 3 (D6, #1803): Map 1 past the Baltimore record, Map 2 inside it.
+        var time = new TestTime(new FakeTimeProvider(new DateTimeOffset(Run.AddHours(10))));
+        var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
+        var cbofsRow = new DatasetEntry("/data/cbofs.h5", "S-111");
+        var baltimoreRow = new DatasetEntry("/data/baltimore.h5", "S-104");
+        datasets.Entries.Add(cbofsRow);
+        datasets.Entries.Add(baltimoreRow);
+        var cbofs = Cbofs() with { DatasetId = cbofsRow.Id.Value };
+        var baltimore = Baltimore(Run, 100) with { DatasetId = baltimoreRow.Id.Value };
+        var samples = cbofs.Samples.Concat(baltimore.Samples).Distinct().Order().ToArray();
+        time.ApplySnapshot(new MapsuiMapTimeSnapshot
+        {
+            Minimum = samples[0],
+            Maximum = samples[^1],
+            Current = samples[0],
+            Samples = samples,
+            CoverageSegments = [new MapsuiMapTimeSegment(Run.AddHours(-1), Run.AddHours(49))],
+            Datasets = [cbofs, baltimore],
+        });
+        var (one, two) = time.Split(new DateTimeOffset(Run.AddHours(13)), new DateTimeOffset(Run.AddHours(5)));
+        _ = new LayerTimeCoordinator(time.View, datasets, new TimeRefreshProgress(), time.Clock, new FixedFormat(), action => action(), library: null);
+
+        Assert.StartsWith("13:00Z", cbofsRow.LayerTimeText, StringComparison.Ordinal);
+        Assert.True(baltimoreRow.IsLayerHidden);
+
+        time.Views.Activate(two);
+        Assert.StartsWith("05:00Z", cbofsRow.LayerTimeText, StringComparison.Ordinal);
+        Assert.False(baltimoreRow.IsLayerHidden);
+
+        // A row's jump to data sets the active pane only.
+        time.Views.Activate(one);
+        Assert.True(baltimoreRow.IsLayerHidden);
+        baltimoreRow.JumpToLayerDataCommand.Execute(null);
+        Assert.Equal(Run.AddHours(9).AddMinutes(54), time.Times.TimeOf(one.Id));
+        Assert.Equal(Run.AddHours(5), time.Times.TimeOf(two.Id));
+    }
+
     private sealed class FixedFormat : ITimeFormatProvider
     {
         public TimeFormat Current => TimeFormat.Utc;

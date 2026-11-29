@@ -39,6 +39,31 @@ public sealed class TideStationOverlayTests
     }
 
     [Fact]
+    public async Task A_map_at_another_time_draws_the_same_stations_with_its_own_heights()
+    {
+        // Split map step 3 §2.7 (D27, #1803): each pane draws its own time.
+        var source = await Source((_, _) => false);
+        source.UpdateView(View(47.6, -122.4, 400_000));
+        var later = new DateTimeOffset(ViewTime.AddHours(6));
+
+        Assert.Same(source.CurrentFeatures, source.FeaturesAt(new DateTimeOffset(ViewTime)));
+        var atLater = source.FeaturesAt(later);
+        Assert.Same(atLater, source.FeaturesAt(later)); // held for the next render
+        Assert.Equal(source.CurrentFeatures.Select(f => f.Id), atLater.Select(f => f.Id));
+        var now = TideStationSource.GetState(source.CurrentFeatures.Single(f => f.Id == TideStationSource.FeatureIdFor("9447130")))!;
+        var then = TideStationSource.GetState(atLater.Single(f => f.Id == TideStationSource.FeatureIdFor("9447130")))!;
+        Assert.Equal(ViewTime, now.Time);
+        Assert.Equal(later.UtcDateTime, then.Time);
+        Assert.NotEqual(now.HeightMeters, then.HeightMeters, 2);
+
+        // A new view drops what was held; off, nothing is drawn at any time.
+        source.UpdateView(View(47.6, -122.4, 300_000));
+        Assert.NotSame(atLater, source.FeaturesAt(later));
+        source.IsActive = false;
+        Assert.Empty(source.FeaturesAt(later));
+    }
+
+    [Fact]
     public async Task Nothing_is_published_below_one_to_500000_or_while_the_overlay_is_off()
     {
         var source = await Source((_, _) => false);

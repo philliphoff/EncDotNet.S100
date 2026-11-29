@@ -62,6 +62,31 @@ internal sealed class TestTime
         return testTime;
     }
 
+    /// <summary>
+    /// Splits the map into two panes, unlinked, Map 1 at <paramref name="one"/>
+    /// and Map 2 at <paramref name="two"/>, with Map 1 active (split map step
+    /// 3). Opens the view time with open-ended predictions while no range is
+    /// loaded.
+    /// </summary>
+    /// <param name="one">Map 1's time.</param>
+    /// <param name="two">Map 2's time.</param>
+    /// <returns>The two panes.</returns>
+    public (MapViewsTests.FakeMapView One, MapViewsTests.FakeMapView Two) Split(DateTimeOffset one, DateTimeOffset two)
+    {
+        if (!Range.HasViewTime)
+            Range.SetOpenEndedTime(true);
+        var first = new MapViewsTests.FakeMapView("map-1");
+        var second = new MapViewsTests.FakeMapView("map-2");
+        _ = Times;
+        Views.Add(first);
+        Views.Add(second);
+        Views.Activate(first);
+        Times.SetLinked(false);
+        Times.SetTime(first.Id, one.UtcDateTime);
+        Times.SetTime(second.Id, two.UtcDateTime);
+        return (first, second);
+    }
+
     /// <summary>Pins the active map (and, linked, the others) at <paramref name="time"/>.</summary>
     /// <param name="time">The time.</param>
     public void MoveTo(DateTimeOffset time) => Times.SetTime(null, time.UtcDateTime);

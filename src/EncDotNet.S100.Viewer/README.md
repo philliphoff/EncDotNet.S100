@@ -628,6 +628,18 @@ water and the other high water while their times stay linked. A map that
 isn't in real time, because it's pinned or Live at an offset, shows *Display
 Not Real Time* when date-dependent data is loaded (S-98 §12.8.2).
 
+Each map draws the predicted tide and current stations at its own time, so
+a low-water map and a high-water map show different heights. The panels that
+describe what you're working in read the active map's time and change when
+you make another map active: the Library's **Valid at view time** filter,
+the Navigational warnings panel's **View time** filter, the Legend's "No data
+at …" and each Datasets row's layer time. A route without a departure is
+checked at the active map's time, so it's checked again when you make active
+a map at another time; with the times linked at no offset it never is.
+**Follow passage** moves the map that was active when you turned it on (the
+link moves the others), and turns off when that map closes or its time is set
+any other way.
+
 An agent can split, drive and link the maps over MCP: `list_maps`,
 `set_split_map`, `set_active_map`, `set_map_link` and `set_map_name`, and a
 `map` argument on the map tools. `set_dataset_state` with `map` shows or hides
@@ -1577,7 +1589,9 @@ and confidence. While it's on:
   cursor (or at the minimum UKC), so S-104 and S-111 show what the ship meets
   there. Turning it on sets the route's departure first if it has none, so
   the passage doesn't move with the view time. Choosing another time on the
-  Timeline, or going live, turns it off. Expired forecast runs keep their
+  Timeline, or going live, turns it off. While the map is split it moves the
+  map that was active when you turned it on, and turns off when that map
+  closes. Expired forecast runs keep their
   **Expired** tag on their lanes; S-111 currents aren't used in ETAs.
 
 The route's colours follow the chart palette. Day draws it on a white
@@ -2341,6 +2355,20 @@ that map's `DatasetEntry.PortrayalTimeIn` (S-98 §12.8.1) and
 map's session, and a change in one map re-sets and re-renders that map only.
 `NavigationalWarningDrawingService.IsDrawn` and `DrawTime` take the map they
 answer for.
+
+Readers of the active map's time (#1803) take `ActiveViewTime`, whose
+`Changed` fires on a switch to a map at another time: the Library's at-time
+filter, the warnings panel, `LayerTimeCoordinator`, the Legend (which
+rebuilds its "No data at …" header on it) and `RoutesService.ViewTime`, so a
+route without a departure is re-checked only when the new active map's time
+differs. `FollowPassageService` records the map active when it's turned on
+(`FollowedMap`) and sets that map's time. Predicted tide and current stations
+are `ITimeDependentDynamicSource`s: `DateDependentDrawingService` gives their
+live entries each map's `PortrayalTimeIn` (re-set on a move to another
+minute), and `DynamicSourceProcessor` draws `FeaturesAt(portrayal time)`, so
+each session draws its own map's values; `CurrentFeatures` (picks, Legend,
+MCP) stays at the active map's time. The stations in view still follow the
+active map's viewport.
 
 `MapTimeViewModel` is one pane's time (#1801): the header chip's text and
 **LW**/**HW** tag, its menu (`BuildMenu`; the tide jumps use

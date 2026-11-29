@@ -1,5 +1,7 @@
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Datasets.Pipelines.DynamicSources;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -148,5 +150,47 @@ public sealed class DateDependentDrawingTests
         f.Loader.RaiseRemoved(f.Chart);
         Assert.False(f.Service.HasDateDependentData);
         Assert.Equal(2, raised);
+    }
+
+    // A predicted-station-like source: its features are values at a time.
+    private sealed class TimedSource : ITimeDependentDynamicSource
+    {
+        public string Id => "tide-stations";
+        public DynamicSourceMetadata Metadata { get; } = new() { DisplayName = "Tide stations", RendererKey = "tides" };
+        public IReadOnlyList<DynamicFeature> CurrentFeatures => [];
+        public event EventHandler<DynamicFeaturesChanged>? Changed { add { } remove { } }
+        public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time) => [];
+    }
+
+    [Fact]
+    public void A_time_dependent_live_source_gets_each_maps_time()
+    {
+        // Split map step 3 §2.7 (#1803): tide stations draw at each pane's own time.
+        var time = new TestTime();
+        var low = Utc(2026, 11, 29, 8);
+        var high = Utc(2026, 11, 29, 14);
+        var (one, two) = time.Split(low, high);
+        var loader = new FakeDatasetLoaderService();
+        var stations = new DatasetEntry("live:tide-stations", "Tide predictions");
+        var processor = new DynamicSourceProcessor(new TimedSource(), Services.Tides.TideStationPortrayal.Instance, new SpecRef(SpecName.TidePredictions, default));
+        loader.Processors = new Dictionary<DatasetEntry, IDatasetProcessor> { [stations] = processor };
+        var service = new DateDependentDrawingService(loader, time.Times, new StubTimeFormat(TimeFormat.Utc), TimeProvider.System, dispatch: null);
+
+        Assert.Equal(low, stations.PortrayalTimeIn(one.Id)!.Start);
+        Assert.Equal(high, stations.PortrayalTimeIn(two.Id)!.Start);
+        Assert.False(service.HasDateDependentData); // they don't make the display "not real time"
+        Assert.NotNull(loader.PortrayalTimeOnLoad!(stations, processor, one.Id));
+
+        // A move within the minute redraws nothing; to another minute, only that map.
+        var drawnOne = stations.PortrayalTimeIn(one.Id);
+        var drawnTwo = stations.PortrayalTimeIn(two.Id);
+        var redrawn = new List<MapViewId>();
+        stations.MapPortrayalChanged += (_, map) => redrawn.Add(map);
+        time.Times.SetTime(two.Id, high.AddSeconds(20).UtcDateTime);
+        Assert.Same(drawnTwo, stations.PortrayalTimeIn(two.Id));
+        time.Times.SetTime(two.Id, high.AddMinutes(10).UtcDateTime);
+        Assert.Equal(high.AddMinutes(10), stations.PortrayalTimeIn(two.Id)!.Start);
+        Assert.Same(drawnOne, stations.PortrayalTimeIn(one.Id));
+        Assert.Equal([two.Id], redrawn);
     }
 }

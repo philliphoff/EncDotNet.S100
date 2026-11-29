@@ -12,7 +12,10 @@ namespace EncDotNet.S100.Viewer.Services;
 /// (or <see cref="DatasetEntry.PortrayalTime"/> while no map is open) on the
 /// datasets that have them, and tells the Timeline they're loaded
 /// (<see cref="HasDateDependentData"/>), so a pinned view time says
-/// "Display Not Real Time" (S-98 §12.8.2).
+/// "Display Not Real Time" (S-98 §12.8.2). Live sources whose features are
+/// values at a time (predicted tide and current stations) get each map's time
+/// the same way, so every pane draws them at its own time (split map step 3
+/// §2.7); they don't count as date-dependent data.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -113,6 +116,22 @@ internal sealed class DateDependentDrawingService : IDisposable
         {
             foreach (var (entry, processor) in processors)
             {
+                if (FollowsViewTime(processor))
+                {
+                    // Predicted stations draw each map's values at its time
+                    // (split map step 3 §2.7, D27): any move to another minute
+                    // redraws them in that map.
+                    foreach (var target in targets)
+                    {
+                        var now = CurrentIn(target);
+                        var drawn = target is { } id ? entry.PortrayalTimeIn(id) : entry.PortrayalTime;
+                        if (drawn is null || Minute(drawn.Start) != Minute(now.Start))
+                            moved.Add((entry, target, now));
+                    }
+
+                    continue;
+                }
+
                 if (processor is not IDateDependentDatasetProcessor dated)
                     continue;
                 var intervals = dated.PortrayalTimeIntervals;
@@ -147,7 +166,14 @@ internal sealed class DateDependentDrawingService : IDisposable
     }
 
     private PortrayalTime? TimeOnLoad(DatasetEntry entry, IDatasetProcessor processor, MapViewId? map) =>
-        processor is IDateDependentDatasetProcessor ? CurrentIn(map) : null;
+        processor is IDateDependentDatasetProcessor || FollowsViewTime(processor) ? CurrentIn(map) : null;
+
+    // A live source whose features are values at a time, such as predicted
+    // tide and current stations (ITimeDependentDynamicSource).
+    private static bool FollowsViewTime(IDatasetProcessor processor) =>
+        processor is EncDotNet.S100.Datasets.Pipelines.DynamicSources.DynamicSourceProcessor { IsTimeDependent: true };
+
+    private static long Minute(DateTimeOffset time) => time.UtcTicks / TimeSpan.TicksPerMinute;
 
     /// <inheritdoc />
     public void Dispose() => _clock?.Dispose();
