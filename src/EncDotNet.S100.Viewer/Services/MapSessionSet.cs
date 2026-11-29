@@ -26,8 +26,8 @@ namespace EncDotNet.S100.Viewer.Services;
 /// retiring their processors, which the loader owns.
 /// </para>
 /// <para>
-/// The per-session calls keep the seam step 3 needs (design note §1.3),
-/// where views will get their own times. Call from the UI thread.
+/// Each map has its own time (split map step 3 §2.2): <see cref="SetCurrentTime"/>
+/// and <see cref="RefreshTimeAsync"/> act on one map. Call from the UI thread.
 /// </para>
 /// </remarks>
 internal sealed class MapSessionSet
@@ -40,7 +40,9 @@ internal sealed class MapSessionSet
     private readonly List<MapDatasetId> _datasetOrder = [];
     private IReadOnlyList<MapDatasetId>? _order;
     private MarinerSettings? _mariner;
-    private DateTime? _time;
+    // Each map's time (split map step 3 §2.2), recorded before its session
+    // joins so catch-up renders at it.
+    private readonly Dictionary<MapViewId, DateTime> _times = [];
     private MapViewId? _readerId;
 
     /// <summary>Creates an empty set.</summary>
@@ -93,22 +95,23 @@ internal sealed class MapSessionSet
     /// <summary>Raised when the <see cref="Reader"/> session's layers change.</summary>
     public event EventHandler? LayersChanged;
 
-    /// <summary>Raised when a render on the primary session starts.</summary>
+    /// <summary>Raised when a render on the <see cref="Reader"/> session (the active map's) starts.</summary>
     public event EventHandler<MapSessionDatasetRenderEventArgs>? DatasetRenderStarted;
 
-    /// <summary>Raised when a render on the primary session completes.</summary>
+    /// <summary>Raised when a render on the <see cref="Reader"/> session completes.</summary>
     public event EventHandler<MapSessionDatasetRenderEventArgs>? DatasetRenderCompleted;
 
-    /// <summary>Raised when a render on the primary session fails.</summary>
+    /// <summary>Raised when a render on the <see cref="Reader"/> session fails.</summary>
     public event EventHandler<MapSessionDatasetRenderFailedEventArgs>? DatasetRenderFailed;
 
     /// <summary>Raised after <see cref="Primary"/> changes.</summary>
     public event EventHandler? PrimaryChanged;
 
     /// <summary>
-    /// Adds a view's session and catches it up: the mariner settings, every
-    /// dataset with its state for that view, the order, a render of each drawn dataset, and
-    /// the time.
+    /// Adds a view's session and catches it up: the mariner settings, its
+    /// map's time (from <see cref="SetCurrentTime"/>, which may name the map
+    /// before it joins), every dataset with its state for that view, the
+    /// order, and a render of each drawn dataset at that time.
     /// </summary>
     /// <param name="id">The view.</param>
     /// <param name="session">The view's session.</param>
@@ -156,6 +159,7 @@ internal sealed class MapSessionSet
         var member = _members[index];
         var readerBefore = Reader;
         _members.RemoveAt(index);
+        _times.Remove(id);
         member.Unsubscribe();
         if (_datasetOrder.Count > 0)
         {
@@ -348,21 +352,60 @@ internal sealed class MapSessionSet
         await Task.WhenAll(tasks).ConfigureAwait(true);
     }
 
-    /// <summary>Sets every session's clock.</summary>
+    /// <summary>
+    /// Sets one map's clock. The set records it, so a session the map adds
+    /// later catches up to it (split map step 3 §2.2).
+    /// </summary>
+    /// <param name="map">The map; it needn't have a session yet.</param>
     /// <param name="time">The time.</param>
-    public void SetCurrentTime(DateTime time)
+    public void SetCurrentTime(MapViewId map, DateTime time)
     {
-        _time = time;
-        foreach (var member in Snapshot())
+        _times[map] = time;
+        if (Find(map) is { } member)
             member.Session.SetCurrentTime(time);
     }
 
-    /// <summary>Re-renders every session's time-dependent datasets at its clock.</summary>
+    /// <summary>The time recorded for <paramref name="map"/>, or <see langword="null"/>.</summary>
+    /// <param name="map">The map.</param>
+    /// <returns>The time.</returns>
+    public DateTime? TimeOf(MapViewId map) => _times.TryGetValue(map, out var time) ? time : null;
+
+    /// <summary>Re-renders one map's time-dependent datasets at its clock.</summary>
+    /// <param name="map">The map.</param>
     /// <param name="presentation">The presentation.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>A task that completes with every session's refresh.</returns>
-    public Task RefreshTimeAsync(MapPresentationState presentation, CancellationToken cancellationToken) =>
-        Task.WhenAll(Snapshot().Select(member => member.Session.RefreshTimeAsync(presentation, cancellationToken)));
+    /// <returns>
+    /// A task that completes with the refresh; at once when the map has no
+    /// session in the set.
+    /// </returns>
+    public Task RefreshTimeAsync(MapViewId map, MapPresentationState presentation, CancellationToken cancellationToken) =>
+        Find(map) is { } member
+            ? member.Session.RefreshTimeAsync(presentation, cancellationToken)
+            : Task.CompletedTask;
+
+    /// <summary>
+    /// Renders a registered dataset on one map's session: after its state
+    /// changed in that map alone (<see cref="ReapplyDataset"/>).
+    /// </summary>
+    /// <param name="datasetId">The dataset.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="presentation">The presentation to portray with.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The session's result, or <see langword="null"/> when the map has no session in the set.</returns>
+    public async Task<MapsuiDatasetResult?> RenderAsync(
+        MapDatasetId datasetId,
+        MapViewId map,
+        MapPresentationState presentation,
+        CancellationToken cancellationToken)
+    {
+        if (Find(map) is not { } member)
+            return null;
+        var result = await member.Session.RenderAsync(datasetId, presentation, cancellationToken).ConfigureAwait(true);
+        MarkDrawn(datasetId, result is not null);
+        return result;
+    }
+
+    private Member? Find(MapViewId map) => _members.FirstOrDefault(m => m.Id == map);
 
     /// <summary>Sets the mariner settings on every session.</summary>
     /// <param name="mariner">The settings.</param>
@@ -450,17 +493,17 @@ internal sealed class MapSessionSet
         if (_order is { } order)
             session.SetOrder(order);
 
+        // The map's own time before any render, so a map opened from a map at
+        // another time never draws at the other's. The session's clock starts
+        // with its first timed dataset, set above.
+        if (_times.TryGetValue(member.Id, out var time))
+            session.SetCurrentTime(time);
+
         // The same render a newly loaded dataset gets; the shared scenes and
         // portrayal results make it cheap for a dataset another map shows.
         await Task.WhenAll(drawn.Select(datasetId => OnOtherAsync(
             member,
             () => session.RenderAsync(datasetId, presentation, cancellationToken)))).ConfigureAwait(true);
-
-        if (_time is { } time && _members.Contains(member))
-        {
-            session.SetCurrentTime(time);
-            await OnOtherAsync(member, () => session.RefreshTimeAsync(presentation, cancellationToken)).ConfigureAwait(true);
-        }
     }
 
     private void MarkDrawn(MapDatasetId datasetId, bool drawn)
@@ -496,8 +539,6 @@ internal sealed class MapSessionSet
     }
 
     private Member[] Snapshot() => [.. _members];
-
-    private bool IsPrimary(Member member) => _members.Count > 0 && ReferenceEquals(_members[0], member);
 
     private bool IsReader(Member member) => ReferenceEquals(ReaderMember(), member);
 
@@ -547,19 +588,19 @@ internal sealed class MapSessionSet
 
         private void OnRenderStarted(object? sender, MapSessionDatasetRenderEventArgs e)
         {
-            if (set.IsPrimary(this))
+            if (set.IsReader(this))
                 set.DatasetRenderStarted?.Invoke(set, e);
         }
 
         private void OnRenderCompleted(object? sender, MapSessionDatasetRenderEventArgs e)
         {
-            if (set.IsPrimary(this))
+            if (set.IsReader(this))
                 set.DatasetRenderCompleted?.Invoke(set, e);
         }
 
         private void OnRenderFailed(object? sender, MapSessionDatasetRenderFailedEventArgs e)
         {
-            if (set.IsPrimary(this))
+            if (set.IsReader(this))
                 set.DatasetRenderFailed?.Invoke(set, e);
         }
     }

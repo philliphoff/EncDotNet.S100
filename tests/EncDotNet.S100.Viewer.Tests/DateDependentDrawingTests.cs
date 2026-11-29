@@ -32,20 +32,6 @@ public sealed class DateDependentDrawingTests
         public IEnumerable<FeatureSummary> EnumerateFeatures() => [];
     }
 
-    private sealed class MovableViewTime(DateTimeOffset current) : IViewTime
-    {
-        DateTime? IViewTime.Time => ((IViewTime)this).Current.UtcDateTime;
-
-        public DateTimeOffset Current { get; private set; } = current;
-        public event EventHandler? Changed;
-
-        public void MoveTo(DateTimeOffset time)
-        {
-            Current = time;
-            Changed?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
     private sealed class StubTimeFormat(TimeFormat initial) : ITimeFormatProvider
     {
         public TimeFormat Current { get; private set; } = initial;
@@ -75,7 +61,7 @@ public sealed class DateDependentDrawingTests
         public DatasetEntry Chart { get; } = new("/tmp/101AA00X0001.000", "S-101");
         public DatasetEntry Bathymetry { get; } = new("/tmp/102AA00.h5", "S-102");
         public DatedProcessor Processor { get; }
-        public MovableViewTime ViewTime { get; } = new(Utc(2013, 11, 30));
+        public TestTime ViewTime { get; } = TestTime.PinnedAt(Utc(2013, 11, 30));
         public StubTimeFormat TimeFormat { get; } = new(Viewer.TimeFormat.Utc);
         public DateDependentDrawingService Service { get; }
 
@@ -87,7 +73,7 @@ public sealed class DateDependentDrawingTests
                 [Chart] = Processor,
                 [Bathymetry] = new PlainProcessor(),
             };
-            Service = new DateDependentDrawingService(Loader, ViewTime, TimeFormat, new Zoned(East), dispatch: null);
+            Service = new DateDependentDrawingService(Loader, ViewTime.Times, TimeFormat, new Zoned(East), dispatch: null);
         }
     }
 
@@ -143,8 +129,8 @@ public sealed class DateDependentDrawingTests
         var f = new Fixture(OldScheme);
         var policy = f.Loader.PortrayalTimeOnLoad!;
 
-        Assert.NotNull(policy(f.Chart, f.Processor));
-        Assert.Null(policy(f.Bathymetry, new PlainProcessor()));
+        Assert.NotNull(policy(f.Chart, f.Processor, null));
+        Assert.Null(policy(f.Bathymetry, new PlainProcessor(), null));
     }
 
     [Fact]

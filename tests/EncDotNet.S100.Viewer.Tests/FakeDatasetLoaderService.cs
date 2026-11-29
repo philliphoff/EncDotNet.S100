@@ -33,7 +33,6 @@ internal sealed class FakeDatasetLoaderService : IDatasetLoaderService
     public bool SuppressAutoZoom { get; set; }
     public Task LoadAsync(DatasetEntry entry, CancellationToken cancellationToken = default)
         => LoadHook?.Invoke(entry, cancellationToken) ?? Task.CompletedTask;
-    public Task ReRenderAtTimeAsync(DateTime t, CancellationToken cancellationToken) => Task.CompletedTask;
     public Task ReRenderAllAsync() => Task.CompletedTask;
     public void RemoveEntry(DatasetEntry entry)
     {
@@ -74,15 +73,15 @@ internal sealed class FakeDatasetLoaderService : IDatasetLoaderService
     }
 
     /// <summary>The policy last passed to <see cref="SetHiddenFeaturesOnLoad"/>.</summary>
-    public Func<DatasetEntry, IDatasetProcessor, IReadOnlySet<string>?>? HiddenFeaturesOnLoad { get; private set; }
+    public Func<DatasetEntry, IDatasetProcessor, MapViewId?, IReadOnlySet<string>?>? HiddenFeaturesOnLoad { get; private set; }
 
-    public void SetHiddenFeaturesOnLoad(Func<DatasetEntry, IDatasetProcessor, IReadOnlySet<string>?>? policy) =>
+    public void SetHiddenFeaturesOnLoad(Func<DatasetEntry, IDatasetProcessor, MapViewId?, IReadOnlySet<string>?>? policy) =>
         HiddenFeaturesOnLoad = policy;
 
     /// <summary>The policy last passed to <see cref="SetPortrayalTimeOnLoad"/>.</summary>
-    public Func<DatasetEntry, IDatasetProcessor, PortrayalTime?>? PortrayalTimeOnLoad { get; private set; }
+    public Func<DatasetEntry, IDatasetProcessor, MapViewId?, PortrayalTime?>? PortrayalTimeOnLoad { get; private set; }
 
-    public void SetPortrayalTimeOnLoad(Func<DatasetEntry, IDatasetProcessor, PortrayalTime?>? policy) =>
+    public void SetPortrayalTimeOnLoad(Func<DatasetEntry, IDatasetProcessor, MapViewId?, PortrayalTime?>? policy) =>
         PortrayalTimeOnLoad = policy;
     public event Action<string>? ActiveChanged;
 

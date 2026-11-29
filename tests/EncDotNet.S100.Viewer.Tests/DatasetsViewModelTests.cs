@@ -24,7 +24,6 @@ public class DatasetsViewModelTests
             LoadCalls.Add(entry);
             return Task.CompletedTask;
         }
-        public Task ReRenderAtTimeAsync(System.DateTime t, System.Threading.CancellationToken ct) => Task.CompletedTask;
         public Task ReRenderAllAsync() => Task.CompletedTask;
         public void RemoveEntry(DatasetEntry entry) { }
         public void SetEntryOrder(IReadOnlyList<DatasetEntry> orderedEntries) { OrderCalls.Add(orderedEntries); }
@@ -252,7 +251,6 @@ public class DatasetsViewModelTests
             entry.MercatorExtent = _extent;
             return Task.CompletedTask;
         }
-        public Task ReRenderAtTimeAsync(System.DateTime t, System.Threading.CancellationToken ct) => Task.CompletedTask;
         public Task ReRenderAllAsync() => Task.CompletedTask;
         public void RemoveEntry(DatasetEntry entry) { }
         public void SetEntryOrder(IReadOnlyList<DatasetEntry> orderedEntries) { }
