@@ -1100,10 +1100,12 @@ glyph large and at the size the chart draws it, in millimetres:
   either side of a depth such as the safety contour, the first six with
   **Show all**), and the feature types it changes. A depth's pair is
   captioned by the attribute that differs between its two glyphs, below the
-  setting then above it, with the setting's value now: "Surrounding Depth
-  29.9 m → 30.1 m, with Safety contour 30 m". When another depth setting the
-  same rules read has the same default, the note under the pairs names it,
-  since the probe can't tell their pairs apart.
+  setting then above it, with the value the setting was probed at:
+  "Surrounding Depth 29.9 m → 30.1 m, with Safety contour 30 m". The probe
+  holds each depth setting at its own value (`RuleProbeSet.SettingValues`:
+  Safety contour 30 m, Safety depth 40 m, Deep contour 50 m), so an entry
+  shows only the pairs either side of that setting's value. The pairs aren't
+  moved to the value set now, since that may pass another depth setting's.
 
 The value symbols and pairs come from the rule probe results committed with
 the S-101 catalogue (`ChartReferenceIndex.Probes`). Each glyph is a term for

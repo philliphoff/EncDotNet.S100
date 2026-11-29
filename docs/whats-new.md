@@ -6,6 +6,22 @@ month. For package versions and release assets, see
 
 ## November 2026
 
+- **Before/after pairs belong to one setting.** The rule probe holds Safety
+  contour, Safety depth and Deep contour at different values (30 m, 40 m and
+  50 m) instead of their shared 30 m default, and records them in
+  `rule-probes.json` (format 2, `RuleProbeSet.SettingValues`). Each depth
+  setting's entry in the Reference tab, and its page in `s100 reference
+  export`, now shows only the pairs either side of its own value: Safety
+  depth shows a wreck deeper than the safety contour turning from DANGER01 to
+  DANGER02, Deep contour the depth areas either side of it, and Safety
+  contour the rocks, wrecks and depth areas that change at it. Captions give
+  the value the setting was probed at, "… with Safety depth 40 m", rather than
+  the value set now, and the note under the pairs reads "Either side of 40 m,
+  the value it was probed at". The note that these settings share a default
+  is gone. The export, which listed pairs only
+  for on/off settings, now lists them for depth settings too
+  ([#1788](https://github.com/philliphoff/EncDotNet.S100/issues/1788)).
+
 - **Chart reference lead glyphs.** Depth Contour now shows its line instead
   of a "0" safety contour label, Dredged Area its depth shade, and Cable
   Overhead and Pipeline Overhead their line. Feature types whose rules draw
@@ -22,9 +38,7 @@ month. For package versions and release assets, see
   differs between its two glyphs, below the setting then above it, with the
   setting's value and units: "Surrounding Depth 29.9 m → 30.1 m, with Safety
   contour 30 m". So a rock that becomes an isolated danger reads as its
-  surroundings getting deeper, not the safety contour moving. The note under
-  the pairs also names any other setting probed at the same value, such as
-  Safety depth and Deep contour at 30 m, since a pair may be theirs
+  surroundings getting deeper, not the safety contour moving
   ([#1748](https://github.com/philliphoff/EncDotNet.S100/issues/1748)).
 
 - **Shorter feature type pages in the exported chart reference.**

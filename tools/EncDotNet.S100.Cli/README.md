@@ -99,7 +99,8 @@ the committed probe results (`reference probe`), feature types get variant
 tables (one block per symbol style; identical tables merged, inputs that
 change nothing named once, and a small inline script that adds selectors),
 attributes the symbol each value gives, and display settings
-before/after pairs.
+before/after pairs: off then on, or for a depth setting, an attribute just
+below then just above the value the setting was probed at.
 
 The output is deterministic: a fixed order, invariant numbers and no
 timestamps. `ReferenceExportCommandTests` exports twice and compares the

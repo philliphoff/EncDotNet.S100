@@ -147,8 +147,6 @@ internal static partial class Strings
 
     public static string Reference_PairCaption => Get(nameof(Reference_PairCaption));
 
-    public static string Reference_PairsEitherSideShared => Get(nameof(Reference_PairsEitherSideShared));
-
     public static string Reference_PairName => Get(nameof(Reference_PairName));
 
     public static string Reference_PairNameCaption => Get(nameof(Reference_PairNameCaption));

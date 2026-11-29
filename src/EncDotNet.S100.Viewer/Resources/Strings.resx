@@ -9942,16 +9942,12 @@
     <comment>How to read an on/off display setting's before/after pairs</comment>
   </data>
   <data name="Reference_PairsEitherSide" xml:space="preserve">
-    <value>Either side of {0}</value>
-    <comment>How to read a number display setting's before/after pairs; {0} is the value now, e.g. 30 m</comment>
+    <value>Either side of {0}, the value it was probed at</value>
+    <comment>How to read a number display setting's before/after pairs; {0} is the value the setting was held at when the rules were probed, e.g. 40 m</comment>
   </data>
   <data name="Reference_PairCaption" xml:space="preserve">
     <value>{0} {1} → {2}, with {3} {4}</value>
-    <comment>Caption of a number display setting's pair, naming the attribute that differs between its two glyphs; {0} the attribute, {1} and {2} its values below then above the setting (e.g. 29.9 m, 30.1 m), {3} the display setting, {4} its value now (e.g. 30 m)</comment>
-  </data>
-  <data name="Reference_PairsEitherSideShared" xml:space="preserve">
-    <value>Either side of {0}. Probed at the same value as {1}, so a pair may be theirs instead</value>
-    <comment>How to read a number display setting's pairs when another setting the same rules read had the same default when probed; {0} is the value now, e.g. 30 m; {1} lists the other settings, e.g. Safety depth</comment>
+    <comment>Caption of a number display setting's pair, naming the attribute that differs between its two glyphs; {0} the attribute, {1} and {2} its values below then above the setting (e.g. 29.9 m, 30.1 m), {3} the display setting, {4} the value it was probed at (e.g. 30 m)</comment>
   </data>
   <data name="Reference_PairName" xml:space="preserve">
     <value>{0}: {1}, then {2}</value>

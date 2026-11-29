@@ -26,6 +26,13 @@ public sealed class RuleProberOptions
 
     /// <summary>The most synthetic features one Lua session portrays before the next is opened.</summary>
     public int FeaturesPerSession { get; init; } = 4096;
+
+    /// <summary>
+    /// The values to hold numeric display settings at, by context parameter
+    /// id; a setting not listed is held at its catalogue default.
+    /// <see langword="null"/> for <see cref="RuleProber.DistinctSettingValues"/>.
+    /// </summary>
+    public IReadOnlyDictionary<string, double>? SettingValues { get; init; }
 }
 
 /// <summary>Progress of <see cref="RuleProber.ProbeAsync"/>.</summary>
@@ -63,6 +70,14 @@ public readonly record struct RuleProbeProgress(int Done, int Total);
 ///   <item>Boolean display settings the conditions test take <c>true</c> and <c>false</c>.</item>
 /// </list>
 /// <para>
+/// <b>Numeric settings.</b> S-101's safety depth, safety contour and deep
+/// contour all default to 30 m, so a threshold probed at their defaults
+/// couldn't be told apart. They are held at distinct values instead
+/// (<see cref="DistinctSettingValues"/>), recorded in
+/// <see cref="RuleProbeSet.SettingValues"/>, so each comparison a rule
+/// makes with one of them shows up either side of its own value (#1788).
+/// </para>
+/// <para>
 /// <b>Cap.</b> When the combinations come to more than
 /// <see cref="RuleProberOptions.Cap"/>, inputs are cut from the least
 /// important (tested least) up, and the feature type is marked
@@ -78,6 +93,30 @@ public readonly record struct RuleProbeProgress(int Done, int Total);
 public static partial class RuleProber
 {
     private const string PrimitiveCode = "PrimitiveType";
+
+    /// <summary>
+    /// The values numeric display settings are probed at unless
+    /// <see cref="RuleProberOptions.SettingValues"/> says otherwise: S-101's
+    /// safety contour 30 m, safety depth 40 m and deep contour 50 m (S-101
+    /// portrayal catalogue context parameters <c>SafetyContour</c>,
+    /// <c>SafetyDepth</c>, <c>DeepContour</c>, which all default to 30 m).
+    /// </summary>
+    /// <remarks>
+    /// They are more than a probing step apart, so no probed number lies
+    /// either side of two. The shallow, safety and deep contours keep their
+    /// order (2 m, the shallow contour's default, then 30 m, 50 m). Safety
+    /// depth is above the safety contour: the rules test it only for a wreck
+    /// or obstruction deeper than the safety contour (S-101 <c>WRECKS05</c>,
+    /// <c>OBSTRN07</c>: <c>DANGER01</c> at or above the safety depth,
+    /// <c>DANGER02</c> below it), which a safety depth below the safety
+    /// contour never reaches.
+    /// </remarks>
+    public static IReadOnlyDictionary<string, double> DistinctSettingValues { get; } = new Dictionary<string, double>(StringComparer.Ordinal)
+    {
+        ["SafetyContour"] = 30,
+        ["SafetyDepth"] = 40,
+        ["DeepContour"] = 50,
+    };
 
     /// <summary>Whether <paramref name="spec"/>'s rules can be probed.</summary>
     /// <param name="spec">The product specification.</param>
@@ -143,7 +182,13 @@ public static partial class RuleProber
             .ToList();
         var ruleSource = new SnapshotRuleSource(sources, contextParameters);
         var rules = sources.ToDictionary(p => Path.GetFileNameWithoutExtension(p.Key), p => p.Value, StringComparer.OrdinalIgnoreCase);
-        var vocabulary = new ProbeVocabulary(features, portrayal.Catalogue.ContextParameters, rules);
+        var settingValues = SettingValuesOf(portrayal.Catalogue.ContextParameters, options.SettingValues ?? DistinctSettingValues);
+        var vocabulary = new ProbeVocabulary(features, portrayal.Catalogue.ContextParameters, rules, settingValues);
+
+        // Every session holds the numeric settings at their probed values.
+        var numericBindings = settingValues
+            .Select(p => new LuaContextParameterBinding(p.Key, _ => p.Value, LuaValueSerializers.Number))
+            .ToList();
 
         var wanted = options.FeatureTypes?.ToHashSet(StringComparer.Ordinal);
         var plans = index.FeatureTypes
@@ -165,7 +210,7 @@ public static partial class RuleProber
             new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, options.MaxDegreeOfParallelism), CancellationToken = cancellationToken },
             async (slice, ct) =>
             {
-                await RunSliceAsync(slice, plans, results, ruleSource, features, traceEngine, ct).ConfigureAwait(false);
+                await RunSliceAsync(slice, plans, results, ruleSource, features, traceEngine, numericBindings, ct).ConfigureAwait(false);
                 var now = Interlocked.Add(ref done, slice.Items.Count);
                 progress?.Report(new RuleProbeProgress(now, total));
             }).ConfigureAwait(false);
@@ -182,8 +227,28 @@ public static partial class RuleProber
             FeatureCatalogueHash = featureCatalogueHash,
             PortrayalCatalogueHash = portrayalCatalogueHash,
             Cap = options.Cap,
+            SettingValues = settingValues,
             FeatureTypes = probes,
         };
+    }
+
+    // Each numeric setting of the catalogue: its value in `chosen`, else its default.
+    private static SortedDictionary<string, double> SettingValuesOf(
+        IReadOnlyList<ContextParameter> parameters, IReadOnlyDictionary<string, double> chosen)
+    {
+        var values = new SortedDictionary<string, double>(StringComparer.Ordinal);
+        foreach (var parameter in parameters)
+        {
+            if (!ProbeVocabulary.IsNumericType(parameter.Type) || values.ContainsKey(parameter.Id))
+                continue;
+            if (chosen.TryGetValue(parameter.Id, out var value)
+                || double.TryParse(parameter.Default, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
+            {
+                values[parameter.Id] = value;
+            }
+        }
+
+        return values;
     }
 
     /// <summary>One Lua session's work: combinations that share their display settings.</summary>
@@ -228,14 +293,17 @@ public static partial class RuleProber
         ILuaRuleSource ruleSource,
         FeatureCatalogue features,
         ILuaEngine traceEngine,
+        IReadOnlyList<LuaContextParameterBinding> numericBindings,
         CancellationToken cancellationToken)
     {
         var synthetic = slice.Items.Select(i => plans[i.Plan].FeatureOf(i.Combination)).ToList();
         var factory = new ProbeFeatureProviderFactory(synthetic, features);
 
-        // Display settings the slice's combinations set; the rest keep the catalogue's defaults.
+        // The numeric settings at their probed values, and the on/off settings
+        // the slice's combinations set; the rest keep the catalogue's defaults.
         var bindings = slice.Context
             .Select(p => new LuaContextParameterBinding(p.Key, _ => p.Value, v => (string)v!))
+            .Concat(numericBindings)
             .ToList();
         var executor = new LuaRuleExecutor(traceEngine, ruleSource, factory, "S-101", bindings);
         using var session = await executor.OpenTraceSessionAsync(traceEngine, MarinerSettings.Default, cancellationToken)
@@ -292,8 +360,10 @@ public static partial class RuleProber
         public ProbeVocabulary(
             FeatureCatalogue features,
             IReadOnlyList<ContextParameter> contextParameters,
-            IReadOnlyDictionary<string, string> rules)
+            IReadOnlyDictionary<string, string> rules,
+            IReadOnlyDictionary<string, double> settingValues)
         {
+            SettingValues = settingValues;
             FeatureTypes = features.FeatureTypes
                 .GroupBy(t => t.Code, StringComparer.Ordinal)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
@@ -333,14 +403,16 @@ public static partial class RuleProber
         public bool IsBoolean(string contextParameter) =>
             ContextParameters.TryGetValue(contextParameter, out var p) && string.Equals(p.Type, "boolean", StringComparison.OrdinalIgnoreCase);
 
-        public double? NumericDefault(string contextParameter) =>
-            ContextParameters.TryGetValue(contextParameter, out var p)
-            && (string.Equals(p.Type, "double", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(p.Type, "real", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(p.Type, "integer", StringComparison.OrdinalIgnoreCase))
-            && double.TryParse(p.Default, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
-                ? value
-                : null;
+        /// <summary>The value each numeric setting is probed at.</summary>
+        public IReadOnlyDictionary<string, double> SettingValues { get; }
+
+        public static bool IsNumericType(string type) =>
+            string.Equals(type, "double", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(type, "real", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(type, "integer", StringComparison.OrdinalIgnoreCase);
+
+        public double? NumericValue(string contextParameter) =>
+            SettingValues.TryGetValue(contextParameter, out var value) ? value : null;
 
         public string BooleanDefault(string contextParameter) =>
             ContextParameters.TryGetValue(contextParameter, out var p) && string.Equals(p.Default.Trim(), "true", StringComparison.OrdinalIgnoreCase)
@@ -619,7 +691,7 @@ public static partial class RuleProber
             // What the rule reads: its own file and the files it requires.
             var reads = Reads(entry.RuleFile!, vocabulary);
             var thresholds = reads.ContextParameters
-                .Select(vocabulary.NumericDefault)
+                .Select(vocabulary.NumericValue)
                 .OfType<double>()
                 .Distinct()
                 .Order()

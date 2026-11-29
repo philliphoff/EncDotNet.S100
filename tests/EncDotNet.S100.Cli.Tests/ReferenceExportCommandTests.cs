@@ -110,6 +110,32 @@ public sealed partial class ReferenceExportCommandTests(ReferenceExportFixture f
         }
     }
 
+    [Theory]
+    [InlineData("SafetyContour", "Safety contour", "30 m", "UnderwaterAwashRock")]
+    [InlineData("SafetyDepth", "Safety depth", "40 m", "Wreck")]
+    [InlineData("DeepContour", "Deep contour", "50 m", "DepthArea")]
+    public void A_number_settings_pairs_are_its_own_either_side_of_its_probed_value(string code, string name, string value, string feature)
+    {
+        var page = File.ReadAllText(Path.Combine(fixture.WithProbes, "display-settings", code + ".html"));
+
+        Assert.Contains("Before and after", page, StringComparison.Ordinal);
+        Assert.Contains($"with {name} {value} and every other input the same", page, StringComparison.Ordinal);
+        Assert.Contains($"<th>Below {value}</th><th>Above {value}</th>", page, StringComparison.Ordinal);
+        Assert.Contains($"feature-types/{feature}.html", page, StringComparison.Ordinal);
+
+        // Every pair straddles this setting's value, not another's (#1788).
+        var crossings = PairCrossing().Matches(page).Select(m => (m.Groups[1].Value, m.Groups[2].Value)).ToList();
+        Assert.NotEmpty(crossings);
+        var number = double.Parse(value[..^2], System.Globalization.CultureInfo.InvariantCulture);
+        Assert.All(crossings, c => Assert.Equal(
+            (number - 0.1, number + 0.1),
+            (double.Parse(c.Item1, System.Globalization.CultureInfo.InvariantCulture), double.Parse(c.Item2, System.Globalization.CultureInfo.InvariantCulture))));
+        Assert.DoesNotContain("Before and after", File.ReadAllText(Path.Combine(fixture.WithoutProbes, "display-settings", code + ".html")), StringComparison.Ordinal);
+    }
+
+    [GeneratedRegex(@" ([\d.]+) m → ([\d.]+) m</th>")]
+    private static partial Regex PairCrossing();
+
     [Fact]
     public void Feature_types_the_rules_never_draw_say_so_instead_of_an_empty_tile()
     {

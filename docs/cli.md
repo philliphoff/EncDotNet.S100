@@ -2541,7 +2541,10 @@ stick or a static web host.
   scripts, every merged table shows with the combinations it covers.
   Attribute pages show what each
   listed value draws, in simplified and paper chart symbols, and display
-  setting pages show before and after pairs. A feature type with more
+  setting pages show before and after pairs: off then on, or, for a depth
+  such as Safety depth, the attribute just below and just above the value
+  the setting was probed at (Safety contour 30 m, Safety depth 40 m, Deep
+  contour 50 m). A feature type with more
   combinations than were probed is marked **Partial**.
 - **Glyphs** are PNG files drawn the way SoundCharts draws its legend, in the
   chosen palette, on that palette's chart background. A line feature type,

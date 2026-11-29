@@ -208,6 +208,100 @@ public sealed class RuleProberTests
         Assert.Throws<ArgumentException>(() => index.WithProbes(new RuleProbeSet { Spec = "S-131", FeatureCatalogueHash = "a", PortrayalCatalogueHash = "b" }));
     }
 
+    [Fact]
+    public async Task The_committed_probes_hold_the_numeric_settings_at_distinct_values()
+    {
+        var committed = await ReadCommittedAsync("S-101");
+
+        Assert.Equal(RuleProbeSet.CurrentFormatVersion, committed.FormatVersion);
+        Assert.Equal(2, committed.FormatVersion);
+        Assert.Equal(30, committed.SettingValue("SafetyContour"));
+        Assert.Equal(40, committed.SettingValue("SafetyDepth"));
+        Assert.Equal(50, committed.SettingValue("DeepContour"));
+        // Not chosen, so held at its catalogue default.
+        Assert.Equal(2, committed.SettingValue("ShallowContour"));
+        // An on/off setting is probed both ways, not held at a value.
+        Assert.Null(committed.SettingValue("SimplifiedSymbols"));
+        var values = committed.SettingValues.Values.Order().ToList();
+        Assert.All(values.Zip(values.Skip(1)), p => Assert.True(p.Second - p.First > 1, $"{p.First} and {p.Second} are within a step"));
+    }
+
+    [Fact]
+    public async Task Probing_holds_numeric_settings_at_the_values_chosen()
+    {
+        var set = await RuleProber.ProbeBundledAsync(
+            "S-101",
+            Tracing(),
+            new RuleProberOptions { FeatureTypes = ["Wreck"], SettingValues = new Dictionary<string, double> { ["SafetyContour"] = 12 } },
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(12, set.SettingValue("SafetyContour"));
+        // Settings not chosen keep their defaults.
+        Assert.Equal(30, set.SettingValue("SafetyDepth"));
+        var sounding = Assert.Single(set.FeatureTypes).Inputs.Single(i => i.Code == "valueOfSounding");
+        Assert.Contains("11.9", sounding.Values);
+        Assert.Contains("12.1", sounding.Values);
+    }
+
+    [Fact]
+    public async Task A_wreck_straddles_safety_contour_and_safety_depth_each_at_its_own_value()
+    {
+        var index = (await ChartReferenceFixture.GetAsync("S-101")).WithProbes(await ReadCommittedAsync("S-101"));
+        var wreck = index.Probes!.Find("Wreck")!;
+        var rock = index.Probes.Find("UnderwaterAwashRock")!;
+
+        var contour = Assert.Single(index.SettingStraddles(wreck, "SafetyContour"));
+        Assert.Equal("valueOfSounding", wreck.Inputs[contour.Input].Code);
+        Assert.Equal((29.9, 30.1), (contour.Low, contour.High));
+
+        // Deeper than the safety contour, a wreck is DANGER01 at or above the
+        // safety depth and DANGER02 below it (S-101 WRECKS05).
+        var depth = Assert.Single(index.SettingStraddles(wreck, "SafetyDepth"));
+        Assert.Equal((39.9, 40.1), (depth.Low, depth.High));
+        Assert.Contains(wreck.GetVariants(), v =>
+        {
+            if (v.Values[depth.Input] != depth.Below || !v.Outcome.Parts.Contains("symbol:DANGER01"))
+                return false;
+            var other = v.Values.ToArray();
+            other[depth.Input] = depth.Above;
+            return wreck.OutcomeOf(other)?.Parts.Contains("symbol:DANGER02") == true;
+        });
+
+        Assert.Empty(index.SettingStraddles(wreck, "DeepContour"));
+        Assert.Empty(index.SettingStraddles(rock, "DeepContour"));
+        Assert.Contains(index.SettingStraddles(rock, "SafetyContour"), s => rock.Inputs[s.Input].Code == "surroundingDepth");
+        Assert.Empty(index.SettingStraddles(wreck, "SimplifiedSymbols"));
+    }
+
+    [Fact]
+    public void Straddles_takes_the_nearest_numbers_either_side_and_skips_other_attributes()
+    {
+        var probe = new FeatureTypeProbe
+        {
+            Code = "Test",
+            Inputs =
+            [
+                new ProbeInput(ProbeInputKind.Attribute, "category", ["19", "20", "21"]),
+                new ProbeInput(ProbeInputKind.Attribute, "depth", ["5", "19.9", "20", "20.1", "25", null]),
+                new ProbeInput(ProbeInputKind.Attribute, "height", ["10", "30"]),
+            ],
+        };
+
+        var straddle = Assert.Single(probe.Straddles(20, code => code != "category"));
+
+        Assert.Equal(new ProbeStraddle(1, 1, 3, 19.9, 20.1), straddle);
+        // An enumeration's codes are numbers too, when not told apart.
+        Assert.Equal(2, probe.Straddles(20, _ => true).Count);
+    }
+
+    [Fact]
+    public void Results_in_the_earlier_format_are_refused()
+    {
+        using var stream = new MemoryStream("{\"format\":1,\"spec\":\"S-101\",\"fc\":\"a\",\"pc\":\"b\",\"cap\":512,\"featureTypes\":[]}"u8.ToArray());
+
+        Assert.Throws<InvalidDataException>(() => RuleProbeStore.Read(stream));
+    }
+
     [Theory]
     [InlineData(new[] { "if a then", "  x()", "end" }, 1, 2)]
     [InlineData(new[] { "if a and", "   b then", "", "  -- note", "  x()", "end" }, 1, 5)]

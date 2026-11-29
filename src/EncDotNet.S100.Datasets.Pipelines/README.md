@@ -974,7 +974,22 @@ The results for the bundled S-101 catalogues are committed next to them, in
 `content/S101/pc/rule-probes.json`, keyed by the two catalogue hashes, and
 `RuleProbeStore.LoadOrProbeAsync` reads them when the hashes match. Otherwise
 it reads the disk cache, or probes and caches the results. Probing S-101 takes
-about 5 seconds on 4 cores. `s100 reference probe` writes the committed file;
+about 5 to 6 seconds on 4 cores.
+
+Numeric display settings are held at the values in
+`RuleProber.DistinctSettingValues` (S-101: safety contour 30 m, safety depth
+40 m, deep contour 50 m; they all default to 30 m), or
+`RuleProberOptions.SettingValues`, and the set records them in
+`RuleProbeSet.SettingValues`. The values are kept apart so that a pair of
+combinations either side of one of them belongs to that setting alone:
+`ChartReferenceIndex.SettingStraddles(probe, "SafetyDepth")` returns the
+numeric attributes probed either side of the safety depth.
+
+```csharp
+var wreck = index.Probes!.Find("Wreck")!;
+foreach (var s in index.SettingStraddles(wreck, "SafetyDepth"))
+    Console.WriteLine($"{wreck.Inputs[s.Input].Code}: {s.Low} → {s.High}"); // valueOfSounding: 39.9 → 40.1
+``` `s100 reference probe` writes the committed file;
 see the [CLI README](https://github.com/philliphoff/EncDotNet.S100/blob/main/tools/EncDotNet.S100.Cli/README.md#reference-probe).
 
 ### Conditions in words and glyphs

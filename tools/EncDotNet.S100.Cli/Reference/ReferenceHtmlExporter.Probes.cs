@@ -400,9 +400,17 @@ internal sealed partial class ReferenceHtmlExporter
     }
 
     // Before and after (C4): for each feature type whose probe varies the
-    // setting, the drawings that change when it is turned on or off.
+    // setting, the drawings that change when it is turned on or off; for a
+    // number, those that change as an attribute compared with it crosses the
+    // value it was probed at.
     private async Task BeforeAfterAsync(Page page, DisplaySettingEntry setting)
     {
+        if (_index.Probes!.SettingValue(setting.Code) is { } probedAt)
+        {
+            await EitherSideAsync(page, setting, probedAt).ConfigureAwait(false);
+            return;
+        }
+
         var html = new StringBuilder();
         var total = 0;
         foreach (var featureKey in FeatureTypes(setting.ConditionedFeatureTypes))
@@ -460,6 +468,79 @@ internal sealed partial class ReferenceHtmlExporter
                 string.Create(CultureInfo.InvariantCulture, $"<p class=\"note\">{total} drawings change with this setting, with every other input the same.</p>") + html);
         }
     }
+
+    // A number's pairs (#1788): the setting was held at its probed value,
+    // apart from the other numbers', while the attributes compared with it
+    // were probed a step either side. A pair is two combinations that differ
+    // only in such an attribute, just below the value then just above, so it
+    // is this setting's own.
+    private async Task EitherSideAsync(Page page, DisplaySettingEntry setting, double probedAt)
+    {
+        var html = new StringBuilder();
+        var total = 0;
+        var value = Metres(probedAt);
+        foreach (var featureKey in FeatureTypes(setting.ConditionedFeatureTypes))
+        {
+            if (_index.Probes!.Find(featureKey.Code) is not { } probe)
+                continue;
+
+            var rows = new List<(int Input, double Low, double High, List<string> Before, List<string> After)>();
+            var values = new int[probe.Inputs.Count];
+            foreach (var straddle in _index.SettingStraddles(probe, setting.Code))
+            {
+                foreach (var variant in probe.GetVariants())
+                {
+                    if (variant.Values[straddle.Input] != straddle.Below || variant.Outcome.IsError)
+                        continue;
+                    for (var i = 0; i < values.Length; i++)
+                        values[i] = variant.Values[i];
+                    values[straddle.Input] = straddle.Above;
+                    var other = OutcomeIndex(probe, values);
+                    if (other < 0 || probe.Outcomes[other].IsError)
+                        continue;
+                    var before = variant.Outcome.Parts.Where(IsDrawing).ToList();
+                    var after = probe.Outcomes[other].Parts.Where(IsDrawing).ToList();
+                    if (before.SequenceEqual(after, StringComparer.Ordinal)
+                        || rows.Any(r => r.Before.SequenceEqual(before, StringComparer.Ordinal) && r.After.SequenceEqual(after, StringComparer.Ordinal)))
+                    {
+                        continue;
+                    }
+
+                    rows.Add((straddle.Input, straddle.Low, straddle.High, before, after));
+                }
+            }
+
+            if (rows.Count == 0)
+                continue;
+            total += rows.Count;
+            html.Append("<h3>").Append(page.Link(featureKey)).Append(probe.IsPartial ? " <span class=\"badge\">Partial</span>" : string.Empty).Append("</h3>")
+                .Append(CultureInfo.InvariantCulture, $"<table class=\"pairs\"><thead><tr><th>Attribute</th><th>Below {Html.E(value)}</th><th>Above {Html.E(value)}</th></tr></thead><tbody>");
+            foreach (var (input, low, high, before, after) in rows.Take(MaxPairs))
+            {
+                html.Append("<tr><th>").Append(InputName(page, probe.Inputs[input]))
+                    .Append(' ').Append(Html.E(Metres(low))).Append(" → ").Append(Html.E(Metres(high)))
+                    .Append("</th><td>").Append(await PartsAsync(page, before).ConfigureAwait(false)).Append("</td><td>")
+                    .Append(await PartsAsync(page, after).ConfigureAwait(false)).Append("</td></tr>");
+            }
+
+            html.Append("</tbody></table>");
+            if (rows.Count > MaxPairs)
+                html.Append(CultureInfo.InvariantCulture, $"<p class=\"note\">and {rows.Count - MaxPairs} more pairs</p>");
+        }
+
+        if (html.Length > 0)
+        {
+            var name = Html.E(RuleConditionText.SentenceCase(setting.Name));
+            page.Raw(
+                "Before and after",
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"<p class=\"note\">{total} drawings change as an attribute crosses {Html.E(value)}, with {name} {Html.E(value)} and every other input the same. The rules compare the two, so the same drawings change either side of any value {name} is set to.</p>")
+                + html);
+        }
+    }
+
+    private static string Metres(double value) => value.ToString("0.##", CultureInfo.InvariantCulture) + " m";
 
     // ---- Outcomes ----
 
