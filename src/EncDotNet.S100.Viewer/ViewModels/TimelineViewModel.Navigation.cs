@@ -178,6 +178,8 @@ internal sealed partial class TimelineViewModel
         var focus = new List<DateTime>(2) { Now };
         if (_view.Time is { } current)
             focus.Add(current);
+        // The other panes' cursors are kept on stretches drawn to scale too (D21).
+        focus.AddRange(OtherPaneTimes());
         // Predictions have no gaps: with only them, nothing is collapsed (D14).
         IReadOnlyList<CoverageSegment> coverage = IsPredictionsOnly ? [new CoverageSegment(start, end)] : AxisCoverage;
         _axis = new TimelineAxisMap(start, end, coverage, focus);
@@ -229,6 +231,7 @@ internal sealed partial class TimelineViewModel
         OnPropertyChanged(nameof(PreviousStepTooltip));
         OnPropertyChanged(nameof(DriverOptions));
         OnPropertyChanged(nameof(StepLabelCandidates));
+        UpdateCursors();
     }
 
     /// <summary>True when <paramref name="time"/> needs the axis rebuilt: off the window, or inside a collapsed gap.</summary>

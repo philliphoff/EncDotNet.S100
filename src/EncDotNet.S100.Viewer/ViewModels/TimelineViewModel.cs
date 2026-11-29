@@ -47,6 +47,7 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
         NextStepCommand = new RelayCommand(() => StepBy(+1), () => CanStep(StepKind, +1));
         InitializeNavigation();
         InitializeLanes(scope, library);
+        InitializeCursors();
         NowCommand = new RelayCommand(GoLive, () => IsActive && !IsLive);
         LiveToggleCommand = new RelayCommand(() =>
         {
@@ -114,6 +115,7 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
                 OnPropertyChanged(nameof(DisplayRuns));
                 // Lane labels, run times and the band popover follow the setting (#730).
                 UpdateLaneTimes();
+                UpdateCursors();
             };
         }
     }
@@ -676,12 +678,21 @@ internal sealed partial class TimelineViewModel : ViewModelBase, EncDotNet.S100.
     /// The time as a screen reader reads it (time-overlays D12): "10/31/2026
     /// 2:00 PM, in 23 min, pinned" or "10/31/2026 2:00 PM, live".
     /// </summary>
-    public string TimeReading =>
-        _view.Time is null
-            ? string.Empty
-            : IsLive
+    /// <remarks>While split it starts with the active pane: "Map 2, 10/31/2026 2:00 PM, live" (§2.6).</remarks>
+    public string TimeReading
+    {
+        get
+        {
+            if (_view.Time is null)
+                return string.Empty;
+            var reading = IsLive
                 ? string.Format(CultureInfo.CurrentCulture, Strings.TimeHud_ReadingLiveFormat, CurrentTimeLabel)
                 : string.Format(CultureInfo.CurrentCulture, Strings.TimeHud_ReadingPinnedFormat, CurrentTimeLabel, OffsetText);
+            return IsSplit
+                ? string.Format(CultureInfo.CurrentCulture, Strings.Timeline_PaneReadingFormat, ActivePaneLabel, reading)
+                : reading;
+        }
+    }
 
     /// <summary>Display text for the currently selected time, formatted via <see cref="TimeFormatting"/>.</summary>
     public string CurrentTimeLabel =>

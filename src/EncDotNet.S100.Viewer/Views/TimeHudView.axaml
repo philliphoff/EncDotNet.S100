@@ -119,6 +119,10 @@
         <Style Selector="views|TimeHudView.tiny Panel.LiveIcon">
             <Setter Property="IsVisible" Value="True" />
         </Style>
+        <!-- Tiny: the linked offset shrinks to its link glyph; the offset stays in its tooltip and name. -->
+        <Style Selector="views|TimeHudView.tiny TextBlock.LinkOffsetText">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
         <Style Selector="views|TimeHudView.tiny TextBlock.LiveText">
             <Setter Property="IsVisible" Value="False" />
         </Style>
@@ -216,6 +220,25 @@
                            FontFamily="{StaticResource MonoFontFamily}"
                            FontSize="12"
                            VerticalAlignment="Center" />
+                <!-- Split map step 3 (D22, D23): while linked, the active pane's offset
+                     from the pane it's linked to, when it isn't zero. -->
+                <StackPanel Orientation="Horizontal"
+                            Spacing="3"
+                            IsVisible="{Binding HasLinkOffset}"
+                            AutomationProperties.AutomationId="TimeHud.LinkOffset"
+                            AutomationProperties.Name="{Binding LinkOffsetText}"
+                            AutomationProperties.HelpText="{Binding LinkOffsetTooltip}"
+                            ToolTip.Tip="{Binding LinkOffsetTooltip}"
+                            VerticalAlignment="Center">
+                    <ic:FluentIcon Icon="Link" IconVariant="Regular" FontSize="12"
+                                   Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                    <TextBlock Classes="LinkOffsetText"
+                               Text="{Binding LinkOffsetText}"
+                               FontFamily="{StaticResource MonoFontFamily}"
+                               FontSize="12"
+                               Foreground="{DynamicResource AccentBrush}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
                 <Border Classes="HudSeparator" />
                 <Button Classes="Icon HudIcon"
                         AutomationProperties.Name="{x:Static loc:Strings.Label_PreviousStep}"

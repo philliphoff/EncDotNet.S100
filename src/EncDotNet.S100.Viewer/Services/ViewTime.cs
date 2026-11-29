@@ -63,8 +63,8 @@ internal abstract class FollowedViewTime : IViewTime, IDisposable
         Times.Range.RangeChanged += OnRangeChanged;
     }
 
-    /// <summary>Each map's time.</summary>
-    protected MapTimes Times { get; }
+    /// <summary>Each map's time: the Timeline's other panes' cursors and the link read it (D21, D23).</summary>
+    public MapTimes Times { get; }
 
     /// <summary>The app's clock: what now is, and what a Live map follows.</summary>
     public TimeProvider Clock { get; }
