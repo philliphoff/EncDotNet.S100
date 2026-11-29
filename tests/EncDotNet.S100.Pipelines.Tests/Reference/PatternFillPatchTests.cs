@@ -1,6 +1,5 @@
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
-using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Renderers.Skia;
 using SkiaSharp;
 
