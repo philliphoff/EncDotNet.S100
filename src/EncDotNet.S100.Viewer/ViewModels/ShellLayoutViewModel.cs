@@ -821,6 +821,17 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     /// <summary>Id of the Timeline tab in the bottom dock.</summary>
     internal const string TimelineTabId = "Timeline";
 
+    /// <summary>
+    /// Shows the Timeline tab in the bottom dock, opening the dock if it's
+    /// closed (a pane's time chip's Pick a time…, split map step 3 D25).
+    /// </summary>
+    public void ShowTimeline()
+    {
+        if (_tabsById.TryGetValue(TimelineTabId, out var timeline) && !ReferenceEquals(SelectedBottomTab, timeline))
+            SelectedBottomTab = timeline;
+        IsBottomDockOpen = true;
+    }
+
     /// <summary>Id of the Clearance tab in the bottom dock (#902), shown while Check passage is on.</summary>
     internal const string ClearanceTabId = "Clearance";
 

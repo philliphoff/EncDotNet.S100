@@ -2295,4 +2295,22 @@ internal static partial class Strings
     public static string Tooltip_DisplayCombination_Delete => Get(nameof(Tooltip_DisplayCombination_Delete));
     public static string Tooltip_DisplayCombination_SaveConfirm => Get(nameof(Tooltip_DisplayCombination_SaveConfirm));
     public static string Tooltip_DisplayCombination_Cancel => Get(nameof(Tooltip_DisplayCombination_Cancel));
+    public static string SplitMap_TimeChipNameFormat => Get(nameof(SplitMap_TimeChipNameFormat));
+    public static string SplitMap_TimeChipToolTipFormat => Get(nameof(SplitMap_TimeChipToolTipFormat));
+    public static string SplitMap_TimeChipLiveOffsetFormat => Get(nameof(SplitMap_TimeChipLiveOffsetFormat));
+    public static string SplitMap_OffsetMinutesFormat => Get(nameof(SplitMap_OffsetMinutesFormat));
+    public static string SplitMap_OffsetHoursFormat => Get(nameof(SplitMap_OffsetHoursFormat));
+    public static string SplitMap_OffsetHoursMinutesFormat => Get(nameof(SplitMap_OffsetHoursMinutesFormat));
+    public static string SplitMap_OffsetDaysHoursFormat => Get(nameof(SplitMap_OffsetDaysHoursFormat));
+    public static string SplitMap_TideTagLow => Get(nameof(SplitMap_TideTagLow));
+    public static string SplitMap_TideTagHigh => Get(nameof(SplitMap_TideTagHigh));
+    public static string SplitMap_TimeMenuSameTimeAsFormat => Get(nameof(SplitMap_TimeMenuSameTimeAsFormat));
+    public static string SplitMap_TimeMenuNextLowWater => Get(nameof(SplitMap_TimeMenuNextLowWater));
+    public static string SplitMap_TimeMenuNextHighWater => Get(nameof(SplitMap_TimeMenuNextHighWater));
+    public static string SplitMap_TimeMenuNextLowWaterFormat => Get(nameof(SplitMap_TimeMenuNextLowWaterFormat));
+    public static string SplitMap_TimeMenuNextHighWaterFormat => Get(nameof(SplitMap_TimeMenuNextHighWaterFormat));
+    public static string SplitMap_TimeMenuTideDetailFormat => Get(nameof(SplitMap_TimeMenuTideDetailFormat));
+    public static string SplitMap_TimeMenuNoStation => Get(nameof(SplitMap_TimeMenuNoStation));
+    public static string SplitMap_TimeMenuNoTide => Get(nameof(SplitMap_TimeMenuNoTide));
+    public static string SplitMap_TimeMenuPickTime => Get(nameof(SplitMap_TimeMenuPickTime));
 }

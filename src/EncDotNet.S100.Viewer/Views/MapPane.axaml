@@ -53,6 +53,14 @@
         <Style Selector="TextBlock.setRow">
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
+        <!-- While split, a pane is narrow: its stamp goes below the centred
+             scale bar and the window's view pill. -->
+        <Style Selector="Panel.mapStamp">
+            <Setter Property="Margin" Value="12,12,0,0" />
+        </Style>
+        <Style Selector="Panel.mapStamp.split">
+            <Setter Property="Margin" Value="12,48,0,0" />
+        </Style>
         <Style Selector="TextBlock.paneTitle">
             <Setter Property="Opacity" Value="0.7" />
         </Style>
@@ -125,6 +133,57 @@
                                        Foreground="{DynamicResource AccentBrush}" />
                         </StackPanel>
                     </ToggleButton>
+                    <!-- Split map step 3 (D22, D25): the pane's time, "Live" or
+                         "Live +6 h", with an LW/HW tag near a low or high
+                         water at the pane's tide station. Its menu (built
+                         when it opens) moves this pane alone. MapPane.Bind
+                         sets its DataContext. -->
+                    <Button x:Name="TimeChipButton"
+                            AutomationProperties.AutomationId="MapPane.Header.TimeChip"
+                            x:DataType="vm:MapTimeViewModel"
+                            DockPanel.Dock="Right"
+                            Classes="Ghost"
+                            IsVisible="{Binding HasTime}"
+                            AutomationProperties.Name="{Binding ChipName}"
+                            AutomationProperties.HelpText="{Binding ChipToolTip}"
+                            ToolTip.Tip="{Binding ChipToolTip}"
+                            Height="20" MinHeight="0" MinWidth="0"
+                            Margin="0,0,4,0"
+                            Padding="5,0"
+                            VerticalAlignment="Center"
+                            VerticalContentAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <ic:FluentIcon Icon="Clock" IconVariant="Regular" FontSize="11"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource ForegroundColor}" />
+                            <TextBlock x:Name="TimeChipText"
+                                       Text="{Binding ChipText}"
+                                       FontFamily="{StaticResource MonoFontFamily}"
+                                       FontSize="11"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource ForegroundColor}" />
+                            <TextBlock x:Name="TimeChipTag"
+                                       Text="{Binding TideTag}"
+                                       IsVisible="{Binding HasTideTag}"
+                                       FontSize="10"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource AccentBrush}" />
+                            <ic:FluentIcon Icon="ChevronDown" IconVariant="Regular" FontSize="10"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource ForegroundColor}" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedLeft"
+                                        Opening="OnTimeMenuOpening">
+                                <!-- Replaced as the menu opens; a menu that
+                                     starts empty doesn't show the items
+                                     added then. -->
+                                <MenuItem Header="{x:Static loc:Strings.TimelinePanel_GoLive}"
+                                          AutomationProperties.AutomationId="MapPane.Header.TimeChip.GoLive" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                         <Border Classes="paneChip"
                                 Classes.active="{Binding IsActive}"
@@ -325,13 +384,18 @@
                  time-overlays D1). Green dot Live, accent Pinned. With
                  date-dependent data loaded and the time pinned it starts
                  "Display Not Real Time" (S-98 §12.7.2; #993), as the HUD
-                 does. -->
-            <Panel HorizontalAlignment="Left"
+                 does. Split map step 3 (D24): each pane has its own, bound to
+                 its MapTimeViewModel (MapPane.Bind); a pane that doesn't
+                 hold the HUD shows it while not in real time. -->
+            <Panel x:Name="Stamp"
+                   x:DataType="vm:MapTimeViewModel"
+                   Classes="mapStamp"
+                   Classes.split="{Binding IsSplit}"
+                   HorizontalAlignment="Left"
                    VerticalAlignment="Top"
-                   Margin="12,12,0,0"
                    IsHitTestVisible="False"
                    AutomationProperties.AutomationId="Map.TimeStamp"
-                   IsVisible="{Binding Layout.IsMapStampVisible}">
+                   IsVisible="{Binding IsStampShown}">
                 <Border Background="{DynamicResource MapOverlaySurfaceBrush}"
                         CornerRadius="6" />
                 <StackPanel Orientation="Horizontal"
@@ -339,17 +403,18 @@
                             Margin="8,4">
                     <Panel VerticalAlignment="Center">
                         <Ellipse Width="7" Height="7"
-                                 IsVisible="{Binding Timeline.IsLive}"
+                                 IsVisible="{Binding IsLive}"
                                  Fill="{DynamicResource SuccessColor}" />
                         <Ellipse Width="7" Height="7"
-                                 IsVisible="{Binding !Timeline.IsLive}"
+                                 IsVisible="{Binding !IsLive}"
                                  Fill="{DynamicResource AccentBrush}" />
                         <!-- Grey while the map is still drawing the new time (#709). -->
                         <Ellipse Width="7" Height="7"
-                                 IsVisible="{Binding Timeline.IsDrawing}"
+                                 IsVisible="{Binding IsDrawing}"
                                  Fill="#A1A1AA" />
                     </Panel>
-                    <TextBlock Text="{Binding Timeline.StampText}"
+                    <TextBlock x:Name="StampText"
+                               Text="{Binding StampText}"
                                FontFamily="{StaticResource MonoFontFamily}"
                                FontSize="11.5"
                                Foreground="{DynamicResource ForegroundColor}"

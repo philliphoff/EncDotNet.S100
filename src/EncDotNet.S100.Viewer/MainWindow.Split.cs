@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Legends;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -16,6 +17,8 @@ namespace EncDotNet.S100.Viewer;
 public partial class MainWindow
 {
     private readonly Dictionary<MapViewId, MapPaneDatasetsViewModel> _paneDatasets = [];
+    private readonly Dictionary<MapViewId, MapTimeViewModel> _paneTimes = [];
+    private bool _paneTimesWatched;
 
     /// <inheritdoc />
     IMapViewCapabilities IMapPaneHost.OpenPane(MapViewId id, MapPaneViewport? viewport)
@@ -62,6 +65,8 @@ public partial class MainWindow
 
         if (_paneDatasets.Remove(mapView.Id, out var datasets))
             datasets.Dispose();
+        if (_paneTimes.Remove(mapView.Id, out var time))
+            time.Dispose();
         var pane = mapView.Pane;
         MapOverlayColumn.Children.Remove(pane.NavigationPanel);
         pane.HudSlot.Children.Remove(TimeHud);
@@ -155,7 +160,7 @@ public partial class MainWindow
         foreach (var pane in panes)
         {
             if (_paneViews.TryGetValue(pane.Id, out var view) && view.Pane.Header.DataContext != pane)
-                view.Pane.Bind(pane, PaneDatasets(pane));
+                view.Pane.Bind(pane, PaneDatasets(pane), PaneTime(pane));
         }
 
         // D8: the rightmost unfolded pane's zoom buttons and compass sit in the
@@ -304,6 +309,7 @@ public partial class MainWindow
 
         active.BindTools();
         PlaceTimeHud();
+        UpdatePaneTimes();
         OnStatusMapChanged();
 
         // D27: one Library coverage entry in the Legend, the active map's.
@@ -354,6 +360,74 @@ public partial class MainWindow
             dispatch: UiThread.RunOrPost);
         _paneDatasets[pane.Id] = datasets;
         return datasets;
+    }
+
+    /// <summary>
+    /// The time chip and stamp of <paramref name="pane"/> (split map step 3
+    /// §2.6; D22, D24, D25), made once per map and disposed with its pane.
+    /// </summary>
+    private MapTimeViewModel PaneTime(MapPaneViewModel pane)
+    {
+        if (_paneTimes.TryGetValue(pane.Id, out var existing))
+            return existing;
+        WatchPaneTimes();
+        var time = new MapTimeViewModel(
+            pane,
+            _split,
+            App.Services.GetRequiredService<MapTimes>(),
+            App.Services.GetRequiredService<Services.Tides.ITidePredictionsInView>(),
+            App.Services.GetRequiredService<ITimeFormatProvider>(),
+            pickTime: PickTimeOnTimeline,
+            dispatch: UiThread.RunOrPost);
+        _paneTimes[pane.Id] = time;
+        UpdatePaneTimes();
+        return time;
+    }
+
+    // The panes' stamps follow the Timeline's "date-dependent data loaded",
+    // its stamp mode (Timeline tab shown) and, for the active pane, its drawing.
+    private void WatchPaneTimes()
+    {
+        if (_paneTimesWatched)
+            return;
+        _paneTimesWatched = true;
+        _viewModel.Timeline.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(TimelineViewModel.HasDateDependentData)
+                or nameof(TimelineViewModel.IsDrawing) or nameof(TimelineViewModel.StampText))
+                UpdatePaneTimes();
+        };
+        _viewModel.Layout.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ShellLayoutViewModel.IsMapStampVisible))
+                UpdatePaneTimes();
+        };
+    }
+
+    private void UpdatePaneTimes()
+    {
+        var timeline = _viewModel.Timeline;
+        foreach (var (id, time) in _paneTimes)
+        {
+            time.HasDateDependentData = timeline.HasDateDependentData;
+            time.IsMapStampMode = _viewModel.Layout.IsMapStampVisible;
+            time.DrawingStampText = timeline.IsDrawing && _mapViews.ActiveId == id ? timeline.StampText : null;
+        }
+    }
+
+    /// <summary>
+    /// The time chip's Pick a time… (D25): the dock's Timeline tab, with the
+    /// active pane's cursor (the Timeline's slider) focused.
+    /// </summary>
+    private void PickTimeOnTimeline()
+    {
+        _viewModel.Layout.ShowTimeline();
+        Dispatcher.UIThread.Post(
+            () => this.GetVisualDescendants()
+                .OfType<Avalonia.Controls.Slider>()
+                .FirstOrDefault(s => Avalonia.Automation.AutomationProperties.GetAutomationId(s) == "Timeline.ViewTime")
+                ?.Focus(Avalonia.Input.NavigationMethod.Tab),
+            DispatcherPriority.Loaded);
     }
 
     /// <summary>The checklist's Open Datasets (D18): the left dock's Datasets panel, on its Datasets tab.</summary>
