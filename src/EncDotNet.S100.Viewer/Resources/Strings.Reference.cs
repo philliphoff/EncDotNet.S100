@@ -113,6 +113,8 @@ internal static partial class Strings
 
     public static string Reference_PaperChartSymbols => Get(nameof(Reference_PaperChartSymbols));
 
+    public static string Reference_SimplifiedSymbols => Get(nameof(Reference_SimplifiedSymbols));
+
     public static string Reference_HeadingCount => Get(nameof(Reference_HeadingCount));
 
     public static string Reference_CasesWhen => Get(nameof(Reference_CasesWhen));
