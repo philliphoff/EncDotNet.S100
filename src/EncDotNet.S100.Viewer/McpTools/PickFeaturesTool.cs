@@ -43,7 +43,7 @@ internal sealed record PickFeaturesResult(
     [property: Description("True when more features matched than were returned.")] bool Truncated,
     [property: Description("True when select=true was honoured and the pick was shown on the live viewer (panel + highlight).")] bool Selected = false,
     [property: Description("With select=true, the overlay features at the point that Object information shows too, such as own-ship; empty otherwise. Live feeds such as AIS targets, NDBC observations and predicted tide stations are datasets, so they come back as features.")] IReadOnlyList<PickDynamicFeature>? DynamicFeatures = null,
-    [property: Description("For the top-ranked feature (the one Object Information selects), each map in reading order: whether it shows the feature at the pick now, and if not why: 'dataset_hidden' (the map doesn't draw its dataset), 'not_at_time' (not at the map's time) or 'out_of_view' (the point is outside the map's view, or its pane is folded). Empty when nothing matched.")] IReadOnlyList<MapShownIn>? ShownIn = null);
+    [property: Description("For the top-ranked feature (the one Object Information selects), each map in reading order: whether it shows the feature at the pick now, and if not why: 'dataset_hidden' (the map doesn't draw its dataset), 'not_at_time' (the map doesn't draw it at its own time: an S-124 part not in force then, or a dataset with no sample then) or 'out_of_view' (the point is outside the map's view, or its pane is folded). Empty when nothing matched.")] IReadOnlyList<MapShownIn>? ShownIn = null);
 
 /// <summary>A live overlay feature a <c>pick_features</c> select showed.</summary>
 [Description("A live overlay feature at the pick: its overlay and its label.")]
@@ -210,8 +210,9 @@ internal sealed class PickFeaturesTool
         IReadOnlyList<MapShownIn> shownIn = [];
         if (value.Features.Count > 0 && _split.Current is { } split)
         {
+            var top = value.Features[0];
             shownIn = await split.ShownInAsync(
-                value.Features[0].DatasetId.Value, value.Point.Latitude, value.Point.Longitude).ConfigureAwait(false);
+                top.DatasetId.Value, top.FeatureId, value.Point.Latitude, value.Point.Longitude).ConfigureAwait(false);
         }
 
         return ToolResult<PickFeaturesResult>.Ok(new PickFeaturesResult(

@@ -14,4 +14,16 @@ internal static partial class Strings
     public static string SplitMap_OtherMaps => Get(nameof(SplitMap_OtherMaps));
 
     public static string SplitMap_OtherMapAtFormat => Get(nameof(SplitMap_OtherMapAtFormat));
+
+    public static string SplitMap_OtherMapValueFormat => Get(nameof(SplitMap_OtherMapValueFormat));
+
+    public static string SplitMap_InForce => Get(nameof(SplitMap_InForce));
+
+    public static string SplitMap_NotInForce => Get(nameof(SplitMap_NotInForce));
+
+    public static string SplitMap_NoData => Get(nameof(SplitMap_NoData));
+
+    public static string SplitMap_GhostNotInForceFormat => Get(nameof(SplitMap_GhostNotInForceFormat));
+
+    public static string SplitMap_GhostNoDataFormat => Get(nameof(SplitMap_GhostNoDataFormat));
 }

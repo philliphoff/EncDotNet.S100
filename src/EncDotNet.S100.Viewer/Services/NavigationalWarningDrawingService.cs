@@ -51,7 +51,7 @@ internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged
     private readonly Action<Action> _dispatch;
     private readonly ITimer? _clock;
     private readonly EcdisDisplayState _display;
-    private (string DatasetId, string FeatureRef)? _open;
+    private (string DatasetId, string FeatureRef, MapViewId? Map)? _open;
     private bool _showNotYetInForce;
 
     /// <param name="warnings">The loaded warnings and their set.</param>
@@ -144,13 +144,17 @@ internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged
 
     /// <summary>
     /// Keeps the part on the open Warning card drawn, or ends that with
-    /// <see langword="null"/>s when the card closes.
+    /// <see langword="null"/>s when the card closes. The card belongs to the
+    /// map it was picked in: only that map draws the part for it, so another
+    /// pane at a time the part isn't in force still ghosts the pick (split
+    /// map design note D10, step 3 §2.8).
     /// </summary>
     /// <param name="datasetId">The card's dataset id (<see cref="NavigationalWarningEntry.DatasetId"/>).</param>
     /// <param name="featureRef">The card's part.</param>
-    public void SetOpenWarning(string? datasetId, string? featureRef)
+    /// <param name="map">The map the card was picked in; <see langword="null"/> for every map (a card opened from no map).</param>
+    public void SetOpenWarning(string? datasetId, string? featureRef, MapViewId? map)
     {
-        (string, string)? open = datasetId is null || featureRef is null ? null : (datasetId, featureRef);
+        (string, string, MapViewId?)? open = datasetId is null || featureRef is null ? null : (datasetId, featureRef, map);
         if (_open == open)
             return;
         _open = open;
@@ -166,7 +170,7 @@ internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged
     public void Follow(ObjectInformationSelection selection)
     {
         ArgumentNullException.ThrowIfNull(selection);
-        void Update() => SetOpenWarning(selection.OpenWarning?.DatasetFileName, selection.OpenWarning?.FeatureRef);
+        void Update() => SetOpenWarning(selection.OpenWarning?.DatasetFileName, selection.OpenWarning?.FeatureRef, selection.OpenWarningMap);
         selection.OpenWarningChanged += (_, _) => Update();
         Update();
     }
@@ -187,7 +191,7 @@ internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged
     public bool IsDrawn(NavigationalWarningEntry entry, MapViewId? map)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        return IsDrawnAt(entry, DrawTime(map));
+        return IsDrawnAt(entry, DrawTime(map), map ?? _times.ActiveMap);
     }
 
     /// <summary>
@@ -200,7 +204,7 @@ internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged
     public bool IsDrawnForCard(NavigationalWarningEntry entry, MapViewId? map)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        return ShowNavigationalWarnings && IsOpen(entry) && !IsDrawnByRules(entry, DrawTime(map));
+        return ShowNavigationalWarnings && IsOpen(entry, map ?? _times.ActiveMap) && !IsDrawnByRules(entry, DrawTime(map));
     }
 
     /// <summary>
@@ -248,7 +252,7 @@ internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged
             var time = DrawTime(map);
             foreach (var group in _warnings.Warnings.GroupBy(w => w.Dataset))
             {
-                var hidden = group.Where(w => !IsDrawnAt(w, time)).Select(w => w.FeatureRef).ToHashSet(StringComparer.Ordinal);
+                var hidden = group.Where(w => !IsDrawnAt(w, time, map)).Select(w => w.FeatureRef).ToHashSet(StringComparer.Ordinal);
                 var before = map is { } id ? group.Key.HiddenFeaturesIn(id) : group.Key.HiddenFeatures;
                 changed |= !(before is null ? hidden.Count == 0 : before.SetEquals(hidden));
                 if (map is { } one)
@@ -261,16 +265,20 @@ internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged
             Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private bool IsDrawnAt(NavigationalWarningEntry entry, DateTimeOffset time) =>
-        ShowNavigationalWarnings && (IsOpen(entry) || IsDrawnByRules(entry, time));
+    // The map is the one drawing (null while no map is open).
+    private bool IsDrawnAt(NavigationalWarningEntry entry, DateTimeOffset time, MapViewId? map) =>
+        ShowNavigationalWarnings && (IsOpen(entry, map) || IsDrawnByRules(entry, time));
 
     // On chart and drawn by the in-force rules (#993, #996).
     private bool IsDrawnByRules(NavigationalWarningEntry entry, DateTimeOffset time) =>
         _warnings.ClassificationOf(entry) == NavigationalWarningClassification.OnChart
         && _warnings.Set.IsDrawnAt(entry.Warning, time, _showNotYetInForce);
 
-    private bool IsOpen(NavigationalWarningEntry entry) =>
+    // The open card keeps its part drawn in the map it was picked in (every
+    // map when it names none, or while no map is open).
+    private bool IsOpen(NavigationalWarningEntry entry, MapViewId? map) =>
         _open is { } open
+        && (open.Map is null || map is null || open.Map == map)
         && string.Equals(open.DatasetId, entry.DatasetId, StringComparison.Ordinal)
         && string.Equals(open.FeatureRef, entry.FeatureRef, StringComparison.Ordinal);
 

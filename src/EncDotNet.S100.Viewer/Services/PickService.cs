@@ -95,7 +95,7 @@ internal sealed class PickService : IPickService
         // SphericalMercator → WGS84. Mapsui returns (lon, lat).
         var (lon, lat) = SphericalMercator.ToLonLat(worldPosition.X, worldPosition.Y);
         var location = new PickLocation(lat, lon);
-        var picks = await EnginePickAsync(lat, lon, resolution).ConfigureAwait(true);
+        var picks = await EnginePickAsync(map, lat, lon, resolution).ConfigureAwait(true);
 
         var hits = ResolveHits(picks, out var coverageHit);
         if (hits.Count == 0 && overlay.Count == 0)
@@ -125,16 +125,18 @@ internal sealed class PickService : IPickService
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<PickHit>> QueryAsync(MPoint worldPosition, double resolution)
+    public async Task<IReadOnlyList<PickHit>> QueryAsync(MapViewId map, MPoint worldPosition, double resolution)
     {
         ArgumentNullException.ThrowIfNull(worldPosition);
         var (lon, lat) = SphericalMercator.ToLonLat(worldPosition.X, worldPosition.Y);
-        var picks = await EnginePickAsync(lat, lon, resolution).ConfigureAwait(true);
+        var picks = await EnginePickAsync(map, lat, lon, resolution).ConfigureAwait(true);
         return ResolveHits(picks, out _);
     }
 
-    // The map session's engine pick at a point, with the click tolerance on screen.
-    private Task<IReadOnlyList<S100Pick>> EnginePickAsync(double lat, double lon, double resolution)
+    // The picked map's session's engine pick at a point, with the click
+    // tolerance on screen: that map's hidden warnings and drawn samples, at
+    // its time (split map step 3 §2.8).
+    private Task<IReadOnlyList<S100Pick>> EnginePickAsync(MapViewId map, double lat, double lon, double resolution)
     {
         double? pickResolution = double.IsFinite(resolution) && resolution > 0 ? resolution : null;
         return _loader.PickAsync(new GeographicPickQuery
@@ -146,7 +148,7 @@ internal sealed class PickService : IPickService
                 ? PickTolerancePx * r * Math.Cos(lat * Math.PI / 180.0)
                 : EncDotNet.S100.Renderers.Mapsui.Avalonia.AvaloniaMapsuiMapAdapter.DefaultPickRadiusMeters,
             Resolution = pickResolution,
-        });
+        }, map);
     }
 
     /// <summary>The on-screen pick tolerance, in DIP, around the click.</summary>

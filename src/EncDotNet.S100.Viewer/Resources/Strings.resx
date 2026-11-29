@@ -10666,6 +10666,30 @@
     <value>{0} · {1}</value>
     <comment>An Other maps row label: the map and its time (split map D11), e.g. Map 1 · 08:06</comment>
   </data>
+  <data name="SplitMap_OtherMapValueFormat" xml:space="preserve">
+    <value>{0} · {1} · {2}</value>
+    <comment>An Other maps row label with the picked value at that map's time (split map D11, step 3 §2.8), e.g. Map 2 · 14:18 · 3.3 m</comment>
+  </data>
+  <data name="SplitMap_InForce" xml:space="preserve">
+    <value>In force</value>
+    <comment>An Other maps row value: the picked navigational warning is in force at that map's time (split map D11)</comment>
+  </data>
+  <data name="SplitMap_NotInForce" xml:space="preserve">
+    <value>Not in force</value>
+    <comment>An Other maps row value: the picked navigational warning isn't in force at that map's time (split map D11)</comment>
+  </data>
+  <data name="SplitMap_NoData" xml:space="preserve">
+    <value>No data</value>
+    <comment>An Other maps row value: the picked dataset has no sample at that map's time (split map D11)</comment>
+  </data>
+  <data name="SplitMap_GhostNotInForceFormat" xml:space="preserve">
+    <value>Not in force at {0}</value>
+    <comment>Tag on a pick's ghost outline in a pane whose time the picked warning isn't in force at (split map D10), e.g. Not in force at 08:06</comment>
+  </data>
+  <data name="SplitMap_GhostNoDataFormat" xml:space="preserve">
+    <value>No data at {0}</value>
+    <comment>Tag on a pick's ghost outline in a pane whose time the picked dataset has no sample at (split map D10), e.g. No data at 08:06</comment>
+  </data>
   <data name="SplitMap_Toggle" xml:space="preserve">
     <value>Split map</value>
     <comment>Title-bar button and split menu item: shows a second map pane or closes the others (D1)</comment>
