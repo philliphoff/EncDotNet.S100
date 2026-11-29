@@ -77,7 +77,10 @@ datasets that are active and visible there
 S-101 can draw the S-101 differently from a pane that doesn't. That is
 correct, but the rebuilt layers may lack the stable scene key that tile
 sharing needs (the §2.7 caveat of the step 1 note), and then they fall
-back to per-pane tiles. Slice 8 measures this.
+back to per-pane tiles. Slice 8 measured this (§2.8): the composed
+layers keep stable keys and share between matching panes, but an S-98
+feature suppression re-keys every slot of the suppressed layer, not
+only the slots it touches (#1789).
 
 ### 1.4 Step 1 left these seams
 
@@ -303,14 +306,118 @@ portrayal results and processors stay shared (§1.3).
   budget. This is the common comparison case.
 
 So step 1's open question 2 (a fixed budget split across panes, or one
-that grows with them) becomes real in step 2. Slice 8 measures the
-disjoint case before anyone changes the budget.
+that grows with them) becomes real in step 2. Slice 8 measured the
+disjoint case before anyone changed the budget.
+
+#### Measured (slice 8, #1772)
+
+**Method.** Release build of SoundCharts on an Apple silicon Mac with the
+screen unlocked, driven over MCP (the perf tools turn App Nap off). Every
+run is a fresh process with a fresh data dir and `BasemapMode: None`, so
+tile bytes are chart tiles only. The window is the MCP default: each
+split pane is about 360 × 630 pt, and the single pane is as wide as both.
+A run opens the datasets, parks every pane 3° east of the data, sets up
+the split and the per-pane visibility, then:
+
+1. Records `get_process_metrics` (parked).
+2. Moves every pane to the data with `set_viewport {map}` and waits with
+   `await_settled {map}`. Cold paint is the largest `settleMs`. Opening a
+   dataset fits the view to it and portrays it, so this times tile
+   rasterising and composing, not portrayal.
+3. Records `get_process_metrics` (settled).
+4. Links the panes and pans a 60-step circle with `set_viewport` (one
+   warm pass, then a measured pass), so every pane repaints at each step.
+   Frame times are the `get_render_stats` window over every pane's
+   paints.
+5. Returns to the centre, settles and records `get_process_metrics`
+   (after pan).
+
+Tile bytes below are `tileNativeBytes` minus the parked value. Each
+configuration ran three times with GPU tile textures off (the default)
+and three times with `S100_VECTOR_TILE_GPU=1`; the tables give medians.
+A cold-paint range gives the GPU-off and GPU-on medians.
+Tile bytes were identical across runs, and times varied by about ±20 ms.
+`tileCount` and `tileGpuTextures` count cache entries, and a tile shared
+by two panes counts in both, so compare bytes.
+
+The configurations are:
+
+- **One:** one pane, every dataset shown.
+- **Same:** two panes, both showing every dataset.
+- **Differ:** two panes with different datasets, as described for each
+  case.
+
+**Case 1: S-57 against S-101.** `US4WA1GJ` and its S-101 conversion at
+Shilshole (47.68, −122.41), 1:40 000. Differ: S-57 only in Map 1, S-101
+only in Map 2.
+
+| | One | Same | Differ |
+|---|---|---|---|
+| Chart tiles, settled (GPU off) | 30.9 MB | 29.8 MB | 59.6 MB |
+| Chart tiles, after pan (GPU off) | 44.7 MB | 38.3 MB | 76.7 MB |
+| Chart tiles, after pan (GPU on) | 56.4 MB | 49.0 MB | 91.6 MB |
+| GPU tile bytes, after pan | 11.7 MB | 9.6 MB | 16.0 MB |
+| Cold paint, largest `settleMs` | 102–113 ms | 135–149 ms | 109–111 ms |
+| Pan frame mean / p95 (GPU off) | 7.5 / 9.3 ms | 3.8 / 7.8 ms | 3.5 / 4.4 ms |
+| Working set growth, parked to after pan (GPU off) | +69 MB | +90 MB | +156 MB |
+
+**Case 2: S-101 over S-102 in one pane.** `101NL00WZ23009` and
+`102NL00WZ23009` in the Wadden Zee (53.035, 4.87), 1:25 000. Differ:
+S-101 and S-102 in Map 1, S-101 only in Map 2. The S-102 covers the whole
+S-101 cell, so S-98 suppresses S-101 depth areas in nearly every slot of
+Map 1.
+
+| | One | Same | Differ |
+|---|---|---|---|
+| Chart tiles, settled (GPU off) | 111.8 MB | 91.6 MB | 188.5 MB |
+| Chart tiles, after pan (GPU off) | 167.2 MB | 168.3 MB | 369.6 MB |
+| Chart tiles, after pan (GPU on) | 224.7 MB | 210.9 MB | 451.6 MB |
+| GPU tile bytes, after pan | 57.5 MB | 42.6 MB | 82.0 MB |
+| Cold paint, largest `settleMs` | 111–116 ms | 105–111 ms | 110–112 ms |
+| Pan frame mean / p95 (GPU off) | 6.5 / 7.8 ms | 4.0 / 5.1 ms | 2.3 / 5.1 ms |
+| Working set growth, parked to after pan (GPU off) | +425 MB | +553 MB | +1 010 MB |
+
+**What the numbers show.**
+
+- **Matching panes share.** Two panes on the same view hold about the
+  tile bytes of one pane of their combined width. The S-98-composed
+  stack of case 2 shares too: its suppressed S-101 layers keep a stable
+  key (the source's disk namespace plus a hash of the suppressed set).
+- **Differing panes cost about twice as much.** Disjoint panes hold
+  1.9–2.2× the chart tile bytes of matching panes, and 1.7–1.9× the GPU
+  tile bytes. That is the cost of two unshared maps, as §2.8 predicted.
+  Case 2 shares nothing either: suppression changes the S-101 in every
+  slot the S-102 covers. It would also re-key the S-101 slots that the
+  S-102 doesn't reach, because the suppressed-set hash is per layer, not
+  per slot (#1789). This dataset can't show that, since the S-102 covers
+  the whole S-101 cell.
+- **Time doesn't change.** Cold paint stays at about 0.1 s, probably because
+  the rasteriser draws the second pane's tiles in parallel with the
+  first's.
+  Pan frames are no slower than with matching panes. The single pane's
+  frames are longer because each one paints twice the area.
+- **Working set grows faster than tile bytes,** in every configuration:
+  rasterising scratch and allocator retention come on top of the tiles
+  kept. Differing panes grow it about 1.8× as much as matching panes,
+  in line with the tiles they draw.
+- **The budget isn't reached.** The largest tile set measured, 452 MB
+  (case 2, differ, GPU on, after pan), is well below the default
+  1 536 MB budget, and the Balanced (1 024 MB) and LowEnd (512 MB)
+  budgets. With `S100_VECTOR_TILE_BUDGET_MB=48`, case 1 held 94 MB
+  (same) and 101 MB (differ) of pinned visible tiles, over the limit.
+  It evicted everything else, and pan frames (differ p95 5.4–7.0 ms) and
+  cold paint (102–147 ms) didn't change.
+
+Step 1's budget question is answered in
+[dual-map-architecture.md](dual-map-architecture.md) §5: keep one fixed
+budget.
 
 ## 3. Risks
 
 - **Interoperability keys.** Per-pane S-98 composition may produce
   layers without stable scene keys, which then use per-pane tiles
-  (§1.3). That is correct but costs memory. Slice 8 checks it.
+  (§1.3). That is correct but costs memory. Slice 8 found the keys
+  stable, but suppression re-keys the whole suppressed layer (#1789).
 - **Seeding order.** If the new pane's session catches up before its
   visibility is seeded, it draws hidden datasets for a frame and rasters
   tiles it then drops. §2.1 seeds first; slice 2 tests it.

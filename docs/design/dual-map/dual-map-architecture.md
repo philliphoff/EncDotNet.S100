@@ -422,3 +422,31 @@ Engineering questions that remain:
    decides whether prediction works in the following panes.
 2. **Memory budget.** Is it a fixed budget split across the panes, or does
    it grow with the number of panes? This needs measurements from slice 5.
+
+   **Answered (2026-11-28, step 2 slice 8, #1772): neither. Keep one
+   fixed, process-wide budget.** `TileMemoryPool.Raster` and
+   `TileMemoryPool.Gpu` stay single LRU accounts limited by
+   `ChartSessionOptions.TileBudgetMb` and `TileGpuBudgetMb`, whatever
+   the number of panes. No work is needed. The evidence:
+
+   - Tile cost follows the distinct content in view, not the number of
+     panes. Matching panes share their tiles (slice 5 and step 2
+     slice 8: two panes on one view hold about the bytes of one pane of
+     their combined width). Two panes with disjoint content (S-57 against
+     S-101, or S-101 with and without an S-102) hold 1.9–2.2× the chart
+     tile bytes of matching panes.
+   - The largest set measured, 452 MB of chart tiles (S-101 with and
+     without an S-102 in two panes, after a pan), is well below the
+     default budget of 1 536 MB and the Balanced (1 024 MB) and LowEnd
+     (512 MB) budgets.
+   - Each cache pins its visible tiles (`TileCache.Protect`), and
+     eviction skips pinned tiles, so every pane's visible tiles stay
+     resident even over the limit. The budget only limits how many
+     off-screen tiles are kept. With the budget forced to 48 MB, two
+     differing panes held 101 MB of pinned tiles, evicted the rest, and
+     pan frame times and cold paint didn't change.
+
+   Splitting the budget per pane would only shrink each pane's off-screen
+   cache. Growing it per pane would override the user's
+   **In-memory cache (MB)** setting. The numbers and the method are in
+   [dual-map-step2.md](dual-map-step2.md) §2.8.
