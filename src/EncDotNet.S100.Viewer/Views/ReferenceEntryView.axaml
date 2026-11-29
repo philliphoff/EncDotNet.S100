@@ -428,15 +428,17 @@
                 <StackPanel Classes="crPart" IsVisible="{Binding ShowsDrawnWith}">
                     <TextBlock Text="{x:Static loc:Strings.ChartReference_DrawnWith}" Classes="crHeading" />
                     <ItemsControl ItemsSource="{Binding DrawnWith}" AutomationProperties.AutomationId="Reference.Entry.DrawnWith" />
-                    <!-- Paper-chart variants fold, so the simplified and always-drawn ones come first. -->
+                    <!-- The symbol style not in use folds, so what the chart draws comes first (#1683):
+                         paper-chart items with Simplified symbols on, simplified ones with it off. The
+                         automation ids predate the switch and are kept for both styles. -->
                     <Expander Classes="crFold"
-                              IsVisible="{Binding HasPaperChart}"
+                              IsVisible="{Binding HasOtherStyle}"
                               IsExpanded="False"
                               HorizontalAlignment="Stretch"
                               AutomationProperties.AutomationId="Reference.Entry.PaperChartFold"
-                              AutomationProperties.Name="{Binding PaperChartHeader}"
-                              Header="{Binding PaperChartHeader}">
-                        <ItemsControl ItemsSource="{Binding PaperChart}" AutomationProperties.AutomationId="Reference.Entry.PaperChart" />
+                              AutomationProperties.Name="{Binding OtherStyleHeader}"
+                              Header="{Binding OtherStyleHeader}">
+                        <ItemsControl ItemsSource="{Binding OtherStyle}" AutomationProperties.AutomationId="Reference.Entry.PaperChart" />
                     </Expander>
                 </StackPanel>
                 <!-- Parts drawn by shared rules (a topmark, a light) are links, folded by default. -->
