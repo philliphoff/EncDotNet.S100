@@ -1,4 +1,5 @@
 using Avalonia.Input;
+using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.Tools;
 
 namespace EncDotNet.S100.Viewer.Tests;
@@ -103,7 +104,7 @@ public class MapToolControllerTests
     }
 
     private static MapToolContext Context() => new(
-        new Mapsui.UI.Avalonia.MapControl(), _ => { }, _ => null, _ => null);
+        MapsuiRenderLoops.Track(new Mapsui.UI.Avalonia.MapControl()), _ => { }, _ => null, _ => null);
 
     [AvaloniaFact]
     public void Initialize_with_another_maps_context_moves_the_active_tool_to_it()

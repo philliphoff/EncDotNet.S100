@@ -7,6 +7,8 @@ using EncDotNet.S100.Viewer.Tests;
 // Avalonia headless uses a process-global session that is not parallel-safe; serializing
 // the assembly avoids dispatcher/thread-pool contention that destabilizes timing-sensitive CI tests.
 [assembly: Xunit.CollectionBehavior(DisableTestParallelization = true)]
+// Mapsui render loops must not reach the dispatcher after their test (#1814).
+[assembly: EncDotNet.S100.Viewer.Tests.Headless.MapsuiRenderLoops.SilenceAll]
 
 namespace EncDotNet.S100.Viewer.Tests;
 
