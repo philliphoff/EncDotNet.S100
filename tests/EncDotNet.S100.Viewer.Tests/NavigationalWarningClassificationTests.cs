@@ -94,7 +94,7 @@ public sealed class NavigationalWarningClassificationTests : IDisposable
         {
             Loader.Processors = new Dictionary<DatasetEntry, IDatasetProcessor> { [Entry] = Processor };
             Service = new NavigationalWarningsService(Loader, classifications: store ?? new NavigationalWarningClassificationStore(null), datasets: null, sources: null, seen: new EncDotNet.S100.Viewer.Services.NavigationalWarningSeenStore(null), clock: TimeProvider.System, ownShip: null, activeRoute: null);
-            Drawing = new NavigationalWarningDrawingService(Service, new FixedViewTime(Oct(15)), new ViewerSettings { IsReadOnly = true }, Loader, display: Display, time: null, dispatch: action => action());
+            Drawing = new NavigationalWarningDrawingService(Service, TestTime.PinnedAt(Oct(15)).Times, new ViewerSettings { IsReadOnly = true }, Loader, display: Display, time: null, dispatch: action => action());
             Panel = TestNavigationalWarnings.Panel(Service, viewTime: new FixedViewTime(Oct(15)), clock: new FixedClock(Oct(15)), pick: null, timeFormat: null, viewport: null, loader: null, drawing: Drawing);
         }
 
@@ -130,7 +130,7 @@ public sealed class NavigationalWarningClassificationTests : IDisposable
         // Both parts of 120/26 share the classification; 121/26 and 122/26 stay drawn.
         Assert.Equal(classification, f.Service.ClassificationOf(f.Find(1)));
         Assert.Equal([PartId(0), PartId(1)], f.Hidden.Order());
-        Assert.False(f.Drawing.IsDrawn(f.Find(1)));
+        Assert.False(f.Drawing.IsDrawn(f.Find(1), map: null));
 
         Assert.True(f.Service.SetClassification(f.Find(1), NavigationalWarningClassification.OnChart));
         Assert.Empty(f.Hidden);
@@ -145,7 +145,7 @@ public sealed class NavigationalWarningClassificationTests : IDisposable
         f.Drawing.SetOpenWarning(f.Entry.DisplayName, PartId(2));
 
         Assert.DoesNotContain(PartId(2), f.Hidden);
-        Assert.True(f.Drawing.IsDrawnForCard(f.Find(2)));
+        Assert.True(f.Drawing.IsDrawnForCard(f.Find(2), map: null));
 
         f.Drawing.SetOpenWarning(null, null);
         Assert.Contains(PartId(2), f.Hidden);
@@ -161,7 +161,7 @@ public sealed class NavigationalWarningClassificationTests : IDisposable
         f.Display.SetShowNavigationalWarnings(false);
 
         Assert.Equal(4, f.Hidden.Count);
-        Assert.False(f.Drawing.IsDrawnForCard(f.Find(2)));
+        Assert.False(f.Drawing.IsDrawnForCard(f.Find(2), map: null));
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public sealed class NavigationalWarningClassificationTests : IDisposable
         var f = new Fixture();
         f.Service.SetClassification(f.Find(3), NavigationalWarningClassification.OffChart);
 
-        var hidden = f.Loader.HiddenFeaturesOnLoad!(f.Entry, f.Processor)!;
+        var hidden = f.Loader.HiddenFeaturesOnLoad!(f.Entry, f.Processor, null)!;
 
         Assert.Equal([PartId(3)], hidden.Order());
     }

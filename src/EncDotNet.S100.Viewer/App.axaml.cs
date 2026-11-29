@@ -2390,7 +2390,7 @@ public partial class App : Application
         services.AddSingleton<MainViewModel>();
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DateDependentDrawingService(
             sp.GetRequiredService<IDatasetLoaderService>(),
-            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.IViewTime>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(),
             sp.GetService<EncDotNet.S100.Viewer.Services.ITimeFormatProvider>(),
             sp.GetRequiredService<TimeProvider>(),
             UiThread.Post));
@@ -2398,7 +2398,7 @@ public partial class App : Application
         {
             var drawing = new EncDotNet.S100.Viewer.Services.NavigationalWarningDrawingService(
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningsService>(),
-                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.IViewTime>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(),
                 sp.GetRequiredService<ViewerSettings>(),
                 sp.GetRequiredService<IDatasetLoaderService>(),
                 sp.GetRequiredService<TimeProvider>(),

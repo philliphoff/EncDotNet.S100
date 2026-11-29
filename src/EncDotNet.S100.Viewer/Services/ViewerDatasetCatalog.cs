@@ -70,13 +70,15 @@ internal sealed class ViewerDatasetCatalog : IDatasetCatalog, IDisposable
     public event EventHandler<DatasetCatalogChangedEventArgs>? Changed;
 
     /// <summary>
-    /// The features the map hides of the entry <paramref name="dataset"/> was
-    /// projected from (<see cref="DatasetEntry.HiddenFeatures"/>), or
-    /// <see langword="null"/> when it hides none or the dataset isn't one of
-    /// this catalog's.
+    /// The features map <paramref name="map"/> hides of the entry
+    /// <paramref name="dataset"/> was projected from
+    /// (<see cref="DatasetEntry.HiddenFeaturesIn"/>; with no map,
+    /// <see cref="DatasetEntry.HiddenFeatures"/>), or <see langword="null"/>
+    /// when it hides none or the dataset isn't one of this catalog's.
     /// </summary>
     /// <param name="dataset">A dataset of <see cref="Datasets"/>.</param>
-    public IReadOnlySet<string>? HiddenFeaturesOf(LoadedDataset dataset)
+    /// <param name="map">The map; <see langword="null"/> while no map is open.</param>
+    public IReadOnlySet<string>? HiddenFeaturesOf(LoadedDataset dataset, MapViewId? map)
     {
         ArgumentNullException.ThrowIfNull(dataset);
         lock (_gate)
@@ -84,7 +86,7 @@ internal sealed class ViewerDatasetCatalog : IDatasetCatalog, IDisposable
             foreach (var (entry, projected) in _cache)
             {
                 if (ReferenceEquals(projected, dataset))
-                    return entry.HiddenFeatures;
+                    return map is { } id ? entry.HiddenFeaturesIn(id) : entry.HiddenFeatures;
             }
         }
 

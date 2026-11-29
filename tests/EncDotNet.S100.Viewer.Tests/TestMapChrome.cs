@@ -23,7 +23,7 @@ internal static class TestMapChrome
             ownShip: null,
             activeRoute: null);
         var viewTime = new ClockViewTime(TimeProvider.System);
-        var drawing = new NavigationalWarningDrawingService(warnings, viewTime, settings, loader, time: null, dispatch: action => action(), display: display);
+        var drawing = new NavigationalWarningDrawingService(warnings, new TestTime(TimeProvider.System).Times, settings, loader, time: null, dispatch: action => action(), display: display);
         return new MapChromeViewModel(
             new DisplayToolbarViewModel(display),
             new TextGroupToolbarViewModel(display, catalogues, datasets),

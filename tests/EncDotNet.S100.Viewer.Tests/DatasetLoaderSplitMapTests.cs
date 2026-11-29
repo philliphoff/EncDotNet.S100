@@ -6,7 +6,6 @@ using EncDotNet.S100.Datasets.Pipelines.Interoperability;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Quantities;
-using EncDotNet.S100.Rendering.Engine.Prediction;
 using EncDotNet.S100.TestSupport;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -25,11 +24,16 @@ public sealed class DatasetLoaderSplitMapTests : IDisposable
     private readonly string _dir = Directory.CreateTempSubdirectory("split-map-loader-").FullName;
     private readonly DatasetProcessorOwner _owner = new();
     private readonly TestTime _time = new();
-    private readonly MapViews _views = new(new(), new(), new(), new DemandPlannerSet());
     private readonly CollectionLibrary _library;
     private readonly DatasetLoaderService _loader;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    // The maps MapTimes follows, so each map has its own time (split map step 3).
+    private MapViews _views => _time.Views;
+
+    private static readonly DateTime Oct15 = new(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime Oct27 = new(2026, 10, 27, 12, 0, 0, DateTimeKind.Utc);
 
     public DatasetLoaderSplitMapTests()
     {
@@ -69,6 +73,14 @@ public sealed class DatasetLoaderSplitMapTests : IDisposable
     private DatasetEntry CapEntry(string name) =>
         new(CapFixtures.CopyFixture(CapFixtures.GaleWarning, Path.Combine(_dir, name + ".xml")), "CAP");
 
+    // Starts the view time (as open-ended predictions would) and pins every
+    // map, linked, at that time.
+    private void PinAll(DateTime time)
+    {
+        _time.Range.SetOpenEndedTime(true);
+        _time.Times.SetTime(null, time);
+    }
+
     [Fact]
     public async Task Load_order_time_presentation_and_removal_reach_both_maps()
     {
@@ -87,7 +99,7 @@ public sealed class DatasetLoaderSplitMapTests : IDisposable
 
         _loader.SetEntryOrder([entry]);
         var time = new DateTime(2026, 9, 14, 0, 0, 0, DateTimeKind.Utc);
-        await _loader.ReRenderAtTimeAsync(time, Ct);
+        PinAll(time);
         var presentation = MapPresentationState.Default.WithMariner(
             MapPresentationState.Default.Mariner with { SafetyContour = Depth.FromMetres(12) });
         await _loader.SetPresentationAsync(presentation, Ct);
@@ -168,7 +180,7 @@ public sealed class DatasetLoaderSplitMapTests : IDisposable
         var entry = CapEntry("gale");
         await _loader.LoadAsync(entry, Ct);
         var time = new DateTime(2026, 9, 14, 0, 0, 0, DateTimeKind.Utc);
-        await _loader.ReRenderAtTimeAsync(time, Ct);
+        PinAll(time);
 
         var second = new MapViewsTests.FakeMapView("map-2");
         _views.Add(second);
@@ -187,7 +199,7 @@ public sealed class DatasetLoaderSplitMapTests : IDisposable
         Assert.True(_owner.TryAcquire(entry.Id, out var lease));
         lease.Dispose();
         var calls = second.Session.Calls.Count;
-        await _loader.ReRenderAtTimeAsync(time.AddHours(1), Ct);
+        _time.Times.SetTime(null, time.AddHours(1));
         Assert.Equal(calls, second.Session.Calls.Count);
     }
 
@@ -272,5 +284,165 @@ public sealed class DatasetLoaderSplitMapTests : IDisposable
 
         _views.Remove(map);
         Assert.False(_loader.IsInitialized);
+    }
+
+    // S-124 parts of navwarn_drawing_parts.gml: part 1 is in force 10–20 Oct,
+    // part 2 1–5 Oct, part 3 25–30 Oct.
+    private static readonly string WarningsFixture = Path.Combine("TestData", "S124", "navwarn_drawing_parts.gml");
+    private static readonly string ChartFixture = Path.Combine("TestData", "S101", "DATASET_FILES", "101AA00DS0003.000");
+
+    private sealed class Drawing : IDisposable
+    {
+        public Drawing(DatasetLoaderService loader, MapTimes times)
+        {
+            Service = new NavigationalWarningsService(
+                loader,
+                datasets: null,
+                sources: null,
+                seen: new NavigationalWarningSeenStore(null),
+                clock: TimeProvider.System,
+                ownShip: null,
+                activeRoute: null,
+                classifications: new NavigationalWarningClassificationStore(null));
+            Warnings = new NavigationalWarningDrawingService(
+                Service, times, settings: null, loader, time: null, dispatch: action => action(), display: new EcdisDisplayState());
+            Dated = new DateDependentDrawingService(loader, times, timeFormat: null, TimeProvider.System, dispatch: null);
+        }
+
+        public NavigationalWarningsService Service { get; }
+
+        public NavigationalWarningDrawingService Warnings { get; }
+
+        public DateDependentDrawingService Dated { get; }
+
+        public void Dispose()
+        {
+            Warnings.Dispose();
+            Dated.Dispose();
+        }
+    }
+
+    private static HashSet<string> PartIds(params int[] parts) =>
+        [.. parts.Select(part => $"ZZ.S124.NAVAREAX.120.26.{part}")];
+
+    private static HashSet<string> Hidden(FakeMapDatasetSession session, DatasetEntry entry) =>
+        [.. session.GetDataset(entry.Id)?.Dataset.HiddenFeatures ?? new HashSet<string>()];
+
+    [Fact]
+    public async Task Two_maps_at_two_times_each_draw_their_own_clock_portrayal_time_and_warnings()
+    {
+        // Split map step 3 §2.2 (#1798): each session gets its own map's
+        // clock, S-101 portrayal time (S-98 §12.8.1) and S-124 parts not in
+        // force (S-98 §12.12).
+        Assert.SkipUnless(File.Exists(WarningsFixture) && File.Exists(ChartFixture), "Missing the S-124 or S-101 fixture");
+        var first = new MapViewsTests.FakeMapView("map-1");
+        var second = new MapViewsTests.FakeMapView("map-2");
+        _views.Add(first);
+        _views.Add(second);
+        _loader.Initialize(_views, options: null);
+        using var drawing = new Drawing(_loader, _time.Times);
+        _time.Range.SetOpenEndedTime(true);
+        _time.Times.SetLinked(false);
+        _time.Times.SetTime(first.Id, Oct15);
+        _time.Times.SetTime(second.Id, Oct27);
+        var warnings = new DatasetEntry(WarningsFixture, "S-124");
+        var chart = new DatasetEntry(ChartFixture, "S-101");
+
+        await _loader.LoadAsync(warnings, Ct);
+        await _loader.LoadAsync(chart, Ct);
+
+        Assert.Equal(Oct15, first.Session.CurrentTime);
+        Assert.Equal(Oct27, second.Session.CurrentTime);
+        Assert.Equal(PartIds(2, 3), Hidden(first.Session, warnings));
+        Assert.Equal(PartIds(1, 2), Hidden(second.Session, warnings));
+        Assert.Equal(drawing.Dated.CurrentIn(first.Id), first.Session.GetDataset(chart.Id)?.Dataset.PortrayalTime);
+        Assert.Equal(drawing.Dated.CurrentIn(second.Id), second.Session.GetDataset(chart.Id)?.Dataset.PortrayalTime);
+        Assert.NotEqual(drawing.Dated.CurrentIn(first.Id), drawing.Dated.CurrentIn(second.Id));
+        // The panel and cards ask per map too.
+        var part1 = drawing.Service.Find(warnings.DisplayName, "ZZ.S124.NAVAREAX.120.26.1");
+        Assert.NotNull(part1);
+        Assert.True(drawing.Warnings.IsDrawn(part1, first.Id));
+        Assert.False(drawing.Warnings.IsDrawn(part1, second.Id));
+
+        // Moving one map moves only its own state.
+        var firstSets = first.Session.SetDatasets.Count;
+        _time.Times.SetTime(second.Id, new DateTime(2026, 10, 3, 12, 0, 0, DateTimeKind.Utc));
+
+        Assert.Equal(Oct15, first.Session.CurrentTime);
+        Assert.Equal(PartIds(1, 3), Hidden(second.Session, warnings));
+        Assert.Equal(PartIds(2, 3), Hidden(first.Session, warnings));
+        Assert.Equal(firstSets, first.Session.SetDatasets.Count);
+        Assert.Equal(PartIds(2, 3), [.. warnings.HiddenFeaturesIn(first.Id) ?? new HashSet<string>()]);
+    }
+
+    [Fact]
+    public async Task A_pane_opened_from_a_pane_at_another_time_draws_only_at_its_own()
+    {
+        // Split map step 3 §2.1–§2.2: MapTimes seeds the new map from the
+        // active one before the loader catches its session up, and the
+        // drawing services judge it at that time, so its session never sees
+        // the other map's clock or warnings.
+        Assert.SkipUnless(File.Exists(WarningsFixture), $"Missing fixture {WarningsFixture}");
+        var first = new MapViewsTests.FakeMapView("map-1");
+        var second = new MapViewsTests.FakeMapView("map-2");
+        _views.Add(first);
+        _views.Add(second);
+        _loader.Initialize(_views, options: null);
+        using var drawing = new Drawing(_loader, _time.Times);
+        var warnings = new DatasetEntry(WarningsFixture, "S-124");
+        await _loader.LoadAsync(warnings, Ct);
+        _time.Range.SetOpenEndedTime(true);
+        _time.Times.SetLinked(false);
+        _time.Times.SetTime(first.Id, Oct15);
+        _time.Times.SetTime(second.Id, Oct27);
+        _views.Activate(second);
+
+        var third = new MapViewsTests.FakeMapView("map-3");
+        _views.Add(third);
+
+        Assert.Equal(Oct27, third.Session.CurrentTime);
+        Assert.All(
+            third.Session.Calls.Where(call => call.StartsWith("SetCurrentTime", StringComparison.Ordinal)),
+            call => Assert.Equal($"SetCurrentTime({Oct27:O})", call));
+        var sets = third.Session.SetDatasets.Where(d => d.Id == warnings.Id).ToArray();
+        Assert.NotEmpty(sets);
+        Assert.All(sets, d => Assert.Equal(PartIds(1, 2), [.. d.HiddenFeatures ?? new HashSet<string>()]));
+        Assert.Equal(Oct15, first.Session.CurrentTime);
+        Assert.Equal(PartIds(2, 3), Hidden(first.Session, warnings));
+    }
+
+    [Fact]
+    public async Task Scrubbing_one_unlinked_pane_leaves_the_other_alone()
+    {
+        Assert.SkipUnless(File.Exists(WarningsFixture), $"Missing fixture {WarningsFixture}");
+        var first = new MapViewsTests.FakeMapView("map-1");
+        var second = new MapViewsTests.FakeMapView("map-2");
+        _views.Add(first);
+        _views.Add(second);
+        _loader.Initialize(_views, options: null);
+        using var drawing = new Drawing(_loader, _time.Times);
+        var warnings = new DatasetEntry(WarningsFixture, "S-124");
+        await _loader.LoadAsync(warnings, Ct);
+        PinAll(Oct15);
+        _time.Times.SetLinked(false);
+        var firstCalls = first.Session.Calls.Count;
+        var firstSets = first.Session.SetDatasets.Count;
+
+        // Across the 20 Oct end of part 1, so the second map re-renders S-124 too.
+        foreach (var day in new[] { 18, 21, 24, 27 })
+            _time.Times.SetTime(second.Id, new DateTime(2026, 10, day, 12, 0, 0, DateTimeKind.Utc));
+
+        Assert.Equal(firstCalls, first.Session.Calls.Count);
+        Assert.Equal(firstSets, first.Session.SetDatasets.Count);
+        Assert.Equal(Oct15, first.Session.CurrentTime);
+        Assert.Equal(Oct27, second.Session.CurrentTime);
+        Assert.Contains("RefreshTime", second.Session.Calls);
+        Assert.Equal(PartIds(1, 2), Hidden(second.Session, warnings));
+
+        // Linked again, a scrub moves both.
+        _time.Times.SetLinked(true);
+        _time.Times.SetTime(second.Id, Oct27.AddHours(1));
+
+        Assert.Equal(Oct15.AddHours(1), first.Session.CurrentTime);
     }
 }

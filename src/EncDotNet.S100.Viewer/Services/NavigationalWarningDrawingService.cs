@@ -5,8 +5,10 @@ using EncDotNet.S100.Viewer.ViewModels;
 namespace EncDotNet.S100.Viewer.Services;
 
 /// <summary>
-/// Decides which S-124 warning parts the map draws (#993) and hides the rest
-/// through <see cref="DatasetEntry.HiddenFeatures"/>, so the map, the
+/// Decides which S-124 warning parts each map draws at its own time (#993,
+/// split map step 3 §2.2) and hides the rest through each open map's
+/// <see cref="DatasetEntry.HiddenFeaturesIn"/> (or
+/// <see cref="DatasetEntry.HiddenFeatures"/> while no map is open), so the map, the
 /// Navigational warnings panel, the Warning card, MCP and route findings
 /// agree on one status (<see cref="NavigationalWarningSet"/>).
 /// </summary>
@@ -34,16 +36,17 @@ namespace EncDotNet.S100.Viewer.Services;
 /// closes (<see cref="SetOpenWarning"/>).
 /// </para>
 /// <para>
-/// The parts are judged again when the view time moves, the warnings change,
-/// a setting changes, the open card changes, and once a minute so a live
-/// view picks up a warning starting or ending. Only datasets whose hidden
-/// parts change re-render.
+/// The parts are judged again in a map when its view time moves, and in every
+/// map when the warnings change, a setting changes, the open card changes,
+/// and once a minute so a live view picks up a warning starting or ending. A
+/// map that opens is judged at its seeded time before its session catches up.
+/// Only datasets whose hidden parts change re-render, and only in that map.
 /// </para>
 /// </remarks>
 internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged, IDisposable
 {
     private readonly NavigationalWarningsService _warnings;
-    private readonly IViewTime _viewTime;
+    private readonly MapTimes _times;
     private readonly ViewerSettings? _settings;
     private readonly Action<Action> _dispatch;
     private readonly ITimer? _clock;
@@ -52,7 +55,7 @@ internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged
     private bool _showNotYetInForce;
 
     /// <param name="warnings">The loaded warnings and their set.</param>
-    /// <param name="viewTime">The time the map shows.</param>
+    /// <param name="times">Each map's time, and the maps.</param>
     /// <param name="settings">Where <see cref="ShowNotYetInForce"/> is kept; <see langword="null"/> keeps it in memory.</param>
     /// <param name="loader">The loader, asked to hide parts before a dataset's first render; <see langword="null"/> skips that.</param>
     /// <param name="time">The clock for the once-a-minute check; <see langword="null"/> for none.</param>
@@ -60,7 +63,7 @@ internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged
     /// <param name="display">Where the Navigational warnings switch lives.</param>
     public NavigationalWarningDrawingService(
         NavigationalWarningsService warnings,
-        IViewTime viewTime,
+        MapTimes times,
         ViewerSettings? settings,
         IDatasetLoaderService? loader,
         TimeProvider? time,
@@ -68,18 +71,20 @@ internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged
         EcdisDisplayState display)
     {
         ArgumentNullException.ThrowIfNull(warnings);
-        ArgumentNullException.ThrowIfNull(viewTime);
+        ArgumentNullException.ThrowIfNull(times);
         ArgumentNullException.ThrowIfNull(dispatch);
         ArgumentNullException.ThrowIfNull(display);
         _warnings = warnings;
-        _viewTime = viewTime;
+        _times = times;
         _settings = settings;
         _dispatch = dispatch;
         _showNotYetInForce = settings?.ShowWarningsNotYetInForce ?? false;
         _display = display;
         _display.NavigationalWarningsChanged += OnShowNavigationalWarningsChanged;
         _warnings.Changed += (_, _) => Apply();
-        _viewTime.Changed += (_, _) => Apply();
+        _times.TimeChanged += OnTimeChanged;
+        _times.Range.RangeChanged += Apply;
+        _times.Views.ViewSeeding += OnViewSeeding;
         loader?.SetHiddenFeaturesOnLoad(HiddenOnLoad);
         if (time is not null)
             _clock = time.CreateTimer(_ => _dispatch(Apply), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
@@ -166,24 +171,36 @@ internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged
         Update();
     }
 
-    /// <summary>The time the map draws warnings at: the view time.</summary>
-    public DateTimeOffset DrawTime => _viewTime.Current;
+    /// <summary>
+    /// The time map <paramref name="map"/> draws warnings at: its view time.
+    /// The Navigational warnings panel asks for the active map, a Warning card
+    /// for the map it was picked in.
+    /// </summary>
+    /// <param name="map">The map; <see langword="null"/> for the active map.</param>
+    /// <returns>The time.</returns>
+    public DateTimeOffset DrawTime(MapViewId? map) => _times.CurrentOf(map);
 
-    /// <summary>Whether the map draws <paramref name="entry"/> at <see cref="DrawTime"/>.</summary>
-    public bool IsDrawn(NavigationalWarningEntry entry)
+    /// <summary>Whether map <paramref name="map"/> draws <paramref name="entry"/> at its <see cref="DrawTime"/>.</summary>
+    /// <param name="entry">The warning part.</param>
+    /// <param name="map">The map; <see langword="null"/> for the active map.</param>
+    /// <returns><see langword="true"/> when that map draws it.</returns>
+    public bool IsDrawn(NavigationalWarningEntry entry, MapViewId? map)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        return IsDrawnAt(entry, _viewTime.Current);
+        return IsDrawnAt(entry, DrawTime(map));
     }
 
     /// <summary>
-    /// Whether <paramref name="entry"/> is drawn because its card is open,
-    /// though it wouldn't be otherwise.
+    /// Whether map <paramref name="map"/> draws <paramref name="entry"/>
+    /// because its card is open, though it wouldn't otherwise.
     /// </summary>
-    public bool IsDrawnForCard(NavigationalWarningEntry entry)
+    /// <param name="entry">The warning part.</param>
+    /// <param name="map">The map; <see langword="null"/> for the active map.</param>
+    /// <returns><see langword="true"/> when the open card alone draws it there.</returns>
+    public bool IsDrawnForCard(NavigationalWarningEntry entry, MapViewId? map)
     {
         ArgumentNullException.ThrowIfNull(entry);
-        return ShowNavigationalWarnings && IsOpen(entry) && !IsDrawnByRules(entry, _viewTime.Current);
+        return ShowNavigationalWarnings && IsOpen(entry) && !IsDrawnByRules(entry, DrawTime(map));
     }
 
     /// <summary>
@@ -197,19 +214,48 @@ internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged
             && (hit.NavigationalWarning is not null || NavigationalWarningsService.IsWarningProduct(hit.ProductSpec));
     }
 
-    /// <summary>Judges every part again and hides those not drawn.</summary>
+    /// <summary>Judges every part again in every map and hides those not drawn.</summary>
     public void Apply() => Apply(force: false);
 
-    private void Apply(bool force)
+    private void Apply(bool force) => Apply(Targets(map: null, everyMap: true), force);
+
+    // One map's time moved (null: the time while no map is open).
+    private void OnTimeChanged(object? sender, MapViewId? map) =>
+        Apply(Targets(map, everyMap: false), force: false);
+
+    // A map opening takes its parts from its own (seeded) time before its
+    // session catches up.
+    private void OnViewSeeding(object? sender, IMapViewCapabilities view) =>
+        Apply(Targets(view.Id, everyMap: false), force: false);
+
+    // Every open map, or the one named; with no map open, the value every
+    // map starts from (null).
+    private IReadOnlyList<MapViewId?> Targets(MapViewId? map, bool everyMap)
     {
-        var time = _viewTime.Current;
+        var open = _times.Views.All.Select(view => (MapViewId?)view.Id).ToList();
+        if (map is not null && !open.Contains(map))
+            open.Add(map); // a map being seeded isn't in the list yet
+        if (open.Count == 0)
+            return [null];
+        return everyMap ? open : map is null ? [] : [map];
+    }
+
+    private void Apply(IReadOnlyList<MapViewId?> maps, bool force)
+    {
         var changed = force;
-        foreach (var group in _warnings.Warnings.GroupBy(w => w.Dataset))
+        foreach (var map in maps)
         {
-            var hidden = group.Where(w => !IsDrawnAt(w, time)).Select(w => w.FeatureRef).ToHashSet(StringComparer.Ordinal);
-            var before = group.Key.HiddenFeatures;
-            changed |= !(before is null ? hidden.Count == 0 : before.SetEquals(hidden));
-            group.Key.HiddenFeatures = hidden;
+            var time = DrawTime(map);
+            foreach (var group in _warnings.Warnings.GroupBy(w => w.Dataset))
+            {
+                var hidden = group.Where(w => !IsDrawnAt(w, time)).Select(w => w.FeatureRef).ToHashSet(StringComparer.Ordinal);
+                var before = map is { } id ? group.Key.HiddenFeaturesIn(id) : group.Key.HiddenFeatures;
+                changed |= !(before is null ? hidden.Count == 0 : before.SetEquals(hidden));
+                if (map is { } one)
+                    group.Key.SetHiddenFeaturesIn(one, hidden);
+                else
+                    group.Key.HiddenFeatures = hidden;
+            }
         }
         if (changed)
             Changed?.Invoke(this, EventArgs.Empty);
@@ -231,7 +277,7 @@ internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged
     // Before a dataset's first render, so a warning not in force never
     // flashes up. Judged against the warnings already loaded; the refresh
     // after the load judges every dataset with this one included.
-    private IReadOnlySet<string>? HiddenOnLoad(DatasetEntry entry, IDatasetProcessor processor)
+    private IReadOnlySet<string>? HiddenOnLoad(DatasetEntry entry, IDatasetProcessor processor, MapViewId? map)
     {
         if (!NavigationalWarningsService.IsWarningProduct(processor.Spec.Name))
             return null;
@@ -244,7 +290,7 @@ internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged
         {
             return null;
         }
-        var time = _viewTime.Current;
+        var time = DrawTime(map);
         var show = ShowNavigationalWarnings;
         return parts
             .Where(p => !show
@@ -258,6 +304,9 @@ internal sealed class NavigationalWarningDrawingService : INotifyPropertyChanged
     public void Dispose()
     {
         _display.NavigationalWarningsChanged -= OnShowNavigationalWarningsChanged;
+        _times.TimeChanged -= OnTimeChanged;
+        _times.Range.RangeChanged -= Apply;
+        _times.Views.ViewSeeding -= OnViewSeeding;
         _clock?.Dispose();
     }
 }
