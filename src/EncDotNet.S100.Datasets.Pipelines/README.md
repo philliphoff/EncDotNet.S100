@@ -545,7 +545,16 @@ Mapsui layers. Instead they return renderer-neutral portrayal output:
   the scale at which the cell goes out of its scale band, the cell's coverage
   areas (`CoverageAreas`, EPSG:4326 polygons from its `DataCoverage` surfaces,
   used to suppress overlap between cells), and the S-98 display plane
-  metadata.
+  metadata. It also carries what that render drew for its pick report:
+  `DrawnFeatures` (`IDrawnFeatureInfoSource`) gives each feature's drawing
+  priority in the render's display list and, for S-101, the water level
+  adjustment it applied (S-98 Appendix D-3), and `PortrayalTimeIntervals`
+  lists its date-dependent intervals. One processor can render a cell for
+  several maps at different times and water levels, so a host that keeps
+  per-map results picks through the result of the map it picks in. The S-101
+  processor keeps the last four adjusted display lists, so maps at different
+  water levels don't re-run the depth re-portrayal on each render, and its own
+  `GetFeatureInfo` reports the charted feature, with no map's adjustment.
 - `ICoveragePortrayalSource.BuildCoveragePortrayalAsync(...)` returns a
   `CoveragePortrayalResult`. It holds the `StyledCoverageLayer`s, the viewport
   and georeferencing, feature info, layer keys, and, for S-111, the arrow

@@ -133,6 +133,21 @@ public sealed class VectorPortrayalResult
     public IReadOnlyDictionary<long, VectorFeatureTag>? FeatureTags { get; init; }
 
     /// <summary>
+    /// The pick report of the features as this render drew them: drawing
+    /// priorities and any change the render made, such as an S-101 water
+    /// level adjustment (S-98 Appendix D-3). Null when the product's pick
+    /// report doesn't depend on the render; a host then asks the processor.
+    /// </summary>
+    public IDrawnFeatureInfoSource? DrawnFeatures { get; init; }
+
+    /// <summary>
+    /// The distinct time intervals of this render's drawing instructions
+    /// before the time filter (S-100 Part 9 <c>timeValid</c>); empty when none
+    /// is date-dependent.
+    /// </summary>
+    public IReadOnlyList<PortrayalTimeInterval> PortrayalTimeIntervals { get; init; } = [];
+
+    /// <summary>
     /// The most-permissive (largest) <c>DataCoverage.minimumDisplayScale</c>
     /// denominator across the cell, or null when no out-of-scale-band cap
     /// applies (e.g. the mariner's IgnoreScaleMinimum is set, or no usable

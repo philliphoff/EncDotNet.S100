@@ -17,9 +17,11 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 public interface IDateDependentDatasetProcessor
 {
     /// <summary>
-    /// The distinct time intervals of the last portrayal's drawing
-    /// instructions; empty when none is date-dependent or nothing has been
-    /// portrayed yet.
+    /// The distinct time intervals of the dataset's drawing instructions
+    /// before any time filter; empty when none is date-dependent or nothing
+    /// has been portrayed yet. They don't depend on the time a map shows, so
+    /// one value serves every map; a single render's are on its
+    /// <see cref="Portrayal.VectorPortrayalResult.PortrayalTimeIntervals"/>.
     /// </summary>
     IReadOnlyList<PortrayalTimeInterval> PortrayalTimeIntervals { get; }
 }
