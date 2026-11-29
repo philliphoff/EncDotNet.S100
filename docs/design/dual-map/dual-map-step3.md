@@ -535,7 +535,8 @@ Slice 9 measures this before anyone tunes it.
 ## 5. Slices for step 3
 
 Each slice ships on its own and keeps the viewer working with one pane
-and with a split.
+and with a split. The epic is #1794. The slices are #1795 (0a), #1796
+(0b), and #1797 to #1805 for slices 1 to 9. Q5's follow-up is #1806.
 
 0. **Engine prerequisites.** Neither changes behaviour with one pane.
    - **0a. S-101 adjustment per render.** The adjusted display list as a
@@ -637,8 +638,8 @@ took the recommendation on each question.
 - **Q4. The Library's "valid at view time" and the Navigational warnings
   panel's "in force at view time".** Both use the active pane's time
   (§2.6).
-- **Q5. Ghosts for date-dependent S-101 features.** Not in step 3; a
-  follow-up issue tracks them (§2.8).
+- **Q5. Ghosts for date-dependent S-101 features.** Not in step 3;
+  #1806 tracks them (§2.8).
 - **Q6. `set_view_time` and `step_time` without `map`.** They act on the
   active map, and the link moves the others (§2.10).
 - **Q7. Saving times with the layout.** No. A restored split starts
