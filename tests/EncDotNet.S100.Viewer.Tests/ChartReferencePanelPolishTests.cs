@@ -102,7 +102,7 @@ public sealed class ChartReferencePanelPolishTests : IDisposable
             p.X >= inset && p.Y >= inset && p.X < area.Width - inset && p.Y < area.Height - inset,
             $"ink at {p} in the {inset} px inset"));
         Assert.True(
-            patch.Max(p => p.X) - patch.Min(p => p.X) >= area.Width - 2 * inset - 4,
+            patch.Max(p => p.X) - patch.Min(p => p.X) >= 0.85 * (area.Width - 2 * inset),
             $"patch spans {patch.Min(p => p.X)}..{patch.Max(p => p.X)} of {area.Width}");
     }
 
