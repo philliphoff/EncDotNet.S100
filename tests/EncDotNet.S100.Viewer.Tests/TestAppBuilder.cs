@@ -52,8 +52,10 @@ public static class TestAppBuilder
     /// </para>
     /// <para>
     /// The runtime platform subsystem is the first initializer setup runs, so
-    /// reading <see cref="Dispatcher.UIThread"/> there closes the window. If a
-    /// stray thread got there first anyway, setup fails here and says so.
+    /// reading <see cref="Dispatcher.UIThread"/> there narrows the window to a
+    /// few statements. If a stray thread got there first anyway, setup fails here
+    /// and says so. <see cref="Headless.MapsuiRenderLoops"/> removes the known
+    /// source of such strays.
     /// </para>
     /// </remarks>
     internal static AppBuilder ClaimUiDispatcherFirst(AppBuilder builder)
