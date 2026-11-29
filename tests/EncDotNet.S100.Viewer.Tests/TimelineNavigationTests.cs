@@ -24,16 +24,16 @@ public sealed class TimelineNavigationTests
         [.. Enumerable.Range(0, count).Select(h => start.AddHours(h * every))];
 
     /// <summary>Four week-long Rotterdam-like clusters separated by long gaps.</summary>
-    private static (GlobalTimeService Service, TimelineViewModel Timeline, FakeTimeProvider Clock, MapsuiMapTimedDataset[] Runs) Rotterdam(DateTime now)
+    private static (TestTime Service, TimelineViewModel Timeline, FakeTimeProvider Clock, MapsuiMapTimedDataset[] Runs) Rotterdam(DateTime now)
     {
         var week = TimeSpan.FromDays(7);
         var runs = new[] { T0, T0 + 7 * week, T0 + 16 * week, T0 + 27 * week }
             .Select((s, i) => Dataset($"111NL00RTM0{i + 1}", "S-111", Hourly(s, 168)))
             .ToArray();
         var samples = runs.SelectMany(r => r.Samples).Order().ToArray();
-        var service = new GlobalTimeService();
+        var service = new TestTime();
         var clock = new FakeTimeProvider(new DateTimeOffset(now));
-        var timeline = new TimelineViewModel(service, null, clock, action => action(), refresher: null, progress: null, scope: null, library: null);
+        var timeline = new TimelineViewModel(service.WithClock(clock), null, action => action(), refresher: null, progress: null, scope: null, library: null);
         service.ApplySnapshot(new MapsuiMapTimeSnapshot
         {
             Minimum = samples[0],
@@ -151,8 +151,8 @@ public sealed class TimelineNavigationTests
     {
         var now = T0.AddHours(20);
         var run = Dataset("111US00_CBOFS_20260112T00Z_A", "S-111", Hourly(T0, 49));
-        var service = new GlobalTimeService();
-        var timeline = new TimelineViewModel(service, null, new FakeTimeProvider(new DateTimeOffset(now)), action => action(), refresher: null, progress: null, scope: null, library: null);
+        var service = new TestTime();
+        var timeline = new TimelineViewModel(service.WithClock(new FakeTimeProvider(new DateTimeOffset(now))), null, action => action(), refresher: null, progress: null, scope: null, library: null);
         service.ApplySnapshot(new MapsuiMapTimeSnapshot
         {
             Minimum = run.First,

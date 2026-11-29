@@ -3,7 +3,7 @@ namespace EncDotNet.S100.Viewer.Services;
 /// <summary>
 /// Reads and drives the viewer's Timeline for agents (MCP
 /// <c>get_timeline_state</c> / <c>set_view_time</c>, #715). Goes through the
-/// same <see cref="GlobalTimeService"/> and Timeline commands the panel uses,
+/// same active map's time (<see cref="ActiveViewTime"/>) and Timeline commands the panel uses,
 /// marshalled to the UI thread.
 /// </summary>
 internal interface IViewerTimelineController

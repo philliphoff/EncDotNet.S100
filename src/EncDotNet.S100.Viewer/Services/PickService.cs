@@ -33,7 +33,7 @@ internal sealed class PickService : IPickService
     private readonly IDatasetLoaderService _loader;
     private readonly INotificationService _notifications;
     private readonly ObjectInformationSelection _selection;
-    private readonly GlobalTimeService _globalTime;
+    private readonly MapTimes _times;
     private readonly EncDotNet.S100.Viewer.Services.Depth.LocationDepthProbe _depthProbe = new();
     private readonly ViewerDatasetCatalog _catalog;
     private readonly EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache _routeSources;
@@ -43,7 +43,7 @@ internal sealed class PickService : IPickService
     /// <param name="loader">The loaded datasets, their processors and the engine pick.</param>
     /// <param name="notifications">Shows the "reference not found" toast.</param>
     /// <param name="selection">The hit Object Information shows, whose references are followed.</param>
-    /// <param name="globalTime">The Timeline's time, at which coverages are sampled.</param>
+    /// <param name="times">Each map's view time: coverages are sampled at the picked map's (D11).</param>
     /// <param name="catalog">The loaded datasets the depth card's water level comes from.</param>
     /// <param name="routeSources">The passage check's sources, so the depth card and Check passage agree (#1132).</param>
     /// <param name="waterLevelSettings">Whether water level applies when the datum is not declared.</param>
@@ -51,7 +51,7 @@ internal sealed class PickService : IPickService
         IDatasetLoaderService loader,
         INotificationService notifications,
         ObjectInformationSelection selection,
-        GlobalTimeService globalTime,
+        MapTimes times,
         ViewerDatasetCatalog catalog,
         EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache routeSources,
         EncDotNet.S100.Viewer.Services.Depth.IWaterLevelAdjustmentSettings waterLevelSettings)
@@ -59,14 +59,14 @@ internal sealed class PickService : IPickService
         ArgumentNullException.ThrowIfNull(loader);
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(selection);
-        ArgumentNullException.ThrowIfNull(globalTime);
+        ArgumentNullException.ThrowIfNull(times);
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(routeSources);
         ArgumentNullException.ThrowIfNull(waterLevelSettings);
         _loader = loader;
         _notifications = notifications;
         _selection = selection;
-        _globalTime = globalTime;
+        _times = times;
         _catalog = catalog;
         _routeSources = routeSources;
         _waterLevelSettings = waterLevelSettings;
@@ -103,13 +103,13 @@ internal sealed class PickService : IPickService
             // No vector hit. Try a coverage pick before clearing — S-102,
             // S-104 and S-111 processors sample their grid at the point
             // (GetCoverageInfo) and return a synthesised feature.
-            if (coverageHit is null && TryCoveragePick(lat, lon, out var sampled))
+            if (coverageHit is null && TryCoveragePick(map, lat, lon, out var sampled))
                 coverageHit = sampled;
 
             if (coverageHit is not null)
             {
                 PickHit[] coverageHits = [coverageHit];
-                Publish(new PickResult(coverageHits, location, BuildLocationDepth(coverageHits, lat, lon), map));
+                Publish(new PickResult(coverageHits, location, BuildLocationDepth(map, coverageHits, lat, lon), map));
                 return;
             }
 
@@ -121,7 +121,7 @@ internal sealed class PickService : IPickService
 
         // Data source design note P5: an overlay source's hit (own-ship) is
         // drawn on top, so it comes first.
-        Publish(new PickResult([.. overlay, .. hits], location, BuildLocationDepth(hits, lat, lon), map));
+        Publish(new PickResult([.. overlay, .. hits], location, BuildLocationDepth(map, hits, lat, lon), map));
     }
 
     /// <inheritdoc />
@@ -193,7 +193,7 @@ internal sealed class PickService : IPickService
             return;
         }
 
-        Publish(new PickResult([.. overlayHits, .. hits], new PickLocation(latitude, longitude), BuildLocationDepth(hits, latitude, longitude), map));
+        Publish(new PickResult([.. overlayHits, .. hits], new PickLocation(latitude, longitude), BuildLocationDepth(map, hits, latitude, longitude), map));
     }
 
     private bool TryResolveProcessorByDisplayName(
@@ -419,10 +419,10 @@ internal sealed class PickService : IPickService
         return false;
     }
 
-    private bool TryCoveragePick(double lat, double lon, out PickHit hit)
+    private bool TryCoveragePick(MapViewId? map, double lat, double lon, out PickHit hit)
     {
         hit = null!;
-        var time = _globalTime.CurrentTime;
+        var time = _times.TimeOf(map);
 
         using var processors = _loader.AcquireProcessors();
         foreach (var (entry, processor) in processors)
@@ -457,6 +457,7 @@ internal sealed class PickService : IPickService
     /// shows no depth card.
     /// </summary>
     private EncDotNet.S100.Viewer.Services.Depth.LocationDepthResult? BuildLocationDepth(
+        MapViewId? map,
         IReadOnlyList<PickHit> hits,
         double latitude,
         double longitude)
@@ -473,7 +474,7 @@ internal sealed class PickService : IPickService
         var probe = _depthProbe.Evaluate(
             processors, hits, latitude, longitude, waterLevel,
             _waterLevelSettings.WaterLevelApplyUndeclaredDatum,
-            _globalTime.CurrentTime);
+            _times.TimeOf(map));
         return probe.Class == EncDotNet.S100.Viewer.Services.Depth.WaterLandClass.Water ? probe.Depth : null;
     }
 

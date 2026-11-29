@@ -10,7 +10,7 @@ namespace EncDotNet.S100.Viewer.Services;
 /// </summary>
 internal sealed class LayerTimeCoordinator
 {
-    private readonly GlobalTimeService _time;
+    private readonly ActiveViewTime _time;
     private readonly DatasetsViewModel _datasets;
     private readonly TimeRefreshProgress _progress;
     private readonly ITimeFormatProvider? _format;
@@ -18,8 +18,16 @@ internal sealed class LayerTimeCoordinator
     private readonly Action<Action> _dispatch;
     private readonly Func<ILibraryTimeSource?>? _library;
 
+    /// <summary>Keeps <paramref name="datasets"/>' layer times at the active map's time (D6).</summary>
+    /// <param name="time">The active map's view time; a row's jump to data sets it.</param>
+    /// <param name="datasets">The rows.</param>
+    /// <param name="progress">Which layers are still drawing.</param>
+    /// <param name="clock">What now is.</param>
+    /// <param name="format">Local or UTC.</param>
+    /// <param name="dispatch">Runs an update on the UI thread.</param>
+    /// <param name="library">The Library, for a tile's run.</param>
     public LayerTimeCoordinator(
-        GlobalTimeService time,
+        ActiveViewTime time,
         DatasetsViewModel datasets,
         TimeRefreshProgress progress,
         TimeProvider clock,
@@ -40,8 +48,7 @@ internal sealed class LayerTimeCoordinator
         _dispatch = dispatch;
         _library = library;
 
-        _time.CurrentTimeChanged += _ => Update();
-        _time.RangeChanged += Update;
+        _time.Changed += (_, _) => Update();
         _progress.Changed += () => _dispatch(Update);
         ((INotifyCollectionChanged)_datasets.Entries).CollectionChanged += (_, _) => Update();
         if (_format is not null)
@@ -52,8 +59,8 @@ internal sealed class LayerTimeCoordinator
     /// <summary>Recomputes every row's layer time.</summary>
     internal void Update()
     {
-        var view = _time.CurrentTime;
-        var all = _time.TimedDatasets;
+        var view = _time.Time;
+        var all = _time.Range.TimedDatasets;
         var timed = all
             .Where(d => d.DatasetId is not null)
             .GroupBy(d => d.DatasetId!, StringComparer.Ordinal)
@@ -68,7 +75,7 @@ internal sealed class LayerTimeCoordinator
                 // only once a layer needs it, so startup stays as it was.
                 var run = ForecastRunNames.RunOf(dataset, _library?.Invoke()?.Entries);
                 var layerTime = LayerTimes.Describe(dataset, at, _progress.IsDatasetDrawing(entry.Id.Value), format, zone, run, all, _clock.GetUtcNow().UtcDateTime);
-                entry.SetLayerTime(layerTime, _time.SetCurrentTime);
+                entry.SetLayerTime(layerTime, _time.SetTime);
             }
             else
             {

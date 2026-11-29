@@ -59,7 +59,7 @@ public sealed class ForecastLibraryTests : IDisposable
         },
     };
 
-    private async Task<LibraryPanelViewModel> PanelAsync(Services.GlobalTimeService? viewTime = null, Services.ITimeFormatProvider? timeFormat = null)
+    private async Task<LibraryPanelViewModel> PanelAsync(TestTime? viewTime = null, Services.ITimeFormatProvider? timeFormat = null)
     {
         _library.Initialize();
         _library.AddCollection("S-111", [new S100ForecastFeedSource(Guid.NewGuid(), null, ModelsUri, [Cbofs, Nyofs])]);
@@ -287,7 +287,7 @@ public sealed class ForecastLibraryTests : IDisposable
     [Fact]
     public async Task The_at_time_facet_lists_what_is_valid_at_the_view_time()
     {
-        var viewTime = new Services.GlobalTimeService();
+        var viewTime = new TestTime();
         var samples = Enumerable.Range(0, 49).Select(h => Run.UtcDateTime.AddHours(h)).ToArray();
         viewTime.ApplySnapshot(new EncDotNet.S100.Renderers.Mapsui.MapsuiMapTimeSnapshot
         {
@@ -298,6 +298,7 @@ public sealed class ForecastLibraryTests : IDisposable
             CoverageSegments = [new EncDotNet.S100.Renderers.Mapsui.MapsuiMapTimeSegment(samples[0], samples[^1])],
             Datasets = [new EncDotNet.S100.Renderers.Mapsui.MapsuiMapTimedDataset("111US00_CBOFS_US4VA1DD", samples[0], samples[^1])],
         });
+        viewTime.SetCurrentTime(samples[2]);
         using var panel = await PanelAsync(viewTime);
 
         Assert.True(panel.List.HasViewTime);
@@ -332,7 +333,7 @@ public sealed class ForecastLibraryTests : IDisposable
     [Fact]
     public async Task A_row_shows_its_window_on_the_timeline_and_goes_to_its_run()
     {
-        var viewTime = new Services.GlobalTimeService();
+        var viewTime = new TestTime();
         var samples = Enumerable.Range(0, 3).Select(h => Run.UtcDateTime.AddHours(h)).ToArray();
         viewTime.ApplySnapshot(new EncDotNet.S100.Renderers.Mapsui.MapsuiMapTimeSnapshot
         {

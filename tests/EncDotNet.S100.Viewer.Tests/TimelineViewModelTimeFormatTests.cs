@@ -33,9 +33,9 @@ public class TimelineViewModelTimeFormatTests
 
     private static DatasetEntry NewEntry() => new("/tmp/d", "S104");
 
-    private static GlobalTimeService WithSamples()
+    private static TestTime WithSamples()
     {
-        var s = new GlobalTimeService();
+        var s = new TestTime();
         var t1 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var t2 = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
         s.Register(NewEntry(), new StubTimeAware(t1, t2));
@@ -47,7 +47,7 @@ public class TimelineViewModelTimeFormatTests
     {
         var svc = WithSamples();
         var tf = new StubTimeFormat(TimeFormat.Utc);
-        var vm = new TimelineViewModel(svc, tf, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(), dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
+        var vm = new TimelineViewModel(svc.WithClock(new Microsoft.Extensions.Time.Testing.FakeTimeProvider()), tf, dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
         Assert.Contains("UTC", vm.CurrentTimeLabel);
     }
 
@@ -56,7 +56,7 @@ public class TimelineViewModelTimeFormatTests
     {
         var svc = WithSamples();
         var tf = new StubTimeFormat(TimeFormat.Local);
-        var vm = new TimelineViewModel(svc, tf, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(), dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
+        var vm = new TimelineViewModel(svc.WithClock(new Microsoft.Extensions.Time.Testing.FakeTimeProvider()), tf, dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
         Assert.DoesNotContain("UTC", vm.CurrentTimeLabel, StringComparison.Ordinal);
     }
 
@@ -65,7 +65,7 @@ public class TimelineViewModelTimeFormatTests
     {
         var svc = WithSamples();
         var tf = new StubTimeFormat(TimeFormat.Local);
-        var vm = new TimelineViewModel(svc, tf, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(), dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
+        var vm = new TimelineViewModel(svc.WithClock(new Microsoft.Extensions.Time.Testing.FakeTimeProvider()), tf, dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
         var changed = new HashSet<string>();
         vm.PropertyChanged += (_, e) =>
         {

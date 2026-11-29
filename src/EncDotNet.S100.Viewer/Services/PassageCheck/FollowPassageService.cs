@@ -21,21 +21,28 @@ namespace EncDotNet.S100.Viewer.Services.PassageCheck;
 internal sealed class FollowPassageService
 {
     private readonly PassageCheckService _check;
-    private readonly GlobalTimeService _time;
+    private readonly MapTimes _times;
     private DateTime? _applied;
     private bool _applying;
 
-    public FollowPassageService(PassageCheckService check, GlobalTimeService time)
+    /// <summary>Follows <paramref name="check"/>'s passage with the active map's time.</summary>
+    /// <param name="check">Check passage.</param>
+    /// <param name="times">Each map's view time; Follow passage sets the active map's (split map step 3, Q1).</param>
+    public FollowPassageService(PassageCheckService check, MapTimes times)
     {
         ArgumentNullException.ThrowIfNull(check);
-        ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(times);
         _check = check;
-        _time = time;
+        _times = times;
         _check.Changed += (_, _) => OnCheckChanged();
-        _time.CurrentTimeChanged += OnViewTimeChanged;
-        _time.ModeChanged += mode =>
+        _times.TimeChanged += (_, map) =>
         {
-            if (mode == TimeMode.Live)
+            if (_times.IsSameMap(map, null) && _times.TimeOf(null) is { } time)
+                OnViewTimeChanged(time);
+        };
+        _times.ModeChanged += (_, map) =>
+        {
+            if (_times.IsSameMap(map, null) && _times.ModeOf(null) == TimeMode.Live)
                 SetOn(false);
         };
     }
@@ -48,7 +55,7 @@ internal sealed class FollowPassageService
     /// with ETAs and some time-aware data is loaded.
     /// </summary>
     public bool CanFollow =>
-        _time.IsActive && _check.IsActive && _check.Report is { Clearance.Arrival: not null } && _check.Current is not null;
+        _times.Range.IsActive && _check.IsActive && _check.Report is { Clearance.Arrival: not null } && _check.Current is not null;
 
     /// <summary>The view time Follow passage last set, or <c>null</c>.</summary>
     public DateTime? FollowedTime => IsOn ? _applied : null;
@@ -113,13 +120,13 @@ internal sealed class FollowPassageService
         if (Target() is not { } target)
             return;
         var utc = target.UtcDateTime;
-        if (_applied == utc && _time.CurrentTime == utc)
+        if (_applied == utc && _times.TimeOf(null) == utc)
             return;
         _applied = utc;
         _applying = true;
         try
         {
-            _time.SetCurrentTime(utc);
+            _times.SetTime(null, utc);
         }
         finally
         {

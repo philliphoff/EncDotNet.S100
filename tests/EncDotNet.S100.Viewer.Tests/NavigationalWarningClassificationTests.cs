@@ -52,6 +52,8 @@ public sealed class NavigationalWarningClassificationTests : IDisposable
 
     private sealed class FixedViewTime(DateTimeOffset current) : IViewTime
     {
+        DateTime? IViewTime.Time => ((IViewTime)this).Current.UtcDateTime;
+
         public DateTimeOffset Current { get; } = current;
         public event EventHandler? Changed { add { } remove { } }
     }

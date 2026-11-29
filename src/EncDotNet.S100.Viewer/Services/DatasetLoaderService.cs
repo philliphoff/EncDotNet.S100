@@ -37,7 +37,8 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
     private readonly DatasetPipelineFactory _pipelineFactory;
     private readonly IRecentFilesService _recentFiles;
     private readonly CollectionLibrary _library;
-    private readonly GlobalTimeService _globalTime;
+    private readonly MapTimes _times;
+    private DateTime? _sessionTime;
     private readonly TimeRefreshProgress? _timeProgress;
     private readonly INotificationService _notifications;
     private readonly DatasetProcessorOwner _processorOwner;
@@ -84,7 +85,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
         IRecentFilesService recentFiles,
         CollectionLibrary library,
         MapPresentationState presentation,
-        GlobalTimeService globalTime,
+        MapTimes times,
         INotificationService notifications,
         DatasetProcessorOwner processorOwner,
         IRenderActivityMonitor? renderActivityMonitor,
@@ -100,7 +101,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
         ArgumentNullException.ThrowIfNull(recentFiles);
         ArgumentNullException.ThrowIfNull(library);
         ArgumentNullException.ThrowIfNull(presentation);
-        ArgumentNullException.ThrowIfNull(globalTime);
+        ArgumentNullException.ThrowIfNull(times);
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(processorOwner);
 
@@ -112,7 +113,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
         _recentFiles = recentFiles;
         _library = library;
         _presentation = presentation;
-        _globalTime = globalTime;
+        _times = times;
         _notifications = notifications;
         _processorOwner = processorOwner;
         _renderActivityMonitor = renderActivityMonitor;
@@ -141,10 +142,26 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
     /// whose debounce collapses a bulk exchange-set load (many rapid
     /// registrations) into a single gate pass.
     /// </summary>
+    /// <summary>
+    /// Every session draws the active map's time until each draws its own
+    /// map's (split map step 3 slice 2). With one map that's the map's time.
+    /// Switching to a map at the time already drawn draws nothing again.
+    /// </summary>
+    private void ReRenderAtActiveTime(bool force)
+    {
+        if (_times.TimeOf(null) is not { } time || (!force && time == _sessionTime))
+            return;
+        _sessionTime = time;
+        _ = ReRenderAtTimeAsync(time, CancellationToken.None);
+    }
+
     private void OnGlobalRangeChanged()
     {
-        if (_globalTime.CurrentTime is { } now && _globalTime.IsActive)
+        if (_times.TimeOf(null) is { } now && _times.Range.IsActive)
+        {
+            _sessionTime = now;
             _ = ReRenderAtTimeAsync(now, CancellationToken.None);
+        }
     }
 
     public DatasetProcessorSnapshot AcquireProcessors()
@@ -306,9 +323,13 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
             };
         }
         _sessions.SetMarinerSettings(CurrentPresentation.Mariner);
-        _globalTime.CurrentTimeChanged +=
-            time => _ = ReRenderAtTimeAsync(time, CancellationToken.None);
-        _globalTime.RangeChanged += OnGlobalRangeChanged;
+        _times.TimeChanged += (_, map) =>
+        {
+            if (_times.IsSameMap(map, null))
+                ReRenderAtActiveTime(force: true);
+        };
+        _times.ActiveMapChanged += (_, _) => ReRenderAtActiveTime(force: false);
+        _times.Range.RangeChanged += OnGlobalRangeChanged;
         views.ViewAdded += (_, view) => AddView(view);
         views.ViewRemoved += (_, view) => RemoveView(view);
         foreach (var view in views.All)
@@ -326,7 +347,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
     {
         var session = view.DatasetSession;
         // Attach first, so the session has the app's clock before it renders.
-        _globalTime.AttachTo(session);
+        _times.Range.AttachTo(session);
         _ = ObserveCatchUpAsync(
             view.Id,
             _sessions.AddAsync(view.Id, session, view.Viewport, CurrentPresentation));
@@ -348,7 +369,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
     private void RemoveView(IMapViewCapabilities view)
     {
         if (_sessions.Remove(view.Id) is { } session)
-            _globalTime.Detach(session);
+            _times.Range.Detach(session);
     }
 
     public async Task LoadAsync(DatasetEntry entry, CancellationToken cancellationToken = default)

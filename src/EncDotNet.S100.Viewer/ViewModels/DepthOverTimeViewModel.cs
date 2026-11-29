@@ -109,7 +109,7 @@ internal sealed class DepthOverTimeViewModel : StationTimeSeriesViewModel
 
         DepthSections = sections;
 
-        RefreshNow(context.Time.CurrentTime);
+        RefreshNow(context.Time.Time);
     }
 
     /// <summary>The assimilated depth result backing this view model.</summary>

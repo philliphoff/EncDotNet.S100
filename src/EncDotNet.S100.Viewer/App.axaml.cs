@@ -591,7 +591,7 @@ public partial class App : Application
             new McpTools.Groups.PresentationMcpToolGroup(
                 sp.GetRequiredService<IRenderStateControllerAccessor>(),
                 sp.GetRequiredService<MapPresentationStateProjection>(),
-                sp.GetRequiredService<GlobalTimeService>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(),
                 sp.GetRequiredService<ICapabilityAccessor<IImageRenderer>>(),
                 sp.GetRequiredService<IDatasetLoadGateway>(),
                 catalog),
@@ -1244,8 +1244,19 @@ public partial class App : Application
         services.AddSingleton<IDataMaintenanceService, DataMaintenanceService>();
         services.AddSingleton<IApplicationControlService, ApplicationControlService>();
         services.AddSingleton<EncDotNet.S100.Viewer.Tools.IMeasureOverlayAppearanceProvider, MeasureOverlayAppearanceProvider>();
-        services.AddSingleton<EncDotNet.S100.Viewer.Services.IViewTime>(sp => new EncDotNet.S100.Viewer.Services.TimelineViewTime(
-            sp.GetRequiredService<GlobalTimeService>(), sp.GetRequiredService<TimeProvider>()));
+        // Each map's view time (split map step 3 §2.1, #1797) and the kinds
+        // consumers read: the active map's, and the picked map's.
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.MapTimes(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapViews>(),
+            sp.GetRequiredService<TimelineRange>(),
+            sp.GetRequiredService<TimeProvider>(),
+            UiThread.RunOrPost));
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.ActiveViewTime(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(), sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.IViewTime>(sp =>
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ActiveViewTime>());
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.PickedViewTime(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<EncDotNet.S100.Viewer.Services.RoutesService>();
         // The measure tool's path and geometry (#1130), shared by the tool, its card and MCP.
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.MeasureSession(sp.GetRequiredService<ViewerSettings>()));
@@ -1280,7 +1291,7 @@ public partial class App : Application
         services.AddSingleton<EncDotNet.S100.Viewer.Services.PassageCheck.FollowPassageService>(sp =>
             new EncDotNet.S100.Viewer.Services.PassageCheck.FollowPassageService(
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.PassageCheck.PassageCheckService>(),
-                sp.GetRequiredService<GlobalTimeService>()));
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>()));
         // Findings list (#905): the report's findings in the viewer's wording; selecting one
         // zooms the map to it and moves the profile cursor there.
         services.AddSingleton<EncDotNet.S100.Viewer.Services.PassageCheck.RouteFindingsService>(sp =>
@@ -1340,10 +1351,10 @@ public partial class App : Application
         });
 
         // Phase 3 services: dataset orchestration, pick dispatch, file dialogs
-        services.AddSingleton<GlobalTimeService>(sp => new GlobalTimeService { Clock = sp.GetRequiredService<TimeProvider>() });
+        services.AddSingleton<TimelineRange>(sp => new TimelineRange { Clock = sp.GetRequiredService<TimeProvider>() });
         services.AddSingleton<TimeRefreshProgress>();
         services.AddSingleton(sp => new LayerTimeCoordinator(
-            sp.GetRequiredService<GlobalTimeService>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ActiveViewTime>(),
             sp.GetRequiredService<DatasetsViewModel>(),
             sp.GetRequiredService<TimeRefreshProgress>(),
             sp.GetRequiredService<TimeProvider>(),
@@ -1685,7 +1696,7 @@ public partial class App : Application
             UiThread.InvokeAsync));
         // What the map draws now, shared by the MCP server's queries and pick_features.
         services.AddSingleton<EncDotNet.S100.Datasets.Pipelines.Query.IMapDrawState>(sp => new ViewerMapDrawState(
-            sp.GetRequiredService<GlobalTimeService>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ActiveViewTime>(),
             sp.GetRequiredService<ViewerDatasetCatalog>()));
         // The same for the MCP tools' map argument (split map D28): every map
         // draws the same in step 1, so any map's is the shared one.
@@ -1695,7 +1706,7 @@ public partial class App : Application
                 sp.GetRequiredService<EncDotNet.S100.Datasets.Pipelines.Query.IMapDrawState>()));
         // The Timeline as the MCP tools drive it, shared by the timeline and Check passage tools.
         services.AddSingleton<IViewerTimelineController>(sp => new ViewerTimelineController(
-            sp.GetRequiredService<GlobalTimeService>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ActiveViewTime>(),
             sp.GetRequiredService<TimelineViewModel>(),
             sp.GetRequiredService<DatasetsViewModel>(),
             sp.GetRequiredService<TimeProvider>(),
@@ -1737,7 +1748,7 @@ public partial class App : Application
         services.AddSingleton(sp => new ViewerLibraryController(
             sp.GetRequiredService<LibraryTreeViewModel>(),
             sp.GetRequiredService<Library.LibraryRows>(),
-            sp.GetRequiredService<GlobalTimeService>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ActiveViewTime>(),
             () => sp.GetRequiredService<Library.UserCatalogueStore>().Sources,
             UiThread.InvokeAsync));
 
@@ -1824,7 +1835,7 @@ public partial class App : Application
             sp.GetRequiredService<Library.OpenLibraryItemAsRouteWorkflow>(),
             sp.GetRequiredService<Library.LoadLatestWeatherRunWorkflow>(),
             sp.GetRequiredService<Library.PinWeatherRunWorkflow>(),
-            sp.GetRequiredService<GlobalTimeService>()));
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ActiveViewTime>()));
         services.AddSingleton(sp => new LibraryListViewModel(
             sp.GetRequiredService<LibraryTreeViewModel>(),
             sp.GetRequiredService<Library.LibraryRows>(),
@@ -1832,7 +1843,7 @@ public partial class App : Application
             sp.GetRequiredService<Library.OpenLibraryItemsWorkflow>(),
             sp.GetRequiredService<Library.DownloadLibraryItemsWorkflow>(),
             sp.GetRequiredService<Services.Notifications.IUiDispatcher>(),
-            sp.GetRequiredService<GlobalTimeService>()));
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ActiveViewTime>()));
         services.AddSingleton(sp => new LibraryPanelViewModel(
             sp.GetRequiredService<LibraryTreeViewModel>(),
             sp.GetRequiredService<LibraryListViewModel>(),
@@ -1956,14 +1967,14 @@ public partial class App : Application
         services.AddSingleton<ITimeFormatProvider, TimeFormatProvider>();
         // What the S-104, S-111 and depth charts of Object Information follow (#1401).
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.StationChartContext(
-            sp.GetRequiredService<GlobalTimeService>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.PickedViewTime>(),
             sp.GetRequiredService<ITimeFormatProvider>(),
             sp.GetRequiredService<IMarinerSettingsProvider>(),
             sp.GetRequiredService<IThemeService>()));
         // Warning cards link to, zoom through and open in the warnings panel (#932).
         services.AddSingleton(sp => new PickWarningCardsViewModel(
             sp.GetRequiredService<NavigationalWarningsViewModel>(),
-            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.IViewTime>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.PickedViewTime>(),
             sp.GetRequiredService<ITimeFormatProvider>()));
         services.AddSingleton<PickReportViewModel>(sp =>
         {
@@ -1977,6 +1988,8 @@ public partial class App : Application
             // and F1 / Open in reference open the feature type's entry.
             pick.Terms = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ChartReference.ReferenceTerms>();
             pick.Post = UiThread.RunOrPost;
+            // Object information reads the picked map's time (split map step 3 D11).
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.PickedViewTime>().Follow(pick);
             // The depth card's "The chart shows charted depths" line (#1191).
             if (sp.GetService<EncDotNet.S100.Viewer.Services.Depth.DepthBasisService>() is { } depthBasis)
             {
@@ -2186,9 +2199,8 @@ public partial class App : Application
         services.AddSingleton<TimelineViewModel>(sp =>
         {
             var timeline = new TimelineViewModel(
-                sp.GetRequiredService<GlobalTimeService>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ActiveViewTime>(),
                 sp.GetRequiredService<ITimeFormatProvider>(),
-                sp.GetRequiredService<TimeProvider>(),
                 UiThread.RunOrPost,
                 sp.GetRequiredService<IForecastRunRefresher>(),
                 sp.GetRequiredService<TimeRefreshProgress>(),

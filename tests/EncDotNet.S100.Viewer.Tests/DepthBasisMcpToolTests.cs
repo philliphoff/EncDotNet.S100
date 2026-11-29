@@ -25,6 +25,8 @@ public sealed class DepthBasisMcpToolTests
 
     private sealed class FixedViewTime : IViewTime
     {
+        DateTime? IViewTime.Time => ((IViewTime)this).Current.UtcDateTime;
+
         public DateTimeOffset Current => ViewTime;
 
         public event EventHandler? Changed { add { } remove { } }

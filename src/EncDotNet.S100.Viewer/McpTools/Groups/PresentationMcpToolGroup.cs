@@ -15,7 +15,7 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
 {
     private readonly IRenderStateControllerAccessor _renderState;
     private readonly MapPresentationStateProjection _presentationProjection;
-    private readonly GlobalTimeService _globalTime;
+    private readonly MapTimes _times;
     private readonly ICapabilityAccessor<IImageRenderer> _imageRenderer;
     private readonly IDatasetLoadGateway _loadGateway;
     private readonly IDatasetCatalog _catalog;
@@ -23,21 +23,21 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
     public PresentationMcpToolGroup(
         IRenderStateControllerAccessor renderState,
         MapPresentationStateProjection presentationProjection,
-        GlobalTimeService globalTime,
+        MapTimes times,
         ICapabilityAccessor<IImageRenderer> imageRenderer,
         IDatasetLoadGateway loadGateway,
         IDatasetCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(renderState);
         ArgumentNullException.ThrowIfNull(presentationProjection);
-        ArgumentNullException.ThrowIfNull(globalTime);
+        ArgumentNullException.ThrowIfNull(times);
         ArgumentNullException.ThrowIfNull(imageRenderer);
         ArgumentNullException.ThrowIfNull(loadGateway);
         ArgumentNullException.ThrowIfNull(catalog);
 
         _renderState = renderState;
         _presentationProjection = presentationProjection;
-        _globalTime = globalTime;
+        _times = times;
         _imageRenderer = imageRenderer;
         _loadGateway = loadGateway;
         _catalog = catalog;
@@ -56,7 +56,7 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
                 ? new ViewerPresentationController(controller, _presentationProjection.CreateSnapshot)
                 : null);
         var time = new StaticCapabilityAccessor<ITimeController>(
-            new ViewerTimeController(_globalTime, UiThread.InvokeAsync));
+            new ViewerTimeController(_times, UiThread.InvokeAsync));
 
         // open_dataset / close_dataset / close_all_datasets: the viewer's
         // read-only catalog plus its UI-thread load gateway, presented as the

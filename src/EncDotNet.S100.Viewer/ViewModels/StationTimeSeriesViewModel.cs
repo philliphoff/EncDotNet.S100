@@ -15,7 +15,7 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 /// Object Information (pick) panel when the selected hit represents a
 /// fixed-station observation. Holds the station's identity, the projected
 /// chart series + axes, and a read-only "now" marker section that tracks
-/// <see cref="GlobalTimeService.CurrentTime"/>.
+/// the picked map's view time (<see cref="StationChartContext.Time"/>).
 /// </summary>
 /// <remarks>
 /// Derived classes shape the per-product chart (S-104 single chart, S-111
@@ -24,12 +24,13 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 /// section, and the global-time subscription.
 ///
 /// The chart is strictly read-only with respect to the global clock — it
-/// does not call <see cref="GlobalTimeService.SetCurrentTime"/>; the
+/// never sets the view time; the
 /// existing timeline row remains the sole scrubber.
 /// </remarks>
 internal abstract class StationTimeSeriesViewModel : ViewModelBase, IDisposable
 {
-    private readonly GlobalTimeService _globalTime;
+    private readonly IViewTime _globalTime;
+    private DateTime? _markerTime;
     private readonly ITimeFormatProvider _timeFormat;
     private readonly IThemeService _themeService;
     private readonly RectangularSection _nowSection;
@@ -47,7 +48,7 @@ internal abstract class StationTimeSeriesViewModel : ViewModelBase, IDisposable
 
     /// <summary>
     /// Constructs a view model bound to <paramref name="snapshot"/>. For its
-    /// lifetime, <see cref="GlobalTimeService.CurrentTimeChanged"/> moves the
+    /// lifetime, a change of <see cref="StationChartContext.Time"/> moves the
     /// now-marker, the time format relabels the time axis, and
     /// <see cref="IThemeService.ThemeChanged"/> updates the chart's
     /// <see cref="SolidColorPaint"/> colours in place so the chart follows the
@@ -95,15 +96,16 @@ internal abstract class StationTimeSeriesViewModel : ViewModelBase, IDisposable
         };
         TimeAxisArray = new ICartesianAxis[] { TimeAxis };
 
-        _globalTime.CurrentTimeChanged += OnGlobalTimeChanged;
-        if (_globalTime.CurrentTime is { } current)
+        _globalTime.Changed += OnGlobalTimeChanged;
+        _markerTime = _globalTime.Time;
+        if (_markerTime is { } current)
         {
             // Position the visual now-marker, but do not invoke the virtual
             // OnNowMarkerChanged hook here: this base constructor runs before
             // any derived constructor body, so a derived override would see
             // uninitialised fields. Derived types pull the initial current
-            // time explicitly (via GlobalTimeService.CurrentTime); the hook
-            // fires only for subsequent CurrentTimeChanged events.
+            // time explicitly (via StationChartContext.Time); the hook
+            // fires only for subsequent changes.
             UpdateNowMarker(current);
         }
 
@@ -139,7 +141,7 @@ internal abstract class StationTimeSeriesViewModel : ViewModelBase, IDisposable
 
     /// <summary>
     /// Read-only "now" marker section pinned to
-    /// <see cref="GlobalTimeService.CurrentTime"/>. Width is zero (vertical
+    /// the view time. Width is zero (vertical
     /// rule); subclasses attach it to each chart via the <c>Sections</c>
     /// binding.
     /// </summary>
@@ -147,7 +149,7 @@ internal abstract class StationTimeSeriesViewModel : ViewModelBase, IDisposable
 
     /// <summary>
     /// Re-positions the now-marker to the supplied UTC time. Public so unit
-    /// tests can drive it without standing up a <see cref="GlobalTimeService"/>.
+    /// tests can drive it without standing up a view time.
     /// </summary>
     public void UpdateNowMarker(DateTime time)
     {
@@ -161,7 +163,7 @@ internal abstract class StationTimeSeriesViewModel : ViewModelBase, IDisposable
     {
         if (_disposed) return;
         _disposed = true;
-        _globalTime.CurrentTimeChanged -= OnGlobalTimeChanged;
+        _globalTime.Changed -= OnGlobalTimeChanged;
         _timeFormat.TimeFormatChanged -= OnTimeFormatChanged;
         _themeService.ThemeChanged -= OnThemeChanged;
     }
@@ -232,17 +234,20 @@ internal abstract class StationTimeSeriesViewModel : ViewModelBase, IDisposable
         return points;
     }
 
-    private void OnGlobalTimeChanged(DateTime time)
+    private void OnGlobalTimeChanged(object? sender, EventArgs e)
     {
+        if (_globalTime.Time is not { } time || time == _markerTime)
+            return;
+        _markerTime = time;
         UpdateNowMarker(time);
         OnNowMarkerChanged(time);
     }
 
     /// <summary>
     /// Called after the now-marker moves to <paramref name="time"/> whenever
-    /// <see cref="GlobalTimeService.CurrentTimeChanged"/> fires. It is not
+    /// the view time moves. It is not
     /// invoked during construction — derived types read the initial
-    /// <see cref="GlobalTimeService.CurrentTime"/> explicitly once their own
+    /// <see cref="StationChartContext.Time"/> explicitly once their own
     /// fields are initialised. Override to refresh any "value at now" readout
     /// that tracks the global clock. The base implementation is a no-op.
     /// </summary>

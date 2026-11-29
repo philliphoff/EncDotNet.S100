@@ -9,7 +9,7 @@ using Mapsui;
 
 namespace EncDotNet.S100.Viewer.Tests;
 
-public class GlobalTimeServiceTests
+public class TimelineRangeTests
 {
     private sealed class StubTimeAware : ITimeAwareDataset
     {
@@ -34,7 +34,7 @@ public class GlobalTimeServiceTests
     [Fact]
     public void Empty_service_is_inactive()
     {
-        var s = new GlobalTimeService();
+        var s = new TestTime();
         Assert.False(s.IsActive);
         Assert.Null(s.MinTime);
         Assert.Null(s.MaxTime);
@@ -60,16 +60,17 @@ public class GlobalTimeServiceTests
             {
                 Spec = new SpecRef("S-104", new SpecVersion(1, 0, 0)),
             }));
-        var service = new GlobalTimeService();
+        var service = new TestTime();
         var rangeChanged = 0;
-        DateTime? currentChanged = null;
-        service.RangeChanged += () => rangeChanged++;
-        service.CurrentTimeChanged += current => currentChanged = current;
+        var timeChanged = 0;
+        service.Range.RangeChanged += () => rangeChanged++;
+        service.Times.TimeChanged += (_, _) => timeChanged++;
 
-        service.AttachTo(new MapsuiMapDatasetSession(session));
+        service.Range.AttachTo(new MapsuiMapDatasetSession(session));
 
+        // The view time starts at the first sample.
         Assert.Equal(1, rangeChanged);
-        Assert.Equal(time, currentChanged);
+        Assert.Equal(1, timeChanged);
         Assert.Equal(time, service.CurrentTime);
         var timed = Assert.Single(service.TimedDatasets);
         Assert.Equal(("timed", time, time), (timed.Name, timed.First, timed.Last));
@@ -80,7 +81,7 @@ public class GlobalTimeServiceTests
     [Fact]
     public void Register_aggregates_min_max_across_datasets()
     {
-        var s = new GlobalTimeService();
+        var s = new TestTime();
         var t1 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var t2 = new DateTime(2026, 1, 1, 6, 0, 0, DateTimeKind.Utc);
         var t3 = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
@@ -97,15 +98,15 @@ public class GlobalTimeServiceTests
     [Fact]
     public void SetCurrentTime_is_not_clamped_and_pins_the_time()
     {
-        var s = new GlobalTimeService();
         var t1 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var t2 = new DateTime(2026, 1, 1, 6, 0, 0, DateTimeKind.Utc);
+        var s = new TestTime(new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(t1.AddHours(-1))));
         s.Register(NewEntry(), new StubTimeAware(t1, t2));
         // After Register, CurrentTime auto-initialises to MinTime (t1).
         Assert.Equal(t1, s.CurrentTime);
 
         DateTime? observed = null;
-        s.CurrentTimeChanged += t => observed = t;
+        s.Times.TimeChanged += (_, _) => observed = s.CurrentTime;
 
         // The view time can sit past the data (#713 A3).
         s.SetCurrentTime(t2.AddHours(99));
@@ -113,7 +114,7 @@ public class GlobalTimeServiceTests
         Assert.Equal(t2.AddHours(99), s.CurrentTime);
         Assert.Equal(TimeMode.Pinned, s.Mode);
 
-        s.GoLive(t1.AddHours(-1));
+        s.GoLive();
         Assert.Equal(t1.AddHours(-1), observed);
         Assert.Equal(TimeMode.Live, s.Mode);
     }
@@ -121,7 +122,7 @@ public class GlobalTimeServiceTests
     [Fact]
     public void Unregister_recomputes_range()
     {
-        var s = new GlobalTimeService();
+        var s = new TestTime();
         var entry1 = NewEntry();
         var entry2 = NewEntry();
         var t1 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -138,14 +139,14 @@ public class GlobalTimeServiceTests
     [Fact]
     public void TimelineViewModel_uses_real_samples_as_ticks_when_few()
     {
-        var s = new GlobalTimeService();
+        var s = new TestTime();
         var t1 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var t2 = new DateTime(2026, 1, 1, 6, 0, 0, DateTimeKind.Utc);
         var t3 = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
         s.Register(NewEntry(), new StubTimeAware(t1, t2, t3));
 
         // Now inside the data, so the axis (which always includes now) is just the data.
-        var vm = new TimelineViewModel(s, null, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(t2)), dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
+        var vm = new TimelineViewModel(s.WithClock(new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(t2))), null, dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
 
         Assert.Equal(3, vm.Ticks.Count);
         Assert.True(vm.IsSnapToTickEnabled);
@@ -159,13 +160,13 @@ public class GlobalTimeServiceTests
     [Fact]
     public void TimelineViewModel_shows_no_ticks_when_samples_are_too_dense()
     {
-        var s = new GlobalTimeService();
+        var s = new TestTime();
         var t0 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var samples = new DateTime[2000];
         for (var i = 0; i < samples.Length; i++) samples[i] = t0.AddMinutes(i);
         s.Register(NewEntry(), new StubTimeAware(samples));
 
-        var vm = new TimelineViewModel(s, null, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(t0.AddHours(1))), dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
+        var vm = new TimelineViewModel(s.WithClock(new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(t0.AddHours(1)))), null, dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
 
         // Samples under 0.7 % of the axis apart: no ticks, no snapping; the
         // band reads as solid data (#708 C4). Stepping still works.
@@ -177,14 +178,14 @@ public class GlobalTimeServiceTests
     [Fact]
     public void TimelineViewModel_step_commands_advance_by_the_chosen_step()
     {
-        var s = new GlobalTimeService();
+        var s = new TestTime();
         var t1 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var t2 = new DateTime(2026, 1, 1, 6, 0, 0, DateTimeKind.Utc);
         var t3 = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
         s.Register(NewEntry(), new StubTimeAware(t1, t2, t3));
 
         // Now inside the data, so the axis (which always includes now) is just the data.
-        var vm = new TimelineViewModel(s, null, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(t2)), dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
+        var vm = new TimelineViewModel(s.WithClock(new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(t2))), null, dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
 
         // The default step is 1 h (#708 C6).
         Assert.Equal(t1, s.CurrentTime);
@@ -221,11 +222,15 @@ public class GlobalTimeServiceTests
             new InteroperabilityAuthorityProvider(new InteroperabilityAuthority()));
         var run = new DateTime(2026, 10, 2, 0, 0, 0, DateTimeKind.Utc);
         var now = run.AddHours(4).AddMinutes(34);
-        var service = new GlobalTimeService();
-        service.AttachTo(new MapsuiMapDatasetSession(session));
+        var service = new TestTime(new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(now)));
+        service.Range.AttachTo(new MapsuiMapDatasetSession(session));
         // As DatasetLoaderService does: every clock change is re-applied to the session.
-        service.CurrentTimeChanged += time => session.SetCurrentTime(time);
-        _ = new TimelineViewModel(service, null, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(now)), action => action(), refresher: null, progress: null, scope: null, library: null);
+        service.Times.TimeChanged += (_, _) =>
+        {
+            if (service.CurrentTime is { } time)
+                session.SetCurrentTime(time);
+        };
+        _ = new TimelineViewModel(service.View, null, action => action(), refresher: null, progress: null, scope: null, library: null);
         var id = new MapDatasetId("111US00_CBOFS_US4MD1DD");
         Assert.True(owner.TryRegister(id, new SessionTimeProcessor([.. Enumerable.Range(0, 49).Select(h => run.AddHours(h))], "S-111")));
 

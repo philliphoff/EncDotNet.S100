@@ -344,7 +344,7 @@ internal sealed partial class TimelineViewModel
                 continue;
             if (!_lanes.TryGetValue(key, out var lane))
             {
-                lane = new TimelineLaneViewModel(key, dataset, dataset.ProductSpec ?? string.Empty, Product(dataset.ProductSpec).Color, _service.SetCurrentTime, _library);
+                lane = new TimelineLaneViewModel(key, dataset, dataset.ProductSpec ?? string.Empty, Product(dataset.ProductSpec).Color, _view.SetTime, _library);
                 _lanes[key] = lane;
             }
             lane.Dataset = dataset;
@@ -415,7 +415,7 @@ internal sealed partial class TimelineViewModel
         var format = ActiveFormat;
         var zone = Zone;
         var now = Now;
-        var view = _service.CurrentTime;
+        var view = _view.Time;
         foreach (var lane in _lanes.Values)
         {
             if (lane.Dataset is not { } dataset)

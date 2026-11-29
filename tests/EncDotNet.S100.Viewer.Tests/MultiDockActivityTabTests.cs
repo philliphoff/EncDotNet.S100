@@ -181,7 +181,7 @@ public sealed class MultiDockActivityTabTests : IDisposable
         settings ??= new ViewerSettings { SettingsFilePath = _tempSettingsPath };
         var catalogues = new PortrayalCatalogueManager();
         var datasets = new DatasetsViewModel(new NoopLoader());
-        var timelineVm = timeline ?? new TimelineViewModel(new GlobalTimeService(), null, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(), dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
+        var timelineVm = timeline ?? new TimelineViewModel(new TestTime(new Microsoft.Extensions.Time.Testing.FakeTimeProvider()).View, null, dispatch: EncDotNet.S100.Viewer.Services.UiThread.RunOrPost, refresher: null, progress: null, scope: null, library: null);
         var settingsVm = new ViewerSettingsService(settings);
         var routeStore = new EncDotNet.S100.Viewer.Services.RoutesService(new EncDotNet.S100.Viewer.Services.ClockViewTime(TimeProvider.System));
         var shellLayout = new ShellLayoutViewModel(settings, tabs ?? [], timelineVm, EncDotNet.S100.Viewer.Services.UiThread.Post);
@@ -237,8 +237,8 @@ public sealed class MultiDockActivityTabTests : IDisposable
     public void TimeHud_ShowsWhileTheTimelineDockIsClosedOrTheMapTooNarrow()
     {
         // #712 F5: the dock no longer opens by itself; the HUD stands in for it.
-        var time = new GlobalTimeService();
-        var timeline = new TimelineViewModel(time, null, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(), action => action(), refresher: null, progress: null, scope: null, library: null);
+        var time = new TestTime();
+        var timeline = new TimelineViewModel(time.WithClock(new Microsoft.Extensions.Time.Testing.FakeTimeProvider()), null, action => action(), refresher: null, progress: null, scope: null, library: null);
         var vm = CreateViewModel(new IActivityTab[] { new FakeTab { Id = "Timeline", Order = 10, Dock = TabDock.Bottom } }, timeline: timeline);
         vm.Layout.WindowWidth = 1200;
         Assert.False(vm.Layout.IsTimeHudVisible);
@@ -275,8 +275,8 @@ public sealed class MultiDockActivityTabTests : IDisposable
     {
         // Design note time-overlays D1: the stamp while the Timeline tab is
         // shown, the HUD otherwise, never both (the Logs tab used to show both).
-        var time = new GlobalTimeService();
-        var timeline = new TimelineViewModel(time, null, new Microsoft.Extensions.Time.Testing.FakeTimeProvider(), action => action(), refresher: null, progress: null, scope: null, library: null);
+        var time = new TestTime();
+        var timeline = new TimelineViewModel(time.WithClock(new Microsoft.Extensions.Time.Testing.FakeTimeProvider()), null, action => action(), refresher: null, progress: null, scope: null, library: null);
         var timelineTab = new FakeTab { Id = "Timeline", Order = 10, Dock = TabDock.Bottom };
         var logsTab = new FakeTab { Id = "Logs", Order = 20, Dock = TabDock.Bottom };
         var vm = CreateViewModel(new IActivityTab[] { timelineTab, logsTab }, timeline: timeline);

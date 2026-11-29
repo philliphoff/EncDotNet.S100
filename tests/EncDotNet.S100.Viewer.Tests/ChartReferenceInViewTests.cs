@@ -802,7 +802,7 @@ public sealed class ChartReferenceInViewTests : IDisposable
     private ShellLayoutViewModel Layout(IReadOnlyList<IActivityTab> tabs)
     {
         var settings = new ViewerSettings { SettingsFilePath = _settingsPath };
-        var timeline = new TimelineViewModel(new GlobalTimeService(), null, new FakeTimeProvider(), dispatch: action => action(), refresher: null, progress: null, scope: null, library: null);
+        var timeline = new TimelineViewModel(new TestTime(new FakeTimeProvider()).View, null, dispatch: action => action(), refresher: null, progress: null, scope: null, library: null);
         return new ShellLayoutViewModel(settings, tabs, timeline, action => action());
     }
 }

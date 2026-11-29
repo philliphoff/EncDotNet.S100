@@ -1,5 +1,4 @@
 using EncDotNet.S100.Datasets.Pipelines;
-using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.ViewModels;
 using LiveChartsCore.Defaults;
 
@@ -123,10 +122,10 @@ public class StationTimeSeriesViewModelTests
     }
 
     [Fact]
-    public void NowMarker_TracksGlobalTimeService()
+    public void NowMarker_TracksTestTime()
     {
         var snap = SyntheticWaterLevel(n: 3);
-        var globalTime = new GlobalTimeService();
+        var globalTime = new TestTime();
         var adapter = new FakeTimeAware(snap.Times);
         globalTime.Register(new DatasetEntry("/tmp/x.h5", "S-104"), adapter);
 

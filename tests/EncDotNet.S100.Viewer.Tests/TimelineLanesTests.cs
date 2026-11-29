@@ -44,7 +44,7 @@ public sealed class TimelineLanesTests
         };
     }
 
-    private static void Load(GlobalTimeService service, params MapsuiMapTimedDataset[] datasets)
+    private static void Load(TestTime service, params MapsuiMapTimedDataset[] datasets)
     {
         var samples = datasets.SelectMany(d => d.Samples).Distinct().Order().ToArray();
         var coverage = datasets.SelectMany(d => d.Coverage).OrderBy(c => c.Start).ToList();
@@ -67,11 +67,11 @@ public sealed class TimelineLanesTests
         });
     }
 
-    private static (GlobalTimeService Service, TimelineViewModel Timeline, FakeScope Scope) Create(DateTime now)
+    private static (TestTime Service, TimelineViewModel Timeline, FakeScope Scope) Create(DateTime now)
     {
-        var service = new GlobalTimeService();
+        var service = new TestTime();
         var scope = new FakeScope();
-        var timeline = new TimelineViewModel(service, new UtcFormat(), new FakeTimeProvider(new DateTimeOffset(now)), action => action(), scope: scope, refresher: null, progress: null, library: null);
+        var timeline = new TimelineViewModel(service.WithClock(new FakeTimeProvider(new DateTimeOffset(now))), new UtcFormat(), action => action(), scope: scope, refresher: null, progress: null, library: null);
         return (service, timeline, scope);
     }
 
@@ -295,17 +295,17 @@ public sealed class TimelineLanesTests
             Bounds = bounds,
         };
 
-    private static (GlobalTimeService Service, TimelineViewModel Timeline, FakeScope Scope, FakeLibrary Library) CreateWithLibrary(DateTime now, params LibraryTimedEntry[] entries)
+    private static (TestTime Service, TimelineViewModel Timeline, FakeScope Scope, FakeLibrary Library) CreateWithLibrary(DateTime now, params LibraryTimedEntry[] entries)
     {
-        var service = new GlobalTimeService();
+        var service = new TestTime();
         var scope = new FakeScope { Unknown = true };
         var library = new FakeLibrary { Entries = entries };
-        var timeline = new TimelineViewModel(service, new UtcFormat(), new FakeTimeProvider(new DateTimeOffset(now)), action => action(), scope: scope, library: library, refresher: null, progress: null);
+        var timeline = new TimelineViewModel(service.WithClock(new FakeTimeProvider(new DateTimeOffset(now))), new UtcFormat(), action => action(), scope: scope, library: library, refresher: null, progress: null);
         return (service, timeline, scope, library);
     }
 
     /// <summary>A loaded cbofs tile (12:00Z run, named as Library tiles are) with a newer 18:00Z run online, and dbofs online.</summary>
-    private static (GlobalTimeService, TimelineViewModel, FakeScope, FakeLibrary) Chesapeake18Z()
+    private static (TestTime, TimelineViewModel, FakeScope, FakeLibrary) Chesapeake18Z()
     {
         var older = Run.AddHours(-6);
         var created = CreateWithLibrary(
@@ -507,7 +507,7 @@ public sealed class TimelineLanesTests
     public void Run_times_read_one_way_on_every_lane_and_follow_the_setting()
     {
         var older = Run.AddHours(-6);
-        var service = new GlobalTimeService();
+        var service = new TestTime();
         var format = new SwitchableFormat { Current = TimeFormat.Local };
         var clock = new FakeTimeProvider(new DateTimeOffset(Run.AddHours(1)));
         var eastern = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
@@ -520,7 +520,7 @@ public sealed class TimelineLanesTests
                 Entry("111US00_DBOFS_US4DE1AD", Run, 48, LibraryTimedState.Online, Delaware),
             ],
         };
-        var timeline = new TimelineViewModel(service, format, clock, action => action(), scope: new FakeScope { Unknown = true }, library: library, refresher: null, progress: null);
+        var timeline = new TimelineViewModel(service.WithClock(clock), format, action => action(), scope: new FakeScope { Unknown = true }, library: library, refresher: null, progress: null);
         Load(service, Model("cbofs", older) with { Name = "111US00_CBOFS_US4MD1DD" });
         var culture = System.Globalization.CultureInfo.CurrentCulture;
         string Local(DateTime utc) => LayerTimes.Clock(utc, TimeFormat.Local, eastern, culture);

@@ -24,6 +24,8 @@ public sealed class RouteEtaTests : IDisposable
 
     private sealed class ViewTime(DateTimeOffset start) : IViewTime
     {
+        DateTime? IViewTime.Time => ((IViewTime)this).Current.UtcDateTime;
+
         private DateTimeOffset _current = start;
 
         public DateTimeOffset Current

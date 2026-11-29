@@ -9,7 +9,6 @@ using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.TestSupport;
 using EncDotNet.S100.Viewer.Library;
-using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Legends;
 using EncDotNet.S100.Viewer.ViewModels;
 using EncDotNet.S100.Viewer.ViewModels.Activities;
@@ -281,7 +280,7 @@ public sealed class LegendSlice9Tests : IDisposable
         var settings = new ViewerSettings { SettingsFilePath = _settingsPath };
         var pick = new Tab { Id = ShellLayoutViewModel.PickReportTabId, Order = 10, Title = "Object information" };
         var legend = new Tab { Id = ShellLayoutViewModel.LegendTabId, Order = 20, Title = "Legend" };
-        var timeline = new TimelineViewModel(new GlobalTimeService(), null, new FakeTimeProvider(), dispatch: action => action(), refresher: null, progress: null, scope: null, library: null);
+        var timeline = new TimelineViewModel(new TestTime(new FakeTimeProvider()).View, null, dispatch: action => action(), refresher: null, progress: null, scope: null, library: null);
         return new ShellLayoutViewModel(settings, [legend, pick], timeline, action => action()) { MapWidth = mapWidth };
     }
 
