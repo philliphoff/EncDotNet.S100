@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace EncDotNet.S100.Datasets.Pipelines.Reference;
 
 /// <summary>
@@ -22,11 +24,18 @@ namespace EncDotNet.S100.Datasets.Pipelines.Reference;
 /// <see cref="ProbeOutcome.Conditions"/> pick out the
 /// <see cref="RuleCondition"/>s of a <see cref="FeatureTypeEntry"/> that held.
 /// </para>
+/// <para>
+/// Numeric display settings are held at the values in
+/// <see cref="SettingValues"/>, which are kept apart (S-101: safety contour
+/// 30 m, safety depth 40 m, deep contour 50 m), so a number probed either
+/// side of one of them is attributable to that setting alone
+/// (<see cref="FeatureTypeProbe.Straddles"/>, #1788).
+/// </para>
 /// </remarks>
 public sealed class RuleProbeSet
 {
     /// <summary>The version of the stored format that <see cref="RuleProbeStore"/> writes.</summary>
-    public const int CurrentFormatVersion = 1;
+    public const int CurrentFormatVersion = 2;
 
     /// <summary>The most combinations probed per feature type, unless the prober is told otherwise.</summary>
     public const int DefaultCap = 512;
@@ -45,6 +54,23 @@ public sealed class RuleProbeSet
 
     /// <summary>The most combinations probed for each feature type.</summary>
     public int Cap { get; init; } = DefaultCap;
+
+    /// <summary>
+    /// The value each numeric display setting (context parameter of type
+    /// double, real or integer) was held at while probing, by id. Boolean
+    /// settings aren't listed: a rule that tests one is probed both ways
+    /// (<see cref="ProbeInputKind.ContextParameter"/>).
+    /// </summary>
+    public IReadOnlyDictionary<string, double> SettingValues { get; init; } = new Dictionary<string, double>(StringComparer.Ordinal);
+
+    /// <summary>The value a numeric display setting was held at while probing.</summary>
+    /// <param name="id">The context parameter id, such as <c>SafetyContour</c>; ordinal.</param>
+    /// <returns>The value, or <see langword="null"/> when it isn't a numeric setting of the catalogue.</returns>
+    public double? SettingValue(string id)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        return SettingValues.TryGetValue(id, out var value) ? value : null;
+    }
 
     /// <summary>The probed feature types, ordered by code.</summary>
     public IReadOnlyList<FeatureTypeProbe> FeatureTypes { get; init; } = [];
@@ -144,6 +170,50 @@ public sealed class FeatureTypeProbe
 
             yield return new ProbeVariant([.. values], Outcomes[Variants[v]]);
         }
+    }
+
+    /// <summary>
+    /// The attributes probed either side of <paramref name="value"/>: for
+    /// each numeric attribute input, its nearest probed values below and
+    /// above it, no further than <paramref name="maxStep"/> away. A pair of
+    /// combinations that differ only in that input, from below to above,
+    /// shows what changes as the attribute crosses the value: for a display
+    /// setting's probed value (<see cref="RuleProbeSet.SettingValues"/>),
+    /// what the rule's comparison with that setting decides.
+    /// </summary>
+    /// <param name="value">The value, such as a setting's probed value.</param>
+    /// <param name="isNumber">
+    /// Whether an attribute, by code, is a number (integer or real): an
+    /// enumeration's codes are numbers too, but aren't compared with a setting.
+    /// </param>
+    /// <param name="maxStep">The furthest from <paramref name="value"/> a probed number counts as either side of it.</param>
+    /// <returns>The straddling inputs, in <see cref="Inputs"/> order.</returns>
+    public IReadOnlyList<ProbeStraddle> Straddles(double value, Func<string, bool> isNumber, double maxStep = 1)
+    {
+        ArgumentNullException.ThrowIfNull(isNumber);
+        var found = new List<ProbeStraddle>();
+        for (var input = 0; input < Inputs.Count; input++)
+        {
+            var values = Inputs[input];
+            if (values.Kind != ProbeInputKind.Attribute || !isNumber(values.Code))
+                continue;
+            int below = -1, above = -1;
+            double low = double.MinValue, high = double.MaxValue;
+            for (var i = 0; i < values.Values.Count; i++)
+            {
+                if (!double.TryParse(values.Values[i], NumberStyles.Float, CultureInfo.InvariantCulture, out var n))
+                    continue;
+                if (n < value && n >= value - maxStep && n > low)
+                    (below, low) = (i, n);
+                else if (n > value && n <= value + maxStep && n < high)
+                    (above, high) = (i, n);
+            }
+
+            if (below >= 0 && above >= 0)
+                found.Add(new ProbeStraddle(input, below, above, low, high));
+        }
+
+        return found;
     }
 
     /// <summary>
@@ -249,6 +319,17 @@ public sealed class ProbeOutcome
     /// </summary>
     public bool IsError { get; init; }
 }
+
+/// <summary>
+/// An attribute input probed either side of a value
+/// (<see cref="FeatureTypeProbe.Straddles"/>).
+/// </summary>
+/// <param name="Input">The input's position in <see cref="FeatureTypeProbe.Inputs"/>.</param>
+/// <param name="Below">The index of the value just below, in <see cref="ProbeInput.Values"/>.</param>
+/// <param name="Above">The index of the value just above.</param>
+/// <param name="Low">The value just below.</param>
+/// <param name="High">The value just above.</param>
+public readonly record struct ProbeStraddle(int Input, int Below, int Above, double Low, double High);
 
 /// <summary>One combination of a probe's input values and its outcome.</summary>
 /// <param name="Values">An index into each input's <see cref="ProbeInput.Values"/>, in <see cref="FeatureTypeProbe.Inputs"/> order.</param>

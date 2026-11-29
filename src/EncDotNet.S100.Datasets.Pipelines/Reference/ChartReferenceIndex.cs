@@ -204,6 +204,27 @@ public sealed partial class ChartReferenceIndex
     }
 
     /// <summary>
+    /// The before/after pairs a numeric display setting owns in a feature
+    /// type's probe (#1788): the numeric attributes probed either side of
+    /// the value the setting was held at (<see cref="RuleProbeSet.SettingValue"/>).
+    /// The probed values of the numeric settings are kept apart, so each
+    /// attributes to one setting.
+    /// </summary>
+    /// <param name="probe">The feature type's probe, from <see cref="Probes"/>.</param>
+    /// <param name="setting">The display setting's id, such as <c>SafetyDepth</c>.</param>
+    /// <returns>The straddling inputs; none without probes, or for a setting that isn't a number.</returns>
+    public IReadOnlyList<ProbeStraddle> SettingStraddles(FeatureTypeProbe probe, string setting)
+    {
+        ArgumentNullException.ThrowIfNull(probe);
+        ArgumentNullException.ThrowIfNull(setting);
+        if (Probes?.SettingValue(setting) is not { } value)
+            return [];
+        return probe.Straddles(
+            value,
+            code => TryGet(new ReferenceKey(Spec, ReferenceKind.Attribute, code), out var entry) && entry is AttributeEntry { IsNumber: true });
+    }
+
+    /// <summary>
     /// Looks up the entry <paramref name="key"/> addresses.
     /// </summary>
     /// <param name="key">The key. Codes match without regard to case.</param>

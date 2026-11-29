@@ -250,7 +250,7 @@ public sealed class ReferenceValuesAndPairsTests : IDisposable
     }
 
     [Fact]
-    public async Task Safety_contour_shows_a_pair_for_a_wreck_either_side_of_the_value_now()
+    public async Task Safety_contour_shows_a_pair_for_a_wreck_either_side_of_its_probed_value_whatever_it_is_set_to()
     {
         using var f = new ChartReferenceServiceTests.Fixture("S-101");
         var index = (await f.Service.GetIndexAsync(S101, TestContext.Current.CancellationToken))!;
@@ -261,17 +261,19 @@ public sealed class ReferenceValuesAndPairsTests : IDisposable
 
         Assert.True(entry.HasBeforeAfter);
         Assert.False(entry.IsToggle);
-        Assert.StartsWith("Either side of 10 m.", entry.BeforeAfterNote);
+        Assert.Equal("Now: 10 m", entry.Current);
+        Assert.Equal("Either side of 30 m, the value it was probed at", entry.BeforeAfterNote);
         var wreck = entry.BeforeAfter.Single(g => g.Feature.Code == "Wreck");
         // Shallower than the safety contour, a wreck is an isolated danger.
         var pair = wreck.Pairs.First(p => p.Before.Label == "ISODGR01");
         Assert.NotEqual(pair.Before.Label, pair.After.Label);
-        Assert.Equal("Value of Sounding 9.9 m → 10.1 m, with Safety contour 10 m", pair.Caption);
+        Assert.Equal("Value of Sounding 29.9 m → 30.1 m, with Safety contour 30 m", pair.Caption);
 
-        // The caption follows the setting.
+        // The pair isn't moved to the value set now: the other depth settings
+        // were probed at their own values, which it may pass (#1788).
         settings.SafetyContour = 20;
-        Assert.Equal("Value of Sounding 19.9 m → 20.1 m, with Safety contour 20 m", pair.Caption);
-        Assert.StartsWith("Either side of 20 m.", entry.BeforeAfterNote);
+        Assert.Equal("Value of Sounding 29.9 m → 30.1 m, with Safety contour 30 m", pair.Caption);
+        Assert.Equal("Either side of 30 m, the value it was probed at", entry.BeforeAfterNote);
         entry.Close();
     }
 
@@ -289,7 +291,9 @@ public sealed class ReferenceValuesAndPairsTests : IDisposable
         var entry = Assert.IsType<DisplaySettingEntryViewModel>(Entry(index, f, cache, Key(ReferenceKind.DisplaySetting, code)));
         Assert.True(index.TryGet(Key(ReferenceKind.DisplaySetting, code), out var settingEntry));
         var setting = Assert.IsType<DisplaySettingEntry>(settingEntry);
-        Assert.True(ProbeParts.TryNumber(setting.Default, out var probedAt));
+        var probedAt = Assert.IsType<double>(probes.SettingValue(code));
+        // The other numbers were probed elsewhere, so no pair here is theirs (#1788).
+        var others = probes.SettingValues.Where(p => p.Key != code).Select(p => p.Value).ToList();
         var caption = new System.Text.RegularExpressions.Regex(
             $@"^(?<attribute>.+) (?<below>[\d.]+) m → (?<above>[\d.]+) m, with {System.Text.RegularExpressions.Regex.Escape(setting.Name)} (?<value>[\d.]+) m$");
 
@@ -297,7 +301,7 @@ public sealed class ReferenceValuesAndPairsTests : IDisposable
         foreach (var group in entry.BeforeAfter)
         {
             var probe = probes.FeatureTypes.Single(p => p.Code == group.Feature.Code);
-            // The setting isn't varied: the probe holds it at its default.
+            // The setting isn't varied: the probe holds it at its probed value.
             Assert.Equal(-1, ProbeParts.InputOf(probe, ProbeInputKind.ContextParameter, code));
             foreach (var pair in group.Pairs)
             {
@@ -306,8 +310,9 @@ public sealed class ReferenceValuesAndPairsTests : IDisposable
                 var below = double.Parse(match.Groups["below"].Value, CultureInfo.InvariantCulture);
                 var above = double.Parse(match.Groups["above"].Value, CultureInfo.InvariantCulture);
                 Assert.Equal(probedAt, double.Parse(match.Groups["value"].Value, CultureInfo.InvariantCulture));
-                // Below the setting first, then above.
+                // Below the setting first, then above, and no other setting between.
                 Assert.True(below < probedAt && probedAt < above, pair.Caption);
+                Assert.DoesNotContain(others, o => below <= o && o <= above);
 
                 // The named attribute is the one input that differs between the two outcomes.
                 var attribute = index.Attributes.Single(a => a.Name == match.Groups["attribute"].Value);
@@ -356,10 +361,46 @@ public sealed class ReferenceValuesAndPairsTests : IDisposable
             ((ReferencePairGroup[])[area, rock, wreck]).SelectMany(g => g.Pairs),
             p => Assert.Matches(@" 29\.9 m → 30\.1 m, with Safety contour 30 m$", p.Caption));
 
-        // Safety depth and deep contour were probed at 30 m too.
-        Assert.Equal(
-            "Either side of 30 m. Probed at the same value as Deep contour, Safety depth, so a pair may be theirs instead",
-            entry.BeforeAfterNote);
+        // Safety depth and deep contour were probed at other values, so no note says they may share a pair.
+        Assert.Equal("Either side of 30 m, the value it was probed at", entry.BeforeAfterNote);
+        entry.Close();
+    }
+
+    [Fact]
+    public async Task Safety_depth_shows_only_the_wrecks_danger_pair_either_side_of_its_own_value()
+    {
+        using var f = new ChartReferenceServiceTests.Fixture("S-101");
+        var index = (await f.Service.GetIndexAsync(S101, TestContext.Current.CancellationToken))!;
+        using var cache = new ChartReferenceGlyphCache(PaletteType.Day);
+        var entry = Assert.IsType<DisplaySettingEntryViewModel>(Entry(index, f, cache, Key(ReferenceKind.DisplaySetting, "SafetyDepth")));
+
+        Assert.Equal("Either side of 40 m, the value it was probed at", entry.BeforeAfterNote);
+        // Deeper than the safety contour, a wreck is DANGER01 at or above the
+        // safety depth and DANGER02 below it (S-101 WRECKS05).
+        var wreck = Assert.Single(entry.BeforeAfter);
+        Assert.Equal("Wreck", wreck.Feature.Code);
+        Assert.Contains(wreck.Pairs, p => p.Before.Label == "DANGER01" && p.After.Label == "DANGER02"
+            && p.Caption == "Value of Sounding 39.9 m → 40.1 m, with Safety depth 40 m");
+        Assert.All(wreck.Pairs, p => Assert.Matches(@" 39\.9 m → 40\.1 m, with Safety depth 40 m$", p.Caption));
+        // The safety contour's isolated danger isn't Safety depth's.
+        Assert.DoesNotContain(wreck.Pairs, p => p.Before.Label == "ISODGR01" || p.After.Label == "ISODGR01");
+        entry.Close();
+    }
+
+    [Fact]
+    public async Task Deep_contour_shows_depth_areas_either_side_of_its_own_value_and_no_rocks_or_wrecks()
+    {
+        using var f = new ChartReferenceServiceTests.Fixture("S-101");
+        var index = (await f.Service.GetIndexAsync(S101, TestContext.Current.CancellationToken))!;
+        using var cache = new ChartReferenceGlyphCache(PaletteType.Day);
+        var entry = Assert.IsType<DisplaySettingEntryViewModel>(Entry(index, f, cache, Key(ReferenceKind.DisplaySetting, "DeepContour")));
+
+        Assert.Equal("Either side of 50 m, the value it was probed at", entry.BeforeAfterNote);
+        var area = entry.BeforeAfter.Single(g => g.Feature.Code == "DepthArea");
+        Assert.Contains(area.Pairs, p => p.Before.Label == "DEPMD" && p.After.Label == "DEPDW"
+            && p.Caption == "Depth Range Minimum Value 49.9 m → 50.1 m, with Deep contour 50 m");
+        Assert.DoesNotContain(entry.BeforeAfter, g => g.Feature.Code is "Wreck" or "UnderwaterAwashRock" or "Obstruction");
+        Assert.All(entry.BeforeAfter.SelectMany(g => g.Pairs), p => Assert.Matches(@" 49\.9 m → 50\.1 m, with Deep contour 50 m$", p.Caption));
         entry.Close();
     }
 

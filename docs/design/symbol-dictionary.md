@@ -509,8 +509,11 @@ written in XSLT keep R11's match.
     conditions. At most 512 combinations per feature type, taking the
     attributes the rule's conditions test first; numeric attributes are
     sampled either side of the thresholds the rule compares them with and
-    of the display settings it reads. A feature type that hits the cap is
-    marked partial.
+    of the display settings it reads. Numeric display settings are held at
+    distinct values (S-101: safety contour 30, safety depth 40, deep contour
+    50), recorded with the results, so a pair either side of one belongs to
+    that setting ([#1788](https://github.com/philliphoff/EncDotNet.S100/issues/1788)).
+    A feature type that hits the cap is marked partial.
     - `s100 reference probe --spec S-101` writes the results to a file
       committed next to the catalogue (`content/S101/pc/`), keyed by the two
       catalogue hashes. It's run when a bundled catalogue changes, not on
