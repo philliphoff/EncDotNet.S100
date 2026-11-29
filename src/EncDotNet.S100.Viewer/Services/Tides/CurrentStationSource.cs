@@ -46,7 +46,7 @@ internal sealed record CurrentStationState(
 /// the view time isn't drawn: S-111 wins, as S-104 does for tides. Rotary
 /// stations draw the arrow at the predicted direction (D22).
 /// </remarks>
-internal sealed class CurrentStationSource : IPredictedStationSource, IDynamicFeatureDescriber
+internal sealed class CurrentStationSource : IPredictedStationSource, ITimeDependentDynamicSource, IDynamicFeatureDescriber
 {
     /// <summary>The source id, and its key in <c>ViewerSettings.DynamicSourceVisibility</c>.</summary>
     public const string SourceId = "current-stations";
@@ -68,7 +68,10 @@ internal sealed class CurrentStationSource : IPredictedStationSource, IDynamicFe
     private readonly Dictionary<string, ICurrentPredictor?> _predictors = new(StringComparer.Ordinal);
     private TideStationCatalogue? _predictorsFor;
     private IReadOnlyList<DynamicFeature> _snapshot = [];
+    private DateTime? _snapshotTime;
+    private long _generation;
     private IReadOnlyList<CurrentStationState> _inView = [];
+    private readonly StationFeaturesAtCache _at = new();
     private MapViewportSnapshot? _view;
     private bool _isActive;
 
@@ -240,6 +243,67 @@ internal sealed class CurrentStationSource : IPredictedStationSource, IDynamicFe
     /// <summary>Recomputes the features for the current view, view time and list.</summary>
     public void Refresh()
     {
+        var time = _viewTime();
+        var (inView, features) = Build(time);
+        bool changed;
+        lock (_gate)
+        {
+            changed = _snapshot.Count != 0 || features.Count != 0;
+            _snapshot = features;
+            _snapshotTime = time;
+            _inView = inView;
+            _at.Clear();
+            _generation++;
+        }
+
+        if (changed)
+        {
+            Changed?.Invoke(this, new DynamicFeaturesChanged { Kind = DynamicSourceChangeKind.Reset });
+        }
+
+        Refreshed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// The stations are the ones in the current view, each with its current
+    /// at <paramref name="time"/>: a map at another time draws its own (split
+    /// map step 3 §2.7, D27).
+    /// </remarks>
+    public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time)
+    {
+        var utc = time.UtcDateTime;
+        long generation;
+        lock (_gate)
+        {
+            if (_snapshotTime == utc)
+            {
+                return _snapshot;
+            }
+
+            if (_at.TryGet(utc, out var cached))
+            {
+                return cached;
+            }
+
+            generation = _generation;
+        }
+
+        var (_, features) = Build(utc);
+        lock (_gate)
+        {
+            // A refresh in between (a new view or list) may have made these stale.
+            if (generation == _generation)
+            {
+                _at.Add(utc, features);
+            }
+        }
+
+        return features;
+    }
+
+    private (IReadOnlyList<CurrentStationState> InView, IReadOnlyList<DynamicFeature> Features) Build(DateTime time)
+    {
         MapViewportSnapshot? view;
         bool active;
         lock (_gate)
@@ -249,38 +313,23 @@ internal sealed class CurrentStationSource : IPredictedStationSource, IDynamicFe
         }
 
         var catalogue = _list.Catalogue;
-        IReadOnlyList<CurrentStationState> inView = [];
-        IReadOnlyList<DynamicFeature> features = [];
-        if (active && catalogue is not null && view is not null && StationThinning.IsDrawable(view))
+        if (!active || catalogue is null || view is null || !StationThinning.IsDrawable(view))
         {
-            var time = _viewTime();
-            inView = Compute(catalogue, view, time);
-            features = StationThinning.Thin(
-                    inView
-                        .OrderBy(s => s.Kind == TideStationKind.Harmonic ? 0 : 1)
-                        .ThenBy(s => s.DepthMeters ?? double.MaxValue)
-                        .ThenBy(s => s.StationId, StringComparer.Ordinal),
-                    s => s.Position,
-                    view.MercatorResolution * TideStationSource.ThinningPixels)
-                .Where(s => !_coveredByS111(s.Position, time))
-                .Select(ToFeature)
-                .ToArray();
+            return ([], []);
         }
 
-        bool changed;
-        lock (_gate)
-        {
-            changed = _snapshot.Count != 0 || features.Count != 0;
-            _snapshot = features;
-            _inView = inView;
-        }
-
-        if (changed)
-        {
-            Changed?.Invoke(this, new DynamicFeaturesChanged { Kind = DynamicSourceChangeKind.Reset });
-        }
-
-        Refreshed?.Invoke(this, EventArgs.Empty);
+        var inView = Compute(catalogue, view, time);
+        var features = StationThinning.Thin(
+                inView
+                    .OrderBy(s => s.Kind == TideStationKind.Harmonic ? 0 : 1)
+                    .ThenBy(s => s.DepthMeters ?? double.MaxValue)
+                    .ThenBy(s => s.StationId, StringComparer.Ordinal),
+                s => s.Position,
+                view.MercatorResolution * TideStationSource.ThinningPixels)
+            .Where(s => !_coveredByS111(s.Position, time))
+            .Select(ToFeature)
+            .ToArray();
+        return (inView, features);
     }
 
     /// <inheritdoc />

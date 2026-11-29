@@ -74,7 +74,9 @@ more detail.
   it's created with `ownsSource: true`. It's an `IHostedDatasetProcessor`:
   `Start`, `IsActive` and `UpdateArea` reach a source that implements
   `IStartableDynamicSource`, `IPausableDynamicSource` or
-  `IAreaFilteredDynamicSource`.
+  `IAreaFilteredDynamicSource`. For an `ITimeDependentDynamicSource`
+  (`IsTimeDependent`), a render with a `RenderContext.PortrayalTime` draws
+  `FeaturesAt` that time, so two maps at two times each draw their own.
 - **`SourceRegistration`** and **`SourceRegistry`**: data sources that
   aren't files. See [Sources that aren't files](#sources-that-arent-files).
 - **`DatasetPipelineFactory`**: detects a file's product and creates its

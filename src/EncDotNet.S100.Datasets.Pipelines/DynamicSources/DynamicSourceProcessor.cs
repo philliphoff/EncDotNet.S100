@@ -109,6 +109,14 @@ public sealed class DynamicSourceProcessor :
     /// <summary>The source the processor reads.</summary>
     public IDynamicFeatureSource Source => _source;
 
+    /// <summary>
+    /// Whether the source's features depend on the time a map shows
+    /// (<see cref="ITimeDependentDynamicSource"/>): a render with a
+    /// <see cref="RenderContext.PortrayalTime"/> draws them at that time, so a
+    /// host sets each map's portrayal time on this dataset.
+    /// </summary>
+    public bool IsTimeDependent => _source is ITimeDependentDynamicSource;
+
     /// <inheritdoc />
     public SpecRef Spec { get; }
 
@@ -188,7 +196,11 @@ public sealed class DynamicSourceProcessor :
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var features = _source.CurrentFeatures;
+        // A source whose values depend on the time draws at the map's own
+        // time, so two maps at two times each draw theirs (S-98 §12.8.1).
+        var features = context?.PortrayalTime is { } time && _source is ITimeDependentDynamicSource timed
+            ? timed.FeaturesAt(time.Start)
+            : _source.CurrentFeatures;
         var instructions = new List<DrawingInstruction>();
         foreach (var feature in features)
         {

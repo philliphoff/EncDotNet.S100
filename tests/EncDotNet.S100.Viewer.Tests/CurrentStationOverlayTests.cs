@@ -24,6 +24,21 @@ public sealed class CurrentStationOverlayTests : IDisposable
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
     [Fact]
+    public async Task A_map_at_another_time_draws_the_same_stations_with_its_own_currents()
+    {
+        // Split map step 3 §2.7 (D27, #1803): each pane draws its own time.
+        var source = await Source((_, _) => false);
+        source.UpdateView(View(47.95, -122.58, 200_000));
+        var later = new DateTimeOffset(ViewTime.AddHours(3));
+
+        Assert.Same(source.CurrentFeatures, source.FeaturesAt(new DateTimeOffset(ViewTime)));
+        var atLater = source.FeaturesAt(later);
+        Assert.NotEmpty(atLater);
+        Assert.All(atLater, f => Assert.Equal(later.UtcDateTime, CurrentStationSource.GetState(f)!.Time));
+        Assert.All(source.CurrentFeatures, f => Assert.Equal(ViewTime, CurrentStationSource.GetState(f)!.Time));
+    }
+
+    [Fact]
     public async Task Current_stations_in_view_are_published_with_speed_direction_and_label()
     {
         var source = await Source((_, _) => false);

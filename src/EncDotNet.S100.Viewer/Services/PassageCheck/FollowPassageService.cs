@@ -12,6 +12,12 @@ namespace EncDotNet.S100.Viewer.Services.PassageCheck;
 /// live) turns it off, as does turning Check passage off.
 /// </para>
 /// <para>
+/// With the map split, it drives the time of the pane that was active when it
+/// was turned on, and the time link moves the others (split map step 3 §2.9).
+/// It turns off when that pane closes, or when that pane's time is set by
+/// anything else, including a move of another pane while the times are linked.
+/// </para>
+/// <para>
 /// A route without a departure is checked from the view time, so following
 /// would move its own departure. Turning Follow passage on therefore sets
 /// the route's departure to the one being checked first, as one undoable
@@ -23,11 +29,12 @@ internal sealed class FollowPassageService
     private readonly PassageCheckService _check;
     private readonly MapTimes _times;
     private DateTime? _applied;
+    private MapViewId? _map;
     private bool _applying;
 
     /// <summary>Follows <paramref name="check"/>'s passage with the active map's time.</summary>
     /// <param name="check">Check passage.</param>
-    /// <param name="times">Each map's view time; Follow passage sets the active map's (split map step 3, Q1).</param>
+    /// <param name="times">Each map's view time; Follow passage sets the time of the map active when it was turned on (split map step 3 §2.9).</param>
     public FollowPassageService(PassageCheckService check, MapTimes times)
     {
         ArgumentNullException.ThrowIfNull(check);
@@ -37,12 +44,17 @@ internal sealed class FollowPassageService
         _check.Changed += (_, _) => OnCheckChanged();
         _times.TimeChanged += (_, map) =>
         {
-            if (_times.IsSameMap(map, null) && _times.TimeOf(null) is { } time)
+            if (IsOn && _times.IsSameMap(map, _map) && _times.TimeOf(_map) is { } time)
                 OnViewTimeChanged(time);
         };
         _times.ModeChanged += (_, map) =>
         {
-            if (_times.IsSameMap(map, null) && _times.ModeOf(null) == TimeMode.Live)
+            if (IsOn && _times.IsSameMap(map, _map) && _times.ModeOf(_map) == TimeMode.Live)
+                SetOn(false);
+        };
+        _times.Views.ViewRemoved += (_, view) =>
+        {
+            if (IsOn && _map == view.Id)
                 SetOn(false);
         };
     }
@@ -59,6 +71,12 @@ internal sealed class FollowPassageService
 
     /// <summary>The view time Follow passage last set, or <c>null</c>.</summary>
     public DateTime? FollowedTime => IsOn ? _applied : null;
+
+    /// <summary>
+    /// The map whose time Follow passage sets: the one active when it was
+    /// turned on; <see langword="null"/> while it's off or no map is open.
+    /// </summary>
+    public MapViewId? FollowedMap => IsOn ? _map : null;
 
     /// <summary>Raised when <see cref="IsOn"/> or <see cref="CanFollow"/> may have changed.</summary>
     public event EventHandler? Changed;
@@ -77,6 +95,7 @@ internal sealed class FollowPassageService
             _check.SetDeparture(departure);
 
         IsOn = on;
+        _map = on ? _times.ActiveMap : null;
         if (!on)
             _applied = null;
         Changed?.Invoke(this, EventArgs.Empty);
@@ -120,13 +139,13 @@ internal sealed class FollowPassageService
         if (Target() is not { } target)
             return;
         var utc = target.UtcDateTime;
-        if (_applied == utc && _times.TimeOf(null) == utc)
+        if (_applied == utc && _times.TimeOf(_map) == utc)
             return;
         _applied = utc;
         _applying = true;
         try
         {
-            _times.SetTime(null, utc);
+            _times.SetTime(_map, utc);
         }
         finally
         {

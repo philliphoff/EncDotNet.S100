@@ -110,7 +110,7 @@ public sealed class NavigationalWarningsPanelTests : IDisposable
         public ObjectInformationSelection Selection { get; } = new();
         public NavigationalWarningsViewModel Panel { get; }
 
-        public Fixture(bool viewTime = false, FakeProcessor? processor = null)
+        public Fixture(bool viewTime = false, FakeProcessor? processor = null, IViewTime? time = null)
         {
             processor ??= new FakeProcessor("S-124",
                 (Warning("NAVAREA X", "112/26", "Drifting hazard", "Coral Sea", Oct(13, 6)), new GeoPosition(-15.2, 158.3)),
@@ -124,7 +124,7 @@ public sealed class NavigationalWarningsPanelTests : IDisposable
             Panel = TestNavigationalWarnings.Panel(
                 Service,
                 pick: Pick,
-                viewTime: new ViewTime(viewTime ? ViewAt : Now),
+                viewTime: time ?? new ViewTime(viewTime ? ViewAt : Now),
                 timeFormat: new Utc(),
                 viewport: new StaticCapabilityAccessor<IMapViewportController>(Viewport),
                 loader: Loader,
@@ -195,6 +195,31 @@ public sealed class NavigationalWarningsPanelTests : IDisposable
         Assert.False(ended.IsInForce);
         Assert.Equal(0.62, ended.RowOpacity);
         Assert.Equal("Ended 19 Oct · NAVAREA X", ended.SubText);
+    }
+
+    [Fact]
+    public void In_force_at_view_time_follows_the_active_panes_time()
+    {
+        // Split map step 3 (Q4, #1803): Map 1 at 20 Oct, Map 2 at 15 Oct.
+        var time = new TestTime(new FixedClock(Now));
+        var (one, two) = time.Split(ViewAt, Oct(15, 12));
+        var f = new Fixture(time: time.View);
+
+        // At 20 Oct 12:00, 108/26 has ended and 320/26 has started.
+        Assert.Equal("20 Oct 12:00", f.Panel.ViewTimeText);
+        Assert.Equal(
+            "[AUSCOAST 2 AMSA] | 320/26 | 314/26 | [NAVAREA X 3 AMSA] | 112/26 | 111/26 | 110/26 | [Not in force at view time 1 ]",
+            Shape(f.Panel));
+
+        // At 15 Oct 12:00, 108/26 is in force and 320/26 hasn't started.
+        time.Views.Activate(two);
+        Assert.Equal("15 Oct 12:00", f.Panel.ViewTimeText);
+        Assert.Equal(
+            "[AUSCOAST 1 AMSA] | 314/26 | [NAVAREA X 4 AMSA] | 112/26 | 111/26 | 110/26 | 108/26 | [Not in force at view time 1 ]",
+            Shape(f.Panel));
+
+        time.Views.Activate(one);
+        Assert.Equal("20 Oct 12:00", f.Panel.ViewTimeText);
     }
 
     [Fact]
