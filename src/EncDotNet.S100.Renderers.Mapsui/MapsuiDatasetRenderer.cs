@@ -224,6 +224,9 @@ public sealed class MapsuiDatasetRenderer
         VectorPortrayalResult result,
         IReadOnlyList<ILayer> reusableLayers)
     {
+        // This render's own pick report, kept even when a shared portrayal
+        // with the same instructions replaces the result below.
+        var drawnFeatures = result.DrawnFeatures;
         var assetCache = AssetCaches.GetValue(processor, static _ => new MapsuiRenderAssetCache());
 
         var layers = new List<ILayer>(result.SubLayers.Count);
@@ -377,6 +380,7 @@ public sealed class MapsuiDatasetRenderer
             CoverageGeometry = ToMercatorCoverage(result.CoverageAreas),
             SceneLayers = sceneLayers is { Count: > 0 } && sceneLayers.Count == layers.Count ? sceneLayers : null,
             ReusedStoredLayers = reused,
+            DrawnFeatures = drawnFeatures,
         };
     }
 

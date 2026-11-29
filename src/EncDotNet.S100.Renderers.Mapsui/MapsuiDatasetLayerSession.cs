@@ -1575,7 +1575,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         double? scaleResolution =
             query.Resolution is { } r && double.IsFinite(r) && r > 0 ? r : null;
 
-        List<(MapDatasetId Id, int StackRank, HashSet<string>? Suppressed)> pickable = [];
+        List<(MapDatasetId Id, int StackRank, HashSet<string>? Suppressed, IDrawnFeatureInfoSource? Drawn)> pickable = [];
         DateTime? currentTime;
         lock (_sync)
         {
@@ -1622,7 +1622,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
                     && entry.ContentMaxVisibleResolution is { } cutoff
                     && res > cutoff)
                     continue;
-                pickable.Add((id, index, suppressed.GetValueOrDefault(id.Value)));
+                pickable.Add((id, index, suppressed.GetValueOrDefault(id.Value), entry.DrawnFeatures));
             }
         }
 
@@ -1642,11 +1642,11 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         GeographicPickQuery query,
         double radius,
         DateTime? currentTime,
-        List<(MapDatasetId Id, int StackRank, HashSet<string>? Suppressed)> pickable,
+        List<(MapDatasetId Id, int StackRank, HashSet<string>? Suppressed, IDrawnFeatureInfoSource? Drawn)> pickable,
         CancellationToken cancellationToken)
     {
         var ranked = new List<(int StackRank, int PrimitiveRank, double Distance, S100Pick Pick)>();
-        foreach (var (id, stackRank, suppressed) in pickable)
+        foreach (var (id, stackRank, suppressed, drawn) in pickable)
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!_processorOwner.TryAcquire(id, out var lease))
@@ -1662,7 +1662,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
                 foreach (var longitude in WorldCopies.CandidateLongitudes(
                     query.Longitude, extent?.WestLongitude, extent?.EastLongitude))
                 {
-                    if (PickDataset(processor, id, stackRank, query.Latitude, longitude, radius, currentTime, suppressed, ranked))
+                    if (PickDataset(processor, drawn, id, stackRank, query.Latitude, longitude, radius, currentTime, suppressed, ranked))
                         break;
                 }
             }
@@ -1692,6 +1692,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
     /// </summary>
     private static bool PickDataset(
         IDatasetProcessor processor,
+        IDrawnFeatureInfoSource? drawn,
         MapDatasetId id,
         int stackRank,
         double latitude,
@@ -1708,8 +1709,11 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         {
             foreach (var hit in hits)
             {
-                var info = processor.GetFeatureInfoAt(hit.Ordinal)
-                    ?? processor.GetFeatureInfo(hit.FeatureRef);
+                // The report of what this map drew (its time and water
+                // level), when the render returned one.
+                var info = drawn is not null
+                    ? drawn.GetFeatureInfoAt(hit.Ordinal) ?? drawn.GetFeatureInfo(hit.FeatureRef)
+                    : processor.GetFeatureInfoAt(hit.Ordinal) ?? processor.GetFeatureInfo(hit.FeatureRef);
                 if (info is null)
                     continue;
                 info = PickContributorRegistry.Default.Apply(info, processor);
@@ -2954,6 +2958,9 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
 
         public double? ContentMaxVisibleResolution { get; set; }
 
+        /// <summary>The pick report of what this session's last render of the dataset drew.</summary>
+        public IDrawnFeatureInfoSource? DrawnFeatures { get; set; }
+
         public long Generation { get; set; }
 
         /// <summary>
@@ -2980,6 +2987,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             CellMinimumDisplayScale = result.CellMinimumDisplayScale;
             CellCompilationScale = result.CellCompilationScale;
             CellMaximumDisplayScale = result.CellMaximumDisplayScale;
+            DrawnFeatures = result.DrawnFeatures;
         }
 
         /// <summary>
@@ -3008,6 +3016,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             CellCompilationScale = null;
             CellMaximumDisplayScale = null;
             ContentMaxVisibleResolution = null;
+            DrawnFeatures = null;
         }
 
         public RenderingState CaptureRendering() => new(
@@ -3022,6 +3031,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             CellCompilationScale,
             CellMaximumDisplayScale,
             ContentMaxVisibleResolution,
+            DrawnFeatures,
             RenderedTime);
 
         public void RestoreRendering(RenderingState state)
@@ -3037,6 +3047,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             CellCompilationScale = state.CellCompilationScale;
             CellMaximumDisplayScale = state.CellMaximumDisplayScale;
             ContentMaxVisibleResolution = state.ContentMaxVisibleResolution;
+            DrawnFeatures = state.DrawnFeatures;
             RenderedTime = state.RenderedTime;
         }
     }
@@ -3053,6 +3064,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         int? CellCompilationScale,
         int? CellMaximumDisplayScale,
         double? ContentMaxVisibleResolution,
+        IDrawnFeatureInfoSource? DrawnFeatures,
         DateTime? RenderedTime);
 
     // A layer's state as its renderer built it, before the session applies

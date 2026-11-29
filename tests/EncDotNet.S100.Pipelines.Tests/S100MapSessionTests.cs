@@ -3,6 +3,7 @@ using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
+using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Renderers.Mapsui;
@@ -722,6 +723,43 @@ public class S100MapSessionTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal(shownId, Assert.Single(picks).DatasetId);
+    }
+
+    [Fact]
+    public async Task PickAsyncReportsWhatThisSessionsRenderDrew()
+    {
+        // Another map rendering the same processor since (split map step 3,
+        // #1795) doesn't change what this map's pick reports.
+        using var map = new Map();
+        using var s100 = IdentitySession(map);
+        var id = new MapDatasetId("dataset");
+        var processor = new StubProcessor(id.Value)
+        {
+            Hits = [Hit(0, "x", S100GeometryType.Point)],
+            DrawnFeatures = render => new RenderStampedFeatureInfo(render),
+        };
+        await s100.AddDatasetAsync(Dataset(id), processor, cancellationToken: TestContext.Current.CancellationToken);
+        await processor.BuildVectorPortrayalAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+        var pick = Assert.Single(await s100.Query.PickAsync(
+            new GeographicPickQuery { Latitude = 0, Longitude = 0 },
+            TestContext.Current.CancellationToken));
+
+        Assert.Equal(2, processor.RenderCount);
+        Assert.Equal("1", Assert.Single(pick.Info.Attributes).RawValue);
+    }
+
+    // A pick report that says which render drew it.
+    private sealed class RenderStampedFeatureInfo(int render) : IDrawnFeatureInfoSource
+    {
+        public FeatureInfo? GetFeatureInfo(string featureRef) => new()
+        {
+            FeatureRef = featureRef,
+            FeatureType = "Stub",
+            Attributes = [new PickAttribute { Code = "render", Name = "Render", RawValue = render.ToString(System.Globalization.CultureInfo.InvariantCulture) }],
+        };
+
+        public FeatureInfo? GetFeatureInfoAt(int ordinal) => GetFeatureInfo("x");
     }
 
     [Fact]

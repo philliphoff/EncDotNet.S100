@@ -79,12 +79,12 @@ public sealed class Part3WaterLevelAdjustmentTests
         var ct = TestContext.Current.CancellationToken;
         var adjustment = await AdjustmentAsync(applyUndeclaredDatum: true, ct);
         var processor = await S164Portrayal.OpenAsync(ExchangeSet, Cell, ct);
-        _ = await InstructionsAsync(processor, adjustment, ct);
+        var drawn = (await PortrayAsync(processor, adjustment, ct)).DrawnFeatures!;
 
         var dataset = LoadedDatasetProjector.Project(new DatasetId(Cell), processor)!;
         var depthArea = FeatureAccessor.GetFeatures(dataset)!
             .Where(f => f.FeatureType == "DepthArea")
-            .Select(f => processor.GetFeatureInfo(f.Id))
+            .Select(f => drawn.GetFeatureInfo(f.Id))
             .First(info => info!.Attributes.Any(a => a.Code == "waterLevelAdjustment"))!;
 
         var water = Assert.Single(depthArea.Attributes, a => a.Code == "waterLevelAdjustment");
@@ -138,7 +138,13 @@ public sealed class Part3WaterLevelAdjustmentTests
     private static async Task<IReadOnlyList<DrawingInstruction>> InstructionsAsync(
         S101DatasetProcessor processor, IDepthAdjustment? adjustment, CancellationToken ct)
     {
-        var result = await processor.BuildVectorPortrayalAsync(
+        var result = await PortrayAsync(processor, adjustment, ct);
+        return [.. result.SubLayers.SelectMany(l => l.Instructions)];
+    }
+
+    private static Task<VectorPortrayalResult> PortrayAsync(
+        S101DatasetProcessor processor, IDepthAdjustment? adjustment, CancellationToken ct) =>
+        processor.BuildVectorPortrayalAsync(
             new RenderContext
             {
                 EcdisDisplay = new EcdisDisplaySettings { Category = EcdisDisplayCategory.OtherInformation },
@@ -146,8 +152,6 @@ public sealed class Part3WaterLevelAdjustmentTests
                 DepthAdjustment = adjustment,
             },
             ct);
-        return [.. result.SubLayers.SelectMany(l => l.Instructions)];
-    }
 
     private static IReadOnlyList<Isoline> SafetyLines(CoveragePortrayalResult result) =>
         result.SubLayers.OfType<IsolineCoverageSubLayer>().Single(l => l.LayerKey == S102DatasetProcessor.SafetyContourLayerKey).Isolines;

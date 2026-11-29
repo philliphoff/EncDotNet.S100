@@ -105,4 +105,13 @@ public sealed class MapsuiDatasetResult
     /// put on the map, rather than built from the portrayal.
     /// </summary>
     public int ReusedStoredLayers { get; init; }
+
+    /// <summary>
+    /// The pick report of the features as this render drew them
+    /// (<see cref="Datasets.Pipelines.Portrayal.VectorPortrayalResult.DrawnFeatures"/>).
+    /// The map session picks through it, so a pick reports what its own map
+    /// drew. Null when the product's report doesn't depend on the render, or
+    /// the layers came from a stored scene.
+    /// </summary>
+    public Datasets.Pipelines.Portrayal.IDrawnFeatureInfoSource? DrawnFeatures { get; init; }
 }
