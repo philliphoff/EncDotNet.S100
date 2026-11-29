@@ -39,17 +39,9 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
     private readonly Dictionary<string, SurfaceCurrentStation> _stationsById = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// Last time-step selected via <see cref="RenderHeadlessAsync"/> for a station
-    /// series. Cached so <see cref="GetFeatureInfo"/> reports the sample
-    /// at the same time the rendered arrow is showing. <c>null</c> until
-    /// the first render.
-    /// </summary>
-    private DateTime? _stationSelectedTime;
-
-    /// <summary>
     /// Prefix used on <c>MapsuiDisplayListRenderer.FeatureRefKey</c>
     /// tags for station-series point features. The remainder is the
-    /// station identifier. <see cref="GetFeatureInfo"/> recognises this
+    /// station identifier. <see cref="GetFeatureInfo(string)"/> recognises this
     /// prefix to route station picks back through this processor.
     /// </summary>
     internal const string StationFeatureRefPrefix = "station:";
@@ -395,22 +387,14 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
 
     private async Task<CoveragePortrayalResult> BuildGriddedAsync(RenderContext? context, CancellationToken cancellationToken)
     {
-        var source = _source!;
         var catalogue = _catalogue!;
         var provider = _provider!;
         await catalogue.SwitchPaletteAsync(context?.Palette ?? PaletteType.Day, cancellationToken).ConfigureAwait(false);
 
-        DateTime selectedTime;
-        if (context?.TimeStep is { } timeStep)
-        {
-            source.SelectTime(timeStep);
-            selectedTime = timeStep;
-        }
-        else
-        {
-            selectedTime = source.AvailableTimes[0];
-            source.SelectTime(selectedTime);
-        }
+        // A copy at the step: the shared source never moves, so picks and
+        // site searches outside the render gate read a stable source.
+        var selectedTime = context?.TimeStep ?? _source!.AvailableTimes[0];
+        var source = _source!.AtTime(selectedTime);
 
         var metadata = source.Metadata;
 
@@ -548,15 +532,10 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         if (_source is null || _catalogue is null || _provider is null)
             throw new InvalidOperationException("The S-111 dataset has no renderable data source.");
 
-        var source = _source;
+        var source = _source.AtTime(context?.TimeStep ?? _source.AvailableTimes[0]);
         var catalogue = _catalogue;
         var provider = _provider;
         await catalogue.SwitchPaletteAsync(context?.Palette ?? PaletteType.Day, cancellationToken).ConfigureAwait(false);
-
-        if (context?.TimeStep is { } timeStep)
-            source.SelectTime(timeStep);
-        else
-            source.SelectTime(source.AvailableTimes[0]);
 
         var styledLayer = (StyledCoverageLayer)await new PortrayalPipeline()
             .ProcessAsync(source, catalogue, mariner: context?.Mariner ?? MarinerSettings.Default, cancellationToken: cancellationToken)
@@ -619,8 +598,6 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         {
             selectedTime = ds.MinTime ?? DateTime.UtcNow;
         }
-
-        _stationSelectedTime = selectedTime;
 
         // Every DCF uses the catalogue's SCAROW arrows: S-111 Ed 2.0.0 §9.2.4
         // requires the same arrow for the same speed "regardless of the source
@@ -770,14 +747,22 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
     }
 
     /// <summary>
-    /// Resolves dcf8 station picks routed via the Mapsui
-    /// <c>MapsuiDisplayListRenderer.FeatureRefKey</c> tag the
-    /// arrow layer attaches to each station point. Refs are formatted as
-    /// <c>"station:&lt;id&gt;"</c> (see <see cref="StationFeatureRefPrefix"/>).
-    /// For dcf2 gridded datasets and other refs this returns <c>null</c>;
-    /// callers should fall back to <see cref="GetCoverageInfo"/>.
+    /// Resolves a station pick at the station's first sample; see
+    /// <see cref="GetFeatureInfo(string, DateTime?)"/> to pick at a time.
     /// </summary>
-    public FeatureInfo? GetFeatureInfo(string featureRef)
+    public FeatureInfo? GetFeatureInfo(string featureRef) => GetFeatureInfo(featureRef, time: null);
+
+    /// <summary>
+    /// Resolves a station pick (<c>"station:&lt;id&gt;"</c>, see
+    /// <see cref="StationFeatureRefPrefix"/>) at the sample nearest
+    /// <paramref name="time"/>, or the station's first sample when it is
+    /// <c>null</c>. Returns <c>null</c> for a gridded dataset and other refs;
+    /// callers fall back to <see cref="GetCoverageInfo"/>.
+    /// </summary>
+    /// <param name="featureRef">The station's feature ref.</param>
+    /// <param name="time">The time the picked map shows, or <c>null</c>.</param>
+    /// <returns>The station's information, or <c>null</c>.</returns>
+    public FeatureInfo? GetFeatureInfo(string featureRef, DateTime? time)
     {
         ArgumentNullException.ThrowIfNull(featureRef);
 
@@ -789,7 +774,7 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         if (!_stationsById.TryGetValue(id, out var station))
             return null;
 
-        return BuildStationFeatureInfo(station, _stationSelectedTime);
+        return BuildStationFeatureInfo(station, time);
     }
 
     private FeatureInfo BuildStationFeatureInfo(SurfaceCurrentStation station, DateTime? time)
@@ -925,8 +910,10 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
         if (source.AvailableTimes.Count == 0)
             return null;
 
+        // Sample a copy positioned at the time, so the pick neither races a
+        // render of another map pane nor moves the shared selection.
         var selectedTime = time ?? source.AvailableTimes[0];
-        source.SelectTime(selectedTime);
+        source = source.AtTime(selectedTime);
 
         var sample = CoveragePickHelper.Sample(source, _crsTransformFactory, latitude, longitude);
         if (sample is null)

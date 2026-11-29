@@ -8,7 +8,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// renderer-neutral unit of a geographic pick. Carries just enough to rank the
 /// hit and to resolve the full <see cref="FeatureInfo"/> from the same
 /// processor via <see cref="IDatasetProcessor.GetFeatureInfoAt"/>
-/// (collision-free) or <see cref="IDatasetProcessor.GetFeatureInfo"/>.
+/// (collision-free) or <see cref="IDatasetProcessor.GetFeatureInfo(string)"/>.
 /// </summary>
 public sealed record FeatureGeometryHit
 {

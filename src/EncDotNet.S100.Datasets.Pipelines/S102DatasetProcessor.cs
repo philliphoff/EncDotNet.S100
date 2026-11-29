@@ -40,7 +40,15 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustableProcessor, ICoveragePortrayalSource, IHeadlessImageRenderer, ITimeAwareDatasetProcessor, IDisposable, ILoadedDatasetProjection, ICoverageSampler
 {
     private readonly S102Dataset _dataset;
+    // The render source: each render selects the overview level for its
+    // viewport, under the render gate.
     private readonly S102CoverageSource _source;
+
+    // A second source over the same grids that stays at the base level. Picks,
+    // site searches and the catalog payload read it, outside the render gate,
+    // so they never see the overview level a render of another map pane (or a
+    // half-made selection) left on _source.
+    private readonly S102CoverageSource _baseSource;
     private readonly int? _cellMinimumDisplayScale;
     private readonly S102PortrayalCatalogue _catalogue;
     private readonly ICrsTransformFactory _crsTransformFactory;
@@ -72,18 +80,18 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     public DatasetMetadata Metadata => _metadata ??= BuildMetadata();
 
     /// <inheritdoc />
-    public LoadedDatasetData CreateLoadedData() => new S102CoverageData(_source);
+    public LoadedDatasetData CreateLoadedData() => new S102CoverageData(_baseSource);
 
     /// <inheritdoc />
     /// <remarks>Depth and uncertainty at the cell containing the point; no time dimension.</remarks>
-    public CoverageSiteSearch FindSites(CoverageSampleQuery query) => new S102CoverageSampler(_source).FindSites(query);
+    public CoverageSiteSearch FindSites(CoverageSampleQuery query) => new S102CoverageSampler(_baseSource).FindSites(query);
 
     private DatasetMetadata BuildMetadata()
     {
         // Native CRS units, labelled by HorizontalCrsEpsg — the same value
         // S102DatasetReader.ReadMetadata probes, so a probed and a loaded
         // dataset agree. Consumers reproject via GetGeographicExtent.
-        var extent = _source.Metadata.NativeExtent;
+        var extent = _baseSource.Metadata.NativeExtent;
         return new DatasetMetadata
         {
             Spec = Spec,
@@ -196,11 +204,12 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             }
         }
         _source = new S102CoverageSource(_dataset);
+        _baseSource = new S102CoverageSource(_dataset);
 
         // Read before any overview level is selected: the cutoff follows the
         // full-resolution grid.
         _cellMinimumDisplayScale = GridDisplayScale.FromGrid(
-            _source.Metadata.GridMetadata,
+            _baseSource.Metadata.GridMetadata,
             geographic: (_dataset.HorizontalCRS ?? 4326) == 4326);
 
         Spec = HdfDeclaredSpec.Resolve(_dataset.DeclaredProductSpecification, "S-102");
@@ -497,7 +506,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             return cached;
         }
 
-        var extent = _source.Metadata.GetGeographicExtent(_crsTransformFactory);
+        var extent = _baseSource.Metadata.GetGeographicExtent(_crsTransformFactory);
         var bounds = new GeographicBounds(
             extent.WestLongitude, extent.SouthLatitude, extent.EastLongitude, extent.NorthLatitude);
         _coverageExtent = bounds;
@@ -641,7 +650,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// </remarks>
     public FeatureInfo? GetCoverageInfo(double latitude, double longitude, DateTime? time)
     {
-        var sample = CoveragePickHelper.Sample(_source, _crsTransformFactory, latitude, longitude);
+        var sample = CoveragePickHelper.Sample(_baseSource, _crsTransformFactory, latitude, longitude);
         if (sample is null)
             return null;
 
@@ -698,7 +707,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// <returns>The bathymetric sample, or <c>null</c>.</returns>
     public S102DepthProbe? SampleBaseDepth(double latitude, double longitude)
     {
-        var sample = CoveragePickHelper.Sample(_source, _crsTransformFactory, latitude, longitude);
+        var sample = CoveragePickHelper.Sample(_baseSource, _crsTransformFactory, latitude, longitude);
         if (sample is null)
             return null;
 

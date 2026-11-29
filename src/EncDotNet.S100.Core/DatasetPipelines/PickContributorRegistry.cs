@@ -7,7 +7,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// <remarks>
 /// <para>
 /// Hosts call <see cref="Apply"/> on the result of
-/// <see cref="IDatasetProcessor.GetFeatureInfo"/> (SoundCharts' pick report,
+/// <see cref="IDatasetProcessor.GetFeatureInfo(string)"/> (SoundCharts' pick report,
 /// the map session's pick, <c>S100FeatureCatalogue</c>), and MCP calls
 /// <see cref="Contribute"/> for features it reads from the catalogue, so a
 /// contribution shows up in each of them.

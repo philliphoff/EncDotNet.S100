@@ -5,7 +5,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// <summary>
 /// Adds a <see cref="PickSection"/> to a picked feature, from any product or
 /// source whose feature it accepts. Contributors run when a feature is
-/// described, after the processor's <see cref="IDatasetProcessor.GetFeatureInfo"/>,
+/// described, after the processor's <see cref="IDatasetProcessor.GetFeatureInfo(string)"/>,
 /// and never change which features a pick finds or their order.
 /// </summary>
 /// <remarks>

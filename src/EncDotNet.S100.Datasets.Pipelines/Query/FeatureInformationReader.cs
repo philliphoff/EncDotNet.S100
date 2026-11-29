@@ -27,7 +27,7 @@ public sealed record FeatureInformation(FeatureInfo Info, IS100Feature? Feature,
 /// <summary>
 /// Reads the Object Information of a feature in a headless catalogue's
 /// dataset (<see cref="IDatasetCatalog"/>) the way the viewer's processors
-/// build it (<see cref="IDatasetProcessor.GetFeatureInfo"/>): S-101, S-401
+/// build it (<see cref="IDatasetProcessor.GetFeatureInfo(string)"/>): S-101, S-401
 /// and translated S-57 cells from the feature record, with repeated and
 /// complex attributes and the information types the feature links to; AML
 /// from its cell; GML products from their simple and complex attributes.
