@@ -278,16 +278,16 @@ public sealed class MapsuiDatasetLayerSessionTests
                 new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             started.Add(startedSignal);
             processor.RenderStarted = startedSignal;
-            processor.Delay = TimeSpan.FromSeconds(30);
+            processor.HoldUntilReleased = true;
         }
 
         var refresh = session.RefreshAsync(MapPresentationState.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         // Both portrayals must start before either is released — proof the refresh
         // re-portrays concurrently. A serial refresh would block on the first
-        // cell's 30s delay and never start the second.
+        // cell's hold and never start the second.
         var allStarted = Task.WhenAll(started.Select(s => s.Task));
-        var winner = await Task.WhenAny(allStarted, Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        var winner = await Task.WhenAny(allStarted, Task.Delay(TestWaits.Signal, TestContext.Current.CancellationToken));
         Assert.Same(allStarted, winner);
 
         foreach (var processor in processors)
@@ -311,7 +311,7 @@ public sealed class MapsuiDatasetLayerSessionTests
         {
             var processor = new StubProcessor(id.Value)
             {
-                Delay = TimeSpan.FromSeconds(30),
+                HoldUntilReleased = true,
                 RenderStarted = new TaskCompletionSource(
                     TaskCreationOptions.RunContinuationsAsynchronously),
             };
@@ -324,7 +324,7 @@ public sealed class MapsuiDatasetLayerSessionTests
         // Both portrayals start before either is released. A render that waited
         // for every other render would block on the first cell's 30s delay.
         var allStarted = Task.WhenAll(processors.Select(p => p.RenderStarted!.Task));
-        var winner = await Task.WhenAny(allStarted, Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        var winner = await Task.WhenAny(allStarted, Task.Delay(TestWaits.Signal, TestContext.Current.CancellationToken));
         Assert.Same(allStarted, winner);
 
         foreach (var processor in processors)
@@ -352,12 +352,12 @@ public sealed class MapsuiDatasetLayerSessionTests
         await session.RenderAsync(b, MapPresentationState.Default, TestContext.Current.CancellationToken);
 
         // A single render of a is in flight and blocked.
-        processorA.Delay = TimeSpan.FromSeconds(30);
+        processorA.HoldUntilReleased = true;
         processorA.RenderStarted = new TaskCompletionSource(
             TaskCreationOptions.RunContinuationsAsynchronously);
         var renderA = session.RenderAsync(a, MapPresentationState.Default, TestContext.Current.CancellationToken);
-        await processorA.RenderStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-        processorA.Delay = TimeSpan.Zero;
+        await processorA.RenderStarted.Task.WaitAsync(TestWaits.Signal, TestContext.Current.CancellationToken);
+        processorA.HoldUntilReleased = false;
         processorA.RenderStarted = null;
 
         // The refresh waits for that render; a render of b asked for after the
@@ -371,9 +371,9 @@ public sealed class MapsuiDatasetLayerSessionTests
 
         processorA.ReleaseDelayedRender.TrySetResult();
 
-        Assert.NotNull(await renderA.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
-        Assert.True(await refresh.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
-        Assert.NotNull(await renderB.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+        Assert.NotNull(await renderA.WaitAsync(TestWaits.Signal, TestContext.Current.CancellationToken));
+        Assert.True(await refresh.WaitAsync(TestWaits.Signal, TestContext.Current.CancellationToken));
+        Assert.NotNull(await renderB.WaitAsync(TestWaits.Signal, TestContext.Current.CancellationToken));
         Assert.Equal(3, processorB.RenderCount);
     }
 
@@ -658,7 +658,7 @@ public sealed class MapsuiDatasetLayerSessionTests
         await session.RenderAsync(id, MapPresentationState.Default, TestContext.Current.CancellationToken);
         var original = Assert.Single(map.DatasetLayers());
 
-        processor.Delay = TimeSpan.FromSeconds(10);
+        processor.HoldUntilReleased = true;
         using var cancellation = new CancellationTokenSource(
             TimeSpan.FromMilliseconds(25));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
@@ -909,14 +909,14 @@ public sealed class MapsuiDatasetLayerSessionTests
         await session.RenderAsync(id, MapPresentationState.Default, TestContext.Current.CancellationToken);
 
         processor.Version = 2;
-        processor.Delay = TimeSpan.FromSeconds(5);
+        processor.HoldUntilReleased = true;
         processor.RenderStarted = new TaskCompletionSource(
             TaskCreationOptions.RunContinuationsAsynchronously);
         var staleRender = session.RenderAsync(id, MapPresentationState.Default, TestContext.Current.CancellationToken);
-        await processor.RenderStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await processor.RenderStarted.Task.WaitAsync(TestWaits.Signal, TestContext.Current.CancellationToken);
 
         processor.Version = 3;
-        processor.Delay = TimeSpan.Zero;
+        processor.HoldUntilReleased = false;
         processor.RenderStarted = null;
         var current = await session.RenderAsync(id, MapPresentationState.Default, TestContext.Current.CancellationToken);
         processor.ReleaseDelayedRender.TrySetResult();
@@ -940,7 +940,7 @@ public sealed class MapsuiDatasetLayerSessionTests
         var processor = new StubProcessor(id.Value)
         {
             Version = 2,
-            Delay = TimeSpan.FromSeconds(5),
+            HoldUntilReleased = true,
             RenderStarted = new TaskCompletionSource(
                 TaskCreationOptions.RunContinuationsAsynchronously),
         };
@@ -948,7 +948,7 @@ public sealed class MapsuiDatasetLayerSessionTests
         session.SetDataset(Dataset(id));
 
         var render = session.RenderAsync(id, MapPresentationState.Default, TestContext.Current.CancellationToken);
-        await processor.RenderStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await processor.RenderStarted.Task.WaitAsync(TestWaits.Signal, TestContext.Current.CancellationToken);
         Assert.True(session.RemoveDataset(id));
         processor.ReleaseDelayedRender.TrySetResult();
 
@@ -968,7 +968,7 @@ public sealed class MapsuiDatasetLayerSessionTests
         var processor = new StubProcessor(id.Value)
         {
             Version = 2,
-            Delay = TimeSpan.FromSeconds(5),
+            HoldUntilReleased = true,
             RenderStarted = new TaskCompletionSource(
                 TaskCreationOptions.RunContinuationsAsynchronously),
         };
@@ -976,11 +976,11 @@ public sealed class MapsuiDatasetLayerSessionTests
         session.SetDataset(Dataset(id));
 
         var staleRender = session.RenderAsync(id, MapPresentationState.Default, TestContext.Current.CancellationToken);
-        await processor.RenderStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await processor.RenderStarted.Task.WaitAsync(TestWaits.Signal, TestContext.Current.CancellationToken);
         Assert.True(session.RemoveDataset(id, removeProcessor: false));
         session.SetDataset(Dataset(id));
         processor.Version = 3;
-        processor.Delay = TimeSpan.Zero;
+        processor.HoldUntilReleased = false;
         processor.RenderStarted = null;
         var current = await session.RenderAsync(id, MapPresentationState.Default, TestContext.Current.CancellationToken);
         processor.ReleaseDelayedRender.TrySetResult();
@@ -1489,14 +1489,14 @@ public sealed class MapsuiDatasetLayerSessionTests
         var id = new MapDatasetId("dataset");
         var processor = new StubProcessor(id.Value)
         {
-            Delay = TimeSpan.FromSeconds(5),
+            HoldUntilReleased = true,
             RenderStarted = new TaskCompletionSource(
                 TaskCreationOptions.RunContinuationsAsynchronously),
         };
         Assert.True(owner.TryRegister(id, processor));
         session.SetDataset(Dataset(id));
         var initial = session.RenderAsync(id, MapPresentationState.Default, TestContext.Current.CancellationToken);
-        await processor.RenderStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await processor.RenderStarted.Task.WaitAsync(TestWaits.Signal, TestContext.Current.CancellationToken);
 
         var refresh = session.RefreshAsync(MapPresentationState.Default, cancellationToken: TestContext.Current.CancellationToken);
         Assert.False(initial.IsCompleted);

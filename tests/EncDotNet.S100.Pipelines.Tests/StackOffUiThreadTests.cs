@@ -417,7 +417,7 @@ public sealed class StackOffUiThreadTests
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(20);
+        var deadline = DateTime.UtcNow + TestWaits.Signal;
         while (!condition())
         {
             Assert.True(DateTime.UtcNow < deadline, "timed out");
