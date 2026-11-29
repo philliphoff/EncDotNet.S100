@@ -43,7 +43,8 @@ step 3 steps with a fixed offset.
 
 This note designs step 1 in full. For steps 2 and 3 it says only enough
 to make sure that step 1 doesn't block them. Step 2 is designed in
-[dual-map-step2.md](dual-map-step2.md).
+[dual-map-step2.md](dual-map-step2.md), and step 3 in
+[dual-map-step3.md](dual-map-step3.md).
 
 ## 1. Findings
 

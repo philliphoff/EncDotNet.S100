@@ -62,7 +62,7 @@ public sealed class ChartReferencePanelPolishTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task A_symbol_keeps_its_inset_inside_the_tile_and_a_fill_still_fills_it()
+    public async Task A_symbol_and_a_fill_patch_keep_their_inset_inside_the_tile()
     {
         using var f = new ChartReferenceServiceTests.Fixture("S-101");
         using var cache = new ChartReferenceGlyphCache(PaletteType.Day);
@@ -93,13 +93,17 @@ public sealed class ChartReferencePanelPolishTests : IDisposable
             p.X >= inset && p.Y >= inset && p.X < symbol.Width - inset && p.Y < symbol.Height - inset,
             $"ink at {p} in the {inset} px inset"));
 
-        // A fill reads as an area: its pattern spans more than an inset glyph could.
+        // A fill is an inset area patch, as a colour fill is (#1682): its
+        // pattern and edge keep the same inset, and the edged patch spans it.
         using var area = Decode(fill.Glyph);
-        var pattern = Inked(area);
-        Assert.NotEmpty(pattern);
+        var patch = Inked(area);
+        Assert.NotEmpty(patch);
+        Assert.All(patch, p => Assert.True(
+            p.X >= inset && p.Y >= inset && p.X < area.Width - inset && p.Y < area.Height - inset,
+            $"ink at {p} in the {inset} px inset"));
         Assert.True(
-            pattern.Max(p => p.X) - pattern.Min(p => p.X) > area.Width - 2 * inset,
-            $"pattern spans {pattern.Min(p => p.X)}..{pattern.Max(p => p.X)} of {area.Width}");
+            patch.Max(p => p.X) - patch.Min(p => p.X) >= 0.85 * (area.Width - 2 * inset),
+            $"patch spans {patch.Min(p => p.X)}..{patch.Max(p => p.X)} of {area.Width}");
     }
 
     [AvaloniaFact]

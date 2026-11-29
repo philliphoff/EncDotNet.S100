@@ -138,7 +138,10 @@ These types are in the `EncDotNet.S100.Renderers.Skia.Scene` namespace.
   as a 40 px tile: a symbol keeps its aspect ratio, and a line sample shows
   at least one whole interval of its pattern. Its optional `padding` keeps a
   symbol or line sample that far inside the box, while a swatch or fill still
-  fills it.
+  fills it. A `FillLegendEntry` with an `Edge` colour, as Chart reference
+  makes, is drawn instead as an inset area patch: a rounded square kept
+  `padding` inside the box, with the pattern clipped inside it and an edge
+  round it. The Legend's fill rows have no edge.
 
 ## Linux arm64 native dependency
 

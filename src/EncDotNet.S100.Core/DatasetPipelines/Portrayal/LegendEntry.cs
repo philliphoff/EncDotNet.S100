@@ -123,6 +123,16 @@ public sealed record FillLegendEntry(LegendFillPattern Fill, string Label) : Leg
     /// drawn for the legend alone.
     /// </summary>
     public string? AreaFillName { get; init; }
+
+    /// <summary>
+    /// The colour of an edge round the fill as a hex string, or
+    /// <see langword="null"/> (the default). With an edge the glyph is an
+    /// inset area patch, a rounded square with the pattern clipped inside it
+    /// and edged in this colour, as Chart reference shows a colour-fill
+    /// feature type (#1682); without one the fill fills the glyph box, as the
+    /// Legend shows it.
+    /// </summary>
+    public string? Edge { get; init; }
 }
 
 /// <summary>
