@@ -6,6 +6,14 @@ month. For package versions and release assets, see
 
 ## November 2026
 
+- **Key line for S-102 picks.** Picking an S-102 surface in Object
+  information now shows the depth band the value falls in, such as
+  "Shallow Water, 0–30 m", with its **In legend** link. It had shown
+  neither, because the Legend labels the band with its range. Picks of
+  S-111 speed bands and weather fields find their band the same way,
+  south of the equator too
+  ([#1697](https://github.com/philliphoff/EncDotNet.S100/issues/1697)).
+
 - **Patterned areas in the chart reference match colour areas.** A feature
   type led by an area fill pattern, such as Seabed Area or Quality of
   Bathymetric Data, now shows the pattern inside the same inset, edged
