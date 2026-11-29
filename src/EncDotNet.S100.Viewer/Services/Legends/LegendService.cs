@@ -538,8 +538,7 @@ internal sealed class LegendService : IDisposable
         {
             var item = stack[i];
             if (!string.Equals(item.SourceDatasetId, datasetId, StringComparison.Ordinal)
-                || LegendOf(item) is not { } sub
-                || RowLabelOf(item.Item.Payload, hit, latitude) is not { } label)
+                || LegendOf(item) is not { } sub)
             {
                 continue;
             }
@@ -547,11 +546,11 @@ internal sealed class LegendService : IDisposable
             var id = ProductLegends.SectionId(sub.Spec ?? hit.ProductSpec ?? string.Empty, sub.Key);
             if (Sections.FirstOrDefault(s => s.Id == id) is not { } section)
                 continue;
-            var row = section.Groups
+            var rows = section.Groups
                 .Where(g => g.Key == sub.Key)
                 .SelectMany(g => g.Rows)
-                .FirstOrDefault(r => string.Equals(r.Label, label, StringComparison.Ordinal));
-            if (row is not null)
+                .ToList();
+            if (RowOf(item.Item.Payload, rows, hit, latitude) is { } row)
                 return new LegendRowMatch(section, row);
         }
         return null;
@@ -717,19 +716,59 @@ internal sealed class LegendService : IDisposable
         }
     }
 
-    private static string? RowLabelOf(object payload, PickHit hit, double? latitude) => payload switch
+    // The row of a section group a picked feature is drawn with. A ramp's
+    // band is matched by its index (LegendEntry.Band), not its text: the
+    // legend may label a band with its range too, as S-102's depth legend
+    // does ("Shallow water, 0–30 m"), where the scheme has the bare name
+    // (#1697). A row without an index is matched by the band's label.
+    private static LegendEntry? RowOf(object payload, IReadOnlyList<LegendEntry> rows, PickHit hit, double? latitude) => payload switch
     {
         CoverageStackPayload { SubLayer: GridCoverageSubLayer { Coverage.ColorScheme: { } scheme } } =>
-            ValueOf(hit, scheme.FieldName) is { } value
-                ? scheme.Bands.FirstOrDefault(b => value >= b.MinValue && value < b.MaxValue)?.Label
-                : null,
+            BandRow(rows, ValueOf(hit, scheme.FieldName), scheme.Bands, b => (b.MinValue, b.MaxValue, b.Label)),
+        // South of the equator the arrows come from the southern list, at the
+        // same indices as the legend's northern bands.
         CoverageStackPayload { SubLayer: ArrowCoverageSubLayer { Coverage.SymbolScheme: { } symbols } } =>
-            ValueOf(hit, symbols.ValueFieldName) is { } value
-                ? symbols.Resolve(value, latitude ?? 0)?.Label
-                : null,
-        VectorStackPayload vector => VectorRowLabel(vector.SubLayer, hit),
+            BandRow(
+                rows,
+                ValueOf(hit, symbols.ValueFieldName),
+                latitude < 0 && symbols.SouthernHemisphereBands is { } southern ? southern : symbols.Bands,
+                b => (b.MinValue, b.MaxValue, b.Label)),
+        VectorStackPayload vector => VectorRowLabel(vector.SubLayer, hit) is { } label
+            ? rows.FirstOrDefault(r => string.Equals(r.Label, label, StringComparison.Ordinal))
+            : null,
         _ => null,
     };
+
+    // The row of the band a picked value falls in.
+    private static LegendEntry? BandRow<TBand>(
+        IReadOnlyList<LegendEntry> rows, float? value, IReadOnlyList<TBand> bands, Func<TBand, (float Min, float Max, string? Label)> range)
+    {
+        if (value is not { } v)
+            return null;
+        for (var i = 0; i < bands.Count; i++)
+        {
+            var (min, max, label) = range(bands[i]);
+            if (v >= min && v < max)
+                return RowOfBand(rows, i, label);
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// The legend row of a ramp's band: the row with the band's index
+    /// (<see cref="LegendEntry.Band"/>), or for rows without one the row
+    /// labelled as the band. Shared by a pick's key line (#1697) and the
+    /// band a hovered row tints (<see cref="LegendBandTinter.BandIndex"/>, its inverse).
+    /// </summary>
+    /// <param name="rows">The sub-layer group's legend rows.</param>
+    /// <param name="band">The band's index in its scheme, lowest first.</param>
+    /// <param name="bandLabel">The band's label in its scheme.</param>
+    internal static LegendEntry? RowOfBand(IReadOnlyList<LegendEntry> rows, int band, string? bandLabel)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return rows.FirstOrDefault(r => r.Band == band)
+            ?? (bandLabel is null ? null : rows.FirstOrDefault(r => r.Band is null && string.Equals(r.Label, bandLabel, StringComparison.Ordinal)));
+    }
 
     // A vector layer's row for a feature it draws.
     private static string? VectorRowLabel(VectorSubLayer subLayer, PickHit hit)
