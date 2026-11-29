@@ -38,7 +38,8 @@ internal sealed class ChartReferenceGlyphCache : IDisposable
     /// <summary>
     /// The space kept around a symbol or line sample inside its tile, as a
     /// fraction of the tile's shorter side (#1657): 5.6 px on a 40 px tile,
-    /// 13.4 px on the 96 px hero glyph. Swatches and fills still fill the tile.
+    /// 13.4 px on the 96 px hero glyph. An area patch, colour or pattern, is kept
+    /// inside it too (#1682).
     /// </summary>
     public const float PaddingFraction = 0.14f;
 

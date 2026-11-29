@@ -6,6 +6,15 @@ month. For package versions and release assets, see
 
 ## November 2026
 
+- **Patterned areas in the chart reference match colour areas.** A feature
+  type led by an area fill pattern, such as Seabed Area or Quality of
+  Bathymetric Data, now shows the pattern inside the same inset, edged
+  rounded patch as a colour-fill area such as Depth Area, instead of filling
+  the whole tile. This applies in the Chart reference activity, its study
+  page, the Reference tab's entries and variant tables, and
+  `s100 reference export`. The Legend tab's fill rows are unchanged
+  ([#1682](https://github.com/philliphoff/EncDotNet.S100/issues/1682)).
+
 - **Chart reference lead glyphs.** Depth Contour now shows its line instead
   of a "0" safety contour label, Dredged Area its depth shade, and Cable
   Overhead and Pipeline Overhead their line. Feature types whose rules draw
