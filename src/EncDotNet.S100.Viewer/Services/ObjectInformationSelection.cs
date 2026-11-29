@@ -17,6 +17,12 @@ internal sealed class ObjectInformationSelection
     /// <summary>The hit of the open Warning card, or <see langword="null"/> when none is open.</summary>
     public PickHit? OpenWarning { get; private set; }
 
+    /// <summary>
+    /// The map the open Warning card was picked in, or <see langword="null"/>
+    /// for a card opened from no map in particular (split map D10, D11).
+    /// </summary>
+    public MapViewId? OpenWarningMap { get; private set; }
+
     /// <summary>Raised when <see cref="Hit"/> changes, or Object Information is cleared or shown again.</summary>
     public event EventHandler? HitChanged;
 
@@ -31,11 +37,13 @@ internal sealed class ObjectInformationSelection
         HitChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Publishes the open Warning card's hit.</summary>
+    /// <summary>Publishes the open Warning card's hit and the map it was picked in.</summary>
     /// <param name="openWarning">The hit of the open Warning card, or <see langword="null"/>.</param>
-    public void SetOpenWarning(PickHit? openWarning)
+    /// <param name="map">The map the card was picked in, or <see langword="null"/> for none in particular.</param>
+    public void SetOpenWarning(PickHit? openWarning, MapViewId? map)
     {
         OpenWarning = openWarning;
+        OpenWarningMap = openWarning is null ? null : map;
         OpenWarningChanged?.Invoke(this, EventArgs.Empty);
     }
 }

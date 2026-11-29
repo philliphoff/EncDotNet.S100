@@ -7,6 +7,7 @@ using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Renderers.Mapsui;
 using EncDotNet.S100.Rendering.Engine.Prediction;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Tests.Headless;
@@ -75,7 +76,7 @@ public sealed class SplitMapPicksToolsTests
         MapViewsTests.FakeMapView Two)
     {
         public MapSplitServices Services { get; } = new(
-            Views, Panes, new MapStatusFocus(Views), new MapCursorEcho(), new PickPresence(Views));
+            Views, Panes, new MapStatusFocus(Views), new MapCursorEcho(), new PickPresence(Views, new TestStationCharts.FixedTimeFormat(TimeFormat.Utc)));
     }
 
     /// <summary>Two panes over the same dataset, as step 1 has them.</summary>
@@ -395,6 +396,186 @@ public sealed class SplitMapPicksToolsTests
 
         Assert.Null(report.PickedMap);
         Assert.Equal("Map 2 · 09:30 UTC", Assert.Single(report.OtherMaps).Text);
+    }
+
+    // Split map step 3 §2.8 (#1802): picks at the picked pane's time.
+    private const string WarningsId = "navwarn.gml";
+
+    private static readonly DateTime MapOneTime = new(2026, 11, 26, 14, 18, 0, DateTimeKind.Utc);
+
+    private static readonly DateTime MapTwoTime = new(2026, 11, 26, 8, 6, 0, DateTimeKind.Utc);
+
+    private static void SetTime(MapViewsTests.FakeMapView view, DateTime time, params MapsuiMapTimedDataset[] datasets) =>
+        view.Session.TimeSnapshot = new MapsuiMapTimeSnapshot { Current = time, Datasets = datasets };
+
+    // What the warning drawing leaves each pane's session (step 3 slice 2):
+    // the parts not in force at that pane's time are its hidden features.
+    private static void SetWarnings(MapViewsTests.FakeMapView view, params string[] hidden)
+    {
+        view.Session.SetDataset(
+            new MapDataset(
+                new MapDatasetId(WarningsId),
+                WarningsId,
+                new DatasetMetadata { Spec = new SpecRef("S-124", new SpecVersion(1, 0, 0)) },
+                hiddenFeatures: hidden.ToHashSet(StringComparer.Ordinal)),
+            minimumDisplayScale: null,
+            maximumDisplayScale: null);
+        view.Session.RaiseLayersChanged();
+    }
+
+    private static PickHit WarningPart() => new()
+    {
+        FeatureType = "NavwarnPart",
+        FeatureTypeName = "Navigational warning part",
+        FeatureRef = "part-1",
+        DatasetFileName = WarningsId,
+        DatasetId = WarningsId,
+        ProductSpec = "S-124",
+    };
+
+    private static MapSplitController Controller(Split split) =>
+        new(split.Panes, split.Views, new DatasetsViewModel(new FakeDatasetLoaderService()), a =>
+        {
+            a();
+            return Task.CompletedTask;
+        });
+
+    [AvaloniaFact]
+    public async Task A_warning_in_force_in_one_pane_and_not_the_other_is_ghosted_there_with_its_time()
+    {
+        // D10, D11: Map 1 (14:18, picked) draws the part; at Map 2's 08:06
+        // it isn't in force, so Map 2 ghosts it and says when.
+        var split = TwoPanes();
+        split.Views.Activate(split.One);
+        SetWarnings(split.One);
+        SetWarnings(split.Two, "part-1");
+        SetTime(split.One, MapOneTime);
+        SetTime(split.Two, MapTwoTime);
+        foreach (var view in new[] { split.One, split.Two })
+            view.Notifier.Publish(View(47.0, -123.0, 48.0, -122.0));
+        var report = TestPickReport.Create();
+        var oneLayers = new FakeLayers();
+        var twoLayers = new FakeLayers();
+        using var one = Highlight(oneLayers, report, split, split.One);
+        using var two = Highlight(twoLayers, report, split, split.Two);
+        using var presenter = new PickMapPresencePresenter(
+            report, split.Services, new TestStationCharts.FixedTimeFormat(TimeFormat.Utc), _ => { }, Inline);
+
+        report.SetPicks(new PickResult([WarningPart()], new PickLocation(47.68, -122.41), Map: split.One.Id));
+
+        Assert.Equal(PickPresenceKind.Drawn, PickPresence.Judge(split.One, WarningPart()));
+        Assert.Equal(PickPresenceKind.NotInForce, PickPresence.Judge(split.Two, WarningPart()));
+        var ghost = twoLayers.Overlay(PickHighlightOverlayLayer.LayerName);
+        Assert.Contains(Pens(ghost), pen => pen.PenStyle == PenStyle.Dash);
+        Assert.Equal(["Not in force at 08:06 UTC"], Labels(ghost));
+        var drawn = oneLayers.Overlay(PickHighlightOverlayLayer.LayerName);
+        Assert.All(Pens(drawn), pen => Assert.Equal(PenStyle.Solid, pen.PenStyle));
+        Assert.Empty(Labels(drawn));
+        Assert.Equal(["Shown in Map 1", "Hidden in Map 2"], report.ShownIn.Select(c => c.Text));
+        var row = Assert.Single(report.OtherMaps);
+        Assert.Equal("Map 2 · 08:06 UTC · Not in force", row.Text);
+        Assert.Equal("PickReport.OtherMaps.map-2", row.AutomationId);
+
+        // MCP pick_features' shownIn (D28).
+        var shownIn = await Controller(split).ShownInAsync(WarningsId, "part-1", 47.68, -122.41);
+        Assert.Equal(
+            [new MapShownIn("map-1", true, null), new MapShownIn("map-2", false, MapSplitController.NotAtTime)],
+            shownIn);
+
+        // Map 2 scrubs to a time the part is in force: the ghost goes at once.
+        SetTime(split.Two, MapOneTime.AddHours(-1));
+        SetWarnings(split.Two);
+
+        Assert.Empty(Labels(twoLayers.Overlay(PickHighlightOverlayLayer.LayerName)));
+        Assert.Equal(["Shown in Map 1", "Shown in Map 2"], report.ShownIn.Select(c => c.Text));
+    }
+
+    [AvaloniaFact]
+    public void A_dataset_with_no_sample_at_a_panes_time_is_ghosted_there_as_no_data()
+    {
+        // D10: a time-varying dataset hides where its pane's time has no
+        // sample within its tolerance.
+        var split = TwoPanes();
+        split.Views.Activate(split.One);
+        var timed = new MapsuiMapTimedDataset(DatasetId, MapOneTime, MapOneTime.AddHours(1))
+        {
+            DatasetId = DatasetId,
+            Samples = [MapOneTime, MapOneTime.AddHours(1)],
+            Tolerance = TimeSpan.FromMinutes(30),
+        };
+        SetTime(split.One, MapOneTime, timed);
+        SetTime(split.Two, MapTwoTime, timed);
+        var report = TestPickReport.Create();
+        var twoLayers = new FakeLayers();
+        using var two = Highlight(twoLayers, report, split, split.Two);
+        using var presenter = new PickMapPresencePresenter(
+            report, split.Services, new TestStationCharts.FixedTimeFormat(TimeFormat.Utc), _ => { }, Inline);
+
+        report.SetPicks(new PickResult([Light()], new PickLocation(47.68, -122.41), Map: split.One.Id));
+
+        Assert.Equal(PickPresenceKind.NoData, PickPresence.Judge(split.Two, Light()));
+        Assert.Equal(["No data at 08:06 UTC"], Labels(twoLayers.Overlay(PickHighlightOverlayLayer.LayerName)));
+        Assert.Equal("Map 2 · 08:06 UTC · No data", Assert.Single(report.OtherMaps).Text);
+    }
+
+    [AvaloniaFact]
+    public void An_S104_pick_shows_the_water_level_at_each_panes_time()
+    {
+        // D11: the skipper reads both heights in one place. Map 1 (picked)
+        // is at the first step, Map 2 at the second.
+        var dir = Directory.CreateTempSubdirectory("split-s104-pick-").FullName;
+        try
+        {
+            var path = Path.Combine(dir, "s104.h5");
+            var first = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            EncDotNet.S100.Testing.Scenarios.Hdf5.S104FixtureBuilder.WriteTimeSeries(
+                path,
+                new EncDotNet.S100.Testing.Scenarios.Hdf5.S104FixtureBuilder.GridGeoreference(47.6, -122.5, 0.1, 0.1, 2, 2),
+                [("20260101T000000Z", Level(0.4f)), ("20260101T002000Z", Level(3.3f))],
+                new Dictionary<string, object>
+                {
+                    ["productSpecification"] = "INT.IHO.S-104.2.0",
+                    ["horizontalCRS"] = 4326,
+                    ["issueDate"] = "20260101",
+                });
+            var processor = new S104DatasetProcessor(path, new EncDotNet.S100.Crs.ProjNet.ProjNetCrsTransformFactory());
+            const double latitude = 47.65, longitude = -122.45;
+
+            var split = TwoPanes();
+            split.Views.Activate(split.Two);
+            SetTime(split.One, first);
+            SetTime(split.Two, first.AddMinutes(20));
+            var report = TestPickReport.Create();
+            using var presenter = new PickMapPresencePresenter(
+                report, split.Services, new TestStationCharts.FixedTimeFormat(TimeFormat.Utc), _ => { }, Inline);
+
+            // What PickService reports: the sample at the picked map's time.
+            var info = processor.GetCoverageInfo(latitude, longitude, first);
+            Assert.NotNull(info);
+            var hit = new PickHit
+            {
+                FeatureType = info.FeatureType,
+                FeatureTypeName = info.FeatureTypeName,
+                FeatureRef = info.FeatureRef,
+                DatasetFileName = DatasetId,
+                DatasetId = DatasetId,
+                ProductSpec = "S-104",
+                Attributes = info.Attributes,
+                OwningProcessor = processor,
+            };
+            report.SetPicks(new PickResult([hit], new PickLocation(latitude, longitude), Map: split.One.Id));
+
+            Assert.Equal("0.4 m", report.SelectedHit?.Attributes.Single(a => a.Code == "waterLevelHeight").DisplayValue);
+            var row = Assert.Single(report.OtherMaps);
+            Assert.Equal("Map 2 · 00:20 UTC · 3.3 m", row.Text);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+
+        static EncDotNet.S100.Testing.Scenarios.Hdf5.S104FixtureBuilder.SpecRow[] Level(float height) =>
+            [.. Enumerable.Repeat(new EncDotNet.S100.Testing.Scenarios.Hdf5.S104FixtureBuilder.SpecRow { WaterLevelHeight = height, WaterLevelTrend = 3 }, 4)];
     }
 
     [AvaloniaFact]

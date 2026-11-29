@@ -93,6 +93,15 @@ internal sealed class MapSessionSet
             ReaderChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// The session of map <paramref name="map"/>, or <see langword="null"/>
+    /// when the set holds none for it. A pick in that map runs on it (split
+    /// map step 3 §2.8); <see cref="Reader"/> stays the Layer stack's.
+    /// </summary>
+    /// <param name="map">The map.</param>
+    /// <returns>Its session, or <see langword="null"/>.</returns>
+    public IMapDatasetSession? SessionOf(MapViewId map) => _members.FirstOrDefault(m => m.Id == map)?.Session;
+
     private Member? ReaderMember() =>
         _members.FirstOrDefault(m => m.Id == _readerId) ?? (_members.Count == 0 ? null : _members[0]);
 

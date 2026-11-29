@@ -628,6 +628,16 @@ water and the other high water while their times stay linked. A map that
 isn't in real time, because it's pinned or Live at an offset, shows *Display
 Not Real Time* when date-dependent data is loaded (S-98 §12.8.2).
 
+A pick is reported at the time of the map it was made in: water level,
+current and depth values, and the tide, current and warning cards. Object
+information's **Other maps** rows give each other map's time and, for a value
+that changes with time, the value then, such as **Map 2 · 14:18 · 3.3 m** or
+**Map 2 · 08:06 · Not in force**. A map at a time the picked feature isn't
+drawn at shows the pick as a ghost that says when: **Not in force at 08:06**
+for a navigational warning part, **No data at 08:06** for a dataset with no
+sample then. An open Warning card keeps its part drawn only in the map it was
+picked in.
+
 An agent can split, drive and link the maps over MCP: `list_maps`,
 `set_split_map`, `set_active_map`, `set_map_link` and `set_map_name`, and a
 `map` argument on the map tools. `set_dataset_state` with `map` shows or hides
