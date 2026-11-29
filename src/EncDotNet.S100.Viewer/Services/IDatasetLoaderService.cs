@@ -68,15 +68,6 @@ internal interface IDatasetLoaderService
     Task LoadAsync(DatasetEntry entry, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Re-renders every loaded time-aware dataset at the supplied global
-    /// time, using each adapter's snap rule (nearest for S-104/S-111;
-    /// at-or-before for S-411). Calls are debounced with a short
-    /// trailing window so rapid slider scrubs collapse into a single
-    /// render pass; previously-queued scrubs are cancelled.
-    /// </summary>
-    Task ReRenderAtTimeAsync(DateTime t, CancellationToken cancellationToken);
-
-    /// <summary>
     /// Removes a previously-loaded entry's layers from the map and asks the
     /// processor owner to retire its processor. Safe to call for entries that
     /// were never loaded.
@@ -168,24 +159,34 @@ internal interface IDatasetLoaderService
 
     /// <summary>
     /// Sets what decides, before a dataset's first render, which of its
-    /// features the map doesn't draw (<see cref="DatasetEntry.HiddenFeatures"/>);
+    /// features each map doesn't draw (<see cref="DatasetEntry.HiddenFeaturesIn"/>,
+    /// or <see cref="DatasetEntry.HiddenFeatures"/> while no map is open);
     /// <see langword="null"/> hides none. S-124 warnings not in force use it
-    /// so they never flash up (#993).
+    /// so they never flash up (#993). It is asked once per open map, at that
+    /// map's time (split map step 3 §2.2).
     /// </summary>
-    /// <param name="policy">The entry and its processor in, the features to hide out.</param>
-    void SetHiddenFeaturesOnLoad(Func<DatasetEntry, IDatasetProcessor, IReadOnlySet<string>?>? policy)
+    /// <param name="policy">
+    /// The entry, its processor and the map (<see langword="null"/> while no
+    /// map is open) in, the features to hide out.
+    /// </param>
+    void SetHiddenFeaturesOnLoad(Func<DatasetEntry, IDatasetProcessor, MapViewId?, IReadOnlySet<string>?>? policy)
     {
     }
 
     /// <summary>
     /// Sets what decides, before a dataset's first render, the time its
-    /// date-dependent instructions are drawn at
-    /// (<see cref="DatasetEntry.PortrayalTime"/>); <see langword="null"/>
-    /// draws them all. S-101 date ranges use it so a feature out of its dates
-    /// never flashes up.
+    /// date-dependent instructions are drawn at in each map
+    /// (<see cref="DatasetEntry.PortrayalTimeIn"/>, or
+    /// <see cref="DatasetEntry.PortrayalTime"/> while no map is open);
+    /// <see langword="null"/> draws them all. S-101 date ranges use it so a
+    /// feature out of its dates never flashes up. It is asked once per open
+    /// map (split map step 3 §2.2).
     /// </summary>
-    /// <param name="policy">The entry and its processor in, the time out.</param>
-    void SetPortrayalTimeOnLoad(Func<DatasetEntry, IDatasetProcessor, PortrayalTime?>? policy)
+    /// <param name="policy">
+    /// The entry, its processor and the map (<see langword="null"/> while no
+    /// map is open) in, the time out.
+    /// </param>
+    void SetPortrayalTimeOnLoad(Func<DatasetEntry, IDatasetProcessor, MapViewId?, PortrayalTime?>? policy)
     {
     }
 

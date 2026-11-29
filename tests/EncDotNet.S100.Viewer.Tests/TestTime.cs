@@ -47,6 +47,25 @@ internal sealed class TestTime
     /// <summary>The picked map's view time.</summary>
     public PickedViewTime Picked => _picked ??= new PickedViewTime(Times, _clock);
 
+    /// <summary>
+    /// A view time pinned at <paramref name="time"/>: open-ended predictions
+    /// start the view time, as they would in the viewer, and the map is
+    /// pinned there.
+    /// </summary>
+    /// <param name="time">The time.</param>
+    /// <returns>The view time.</returns>
+    public static TestTime PinnedAt(DateTimeOffset time)
+    {
+        var testTime = new TestTime();
+        testTime.Range.SetOpenEndedTime(true);
+        testTime.MoveTo(time);
+        return testTime;
+    }
+
+    /// <summary>Pins the active map (and, linked, the others) at <paramref name="time"/>.</summary>
+    /// <param name="time">The time.</param>
+    public void MoveTo(DateTimeOffset time) => Times.SetTime(null, time.UtcDateTime);
+
     /// <summary>Uses <paramref name="clock"/> for now; before <see cref="Times"/> is first used.</summary>
     /// <param name="clock">What now is.</param>
     /// <returns>The active map's view time on that clock.</returns>

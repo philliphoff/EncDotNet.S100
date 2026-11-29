@@ -44,20 +44,6 @@ public sealed class NavigationalWarningDrawingTests : IDisposable
 
     private static string PartId(int ordinal) => $"part.{ordinal}";
 
-    private sealed class MovableViewTime(DateTimeOffset current) : IViewTime
-    {
-        DateTime? IViewTime.Time => ((IViewTime)this).Current.UtcDateTime;
-
-        public DateTimeOffset Current { get; private set; } = current;
-        public event EventHandler? Changed;
-
-        public void MoveTo(DateTimeOffset time)
-        {
-            Current = time;
-            Changed?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
@@ -84,7 +70,7 @@ public sealed class NavigationalWarningDrawingTests : IDisposable
     {
         public FakeDatasetLoaderService Loader { get; } = new();
         public DatasetEntry Entry { get; } = new("/tmp/navarea.gml", "S-124");
-        public MovableViewTime ViewTime { get; } = new(Oct(15));
+        public TestTime ViewTime { get; } = TestTime.PinnedAt(Oct(15));
         public NavigationalWarningsService Service { get; }
         public NavigationalWarningDrawingService Drawing { get; }
         public NavigationalWarningsViewModel Panel { get; }
@@ -100,8 +86,8 @@ public sealed class NavigationalWarningDrawingTests : IDisposable
                 Part(124, Oct(1), Oct(30), published: Oct(12)) with { Cancels = [new NavigationalWarningReference("NAVAREA X", 123, 2026)] });
             Loader.Processors = new Dictionary<DatasetEntry, IDatasetProcessor> { [Entry] = processor };
             Service = new NavigationalWarningsService(Loader, datasets: null, sources: null, seen: new EncDotNet.S100.Viewer.Services.NavigationalWarningSeenStore(null), clock: TimeProvider.System, ownShip: null, activeRoute: null, classifications: new EncDotNet.S100.Viewer.Services.NavigationalWarningClassificationStore(null));
-            Drawing = new NavigationalWarningDrawingService(Service, ViewTime, new ViewerSettings { IsReadOnly = true, ShowWarningsNotYetInForce = showNotYetInForce }, display: Display, loader: null, time: null, dispatch: action => action());
-            Panel = TestNavigationalWarnings.Panel(Service, viewTime: ViewTime, clock: new FixedClock(Oct(15)), pick: null, timeFormat: null, viewport: null, loader: null, drawing: Drawing);
+            Drawing = new NavigationalWarningDrawingService(Service, ViewTime.Times, new ViewerSettings { IsReadOnly = true, ShowWarningsNotYetInForce = showNotYetInForce }, display: Display, loader: null, time: null, dispatch: action => action());
+            Panel = TestNavigationalWarnings.Panel(Service, viewTime: ViewTime.View, clock: new FixedClock(Oct(15)), pick: null, timeFormat: null, viewport: null, loader: null, drawing: Drawing);
         }
 
         public NavigationalWarningEntry Find(int ordinal) => Service.Find(Entry.DisplayName, PartId(ordinal))!;
@@ -115,8 +101,8 @@ public sealed class NavigationalWarningDrawingTests : IDisposable
         var f = new Fixture();
 
         Assert.Equal([PartId(1), PartId(2), PartId(3)], f.Hidden.Order());
-        Assert.True(f.Drawing.IsDrawn(f.Find(0)));
-        Assert.False(f.Drawing.IsDrawn(f.Find(2)));
+        Assert.True(f.Drawing.IsDrawn(f.Find(0), map: null));
+        Assert.False(f.Drawing.IsDrawn(f.Find(2), map: null));
     }
 
     [Fact]
@@ -164,9 +150,9 @@ public sealed class NavigationalWarningDrawingTests : IDisposable
         f.Drawing.SetOpenWarning(f.Entry.DisplayName, ended.FeatureRef);
 
         Assert.DoesNotContain(ended.FeatureRef, f.Hidden);
-        Assert.True(f.Drawing.IsDrawn(ended));
-        Assert.True(f.Drawing.IsDrawnForCard(ended));
-        Assert.False(f.Drawing.IsDrawnForCard(f.Find(0)));
+        Assert.True(f.Drawing.IsDrawn(ended, map: null));
+        Assert.True(f.Drawing.IsDrawnForCard(ended, map: null));
+        Assert.False(f.Drawing.IsDrawnForCard(f.Find(0), map: null));
 
         // Still drawn when the view time moves while the card is open.
         f.ViewTime.MoveTo(Oct(28));
@@ -175,7 +161,7 @@ public sealed class NavigationalWarningDrawingTests : IDisposable
         f.Drawing.SetOpenWarning(null, null);
 
         Assert.Contains(ended.FeatureRef, f.Hidden);
-        Assert.False(f.Drawing.IsDrawnForCard(ended));
+        Assert.False(f.Drawing.IsDrawnForCard(ended, map: null));
     }
 
     [Fact]
@@ -265,8 +251,8 @@ public sealed class NavigationalWarningDrawingTests : IDisposable
 
         Assert.False(f.Drawing.ShowNavigationalWarnings);
         Assert.Equal(AllParts.Order(), f.Hidden.Order());
-        Assert.False(f.Drawing.IsDrawn(f.Find(0)));
-        Assert.False(f.Drawing.IsDrawnForCard(f.Find(1)));
+        Assert.False(f.Drawing.IsDrawn(f.Find(0), map: null));
+        Assert.False(f.Drawing.IsDrawnForCard(f.Find(1), map: null));
         Assert.Equal(1, raised);
 
         // Moving the view time or the open card doesn't bring any back.
@@ -313,13 +299,13 @@ public sealed class NavigationalWarningDrawingTests : IDisposable
         var display = new EcdisDisplayState();
         display.SetShowNavigationalWarnings(false);
 
-        using var drawing = new NavigationalWarningDrawingService(new NavigationalWarningsService(loader, datasets: null, sources: null, seen: new EncDotNet.S100.Viewer.Services.NavigationalWarningSeenStore(null), clock: TimeProvider.System, ownShip: null, activeRoute: null, classifications: new EncDotNet.S100.Viewer.Services.NavigationalWarningClassificationStore(null)), new MovableViewTime(Oct(15)), loader: loader, display: display, settings: null, time: null, dispatch: action => action());
+        using var drawing = new NavigationalWarningDrawingService(new NavigationalWarningsService(loader, datasets: null, sources: null, seen: new EncDotNet.S100.Viewer.Services.NavigationalWarningSeenStore(null), clock: TimeProvider.System, ownShip: null, activeRoute: null, classifications: new EncDotNet.S100.Viewer.Services.NavigationalWarningClassificationStore(null)), TestTime.PinnedAt(Oct(15)).Times, loader: loader, display: display, settings: null, time: null, dispatch: action => action());
 
         var policy = loader.HiddenFeaturesOnLoad;
         Assert.NotNull(policy);
-        Assert.Equal([PartId(0), PartId(1)], policy(entry, processor)!.Order());
+        Assert.Equal([PartId(0), PartId(1)], policy(entry, processor, null)!.Order());
         display.SetShowNavigationalWarnings(true);
-        Assert.Empty(policy(entry, processor)!);
+        Assert.Empty(policy(entry, processor, null)!);
     }
 
     [Fact]

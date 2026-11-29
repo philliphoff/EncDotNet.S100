@@ -2315,10 +2315,21 @@ Live offset, and the time link between maps: linked moves keep fixed offsets,
 and one map can be set alone (`SetTimeAlone`). It seeds a new pane from the
 active one, drops a closed pane, and runs the one-minute Live tick. Consumers
 read an `IViewTime` kind: `ActiveViewTime` (the Timeline, Library, Legend,
-DEPTHS, warnings panel and drawing services), `PickedViewTime` (Object
-information's charts and cards) or `MapViewTime` for one map. Until each
-session draws its own map's time, the loader pushes the active map's time to
-every session.
+DEPTHS and warnings panel), `PickedViewTime` (Object information's charts
+and cards) or `MapViewTime` for one map.
+
+Each map's session draws its own map's time (#1798). `MapSessionSet` records a
+time per map (`SetCurrentTime(map, time)`, `RefreshTimeAsync(map, …)`), and a
+session added later catches up to its map's seeded time before it renders. The
+loader re-renders only the map whose time moved, so scrubbing an unlinked pane
+leaves the others alone, and the Timeline's drawing progress follows the
+active map. `DateDependentDrawingService` and
+`NavigationalWarningDrawingService` judge each map at its own time and write
+that map's `DatasetEntry.PortrayalTimeIn` (S-98 §12.8.1) and
+`HiddenFeaturesIn` (S-98 §12.12); `MapDatasetFor(map)` folds them into the
+map's session, and a change in one map re-sets and re-renders that map only.
+`NavigationalWarningDrawingService.IsDrawn` and `DrawTime` take the map they
+answer for.
 
 ### Viewer coordinator boundary
 
@@ -2329,7 +2340,7 @@ render serialization and cancellation, and processor ownership) lives in
 `MapsuiDatasetLayerSession` and `DatasetProcessorOwner`, in
 `EncDotNet.S100.Renderers.Mapsui` and `EncDotNet.S100.Datasets.Pipelines`. The
 coordinator's render methods (`RenderAndReplaceAsync`, `ReplaceLayersAsync`,
-`SetPresentationAsync`, `ReRenderAtTimeAsync`) are thin wrappers over that
+`SetPresentationAsync`, and the per-map time refresh) are thin wrappers over that
 session. The coordinator still owns viewer host policy:
 
 - **Load orchestration**: product detection (`ResolveSpecOrWarn`), portrayal

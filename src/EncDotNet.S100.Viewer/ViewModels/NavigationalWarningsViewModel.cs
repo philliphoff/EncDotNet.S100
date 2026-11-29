@@ -732,7 +732,7 @@ internal sealed class NavigationalWarningsViewModel : ViewModelBase, INavigation
                 isExpanded: outExpanded,
                 command: ToggleNotInForceCommand));
             if (outExpanded)
-                items.AddRange(outRows.Select(w => Row(w, states[w], time, format, isDrawn: _drawing?.IsDrawn(w) == true, routeText: OnRouteText(w))));
+                items.AddRange(outRows.Select(w => Row(w, states[w], time, format, isDrawn: _drawing?.IsDrawn(w, map: null) == true, routeText: OnRouteText(w))));
         }
 
         // Keep the open part selected across rebuilds.

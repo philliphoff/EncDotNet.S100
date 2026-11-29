@@ -239,7 +239,6 @@ public sealed class ExchangeSetServiceSubsetTests
             Loads++;
             return Task.CompletedTask;
         }
-        public Task ReRenderAtTimeAsync(DateTime t, CancellationToken ct) => Task.CompletedTask;
         public Task ReRenderAllAsync() => Task.CompletedTask;
         public void RemoveEntry(DatasetEntry entry) { }
         public void SetEntryOrder(IReadOnlyList<DatasetEntry> ordered) { }

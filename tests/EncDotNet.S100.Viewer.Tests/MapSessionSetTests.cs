@@ -143,7 +143,8 @@ public sealed class MapSessionSetTests
         var (set, first, second) = await TwoAsync(north, south);
 
         Assert.True(await set.RefreshAsync(Presentation, Ct));
-        await set.RefreshTimeAsync(Presentation, Ct);
+        await set.RefreshTimeAsync(new MapViewId("map-1"), Presentation, Ct);
+        await set.RefreshTimeAsync(new MapViewId("map-2"), Presentation, Ct);
         Assert.True(await set.RefreshDepthAdjustedAsync(Presentation, Ct));
         await set.RefreshRevealedAsync(fallback: null);
 
@@ -159,24 +160,54 @@ public sealed class MapSessionSetTests
     }
 
     [Fact]
-    public async Task Time_mariner_settings_and_order_reach_both_sessions()
+    public async Task Mariner_settings_and_order_reach_both_sessions()
     {
         var (set, first, second) = await TwoAsync();
         SetEverywhere(set, Dataset("a"), null, null);
         SetEverywhere(set, Dataset("b"), null, null);
-        var time = new DateTime(2026, 11, 24, 12, 0, 0, DateTimeKind.Utc);
         var mariner = MarinerSettings.Default with { SafetyContour = Depth.FromMetres(12) };
 
-        set.SetCurrentTime(time);
         set.SetMarinerSettings(mariner);
         set.SetOrder([new MapDatasetId("b"), new MapDatasetId("a")]);
 
         foreach (var session in new[] { first, second })
         {
-            Assert.Equal(time, session.CurrentTime);
             Assert.Same(mariner, session.Mariner);
             Assert.Equal([new MapDatasetId("b"), new MapDatasetId("a")], session.Order);
         }
+    }
+
+    [Fact]
+    public async Task Each_map_has_its_own_time_and_refreshes_alone()
+    {
+        // Split map step 3 §2.2.
+        var (set, first, second) = await TwoAsync();
+        SetEverywhere(set, Dataset("a"), null, null);
+        var low = new DateTime(2026, 11, 24, 6, 0, 0, DateTimeKind.Utc);
+        var high = new DateTime(2026, 11, 24, 12, 0, 0, DateTimeKind.Utc);
+
+        set.SetCurrentTime(new MapViewId("map-1"), low);
+        set.SetCurrentTime(new MapViewId("map-2"), high);
+        await set.RefreshTimeAsync(new MapViewId("map-2"), Presentation, Ct);
+
+        Assert.Equal(low, first.CurrentTime);
+        Assert.Equal(high, second.CurrentTime);
+        Assert.Equal(low, set.TimeOf(new MapViewId("map-1")));
+        Assert.DoesNotContain("RefreshTime", first.Calls);
+        Assert.Contains("RefreshTime", second.Calls);
+    }
+
+    [Fact]
+    public async Task A_map_renders_one_dataset_alone()
+    {
+        var (set, first, second) = await TwoAsync();
+        SetEverywhere(set, Dataset("a"), null, null);
+
+        Assert.NotNull(await set.RenderAsync(new MapDatasetId("a"), new MapViewId("map-2"), Presentation, Ct));
+
+        Assert.DoesNotContain(new MapDatasetId("a"), first.Drawn);
+        Assert.Contains(new MapDatasetId("a"), second.Drawn);
+        Assert.Null(await set.RenderAsync(new MapDatasetId("a"), new MapViewId("map-9"), Presentation, Ct));
     }
 
     [Fact]
@@ -218,7 +249,9 @@ public sealed class MapSessionSetTests
         set.ClearLayers(new MapDatasetId("c"));
         set.RemoveDataset(new MapDatasetId("gone"));
         set.SetOrder([new MapDatasetId("c"), new MapDatasetId("b"), new MapDatasetId("a")]);
-        set.SetCurrentTime(time);
+        set.SetCurrentTime(new MapViewId("map-1"), time.AddHours(-6));
+        // The new map's own time, recorded before its session joins.
+        set.SetCurrentTime(new MapViewId("map-2"), time);
 
         var late = new FakeMapDatasetSession();
         await set.AddAsync(new MapViewId("map-2"), late, null, Presentation, Ct);
@@ -227,7 +260,10 @@ public sealed class MapSessionSetTests
         Assert.Equal(first.Order, late.Order);
         Assert.Equal([new MapDatasetId("a"), new MapDatasetId("b")], late.Drawn.OrderBy(id => id.Value));
         Assert.Equal(time, late.CurrentTime);
-        Assert.Contains("RefreshTime", late.Calls);
+        // Its clock is set before it renders anything.
+        Assert.True(late.Calls.FindIndex(call => call.StartsWith("SetCurrentTime", StringComparison.Ordinal)) is >= 0 and var clockAt
+            && clockAt < late.Calls.IndexOf("Render(a)"));
+        Assert.Equal(time.AddHours(-6), first.CurrentTime);
         Assert.DoesNotContain("Render(c)", late.Calls);
         Assert.DoesNotContain("SetDataset(gone)", late.Calls);
         // Then it takes part like any other session.
@@ -250,7 +286,8 @@ public sealed class MapSessionSetTests
         Assert.Contains("RemoveDatasets(a, preserve=False, processor=False)", second.Calls);
         var calls = second.Calls.Count;
         SetEverywhere(set, Dataset("b"), null, null);
-        set.SetCurrentTime(DateTime.UnixEpoch);
+        set.SetCurrentTime(new MapViewId("map-2"), DateTime.UnixEpoch);
+        await set.RefreshTimeAsync(new MapViewId("map-2"), Presentation, Ct);
         Assert.Equal(calls, second.Calls.Count);
         Assert.Equal([new MapViewId("map-1")], set.Views);
         Assert.Null(set.Remove(new MapViewId("map-2")));

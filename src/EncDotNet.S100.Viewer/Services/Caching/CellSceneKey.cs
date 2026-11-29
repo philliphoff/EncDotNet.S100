@@ -54,8 +54,7 @@ internal static class CellSceneKey
         ArgumentNullException.ThrowIfNull(settings);
 
         if (entry.ViewingGroups is not null
-            || entry.HiddenFeatures is { Count: > 0 }
-            || entry.PortrayalTime is not null
+            || entry.HasTimeDrawing
             || PortrayalWarmLedger.CellKey(entry) is not { } cell)
         {
             return null;

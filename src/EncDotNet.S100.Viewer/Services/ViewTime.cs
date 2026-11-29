@@ -72,6 +72,12 @@ internal abstract class FollowedViewTime : IViewTime, IDisposable
     /// <summary>The map read; <see langword="null"/> for the active map.</summary>
     public abstract MapViewId? Map { get; }
 
+    /// <summary>
+    /// The map read, with the active map named: <see cref="Map"/>, or the
+    /// active map's id; <see langword="null"/> while no map is open.
+    /// </summary>
+    public MapViewId? ResolvedMap => Map ?? Times.ActiveMap;
+
     /// <inheritdoc />
     public DateTimeOffset Current => Time is { } t
         ? new DateTimeOffset(t.Kind == DateTimeKind.Local ? t.ToUniversalTime() : DateTime.SpecifyKind(t, DateTimeKind.Utc))
