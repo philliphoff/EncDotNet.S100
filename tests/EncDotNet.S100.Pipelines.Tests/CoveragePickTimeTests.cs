@@ -67,7 +67,9 @@ public sealed class CoveragePickTimeTests : IDisposable
             dateTimeOfFirstRecord: "20260101T00:00:00Z",
             timeRecordInterval: 1200);
         using var catalogues = S111TestCatalogues.Create();
-        var processor = new S111DatasetProcessor(path, catalogues, Transforms);
+        // A gridded S-111 processor keeps the file open for lazy step reads
+        // until it is disposed; Windows can't delete the file before then.
+        using var processor = new S111DatasetProcessor(path, catalogues, Transforms);
 
         await PickWhileRendering(
             render: () => processor.BuildCoveragePortrayalAsync(new RenderContext { TimeStep = StepB }, Ct),
