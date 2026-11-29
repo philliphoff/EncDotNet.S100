@@ -437,7 +437,6 @@ public sealed class AmlDatasetsTests : IDisposable
         public event Action<DatasetEntry>? DatasetRemoved { add { } remove { } }
         public void Initialize(MapViews views, ViewerCommandSettings? options) { }
         public Task LoadAsync(DatasetEntry entry, CancellationToken cancellationToken = default) => Task.CompletedTask;
-        public Task ReRenderAtTimeAsync(DateTime t, CancellationToken ct) => Task.CompletedTask;
         public Task ReRenderAllAsync() => Task.CompletedTask;
         public void RemoveEntry(DatasetEntry entry) { }
         public void SetEntryOrder(IReadOnlyList<DatasetEntry> orderedEntries) { }

@@ -23,7 +23,6 @@ public class MainViewModelPickModeTests
         public event Action<DatasetEntry>? DatasetRemoved { add { } remove { } }
         public void Initialize(MapViews views, ViewerCommandSettings? options) { }
         public Task LoadAsync(DatasetEntry entry, CancellationToken cancellationToken = default) => Task.CompletedTask;
-        public Task ReRenderAtTimeAsync(System.DateTime t, System.Threading.CancellationToken ct) => Task.CompletedTask;
         public Task ReRenderAllAsync() => Task.CompletedTask;
         public void RemoveEntry(DatasetEntry entry) { }
         public void SetEntryOrder(IReadOnlyList<DatasetEntry> ordered) { }

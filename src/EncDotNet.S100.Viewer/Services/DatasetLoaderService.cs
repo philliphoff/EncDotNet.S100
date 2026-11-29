@@ -38,7 +38,6 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
     private readonly IRecentFilesService _recentFiles;
     private readonly CollectionLibrary _library;
     private readonly MapTimes _times;
-    private DateTime? _sessionTime;
     private readonly TimeRefreshProgress? _timeProgress;
     private readonly INotificationService _notifications;
     private readonly DatasetProcessorOwner _processorOwner;
@@ -132,36 +131,37 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
     private static bool CellScenesEnabled { get; } =
         Environment.GetEnvironmentVariable("S100_CELL_SCENES") != "0";
 
+    // Each map's session draws that map's time (split map step 3 §2.2): a
+    // map whose time moved re-renders alone, so scrubbing an unlinked pane
+    // leaves the others be. A change with no map is the time while no map is
+    // open, which no session draws.
+    private void OnMapTimeChanged(object? sender, MapViewId? map)
+    {
+        if (map is { } one)
+            ReRenderMapAtTime(one);
+    }
+
+    private void ReRenderMapAtTime(MapViewId map)
+    {
+        if (_times.TimeOf(map) is { } time)
+            _ = ReRenderMapAtTimeAsync(map, time, CancellationToken.None);
+    }
+
     /// <summary>
     /// Re-applies the time gate when the aggregate timeline shifts (a
     /// dataset registered or unregistered). Datasets that finish loading
     /// before the global clock exists are rendered in full; once
     /// registration establishes (or moves) the clock this snaps every
-    /// registered dataset to it and hides those outside their covered
-    /// window. The work is delegated to <see cref="ReRenderAtTimeAsync"/>,
-    /// whose debounce collapses a bulk exchange-set load (many rapid
-    /// registrations) into a single gate pass.
+    /// registered dataset to each map's time and hides those outside their
+    /// covered window. Each session's debounce collapses a bulk exchange-set
+    /// load (many rapid registrations) into a single gate pass.
     /// </summary>
-    /// <summary>
-    /// Every session draws the active map's time until each draws its own
-    /// map's (split map step 3 slice 2). With one map that's the map's time.
-    /// Switching to a map at the time already drawn draws nothing again.
-    /// </summary>
-    private void ReRenderAtActiveTime(bool force)
-    {
-        if (_times.TimeOf(null) is not { } time || (!force && time == _sessionTime))
-            return;
-        _sessionTime = time;
-        _ = ReRenderAtTimeAsync(time, CancellationToken.None);
-    }
-
     private void OnGlobalRangeChanged()
     {
-        if (_times.TimeOf(null) is { } now && _times.Range.IsActive)
-        {
-            _sessionTime = now;
-            _ = ReRenderAtTimeAsync(now, CancellationToken.None);
-        }
+        if (!_times.Range.IsActive)
+            return;
+        foreach (var map in _sessions.Views)
+            ReRenderMapAtTime(map);
     }
 
     public DatasetProcessorSnapshot AcquireProcessors()
@@ -323,12 +323,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
             };
         }
         _sessions.SetMarinerSettings(CurrentPresentation.Mariner);
-        _times.TimeChanged += (_, map) =>
-        {
-            if (_times.IsSameMap(map, null))
-                ReRenderAtActiveTime(force: true);
-        };
-        _times.ActiveMapChanged += (_, _) => ReRenderAtActiveTime(force: false);
+        _times.TimeChanged += OnMapTimeChanged;
         _times.Range.RangeChanged += OnGlobalRangeChanged;
         views.ViewAdded += (_, view) => AddView(view);
         views.ViewRemoved += (_, view) => RemoveView(view);
@@ -346,8 +341,12 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
     private void AddView(IMapViewCapabilities view)
     {
         var session = view.DatasetSession;
-        // Attach first, so the session has the app's clock before it renders.
+        // Attach first, so the session has the app's clock before it renders,
+        // and record the map's own time, which MapTimes seeded before this,
+        // so the catch-up renders at it (split map step 3 §2.2).
         _times.Range.AttachTo(session);
+        if (_times.TimeOf(view.Id) is { } time)
+            _sessions.SetCurrentTime(view.Id, time);
         _ = ObserveCatchUpAsync(
             view.Id,
             _sessions.AddAsync(view.Id, session, view.Viewport, CurrentPresentation));
@@ -1166,16 +1165,16 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
     /// duplicate coverage variants, default an S-104 gridded surface to hidden,
     /// surface S-101 update diagnostics, and register S-128 catalogues.
     /// </summary>
-    private Func<DatasetEntry, IDatasetProcessor, IReadOnlySet<string>?>? _hiddenFeaturesOnLoad;
+    private Func<DatasetEntry, IDatasetProcessor, MapViewId?, IReadOnlySet<string>?>? _hiddenFeaturesOnLoad;
 
     /// <inheritdoc />
-    public void SetHiddenFeaturesOnLoad(Func<DatasetEntry, IDatasetProcessor, IReadOnlySet<string>?>? policy) =>
+    public void SetHiddenFeaturesOnLoad(Func<DatasetEntry, IDatasetProcessor, MapViewId?, IReadOnlySet<string>?>? policy) =>
         _hiddenFeaturesOnLoad = policy;
 
-    private Func<DatasetEntry, IDatasetProcessor, PortrayalTime?>? _portrayalTimeOnLoad;
+    private Func<DatasetEntry, IDatasetProcessor, MapViewId?, PortrayalTime?>? _portrayalTimeOnLoad;
 
     /// <inheritdoc />
-    public void SetPortrayalTimeOnLoad(Func<DatasetEntry, IDatasetProcessor, PortrayalTime?>? policy) =>
+    public void SetPortrayalTimeOnLoad(Func<DatasetEntry, IDatasetProcessor, MapViewId?, PortrayalTime?>? policy) =>
         _portrayalTimeOnLoad = policy;
 
     private Func<DatasetEntry, IDatasetProcessor, bool?>? _activeOnLoad;
@@ -1203,10 +1202,23 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
         string spec,
         bool wasKnownBySession)
     {
+        // Each open map at its own time (split map step 3 §2.2); with none
+        // open, the value every map starts from.
+        var maps = _views?.All.Select(view => view.Id).ToArray() ?? [];
         if (_hiddenFeaturesOnLoad is { } hiddenFeatures)
-            entry.HiddenFeatures = hiddenFeatures(entry, processor);
+        {
+            if (maps.Length == 0)
+                entry.HiddenFeatures = hiddenFeatures(entry, processor, null);
+            foreach (var map in maps)
+                entry.SetHiddenFeaturesIn(map, hiddenFeatures(entry, processor, map));
+        }
         if (_portrayalTimeOnLoad is { } portrayalTime)
-            entry.PortrayalTime = portrayalTime(entry, processor);
+        {
+            if (maps.Length == 0)
+                entry.PortrayalTime = portrayalTime(entry, processor, null);
+            foreach (var map in maps)
+                entry.SetPortrayalTimeIn(map, portrayalTime(entry, processor, map));
+        }
 
         // The active display combination decides whether the dataset takes
         // part in the S-98 rules, before the first stack evaluation, so a
@@ -1401,18 +1413,26 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
         }
     }
 
-    public async Task ReRenderAtTimeAsync(DateTime t, CancellationToken cancellationToken)
+    /// <summary>
+    /// Re-renders one map's time-aware datasets at <paramref name="t"/>, using
+    /// each adapter's snap rule (nearest for S-104/S-111; at-or-before for
+    /// S-411). The session debounces, so rapid scrubs collapse into one pass
+    /// and a superseded one is cancelled.
+    /// </summary>
+    private async Task ReRenderMapAtTimeAsync(MapViewId map, DateTime t, CancellationToken cancellationToken)
     {
         using var __cmd = ViewerObservability.BeginCommand("timeline.scrub");
-        _sessions.SetCurrentTime(t);
-        if (_sessions.Primary is not null)
+        _sessions.SetCurrentTime(map, t);
+        if (_sessions.Views.Contains(map))
         {
-            // The Timeline shows "Drawing … · N of M layers ready" until the
-            // latest refresh returns (#709); a superseded one returns quietly.
-            var generation = _timeProgress?.Begin(t);
+            // The Timeline shows "Drawing … · N of M layers ready" for the
+            // active map until its latest refresh returns (#709); a
+            // superseded one returns quietly.
+            var generation = map == _views?.ActiveId ? _timeProgress?.Begin(t) : null;
             try
             {
                 await _sessions.RefreshTimeAsync(
+                    map,
                     CurrentPresentation,
                     cancellationToken).ConfigureAwait(true);
             }
@@ -1769,6 +1789,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
         {
             entry.PropertyChanged += OnEntryPropertyChanged;
             entry.VisibilityChanged += OnEntryVisibilityChanged;
+            entry.MapPortrayalChanged += OnEntryMapPortrayalChanged;
         }
     }
 
@@ -1778,6 +1799,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
         {
             entry.PropertyChanged -= OnEntryPropertyChanged;
             entry.VisibilityChanged -= OnEntryVisibilityChanged;
+            entry.MapPortrayalChanged -= OnEntryMapPortrayalChanged;
         }
     }
 
@@ -1812,6 +1834,37 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
             _sessions.ReapplyDataset(entry.Id, one);
         else
             ApplyEntryState(entry);
+    }
+
+    // One map's portrayal time or hidden features moved with its time (split
+    // map step 3 §2.2): re-set and re-render that map's session alone.
+    private void OnEntryMapPortrayalChanged(object? sender, MapViewId map)
+    {
+        if (sender is not DatasetEntry entry || entry.MapDataset is null)
+            return;
+        _sessions.ReapplyDataset(entry.Id, map);
+        _ = RenderInMapAsync(entry, map);
+    }
+
+    private async Task RenderInMapAsync(DatasetEntry entry, MapViewId map)
+    {
+        if (!_processorOwner.TryAcquire(entry.Id, out var lease))
+            return;
+        IDatasetProcessor processor;
+        using (lease)
+            processor = lease.Processor;
+        try
+        {
+            if (await _sessions.RenderAsync(entry.Id, map, CurrentPresentation, CancellationToken.None).ConfigureAwait(true) is not null
+                && OwnsProcessor(entry, processor))
+            {
+                _sessions.ReapplyDataset(entry.Id, map);
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogWarning(ex, "Re-rendering dataset {Dataset} in map {Map} after a time change failed", entry.DisplayName, map);
+        }
     }
 
     private void OnEntryPropertyChanged(object? sender, PropertyChangedEventArgs e)

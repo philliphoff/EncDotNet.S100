@@ -5,11 +5,10 @@ namespace EncDotNet.S100.Viewer.Services;
 
 /// <summary>
 /// What SoundCharts' map draws, for the MCP <c>identify_features</c> and
-/// <c>pick_features</c> tools (#1354): the map clock, which the map draws
-/// time-dependent products at (the active map's until each map's session draws
-/// its own time, split map step 3 slice 2), and the features each dataset hides
-/// (<see cref="DatasetEntry.HiddenFeatures"/>, the S-124 parts not drawn at
-/// the view time).
+/// <c>pick_features</c> tools (#1354), as the active map draws it: its clock,
+/// which it draws time-dependent products at, and the features each dataset
+/// hides there (<see cref="DatasetEntry.HiddenFeaturesIn"/>, the S-124 parts
+/// not drawn at its time; split map step 3 §2.2).
 /// </summary>
 internal sealed class ViewerMapDrawState : IMapDrawState
 {
@@ -35,5 +34,5 @@ internal sealed class ViewerMapDrawState : IMapDrawState
     public DateTimeOffset? Time => _time.Range.IsActive && _time.Time is not null ? _time.Current : null;
 
     /// <inheritdoc />
-    public IReadOnlySet<string>? HiddenFeatures(LoadedDataset dataset) => _catalog.HiddenFeaturesOf(dataset);
+    public IReadOnlySet<string>? HiddenFeatures(LoadedDataset dataset) => _catalog.HiddenFeaturesOf(dataset, _time.ResolvedMap);
 }

@@ -37,7 +37,9 @@ internal sealed partial class DatasetEntry : ViewModelBase
     /// <summary>
     /// The loaded state map <paramref name="map"/>'s session draws: as
     /// <see cref="MapDataset"/>, visible when <see cref="IsVisibleIn"/> that
-    /// map and not <see cref="IsHiddenByDisplay"/> (split map step 2 §2.2).
+    /// map and not <see cref="IsHiddenByDisplay"/> (split map step 2 §2.2),
+    /// at that map's <see cref="PortrayalTimeIn"/> and without its
+    /// <see cref="HiddenFeaturesIn"/> (step 3 §2.2).
     /// </summary>
     /// <param name="map">The map.</param>
     /// <returns>The state for that map.</returns>
@@ -47,7 +49,13 @@ internal sealed partial class DatasetEntry : ViewModelBase
         var dataset = _mapDataset
             ?? throw new InvalidOperationException("The dataset hasn't loaded.");
         var visible = IsVisibleIn(map) && !_isHiddenByDisplay;
-        return visible == dataset.IsVisible ? dataset : CreateMapDataset(dataset.Metadata, visible);
+        var hidden = HiddenFeaturesIn(map);
+        var portrayalTime = PortrayalTimeIn(map);
+        return visible == dataset.IsVisible
+            && SameFeatures(hidden, dataset.HiddenFeatures)
+            && Equals(portrayalTime, dataset.PortrayalTime)
+            ? dataset
+            : CreateMapDataset(dataset.Metadata, visible, hidden, portrayalTime);
     }
 
     public string FilePath { get; }
@@ -507,6 +515,7 @@ internal sealed partial class DatasetEntry : ViewModelBase
     {
         ArgumentNullException.ThrowIfNull(openMaps);
         var anywhere = IsVisibleAnywhere;
+        RetainMapTimes(openMaps);
         _exceptions = _exceptions.Where(openMaps.Contains).ToImmutableHashSet();
         if (openMaps.Count > 0 && _exceptions.Count == openMaps.Count)
         {
@@ -575,10 +584,12 @@ internal sealed partial class DatasetEntry : ViewModelBase
 
     private IReadOnlySet<string>? _hiddenFeatures;
     /// <summary>
-    /// Ids of this dataset's features the map doesn't draw, or <c>null</c>
+    /// Ids of this dataset's features every map doesn't draw, or <c>null</c>
     /// for none. Like <see cref="ViewingGroups"/> it isn't a user setting:
     /// <c>NavigationalWarningDrawingService</c> sets it to the S-124 parts not
-    /// in force at the view time. Changing it re-renders the dataset.
+    /// in force at the view time while no map is open, and sets each open
+    /// map's own value (<see cref="SetHiddenFeaturesIn"/>) otherwise. Setting
+    /// it drops the maps' own values and re-renders the dataset.
     /// </summary>
     public IReadOnlySet<string>? HiddenFeatures
     {
@@ -586,8 +597,9 @@ internal sealed partial class DatasetEntry : ViewModelBase
         set
         {
             var normalised = value is { Count: > 0 } ? value : null;
-            if (SameFeatures(HiddenFeatures, normalised)) return;
+            if (SameFeatures(HiddenFeatures, normalised) && _hiddenFeaturesIn.IsEmpty) return;
             _hiddenFeatures = normalised;
+            ClearHiddenFeaturesIn();
             UpdateMapDataset();
             OnPropertyChanged();
         }
@@ -595,19 +607,22 @@ internal sealed partial class DatasetEntry : ViewModelBase
 
     private PortrayalTime? _portrayalTime;
     /// <summary>
-    /// The time the map draws this dataset's date-dependent instructions at
+    /// The time every map draws this dataset's date-dependent instructions at
     /// (S-101 fixed and periodic date ranges), or <c>null</c> to draw them
     /// all. Like <see cref="HiddenFeatures"/> it isn't a user setting:
-    /// <c>DateDependentDrawingService</c> sets it from the view time.
-    /// Changing it re-renders the dataset.
+    /// <c>DateDependentDrawingService</c> sets it from the view time while no
+    /// map is open, and sets each open map's own value
+    /// (<see cref="SetPortrayalTimeIn"/>) otherwise. Setting it drops the
+    /// maps' own values and re-renders the dataset.
     /// </summary>
     public PortrayalTime? PortrayalTime
     {
         get => _mapDataset is { } dataset ? dataset.PortrayalTime : _portrayalTime;
         set
         {
-            if (Equals(PortrayalTime, value)) return;
+            if (Equals(PortrayalTime, value) && _portrayalTimeIn.IsEmpty) return;
             _portrayalTime = value;
+            ClearPortrayalTimeIn();
             UpdateMapDataset();
             OnPropertyChanged();
         }
@@ -1054,7 +1069,14 @@ internal sealed partial class DatasetEntry : ViewModelBase
     private MapDataset CreateMapDataset(DatasetMetadata metadata) =>
         CreateMapDataset(metadata, IsVisibleAnywhere && !_isHiddenByDisplay);
 
-    private MapDataset CreateMapDataset(DatasetMetadata metadata, bool isVisible) => new(
+    private MapDataset CreateMapDataset(DatasetMetadata metadata, bool isVisible) =>
+        CreateMapDataset(metadata, isVisible, _hiddenFeatures, _portrayalTime);
+
+    private MapDataset CreateMapDataset(
+        DatasetMetadata metadata,
+        bool isVisible,
+        IReadOnlySet<string>? hiddenFeatures,
+        PortrayalTime? portrayalTime) => new(
         _id,
         DisplayName,
         metadata,
@@ -1067,8 +1089,8 @@ internal sealed partial class DatasetEntry : ViewModelBase
         _validation,
         _versionAssessment,
         _viewingGroups,
-        _hiddenFeatures,
-        _portrayalTime);
+        hiddenFeatures,
+        portrayalTime);
 
     private void ReconcileSubLayerProjectionSubscriptions()
     {

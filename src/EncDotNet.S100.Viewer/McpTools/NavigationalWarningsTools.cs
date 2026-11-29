@@ -312,7 +312,7 @@ internal abstract class NavigationalWarningsToolBase
             panel.CanRefresh,
             service.Sources.Select(s => new NavigationalWarningSourceDto(
                 s.Id, s.Name, s.ReceivedAt, s.IsStale, s.IsRefreshing, panel.SourceHeader(s))).ToList(),
-            service.Warnings.Select(w => ToDto(w, service.StatusAt(w, time), selected, service.Newness(w), service.ClassificationOf(w))).ToList(),
+            service.Warnings.Select(w => ToDto(w, service.StatusAt(w, time), selected, service.Newness(w), service.ClassificationOf(w), panel.Drawing?.IsDrawn(w, map: null) ?? true)).ToList(),
             service.Set.LatestBulletins(time).Select(r => new NavigationalWarningBulletinDto(
                 r.Series,
                 r.Bulletin.Label,
@@ -322,17 +322,17 @@ internal abstract class NavigationalWarningsToolBase
                 r.NotReceived.Select(NavigationalWarningsViewModel.NumberText).ToList(),
                 r.NotReceived.Count > 0 ? NavigationalWarningsViewModel.NotReceivedText(r) : null)).ToList(),
             panel.Drawing?.ShowNotYetInForce ?? false,
-            panel.Drawing?.DrawTime ?? time,
+            panel.Drawing?.DrawTime(map: null) ?? time,
             panel.Drawing?.ShowNavigationalWarnings ?? true);
         return panel.Drawing is not { } drawing
             ? dto
             : dto with
             {
-                Warnings = [.. dto.Warnings.Select(w => service.Find(w.DatasetId, w.FeatureId) is { } entry && drawing.IsDrawnForCard(entry) ? w with { DrawnForCard = true } : w)],
+                Warnings = [.. dto.Warnings.Select(w => service.Find(w.DatasetId, w.FeatureId) is { } entry && drawing.IsDrawnForCard(entry, map: null) ? w with { DrawnForCard = true } : w)],
             };
     }
 
-    private static NavigationalWarningDto ToDto(NavigationalWarningEntry entry, NavigationalWarningState state, NavigationalWarningEntry? selected, NavigationalWarningNewness newness, NavigationalWarningClassification classification)
+    private static NavigationalWarningDto ToDto(NavigationalWarningEntry entry, NavigationalWarningState state, NavigationalWarningEntry? selected, NavigationalWarningNewness newness, NavigationalWarningClassification classification, bool isDrawn)
     {
         var w = entry.Warning;
         NavigationalWarningBoundsDto? bounds = null;
@@ -370,8 +370,8 @@ internal abstract class NavigationalWarningsToolBase
             bounds,
             w.Validity.Select(v => new NavigationalWarningValidityDto(v.Start, v.End)).ToList(),
             w.Texts.Select(t => t.Language).ToList(),
-            // What the map draws: the part isn't among its dataset's hidden features (#993).
-            entry.Dataset.HiddenFeatures?.Contains(entry.FeatureRef) != true,
+            // What the active map draws at its time (#993; split map step 3 §2.2).
+            isDrawn,
             false,
             ClassificationCode(classification),
             selected is not null

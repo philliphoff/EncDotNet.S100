@@ -8,6 +8,7 @@ using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.ViewModels;
 using EncDotNet.S100.Viewer.Views;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 
 namespace EncDotNet.S100.Viewer.Tests;
 
@@ -22,7 +23,7 @@ public sealed class LogsPanelTypographyTests
 
     private static (LogBuffer Buffer, LogsViewModel Panel) Create()
     {
-        var buffer = new LogBuffer(timeProvider: TimeProvider.System);
+        var buffer = new LogBuffer(timeProvider: new FakeTimeProvider(DateTimeOffset.UtcNow));
         var panel = new LogsViewModel(buffer, showFeedback: null, post: action => action(), timeFormat: null, time: TimeProvider.System);
         return (buffer, panel);
     }
@@ -36,7 +37,7 @@ public sealed class LogsPanelTypographyTests
     [InlineData(LogLevel.Critical, "Crit", "Critical")]
     public void Rows_show_short_level_labels_and_keep_the_full_name_for_the_accessible_name(LogLevel level, string shortText, string fullText)
     {
-        var buffer = new LogBuffer(TimeProvider.System) { MinimumLevel = LogLevel.Trace };
+        var buffer = new LogBuffer(new FakeTimeProvider(DateTimeOffset.UtcNow)) { MinimumLevel = LogLevel.Trace };
         buffer.Add(level, Category, "message");
         buffer.Flush();
 

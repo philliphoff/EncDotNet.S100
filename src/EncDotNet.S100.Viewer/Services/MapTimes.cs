@@ -81,6 +81,9 @@ internal sealed class MapTimes : IDisposable
     /// <summary>The loaded range the times are read against.</summary>
     public TimelineRange Range => _range;
 
+    /// <summary>The maps whose times this keeps.</summary>
+    public MapViews Views => _views;
+
     /// <summary>The active map's id, or <see langword="null"/> when no map is open.</summary>
     public MapViewId? ActiveMap => _views.ActiveId;
 
@@ -107,6 +110,17 @@ internal sealed class MapTimes : IDisposable
     /// <param name="map">The map; <see langword="null"/> for the active map.</param>
     /// <returns>The time.</returns>
     public DateTime? TimeOf(MapViewId? map) => _range.HasViewTime ? Resolve(map).Current : null;
+
+    /// <summary>
+    /// The time <paramref name="map"/> draws at as an instant: its
+    /// <see cref="TimeOf"/>, or now while there's no view time (as
+    /// <see cref="IViewTime.Current"/> reads it).
+    /// </summary>
+    /// <param name="map">The map; <see langword="null"/> for the active map.</param>
+    /// <returns>The instant.</returns>
+    public DateTimeOffset CurrentOf(MapViewId? map) => TimeOf(map) is { } t
+        ? new DateTimeOffset(t.Kind == DateTimeKind.Local ? t.ToUniversalTime() : DateTime.SpecifyKind(t, DateTimeKind.Utc))
+        : _clock.GetUtcNow();
 
     /// <summary>Whether <paramref name="map"/> follows now or stays where it was put.</summary>
     /// <param name="map">The map; <see langword="null"/> for the active map.</param>
