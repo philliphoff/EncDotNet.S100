@@ -1405,7 +1405,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     }
 
     /// <inheritdoc/>
-    /// <remarks>As <see cref="GetFeatureInfo"/>: the charted report, not one render's.</remarks>
+    /// <remarks>As <see cref="GetFeatureInfo(string)"/>: the charted report, not one render's.</remarks>
     public FeatureInfo? GetFeatureInfoAt(int ordinal) =>
         FeatureAt(ordinal) is { } feature
             ? BuildFeatureInfo(feature, _chartedDrawingPriorities, adjustment: null)
