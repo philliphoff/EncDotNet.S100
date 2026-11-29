@@ -1,7 +1,7 @@
 # Dual map, step 3: a time per pane
 
-> Status: **Draft** (2026-11-28). The slice plan (§5) and the open
-> questions (§6) wait for the user.
+> Status: **Accepted** (2026-11-28). The user approved the slice plan in
+> §5 and resolved Q1–Q7 (§6) with the recommendations.
 
 Step 1 split the map into panes with their own viewports
 ([dual-map-architecture.md](dual-map-architecture.md), epic #1727). Step 2
@@ -621,38 +621,25 @@ needs 2 and 0b. Slice 7 needs 2 and can run alongside 3 and 6. Slice 8
 needs 2, 4 and 5, and slice 9 needs 3 and 8. #1789 and #1762 aren't
 needed and can run at any time.
 
-## 6. Open questions
+## 6. Resolved questions
 
-Each has a recommendation; the slices above assume it.
+Answered by the user on 2026-11-28, who approved the slice plan in §5 and
+took the recommendation on each question.
 
-- **Q1. The route check's time when the route has no departure (§2.9).**
-  *Recommended:* the active pane's time. *Alternatives:* Map 1's time,
-  which never changes with focus but ties the check to a pane the user
-  may not be looking at; or no view-time fallback while split, so the
-  check asks for a departure.
-- **Q2. Sample and Data steps while linked (§2.3).** *Recommended:* the
-  stepped pane snaps to its next sample, and the others move by the same
-  delta, so the offset stays fixed (O4). *Alternative:* every pane snaps
-  to its own next sample, which keeps each on data but lets the offset
-  drift.
-- **Q3. Setting one pane alone while linked (§2.3).** *Recommended:* the
-  time chip's jumps and an Alt-drag of a cursor move only that pane and
-  re-capture its offset. *Alternative:* everything moves all linked
-  panes, and the user unlinks to set one, then links again.
-- **Q4. The Library's "valid at view time" filter and the Navigational
-  warnings panel's "in force at view time" (§2.6).** *Recommended:* both
-  use the active pane's time. *Alternative:* the earliest-to-latest span
-  of every pane's time, which shows more but answers no one pane.
-- **Q5. Ghosts for date-dependent S-101 features (§2.8).**
-  *Recommended:* not in step 3. The processor knows a feature's date
-  interval only through its drawing instructions, and such features are
-  rare. S-124 parts and coverages get ghosts. *Alternative:* add them in
-  slice 6, which needs a per-feature interval lookup on the processor.
-- **Q6. `set_view_time` and `step_time` without `map` (§2.10).**
-  *Recommended:* the active map, and the link moves the others, as the
-  HUD does. *Alternative:* every map to the same time, like step 2's
-  `set_dataset_state` without `map`; that would silently drop the offsets.
-- **Q7. Saving times with the layout (§2.11).** *Recommended:* no, as
-  today; a restored split starts linked at the start-up time.
-  *Alternative:* save each pane's mode and offset, so "now and in six
-  hours" comes back after a restart.
+- **Q1. The route check's time when the route has no departure.** The
+  active pane's time (§2.9).
+- **Q2. Sample and Data steps while linked.** The stepped pane snaps to
+  its next sample, and the other panes move by the same delta, so the
+  offset stays fixed (§2.3).
+- **Q3. Setting one pane alone while linked.** The time chip's jumps and
+  an Alt-drag of a cursor move only that pane and re-capture its offset
+  (§2.3).
+- **Q4. The Library's "valid at view time" and the Navigational warnings
+  panel's "in force at view time".** Both use the active pane's time
+  (§2.6).
+- **Q5. Ghosts for date-dependent S-101 features.** Not in step 3; a
+  follow-up issue tracks them (§2.8).
+- **Q6. `set_view_time` and `step_time` without `map`.** They act on the
+  active map, and the link moves the others (§2.10).
+- **Q7. Saving times with the layout.** No. A restored split starts
+  linked at the start-up time (§2.11).
