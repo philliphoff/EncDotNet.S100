@@ -85,6 +85,20 @@ public partial class TimelineView : UserControl
 
     private TimelineViewModel? Timeline => DataContext as TimelineViewModel;
 
+    // D21: dragging a pane's cursor moves that pane (linked, every pane); Alt-drag moves it alone (Q3).
+    private void OnCursorMoved(object? sender, TimelineCursorMovedEventArgs e)
+    {
+        if ((sender as StyledElement)?.DataContext is TimelineCursorViewModel cursor)
+            cursor.MoveTo(e.Position, e.Alone);
+    }
+
+    // The end of a drag (or Enter, Space, an automation client's set value) makes the pane active.
+    private void OnCursorReleased(object? sender, EventArgs e)
+    {
+        if ((sender as StyledElement)?.DataContext is TimelineCursorViewModel cursor)
+            cursor.Activate();
+    }
+
     private void ShowStepMenu(Control anchor)
     {
         if (Timeline is not { } timeline)

@@ -4836,6 +4836,66 @@
   <data name="TimelinePanel_PresetInView" xml:space="preserve">
     <value>In view</value>
   </data>
+  <data name="Timeline_LinkTimes" xml:space="preserve">
+    <value>Link times</value>
+    <comment>The Timeline toolbar's toggle that links the panes' times (split map D23)</comment>
+  </data>
+  <data name="Timeline_LinkTimesOffsetFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>The link toggle with the offset between two panes, e.g. Link times · +6 h 12 m</comment>
+  </data>
+  <data name="Tooltip_TimelineLinkTimes" xml:space="preserve">
+    <value>Link the panes' times: moving any pane's cursor moves them all and keeps their offsets. Alt-drag a cursor to move one pane alone.</value>
+    <comment>Tooltip of the Link times toggle (split map D23, Q3)</comment>
+  </data>
+  <data name="Tooltip_TimelineLinkOffsetFormat" xml:space="preserve">
+    <value>{0} from {1}, kept while times are linked</value>
+    <comment>Tooltip of the linked offset in the Timeline and the Time HUD, e.g. +6 h 12 m from Map 1, kept while times are linked</comment>
+  </data>
+  <data name="Timeline_LinkOffsetMinutesFormat" xml:space="preserve">
+    <value>{0}{1} m</value>
+    <comment>A signed offset between two panes' times in minutes, e.g. +45 m; {0} is the sign</comment>
+  </data>
+  <data name="Timeline_LinkOffsetHoursFormat" xml:space="preserve">
+    <value>{0}{1} h</value>
+    <comment>A signed offset in whole hours, e.g. +6 h</comment>
+  </data>
+  <data name="Timeline_LinkOffsetHoursMinutesFormat" xml:space="preserve">
+    <value>{0}{1} h {2} m</value>
+    <comment>A signed offset in hours and minutes, e.g. +6 h 12 m</comment>
+  </data>
+  <data name="Timeline_LinkOffsetDaysFormat" xml:space="preserve">
+    <value>{0}{1} d</value>
+    <comment>A signed offset in whole days, e.g. +2 d</comment>
+  </data>
+  <data name="Timeline_LinkOffsetDaysHoursFormat" xml:space="preserve">
+    <value>{0}{1} d {2} h</value>
+    <comment>A signed offset in days and hours, e.g. +2 d 3 h</comment>
+  </data>
+  <data name="Timeline_CursorNameFormat" xml:space="preserve">
+    <value>{0} time</value>
+    <comment>Accessible name of a pane's Timeline cursor (split map D21), e.g. Map 2 time</comment>
+  </data>
+  <data name="Timeline_CursorFlagFormat" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>A Timeline cursor's flag: the pane number and its time, e.g. 2 14:18</comment>
+  </data>
+  <data name="Timeline_CursorFlagOffsetFormat" xml:space="preserve">
+    <value>{0} {1} · {2}</value>
+    <comment>A cursor's flag with its offset from the active pane (three or more linked panes), e.g. 1 08:06 · −6 h 12 m</comment>
+  </data>
+  <data name="Tooltip_TimelineCursorFormat" xml:space="preserve">
+    <value>{0} at {1}. Drag to set its time and make it active; Alt-drag (Option-drag) to move it alone.</value>
+    <comment>Tooltip of a pane's Timeline cursor, e.g. Map 2 at 11/26/2026 2:18 PM. …</comment>
+  </data>
+  <data name="Timeline_PaneReadingFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>The Timeline time read aloud while split: the active pane, then the time, e.g. Map 2, 11/26/2026 2:18 PM, live</comment>
+  </data>
+  <data name="Tooltip_TimelineActivePane" xml:space="preserve">
+    <value>The active pane: the slider, the steps and Go live set its time</value>
+    <comment>Tooltip of the active pane's chip beside the Timeline readout (split map step 3 §2.6)</comment>
+  </data>
   <data name="Timeline_LaneDrawnInFormat" xml:space="preserve">
     <value>Drawn in {0}</value>
     <comment>Tooltip of a pane's number chip on a Timeline lane (split map D20), e.g. Drawn in Map 2</comment>

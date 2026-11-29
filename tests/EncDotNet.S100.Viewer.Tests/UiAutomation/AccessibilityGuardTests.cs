@@ -18,8 +18,9 @@ public sealed class AccessibilityGuardTests
         "Button", "ToggleButton", "RepeatButton", "SplitButton", "DropDownButton", "HyperlinkButton",
         "RadioButton", "CheckBox", "ToggleSwitch", "TextBox", "AutoCompleteBox", "ComboBox", "Slider",
         "NumericUpDown", "ListBox", "TreeView", "TabItem", "MenuItem",
-        // The viewer's own: a map pane's number chip (split map D18).
-        "PaneChip",
+        // The viewer's own: a map pane's number chip (split map D18) and its
+        // Timeline cursor (D21).
+        "PaneChip", "TimelineCursor",
     ];
 
     /// <summary>Controls whose automation name comes from their content.</summary>
@@ -28,7 +29,7 @@ public sealed class AccessibilityGuardTests
 
     /// <summary>Controls a user enters or chooses a value with.</summary>
     private static readonly HashSet<string> Inputs =
-        ["TextBox", "AutoCompleteBox", "ComboBox", "Slider", "NumericUpDown", "ToggleSwitch", "CheckBox", "RadioButton"];
+        ["TextBox", "AutoCompleteBox", "ComboBox", "Slider", "NumericUpDown", "ToggleSwitch", "CheckBox", "RadioButton", "TimelineCursor"];
 
     /// <summary>Inputs that a string <c>Content</c> names, as it names a button.</summary>
     private static readonly HashSet<string> NamedByContent = ["ToggleSwitch", "CheckBox", "RadioButton"];

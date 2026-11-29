@@ -27,6 +27,13 @@ internal interface ITimelinePanes
     /// <param name="map">The pane's map.</param>
     bool Draws(string datasetId, MapViewId map);
 
+    /// <summary>
+    /// Makes <paramref name="map"/>'s pane active, as a press in it does
+    /// (D4): dragging its Timeline cursor does (split map step 3 §2.6, D21).
+    /// </summary>
+    /// <param name="map">The pane's map.</param>
+    void Activate(MapViewId map);
+
     /// <summary>Raised when a pane opens, closes, moves, is renamed or becomes active, or a dataset's visibility changes.</summary>
     event Action? Changed;
 }
@@ -86,6 +93,9 @@ internal sealed class TimelinePanes : ITimelinePanes, IDisposable
         return !_byId.TryGetValue(datasetId, out var entry)
             || entry.IsVisibleIn(map) && !entry.IsHiddenByDisplay;
     }
+
+    /// <inheritdoc />
+    public void Activate(MapViewId map) => _split.Activate(map);
 
     /// <inheritdoc />
     public void Dispose()

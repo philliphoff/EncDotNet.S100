@@ -375,13 +375,32 @@
                 <Grid DockPanel.Dock="Top"
                       ColumnDefinitions="Auto,Auto,Auto,*,Auto"
                       Margin="0,0,0,4">
-                    <Panel Grid.Column="0" Width="14" VerticalAlignment="Center"
-                           AutomationProperties.AutomationId="Timeline.StatusDot">
-                        <Ellipse Width="8" Height="8" IsVisible="{Binding !IsLive}" Fill="{DynamicResource AccentBrush}" />
-                        <Ellipse Width="8" Height="8" IsVisible="{Binding IsNotRealTime}" Fill="{DynamicResource WarningColor}" />
-                        <Ellipse Width="8" Height="8" IsVisible="{Binding IsLive}" Fill="{DynamicResource SuccessColor}" />
-                        <Ellipse Width="8" Height="8" IsVisible="{Binding IsDrawing}" Fill="{DynamicResource MutedColor}" />
-                    </Panel>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <!-- While split, the active pane the readout, the steps and Go live
+                             set (split map step 3 §2.6), filled like its lane chips (D20). -->
+                        <Border Classes="laneChip active"
+                                IsVisible="{Binding IsSplit}"
+                                CornerRadius="3"
+                                Height="18"
+                                Padding="5,0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="Timeline.ActivePane"
+                                AutomationProperties.Name="{Binding ActivePaneLabel}"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_TimelineActivePane}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_TimelineActivePane}">
+                            <TextBlock Text="{Binding ActivePaneLabel}"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <Panel Width="14" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="Timeline.StatusDot">
+                            <Ellipse Width="8" Height="8" IsVisible="{Binding !IsLive}" Fill="{DynamicResource AccentBrush}" />
+                            <Ellipse Width="8" Height="8" IsVisible="{Binding IsNotRealTime}" Fill="{DynamicResource WarningColor}" />
+                            <Ellipse Width="8" Height="8" IsVisible="{Binding IsLive}" Fill="{DynamicResource SuccessColor}" />
+                            <Ellipse Width="8" Height="8" IsVisible="{Binding IsDrawing}" Fill="{DynamicResource MutedColor}" />
+                        </Panel>
+                    </StackPanel>
                     <Panel Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding WidestTimeLabel}"
                                    FontSize="13" FontWeight="SemiBold"
@@ -428,6 +447,22 @@
                                 Spacing="2"
                                 VerticalAlignment="Center"
                                 IsVisible="{Binding AreStepButtonsVisible}">
+                        <!-- Link times (split map D23): while split; with two panes at an
+                             offset it reads "Link times · +6 h 12 m". -->
+                        <ToggleButton AutomationProperties.AutomationId="Timeline.LinkTimes"
+                                      AutomationProperties.Name="{x:Static loc:Strings.Timeline_LinkTimes}"
+                                      AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_TimelineLinkTimes}"
+                                      Classes="Outline"
+                                      Height="28" MinHeight="0" Padding="8,0" Margin="0,0,6,0"
+                                      FontSize="12"
+                                      IsVisible="{Binding IsSplit}"
+                                      IsChecked="{Binding IsTimeLinked, Mode=TwoWay}"
+                                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_TimelineLinkTimes}">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <ic:FluentIcon Icon="Link" IconVariant="Regular" FontSize="13" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding LinkTimesText}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ToggleButton>
                         <!-- C7: previous / next data, flanking the step controls. -->
                         <Button Classes="Icon"
                                 AutomationProperties.AutomationId="Timeline.PreviousData"
@@ -630,6 +665,45 @@
                                                 Position="{Binding NowPosition}"
                                                 Label="{x:Static loc:Strings.TimelinePanel_NowLabel}"
                                                 Stroke="{DynamicResource ForegroundColor}" />
+                        <!-- Split map step 3 (D21, D23): a cursor per pane over the axis.
+                             The active pane's is the slider's flag; the others are dashed
+                             and dragged on their own. The linked offset sits between two. -->
+                        <views:TimelineLinkChip Grid.Row="1" Grid.Column="1"
+                                                Grid.RowSpan="3"
+                                                Margin="2,0,2,0"
+                                                IsVisible="{Binding HasLinkChip}"
+                                                From="{Binding LinkChipFrom}"
+                                                To="{Binding LinkChipTo}"
+                                                Text="{Binding LinkOffsetText}"
+                                                Stroke="{DynamicResource AccentBrush}"
+                                                Fill="{DynamicResource BackgroundColor}" />
+                        <ItemsControl Grid.Row="1" Grid.Column="1"
+                                      Grid.RowSpan="3"
+                                      Margin="2,0,2,0"
+                                      IsVisible="{Binding IsSplit}"
+                                      ItemsSource="{Binding Cursors}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <Panel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TimelineCursorViewModel">
+                                    <views:TimelineCursor AutomationProperties.AutomationId="Timeline.Cursor"
+                                                          AutomationProperties.Name="{Binding Name}"
+                                                          AutomationProperties.HelpText="{Binding Tooltip}"
+                                                          ToolTip.Tip="{Binding Tooltip}"
+                                                          Position="{Binding Position}"
+                                                          Flag="{Binding Flag}"
+                                                          IsActiveCursor="{Binding IsActive}"
+                                                          Focusable="{Binding !IsActive}"
+                                                          Stroke="{DynamicResource AccentBrush}"
+                                                          Fill="{DynamicResource BackgroundColor}"
+                                                          Moved="OnCursorMoved"
+                                                          Released="OnCursorReleased" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </Grid>
 
                     <!-- Status line (B3): the range on the left; one message
@@ -851,6 +925,28 @@
                                                     Opacity="0.55"
                                                     Position="{Binding SliderValue}"
                                                     Stroke="{DynamicResource AccentBrush}" />
+                            <!-- The other panes' cursors through every lane, dashed (D21). -->
+                            <ItemsControl Grid.Column="1"
+                                          Margin="2,0,2,0"
+                                          IsHitTestVisible="False"
+                                          IsVisible="{Binding IsSplit}"
+                                          ItemsSource="{Binding Cursors}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <Panel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:TimelineCursorViewModel">
+                                        <views:NowMarkerControl LabelHeight="0"
+                                                                Thickness="1.5"
+                                                                Opacity="0.8"
+                                                                IsVisible="{Binding !IsActive}"
+                                                                Position="{Binding Position}"
+                                                                Stroke="{DynamicResource AccentBrush}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </Grid>
                     </ScrollViewer>
                 </DockPanel>

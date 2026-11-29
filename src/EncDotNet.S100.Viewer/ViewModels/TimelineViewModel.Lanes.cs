@@ -81,10 +81,15 @@ internal sealed partial class TimelineViewModel
     {
         ArgumentNullException.ThrowIfNull(panes);
         if (_panes is not null)
+        {
             _panes.Changed -= UpdateLanePanes;
+            _panes.Changed -= UpdateCursors;
+        }
         _panes = panes;
         _panes.Changed += UpdateLanePanes;
+        _panes.Changed += UpdateCursors;
         UpdateLanePanes();
+        UpdateCursors();
     }
 
     /// <summary>Refreshes every lane's pane chips and dimming.</summary>
