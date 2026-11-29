@@ -334,6 +334,10 @@ types don't depend on any graphics library.
 - `IDynamicFeatureDescriber` is an optional capability: a source that
   implements it describes a feature for a pick report as a title and
   labelled values with units (`DynamicFeatureDescription`).
+- `ITimeDependentDynamicSource` is an optional capability for a source whose
+  features are values at a time, such as predicted tide stations:
+  `FeaturesAt(time)` gives them at any time, so each map draws them at its
+  own portrayal time (S-98 §12.8.1).
 - `DynamicFeatureGeometryProvider` is an `IFeatureGeometryProvider` over
   dynamic features, so drawing instructions built for them (feature
   reference = id) go through the vector renderers.

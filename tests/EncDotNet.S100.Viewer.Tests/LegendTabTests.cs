@@ -191,6 +191,31 @@ public sealed class LegendTabTests : IDisposable
     }
 
     [Fact]
+    public void No_data_names_the_active_panes_time()
+    {
+        // Split map step 3 (D6, #1803): the header names the active pane's time.
+        var f = new LegendServiceTests.Fixture();
+        var a = f.Add("111US00_a.h5", "S-111", 40, -75, 41, -74);
+        f.Loader.SetEntries(LegendServiceTests.VectorEntry("111US00_a.h5", "S-111", "s111.arrows", "Surface currents: 111US00_a.h5", S98DisplayPlane.DynamicArrows, CurrentLegend));
+        a.SetLayerTime(new LayerTime("no data · last 18:00Z", LayerTimeState.NoData, null), null);
+        using var service = f.Create();
+        var time = new TestTime();
+        var (one, two) = time.Split(
+            new DateTimeOffset(2026, 11, 10, 14, 20, 0, TimeSpan.Zero),
+            new DateTimeOffset(2026, 11, 10, 20, 32, 0, TimeSpan.Zero));
+        using var tab = new LegendViewModel(service, time.View, new FixedFormat(TimeFormat.Utc), find: null);
+
+        Assert.Equal("No data at 14:20 UTC", tab.Sections[0].Detail);
+
+        // The layer time didn't change, but the time it's read at did.
+        time.Views.Activate(two);
+        Assert.Equal("No data at 20:32 UTC", tab.Sections[0].Detail);
+
+        time.Views.Activate(one);
+        Assert.Equal("No data at 14:20 UTC", tab.Sections[0].Detail);
+    }
+
+    [Fact]
     public void S111_arrows_make_a_section_with_their_caption()
     {
         // Slice 4 (#1406) puts rows and a caption on every coverage kind, not

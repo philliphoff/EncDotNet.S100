@@ -125,6 +125,32 @@ public sealed class DynamicSourceProcessorTests
     }
 
     [Fact]
+    public async Task A_time_dependent_source_draws_at_the_render_contexts_portrayal_time()
+    {
+        var source = new TimedSource();
+        using var processor = new DynamicSourceProcessor(source, new StubPortrayal(), Spec);
+        var morning = new DateTimeOffset(2026, 11, 29, 8, 0, 0, TimeSpan.Zero);
+        var evening = morning.AddHours(10);
+
+        Assert.True(processor.IsTimeDependent);
+        Assert.False(new DynamicSourceProcessor(new TrackerSource(), new StubPortrayal(), Spec).IsTimeDependent);
+
+        // Without a portrayal time: the source's own features.
+        var own = await processor.BuildVectorPortrayalAsync(new RenderContext(), TestContext.Current.CancellationToken);
+        Assert.Equal(["now"], FeatureRefs(own));
+
+        // Each map's portrayal time draws the features at that time (split map step 3 §2.7).
+        var atMorning = await processor.BuildVectorPortrayalAsync(new RenderContext { PortrayalTime = PortrayalTime.At(morning) }, TestContext.Current.CancellationToken);
+        var atEvening = await processor.BuildVectorPortrayalAsync(new RenderContext { PortrayalTime = PortrayalTime.At(evening) }, TestContext.Current.CancellationToken);
+        Assert.Equal(["at 08:00"], FeatureRefs(atMorning));
+        Assert.Equal(["at 18:00"], FeatureRefs(atEvening));
+        Assert.Equal([morning, evening], source.Asked);
+    }
+
+    private static string[] FeatureRefs(EncDotNet.S100.Datasets.Pipelines.Portrayal.VectorPortrayalResult result) =>
+        [.. result.SubLayers.SelectMany(l => l.Instructions).Select(i => i.FeatureReference)];
+
+    [Fact]
     public async Task The_map_session_draws_the_source_again_when_it_changes()
     {
         var source = new TrackerSource();
@@ -224,6 +250,26 @@ public sealed class DynamicSourceProcessorTests
 
         public DynamicFeatureDescription? Describe(DynamicFeature feature, IFormatProvider? formatProvider = null) =>
             new("Station " + feature.Id, []) { Sections = [Section] };
+    }
+
+    // A source whose one feature is named after the time it's drawn at.
+    private sealed class TimedSource : ITimeDependentDynamicSource
+    {
+        public List<DateTimeOffset> Asked { get; } = [];
+
+        public string Id => "timed";
+
+        public DynamicSourceMetadata Metadata { get; } = new() { DisplayName = "Timed", RendererKey = "timed" };
+
+        public IReadOnlyList<DynamicFeature> CurrentFeatures => [Point("now", 42, -70)];
+
+        public event EventHandler<DynamicFeaturesChanged>? Changed { add { } remove { } }
+
+        public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time)
+        {
+            Asked.Add(time);
+            return [Point(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"at {time:HH:mm}"), 42, -70)];
+        }
     }
 
     private sealed class StubPortrayal : IDynamicFeaturePortrayal

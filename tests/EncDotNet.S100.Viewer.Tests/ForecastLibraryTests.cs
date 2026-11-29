@@ -314,6 +314,36 @@ public sealed class ForecastLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task The_at_time_facet_follows_the_active_panes_time()
+    {
+        // Split map step 3 (Q4, #1803): Map 1 two hours into the runs, Map 2 past most of them.
+        var viewTime = new TestTime();
+        var samples = Enumerable.Range(0, 49).Select(h => Run.UtcDateTime.AddHours(h)).ToArray();
+        viewTime.ApplySnapshot(new EncDotNet.S100.Renderers.Mapsui.MapsuiMapTimeSnapshot
+        {
+            Minimum = samples[0],
+            Maximum = samples[^1],
+            Current = samples[2],
+            Samples = samples,
+            CoverageSegments = [new EncDotNet.S100.Renderers.Mapsui.MapsuiMapTimeSegment(samples[0], samples[^1])],
+            Datasets = [new EncDotNet.S100.Renderers.Mapsui.MapsuiMapTimedDataset("111US00_CBOFS_US4VA1DD", samples[0], samples[^1])],
+        });
+        var (one, two) = viewTime.Split(new DateTimeOffset(samples[2]), Run.AddHours(50));
+        using var panel = await PanelAsync(viewTime);
+        panel.List.IsAtViewTime = true;
+
+        Assert.Equal(3, panel.List.AtViewTimeCount);
+        Assert.Equal(samples[2], panel.List.CurrentViewTime);
+
+        viewTime.Views.Activate(two);
+        Assert.Equal(1, panel.List.AtViewTimeCount);
+        Assert.Equal(["nyofs"], panel.List.Items.Where(i => i.IsModelHeader).Select(i => i.Name));
+
+        viewTime.Views.Activate(one);
+        Assert.Equal(3, panel.List.AtViewTimeCount);
+    }
+
+    [Fact]
     public async Task Reveal_selects_a_tile_and_opens_its_model()
     {
         using var panel = await PanelAsync();
