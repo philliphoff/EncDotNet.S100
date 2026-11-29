@@ -6,6 +6,7 @@ using EncDotNet.S100.Datasets.Pipelines.Interoperability;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Renderers.Mapsui;
 using EncDotNet.S100.TestSupport;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -373,6 +374,75 @@ public sealed class DatasetLoaderSplitMapTests : IDisposable
         Assert.Equal(PartIds(2, 3), Hidden(first.Session, warnings));
         Assert.Equal(firstSets, first.Session.SetDatasets.Count);
         Assert.Equal(PartIds(2, 3), [.. warnings.HiddenFeaturesIn(first.Id) ?? new HashSet<string>()]);
+    }
+
+    [Fact]
+    public async Task An_open_warning_card_keeps_its_part_drawn_only_in_the_map_it_was_picked_in()
+    {
+        // Split map step 3 §2.8 (#1802): a card belongs to the picked map, so
+        // another map at a time the part isn't in force still hides it and
+        // ghosts the pick "Not in force at …" (D10).
+        Assert.SkipUnless(File.Exists(WarningsFixture), $"Missing fixture {WarningsFixture}");
+        var first = new MapViewsTests.FakeMapView("map-1");
+        var second = new MapViewsTests.FakeMapView("map-2");
+        _views.Add(first);
+        _views.Add(second);
+        _loader.Initialize(_views, options: null);
+        using var drawing = new Drawing(_loader, _time.Times);
+        _time.Range.SetOpenEndedTime(true);
+        _time.Times.SetLinked(false);
+        _time.Times.SetTime(first.Id, Oct15);
+        _time.Times.SetTime(second.Id, Oct27);
+        var warnings = new DatasetEntry(WarningsFixture, "S-124");
+        await _loader.LoadAsync(warnings, Ct);
+        var part1 = drawing.Service.Find(warnings.DisplayName, "ZZ.S124.NAVAREAX.120.26.1");
+        Assert.NotNull(part1);
+        Assert.False(drawing.Warnings.IsDrawn(part1, second.Id));
+
+        // Picked in map 2: drawn there for the card, map 1 unchanged.
+        drawing.Warnings.SetOpenWarning(warnings.DisplayName, part1.FeatureRef, second.Id);
+
+        Assert.True(drawing.Warnings.IsDrawn(part1, second.Id));
+        Assert.True(drawing.Warnings.IsDrawnForCard(part1, second.Id));
+        Assert.Equal(PartIds(2), Hidden(second.Session, warnings));
+        Assert.Equal(PartIds(2, 3), Hidden(first.Session, warnings));
+
+        // Picked in map 1, where it's in force: map 2 hides it again.
+        drawing.Warnings.SetOpenWarning(warnings.DisplayName, part1.FeatureRef, first.Id);
+
+        Assert.False(drawing.Warnings.IsDrawn(part1, second.Id));
+        Assert.Equal(PartIds(1, 2), Hidden(second.Session, warnings));
+
+        // A card opened from no map draws it everywhere, as with one map.
+        drawing.Warnings.SetOpenWarning(warnings.DisplayName, part1.FeatureRef, map: null);
+
+        Assert.True(drawing.Warnings.IsDrawn(part1, second.Id));
+    }
+
+    [Fact]
+    public async Task A_pick_runs_on_the_session_of_the_map_it_was_made_in()
+    {
+        // Split map step 3 §2.8: an MCP pick with a map that isn't active
+        // sees that map's hidden warnings and samples, not the active map's.
+        var first = new MapViewsTests.FakeMapView("map-1");
+        var second = new MapViewsTests.FakeMapView("map-2");
+        _views.Add(first);
+        _views.Add(second);
+        _loader.Initialize(_views, options: null);
+        _views.Activate(first);
+        var query = new GeographicPickQuery { Latitude = 47.6, Longitude = -122.4 };
+
+        await _loader.PickAsync(query, second.Id, Ct);
+
+        Assert.Empty(first.Session.Picks);
+        Assert.Same(query, Assert.Single(second.Session.Picks));
+
+        // No map, or one that isn't open: the active map's.
+        await _loader.PickAsync(query, map: null, Ct);
+        await _loader.PickAsync(query, new MapViewId("map-9"), Ct);
+
+        Assert.Equal(2, first.Session.Picks.Count);
+        Assert.Single(second.Session.Picks);
     }
 
     [Fact]

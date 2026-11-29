@@ -134,7 +134,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         switch (e.PropertyName)
         {
             case nameof(PickWarningCardsViewModel.Card):
-                Selection.SetOpenWarning(Warnings.Card?.Hit);
+                Selection.SetOpenWarning(Warnings.Card?.Hit, PickedMap);
                 break;
             case nameof(PickWarningCardsViewModel.HasCard):
                 OnPropertyChanged(nameof(ShowInlineAttributes));
@@ -861,6 +861,11 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         Hits.Clear();
         foreach (var hit in hits)
             Hits.Add(hit);
+        // Before the cards and Location: the cards read the picked map's
+        // time (PickedViewTime) and the open card is drawn in that map
+        // (split map D10, D11).
+        if (!result.IsEmpty)
+            PickedMap = result.Map;
         Warnings.Show(hits);
 
         if (result.IsEmpty)
@@ -869,8 +874,6 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
             return;
         }
 
-        // Before Location, so a pick's map is known when its location is.
-        PickedMap = result.Map;
         Location = result.Location;
         LocationDepthSeries = BuildDepthCard(result);
         var hadPick = _hasPick;

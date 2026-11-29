@@ -43,10 +43,11 @@ internal interface IPickService
     /// samples and overlay sources are left out. Must be called on the UI
     /// thread.
     /// </summary>
+    /// <param name="map">The map the point is in: its session draws the features found (split map step 3 §2.8).</param>
     /// <param name="worldPosition">The point in EPSG:3857 metres.</param>
     /// <param name="resolution">The map resolution, metres per DIP, which sizes the click tolerance.</param>
     /// <returns>The hits, topmost first; empty when nothing is drawn there.</returns>
-    Task<IReadOnlyList<PickHit>> QueryAsync(MPoint worldPosition, double resolution) =>
+    Task<IReadOnlyList<PickHit>> QueryAsync(MapViewId map, MPoint worldPosition, double resolution) =>
         Task.FromResult<IReadOnlyList<PickHit>>([]);
 
     /// <summary>

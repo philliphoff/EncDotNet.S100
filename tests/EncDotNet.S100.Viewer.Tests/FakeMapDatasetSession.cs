@@ -51,7 +51,23 @@ internal sealed class FakeMapDatasetSession : IMapDatasetSession
     public TimeProvider Clock { get; set; } = TimeProvider.System;
 
     /// <inheritdoc />
-    public IS100MapQuery Query => throw new NotSupportedException();
+    public IS100MapQuery Query => _query;
+
+    /// <summary>The engine picks this session was asked for, oldest first.</summary>
+    public IReadOnlyList<GeographicPickQuery> Picks => _query.Queries;
+
+    private readonly RecordingQuery _query = new();
+
+    private sealed class RecordingQuery : IS100MapQuery
+    {
+        public List<GeographicPickQuery> Queries { get; } = [];
+
+        public Task<IReadOnlyList<S100Pick>> PickAsync(GeographicPickQuery query, CancellationToken cancellationToken = default)
+        {
+            Queries.Add(query);
+            return Task.FromResult<IReadOnlyList<S100Pick>>([]);
+        }
+    }
 
     /// <inheritdoc />
     public event EventHandler? LayersChanged;

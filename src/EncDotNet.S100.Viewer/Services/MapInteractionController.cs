@@ -845,7 +845,7 @@ internal sealed class MapInteractionController
         ContextMenu? menu;
         try
         {
-            var hits = await _pickService.QueryAsync(world, viewport.Resolution).ConfigureAwait(true);
+            var hits = await _pickService.QueryAsync(Map, world, viewport.Resolution).ConfigureAwait(true);
             menu = await builder.BuildAsync(hits).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

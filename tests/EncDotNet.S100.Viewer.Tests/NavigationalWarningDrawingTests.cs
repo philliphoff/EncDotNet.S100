@@ -147,7 +147,7 @@ public sealed class NavigationalWarningDrawingTests : IDisposable
         var f = new Fixture();
         var ended = f.Find(1);
 
-        f.Drawing.SetOpenWarning(f.Entry.DisplayName, ended.FeatureRef);
+        f.Drawing.SetOpenWarning(f.Entry.DisplayName, ended.FeatureRef, map: null);
 
         Assert.DoesNotContain(ended.FeatureRef, f.Hidden);
         Assert.True(f.Drawing.IsDrawn(ended, map: null));
@@ -158,7 +158,7 @@ public sealed class NavigationalWarningDrawingTests : IDisposable
         f.ViewTime.MoveTo(Oct(28));
         Assert.DoesNotContain(ended.FeatureRef, f.Hidden);
 
-        f.Drawing.SetOpenWarning(null, null);
+        f.Drawing.SetOpenWarning(null, null, map: null);
 
         Assert.Contains(ended.FeatureRef, f.Hidden);
         Assert.False(f.Drawing.IsDrawnForCard(ended, map: null));
@@ -215,7 +215,7 @@ public sealed class NavigationalWarningDrawingTests : IDisposable
     public async Task Mcp_lists_drawn_flags_and_sets_the_setting()
     {
         var f = new Fixture();
-        f.Drawing.SetOpenWarning(f.Entry.DisplayName, PartId(1));
+        f.Drawing.SetOpenWarning(f.Entry.DisplayName, PartId(1), map: null);
 
         var list = await new ListNavigationalWarningsTool(f.Panel, f.Service, new InlineInvoker()).InvokeAsync(TestContext.Current.CancellationToken);
         Assert.True(list.TryGetValue(out var dto));
@@ -243,7 +243,7 @@ public sealed class NavigationalWarningDrawingTests : IDisposable
     public void The_switch_off_draws_no_warning_not_even_the_open_cards()
     {
         var f = new Fixture(showNotYetInForce: true);
-        f.Drawing.SetOpenWarning(f.Entry.DisplayName, PartId(1));
+        f.Drawing.SetOpenWarning(f.Entry.DisplayName, PartId(1), map: null);
         var raised = 0;
         f.Drawing.Changed += (_, _) => raised++;
 
@@ -257,7 +257,7 @@ public sealed class NavigationalWarningDrawingTests : IDisposable
 
         // Moving the view time or the open card doesn't bring any back.
         f.ViewTime.MoveTo(Oct(26));
-        f.Drawing.SetOpenWarning(f.Entry.DisplayName, PartId(0));
+        f.Drawing.SetOpenWarning(f.Entry.DisplayName, PartId(0), map: null);
         Assert.Equal(AllParts.Order(), f.Hidden.Order());
     }
 

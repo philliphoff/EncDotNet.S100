@@ -196,8 +196,12 @@ public class PickServiceTests
         public void SetActive(string datasetId, bool active) { }
         public event Action<string>? ActiveChanged { add { } remove { } }
         public IReadOnlyList<S100Pick> Picks { get; set; } = [];
-        public Task<IReadOnlyList<S100Pick>> PickAsync(GeographicPickQuery query, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Picks);
+        public MapViewId? PickedIn { get; private set; }
+        public Task<IReadOnlyList<S100Pick>> PickAsync(GeographicPickQuery query, MapViewId? map, CancellationToken cancellationToken = default)
+        {
+            PickedIn = map;
+            return Task.FromResult(Picks);
+        }
     }
 
     /// <summary>A loader whose engine pick returns <see cref="Picks"/>.</summary>
@@ -208,6 +212,8 @@ public class PickServiceTests
         IReadOnlyDictionary<DatasetEntry, IReadOnlyList<ILayer>> EntryLayers { get; }
 
         IReadOnlyList<S100Pick> Picks { get; set; }
+
+        MapViewId? PickedIn { get; }
     }
 
     /// <summary>A drawn feature under the click: the layer that draws it and its feature reference.</summary>
@@ -283,6 +289,8 @@ public class PickServiceTests
         Assert.Equal("1", viewModel.PickReport.Hits[0].FeatureRef);
         Assert.Equal("2", viewModel.PickReport.Hits[1].FeatureRef);
         Assert.Equal("DepthArea", viewModel.PickReport.FeatureType);
+        // The engine pick runs on the clicked map's session (split map step 3 §2.8).
+        Assert.Equal(new MapViewId("map-1"), loader.PickedIn);
     }
 
     [Fact]
@@ -506,8 +514,12 @@ public class PickServiceTests
         public void SetActive(string datasetId, bool active) { }
         public event Action<string>? ActiveChanged { add { } remove { } }
         public IReadOnlyList<S100Pick> Picks { get; set; } = [];
-        public Task<IReadOnlyList<S100Pick>> PickAsync(GeographicPickQuery query, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Picks);
+        public MapViewId? PickedIn { get; private set; }
+        public Task<IReadOnlyList<S100Pick>> PickAsync(GeographicPickQuery query, MapViewId? map, CancellationToken cancellationToken = default)
+        {
+            PickedIn = map;
+            return Task.FromResult(Picks);
+        }
     }
 
     [Fact]
