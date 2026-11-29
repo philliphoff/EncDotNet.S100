@@ -72,7 +72,7 @@ public sealed class LegendServiceTests
 
         /// <summary>The depth basis over the fixture's loader and view, recomputed inline.</summary>
         public EncDotNet.S100.Viewer.Services.Depth.DepthBasisService DepthBasis() =>
-            new(Loader, Viewport, new ClockViewTime(Clock), EncDotNet.S100.Viewer.Services.Depth.NoWaterLevelAdjustment.Instance,
+            new(Loader, Viewport, new ClockViewTime(Clock), _ => Clock.GetUtcNow(), EncDotNet.S100.Viewer.Services.Depth.NoWaterLevelAdjustment.Instance,
                 scope: null, action => action(), read => Task.FromResult(read()), FixedTidePredictions.None);
 
         /// <summary>The window's maps, empty: the legend tools read the active map.</summary>

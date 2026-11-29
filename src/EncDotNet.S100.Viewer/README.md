@@ -751,6 +751,11 @@ datum isn't declared, water level isn't applied either unless you turn on
 **Apply anyway when datum is not declared**. The **Depth** card follows the
 same setting.
 
+With the map split, each map adds the water level at its own time, so one
+map can show the depths at low water and the other at high water. The setting
+is one for both maps. **DEPTHS** describes the active map, and each map draws
+the edge of its own adjusted area.
+
 While the Timeline is dragged, the chart keeps the last water level it drew
 and the pill names that time until the new one lands. Translated S-57 cells
 are drawn as charted. Alert highlights still follow the charted safety
@@ -2365,6 +2370,20 @@ that map's `DatasetEntry.PortrayalTimeIn` (S-98 §12.8.1) and
 map's session, and a change in one map re-sets and re-renders that map only.
 `NavigationalWarningDrawingService.IsDrawn` and `DrawTime` take the map they
 answer for.
+
+Each map's depths are adjusted at its own time (#1799, S-98 Appendix D).
+`ChartWaterLevelAdjustmentService` keeps one request per map, built from that
+map's time (`Requested(map)`, `RequestChanged(map)`), and what each map has
+drawn (`MarkApplied(map, …)`, `CurrentIn(map)`); `Current` is the active
+map's, which **DEPTHS** reads. A new pane starts with a copy of the pane it
+opens from. `ViewerPresentationCoordinator` passes each request to
+`IMapDepthAdjustmentController.SetDepthAdjustmentAsync(map, …)`, which the
+loader implements: `MapSessionSet` records the adjustment per map
+(`SetDepthAdjustment`), renders every session with the presentation carrying
+its own map's adjustment, and re-draws only that map's depth layers. The
+loader's presentation carries no adjustment. `AdjustedAreaBoundaryController`
+draws each pane's edge from that pane's applied state, and
+`DepthBasisService.EvaluateFor(map, …)` reads another map at its own time.
 
 Readers of the active map's time (#1803) take `ActiveViewTime`, whose
 `Changed` fires on a switch to a map at another time: the Library's at-time

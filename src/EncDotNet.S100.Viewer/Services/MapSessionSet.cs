@@ -29,6 +29,12 @@ namespace EncDotNet.S100.Viewer.Services;
 /// Each map has its own time (split map step 3 §2.2): <see cref="SetCurrentTime"/>
 /// and <see cref="RefreshTimeAsync"/> act on one map. Call from the UI thread.
 /// </para>
+/// <para>
+/// Each map also has its own water level adjustment, from its own time (split
+/// map step 3 §2.5): the set keeps one per map (<see cref="SetDepthAdjustment"/>)
+/// and renders each session with the presentation it's given, carrying that
+/// map's adjustment in place of the presentation's own.
+/// </para>
 /// </remarks>
 internal sealed class MapSessionSet
 {
@@ -43,6 +49,10 @@ internal sealed class MapSessionSet
     // Each map's time (split map step 3 §2.2), recorded before its session
     // joins so catch-up renders at it.
     private readonly Dictionary<MapViewId, DateTime> _times = [];
+    // Each map's water level adjustment (split map step 3 §2.5), recorded
+    // before its session joins, and the one for a map without its own.
+    private readonly Dictionary<MapViewId, IDepthAdjustment?> _adjustments = [];
+    private IDepthAdjustment? _everyMapAdjustment;
     private MapViewId? _readerId;
 
     /// <summary>Creates an empty set.</summary>
@@ -169,6 +179,7 @@ internal sealed class MapSessionSet
         var readerBefore = Reader;
         _members.RemoveAt(index);
         _times.Remove(id);
+        _adjustments.Remove(id);
         member.Unsubscribe();
         if (_datasetOrder.Count > 0)
         {
@@ -299,9 +310,9 @@ internal sealed class MapSessionSet
             return null;
 
         var others = members.Skip(1)
-            .Select(member => OnOtherAsync(member, () => member.Session.RenderAsync(datasetId, presentation, cancellationToken)))
+            .Select(member => OnOtherAsync(member, () => member.Session.RenderAsync(datasetId, member.Presentation(presentation), cancellationToken)))
             .ToArray();
-        var result = await members[0].Session.RenderAsync(datasetId, presentation, cancellationToken)
+        var result = await members[0].Session.RenderAsync(datasetId, members[0].Presentation(presentation), cancellationToken)
             .ConfigureAwait(true);
         await Task.WhenAll(others).ConfigureAwait(true);
         MarkDrawn(datasetId, result is not null);
@@ -327,20 +338,64 @@ internal sealed class MapSessionSet
     /// <returns>The primary session's result.</returns>
     public Task<bool> RefreshAsync(MapPresentationState presentation, CancellationToken cancellationToken) =>
         OnEveryAsync(
-            member => member.Session.RefreshAsync(presentation, member.MercatorViewport(), cancellationToken));
+            member => member.Session.RefreshAsync(member.Presentation(presentation), member.MercatorViewport(), cancellationToken));
 
     /// <summary>
-    /// Re-portrays every session's depth-adjusted datasets, each limited to
-    /// its own view's viewport.
+    /// Records the water level adjustment <paramref name="map"/> draws
+    /// (split map step 3 §2.5). The set records it, so a session the map adds
+    /// later catches up to it, and every render on that map carries it.
     /// </summary>
+    /// <param name="map">
+    /// The map; it needn't have a session yet. <see langword="null"/> sets
+    /// every map's, and the one a map without its own draws.
+    /// </param>
+    /// <param name="adjustment">The adjustment, or <see langword="null"/> for charted depths.</param>
+    public void SetDepthAdjustment(MapViewId? map, IDepthAdjustment? adjustment)
+    {
+        if (map is { } id)
+        {
+            _adjustments[id] = adjustment;
+            return;
+        }
+
+        _adjustments.Clear();
+        _everyMapAdjustment = adjustment;
+    }
+
+    /// <summary>The water level adjustment <paramref name="map"/> draws.</summary>
+    /// <param name="map">The map.</param>
+    /// <returns>The adjustment, or <see langword="null"/> for charted depths.</returns>
+    public IDepthAdjustment? DepthAdjustmentOf(MapViewId map) =>
+        _adjustments.TryGetValue(map, out var adjustment) ? adjustment : _everyMapAdjustment;
+
+    /// <summary>
+    /// Re-portrays the depth-adjusted datasets of one map's session, or of
+    /// every session, each with its own map's adjustment
+    /// (<see cref="SetDepthAdjustment"/>) and limited to its own viewport.
+    /// </summary>
+    /// <param name="map">The map; <see langword="null"/> for every map.</param>
     /// <param name="presentation">The presentation.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>The primary session's result, or <see langword="true"/> when the set is empty.</returns>
-    public async Task<bool> RefreshDepthAdjustedAsync(MapPresentationState presentation, CancellationToken cancellationToken) =>
-        _members.Count == 0
-        || await OnEveryAsync(
-            member => member.Session.RefreshDepthAdjustedAsync(presentation, member.MercatorViewport(), cancellationToken))
-            .ConfigureAwait(true);
+    /// <returns>
+    /// The session's result (the primary's for every map), or
+    /// <see langword="true"/> when there's no session to refresh: a map that
+    /// joins later catches up with its adjustment.
+    /// </returns>
+    public async Task<bool> RefreshDepthAdjustedAsync(MapViewId? map, MapPresentationState presentation, CancellationToken cancellationToken)
+    {
+        if (map is { } id)
+        {
+            return Find(id) is not { } member
+                || await member.Session.RefreshDepthAdjustedAsync(
+                    member.Presentation(presentation), member.MercatorViewport(), cancellationToken).ConfigureAwait(true);
+        }
+
+        return _members.Count == 0
+            || await OnEveryAsync(
+                member => member.Session.RefreshDepthAdjustedAsync(
+                    member.Presentation(presentation), member.MercatorViewport(), cancellationToken))
+                .ConfigureAwait(true);
+    }
 
     /// <summary>
     /// Re-portrays deferred datasets that each session's own viewport now
@@ -389,7 +444,7 @@ internal sealed class MapSessionSet
     /// </returns>
     public Task RefreshTimeAsync(MapViewId map, MapPresentationState presentation, CancellationToken cancellationToken) =>
         Find(map) is { } member
-            ? member.Session.RefreshTimeAsync(presentation, cancellationToken)
+            ? member.Session.RefreshTimeAsync(member.Presentation(presentation), cancellationToken)
             : Task.CompletedTask;
 
     /// <summary>
@@ -409,7 +464,7 @@ internal sealed class MapSessionSet
     {
         if (Find(map) is not { } member)
             return null;
-        var result = await member.Session.RenderAsync(datasetId, presentation, cancellationToken).ConfigureAwait(true);
+        var result = await member.Session.RenderAsync(datasetId, member.Presentation(presentation), cancellationToken).ConfigureAwait(true);
         MarkDrawn(datasetId, result is not null);
         return result;
     }
@@ -508,11 +563,13 @@ internal sealed class MapSessionSet
         if (_times.TryGetValue(member.Id, out var time))
             session.SetCurrentTime(time);
 
-        // The same render a newly loaded dataset gets; the shared scenes and
-        // portrayal results make it cheap for a dataset another map shows.
+        // The same render a newly loaded dataset gets, with the map's own
+        // water level adjustment; the shared scenes and portrayal results make
+        // it cheap for a dataset another map shows.
+        var own = member.Presentation(presentation);
         await Task.WhenAll(drawn.Select(datasetId => OnOtherAsync(
             member,
-            () => session.RenderAsync(datasetId, presentation, cancellationToken)))).ConfigureAwait(true);
+            () => session.RenderAsync(datasetId, own, cancellationToken)))).ConfigureAwait(true);
     }
 
     private void MarkDrawn(MapDatasetId datasetId, bool drawn)
@@ -567,11 +624,36 @@ internal sealed class MapSessionSet
 
     private sealed class Member(MapSessionSet set, MapViewId id, IMapDatasetSession session, IMapViewportNotifier? viewport)
     {
+        private MapPresentationState? _derivedFrom;
+        private MapPresentationState? _derived;
+
         public MapViewId Id { get; } = id;
 
         public IMapDatasetSession Session { get; } = session;
 
         public Mapsui.MRect? MercatorViewport() => ToMercatorViewport(viewport?.Current);
+
+        /// <summary>
+        /// <paramref name="presentation"/> with this map's water level
+        /// adjustment in place of its own; the last one built is reused, so a
+        /// map keeps one presentation until either changes.
+        /// </summary>
+        public MapPresentationState Presentation(MapPresentationState presentation)
+        {
+            var adjustment = set.DepthAdjustmentOf(Id);
+            if (ReferenceEquals(presentation.DepthAdjustment, adjustment))
+                return presentation;
+            if (_derived is { } derived
+                && ReferenceEquals(_derivedFrom, presentation)
+                && ReferenceEquals(derived.DepthAdjustment, adjustment))
+            {
+                return derived;
+            }
+
+            _derivedFrom = presentation;
+            _derived = presentation.WithDepthAdjustment(adjustment);
+            return _derived;
+        }
 
         public void Subscribe()
         {

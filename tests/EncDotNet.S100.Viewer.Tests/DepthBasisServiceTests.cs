@@ -31,6 +31,7 @@ public sealed class DepthBasisServiceTests : IDisposable
         _loader,
         viewport: null,
         _viewTime,
+        _ => _viewTime.Current,
         adjustment ?? NoWaterLevelAdjustment.Instance,
         scope: null,
         post: _posted.Enqueue,
@@ -203,6 +204,52 @@ public sealed class DepthBasisServiceTests : IDisposable
         Assert.NotNull(probe.Depth);
         Assert.Equal(BaseDepthSource.DepthArea, probe.Depth!.Base.Source);
         Assert.Equal(Mllw, probe.Depth.Base.VerticalDatumCode);
+    }
+
+    [Fact]
+    public void Another_map_is_read_at_its_own_time_with_its_own_applied_adjustment()
+    {
+        // Split map step 3 §2.5: get_depth_basis and get_legend with a map
+        // read that pane, not the active one.
+        var other = new MapViewId("map-2");
+        var otherTime = new DateTimeOffset(2026, 11, 1, 3, 0, 0, TimeSpan.Zero);
+        var adjustment = new PerMapAdjustment();
+        using var service = new DepthBasisService(
+            _loader,
+            viewport: null,
+            _viewTime,
+            map => map == other ? otherTime : _viewTime.Current,
+            adjustment,
+            scope: null,
+            post: _posted.Enqueue,
+            readDatum: read => Task.FromResult(read()),
+            predictions: FixedTidePredictions.None);
+        Load(Cell("US5TEST9", Mllw));
+        RunPosted();
+
+        var basis = service.EvaluateFor(other, viewport: null);
+
+        Assert.Equal(otherTime, basis.ViewTime);
+        Assert.Equal(_viewTime.Current, service.Current.ViewTime);
+        Assert.Contains(other, adjustment.Asked);
+    }
+
+    // Records which maps' applied state was read.
+    private sealed class PerMapAdjustment : IWaterLevelAdjustmentState
+    {
+        public List<MapViewId?> Asked { get; } = [];
+
+        public bool IsEnabled => true;
+
+        public ChartAdjustmentState? Current => CurrentIn(null);
+
+        public ChartAdjustmentState? CurrentIn(MapViewId? map)
+        {
+            Asked.Add(map);
+            return null;
+        }
+
+        public event EventHandler? Changed { add { } remove { } }
     }
 
     private sealed class ManualViewTime : IViewTime

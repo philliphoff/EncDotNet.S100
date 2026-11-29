@@ -77,16 +77,62 @@ public class ViewerPresentationCoordinatorTests
             settingsViewModel, ecdis, mariner, projection, controller, requests, new FakeAmlClbPresence());
 
         var adjustment = new FakeDepthAdjustment();
-        requests.Request(adjustment);
+        requests.Request(null, adjustment);
 
         var drawn = Assert.Single(controller.DepthAdjustments);
-        Assert.Same(adjustment, drawn.DepthAdjustment);
+        Assert.Null(drawn.Map);
+        Assert.Same(adjustment, drawn.Presentation.DepthAdjustment);
         Assert.Empty(controller.Presentations);
-        Assert.Same(adjustment, requests.Applied);
+        Assert.Same(adjustment, requests.Applied[default]);
 
-        // A full presentation change keeps the adjustment.
+        // A full presentation change leaves the adjustment to the maps' own
+        // (the controller keeps it) and marks the request applied again.
+        requests.Applied.Clear();
         settingsViewModel.SelectedPalette = PaletteType.Dusk;
-        Assert.Same(adjustment, Assert.Single(controller.Presentations).DepthAdjustment);
+        Assert.Null(Assert.Single(controller.Presentations).DepthAdjustment);
+        Assert.Same(adjustment, requests.Applied[default]);
+    }
+
+    [Fact]
+    public void Each_map_draws_and_marks_its_own_requested_depth_adjustment()
+    {
+        var settings = new ViewerSettings
+        {
+            SettingsFilePath = Path.Combine(
+                Path.GetTempPath(), $"settings-{Guid.NewGuid():N}.json"),
+        };
+        var settingsViewModel = new ViewerSettingsService(settings);
+        var ecdis = new EcdisDisplayState();
+        var mariner = new StubMarinerSettingsProvider();
+        var clb = new FakeAmlClbPresence();
+        var projection = new MapPresentationStateProjection(settingsViewModel, ecdis, mariner, TimeProvider.System, clb);
+        var controller = new RecordingPresentationController();
+        var requests = new FakeRequests();
+        var a = new MapViewId("a");
+        var b = new MapViewId("b");
+        requests.Open(a, b);
+        using var coordinator = new ViewerPresentationCoordinator(
+            settingsViewModel, ecdis, mariner, projection, controller, requests, clb);
+
+        var low = new FakeDepthAdjustment();
+        var high = new FakeDepthAdjustment();
+        requests.Request(a, low);
+        requests.Request(b, high);
+
+        // Each request re-draws only its own map's depths.
+        Assert.Collection(
+            controller.DepthAdjustments,
+            first => { Assert.Equal(a, first.Map); Assert.Same(low, first.Presentation.DepthAdjustment); },
+            second => { Assert.Equal(b, second.Map); Assert.Same(high, second.Presentation.DepthAdjustment); });
+        Assert.Same(low, requests.Applied[a]);
+        Assert.Same(high, requests.Applied[b]);
+
+        // The safety contour halo re-draws every map's depths, each with its own water level.
+        controller.DepthAdjustments.Clear();
+        clb.Set(true);
+        Assert.Equal(2, controller.DepthAdjustments.Count);
+        Assert.Contains(controller.DepthAdjustments, d => d.Map == a && ReferenceEquals(d.Presentation.DepthAdjustment, low));
+        Assert.Contains(controller.DepthAdjustments, d => d.Map == b && ReferenceEquals(d.Presentation.DepthAdjustment, high));
     }
 
     [Fact]
@@ -109,14 +155,14 @@ public class ViewerPresentationCoordinatorTests
         clb.Set(true);
 
         // Like a water level, the halo re-draws only the depth layers.
-        Assert.True(Assert.Single(controller.DepthAdjustments).SafetyContourHalo);
+        Assert.True(Assert.Single(controller.DepthAdjustments).Presentation.SafetyContourHalo);
         Assert.Empty(controller.Presentations);
 
         // Every later presentation keeps it while CLB is drawn, and drops it after.
         settingsViewModel.SelectedPalette = PaletteType.Dusk;
         Assert.True(Assert.Single(controller.Presentations).SafetyContourHalo);
         clb.Set(false);
-        Assert.False(controller.DepthAdjustments[^1].SafetyContourHalo);
+        Assert.False(controller.DepthAdjustments[^1].Presentation.SafetyContourHalo);
     }
 
     private sealed class FakeDepthAdjustment : IDepthAdjustment
@@ -132,32 +178,50 @@ public class ViewerPresentationCoordinatorTests
 
     private sealed class FakeRequests : EncDotNet.S100.Viewer.Services.Depth.IDepthAdjustmentRequests
     {
-        public IDepthAdjustment? Requested { get; private set; }
+        private readonly Dictionary<MapViewId, IDepthAdjustment?> _requested = [];
+        private IDepthAdjustment? _detached;
 
-        public IDepthAdjustment? Applied { get; private set; }
+        public IReadOnlyList<MapViewId> Maps => [.. _requested.Keys];
 
-        public event EventHandler? RequestChanged;
+        // What each map marked applied; default(MapViewId) for "the map".
+        public Dictionary<MapViewId, IDepthAdjustment?> Applied { get; } = [];
 
-        public void Request(IDepthAdjustment adjustment)
+        public event EventHandler<MapViewId?>? RequestChanged;
+
+        public void Open(params MapViewId[] maps)
         {
-            Requested = adjustment;
-            RequestChanged?.Invoke(this, EventArgs.Empty);
+            foreach (var map in maps)
+                _requested[map] = null;
         }
 
-        public void MarkApplied(IDepthAdjustment? adjustment) => Applied = adjustment;
+        public IDepthAdjustment? Requested(MapViewId? map) =>
+            map is { } id ? _requested[id] : _detached;
+
+        public void Request(MapViewId? map, IDepthAdjustment adjustment)
+        {
+            if (map is { } id)
+                _requested[id] = adjustment;
+            else
+                _detached = adjustment;
+            RequestChanged?.Invoke(this, map);
+        }
+
+        public void MarkApplied(MapViewId? map, IDepthAdjustment? adjustment) =>
+            Applied[map ?? default] = adjustment;
     }
 
-    private sealed class RecordingPresentationController : IMapPresentationController
+    private sealed class RecordingPresentationController : IMapDepthAdjustmentController
     {
         public List<MapPresentationState> Presentations { get; } = [];
 
-        public List<MapPresentationState> DepthAdjustments { get; } = [];
+        public List<(MapViewId? Map, MapPresentationState Presentation)> DepthAdjustments { get; } = [];
 
         public Task<bool> SetDepthAdjustmentAsync(
+            MapViewId? map,
             MapPresentationState presentation,
             CancellationToken cancellationToken = default)
         {
-            DepthAdjustments.Add(presentation);
+            DepthAdjustments.Add((map, presentation));
             return Task.FromResult(true);
         }
 
@@ -170,7 +234,7 @@ public class ViewerPresentationCoordinatorTests
         }
     }
 
-    private sealed class StubMarinerSettingsProvider : IMarinerSettingsProvider
+    internal sealed class StubMarinerSettingsProvider : IMarinerSettingsProvider
     {
         public MarinerSettings Current { get; private set; } = MarinerSettings.Default;
 

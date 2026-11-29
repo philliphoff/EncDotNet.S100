@@ -494,6 +494,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         _adjustedAreaBoundary = new AdjustedAreaBoundaryController(
             Host,
             services.GetRequiredService<IWaterLevelAdjustmentState>(),
+            Id,
             // D23: clipped to the loaded charts' water.
             () => services.GetRequiredService<ViewerWaterLevelCatalog>().WaterMask);
 
