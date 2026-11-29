@@ -79,7 +79,7 @@ internal sealed class GetDepthBasisTool
         var dto = await _invoker.InvokeAsync(() =>
         {
             if (other is not null)
-                return ToDto(_service.EvaluateFor(other.Viewport.Current));
+                return ToDto(_service.EvaluateFor(other.Id, other.Viewport.Current));
             _service.Refresh();
             return ToDto(_service.Current);
         }).ConfigureAwait(false);

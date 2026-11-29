@@ -26,20 +26,33 @@ internal interface IWaterLevelAdjustmentSettings
 }
 
 /// <summary>
-/// The water level the map should add to its depths, and the hand-back once
-/// the map has drawn it.
+/// The water level each map should add to its depths, and the hand-back once
+/// that map has drawn it (split map step 3 §2.5).
 /// </summary>
+/// <remarks>
+/// A <c>map</c> of <see langword="null"/> stands for the active map, or for
+/// "the map" while none is open.
+/// </remarks>
 internal interface IDepthAdjustmentRequests
 {
-    /// <summary>The adjustment to draw, or <see langword="null"/> for charted depths.</summary>
-    IDepthAdjustment? Requested { get; }
+    /// <summary>The maps with a request of their own: every open map, in no particular order.</summary>
+    IReadOnlyList<MapViewId> Maps { get; }
 
-    /// <summary>Raised when <see cref="Requested"/> changes.</summary>
-    event EventHandler? RequestChanged;
+    /// <summary>The adjustment <paramref name="map"/> should draw, or <see langword="null"/> for charted depths.</summary>
+    /// <param name="map">The map; <see langword="null"/> for the active map.</param>
+    /// <returns>The adjustment.</returns>
+    IDepthAdjustment? Requested(MapViewId? map);
 
-    /// <summary>Records that the map has drawn <paramref name="adjustment"/>.</summary>
+    /// <summary>
+    /// Raised with the map whose <see cref="Requested"/> changed, or
+    /// <see langword="null"/> while no map is open.
+    /// </summary>
+    event EventHandler<MapViewId?>? RequestChanged;
+
+    /// <summary>Records that <paramref name="map"/> has drawn <paramref name="adjustment"/>.</summary>
+    /// <param name="map">The map; <see langword="null"/> for the active map.</param>
     /// <param name="adjustment">The adjustment drawn.</param>
-    void MarkApplied(IDepthAdjustment? adjustment);
+    void MarkApplied(MapViewId? map, IDepthAdjustment? adjustment);
 }
 
 /// <summary>
@@ -120,101 +133,125 @@ internal sealed class ViewerWaterLevelCatalog : IWaterLevelCatalog, IDisposable
 /// <summary>
 /// Chart-wide S-104 water level adjustment (#1132): builds the water level
 /// the S-101 and S-102 layers add to their charted depths, from the mariner's
-/// setting, the Timeline's view time and the loaded S-104, and reports what
-/// the drawn layers apply to the depth basis indicator.
+/// setting, each map's view time and the loaded S-104, and reports what the
+/// drawn layers apply to the depth basis indicator.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The adjustment is requested (<see cref="Requested"/>,
-/// <see cref="RequestChanged"/>) and, once the map has re-drawn with it,
-/// marked applied (<see cref="MarkApplied"/>). <see cref="Current"/> only ever
-/// describes an applied adjustment, so while the Timeline is dragged the
-/// indicator keeps the time the drawn layers are for
-/// (<c>docs/design/chart-wide-water-level-adjustment.md</c> §5).
+/// The setting is one, but each map draws at its own time (split map step 3
+/// §2.5, D26): every map has its own request (<see cref="Requested"/>,
+/// <see cref="RequestChanged"/>) and, once that map has re-drawn with it, its
+/// own applied state (<see cref="MarkApplied"/>, <see cref="CurrentIn"/>).
+/// <see cref="Current"/> is the active map's (D6), so DEPTHS follows the
+/// active pane. An applied state only ever describes an adjustment a map has
+/// drawn, so while the Timeline is dragged the indicator keeps the time the
+/// drawn layers are for (<c>docs/design/chart-wide-water-level-adjustment.md</c> §5).
+/// </para>
+/// <para>
+/// It follows <see cref="MapTimes.Views"/> as <see cref="MapTimes"/> does: a
+/// map that opens copies the active map's request and applied state (its
+/// time is a copy too), a map that closes is dropped, and while no map is
+/// open one request stands for "the map".
 /// </para>
 /// <para>
 /// The water level comes from the route check's source
 /// (<see cref="RouteCheckSourceCache"/>), so the chart, the pick report and
-/// the route check apply the same series at a point.
+/// the route check apply the same series at a point. Use it on the UI thread.
 /// </para>
 /// </remarks>
 internal sealed class ChartWaterLevelAdjustmentService : IWaterLevelAdjustmentState, IDepthAdjustmentRequests, IDisposable
 {
     private readonly IWaterLevelAdjustmentSettings _settings;
-    private readonly IViewTime _viewTime;
+    private readonly MapTimes _times;
     private readonly IWaterLevelCatalog _catalog;
-    private WaterLevelDepthAdjustment? _requested;
-    private IReadOnlyList<WaterLevelSourceInfo> _requestedSources = [];
-    private IReadOnlyList<DataModel.CoverageArea> _requestedFootprint = [];
-    private IReadOnlyList<DataModel.CoverageArea> _requestedPredictedFootprint = [];
+    private readonly Dictionary<MapViewId, MapState> _maps = [];
+    private MapState _detached = new();
     private bool _disposed;
 
-    /// <summary>Creates the service and builds the first request.</summary>
+    /// <summary>Creates the service and builds the first requests.</summary>
     /// <param name="settings">The mariner's setting.</param>
-    /// <param name="viewTime">The Timeline's view time.</param>
+    /// <param name="times">Each map's view time.</param>
     /// <param name="catalog">The loaded water level.</param>
     public ChartWaterLevelAdjustmentService(
         IWaterLevelAdjustmentSettings settings,
-        IViewTime viewTime,
+        MapTimes times,
         IWaterLevelCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(viewTime);
+        ArgumentNullException.ThrowIfNull(times);
         ArgumentNullException.ThrowIfNull(catalog);
         _settings = settings;
-        _viewTime = viewTime;
+        _times = times;
         _catalog = catalog;
 
+        foreach (var view in times.Views.All)
+            _maps[view.Id] = new MapState();
+
         _settings.WaterLevelAdjustmentChanged += OnSettingChanged;
-        _viewTime.Changed += OnViewTimeChanged;
+        _times.TimeChanged += OnTimeChanged;
+        _times.Range.RangeChanged += OnRangeChanged;
+        _times.ActiveMapChanged += OnActiveMapChanged;
+        _times.Views.ViewSeeding += OnViewSeeding;
+        _times.Views.ViewRemoved += OnViewRemoved;
         _catalog.Changed += OnCatalogChanged;
-        Rebuild(raise: false);
+        RebuildAll(raise: false);
     }
 
     /// <inheritdoc />
     public bool IsEnabled => _settings.WaterLevelAdjustment != WaterLevelAdjustmentMode.Off;
 
     /// <inheritdoc />
-    public ChartAdjustmentState? Current { get; private set; }
+    public ChartAdjustmentState? Current => CurrentIn(null);
+
+    /// <inheritdoc />
+    public ChartAdjustmentState? CurrentIn(MapViewId? map) => Resolve(map).Current;
+
+    /// <inheritdoc />
+    public IReadOnlyList<MapViewId> Maps => [.. _maps.Keys];
 
     /// <summary>
-    /// The adjustment the map should draw next, or <see langword="null"/> for
-    /// charted depths (adjustment off, or no S-104 loaded).
+    /// The adjustment <paramref name="map"/> should draw next, or
+    /// <see langword="null"/> for charted depths (adjustment off, or no S-104
+    /// loaded).
     /// </summary>
-    public IDepthAdjustment? Requested => _requested;
+    /// <param name="map">The map; <see langword="null"/> for the active map.</param>
+    /// <returns>The adjustment.</returns>
+    public IDepthAdjustment? Requested(MapViewId? map) => Resolve(map).Requested;
 
     /// <inheritdoc />
     public event EventHandler? Changed;
 
-    /// <summary>Raised when <see cref="Requested"/> changes and the map should re-draw its depths.</summary>
-    public event EventHandler? RequestChanged;
+    /// <summary>Raised with the map whose <see cref="Requested"/> changed, so it re-draws its depths.</summary>
+    public event EventHandler<MapViewId?>? RequestChanged;
 
     /// <summary>
-    /// Records that the map has drawn <paramref name="adjustment"/>. Ignored
-    /// unless it is still the latest request, so a superseded re-draw never
-    /// reports its time.
+    /// Records that <paramref name="map"/> has drawn <paramref name="adjustment"/>.
+    /// Ignored unless it is still that map's latest request, so a superseded
+    /// re-draw never reports its time.
     /// </summary>
+    /// <param name="map">The map; <see langword="null"/> for the active map.</param>
     /// <param name="adjustment">The adjustment the map drew (the <see cref="Requested"/> it was given).</param>
-    public void MarkApplied(IDepthAdjustment? adjustment)
+    public void MarkApplied(MapViewId? map, IDepthAdjustment? adjustment)
     {
-        if (_disposed || !ReferenceEquals(adjustment, _requested))
+        var state = Resolve(map);
+        if (_disposed || !ReferenceEquals(adjustment, state.Requested))
             return;
 
-        var state = !IsEnabled
+        var applied = !IsEnabled
             ? null
             : new ChartAdjustmentState(
                 _settings.WaterLevelAdjustment,
-                _requested?.Field.Basis.Start,
-                _requestedSources,
-                _requestedFootprint,
+                state.Requested?.Field.Basis.Start,
+                state.Sources,
+                state.Footprint,
                 _settings.WaterLevelApplyUndeclaredDatum)
             {
-                PredictedFootprint = _requestedPredictedFootprint,
+                PredictedFootprint = state.PredictedFootprint,
             };
-        if (state == Current)
+        if (applied == state.Current)
             return;
 
-        Current = state;
+        state.Current = applied;
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -226,31 +263,99 @@ internal sealed class ChartWaterLevelAdjustmentService : IWaterLevelAdjustmentSt
 
         _disposed = true;
         _settings.WaterLevelAdjustmentChanged -= OnSettingChanged;
-        _viewTime.Changed -= OnViewTimeChanged;
+        _times.TimeChanged -= OnTimeChanged;
+        _times.Range.RangeChanged -= OnRangeChanged;
+        _times.ActiveMapChanged -= OnActiveMapChanged;
+        _times.Views.ViewSeeding -= OnViewSeeding;
+        _times.Views.ViewRemoved -= OnViewRemoved;
         _catalog.Changed -= OnCatalogChanged;
     }
 
+    private MapState Resolve(MapViewId? map)
+    {
+        if (map is { } id && _maps.TryGetValue(id, out var state))
+            return state;
+        if (_times.ActiveMap is { } active && _maps.TryGetValue(active, out var activeState))
+            return activeState;
+        return _maps.Count == 0 ? _detached : _maps.Values.First();
+    }
+
+    // Every map with a request of its own, or "the map" while none is open.
+    private IEnumerable<(MapViewId? Map, MapState State)> States() =>
+        _maps.Count == 0
+            ? [(null, _detached)]
+            : [.. _maps.Select(pair => ((MapViewId?)pair.Key, pair.Value))];
+
     private void OnSettingChanged()
     {
-        Rebuild(raise: true);
+        RebuildAll(raise: true);
 
         // Turning it off is reported at once; anything else is reported when
         // the re-drawn layers land (MarkApplied).
         if (!IsEnabled)
-            Current = null;
+        {
+            foreach (var (_, state) in States())
+                state.Current = null;
+        }
 
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private void OnViewTimeChanged(object? sender, EventArgs e)
+    // One map's time moved: only that map's water level changes.
+    private void OnTimeChanged(object? sender, MapViewId? map)
     {
-        if (IsEnabled)
-            Rebuild(raise: true);
+        if (!IsEnabled)
+            return;
+        if (map is { } id && _maps.TryGetValue(id, out var state))
+            Rebuild(id, state, raise: true);
+        else if (map is null && _maps.Count == 0)
+            Rebuild(null, _detached, raise: true);
     }
 
-    private void OnCatalogChanged(object? sender, EventArgs e) => Rebuild(raise: true);
+    // The view time starting or stopping changes what every map's time reads.
+    private void OnRangeChanged()
+    {
+        if (IsEnabled)
+            RebuildAll(raise: true);
+    }
 
-    private void Rebuild(bool raise)
+    private void OnCatalogChanged(object? sender, EventArgs e) => RebuildAll(raise: true);
+
+    // DEPTHS reads the active map's applied state (D6).
+    private void OnActiveMapChanged(object? sender, EventArgs e) => Changed?.Invoke(this, EventArgs.Empty);
+
+    // A new map starts as a copy of the map it opens from, as its time does
+    // (MapTimes, which subscribed first, has already seeded that), and the
+    // map is told its request before its session catches up.
+    private void OnViewSeeding(object? sender, IMapViewCapabilities view)
+    {
+        if (_disposed)
+            return;
+        var source = _times.Views.Active is { } active && active.Id != view.Id && _maps.TryGetValue(active.Id, out var activeState)
+            ? activeState
+            : _maps.Count == 0 ? _detached : _maps.Values.First();
+        var state = source.Copy();
+        _maps[view.Id] = state;
+        Rebuild(view.Id, state, raise: false);
+        RequestChanged?.Invoke(this, view.Id);
+    }
+
+    private void OnViewRemoved(object? sender, IMapViewCapabilities view)
+    {
+        if (!_maps.Remove(view.Id, out var removed))
+            return;
+        // The last map closed: its request stands for "the map" until one opens.
+        if (_maps.Count == 0)
+            _detached = removed;
+    }
+
+    private void RebuildAll(bool raise)
+    {
+        foreach (var (map, state) in States())
+            Rebuild(map, state, raise);
+    }
+
+    private void Rebuild(MapViewId? map, MapState state, bool raise)
     {
         if (_disposed)
             return;
@@ -258,27 +363,50 @@ internal sealed class ChartWaterLevelAdjustmentService : IWaterLevelAdjustmentSt
         WaterLevelDepthAdjustment? next = null;
         if (IsEnabled && _catalog.WaterLevel is { } source && source.Datasets.Count > 0)
         {
-            var field = new WaterLevelSnapshot(source, _viewTime.Current.UtcDateTime);
+            var field = new WaterLevelSnapshot(source, _times.CurrentOf(map).UtcDateTime);
             next = new WaterLevelDepthAdjustment(field, _settings.WaterLevelApplyUndeclaredDatum, _catalog.Key);
-            _requestedSources = source.Datasets;
-            _requestedFootprint = source.Footprint;
+            state.Sources = source.Datasets;
+            state.Footprint = source.Footprint;
             // Where predictions adjust, apart from S-104, for the seam (D13).
-            _requestedPredictedFootprint = source is IFallbackWaterLevelSource fallback ? fallback.Fallback.Footprint : [];
+            state.PredictedFootprint = source is IFallbackWaterLevelSource fallback ? fallback.Fallback.Footprint : [];
         }
         else
         {
-            _requestedSources = [];
-            _requestedFootprint = [];
-            _requestedPredictedFootprint = [];
+            state.Sources = [];
+            state.Footprint = [];
+            state.PredictedFootprint = [];
         }
 
-        if (next is null && _requested is null)
+        if (next is null && state.Requested is null)
             return;
-        if (next is not null && _requested is not null && next.Key == _requested.Key)
+        if (next is not null && state.Requested is not null && next.Key == state.Requested.Key)
             return;
 
-        _requested = next;
+        state.Requested = next;
         if (raise)
-            RequestChanged?.Invoke(this, EventArgs.Empty);
+            RequestChanged?.Invoke(this, map);
+    }
+
+    // One map's request and what it has drawn.
+    private sealed class MapState
+    {
+        public WaterLevelDepthAdjustment? Requested { get; set; }
+
+        public IReadOnlyList<WaterLevelSourceInfo> Sources { get; set; } = [];
+
+        public IReadOnlyList<DataModel.CoverageArea> Footprint { get; set; } = [];
+
+        public IReadOnlyList<DataModel.CoverageArea> PredictedFootprint { get; set; } = [];
+
+        public ChartAdjustmentState? Current { get; set; }
+
+        public MapState Copy() => new()
+        {
+            Requested = Requested,
+            Sources = Sources,
+            Footprint = Footprint,
+            PredictedFootprint = PredictedFootprint,
+            Current = Current,
+        };
     }
 }

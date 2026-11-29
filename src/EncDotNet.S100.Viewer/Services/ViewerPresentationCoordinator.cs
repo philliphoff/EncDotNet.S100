@@ -20,7 +20,7 @@ internal sealed class ViewerPresentationCoordinator : IDisposable
     private readonly EcdisDisplayState _ecdisDisplay;
     private readonly IMarinerSettingsProvider _marinerSettings;
     private readonly MapPresentationStateProjection _projection;
-    private readonly IMapPresentationController _controller;
+    private readonly IMapDepthAdjustmentController _controller;
     private readonly IDepthAdjustmentRequests _depthAdjustment;
     private readonly IAmlClbPresence _amlClb;
 
@@ -29,7 +29,7 @@ internal sealed class ViewerPresentationCoordinator : IDisposable
         EcdisDisplayState ecdisDisplay,
         IMarinerSettingsProvider marinerSettings,
         MapPresentationStateProjection projection,
-        IMapPresentationController controller,
+        IMapDepthAdjustmentController controller,
         IDepthAdjustmentRequests depthAdjustment,
         IAmlClbPresence amlClb)
     {
@@ -81,30 +81,40 @@ internal sealed class ViewerPresentationCoordinator : IDisposable
 
     private void ApplyCurrent()
     {
-        var adjustment = _depthAdjustment.Requested;
-        _ = ApplyCurrentAsync(Snapshot(adjustment), adjustment);
+        // What each map is asked to draw now: the full refresh draws it, so
+        // it's applied once that lands, unless a newer request superseded it.
+        var requested = Requests();
+        _ = ApplyCurrentAsync(_projection.CreateSnapshot(), requested);
     }
 
-    // The current settings (with the safety contour's halo while AML CLB is
-    // drawn) and the requested water level.
-    private MapPresentationState Snapshot(IDepthAdjustment? adjustment) =>
-        _projection.CreateSnapshot().WithDepthAdjustment(adjustment);
+    // Each open map's requested water level, or "the map"'s while none is open.
+    private (MapViewId? Map, IDepthAdjustment? Adjustment)[] Requests()
+    {
+        var maps = _depthAdjustment.Maps;
+        return maps.Count == 0
+            ? [(null, _depthAdjustment.Requested(null))]
+            : [.. maps.Select(map => ((MapViewId?)map, _depthAdjustment.Requested(map)))];
+    }
 
     // AML CLB drawn or not: only the depth layers (S-101, S-57, S-102) draw
-    // the safety contour, so they re-draw as for a water level change, and
-    // no "settings applied" toast shows for loading a cell.
+    // the safety contour, so they re-draw as for a water level change, each
+    // map with its own, and no "settings applied" toast shows for loading a
+    // cell.
     private void OnAmlClbChanged()
     {
-        var adjustment = _depthAdjustment.Requested;
-        _ = ApplyDepthAdjustmentAsync(Snapshot(adjustment), adjustment);
+        foreach (var (map, adjustment) in Requests())
+            _ = ApplyDepthAdjustmentAsync(map, adjustment);
     }
 
-    private async Task ApplyCurrentAsync(MapPresentationState presentation, IDepthAdjustment? adjustment)
+    private async Task ApplyCurrentAsync(
+        MapPresentationState presentation,
+        (MapViewId? Map, IDepthAdjustment? Adjustment)[] requested)
     {
         try
         {
             await _controller.SetPresentationAsync(presentation).ConfigureAwait(true);
-            _depthAdjustment.MarkApplied(adjustment);
+            foreach (var (map, adjustment) in requested)
+                _depthAdjustment.MarkApplied(map, adjustment);
         }
         catch (Exception ex)
         {
@@ -112,20 +122,21 @@ internal sealed class ViewerPresentationCoordinator : IDisposable
         }
     }
 
-    // Chart-wide water level adjustment (#1132): only the depth layers
-    // re-draw, and the indicator moves to the new time once they have.
-    private void OnDepthAdjustmentRequested(object? sender, EventArgs e)
-    {
-        var adjustment = _depthAdjustment.Requested;
-        _ = ApplyDepthAdjustmentAsync(Snapshot(adjustment), adjustment);
-    }
+    // Chart-wide water level adjustment (#1132), at each map's own time (split
+    // map step 3 §2.5): only that map's depth layers re-draw, and its applied
+    // state moves to the new time once they have.
+    private void OnDepthAdjustmentRequested(object? sender, MapViewId? map) =>
+        _ = ApplyDepthAdjustmentAsync(map, _depthAdjustment.Requested(map));
 
-    private async Task ApplyDepthAdjustmentAsync(MapPresentationState presentation, IDepthAdjustment? adjustment)
+    private async Task ApplyDepthAdjustmentAsync(MapViewId? map, IDepthAdjustment? adjustment)
     {
         try
         {
-            if (await _controller.SetDepthAdjustmentAsync(presentation).ConfigureAwait(true))
-                _depthAdjustment.MarkApplied(adjustment);
+            // The current settings (with the safety contour's halo while AML
+            // CLB is drawn) and the map's water level.
+            var presentation = _projection.CreateSnapshot().WithDepthAdjustment(adjustment);
+            if (await _controller.SetDepthAdjustmentAsync(map, presentation).ConfigureAwait(true))
+                _depthAdjustment.MarkApplied(map, adjustment);
         }
         catch (Exception ex)
         {

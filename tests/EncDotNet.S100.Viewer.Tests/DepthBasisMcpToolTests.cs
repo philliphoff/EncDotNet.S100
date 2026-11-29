@@ -48,7 +48,7 @@ public sealed class DepthBasisMcpToolTests
         ],
         InView,
         ViewTime,
-        NoWaterLevelAdjustment.Instance,
+        Adjustment: null,
         TidePredictionsInView.None));
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class DepthBasisMcpToolTests
     public async Task The_tool_recomputes_and_returns_the_current_basis()
     {
         var loader = new FakeDatasetLoaderService();
-        using var service = new DepthBasisService(loader, null, new FixedViewTime(), NoWaterLevelAdjustment.Instance, post: _ => { }, scope: null, readDatum: Task.Run, predictions: FixedTidePredictions.None);
+        using var service = new DepthBasisService(loader, null, new FixedViewTime(), _ => DateTimeOffset.UnixEpoch, NoWaterLevelAdjustment.Instance, post: _ => { }, scope: null, readDatum: Task.Run, predictions: FixedTidePredictions.None);
         var tool = new GetDepthBasisTool(service, SplitMapMcpTestKit.NewViews(), new InlineInvoker());
 
         var dto = Value(await tool.InvokeAsync(ct: TestContext.Current.CancellationToken));
@@ -107,7 +107,7 @@ public sealed class DepthBasisMcpToolTests
     public async Task The_tool_refuses_an_unknown_map()
     {
         var loader = new FakeDatasetLoaderService();
-        using var service = new DepthBasisService(loader, null, new FixedViewTime(), NoWaterLevelAdjustment.Instance, post: _ => { }, scope: null, readDatum: Task.Run, predictions: FixedTidePredictions.None);
+        using var service = new DepthBasisService(loader, null, new FixedViewTime(), _ => DateTimeOffset.UnixEpoch, NoWaterLevelAdjustment.Instance, post: _ => { }, scope: null, readDatum: Task.Run, predictions: FixedTidePredictions.None);
         var tool = new GetDepthBasisTool(service, SplitMapMcpTestKit.NewViews(), new InlineInvoker());
 
         var result = await tool.InvokeAsync("map-9", TestContext.Current.CancellationToken);
@@ -136,7 +136,7 @@ public sealed class DepthBasisMcpToolTests
     {
         var f = new PassageCheckFixture();
         var loader = new FakeDatasetLoaderService();
-        using var service = new DepthBasisService(loader, null, new FixedViewTime(), NoWaterLevelAdjustment.Instance, post: _ => { }, scope: null, readDatum: Task.Run, predictions: FixedTidePredictions.None);
+        using var service = new DepthBasisService(loader, null, new FixedViewTime(), _ => DateTimeOffset.UnixEpoch, NoWaterLevelAdjustment.Instance, post: _ => { }, scope: null, readDatum: Task.Run, predictions: FixedTidePredictions.None);
 
         var state = Value(await new GetCheckStateTool(f.Routes, new InlineInvoker(), f.Check, findings: null) { DepthBasis = service }
             .InvokeAsync(false, TestContext.Current.CancellationToken));

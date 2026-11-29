@@ -116,7 +116,7 @@ public sealed class TidePredictionDepthBasisTests
     }
 
     private static DepthBasis Evaluate(IWaterLevelAdjustmentState adjustment, TidePredictionsInView predictions, params DepthBasisDataset[] datasets) =>
-        DepthBasisEvaluator.Evaluate(new DepthBasisInputs(datasets, View, ViewTime, adjustment, predictions));
+        DepthBasisEvaluator.Evaluate(new DepthBasisInputs(datasets, View, ViewTime, adjustment.IsEnabled ? adjustment.Current : null, predictions));
 
     private static DepthBasisDataset Chart() => new("US5WA22M", "S-101", true, InView, Mllw);
 

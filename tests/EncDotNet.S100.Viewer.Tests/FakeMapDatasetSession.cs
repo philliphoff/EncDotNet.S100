@@ -35,6 +35,12 @@ internal sealed class FakeMapDatasetSession : IMapDatasetSession
     /// <summary>The last mariner settings set.</summary>
     public MarinerSettings? Mariner { get; private set; }
 
+    /// <summary>
+    /// The water level adjustment of every presentation the session was given,
+    /// by call ("Render(id)", "Refresh", "RefreshDepthAdjusted", "RefreshTime"), in order.
+    /// </summary>
+    public List<(string Call, IDepthAdjustment? Adjustment)> Adjustments { get; } = [];
+
     /// <summary>The last clock set.</summary>
     public DateTime? CurrentTime { get; private set; }
 
@@ -128,6 +134,7 @@ internal sealed class FakeMapDatasetSession : IMapDatasetSession
     public Task<MapsuiDatasetResult?> RenderAsync(MapDatasetId datasetId, MapPresentationState presentation, CancellationToken cancellationToken)
     {
         Calls.Add($"Render({datasetId.Value})");
+        Adjustments.Add(($"Render({datasetId.Value})", presentation.DepthAdjustment));
         if (RenderFailure is { } failure)
             throw failure;
         if (!_datasets.ContainsKey(datasetId))
@@ -147,6 +154,7 @@ internal sealed class FakeMapDatasetSession : IMapDatasetSession
     public Task<bool> RefreshAsync(MapPresentationState presentation, MRect? viewport, CancellationToken cancellationToken)
     {
         Calls.Add("Refresh");
+        Adjustments.Add(("Refresh", presentation.DepthAdjustment));
         LastRefreshViewport = viewport;
         return Task.FromResult(true);
     }
@@ -155,6 +163,7 @@ internal sealed class FakeMapDatasetSession : IMapDatasetSession
     public Task<bool> RefreshDepthAdjustedAsync(MapPresentationState presentation, MRect? viewport, CancellationToken cancellationToken)
     {
         Calls.Add("RefreshDepthAdjusted");
+        Adjustments.Add(("RefreshDepthAdjusted", presentation.DepthAdjustment));
         return Task.FromResult(true);
     }
 
@@ -169,6 +178,7 @@ internal sealed class FakeMapDatasetSession : IMapDatasetSession
     public Task RefreshTimeAsync(MapPresentationState presentation, CancellationToken cancellationToken)
     {
         Calls.Add("RefreshTime");
+        Adjustments.Add(("RefreshTime", presentation.DepthAdjustment));
         return Task.CompletedTask;
     }
 

@@ -445,4 +445,73 @@ public sealed class DatasetLoaderSplitMapTests : IDisposable
 
         Assert.Equal(Oct15.AddHours(1), first.Session.CurrentTime);
     }
+
+    [Fact]
+    public async Task Two_maps_at_two_times_each_draw_their_own_water_level_adjustment()
+    {
+        // Split map step 3 §2.5 (#1799, D26): one setting, each map's depths
+        // adjusted at its own time, and DEPTHS reports the active map's (D6).
+        var first = new MapViewsTests.FakeMapView("map-1");
+        var second = new MapViewsTests.FakeMapView("map-2");
+        _views.Add(first);
+        _views.Add(second);
+        _loader.Initialize(_views, options: null);
+        var low = ChartWaterLevelAdjustmentServiceTests.T0.AddHours(1);
+        var high = ChartWaterLevelAdjustmentServiceTests.T0.AddHours(7);
+        _time.Range.SetOpenEndedTime(true);
+        _time.Times.SetLinked(false);
+        _time.Times.SetTime(first.Id, low);
+        _time.Times.SetTime(second.Id, high);
+
+        var setting = new ChartWaterLevelAdjustmentServiceTests.Settings();
+        using var adjustment = new EncDotNet.S100.Viewer.Services.Depth.ChartWaterLevelAdjustmentService(
+            setting, _time.Times, new ChartWaterLevelAdjustmentServiceTests.Catalog());
+        var viewerSettings = new ViewerSettingsService(
+            new ViewerSettings { SettingsFilePath = Path.Combine(_dir, "coordinator.json") });
+        var ecdis = new EcdisDisplayState();
+        var mariner = new ViewerPresentationCoordinatorTests.StubMarinerSettingsProvider();
+        var clb = new FakeAmlClbPresence();
+        using var coordinator = new ViewerPresentationCoordinator(
+            viewerSettings,
+            ecdis,
+            mariner,
+            new MapPresentationStateProjection(viewerSettings, ecdis, mariner, TimeProvider.System, clb),
+            _loader,
+            adjustment,
+            clb);
+
+        setting.Set(EncDotNet.S100.Viewer.Services.Depth.WaterLevelAdjustmentMode.AtViewTime);
+        var entry = CapEntry("gale");
+        await _loader.LoadAsync(entry, Ct);
+
+        var lowWater = adjustment.Requested(first.Id);
+        var highWater = adjustment.Requested(second.Id);
+        Assert.Equal(low, Assert.IsType<EncDotNet.S100.Datasets.Pipelines.Navigation.WaterLevelDepthAdjustment>(lowWater).Field.Basis.Start);
+        Assert.Equal(high, Assert.IsType<EncDotNet.S100.Datasets.Pipelines.Navigation.WaterLevelDepthAdjustment>(highWater).Field.Basis.Start);
+        // Each session re-drew its depths and rendered the load with its own map's water level.
+        Assert.Contains(("RefreshDepthAdjusted", lowWater), first.Session.Adjustments);
+        Assert.Contains(("RefreshDepthAdjusted", highWater), second.Session.Adjustments);
+        Assert.Contains(($"Render({entry.Id.Value})", lowWater), first.Session.Adjustments);
+        Assert.Contains(($"Render({entry.Id.Value})", highWater), second.Session.Adjustments);
+        Assert.DoesNotContain(first.Session.Adjustments, a => ReferenceEquals(a.Adjustment, highWater));
+        Assert.DoesNotContain(second.Session.Adjustments, a => ReferenceEquals(a.Adjustment, lowWater));
+
+        // DEPTHS switches with the active pane.
+        Assert.Equal(low, adjustment.Current?.AppliedTime);
+        _views.Activate(second);
+        Assert.Equal(high, adjustment.Current?.AppliedTime);
+        _views.Activate(first);
+        Assert.Equal(low, adjustment.Current?.AppliedTime);
+
+        // Moving one map re-draws only its depths.
+        first.Session.Adjustments.Clear();
+        second.Session.Adjustments.Clear();
+        _time.Times.SetTime(second.Id, high.AddHours(1));
+
+        Assert.DoesNotContain(first.Session.Adjustments, a => a.Call == "RefreshDepthAdjusted");
+        var later = adjustment.Requested(second.Id);
+        Assert.Contains(("RefreshDepthAdjusted", later), second.Session.Adjustments);
+        Assert.Equal(high.AddHours(1), adjustment.CurrentIn(second.Id)?.AppliedTime);
+        Assert.Equal(low, adjustment.CurrentIn(first.Id)?.AppliedTime);
+    }
 }

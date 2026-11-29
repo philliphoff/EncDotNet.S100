@@ -138,7 +138,7 @@ internal sealed class GetLegendTool
         {
             var viewport = view.Viewport.Current;
             var sections = _service.SectionsFor(view.Id, view.DatasetSession.GetLayerStackEntries(), viewport);
-            var position = _position.ReadAsync(view.Id, viewport, _depthBasis.EvaluateFor(viewport));
+            var position = _position.ReadAsync(view.Id, viewport, _depthBasis.EvaluateFor(view.Id, viewport));
             return (sections, position);
         }).ConfigureAwait(false);
         var legend = await read.position.WaitAsync(ct).ConfigureAwait(false);

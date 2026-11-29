@@ -29,7 +29,7 @@ namespace EncDotNet.S100.Viewer.Services;
 /// Viewer load policy and layer rendering while processor lifetime is delegated
 /// to <see cref="DatasetProcessorOwner"/>.
 /// </summary>
-internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresentationController
+internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdjustmentController
 {
     private readonly ViewerSettings _settings;
     private readonly PortrayalCatalogueManager _catalogueManager;
@@ -1454,7 +1454,9 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
 
         using var __cmd = ViewerObservability.BeginCommand("presentation.apply");
         _sessions.SetMarinerSettings(presentation.Mariner);
-        Volatile.Write(ref _presentation, presentation);
+        // Each map renders with its own water level adjustment (MapSessionSet).
+        Volatile.Write(ref _presentation, WithoutDepthAdjustment(presentation));
+        presentation = CurrentPresentation;
         // Re-portray only the cells currently in each map's view; off-view
         // cells are deferred and re-portrayed lazily as they scroll in (see
         // RefreshRevealedAsync). A map with no viewport yet (not laid out)
@@ -1469,7 +1471,14 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
     }
 
     /// <inheritdoc />
+    public Task<bool> SetDepthAdjustmentAsync(
+        MapPresentationState presentation,
+        CancellationToken cancellationToken = default) =>
+        SetDepthAdjustmentAsync(null, presentation, cancellationToken);
+
+    /// <inheritdoc />
     public async Task<bool> SetDepthAdjustmentAsync(
+        MapViewId? map,
         MapPresentationState presentation,
         CancellationToken cancellationToken = default)
     {
@@ -1477,9 +1486,15 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapPresenta
         cancellationToken.ThrowIfCancellationRequested();
 
         using var __cmd = ViewerObservability.BeginCommand("presentation.depthAdjustment");
-        Volatile.Write(ref _presentation, presentation);
-        return await _sessions.RefreshDepthAdjustedAsync(presentation, cancellationToken).ConfigureAwait(true);
+        // The adjustment is the map's own (split map step 3 §2.5): the set
+        // keeps it, and the loader's presentation carries none.
+        _sessions.SetDepthAdjustment(map, presentation.DepthAdjustment);
+        Volatile.Write(ref _presentation, WithoutDepthAdjustment(presentation));
+        return await _sessions.RefreshDepthAdjustedAsync(map, CurrentPresentation, cancellationToken).ConfigureAwait(true);
     }
+
+    private static MapPresentationState WithoutDepthAdjustment(MapPresentationState presentation) =>
+        presentation.DepthAdjustment is null ? presentation : presentation.WithDepthAdjustment(null);
 
     /// <summary>
     /// Re-portrays cells that a prior viewport-gated presentation change deferred

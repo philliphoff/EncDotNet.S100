@@ -29,13 +29,17 @@ internal sealed record DepthBasisDataset(
 /// <summary>A snapshot of everything the depth basis depends on.</summary>
 /// <param name="Datasets">The loaded datasets.</param>
 /// <param name="View">The map view in degrees, or <see langword="null"/> before the first view.</param>
-/// <param name="ViewTime">The Timeline's view time.</param>
-/// <param name="Adjustment">Chart water level adjustment (#1132).</param>
+/// <param name="ViewTime">The map's view time.</param>
+/// <param name="Adjustment">
+/// What the map's drawn chart applies of chart water level adjustment
+/// (#1132), at that map's own time (split map step 3 §2.5), or
+/// <see langword="null"/> when adjustment is off.
+/// </param>
 internal sealed record DepthBasisInputs(
     IReadOnlyList<DepthBasisDataset> Datasets,
     GeoBounds? View,
     DateTimeOffset ViewTime,
-    IWaterLevelAdjustmentState Adjustment,
+    ChartAdjustmentState? Adjustment,
     TidePredictionsInView Predictions);
 
 /// <summary>Tide predictions as the DEPTHS indicator sees them (tide predictions design D2, D9, D15).</summary>
@@ -124,7 +128,7 @@ internal static class DepthBasisEvaluator
         }
 
         var datum = Agreement(depthSources, waterLevelSources);
-        var adjustment = inputs.Adjustment.IsEnabled ? inputs.Adjustment.Current : null;
+        var adjustment = inputs.Adjustment;
         DepthBasis With(DepthBasis basis) => basis with
         {
             PredictedStations = predictions.InUse ? predictions.Stations : [],

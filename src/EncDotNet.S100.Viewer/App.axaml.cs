@@ -1460,6 +1460,8 @@ public partial class App : Application
             sp.GetRequiredService<DatasetLoaderService>());
         services.AddSingleton<IMapPresentationController>(sp =>
             sp.GetRequiredService<DatasetLoaderService>());
+        services.AddSingleton<IMapDepthAdjustmentController>(sp =>
+            sp.GetRequiredService<DatasetLoaderService>());
         services.AddSingleton<IPickService, PickService>();
         services.AddSingleton<IGeographicPickPresenter>(sp =>
             new DispatcherGeographicPickPresenter(
@@ -2022,9 +2024,10 @@ public partial class App : Application
                 sp.GetRequiredService<ViewerDatasetCatalog>(),
                 sp.GetRequiredService<EncDotNet.S100.Datasets.Pipelines.Navigation.RouteCheckSourceCache>());
         });
+        // One setting, applied at each map's own time (split map step 3 §2.5).
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.Depth.ChartWaterLevelAdjustmentService(
             sp.GetRequiredService<ViewerSettingsService>(),
-            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.IViewTime>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Depth.ViewerWaterLevelCatalog>()));
         services.AddSingleton<EncDotNet.S100.Viewer.Services.Depth.IWaterLevelAdjustmentState>(sp =>
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Depth.ChartWaterLevelAdjustmentService>());
@@ -2183,6 +2186,7 @@ public partial class App : Application
             sp.GetRequiredService<IDatasetLoaderService>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.IMapViewportNotifier>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.IViewTime>(),
+            map => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>().CurrentOf(map),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Depth.IWaterLevelAdjustmentState>(),
             sp.GetRequiredService<ITimelineMapScope>(),
             UiThread.PostBackground,

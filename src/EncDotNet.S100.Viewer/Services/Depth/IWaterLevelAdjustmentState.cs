@@ -21,12 +21,20 @@ internal interface IWaterLevelAdjustmentState
     bool IsEnabled { get; }
 
     /// <summary>
-    /// What the drawn chart applies, or <see langword="null"/> when adjustment
-    /// is off.
+    /// What the active map's drawn chart applies, or <see langword="null"/>
+    /// when adjustment is off (split map step 3 §2.5, D6).
     /// </summary>
     ChartAdjustmentState? Current { get; }
 
-    /// <summary>Raised when the setting or the applied result changes.</summary>
+    /// <summary>
+    /// What <paramref name="map"/>'s drawn chart applies, at that map's own
+    /// time, or <see langword="null"/> when adjustment is off.
+    /// </summary>
+    /// <param name="map">The map; <see langword="null"/> for the active map.</param>
+    /// <returns>The applied state.</returns>
+    ChartAdjustmentState? CurrentIn(MapViewId? map);
+
+    /// <summary>Raised when the setting, a map's applied result or the active map changes.</summary>
     event EventHandler? Changed;
 }
 
@@ -102,6 +110,9 @@ internal sealed class NoWaterLevelAdjustment : IWaterLevelAdjustmentState
 
     /// <inheritdoc />
     public ChartAdjustmentState? Current => null;
+
+    /// <inheritdoc />
+    public ChartAdjustmentState? CurrentIn(MapViewId? map) => null;
 
     /// <inheritdoc />
     public event EventHandler? Changed { add { } remove { } }

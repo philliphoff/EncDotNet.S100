@@ -1,5 +1,6 @@
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Depth;
 
 namespace EncDotNet.S100.Viewer.Tests;
@@ -36,7 +37,7 @@ public sealed class DepthBasisEvaluatorTests
             kind);
 
     private static DepthBasis Evaluate(IWaterLevelAdjustmentState? adjustment, params DepthBasisDataset[] datasets) =>
-        DepthBasisEvaluator.Evaluate(new DepthBasisInputs(datasets, View, ViewTime, adjustment ?? NoWaterLevelAdjustment.Instance, TidePredictionsInView.None));
+        DepthBasisEvaluator.Evaluate(new DepthBasisInputs(datasets, View, ViewTime, adjustment is { IsEnabled: true } ? adjustment.Current : null, TidePredictionsInView.None));
 
     private static DepthBasis Evaluate(params DepthBasisDataset[] datasets) => Evaluate(null, datasets);
 
@@ -322,6 +323,8 @@ public sealed class DepthBasisEvaluatorTests
         public bool IsEnabled => true;
 
         public ChartAdjustmentState? Current => state;
+
+        public ChartAdjustmentState? CurrentIn(MapViewId? map) => state;
 
         public event EventHandler? Changed;
 

@@ -20,8 +20,9 @@ namespace EncDotNet.S100.Viewer.Services.Depth;
 /// charted.
 /// </summary>
 /// <remarks>
-/// The line follows <see cref="IWaterLevelAdjustmentState.Current"/>, the
-/// adjustment the drawn layers apply, so it moves with the depths and never
+/// The line follows <see cref="IWaterLevelAdjustmentState.CurrentIn"/> for
+/// its own map, the adjustment that map's drawn layers apply at its own time
+/// (split map step 3 §2.5, D27), so it moves with that map's depths and never
 /// ahead of them. Overlapping S-104 footprints are merged, so only the outer
 /// edge is drawn.
 /// </remarks>
@@ -42,6 +43,7 @@ internal sealed class AdjustedAreaBoundaryController : IDisposable
 
     private readonly IMapLayerCollection _layers;
     private readonly IWaterLevelAdjustmentState _state;
+    private readonly MapViewId _map;
     private readonly Action<Action> _marshal;
     private readonly Func<IWaterMask?> _waterMask;
     private int _version;
@@ -52,11 +54,13 @@ internal sealed class AdjustedAreaBoundaryController : IDisposable
     /// <summary>Creates the controller and adds its layer to the map.</summary>
     /// <param name="layers">The map's layer collection.</param>
     /// <param name="state">The chart adjustment the drawn layers apply.</param>
+    /// <param name="map">The map the layers belong to: the edge is drawn from its applied adjustment.</param>
     /// <param name="marshal">Runs an action on the UI thread.</param>
     /// <param name="waterMask">The loaded charts' water mask the edge is clipped to (D23); null where there's none.</param>
     public AdjustedAreaBoundaryController(
         IMapLayerCollection layers,
         IWaterLevelAdjustmentState state,
+        MapViewId map,
         Action<Action> marshal,
         Func<IWaterMask?> waterMask)
     {
@@ -66,6 +70,7 @@ internal sealed class AdjustedAreaBoundaryController : IDisposable
         ArgumentNullException.ThrowIfNull(waterMask);
         _layers = layers;
         _state = state;
+        _map = map;
         _marshal = marshal;
         _waterMask = waterMask;
         _layer = new MemoryLayer { Name = LayerName, Style = null, Features = new List<IFeature>() };
@@ -80,9 +85,10 @@ internal sealed class AdjustedAreaBoundaryController : IDisposable
     /// <summary>Creates the controller on the Avalonia UI thread.</summary>
     /// <param name="layers">The map's layer collection.</param>
     /// <param name="state">The chart adjustment the drawn layers apply.</param>
+    /// <param name="map">The map the layers belong to.</param>
     /// <param name="waterMask">The loaded charts' water mask the edge is clipped to (D23); null where there's none.</param>
-    public AdjustedAreaBoundaryController(IMapLayerCollection layers, IWaterLevelAdjustmentState state, Func<IWaterMask?> waterMask)
-        : this(layers, state, action => Dispatcher.UIThread.Post(action), waterMask)
+    public AdjustedAreaBoundaryController(IMapLayerCollection layers, IWaterLevelAdjustmentState state, MapViewId map, Func<IWaterMask?> waterMask)
+        : this(layers, state, map, action => Dispatcher.UIThread.Post(action), waterMask)
     {
     }
 
@@ -104,14 +110,15 @@ internal sealed class AdjustedAreaBoundaryController : IDisposable
         if (_disposed)
             return;
 
-        var footprint = _state.IsEnabled && _state.Current is { AppliedTime: not null } current
-            ? current.Footprint
+        var applied = _state.CurrentIn(_map);
+        var footprint = _state.IsEnabled && applied is { AppliedTime: not null }
+            ? applied.Footprint
             : null;
         if (ReferenceEquals(footprint, _drawn))
             return;
 
         _drawn = footprint;
-        var predicted = _state.Current?.PredictedFootprint ?? [];
+        var predicted = applied?.PredictedFootprint ?? [];
         var version = ++_version;
         if (footprint is not { Count: > 0 })
         {

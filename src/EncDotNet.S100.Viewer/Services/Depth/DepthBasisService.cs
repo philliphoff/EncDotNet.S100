@@ -24,6 +24,7 @@ internal sealed class DepthBasisService : IDisposable
     private readonly IDatasetLoaderService _loader;
     private readonly IMapViewportNotifier? _viewport;
     private readonly IViewTime _viewTime;
+    private readonly Func<MapViewId, DateTimeOffset> _timeOf;
     private readonly IWaterLevelAdjustmentState _adjustment;
     private readonly ITimelineMapScope? _scope;
     private readonly Action<Action> _post;
@@ -36,7 +37,8 @@ internal sealed class DepthBasisService : IDisposable
     /// <summary>Creates the service and subscribes to its inputs.</summary>
     /// <param name="loader">The loaded datasets.</param>
     /// <param name="viewport">The map view, read at each recompute; null in hosts without a map.</param>
-    /// <param name="viewTime">The Timeline's view time.</param>
+    /// <param name="viewTime">The active map's view time.</param>
+    /// <param name="timeOf">A map's own view time, for <see cref="EvaluateFor"/> (split map step 3 §2.5).</param>
     /// <param name="adjustment">Chart water level adjustment; <see cref="NoWaterLevelAdjustment"/> until #1132.</param>
     /// <param name="scope">Raises when a dataset's footprint changes; optional.</param>
     /// <param name="post">Schedules the coalesced recompute (the app passes <see cref="UiThread.PostBackground"/>).</param>
@@ -46,6 +48,7 @@ internal sealed class DepthBasisService : IDisposable
         IDatasetLoaderService loader,
         IMapViewportNotifier? viewport,
         IViewTime viewTime,
+        Func<MapViewId, DateTimeOffset> timeOf,
         IWaterLevelAdjustmentState adjustment,
         ITimelineMapScope? scope,
         Action<Action> post,
@@ -55,12 +58,14 @@ internal sealed class DepthBasisService : IDisposable
         ArgumentNullException.ThrowIfNull(predictions);
         ArgumentNullException.ThrowIfNull(loader);
         ArgumentNullException.ThrowIfNull(viewTime);
+        ArgumentNullException.ThrowIfNull(timeOf);
         ArgumentNullException.ThrowIfNull(adjustment);
         ArgumentNullException.ThrowIfNull(post);
         ArgumentNullException.ThrowIfNull(readDatum);
         _loader = loader;
         _viewport = viewport;
         _viewTime = viewTime;
+        _timeOf = timeOf;
         _adjustment = adjustment;
         _scope = scope;
         _post = post;
@@ -108,21 +113,32 @@ internal sealed class DepthBasisService : IDisposable
     /// <summary>Recomputes the basis now and raises <see cref="Changed"/>.</summary>
     public void Refresh()
     {
-        Current = Evaluate(_viewport?.Current, out var waterLevelLoaded);
+        Current = Evaluate(
+            _viewport?.Current,
+            _viewTime.Current,
+            _adjustment.IsEnabled ? _adjustment.Current : null,
+            out var waterLevelLoaded);
         WaterLevelLoaded = waterLevelLoaded;
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
-    /// Computes the basis over another map's view, as MCP
-    /// <c>get_depth_basis</c> with a map asks (split map step 2 §2.7),
-    /// without changing <see cref="Current"/>. Call on the UI thread.
+    /// Computes the basis over another map's view, at that map's own time and
+    /// with the water level adjustment that map draws, as MCP
+    /// <c>get_depth_basis</c> with a map asks (split map step 2 §2.7, step 3
+    /// §2.5), without changing <see cref="Current"/>. Call on the UI thread.
     /// </summary>
+    /// <param name="map">The map.</param>
     /// <param name="viewport">The map's view, or null before it's laid out.</param>
     /// <returns>The basis over that view.</returns>
-    public DepthBasis EvaluateFor(MapViewportSnapshot? viewport) => Evaluate(viewport, out _);
+    public DepthBasis EvaluateFor(MapViewId map, MapViewportSnapshot? viewport) =>
+        Evaluate(viewport, _timeOf(map), _adjustment.IsEnabled ? _adjustment.CurrentIn(map) : null, out _);
 
-    private DepthBasis Evaluate(MapViewportSnapshot? viewport, out bool waterLevelLoaded)
+    private DepthBasis Evaluate(
+        MapViewportSnapshot? viewport,
+        DateTimeOffset viewTime,
+        ChartAdjustmentState? adjustment,
+        out bool waterLevelLoaded)
     {
         var datasets = new List<DepthBasisDataset>();
         waterLevelLoaded = false;
@@ -141,8 +157,8 @@ internal sealed class DepthBasisService : IDisposable
         return DepthBasisEvaluator.Evaluate(new DepthBasisInputs(
             datasets,
             view,
-            _viewTime.Current,
-            _adjustment,
+            viewTime,
+            adjustment,
             _predictions.For(view)));
     }
 

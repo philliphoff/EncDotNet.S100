@@ -145,7 +145,7 @@ public sealed class MapSessionSetTests
         Assert.True(await set.RefreshAsync(Presentation, Ct));
         await set.RefreshTimeAsync(new MapViewId("map-1"), Presentation, Ct);
         await set.RefreshTimeAsync(new MapViewId("map-2"), Presentation, Ct);
-        Assert.True(await set.RefreshDepthAdjustedAsync(Presentation, Ct));
+        Assert.True(await set.RefreshDepthAdjustedAsync(null, Presentation, Ct));
         await set.RefreshRevealedAsync(fallback: null);
 
         foreach (var session in new[] { first, second })
@@ -157,6 +157,73 @@ public sealed class MapSessionSetTests
         }
         Assert.Equal(MapSessionSet.ToMercatorViewport(Viewport(50, 0)), first.LastRefreshViewport);
         Assert.Equal(MapSessionSet.ToMercatorViewport(Viewport(10, 0)), second.LastRefreshViewport);
+    }
+
+    [Fact]
+    public async Task Each_map_renders_with_its_own_depth_adjustment()
+    {
+        // Split map step 3 §2.5: one presentation, each map's own water level.
+        var (set, first, second) = await TwoAsync();
+        SetEverywhere(set, Dataset("a"), null, null);
+        var low = new FakeDepthAdjustment("low");
+        var high = new FakeDepthAdjustment("high");
+        set.SetDepthAdjustment(new MapViewId("map-1"), low);
+        set.SetDepthAdjustment(new MapViewId("map-2"), high);
+
+        await set.RenderAsync(new MapDatasetId("a"), Presentation, Ct);
+        Assert.True(await set.RefreshAsync(Presentation, Ct));
+        await set.RefreshTimeAsync(new MapViewId("map-2"), Presentation, Ct);
+
+        Assert.All(first.Adjustments, a => Assert.Same(low, a.Adjustment));
+        Assert.All(second.Adjustments, a => Assert.Same(high, a.Adjustment));
+        Assert.Contains(second.Adjustments, a => a.Call == "RefreshTime");
+
+        // One map's depth refresh reaches only that map.
+        first.Adjustments.Clear();
+        second.Adjustments.Clear();
+        var later = new FakeDepthAdjustment("later");
+        set.SetDepthAdjustment(new MapViewId("map-2"), later);
+        Assert.True(await set.RefreshDepthAdjustedAsync(new MapViewId("map-2"), Presentation, Ct));
+        Assert.Empty(first.Adjustments);
+        Assert.Equal([("RefreshDepthAdjusted", (IDepthAdjustment?)later)], second.Adjustments);
+    }
+
+    [Fact]
+    public async Task A_map_that_joins_catches_up_with_its_recorded_depth_adjustment()
+    {
+        var set = new MapSessionSet(NullLogger.Instance);
+        var first = new FakeMapDatasetSession();
+        await set.AddAsync(new MapViewId("map-1"), first, null, Presentation, Ct);
+        SetEverywhere(set, Dataset("a"), null, null);
+        await set.RenderAsync(new MapDatasetId("a"), Presentation, Ct);
+
+        // Recorded before the map has a session; its refresh has nothing to do yet.
+        var adjustment = new FakeDepthAdjustment("seeded");
+        set.SetDepthAdjustment(new MapViewId("map-2"), adjustment);
+        Assert.True(await set.RefreshDepthAdjustedAsync(new MapViewId("map-2"), Presentation, Ct));
+
+        var second = new FakeMapDatasetSession();
+        await set.AddAsync(new MapViewId("map-2"), second, null, Presentation, Ct);
+        Assert.Equal([("Render(a)", (IDepthAdjustment?)adjustment)], second.Adjustments);
+        Assert.All(first.Adjustments, a => Assert.Null(a.Adjustment));
+
+        // Every map's at once, and a closed map forgets its own.
+        set.SetDepthAdjustment(null, null);
+        Assert.Null(set.DepthAdjustmentOf(new MapViewId("map-2")));
+        set.SetDepthAdjustment(new MapViewId("map-2"), adjustment);
+        set.Remove(new MapViewId("map-2"));
+        Assert.Null(set.DepthAdjustmentOf(new MapViewId("map-2")));
+    }
+
+    private sealed class FakeDepthAdjustment(string key) : IDepthAdjustment
+    {
+        public string Key => key;
+
+        public IReadOnlyList<EncDotNet.S100.DataModel.CoverageArea> Footprint => [];
+
+        public DepthAdjustmentSample? At(double latitude, double longitude, int? depthDatum) => new(1.0);
+
+        public bool Accepts(int? depthDatum) => true;
     }
 
     [Fact]
