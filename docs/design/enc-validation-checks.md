@@ -20,7 +20,7 @@ somewhere else.
 | S-58 ENC Validation Checks | 8.0.0, October 2024 (in force) | S-57 Ed 3.1 cells and exchange sets | [ENCWG-S58-ENC-Validation-Checks](https://github.com/iho-ohi/ENCWG-S58-ENC-Validation-Checks): `S-58 Ed 8.0.0_FINAL.pdf` and test datasets |
 | S-58 ENC Validation Checks | 9.0.0 (draft) | As above | Put to a Member State vote by IHO CL 43/2026; the vote closed 2 October 2026. The result isn't checked here. |
 | S-158 Validation Checks – Introduction and Structure | 1.0.0, February 2025 | Check fields, syntax and classification shared by every S-158 part | iho.int |
-| S-158:100 Universal Hydrographic Data Model Validation Checks | 1.0.0, February 2025 | Generic S-100 checks (catalogues, Part 10a encoding, exchange sets) | Check list not found yet; working files are in [S-100-Validation-Checks](https://github.com/iho-ohi/S-100-Validation-Checks) |
+| S-158:100 Universal Hydrographic Data Model Validation Checks | 1.0.0, February 2025 (2.0.0 in working draft, October 2026) | Generic S-100 checks: 324 data checks (Part 10a 111, 10c 66, 17 57, 7 35, 10b 23, 15 12, others 20) and 88 product-specification checks | [S-100-Validation-Checks](https://github.com/iho-ohi/S-100-Validation-Checks) `Documents/S-158-100/1.0.0/` (`.xlsx` fair copy) |
 | S-158:101 ENC Validation Checks | 1.1.0, February 2026 (implementation version) | S-101 Ed 2.0.0 cells and exchange sets | [S-101-Validation](https://github.com/iho-ohi/S-101-Validation), `Published versions/`: an introduction PDF and the check list as `.xlsx` |
 | S-158:401 | Draft | S-401 inland ENC | Not published |
 | S-65 Annex B / Annex C | — | S-57 → S-101 and S-101 → S-57 conversion | Already followed by the translators |
@@ -119,9 +119,9 @@ Other gaps:
 ### 4.2 The check catalogue as generated data
 
 Treat each catalogue the way `tools/annexc-clauses` treats Annex C. A script
-reads the user-downloaded `.xlsx` (S-158:101) or `pdftotext` output (S-58)
-and generates a C# table with each check's id, class, short message, cited
-clause and S-58 link. It also generates the linked tables (S-158:101) and
+reads the user-downloaded `.xlsx` (S-158:101, S-158:100) or `pdftotext`
+output (S-58) and generates a C# table with each check's id, class, cited
+clause and S-58 parent. It also generates the linked tables (S-158:101) and
 the Check 2000 table (S-58). The PDF and `.xlsx` aren't committed. This
 gives us:
 
@@ -131,11 +131,12 @@ gives us:
 - an edition bump (S-58 9.0.0, S-158:101 1.2.0) as a regenerate-and-diff
   step.
 
-> [!NOTE]
-> The generated table repeats the short check messages from IHO
-> publications. S-58 and S-158 allow reproduction for non-profit use with
-> the IHO's attribution statement. Confirm that wording, and put the
-> statement in the generated file, before committing it.
+The generated tables carry facts only: ids, classes, references and table
+values. They hold no IHO message, description or solution text, and the
+rules write their own finding messages. The S-58 and S-158 copyright notices
+allow reproduction only with a statement that carries a permission number
+from the IHO Secretariat. We've asked for one; if it's granted, #1841 adds
+the IHO messages back.
 
 ### 4.3 S-58 pack for S-57
 
@@ -167,8 +168,11 @@ gives us:
   S-58 parent that is already implemented, share the predicate helpers, but
   not the rule: the models and thresholds differ.
 - Move the generic rules (`S101-R-1.x`, `3.x`, `4.1`, `5.x`) into an
-  S-158:100 layer that any ISO 8211 S-100 product can reuse, once the
-  S-158:100 list is available. Until then they keep their current ids.
+  S-158:100 layer (Part 10a and Part 7) that any ISO 8211 S-100 product can
+  reuse, keyed to S-158:100 ids (#1838, #1840). Only the parts S-158:101 §5
+  applies to S-101 are in scope here: Part 4a, 5/5a, 7 and 10a without
+  arcs, Part 11 and Part 17. Parts 10b and 10c, and the per-product
+  S-158:1xx lists, are in #1839.
 - The eight linked tables become generated lookup tables.
 - Some checks span more than one dataset, such as inter-dataset (S-158:101
   §6 order 4) or S-158:98. These need `ValidationContext.Services` and
@@ -234,14 +238,20 @@ common.
   general parser would be fragile. Predicate helpers plus generated
   metadata keep each check readable and testable.
 
-## 8. Open questions
+## 8. Decisions
 
-- Has S-58 9.0.0 been adopted? S-158:101 1.1.0 already cites 9.0.0 ids, so
-  the S-58 pack should target 9.0.0 if it is in force, and fetch the
-  approved draft.
-- Where is the S-158:100 1.0.0 check list published?
-- Is the IHO's attribution statement enough to commit generated check
-  messages, or should the table hold ids and classes only, with messages
-  generated at build time from the user's download?
+- **S-58 edition (2026-11-30).** Target Ed 8.0.0, the edition in force. The
+  result of the Ed 9.0.0 vote (CL 43/2026, closed 2 October 2026) and its
+  text weren't available. S-158:101 1.1.0 already cites 9.0.0 ids.
+  Regenerating for 9.0.0 is #1837.
+- **S-158:100 scope (2026-11-30).** The Ed 1.0.0 list is in
+  `iho-ohi/S-100-Validation-Checks`. This epic implements only the subset
+  S-158:101 §5 applies to S-101 (#1838, #1840). The rest is #1839.
+- **IHO text (2026-11-30).** Generated catalogues carry facts only (§4.2).
+  The maintainer is asking the IHO for a permission number; #1841 adds the
+  messages back if it's granted.
+
+## 9. Open questions
+
 - Should `Critical` findings stop SoundCharts from loading a cell, or only
   show a badge? The proposal is a badge: SoundCharts isn't an ECDIS.
