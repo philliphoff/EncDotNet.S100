@@ -11,6 +11,9 @@ namespace EncDotNet.S100.Viewer.Services;
 /// <param name="Folded">Whether its pane is folded to a strip (D17).</param>
 /// <param name="Viewport">What it shows, or <see langword="null"/> before it's laid out.</param>
 /// <param name="Datasets">What of the Datasets list it draws (split map step 2 §2.7).</param>
+/// <param name="Time">The time it draws at (UTC), or <see langword="null"/> without a view time (split map step 3 §2.10).</param>
+/// <param name="Live">Whether its time follows now.</param>
+/// <param name="LiveOffset">While <paramref name="Live"/>, how far from now it is; zero while pinned.</param>
 internal sealed record MapPaneState(
     string Id,
     string Label,
@@ -18,7 +21,10 @@ internal sealed record MapPaneState(
     bool Active,
     bool Folded,
     MapViewportSnapshot? Viewport,
-    MapDatasetsState Datasets);
+    MapDatasetsState Datasets,
+    DateTime? Time,
+    bool Live,
+    TimeSpan LiveOffset);
 
 /// <summary>What of the Datasets list a map draws (split map step 2 §2.7, D28).</summary>
 /// <param name="Shown">How many datasets are visible in it, as its header's count says.</param>
@@ -31,11 +37,13 @@ internal sealed record MapDatasetsState(int Shown, int Total, IReadOnlyList<stri
 /// <param name="Linked">Whether the panes' views are linked (D13).</param>
 /// <param name="Active">The active map's id, or <see langword="null"/> before the first map opens.</param>
 /// <param name="Maps">The maps, in reading order (left to right).</param>
+/// <param name="TimeLinked">Whether the maps' times are linked (split map step 3 §2.3).</param>
 internal sealed record MapSplitState(
     bool Split,
     bool Linked,
     string? Active,
-    IReadOnlyList<MapPaneState> Maps);
+    IReadOnlyList<MapPaneState> Maps,
+    bool TimeLinked);
 
 /// <summary>Whether a map shows a picked feature, and why not (split map D10, D28).</summary>
 /// <param name="Map">The map's id.</param>
@@ -72,22 +80,26 @@ internal sealed class MapSplitController
     private readonly MapSplitViewModel _split;
     private readonly MapViews _views;
     private readonly DatasetsViewModel _datasets;
+    private readonly MapTimes _times;
     private readonly Func<Action, Task> _invoke;
 
     /// <summary>Creates the controller.</summary>
     /// <param name="split">The window's split.</param>
     /// <param name="views">The window's maps.</param>
     /// <param name="datasets">The Datasets list, whose rows say which maps draw them.</param>
+    /// <param name="times">Each map's time (split map step 3).</param>
     /// <param name="invoke">Runs an action on the UI thread.</param>
-    public MapSplitController(MapSplitViewModel split, MapViews views, DatasetsViewModel datasets, Func<Action, Task> invoke)
+    public MapSplitController(MapSplitViewModel split, MapViews views, DatasetsViewModel datasets, MapTimes times, Func<Action, Task> invoke)
     {
         ArgumentNullException.ThrowIfNull(split);
         ArgumentNullException.ThrowIfNull(views);
         ArgumentNullException.ThrowIfNull(datasets);
+        ArgumentNullException.ThrowIfNull(times);
         ArgumentNullException.ThrowIfNull(invoke);
         _split = split;
         _views = views;
         _datasets = datasets;
+        _times = times;
         _invoke = invoke;
     }
 
@@ -273,8 +285,12 @@ internal sealed class MapSplitController
                 p.IsActive,
                 p.IsFolded,
                 p.View.Viewport.Current,
-                DatasetsOf(p.Id))),
-        ]);
+                DatasetsOf(p.Id),
+                _times.TimeOf(p.Id),
+                _times.ModeOf(p.Id) == TimeMode.Live,
+                _times.LiveOffsetOf(p.Id))),
+        ],
+        _times.IsLinked);
 
     private async Task<T> RunAsync<T>(Func<T> work)
     {

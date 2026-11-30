@@ -3,7 +3,6 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using EncDotNet.S100.Renderers.Mapsui;
 using EncDotNet.S100.Rendering.Engine.Prediction;
-using EncDotNet.S100.Tides;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Depth;
@@ -27,41 +26,6 @@ public sealed class MapTimeChipTests
     // Lows at 00:00 and 12:00, highs at 06:00 and 18:00 (UTC).
     private static readonly DateTime NextLow = new(2026, 11, 28, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime NextHigh = new(2026, 11, 28, 18, 0, 0, DateTimeKind.Utc);
-
-    /// <summary>A tide that's high every 12 hours from 06:00 UTC, 2 m ± 1.5 m.</summary>
-    private sealed class SineTide : ITidePredictor
-    {
-        private static readonly DateTime Epoch = new(2026, 11, 28, 6, 0, 0, DateTimeKind.Utc);
-        private static readonly TimeSpan HalfPeriod = TimeSpan.FromHours(6);
-
-        public string DatumName => "MLLW";
-
-        public double HeightAt(DateTime utc) => 2 + (1.5 * Math.Cos(Math.PI * ((utc - Epoch) / HalfPeriod)));
-
-        public double RateAt(DateTime utc) => -1.5 * Math.PI / HalfPeriod.TotalHours * Math.Sin(Math.PI * ((utc - Epoch) / HalfPeriod));
-
-        public void Predict(DateTime startUtc, TimeSpan step, Span<double> heights)
-        {
-            for (var i = 0; i < heights.Length; i++)
-                heights[i] = HeightAt(startUtc + (step * i));
-        }
-
-        public IReadOnlyList<TideExtreme> FindExtremes(DateTime startUtc, DateTime endUtc)
-        {
-            var result = new List<TideExtreme>();
-            var k = (long)Math.Floor((startUtc - Epoch) / HalfPeriod);
-            for (var t = Epoch + (HalfPeriod * k); t < endUtc; t += HalfPeriod, k++)
-            {
-                if (t > startUtc)
-                {
-                    var high = k % 2 == 0;
-                    result.Add(new TideExtreme(t, high ? 3.5 : 0.5, high ? TideExtremeKind.High : TideExtremeKind.Low));
-                }
-            }
-
-            return result;
-        }
-    }
 
     private sealed class Utc : ITimeFormatProvider
     {

@@ -5,7 +5,7 @@ using ModelContextProtocol.Server;
 namespace EncDotNet.S100.Viewer.McpTools.Groups;
 
 /// <summary>The viewer's own state: the Timeline (<c>get_timeline_state</c>,
-/// <c>set_view_time</c>, <c>step_time</c>, <c>set_timeline_view</c>), dataset
+/// <c>set_view_time</c>, <c>step_time</c>, <c>set_time_link</c>, <c>set_timeline_view</c>), dataset
 /// state and selection, notifications, and own ship.</summary>
 internal sealed class ViewerStateMcpToolGroup : IViewerMcpToolGroup
 {
@@ -42,6 +42,7 @@ internal sealed class ViewerStateMcpToolGroup : IViewerMcpToolGroup
         yield return ViewerStateMcpAdapters.Create(new GetTimelineStateTool(_timeline));
         yield return ViewerStateMcpAdapters.Create(new SetViewTimeTool(_timeline));
         yield return ViewerStateMcpAdapters.Create(new StepTimeTool(_timeline));
+        yield return ViewerStateMcpAdapters.Create(new SetTimeLinkTool(_timeline));
         yield return ViewerStateMcpAdapters.Create(new SetTimelineViewTool(_timeline));
         yield return ViewerStateMcpAdapters.Create(new SetDatasetStateTool(_datasetState));
         yield return ViewerStateMcpAdapters.Create(new SelectDatasetTool(_datasetState));

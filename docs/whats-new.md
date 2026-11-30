@@ -6,6 +6,28 @@ month. For package versions and release assets, see
 
 ## November 2026
 
+- **A time per split map.** Each map of a split now has its own time, so one
+  map can show low water and the other high water. Each map's header shows
+  its time in a chip (**Live +6 h** for a map following now at an offset,
+  with **LW** or **HW** near a low or high water), whose menu jumps that map
+  to the next low or high water at its tide station. The Timeline has a
+  cursor per map: drag one to move that map, Alt-drag (Option-drag) to move
+  it alone, and **Link times** keeps the maps' offsets as any of them moves.
+  Water level adjustment, picks, overlays and tide stations follow each
+  map's time. Times aren't saved: a restored split starts linked at the
+  start-up time. Over MCP, `set_view_time` and `step_time` take `map`
+  (without it they move the active map, and the link moves the others);
+  `set_view_time` takes `live: true` and `tide: "next_low_water"` or
+  `"next_high_water"`; the new `set_time_link` links or unlinks the times
+  and sets `offsets` from the active map as ISO 8601 durations. `list_maps`
+  reports each map's `time`, `live`, `liveOffset` and `timeLinked`, and
+  `get_timeline_state` adds `timeLinked` and `maps`. `identify_features`,
+  `pick_features` and `sample` without a time use the named map's time, and
+  a pick's `shownIn` reports `not_at_time`. `s100 mcp serve` still refuses
+  `map`
+  ([#1794](https://github.com/philliphoff/EncDotNet.S100/issues/1794),
+  [#1804](https://github.com/philliphoff/EncDotNet.S100/issues/1804)).
+
 - **Before/after pairs belong to one setting.** The rule probe holds Safety
   contour, Safety depth and Deep contour at different values (30 m, 40 m and
   50 m) instead of their shared 30 m default, and records them in

@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json.Nodes;
 using EncDotNet.S100.DataModel;
-using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Rendering.Engine;
 using EncDotNet.S100.Rendering.Engine.Prediction;
 using EncDotNet.S100.Viewer.McpTools.Groups;
@@ -202,12 +201,21 @@ internal sealed class SplitMapMcpFixture : IAsyncDisposable
     private readonly string _dir;
     private McpClient? _client;
 
-    public SplitMapMcpFixture(EncDotNet.S100.Datasets.Pipelines.Catalog.IDatasetCatalog? catalog = null)
+    /// <summary>The fixture clock's start: five hours into <see cref="Run"/>'s samples.</summary>
+    public static readonly DateTime Run = new(2026, 11, 28, 0, 0, 0, DateTimeKind.Utc);
+
+    public SplitMapMcpFixture(
+        EncDotNet.S100.Datasets.Pipelines.Catalog.IDatasetCatalog? catalog = null,
+        EncDotNet.S100.Viewer.Services.Tides.ViewTideStation? station = null)
     {
         ViewportAccessor = new MapCapabilityAccessor<IMapViewportController>();
         ConverterAccessor = new MapCapabilityAccessor<IMapCoordinateConverter>();
         RendererAccessor = new MapCapabilityAccessor<IImageRenderer>();
         Views = new MapViews(ViewportAccessor, ConverterAccessor, RendererAccessor, new DemandPlannerSet());
+        Clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(Run.AddHours(5)));
+        Range = new TimelineRange { Clock = Clock };
+        // Each map's time, seeded as the maps open (step 3 §2.1).
+        Times = new MapTimes(Views, Range, Clock, action => action());
         Panes = new TestPaneHost(Views);
         Split = new MapSplitViewModel(Views, Panes, () => { });
         Split.Restore(saved: null, restoreViews: true);
@@ -215,12 +223,24 @@ internal sealed class SplitMapMcpFixture : IAsyncDisposable
         Visibility = new MapDatasetVisibility(Views, Datasets);
         ControllerAccessor = new MapSplitControllerAccessor
         {
-            Current = new MapSplitController(Split, Views, Datasets, Immediate),
+            Current = new MapSplitController(Split, Views, Datasets, Times, Immediate),
         };
         WindowActivity = new FakeRenderActivity();
         Settle = new EncDotNet.S100.Viewer.Diagnostics.ViewSettleMonitor(_ => { });
-        var drawStates = new SharedMapCapabilityAccessor<IMapDrawState>(Views, new TestMcpServerHost.NothingHidden());
+        DrawCatalog = new ViewerDatasetCatalog(new FakeDatasetLoaderService());
+        var drawStates = new ViewerMapDrawStates(Times, DrawCatalog);
         Catalog = catalog ?? new EmptyCatalog();
+        View = new ActiveViewTime(Times, Clock);
+        Timeline = new TimelineViewModel(View, null, action => action(), refresher: null, progress: null, scope: null, library: null);
+        TimelinePanes = new TimelinePanes(Split, Datasets);
+        Timeline.AttachPanes(TimelinePanes);
+        var timelineController = new ViewerTimelineController(
+            View, Timeline, Datasets, new FixedTidePredictions(EncDotNet.S100.Viewer.Services.Depth.TidePredictionsInView.None, station), Clock, Immediate);
+        var timeTools = new TestToolGroup(
+            McpTools.ViewerStateMcpAdapters.Create(new McpTools.GetTimelineStateTool(timelineController)),
+            McpTools.ViewerStateMcpAdapters.Create(new McpTools.SetViewTimeTool(timelineController)),
+            McpTools.ViewerStateMcpAdapters.Create(new McpTools.StepTimeTool(timelineController)),
+            McpTools.ViewerStateMcpAdapters.Create(new McpTools.SetTimeLinkTool(timelineController)));
 
         var mapGroup = new MapViewMcpToolGroup(
             ViewportAccessor,
@@ -250,7 +270,48 @@ internal sealed class SplitMapMcpFixture : IAsyncDisposable
             McpConfiguredFromCommandLine = true,
         };
         _host = TestMcpServerHost.Create(
-            Catalog, settings, drawStates, new ViewerDatasetMapPresence(ControllerAccessor), [mapGroup, diagnostics, presentation, datasetState]);
+            Catalog, settings, drawStates, new ViewerDatasetMapPresence(ControllerAccessor), [mapGroup, diagnostics, presentation, datasetState, timeTools]);
+    }
+
+    /// <summary>The clock: <see cref="Run"/> + 5 h.</summary>
+    public Microsoft.Extensions.Time.Testing.FakeTimeProvider Clock { get; }
+
+    /// <summary>The loaded range; empty until <see cref="LoadHourlySamples"/>.</summary>
+    public TimelineRange Range { get; }
+
+    /// <summary>Each map's time.</summary>
+    public MapTimes Times { get; }
+
+    /// <summary>The active map's time, which the Timeline follows.</summary>
+    public ActiveViewTime View { get; }
+
+    /// <summary>The Timeline the time tools drive.</summary>
+    public TimelineViewModel Timeline { get; }
+
+    /// <summary>The panes as the Timeline sees them.</summary>
+    public TimelinePanes TimelinePanes { get; }
+
+    /// <summary>The datasets the draw states read hidden features from (none loaded).</summary>
+    public ViewerDatasetCatalog DrawCatalog { get; }
+
+    /// <summary>Loads 48 hourly samples from <see cref="Run"/>, so every map has a view time (at <see cref="Run"/>).</summary>
+    public void LoadHourlySamples()
+    {
+        var samples = Enumerable.Range(0, 49).Select(h => Run.AddHours(h)).ToArray();
+        Range.ApplySnapshot(new EncDotNet.S100.Renderers.Mapsui.MapsuiMapTimeSnapshot
+        {
+            Minimum = samples[0],
+            Maximum = samples[^1],
+            Current = samples[0],
+            Samples = samples,
+            CoverageSegments = [new EncDotNet.S100.Renderers.Mapsui.MapsuiMapTimeSegment(samples[0], samples[^1])],
+            Datasets = [new EncDotNet.S100.Renderers.Mapsui.MapsuiMapTimedDataset("111US00_currents", samples[0], samples[^1])
+            {
+                DatasetId = "currents.h5",
+                ProductSpec = "S-111",
+                Samples = samples,
+            }],
+        });
     }
 
     /// <summary>The Datasets list: which datasets each map draws.</summary>
@@ -306,6 +367,10 @@ internal sealed class SplitMapMcpFixture : IAsyncDisposable
         if (_client is not null)
             await _client.DisposeAsync();
         await _host.DisposeAsync();
+        TimelinePanes.Dispose();
+        View.Dispose();
+        Times.Dispose();
+        DrawCatalog.Dispose();
         Visibility.Dispose();
         try { Directory.Delete(_dir, recursive: true); } catch { /* best effort */ }
     }

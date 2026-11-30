@@ -575,7 +575,7 @@ they're drawn.
 Show two maps side by side, each panned and zoomed on its own, with the
 **Split map** button in the title bar, its menu, or **View** > **Split Map**
 (⌘\ on macOS, Ctrl+\ elsewhere). The new map opens where the map was
-looking, showing the same datasets. Both maps show the same time.
+looking, showing the same datasets at the same time.
 
 Each map shows its own subset of the loaded datasets, so one map can show
 S-57 and the other S-101 over the same harbour. While the map is split, the
@@ -628,6 +628,13 @@ water and the other high water while their times stay linked. A map that
 isn't in real time, because it's pinned or Live at an offset, shows *Display
 Not Real Time* when date-dependent data is loaded (S-98 §12.8.2).
 
+The Timeline has a cursor for each map while the map is split (see
+[Timeline](#timeline)). With **Link times** on, the default, moving any map's
+time moves the others by the same amount, so each keeps its offset from the
+active map; the Time HUD shows that offset. The maps' times aren't saved: a
+restored split opens every map at the start-up time, with the times linked
+and no offsets.
+
 Each map draws the predicted tide and current stations at its own time, so
 a low-water map and a high-water map show different heights. The panels that
 describe what you're working in read the active map's time and change when
@@ -654,7 +661,9 @@ An agent can split, drive and link the maps over MCP: `list_maps`,
 `set_split_map`, `set_active_map`, `set_map_link` and `set_map_name`, and a
 `map` argument on the map tools. `set_dataset_state` with `map` shows or hides
 a dataset in one map, and `list_maps` and `list_datasets` report what each map
-draws. See the
+draws. `set_view_time` and `step_time` take `map` too, `set_view_time` takes
+the `tide` jumps, `set_time_link` links the times or sets offsets, and
+`list_maps` and `get_timeline_state` report each map's time. See the
 [MCP server](../../docs/mcp-server.md#split-map-tools) page.
 
 ### Basemap
@@ -1362,6 +1371,15 @@ The **Timeline** shows the data each layer has over time:
   Library**.
 - Drag on the timeline to set the view time. Every time-varying dataset
   redraws at its sample nearest that time.
+- While the map is split, each map has its own cursor on the axis, flagged
+  with its number and time, such as **2 14:18**. The active map's is the
+  solid one; drag another map's cursor to move that map (with **Link times**
+  on, the others move with it) and make it active. Alt-drag (Option-drag)
+  moves that map alone and keeps its new offset. **Link times**, next to the
+  step buttons, links and unlinks the maps' times, and shows the offset
+  between two maps, such as **Link times · +6 h 12 m**. From the keyboard, a
+  cursor moves with the arrow keys (Alt for alone) and Enter makes its map
+  active. Stepping and **Now** act on the active map.
 - The **Time window** presets set the visible range: **Now ± 6 h**, **Today**,
   **Next 48 h**, **This run**, **All loaded** and **In view**.
 - The step menu sets what **Previous step** and **Next step** move by. **BY

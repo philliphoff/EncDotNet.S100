@@ -124,6 +124,40 @@ public sealed class PredictedSampleCoverageTests
         Assert.Equal("no_station_within_reach", along.Samples[1].Error!.Code);
     }
 
+    [Fact]
+    public async Task Without_a_time_a_water_level_sample_follows_the_named_maps_time()
+    {
+        // Split map step 3 §2.10: each map has its own time.
+        var transforms = new ProjNetCrsTransformFactory();
+        var cache = new RouteCheckSourceCache(transforms, new RouteCheckSourceOptions { TidePredictions = Catalogue.Value });
+        var maps = new MapDrawStates(("map-1", At.AddHours(-6)), ("map-2", At.AddHours(3)));
+        var tool = new SampleTool(new EmptyCatalog(), transforms, cache, new FixedTime(At), maps);
+        var ct = TestContext.Current.CancellationToken;
+
+        async Task<DateTime> TimeOf(SampleRequest request) =>
+            Assert.IsType<WaterLevelStationSample>(Ok(await tool.InvokeAsync(request, ct)).Coverage!.Value).SampleTime;
+
+        Assert.Equal(At.AddHours(-6).UtcDateTime, await TimeOf(new SampleRequest(SampleQuantity.WaterLevel, Latitude: 47.605, Longitude: -122.34, Map: "map-1")));
+        // No map is the active map (map-2 here).
+        Assert.Equal(At.AddHours(3).UtcDateTime, await TimeOf(new SampleRequest(SampleQuantity.WaterLevel, Latitude: 47.605, Longitude: -122.34)));
+        // A time given wins.
+        Assert.Equal(At.UtcDateTime, await TimeOf(new SampleRequest(SampleQuantity.WaterLevel, Latitude: 47.605, Longitude: -122.34, Time: At, Map: "map-1")));
+
+        var unknown = await tool.InvokeAsync(new SampleRequest(SampleQuantity.WaterLevel, Latitude: 47.605, Longitude: -122.34, Map: "map-9"), ct);
+        Assert.Equal("map_not_found", Error(unknown).Code);
+    }
+
+    [Fact]
+    public async Task A_host_with_no_map_refuses_a_map_id()
+    {
+        var (tool, _) = Create(predictions: true);
+
+        var result = await tool.InvokeAsync(
+            new SampleRequest(SampleQuantity.WaterLevel, Latitude: 47.605, Longitude: -122.34, Map: "map-2"), TestContext.Current.CancellationToken);
+
+        Assert.Equal("map_not_found", Error(result).Code);
+    }
+
     private static T Ok<T>(ToolResult<T> result)
     {
         if (result.TryGetError(out var error))
@@ -146,6 +180,24 @@ public sealed class PredictedSampleCoverageTests
         {
             add { }
             remove { }
+        }
+    }
+
+    /// <summary>A host's maps, each drawing at a time; the last is the active one.</summary>
+    private sealed class MapDrawStates(params (string Map, DateTimeOffset Time)[] maps) : EncDotNet.S100.Hosting.IMapCapabilityAccessor<IMapDrawState>
+    {
+        public IMapDrawState? Current => Get(maps[^1].Map);
+
+        public IReadOnlyList<string> Maps => [.. maps.Select(m => m.Map)];
+
+        public IMapDrawState? Get(string map) =>
+            maps.Where(m => m.Map == map).Select(m => (IMapDrawState)new At(m.Time)).FirstOrDefault();
+
+        private sealed class At(DateTimeOffset time) : IMapDrawState
+        {
+            public DateTimeOffset? Time => time;
+
+            public IReadOnlySet<string>? HiddenFeatures(LoadedDataset dataset) => null;
         }
     }
 

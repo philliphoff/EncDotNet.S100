@@ -80,7 +80,21 @@ internal sealed record TimelineStateDto(
     [property: Description("True while the lanes also show what the Library knows but has not loaded: online (dashed) and on disk (outlined); set_timeline_view showOnline changes it.")] bool ShowOnline,
     [property: Description("The passage and departure-window lanes, shown above the product groups while Check route is on and the passage has ETAs; null otherwise.")] TimelinePassageDto? Passage,
     [property: Description("True while Follow passage pins the view time to the ETA at the Clearance cursor (set_follow_passage changes it).")] bool FollowPassage,
-    [property: Description("The Tide predictions lane: the station nearest the map centre and its highs and lows on the axis; null when the lane doesn't show (predictions off, or no station near).")] TimelineTidePredictionsDto? TidePredictions);
+    [property: Description("The Tide predictions lane: the station nearest the map centre and its highs and lows on the axis; null when the lane doesn't show (predictions off, or no station near).")] TimelineTidePredictionsDto? TidePredictions,
+    [property: Description("Whether the maps' times are linked (set_time_link): moving one map's time moves the others by the same amount, keeping each one's offset.")] bool TimeLinked,
+    [property: Description("Each map's time, in reading order (one entry with one map). The rest of the state is the active map's.")] IReadOnlyList<MapTimeDto> Maps);
+
+/// <summary>One map's time (split map step 3 §2.10).</summary>
+[Description("One map's time.")]
+internal sealed record MapTimeDto(
+    [property: Description("The map's id, as list_maps reports it.")] string Map,
+    [property: Description("Whether it's the active map.")] bool Active,
+    [property: Description("The time it draws at, UTC ISO-8601, or null without a view time.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] DateTime? Time,
+    [property: Description("Whether it follows now (Live).")] bool Live,
+    [property: Description("While Live, how far from now it is, as an ISO 8601 duration ('PT6H12M', '-PT45M'; 'PT0S' in real time); null while pinned.")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? LiveOffset,
+    [property: Description("Its offset from the active map, as an ISO 8601 duration ('PT0S' for the active map); the link keeps it while the times are linked.")] string Offset);
 
 /// <summary>The Timeline's Tide predictions lane (#1453).</summary>
 [Description("The Timeline's Tide predictions lane.")]
@@ -309,7 +323,35 @@ internal sealed class GetTimelineStateTool(IViewerTimelineController timeline)
                 tides.Station,
                 [.. tides.Extremes.Select(e => new TimelineTideExtremeDto(
                     e.IsHigh ? "high" : "low", e.Time, Math.Round(e.HeightMeters, 3), e.Label, Math.Round(e.Position, 4)))])
-            : null);
+            : null,
+        state.TimeLinked,
+        [.. state.Maps.Select(m => new MapTimeDto(
+            m.Map, m.Active, m.Time, m.Live, m.Live ? Duration(m.LiveOffset) : null, Duration(m.Offset)))]);
+
+    /// <summary>An ISO 8601 duration, whole seconds: "PT6H12M", "-PT45M", "PT0S".</summary>
+    internal static string Duration(TimeSpan span) =>
+        System.Xml.XmlConvert.ToString(TimeSpan.FromSeconds(Math.Round(span.TotalSeconds)));
+
+    /// <summary>Parses an ISO 8601 duration such as "PT6H12M" or "-P1DT2H".</summary>
+    internal static bool TryParseDuration(string? text, out TimeSpan span)
+    {
+        span = TimeSpan.Zero;
+        if (string.IsNullOrWhiteSpace(text))
+            return false;
+        try
+        {
+            span = System.Xml.XmlConvert.ToTimeSpan(text.Trim());
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+        catch (OverflowException)
+        {
+            return false;
+        }
+    }
 
     private static string WindowState(LibraryTimedState state) => state switch
     {
@@ -320,12 +362,19 @@ internal sealed class GetTimelineStateTool(IViewerTimelineController timeline)
 }
 
 /// <summary>Request for <see cref="SetViewTimeTool"/>.</summary>
-internal sealed record SetViewTimeRequest(string Time, string? Snap);
+/// <param name="Time">'now', an ISO-8601 time, or an offset such as '+6h'; null with <paramref name="Live"/> or <paramref name="Tide"/>.</param>
+/// <param name="Snap">'exact' (default) or 'nearest'.</param>
+/// <param name="Map">A map id from list_maps, or null for the active map (Q6).</param>
+/// <param name="Live">True goes Live, as 'now' does.</param>
+/// <param name="Tide">'next_low_water' or 'next_high_water': the map's time chip jumps (split map step 3 D25).</param>
+internal sealed record SetViewTimeRequest(string? Time, string? Snap, string? Map = null, bool? Live = null, string? Tide = null);
 
 /// <summary>
-/// Moves the Timeline's view time (MCP <c>set_view_time</c>): to now (as the
-/// Now button does, which then follows now), to an absolute time, or by an
-/// offset from the current view time.
+/// Moves a map's view time (MCP <c>set_view_time</c>): to now (as the Now
+/// button does, which then follows now), to an absolute time, by an offset
+/// from that map's time, or to the next low or high water at the tide
+/// station in its view. Without a map it moves the active map; while the
+/// times are linked the others move with it (split map step 3 §2.10, Q6).
 /// </summary>
 internal sealed partial class SetViewTimeTool(IViewerTimelineController timeline)
 {
@@ -348,17 +397,44 @@ internal sealed partial class SetViewTimeTool(IViewerTimelineController timeline
             return ToolResult<TimelineStateDto>.Err(new InvalidArgument("snap", "expected 'exact' or 'nearest'"));
 
         var text = request.Time?.Trim() ?? string.Empty;
+        var live = request.Live == true;
+        var tide = request.Tide?.Trim().ToLowerInvariant();
+        var given = (text.Length > 0 ? 1 : 0) + (live ? 1 : 0) + (string.IsNullOrEmpty(tide) ? 0 : 1);
+        if (given != 1)
+            return ToolResult<TimelineStateDto>.Err(new InvalidArgument("time", "give exactly one of time, live: true or tide"));
+        var map = string.IsNullOrWhiteSpace(request.Map) ? null : request.Map.Trim();
+
+        if (!string.IsNullOrEmpty(tide))
+        {
+            EncDotNet.S100.Tides.TideExtremeKind? kind = tide switch
+            {
+                "next_low_water" => EncDotNet.S100.Tides.TideExtremeKind.Low,
+                "next_high_water" => EncDotNet.S100.Tides.TideExtremeKind.High,
+                _ => null,
+            };
+            if (kind is null)
+                return ToolResult<TimelineStateDto>.Err(new InvalidArgument("tide", "expected 'next_low_water' or 'next_high_water'"));
+            return Result(await _timeline.JumpToTideAsync(map, kind.Value, ct).ConfigureAwait(false));
+        }
+
         DateTime? target;
-        if (string.Equals(text, "now", StringComparison.OrdinalIgnoreCase))
+        if (live || string.Equals(text, "now", StringComparison.OrdinalIgnoreCase))
         {
             target = null;
         }
         else if (TryParseOffset(text, out var offset))
         {
             var current = await _timeline.GetStateAsync(ct).ConfigureAwait(false);
-            if (current.ViewTime is not { } viewTime)
+            DateTime? viewTime = map is null
+                ? current.ViewTime
+                : current.Maps.FirstOrDefault(m => m.Map == map) is { } named
+                    ? named.Time
+                    : null;
+            if (map is not null && current.Maps.All(m => m.Map != map))
+                return ToolResult<TimelineStateDto>.Err(new MapNotFound(map, [.. current.Maps.Select(m => m.Map)]));
+            if (viewTime is not { } from)
                 return ToolResult<TimelineStateDto>.Err(new ViewTimeNotApplied("no time-aware dataset is loaded"));
-            target = viewTime + offset;
+            target = from + offset;
         }
         else if (DateTime.TryParse(text, CultureInfo.InvariantCulture,
             DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var absolute))
@@ -371,11 +447,16 @@ internal sealed partial class SetViewTimeTool(IViewerTimelineController timeline
                 "time", "expected 'now', an ISO-8601 time, or an offset such as '+6h', '-30m' or '+1d'"));
         }
 
-        var outcome = await _timeline.SetViewTimeAsync(target, nearest.Value, ct).ConfigureAwait(false);
-        return outcome.Applied
-            ? ToolResult<TimelineStateDto>.Ok(GetTimelineStateTool.ToDto(outcome.State))
-            : ToolResult<TimelineStateDto>.Err(new ViewTimeNotApplied(outcome.Reason ?? "unknown"));
+        return Result(await _timeline.SetViewTimeAsync(map, target, nearest.Value, ct).ConfigureAwait(false));
     }
+
+    /// <summary>The tool result of a Timeline change.</summary>
+    internal static ToolResult<TimelineStateDto> Result(ViewTimeOutcome outcome) =>
+        outcome.Error is { } error
+            ? ToolResult<TimelineStateDto>.Err(error)
+            : outcome.Applied
+                ? ToolResult<TimelineStateDto>.Ok(GetTimelineStateTool.ToDto(outcome.State))
+                : ToolResult<TimelineStateDto>.Err(new ViewTimeNotApplied(outcome.Reason ?? "unknown"));
 
     /// <summary>Parses '+6h', '-30m', '+1d', '+90s', '+1.5h'.</summary>
     internal static bool TryParseOffset(string text, out TimeSpan offset)
@@ -661,7 +742,7 @@ internal sealed class SetTestClockTool(AdjustableTimeProvider clock)
 // ---------------------------------------------------------------------------
 
 /// <summary>Request for <see cref="StepTimeTool"/>.</summary>
-internal sealed record StepTimeRequest(string Direction, string? Unit, int? Count);
+internal sealed record StepTimeRequest(string Direction, string? Unit, int? Count, string? Map = null);
 
 /// <summary>Steps the Timeline as ‹ › and the arrow keys do (MCP <c>step_time</c>).</summary>
 internal sealed class StepTimeTool(IViewerTimelineController timeline)
@@ -703,10 +784,44 @@ internal sealed class StepTimeTool(IViewerTimelineController timeline)
         if (count is < 1 or > 1000)
             return ToolResult<TimelineStateDto>.Err(new InvalidArgument("count", "must be between 1 and 1000"));
 
-        var outcome = await _timeline.StepAsync(kind, direction, count, ct).ConfigureAwait(false);
-        return outcome.Applied
-            ? ToolResult<TimelineStateDto>.Ok(GetTimelineStateTool.ToDto(outcome.State))
-            : ToolResult<TimelineStateDto>.Err(new ViewTimeNotApplied(outcome.Reason ?? "unknown"));
+        var map = string.IsNullOrWhiteSpace(request.Map) ? null : request.Map.Trim();
+        return SetViewTimeTool.Result(await _timeline.StepAsync(map, kind, direction, count, ct).ConfigureAwait(false));
+    }
+}
+
+/// <summary>Request for <see cref="SetTimeLinkTool"/>.</summary>
+/// <param name="Linked">True links the maps' times.</param>
+/// <param name="Offsets">Offsets from the active map by map id, as ISO 8601 durations ("PT6H12M"), or null.</param>
+internal sealed record SetTimeLinkRequest(bool Linked, IReadOnlyDictionary<string, string>? Offsets);
+
+/// <summary>
+/// Links or unlinks the maps' times, as the Timeline's Link times does, and
+/// sets offsets from the active map (MCP <c>set_time_link</c>, split map step 3 §2.10).
+/// </summary>
+internal sealed class SetTimeLinkTool(IViewerTimelineController timeline)
+{
+    /// <summary>The MCP tool name.</summary>
+    public const string Name = "set_time_link";
+
+    private readonly IViewerTimelineController _timeline = timeline ?? throw new ArgumentNullException(nameof(timeline));
+
+    /// <summary>Applies the request.</summary>
+    public async Task<ToolResult<TimelineStateDto>> InvokeAsync(SetTimeLinkRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Dictionary<string, TimeSpan>? offsets = null;
+        if (request.Offsets is { } given)
+        {
+            offsets = new Dictionary<string, TimeSpan>(StringComparer.Ordinal);
+            foreach (var (map, text) in given)
+            {
+                if (!GetTimelineStateTool.TryParseDuration(text, out var offset))
+                    return ToolResult<TimelineStateDto>.Err(new InvalidArgument("offsets", $"'{text}' for '{map}' isn't an ISO 8601 duration such as 'PT6H12M' or '-PT45M'"));
+                offsets[map] = offset;
+            }
+        }
+
+        return SetViewTimeTool.Result(await _timeline.SetTimeLinkAsync(request.Linked, offsets, ct).ConfigureAwait(false));
     }
 }
 

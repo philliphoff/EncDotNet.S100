@@ -33,7 +33,13 @@ internal sealed record MapDto(
     [property: Description("Whether the panes' views are linked (set_map_link).")] bool Linked,
     [property: Description("Whether the pane is folded to a strip because the window is too narrow or the user folded it.")] bool Folded,
     [property: Description("What the map shows, or null before it's laid out.")] MapViewportDto? Viewport,
-    [property: Description("What of the Datasets list the map draws: each map draws its own subset (set_dataset_state with map).")] MapDatasetsDto Datasets);
+    [property: Description("What of the Datasets list the map draws: each map draws its own subset (set_dataset_state with map).")] MapDatasetsDto Datasets,
+    [property: Description("The time the map draws at, UTC ISO-8601, or null without a view time (no time-aware data). Each pane has its own time (set_view_time with map).")]
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.Never)] DateTime? Time,
+    [property: Description("Whether the map's time follows now (Live).")] bool Live,
+    [property: Description("While Live, how far from now the map is, as an ISO 8601 duration ('PT6H' for 'Live +6 h', 'PT0S' in real time); null while pinned.")]
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.Never)] string? LiveOffset,
+    [property: Description("Whether the maps' times are linked (set_time_link): moving one moves the others, keeping each one's offset.")] bool TimeLinked);
 
 /// <summary>The window's maps (<c>list_maps</c> and the split tools' result).</summary>
 [Description("The window's maps.")]
@@ -139,7 +145,8 @@ internal sealed class SplitMapTools
         state.Linked,
         state.Active,
         [.. state.Maps.Select(m => new MapDto(m.Id, m.Label, m.Name, m.Active, state.Linked, m.Folded, ToDto(m.Viewport),
-            new MapDatasetsDto(m.Datasets.Shown, m.Datasets.Total, m.Datasets.Hidden)))]);
+            new MapDatasetsDto(m.Datasets.Shown, m.Datasets.Total, m.Datasets.Hidden),
+            m.Time, m.Live, m.Live ? GetTimelineStateTool.Duration(m.LiveOffset) : null, state.TimeLinked))]);
 
     private static MapViewportDto? ToDto(MapViewportSnapshot? viewport)
     {
@@ -174,7 +181,7 @@ internal sealed class SplitMapTools
 internal static class SplitMapMcpAdapters
 {
     private const string MapListNote =
-        " Returns what list_maps returns: split, linked, active and each map's id, label, name, active, linked, folded, viewport and datasets.";
+        " Returns what list_maps returns: split, linked, active and each map's id, label, name, active, linked, folded, viewport, datasets, time, live, liveOffset and timeLinked.";
 
     /// <summary>Creates the five tools.</summary>
     /// <param name="inner">The tools.</param>
@@ -186,8 +193,8 @@ internal static class SplitMapMcpAdapters
         yield return Tool(
             (CancellationToken ct = default) => McpAdapterShared.DispatchAsync(inner.ListMapsAsync),
             SplitMapTools.ListMapsName,
-            "Lists the live viewer's maps. With the map split (set_split_map), each pane is a map with its own view "
-            + "and its own subset of the loaded datasets (set_dataset_state with map); every map shows the same time. "
+            "Lists the live viewer's maps. With the map split (set_split_map), each pane is a map with its own view, "
+            + "its own subset of the loaded datasets (set_dataset_state with map) and its own time (set_view_time with map). "
             + "Each map has an opaque, stable 'id' "
             + "(such as 'map-2') to pass as the 'map' argument of the map tools (set_viewport, fling, pick_features, "
             + "render_to_image, identify_features, await_settled, await_render_idle, get_render_stats); its 'label' "
@@ -195,7 +202,8 @@ internal static class SplitMapMcpAdapters
             + "tools act on when given no map, which the status bar and Legend follow); 'linked'; 'folded' (its pane "
             + "folded to a strip); and its 'viewport' (south, west, north, east, centerLatitude, centerLongitude, "
             + "scaleDenominator); and its 'datasets': how many of the Datasets list are visible in it ('shown' of "
-            + "'total', as its header's count says) and the ids hidden in it ('hidden'). Also returns 'split', 'linked' and the 'active' id. Read-only; "
+            + "'total', as its header's count says) and the ids hidden in it ('hidden'); its 'time', whether it's 'live' and its "
+            + "'liveOffset' ('Live +6 h' is 'PT6H'); and 'timeLinked' (set_time_link). Also returns 'split', 'linked' and the 'active' id. Read-only; "
             + "viewer-injected tool.");
 
         yield return Tool(
@@ -214,8 +222,8 @@ internal static class SplitMapMcpAdapters
             + "Map button and View › Split Map do. Opening copies the active map's view to the new pane, which becomes "
             + "active; closing keeps the active map and its view, and turns the link off. Opening a split map, or closing "
             + "one that isn't, changes nothing. Each pane then has its own view; the new pane starts with the active "
-            + "map's datasets shown and hidden, and set_dataset_state with map changes one pane's. Every pane shows the "
-            + "same time. A command-line (--mcp) session doesn't save the split." + MapListNote
+            + "map's datasets shown and hidden, and set_dataset_state with map changes one pane's. The new pane starts "
+            + "at the active map's time, with the times linked (set_time_link). A command-line (--mcp) session doesn't save the split." + MapListNote
             + " Mutating; viewer-injected tool.");
 
         yield return Tool(

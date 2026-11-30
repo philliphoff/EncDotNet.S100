@@ -43,7 +43,7 @@ public sealed class ViewerStateToolsTests
         var clock = new FakeTimeProvider(new DateTimeOffset(now));
         var timeline = new TimelineViewModel(time.WithClock(clock), timeFormat: null, action => action(), refresher: null, progress: null, scope: null, library: null);
         var controller = new ViewerTimelineController(
-            time, timeline, new DatasetsViewModel(new FakeDatasetLoaderService()), clock, Immediate);
+            time, timeline, new DatasetsViewModel(new FakeDatasetLoaderService()), FixedTidePredictions.None, clock, Immediate);
         return (time, controller, clock);
     }
 
