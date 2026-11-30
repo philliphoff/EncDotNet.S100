@@ -1,0 +1,247 @@
+# ENC validation checks (S-58 and S-158:101) — Design Note
+
+> Status: **Proposal.** Nothing here is implemented yet. This note scopes the
+> work to make the S-57 and S-101 validation rule packs follow the IHO's
+> published validation checks, and to check the cells the S-101 → S-57 and
+> NIS → S-57 converters write.
+
+The library validates S-57 and S-101 cells with two small rule packs that
+we wrote ourselves: about ten rules for S-101 and two for S-57. Neither
+follows the IHO's check catalogues. S-58 is the catalogue for S-57 ENCs, and
+S-158:101 is its successor for S-101. As a result, `s100 validate` can't tell
+a producer whether a cell would pass the checks a hydrographic office runs.
+Our own S-57 output has the same gap: the docs tell users to run S-58
+somewhere else.
+
+## 1. The standards
+
+| Document | Edition | Covers | Where to get it |
+|---|---|---|---|
+| S-58 ENC Validation Checks | 8.0.0, October 2024 (in force) | S-57 Ed 3.1 cells and exchange sets | [ENCWG-S58-ENC-Validation-Checks](https://github.com/iho-ohi/ENCWG-S58-ENC-Validation-Checks): `S-58 Ed 8.0.0_FINAL.pdf` and test datasets |
+| S-58 ENC Validation Checks | 9.0.0 (draft) | As above | Put to a Member State vote by IHO CL 43/2026; the vote closed 2 October 2026. The result isn't checked here. |
+| S-158 Validation Checks – Introduction and Structure | 1.0.0, February 2025 | Check fields, syntax and classification shared by every S-158 part | iho.int |
+| S-158:100 Universal Hydrographic Data Model Validation Checks | 1.0.0, February 2025 | Generic S-100 checks (catalogues, Part 10a encoding, exchange sets) | Check list not found yet; working files are in [S-100-Validation-Checks](https://github.com/iho-ohi/S-100-Validation-Checks) |
+| S-158:101 ENC Validation Checks | 1.1.0, February 2026 (implementation version) | S-101 Ed 2.0.0 cells and exchange sets | [S-101-Validation](https://github.com/iho-ohi/S-101-Validation), `Published versions/`: an introduction PDF and the check list as `.xlsx` |
+| S-158:401 | Draft | S-401 inland ENC | Not published |
+| S-65 Annex B / Annex C | — | S-57 → S-101 and S-101 → S-57 conversion | Already followed by the translators |
+
+Neither S-58 nor S-158 is about conversion. They define the checks a
+validator must run on a cell. Conversion guidance is S-65 Annex B and Annex
+C, and the translators already cite those.
+
+## 2. What the catalogues contain
+
+**S-58 8.0.0.** Checks are numbered 1 to about 2000, with letter suffixes,
+and there are about 565 live checks (76 removed). Each has a description, a
+message, a solution, a clause reference and a class: **C** (Critical),
+**E** (Error) or **W** (Warning). Sections:
+
+- §3.1 *S-57 data structure*: about 135 checks on ISO 8211 records,
+  chain-node topology, `VRPT`, `FSPT` and RCIDs. Most Critical checks are
+  here.
+- §3.2 *ENC Product Specification*: about 115 checks on skin of the earth,
+  `M_COVR`, `DSID` and `DSPM`, and scale.
+- §3.3 *Exchange set level*: `CATALOG.031`, file names and updates.
+- §3.4 *Use of the Object Catalogue*: about 310 checks, mostly of the form
+  "for each *X* WITHIN / CROSSES / OVERLAPS *Y* where *attribute* …".
+- §3.5 *Allowable attribute values*: one check, **2000**, which is a large
+  table of the enumerated values allowed for each attribute on each object
+  class, with mandatory markers `#` and `(#)`.
+
+The counts are approximate; they come from the PDF's text. The test-dataset
+repository has 34 synthetic cells (`AA3MSPAN`, `AA400001`–`AA400017`,
+`AA500001`–`AA500018`), each with an expected-result report, and an index
+that maps the Critical checks to the cell that triggers each one (257
+rows).
+
+**S-158:101 1.1.0.** 391 live checks (65 deleted). There are 71 Critical
+Errors, 214 Errors and 106 Warnings. 354 cite S-101 Annex A (the Data
+Classification and Encoding Guide), 22 cite the product specification and 15
+cite Annex B. The `.xlsx` columns are Dev ID, Check ID (`101_0001` …),
+Classification, Message, Description, Solution, Standards reference, Clause,
+ISO 19157 Data Quality Measure, Introduced / Modified / Deleted, **S-58
+Check(s)** and Linked Table.
+
+Two of those columns shape this design:
+
+- **S-58 Check(s).** 263 checks name the S-58 check they were derived from,
+  247 distinct S-58 ids in all. The rest are new to S-101, for example
+  loxodromic interpolation, display scales and `Chart1Feature`. This mapping
+  lets the two packs share implementations where the logic carries over.
+- **Linked tables.** Eight checks point to their own sheet, such as
+  `101_1226` (allowed `natureOfSurface` and qualifying-term pairs) or
+  `101_1236` / `101_1247` / `101_1261` (sounding, water-level effect and
+  quality combinations). These sheets can be read by a program.
+
+S-158:101 §5 says that S-158:100 generic checks also apply to S-101, except
+the ones for arcs and splines and Parts 8 and 10b/c. S-158:98
+interoperability checks also apply to data meant for an ECDIS. §8 sets the
+default spatial tolerance to 1/CMFX, 1/CMFY and 1/CMFZ. §6 (application
+order) still contains `???` placeholders.
+
+## 3. What we have today
+
+| Pack | Rules | Relation to the catalogues |
+|---|---|---|
+| `S101DatasetRules.Default` (`Datasets.S101/Validation`) | `S101-R-1.1`, `1.2`, `2.1`, `3.1`–`3.3`, `4.1`, `5.1`, `5.2`, `S101-PROJ-PARSE` | `S101-R-2.1` (duplicate FOID) is S-158:101 `101_0005`, though the classes differ: S-158 says Warning. The others are S-158:100-style generic checks: catalogue resolution, attribute bindings, enumerated domains, record references, ring closure and coordinate range. No rule id matches an IHO check id. |
+| `S57PreTranslationRules.Default` (`Datasets.S57/Validation`) | `S57-R-1.1` (DSID/DSPM, CSCL > 0), `S57-R-1.2` (`M_COVR` present) | Close to S-58 checks in §3.2, but not keyed to them. `S57DatasetProcessor.Validate()` then translates the cell to S-101 and runs the S-101 pack on the result, relabelling its findings `S101-as-S57/…`. That isn't S-58: many S-58 checks test S-57 encoding that translation removes or repairs. |
+| `S57TopologyCheck` (`Datasets.S57`) | Edge and node connectivity, area closure, skin-of-the-earth and `M_COVR` tiling on converter output | Overlaps S-58 §3.1 and §3.2, and its docs say it isn't S-58. |
+| S-401 | None: `Validate()` returns `null` | Waiting for S-158:401. |
+
+Other gaps:
+
+- `ValidationSeverity` has `Info`, `Warning` and `Error`, but no
+  **Critical**. Both catalogues use three classes, and Critical is the one
+  that blocks a release.
+- The packs cite `docs/design/non-gml-validation.md`, which was removed. The
+  rule-id scheme and the S-57 relabelling are only explained there.
+- S-65 Annex C names just one S-58 check: **2000**, in 77 clauses. Where
+  S-101 allows enumeration values that S-57 doesn't, Annex C tells producers
+  to ignore the resulting Check 2000 errors. `S101ToS57Translator` has no
+  way to mark those findings as expected.
+
+## 4. Proposed design
+
+### 4.1 Severity and identity
+
+- Add `ValidationSeverity.Critical` above `Error`. The project is in
+  preview, so change the enum rather than adding a parallel class property.
+  `s100 validate` exits non-zero on Critical and Error, as it does on Error
+  today. SoundCharts and the MCP tools show Critical as its own class.
+- Key each rule to the IHO check it implements: `S58-1504a` and
+  `S158-101-101_1226`. Keep `S101-R-*` and `S57-R-*` only for checks with
+  no IHO counterpart, or remove them where an IHO check covers the same
+  thing.
+- Add to `IValidationRule` a reference to the source check: the standard,
+  its edition and the check id, plus the clause it cites. The CLI and the
+  viewer can then link a finding back to the catalogue entry.
+
+### 4.2 The check catalogue as generated data
+
+Treat each catalogue the way `tools/annexc-clauses` treats Annex C. A script
+reads the user-downloaded `.xlsx` (S-158:101) or `pdftotext` output (S-58)
+and generates a C# table with each check's id, class, short message, cited
+clause and S-58 link. It also generates the linked tables (S-158:101) and
+the Check 2000 table (S-58). The PDF and `.xlsx` aren't committed. This
+gives us:
+
+- one place for the check's class, so rules can't drift from the catalogue;
+- a coverage report: "*n* of 565 S-58 checks implemented, by class", shown
+  by `s100 validate --list-checks` and in the pack's README;
+- an edition bump (S-58 9.0.0, S-158:101 1.2.0) as a regenerate-and-diff
+  step.
+
+> [!NOTE]
+> The generated table repeats the short check messages from IHO
+> publications. S-58 and S-158 allow reproduction for non-profit use with
+> the IHO's attribution statement. Confirm that wording, and put the
+> statement in the generated file, before committing it.
+
+### 4.3 S-58 pack for S-57
+
+- A new `S58Rules` in `Datasets.S57/Validation` that runs on the S-57 model
+  itself (`S57Document` plus the `S57Chart` chain-node topology from
+  EncDotNet.S57), not on translated S-101. Base cells are validated after
+  `S57UpdateApplicator` applies their updates. The update checks in §3.3
+  (for example on `UPDN` and `ISDT`) see the base and the update chain
+  together.
+- Spatial checks use NetTopologySuite (already referenced by `Datasets.S57`)
+  with an `STRtree` index for each object class. Most of the ~310 §3.4
+  checks follow a few patterns, for example "*X* WITHIN / CROSSES / OVERLAPS
+  *Y* where …". A small set of predicate helpers, declared once with
+  tolerance 1/CMF, covers them, so rules are data plus one predicate. This
+  isn't a general interpreter for the S-58 check syntax.
+- Check 2000 is one table-driven rule built from the generated table. It
+  comes first because Annex C depends on it (§4.5).
+- Exchange-set checks (§3.3) run on `S57ExchangeSet`, next to
+  `S57ExchangeSetVerifier`.
+- When `S58Rules` covers the Critical checks, `S57DatasetProcessor.Validate()`
+  returns S-58 findings only and stops the `S101-as-S57/` relabelling.
+  Translation problems stay in `S57TranslationDiagnostics`, which is where
+  they belong.
+
+### 4.4 S-158:101 pack for S-101
+
+- Key `S101DatasetRules` to S-158:101 ids and classes, and add checks from
+  the catalogue starting with the 71 Critical Errors. Where a check has an
+  S-58 parent that is already implemented, share the predicate helpers, but
+  not the rule: the models and thresholds differ.
+- Move the generic rules (`S101-R-1.x`, `3.x`, `4.1`, `5.x`) into an
+  S-158:100 layer that any ISO 8211 S-100 product can reuse, once the
+  S-158:100 list is available. Until then they keep their current ids.
+- The eight linked tables become generated lookup tables.
+- Some checks span more than one dataset, such as inter-dataset (S-158:101
+  §6 order 4) or S-158:98. These need `ValidationContext.Services` and
+  belong in a later slice.
+
+### 4.5 Annex C and converter output
+
+- When `s100 s101 convert --to s57` writes a cell, it can run `S58Rules` on
+  it. Add an `ExpectedBy` field to `ValidationFinding` (for example `S-65
+  Annex C §4.8.10`). The translator fills it for Check 2000 findings on
+  attributes whose Annex C clause allows them, so they're counted apart from
+  real errors. Do the same for NIS → S-57.
+- Run Check 2000 inside `S101ToS57Translator` too. Annex C says a value that
+  fails Check 2000 doesn't convert, so the translator can drop it and say why
+  in its diagnostics, instead of writing a cell that fails.
+- Update the docs ([s101-to-s57.md](../s101-to-s57.md),
+  [nis-to-s57.md](../nis-to-s57.md), the CLI page and the S-57 README) to
+  report S-58 results, and drop the "isn't checked against S-58" caveat for
+  the classes the pack covers.
+
+## 5. Test data
+
+- **S-58:** the 34 IHO test cells with their expected-result reports. They
+  are IHO material, so tests download them into a cache. Each test uses
+  `Assert.SkipUnless` when the data is missing, and asserts that the check
+  the index names for the cell fires on it. Synthetic fixtures built with
+  `S57DocumentWriter` cover the classes the IHO cells don't.
+- **S-158:101:** there are no official check-by-check test cells. Use
+  synthetic S-101 fixtures from `S101DocumentWriter`, the S-164 v2.0.0
+  exchange sets and the IHO S-101 test datasets as smoke tests (no Critical
+  findings expected on conformant data), and the NOAA round trip from
+  epic #1210.
+- **Converter output:** the S-101 → S-57 round-trip harness gains a
+  "no unexpected S-58 Critical or Error" assertion.
+
+## 6. Slices
+
+| # | Slice | Size |
+|---|---|---|
+| 0 | `Critical` severity, IHO check reference on rules, catalogue generators for S-58 and S-158:101, `--list-checks` coverage report. Rewrite the missing validation design note into this one. | S |
+| 1 | S-58 Check 2000 (table), and §3.2 `DSID`/`DSPM`/`M_COVR` checks replacing `S57-R-1.x`. Annex C `ExpectedBy` marking on converter output. | M |
+| 2 | S-58 §3.1 structure and topology Critical checks (about 63), folding in `S57TopologyCheck`. IHO test cells wired in. | M |
+| 3 | S-58 Critical checks in §3.2 and §3.4 (about 80), with the spatial predicate helpers. Stop relabelling `S101-as-S57/`. | L |
+| 4 | S-158:101: rekey existing rules, then the 71 Critical Errors and linked tables. | L |
+| 5 | S-58 and S-158:101 Errors, then Warnings, in batches by section. | XL, ongoing |
+| 6 | Exchange-set and update checks (S-58 §3.3, S-158:101 exchange-set checks); inter-dataset checks. | M |
+| — | S-158:401 pack when it leaves draft; S-158:100 layer when its list is found. | — |
+
+Slices 1–3 deliver the most value: they cover the S-57 our converters write
+and the cells users bring. Slice 4 matters once S-101 production data is
+common.
+
+## 7. Alternatives rejected
+
+- **Keep validating S-57 through S-101.** It's cheap, but it can't detect
+  S-57 encoding faults that translation repairs or drops, and its findings
+  carry S-101 ids that no S-57 producer recognises.
+- **Call an external validator.** The S-58 validators that HOs use (for
+  example dKart Inspector or ArcGIS Maritime) are commercial and
+  Windows-only. They can't run in CI on Linux or inside SoundCharts.
+- **Interpret the S-58 / S-158 check syntax directly.** The syntax is
+  semi-formal prose ("For each … WITHIN …") with free-text conditions. A
+  general parser would be fragile. Predicate helpers plus generated
+  metadata keep each check readable and testable.
+
+## 8. Open questions
+
+- Has S-58 9.0.0 been adopted? S-158:101 1.1.0 already cites 9.0.0 ids, so
+  the S-58 pack should target 9.0.0 if it is in force, and fetch the
+  approved draft.
+- Where is the S-158:100 1.0.0 check list published?
+- Is the IHO's attribution statement enough to commit generated check
+  messages, or should the table hold ids and classes only, with messages
+  generated at build time from the user's download?
+- Should `Critical` findings stop SoundCharts from loading a cell, or only
+  show a badge? The proposal is a badge: SoundCharts isn't an ECDIS.

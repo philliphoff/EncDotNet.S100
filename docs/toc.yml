@@ -114,6 +114,8 @@
           href: design/ais-zoom-gated-subscription.md
         - name: S-98 interoperability
           href: design/s98-interoperability.md
+        - name: ENC validation checks (S-58 and S-158:101)
+          href: design/enc-validation-checks.md
         - name: Rendering-backend contract
           href: design/rendering-backend-contract.md
         - name: Map rendering architecture
