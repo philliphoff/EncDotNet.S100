@@ -250,8 +250,8 @@ common.
 - **IHO text (2026-11-30).** Generated catalogues carry facts only (§4.2).
   The maintainer is asking the IHO for a permission number; #1841 adds the
   messages back if it's granted.
-
-## 9. Open questions
-
-- Should `Critical` findings stop SoundCharts from loading a cell, or only
-  show a badge? The proposal is a badge: SoundCharts isn't an ECDIS.
+- **Critical findings in SoundCharts (2026-11-30).** Badge only. The cell
+  loads as normal. The dataset row and validation pane show a Critical
+  count, and the overlay draws Critical findings apart from Errors. There's
+  no dialog and no blocking: SoundCharts isn't an ECDIS, and it's used to
+  inspect broken cells, including converter output.
