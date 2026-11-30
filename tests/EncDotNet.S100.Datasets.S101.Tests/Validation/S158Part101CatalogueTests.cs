@@ -27,7 +27,6 @@ public class S158Part101CatalogueTests
 
         Assert.Equal("S101_Dev2003", check.DevId);
         Assert.Equal(S158CheckClassification.CriticalError, check.Classification);
-        Assert.Equal("Holes or overlaps exist in Skin of the Earth coverage.", check.Message);
         Assert.Equal(["PS", "Annex B"], check.StandardsDocuments);
         Assert.Equal("[4.3.2.1.1]; [5.1.28, 6.1.27]", check.ClauseReference);
         Assert.Equal("Logical Consistency", check.DataQualityMeasure);

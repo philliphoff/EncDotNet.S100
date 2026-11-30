@@ -6,8 +6,9 @@ namespace EncDotNet.S100.Datasets.S101.Validation;
 /// published check list.
 /// </summary>
 /// <remarks>
-/// The check description and solution aren't carried: they are long IHO
-/// text, and a rule implements the description in code. Read them in the
+/// Only the list's facts are carried. The check message, description and
+/// solution are IHO text, so they aren't copied: a rule writes its own
+/// finding message and implements the description in code. Read them in the
 /// IHO check list.
 /// </remarks>
 internal sealed class S158Part101Check
@@ -20,9 +21,6 @@ internal sealed class S158Part101Check
 
     /// <summary>The check's class (<c>Classification</c> column).</summary>
     public required S158CheckClassification Classification { get; init; }
-
-    /// <summary>The message a validator reports (<c>Check Message</c> column).</summary>
-    public required string Message { get; init; }
 
     /// <summary>
     /// The S-101 documents the check cites: <c>PS</c> (product specification),
