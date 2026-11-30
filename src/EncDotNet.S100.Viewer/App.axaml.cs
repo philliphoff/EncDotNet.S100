@@ -1696,21 +1696,19 @@ public partial class App : Application
             sp.GetRequiredService<IDatasetLoaderService>(),
             sp.GetRequiredService<IExchangeSetService>(),
             UiThread.InvokeAsync));
-        // What the map draws now, shared by the MCP server's queries and pick_features.
-        services.AddSingleton<EncDotNet.S100.Datasets.Pipelines.Query.IMapDrawState>(sp => new ViewerMapDrawState(
-            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ActiveViewTime>(),
-            sp.GetRequiredService<ViewerDatasetCatalog>()));
-        // The same for the MCP tools' map argument (split map D28): every map
-        // draws the same in step 1, so any map's is the shared one.
+        // What each map draws now, at its own time (split map step 3 §2.10),
+        // for the MCP server's queries and pick_features: a tool's map
+        // argument names one, and no map is the active one.
         services.AddSingleton<ICapabilityAccessor<EncDotNet.S100.Datasets.Pipelines.Query.IMapDrawState>>(sp =>
-            new EncDotNet.S100.Viewer.Services.SharedMapCapabilityAccessor<EncDotNet.S100.Datasets.Pipelines.Query.IMapDrawState>(
-                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapViews>(),
-                sp.GetRequiredService<EncDotNet.S100.Datasets.Pipelines.Query.IMapDrawState>()));
+            new ViewerMapDrawStates(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(),
+                sp.GetRequiredService<ViewerDatasetCatalog>()));
         // The Timeline as the MCP tools drive it, shared by the timeline and Check passage tools.
         services.AddSingleton<IViewerTimelineController>(sp => new ViewerTimelineController(
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ActiveViewTime>(),
             sp.GetRequiredService<TimelineViewModel>(),
             sp.GetRequiredService<DatasetsViewModel>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Tides.ITidePredictionsInView>(),
             sp.GetRequiredService<TimeProvider>(),
             UiThread.InvokeAsync));
         // Settle harness and render metrics (map rendering slice 1).

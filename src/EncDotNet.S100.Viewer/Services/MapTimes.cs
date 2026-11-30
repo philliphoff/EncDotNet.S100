@@ -258,6 +258,43 @@ internal sealed class MapTimes : IDisposable
         Raise();
     }
 
+    /// <summary>
+    /// Puts each map in <paramref name="offsets"/> at the active map's time
+    /// plus its offset, in the active map's mode: pinned there, or Live at
+    /// that offset from now (MCP <c>set_time_link</c>, split map step 3 §2.10).
+    /// The active map doesn't move; while linked the link keeps the offsets
+    /// from then on.
+    /// </summary>
+    /// <param name="offsets">Each map's offset from the active map.</param>
+    /// <exception cref="ArgumentException">A map isn't open, or the active map is given a non-zero offset.</exception>
+    public void SetOffsets(IReadOnlyDictionary<MapViewId, TimeSpan> offsets)
+    {
+        ArgumentNullException.ThrowIfNull(offsets);
+        var active = Resolve(null);
+        var targets = new List<(State State, TimeSpan Offset)>(offsets.Count);
+        foreach (var (map, offset) in offsets)
+        {
+            var state = ResolveForWrite(map);
+            if (ReferenceEquals(state, active))
+            {
+                if (offset != TimeSpan.Zero)
+                    throw new ArgumentException($"Map '{map}' is the active map; its offset is zero.", nameof(offsets));
+                continue;
+            }
+            targets.Add((state, offset));
+        }
+
+        var now = Now;
+        foreach (var (state, offset) in targets)
+        {
+            if (active.Mode == TimeMode.Live)
+                Live(state, active.LiveOffset + offset, now);
+            else
+                Pin(state, active.Current + offset);
+        }
+        Raise();
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {

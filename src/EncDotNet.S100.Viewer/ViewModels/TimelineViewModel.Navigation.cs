@@ -387,9 +387,21 @@ internal sealed partial class TimelineViewModel
         ?? (ForecastRunNames.Describe(dataset.Name) is { } run ? run.Split(' ')[0] : dataset.Name);
 
     /// <summary>Where one step of <paramref name="kind"/> in <paramref name="direction"/> lands, or null.</summary>
-    internal DateTime? StepTarget(TimelineStepKind kind, int direction)
+    internal DateTime? StepTarget(TimelineStepKind kind, int direction) =>
+        _view.Time is { } current ? StepTarget(kind, direction, current) : null;
+
+    /// <summary>
+    /// Where one step of <paramref name="kind"/> in <paramref name="direction"/>
+    /// from <paramref name="current"/> lands, or null: a step of a pane that
+    /// isn't active (MCP <c>step_time</c> with a map; split map step 3 §2.10).
+    /// </summary>
+    /// <param name="kind">What to step by.</param>
+    /// <param name="direction">+1 or −1.</param>
+    /// <param name="current">The time to step from.</param>
+    /// <returns>The time, or null when there's nothing to step to.</returns>
+    internal DateTime? StepTarget(TimelineStepKind kind, int direction, DateTime current)
     {
-        if (!IsActive || _view.Time is not { } current)
+        if (!IsActive)
             return null;
         var now = Now;
         (DateTime, DateTime) limits;

@@ -92,6 +92,12 @@ internal sealed partial class TimelineViewModel
         UpdateCursors();
     }
 
+    /// <summary>
+    /// The panes' maps in reading order, or <see langword="null"/> before the
+    /// window attaches its panes (<see cref="AttachPanes"/>).
+    /// </summary>
+    internal IReadOnlyList<MapViewId>? PaneMaps => _panes is { } panes ? [.. panes.Panes.Select(p => p.Map)] : null;
+
     /// <summary>Refreshes every lane's pane chips and dimming.</summary>
     private void UpdateLanePanes()
     {

@@ -254,7 +254,7 @@ public sealed class TimelineLanesTests
         scope.InView = ["cbofs", "dbofs"];
         Load(service, [.. Nationwide.Select(m => Model(m))]);
         var controller = new ViewerTimelineController(
-            service, timeline, new DatasetsViewModel(new FakeDatasetLoaderService()), new FakeTimeProvider(new DateTimeOffset(Run.AddHours(2.5))),
+            service, timeline, new DatasetsViewModel(new FakeDatasetLoaderService()), FixedTidePredictions.None, new FakeTimeProvider(new DateTimeOffset(Run.AddHours(2.5))),
             action => { action(); return Task.CompletedTask; });
         var tool = new SetTimelineViewTool(controller);
 
@@ -426,7 +426,7 @@ public sealed class TimelineLanesTests
     {
         var (service, timeline, _, _) = Chesapeake18Z();
         var controller = new ViewerTimelineController(
-            service, timeline, new DatasetsViewModel(new FakeDatasetLoaderService()), new FakeTimeProvider(new DateTimeOffset(Run)),
+            service, timeline, new DatasetsViewModel(new FakeDatasetLoaderService()), FixedTidePredictions.None, new FakeTimeProvider(new DateTimeOffset(Run)),
             action => { action(); return Task.CompletedTask; });
 
         Assert.True((await new GetTimelineStateTool(controller).InvokeAsync(TestContext.Current.CancellationToken)).TryGetValue(out var state));

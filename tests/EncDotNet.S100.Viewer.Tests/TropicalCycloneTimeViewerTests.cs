@@ -164,7 +164,7 @@ public sealed class TropicalCycloneTimeViewerTests
     {
         var (service, timeline) = Load(now: Synoptic.AddHours(5), view: Synoptic.AddHours(5));
         var controller = new ViewerTimelineController(
-            service, timeline, new DatasetsViewModel(new FakeDatasetLoaderService()), new FakeTimeProvider(new DateTimeOffset(Synoptic.AddHours(5))),
+            service, timeline, new DatasetsViewModel(new FakeDatasetLoaderService()), FixedTidePredictions.None, new FakeTimeProvider(new DateTimeOffset(Synoptic.AddHours(5))),
             action => { action(); return Task.CompletedTask; });
 
         Assert.True((await new GetTimelineStateTool(controller).InvokeAsync(TestContext.Current.CancellationToken)).TryGetValue(out var state));

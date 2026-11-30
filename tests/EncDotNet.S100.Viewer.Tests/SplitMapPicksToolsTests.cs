@@ -434,7 +434,7 @@ public sealed class SplitMapPicksToolsTests
     };
 
     private static MapSplitController Controller(Split split) =>
-        new(split.Panes, split.Views, new DatasetsViewModel(new FakeDatasetLoaderService()), a =>
+        new(split.Panes, split.Views, new DatasetsViewModel(new FakeDatasetLoaderService()), new MapTimes(split.Views, new TimelineRange(), TimeProvider.System, a => a()), a =>
         {
             a();
             return Task.CompletedTask;

@@ -1,3 +1,5 @@
+using EncDotNet.S100.Tides;
+using EncDotNet.S100.Viewer.Services.Tides;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Services;
@@ -10,26 +12,39 @@ namespace EncDotNet.S100.Viewer.Services;
 internal sealed class ViewerTimelineController : IViewerTimelineController
 {
     private readonly ActiveViewTime _time;
+    private readonly MapTimes _times;
     private readonly TimelineViewModel _timeline;
     private readonly DatasetsViewModel _datasets;
+    private readonly ITidePredictionsInView _tides;
     private readonly TimeProvider _clock;
     private readonly Func<Action, Task> _dispatch;
 
+    /// <summary>Creates the controller.</summary>
+    /// <param name="time">The active map's time; its <see cref="FollowedViewTime.Times"/> are every map's.</param>
+    /// <param name="timeline">The Timeline.</param>
+    /// <param name="datasets">The Datasets list.</param>
+    /// <param name="tides">The tide station in a map's view, for the low and high water jumps.</param>
+    /// <param name="clock">The clock.</param>
+    /// <param name="dispatch">Runs an action on the UI thread.</param>
     public ViewerTimelineController(
         ActiveViewTime time,
         TimelineViewModel timeline,
         DatasetsViewModel datasets,
+        ITidePredictionsInView tides,
         TimeProvider clock,
         Func<Action, Task> dispatch)
     {
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(timeline);
         ArgumentNullException.ThrowIfNull(datasets);
+        ArgumentNullException.ThrowIfNull(tides);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(dispatch);
         _time = time;
+        _times = time.Times;
         _timeline = timeline;
         _datasets = datasets;
+        _tides = tides;
         _clock = clock;
         _dispatch = dispatch;
     }
@@ -44,42 +59,101 @@ internal sealed class ViewerTimelineController : IViewerTimelineController
     }
 
     /// <inheritdoc />
-    public async Task<ViewTimeOutcome> SetViewTimeAsync(DateTime? time, bool snapToNearestSample, CancellationToken ct = default)
-    {
-        ct.ThrowIfCancellationRequested();
-        string? reason = null;
-        ViewerTimelineState? state = null;
-        await _dispatch(() =>
-        {
-            reason = Apply(time, snapToNearestSample);
-            state = Snapshot();
-        }).ConfigureAwait(false);
-        return new ViewTimeOutcome(reason is null, reason, state!);
-    }
+    public Task<ViewTimeOutcome> SetViewTimeAsync(string? map, DateTime? time, bool snapToNearestSample, CancellationToken ct = default) =>
+        RunAsync(map, ct, target => Apply(target, time, snapToNearestSample));
 
     /// <inheritdoc />
-    public async Task<ViewTimeOutcome> StepAsync(TimelineStepKind? kind, int direction, int count, CancellationToken ct = default)
+    public Task<ViewTimeOutcome> JumpToTideAsync(string? map, TideExtremeKind kind, CancellationToken ct = default) =>
+        RunAsync(map, ct, target =>
+        {
+            if (!_times.Range.HasViewTime || _times.TimeOf(target) is not { } at)
+                return "no time-aware dataset is loaded";
+            var view = target is { } id ? _times.Views.Find(id.Value) : _times.Views.Active;
+            if (_tides.StationFor(TimelineMapScope.ViewOf(view?.Viewport.Current)) is not { } station)
+                return "no tide station is in reach of the map's view (or tide predictions are off)";
+            var next = station.Predictor.FindExtremes(at, at + MapTimeViewModel.TideSearchSpan)
+                .Where(e => e.Kind == kind && e.Time > at)
+                .Select(e => (TideExtreme?)e)
+                .FirstOrDefault();
+            if (next is null)
+                return kind == TideExtremeKind.Low ? "the station predicts no low water in the next two days" : "the station predicts no high water in the next two days";
+            _times.SetTimeAlone(target, next.Value.Time);
+            return null;
+        });
+
+    /// <inheritdoc />
+    public Task<ViewTimeOutcome> StepAsync(string? map, TimelineStepKind? kind, int direction, int count, CancellationToken ct = default) =>
+        RunAsync(map, ct, target =>
+        {
+            if (!_time.Range.IsActive)
+                return "no time-aware dataset is loaded";
+            var step = kind ?? _timeline.StepKind;
+            var moved = 0;
+            for (; moved < count; moved++)
+            {
+                // A step of the active map goes through the Timeline, as ‹ › do.
+                if (target is null || target == _times.ActiveMap)
+                {
+                    if (_timeline.StepTarget(step, direction) is null)
+                        break;
+                    _timeline.StepBy(direction, kind);
+                }
+                else if (_times.TimeOf(target) is { } from && _timeline.StepTarget(step, direction, from) is { } to)
+                {
+                    _times.SetTime(target, to);
+                }
+                else
+                {
+                    break;
+                }
+            }
+            return moved == 0
+                ? direction > 0 ? "there is nothing later to step to" : "there is nothing earlier to step to"
+                : null;
+        });
+
+    /// <inheritdoc />
+    public async Task<ViewTimeOutcome> SetTimeLinkAsync(bool linked, IReadOnlyDictionary<string, TimeSpan>? offsets, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
         string? reason = null;
+        EncDotNet.S100.Datasets.Pipelines.Query.ToolError? error = null;
         ViewerTimelineState? state = null;
         await _dispatch(() =>
         {
-            if (!_time.Range.IsActive)
+            var resolved = new Dictionary<MapViewId, TimeSpan>();
+            foreach (var (map, offset) in offsets ?? new Dictionary<string, TimeSpan>())
             {
-                reason = "no time-aware dataset is loaded";
+                if (_times.Views.Find(map) is not { } view)
+                {
+                    error = NotFound(map);
+                    break;
+                }
+                if (view.Id == _times.ActiveMap && offset != TimeSpan.Zero)
+                {
+                    error = new EncDotNet.S100.Datasets.Pipelines.Query.InvalidArgument(
+                        "offsets", $"'{map}' is the active map, which the offsets are from; give it no offset or zero");
+                    break;
+                }
+                resolved[view.Id] = offset;
             }
-            else
+
+            if (error is null)
             {
-                var moved = 0;
-                for (; moved < count && _timeline.StepTarget(kind ?? _timeline.StepKind, direction) is not null; moved++)
-                    _timeline.StepBy(direction, kind);
-                if (moved == 0)
-                    reason = direction > 0 ? "there is nothing later to step to" : "there is nothing earlier to step to";
+                if (resolved.Count > 0 && !_times.Range.HasViewTime)
+                {
+                    reason = "no time-aware dataset is loaded";
+                }
+                else
+                {
+                    _times.SetLinked(linked);
+                    if (resolved.Count > 0)
+                        _times.SetOffsets(resolved);
+                }
             }
             state = Snapshot();
         }).ConfigureAwait(false);
-        return new ViewTimeOutcome(reason is null, reason, state!);
+        return new ViewTimeOutcome(reason is null && error is null, reason, state!) { Error = error };
     }
 
     /// <inheritdoc />
@@ -119,7 +193,29 @@ internal sealed class ViewerTimelineController : IViewerTimelineController
         return new ViewTimeOutcome(reason is null, reason, state!);
     }
 
-    private string? Apply(DateTime? time, bool snapToNearestSample)
+    /// <summary>Resolves the map on the UI thread, applies <paramref name="work"/> there and snapshots the result.</summary>
+    private async Task<ViewTimeOutcome> RunAsync(string? map, CancellationToken ct, Func<MapViewId?, string?> work)
+    {
+        ct.ThrowIfCancellationRequested();
+        string? reason = null;
+        EncDotNet.S100.Datasets.Pipelines.Query.ToolError? error = null;
+        ViewerTimelineState? state = null;
+        await _dispatch(() =>
+        {
+            if (string.IsNullOrWhiteSpace(map))
+                reason = work(null);
+            else if (_times.Views.Find(map) is { } view)
+                reason = work(view.Id);
+            else
+                error = NotFound(map);
+            state = Snapshot();
+        }).ConfigureAwait(false);
+        return new ViewTimeOutcome(reason is null && error is null, reason, state!) { Error = error };
+    }
+
+    private EncDotNet.S100.Datasets.Pipelines.Query.MapNotFound NotFound(string map) => new(map, _times.Views.MapIds());
+
+    private string? Apply(MapViewId? map, DateTime? time, bool snapToNearestSample)
     {
         if (!_time.Range.IsActive)
             return "no time-aware dataset is loaded";
@@ -127,9 +223,16 @@ internal sealed class ViewerTimelineController : IViewerTimelineController
         if (time is null)
         {
             // Go live through the Timeline's own command, as the user does;
-            // already live is already there.
-            if (_timeline.NowCommand.CanExecute(null))
-                _timeline.NowCommand.Execute(null);
+            // already live is already there. Another map goes live itself.
+            if (map is null || map == _times.ActiveMap)
+            {
+                if (_timeline.NowCommand.CanExecute(null))
+                    _timeline.NowCommand.Execute(null);
+            }
+            else
+            {
+                _times.GoLive(map);
+            }
             return null;
         }
 
@@ -137,8 +240,26 @@ internal sealed class ViewerTimelineController : IViewerTimelineController
         var samples = _time.Range.AllSamples;
         if (snapToNearestSample && samples.Count > 0)
             target = samples.MinBy(sample => (sample - target).Duration());
-        _time.SetTime(target);
+        _times.SetTime(map, target);
         return null;
+    }
+
+    private IReadOnlyList<MapTimeState> Maps()
+    {
+        var order = _timeline.PaneMaps is { Count: > 0 } panes
+            ? panes
+            : [.. _times.Views.All.Select(v => v.Id)];
+        var active = _times.ActiveMap;
+        return
+        [
+            .. order.Select(map => new MapTimeState(
+                map.Value,
+                map == active,
+                _times.TimeOf(map),
+                _times.ModeOf(map) == TimeMode.Live,
+                _times.LiveOffsetOf(map),
+                map == active || !_times.Range.HasViewTime ? TimeSpan.Zero : _times.OffsetOf(map))),
+        ];
     }
 
     private ViewerTimelineState Snapshot()
@@ -176,6 +297,8 @@ internal sealed class ViewerTimelineController : IViewerTimelineController
             Lanes = Lanes(),
             Passage = Passage(),
             FollowPassage = _timeline.Passage?.IsFollowing == true,
+            TimeLinked = _times.IsLinked,
+            Maps = Maps(),
             TidePredictions = _timeline.TidePredictions is { HasLane: true, StationId: { } stationId } tides
                 ? new TimelineTidePredictionsState(stationId, tides.StationText, tides.Marks)
                 : null,

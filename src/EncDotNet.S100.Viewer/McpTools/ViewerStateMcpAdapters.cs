@@ -24,7 +24,10 @@ internal static class ViewerStateMcpAdapters
             + "forecast runs, the readout, offset ('in 11 h 30') and summary text, the status message and its action, and for each time-aware layer the sample it draws (null when "
             + "it has no data near the view time and hides) with its previous and next samples. Use it to explain why a "
             + "layer isn't drawn, or to check Timeline behaviour. Layer times settle after the map's time refresh: call "
-            + "await_render_idle after set_view_time before reading them. Read-only; viewer-injected tool.");
+            + "await_render_idle after set_view_time before reading them. With the map split each pane has its own "
+            + "time: the state is the active map's, 'timeLinked' says whether the times are linked, and 'maps' lists "
+            + "each map's time, live, liveOffset and offset from the active map (ISO 8601 durations). Read-only; "
+            + "viewer-injected tool.");
     }
 
     /// <summary>Creates <c>set_view_time</c>.</summary>
@@ -32,18 +35,24 @@ internal static class ViewerStateMcpAdapters
     {
         ArgumentNullException.ThrowIfNull(inner);
         var del = (
-            [Description("'now' (as the Timeline's Now button: the view then follows now), an ISO-8601 time (UTC assumed when no offset is given), or an offset from the current view time such as '+6h', '-30m', '+1d'.")] string time,
+            [Description("'now' (as the Timeline's Now button: the view then follows now), an ISO-8601 time (UTC assumed when no offset is given), or an offset from the map's current time such as '+6h', '-30m', '+1d'. Omit with live or tide.")] string? time = null,
             [Description("'exact' (default) shows exactly that time, so each layer applies its own time limits; 'nearest' moves to the loaded sample nearest it.")] string? snap = null,
+            [Description("The map to move: an id from list_maps. Omit for the active map. While the times are linked the other maps move with it either way.")] string? map = null,
+            [Description("True goes Live, as 'now' does; linked maps go Live at their offsets.")] bool? live = null,
+            [Description("'next_low_water' or 'next_high_water': moves the map alone to the next low or high water at the tide station in its view, as its time chip does, re-capturing its offset while linked. Needs tide predictions on and a station within 10 km of the map's centre.")] string? tide = null,
             CancellationToken ct = default) =>
-            McpAdapterShared.DispatchAsync(() => inner.InvokeAsync(new SetViewTimeRequest(time, snap), ct));
+            McpAdapterShared.DispatchAsync(() => inner.InvokeAsync(new SetViewTimeRequest(time, snap, map, live, tide), ct));
         return Tool(del, SetViewTimeTool.Name,
-            "Moves the live viewer's Timeline to a time, as the user does by scrubbing or pressing Now. Unlike "
-            + "set_time_step it can show an exact time between samples. Choosing a time leaves Live mode; 'now' enters "
-            + "it. The view time is clamped to the loaded range. Returns the Timeline state (see get_timeline_state); "
-            + "call await_render_idle before relying on layer times. Fails with view_time_not_applied when no "
-            + "time-aware dataset is loaded. 'now' works past every loaded window too: Live follows the clock and "
-            + "layers without data hide (get_timeline_state's message says so). Mutating; "
-            + "viewer-injected tool.");
+            "Moves the live viewer's view time, as the user does by scrubbing, pressing Now or using a pane's time "
+            + "chip. Give exactly one of time, live: true or tide. Unlike set_time_step it can show an exact time "
+            + "between samples. Choosing a time leaves Live mode; 'now' or live: true enters it. With the map split, "
+            + "each pane has its own time: map names one, and without map the active map moves. While the times are "
+            + "linked (set_time_link) the others move by the same amount, keeping their offsets; a tide jump moves "
+            + "the map alone. Returns the Timeline state (see get_timeline_state); call await_render_idle before "
+            + "relying on layer times. Fails with view_time_not_applied when no time-aware dataset is loaded or no "
+            + "tide station is in reach, and map_not_found for an unknown map. 'now' works past every loaded window "
+            + "too: Live follows the clock and layers without data hide (get_timeline_state's message says so). "
+            + "Pane times aren't saved. Mutating; viewer-injected tool.");
     }
 
     /// <summary>Creates <c>step_time</c>.</summary>
@@ -54,14 +63,35 @@ internal static class ViewerStateMcpAdapters
             [Description("'next' or 'previous'.")] string direction,
             [Description("What to step by: 10min, 1h, 6h, 1d, sample (of the step driver layer), boundary (dataset or run start/end), data (next cluster, skipping gaps), or current (the Timeline's chosen step, the default).")] string? unit = null,
             [Description("How many steps, 1–1000 (default 1); stops early at the end of the data.")] int? count = null,
+            [Description("The map to step: an id from list_maps. Omit for the active map.")] string? map = null,
             CancellationToken ct = default) =>
-            McpAdapterShared.DispatchAsync(() => inner.InvokeAsync(new StepTimeRequest(direction, unit, count), ct));
+            McpAdapterShared.DispatchAsync(() => inner.InvokeAsync(new StepTimeRequest(direction, unit, count, map), ct));
         return Tool(del, StepTimeTool.Name,
             "Steps the live viewer's Timeline as its ‹ › buttons and arrow keys do: by a fixed interval (landing on "
             + "whole units), by the samples of the step driver layer, by dataset/run boundaries, or to the next / "
-            + "previous cluster of data skipping gaps. Stepping pins the time (leaves Live). Returns the Timeline state; "
-            + "view_time_not_applied when nothing is loaded or there is nothing further in that direction. Mutating; "
+            + "previous cluster of data skipping gaps. Stepping pins the time (leaves Live). With the map split, map "
+            + "names the pane to step (default the active one); while the times are linked the others move by the "
+            + "same amount, so the offsets stay fixed. Returns the Timeline state; view_time_not_applied when nothing "
+            + "is loaded or there is nothing further in that direction, map_not_found for an unknown map. Mutating; "
             + "viewer-injected tool.");
+    }
+
+    /// <summary>Creates <c>set_time_link</c>.</summary>
+    public static McpServerTool Create(SetTimeLinkTool inner)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        var del = (
+            [Description("True links the maps' times; false unlinks them, leaving every map where it is.")] bool linked,
+            [Description("Optional offsets from the active map by map id, as ISO 8601 durations, e.g. { \"map-2\": \"PT6H12M\" } or { \"map-1\": \"-PT45M\" }. Each named map moves to the active map's time plus its offset, in the active map's mode (Live at that offset from now, or pinned).")] Dictionary<string, string>? offsets = null,
+            CancellationToken ct = default) =>
+            McpAdapterShared.DispatchAsync(() => inner.InvokeAsync(new SetTimeLinkRequest(linked, offsets), ct));
+        return Tool(del, SetTimeLinkTool.Name,
+            "Links or unlinks the split map panes' times, as the Timeline's Link times button does. Linking keeps each "
+            + "pane's offset from the active map from then on (moving one pane's time moves the others by the same "
+            + "amount) and the panes take the active map's mode. offsets sets those offsets directly. The link starts "
+            + "on, isn't saved, and a restored split starts linked at zero offsets. Returns the Timeline state with "
+            + "'timeLinked' and 'maps'; invalid_argument for a malformed duration or a non-zero offset for the active "
+            + "map, map_not_found for an unknown map. Mutating; viewer-injected tool.");
     }
 
     /// <summary>Creates <c>set_timeline_view</c>.</summary>

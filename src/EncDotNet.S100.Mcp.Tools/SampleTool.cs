@@ -63,6 +63,11 @@ public enum SampleQuantity
 /// </param>
 /// <param name="ClearanceMeters">With <paramref name="MinDepthMeters"/>, the room wanted round the point, in metres.</param>
 /// <param name="SearchRadiusMeters">With <paramref name="MinDepthMeters"/>, how far to look for a navigable point, in metres.</param>
+/// <param name="Map">
+/// A host with several maps (SoundCharts split): the map whose time water
+/// level, current and weather follow when no time is given (split map step 3
+/// §2.10); <c>null</c> follows the active map. A host with one map takes no map id.
+/// </param>
 public sealed record SampleRequest(
     [property: Description("What to sample: depth, water level, current or weather; null when 'Spec' names the product.")] SampleQuantity? Quantity,
     [property: Description("Optional product to pin: S-102 (depth, bathymetry only), S-104, S-111, GRIB2 or NetCDF.")] SpecRef? Spec = null,
@@ -75,7 +80,8 @@ public sealed record SampleRequest(
     [property: Description("Handling of a single instant outside every covering dataset's time range: Error (default) or Nearest.")] TimeOutOfRangePolicy OutOfRange = TimeOutOfRangePolicy.Error,
     [property: Description("For depth at a point: the least charted depth the point needs; when it fails, the result adds nearestNavigable.")] double? MinDepthMeters = null,
     [property: Description("With MinDepthMeters, the room wanted round the point, in metres.")] double? ClearanceMeters = null,
-    [property: Description("With MinDepthMeters, how far to look for a navigable point, in metres (default 5,000, at most 20,000; nearer water is searched on finer cells first).")] double? SearchRadiusMeters = null);
+    [property: Description("With MinDepthMeters, how far to look for a navigable point, in metres (default 5,000, at most 20,000; nearer water is searched on finer cells first).")] double? SearchRadiusMeters = null,
+    [property: Description("A host with several maps: the map (an id from list_maps) whose time water level, current and weather follow when no time is given; null follows the active map.")] string? Map = null);
 
 /// <summary>
 /// The result of <see cref="SampleTool"/>: exactly one of its members is set,
@@ -271,6 +277,7 @@ public sealed class SampleTool
     private readonly SampleCoverageService _service;
     private readonly PredictedWaterLevelSampler _predictions;
     private readonly PredictedCurrentSampler _currentPredictions;
+    private readonly EncDotNet.S100.Hosting.ICapabilityAccessor<IMapDrawState>? _drawStates;
 
     /// <summary>Creates the tool.</summary>
     /// <param name="catalog">The catalog of loaded datasets to sample from.</param>
@@ -282,7 +289,19 @@ public sealed class SampleTool
     /// and S-111 gaps.
     /// </param>
     /// <param name="time">The clock, for a predicted sample with no time.</param>
-    public SampleTool(IDatasetCatalog catalog, ICrsTransformFactory transforms, RouteCheckSourceCache sources, TimeProvider time)
+    /// <param name="drawStates">
+    /// What the host's maps draw, so a water level, current or weather sample
+    /// with no time follows the map's time (an
+    /// <see cref="EncDotNet.S100.Hosting.IMapCapabilityAccessor{TCapability}"/> lets
+    /// a request name a map); <c>null</c> for a host with no map, where a
+    /// sample with no time takes the first time step.
+    /// </param>
+    public SampleTool(
+        IDatasetCatalog catalog,
+        ICrsTransformFactory transforms,
+        RouteCheckSourceCache sources,
+        TimeProvider time,
+        EncDotNet.S100.Hosting.ICapabilityAccessor<IMapDrawState>? drawStates = null)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(transforms);
@@ -293,6 +312,7 @@ public sealed class SampleTool
         _service = new SampleCoverageService(catalog, transforms);
         _predictions = new PredictedWaterLevelSampler(catalog, sources, time);
         _currentPredictions = new PredictedCurrentSampler(catalog, sources, time);
+        _drawStates = drawStates;
     }
 
     /// <summary>Executes the tool.</summary>
@@ -310,6 +330,12 @@ public sealed class SampleTool
         }
 
         var quantity = request.Quantity ?? QuantityOf(request.Spec!.Value);
+        if (FollowMap(request, quantity, out var followed) is { } mapError)
+        {
+            return ToolResult<SampleOutput>.Err(mapError);
+        }
+
+        request = followed;
         if (request.Polyline is { } polyline)
         {
             var profile = await ProfileAsync(request, quantity, polyline, cancellationToken).ConfigureAwait(false);
@@ -372,6 +398,36 @@ public sealed class SampleTool
             || (predicted.TryGetError(out var miss) && miss is NoStationWithinReach && error is not (NoDatasetCoversPoint or OutOfBounds))
             ? result
             : predicted;
+    }
+
+    /// <summary>
+    /// Gives a water level, current or weather request with no time the
+    /// host's map time (split map step 3 §2.10): the named map's, else the
+    /// active map's. Depth keeps its own rule (a time adds the water level).
+    /// </summary>
+    private ToolError? FollowMap(SampleRequest request, SampleQuantity quantity, out SampleRequest followed)
+    {
+        followed = request;
+        IMapDrawState? drawState = null;
+        if (_drawStates is not null)
+        {
+            if (MapTargets.TryResolve(_drawStates, request.Map, out drawState) is { } mapError)
+            {
+                return mapError;
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(request.Map))
+        {
+            return new MapNotFound(request.Map, []);
+        }
+
+        if (request.Time is null && request.Times is null && quantity != SampleQuantity.Depth
+            && drawState?.Time is { } mapTime)
+        {
+            followed = request with { Time = mapTime };
+        }
+
+        return null;
     }
 
     private static ToolError? Validate(SampleRequest request)

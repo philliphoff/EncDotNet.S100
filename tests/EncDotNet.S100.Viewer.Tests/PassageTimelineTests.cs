@@ -279,7 +279,7 @@ public sealed class PassageTimelineTests : IDisposable
         var s = Create();
         await s.F.CheckAsync();
         var controller = new ViewerTimelineController(
-            s.Time, s.Timeline, new DatasetsViewModel(new FakeDatasetLoaderService()), s.Clock,
+            s.Time, s.Timeline, new DatasetsViewModel(new FakeDatasetLoaderService()), FixedTidePredictions.None, s.Clock,
             action => { action(); return Task.CompletedTask; });
         var ct = TestContext.Current.CancellationToken;
 

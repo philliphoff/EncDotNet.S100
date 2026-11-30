@@ -14,9 +14,12 @@ internal interface IViewerTimelineController
     Task<ViewerTimelineState> GetStateAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// Moves the view time to now (as the Timeline's Go live does, which
-    /// then follows now) or to <paramref name="time"/>, which pins it.
+    /// Moves a map's view time to now (as the Timeline's Go live does, which
+    /// then follows now) or to <paramref name="time"/>, which pins it. While
+    /// the times are linked the other maps move with it, keeping their
+    /// offsets (split map step 3 §2.10, Q6).
     /// </summary>
+    /// <param name="map">A map id from <c>list_maps</c>, or <see langword="null"/> for the active map.</param>
     /// <param name="time">The time to show; <see langword="null"/> for now.</param>
     /// <param name="snapToNearestSample">
     /// When true, moves to the loaded sample nearest <paramref name="time"/>
@@ -24,14 +27,43 @@ internal interface IViewerTimelineController
     /// </param>
     /// <param name="ct">A cancellation token.</param>
     /// <returns>Whether the time was applied, why not, and the resulting state.</returns>
-    Task<ViewTimeOutcome> SetViewTimeAsync(DateTime? time, bool snapToNearestSample, CancellationToken ct = default);
+    Task<ViewTimeOutcome> SetViewTimeAsync(string? map, DateTime? time, bool snapToNearestSample, CancellationToken ct = default);
 
     /// <summary>
-    /// Steps <paramref name="count"/> times by <paramref name="kind"/> (the
-    /// Timeline's current step when null) in <paramref name="direction"/>, as
-    /// ‹ › and the arrow keys do; it pins the time.
+    /// Moves a map alone to the next low or high water at the tide station
+    /// in its view, as its time chip does (split map step 3 §2.6, D25): while
+    /// linked this re-captures its offset (Q3).
     /// </summary>
-    Task<ViewTimeOutcome> StepAsync(TimelineStepKind? kind, int direction, int count, CancellationToken ct = default);
+    /// <param name="map">A map id, or <see langword="null"/> for the active map.</param>
+    /// <param name="kind">Low or high water.</param>
+    /// <param name="ct">A cancellation token.</param>
+    /// <returns>Whether the time was applied, why not, and the resulting state.</returns>
+    Task<ViewTimeOutcome> JumpToTideAsync(string? map, EncDotNet.S100.Tides.TideExtremeKind kind, CancellationToken ct = default);
+
+    /// <summary>
+    /// Steps a map <paramref name="count"/> times by <paramref name="kind"/>
+    /// (the Timeline's current step when null) in <paramref name="direction"/>,
+    /// as ‹ › and the arrow keys do; it pins the time. While linked the other
+    /// maps move by the same amount (Q2).
+    /// </summary>
+    /// <param name="map">A map id, or <see langword="null"/> for the active map.</param>
+    /// <param name="kind">What to step by, or null for the Timeline's step.</param>
+    /// <param name="direction">+1 or −1.</param>
+    /// <param name="count">How many steps.</param>
+    /// <param name="ct">A cancellation token.</param>
+    /// <returns>Whether the time was applied, why not, and the resulting state.</returns>
+    Task<ViewTimeOutcome> StepAsync(string? map, TimelineStepKind? kind, int direction, int count, CancellationToken ct = default);
+
+    /// <summary>
+    /// Links or unlinks the maps' times, as the Timeline's Link times does,
+    /// and optionally sets each named map's offset from the active map
+    /// (split map step 3 §2.10).
+    /// </summary>
+    /// <param name="linked">True to link.</param>
+    /// <param name="offsets">Offsets from the active map by map id, or <see langword="null"/>.</param>
+    /// <param name="ct">A cancellation token.</param>
+    /// <returns>Whether it was applied, why not, and the resulting state.</returns>
+    Task<ViewTimeOutcome> SetTimeLinkAsync(bool linked, IReadOnlyDictionary<string, TimeSpan>? offsets, CancellationToken ct = default);
 
     /// <summary>
     /// Changes what the axis shows (a preset, a zoom step, or a window) and,
@@ -137,7 +169,22 @@ internal sealed record ViewerTimelineState(
 
     /// <summary>The Tide predictions lane (#1453), or null when it doesn't show.</summary>
     public TimelineTidePredictionsState? TidePredictions { get; init; }
+
+    /// <summary>Whether the maps' times are linked (split map step 3 §2.3).</summary>
+    public bool TimeLinked { get; init; } = true;
+
+    /// <summary>Each map's time, in reading order (split map step 3 §2.10).</summary>
+    public IReadOnlyList<MapTimeState> Maps { get; init; } = [];
 }
+
+/// <summary>One map's time (split map step 3 §2.10, D28).</summary>
+/// <param name="Map">The map's id, such as <c>map-2</c>.</param>
+/// <param name="Active">Whether it's the active map, whose time the rest of the state reports.</param>
+/// <param name="Time">The time it draws at (UTC), or null without a view time.</param>
+/// <param name="Live">Whether it follows now.</param>
+/// <param name="LiveOffset">How far ahead of (or behind) now it is while Live; zero while pinned.</param>
+/// <param name="Offset">Its offset from the active map; zero for the active map.</param>
+internal sealed record MapTimeState(string Map, bool Active, DateTime? Time, bool Live, TimeSpan LiveOffset, TimeSpan Offset);
 
 /// <summary>The Timeline's Tide predictions lane (#1453).</summary>
 /// <param name="StationId">The station the lane follows: the one nearest the map centre.</param>
@@ -264,4 +311,11 @@ internal sealed record TimelineLayerState(
 /// <param name="Applied">True when the view time was changed or already matched.</param>
 /// <param name="Reason">Why it was not applied, or null.</param>
 /// <param name="State">The Timeline state afterwards.</param>
-internal sealed record ViewTimeOutcome(bool Applied, string? Reason, ViewerTimelineState State);
+internal sealed record ViewTimeOutcome(bool Applied, string? Reason, ViewerTimelineState State)
+{
+    /// <summary>
+    /// The error to report instead of <see cref="Reason"/>, such as
+    /// <c>map_not_found</c> for an unknown map; null otherwise.
+    /// </summary>
+    public EncDotNet.S100.Datasets.Pipelines.Query.ToolError? Error { get; init; }
+}

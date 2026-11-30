@@ -213,12 +213,13 @@ internal static class S100McpServerToolFactory
                    [Description("Polyline to sample instead of a point: {\"vertices\":[[lat,lon],...]} (a JSON object or a string holding one). Corridor width is ignored.")] JsonElement? polyline = null,
                    [Description("With a polyline, the longest distance in metres between samples along each leg; omit to sample the vertices only.")] double? spacingMeters = null,
                    [Description("Optional product to pin (S-102, S-104, S-111, GRIB2 or NetCDF; e.g. \"S-104\"). Accepts a string or the {\"name\",\"edition\"} spec object the tools return.")] JsonElement? spec = null,
-                   [Description("Optional UTC ISO-8601 time: the time step for water level, current and weather (the first step when omitted), and the time of the water level for depth.")] DateTimeOffset? time = null,
+                   [Description("Optional UTC ISO-8601 time: the time step for water level, current and weather, and the time of the water level for depth. Omitted, water level, current and weather follow the host's map (SoundCharts: that map's view time), or in a headless host take the first step; depth then has no water level.")] DateTimeOffset? time = null,
                    [Description("Optional temporal query JSON envelope: {\"kind\":\"instant\",\"t\":\"…\"}, {\"kind\":\"range\",\"from\":\"…\",\"to\":\"…\"} or {\"kind\":\"series\",\"from\":\"…\",\"to\":\"…\",\"stepSeconds\":1800}. Takes precedence over 'time'; depth takes an instant only.")] string? times = null,
                    [Description(OutOfRangeDescription)] string? outOfRange = null,
                    [Description("For depth at a point: the least charted depth in metres the point needs (e.g. draft plus margin, or the safety contour). When the point fails, the result adds 'nearestNavigable'.")] double? minDepthMeters = null,
                    [Description("With minDepthMeters: the room wanted round the point, in metres, from land, shoal water, dangers and uncharted water. Default 0.")] double? clearanceMeters = null,
                    [Description("With minDepthMeters: how far to look for a navigable point, in metres. Default 5000, at most 20000; nearer water is searched on finer cells first.")] double? searchRadiusMeters = null,
+                   [Description("SoundCharts with its map split: the map (an id from list_maps, such as 'map-2') whose view time water level, current and weather follow when time is omitted. Omit for the active map. A host with one map takes no map id.")] string? map = null,
                    CancellationToken ct = default) =>
             DispatchAsync(async () =>
             {
@@ -235,7 +236,8 @@ internal static class S100McpServerToolFactory
                         ParseOutOfRange(outOfRange),
                         minDepthMeters,
                         clearanceMeters,
-                        searchRadiusMeters),
+                        searchRadiusMeters,
+                        map),
                     ct).ConfigureAwait(false);
                 return result.TryGetValue(out var output)
                     ? ToolResult<object>.Ok(output.Payload)
