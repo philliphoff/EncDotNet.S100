@@ -5,17 +5,20 @@ These scripts generate two internal tables in
 Checks* Ed 8.0.0 (October 2024):
 
 - `S58Checks.cs`: every live check in §3.1–§3.5, with its id (including the
-  letter suffix), section, class (C, E or W, §1.2), check message and the
-  clause from the "Conformity to" column. Removed and renumbered checks are
-  left out.
+  letter suffix), section, class (C, E or W, §1.2) and the clause from the
+  "Conformity to" column. Removed and renumbered checks are left out.
 - `S58Check2000.cs`: the check 2000 table (§3.5), with the values allowed for
   each list or enumerated attribute on each object class, the `*` (all
   values), `#` (mandatory, unknown allowed) and `(#)` (mandatory, unknown
   prohibited) markers, and the "see check *n*" and "replaces check *n*"
   references.
 
-The types they use are in `S58CheckTypes.cs`, which is written by hand. The
-validation rules that use the tables come in later slices of #1823; see
+The tables hold facts only. The scripts don't copy the check description,
+message or solution text, which is IHO prose; the validation rules write
+their own finding messages.
+
+The types the tables use are in `S58CheckTypes.cs`, which is written by hand.
+The validation rules that use the tables come in later slices of #1823; see
 `docs/design/enc-validation-checks.md` §4.2.
 
 ## Regenerate
@@ -50,8 +53,7 @@ python3 -I tools/s58-checks/generate_cs.py checks.tsv check2000.tsv src/EncDotNe
 ```
 
 `pdftotext` is part of Poppler. Don't commit the PDF or the text: they are IHO
-publications. The generated files carry the IHO reproduction statement in
-their header.
+publications.
 
 Both extract scripts print counts and any problems to stderr. Run
 `dotnet test tests/EncDotNet.S100.Datasets.S57.Tests --filter S58CatalogueTests`
@@ -64,11 +66,11 @@ after regenerating; its counts and spot values need updating on a new edition.
 in the section, which keeps numbers inside descriptions and embedded tables
 from starting a row. The column edges come from the row's first line, or
 from the next few lines when two columns on the first line run together with
-one space. Each line is cut at those edges, and the cut snaps to a word edge.
-When a row runs onto the next page, the page's indent can differ, so the
-script works out the shift from the first line after the page break. Text
-that doesn't start on a column edge is an embedded table (for example in
-checks 566, 1663 and 1797): it isn't part of the message, and only an
+one space. Each line is cut at those edges, the cut snaps to a word edge, and
+only the conformity column is kept. When a row runs onto the next page, the
+page's indent can differ, so the script works out the shift from the first
+line after the page break. Text that doesn't start on a column edge is an
+embedded table (for example in checks 566, 1663 and 1797), and only an
 unfinished clause carries on beside it. The class is the lone `C`, `E` or `W`
 at the right, on the first line or a later one (check 20b).
 
@@ -84,20 +86,13 @@ values and markers.
   left out. The design note's "about 565" was an estimate.
 - Check 2000: 575 rows over 99 attributes. Every line in the table parses.
 
-Rows the parser can't read correctly:
+No rows are reported as unparsed. In checks 1658, 1659a, 1665a and 1721 the
+message column runs into its neighbours in the PDF text, but not into the
+conformity column, so their clauses parse.
 
-- Checks **1658**, **1659a**, **1665a** and **1721**: in the PDF text the
-  message column runs into the next column with one space, so cutting at the
-  column edge splits words between the message and the description or
-  solution. The script reports these as "text runs across a column edge",
-  and takes their messages from `MESSAGE_OVERRIDES` in `extract_checks.py`,
-  transcribed from the PDF. Check that list again on a new edition.
+## Source
 
-No other rows are reported.
-
-## Reproduction statement
-
-S-58 allows reproduction for non-profit use with the IHO's attribution
-statement, which the generated headers include. The statement's permission
-number is still the IHO's placeholder (`Permission No ……./…`); fill it in
-once the IHO Secretariat issues one.
+The generated headers name the source: IHO S-58 *ENC Validation Checks*
+Ed 8.0.0 (October 2024), from
+[iho-ohi/ENCWG-S58-ENC-Validation-Checks](https://github.com/iho-ohi/ENCWG-S58-ENC-Validation-Checks).
+They copy no IHO text, so they don't carry the IHO reproduction statement.

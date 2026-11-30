@@ -5,14 +5,10 @@ Usage: python3 -I generate_cs.py checks.tsv check2000.tsv <output directory>
 import os
 import sys
 
-STATEMENT = '''// Material from IHO publication S-58, ENC Validation Checks, Edition 8.0.0
-// (October 2024) is reproduced with the permission of the IHO Secretariat
-// (Permission No ……./…) acting for the International Hydrographic
-// Organization (IHO), which does not accept responsibility for the
-// correctness of the material as reproduced: in case of doubt, the IHO's
-// authentic text shall prevail. The incorporation of material sourced from
-// IHO shall not be construed as constituting an endorsement by IHO of this
-// product.'''
+SOURCE = '''// Source: IHO S-58 ENC Validation Checks, Edition 8.0.0 (October 2024), from
+// https://github.com/iho-ohi/ENCWG-S58-ENC-Validation-Checks. Only facts are
+// taken (ids, sections, classes, clause references and allowed values); no
+// IHO description, message or solution text is reproduced.'''
 
 CLASSES = {'C': 'Critical', 'E': 'Error', 'W': 'Warning'}
 MANDATORY = {'': 'None', '#': 'UnknownAllowed', '(#)': 'UnknownProhibited'}
@@ -28,7 +24,7 @@ def header(what):
 // (pdftotext -layout). Do not edit by hand; regenerate on a new edition.
 // </auto-generated>
 //
-{STATEMENT}
+{SOURCE}
 
 '''
 
@@ -40,8 +36,8 @@ def checks_cs(rows):
 namespace EncDotNet.S100.Datasets.S57.Validation;
 
 /// <summary>
-/// The live checks of IHO S-58 Ed 8.0.0 (§3.1–§3.5): id, section, class,
-/// message and cited clause. Removed and renumbered checks are left out.
+/// The live checks of IHO S-58 Ed 8.0.0 (§3.1–§3.5): id, section, class and
+/// cited clause. Removed and renumbered checks are left out.
 /// </summary>
 internal static class S58Checks
 {
@@ -49,8 +45,8 @@ internal static class S58Checks
     public static IReadOnlyList<S58Check> All { get; } =
     [
 '''
-    for ident, section, cls, message, clause in rows:
-        s += f'        new({lit(ident)}, {lit(section)}, S58CheckClass.{CLASSES[cls]}, {lit(message)}, {lit(clause)}),\n'
+    for ident, section, cls, clause in rows:
+        s += f'        new({lit(ident)}, {lit(section)}, S58CheckClass.{CLASSES[cls]}, {lit(clause)}),\n'
     s += '''    ];
 
     /// <summary>Every live check by id, such as <c>1504a</c>.</summary>

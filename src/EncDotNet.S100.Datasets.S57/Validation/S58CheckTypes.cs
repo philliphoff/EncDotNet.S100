@@ -27,14 +27,14 @@ internal enum S58CheckClass
 
 /// <summary>
 /// One live check from the S-58 Ed 8.0.0 check list (§3.1–§3.5), as listed in
-/// <see cref="S58Checks"/>.
+/// <see cref="S58Checks"/>. Only the facts are kept, not the IHO's description,
+/// message or solution text; rules write their own finding messages.
 /// </summary>
 /// <param name="Id">The check number with its letter suffix, such as <c>1504a</c>.</param>
 /// <param name="Section">The section that lists the check, <c>3.1</c> to <c>3.5</c>.</param>
 /// <param name="Class">The check classification (§1.2).</param>
-/// <param name="Message">The check message from the "Check message" column.</param>
 /// <param name="Clause">The reference from the "Conformity to" column, such as <c>Part 3 (4.7.2)</c>.</param>
-internal sealed record S58Check(string Id, string Section, S58CheckClass Class, string Message, string Clause);
+internal sealed record S58Check(string Id, string Section, S58CheckClass Class, string Clause);
 
 /// <summary>
 /// The mandatory marker on a check 2000 row (S-58 Ed 8.0.0 §3.5).

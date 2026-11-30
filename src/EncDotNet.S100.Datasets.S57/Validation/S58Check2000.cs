@@ -3,14 +3,10 @@
 // (pdftotext -layout). Do not edit by hand; regenerate on a new edition.
 // </auto-generated>
 //
-// Material from IHO publication S-58, ENC Validation Checks, Edition 8.0.0
-// (October 2024) is reproduced with the permission of the IHO Secretariat
-// (Permission No ……./…) acting for the International Hydrographic
-// Organization (IHO), which does not accept responsibility for the
-// correctness of the material as reproduced: in case of doubt, the IHO's
-// authentic text shall prevail. The incorporation of material sourced from
-// IHO shall not be construed as constituting an endorsement by IHO of this
-// product.
+// Source: IHO S-58 ENC Validation Checks, Edition 8.0.0 (October 2024), from
+// https://github.com/iho-ohi/ENCWG-S58-ENC-Validation-Checks. Only facts are
+// taken (ids, sections, classes, clause references and allowed values); no
+// IHO description, message or solution text is reproduced.
 
 using System.Collections.Frozen;
 

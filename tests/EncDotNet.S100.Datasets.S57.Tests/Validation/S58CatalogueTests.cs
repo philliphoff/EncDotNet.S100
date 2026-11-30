@@ -30,16 +30,16 @@ public class S58CatalogueTests
     }
 
     [Theory]
-    [InlineData("1", "3.1", "E", "Partially duplicated edges or their segments.", "Part 2 (2.2.1.2)")]
-    [InlineData("20b", "3.1", "C", "Orphaned geometry.", "Logical consistency and Part 2 (1)")]
-    [InlineData("518b", "3.2", "C", "Group 2 objects are not encoded as Group 2.", "3.10.2")]
-    [InlineData("1006", "3.3", "C", "Update and base cell do not have the same lexical level.", "Part 3 (8.4.2.2a)")]
-    [InlineData("1503", "3.4", "E", "Value of VERDAT without corresponding vertical distance value.", "2.1.2")]
-    [InlineData("1504a", "3.4", "C", "VDAT is not populated.", "2.1.2")]
-    [InlineData("1500a", "3.4", "W", "CBLARE object overlaps a LNDARE object.", "Logical consistency")]
-    [InlineData("1721", "3.4", "E", "RADRFL encoded on a navigational aid.", "12.1.1")]
-    [InlineData("2000", "3.5", "E", "Attribute value which is not permitted on an object.", "Logical consistency")]
-    public void Checks_SpotValues(string id, string section, string cls, string message, string clause)
+    [InlineData("1", "3.1", "E", "Part 2 (2.2.1.2)")]
+    [InlineData("20b", "3.1", "C", "Logical consistency and Part 2 (1)")]
+    [InlineData("518b", "3.2", "C", "3.10.2")]
+    [InlineData("1006", "3.3", "C", "Part 3 (8.4.2.2a)")]
+    [InlineData("1503", "3.4", "E", "2.1.2")]
+    [InlineData("1504a", "3.4", "C", "2.1.2")]
+    [InlineData("1500a", "3.4", "W", "Logical consistency")]
+    [InlineData("1721", "3.4", "E", "12.1.1")]
+    [InlineData("2000", "3.5", "E", "Logical consistency")]
+    public void Checks_SpotValues(string id, string section, string cls, string clause)
     {
         var check = S58Checks.ById[id];
         Assert.Equal(section, check.Section);
@@ -50,14 +50,12 @@ public class S58CatalogueTests
             _ => S58CheckClass.Warning,
         };
         Assert.Equal(expected, check.Class);
-        Assert.Equal(message, check.Message);
         Assert.Equal(clause, check.Clause);
     }
 
     [Fact]
-    public void Checks_EmbeddedTablesStayOutOfMessageAndClause()
+    public void Checks_EmbeddedTablesStayOutOfClause()
     {
-        Assert.Equal("WRECKS object with illogical attribute combination.", S58Checks.ById["1663"].Message);
         Assert.Equal("6.2.1", S58Checks.ById["1663"].Clause);
         Assert.Equal(
             "4.6.6.6, 4.7.4, 4.7.7.1, 4.7.7.2, 4.7.11, 4.8.3, 4.8.5, 4.8.8, 4.8.10, 4.8.12, 4.8.13 and 11.6.1",

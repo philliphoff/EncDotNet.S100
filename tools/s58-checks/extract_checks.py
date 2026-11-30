@@ -2,9 +2,11 @@
 
 Usage: python3 -I extract_checks.py s58.txt > checks.tsv
 
-Writes one tab-separated row per live check: id, section, class, message,
-clause. Removed and renumbered checks are left out. Problems (rows whose
-class or message can't be found, ids out of order) go to stderr.
+Writes one tab-separated row per live check: id, section, class and the
+clause from the "Conformity to" column. The description, message and
+solution columns are IHO prose and are not written. Removed and renumbered
+checks are left out. Problems (rows whose class or clause can't be found)
+go to stderr.
 """
 import re
 import sys
@@ -18,19 +20,6 @@ COLUMN_HEADER_TAIL = re.compile(r'^\s*(solution\s+)?to:\s*$')
 TABLE_START = re.compile(r'^\s*Attribute\s+Code\s+Allowable attribute values')
 CLASS = re.compile(r'^[CEW]$')
 PAGE_BREAK = object()
-
-# Rows whose message column runs into the next column with a single space in
-# the PDF text, so slicing at the column edge splits a word or keeps a word
-# from the wrong column. Their messages are transcribed here from the PDF.
-# Keep this list to the rows the script reports as running across a column
-# edge, and check it again on a new edition.
-MESSAGE_OVERRIDES = {
-    '1658': 'Prohibited attribute VERDAT, VERACC or VERLEN populated for a WRECKS object.',
-    '1659a': 'VALSOU for WRECKS object with EXPSOU = 1 or not present is outside of the range of the underlying DEPARE object.',
-    '1665a': 'VALSOU for OBSTRN object with EXPSOU = 1 or not present is outside of the range of the underlying DEPARE object.',
-    '1721': 'RADRFL encoded on a navigational aid.',
-}
-
 
 def fragments(line):
     """Split a layout line into (start column, text) runs separated by 2+ spaces."""
@@ -109,7 +98,6 @@ def parse_row(lines, problems):
     cls = None
     shift = 0
     in_table = False
-    crossed = set()
     for n, line in enumerate(lines):
         if line is PAGE_BREAK:
             shift = None
@@ -146,8 +134,8 @@ def parse_row(lines, problems):
         elif shift < 0:
             line = ' ' * -shift + line
         for x, t in body:
-            if any(x < a - 1 and x + len(t) > a + 1 for a in anchors[1:]):
-                crossed.add(ident)
+            if x < anchors[4] - 1 and x + len(t) > anchors[4] + 1:
+                problems.append(f'{ident}: text runs across the conformity column edge; check the clause by hand')
         bounds = [cut(line, a) for a in anchors[1:]] + [len(line)]
         for i in range(4):
             seg = line[bounds[i]:bounds[i + 1]]
@@ -156,19 +144,12 @@ def parse_row(lines, problems):
     if cls is not None:
         cols[4] = [c for c in cols[4] if not CLASS.match(c)]
         cols[4] = [re.sub(r'\s+[CEW]$', '', c) for c in cols[4]]
-    message = join(cols[2])
-    if crossed:
-        if ident in MESSAGE_OVERRIDES:
-            message = MESSAGE_OVERRIDES[ident]
-            problems.append(f'{ident}: text runs across a column edge; message taken from MESSAGE_OVERRIDES')
-        else:
-            problems.append(f'{ident}: text runs across a column edge; check the message by hand')
     clause = join(cols[4])
     if cls is None:
         problems.append(f'{ident}: no class found')
-    if not message or not clause:
-        problems.append(f'{ident}: empty message or clause')
-    return ident, cls or '', message, clause
+    if not clause:
+        problems.append(f'{ident}: empty clause')
+    return ident, cls or '', clause
 
 
 def main(path):
@@ -214,12 +195,12 @@ def main(path):
         if isinstance(r, str):
             dropped[r] = dropped.get(r, 0) + 1
             continue
-        ident, cls, message, clause = r
+        ident, cls, clause = r
         if ident in seen:
             problems.append(f'{ident}: duplicate id')
             continue
         seen.add(ident)
-        out.append((ident, section, cls, message, clause))
+        out.append((ident, section, cls, clause))
     for r in out:
         print('\t'.join(r))
     for p in problems:
