@@ -7,7 +7,12 @@ Exchange-set JSON includes each file's aggregate signature outcome and an
 ordered `signatures` array with the Part 15 signature form, outcome, structured
 failure reason, and detail for every declared signature.
 
-Prefer `--format json` when consuming findings programmatically. Exit code `6`
-means retained findings failed the policy: errors normally fail, and warnings
-also fail with `--strict`. `--suppress` removes matching rule IDs from both the
+Prefer `--format json` when consuming findings programmatically. Findings have
+four severities: `Critical`, `Error`, `Warning` and `Info` (Critical, Error and
+Warning are the S-58 and S-158 check classes). Exit code `6` means retained
+findings failed the policy: critical and error findings normally fail, and
+warnings also fail with `--strict`. A finding with `expectedBy` set (for
+example `S-65 Annex C §4.8.10` on converter output) is one a standard says to
+expect: it's reported, counted under `counts.expected` instead of its
+severity, and never fails. `--suppress` removes matching rule IDs from both the
 report and exit-code calculation; use it only for explicitly accepted findings.

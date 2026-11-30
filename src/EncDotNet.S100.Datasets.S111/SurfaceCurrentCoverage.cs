@@ -33,7 +33,7 @@ public sealed class SurfaceCurrentCoverage
     /// fixtures may omit it. Validation rules surface this on
     /// per-coverage findings via <c>RelatedFeatureId</c>, and append
     /// <c>#timePoint</c> on per-time-step findings (per
-    /// <c>docs/design/non-gml-validation.md</c> §4.3). Multiple
+    /// <c>docs/design/enc-validation-checks.md</c>). Multiple
     /// time-step coverages share an instance path; the
     /// <see cref="TimePoint"/> disambiguates them in finding messages.
     /// </summary>

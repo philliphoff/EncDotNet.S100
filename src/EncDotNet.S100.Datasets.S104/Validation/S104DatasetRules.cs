@@ -13,7 +13,7 @@ namespace EncDotNet.S100.Datasets.S104.Validation;
 /// <remarks>
 /// <para>
 /// This is the V-2 rule pack as defined in
-/// <c>docs/design/non-gml-validation.md</c> §6.2. Rules read off the
+/// <c>docs/design/enc-validation-checks.md</c>. Rules read off the
 /// strongly-typed <see cref="S104Dataset"/> produced by
 /// <see cref="S104DatasetReader"/>; structural-schema failures the
 /// reader cannot tolerate are thrown as
@@ -141,7 +141,7 @@ public static class S104DatasetRules
     /// by <see cref="WaterLevelCoverage.TimePoint"/> are strictly
     /// increasing. Emits a single finding at the first violation;
     /// later violations are usually cascade noise and are suppressed
-    /// per <c>docs/design/non-gml-validation.md</c> §7.2.
+    /// per <c>docs/design/enc-validation-checks.md</c>.
     /// </summary>
     /// <remarks>
     /// Spec reference: S-104 Edition 2.0.0 §10.2.5 (<c>timePoint</c>

@@ -284,7 +284,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
         // Retain the raw S-57 document so the pre-translation
         // validation pack (S57PreTranslationRules) can run against
         // fields that do not survive translation — see
-        // docs/design/non-gml-validation.md §9.3.
+        // docs/design/enc-validation-checks.md.
         _rawS57Document = s57.Document;
         UpdateReport = s57.UpdateReport;
         var translator = S57ToS101Translator.ForTarget(_target);
@@ -840,7 +840,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
     /// here is rebadged with the prefix <c>"S101-as-S57/"</c> so
     /// downstream consumers can distinguish native S-101 findings
     /// from those inherited via translation
-    /// (<c>docs/design/non-gml-validation.md</c> §9.3, Q-s57-rebadge).
+    /// (<c>docs/design/enc-validation-checks.md</c>).
     /// </description></item>
     /// </list>
     /// The second pass runs only for a maritime cell translated into S-101.

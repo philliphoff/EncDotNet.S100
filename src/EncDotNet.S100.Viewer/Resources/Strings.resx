@@ -396,10 +396,19 @@
     <value>Validation rules not yet defined for {0}.</value>
   </data>
   <data name="Pane_Validation_CountsSummaryFormat" xml:space="preserve">
-    <value>{0} findings ({1} errors, {2} warnings, {3} info)</value>
+    <value>{0} findings ({1} critical, {2} errors, {3} warnings, {4} info, {5} expected)</value>
   </data>
   <data name="Pane_Validation_RelatedFeatureFormat" xml:space="preserve">
     <value>Feature: {0}</value>
+  </data>
+  <data name="Pane_Validation_Severity_Critical" xml:space="preserve">
+    <value>Critical</value>
+  </data>
+  <data name="Pane_Validation_Severity_ExpectedFormat" xml:space="preserve">
+    <value>{0} (expected)</value>
+  </data>
+  <data name="Pane_Validation_ExpectedByFormat" xml:space="preserve">
+    <value>Expected by: {0}</value>
   </data>
   <data name="Pane_Validation_Severity_Error" xml:space="preserve">
     <value>Error</value>
@@ -411,7 +420,10 @@
     <value>Info</value>
   </data>
   <data name="Tooltip_ValidationBadge" xml:space="preserve">
-    <value>{0} validation findings ({1} errors, {2} warnings, {3} info)</value>
+    <value>{0} validation findings ({1} critical, {2} errors, {3} warnings, {4} info, {5} expected)</value>
+  </data>
+  <data name="Tooltip_ValidationCriticalBadge" xml:space="preserve">
+    <value>{0} critical validation findings</value>
   </data>
   <data name="Tooltip_FindingZoomTo" xml:space="preserve">
     <value>Zoom map to finding location.</value>

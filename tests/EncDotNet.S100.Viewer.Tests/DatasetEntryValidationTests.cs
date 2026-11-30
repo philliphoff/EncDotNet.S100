@@ -13,13 +13,14 @@ namespace EncDotNet.S100.Viewer.Tests;
 public class DatasetEntryValidationTests
 {
     private static ValidationFinding Finding(string ruleId, ValidationSeverity severity,
-        string message = "msg", string? relatedFeatureId = null)
+        string message = "msg", string? relatedFeatureId = null, string? expectedBy = null)
         => new()
         {
             RuleId = ruleId,
             Severity = severity,
             Message = message,
             RelatedFeatureId = relatedFeatureId,
+            ExpectedBy = expectedBy,
         };
 
     private static ValidationReport ReportOf(params ValidationFinding[] findings)
@@ -64,6 +65,53 @@ public class DatasetEntryValidationTests
         Assert.Equal(4, entry.Findings.Count);
         Assert.Contains(nameof(DatasetEntry.ValidationFindingCount), observed);
         Assert.Contains(nameof(DatasetEntry.HasValidationFindings), observed);
+    }
+
+    [Fact]
+    public void SetValidationReport_WithCritical_SelectsCriticalBadgeAndCountsExpectedApart()
+    {
+        var entry = new DatasetEntry("/tmp/x.000", "S-57");
+
+        entry.SetValidationReport(ReportOf(
+            Finding("S58-1504a", ValidationSeverity.Critical),
+            Finding("S58-2000", ValidationSeverity.Error, expectedBy: "S-65 Annex C §4.8.10"),
+            Finding("S58-2000", ValidationSeverity.Error)));
+
+        Assert.Equal(3, entry.ValidationFindingCount);
+        Assert.Equal(1, entry.ValidationCriticalCount);
+        Assert.Equal(1, entry.ValidationErrorCount);
+        Assert.Equal(1, entry.ValidationExpectedCount);
+        Assert.True(entry.BadgeIsCritical);
+        Assert.False(entry.BadgeIsError);
+        Assert.Contains("1 critical", entry.ValidationCountsSummary);
+        Assert.Contains("1 expected", entry.ValidationCountsSummary);
+        Assert.Contains("1 critical", entry.ValidationCriticalBadgeTooltip);
+    }
+
+    [Fact]
+    public void SetValidationReport_WithOnlyExpectedFindings_SelectsInfoBadge()
+    {
+        var entry = new DatasetEntry("/tmp/x.000", "S-57");
+
+        entry.SetValidationReport(ReportOf(
+            Finding("S58-2000", ValidationSeverity.Error, expectedBy: "S-65 Annex C §4.8.10")));
+
+        Assert.Equal(0, entry.ValidationErrorCount);
+        Assert.Equal(1, entry.ValidationExpectedCount);
+        Assert.False(entry.BadgeIsError);
+        Assert.True(entry.BadgeIsInfo);
+    }
+
+    [Fact]
+    public void ValidationFindingViewModel_ExpectedFinding_IsGreyedAndNamesClause()
+    {
+        var vm = new ValidationFindingViewModel(
+            Finding("S58-2000", ValidationSeverity.Error, expectedBy: "S-65 Annex C §4.8.10"));
+
+        Assert.True(vm.IsExpected);
+        Assert.False(vm.IsError);
+        Assert.Contains("S-65 Annex C §4.8.10", vm.ExpectedByLine);
+        Assert.Contains("(expected)", vm.SeverityLabel);
     }
 
     [Fact]
@@ -125,6 +173,7 @@ public class DatasetEntryValidationTests
     }
 
     [Theory]
+    [InlineData(ValidationSeverity.Critical, "Critical", "ShieldError", false, false, false)]
     [InlineData(ValidationSeverity.Error, "Error", "ErrorCircle", true, false, false)]
     [InlineData(ValidationSeverity.Warning, "Warning", "Warning", false, true, false)]
     [InlineData(ValidationSeverity.Info, "Info", "Info", false, false, true)]
@@ -139,6 +188,9 @@ public class DatasetEntryValidationTests
         Assert.Equal(isError, vm.IsError);
         Assert.Equal(isWarning, vm.IsWarning);
         Assert.Equal(isInfo, vm.IsInfo);
+        Assert.Equal(severity == ValidationSeverity.Critical, vm.IsCritical);
+        Assert.False(vm.IsExpected);
+        Assert.Equal(string.Empty, vm.ExpectedByLine);
     }
 
     [Fact]

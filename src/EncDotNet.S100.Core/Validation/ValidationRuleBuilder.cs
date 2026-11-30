@@ -14,6 +14,7 @@ namespace EncDotNet.S100.Validation;
 /// var rule = ValidationRuleBuilder.RuleFor&lt;S421RoutePlan&gt;("S421-R-3.1")
 ///     .WithDescription("A route must contain at least two waypoints.")
 ///     .WithSeverity(ValidationSeverity.Error)
+///     .WithSourceCheck(new ValidationCheckReference("S-421", "1.0.0", "3.1"))
 ///     .Check(plan =&gt; plan.Route.Waypoints.Length &gt;= 2,
 ///            failureMessage: "Route contains fewer than two waypoints.")
 ///     .Build();
@@ -40,6 +41,12 @@ public static class ValidationRuleBuilder
 
         /// <summary>Sets the default severity used by findings the rule emits.</summary>
         IRuleBuilder<TModel> WithSeverity(ValidationSeverity severity);
+
+        /// <summary>
+        /// Sets the published check the rule implements
+        /// (<see cref="IValidationRule{TModel}.SourceCheck"/>).
+        /// </summary>
+        IRuleBuilder<TModel> WithSourceCheck(ValidationCheckReference sourceCheck);
 
         /// <summary>
         /// Defines the rule as a single boolean predicate. The predicate
@@ -77,6 +84,7 @@ public static class ValidationRuleBuilder
         private readonly string _ruleId;
         private string _description = string.Empty;
         private ValidationSeverity _severity = ValidationSeverity.Error;
+        private ValidationCheckReference? _sourceCheck;
         private Func<TModel, ValidationContext, IEnumerable<ValidationFinding>>? _producer;
 
         public RuleBuilder(string ruleId) => _ruleId = ruleId;
@@ -91,6 +99,13 @@ public static class ValidationRuleBuilder
         public IRuleBuilder<TModel> WithSeverity(ValidationSeverity severity)
         {
             _severity = severity;
+            return this;
+        }
+
+        public IRuleBuilder<TModel> WithSourceCheck(ValidationCheckReference sourceCheck)
+        {
+            ArgumentNullException.ThrowIfNull(sourceCheck);
+            _sourceCheck = sourceCheck;
             return this;
         }
 
@@ -132,7 +147,7 @@ public static class ValidationRuleBuilder
                 throw new InvalidOperationException(
                     $"Rule '{_ruleId}' has no body — call Check(...) or Yield(...) before Build().");
 
-            return new DelegateValidationRule<TModel>(_ruleId, _description, _severity, _producer);
+            return new DelegateValidationRule<TModel>(_ruleId, _description, _severity, _sourceCheck, _producer);
         }
     }
 
@@ -144,17 +159,20 @@ public static class ValidationRuleBuilder
             string ruleId,
             string description,
             ValidationSeverity defaultSeverity,
+            ValidationCheckReference? sourceCheck,
             Func<TModel, ValidationContext, IEnumerable<ValidationFinding>> producer)
         {
             RuleId = ruleId;
             Description = description;
             DefaultSeverity = defaultSeverity;
+            SourceCheck = sourceCheck;
             _producer = producer;
         }
 
         public string RuleId { get; }
         public string Description { get; }
         public ValidationSeverity DefaultSeverity { get; }
+        public ValidationCheckReference? SourceCheck { get; }
 
         public IEnumerable<ValidationFinding> Evaluate(TModel model, ValidationContext context)
             => _producer(model, context);

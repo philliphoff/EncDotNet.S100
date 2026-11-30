@@ -228,16 +228,25 @@ metadata and the like.
 The `EncDotNet.S100.Validation` namespace has the product-independent types
 for checking normative clauses against the typed data models:
 
-- `IValidationRule<TModel>` is one rule.
+- `IValidationRule<TModel>` is one rule. Its `SourceCheck` is the published
+  check it implements (a `ValidationCheckReference`: standard, edition, check
+  id and cited clause, such as S-58 Ed 8.0.0 check `1504a`), or `null`.
 - `ValidationRuleSet<TModel>` runs a set of rules, collects every finding, and
   catches exceptions from individual rules.
 - `ValidationFinding` has the rule id, severity, message, an optional
-  `GeoPosition` or `BoundingBox`, and a related feature id.
-- `ValidationSeverity` and `ValidationReport`.
+  `GeoPosition` or `BoundingBox`, a related feature id, and `ExpectedBy`: the
+  clause that says to expect the finding (for example S-65 Annex C §4.8.10),
+  or `null`.
+- `ValidationSeverity` is ordered `Info < Warning < Error < Critical`; the top
+  three are the S-58 / S-158 check classes.
+- `ValidationReport` holds the findings. Its `Counts` (`ValidationCounts`)
+  counts them by severity with expected findings apart, and `Fails(strict)`
+  is `true` for an unexpected `Critical` or `Error` finding (or `Warning`,
+  with `strict`).
 - `ValidationContext` carries `ReferenceTime` and an optional
   `IServiceProvider` for rules that look across datasets.
 - `ValidationRuleBuilder` builds rules fluently:
-  `RuleFor<T>("rule-id").Check(predicate, message).Build()`, or
+  `RuleFor<T>("rule-id").WithSourceCheck(check).Check(predicate, message).Build()`, or
   `.Yield(producer)` for rules that return several findings.
 
 Each product's rule pack lives in the `Validation/` folder of its

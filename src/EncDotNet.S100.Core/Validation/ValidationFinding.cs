@@ -20,6 +20,10 @@ namespace EncDotNet.S100.Validation;
 /// downstream consumers — such as the viewer's finding layer or an MCP
 /// agent — to surface findings spatially.
 /// </para>
+/// <para>
+/// A finding that a standard says to expect carries
+/// <see cref="ExpectedBy"/>; it is reported but doesn't fail validation.
+/// </para>
 /// </remarks>
 public sealed record ValidationFinding
 {
@@ -60,4 +64,21 @@ public sealed record ValidationFinding
     /// <c>gml:id</c>).
     /// </summary>
     public string? RelatedFeatureId { get; init; }
+
+    /// <summary>
+    /// The clause that says to expect this finding, or <see langword="null"/>
+    /// for an ordinary finding. For example, S-65 Annex C §4.8.10 tells
+    /// producers of S-101 → S-57 conversions to ignore some S-58 Check 2000
+    /// errors, so the converter marks those findings
+    /// <c>"S-65 Annex C §4.8.10"</c>.
+    /// </summary>
+    /// <remarks>
+    /// Expected findings are counted apart from their severity
+    /// (<see cref="ValidationCounts.Expected"/>) and never make a report fail.
+    /// See <c>docs/design/enc-validation-checks.md</c> §4.5.
+    /// </remarks>
+    public string? ExpectedBy { get; init; }
+
+    /// <summary><see langword="true"/> when <see cref="ExpectedBy"/> is set.</summary>
+    public bool IsExpected => ExpectedBy is not null;
 }

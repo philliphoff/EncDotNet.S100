@@ -728,7 +728,7 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Per <c>docs/design/non-gml-validation.md</c> §5.1, this override
+    /// Per <c>docs/design/enc-validation-checks.md</c>, this override
     /// defensively wraps the rule-pack call in a try/catch for
     /// <see cref="S100DatasetSchemaException"/>. The realistic failure
     /// mode is the reader throwing inside the constructor (in which

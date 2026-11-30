@@ -138,23 +138,27 @@ public class S100ValidationFindingLayerTests
     {
         var style = new S100ValidationFindingStyle
         {
+            CriticalColor = (10, 11, 12),
             ErrorColor = (1, 2, 3),
             WarningColor = (4, 5, 6),
             InfoColor = (7, 8, 9),
+            ExpectedColor = (13, 14, 15),
         };
         var overlay = new S100ValidationFindingLayer(style);
 
         overlay.Show(new[]
         {
+            Point(ValidationSeverity.Critical),
             Point(ValidationSeverity.Error),
             Point(ValidationSeverity.Warning),
             Point(ValidationSeverity.Info),
+            Point(ValidationSeverity.Critical) with { Expected = true },
         });
 
         var colors = Features(overlay.Layer)
             .Select(f => Rgb(SymbolOf(f)!.Fill!.Color))
             .ToList();
-        Assert.Equal(new[] { (1, 2, 3), (4, 5, 6), (7, 8, 9) }, colors);
+        Assert.Equal(new[] { (10, 11, 12), (1, 2, 3), (4, 5, 6), (7, 8, 9), (13, 14, 15) }, colors);
     }
 
     [Fact]
@@ -192,6 +196,7 @@ public class S100ValidationFindingLayerTests
     {
         var style = S100ValidationFindingStyle.Default;
 
+        Assert.Equal((0x75, 0x0B, 0x1C), Rgb(style.SeverityColor(ValidationSeverity.Critical)));
         Assert.Equal((0xD1, 0x34, 0x38), Rgb(style.SeverityColor(ValidationSeverity.Error)));
         Assert.Equal((0xCA, 0x50, 0x10), Rgb(style.SeverityColor(ValidationSeverity.Warning)));
         Assert.Equal((0x00, 0x7A, 0xCC), Rgb(style.SeverityColor(ValidationSeverity.Info)));

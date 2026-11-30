@@ -1438,7 +1438,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// <remarks>
     /// <para>
     /// Implements the processor integration shape defined by
-    /// <c>docs/design/non-gml-validation.md</c> §9.3: the document is
+    /// <c>docs/design/enc-validation-checks.md</c>: the document is
     /// projected through the spec-vocabulary
     /// <see cref="S101DatasetView"/> façade (design §3.1, option (b))
     /// using the bundled <see cref="FeatureCatalogueDecoder"/> for

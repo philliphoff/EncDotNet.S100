@@ -1,6 +1,8 @@
 using System.Text.Json;
+using EncDotNet.S100.Cli.Commands;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.TestSupport;
+using EncDotNet.S100.Validation;
 using Spectre.Console;
 
 namespace EncDotNet.S100.Cli.Tests;
@@ -70,6 +72,24 @@ public sealed class ValidateCommandTests
         Assert.True(root.GetProperty("rulesAvailable").GetBoolean());
         Assert.True(root.GetProperty("valid").GetBoolean());
         Assert.Equal(JsonValueKind.Array, root.GetProperty("findings").ValueKind);
+        var counts = root.GetProperty("counts");
+        foreach (var name in new[] { "critical", "error", "warning", "info", "expected" })
+            Assert.Equal(0, counts.GetProperty(name).GetInt32());
+    }
+
+    [Theory]
+    [InlineData(1, 0, 0, 0, 0, false, 6)]
+    [InlineData(0, 1, 0, 0, 0, false, 6)]
+    [InlineData(0, 0, 1, 0, 0, false, 0)]
+    [InlineData(0, 0, 1, 0, 0, true, 6)]
+    [InlineData(0, 0, 0, 1, 0, true, 0)]
+    [InlineData(0, 0, 0, 0, 3, true, 0)]
+    public void ExitCodeFor_fails_on_critical_and_error_but_not_expected(
+        int critical, int error, int warning, int info, int expected, bool strict, int exitCode)
+    {
+        var counts = new ValidationCounts(critical, error, warning, info, expected);
+
+        Assert.Equal(exitCode, ValidateCommand.ExitCodeFor(counts, strict));
     }
 
     [Fact]

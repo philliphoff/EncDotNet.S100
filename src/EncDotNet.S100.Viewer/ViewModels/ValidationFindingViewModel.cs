@@ -44,22 +44,33 @@ internal sealed class ValidationFindingViewModel
         _zoomDispatcher = zoomDispatcher;
         SeverityClass = finding.Severity switch
         {
+            ValidationSeverity.Critical => "Critical",
             ValidationSeverity.Error => "Error",
             ValidationSeverity.Warning => "Warning",
             _ => "Info",
         };
         SeverityIcon = finding.Severity switch
         {
+            ValidationSeverity.Critical => "ShieldError",
             ValidationSeverity.Error => "ErrorCircle",
             ValidationSeverity.Warning => "Warning",
             _ => "Info",
         };
         SeverityLabel = finding.Severity switch
         {
+            ValidationSeverity.Critical => Strings.Pane_Validation_Severity_Critical,
             ValidationSeverity.Error => Strings.Pane_Validation_Severity_Error,
             ValidationSeverity.Warning => Strings.Pane_Validation_Severity_Warning,
             _ => Strings.Pane_Validation_Severity_Info,
         };
+        if (finding.IsExpected)
+        {
+            SeverityLabel = string.Format(CultureInfo.CurrentCulture,
+                Strings.Pane_Validation_Severity_ExpectedFormat, SeverityLabel);
+        }
+        ExpectedByLine = finding.ExpectedBy is { } expectedBy
+            ? string.Format(CultureInfo.CurrentCulture, Strings.Pane_Validation_ExpectedByFormat, expectedBy)
+            : string.Empty;
         HasRelatedFeature = !string.IsNullOrEmpty(finding.RelatedFeatureId);
         RelatedFeatureLine = HasRelatedFeature
             ? string.Format(CultureInfo.CurrentCulture, Strings.Pane_Validation_RelatedFeatureFormat,
@@ -79,14 +90,30 @@ internal sealed class ValidationFindingViewModel
     /// <summary>Severity for icon / class binding.</summary>
     public ValidationSeverity Severity => Finding.Severity;
 
-    /// <summary><c>true</c> when this finding is an Error — bound to <c>Classes.Error</c>.</summary>
-    public bool IsError => Finding.Severity == ValidationSeverity.Error;
+    /// <summary>
+    /// <c>true</c> when a standard says to expect this finding
+    /// (<see cref="ValidationFinding.ExpectedBy"/>) — bound to <c>Classes.Expected</c>,
+    /// which greys the icon whatever the severity.
+    /// </summary>
+    public bool IsExpected => Finding.IsExpected;
 
-    /// <summary><c>true</c> when this finding is a Warning — bound to <c>Classes.Warning</c>.</summary>
-    public bool IsWarning => Finding.Severity == ValidationSeverity.Warning;
+    /// <summary>
+    /// Localised "Expected by: …" line naming the clause that says to expect
+    /// the finding. Empty when <see cref="IsExpected"/> is <c>false</c>.
+    /// </summary>
+    public string ExpectedByLine { get; }
 
-    /// <summary><c>true</c> when this finding is Info — bound to <c>Classes.Info</c>.</summary>
-    public bool IsInfo => Finding.Severity == ValidationSeverity.Info;
+    /// <summary><c>true</c> when this finding is Critical and not expected — bound to <c>Classes.Critical</c>.</summary>
+    public bool IsCritical => !IsExpected && Finding.Severity == ValidationSeverity.Critical;
+
+    /// <summary><c>true</c> when this finding is an Error and not expected — bound to <c>Classes.Error</c>.</summary>
+    public bool IsError => !IsExpected && Finding.Severity == ValidationSeverity.Error;
+
+    /// <summary><c>true</c> when this finding is a Warning and not expected — bound to <c>Classes.Warning</c>.</summary>
+    public bool IsWarning => !IsExpected && Finding.Severity == ValidationSeverity.Warning;
+
+    /// <summary><c>true</c> when this finding is Info and not expected — bound to <c>Classes.Info</c>.</summary>
+    public bool IsInfo => !IsExpected && Finding.Severity == ValidationSeverity.Info;
 
     /// <summary>
     /// Localised severity label (e.g. "Error") used in tooltips and
@@ -95,14 +122,14 @@ internal sealed class ValidationFindingViewModel
     public string SeverityLabel { get; }
 
     /// <summary>
-    /// XAML class name (<c>Error</c> / <c>Warning</c> / <c>Info</c>)
+    /// XAML class name (<c>Critical</c> / <c>Error</c> / <c>Warning</c> / <c>Info</c>)
     /// applied to the severity icon for colour theming.
     /// </summary>
     public string SeverityClass { get; }
 
     /// <summary>
     /// Name of the FluentIcon glyph rendered for this severity
-    /// (<c>ErrorCircle</c> / <c>Warning</c> / <c>Info</c>).
+    /// (<c>ShieldError</c> / <c>ErrorCircle</c> / <c>Warning</c> / <c>Info</c>).
     /// </summary>
     public string SeverityIcon { get; }
 

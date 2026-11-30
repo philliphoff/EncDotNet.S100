@@ -6,7 +6,7 @@ namespace EncDotNet.S100.Datasets.S101.Validation;
 /// <remarks>
 /// <para>
 /// Implements the façade contract described in
-/// <c>docs/design/non-gml-validation.md</c> §3.1 (input model option (b)).
+/// <c>docs/design/enc-validation-checks.md</c> (input model option (b)).
 /// Rules read feature-type acronyms and attribute acronyms; the
 /// raw record (with numeric codes, complex-attribute marker rows,
 /// spatial-record references, etc.) is reachable through the

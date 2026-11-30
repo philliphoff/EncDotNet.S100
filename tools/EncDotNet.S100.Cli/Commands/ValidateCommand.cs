@@ -41,7 +41,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         public string Format { get; init; } = "text";
 
         [CommandOption("--strict")]
-        [Description("Treat warnings as failures: exit non-zero when any warning (not just error) is present.")]
+        [Description("Treat warnings as failures: exit non-zero when any warning (not just a critical or error finding) is present. Expected findings never fail.")]
         [DefaultValue(false)]
         public bool Strict { get; init; }
 
@@ -432,31 +432,37 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         table.AddColumn("Rule");
         table.AddColumn("Message");
         table.AddColumn("Location");
+        bool anyExpected = kept.Any(f => f.IsExpected);
+        if (anyExpected)
+            table.AddColumn("Expected by");
 
         foreach (var finding in kept)
         {
-            table.AddRow(
-                SeverityMarkup(finding.Severity),
+            var cells = new List<string>
+            {
+                SeverityMarkup(finding),
                 Markup.Escape(finding.RuleId),
                 Markup.Escape(finding.Message),
-                Markup.Escape(FormatLocation(finding)));
+                Markup.Escape(FormatLocation(finding)),
+            };
+            if (anyExpected)
+                cells.Add(Markup.Escape(finding.ExpectedBy ?? string.Empty));
+            table.AddRow(cells.ToArray());
         }
 
         AnsiConsole.Write(table);
 
-        int errors = kept.Count(f => f.Severity == ValidationSeverity.Error);
-        int warnings = kept.Count(f => f.Severity == ValidationSeverity.Warning);
-        int infos = kept.Count(f => f.Severity == ValidationSeverity.Info);
+        var counts = ValidationCounts.Count(kept);
         int rulesWithFindings = kept.Select(f => f.RuleId).Distinct().Count();
 
         AnsiConsole.MarkupLineInterpolated(
-            $"[grey]{report.RulesEvaluated} rule(s) evaluated, {rulesWithFindings} with findings:[/] [red]{errors} error(s)[/], [yellow]{warnings} warning(s)[/], [blue]{infos} info[/].");
+            $"[grey]{report.RulesEvaluated} rule(s) evaluated, {rulesWithFindings} with findings:[/] [maroon]{counts.Critical} critical[/], [red]{counts.Error} error(s)[/], [yellow]{counts.Warning} warning(s)[/], [blue]{counts.Info} info[/], [grey]{counts.Expected} expected[/].");
 
         if (suppressedCount > 0)
             AnsiConsole.MarkupLineInterpolated(
                 $"[grey]{suppressedCount} finding(s) suppressed via --suppress {Markup.Escape(string.Join(",", suppressPatterns))}.[/]");
 
-        return Failed(kept, strict) ? FindingsExitCode : 0;
+        return ExitCodeFor(counts, strict);
     }
 
     private static int EmitJson(SpecRef spec, ValidationReport? report, bool strict, IReadOnlyList<string> suppressPatterns)
@@ -465,6 +471,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             ? []
             : Partition(report, suppressPatterns).Kept;
         int suppressedCount = report is null ? 0 : report.Findings.Count - kept.Count;
+        var counts = ValidationCounts.Count(kept);
 
         var payload = new ValidatePayload(
             Specification: spec.Name,
@@ -472,7 +479,8 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             RulesAvailable: report is not null,
             RulesEvaluated: report?.RulesEvaluated ?? 0,
             RulesWithFindings: kept.Select(f => f.RuleId).Distinct().Count(),
-            Valid: report is null || kept.Count == 0,
+            Valid: report is null || counts.Unexpected == 0,
+            Counts: new CountsPayload(counts.Critical, counts.Error, counts.Warning, counts.Info, counts.Expected),
             SuppressedPatterns: suppressPatterns.Count > 0 ? suppressPatterns.ToArray() : null,
             SuppressedCount: suppressedCount,
             Findings: kept
@@ -480,6 +488,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                     RuleId: f.RuleId,
                     Severity: f.Severity.ToString(),
                     Message: f.Message,
+                    ExpectedBy: f.ExpectedBy,
                     DatasetId: f.DatasetId,
                     RelatedFeatureId: f.RelatedFeatureId,
                     Point: f.Point is { } p ? new PointPayload(p.Latitude, p.Longitude) : null,
@@ -489,7 +498,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                 .ToArray());
 
         Console.Out.WriteLine(JsonSerializer.Serialize(payload, Json.ValidatePayload));
-        return report is not null && Failed(kept, strict) ? FindingsExitCode : 0;
+        return report is null ? 0 : ExitCodeFor(counts, strict);
     }
 
     /// <summary>
@@ -511,9 +520,15 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         return (kept, report.Findings.Count - kept.Length);
     }
 
-    private static bool Failed(IReadOnlyCollection<ValidationFinding> findings, bool strict) =>
-        findings.Any(f => f.Severity == ValidationSeverity.Error)
-        || (strict && findings.Any(f => f.Severity == ValidationSeverity.Warning));
+    /// <summary>
+    /// Maps the retained findings' counts to the command's exit code:
+    /// <see cref="FindingsExitCode"/> when an unexpected Critical or Error
+    /// finding (or, with <paramref name="strict"/>, a Warning) is present;
+    /// otherwise 0. Expected findings (<see cref="ValidationFinding.ExpectedBy"/>)
+    /// and Info findings never fail.
+    /// </summary>
+    internal static int ExitCodeFor(ValidationCounts counts, bool strict) =>
+        counts.Fails(strict) ? FindingsExitCode : 0;
 
     private static string FormatLocation(ValidationFinding finding)
     {
@@ -529,12 +544,17 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         return string.Empty;
     }
 
-    private static string SeverityMarkup(ValidationSeverity severity) => severity switch
+    private static string SeverityMarkup(ValidationFinding finding)
     {
-        ValidationSeverity.Error => "[red]error[/]",
-        ValidationSeverity.Warning => "[yellow]warning[/]",
-        _ => "[blue]info[/]",
-    };
+        var label = finding.Severity switch
+        {
+            ValidationSeverity.Critical => "[maroon]critical[/]",
+            ValidationSeverity.Error => "[red]error[/]",
+            ValidationSeverity.Warning => "[yellow]warning[/]",
+            _ => "[blue]info[/]",
+        };
+        return finding.IsExpected ? $"{label} [grey](expected)[/]" : label;
+    }
 
     private static void ReportException(
         string label, Exception ex, OutputFormat format, bool debug, bool warning = false)
@@ -595,6 +615,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         int RulesEvaluated,
         int RulesWithFindings,
         bool Valid,
+        CountsPayload Counts,
         string[]? SuppressedPatterns,
         int SuppressedCount,
         IReadOnlyList<FindingPayload> Findings);
@@ -603,10 +624,13 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         string RuleId,
         string Severity,
         string Message,
+        string? ExpectedBy,
         string? DatasetId,
         string? RelatedFeatureId,
         PointPayload? Point,
         BoxPayload? BoundingBox);
+
+    private sealed record CountsPayload(int Critical, int Error, int Warning, int Info, int Expected);
 
     private sealed record PointPayload(double Latitude, double Longitude);
 

@@ -13,7 +13,7 @@ namespace EncDotNet.S100.Datasets.S57.Validation;
 /// <remarks>
 /// <para>
 /// This is the V-5 rule pack as defined in
-/// <c>docs/design/non-gml-validation.md</c> §6.5. Most S-57 quality is
+/// <c>docs/design/enc-validation-checks.md</c>. Most S-57 quality is
 /// best assessed <i>after</i> translation: <c>S57DatasetProcessor.Validate()</c>
 /// composes findings from this pack with findings from
 /// <c>EncDotNet.S100.Datasets.S101.Validation.S101DatasetRules.Default</c>

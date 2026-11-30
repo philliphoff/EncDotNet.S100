@@ -13,7 +13,7 @@ namespace EncDotNet.S100.Datasets.S111.Validation;
 /// <remarks>
 /// <para>
 /// This is the V-3 rule pack as defined in
-/// <c>docs/design/non-gml-validation.md</c> §6.3. Rules read off the
+/// <c>docs/design/enc-validation-checks.md</c>. Rules read off the
 /// strongly-typed <see cref="S111Dataset"/> produced by
 /// <see cref="S111DatasetReader"/>; structural-schema failures the
 /// reader cannot tolerate are thrown as

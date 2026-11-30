@@ -47,6 +47,14 @@ public interface IValidationRule<in TModel>
     ValidationSeverity DefaultSeverity { get; }
 
     /// <summary>
+    /// The published check this rule implements (for example IHO S-58
+    /// Ed 8.0.0 check <c>1504a</c>), or <see langword="null"/> for a rule with
+    /// no counterpart in a check catalogue. See
+    /// <c>docs/design/enc-validation-checks.md</c> §4.1.
+    /// </summary>
+    ValidationCheckReference? SourceCheck { get; }
+
+    /// <summary>
     /// Evaluates the rule against <paramref name="model"/>, returning all
     /// findings produced. Returns an empty sequence when no issues are
     /// found.

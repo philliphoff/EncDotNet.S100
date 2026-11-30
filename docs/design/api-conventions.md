@@ -325,9 +325,11 @@ number is a contract:
 
 For a purely in-memory enum whose value is never observed as a number, leave
 the ordinals implicit — adding `= 0, = 1, …` that merely restate the default
-is noise. `DiagnosticSeverity` and `ValidationSeverity` are compared only by
-equality (`== Error`), never by ordinal, and are never persisted, so they stay
-implicit.
+is noise. `DiagnosticSeverity` is compared only by equality (`== Error`) and
+is never persisted, so it stays implicit. `ValidationSeverity` is compared by
+order (`Info < Warning < Error < Critical`, pinned by a test), but only the
+declaration order matters and it is never persisted, so it stays implicit
+too.
 
 When an enum crosses a **JSON** boundary (MCP tools, settings files), prefer
 serializing it *as a string* via `JsonStringEnumConverter` rather than relying

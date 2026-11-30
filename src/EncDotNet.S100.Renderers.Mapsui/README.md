@@ -404,14 +404,16 @@ map.Layers.Add(findings.Layer);
 // (skipped).
 findings.Show(report.Findings
     .Where(f => f.Point is not null || f.BoundingBox is not null)
-    .Select(f => new S100ValidationFinding(f.Severity, f.Point, f.BoundingBox)));
+    .Select(f => new S100ValidationFinding(f.Severity, f.Point, f.BoundingBox, f.IsExpected)));
 // findings.Clear(); // Remove the findings.
 ```
 
 Pass WGS-84 locations; the layer projects them to EPSG:3857. Each `Show`
 replaces the overlay's contents. `S100ValidationFindingStyle` sets the severity
 colours, the point marker and halo, and the box outline and fill alpha; the
-default uses red for errors, amber for warnings and blue for information.
+default uses dark red for critical findings, red for errors, amber for warnings
+and blue for information. An expected finding (`Expected` set, from
+`ValidationFinding.ExpectedBy`) is grey whatever its severity.
 
 ## Navigate the viewport
 

@@ -6,6 +6,21 @@ month. For package versions and release assets, see
 
 ## November 2026
 
+- **Critical validation findings and expected findings.** Validation has a
+  fourth severity, **Critical**, above Error, matching the S-58 and S-158
+  check classes. `s100 validate` fails on critical findings as it does on
+  errors, and its summary and JSON `counts` give critical and expected
+  findings. A finding with `ExpectedBy` set, such as an S-58 Check 2000 error
+  that S-65 Annex C says to ignore in a converted cell, is reported but
+  counted apart and never fails. A rule can name the published check it
+  implements (`IValidationRule.SourceCheck`, set with
+  `ValidationRuleBuilder.WithSourceCheck`). In SoundCharts a dataset with
+  critical findings loads and draws as normal; its row shows a Critical badge
+  with their count, the Validation tab counts them, and the map overlay draws
+  them in dark red and expected findings in grey. `select_dataset` reports
+  `criticals` and `expected`
+  ([#1828](https://github.com/philliphoff/EncDotNet.S100/issues/1828)).
+
 - **A time per split map.** Each map of a split now has its own time, so one
   map can show low water and the other high water. Each map's header shows
   its time in a chip (**Live +6 h** for a map following now at an offset,

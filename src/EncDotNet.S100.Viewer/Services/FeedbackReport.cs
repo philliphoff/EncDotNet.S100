@@ -162,12 +162,14 @@ internal sealed record FeedbackViewportInfo(
 /// <param name="DisplayName">User-facing dataset name (no full path).</param>
 /// <param name="ProductSpec">S-1xx product spec code.</param>
 /// <param name="IsVisible">Whether the dataset layer is currently shown.</param>
-/// <param name="ValidationErrorCount">Validation findings of error severity.</param>
+/// <param name="ValidationCriticalCount">Validation findings of critical severity, not counting expected ones.</param>
+/// <param name="ValidationErrorCount">Validation findings of error severity, not counting expected ones.</param>
 /// <param name="ValidationWarningCount">Validation findings of warning severity.</param>
 internal sealed record FeedbackDatasetInfo(
     string DisplayName,
     string ProductSpec,
     bool IsVisible,
+    int ValidationCriticalCount,
     int ValidationErrorCount,
     int ValidationWarningCount);
 

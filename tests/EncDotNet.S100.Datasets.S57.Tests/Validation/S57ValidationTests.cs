@@ -14,7 +14,7 @@ namespace EncDotNet.S100.Datasets.S57.Tests.Validation;
 /// </summary>
 /// <remarks>
 /// Implements the test sketch in
-/// <c>docs/design/non-gml-validation.md</c> §11 V-5. Fixtures are
+/// <c>docs/design/enc-validation-checks.md</c>. Fixtures are
 /// built in-memory; no real S-57 datasets are required.
 /// </remarks>
 public class S57ValidationTests

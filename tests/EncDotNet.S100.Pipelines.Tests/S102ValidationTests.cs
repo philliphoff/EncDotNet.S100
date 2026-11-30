@@ -490,6 +490,32 @@ public class S102ValidationTests
     // ----- ConcatReports -----
 
     [Fact]
+    public void ConcatReports_Rebadge_Keeps_Critical_Severity_And_ExpectedBy()
+    {
+        var a = new ValidationReport(
+            [new ValidationFinding { RuleId = "A-1", Severity = ValidationSeverity.Critical, Message = "first" }],
+            RulesEvaluated: 1,
+            RulesWithFindings: 1);
+        var b = new ValidationReport(
+            [new ValidationFinding
+            {
+                RuleId = "S58-2000",
+                Severity = ValidationSeverity.Error,
+                Message = "second",
+                ExpectedBy = "S-65 Annex C §4.8.10",
+            }],
+            RulesEvaluated: 1,
+            RulesWithFindings: 1);
+
+        var combined = ConcatReports.Concat(a, b, rebadgePrefix: "X/");
+
+        Assert.Equal(ValidationSeverity.Critical, combined.Findings[0].Severity);
+        Assert.Equal("X/S58-2000", combined.Findings[1].RuleId);
+        Assert.Equal("S-65 Annex C §4.8.10", combined.Findings[1].ExpectedBy);
+        Assert.Equal(new ValidationCounts(Critical: 1, Error: 0, Warning: 0, Info: 0, Expected: 1), combined.Counts);
+    }
+
+    [Fact]
     public void ConcatReports_Sums_Counters_And_Preserves_Order()
     {
         var a = new ValidationReport(

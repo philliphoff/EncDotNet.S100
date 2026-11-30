@@ -1047,7 +1047,7 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
     /// </summary>
     /// <remarks>
     /// <para>
-    /// Per <c>docs/design/non-gml-validation.md</c> §5.1 and §5.3,
+    /// Per <c>docs/design/enc-validation-checks.md</c>,
     /// this override surfaces reader-time projection diagnostics under
     /// reserved rule ids:
     /// </para>

@@ -24,7 +24,7 @@ public class FeedbackReportingTests
                 : null,
             Datasets = new[]
             {
-                new FeedbackDatasetInfo("US5MA1BO", "S-101", true, 0, 2),
+                new FeedbackDatasetInfo("US5MA1BO", "S-101", true, 0, 0, 2),
             },
             LastError = withError
                 ? new FeedbackErrorInfo(

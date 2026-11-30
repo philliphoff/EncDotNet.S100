@@ -56,7 +56,7 @@ public class ValidationRuleSetTests
         Assert.Equal("test.fail", finding.RuleId);
         Assert.Equal(ValidationSeverity.Error, finding.Severity);
         Assert.Equal("value is non-positive", finding.Message);
-        Assert.True(report.HasErrors);
+        Assert.True(report.Counts.Error > 0);
         Assert.False(report.IsValid);
         Assert.Equal(1, report.RulesWithFindings);
     }
@@ -78,8 +78,8 @@ public class ValidationRuleSetTests
         Assert.Equal(2, report.RulesEvaluated);
         Assert.Equal(2, report.RulesWithFindings);
         Assert.Equal(2, report.Findings.Count);
-        Assert.True(report.HasErrors);
-        Assert.True(report.HasWarnings);
+        Assert.True(report.Counts.Error > 0);
+        Assert.True(report.Counts.Warning > 0);
     }
 
     [Fact]
@@ -181,15 +181,14 @@ public class ValidationRuleSetTests
         Assert.Single(report.FindingsOfSeverity(ValidationSeverity.Error));
         Assert.Single(report.FindingsOfSeverity(ValidationSeverity.Warning));
         Assert.Single(report.FindingsOfSeverity(ValidationSeverity.Info));
-        Assert.True(report.HasErrors);
-        Assert.True(report.HasWarnings);
+        Assert.True(report.Counts.Error > 0);
+        Assert.True(report.Counts.Warning > 0);
     }
 
     [Fact]
     public void Report_Empty_IsValid()
     {
         Assert.True(ValidationReport.Empty.IsValid);
-        Assert.False(ValidationReport.Empty.HasErrors);
-        Assert.False(ValidationReport.Empty.HasWarnings);
+        Assert.Equal(default, ValidationReport.Empty.Counts);
     }
 }

@@ -1622,7 +1622,9 @@ s100 validate <dataset-or-exchange-set> [options]
 **A dataset file** is checked against its product specification's rule pack.
 Each finding has a rule id that traces to the specification (for example
 `S127-R-2.1`), a severity, a message, and, where the rule can locate the
-problem, a feature id or position. The result depends only on the dataset,
+problem, a feature id or position. The severities, from most to least severe,
+are `critical`, `error`, `warning` and `info`. The first three are the check
+classes of IHO S-58 and S-158. The result depends only on the dataset,
 not on palette or time step. A specification with no rule pack, such as S-401,
 reports that no rules are available and exits with code `0`. That's different
 from a dataset that was checked and passed.
@@ -1644,7 +1646,7 @@ packs; validate them one at a time.
 |---|---|---|
 | `--format <format>` | `text` | `text` prints a table. `json` prints a report for scripts and CI. |
 | `--suppress <patterns>` | none | Drops findings whose rule id matches, comma-separated, for example `--suppress S101-R-1.2,S101-R-3.2` or `--suppress "S101-*"`. |
-| `--strict` | off | Fails on warnings as well as errors. For an exchange set, also fails unsigned files, files without a checksum, and signatures from a signer that isn't verified. |
+| `--strict` | off | Fails on warnings as well as critical and error findings. For an exchange set, also fails unsigned files, files without a checksum, and signatures from a signer that isn't verified. |
 | `--trust-root <path>` | none | Trusts a Scheme Administrator root certificate, a DER or PEM file, when verifying an S-100 exchange set. Repeat it to trust several. See below. |
 | `--no-updates` | off | Validates an S-101 base cell without its update files. See [S-101 updates](#s-101-updates). |
 | `--debug` | off | Prints full stack traces on error. |
@@ -1682,9 +1684,18 @@ feature catalogue version mismatch, so the remaining findings stand out.
 Suppressed findings are left out of the report and the exit code, and the
 summary line says how many were suppressed.
 
-`validate` exits with code `0` when no error-severity findings remain. Warnings
-and information findings are reported but don't fail unless you pass
+`validate` exits with code `0` when no critical or error findings remain.
+Warnings and information findings are reported but don't fail unless you pass
 `--strict`. Failing findings exit with code `6`.
+
+Some findings are *expected*: a standard says they will occur and can be
+ignored. For example, S-65 Annex C tells producers to ignore some S-58
+Check 2000 errors in S-57 cells converted from S-101. An expected finding
+names that clause in its **Expected by** column (`expectedBy` in JSON). It's
+counted as expected rather than by its severity, and it never fails
+`validate`, even with `--strict`. The summary line counts critical, error,
+warning, info and expected findings, and the JSON report gives the same counts
+in `counts`.
 
 ## route check
 

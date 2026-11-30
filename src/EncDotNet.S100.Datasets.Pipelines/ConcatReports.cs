@@ -12,7 +12,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// per-spec dataset processors that run more than one rule pack (for
 /// example, S-57 running both <c>S57PreTranslationRules</c> against the
 /// raw document and <c>S101DatasetRules</c> against the translated
-/// document — see <c>docs/design/non-gml-validation.md</c> §9.3) can
+/// document — see <c>docs/design/enc-validation-checks.md</c>) can
 /// concatenate their results uniformly.
 /// </summary>
 /// <remarks>
@@ -37,6 +37,12 @@ internal static class ConcatReports
     /// findings inherited from the translated S-101 document
     /// (<c>"S101-as-S57/"</c>) so downstream filters can distinguish
     /// native vs. translated rule sources.</param>
+    /// <remarks>
+    /// Every other field of a finding, including its
+    /// <see cref="ValidationFinding.Severity"/> and
+    /// <see cref="ValidationFinding.ExpectedBy"/>, is kept, so the combined
+    /// report's <see cref="ValidationReport.Counts"/> are the sum of the inputs'.
+    /// </remarks>
     /// <returns>
     /// A combined report whose <see cref="ValidationReport.RulesEvaluated"/>
     /// and <see cref="ValidationReport.RulesWithFindings"/> are the
