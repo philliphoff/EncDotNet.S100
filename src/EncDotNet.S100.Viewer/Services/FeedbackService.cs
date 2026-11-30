@@ -130,6 +130,7 @@ internal sealed class FeedbackService : IFeedbackService
                 // The map the user reports on is the active one, whose view
                 // the report carries too (split map step 2 §2.6).
                 IsVisible: _activeMap.Shows(entry),
+                ValidationCriticalCount: entry.ValidationCriticalCount,
                 ValidationErrorCount: entry.ValidationErrorCount,
                 ValidationWarningCount: entry.ValidationWarningCount));
         }

@@ -13,7 +13,7 @@ namespace EncDotNet.S100.Datasets.S101.Validation;
 /// <remarks>
 /// <para>
 /// Implements the input-model decision recorded in
-/// <c>docs/design/non-gml-validation.md</c> §3.1 — option (b),
+/// <c>docs/design/enc-validation-checks.md</c> — option (b),
 /// "thin spec-aligned façade". The façade is constructed once per
 /// dataset by <see cref="From(S101Document, FeatureCatalogueDecoder?)"/>;
 /// rule packs (e.g. <see cref="S101DatasetRules"/>) read from

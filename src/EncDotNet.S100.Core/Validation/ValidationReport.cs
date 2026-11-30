@@ -12,14 +12,27 @@ public sealed record ValidationReport(
     int RulesEvaluated,
     int RulesWithFindings)
 {
-    /// <summary>True when no rule emitted a finding.</summary>
-    public bool IsValid => Findings.Count == 0;
+    /// <summary>
+    /// Finding counts by severity, with expected findings
+    /// (<see cref="ValidationFinding.ExpectedBy"/>) counted apart.
+    /// </summary>
+    public ValidationCounts Counts => ValidationCounts.Count(Findings);
 
-    /// <summary>True when any finding has severity <see cref="ValidationSeverity.Error"/>.</summary>
-    public bool HasErrors => Findings.Any(f => f.Severity == ValidationSeverity.Error);
+    /// <summary>
+    /// True when no rule emitted a finding other than expected ones
+    /// (<see cref="ValidationFinding.ExpectedBy"/>).
+    /// </summary>
+    public bool IsValid => Findings.All(f => f.IsExpected);
 
-    /// <summary>True when any finding has severity <see cref="ValidationSeverity.Warning"/>.</summary>
-    public bool HasWarnings => Findings.Any(f => f.Severity == ValidationSeverity.Warning);
+    /// <summary>
+    /// True when the report fails: it has an unexpected
+    /// <see cref="ValidationSeverity.Critical"/> or
+    /// <see cref="ValidationSeverity.Error"/> finding, or, when
+    /// <paramref name="strict"/> is set, an unexpected
+    /// <see cref="ValidationSeverity.Warning"/>.
+    /// </summary>
+    /// <param name="strict">Treat warnings as failures.</param>
+    public bool Fails(bool strict = false) => Counts.Fails(strict);
 
     /// <summary>Returns findings filtered to a particular severity.</summary>
     public IEnumerable<ValidationFinding> FindingsOfSeverity(ValidationSeverity severity)

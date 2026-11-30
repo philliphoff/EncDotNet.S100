@@ -85,9 +85,11 @@ internal enum DatasetValidationState
 /// <param name="Tab">The inspector tab shown, afterwards.</param>
 /// <param name="Deferred">True for an exchange-set cell that loads only once it is in view.</param>
 /// <param name="ValidationState">Whether validation has run.</param>
-/// <param name="Errors">Error findings.</param>
-/// <param name="Warnings">Warning findings.</param>
-/// <param name="Infos">Info findings.</param>
+/// <param name="Criticals">Critical findings, not counting expected ones.</param>
+/// <param name="Errors">Error findings, not counting expected ones.</param>
+/// <param name="Warnings">Warning findings, not counting expected ones.</param>
+/// <param name="Infos">Info findings, not counting expected ones.</param>
+/// <param name="Expected">Findings a standard says to expect (<c>ValidationFinding.ExpectedBy</c>), of any severity.</param>
 /// <param name="Located">Findings with a location, drawn by the map's validation overlay.</param>
 /// <param name="Message">The Validation tab's heading: its counts summary, or its empty-state message.</param>
 internal sealed record DatasetSelectionOutcome(
@@ -97,9 +99,11 @@ internal sealed record DatasetSelectionOutcome(
     DatasetInspectorTab Tab,
     bool Deferred,
     DatasetValidationState ValidationState,
+    int Criticals,
     int Errors,
     int Warnings,
     int Infos,
+    int Expected,
     int Located,
     string? Message);
 
@@ -288,9 +292,11 @@ internal sealed class ViewerDatasetStateController : IViewerDatasetStateControll
             tab,
             entry.IsDeferred,
             state,
+            entry.ValidationCriticalCount,
             entry.ValidationErrorCount,
             entry.ValidationWarningCount,
             entry.ValidationInfoCount,
+            entry.ValidationExpectedCount,
             entry.Findings.Count(f => f.HasSpatialLocation),
             message);
     }

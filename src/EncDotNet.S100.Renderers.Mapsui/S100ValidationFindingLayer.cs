@@ -20,10 +20,16 @@ namespace EncDotNet.S100.Renderers.Mapsui;
 /// <param name="Severity">Severity, which selects the marker/outline colour.</param>
 /// <param name="Point">Optional WGS-84 point the finding refers to.</param>
 /// <param name="BoundingBox">Optional WGS-84 bounding rectangle the finding refers to.</param>
+/// <param name="Expected">
+/// True for a finding a standard says to expect
+/// (<see cref="ValidationFinding.ExpectedBy"/>); it's drawn in
+/// <see cref="S100ValidationFindingStyle.ExpectedColor"/> instead of its severity's colour.
+/// </param>
 public readonly record struct S100ValidationFinding(
     ValidationSeverity Severity,
     GeoPosition? Point,
-    BoundingBox? BoundingBox);
+    BoundingBox? BoundingBox,
+    bool Expected = false);
 
 /// <summary>
 /// A reusable Mapsui overlay layer that plots a dataset's spatially-located
@@ -102,7 +108,7 @@ public sealed class S100ValidationFindingLayer
         var features = new List<IFeature>();
         foreach (var finding in findings)
         {
-            var accent = _style.SeverityColor(finding.Severity);
+            var accent = _style.FindingColor(finding);
             var color = new MapsuiColor(accent.R, accent.G, accent.B);
 
             if (finding.BoundingBox is { } bbox)

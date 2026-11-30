@@ -870,52 +870,76 @@ internal sealed partial class DatasetEntry : ViewModelBase
     public int ValidationFindingCount =>
         Validation?.Findings.Count > 0 ? Validation.Findings.Count : 0;
 
-    /// <summary>Number of <see cref="ValidationSeverity.Error"/> findings.</summary>
-    public int ValidationErrorCount =>
-        Validation?.Findings.Count > 0
-            ? Validation.Findings.Count(f => f.Severity == ValidationSeverity.Error)
-            : 0;
+    /// <summary>
+    /// Finding counts by severity, with expected findings
+    /// (<see cref="ValidationFinding.ExpectedBy"/>) counted apart. All zero
+    /// when no rule pack ran.
+    /// </summary>
+    public ValidationCounts ValidationCounts => Validation?.Counts ?? default;
 
-    /// <summary>Number of <see cref="ValidationSeverity.Warning"/> findings.</summary>
-    public int ValidationWarningCount =>
-        Validation?.Findings.Count > 0
-            ? Validation.Findings.Count(f => f.Severity == ValidationSeverity.Warning)
-            : 0;
+    /// <summary>Number of unexpected <see cref="ValidationSeverity.Critical"/> findings.</summary>
+    public int ValidationCriticalCount => ValidationCounts.Critical;
 
-    /// <summary>Number of <see cref="ValidationSeverity.Info"/> findings.</summary>
-    public int ValidationInfoCount =>
-        Validation?.Findings.Count > 0
-            ? Validation.Findings.Count(f => f.Severity == ValidationSeverity.Info)
-            : 0;
+    /// <summary>Number of unexpected <see cref="ValidationSeverity.Error"/> findings.</summary>
+    public int ValidationErrorCount => ValidationCounts.Error;
+
+    /// <summary>Number of unexpected <see cref="ValidationSeverity.Warning"/> findings.</summary>
+    public int ValidationWarningCount => ValidationCounts.Warning;
+
+    /// <summary>Number of unexpected <see cref="ValidationSeverity.Info"/> findings.</summary>
+    public int ValidationInfoCount => ValidationCounts.Info;
+
+    /// <summary>Number of expected findings (<see cref="ValidationFinding.ExpectedBy"/>), of any severity.</summary>
+    public int ValidationExpectedCount => ValidationCounts.Expected;
 
     /// <summary><c>true</c> when the report contains at least one finding.</summary>
     public bool HasValidationFindings => ValidationFindingCount > 0;
 
     /// <summary>
     /// Drives the badge severity class: <c>true</c> when at least one
-    /// Error finding exists. Wired to a <c>Classes.Error</c> binding on
-    /// the badge Border so styling stays in XAML — no value converter.
+    /// unexpected Critical finding exists. Wired to a <c>Classes.Critical</c>
+    /// binding on the badge Border so styling stays in XAML — no value converter.
     /// </summary>
-    public bool BadgeIsError => ValidationErrorCount > 0;
+    public bool BadgeIsCritical => ValidationCriticalCount > 0;
 
-    /// <summary><c>true</c> when there are warnings but no errors.</summary>
-    public bool BadgeIsWarning => ValidationErrorCount == 0 && ValidationWarningCount > 0;
+    /// <summary><c>true</c> when there are errors but no critical findings.</summary>
+    public bool BadgeIsError => ValidationCriticalCount == 0 && ValidationErrorCount > 0;
 
-    /// <summary><c>true</c> when only info-severity findings are present.</summary>
+    /// <summary><c>true</c> when there are warnings but no critical or error findings.</summary>
+    public bool BadgeIsWarning =>
+        ValidationCriticalCount == 0 && ValidationErrorCount == 0 && ValidationWarningCount > 0;
+
+    /// <summary>
+    /// <c>true</c> when only info-severity or expected findings are present.
+    /// </summary>
     public bool BadgeIsInfo =>
-        ValidationErrorCount == 0 && ValidationWarningCount == 0 && ValidationInfoCount > 0;
+        ValidationCriticalCount == 0 && ValidationErrorCount == 0 && ValidationWarningCount == 0
+        && ValidationInfoCount + ValidationExpectedCount > 0;
 
     /// <summary>
     /// Localised tooltip for the count badge, e.g.
-    /// <c>"3 validation findings (1 errors, 2 warnings, 0 info)"</c>.
+    /// <c>"3 validation findings (0 critical, 1 errors, 2 warnings, 0 info, 0 expected)"</c>.
     /// </summary>
     public string ValidationBadgeTooltip => string.Format(
         CultureInfo.CurrentCulture,
         Strings.Tooltip_ValidationBadge,
         ValidationFindingCount,
+        ValidationCriticalCount,
         ValidationErrorCount,
         ValidationWarningCount,
-        ValidationInfoCount);
+        ValidationInfoCount,
+        ValidationExpectedCount);
+
+    /// <summary>
+    /// Localised tooltip and accessible name for the dataset row's Critical
+    /// badge, e.g. <c>"2 critical validation findings"</c>. The badge shows
+    /// only when <see cref="BadgeIsCritical"/>; the dataset still loads and
+    /// draws as normal.
+    /// </summary>
+    public string ValidationCriticalBadgeTooltip => string.Format(
+        CultureInfo.CurrentCulture,
+        Strings.Tooltip_ValidationCriticalBadge,
+        ValidationCriticalCount);
 
     /// <summary>
     /// Localised counts summary shown above the findings list when
@@ -925,9 +949,11 @@ internal sealed partial class DatasetEntry : ViewModelBase
         CultureInfo.CurrentCulture,
         Strings.Pane_Validation_CountsSummaryFormat,
         ValidationFindingCount,
+        ValidationCriticalCount,
         ValidationErrorCount,
         ValidationWarningCount,
-        ValidationInfoCount);
+        ValidationInfoCount,
+        ValidationExpectedCount);
 
     /// <summary>
     /// Localised message rendered when the Findings list is empty —
@@ -971,14 +997,19 @@ internal sealed partial class DatasetEntry : ViewModelBase
         OnPropertyChanged(nameof(Findings));
         OnPropertyChanged(nameof(HasValidationRulePack));
         OnPropertyChanged(nameof(ValidationFindingCount));
+        OnPropertyChanged(nameof(ValidationCounts));
+        OnPropertyChanged(nameof(ValidationCriticalCount));
         OnPropertyChanged(nameof(ValidationErrorCount));
         OnPropertyChanged(nameof(ValidationWarningCount));
         OnPropertyChanged(nameof(ValidationInfoCount));
+        OnPropertyChanged(nameof(ValidationExpectedCount));
         OnPropertyChanged(nameof(HasValidationFindings));
+        OnPropertyChanged(nameof(BadgeIsCritical));
         OnPropertyChanged(nameof(BadgeIsError));
         OnPropertyChanged(nameof(BadgeIsWarning));
         OnPropertyChanged(nameof(BadgeIsInfo));
         OnPropertyChanged(nameof(ValidationBadgeTooltip));
+        OnPropertyChanged(nameof(ValidationCriticalBadgeTooltip));
         OnPropertyChanged(nameof(ValidationCountsSummary));
         OnPropertyChanged(nameof(ValidationEmptyStateMessage));
     }

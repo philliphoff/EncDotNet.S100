@@ -15,7 +15,7 @@ namespace EncDotNet.S100.Datasets.S101.Validation;
 /// <remarks>
 /// <para>
 /// This is the V-4 rule pack as defined in
-/// <c>docs/design/non-gml-validation.md</c> §6.4. The pack reads from
+/// <c>docs/design/enc-validation-checks.md</c>. The pack reads from
 /// the thin façade introduced in the same PR (input model option (b),
 /// design §3.1); rules cite the relevant spec clause and the
 /// <c>s101-enc</c> skill review checklist item they implement.

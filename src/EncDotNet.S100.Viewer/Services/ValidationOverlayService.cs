@@ -79,7 +79,7 @@ internal sealed class ValidationOverlayService : IDisposable
         var entry = _trackedEntry;
         var spatial = entry?.Findings
             .Where(f => f.HasSpatialLocation)
-            .Select(f => new S100ValidationFinding(f.Severity, f.Point, f.BoundingBox))
+            .Select(f => new S100ValidationFinding(f.Severity, f.Point, f.BoundingBox, f.IsExpected))
             .ToArray();
 
         if (spatial is not { Length: > 0 })

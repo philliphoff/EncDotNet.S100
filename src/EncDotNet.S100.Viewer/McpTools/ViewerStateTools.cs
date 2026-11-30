@@ -189,10 +189,12 @@ internal sealed record DatasetViewingGroupsDto(
 [Description("A dataset's validation findings, as the inspector's Validation tab shows them.")]
 internal sealed record ValidationSummaryDto(
     [property: Description("'ready' (the rule pack ran; the counts are its findings), 'no_rule_pack' (the spec has no rules yet) or 'not_loaded' (the dataset is still loading, deferred until it is in view, or failed to load; counts are 0).")] string State,
-    [property: Description("Total findings.")] int Total,
-    [property: Description("Error findings.")] int Errors,
-    [property: Description("Warning findings.")] int Warnings,
-    [property: Description("Info findings.")] int Infos,
+    [property: Description("Total findings, expected ones included.")] int Total,
+    [property: Description("Critical findings (S-58 / S-158 Critical Error), not counting expected ones.")] int Criticals,
+    [property: Description("Error findings, not counting expected ones.")] int Errors,
+    [property: Description("Warning findings, not counting expected ones.")] int Warnings,
+    [property: Description("Info findings, not counting expected ones.")] int Infos,
+    [property: Description("Findings of any severity that a standard says to expect (for example S-58 Check 2000 errors that S-65 Annex C says to ignore in a converted cell); they don't count as failures.")] int Expected,
     [property: Description("Findings with a location: the markers the map's validation overlay draws for the selected dataset.")] int Located,
     [property: Description("The Validation tab's heading as displayed: its counts summary, or its empty-state message ('No findings.', 'Validation rules not yet defined for S-102.'); null when not loaded.")] string? Message);
 
@@ -620,10 +622,12 @@ internal sealed class SelectDatasetTool(IViewerDatasetStateController datasets)
                 DatasetValidationState.NoRulePack => "no_rule_pack",
                 _ => "not_loaded",
             },
-            outcome.Errors + outcome.Warnings + outcome.Infos,
+            outcome.Criticals + outcome.Errors + outcome.Warnings + outcome.Infos + outcome.Expected,
+            outcome.Criticals,
             outcome.Errors,
             outcome.Warnings,
             outcome.Infos,
+            outcome.Expected,
             outcome.Located,
             outcome.Message));
 }

@@ -282,7 +282,9 @@ public sealed class ViewerStateToolsTests
         cell.SetValidationReport(ReportOf(
             new ValidationFinding { RuleId = "R1", Severity = ValidationSeverity.Error, Message = "a", Point = new EncDotNet.S100.DataModel.GeoPosition(25.0, -80.0) },
             new ValidationFinding { RuleId = "R2", Severity = ValidationSeverity.Warning, Message = "b" },
-            new ValidationFinding { RuleId = "R3", Severity = ValidationSeverity.Warning, Message = "c" }));
+            new ValidationFinding { RuleId = "R3", Severity = ValidationSeverity.Warning, Message = "c" },
+            new ValidationFinding { RuleId = "R4", Severity = ValidationSeverity.Critical, Message = "d" },
+            new ValidationFinding { RuleId = "R5", Severity = ValidationSeverity.Error, Message = "e", ExpectedBy = "S-65 Annex C §4.8.10" }));
         datasets.SelectDataset(other);
         var tool = new SelectDatasetTool(new ViewerDatasetStateController(datasets, new MapSplitControllerAccessor(), Immediate));
 
@@ -293,9 +295,11 @@ public sealed class ViewerStateToolsTests
         Assert.Equal(other.DisplayName, selection.PreviousId);
         Assert.Equal("validation", selection.Tab);
         Assert.Equal("ready", selection.Validation.State);
-        Assert.Equal(3, selection.Validation.Total);
+        Assert.Equal(5, selection.Validation.Total);
+        Assert.Equal(1, selection.Validation.Criticals);
         Assert.Equal(1, selection.Validation.Errors);
         Assert.Equal(2, selection.Validation.Warnings);
+        Assert.Equal(1, selection.Validation.Expected);
         Assert.Equal(1, selection.Validation.Located);
         Assert.Equal(cell.ValidationCountsSummary, selection.Validation.Message);
         Assert.Same(cell, datasets.SelectedEntry);

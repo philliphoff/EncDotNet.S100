@@ -7,7 +7,7 @@ namespace EncDotNet.S100.Datasets.S101.Validation;
 /// <remarks>
 /// <para>
 /// Implements the façade contract described in
-/// <c>docs/design/non-gml-validation.md</c> §3.1 (input model option (b),
+/// <c>docs/design/enc-validation-checks.md</c> (input model option (b),
 /// "thin spec-aligned façade"). Rule authors read attribute acronyms
 /// (e.g. <c>"DRVAL1"</c>) and string values; numeric-code-to-acronym
 /// resolution against <see cref="S101Document.AttributeTypeCatalogue"/>

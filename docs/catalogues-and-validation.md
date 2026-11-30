@@ -114,15 +114,24 @@ uses the S-101 reader but not its rules.
 > [!NOTE]
 > `Validate()` returns `null` when the product has no rule pack. That isn't a
 > pass. A report with no findings (`IsValid`) means the rules ran and found
-> nothing.
+> nothing, apart from expected findings.
 
 The report has these members (namespace `EncDotNet.S100.Validation`):
 
-- `HasErrors` and `HasWarnings` summarize the report.
-  `FindingsOfSeverity(ValidationSeverity.Error)` filters it.
+- `Counts` gives the number of findings of each severity, and of expected
+  findings, as a `ValidationCounts`. `Fails(strict)` is `true` when there is a
+  `Critical` or `Error` finding, or, with `strict`, a `Warning`.
+  `FindingsOfSeverity(ValidationSeverity.Error)` filters the findings.
 - Each finding has a `RuleId` (for example `S124-R-1.1`), a `Severity` and a
   `Message`. Where possible it also has a location (`Point` or `BoundingBox`)
   and the `RelatedFeatureId` it concerns.
+- `ValidationSeverity` is, from least to most severe, `Info`, `Warning`,
+  `Error` or `Critical`, so severities compare with `<` and `>`. `Critical`,
+  `Error` and `Warning` are the check classes of IHO S-58 and S-158.
+- A finding with `ExpectedBy` set is one a standard says to expect, such as an
+  S-58 Check 2000 error that S-65 Annex C says to ignore in a cell converted
+  from S-101 (`ExpectedBy = "S-65 Annex C §4.8.10"`). It counts in
+  `Counts.Expected` instead of its severity and never makes the report fail.
 
 Datasets with positions also get a `{product}-PROJ-AXIS` warning, such as
 `S122-PROJ-AXIS`, when their latitude and longitude were swapped or don't fit
@@ -140,6 +149,9 @@ Rules run against a product's typed model or dataset type. To get one, see
 
 - `Check` reports one pass-or-fail condition.
 - `Yield` reports any number of findings, such as one per offending feature.
+- `WithSourceCheck` records the published check a rule implements, such as
+  `new ValidationCheckReference("S-58", "8.0.0", "1504a")`. The rule's
+  `SourceCheck` returns it, or `null` for a rule with no published check.
 
 ```csharp
 using EncDotNet.S100.Datasets.S124;
