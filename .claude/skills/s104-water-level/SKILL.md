@@ -79,7 +79,9 @@ description: |
    records and metadata checks with the station writer through
    `Writing/S104Encoding`. Both writers refuse a dataset without
    `issueTime`, `waterLevelTrendThreshold` (Table 12-1) or
-   `dataDynamicity` (Table 12-3); `trendInterval` is optional.
+   `dataDynamicity` (Table 12-3); `trendInterval` is optional. Writers
+   refuse `dataDynamicity` 4 (hindcast), dropped from Table 12-10 in
+   Ed 2.0.0; the reader still accepts it. Read leniently, write strictly.
 
 ## Portrayal is SoundCharts' own, by design
 IHO publishes no S-104 Ed 2.0.0 portrayal: the spec treats water levels

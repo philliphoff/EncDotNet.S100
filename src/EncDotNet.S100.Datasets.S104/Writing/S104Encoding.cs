@@ -89,7 +89,9 @@ internal static class S104Encoding
     /// date and vertical datum: the root <c>issueTime</c> and
     /// <c>waterLevelTrendThreshold</c> (Table 12-1) and the instance
     /// <c>dataDynamicity</c> (Table 12-3), plus the ranges of the threshold
-    /// and the optional <c>trendInterval</c>.
+    /// and the optional <c>trendInterval</c>. Data dynamicity must be one of
+    /// the Edition 2.0.0 values (Table 12-10): hindcast (4), which earlier
+    /// editions defined, is refused, although the reader still accepts it.
     /// </summary>
     /// <returns>Why the metadata can't be written, or <c>null</c> when it can.</returns>
     internal static string? CheckMetadata(string? issueTime, double? waterLevelTrendThreshold, int? trendInterval, int? dataDynamicity)
@@ -119,9 +121,14 @@ internal static class S104Encoding
             return "The dataset has no data dynamicity; S-104 Table 12-3 requires dataDynamicity.";
         }
 
+        if (dynamicity == (int)S104DataDynamicity.HydrodynamicHindcast)
+        {
+            return "Data dynamicity 4 (hydrodynamic hindcast) was dropped in Edition 2.0.0; S-104 Table 12-10 allows 1, 2, 3 and 5.";
+        }
+
         if (!Enum.IsDefined((S104DataDynamicity)dynamicity))
         {
-            return $"Data dynamicity {dynamicity} isn't an S-104 value (1 to 5).";
+            return $"Data dynamicity {dynamicity} isn't an S-104 value; S-104 Table 12-10 allows 1, 2, 3 and 5.";
         }
 
         return null;

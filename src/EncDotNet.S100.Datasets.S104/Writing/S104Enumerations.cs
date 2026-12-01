@@ -12,12 +12,17 @@ internal enum S104DataCodingFormat : byte
     StationwiseFixed = 8,
 }
 
-/// <summary>S-104 Edition 2.0.0 <c>dataDynamicity</c>.</summary>
+/// <summary>S-104 <c>dataDynamicity</c> (Edition 2.0.0 Table 12-10).</summary>
 internal enum S104DataDynamicity : byte
 {
     Observation = 1,
     AstronomicalPrediction = 2,
     AnalysisOrHybrid = 3,
+
+    /// <summary>
+    /// Defined by earlier editions and dropped from Edition 2.0.0 Table 12-10.
+    /// Kept so the value can be named; the writers refuse it.
+    /// </summary>
     HydrodynamicHindcast = 4,
     HydrodynamicForecast = 5,
 }

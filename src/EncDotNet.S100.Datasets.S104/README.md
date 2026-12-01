@@ -62,8 +62,8 @@ S-100 vertical datum code, data coding format 8, `IssueDate`, `IssueTime` and
 `TrendInterval` is optional (default 60 minutes). The writer throws
 `ArgumentException`, naming the missing attribute and its table, when one is
 absent, and also when the threshold is negative or not a number, the data
-dynamicity isn't an S-104 code, or the stations' times, values or positions
-are inconsistent.
+dynamicity isn't an Edition 2.0.0 code (1, 2, 3 or 5; hindcast, 4, was
+dropped), or the stations' times, values or positions are inconsistent.
 
 To write tide predictions for a station, `S104TidePredictions.CreateDataset`
 predicts the heights from the station's harmonic constituents and fills in the
@@ -196,7 +196,9 @@ encoded:
 - A mandatory attribute is missing: `IssueTime` or `WaterLevelTrendThreshold`
   (Table 12-1), or `DataDynamicity` (Table 12-3). The message names the
   attribute and the table. The threshold must be zero or more and the data
-  dynamicity an S-104 code.
+  dynamicity an Edition 2.0.0 code: 1, 2, 3 or 5 (Table 12-10). Hindcast (4)
+  was dropped in Edition 2.0.0; the reader still accepts it from older files,
+  but the writer refuses it.
 - The vertical datum isn't an S-100 vertical datum code. The writer never
   guesses a datum.
 - The coverages aren't all on one grid with a positive spacing inside

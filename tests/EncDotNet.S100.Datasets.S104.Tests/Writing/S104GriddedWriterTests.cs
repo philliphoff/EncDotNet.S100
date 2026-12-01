@@ -236,7 +236,7 @@ public sealed class S104GriddedWriterTests : IDisposable
 
     public static TheoryData<string> InvalidDatasets() =>
     [
-        "format", "no datum", "unknown datum", "projected", "no issue date", "dynamicity", "threshold",
+        "format", "no datum", "unknown datum", "projected", "no issue date", "dynamicity", "hindcast", "threshold",
         "no coverages", "no points", "zero spacing", "negative spacing", "past antimeridian", "past pole",
         "other grid", "start sequence", "values length", "uncertainty length", "trend", "height",
         "local time", "decreasing", "uneven", "fractional", "long step",
@@ -256,6 +256,7 @@ public sealed class S104GriddedWriterTests : IDisposable
             "projected" => Copy(good, horizontalCrs: 32630),
             "no issue date" => new S104Dataset { VerticalDatum = good.VerticalDatum, Coverages = good.Coverages },
             "dynamicity" => Copy(good, dataDynamicity: 9),
+            "hindcast" => Copy(good, dataDynamicity: 4),
             "threshold" => Copy(good, waterLevelTrendThreshold: -0.1),
             "no coverages" => Copy(good, coverages: []),
             "no points" => Copy(good, coverages: [Coverage(Start, 0, 0, 0)]),
@@ -280,6 +281,21 @@ public sealed class S104GriddedWriterTests : IDisposable
         var exception = Assert.Throws<ArgumentException>(() => S104GriddedWriter.Encode(dataset));
         Assert.Equal("dataset", exception.ParamName);
         Assert.Contains("S-104 Edition 2.0.0", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Reader_AcceptsTheHindcastDataDynamicityTheWriterRefuses()
+    {
+        // Read leniently, write strictly: a file from an earlier edition with
+        // dataDynamicity 4 (hydrodynamic hindcast) still reads.
+        var encoded = S104GriddedWriter.Encode(Dataset(Coverage(Start, 0)));
+        encoded.Group("WaterLevel").Group("WaterLevel.01").SetAttribute("dataDynamicity", (byte)4);
+        var path = Path.Combine(_directory, "hindcast.h5");
+        PureHdfWriter.Write(encoded, path);
+
+        using var file = PureHdfFile.Open(path);
+        var read = Assert.IsType<S104DatasetData.GriddedCoverage>(S104DatasetReader.ReadAny(file)).Dataset;
+        Assert.Equal(4, read.DataDynamicity);
     }
 
     private S104Dataset WriteAndRead(S104Dataset dataset)

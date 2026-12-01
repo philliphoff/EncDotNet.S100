@@ -161,6 +161,27 @@ public sealed class S104StationSeriesWriterTests : IDisposable
         Assert.Equal("dataset", exception.ParamName);
     }
 
+    [Theory]
+    [InlineData(4)]
+    [InlineData(9)]
+    public void Encode_RefusesADataDynamicityOutsideEdition2(int dataDynamicity)
+    {
+        var good = Dataset(Station("A", 50, 0, TimeSpan.FromHours(1), [1f], [0], null));
+        var dataset = new S104StationSeriesDataset
+        {
+            VerticalDatum = good.VerticalDatum,
+            IssueDate = good.IssueDate,
+            IssueTime = good.IssueTime,
+            WaterLevelTrendThreshold = good.WaterLevelTrendThreshold,
+            DataDynamicity = dataDynamicity,
+            Stations = good.Stations,
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() => S104StationSeriesWriter.Encode(dataset));
+        Assert.Equal("dataset", exception.ParamName);
+        Assert.Contains("Table 12-10", exception.Message, StringComparison.Ordinal);
+    }
+
     private S104StationSeriesDataset WriteAndRead(S104StationSeriesDataset dataset)
     {
         var path = Path.Combine(_directory, "stations.h5");

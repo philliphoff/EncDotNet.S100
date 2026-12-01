@@ -81,11 +81,12 @@ public sealed class S104StationSeriesDataset
 
     /// <summary>
     /// How the water levels were produced (the instance's
-    /// <c>dataDynamicity</c>, S-104 Edition 2.0.0): <c>1</c> observation,
-    /// <c>2</c> astronomical prediction, <c>3</c> analysis or hybrid,
-    /// <c>4</c> hydrodynamic hindcast, <c>5</c> hydrodynamic forecast; or
-    /// <c>null</c> when absent. Read from the first <c>WaterLevel.NN</c>
-    /// instance that has it.
+    /// <c>dataDynamicity</c>, S-104 Edition 2.0.0 Table 12-10): <c>1</c>
+    /// observation, <c>2</c> astronomical prediction, <c>3</c> analysis or
+    /// hybrid, <c>5</c> hydrodynamic forecast; or <c>null</c> when absent.
+    /// Read from the first <c>WaterLevel.NN</c> instance that has it. The
+    /// reader also accepts <c>4</c> (hydrodynamic hindcast) from earlier
+    /// editions, which the writers refuse.
     /// </summary>
     public int? DataDynamicity { get; init; }
 
