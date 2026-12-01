@@ -990,7 +990,7 @@ foreach (var variant in beacon.GetVariants())
 ```
 
 The results for the bundled S-101 catalogues are committed next to them, in
-`content/S101/pc/rule-probes.json`, keyed by the two catalogue hashes, and
+`content/S101/<version>/pc/rule-probes.json`, keyed by the two catalogue hashes, and
 `RuleProbeStore.LoadOrProbeAsync` reads them when the hashes match. Otherwise
 it reads the disk cache, or probes and caches the results. Probing S-101 takes
 about 5 to 6 seconds on 4 cores.

@@ -26,6 +26,25 @@ await using Stream fc = await Specification.OpenFeatureCatalogueAsync("S-111");
 using IAssetSource pc = Specification.CreatePortrayalCatalogueSource("S-111");
 ```
 
+## Open a specific catalogue version
+
+Some products bundle more than one catalogue version. The members without a
+version open the latest one; pass a `SpecVersion` to open another:
+
+```csharp
+using EncDotNet.S100.Core;
+using EncDotNet.S100.Specifications;
+
+// Oldest first, for example [2.0.0].
+IReadOnlyList<SpecVersion> versions = Specification.GetCatalogueVersions("S-101");
+
+using IAssetSource pc = Specification.CreatePortrayalCatalogueSource("S-101", new SpecVersion(2, 0, 0));
+```
+
+Asking for a version that isn't bundled throws
+`BundledCatalogueNotFoundException`, which lists the versions that are. The
+`Has*` and `TryOpen*` overloads return `false` or `null` instead.
+
 Product names can be written with or without the hyphen (`"S-111"` or
 `"S111"`).
 
@@ -36,13 +55,18 @@ All members are on the static `Specification` class:
 | Member | Returns |
 |---|---|
 | `AvailableSpecs` | The products with bundled content: S-101, S-102, S-104, S-111, S-122, S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-401, S-411 and S-421. |
-| `AvailableSpecRefs` | The same list as `SpecRef`s. Their version is `0.0.0`, because no manifest records the bundled edition; read the catalogue itself for its version. |
+| `AvailableSpecRefs` | The same list as `SpecRef`s. Their version is `0.0.0`: folders record catalogue versions, not product specification editions. |
+| `GetCatalogueVersions(productSpec)` | The catalogue versions bundled for a product, oldest first. Empty for a product bundled without version folders. |
+| `GetLatestCatalogueVersion(productSpec)` | The last entry of `GetCatalogueVersions`, or `null`. |
 | `OpenFeatureCatalogueAsync(productSpec)` | The feature catalogue XML as a stream. |
 | `TryOpenFeatureCatalogue(productSpec)`, `TryOpenFeatureCatalogueAsync(productSpec)` | The feature catalogue XML, or `null` if there isn't one. |
 | `HasFeatureCatalogue(productSpec)` | Whether a feature catalogue is bundled. |
 | `CreateFeatureCatalogueSource(productSpec)` | An `IAssetSource` over the feature catalogue folder, cached in memory after the first read. Register it with `FeatureCatalogueManager.SetSource`. |
 | `HasPortrayalCatalogue(productSpec)` | Whether a portrayal catalogue is bundled. |
 | `CreatePortrayalCatalogueSource(productSpec)` | An `IAssetSource` over the portrayal catalogue folder, with each asset cached in memory after the first read. |
+
+Each member that opens or checks a catalogue opens the latest bundled version,
+and has an overload that takes a `SpecVersion`.
 
 To use your own catalogues instead, see
 [Custom catalogues and validation](../../docs/catalogues-and-validation.md).
@@ -55,17 +79,26 @@ file under `content/` is embedded:
 ```text
 content/
   S101/
-    fc/
-      FeatureCatalogue.xml
-    pc/
-      portrayal_catalogue.xml
-      ColorProfiles/
-      Rules/
-      Symbols/
-      ...
+    2.0.0/
+      fc/
+        FeatureCatalogue.xml
+      pc/
+        portrayal_catalogue.xml
+        ColorProfiles/
+        Rules/
+        Symbols/
+        ...
   S102/
+    fc/
+    pc/
   ...
 ```
+
+A product's catalogues are either directly in its folder, or in one folder per
+catalogue version (`M.m.c`) holding a feature catalogue and portrayal
+catalogue published together. Only S-101 uses version folders so far. A
+folder's name must match the `versionNumber` of its feature catalogue and the
+`version` of its portrayal catalogue; a test checks this.
 
 `fc/FeatureCatalogue.xml` is the feature catalogue. `pc/` holds the portrayal
 catalogue: its `portrayal_catalogue.xml` manifest and the folders it refers to,

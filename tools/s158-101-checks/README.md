@@ -31,7 +31,7 @@ Regenerate the C# when a new edition of the check list is published:
 
 ```bash
 gh api -H 'Accept: application/vnd.github.raw' 'repos/iho-ohi/S-101-Validation/contents/Published%20versions/S-158%3A101%20edition%201.1.0/S-158-101_Validation_Checks_Ed_1.1.0.xlsx' > checks.xlsx
-python3 -I tools/s158-101-checks/generate_cs.py checks.xlsx src/EncDotNet.S100.Specifications/content/S101/fc/FeatureCatalogue.xml src/EncDotNet.S100.Datasets.S101/Validation
+python3 -I tools/s158-101-checks/generate_cs.py checks.xlsx src/EncDotNet.S100.Specifications/content/S101/2.0.0/fc/FeatureCatalogue.xml src/EncDotNet.S100.Datasets.S101/Validation
 ```
 
 The script needs [openpyxl](https://pypi.org/project/openpyxl/). For a new

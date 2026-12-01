@@ -154,7 +154,7 @@ through `S101LuaRuleExecutor` and `S101LuaDataProvider`.
 
 ### Patches to the bundled Lua rules
 
-The files in `content/S101/pc/` in `EncDotNet.S100.Specifications` are
+The files in `content/S101/<version>/pc/` in `EncDotNet.S100.Specifications` are
 byte-identical to the IHO S-101 portrayal catalogue. When an upstream rule has
 a defect that breaks real cells, `S101LuaDataProvider` patches the affected
 global function after loading, through its ordered `PostLoadScripts`, instead
