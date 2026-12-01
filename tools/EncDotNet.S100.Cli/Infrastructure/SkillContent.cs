@@ -19,6 +19,7 @@ internal static class SkillContent
             ["list-specs"] = "Commands.ListSpecs.md",
             ["s57 convert"] = "Commands.S57Convert.md",
             ["s101 convert"] = "Commands.S101Convert.md",
+            ["s102 convert"] = "Commands.S102Convert.md",
             ["s104 convert"] = "Commands.S104Convert.md",
             ["nis convert"] = "Commands.NisConvert.md",
             ["mcp serve"] = "Commands.McpServe.md",

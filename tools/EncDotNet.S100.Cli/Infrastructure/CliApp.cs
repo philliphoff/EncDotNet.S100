@@ -183,6 +183,17 @@ internal static class CliApp
                     .WithExample("s101", "convert", "--to", "s57", "--no-optional-inform", "--inform-length", "truncate", "-o", "XX5CELL1.000", "101XX00CELL1.000");
             });
 
+            config.AddBranch("s102", s102 =>
+            {
+                s102.SetDescription("S-102 (IHO S-102 Bathymetric Surface) specific operations.");
+
+                s102.AddCommand<S102ConvertCommand>("convert")
+                    .WithDescription("Convert gridded bathymetry (a single-resolution BAG) to an S-102 Edition 3.0.0 dataset. Depth is the negated elevation; the horizontal CRS and vertical datum come from the source or the options, never a guess.")
+                    .WithExample("s102", "convert", "-o", "102US00SURVEY.h5", "survey.bag")
+                    .WithExample("s102", "convert", "--vertical-datum", "12", "-o", "102US00SURVEY.h5", "survey.bag")
+                    .WithExample("s102", "convert", "--horizontal-crs", "32618", "--bbox", "-75.6,38.9,-75.5,39.0", "-o", "102US00SURVEY.h5", "survey.bag");
+            });
+
             config.AddBranch("s104", s104 =>
             {
                 s104.SetDescription("S-104 (IHO S-104 water level) specific operations.");

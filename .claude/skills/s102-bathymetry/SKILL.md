@@ -34,7 +34,12 @@ description: |
   (`SkiaCoverageRenderer`, `Scene/CoverageLayerLowering`).
 - Portrayal catalogue: `src/EncDotNet.S100.Specifications/content/S102/pc/`
   (`BathymetryCoverage.lua`, `ColorProfiles/colorProfile.xml`).
-- Tests: no dedicated project; `tests/EncDotNet.S100.Pipelines.Tests/S102*.cs`.
+- Writing and conversion: `Writing/` (`S102DatasetWriter`, `S102GridCrop`,
+  `S102VerticalDatumNames`) and `Bag/` (`BagReader`, `BagSurface`: a
+  single-resolution BAG to `S102Dataset`), driven by `s100 s102 convert`.
+- Tests: `tests/EncDotNet.S100.Datasets.S102.Tests` (writer, BAG reader;
+  synthetic BAGs from `tests/_shared/BagFixtures.cs`) and
+  `tests/EncDotNet.S100.Pipelines.Tests/S102*.cs`.
   Real data: `tests/datasets/S102/`.
 - CLI tool: `tools/RenderS102/`.
 - Design notes: `docs/design/s102-relief/`,
