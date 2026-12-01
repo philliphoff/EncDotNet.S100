@@ -183,6 +183,17 @@ internal static class CliApp
                     .WithExample("s101", "convert", "--to", "s57", "--no-optional-inform", "--inform-length", "truncate", "-o", "XX5CELL1.000", "101XX00CELL1.000");
             });
 
+            config.AddBranch("s104", s104 =>
+            {
+                s104.SetDescription("S-104 (IHO S-104 water level) specific operations.");
+
+                s104.AddCommand<S104ConvertCommand>("convert")
+                    .WithDescription("Convert water level on a regular latitude/longitude grid in a NetCDF-CF model file to an S-104 regular-grid dataset (data coding format 2). --vertical-datum is required and isn't guessed; heights aren't shifted. Model output: not for navigation.")
+                    .WithExample("s104", "convert", "zos.nc", "-o", "104ZZ00ZOS.h5", "--vertical-datum", "MSL")
+                    .WithExample("s104", "convert", "model.nc", "-o", "out.h5", "--vertical-datum", "3", "--variable", "zeta", "--bbox", "-1.5,50.0,-1.0,50.5")
+                    .WithExample("s104", "convert", "model.nc", "-o", "out.h5", "--vertical-datum", "MSL", "--from", "2026-11-13T00:00Z", "--to", "2026-11-14T00:00Z", "--step", "1h");
+            });
+
             config.AddBranch("nis", nis =>
             {
                 nis.SetDescription("Esri ArcGIS Maritime S-57 Nautical Information System (NIS) operations.");

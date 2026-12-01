@@ -127,6 +127,26 @@ public sealed class SkillOutputTests
             path => Assert.Contains(path, registeredPaths));
     }
 
+    [Fact]
+    public async Task S104ConvertGuidanceSaysTheVerticalDatumIsNeverGuessed()
+    {
+        var output = new StringWriter();
+
+        var exitCode = await CliRunner.RunAsync(
+            ["--skill"],
+            new CliVersionInfo("2.4.1", "2.4.1+abc1234"),
+            new CountingUpdateChecker(),
+            new StringWriter(),
+            standardOutput: output);
+
+        Assert.Equal(0, exitCode);
+        var document = output.ToString();
+        var section = document[document.IndexOf("### `s100 s104 convert`", StringComparison.Ordinal)..];
+        Assert.Contains("`--vertical-datum` is required and is never guessed", section);
+        Assert.Contains("--data-dynamicity", section);
+        Assert.Contains("| Convert water level on a regular grid in a NetCDF-CF model file to S-104", document);
+    }
+
     private static IEnumerable<(string Path, ICommandInfo Command)> WalkCommands(
         IEnumerable<ICommandInfo> commands,
         IReadOnlyList<string> parentPath)
