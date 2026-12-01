@@ -3,7 +3,8 @@
 `EncDotNet.S100.Datasets.NetCdf` reads NetCDF-CF wind and wave grids, such as
 Copernicus Marine wave forecasts and NOAA ERDDAP `griddap` downloads, into the
 shared weather grid model of
-[`EncDotNet.S100.Datasets.Weather`](../EncDotNet.S100.Datasets.Weather/README.md).
+[`EncDotNet.S100.Datasets.Weather`](../EncDotNet.S100.Datasets.Weather/README.md),
+and water level grids for S-104 ([Read water level](#read-water-level)).
 It's managed code with no native dependencies: NetCDF-3 is read by a small
 reader written from the Unidata classic format specification, and NetCDF-4 is
 read through [PureHDF](https://github.com/Apollo3zehn/PureHDF).
@@ -44,6 +45,51 @@ float[] values = dataset.GridSet.ReadStep(height, stepIndex: 0);
 `NetCdfWeatherDataset` keeps the file open, because each time step is read
 when it's first decoded; dispose it to close the file. `NetCdfFile` is the
 format layer underneath, if you need the raw variables and attributes.
+
+## Read water level
+
+`NetCdfWaterLevelGrid` reads one water level (sea surface height) variable on
+a regular latitude/longitude grid, apart from the weather grid model, for
+writing S-104 (`s100 s104 convert`, issue
+[#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
+
+```csharp
+using EncDotNet.S100.Datasets.NetCdf;
+
+// The variable is found by standard_name, or named: Open(path, "zeta").
+using var grid = NetCdfWaterLevelGrid.Open("cmems_mod_glo_phy_anfc_zos.nc");
+
+Console.WriteLine($"{grid.VariableName} ({grid.StandardName}, {grid.Units}), {grid.Times.Count} steps");
+Console.WriteLine($"{grid.Grid.NumRows} x {grid.Grid.NumColumns} from {grid.Grid.OriginLatitude}, {grid.Grid.OriginLongitude}");
+
+// Metres, row-major with the south row first, missing heights as NaN.
+float[] heights = grid.ReadHeights(timeIndex: 0);
+```
+
+- **Variable.** The one named, or else the first variable on the grid whose
+  `standard_name` is, in this order, `sea_surface_height_above_geoid`
+  (Copernicus `zos`), `sea_surface_height_above_mean_sea_level`,
+  `sea_surface_height_above_geopotential_datum`,
+  `sea_surface_height_above_reference_datum`,
+  `water_surface_height_above_reference_datum` or `sea_surface_height`
+  (`NetCdfWaterLevelGrid.StandardNames`). Heights above the reference
+  ellipsoid aren't picked automatically. Two variables with the same name fail,
+  asking for one to be named.
+- **Heights.** Units must be given and be a length (m, cm, mm or ft); they're
+  converted to metres. Packing and missing values follow the CF rules below.
+  Nothing shifts the heights: the standard name says what they're relative
+  to, and the caller declares the datum.
+- **Grid and time.** The same coordinate and time rules as weather grids: 1-D
+  evenly spaced latitude and longitude, normalised to a south-west origin and
+  −180 to 180 longitudes (`Grid` is a `GridMetadata`), and CF time in UTC.
+  Uneven time steps are read as they are. `ReferenceTime` is the
+  `forecast_reference_time`; `DateIssued` and `DateCreated` are the ACDD
+  attributes.
+- **Refused.** 2-D latitude and longitude (curvilinear, such as ROMS),
+  latitude and longitude along one dimension or a UGRID `mesh` (unstructured,
+  such as FVCOM), projected grids and uneven spacing throw
+  `UnsupportedWeatherGridException`. A variable with several levels throws
+  `NotSupportedException`; length-1 dimensions are allowed.
 
 ## Formats
 

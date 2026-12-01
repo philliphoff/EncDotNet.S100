@@ -22,7 +22,8 @@ namespace EncDotNet.S100.Datasets.S104.Writing;
 /// Heights are on the station's datum, written as an S-100 vertical datum
 /// code; a datum with no code (station datum, NAVD88, mean tide level) is
 /// refused. Trends compare the rise over <see cref="TrendIntervalMinutes"/>
-/// with <see cref="TrendThresholdMeters"/>, as NOAA's S-104 files do.
+/// with <see cref="TrendThresholdMeters"/>, as NOAA's S-104 files do
+/// (<see cref="S104WaterLevelTrends.Classify"/>).
 /// </para>
 /// </remarks>
 public static class S104TidePredictions
@@ -151,8 +152,8 @@ public static class S104TidePredictions
         var trends = new byte[count];
         for (int index = 0; index < count; index++)
         {
-            var rise = predictor.RateAt(startUtc + (step * index)) * (TrendIntervalMinutes / 60.0);
-            trends[index] = Math.Abs(rise) < TrendThresholdMeters ? (byte)3 : rise > 0 ? (byte)2 : (byte)1;
+            trends[index] = S104WaterLevelTrends.Classify(
+                predictor.RateAt(startUtc + (step * index)), TrendThresholdMeters, TrendIntervalMinutes);
         }
 
         var start = DateTime.SpecifyKind(startUtc, DateTimeKind.Utc);

@@ -82,6 +82,13 @@ description: |
    `dataDynamicity` (Table 12-3); `trendInterval` is optional. Writers
    refuse `dataDynamicity` 4 (hindcast), dropped from Table 12-10 in
    Ed 2.0.0; the reader still accepts it. Read leniently, write strictly.
+9. Trends for writers: `Writing/S104WaterLevelTrends` (rise over
+   `trendInterval` vs `waterLevelTrendThreshold`, shared with
+   `S104TidePredictions`); `Derive`/`FromNeighbours` give 0 (unknown) where
+   no neighbour has a height. NetCDF → S-104 is `s100 s104 convert`
+   (`NetCdfWaterLevelGrid` in Datasets.NetCdf + CLI
+   `NetCdfWaterLevelConversion`): regular lat/lon grids only, the vertical
+   datum is required and never guessed, heights are never shifted.
 
 ## Portrayal is SoundCharts' own, by design
 IHO publishes no S-104 Ed 2.0.0 portrayal: the spec treats water levels

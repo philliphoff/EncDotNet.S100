@@ -358,6 +358,227 @@ internal static class NetCdfFixtures
     }
 
     // -----------------------------------------------------------------
+    // Water level (issue #1845)
+    // -----------------------------------------------------------------
+
+    /// <summary>
+    /// The water level grid: 4 × 6 nodes 0.1° apart from 50.0°N 1.5°W, west
+    /// of Greenwich so 0 to 360 longitudes cross 360°, with 7 hourly steps.
+    /// </summary>
+    public static Grid WaterLevelGrid { get; } = new(50.0, -1.5, 0.1, 4, 6, Steps: 7, StepHours: 1);
+
+    /// <summary>
+    /// The water level at a node, in metres above the model's datum: a
+    /// 0.5 m semi-diurnal tide (12.42 h) plus a slope of 2 cm a row north and
+    /// −1 cm a column east.
+    /// </summary>
+    public static double WaterLevel(int row, int column, double hours) =>
+        0.5 * Math.Sin(2 * Math.PI * hours / 12.42) + 0.02 * row - 0.01 * column;
+
+    /// <summary>How <see cref="WaterLevelFile"/> lays out its variable.</summary>
+    public sealed record WaterLevelLayout
+    {
+        /// <summary>The variable's name.</summary>
+        public string Name { get; init; } = "zos";
+
+        /// <summary>Its <c>standard_name</c>, or <see langword="null"/> for none.</summary>
+        public string? StandardName { get; init; } = "sea_surface_height_above_geoid";
+
+        /// <summary>Its <c>units</c>, or <see langword="null"/> for none.</summary>
+        public string? Units { get; init; } = "m";
+
+        /// <summary>The stored value of one metre in <see cref="Units"/> (100 for cm).</summary>
+        public double PerMetre { get; init; } = 1;
+
+        /// <summary>Whether the variable is a packed <c>short</c> (scale 0.001, offset 0.25, in <see cref="Units"/>).</summary>
+        public bool Packed { get; init; }
+
+        /// <summary>Whether latitudes run north to south.</summary>
+        public bool NorthToSouth { get; init; }
+
+        /// <summary>Whether longitudes are written 0 to 360.</summary>
+        public bool Longitudes0To360 { get; init; }
+
+        /// <summary>The length of a <c>depth</c> dimension before latitude, or 0 for none.</summary>
+        public int Levels { get; init; }
+
+        /// <summary>The valid times, in hours after <see cref="Run"/>; the grid's steps by default.</summary>
+        public double[]? Hours { get; init; }
+
+        /// <summary>Extra global attributes.</summary>
+        public Dictionary<string, object> GlobalAttributes { get; init; } = [];
+    }
+
+    /// <summary>
+    /// A model water level file on <paramref name="grid"/>: <c>zos</c>
+    /// (<see cref="WaterLevel"/>) on (time, latitude, longitude) by default,
+    /// with the north-east node missing (<c>_FillValue</c>).
+    /// </summary>
+    public static FixtureFile WaterLevelFile(Grid grid, WaterLevelLayout? layout = null)
+    {
+        layout ??= new WaterLevelLayout();
+        var hours = layout.Hours ?? Enumerable.Range(0, grid.Steps).Select(t => (double)(t * grid.StepHours)).ToArray();
+        int rows = grid.Rows, cols = grid.Columns, steps = hours.Length, levels = Math.Max(1, layout.Levels);
+        var lats = layout.NorthToSouth ? grid.Latitudes.Reverse().ToArray() : grid.Latitudes;
+        var lons = layout.Longitudes0To360 ? grid.Longitudes.Select(l => l < 0 ? l + 360 : l).ToArray() : grid.Longitudes;
+        var missing = MissingNode(grid);
+        const double scale = 0.001, offset = 0.25;
+        double fill = layout.Packed ? -32767 : -9999;
+
+        // With 0 to 360 longitudes the file's columns start at the first
+        // longitude east of 0°: the grid's west columns move to the end.
+        int[] columnOrder = Enumerable.Range(0, cols).ToArray();
+        if (layout.Longitudes0To360)
+        {
+            columnOrder = columnOrder.OrderBy(c => lons[c]).ToArray();
+            lons = columnOrder.Select(c => lons[c]).ToArray();
+        }
+
+        var data = new double[steps * levels * rows * cols];
+        for (int t = 0; t < steps; t++)
+        {
+            for (int k = 0; k < levels; k++)
+            {
+                for (int fileRow = 0; fileRow < rows; fileRow++)
+                {
+                    int row = layout.NorthToSouth ? rows - 1 - fileRow : fileRow;
+                    for (int fileColumn = 0; fileColumn < cols; fileColumn++)
+                    {
+                        int column = columnOrder[fileColumn];
+                        double value = WaterLevel(row, column, hours[t]) * layout.PerMetre;
+                        data[((t * levels + k) * rows + fileRow) * cols + fileColumn] = (row, column) == missing
+                            ? fill
+                            : layout.Packed ? Math.Round((value - offset) / scale) : value;
+                    }
+                }
+            }
+        }
+
+        var attributes = new Dictionary<string, object> { ["long_name"] = "Sea surface height" };
+        if (layout.StandardName is not null)
+            attributes["standard_name"] = layout.StandardName;
+        if (layout.Units is not null)
+            attributes["units"] = layout.Units;
+        if (layout.Packed)
+        {
+            attributes["_FillValue"] = new short[] { -32767 };
+            attributes["scale_factor"] = new[] { scale };
+            attributes["add_offset"] = new[] { offset };
+        }
+        else
+        {
+            attributes["_FillValue"] = new[] { -9999f };
+        }
+
+        string[] dims = layout.Levels > 0 ? ["time", "depth", "latitude", "longitude"] : ["time", "latitude", "longitude"];
+        var dimensions = new List<FixtureDimension> { new("time", steps, Unlimited: true) };
+        var variables = new List<FixtureVariable>
+        {
+            new("time", FixtureType.Double, ["time"], hours,
+                new() { ["units"] = "hours since 2026-10-25 00:00:00", ["standard_name"] = "time", ["axis"] = "T", ["calendar"] = "standard" }),
+        };
+        if (layout.Levels > 0)
+        {
+            dimensions.Add(new("depth", layout.Levels));
+            variables.Add(new("depth", FixtureType.Float, ["depth"], Enumerable.Range(0, layout.Levels).Select(k => 5.0 * k).ToArray(),
+                new() { ["units"] = "m", ["standard_name"] = "depth", ["positive"] = "down", ["axis"] = "Z" }));
+        }
+
+        dimensions.Add(new("latitude", rows));
+        dimensions.Add(new("longitude", cols));
+        variables.Add(new("latitude", FixtureType.Float, ["latitude"], lats,
+            new() { ["units"] = "degrees_north", ["standard_name"] = "latitude", ["axis"] = "Y" }));
+        variables.Add(new("longitude", FixtureType.Float, ["longitude"], lons,
+            new() { ["units"] = "degrees_east", ["standard_name"] = "longitude", ["axis"] = "X" }));
+        variables.Add(new(layout.Name, layout.Packed ? FixtureType.Short : FixtureType.Float, dims, data, attributes));
+
+        var global = new Dictionary<string, object>
+        {
+            ["Conventions"] = "CF-1.8",
+            ["title"] = "Sea surface height forecast (synthetic test data)",
+            ["source"] = "Synthetic ocean model",
+            ["institution"] = "Synthetic test centre",
+        };
+        foreach (var (key, value) in layout.GlobalAttributes)
+            global[key] = value;
+
+        return new FixtureFile { Dimensions = dimensions, GlobalAttributes = global, Variables = variables };
+    }
+
+    /// <summary>Writes <see cref="WaterLevelFile"/> as NetCDF-4.</summary>
+    public static string WriteWaterLevelNetCdf4(string path, WaterLevelLayout? layout = null, Grid? grid = null)
+    {
+        WriteNetCdf4(path, WaterLevelFile(grid ?? WaterLevelGrid, layout));
+        return path;
+    }
+
+    /// <summary>Writes <see cref="WaterLevelFile"/> as NetCDF-3 classic, with time as the record dimension.</summary>
+    public static string WriteWaterLevelNetCdf3(string path, WaterLevelLayout? layout = null, Grid? grid = null)
+    {
+        WriteNetCdf3(path, WaterLevelFile(grid ?? WaterLevelGrid, layout));
+        return path;
+    }
+
+    /// <summary>
+    /// Writes a ROMS-style NetCDF-4 file: <c>zeta</c> on (ocean_time, eta_rho,
+    /// xi_rho) with 2-D <c>lat_rho</c> and <c>lon_rho</c>, a curvilinear grid.
+    /// </summary>
+    public static string WriteCurvilinearWaterLevelNetCdf4(string path)
+    {
+        const int eta = 3, xi = 4;
+        var lat = new double[eta * xi];
+        var lon = new double[eta * xi];
+        for (int j = 0; j < eta; j++)
+        {
+            for (int i = 0; i < xi; i++)
+            {
+                lat[j * xi + i] = 50 + 0.1 * j + 0.01 * i;
+                lon[j * xi + i] = -1.5 + 0.1 * i - 0.01 * j;
+            }
+        }
+
+        WriteNetCdf4(path, new FixtureFile
+        {
+            Dimensions = [new("ocean_time", 2), new("eta_rho", eta), new("xi_rho", xi)],
+            GlobalAttributes = new Dictionary<string, object> { ["Conventions"] = "CF-1.4", ["title"] = "ROMS-style (synthetic test data)" },
+            Variables =
+            [
+                new("ocean_time", FixtureType.Double, ["ocean_time"], [0, 3600],
+                    new() { ["units"] = "seconds since 2026-10-25 00:00:00", ["standard_name"] = "time" }),
+                new("lat_rho", FixtureType.Double, ["eta_rho", "xi_rho"], lat, new() { ["units"] = "degree_north", ["standard_name"] = "latitude" }),
+                new("lon_rho", FixtureType.Double, ["eta_rho", "xi_rho"], lon, new() { ["units"] = "degree_east", ["standard_name"] = "longitude" }),
+                new("zeta", FixtureType.Float, ["ocean_time", "eta_rho", "xi_rho"], new double[2 * eta * xi],
+                    new() { ["units"] = "meter", ["standard_name"] = "sea_surface_height", ["coordinates"] = "lon_rho lat_rho ocean_time" }),
+            ],
+        });
+        return path;
+    }
+
+    /// <summary>
+    /// Writes an FVCOM-style NetCDF-4 file: <c>zeta</c> on (time, node) with
+    /// <c>lat</c> and <c>lon</c> along <c>node</c>, an unstructured mesh.
+    /// </summary>
+    public static string WriteUnstructuredWaterLevelNetCdf4(string path)
+    {
+        const int nodes = 5;
+        WriteNetCdf4(path, new FixtureFile
+        {
+            Dimensions = [new("time", 2), new("node", nodes)],
+            GlobalAttributes = new Dictionary<string, object> { ["Conventions"] = "CF-1.0", ["title"] = "FVCOM-style (synthetic test data)" },
+            Variables =
+            [
+                new("time", FixtureType.Double, ["time"], [0, 1],
+                    new() { ["units"] = "hours since 2026-10-25 00:00:00", ["standard_name"] = "time" }),
+                new("lat", FixtureType.Float, ["node"], [50.0, 50.1, 50.3, 50.35, 50.6], new() { ["units"] = "degrees_north", ["standard_name"] = "latitude" }),
+                new("lon", FixtureType.Float, ["node"], [-1.5, -1.45, -1.2, -1.1, -1.05], new() { ["units"] = "degrees_east", ["standard_name"] = "longitude" }),
+                new("zeta", FixtureType.Float, ["time", "node"], new double[2 * nodes],
+                    new() { ["units"] = "meters", ["standard_name"] = "sea_surface_height_above_geoid" }),
+            ],
+        });
+        return path;
+    }
+
+    // -----------------------------------------------------------------
     // File models
     // -----------------------------------------------------------------
 

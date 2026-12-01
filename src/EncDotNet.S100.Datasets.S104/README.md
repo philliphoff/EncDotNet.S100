@@ -211,6 +211,28 @@ encoded:
 The file has one feature instance, so a dataset read from a file with several
 `WaterLevel.NN` instances on different grids can't be written back.
 
+### Derive trends
+
+A model gives heights but no trends. `S104WaterLevelTrends` derives them as
+`S104TidePredictions` does: the rise over `trendInterval` (60 minutes by
+default) is steady below `waterLevelTrendThreshold`, otherwise increasing or
+decreasing.
+
+```csharp
+// Before encoding: trends from consecutive heights, 0.2 m/h threshold.
+var withTrends = S104WaterLevelTrends.Derive(coverages, thresholdMetresPerHour: 0.2);
+```
+
+`Derive` uses the central difference between the steps before and after each
+one, and a one-sided difference at the ends or next to a missing height. A
+node with no height, or no neighbour with one, gets 0 (unknown), as does a
+dataset with one step. `FromNeighbours` works on one step and its neighbours,
+for a producer that keeps steps the dataset leaves out (`s100 s104 convert`
+uses the file's own neighbours when `--step` skips steps), and `Classify`
+classifies one rate. Readers never recompute trends; these are for writing.
+`s100 s104 convert` builds a gridded dataset this way from NetCDF model output
+(see [Command-line rendering](../../docs/cli.md#s104-convert)).
+
 ## Main types
 
 - **`S104Dataset`**: a gridded dataset, with its horizontal CRS, vertical
@@ -245,6 +267,8 @@ The file has one feature instance, so a dataset read from a file with several
   tide predictions into one. See [Write a station series](#write-a-station-series).
 - **`S104GriddedWriter`** (namespace `EncDotNet.S100.Datasets.S104.Writing`):
   writes a regular-grid dataset. See [Write a gridded dataset](#write-a-gridded-dataset).
+- **`S104WaterLevelTrends`** (namespace `EncDotNet.S100.Datasets.S104.Writing`):
+  derives `waterLevelTrend` codes from heights. See [Derive trends](#derive-trends).
 - **`S104TimeSeriesSampler`**: samples a regular-grid (format 2) dataset at a
   geographic position across its time steps. It returns an `S104TimeSeries`:
   the nearest cell and an `S104TimeSeriesPoint` per step with height and
