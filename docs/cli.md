@@ -139,6 +139,7 @@ dotnet run --project tools/EncDotNet.S100.Cli -- list-specs
 | [`health`](#health) | Checks that a `tiles serve`, `feed serve` or `mcp serve --transport http` on this computer answers, for container health checks. |
 | [`s57 convert`](#s57-convert) | Converts an S-57 cell to an S-101 dataset, or an inland ENC cell to S-401. |
 | [`s101 convert`](#s101-convert) | Converts an S-101 dataset to an S-57 cell or exchange set, for testing and S-57-only tools. |
+| [`s102 convert`](#s102-convert) | Converts a single-resolution BAG to an S-102 dataset. |
 | [`nis convert`](#nis-convert) | Converts one cell of an Esri ArcGIS Maritime S-57 NIS (a file geodatabase) to an S-57 cell or exchange set, or to S-101. |
 | [`mcp serve`](#mcp-serve) | Serves the S-100 MCP tools for a set of datasets, over standard input and output or HTTP. |
 | [`feed serve`](#feed-serve) | Serves a folder, exchange set or dataset as an S-100 feed over HTTP. |
@@ -2273,6 +2274,63 @@ s100 s101 convert --to s57 --exchange-set --cell-name XX5CELL1 -o s57set 101XX00
 Read the cell back with `info`, and check an exchange set's catalogue with
 `validate`. [Converting S-101 to S-57](s101-to-s57.md) covers the summary,
 what Annex C drops, the options and what a producer still has to do.
+
+## s102 convert
+
+```text
+s100 s102 convert -o <output.h5> <source> [options]
+```
+
+`s102 convert` reads gridded bathymetry and writes it as an S-102 Edition
+3.0.0 dataset with one bathymetry coverage. It reads a single-resolution BAG
+(Bathymetric Attributed Grid); it finds a BAG by its content, an HDF5 file
+with a `/BAG_root` group. It refuses a variable-resolution BAG, and ESRI
+ASCII grids (`.asc`), XYZ (`.xyz`) and GeoTIFF (`.tif`), which it doesn't read
+yet.
+
+Each S-102 depth is the BAG's elevation negated, so depths are positive down.
+Uncertainties are copied. A BAG null (1,000,000) becomes the S-102 fill value.
+BAG grid points are cell centres with row 0 in the south, as in S-102, so the
+grid origin is the south-west cell centre.
+
+The command doesn't guess the CRS or the vertical datum:
+
+- The horizontal CRS comes from the BAG metadata's reference system: an EPSG
+  code, an EPSG `AUTHORITY` in the WKT, or a geographic CRS or standard UTM
+  zone on WGS 84, NAD83 or ETRS89 described by WKT or a PROJ string.
+- The vertical datum comes from the names in the metadata's vertical
+  reference system, such as `VERT_CS["MLLW",VERT_DATUM["MLLW",2000]]`, when
+  they name one S-100 datum that S-102 allows. `Chart Datum`, `Local Datum`
+  and geodetic datums such as `NAVD88` don't.
+
+When either can't be identified, the command stops with exit code `2` and
+names the option to give. An option overrides the metadata. The summary
+gives the CRS, datum and issue date it wrote and where each came from.
+
+| Option | Default | Description |
+|---|---|---|
+| `-o`, `--output <path>` | required | The S-102 HDF5 file to write. |
+| `--vertical-datum <code>` | from the BAG | The S-100 vertical datum code (1 to 30, or 44) or a name such as `MLLW` or `Lowest Astronomical Tide`. |
+| `--horizontal-crs <epsg>` | from the BAG | The EPSG code of the grid's CRS, such as `32618` or `EPSG:32618`: geographic, or a UTM zone on WGS 84, NAD83 or ETRS89. It relabels the grid and doesn't reproject it. |
+| `--bbox <W,S,E,N>` | whole grid | Writes only the cells that overlap the box, in decimal degrees on the grid's own datum. For a UTM grid the box is projected and the rectangle around it is kept. |
+| `--issue-date <YYYYMMDD>` | BAG date, else today | The issue date. Without it the command uses the BAG metadata's citation date, then its date stamp, then today (UTC). |
+| `--debug` | off | Prints a full stack trace on error. |
+
+```bash
+s100 s102 convert -o 102US00SURVEY.h5 survey.bag
+s100 s102 convert --vertical-datum 12 -o 102US00SURVEY.h5 survey.bag
+s100 s102 convert --horizontal-crs 32618 --bbox -75.6,38.9,-75.5,39.0 -o 102US00SURVEY.h5 survey.bag
+```
+
+S-102 Edition 3.0.0 Table 5-1 lists only WGS 84, its UTM zones and UPS. A BAG
+on NAD83 or ETRS89 UTM is written on its own CRS, with a warning, and
+`validate` reports `S102-R-3.1` on it.
+
+The command exits `2` for a missing CRS or datum, a box outside the grid, a
+CRS the writer can't write or an S-102 file as input; `4` for an unsupported
+format or a variable-resolution BAG; and `5` for a BAG whose metadata or
+layers are missing or don't agree. Check the output with `validate` and look
+at it with `render`.
 
 ## nis convert
 

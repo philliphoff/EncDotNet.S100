@@ -11,6 +11,15 @@ public interface IHdf5Group
     /// <summary>Gets the names of all child groups.</summary>
     IReadOnlyList<string> GroupNames { get; }
 
+    /// <summary>
+    /// Gets the names of all child datasets. The default implementation
+    /// throws <see cref="NotSupportedException"/>; a backend that can list
+    /// a group's datasets overrides it.
+    /// </summary>
+    /// <exception cref="NotSupportedException">The backend can't list datasets.</exception>
+    IReadOnlyList<string> DatasetNames =>
+        throw new NotSupportedException($"{GetType().Name} can't list a group's datasets.");
+
     /// <summary>Returns <c>true</c> if an attribute with the given name exists on this group.</summary>
     bool AttributeExists(string name);
 
@@ -47,6 +56,23 @@ public interface IHdf5Group
     /// For compound datasets the struct layout must match the HDF5 field offsets.
     /// </summary>
     T[] ReadDataset<T>(string name) where T : unmanaged;
+
+    /// <summary>
+    /// Reads a text dataset as one string. The dataset can be a scalar
+    /// string, a one-dimensional array of strings (joined in order), or a
+    /// one-dimensional array of characters: one-byte fixed-length strings
+    /// (<c>H5T_C_S1</c>) or 8-bit integers, decoded as UTF-8. Trailing
+    /// <c>NUL</c> characters are removed. The BAG format stores its XML
+    /// metadata as such a character array.
+    /// </summary>
+    /// <param name="name">The dataset's name in this group.</param>
+    /// <returns>The text.</returns>
+    /// <exception cref="NotSupportedException">
+    /// The dataset isn't text, or the backend can't read text datasets
+    /// (the default implementation).
+    /// </exception>
+    string ReadStringDataset(string name) =>
+        throw new NotSupportedException($"{GetType().Name} can't read text datasets.");
 
     /// <summary>
     /// Reads a compound dataset as raw bytes plus member metadata. Callers

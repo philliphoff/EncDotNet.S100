@@ -1,7 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Validation;
-using GeographicLib.Projections;
 
 namespace EncDotNet.S100.Datasets.S102.Writing;
 
@@ -63,8 +62,6 @@ public static class S102DatasetWriter
     // footprint: a UTM rectangle's edges are curves in latitude/longitude.
     private const int EdgeSamples = 32;
 
-    private const double UtmFalseEasting = 500_000;
-    private const double UtmFalseNorthingSouth = 10_000_000;
     private const double UtmMaxEasting = 1_000_000;
     private const double UtmMaxNorthing = 10_000_000;
 
@@ -100,7 +97,7 @@ public static class S102DatasetWriter
         var coverage = dataset.Coverages[0];
         var projection = UtmZone.TryFrom(crs);
         var cells = CellBounds.Of(coverage);
-        var (south, west, north, east) = projection is { } zone ? zone.GeographicBounds(cells) : cells.ClampedToWorld();
+        var (south, west, north, east) = projection is { } zone ? GeographicBounds(zone, cells) : cells.ClampedToWorld();
 
         var root = new Hdf5WriteGroup()
             .SetAttribute("productSpecification", ProductSpecification)
@@ -259,7 +256,32 @@ public static class S102DatasetWriter
         }
     }
 
-    private static bool IsS102VerticalDatum(int code) => code is (>= 1 and <= 30) or 44;
+    /// <summary>The latitude and longitude range of a projected rectangle, sampled along its edges.</summary>
+    private static (double South, double West, double North, double East) GeographicBounds(UtmZone zone, CellBounds cells)
+    {
+        double south = double.MaxValue;
+        double west = double.MaxValue;
+        double north = double.MinValue;
+        double east = double.MinValue;
+        for (int step = 0; step <= EdgeSamples; step++)
+        {
+            double fraction = (double)step / EdgeSamples;
+            double easting = cells.West + ((cells.East - cells.West) * fraction);
+            double northing = cells.South + ((cells.North - cells.South) * fraction);
+            foreach (var (x, y) in new[] { (easting, cells.South), (easting, cells.North), (cells.West, northing), (cells.East, northing) })
+            {
+                var position = zone.Reverse(x, y);
+                south = Math.Min(south, position.Latitude);
+                north = Math.Max(north, position.Latitude);
+                west = Math.Min(west, position.Longitude);
+                east = Math.Max(east, position.Longitude);
+            }
+        }
+
+        return (south, west, north, east);
+    }
+
+    internal static bool IsS102VerticalDatum(int code) => code is (>= 1 and <= 30) or 44;
 
     private static void WriteFeatureInformation(Hdf5WriteGroup groupF)
     {
@@ -369,61 +391,6 @@ public static class S102DatasetWriter
             Math.Max(West, -180),
             Math.Min(North, 90),
             Math.Min(East, 180));
-    }
-
-    /// <summary>
-    /// A UTM zone (EPSG 326zz and 327zz on WGS 84, 269zz on NAD83, 258zz on
-    /// ETRS89), projected back to its geographic base with GeographicLib.
-    /// </summary>
-    private sealed class UtmZone
-    {
-        // GRS 80, the NAD83 and ETRS89 ellipsoid.
-        private static readonly TransverseMercator Grs80Utm = new(6_378_137, 1 / 298.257222101, 0.9996);
-
-        private readonly TransverseMercator _projection;
-        private readonly double _centralMeridian;
-        private readonly double _falseNorthing;
-
-        private UtmZone(int zone, bool north, TransverseMercator projection)
-        {
-            _projection = projection;
-            _centralMeridian = (6 * zone) - 183;
-            _falseNorthing = north ? 0 : UtmFalseNorthingSouth;
-        }
-
-        public static UtmZone? TryFrom(int epsg) => epsg switch
-        {
-            >= 32601 and <= 32660 => new(epsg - 32600, north: true, TransverseMercator.UTM),
-            >= 32701 and <= 32760 => new(epsg - 32700, north: false, TransverseMercator.UTM),
-            >= 26901 and <= 26923 => new(epsg - 26900, north: true, Grs80Utm),
-            >= 25828 and <= 25838 => new(epsg - 25800, north: true, Grs80Utm),
-            _ => null,
-        };
-
-        /// <summary>The latitude and longitude range of a rectangle, sampled along its edges.</summary>
-        public (double South, double West, double North, double East) GeographicBounds(CellBounds cells)
-        {
-            double south = double.MaxValue;
-            double west = double.MaxValue;
-            double north = double.MinValue;
-            double east = double.MinValue;
-            for (int step = 0; step <= EdgeSamples; step++)
-            {
-                double fraction = (double)step / EdgeSamples;
-                double easting = cells.West + ((cells.East - cells.West) * fraction);
-                double northing = cells.South + ((cells.North - cells.South) * fraction);
-                foreach (var (x, y) in new[] { (easting, cells.South), (easting, cells.North), (cells.West, northing), (cells.East, northing) })
-                {
-                    var (latitude, longitude) = _projection.Reverse(_centralMeridian, x - UtmFalseEasting, y - _falseNorthing);
-                    south = Math.Min(south, latitude);
-                    north = Math.Max(north, latitude);
-                    west = Math.Min(west, longitude);
-                    east = Math.Max(east, longitude);
-                }
-            }
-
-            return (south, west, north, east);
-        }
     }
 
     private struct Value
