@@ -25,8 +25,9 @@ description: |
   `S104StationSeriesDataset`, `WaterLevelCoverage`/`WaterLevelStation`/
   `WaterLevelValue`, `S104TimeSeriesSampler`, `S104CoverageSource`,
   `S104CoverageStyle` + `Symbols/`, `Writing/` (`S104StationSeriesWriter`,
-  `S104TidePredictions`), `Validation/S104DatasetRules`. Its README is the
-  reference, especially the Portrayal section.
+  `S104GriddedWriter`, `S104TidePredictions`),
+  `Validation/S104DatasetRules`. Its README is the reference, especially
+  the Portrayal section.
 - `src/EncDotNet.S100.Datasets.Pipelines/`: `S104DatasetProcessor`,
   `Sampling/S104CoverageSamplers`, `S104FeatureDescriber`.
 - Tests: `tests/EncDotNet.S100.Datasets.S104.Tests/` (reader, writer,
@@ -71,6 +72,11 @@ description: |
    predictions use producer `ZZ01`, astronomical-prediction
    `dataDynamicity`, and a "not for navigation" `methodWaterLevelProduct`.
    A datum without an S-100 code throws.
+8. Grid writing: `S104GriddedWriter` emits DCF 2 from an `S104Dataset`
+   (one grid, one `WaterLevel.01`, uniform time step, EPSG:4326 only),
+   2-D `values` [numPointsLatitudinal, numPointsLongitudinal], south row
+   first; non-finite heights become `-9999`. Shares `Group_F` and value
+   records with the station writer through `Writing/S104Encoding`.
 
 ## Portrayal is SoundCharts' own, by design
 IHO publishes no S-104 Ed 2.0.0 portrayal: the spec treats water levels

@@ -5,9 +5,10 @@ namespace EncDotNet.S100.Datasets.S104.Writing;
 // names become the HDF5 labels, PascalCase as NOAA's own S-104 files
 // already label waterLevelTrend.
 
-/// <summary>S-100 Part 10c <c>dataCodingFormat</c>.</summary>
+/// <summary>S-100 Part 10c <c>dataCodingFormat</c> (S-100 Part 10c §10c-10.1; S-104 Ed 2.0.0 Table 10-1).</summary>
 internal enum S104DataCodingFormat : byte
 {
+    RegularGrid = 2,
     StationwiseFixed = 8,
 }
 
@@ -35,10 +36,24 @@ internal enum S104CommonPointRule : byte
     All = 4,
 }
 
-/// <summary>S-100 Part 10c <c>interpolationType</c>.</summary>
+/// <summary>
+/// S-100 Part 10c <c>interpolationType</c>, from S-100 Part 8
+/// <c>S100_CV_InterpolationMethod</c> (S-100 Table 8-13). S-104 Ed 2.0.0
+/// Table 12-2 allows only nearest neighbour for regular grids.
+/// </summary>
 internal enum S104InterpolationType : byte
 {
+    NearestNeighbor = 1,
     Discrete = 10,
+}
+
+/// <summary>
+/// <c>sequencingRule.type</c>, from ISO 19123 <c>CV_SequenceType</c>
+/// (S-100 Part 8 Table 8-12); S-104 Ed 2.0.0 Table 12-2 requires linear.
+/// </summary>
+internal enum S104SequenceType : byte
+{
+    Linear = 1,
 }
 
 /// <summary>S-100 Part 10c <c>verticalCoordinateBase</c>.</summary>

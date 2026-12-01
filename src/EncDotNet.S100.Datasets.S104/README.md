@@ -116,10 +116,87 @@ writes predictions this way from the station catalogue.
 PureHDF's writer needs runtime code generation, so writing works in a trimmed
 application but not under NativeAOT. Reading works under both.
 
+## Write a gridded dataset
+
+`S104GriddedWriter.Encode` turns an `S104Dataset` into an S-104 Edition 2.0.0
+file in data coding format 2 (regular grid), the layout the reader reads back.
+Each `WaterLevelCoverage` is one time step of the same grid. Like the station
+writer, it returns an `Hdf5WriteGroup` for `PureHdfWriter` to write.
+
+```csharp
+using EncDotNet.S100.Datasets.S104;
+using EncDotNet.S100.Datasets.S104.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
+
+var start = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+var coverages = Enumerable.Range(0, 24).Select(hour => new WaterLevelCoverage
+{
+    // The south-west node and the spacing, in degrees (EPSG:4326).
+    OriginLatitude = 50.0,
+    OriginLongitude = -1.5,
+    SpacingLatitudinal = 0.01,
+    SpacingLongitudinal = 0.01,
+    NumPointsLatitudinal = 100,
+    NumPointsLongitudinal = 150,
+    TimePoint = start.AddHours(hour),
+    // Your model's heights and trends, row-major and south row first:
+    // Values[row * 150 + column].
+    Values = HeightsAndTrendsAt(start.AddHours(hour)),
+}).ToList();
+
+var dataset = new S104Dataset
+{
+    VerticalDatum = 3,                        // S-100 code: mean sea level
+    IssueDate = "20260301",
+    IssueTime = "000000Z",
+    MethodWaterLevelProduct = "Hydrodynamic model forecast",
+    DataDynamicity = 5,                       // hydrodynamic forecast
+    WaterLevelTrendThreshold = 0.2,           // m/h
+    Coverages = coverages,
+};
+
+PureHdfWriter.Write(S104GriddedWriter.Encode(dataset), "104ZZ00EXAMPLE.h5");
+```
+
+The writer:
+
+- writes the root metadata (S-104 Ed 2.0.0 Table 12-1), `Group_F` (Table
+  10-3), the `WaterLevel` feature container with `axisNames`, the sequencing
+  rule and nearest-neighbour interpolation (Table 12-2), one `WaterLevel.01`
+  instance with the grid origin, spacing, number of points and record times
+  (Table 12-3), and a `Group_NNN` per time step with its `timePoint` and a
+  two-dimensional `values` compound of `waterLevelHeight` and
+  `waterLevelTrend`.
+- adds the `uncertainty` member to every step's values when any coverage has
+  `Uncertainties`; steps without them get the fill value −1.0.
+- writes a height that isn't a finite number, such as NaN for land in model
+  output, as the fill value −9999.0.
+- writes the `dataDynamicity`, `issueTime`, `waterLevelTrendThreshold` and
+  `trendInterval` the dataset gives. Edition 2.0.0 makes the first three
+  mandatory, so set them for a conforming file.
+
+It throws `ArgumentException`, naming the problem, when the dataset can't be
+encoded:
+
+- The data coding format isn't 2, the horizontal CRS isn't EPSG:4326 (or
+  unset), or there's no issue date.
+- The vertical datum isn't an S-100 vertical datum code. The writer never
+  guesses a datum.
+- The coverages aren't all on one grid with a positive spacing inside
+  latitudes −90 to 90 and longitudes −180 to 180, or one doesn't have a value
+  (and an uncertainty, when given) per node.
+- The times aren't in UTC, in order and a uniform step of whole seconds apart,
+  at most 65,535 s.
+- A trend code is above 3, or a height is outside ±99.99 m.
+
+The file has one feature instance, so a dataset read from a file with several
+`WaterLevel.NN` instances on different grids can't be written back.
+
 ## Main types
 
 - **`S104Dataset`**: a gridded dataset, with its horizontal CRS, vertical
-  datum, data coding format and one coverage per time step.
+  datum, data coding format, trend threshold and interval, and one coverage
+  per time step.
 - **`S104DatasetReader`**: reads data coding formats 2 (regular grid), 1
   (time-major station series) and 8 (station-major station series).
   - For format 1, each `Group_NNN/timePoint` is the timestamp, including on
@@ -146,6 +223,8 @@ application but not under NativeAOT. Reading works under both.
 - **`S104StationSeriesWriter`** and **`S104TidePredictions`** (namespace
   `EncDotNet.S100.Datasets.S104.Writing`): write a station series, and turn
   tide predictions into one. See [Write a station series](#write-a-station-series).
+- **`S104GriddedWriter`** (namespace `EncDotNet.S100.Datasets.S104.Writing`):
+  writes a regular-grid dataset. See [Write a gridded dataset](#write-a-gridded-dataset).
 - **`S104TimeSeriesSampler`**: samples a regular-grid (format 2) dataset at a
   geographic position across its time steps. It returns an `S104TimeSeries`:
   the nearest cell and an `S104TimeSeriesPoint` per step with height and
