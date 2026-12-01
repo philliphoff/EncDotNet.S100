@@ -119,11 +119,12 @@ public static class S104DatasetReader
             ? wlGroup.ReadStringAttribute("methodWaterLevelProduct")
             : null;
 
+        int? trendInterval = root.AttributeExists("trendInterval")
+            ? (int)root.ReadInt64Attribute("trendInterval")
+            : null;
+
         if (dataCodingFormat is 1 or 8)
         {
-            int? trendInterval = root.AttributeExists("trendInterval")
-                ? (int)root.ReadInt64Attribute("trendInterval")
-                : null;
             var (stations, axisOrder) = ReadStationSeriesGuarded(
                 root,
                 wlGroup,
@@ -187,6 +188,8 @@ public static class S104DatasetReader
             Metadata = metadata,
             DataCodingFormat = dataCodingFormat,
             MethodWaterLevelProduct = methodWaterLevelProduct,
+            WaterLevelTrendThreshold = waterLevelTrendThreshold,
+            TrendInterval = trendInterval,
             DataDynamicity = ReadDataDynamicity(wlGroup),
             Coverages = coverages,
             AxisOrder = gridAxisOrder,

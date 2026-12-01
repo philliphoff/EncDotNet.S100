@@ -45,10 +45,11 @@ public sealed class S104Dataset
     public string? DeclaredProductSpecification { get; init; }
 
     /// <summary>
-    /// The data coding format used in this dataset.
-    /// 2 = regular grid, 3 = ungeorectified grid with explicit positioning.
+    /// The data coding format used in this dataset (S-100 Part 10c
+    /// §10c-10.1): <c>2</c>, regular grid, the only one S-104 Edition 2.0.0
+    /// allows for grids (Table 10-1) and the default.
     /// </summary>
-    public int DataCodingFormat { get; init; }
+    public int DataCodingFormat { get; init; } = 2;
 
     /// <summary>
     /// Method or source used to compute water level values (e.g. model name or description).
@@ -56,12 +57,28 @@ public sealed class S104Dataset
     public string? MethodWaterLevelProduct { get; init; }
 
     /// <summary>
+    /// The rate of change, in metres per hour, below which a water level is
+    /// steady: the root <c>waterLevelTrendThreshold</c> attribute (S-104
+    /// Ed 2.0.0 Table 12-1), or <c>null</c> when absent.
+    /// </summary>
+    public double? WaterLevelTrendThreshold { get; init; }
+
+    /// <summary>
+    /// The interval, in minutes, over which the trend at a time is judged
+    /// against <see cref="WaterLevelTrendThreshold"/>: the root
+    /// <c>trendInterval</c> attribute (S-104 Ed 2.0.0 Table 12-1), or
+    /// <c>null</c> when absent.
+    /// </summary>
+    public int? TrendInterval { get; init; }
+
+    /// <summary>
     /// How the water levels were produced (the instance's
-    /// <c>dataDynamicity</c>, S-104 Edition 2.0.0): <c>1</c> observation,
-    /// <c>2</c> astronomical prediction, <c>3</c> analysis or hybrid,
-    /// <c>4</c> hydrodynamic hindcast, <c>5</c> hydrodynamic forecast; or
-    /// <c>null</c> when absent. Read from the first <c>WaterLevel.NN</c>
-    /// instance that has it.
+    /// <c>dataDynamicity</c>, S-104 Edition 2.0.0 Table 12-10): <c>1</c>
+    /// observation, <c>2</c> astronomical prediction, <c>3</c> analysis or
+    /// hybrid, <c>5</c> hydrodynamic forecast; or <c>null</c> when absent.
+    /// Read from the first <c>WaterLevel.NN</c> instance that has it. The
+    /// reader also accepts <c>4</c> (hydrodynamic hindcast) from earlier
+    /// editions, which the writers refuse.
     /// </summary>
     public int? DataDynamicity { get; init; }
 
