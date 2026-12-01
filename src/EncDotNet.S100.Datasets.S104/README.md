@@ -56,6 +56,15 @@ S-104 Edition 2.0.0 file in data coding format 8 (time series at fixed
 stations), the layout the reader above reads back. It returns an HDF5 tree
 (`Hdf5WriteGroup`, in `EncDotNet.S100.Core`); `PureHdfWriter` writes it out.
 
+The dataset must give everything S-104 Edition 2.0.0 makes mandatory: an
+S-100 vertical datum code, data coding format 8, `IssueDate`, `IssueTime` and
+`WaterLevelTrendThreshold` (Table 12-1) and `DataDynamicity` (Table 12-3).
+`TrendInterval` is optional (default 60 minutes). The writer throws
+`ArgumentException`, naming the missing attribute and its table, when one is
+absent, and also when the threshold is negative or not a number, the data
+dynamicity isn't an S-104 code, or the stations' times, values or positions
+are inconsistent.
+
 To write tide predictions for a station, `S104TidePredictions.CreateDataset`
 predicts the heights from the station's harmonic constituents and fills in the
 dataset:
@@ -103,8 +112,12 @@ A predicted dataset isn't an official product, and says so:
 - The heights are on the station's datum, written as the S-100 vertical datum
   code (`MLLW` is 12, `LAT` 23). A datum with no code, such as station datum,
   mean tide level or NAVD88, throws `ArgumentException`.
+- Its `issueTime` and `issueDate` are the `issuedUtc` you pass; the CLI
+  passes the time the predictions are generated.
 - Each trend compares the rise over an hour with 0.2 m, as NOAA's S-104 files
-  do: steady below it, otherwise increasing or decreasing.
+  do: steady below it, otherwise increasing or decreasing. The dataset
+  records this as `waterLevelTrendThreshold` 0.2 m/h and `trendInterval`
+  60 minutes.
 
 To write any `ITidePredictor`, such as a subordinate station's
 `SubordinateTidePredictor`, use the overload that takes the predictor, the
@@ -171,15 +184,19 @@ The writer:
   `Uncertainties`; steps without them get the fill value −1.0.
 - writes a height that isn't a finite number, such as NaN for land in model
   output, as the fill value −9999.0.
-- writes the `dataDynamicity`, `issueTime`, `waterLevelTrendThreshold` and
-  `trendInterval` the dataset gives. Edition 2.0.0 makes the first three
-  mandatory, so set them for a conforming file.
+- writes the dataset's `issueTime`, `waterLevelTrendThreshold` and
+  `dataDynamicity`, which Edition 2.0.0 makes mandatory, and its
+  `trendInterval` when it gives one (default 60 minutes).
 
 It throws `ArgumentException`, naming the problem, when the dataset can't be
 encoded:
 
 - The data coding format isn't 2, the horizontal CRS isn't EPSG:4326 (or
   unset), or there's no issue date.
+- A mandatory attribute is missing: `IssueTime` or `WaterLevelTrendThreshold`
+  (Table 12-1), or `DataDynamicity` (Table 12-3). The message names the
+  attribute and the table. The threshold must be zero or more and the data
+  dynamicity an S-104 code.
 - The vertical datum isn't an S-100 vertical datum code. The writer never
   guesses a datum.
 - The coverages aren't all on one grid with a positive spacing inside
@@ -219,7 +236,8 @@ The file has one feature instance, so a dataset read from a file with several
   `RelatedFeatureId`.
 - **`S104StationSeriesDataset`** and **`WaterLevelStation`**: a station series
   and one station's name, heights and trends, with the dataset's
-  `DataDynamicity` and `TrendInterval` when it gives them.
+  `IssueTime`, `WaterLevelTrendThreshold`, `DataDynamicity` and
+  `TrendInterval` when it gives them.
 - **`S104StationSeriesWriter`** and **`S104TidePredictions`** (namespace
   `EncDotNet.S100.Datasets.S104.Writing`): write a station series, and turn
   tide predictions into one. See [Write a station series](#write-a-station-series).

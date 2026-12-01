@@ -84,6 +84,49 @@ internal static class S104Encoding
             .SetDataset("WaterLevel", rows.ToArray());
     }
 
+    /// <summary>
+    /// Checks the metadata S-104 Ed 2.0.0 makes mandatory beyond the issue
+    /// date and vertical datum: the root <c>issueTime</c> and
+    /// <c>waterLevelTrendThreshold</c> (Table 12-1) and the instance
+    /// <c>dataDynamicity</c> (Table 12-3), plus the ranges of the threshold
+    /// and the optional <c>trendInterval</c>.
+    /// </summary>
+    /// <returns>Why the metadata can't be written, or <c>null</c> when it can.</returns>
+    internal static string? CheckMetadata(string? issueTime, double? waterLevelTrendThreshold, int? trendInterval, int? dataDynamicity)
+    {
+        if (string.IsNullOrEmpty(issueTime))
+        {
+            return "The dataset has no issue time; S-104 Table 12-1 requires issueTime.";
+        }
+
+        if (waterLevelTrendThreshold is not { } threshold)
+        {
+            return "The dataset has no water level trend threshold; S-104 Table 12-1 requires waterLevelTrendThreshold.";
+        }
+
+        if (!(double.IsFinite(threshold) && threshold >= 0))
+        {
+            return $"Water level trend threshold {threshold} isn't a rate of zero or more.";
+        }
+
+        if (trendInterval is { } interval && interval < 0)
+        {
+            return $"Trend interval {interval} isn't a number of minutes.";
+        }
+
+        if (dataDynamicity is not { } dynamicity)
+        {
+            return "The dataset has no data dynamicity; S-104 Table 12-3 requires dataDynamicity.";
+        }
+
+        if (!Enum.IsDefined((S104DataDynamicity)dynamicity))
+        {
+            return $"Data dynamicity {dynamicity} isn't an S-104 value (1 to 5).";
+        }
+
+        return null;
+    }
+
     /// <summary>Sets a string attribute when the value isn't null or empty.</summary>
     internal static void SetIfPresent(Hdf5WriteGroup group, string name, string? value)
     {

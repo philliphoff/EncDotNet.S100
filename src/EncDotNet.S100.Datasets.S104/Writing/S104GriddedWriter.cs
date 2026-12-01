@@ -60,8 +60,10 @@ public static class S104GriddedWriter
     /// <param name="dataset">
     /// The dataset. <see cref="S104Dataset.DataCodingFormat"/> must be 2,
     /// <see cref="S104Dataset.VerticalDatum"/> an S-100 vertical datum code,
-    /// <see cref="S104Dataset.IssueDate"/> set, and
-    /// <see cref="S104Dataset.HorizontalCRS"/> 4326 or unset. Each coverage
+    /// <see cref="S104Dataset.IssueDate"/>, <see cref="S104Dataset.IssueTime"/>
+    /// and <see cref="S104Dataset.WaterLevelTrendThreshold"/> (S-104 Ed 2.0.0
+    /// Table 12-1) and <see cref="S104Dataset.DataDynamicity"/> (Table 12-3)
+    /// set, and <see cref="S104Dataset.HorizontalCRS"/> 4326 or unset. Each coverage
     /// must have the same origin, spacing and number of points, a positive
     /// spacing, a <see cref="WaterLevelCoverage.StartSequence"/> of
     /// <c>0,0</c> or unset, as many values (and uncertainties, when given) as
@@ -205,19 +207,10 @@ public static class S104GriddedWriter
             throw Invalid("The dataset has no issue date.");
         }
 
-        if (dataset.DataDynamicity is { } dynamicity && !Enum.IsDefined((S104DataDynamicity)dynamicity))
+        if (S104Encoding.CheckMetadata(
+                dataset.IssueTime, dataset.WaterLevelTrendThreshold, dataset.TrendInterval, dataset.DataDynamicity) is { } problem)
         {
-            throw Invalid($"Data dynamicity {dynamicity} isn't an S-104 value (1 to 5).");
-        }
-
-        if (dataset.WaterLevelTrendThreshold is { } threshold && !(double.IsFinite(threshold) && threshold >= 0))
-        {
-            throw Invalid($"Water level trend threshold {threshold} isn't a rate of zero or more.");
-        }
-
-        if (dataset.TrendInterval is { } trendInterval && trendInterval < 0)
-        {
-            throw Invalid($"Trend interval {trendInterval} isn't a number of minutes.");
+            throw Invalid(problem);
         }
 
         if (dataset.Coverages.Count == 0)

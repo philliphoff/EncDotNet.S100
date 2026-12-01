@@ -75,8 +75,11 @@ description: |
 8. Grid writing: `S104GriddedWriter` emits DCF 2 from an `S104Dataset`
    (one grid, one `WaterLevel.01`, uniform time step, EPSG:4326 only),
    2-D `values` [numPointsLatitudinal, numPointsLongitudinal], south row
-   first; non-finite heights become `-9999`. Shares `Group_F` and value
-   records with the station writer through `Writing/S104Encoding`.
+   first; non-finite heights become `-9999`. Shares `Group_F`, value
+   records and metadata checks with the station writer through
+   `Writing/S104Encoding`. Both writers refuse a dataset without
+   `issueTime`, `waterLevelTrendThreshold` (Table 12-1) or
+   `dataDynamicity` (Table 12-3); `trendInterval` is optional.
 
 ## Portrayal is SoundCharts' own, by design
 IHO publishes no S-104 Ed 2.0.0 portrayal: the spec treats water levels

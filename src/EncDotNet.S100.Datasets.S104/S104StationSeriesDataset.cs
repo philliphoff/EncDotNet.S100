@@ -66,10 +66,9 @@ public sealed class S104StationSeriesDataset
     public string? MethodWaterLevelProduct { get; init; }
 
     /// <summary>
-    /// Threshold (in metres) used by viewer portrayal to distinguish
-    /// "above" vs. "below" water-level reference. Read from the root-level
-    /// <c>waterLevelTrendThreshold</c> attribute when present (UKHO
-    /// astronomical-prediction files supply it); <c>null</c> when absent.
+    /// The rate of change, in metres per hour, below which a water level is
+    /// steady: the root <c>waterLevelTrendThreshold</c> attribute (S-104
+    /// Ed 2.0.0 Table 12-1, mandatory), or <c>null</c> when absent.
     /// </summary>
     public double? WaterLevelTrendThreshold { get; init; }
 

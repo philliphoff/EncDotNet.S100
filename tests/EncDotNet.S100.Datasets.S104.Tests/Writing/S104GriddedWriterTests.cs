@@ -193,13 +193,45 @@ public sealed class S104GriddedWriterTests : IDisposable
         {
             VerticalDatum = 12,
             IssueDate = "20260301",
+            IssueTime = "000000Z",
+            WaterLevelTrendThreshold = 0.1,
+            DataDynamicity = 1,
             Coverages = [Coverage(Start, 0)],
         });
 
         Assert.Equal(S104GriddedWriter.ProductSpecification, root.Attributes["productSpecification"]);
         Assert.Equal(4326, root.Attributes["horizontalCRS"]);
-        Assert.False(root.Attributes.ContainsKey("waterLevelTrendThreshold"));
+        Assert.False(root.Attributes.ContainsKey("trendInterval"));
         Assert.False(root.Groups["WaterLevel"].Groups["WaterLevel.01"].Attributes.ContainsKey("timeRecordInterval"));
+    }
+
+    public static TheoryData<string, string> MissingMandatoryAttributes() => new()
+    {
+        { "issueTime", "Table 12-1" },
+        { "waterLevelTrendThreshold", "Table 12-1" },
+        { "dataDynamicity", "Table 12-3" },
+    };
+
+    [Theory]
+    [MemberData(nameof(MissingMandatoryAttributes))]
+    public void Encode_RefusesADatasetWithoutAMandatoryAttribute(string attribute, string table)
+    {
+        var good = Dataset(Coverage(Start, 0));
+        var dataset = new S104Dataset
+        {
+            VerticalDatum = good.VerticalDatum,
+            IssueDate = good.IssueDate,
+            IssueTime = attribute == "issueTime" ? null : good.IssueTime,
+            WaterLevelTrendThreshold = attribute == "waterLevelTrendThreshold" ? null : good.WaterLevelTrendThreshold,
+            DataDynamicity = attribute == "dataDynamicity" ? null : good.DataDynamicity,
+            Coverages = good.Coverages,
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() => S104GriddedWriter.Encode(dataset));
+        Assert.Equal("dataset", exception.ParamName);
+        Assert.Contains($"requires {attribute}", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(table, exception.Message, StringComparison.Ordinal);
+        Assert.Contains("S-104 Edition 2.0.0", exception.Message, StringComparison.Ordinal);
     }
 
     public static TheoryData<string> InvalidDatasets() =>
@@ -284,8 +316,10 @@ public sealed class S104GriddedWriterTests : IDisposable
             VerticalDatum = verticalDatum ?? dataset.VerticalDatum,
             HorizontalCRS = horizontalCrs ?? dataset.HorizontalCRS,
             IssueDate = dataset.IssueDate,
+            IssueTime = dataset.IssueTime,
             DataDynamicity = dataDynamicity ?? dataset.DataDynamicity,
             WaterLevelTrendThreshold = waterLevelTrendThreshold ?? dataset.WaterLevelTrendThreshold,
+            TrendInterval = dataset.TrendInterval,
             Coverages = coverages ?? dataset.Coverages,
         };
 

@@ -37,7 +37,12 @@ public static class S104TidePredictions
     /// <summary>The start of a predicted dataset's <c>methodWaterLevelProduct</c>.</summary>
     public const string MethodPrefix = "Harmonic tide prediction";
 
-    /// <summary>The rise or fall, in metres, below which the trend is steady.</summary>
+    /// <summary>
+    /// The rate, in metres per hour, below which the trend is steady: the
+    /// dataset's <c>waterLevelTrendThreshold</c> (S-104 Ed 2.0.0 Table 12-1).
+    /// Over <see cref="TrendIntervalMinutes"/> of 60 it's also the rise or
+    /// fall, in metres, that the trend is judged against.
+    /// </summary>
     public const double TrendThresholdMeters = 0.2;
 
     /// <summary>The interval, in minutes, over which the trend's rise or fall is judged.</summary>
@@ -160,7 +165,7 @@ public static class S104TidePredictions
             IssueDate = issued.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
             IssueTime = issued.ToString("HHmmss'Z'", CultureInfo.InvariantCulture),
             DataCodingFormat = 8,
-            DataDynamicity = 2,
+            DataDynamicity = (int)S104DataDynamicity.AstronomicalPrediction, // S-104 Ed 2.0.0 Table 12-10
             MethodWaterLevelProduct =
                 $"{MethodPrefix} at station {stationId} {stationName}, {basis} " +
                 "(EncDotNet.S100.Tides). Astronomical tide only, no weather. Not an official product; not for navigation.",

@@ -40,9 +40,12 @@ public static class S104StationSeriesWriter
     /// <param name="dataset">
     /// The dataset. <see cref="S104StationSeriesDataset.DataCodingFormat"/>
     /// must be 8, <see cref="S104StationSeriesDataset.VerticalDatum"/> an
-    /// S-100 vertical datum code, <see cref="S104StationSeriesDataset.IssueDate"/>
-    /// set, and <see cref="S104StationSeriesDataset.HorizontalCRS"/> 4326 or
-    /// unset. <see cref="S104StationSeriesDataset.AxisOrder"/>,
+    /// S-100 vertical datum code, <see cref="S104StationSeriesDataset.IssueDate"/>,
+    /// <see cref="S104StationSeriesDataset.IssueTime"/> and
+    /// <see cref="S104StationSeriesDataset.WaterLevelTrendThreshold"/> (S-104
+    /// Ed 2.0.0 Table 12-1) and <see cref="S104StationSeriesDataset.DataDynamicity"/>
+    /// (Table 12-3) set, and <see cref="S104StationSeriesDataset.HorizontalCRS"/>
+    /// 4326 or unset. <see cref="S104StationSeriesDataset.AxisOrder"/>,
     /// <see cref="S104StationSeriesDataset.MinTime"/> and
     /// <see cref="S104StationSeriesDataset.MaxTime"/> are ignored.
     /// </param>
@@ -171,9 +174,10 @@ public static class S104StationSeriesWriter
             throw Invalid("The dataset has no issue date.");
         }
 
-        if (dataset.DataDynamicity is { } dynamicity && !Enum.IsDefined((S104DataDynamicity)dynamicity))
+        if (S104Encoding.CheckMetadata(
+                dataset.IssueTime, dataset.WaterLevelTrendThreshold, dataset.TrendInterval, dataset.DataDynamicity) is { } problem)
         {
-            throw Invalid($"Data dynamicity {dynamicity} isn't an S-104 value (1 to 5).");
+            throw Invalid(problem);
         }
 
         if (dataset.Stations.Count == 0)
