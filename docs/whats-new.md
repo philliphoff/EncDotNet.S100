@@ -4,6 +4,18 @@ This page lists notable changes to the libraries, tools and documentation, by
 month. For package versions and release assets, see
 [GitHub releases](https://github.com/philliphoff/EncDotNet.S100/releases).
 
+## December 2026
+
+- **Convert a BAG to S-102.** `s100 s102 convert` reads a single-resolution
+  BAG and writes an S-102 Edition 3.0.0 dataset, with depth as the negated
+  elevation. It takes the horizontal CRS and vertical datum from the BAG's
+  metadata, or from `--horizontal-crs` and `--vertical-datum` when the
+  metadata doesn't identify them, and never guesses either. `--bbox` cuts the
+  grid and `--issue-date` sets the date. In the library,
+  `EncDotNet.S100.Datasets.S102.Bag.BagReader` reads the BAG and
+  `S102GridCrop` cuts an S-102 grid
+  ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
+
 ## November 2026
 
 - **Critical validation findings and expected findings.** Validation has a

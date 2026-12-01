@@ -2,7 +2,8 @@
 
 This package reads S-102 Bathymetric Surface datasets from HDF5 files and
 portrays their depth grids with the S-102 portrayal catalogue. It also
-validates a dataset against the S-102 Edition 3.0.0 checklist. Reference it
+validates a dataset against the S-102 Edition 3.0.0 checklist, writes S-102,
+and converts a BAG survey grid to S-102. Reference it
 when you need the depth and uncertainty grids directly. To open and render a
 dataset without wiring catalogues yourself, use the
 [`EncDotNet.S100`](../EncDotNet.S100/README.md) package instead.
@@ -99,6 +100,65 @@ values that don't match the grid size, a spacing that isn't positive, a
 missing vertical datum or issue date, an unsupported CRS, a grid outside its
 CRS's range, `NaN` or infinite values, or more than one coverage.
 
+## Convert a BAG
+
+`BagReader` (`EncDotNet.S100.Datasets.S102.Bag`) reads a single-resolution
+BAG (Bathymetric Attributed Grid) into a `BagSurface`. `ToS102Dataset` maps
+that to an `S102Dataset` for the writer:
+
+```csharp
+using EncDotNet.S100.Datasets.S102;
+using EncDotNet.S100.Datasets.S102.Bag;
+using EncDotNet.S100.Datasets.S102.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
+
+using var file = PureHdfFile.Open("path/to/survey.bag");
+BagSurface surface = BagReader.Read(file);
+
+// Give what the metadata doesn't identify; null keeps the BAG's value.
+S102Dataset dataset = surface.ToS102Dataset(new BagConversionOptions
+{
+    VerticalDatum = surface.VerticalDatum is null ? 12 : null,   // Mean Lower Low Water
+});
+
+PureHdfWriter.Write(S102DatasetWriter.Encode(dataset), "102US00SURVEY.h5");
+```
+
+The reader takes `/BAG_root/elevation` and `/BAG_root/uncertainty`, and the
+grid size, corner points, reference systems and date from the ISO 19115 XML
+in `/BAG_root/metadata`. BAG grid points are cell centres with row 0 in the
+south, as in S-102, so the S-102 origin is the south-west cell centre and no
+row is flipped. The spacing comes from the corner points; the reader refuses
+metadata whose resolution disagrees with them.
+
+- **`BagSurface.HorizontalCrs`** is an EPSG code from the horizontal
+  reference system: a stated code, an EPSG `AUTHORITY` or `ID` in the WKT, or
+  a geographic CRS or standard UTM zone on WGS 84, NAD83 or ETRS89 described
+  by WKT or a PROJ string. Anything else is `null`.
+- **`BagSurface.VerticalDatum`** is the S-100 code that the vertical reference
+  system's names resolve to through `S102VerticalDatumNames`, such as 12 for
+  `VERT_CS["MLLW",…]`. It's `null` when no name resolves, when two names
+  resolve to different datums, or when the system is only an EPSG code.
+- **`BagSurface.Date`** is the citation date, else the metadata's date stamp,
+  as `yyyyMMdd`.
+
+`ToS102Dataset` negates each elevation into a depth and copies the
+uncertainty. A null (1,000,000) or `NaN` elevation becomes the S-102 fill
+value for both, and a null uncertainty becomes the fill value. It throws
+`InvalidOperationException` when the CRS, datum or date is unknown and
+`BagConversionOptions` doesn't give it. `BagReader.Read` throws
+`S100DatasetNotSupportedException` for a variable-resolution BAG and
+`S100DatasetSchemaException` for missing or inconsistent layers or metadata.
+
+`S102VerticalDatumNames.TryResolve` turns a code, an S-100 register label or
+an abbreviation (`MLLW`, `LAT`, `MSL`, …) into a code S-102 allows. It
+refuses names that don't identify one datum, such as `Chart Datum`.
+`S102GridCrop.Crop` keeps the cells of a one-coverage dataset that overlap a
+box in degrees; for a UTM grid it projects the box first.
+
+`s100 s102 convert` runs these steps from the command line; see the
+[CLI reference](../../docs/cli.md#s102-convert).
+
 ## Main types
 
 - **`S102Dataset`**: the dataset, with its horizontal CRS, vertical datum and
@@ -122,6 +182,9 @@ CRS's range, `NaN` or infinite values, or more than one coverage.
 - **`S102DatasetWriter`** (`EncDotNet.S100.Datasets.S102.Writing`): encodes
   an `S102Dataset` as S-102 Edition 3.0.0 HDF5. See
   [Write a dataset](#write-a-dataset).
+- **`BagReader`** and **`BagSurface`** (`EncDotNet.S100.Datasets.S102.Bag`):
+  read a single-resolution BAG and map it to an `S102Dataset`. See
+  [Convert a BAG](#convert-a-bag).
 - **`S102CoverageSource`**: the `ICoverageSource` for the coverage pipeline.
   See [Downsampling](#downsampling).
 - **`S102PortrayalCatalogue`**: the coverage portrayal catalogue that shades

@@ -1,0 +1,223 @@
+using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.S102.Bag;
+using EncDotNet.S100.Datasets.S102.Writing;
+using EncDotNet.S100.Hdf5;
+using EncDotNet.S100.Hdf5.PureHdf;
+using Spectre.Console;
+using Spectre.Console.Cli;
+
+namespace EncDotNet.S100.Cli.Commands;
+
+/// <summary>
+/// <c>s100 s102 convert -o &lt;output.h5&gt; &lt;source&gt;</c> — converts gridded
+/// bathymetry to an S-102 Edition 3.0.0 dataset (#1846).
+/// </summary>
+/// <remarks>
+/// <para>
+/// A thin driver: <see cref="BagReader"/> reads a single-resolution BAG,
+/// <see cref="BagSurface.ToS102Dataset"/> maps it (depth is the negated
+/// elevation), <see cref="S102GridCrop"/> cuts it to <c>--bbox</c>, and
+/// <see cref="S102DatasetWriter"/> encodes it for <see cref="PureHdfWriter"/>.
+/// </para>
+/// <para>
+/// The source format is detected from the file's content, then its
+/// extension: an HDF5 file with <c>/BAG_root</c> is a BAG. Other gridded
+/// formats (ESRI ASCII grids, XYZ, GeoTIFF) are recognised by extension and
+/// refused as not supported yet, so each can be added as a case here. The
+/// horizontal CRS and vertical datum come from the source unless an option
+/// gives them, and the command refuses to guess either.
+/// </para>
+/// </remarks>
+internal sealed class S102ConvertCommand : Command<S102ConvertCommandSettings>
+{
+    private static readonly byte[] Hdf5Signature = [0x89, (byte)'H', (byte)'D', (byte)'F', (byte)'\r', (byte)'\n', 0x1a, (byte)'\n'];
+
+    /// <summary>The source formats the command recognises.</summary>
+    internal enum SourceFormat
+    {
+        Unknown,
+        Bag,
+        S102,
+        OtherHdf5,
+        EsriAsciiGrid,
+        Xyz,
+        GeoTiff,
+    }
+
+    public override int Execute(CommandContext context, S102ConvertCommandSettings settings, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var format = DetectFormat(settings.SourcePath);
+            switch (format)
+            {
+                case SourceFormat.Bag:
+                    return ConvertBag(settings);
+                case SourceFormat.S102:
+                    AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {settings.SourcePath} is already an S-102 dataset; there's nothing to convert.");
+                    return 2;
+                case SourceFormat.OtherHdf5:
+                    AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {settings.SourcePath} is an HDF5 file but not a BAG (it has no /BAG_root group). Only BAG input is supported.");
+                    return 4;
+                case SourceFormat.EsriAsciiGrid or SourceFormat.Xyz or SourceFormat.GeoTiff:
+                    AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {Describe(format)} input isn't supported yet; only a single-resolution BAG can be converted.");
+                    return 4;
+                default:
+                    AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {settings.SourcePath} isn't a format s102 convert recognises. Give a single-resolution BAG (.bag).");
+                    return 2;
+            }
+        }
+        catch (S100DatasetNotSupportedException ex)
+        {
+            AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {ex.Message}");
+            if (settings.Debug)
+                AnsiConsole.WriteException(ex);
+            return 4;
+        }
+        catch (S100DatasetSchemaException ex)
+        {
+            AnsiConsole.MarkupLineInterpolated($"[yellow]Non-conforming dataset:[/] {ex.Message}");
+            if (settings.Debug)
+                AnsiConsole.WriteException(ex);
+            return 5;
+        }
+        catch (ArgumentException ex)
+        {
+            AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {ex.Message}");
+            if (settings.Debug)
+                AnsiConsole.WriteException(ex);
+            return 2;
+        }
+        catch (Exception ex)
+        {
+            AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {ex.Message}");
+            if (settings.Debug)
+                AnsiConsole.WriteException(ex);
+            return 1;
+        }
+    }
+
+    /// <summary>Detects a source's format from its content, then its extension.</summary>
+    internal static SourceFormat DetectFormat(string path)
+    {
+        if (IsHdf5(path))
+        {
+            using var file = PureHdfFile.Open(path);
+            var groups = file.Root.GroupNames;
+            return groups.Contains("BAG_root") ? SourceFormat.Bag
+                : groups.Contains("BathymetryCoverage") ? SourceFormat.S102
+                : SourceFormat.OtherHdf5;
+        }
+
+        return Path.GetExtension(path).ToLowerInvariant() switch
+        {
+            ".asc" => SourceFormat.EsriAsciiGrid,
+            ".xyz" => SourceFormat.Xyz,
+            ".tif" or ".tiff" => SourceFormat.GeoTiff,
+            _ => SourceFormat.Unknown,
+        };
+    }
+
+    private static int ConvertBag(S102ConvertCommandSettings settings)
+    {
+        BagSurface surface;
+        using (var file = PureHdfFile.Open(settings.SourcePath))
+        {
+            surface = BagReader.Read(file);
+        }
+
+        int? crs = settings.HorizontalCrsCode ?? surface.HorizontalCrs;
+        if (crs is null)
+        {
+            AnsiConsole.MarkupLineInterpolated(
+                $"[red]Error:[/] Couldn't identify the BAG's horizontal CRS as an EPSG code from its metadata ({Describe(surface.HorizontalReferenceSystem)}). Give it with --horizontal-crs <EPSG>, such as --horizontal-crs 32618.");
+            return 2;
+        }
+
+        int? datum = settings.VerticalDatumCode ?? surface.VerticalDatum;
+        if (datum is null)
+        {
+            AnsiConsole.MarkupLineInterpolated(
+                $"[red]Error:[/] The BAG's vertical datum ({Describe(surface.VerticalReferenceSystem)}) doesn't name one S-102 vertical datum. Give it with --vertical-datum <CODE>, such as --vertical-datum 12 (Mean Lower Low Water).");
+            return 2;
+        }
+
+        var (issueDate, issueDateSource) = settings.IssueDateText is { } given ? (given, "--issue-date")
+            : surface.Date is { } dated ? (dated, "BAG metadata")
+            : (DateTime.UtcNow.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture), "today (UTC); the BAG metadata has no date");
+
+        var dataset = surface.ToS102Dataset(new BagConversionOptions
+        {
+            HorizontalCrs = crs,
+            VerticalDatum = datum,
+            IssueDate = issueDate,
+        });
+
+        if (settings.Bounds is { } bounds)
+            dataset = S102GridCrop.Crop(dataset, bounds);
+
+        PureHdfWriter.Write(S102DatasetWriter.Encode(dataset), settings.OutputPath);
+
+        var coverage = dataset.Coverages[0];
+        int withDepth = coverage.Values.Count(v => v.Depth != S102DatasetWriter.FillValue);
+        AnsiConsole.MarkupLineInterpolated(
+            $"[green]Converted[/] {settings.SourcePath} [green]→[/] {settings.OutputPath} as S-102 3.0.0 ({coverage.NumPointsLatitudinal} rows x {coverage.NumPointsLongitudinal} columns, {withDepth} cells with a depth).");
+        AnsiConsole.MarkupLineInterpolated($"[grey]Source:[/] BAG {surface.Version ?? "(no version)"}, {surface.Rows} rows x {surface.Columns} columns.");
+        AnsiConsole.MarkupLineInterpolated(
+            $"[grey]Horizontal CRS:[/] EPSG:{crs} ({Source(settings.HorizontalCrsCode, surface.HorizontalCrs, crs.Value)}).");
+        AnsiConsole.MarkupLineInterpolated(
+            $"[grey]Vertical datum:[/] {datum} {VerticalDatums.GetLabel(datum)} ({Source(settings.VerticalDatumCode, surface.VerticalDatum, datum.Value)}).");
+        AnsiConsole.MarkupLineInterpolated($"[grey]Issue date:[/] {issueDate} (from {issueDateSource}).");
+
+        if (!IsS102TableCrs(crs.Value))
+        {
+            AnsiConsole.MarkupLineInterpolated(
+                $"[yellow]Warning:[/] EPSG:{crs} isn't one of the CRSs S-102 Edition 3.0.0 lists (Table 5-1: WGS 84, its UTM zones and UPS), so s100 validate reports S102-R-3.1. The grid isn't reprojected.");
+        }
+
+        return 0;
+    }
+
+    private static string Source(int? option, int? fromMetadata, int used) => option switch
+    {
+        null => "from BAG metadata",
+        _ when fromMetadata is { } stated && stated != used => $"from the option; the BAG metadata gives {stated}",
+        _ => "from the option",
+    };
+
+    // S-102 Ed 3.0.0 Table 5-1.
+    private static bool IsS102TableCrs(int epsg) => epsg is 4326 or 5041 or 5042 or (>= 32601 and <= 32660) or (>= 32701 and <= 32760);
+
+    private static bool IsHdf5(string path)
+    {
+        // The superblock is at 0, 512, 1024, 2048, … (HDF5 File Format Specification §II.A).
+        using var stream = File.OpenRead(path);
+        var buffer = new byte[Hdf5Signature.Length];
+        for (long offset = 0; offset + buffer.Length <= stream.Length; offset = offset == 0 ? 512 : offset * 2)
+        {
+            stream.Position = offset;
+            stream.ReadExactly(buffer);
+            if (buffer.AsSpan().SequenceEqual(Hdf5Signature))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static string Describe(SourceFormat format) => format switch
+    {
+        SourceFormat.EsriAsciiGrid => "ESRI ASCII grid",
+        SourceFormat.Xyz => "XYZ",
+        SourceFormat.GeoTiff => "GeoTIFF",
+        _ => format.ToString(),
+    };
+
+    private static string Describe(BagReferenceSystem? system)
+    {
+        if (system is null)
+            return "none stated";
+
+        var definition = system.Definition.Length > 120 ? $"{system.Definition[..117]}..." : system.Definition;
+        return system.Type is null ? definition : $"{system.Type}: {definition}";
+    }
+}

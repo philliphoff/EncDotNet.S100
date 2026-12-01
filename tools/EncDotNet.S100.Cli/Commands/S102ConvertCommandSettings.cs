@@ -1,0 +1,114 @@
+using System.ComponentModel;
+using System.Globalization;
+using EncDotNet.S100.Datasets.S102.Writing;
+using EncDotNet.S100.Pipelines;
+using Spectre.Console.Cli;
+
+namespace EncDotNet.S100.Cli.Commands;
+
+/// <summary>
+/// Settings for <c>s100 s102 convert</c>: the gridded bathymetry to read, the
+/// S-102 file to write, and what the source may not state (horizontal CRS,
+/// vertical datum, issue date), plus an optional box to cut the grid to.
+/// </summary>
+internal sealed class S102ConvertCommandSettings : CommandSettings
+{
+    [CommandArgument(0, "<source>")]
+    [Description("Path to the gridded bathymetry to convert. Only a single-resolution BAG (.bag) is supported.")]
+    public string SourcePath { get; init; } = string.Empty;
+
+    [CommandOption("-o|--output <output>")]
+    [Description("Path of the S-102 Edition 3.0.0 HDF5 file to write (e.g. 102XX00SURVEY.h5).")]
+    public string OutputPath { get; init; } = string.Empty;
+
+    [CommandOption("--vertical-datum <CODE>")]
+    [Description("The S-100 vertical datum code (1 to 30, or 44) or a name such as MLLW or 'Lowest Astronomical Tide'. Overrides the source's datum; required when the source's datum doesn't name one S-102 datum.")]
+    public string? VerticalDatum { get; init; }
+
+    [CommandOption("--horizontal-crs <EPSG>")]
+    [Description("The EPSG code of the grid's horizontal CRS (e.g. 32618 or EPSG:32618): geographic, or a UTM zone on WGS 84, NAD83 or ETRS89. Overrides the source's CRS; required when it can't be identified. It relabels the grid; nothing is reprojected.")]
+    public string? HorizontalCrs { get; init; }
+
+    [CommandOption("--bbox <W,S,E,N>")]
+    [Description("Write only the grid cells that overlap this box: west,south,east,north in decimal degrees on the grid's own datum.")]
+    public string? Bbox { get; init; }
+
+    [CommandOption("--issue-date <YYYYMMDD>")]
+    [Description("The issue date to write. Defaults to the source's metadata date, else today (UTC).")]
+    public string? IssueDate { get; init; }
+
+    [CommandOption("--debug")]
+    [Description("Show full stack traces on error.")]
+    public bool Debug { get; init; }
+
+    public override Spectre.Console.ValidationResult Validate()
+    {
+        if (string.IsNullOrWhiteSpace(SourcePath))
+            return Spectre.Console.ValidationResult.Error("A source path is required.");
+
+        if (!File.Exists(SourcePath))
+            return Spectre.Console.ValidationResult.Error($"Source file not found: {SourcePath}");
+
+        if (string.IsNullOrWhiteSpace(OutputPath))
+            return Spectre.Console.ValidationResult.Error("An output path is required (-o|--output).");
+
+        var dir = Path.GetDirectoryName(Path.GetFullPath(OutputPath));
+        if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+            return Spectre.Console.ValidationResult.Error($"Output directory does not exist: {dir}");
+
+        if (VerticalDatum is not null && !S102VerticalDatumNames.TryResolve(VerticalDatum, out _))
+            return Spectre.Console.ValidationResult.Error($"Invalid --vertical-datum '{VerticalDatum}'. Give an S-100 vertical datum code S-102 allows (1 to 30, or 44), or an unambiguous name such as MLLW.");
+
+        if (HorizontalCrs is not null && !TryParseEpsg(HorizontalCrs, out _))
+            return Spectre.Console.ValidationResult.Error($"Invalid --horizontal-crs '{HorizontalCrs}'. Give an EPSG code such as 32618 or EPSG:32618.");
+
+        if (Bbox is not null && !TryParseBbox(Bbox, out _))
+            return Spectre.Console.ValidationResult.Error($"Invalid --bbox '{Bbox}'. Use west,south,east,north in decimal degrees.");
+
+        if (IssueDate is not null && !TryParseDate(IssueDate, out _))
+            return Spectre.Console.ValidationResult.Error($"Invalid --issue-date '{IssueDate}'. Use YYYYMMDD.");
+
+        return Spectre.Console.ValidationResult.Success();
+    }
+
+    /// <summary>The <c>--vertical-datum</c> code, or <c>null</c> when not given.</summary>
+    internal int? VerticalDatumCode => S102VerticalDatumNames.TryResolve(VerticalDatum, out int code) ? code : null;
+
+    /// <summary>The <c>--horizontal-crs</c> EPSG code, or <c>null</c> when not given.</summary>
+    internal int? HorizontalCrsCode => HorizontalCrs is not null && TryParseEpsg(HorizontalCrs, out int code) ? code : null;
+
+    /// <summary>The <c>--bbox</c> box, or <c>null</c> when not given.</summary>
+    internal BoundingBox? Bounds => Bbox is not null && TryParseBbox(Bbox, out var bounds) ? bounds : null;
+
+    /// <summary>The <c>--issue-date</c> as <c>yyyyMMdd</c>, or <c>null</c> when not given.</summary>
+    internal string? IssueDateText => IssueDate is not null && TryParseDate(IssueDate, out var date)
+        ? date.ToString("yyyyMMdd", CultureInfo.InvariantCulture)
+        : null;
+
+    internal static bool TryParseEpsg(string text, out int code)
+    {
+        var value = text.Trim();
+        if (value.StartsWith("EPSG:", StringComparison.OrdinalIgnoreCase))
+            value = value[5..];
+        return int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out code) && code > 0;
+    }
+
+    internal static bool TryParseBbox(string text, out BoundingBox bounds)
+    {
+        bounds = new BoundingBox(0, 0, 0, 0);
+        var parts = text.Split(',', StringSplitOptions.TrimEntries);
+        if (parts.Length != 4) return false;
+        var values = new double[4];
+        for (int i = 0; i < 4; i++)
+        {
+            if (!double.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out values[i]) || !double.IsFinite(values[i])) return false;
+        }
+        if (values[0] >= values[2] || values[1] >= values[3]) return false;
+        if (values[0] < -180 || values[2] > 180 || values[1] < -90 || values[3] > 90) return false;
+        bounds = new BoundingBox(values[1], values[0], values[3], values[2]);
+        return true;
+    }
+
+    private static bool TryParseDate(string text, out DateOnly date)
+        => DateOnly.TryParseExact(text, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+}
