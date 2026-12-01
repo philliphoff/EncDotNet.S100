@@ -35,6 +35,70 @@ cells without data hold the fill value 1,000,000. Origin and spacing are in the
 dataset's horizontal CRS, which may be projected. For a full walk through the
 grid, see [Reading product data](../../docs/reading-product-data.md).
 
+## Write a dataset
+
+`S102DatasetWriter.Encode` turns an `S102Dataset` into the S-102 Edition 3.0.0
+HDF5 layout as an `Hdf5WriteGroup`. Write that with `PureHdfWriter` from
+`EncDotNet.S100.Hdf5.PureHdf`:
+
+```csharp
+using EncDotNet.S100.Datasets.S102;
+using EncDotNet.S100.Datasets.S102.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
+
+var dataset = new S102Dataset
+{
+    HorizontalCRS = 32619,   // WGS 84 / UTM zone 19N
+    VerticalDatum = 12,      // Mean Lower Low Water
+    IssueDate = "20260301",
+    IssueTime = "120000Z",
+    Coverages =
+    [
+        new BathymetryCoverage
+        {
+            OriginLatitude = 4_700_000,   // northing of the south-west grid point
+            OriginLongitude = 300_000,    // easting of the south-west grid point
+            SpacingLatitudinal = 4,
+            SpacingLongitudinal = 4,
+            NumPointsLatitudinal = 2,
+            NumPointsLongitudinal = 3,
+            Values =
+            [
+                new(12.5f, 0.3f), new(12.1f, 0.3f), new(S102DatasetWriter.FillValue, S102DatasetWriter.FillValue),
+                new(11.8f, 0.3f), new(11.2f, 0.3f), new(10.9f, 0.3f),
+            ],
+        },
+    ],
+};
+
+PureHdfWriter.Write(S102DatasetWriter.Encode(dataset), "102ZZ00EXAMPLE.h5");
+```
+
+The writer takes one coverage, with values row-major from the south row, depths
+in metres positive down, and `S102DatasetWriter.FillValue` (1,000,000) for a
+cell without data. The horizontal CRS is geographic, such as EPSG:4326, or a
+UTM zone on WGS 84, NAD83 or ETRS89. The vertical datum must be an S-100 code
+that S-102 allows (1 to 30, or 44); the writer never assumes one.
+
+The file declares `INT.IHO.S-102.3.0.0` and has:
+
+- The root attributes of S-102 Table 10-2, including `verticalCS` 6498 (depth,
+  metres, down) and a bounding box in degrees. For a UTM grid, the box is the
+  grid's footprint projected back along its edges.
+- `Group_F` with the `depth` and `uncertainty` rows of Table 10-3.
+- `BathymetryCoverage` with the Table 10-4 attributes and `axisNames`, one
+  `BathymetryCoverage.01` instance with the grid's origin, spacing, size and
+  bounding box in its own CRS, and a `Group_001` with the depth and
+  uncertainty ranges and the `values` compound.
+
+Grid points are cell centres (`dataOffsetCode` 5), so both bounding boxes are
+half a cell outside the outer grid points. The writer doesn't write
+`QualityOfBathymetryCoverage` or `geographicIdentifier`, which S-102 doesn't
+use. `Encode` throws `ArgumentException` when the dataset can't be written:
+values that don't match the grid size, a spacing that isn't positive, a
+missing vertical datum or issue date, an unsupported CRS, a grid outside its
+CRS's range, `NaN` or infinite values, or more than one coverage.
+
 ## Main types
 
 - **`S102Dataset`**: the dataset, with its horizontal CRS, vertical datum and
@@ -55,6 +119,9 @@ grid, see [Reading product data](../../docs/reading-product-data.md).
   `BathymetryCoverage.GroupPath` is the HDF5 path of the coverage, such as
   `/BathymetryCoverage/BathymetryCoverage.01`. Validation findings use it as
   `RelatedFeatureId`.
+- **`S102DatasetWriter`** (`EncDotNet.S100.Datasets.S102.Writing`): encodes
+  an `S102Dataset` as S-102 Edition 3.0.0 HDF5. See
+  [Write a dataset](#write-a-dataset).
 - **`S102CoverageSource`**: the `ICoverageSource` for the coverage pipeline.
   See [Downsampling](#downsampling).
 - **`S102PortrayalCatalogue`**: the coverage portrayal catalogue that shades
