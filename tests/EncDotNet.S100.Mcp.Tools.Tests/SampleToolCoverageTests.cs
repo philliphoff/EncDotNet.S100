@@ -84,12 +84,11 @@ public class SampleToolCoverageTests
             source: new S102CoverageSource(dataset)));
         var tool = TestSampleTool.Create(catalog);
 
-        // Aim at the interior of cell (row 2, col 3) in native metres — offset
-        // half a cell past the node so the floor-based indexing shared with the
-        // viewer's coverage-pick path (CoveragePickHelper.ToGrid) resolves
-        // deterministically to (2, 3) without fp boundary ambiguity.
+        // Aim at the interior of cell (row 2, col 3) in native metres. Grid
+        // points are cell centres (#1849), so a point 0.3 of a cell north-east
+        // of the node is still in that cell, clear of any boundary.
         var (lon, lat) = toWgs84.Transform(
-            originEasting + 3.5 * spacing, originNorthing + 2.5 * spacing);
+            originEasting + 3.3 * spacing, originNorthing + 2.3 * spacing);
 
         var result = await tool.SampleCoverageAsync(new SampleCoverageRequest(
             LoadedDatasetFactory.S102Spec, Latitude: lat, Longitude: lon), TestContext.Current.CancellationToken);

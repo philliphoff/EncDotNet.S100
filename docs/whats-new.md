@@ -6,6 +6,18 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-102 extents no longer shifted half a cell.** S-102 grid points are
+  cell centres, but the reader computed a grid's extent from the origin to
+  one spacing past the last point, which put it half a cell north and east
+  of the data. `S102DatasetReader.ReadMetadata`, the coverage source's
+  native extent and the catalog's dataset bounds now run half a cell outside
+  the outer grid points, matching the bounding boxes the writer and NOAA
+  write (S-102 Ed 3.0.0 §4.2.1.1.6). A pick or a route check's charted depth
+  now finds the cell centred on the nearest grid point, the cell the
+  renderers draw, instead of the one whose south-west corner is below the
+  position; this also applies to S-104 and S-111 picks. The new
+  `BathymetryCoverage.CellExtent` gives a coverage's extent
+  ([#1849](https://github.com/philliphoff/EncDotNet.S100/issues/1849)).
 - **ESRI ASCII grids and XYZ soundings to S-102.** `s100 s102 convert` also
   reads ESRI ASCII grids and XYZ files, recognised by their content. Points
   that lie on a regular grid are written as that grid; scattered soundings

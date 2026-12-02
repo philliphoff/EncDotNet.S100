@@ -86,11 +86,13 @@ public class DescribeFeatureToolS102Tests
         Assert.Equal(wgs84Bounds.NorthLatitude, bbox.GetProperty("north").GetDouble());
         Assert.Equal(wgs84Bounds.EastLongitude, bbox.GetProperty("east").GetDouble());
 
+        // Grid points are cell centres: the extent is half a 16 m cell
+        // outside the outer points (#1849).
         var native = attrs.GetProperty("nativeExtent");
-        Assert.Equal(300_000.0, native.GetProperty("minX").GetDouble());
-        Assert.Equal(4_600_000.0, native.GetProperty("minY").GetDouble());
-        Assert.Equal(300_000.0 + 4 * 16.0, native.GetProperty("maxX").GetDouble());
-        Assert.Equal(4_600_000.0 + 3 * 16.0, native.GetProperty("maxY").GetDouble());
+        Assert.Equal(300_000.0 - 8.0, native.GetProperty("minX").GetDouble());
+        Assert.Equal(4_600_000.0 - 8.0, native.GetProperty("minY").GetDouble());
+        Assert.Equal(300_000.0 + (3 * 16.0) + 8.0, native.GetProperty("maxX").GetDouble());
+        Assert.Equal(4_600_000.0 + (2 * 16.0) + 8.0, native.GetProperty("maxY").GetDouble());
     }
 
     [Fact]

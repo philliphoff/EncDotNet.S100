@@ -116,9 +116,10 @@ public sealed class SpitAcrossScalesUkcTests(SpitAcrossScalesFixture fixture) : 
             var truth = World.DepthAt(sample.Position);
             if (depth.Kind == ChartedDepthKind.Bathymetry)
             {
-                // The reader floors into the containing grid cell (its south-west node).
-                var row = (int)Math.Floor((sample.Position.Latitude - s102.OriginLatitude) / s102.SpacingLatitudinal);
-                var col = (int)Math.Floor((sample.Position.Longitude - s102.OriginLongitude) / s102.SpacingLongitudinal);
+                // Grid points are cell centres: the reader finds the cell
+                // centred on the nearest node (#1849).
+                var row = (int)Math.Floor(((sample.Position.Latitude - s102.OriginLatitude) / s102.SpacingLatitudinal) + 0.5);
+                var col = (int)Math.Floor(((sample.Position.Longitude - s102.OriginLongitude) / s102.SpacingLongitudinal) + 0.5);
                 Assert.Equal(CoverageWriters.S102Depth(World, s102.Node(row, col)), depth.DepthMeters, 4);
             }
             else
@@ -155,17 +156,20 @@ public sealed class SpitAcrossScalesUkcTests(SpitAcrossScalesFixture fixture) : 
     public void The_route_falls_back_to_S101_only_off_the_S102_surface()
     {
         var result = CheckRoute();
-        var surface = Definition.Surfaces[0].Extent;
+        var grid = CoverageWriters.Grid(World, Definition.Surfaces[0]);
 
         foreach (var sample in result.Samples)
         {
-            var (x, y) = World.Frame.ToLocal(sample.Position.Latitude, sample.Position.Longitude);
-            var onSurface = surface.Contains(x, y) && x < surface.East - Definition.Surfaces[0].Spacing && y < surface.North - Definition.Surfaces[0].Spacing;
-            if (onSurface)
+            // In node units: grid points are cell centres, so the cells reach
+            // half a node spacing past the outer nodes (#1849). Leave a margin
+            // either side of that edge.
+            var row = (sample.Position.Latitude - grid.OriginLatitude) / grid.SpacingLatitudinal;
+            var col = (sample.Position.Longitude - grid.OriginLongitude) / grid.SpacingLongitudinal;
+            if (row >= 0 && row <= grid.Rows - 1 && col >= 0 && col <= grid.Columns - 1)
             {
                 Assert.Equal(ChartedDepthKind.Bathymetry, sample.Depth!.Kind);
             }
-            else if (!surface.Contains(x, y))
+            else if (row < -0.6 || row > grid.Rows - 0.4 || col < -0.6 || col > grid.Columns - 0.4)
             {
                 Assert.True(sample.Depth!.IsLowConfidence);
             }
