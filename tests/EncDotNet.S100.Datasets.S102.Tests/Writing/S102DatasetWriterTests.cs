@@ -43,7 +43,8 @@ public sealed class S102DatasetWriterTests : IDisposable
     [Theory]
     [InlineData(32619, 300_000.0, 4_700_000.0)]
     [InlineData(32756, 330_000.0, 6_250_000.0)]
-    [InlineData(26917, 321_951.5, 4_685_344.5)]
+    [InlineData(5041, 1_990_000.0, 2_010_000.0)]
+    [InlineData(5042, 2_300_000.0, 1_700_000.0)]
     public void ProjectedGrid_RoundTrips(int epsg, double easting, double northing)
     {
         var dataset = Dataset(epsg, Coverage(northing, easting, 16, 8, rows: 5, columns: 3));
@@ -60,6 +61,8 @@ public sealed class S102DatasetWriterTests : IDisposable
     [InlineData(4326, 50.0, -1.5, 0.001)]
     [InlineData(32619, 4_700_000.0, 300_000.0, 16)]
     [InlineData(32756, 6_250_000.0, 330_000.0, 16)]
+    [InlineData(5041, 1_990_000.0, 1_990_000.0, 100)]
+    [InlineData(5042, 2_100_000.0, 1_800_000.0, 100)]
     public void WrittenFile_PassesTheS102Rules(int epsg, double originLatitude, double originLongitude, double spacing)
     {
         var read = WriteAndRead(Dataset(epsg, Coverage(originLatitude, originLongitude, spacing, spacing, rows: 4, columns: 4)));
@@ -241,7 +244,76 @@ public sealed class S102DatasetWriterTests : IDisposable
         var coverage = Coverage(50, -1.5, 0.001, 0.001, rows: 2, columns: 2);
 
         Assert.Throws<ArgumentException>(() => S102DatasetWriter.Encode(Dataset(null, coverage)));
-        Assert.Throws<ArgumentException>(() => S102DatasetWriter.Encode(Dataset(3857, coverage)));
+        var error = Assert.Throws<ArgumentException>(() => S102DatasetWriter.Encode(Dataset(3857, coverage)));
+        Assert.Contains("EPSG:3857 can't be written", error.Message, StringComparison.Ordinal);
+        Assert.Contains("(Table 5-1)", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("matching", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(26917, 32617, "NAD83 / UTM zone 17N")]
+    [InlineData(26918, 32618, "NAD83 / UTM zone 18N")]
+    [InlineData(25832, 32632, "ETRS89 / UTM zone 32N")]
+    [InlineData(4269, 4326, "NAD83")]
+    [InlineData(4258, 4326, "ETRS89")]
+    public void Encode_RefusesNad83AndEtrs89_AndNamesTheWgs84Crs(int epsg, int suggestion, string name)
+    {
+        // A grid that would be valid in the suggested CRS: only the CRS is wrong.
+        var coverage = suggestion == 4326
+            ? Coverage(50, -1.5, 0.001, 0.001, rows: 2, columns: 2)
+            : Coverage(4_685_344.5, 321_951.5, 16, 8, rows: 5, columns: 3);
+
+        var error = Assert.Throws<ArgumentException>(() => S102DatasetWriter.Encode(Dataset(epsg, coverage)));
+
+        Assert.Contains($"EPSG:{epsg} ({name}) can't be written", error.Message, StringComparison.Ordinal);
+        Assert.Contains("(Table 5-1)", error.Message, StringComparison.Ordinal);
+        Assert.Contains($"The matching Table 5-1 CRS is EPSG:{suggestion}", error.Message, StringComparison.Ordinal);
+        Assert.Contains("about a metre", error.Message, StringComparison.Ordinal);
+        Assert.Contains("S-102 Edition 3.0.0 §10.2", error.Message, StringComparison.Ordinal);
+
+        // Relabelled with the suggested code, the same grid is written.
+        Assert.NotNull(S102DatasetWriter.Encode(Dataset(suggestion, coverage)));
+    }
+
+    [Fact]
+    public void Encode_RefusesAUpsGridOutsideItsRange()
+    {
+        var error = Assert.Throws<ArgumentException>(
+            () => S102DatasetWriter.Encode(Dataset(5041, Coverage(3_999_990, 2_000_000, 100, 100, rows: 3, columns: 3))));
+
+        Assert.Contains("[0, 4000000]", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Encode_UpsGridAroundThePole_ReachesItInEveryLongitude()
+    {
+        // 1 km cells from 1 950 km to 2 050 km: the pole (2 000 km, 2 000 km) is inside.
+        var root = S102DatasetWriter.Encode(Dataset(5041, Coverage(1_950_000, 1_950_000, 1_000, 1_000, rows: 101, columns: 101)));
+
+        Assert.Equal(90f, root.Attributes["northBoundLatitude"]);
+        Assert.Equal(-180f, root.Attributes["westBoundLongitude"]);
+        Assert.Equal(180f, root.Attributes["eastBoundLongitude"]);
+
+        // The farthest latitude is a corner's, 50.5 km from the pole in each direction.
+        double cornerLatitude = UpsLatitude(north: true, 1_949_500, 1_949_500);
+        float south = (float)root.Attributes["southBoundLatitude"];
+        Assert.InRange(south, cornerLatitude - 1e-4, cornerLatitude);
+    }
+
+    [Fact]
+    public void Encode_UpsSouthGridBesideThePole_ReachesTheEdgePointNearestThePole()
+    {
+        // The grid spans easting 1 949.5 to 2 049.5 km and northing 999.5 to
+        // 1 099.5 km: the pole is north of it, so the nearest point to the
+        // pole is the middle of its north edge, not a corner.
+        var root = S102DatasetWriter.Encode(Dataset(5042, Coverage(1_000_000, 1_950_000, 1_000, 1_000, rows: 100, columns: 100)));
+
+        double nearest = UpsLatitude(north: false, 2_000_000, 1_099_500);
+        double corner = UpsLatitude(north: false, 1_949_500, 1_099_500);
+        Assert.True(nearest < corner);
+        float south = (float)root.Attributes["southBoundLatitude"];
+        Assert.InRange(south, nearest - 1e-4, nearest);
+        Assert.True((float)root.Attributes["westBoundLongitude"] > -180f);
     }
 
     [Fact]
@@ -356,6 +428,9 @@ public sealed class S102DatasetWriterTests : IDisposable
         using var file = PureHdfFile.Open(path);
         return S102DatasetReader.Read(file);
     }
+
+    private static double UpsLatitude(bool north, double easting, double northing) =>
+        GeographicLib.Projections.PolarStereographic.UPS.Reverse(north, easting - 2_000_000, northing - 2_000_000).lat;
 
     private static ArgumentException Refuse(S102Dataset dataset, int? verticalDatum)
     {

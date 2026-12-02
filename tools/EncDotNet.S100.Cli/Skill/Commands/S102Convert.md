@@ -20,9 +20,16 @@ validates but has wrong depths or positions. An option overrides the
 metadata, and the summary says which value came from where. `--horizontal-crs`
 relabels the grid; it doesn't reproject it.
 
-NAD83 and ETRS89 UTM grids are written as they are, but S-102 Edition 3.0.0
-Table 5-1 lists only WGS 84, its UTM zones and UPS, so the command warns and
-`s100 validate` reports `S102-R-3.1` (a warning) on the output.
+The output's CRS must be one S-102 Edition 3.0.0 Table 5-1 lists: EPSG:4326,
+a WGS 84 UTM zone (32601–32660, 32701–32760) or WGS 84 UPS (5041, 5042).
+Another CRS exits `2` before anything is written. For a NAD83 UTM zone
+(269zz), an ETRS89 UTM zone (258zz) or NAD83/ETRS89 geographic (4269, 4258),
+the message names the WGS 84 code with the same zone, such as
+`--horizontal-crs 32618` for EPSG:26918. That option relabels the
+coordinates without a datum shift; the datums differ by about a metre, so ask
+the user before passing it. The summary then has a `Relabelled:` line naming
+the BAG's CRS. The command never reprojects, so a CRS with no WGS 84
+counterpart (such as a state plane) can't be converted.
 
 The issue date is `--issue-date YYYYMMDD`, else the BAG metadata's citation
 date (or its date stamp), else today in UTC; the summary says which.

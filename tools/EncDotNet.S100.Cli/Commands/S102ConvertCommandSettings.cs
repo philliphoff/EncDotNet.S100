@@ -26,7 +26,7 @@ internal sealed class S102ConvertCommandSettings : CommandSettings
     public string? VerticalDatum { get; init; }
 
     [CommandOption("--horizontal-crs <EPSG>")]
-    [Description("The EPSG code of the grid's horizontal CRS (e.g. 32618 or EPSG:32618): geographic, or a UTM zone on WGS 84, NAD83 or ETRS89. Overrides the source's CRS; required when it can't be identified. It relabels the grid; nothing is reprojected.")]
+    [Description("The EPSG code of the grid's horizontal CRS (e.g. 32618 or EPSG:32618), one S-102 Edition 3.0.0 allows: 4326, a WGS 84 UTM zone (32601-32660, 32701-32760) or UPS (5041, 5042). Overrides the source's CRS; required when it can't be identified or isn't one of these, such as a NAD83 or ETRS89 UTM zone. It relabels the grid; nothing is reprojected or datum-shifted.")]
     public string? HorizontalCrs { get; init; }
 
     [CommandOption("--bbox <W,S,E,N>")]
