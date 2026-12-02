@@ -10,16 +10,11 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// Helper for joining two <see cref="ValidationReport"/>s into a single
 /// aggregated report. Lives alongside <see cref="ValidationRunner"/> so
 /// per-spec dataset processors that run more than one rule pack (for
-/// example, S-57 running both <c>S57PreTranslationRules</c> against the
+/// example, S-57 running both <c>S58Rules</c> against the
 /// raw document and <c>S101DatasetRules</c> against the translated
 /// document — see <c>docs/design/enc-validation-checks.md</c>) can
 /// concatenate their results uniformly.
 /// </summary>
-/// <remarks>
-/// V-1 (S-102) does not itself produce two reports per dataset; this
-/// helper lands in V-1 only so that V-5 (S-57 pre-translation pack)
-/// remains a leaf PR with no framework prerequisites.
-/// </remarks>
 internal static class ConcatReports
 {
     /// <summary>
