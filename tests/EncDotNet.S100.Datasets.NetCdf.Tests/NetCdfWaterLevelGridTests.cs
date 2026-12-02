@@ -196,6 +196,7 @@ public sealed class NetCdfWaterLevelGridTests : IDisposable
         var error = Assert.Throws<UnsupportedGridException>(() => NetCdfWaterLevelGrid.Open(path, "zeta"));
 
         Assert.Contains("curvilinear", error.Message);
+        Assert.Contains("S-104 Edition 2.0.0 allows only data coding format 2", error.Message);
     }
 
     [Fact]
@@ -206,6 +207,7 @@ public sealed class NetCdfWaterLevelGridTests : IDisposable
         var error = Assert.Throws<UnsupportedGridException>(() => NetCdfWaterLevelGrid.Open(path));
 
         Assert.Contains("unstructured mesh", error.Message);
+        Assert.Contains("S-104 Edition 2.0.0 allows only data coding format 2", error.Message);
         Assert.DoesNotContain("weather", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 

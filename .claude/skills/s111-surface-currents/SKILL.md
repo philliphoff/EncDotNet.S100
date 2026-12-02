@@ -11,7 +11,7 @@ description: |
   tests/EncDotNet.S100.Pipelines.Tests, coverage arrow renderers,
   S111DatasetReader, S111CoverageSource, S111PortrayalCatalogue,
   S111SpeedBandReader, S111StationSeriesWriter, S111GriddedWriter,
-  S111CurrentPredictions, NetCdfCurrentGrid, NetCdfCurrentConverter,
+  S111UngeorectifiedGridWriter, S111CurrentPredictions, NetCdfCurrentGrid, NetCdfCurrentConverter,
   `s100 s111 convert`, SymbolThinning. DO NOT USE FOR: S-104 water levels (use
   s104-water-level), S-102 bathymetry (use s102-bathymetry), generic
   HDF5 (use s100-framework).
@@ -24,7 +24,8 @@ description: |
   `S111ReadOptions`, `S111Dataset`, `S111StationSeriesDataset`,
   `SurfaceCurrentCoverage`/`Value`/`Station`, `S111CoverageSource`,
   `S111PortrayalCatalogue`, `S111SpeedBandReader`, `Writing/`
-  (`S111StationSeriesWriter`, `S111GriddedWriter`, shared `S111Encoding`,
+  (`S111StationSeriesWriter`, `S111GriddedWriter`,
+  `S111UngeorectifiedGridWriter`, shared `S111Encoding`,
   `S111CurrentPredictions`),
   `Validation/S111SurfaceCurrentRules`. Its README is the reference,
   including the spec conformance table for arrows.
@@ -72,19 +73,38 @@ description: |
 7. Handle 0/360° wrap-around when interpolating or aggregating directions.
 
 ## Writing and conversion checklist
-1. Write strictly, read leniently: `S111GriddedWriter` / `S111StationSeriesWriter`
+1. Write strictly, read leniently: `S111GriddedWriter` (DCF 2),
+   `S111UngeorectifiedGridWriter` (DCF 3) and `S111StationSeriesWriter` (DCF 8)
    refuse values Ed 2.0.0 doesn't allow (speed 0–99 kn, direction [0, 360),
    both-or-neither missing, mandatory Table 12-1/12-3 attributes); the reader
    accepts other editions' codes.
-2. Shared encoding lives in `S111Encoding`; change both writers together.
+2. Shared encoding lives in `S111Encoding`; change the writers together.
 3. NetCDF → S-111 (`NetCdfCurrentGrid` + `NetCdfCurrentConverter`,
    `s100 s111 convert`): direction is `atan2(u, v)` toward, calm = 0;
    CF `_from_direction` gets +180°; speeds to knots (m/s, cm/s, km/h, kn).
    The level is never guessed: shallowest z-level, the `Depth` named, or a
-   single level whose depth is known; sigma/s-levels are refused (exit 4);
+   single level whose depth is known; sigma/s-levels are refused (exit 4)
+   unless a level is at s = 0 (CF Appendix D: the free surface) — ROMS
+   `s_rho` and FVCOM `siglay` are layer centres, never the surface;
    an unknown single-level depth is `GridConversionError.UnknownDepth` (exit 2).
-4. Round-trip tests run `S111SurfaceCurrentRules.Default` and expect no
-   findings.
+4. Grid shape decides the DCF (S-111 Ed 2.0.0 Table 10-1, clause 3
+   "ungeorectified grid" includes curvilinear and triangular grids): regular
+   lat/lon → DCF 2; curvilinear (ROMS 2-D lat/lon) or mesh (FVCOM, UGRID) →
+   DCF 3 at the model's own points, never interpolated. DCF 3 = one
+   `Positioning/geometryValues` (longitude, latitude) per node, 1-D `values`
+   per `Group_NNN`, `numberOfNodes`, `interpolationType` 10,
+   `commonPointRule` 3 (§10.2.2.5–6, Tables 10-4, 10-5, 12-2, 12-3). DCF 7
+   (TIN) isn't allowed in S-111 (Table 12-2).
+5. Grid-relative velocity (`sea_water_x/y_velocity`, ROMS staggered u/v) is
+   turned by `angle`: east = u cos θ − v sin θ, north = u sin θ + v cos θ.
+   ROMS staggered u/v are averaged to inner rho points only for the standard
+   shapes (u M×(L−1), v (M−1)×L) with `angle`; anything else is refused,
+   never mixed. `mask_rho` 0 drops a point; points missing at every time
+   are dropped; `--bbox` keeps points inside the box.
+6. Round-trip tests run `S111SurfaceCurrentRules.Default` (DCF 2) or
+   `S111DatasetProcessor.Validate()` (DCF 3, station rules) and expect no
+   findings. Fixtures: `tests/_shared/NetCdfFixtures.cs`
+   (`CurvilinearCurrentFile`, `FvcomCurrentFile`, `WriteUgridCurrentNetCdf3`).
 
 ## Pitfalls
 - A file may hold several `SurfaceCurrent.NN` instances; iterate.

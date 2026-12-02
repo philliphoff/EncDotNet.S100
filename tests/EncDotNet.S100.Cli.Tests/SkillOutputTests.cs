@@ -166,7 +166,10 @@ public sealed class SkillOutputTests
         Assert.Contains("toward which the current\nflows", section.ReplaceLineEndings("\n"));
         Assert.Contains("--u-variable", section);
         Assert.Contains("--depth", section);
-        Assert.Contains("| Convert surface currents on a regular grid in a NetCDF-CF model file to S-111", document);
+        Assert.Contains("| Convert surface currents in a NetCDF-CF model file to S-111", document);
+        Assert.Contains("format 3 (ungeorectified grid) at the model's own points", section.ReplaceLineEndings(" "));
+        Assert.Contains("Nothing is interpolated.", section);
+        Assert.Contains("s = 0", section);
     }
 
     [Fact]

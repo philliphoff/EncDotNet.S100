@@ -9,11 +9,18 @@ public sealed class NetCdfCurrentGridOptions
     /// <summary>
     /// The eastward velocity variable (<c>u</c>), named together with
     /// <see cref="NorthwardVariable"/>; <see langword="null"/> to find the
-    /// currents by CF <c>standard_name</c>.
+    /// currents by CF <c>standard_name</c>. On a curvilinear grid it may be
+    /// the grid's x component instead (ROMS <c>u</c>), which
+    /// <see cref="NetCdfCurrentGrid"/> turns to east and north with the
+    /// grid's <c>angle</c>.
     /// </summary>
     public string? EastwardVariable { get; init; }
 
-    /// <summary>The northward velocity variable (<c>v</c>), named together with <see cref="EastwardVariable"/>.</summary>
+    /// <summary>
+    /// The northward velocity variable (<c>v</c>), named together with
+    /// <see cref="EastwardVariable"/>; on a curvilinear grid it may be the
+    /// grid's y component (ROMS <c>v</c>).
+    /// </summary>
     public string? NorthwardVariable { get; init; }
 
     /// <summary>

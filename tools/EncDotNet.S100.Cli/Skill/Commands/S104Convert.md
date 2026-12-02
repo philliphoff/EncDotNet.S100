@@ -38,7 +38,10 @@ Output: a summary on standard error, nothing on standard output. Exit `2` for
 input it can't convert (not NetCDF, no water level variable, missing units,
 uneven times, nothing selected), `4` for unsupported grids: curvilinear
 (ROMS), unstructured meshes (FVCOM, ADCIRC), projected grids, grids across the
-antimeridian, and variables with several levels. Check the result with
+antimeridian, and variables with several levels. S-104 Edition 2.0.0 allows
+only a regular grid (data coding format 2, Table 10-1), so a curvilinear grid
+or mesh can't be written at its own points as `s100 s111 convert` does; it
+would need regridding, which the command doesn't do. Check the result with
 `s100 validate <out.h5>`.
 
 The file is model output, not an official product: its
