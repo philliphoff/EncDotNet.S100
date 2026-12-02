@@ -155,6 +155,19 @@ public sealed class CatalogueEditionsTests : IDisposable
     }
 
     [Fact]
+    public void A_policy_without_a_product_applies_to_every_versioned_product()
+    {
+        var editions = new CatalogueEditions(_features, _portrayals);
+
+        editions.SetPolicy(CatalogueEditionPolicy.MatchChart);
+
+        Assert.Contains("S-101", CatalogueEditions.VersionedProducts);
+        Assert.DoesNotContain("S-401", CatalogueEditions.VersionedProducts);
+        Assert.Equal(CatalogueEditionPolicy.MatchChart, editions.GetPolicy("S-101"));
+        Assert.Equal(CatalogueEditionPolicy.Latest, editions.GetPolicy("S-401"));
+    }
+
+    [Fact]
     public void A_product_with_one_bundled_edition_is_not_versioned()
     {
         var editions = new CatalogueEditions(_features, _portrayals);

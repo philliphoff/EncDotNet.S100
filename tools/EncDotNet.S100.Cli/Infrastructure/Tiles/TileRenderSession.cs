@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using EncDotNet.S100.Cli.Commands;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Pipelines;
@@ -165,7 +166,8 @@ internal sealed class TileRenderSession : IDisposable
     public static int TryOpen(TilesRenderSettings settings, out TileRenderSession? session, DatasetChanges? changes = null)
     {
         session = null;
-        var (factory, catalogueManager) = ProcessorFactoryBuilder.Build(LuaEngineOption.Resolve(settings.LuaEngine));
+        var (factory, catalogueManager) = ProcessorFactoryBuilder.Build(
+            LuaEngineOption.Resolve(settings.LuaEngine), CatalogueVersionOption.Resolve(settings.CatalogueVersion));
         IDisposable? resolution = null;
         var processors = new List<IDatasetProcessor>();
         var specsOpened = new List<string>();
@@ -1018,7 +1020,9 @@ internal sealed class TileRenderSession : IDisposable
         Line("noUpdates", settings.NoUpdates);
         Line("metatile", settings.Metatile);
         Line("luaEngine", LuaEngineKinds.GetName(LuaEngineOption.Resolve(settings.LuaEngine)));
-        // Only when set, so fingerprints from before the option existed still match.
+        // Only when set, so fingerprints from before the options existed still match.
+        if (CatalogueVersionOption.Resolve(settings.CatalogueVersion) is { Kind: not CatalogueEditionPolicyKind.Latest } catalogueEdition)
+            Line("catalogueVersion", catalogueEdition);
         if (RenderCommand.ResolveNationalLanguage(settings.NationalLanguage) is { } nationalLanguage)
             Line("nationalLanguage", nationalLanguage);
         if (!settings.MarinerStyle.IsEmpty)

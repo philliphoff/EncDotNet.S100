@@ -65,7 +65,7 @@ public sealed class CatalogueEditions
     }
 
     /// <summary>
-    /// Raised after <see cref="SetPolicy"/> changes a product's policy, with the
+    /// Raised after <see cref="SetPolicy(string, CatalogueEditionPolicy)"/> changes a product's policy, with the
     /// product in <see cref="CataloguesChangedEventArgs.Spec"/>, on the thread
     /// that changed it. Charts of the product should be drawn again.
     /// </summary>
@@ -93,6 +93,29 @@ public sealed class CatalogueEditions
         if (previous != policy)
             PolicyChanged?.Invoke(this, new CataloguesChangedEventArgs(new SpecRef(name, default)));
     }
+
+    /// <summary>
+    /// Sets <paramref name="policy"/> for every product in
+    /// <see cref="VersionedProducts"/>, as a command-line option that names no
+    /// product does.
+    /// </summary>
+    /// <param name="policy">The policy.</param>
+    public void SetPolicy(CatalogueEditionPolicy policy)
+    {
+        foreach (var product in VersionedProducts)
+            SetPolicy(product, policy);
+    }
+
+    /// <summary>
+    /// The products whose catalogues are bundled at more than one edition, so a
+    /// policy can change which draws, e.g. <c>["S-101"]</c>.
+    /// </summary>
+    public static IReadOnlyList<string> VersionedProducts { get; } =
+        [.. Specification.AvailableSpecs
+            .Where(p => Specification.GetCatalogueVersions(p).Count > 1)
+            .Select(SpecName.Normalize)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)];
 
     /// <summary>
     /// Says whether the host registered its own feature or portrayal catalogue

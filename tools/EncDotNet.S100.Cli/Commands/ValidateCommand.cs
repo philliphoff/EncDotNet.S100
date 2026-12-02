@@ -109,7 +109,8 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             return VerifyS57ExchangeSet(settings, format);
         }
 
-        var (factory, catalogueManager) = ProcessorFactoryBuilder.Build();
+        var (factory, catalogueManager) = ProcessorFactoryBuilder.Build(
+            catalogueEdition: CatalogueVersionOption.Resolve(settings.CatalogueVersion));
         try
         {
             var spec = DatasetPipelineFactory.DetectProductSpec(settings.DatasetPath);

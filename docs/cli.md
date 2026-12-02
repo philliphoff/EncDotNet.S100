@@ -244,6 +244,7 @@ other extension writes PNG, unless you set `--format`.
 | `--show-layer <keys>` | none | Single-dataset form only. Draws sub-layers that are off by default, comma-separated by key, as the SoundCharts Display controls switches do: for example `weather.precipitation,weather.cape,weather.cloud`. `s100 info` lists a dataset's layer keys. |
 | `--no-updates` | off | Single-dataset form only. Renders an S-101 base cell without its update files. See [S-101 updates](#s-101-updates). |
 | `--lua-engine <engine>` | `luacsharp` | The Lua engine that runs the portrayal rules: `luacsharp` or `moonsharp`. See [Lua engine](#lua-engine). |
+| `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts: `latest`, `match` or a bundled version such as `2.0.0`. See [Catalogue version](#catalogue-version). |
 | `--debug` | off | Prints full stack traces on error, and portrayal and Lua diagnostics on standard error. |
 
 `--hide`, `--no-text` and `--basemap` apply to every layer of a composite.
@@ -660,6 +661,7 @@ the old file is left as it was.
 | `-y`, `--yes` | off | Writes a tile set of more than 100,000 tiles without asking. |
 | `--no-updates` | off | Tiles an S-101 base cell, given on its own, with `--layer` or loose in a folder, without its update files. |
 | `--lua-engine <engine>` | `luacsharp` | The Lua engine that runs the portrayal rules: `luacsharp` or `moonsharp`. See [Lua engine](#lua-engine). |
+| `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts: `latest`, `match` or a bundled version such as `2.0.0`. See [Catalogue version](#catalogue-version). |
 | `--debug` | off | Prints full stack traces on error, and portrayal and Lua diagnostics on standard error. |
 
 ### Tiles export examples
@@ -1497,6 +1499,9 @@ takes. For S-104, a **Portrayal** row says "SoundCharts portrayal: S-104 Ed
 2.0.0 defines no symbology", because what `render` draws for it is
 [SoundCharts' own](../src/EncDotNet.S100.Datasets.S104/README.md#portrayal).
 For an S-101 base cell, it applies the [update files](#s-101-updates) first.
+For S-101, **Drawn with** names the bundled catalogue edition that draws the
+chart and whether the chart was converted from an older edition; see
+[Catalogue version](#catalogue-version).
 For weather data, which isn't S-100, a **Notice** row says it isn't for
 navigation. For a weather grid (GRIB2 or NetCDF), **Model** and **Run (UTC)**
 give the model and its run, or say the steps are analyses when the file gives
@@ -1539,6 +1544,7 @@ s100 info al092022_5day_020.zip
 | Option | Default | Description |
 |---|---|---|
 | `--no-updates` | off | Reads an S-101 base cell without its update files. |
+| `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts: `latest`, `match` or a bundled version such as `2.0.0`. See [Catalogue version](#catalogue-version). |
 | `--debug` | off | Prints full stack traces on error. |
 
 ## identify
@@ -1649,6 +1655,7 @@ packs; validate them one at a time.
 | `--strict` | off | Fails on warnings as well as critical and error findings. For an exchange set, also fails unsigned files, files without a checksum, and signatures from a signer that isn't verified. |
 | `--trust-root <path>` | none | Trusts a Scheme Administrator root certificate, a DER or PEM file, when verifying an S-100 exchange set. Repeat it to trust several. See below. |
 | `--no-updates` | off | Validates an S-101 base cell without its update files. See [S-101 updates](#s-101-updates). |
+| `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts: `latest`, `match` or a bundled version such as `2.0.0`. See [Catalogue version](#catalogue-version). |
 | `--debug` | off | Prints full stack traces on error. |
 
 ```bash
@@ -2583,6 +2590,31 @@ s100 reference export --spec S-101 --palette day --out s101-reference
 s100 reference export --spec S-101 --palette night --out s101-night
 s100 reference export --spec S-124 --out s124-reference
 ```
+
+## Catalogue version
+
+The S-101 feature and portrayal catalogues are bundled at Editions 2.0.0 and
+2.1.0. `render`, `tiles export`, `tiles serve`, `info` and `validate` draw every
+S-101 chart with the newest unless `--catalogue-version` says otherwise. The
+values are the ones the SoundCharts **Edition** setting offers:
+
+| Value | Draws a chart with |
+|---|---|
+| `latest` (default) | The newest bundled edition. An older chart is converted forward. |
+| `match` | The bundled edition of the chart's own major.minor, so a 2.0.1 chart uses 2.0.0. The newest when that edition isn't bundled or the chart declares none. |
+| `2.0.0` | That edition. A newer chart is drawn as-is, not converted back: a feature type the edition doesn't have gets the question-mark symbol. |
+
+```bash
+s100 info chart.000 --catalogue-version match
+s100 render chart.000 chart.png --catalogue-version 2.0.0
+```
+
+`info` shows the choice in **Drawn with**, for example `S-101 2.1.0 (converted
+from 2.0.0)` or `S-101 2.0.0 (made for 2.1.0)`. `render` prints the same line
+when `--catalogue-version` isn't `latest`. A version that isn't bundled is an
+invalid argument: the command exits before reading the chart, and the message
+lists the bundled versions, newest first. `tiles serve --cache-dir` keeps the
+tiles of each catalogue version apart, so changing it never serves stale tiles.
 
 ## Lua engine
 

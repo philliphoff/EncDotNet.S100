@@ -30,3 +30,10 @@ if none arrives. Keys come only from environment variables.
 Use `info` first to discover time-step indices and S-411 display modes.
 `ice-navigational` is only a provisional visual preview and is not a
 POLARIS/RIO risk calculation.
+
+`--catalogue-version` chooses which bundled S-101 catalogue edition draws the
+chart: `latest` (default; older charts are converted forward), `match` (the
+chart's own major.minor when bundled) or a bundled version such as `2.0.0`
+(drawn as-is). When it isn't `latest`, a `Drawn with S-101 <edition> (...)`
+line reports the choice. A version that isn't bundled fails validation with
+the bundled versions listed, newest first.
