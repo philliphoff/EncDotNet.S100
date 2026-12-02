@@ -517,6 +517,9 @@ var processor = factory.CreateProcessor("101AA00DS0001.000");
   `SetOverride`; that kind then always draws, whatever the policy.
 - `SetPolicy` raises `PolicyChanged` when the policy changes; reopen the
   product's charts to draw them again.
+- `SetPolicy(policy)` without a product sets it for every product in
+  `CatalogueEditions.VersionedProducts` (those bundled at more than one
+  edition), as `s100 --catalogue-version` does.
 - `S101DatasetProcessor.CatalogueEdition` (`CatalogueEditionChoice`) says
   which edition draws the chart, the edition it declares, why
   (`CatalogueEditionReason`), and whether it was converted forward
