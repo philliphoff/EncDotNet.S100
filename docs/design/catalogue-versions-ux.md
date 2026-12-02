@@ -1,8 +1,8 @@
 # Catalogue versions — UX proposal
 
-> Status: **Proposed** (2026-12-01).
+> Status: **Proposed**, open questions decided (2026-12-02).
 > Mock: `catalogue-versions-mock.html` (PNG renders `catalogue-versions-mock-1-…`
-> to `-7-…` alongside it). Builds on the Catalogues activity
+> to `-8-…` alongside it). Builds on the Catalogues activity
 > ([Catalogue panels](catalogue-panels.md), which left "more than one edition
 > per product" as its Q1) and Settings → Chart display (#845).
 
@@ -12,7 +12,9 @@ viewer-wide **catalogue policy**: *Latest* (default; older charts are
 converted forward), *Match chart edition* (falling back to Latest), or a
 *pinned* version. This note decides where that choice lives, how every chart
 says which edition drew it, and how the two new S-101 2.1.0 context
-parameters, `SafetyHeight` and `PreferredLanguage`, are edited.
+parameters, `SafetyHeight` and `PreferredLanguage`, are edited. It also adds an
+air draft to the route check, which uses `SafetyHeight` to find bridge spans
+the vessel can't pass under.
 
 ## 1. Goals and non-goals
 
@@ -28,13 +30,17 @@ Goals:
 - Products with one bundled edition look exactly as they do today.
 - Safety Height and an ordered language list fit the Chart display page's
   existing patterns; the list is fully keyboard operable.
+- A route's air draft is set next to its draft, and spans below it show as
+  route-check findings.
 
 Non-goals:
 
 - Per-chart overrides (adjacent cells must draw alike).
-- Choosing an edition in Chart reference (§9 Q4).
+- Choosing an edition in Chart reference: it follows the policy (D15).
 - Mocking the `s100` CLI or MCP; §6 fixes the shared wording.
 - Installing editions from exchange sets (catalogue-panels §6.6).
+- Water level adjusting charted clearances (§9.7).
+- A per-leg air draft override (§9.6).
 
 ## 2. Decisions
 
@@ -46,14 +52,18 @@ Non-goals:
 | D4 | Latest is the default and gets no tag (catalogue-panels D4: tags only for non-defaults). Match gets the neutral tag **Matches charts**; a pinned version gets **Pinned**. Both count under the **Changed** pill. The row's catalogue line reads "Feature 2.0.0 · Portrayal 2.0.0" when pinned and "Matches each chart · 2.0.0, 2.1.0" under Match with mixed editions loaded. |
 | D5 | Changing the policy applies live like any catalogue change (catalogue-panels D6): it raises `CataloguesChanged`, redraws the product's loaded datasets, and shows the existing toast with **Undo**. A pinned product's details get **Use latest** as a one-click way back. |
 | D6 | A custom or command-line catalogue still wins for its kind (precedence CLI > custom > policy > bundled). `--catalogue-version` disables the chooser for the session, with the *Command line* tag and a help line naming the flag (frame 5). A custom catalogue of one kind leaves the chooser on; its help adds that the custom catalogue draws instead (`Catalogues_Edition_CustomNoteFormat`). |
-| D7 | **Datasets row subtitle** gains the edition, only for multi-edition products: "S-101 · 2.1.0" when chart and catalogue match, "S-101 · 2.0.0 chart, drawn with 2.1.0" when they differ, "S-101 · drawn with 2.1.0" when the chart declares no edition. The tooltip (existing `SubtitleTooltip`) explains. Forward conversion is plain muted text. A chart drawn with an **older** catalogue than it was made for (pinned) uses the existing `attention` style, because features new in its edition don't draw. |
+| D7 | **Datasets row subtitle** gains the edition, only for multi-edition products: "S-101 · 2.1.0" when chart and catalogue match, "S-101 · 2.0.0 chart, drawn with 2.1.0" when they differ, "S-101 · drawn with 2.1.0" when the chart declares no edition. The tooltip (existing `SubtitleTooltip`) explains. Forward conversion is plain muted text. A chart drawn with an **older** catalogue than it was made for (pinned) uses the existing `attention` style: the library draws it as-is, with no backward conversion, so feature types new in its edition get the default symbol and values new in it aren't shown (§9.2). |
 | D8 | An edition SoundCharts doesn't include (Match fallback, e.g. a 1.2.0 trial cell) already trips `SpecVersionAssessment.IsWarning`. Its existing warning line (`Datasets.Row.VersionWarning`, with **Catalogues…**) is reworded to also say which catalogue drew it. No second warning is added. A fallback that isn't a warning (no declared edition) stays muted in the subtitle. |
 | D9 | **Dataset inspector**, Dataset tab: a new **Edition** field (the edition the dataset declares, from DSID) under *Spec*; the existing **Drawn with** line keeps "Feature 2.1.0 · Portrayal 2.1.0" and gains a muted second line when the chart was converted, with the number of dropped values when there are any. |
 | D10 | **Object information**: the monospace identity caption appends "drawn with 2.1.0" for multi-edition products (and Copy identity includes it). A feature whose type was renamed by conversion gets one muted line under the caption: "This 2.0.0 chart encodes it as Swept Area." An attribute value that 2.1.0 no longer has is shown as a muted italic row, not silently dropped (frame 4). |
-| D11 | **Safety Height** joins Mariner Settings after Deep Contour, same layout as the depth fields (term label over a `TextBox`, `MinWidth` 120, commit on lost focus, revert on invalid input). Stored in metres. Shown in metres when Depth Unit is Metres, otherwise in feet (fathoms make no sense for a height), the rule `WavesInMetres` already uses for wave limits. Visible help line, because unlike the depths it needs explaining. It changes no symbol: in the 2.1.0 PC only the SpanFixed and SpanOpening rules read it, adding a navigation hazard alert (`AlertReference:NavHazard`) when a span's vertical clearance is missing or at or below it; cables and power lines don't use it. |
+| D11 | **Safety Height** joins Mariner Settings after Deep Contour, same layout as the depth fields (term label over a `TextBox`, `MinWidth` 120, commit on lost focus, revert on invalid input). Stored in metres. Shown in metres when Depth Unit is Metres, otherwise in feet (fathoms make no sense for a height), the rule `WavesInMetres` already uses for wave limits. Visible help line, because unlike the depths it needs explaining. It drives the chart view only; route checks use the route's air draft (D16). It changes no symbol: in the 2.1.0 PC only the SpanFixed and SpanOpening rules read it, adding a navigation hazard alert (`AlertReference:NavHazard`) when a span's vertical clearance is missing or at or below it; cables and power lines don't use it. |
 | D12 | **Preferred Languages** replaces **National Language**: an ordered list (a `ListBox`, max width 440) with numbered rows, per-row **Move up / Move down / Remove** icon buttons, and an **Add a language…** editable `ComboBox` plus **Add** below. The default list is one row, *System language: English (eng)*, which follows the OS culture as `""` does today, so upgrading changes nothing. The last row can't be removed. |
 | D13 | Keyboard: the list takes the Datasets list's gestures, **Alt+Up / Alt+Down** to move, **Delete** to remove, plus **Enter** in the add box to add and keep focus there. The row buttons do the same for pointer users. |
-| D14 | When the list holds more than one language, a muted note under it says that charts drawn with S-101 2.0.0, and S-401 charts, use only the first language, naming it. |
+| D14 | When the list holds more than one language, a muted note under it says that charts drawn with S-101 2.0.0, and S-401 charts, use only the first language, naming it. Codes are stored as ISO 639-2/T (`eng`, `fra`, `deu`), as S-100 Ed 5.2.1 and S-101 2.0.0 specify; /B codes typed in (`fre`, `ger`, `dut`, `chi`) are accepted as aliases and normalised to /T (§9.5). |
+| D15 | **Chart reference follows the policy**: the pinned version when pinned, otherwise Latest (Match uses Latest too). Its product header names that edition as today. No separate edition picker. |
+| D16 | **Air draft and Required air gap** are route check settings, added to the Passage card's **Your check settings** grid on the row under *Draft · squat* and *Required UKC*, with *Departure* moving down a row (frame 8). Same field boxes, units (`PassageQuantity.Depth`: metres, or feet when Depth Unit isn't metres), parsing (`PassageFormatting.TryParse`) and revert-on-invalid as Draft. Like Required UKC, an unset air gap checks against 0 and shows the *static* suffix once set. Route-level only for now; legs don't override it. They're local check settings, not route content, like Draft, so they aren't exported (unless the route file carries them, shown with *from file* like Draft). |
+| D17 | The route check portrays with **Safety Height = air draft + air gap**, so with a 2.1.0 catalogue only SpanFixed and SpanOpening at or below it (or with no charted clearance) raise NavHazard and become `route_check.overhead_on_route` findings. They use the existing finding row, title ("Span fixed over the track") and *Route check* tag; the meta line adds the clearance. A span **below** air draft + gap goes under **MUST REVIEW** (octagon, like a depth below the UKC setting); a span with **no charted clearance** stays under **CHECK**. |
+| D18 | **No air draft set**: the check portrays without a usable Safety Height, every span raises NavHazard (as every Bridge does under 2.0.0), and all are CHECK findings with their clearance in the meta line. A muted prompt above the findings, "Add an air draft to check bridge spans", mirrors the existing *Add a draft to check clearance*. Under a 2.0.0 pin the same applies: 2.0.0 has no SafetyHeight, so spans are listed to check, with the clearance shown, and the air draft isn't compared. |
 
 ## 3. States
 
@@ -66,23 +76,26 @@ Non-goals:
 | Match, edition not included | 3 | Existing warning line, reworded (§5.2), with **Catalogues…**. |
 | Single-version product | 5 | Today's details, no Edition group; subtitle "S-102". |
 | Command line | 5 | Tag *Command line*; chooser disabled showing the flag's value; help names the flag. |
-| Pinned edition gone | 5 | After an update drops the pinned version: amber tag *Pinned edition gone*, amber help line, charts use Latest. The setting is kept until the user chooses again (§9 Q3). Counts under Problems and in the activity badge. |
+| Pin unavailable | 5 | After an update drops the pinned version: the saved pin is kept (the chooser still shows *Always 2.0.0*), amber tag *Pin unavailable*, amber help line, charts drawn with Latest until the user chooses again (§9.3). Counts under Problems and in the activity badge. |
 | Custom catalogue of one kind | — | Chooser enabled; help appends `Catalogues_Edition_CustomNoteFormat`. The custom kind's group shows *Custom* as today. |
 | Language list, default | 6 | One *System language* row; buttons disabled; no note. |
 | Language list, edited | 7 | Numbered rows; selected row has a focus ring; note names the first language. |
 | Add errors | 7 | Error line under the add box, red border, **Add** disabled: not an ISO 639-2 code; already in the list. |
+| Air draft set | 8 | Spans below air draft + gap: MUST REVIEW, meta "clearance 18.0 m, below air draft + gap 23.5 m". No charted clearance: CHECK, "clearance not charted". Summary line gains "air draft 22.0 m + 1.5 m". |
+| No air draft | 8 | Every span is a CHECK finding with its clearance; prompt *Add an air draft to check bridge spans*. |
 | Safety Height under 2.0.0 | — | Help line already says "Used by S-101 2.1.0 and later". No dynamic warning; the pinned help line (§5.1) repeats it where it matters. |
 
 ## 4. Interactions
 
 - **Choose an edition**: applies at once (D5). Undo restores the previous
   policy. Debounced ~300 ms so arrowing through the open list redraws once.
-- **Match**: the edition comes from the dataset's DSID product specification
+- **Match** (major.minor, §9.1): the edition comes from the dataset's DSID product specification
   edition; the library maps it to a bundled catalogue (§8).
+- **Air draft / Required air gap**: committed on Enter or lost focus like Draft; empty clears; a negative or unreadable value reverts. Changing either re-runs the route check.
 - **Safety Height**: positive values only; empty or invalid reverts (as Safety
   Depth does). A change re-renders loaded datasets like the other mariner
   settings.
-- **Add a language**: the box filters the existing curated list (the codes in
+- **Add a language**: typing a /B code (`fre`) offers the /T language (*French fra*); the stored code is always /T. The box filters the existing curated list (the codes in
   `BuildLanguageOptions`, localized names) by name or code. Typing three
   letters that aren't in the list offers *Use code "xxx"*, checked against
   ISO 639-2. Languages already listed are left out of the dropdown.
@@ -116,7 +129,7 @@ already says); version numbers appear bare ("2.1.0").
 | `Catalogues_Edition_MatchHelpFormat` | Each chart is drawn with the edition it was made for. Charts made for an edition SoundCharts doesn't include use the latest, {0}. Neighbouring charts may look different. |
 | `Catalogues_Edition_PinnedHelpFormat` | Every {0} chart is drawn with {1}, whatever edition it was made for. Charts made for {2} may be missing features, and Safety Height and all but your first language aren't used. *(the last clause only when pinning S-101 2.0.0)* |
 | `Catalogues_Edition_CommandLineHelp` | Set on the command line for this session. Restart without --catalogue-version to choose here. |
-| `Catalogues_Edition_GoneHelpFormat` | {0} isn't included in this version of SoundCharts. Charts are drawn with the latest, {1}, until you choose again. |
+| `Catalogues_Edition_UnavailableHelpFormat` | {0} isn't included in this version of SoundCharts. Your pin is kept, but charts are drawn with the latest, {1}, until you choose again. |
 | `Catalogues_Edition_CustomNoteFormat` | Your custom {0} catalogue draws instead of the built-in one. |
 | `Catalogues_Field_Included` | Included |
 | `Catalogues_Field_InUse` | In use |
@@ -125,7 +138,7 @@ already says); version numbers appear bare ("2.1.0").
 | `Catalogues_InUse_FallbackFormat` | {0} by fallback |
 | `Catalogues_Tag_Pinned` | Pinned |
 | `Catalogues_Tag_Matches` | Matches charts |
-| `Catalogues_Tag_PinnedGone` | Pinned edition gone *(warning tone)* |
+| `Catalogues_Tag_PinUnavailable` | Pin unavailable *(warning tone)* |
 | `Catalogues_Row_MatchFormat` | Matches each chart · {0} |
 | `Catalogues_Details_PinnedFormat` | pinned to {0} *(appended to the summary)* |
 | `Catalogues_UseLatest` / `Tooltip_CataloguesUseLatest` | Use latest / Draw every chart of this product with the newest included edition |
@@ -142,7 +155,7 @@ already says); version numbers appear bare ("2.1.0").
 | `Datasets_Edition_UnknownFormat` | {0} · drawn with {1} |
 | `Tooltip_Edition_ConvertedFormat` | Made for {0} {1}. Converted to {2} when it loaded, so it draws like your other charts. |
 | `Tooltip_Edition_DroppedOne` / `_DroppedManyFormat` | 1 value that {0} no longer has is left out. / {1} values that {0} no longer has are left out. |
-| `Tooltip_Edition_OlderFormat` | Made for {0} {1} but drawn with {2}, as set in Catalogues. Features and values new in {1} aren't drawn. |
+| `Tooltip_Edition_OlderFormat` | Made for {0} {1} but drawn with {2}, as set in Catalogues. Features new in {1} are drawn with the default symbol, and values new in {1} aren't shown. |
 | `Tooltip_Edition_MatchedFormat` | Made for {0} {1} and drawn with {1}. |
 | `Tooltip_Edition_UnknownFormat` | This chart doesn't say which {0} edition it was made for, so it's drawn with the latest, {1}. |
 | `Datasets_VersionWarning_NotIncludedFormat` | Made for {0} {1}, which SoundCharts doesn't include. Drawn with {2}; some features may be missing. *(replaces `SpecVersionAssessment.BuildMessage()` in the viewer, which is English-only today)* |
@@ -162,8 +175,8 @@ already says); version numbers appear bare ("2.1.0").
 | Key | Text |
 |---|---|
 | `Settings_SafetyHeight` | Safety Height *(Title Case like the other context parameters; a term linking `S-101/DisplaySetting/SafetyHeight`)* |
-| `Settings_SafetyHeight_Help` | Bridge spans with a vertical clearance at or below this raise a navigation hazard alert. Set it to your air draught plus a margin. Used by S-101 2.1.0 and later. |
-| `Tooltip_SafetyHeight` | A bridge span whose vertical clearance is missing or at or below this raises a navigation hazard alert (S-101 2.1.0 PC SafetyHeight). Metres, or feet when Depth Unit isn't metres. |
+| `Settings_SafetyHeight_Help` | Bridge spans with a vertical clearance at or below this raise a navigation hazard alert on the chart. Set it to your air draft plus a margin. Route checks use each route's own air draft instead. Used by S-101 2.1.0 and later. |
+| `Tooltip_SafetyHeight` | On the chart, a bridge span whose vertical clearance is missing or at or below this raises a navigation hazard alert (S-101 2.1.0 PC SafetyHeight). Route checks use the route's air draft and air gap. Metres, or feet when Depth Unit isn't metres. |
 | `Settings_PreferredLanguages` | Preferred Languages *(term linking `S-101/DisplaySetting/PreferredLanguage`)* |
 | `Settings_PreferredLanguages_Help` | Chart text in the first language a feature has. The list is tried in order; anything else uses the chart's default text. |
 | `Settings_PreferredLanguages_SystemFormat` | System language: {0} *(code shown separately, mono)* |
@@ -180,7 +193,40 @@ already says); version numbers appear bare ("2.1.0").
 | `Label_MoveUp` / `Label_MoveDown` | reused: Move up / Move down |
 | `Label_RemoveLanguage` | Remove |
 | `Tooltip_PreferredLanguagesMoveUpFormat` / `MoveDownFormat` / `RemoveFormat` | Move {0} up (Alt+Up) / Move {0} down (Alt+Down) / Remove {0} (Delete) |
+| `Settings_PreferredLanguages_AliasFormat` | {0} {1} · from {2} *(add-box item when a /B code is typed: "French fra · from fre")* |
 | removed | `Settings_NationalLanguage`, `Settings_NationalLanguage_Default`, `Tooltip_NationalLanguage` (`Language_System` is replaced by `Settings_PreferredLanguages_SystemFormat`) |
+
+ISO 639-2/B to /T (D14, §9.5). The only resx string that says /B is
+`Tooltip_NationalLanguage` ("Preferred 3-letter ISO 639-2/B code …"), which
+this change removes; the new strings say "ISO 639-2" without a part. The
+same claim is in code comments to correct in the same change:
+`ViewerSettings.cs` (`NationalLanguage` summary),
+`ViewModels/Settings/ChartSettingsPageViewModel.cs` (`AvailableLanguages`
+summary and the comment in `BuildLanguageOptions`) and
+`ViewModels/LanguageOption.cs` (class summary). `BuildLanguageOptions`
+already produces /T codes, so stored values don't change.
+
+### 5.5 Route check: air draft
+
+"Air draft" matches the Passage card's existing *Draft* label (the route
+strings use "draft", not "draught"); Safety Height's help uses the same word.
+
+| Key | Text |
+|---|---|
+| `Routes_PassageAirDraft` | Air draft |
+| `Routes_PassageRequiredAirGap` | Required air gap |
+| `Tooltip_PassageAirDraft` | Height of the vessel's highest point above the waterline. Bridge spans whose charted clearance is at or below air draft + air gap are must-review findings. |
+| `Tooltip_PassageRequiredAirGap` | Margin to keep between the air draft and a span's charted vertical clearance. Unset checks against 0. |
+| `Routes_PassageHelp` (revised) | Draft enables the clearance check. Air draft checks bridge spans. Speed gives ETAs. Everything else is optional. |
+| `Routes_SummaryAirDraftFormat` | air draft {0} |
+| `Routes_SummaryAirDraftGapFormat` | air draft {0} + {1} |
+| `Check_AddAirDraft` | Add an air draft to check bridge spans |
+| `Tooltip_CheckAddAirDraft` | Opens the Passage card at Air draft |
+| `RouteCheck_ClearanceFormat` | clearance {0} *(meta segment)* |
+| `RouteCheck_BelowAirDraftFormat` | clearance {0}, below air draft + gap {1} |
+| `RouteCheck_ClearanceNotCharted` | clearance not charted |
+| `RouteCheck_OverheadOverTrackFormat` | {0} over the track *(localizes the formatter's English-only `OverheadOverTrackFormat`)* |
+| reused | `Routes_PassageStatic` (static), `Routes_PassageFromFile` (from file), `Findings_GroupMustReview`, `Findings_GroupCheck`, `Findings_TagRouteCheck`, `RouteCheck_OnTrack` |
 
 ## 6. Shared wording with `s100` and MCP
 
@@ -216,11 +262,16 @@ New ids (never localized; per-row controls share one id):
 | `Settings.PreferredLanguages.Add` | add `ComboBox`; name `Label_PreferredLanguagesAdd` |
 | `Settings.PreferredLanguages.AddButton` | **Add** |
 | `Settings.PreferredLanguages.Error` / `.Note` | error and first-language note |
+| `Routes.Passage.AirDraft` | Air draft field; name `Routes_PassageAirDraft`, help `Tooltip_PassageAirDraft` |
+| `Routes.Passage.RequiredAirGap` | Required air gap field; name `Routes_PassageRequiredAirGap`, help `Tooltip_PassageRequiredAirGap` |
+| `Routes.Check.Summary.AddAirDraft` | the *Add an air draft* prompt, a link button that focuses `Routes.Passage.AirDraft` (as `Routes.Check.Summary.AddDraft` does for Draft) |
 | removed | `Settings.NationalLanguage` |
 
 Unchanged ids whose text changes: `Datasets.Row.Subtitle`,
 `Datasets.Row.VersionWarning`, `Datasets.Inspector.DrawnWith`,
-`Catalogues.Row` (its accessible name gains the tag).
+`Catalogues.Row` (its accessible name gains the tag),
+`Routes.Passage.Summary`, and the finding rows (their `Title` name and
+`Tooltip` help text are unchanged; the meta line gains the clearance).
 
 Accessibility:
 
@@ -235,7 +286,8 @@ Accessibility:
   automation (`AccessibilityView="Raw"`); the pinned items' names are
   "Always 2.0.0", not the bare version.
 - Colour is never the only cue: the attention subtitle also says "drawn with
-  2.0.0" against "2.1.0 chart", and the *Pinned edition gone* tag is words.
+  2.0.0" against "2.1.0 chart", and the *Pin unavailable* tag is words. A span below air draft + gap is
+  told apart by its MUST REVIEW group heading and octagon, not only red.
 - `LiveAccessibleNameTests` gets cases for the language list and for
   Catalogues details with the Edition group.
 
@@ -250,33 +302,45 @@ Accessibility:
 4. A policy setter that evicts and redraws (through `CatalogueRegistry`),
    and `MarinerSettings` gaining `SafetyHeight` (length) and an ordered
    `PreferredLanguages` list, with the first element passed as
-   `NationalLanguage` to 2.0.0 and S-401.
+   `NationalLanguage` to 2.0.0 and S-401. Language codes normalised to
+   ISO 639-2/T, with a /B → /T alias table.
+5. Chart reference resolves the product's edition from the policy (D15).
+6. Route check: `PassagePlan` (or `PassageLeg`) gains an optional
+   `AirDraft` and `RequiredAirGap` beside `Draft` and `RequiredUkc`; the
+   chart check portrays with `SafetyHeight` = air draft + air gap; overhead
+   findings carry the span's vertical clearance (or that it's missing) in
+   `HazardDetails`, and a span at or below the threshold is
+   `RouteFindingGroup.MustReview`. Without an air draft, portrayal runs with
+   no effective Safety Height so every span is reported, as today.
 
-## 9. Open questions
+## 9. Decided
 
-1. **Match granularity.** Match on major.minor (a 2.0.1 chart uses 2.0.0) or
-   exact? Proposal: major.minor, since patch editions don't change the model.
-2. **Older catalogue, newer chart.** Does the library convert 2.1.0 data
-   *back* for a 2.0.0 pin, or draw it as-is and drop unknown types? The
-   attention subtitle assumes loss either way.
-3. **Pinned edition gone.** Keep the stale setting (proposed, so the problem
-   stays visible) or reset it to Latest silently with a one-time toast?
-4. **Chart reference** reads one edition per product. Under Match or a pin,
-   should it follow the policy (proposed: the pinned version, else latest),
-   or get its own edition picker?
-5. **ISO 639-2/B vs /T.** The existing tooltip says /B, but the list uses
-   .NET `ThreeLetterISOLanguageName`, which is /T (`fra`, `deu`, `zho`;
-   /B is `fre`, `ger`, `chi`). Which does the 2.1.0 PC and chart data use?
-   Proposal: accept both on input and store what the catalogue expects.
-6. **Safety Height default from the route.** Routes have a draft but no air
-   draught. Should a future air draught in Vessels or the route seed Safety
-   Height (and a route check for vertical clearance)?
-7. **Water level and clearances.** Water level adjustment changes depths only.
-   Should it also lower charted clearances at high water? Out of scope here;
-   noted because Safety Height now sits next to it.
-8. **Where does the span alert surface?** SafetyHeight only adds
-   `AlertReference:NavHazard` to bridge spans. Does the viewer show it today
-   (route check, ECDIS panel, Object information)? If not, the setting has no
-   visible effect and needs that wiring before it ships.
-9. **Should Match show a map hint** where neighbouring cells use different
-   editions? Proposal: no; the help line and In use field cover it.
+The product owner decided the open questions on 2026-12-02.
+
+1. **Match granularity.** Match uses major.minor: a 2.0.1 chart uses 2.0.0.
+   A chart whose major.minor isn't bundled falls back to Latest.
+2. **Older pin, newer chart.** Drawn as-is, with no backward conversion.
+   Unknown feature types use the default symbol; the Datasets row keeps the
+   attention subtitle and its tooltip says so (D7).
+3. **Pinned version no longer bundled.** The saved pin is kept, charts are
+   drawn with Latest, and the pin shows as unavailable until the user
+   changes it (*Pin unavailable*, frame 5).
+4. **Chart reference** follows the policy: the pinned version, else Latest;
+   Match uses Latest. No separate picker (D15).
+5. **Language codes.** S-100 Ed 5.2.1 (for example the `language` attribute
+   definitions) and S-101 2.0.0 specify ISO 639-2/T (`eng`, `fra`, `deu`).
+   SoundCharts stores /T and accepts /B on input as aliases normalised to /T
+   (D14, §5.4).
+6. **Air draft and the span alert.** The span alert surfaces in the route
+   check: its hazards check reports features whose portrayal raises
+   NavHazard, and bridges count as overhead features. In 2.0.0 every Bridge
+   raised NavHazard; in 2.1.0 only SpanFixed and SpanOpening with clearance
+   missing or at or below SafetyHeight do. A route gets an optional air draft
+   beside its draft, and the check portrays with Safety Height = air draft +
+   a required air gap, reporting spans below it (D16–D18, frame 8). The
+   Chart display Safety Height stays separate and drives only the chart
+   view. Per-leg air draft overrides are left for later.
+7. **Water level and clearances.** Out of scope; tracked separately.
+8. *(Merged into 6.)*
+9. **Map hint for mixed editions under Match.** None; the help line and the
+   In use field cover it.

@@ -148,6 +148,31 @@ svg{flex:none}
 .side{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
 .card{background:#fff;border:1px solid var(--border);border-radius:8px;overflow:visible;position:relative}
 .cardlbl{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:6px}
+/* routes panel: passage card and findings */
+.pcard{margin:6px 8px 2px;border:1px solid var(--border);border-radius:8px}
+.pcard .hd{display:flex;align-items:center;gap:6px;padding:7px 10px;font-size:12px;font-weight:600}
+.opt{font-size:10px;font-weight:400;opacity:.7;border:1px solid var(--border);border-radius:8px;padding:0 6px}
+.pbody{padding:0 10px 9px;display:flex;flex-direction:column;gap:8px}
+.ph2{font-size:11px;font-weight:600}
+.pnote{font-size:10.5px;opacity:.6;margin-top:-3px}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px 8px}
+.pf{display:flex;flex-direction:column;gap:3px}
+.pf .fl{font-size:11px;opacity:.65;display:flex;gap:4px;align-items:center}
+.box{border:1px solid var(--border);border-radius:5px;height:26px;padding:0 8px;display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.box.empty{border-style:dashed;opacity:.55}
+.box .sfx{font-size:10.5px;opacity:.55}
+.pair{display:grid;grid-template-columns:1fr 64px;gap:4px}
+.fgroup{display:flex;gap:6px;margin:8px 8px 4px;font-size:10.5px;font-weight:600;letter-spacing:.6px;opacity:.6}
+.fgroup em{font-style:normal;font-weight:400;opacity:.75}
+.frow{display:grid;grid-template-columns:3px 1fr;margin:1px 8px}
+.frow .bar{border-radius:2px}
+.frow .bar.d{background:var(--destructive)} .frow .bar.w{background:var(--warning)}
+.frow .fc{display:grid;grid-template-columns:16px 1fr auto;gap:6px;padding:6px 6px 6px 8px}
+.frow .fc.sel{background:rgba(0,122,204,.07)}
+.ft{font-size:12px;font-weight:600;line-height:15.6px}
+.fm{font-size:11px;opacity:.6;line-height:14.85px}
+.ftag{font-size:10px;opacity:.6;border:1px solid var(--border);border-radius:4px;padding:0 5px;height:16px;display:flex;align-items:center}
+.prompt{font-size:11px;opacity:.55;margin:2px 12px 6px}
 </style>
 </head>
 <body>
@@ -169,6 +194,8 @@ svg{flex:none}
     <symbol id="i-info" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 9v4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="10" cy="6.6" r=".95" fill="currentColor"/></symbol>
     <symbol id="i-copy" viewBox="0 0 20 20"><rect x="7" y="7" width="9" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 13V4.5A1.5 1.5 0 0 1 6 3h7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
     <symbol id="i-bookinfo" viewBox="0 0 20 20"><path d="M4 3.5h9.5a2 2 0 0 1 2 2v11H6a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M9.7 8.5v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="9.7" cy="6.3" r=".9" fill="currentColor"/></symbol>
+    <symbol id="i-oct" viewBox="0 0 15 15"><path d="M 4.7,0.5 L 10.3,0.5 L 14.5,4.7 L 14.5,10.3 L 10.3,14.5 L 4.7,14.5 L 0.5,10.3 L 0.5,4.7 Z M 6.8,3.6 L 8.2,3.6 L 8.0,8.9 L 7.0,8.9 Z M 7.5,10 A 0.95,0.95 0 1 1 7.49,10 Z" fill-rule="evenodd"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 20 20"><path d="M10 3 2.5 16.5h15z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M10 8v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14.2" r=".9" fill="currentColor"/></symbol>
     <symbol id="i-depth" viewBox="0 0 20 20"><path d="M3 7c2 1.5 4 1.5 7 0s5-1.5 7 0M3 12c2 1.5 4 1.5 7 0s5-1.5 7 0" fill="none" stroke="#2563eb" stroke-width="1.5" stroke-linecap="round"/></symbol>
   </defs>
 </svg>
@@ -295,7 +322,7 @@ svg{flex:none}
   <div class="card" style="width:320px">
     <div class="dhead">DATASETS</div>
     <div class="ds sel"><svg width="16" height="16" style="margin-top:2px"><use href="#i-eye"/></svg><div><div class="nm">101GB00502793</div><div class="sub att">S-101 · 2.1.0 chart, drawn with 2.0.0</div>
-      <div class="tip" style="left:30px;top:50px">Made for S-101 2.1.0 but drawn with 2.0.0, as set in Catalogues. Features and values new in 2.1.0 aren't drawn.</div></div></div>
+      <div class="tip" style="left:30px;top:50px">Made for S-101 2.1.0 but drawn with 2.0.0, as set in Catalogues. Features new in 2.1.0 are drawn with the default symbol, and values new in 2.1.0 aren't shown.</div></div></div>
     <div class="ds"><svg width="16" height="16" style="margin-top:2px"><use href="#i-eye"/></svg><div><div class="nm">101GB0040242B</div><div class="sub">S-101 · 2.0.0</div></div></div>
     <div class="ds"><svg width="16" height="16" style="margin-top:2px"><use href="#i-eye"/></svg><div><div class="nm">101GB0040242C</div><div class="sub">S-101 · 2.0.0</div></div></div>
     <div style="height:62px"></div>
@@ -393,7 +420,7 @@ svg{flex:none}
 <!-- ====================================================== FRAME 5 -->
 <section class="frame" id="s5">
 <h2>5 · Single-version product, and the chooser locked by the command line</h2>
-<p class="cap">A product with one bundled edition has no Edition group: its details read exactly as today, and Datasets subtitles stay “S-102”. When the session was started with <code>--catalogue-version</code>, the chooser shows the value but is disabled, as other command-line choices are. A pinned edition that a later SoundCharts no longer includes falls back to Latest with an amber note.</p>
+<p class="cap">A product with one bundled edition has no Edition group: its details read exactly as today, and Datasets subtitles stay “S-102”. When the session was started with <code>--catalogue-version</code>, the chooser shows the value but is disabled, as other command-line choices are. A pin to an edition that a later SoundCharts no longer includes is kept but shown as unavailable, and charts are drawn with Latest.</p>
 <div class="side">
   <div><div class="cardlbl">S-102: one bundled edition (no chooser)</div>
   <div class="card" style="width:340px">
@@ -420,12 +447,12 @@ svg{flex:none}
 
   <div><div class="cardlbl">Pinned edition no longer included (after an update)</div>
   <div class="card" style="width:340px">
-    <div class="prow sel"><div><div><span class="t">S-101 Electronic Navigational Chart</span><span class="tag warning">Pinned edition gone</span></div><div class="s"><span>Feature 2.2.0 · Portrayal 2.2.0</span><span>3 loaded</span></div></div><span class="iconbtn"><svg width="14" height="14"><use href="#i-more"/></svg></span></div>
+    <div class="prow sel"><div><div><span class="t">S-101 Electronic Navigational Chart</span><span class="tag warning">Pin unavailable</span></div><div class="s"><span>Feature 2.2.0 · Portrayal 2.2.0</span><span>3 loaded</span></div></div><span class="iconbtn"><svg width="14" height="14"><use href="#i-more"/></svg></span></div>
     <div class="details">
       <div class="edgroup">
         <div class="gh">EDITION</div>
         <div class="row"><div class="combo">Always 2.0.0<svg width="14" height="14"><use href="#i-chev"/></svg></div></div>
-        <div class="help warn" style="margin-left:12px">2.0.0 isn't included in this version of SoundCharts. Charts are drawn with the latest, 2.2.0, until you choose again.</div>
+        <div class="help warn" style="margin-left:12px">2.0.0 isn't included in this version of SoundCharts. Your pin is kept, but charts are drawn with the latest, 2.2.0, until you choose again.</div>
         <div class="fields"><span class="l">Included</span><span class="v">2.2.0, 2.1.0</span></div>
       </div>
     </div>
@@ -450,7 +477,7 @@ svg{flex:none}
   <div class="field"><span class="flabel term">Safety Depth</span><div class="tb">10.0 m</div></div>
   <div class="collapsed">Shallow Contour, Deep Contour — unchanged</div>
   <div class="field"><span class="flabel"><span class="term">Safety Height</span><span class="new">NEW</span></span><div class="tb focus">20.0 m</div>
-    <span class="help" style="font-size:11px">Bridge spans with a vertical clearance at or below this raise a navigation hazard alert. Set it to your air draught plus a margin. Used by S-101 2.1.0 and later.</span></div>
+    <span class="help" style="font-size:11px">Bridge spans with a vertical clearance at or below this raise a navigation hazard alert on the chart. Set it to your air draft plus a margin. Route checks use each route's own air draft instead. Used by S-101 2.1.0 and later.</span></div>
   <div class="collapsed">Four Shades … Ignore Scale Minimum, water level, route weather and tropical cyclones — unchanged</div>
   <div class="field"><span class="flabel"><span class="term">Preferred Languages</span><span class="new">NEW</span></span>
     <span class="help" style="font-size:11px">Chart text in the first language a feature has. The list is tried in order; anything else uses the chart's default text.</span>
@@ -503,6 +530,62 @@ svg{flex:none}
   <span><span class="kbd">Delete</span></span><span>Remove the selected language (disabled for the last row)</span>
   <span><span class="kbd">Enter</span> in the add box</span><span>Add the highlighted language; focus stays in the box for the next one</span>
   <span>Row buttons</span><span>Move up, Move down, Remove: same actions for pointer users; each has a tooltip and a name that includes the language</span>
+</div>
+</section>
+
+<!-- ====================================================== FRAME 8 -->
+<section class="frame" id="s8">
+<h2>8 · Route check: air draft and required air gap, and spans below them</h2>
+<p class="cap">Air draft and Required air gap join <b>Your check settings</b> in the route's Passage card, on the row under Draft · squat and Required UKC, with the same boxes, units (m, or ft when Depth Unit isn't metres) and revert-on-invalid behaviour. The check portrays with Safety Height = air draft + air gap, so only bridge spans at or below it raise NavHazard. They use the existing finding row: a span below goes under MUST REVIEW (octagon, as below-UKC does); a span with no charted clearance stays under CHECK. Without an air draft every span is a CHECK finding, as bridges are today, with a prompt like the existing “Add a draft” one.</p>
+<div class="side">
+  <div><div class="cardlbl">Air draft set: one span below, one without a charted clearance</div>
+  <div class="card" style="width:360px">
+    <div class="dhead">ROUTES</div>
+    <div class="pcard">
+      <div class="hd">Passage <span class="opt">Optional</span><span style="flex:1"></span><svg width="12" height="12" style="opacity:.65"><use href="#i-up"/></svg></div>
+      <div class="pbody">
+        <div class="ph2">Your check settings</div>
+        <div class="pnote">Used to check the route. Not part of the route.</div>
+        <div class="pgrid">
+          <div class="pf"><span class="fl">Draft · squat</span><div class="pair"><div class="box">7.2 m</div><div class="box">0.3 m</div></div></div>
+          <div class="pf"><span class="fl">Required UKC</span><div class="box">1.0 m<span class="sfx">static</span></div></div>
+          <div class="pf"><span class="fl">Air draft <span class="new" style="margin-left:2px">NEW</span></span><div class="box" style="outline:2px solid var(--accent);outline-offset:1px">22.0 m</div></div>
+          <div class="pf"><span class="fl">Required air gap <span class="new" style="margin-left:2px">NEW</span></span><div class="box">1.5 m<span class="sfx">static</span></div></div>
+          <div class="pf"><span class="fl">Departure</span><div class="box">2 Dec 08:00</div></div>
+        </div>
+        <div class="ph2" style="margin-top:2px">Route</div>
+        <div class="pgrid">
+          <div class="pf"><span class="fl">Speed</span><div class="box">10 kn</div></div>
+          <div class="pf"><span class="fl">Cross-track</span><div class="box">50 m</div></div>
+        </div>
+        <div class="pnote" style="margin-top:0">Draft enables the clearance check. Air draft checks bridge spans. Speed gives ETAs. Everything else is optional.</div>
+      </div>
+    </div>
+    <div class="fgroup">MUST REVIEW <em>1</em></div>
+    <div class="frow"><div class="bar d"></div><div class="fc sel"><svg width="15" height="15" style="color:var(--destructive);fill:var(--destructive)"><use href="#i-oct"/></svg><div><div class="ft">Span fixed over the track</div><div class="fm">Leg 3 → 4 · SpanFixed · on the track · clearance 18.0 m, below air draft + gap 23.5 m</div></div><span class="ftag">Route check</span></div></div>
+    <div class="fgroup">CHECK <em>1</em></div>
+    <div class="frow"><div class="bar w"></div><div class="fc"><svg width="15" height="15" style="color:var(--warning)"><use href="#i-warn"/></svg><div><div class="ft">Span opening over the track</div><div class="fm">Leg 5 → 6 · SpanOpening · on the track · clearance not charted</div></div><span class="ftag">Route check</span></div></div>
+    <div style="height:8px"></div>
+  </div></div>
+
+  <div><div class="cardlbl">No air draft: spans are listed to check, with a prompt</div>
+  <div class="card" style="width:360px">
+    <div class="dhead">ROUTES</div>
+    <div class="pcard">
+      <div class="hd">Passage <span style="flex:1;font-weight:400;font-size:11.5px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">7.2 m · squat 0.3 m · 10 kn · UKC 1.0 m</span><svg width="12" height="12" style="opacity:.65"><use href="#i-down"/></svg></div>
+    </div>
+    <div class="prompt">Add an air draft to check bridge spans</div>
+    <div class="fgroup">CHECK <em>2</em></div>
+    <div class="frow"><div class="bar w"></div><div class="fc"><svg width="15" height="15" style="color:var(--warning)"><use href="#i-warn"/></svg><div><div class="ft">Span fixed over the track</div><div class="fm">Leg 3 → 4 · SpanFixed · on the track · clearance 18.0 m</div></div><span class="ftag">Route check</span></div></div>
+    <div class="frow"><div class="bar w"></div><div class="fc"><svg width="15" height="15" style="color:var(--warning)"><use href="#i-warn"/></svg><div><div class="ft">Span opening over the track</div><div class="fm">Leg 5 → 6 · SpanOpening · on the track · clearance not charted</div></div><span class="ftag">Route check</span></div></div>
+    <div style="height:8px"></div>
+  </div>
+  <div class="cardlbl" style="margin-top:16px">Collapsed summary with an air draft</div>
+  <div class="card" style="width:360px">
+    <div class="pcard" style="margin:8px">
+      <div class="hd">Passage <span style="flex:1;font-weight:400;font-size:11.5px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">7.2 m · squat 0.3 m · 10 kn · UKC 1.0 m · air draft 22.0 m + 1.5 m</span><svg width="12" height="12" style="opacity:.65"><use href="#i-down"/></svg></div>
+    </div>
+  </div></div>
 </div>
 </section>
 </body>
