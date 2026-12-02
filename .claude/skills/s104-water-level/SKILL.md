@@ -114,6 +114,11 @@ portrayal (`S100Products.S104Portrayal`).
   and the `S104RenderingTests` baselines.
 
 ## Pitfalls
+- Grid points are sample points, each standing for the cell around it
+  (§4.5.2, §7.9.1): the extent is `GridMetadata.CellExtent`, origin −
+  spacing/2 … origin + (n − 0.5)·spacing, and a lookup is the nearest node
+  out to that edge (`PassageGrid.FindCell`), never origin … origin + n·spacing
+  nor the node box (#1849). `dataOffsetCode` 5 grids aren't read specially.
 - A file may hold several `WaterLevel.NN` instances; iterate.
 - `S104TimeSeriesSampler` works on DCF 2 in geographic coordinates
   without reprojecting.

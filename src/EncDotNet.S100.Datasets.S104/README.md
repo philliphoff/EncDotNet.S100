@@ -276,12 +276,21 @@ NetCDF model output, and `s100 s104 convert` calls it (see
   the nearest cell and an `S104TimeSeriesPoint` per step with height and
   trend, in time order and optionally limited to a `from`/`to` range. It finds
   the nearest cell in the coverage's geographic coordinates (EPSG:4326 in
-  S-104 Ed 2.0.0) without reprojecting. Cells with the fill value report a
+  S-104 Ed 2.0.0) without reprojecting, out to half a spacing past the
+  outer grid points. Cells with the fill value report a
   `null` height. The MCP server's `sample` tool uses it for time
   windows.
 - **`S104CoverageSource`**: the `ICoverageSource` for the coverage pipeline.
   `AtTime` returns a copy at another time step without moving this one, so
   a pick at one time can run beside a render at another.
+  `Metadata.NativeExtent` is the area the grid's cells cover. Values are at
+  the grid points and the origin is the south-western point (S-104 Ed 2.0.0
+  §4.5.2), and each point stands for a neighbourhood half a cell in each
+  direction (§7.9.1). So the extent runs from `origin − spacing / 2` to
+  `origin + (numPoints − 0.5) × spacing` on each axis
+  (`GridMetadata.CellExtent`). `S104DatasetReader.ReadMetadata`, the processor's
+  metadata and the catalog's dataset bounds report the same box, and a pick
+  or `sample` finds the nearest grid point anywhere inside it.
 - **`S104CoverageStyle`**: the SoundCharts portrayal of water level: the
   palette, station symbols, instruction builders, isoline interval and label
   formats. See [Portrayal](#portrayal).

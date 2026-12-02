@@ -96,6 +96,10 @@ description: |
    `s100 info`/`identify`).
 
 ## Known pitfalls
+- **Extent:** values are at grid points; `WeatherGrid.Extent` is the cells,
+  half a spacing past the outer points, clamped to ±90° (CF §7.1). Metadata,
+  `NativeExtent`, catalog bounds and portrayal extents all use it, matching
+  the drawn fills and `FindNode` (#1849).
 - **Directions:** wind and waves are "from", currents are "to" (as S-111),
   clockwise from true north. `wind.from_direction = atan2(−u, −v)`,
   `current.to_direction = atan2(u, v)`. Wave arrow adds 180°; barbs mirror
