@@ -1,0 +1,612 @@
+using System.Buffers.Binary;
+using System.Globalization;
+using System.Xml;
+using System.Xml.Linq;
+
+namespace EncDotNet.S100.Datasets.S102.Grids;
+
+/// <summary>
+/// Reads a single-band GeoTIFF depth or elevation grid into a
+/// <see cref="SurveyGrid"/>, with managed code only.
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>Container.</b> Classic TIFF and BigTIFF, little- or big-endian; the
+/// first image only. Strips or tiles, compressed with none, LZW, Deflate
+/// (8 or 32946) or PackBits, with predictor 1 (none), 2 (horizontal) or 3
+/// (floating point). Samples are float16, float32 or float64, or signed or
+/// unsigned 8-, 16- or 32-bit integers. JPEG and other compressions, more
+/// than one band, and other sample types throw
+/// <see cref="NotSupportedException"/>.
+/// </para>
+/// <para>
+/// <b>Values.</b> A NaN, or a value equal to <c>GDAL_NODATA</c> (tag
+/// 42113), has no depth. A GDAL scale and offset (<c>GDAL_METADATA</c>, tag
+/// 42112) are applied. Values in feet or US survey feet
+/// (<c>VerticalUnitsGeoKey</c> 9002 or 9003, or GDAL's unit type) are
+/// converted to metres; with no unit stated, values are taken as metres.
+/// The caller gives the sign as a <see cref="ZPositive"/>: a GeoTIFF doesn't
+/// reliably say whether its values are elevations or depths.
+/// </para>
+/// <para>
+/// <b>Georeferencing.</b> ModelPixelScale (33550) and one ModelTiepoint
+/// (33922), or a ModelTransformation (34264) without rotation or shear. The
+/// origin is the south-west pixel's centre. For <c>PixelIsArea</c> (the
+/// default) a pixel spans raster coordinates (i, j) to (i + 1, j + 1), so its
+/// centre is (i + ½, j + ½); for <c>PixelIsPoint</c> the pixel is at (i, j)
+/// (OGC GeoTIFF 1.1 §7.4.1). North-first rows are flipped so row 0 is south.
+/// </para>
+/// <para>
+/// <b>CRS and datum.</b> <c>ProjectedCSTypeGeoKey</c> or
+/// <c>GeographicTypeGeoKey</c> gives the EPSG code. <c>VerticalCSTypeGeoKey</c>
+/// gives the vertical datum only when it is an EPSG tidal-datum CRS that
+/// names one S-102 datum, such as 5866 (MLLW depth); see
+/// <see cref="GeoTiffGrid.VerticalDatum"/>.
+/// </para>
+/// <para>
+/// <b>Memory.</b> The grid is the only large allocation: the pixels are read
+/// one strip or tile at a time. A grid of more than
+/// <see cref="SurveyGrid.MaxCells"/> pixels is refused.
+/// </para>
+/// </remarks>
+public static class GeoTiffReader
+{
+    private const ushort ImageWidth = 256;
+    private const ushort ImageLength = 257;
+    private const ushort BitsPerSample = 258;
+    private const ushort CompressionTag = 259;
+    private const ushort StripOffsets = 273;
+    private const ushort SamplesPerPixel = 277;
+    private const ushort RowsPerStrip = 278;
+    private const ushort StripByteCounts = 279;
+    private const ushort PredictorTag = 317;
+    private const ushort TileWidth = 322;
+    private const ushort TileLength = 323;
+    private const ushort TileOffsets = 324;
+    private const ushort TileByteCounts = 325;
+    private const ushort SampleFormat = 339;
+    private const ushort ModelPixelScale = 33550;
+    private const ushort ModelTiepoint = 33922;
+    private const ushort ModelTransformation = 34264;
+    private const ushort GdalMetadata = 42112;
+    private const ushort GdalNoData = 42113;
+
+    // The largest strip or tile, decompressed: 256 MB.
+    private const long MaxBlockBytes = 1L << 28;
+
+    /// <summary>
+    /// EPSG vertical CRSs that name one S-102 vertical datum (S-102 Ed 3.0.0
+    /// Table 10-2; S-100 vertical datum codes), and their axis direction. Only
+    /// tidal datums are listed: a geodetic datum such as NAVD88 (5703) isn't
+    /// one S-102 allows.
+    /// </summary>
+    private static readonly Dictionary<int, (int Datum, ZPositive Axis)> VerticalCrsDatums = new()
+    {
+        [5714] = (3, ZPositive.Up),      // MSL height: mean sea level
+        [5715] = (3, ZPositive.Down),    // MSL depth
+        [5861] = (23, ZPositive.Down),   // LAT depth: lowest astronomical tide
+        [5862] = (27, ZPositive.Down),   // LLWLT depth: lower low water large tide
+        [5863] = (8, ZPositive.Down),    // ISLW depth: Indian spring low water
+        [5864] = (2, ZPositive.Down),    // MLLWS depth: mean lower low water springs
+        [5865] = (1, ZPositive.Down),    // MLWS depth: mean low water springs
+        [5866] = (12, ZPositive.Down),   // MLLW depth: mean lower low water
+        [5867] = (5, ZPositive.Down),    // MLW depth: mean low water
+        [5868] = (16, ZPositive.Up),     // MHW height: mean high water
+        [5869] = (21, ZPositive.Up),     // MHHW height: mean higher high water
+        [5870] = (17, ZPositive.Up),     // MHWS height: mean high water springs
+        [5871] = (28, ZPositive.Up),     // HHWLT height: higher high water large tide
+        [5872] = (30, ZPositive.Up),     // HAT height: highest astronomical tide
+    };
+
+    /// <summary>
+    /// EPSG vertical CRSs whose axis direction is known but that name no
+    /// S-102 datum: geodetic heights and instantaneous water level.
+    /// </summary>
+    private static readonly Dictionary<int, ZPositive> VerticalCrsAxes = new()
+    {
+        [5703] = ZPositive.Up,   // NAVD88 height
+        [5829] = ZPositive.Up,   // Instantaneous Water Level height
+        [5831] = ZPositive.Down, // Instantaneous Water Level depth
+        [5873] = ZPositive.Down, // Low Water depth
+        [5874] = ZPositive.Up,   // High Water height
+    };
+
+    /// <summary>Reads a GeoTIFF file.</summary>
+    /// <param name="path">The <c>.tif</c> file.</param>
+    /// <param name="positive">Whether the file's values are elevations (up) or depths (down).</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The grid, with depths positive down, in metres.</returns>
+    /// <exception cref="GridFileFormatException">The file is malformed or isn't georeferenced.</exception>
+    /// <exception cref="NotSupportedException">The file uses a feature outside the supported subset.</exception>
+    public static GeoTiffGrid Read(string path, ZPositive positive, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        using var stream = File.OpenRead(path);
+        return Read(stream, positive, cancellationToken);
+    }
+
+    /// <summary>Reads a GeoTIFF from a seekable stream.</summary>
+    /// <param name="stream">The file's bytes; it must be seekable.</param>
+    /// <param name="positive">Whether the file's values are elevations (up) or depths (down).</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The grid, with depths positive down, in metres.</returns>
+    /// <exception cref="GridFileFormatException">The file is malformed or isn't georeferenced.</exception>
+    /// <exception cref="NotSupportedException">The file uses a feature outside the supported subset.</exception>
+    public static GeoTiffGrid Read(Stream stream, ZPositive positive, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        var image = TiffImage.Open(stream);
+        var keys = GeoKeys.Read(image);
+
+        long width = image.Integer(ImageWidth, 0);
+        long height = image.Integer(ImageLength, 0);
+        if (width < 1 || height < 1 || width > int.MaxValue || height > int.MaxValue)
+        {
+            throw TiffImage.Malformed($"The image is {width} x {height} pixels.");
+        }
+
+        if (width * height > SurveyGrid.MaxCells)
+        {
+            throw TiffImage.Malformed($"The grid has {height} rows x {width} columns, more than {SurveyGrid.MaxCells} cells.");
+        }
+
+        var sample = ReadSampleLayout(image);
+        var georeference = ReadGeoreference(image, keys, (int)width, (int)height);
+        var (scale, offset, metres) = ReadValueTransform(image, keys);
+        var noData = ReadNoData(image);
+
+        var depth = new float[width * height];
+        ReadPixels(image, sample, (int)width, (int)height, georeference.FlipRows, (row, column, value) =>
+        {
+            float cell;
+            if (double.IsNaN(value) || IsNoData(value, noData, sample))
+            {
+                cell = float.NaN;
+            }
+            else
+            {
+                cell = SurveyGrid.ToDepth(((value * scale) + offset) * metres, positive);
+            }
+
+            depth[((long)row * width) + column] = cell;
+        }, cancellationToken);
+
+        var (horizontalCrs, horizontalText) = ResolveHorizontal(keys);
+        var (verticalCrs, verticalDatum, verticalAxis, verticalText) = ResolveVertical(keys);
+
+        return new GeoTiffGrid
+        {
+            Grid = new SurveyGrid
+            {
+                Rows = (int)height,
+                Columns = (int)width,
+                OriginX = georeference.OriginX,
+                OriginY = georeference.OriginY,
+                SpacingX = georeference.SpacingX,
+                SpacingY = georeference.SpacingY,
+                Depth = depth,
+                HorizontalCrs = horizontalCrs,
+                HorizontalReferenceSystem = horizontalText,
+            },
+            RasterType = georeference.RasterType,
+            SampleType = sample.Name,
+            Compression = TiffCodecs.Name(sample.Compression),
+            IsTiled = image.Has(TileWidth),
+            IsBigTiff = image.BigTiff,
+            NoDataValue = noData,
+            MetresPerUnit = metres,
+            VerticalCrs = verticalCrs,
+            VerticalDatum = verticalDatum,
+            VerticalAxis = verticalAxis,
+            VerticalReferenceSystem = verticalText,
+        };
+    }
+
+    private static SampleLayout ReadSampleLayout(TiffImage image)
+    {
+        long samplesPerPixel = image.Integer(SamplesPerPixel, 1);
+        if (samplesPerPixel != 1)
+        {
+            throw new NotSupportedException(
+                $"The GeoTIFF has {samplesPerPixel} bands (samples per pixel); only a single-band grid of depths or elevations is read. Extract the band first, for example with gdal_translate -b 1.");
+        }
+
+        long bits = image.Integer(BitsPerSample, 1);
+        long format = image.Integer(SampleFormat, 1);
+        string? name = (format, bits) switch
+        {
+            (1, 8) => "uint8",
+            (1, 16) => "uint16",
+            (1, 32) => "uint32",
+            (2, 8) => "int8",
+            (2, 16) => "int16",
+            (2, 32) => "int32",
+            (3, 16) => "float16",
+            (3, 32) => "float32",
+            (3, 64) => "float64",
+            _ => null,
+        };
+        if (name is null)
+        {
+            string kind = format switch
+            {
+                1 => "unsigned integer",
+                2 => "signed integer",
+                3 => "floating-point",
+                5 => "complex integer",
+                6 => "complex floating-point",
+                _ => $"sample format {format}",
+            };
+            throw new NotSupportedException(
+                $"The GeoTIFF has {bits}-bit {kind} samples; only float16, float32, float64 and 8-, 16- or 32-bit integers are read.");
+        }
+
+        long compression = image.Integer(CompressionTag, TiffCodecs.None);
+        if (compression is not (TiffCodecs.None or TiffCodecs.Lzw or TiffCodecs.Deflate or TiffCodecs.DeflateOld or TiffCodecs.PackBits))
+        {
+            throw new NotSupportedException(
+                $"The GeoTIFF is compressed with {TiffCodecs.Name(compression)}; only none, LZW, Deflate and PackBits are read. Rewrite it, for example with gdal_translate -co COMPRESS=DEFLATE.");
+        }
+
+        long predictor = image.Integer(PredictorTag, 1);
+        if (predictor is not (1 or 2 or 3) || (predictor == 3 && format != 3))
+        {
+            throw new NotSupportedException($"The GeoTIFF uses predictor {predictor} with {name} samples; only predictor 1 or 2, or 3 with floating-point samples, is read.");
+        }
+
+        return new SampleLayout(name, (int)format, (int)bits / 8, compression, (int)predictor);
+    }
+
+    private static Georeference ReadGeoreference(TiffImage image, GeoKeys keys, int width, int height)
+    {
+        int? rasterKey = keys.Short(GeoKeys.RasterType);
+        var rasterType = rasterKey switch
+        {
+            null or 1 => GeoTiffRasterType.PixelIsArea,
+            2 => GeoTiffRasterType.PixelIsPoint,
+            _ => throw TiffImage.Malformed($"GTRasterTypeGeoKey is {rasterKey}; expected 1 (PixelIsArea) or 2 (PixelIsPoint)."),
+        };
+
+        // Model x = a·i + b·j + c, y = d·i + e·j + f for raster coordinates (i, j).
+        double a, b, c, d, e, f;
+        var transformation = image.Doubles(ModelTransformation);
+        var pixelScale = image.Doubles(ModelPixelScale);
+        var tiepoints = image.Doubles(ModelTiepoint);
+        if (transformation is not null)
+        {
+            if (transformation.Length != 16)
+            {
+                throw TiffImage.Malformed($"ModelTransformation has {transformation.Length} values; expected 16.");
+            }
+
+            (a, b, c) = (transformation[0], transformation[1], transformation[3]);
+            (d, e, f) = (transformation[4], transformation[5], transformation[7]);
+            if (b != 0 || d != 0)
+            {
+                throw new NotSupportedException(
+                    "The GeoTIFF's ModelTransformation rotates or shears the grid; S-102 grids are aligned with the CRS's axes. Warp it to a north-up grid first, for example with gdalwarp.");
+            }
+        }
+        else if (pixelScale is not null && tiepoints is not null)
+        {
+            if (pixelScale.Length < 2 || tiepoints.Length < 6)
+            {
+                throw TiffImage.Malformed("ModelPixelScale needs at least 2 values and ModelTiepoint 6.");
+            }
+
+            if (tiepoints.Length > 6)
+            {
+                throw new NotSupportedException(
+                    $"The GeoTIFF has {tiepoints.Length / 6} tie points (ground control points); only a grid with one tie point and a pixel scale is read. Warp it first, for example with gdalwarp.");
+            }
+
+            double i0 = tiepoints[0];
+            double j0 = tiepoints[1];
+            (a, b, c) = (pixelScale[0], 0, tiepoints[3] - (i0 * pixelScale[0]));
+            (d, e, f) = (0, -pixelScale[1], tiepoints[4] + (j0 * pixelScale[1]));
+        }
+        else
+        {
+            throw TiffImage.Malformed(
+                "The TIFF isn't georeferenced: it has neither ModelPixelScale and ModelTiepoint nor ModelTransformation.");
+        }
+
+        if (!double.IsFinite(a) || !double.IsFinite(c) || !double.IsFinite(e) || !double.IsFinite(f) || a == 0 || e == 0)
+        {
+            throw TiffImage.Malformed($"The pixel size ({Text(a)} by {Text(-e)}) or the tie point isn't usable.");
+        }
+
+        if (a < 0)
+        {
+            throw new NotSupportedException("The GeoTIFF's columns run east to west; only grids whose columns run west to east are read.");
+        }
+
+        // Where a pixel's value lies, in raster coordinates from its corner.
+        double centre = rasterType == GeoTiffRasterType.PixelIsArea ? 0.5 : 0;
+
+        // e < 0: the first row is the northern one, and S-102's row 0 is the last.
+        bool flipRows = e < 0;
+        double southRow = flipRows ? height - 1 : 0;
+        return new Georeference(
+            OriginX: (a * centre) + c,
+            OriginY: (e * (southRow + centre)) + f,
+            SpacingX: a,
+            SpacingY: Math.Abs(e),
+            FlipRows: flipRows,
+            RasterType: rasterType);
+    }
+
+    private static (double Scale, double Offset, double Metres) ReadValueTransform(TiffImage image, GeoKeys keys)
+    {
+        double scale = 1;
+        double offset = 0;
+        string? unitType = null;
+        if (image.Ascii(GdalMetadata) is { Length: > 0 } xml)
+        {
+            XElement root;
+            try
+            {
+                root = XElement.Parse(xml);
+            }
+            catch (XmlException ex)
+            {
+                throw TiffImage.Malformed($"GDAL_METADATA isn't XML: {ex.Message}");
+            }
+
+            foreach (var item in root.Elements("Item"))
+            {
+                var band = (string?)item.Attribute("sample");
+                if (band is not null && band != "0")
+                {
+                    continue;
+                }
+
+                var text = item.Value.Trim();
+                switch (((string?)item.Attribute("role"))?.ToLowerInvariant())
+                {
+                    case "scale":
+                        scale = Number(text, "the GDAL scale");
+                        break;
+                    case "offset":
+                        offset = Number(text, "the GDAL offset");
+                        break;
+                    case "unittype":
+                        unitType = text;
+                        break;
+                }
+            }
+        }
+
+        double? fromKey = keys.Short(GeoKeys.VerticalUnits) switch
+        {
+            null => null,
+            9001 => 1,
+            9002 => 0.3048,
+            9003 => 1200d / 3937,
+            int code => throw new NotSupportedException(
+                $"VerticalUnitsGeoKey is {code}; only metres (9001), feet (9002) and US survey feet (9003) are read."),
+        };
+        double? fromGdal = unitType?.ToLowerInvariant() switch
+        {
+            null or "" => null,
+            "m" or "metre" or "meter" or "metres" or "meters" => 1,
+            "ft" or "foot" or "feet" or "international foot" => 0.3048,
+            "us-ft" or "ftus" or "us survey foot" or "us survey feet" => 1200d / 3937,
+            _ => throw new NotSupportedException($"The GDAL unit type is '{unitType}'; only metres, feet and US survey feet are read."),
+        };
+        if (fromKey is { } key && fromGdal is { } gdal && key != gdal)
+        {
+            throw TiffImage.Malformed($"VerticalUnitsGeoKey and the GDAL unit type ('{unitType}') disagree.");
+        }
+
+        return (scale, offset, fromKey ?? fromGdal ?? 1);
+    }
+
+    private static double? ReadNoData(TiffImage image)
+    {
+        var text = image.Ascii(GdalNoData)?.Trim();
+        if (string.IsNullOrEmpty(text))
+        {
+            return null;
+        }
+
+        return text.ToLowerInvariant() is "nan" or "-nan" ? double.NaN : Number(text, "GDAL_NODATA");
+    }
+
+    private static bool IsNoData(double value, double? noData, SampleLayout sample) => noData switch
+    {
+        null => false,
+        double nd when sample.Format == 3 && sample.Bytes <= 4 => (float)value == (float)nd,
+        double nd => value == nd,
+    };
+
+    private static void ReadPixels(
+        TiffImage image, SampleLayout sample, int width, int height, bool flipRows, Action<int, int, double> store, CancellationToken cancellationToken)
+    {
+        bool tiled = image.Has(TileWidth);
+        int blockWidth;
+        int blockHeight;
+        long[]? offsets;
+        long[]? counts;
+        if (tiled)
+        {
+            blockWidth = (int)Math.Clamp(image.Integer(TileWidth, 0), 0, int.MaxValue);
+            blockHeight = (int)Math.Clamp(image.Integer(TileLength, 0), 0, int.MaxValue);
+            offsets = image.Integers(TileOffsets);
+            counts = image.Integers(TileByteCounts);
+        }
+        else
+        {
+            blockWidth = width;
+            blockHeight = (int)Math.Min(image.Integer(RowsPerStrip, height), height);
+            offsets = image.Integers(StripOffsets);
+            counts = image.Integers(StripByteCounts);
+        }
+
+        string kind = tiled ? "tile" : "strip";
+        if (blockWidth < 1 || blockHeight < 1)
+        {
+            throw TiffImage.Malformed($"The {kind} size is {blockWidth} x {blockHeight}.");
+        }
+
+        long rowBytes = (long)blockWidth * sample.Bytes;
+        long blockBytes = rowBytes * blockHeight;
+        if (blockBytes > MaxBlockBytes)
+        {
+            throw new NotSupportedException($"A {kind} is {blockBytes} bytes decompressed, more than {MaxBlockBytes}.");
+        }
+
+        int across = (int)((width + (long)blockWidth - 1) / blockWidth);
+        int down = (int)((height + (long)blockHeight - 1) / blockHeight);
+        long blocks = (long)across * down;
+        if (offsets is null || offsets.Length < blocks)
+        {
+            throw TiffImage.Malformed($"The TIFF needs {blocks} {kind} offsets and has {offsets?.Length ?? 0}.");
+        }
+
+        if (counts is not null && counts.Length < blocks)
+        {
+            throw TiffImage.Malformed($"The TIFF needs {blocks} {kind} byte counts and has {counts.Length}.");
+        }
+
+        if (counts is null && sample.Compression != TiffCodecs.None)
+        {
+            throw TiffImage.Malformed($"A compressed TIFF has no {kind} byte counts.");
+        }
+
+        var decoded = new byte[blockBytes];
+        var scratch = sample.Predictor == 3 ? new byte[rowBytes] : [];
+        byte[] compressed = [];
+
+        // After predictor 3 the samples are big-endian, whatever the file's order.
+        bool bigEndian = sample.Predictor == 3 || image.BigEndian;
+        for (int block = 0; block < blocks; block++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            int top = block / across * blockHeight;
+            int left = block % across * blockWidth;
+
+            // A strip at the bottom holds only the rows left; a tile is always whole.
+            int rows = tiled ? blockHeight : Math.Min(blockHeight, height - top);
+            var output = decoded.AsSpan(0, (int)(rowBytes * rows));
+            string name = $"{(tiled ? "Tile" : "Strip")} {block}";
+
+            long count = counts?[block] ?? output.Length;
+            if (count < 0 || count > image.Length || count > int.MaxValue)
+            {
+                throw TiffImage.Malformed($"{name}'s byte count ({count}) is larger than the file.");
+            }
+
+            if (offsets[block] == 0 && count == 0)
+            {
+                // A sparse block (GDAL SPARSE_OK): no data.
+                output.Clear();
+                StoreBlock(output, rows, null);
+                continue;
+            }
+
+            if (compressed.Length < count)
+            {
+                compressed = new byte[count];
+            }
+
+            var input = compressed.AsSpan(0, (int)count);
+            image.ReadAt(offsets[block], input, name);
+            TiffCodecs.Decompress(sample.Compression, input, output, name);
+            for (int r = 0; r < rows; r++)
+            {
+                var row = output.Slice((int)(r * rowBytes), (int)rowBytes);
+                if (sample.Predictor == 2)
+                {
+                    TiffCodecs.UndoHorizontalPredictor(row, sample.Bytes, image.BigEndian);
+                }
+                else if (sample.Predictor == 3)
+                {
+                    TiffCodecs.UndoFloatingPointPredictor(row, sample.Bytes, scratch);
+                }
+            }
+
+            StoreBlock(output, rows, bigEndian);
+
+            void StoreBlock(ReadOnlySpan<byte> pixels, int blockRows, bool? order)
+            {
+                for (int r = 0; r < blockRows && top + r < height; r++)
+                {
+                    int y = top + r;
+                    int target = flipRows ? height - 1 - y : y;
+                    var row = pixels.Slice((int)(r * rowBytes), (int)rowBytes);
+                    for (int x = 0; x < blockWidth && left + x < width; x++)
+                    {
+                        store(target, left + x, order is { } be ? Sample(row[(x * sample.Bytes)..], sample, be) : double.NaN);
+                    }
+                }
+            }
+        }
+    }
+
+    private static double Sample(ReadOnlySpan<byte> bytes, SampleLayout sample, bool bigEndian) => (sample.Format, sample.Bytes) switch
+    {
+        (1, 1) => bytes[0],
+        (2, 1) => (sbyte)bytes[0],
+        (1, 2) => TiffImage.U16(bytes, bigEndian),
+        (2, 2) => (short)TiffImage.U16(bytes, bigEndian),
+        (1, 4) => TiffImage.U32(bytes, bigEndian),
+        (2, 4) => (int)TiffImage.U32(bytes, bigEndian),
+        (3, 2) => (double)(bigEndian ? BinaryPrimitives.ReadHalfBigEndian(bytes) : BinaryPrimitives.ReadHalfLittleEndian(bytes)),
+        (3, 4) => bigEndian ? BinaryPrimitives.ReadSingleBigEndian(bytes) : BinaryPrimitives.ReadSingleLittleEndian(bytes),
+        _ => bigEndian ? BinaryPrimitives.ReadDoubleBigEndian(bytes) : BinaryPrimitives.ReadDoubleLittleEndian(bytes),
+    };
+
+    private static (int? Epsg, string? Text) ResolveHorizontal(GeoKeys keys)
+    {
+        var text = keys.Describe(GeoKeys.ModelType, GeoKeys.ProjectedType, GeoKeys.GeographicType, GeoKeys.Citation);
+        int? model = keys.Short(GeoKeys.ModelType);
+        if (model == 3)
+        {
+            throw new NotSupportedException("The GeoTIFF is in a geocentric CRS (GTModelTypeGeoKey 3); S-102 grids are geographic or projected.");
+        }
+
+        int? code = model switch
+        {
+            1 => keys.Short(GeoKeys.ProjectedType),
+            2 => keys.Short(GeoKeys.GeographicType),
+            _ => keys.Short(GeoKeys.ProjectedType) ?? keys.Short(GeoKeys.GeographicType),
+        };
+        int? epsg = code is > 0 and < GeoKeys.UserDefined ? code : null;
+        return (epsg, text.Length == 0 ? null : text);
+    }
+
+    private static (int? Crs, int? Datum, ZPositive? Axis, string? Text) ResolveVertical(GeoKeys keys)
+    {
+        var text = keys.Describe(GeoKeys.VerticalType, GeoKeys.VerticalCitation, GeoKeys.VerticalDatum, GeoKeys.VerticalUnits);
+        int? code = keys.Short(GeoKeys.VerticalType);
+        int? crs = code is > 0 and < GeoKeys.UserDefined ? code : null;
+        int? datum = null;
+        ZPositive? axis = null;
+        if (crs is { } epsg)
+        {
+            if (VerticalCrsDatums.TryGetValue(epsg, out var known))
+            {
+                (datum, axis) = (known.Datum, known.Axis);
+            }
+            else if (VerticalCrsAxes.TryGetValue(epsg, out var direction))
+            {
+                axis = direction;
+            }
+        }
+
+        return (crs, datum, axis, text.Length == 0 ? null : text);
+    }
+
+    private static double Number(string text, string what) =>
+        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+            ? value
+            : throw TiffImage.Malformed($"{what} '{text}' isn't a number.");
+
+    private static string Text(double value) => value.ToString("G", CultureInfo.InvariantCulture);
+
+    private readonly record struct SampleLayout(string Name, int Format, int Bytes, long Compression, int Predictor);
+
+    private readonly record struct Georeference(
+        double OriginX, double OriginY, double SpacingX, double SpacingY, bool FlipRows, GeoTiffRasterType RasterType);
+}

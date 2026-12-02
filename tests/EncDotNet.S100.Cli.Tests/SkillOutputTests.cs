@@ -191,7 +191,7 @@ public sealed class SkillOutputTests
         Assert.Contains("--statistic", section);
         Assert.Contains("The command never guesses a sign, datum or CRS.", section);
         Assert.Contains("nothing is interpolated", section);
-        Assert.Contains("| Convert gridded bathymetry (a single-resolution BAG, an ESRI ASCII grid or XYZ points", document);
+        Assert.Contains("| Convert gridded bathymetry (a single-resolution BAG, a GeoTIFF, an ESRI ASCII grid or XYZ points", document);
     }
 
     private static IEnumerable<(string Path, ICommandInfo Command)> WalkCommands(

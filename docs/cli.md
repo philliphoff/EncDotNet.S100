@@ -139,7 +139,7 @@ dotnet run --project tools/EncDotNet.S100.Cli -- list-specs
 | [`health`](#health) | Checks that a `tiles serve`, `feed serve` or `mcp serve --transport http` on this computer answers, for container health checks. |
 | [`s57 convert`](#s57-convert) | Converts an S-57 cell to an S-101 dataset, or an inland ENC cell to S-401. |
 | [`s101 convert`](#s101-convert) | Converts an S-101 dataset to an S-57 cell or exchange set, for testing and S-57-only tools. |
-| [`s102 convert`](#s102-convert) | Converts a single-resolution BAG, an ESRI ASCII grid or XYZ points to an S-102 dataset. |
+| [`s102 convert`](#s102-convert) | Converts a single-resolution BAG, a GeoTIFF, an ESRI ASCII grid or XYZ points to an S-102 dataset. |
 | [`nis convert`](#nis-convert) | Converts one cell of an Esri ArcGIS Maritime S-57 NIS (a file geodatabase) to an S-57 cell or exchange set, or to S-101. |
 | [`s104 convert`](#s104-convert) | Converts water level on a regular grid in a NetCDF-CF model file to an S-104 dataset. |
 | [`s111 convert`](#s111-convert) | Converts surface currents on a regular grid in a NetCDF-CF model file to an S-111 dataset. |
@@ -217,6 +217,43 @@ The output format comes from the output file's extension: `.png`, `.jpg` or
 other extension writes PNG, unless you set `--format`.
 
 ### Render options
+
+A GeoTIFF is read with the library's own reader, without GDAL:
+
+- `--positive up` or `--positive down` is required: the command doesn't
+  take the sign from the file. If `VerticalCSTypeGeoKey` is an EPSG depth
+  CRS (axis down) or height CRS (axis up) that contradicts `--positive`, the
+  command stops with exit code `2`.
+- The horizontal CRS comes from `ProjectedCSTypeGeoKey` or
+  `GeographicTypeGeoKey`. Otherwise, or for a user-defined CRS,
+  `--horizontal-crs` is required.
+- The vertical datum comes from `VerticalCSTypeGeoKey` when it is an EPSG
+  tidal-datum CRS naming one S-102 datum: 5714 and 5715 (MSL), 5861 (LAT),
+  5862 (LLWLT), 5863 (ISLW), 5864 (MLLWS), 5865 (MLWS), 5866 (MLLW), 5867
+  (MLW), 5868 (MHW), 5869 (MHHW), 5870 (MHWS), 5871 (HHWLT) or 5872 (HAT).
+  Otherwise `--vertical-datum` is required. The option overrides the file.
+- The grid origin is the south-west pixel's centre. With
+  `GTRasterTypeGeoKey` `PixelIsArea` (the default), the tie point is a pixel's
+  outer corner, so the centre is half a pixel in; with `PixelIsPoint`, the
+  tie point is the centre. For 2 m pixels, 3 rows and a tie point at (0, 0)
+  → (500000, 4500000), the origin is (500001, 4499995) for `PixelIsArea` and
+  (500000, 4499996) for `PixelIsPoint`. The summary prints the raster type
+  and the origin.
+- NaN and the `GDAL_NODATA` value become the fill value. A GDAL scale and
+  offset are applied, and values in feet or US survey feet
+  (`VerticalUnitsGeoKey` 9002 or 9003) are converted to metres. The issue
+  date is `--issue-date`, else today (UTC), and the uncertainty is the fill
+  value.
+
+The reader takes classic TIFF and BigTIFF in either byte order, strips or
+tiles, no compression, LZW, Deflate or PackBits, predictors 1 to 3, and
+float16, float32, float64 or 8-, 16- or 32-bit integer samples. It reads one
+strip or tile at a time, so memory is the grid plus one block. It stops with
+exit code `4` for JPEG and other compressions, more than one band, a
+ModelTransformation that rotates or shears the grid, ground control points
+or a geocentric CRS, and with exit code `5` for a corrupt TIFF or one
+without georeferencing. Convert those with GDAL first, for example
+`gdal_translate -b 1 -co COMPRESS=DEFLATE` or `gdalwarp`.
 
 | Option | Default | Description |
 |---|---|---|
@@ -2285,12 +2322,13 @@ s100 s102 convert -o <output.h5> <source> [options]
 
 `s102 convert` reads bathymetry and writes it as an S-102 Edition 3.0.0
 dataset with one bathymetry coverage. It reads a single-resolution BAG
-(Bathymetric Attributed Grid), an ESRI ASCII grid or an XYZ file of gridded or
-scattered points. It recognises the format by its content: a BAG is an HDF5
-file with a `/BAG_root` group, an ESRI ASCII grid starts with a header key
-such as `ncols`, and an XYZ file has lines of three or four numbers, so the
-extension doesn't matter. It refuses a variable-resolution BAG and GeoTIFF,
-which it doesn't read yet.
+(Bathymetric Attributed Grid), a single-band GeoTIFF, an ESRI ASCII grid or
+an XYZ file of gridded or scattered points. It recognises the format by its
+content: a BAG is an HDF5 file with a `/BAG_root` group, a GeoTIFF starts
+with the TIFF or BigTIFF magic bytes, an ESRI ASCII grid starts with a header
+key such as `ncols`, and an XYZ file has lines of three or four numbers, so
+the extension doesn't matter. It refuses a variable-resolution BAG with exit
+code `4`.
 
 Each S-102 depth is the BAG's elevation negated, so depths are positive down.
 Uncertainties are copied. A BAG null (1,000,000) becomes the S-102 fill value.
@@ -2368,8 +2406,8 @@ points needs no more memory than its grid.
 | `--horizontal-crs <epsg>` | from the BAG | The EPSG code of the grid's CRS, such as `32618` or `EPSG:32618`: 4326, a WGS 84 UTM zone or WGS 84 UPS (5041, 5042). It relabels the grid and doesn't reproject or datum-shift it. |
 | `--bbox <W,S,E,N>` | whole grid | Writes only the cells that overlap the box, in decimal degrees on the grid's own datum. For a UTM grid the box is projected and the rectangle around it is kept. |
 | `--issue-date <YYYYMMDD>` | BAG date, else today | The issue date. Without it the command uses the BAG metadata's citation date, then its date stamp, then today (UTC). |
-| `--positive <up\|down>` | required for ASCII and XYZ | Whether z is an elevation (`up`, negated to a depth) or a depth (`down`). Refused for a BAG. |
-| `--cell-size <size>` | grid as it is | Bins XYZ points into square cells this size, in the CRS's units. Required when the points aren't on a grid. Refused for a BAG or an ESRI ASCII grid. |
+| `--positive <up\|down>` | required for GeoTIFF, ASCII and XYZ | Whether the values are elevations (`up`, negated to a depth) or depths (`down`). Refused for a BAG. |
+| `--cell-size <size>` | grid as it is | Bins XYZ points into square cells this size, in the CRS's units. Required when the points aren't on a grid. Refused for a BAG, a GeoTIFF or an ESRI ASCII grid. |
 | `--statistic <name>` | `shoalest` | The depth of a binned cell: `shoalest`, `mean` or `deepest`. Needs `--cell-size`. |
 | `--debug` | off | Prints a full stack trace on error. |
 
@@ -2378,6 +2416,7 @@ s100 s102 convert -o 102US00SURVEY.h5 survey.bag
 s100 s102 convert --vertical-datum 12 -o 102US00SURVEY.h5 survey.bag
 s100 s102 convert --horizontal-crs 32618 --bbox -75.6,38.9,-75.5,39.0 -o 102US00SURVEY.h5 survey.bag
 s100 s102 convert --positive up --vertical-datum 12 --horizontal-crs 32618 -o 102US00GRID.h5 grid.asc
+s100 s102 convert --positive up --vertical-datum MLLW -o 102US00GRID.h5 survey.tif
 s100 s102 convert --positive down --vertical-datum MLLW --horizontal-crs 32618 --cell-size 4 -o 102US00SNDG.h5 soundings.xyz
 s100 s102 convert --positive down --vertical-datum MLLW --horizontal-crs 4326 --cell-size 0.0001 --statistic mean -o 102US00SNDG.h5 soundings.xyz
 ```
@@ -2398,19 +2437,20 @@ message, starting `The .prj file's horizontal CRS is EPSG:26918`. For an XYZ
 file the check comes before any binning.
 
 `--horizontal-crs 32618` then writes the grid's coordinates unchanged,
-labelled as WGS 84 / UTM zone 18N. For a BAG the summary has a `Relabelled:`
-line naming the BAG's CRS; for an ASCII grid or XYZ file the CRS line says
-`(from the option; the .prj file gives 26918)`. There's no datum shift: NAD83 and ETRS89 differ from
+labelled as WGS 84 / UTM zone 18N. For a BAG or a GeoTIFF the summary has a
+`Relabelled:` line naming the source's CRS; for an ASCII grid or XYZ file the
+CRS line says `(from the option; the .prj file gives 26918)`. There's no datum shift: NAD83 and ETRS89 differ from
 WGS 84 by about a metre, so decide whether that's acceptable for the data
 before relabelling it.
 
 The command exits `2` for a missing CRS or datum, a CRS that S-102 doesn't
 allow, a box outside the grid or an S-102 file as input, and for a missing or
 refused `--positive` or `--cell-size`, scattered points without
-`--cell-size`, or a cell size that gives too many cells; `4` for an
-unsupported format or a variable-resolution BAG; and `5` for a BAG whose
-metadata or layers are missing or don't agree, or a malformed ESRI ASCII
-grid or XYZ file. Check the output with `validate` and look
+`--cell-size`, or a cell size that gives too many cells, or a
+`--positive` that contradicts a GeoTIFF's vertical CRS; `4` for an
+unsupported format, a variable-resolution BAG or a GeoTIFF feature the
+reader doesn't support; and `5` for a BAG whose metadata or layers are
+missing or don't agree, or a malformed ESRI ASCII grid, XYZ file or GeoTIFF. Check the output with `validate` and look
 at it with `render`.
 
 ## nis convert
