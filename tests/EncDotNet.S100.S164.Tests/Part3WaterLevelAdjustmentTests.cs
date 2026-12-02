@@ -56,8 +56,11 @@ public sealed class Part3WaterLevelAdjustmentTests
         var markers = adjusted.OfType<TextInstruction>().Where(t => t.Text == Marker).ToList();
         Assert.NotEmpty(markers);
 
-        // Every marker is inside the S-104 footprint (the east of the cell).
-        Assert.All(markers, m => Assert.True(m.CoordinateOverride!.Value.Longitude > -80.21));
+        // Every marker is inside the S-104 footprint (the east of the cell). The
+        // footprint is the grid's cell extent: the westernmost grid point is
+        // -80.208672 with a spacing of 0.0027778, so the west cell edge is
+        // -80.21006 (S-104 Ed 2.0.0 §7.9.1, half a cell around each point).
+        Assert.All(markers, m => Assert.True(m.CoordinateOverride!.Value.Longitude > -80.2101));
 
         // Soundings west of the footprint keep their charted figures.
         static IEnumerable<string> West(IEnumerable<DrawingInstruction> list) => list

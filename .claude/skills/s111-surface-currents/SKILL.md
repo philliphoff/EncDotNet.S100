@@ -107,6 +107,12 @@ description: |
    (`CurvilinearCurrentFile`, `FvcomCurrentFile`, `WriteUgridCurrentNetCdf3`).
 
 ## Pitfalls
+- Grid points are sample points, each standing for the cell around it
+  (§4.5.2, §7.9); arrows are drawn at the points, but the extent is
+  `GridMetadata.CellExtent` (origin − spacing/2 … origin + (n − 0.5)·spacing),
+  which is also the frame for the S-98 rule hiding model current arrows, and
+  a lookup is the nearest node out to that edge (`PassageGrid.FindCell`)
+  (#1849).
 - A file may hold several `SurfaceCurrent.NN` instances; iterate.
 - Speed 0 is still drawn with the band-1 arrow in its encoded direction.
 - Predicted datasets use producer `ZZ01`, `dataDynamicity` 2 (and

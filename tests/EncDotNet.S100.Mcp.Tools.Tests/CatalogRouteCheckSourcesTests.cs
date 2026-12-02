@@ -340,6 +340,25 @@ public class CatalogRouteCheckSourcesTests
     }
 
     [Fact]
+    public void S104_grids_reach_half_a_cell_past_the_outer_nodes()
+    {
+        // S104Synth: 4 × 4 nodes at 0–0,03° every 0,01°, so the cells run from
+        // −0,005° to 0,035° (S-104 Ed 2.0.0 §7.9.1, #1849).
+        var water = Sources(LoadedDatasetFactory.S104("104G")).WaterLevel!;
+
+        Assert.Equal("0,3", Assert.Single(water.Locate(new GeoPosition(-0.004, 0.034))).Source.GridCell);
+        Assert.Equal("3,0", Assert.Single(water.Locate(new GeoPosition(0.034, -0.004))).Source.GridCell);
+        Assert.Empty(water.Locate(new GeoPosition(-0.006, 0.01)));
+        Assert.Empty(water.Locate(new GeoPosition(0.01, 0.036)));
+
+        var footprint = Assert.Single(water.Footprint);
+        Assert.True(footprint.Contains(-0.004, 0.034));
+        Assert.True(footprint.Contains(0.034, -0.004));
+        Assert.False(footprint.Contains(-0.006, 0.01));
+        Assert.False(footprint.Contains(0.01, 0.036));
+    }
+
+    [Fact]
     public void Snapshot_over_the_catalog_matches_the_series()
     {
         var water = Sources(LoadedDatasetFactory.S104("104G")).WaterLevel!;

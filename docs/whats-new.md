@@ -6,6 +6,23 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-104, S-111 and weather grid extents match the cells.** An S-104 or
+  S-111 grid's extent, and a weather grid's coverage extent, used to run from
+  the origin to one spacing past the last grid point, which left out half a
+  cell on the south and west and reached half a cell too far on the north and
+  east; the catalog's S-104 and S-111 bounds stopped at the grid points. Each grid point stands for the cell around it (S-104 Ed
+  2.0.0 §7.9.1, S-111 Ed 2.0.0 §7.9; GRIB2 and CF values are at the grid
+  points), so the coverage source's native extent, `ReadMetadata`, the
+  catalog's dataset bounds and the S-111 frame used by the S-98 rule that
+  hides model current arrows now run half a spacing outside the outer grid
+  points, as S-102's do. Picks, the MCP `sample` tool and route checks'
+  S-104 and S-111 lookups now find the nearest grid point anywhere in that
+  box; before, `sample` and route checks found nothing in the outer half
+  cells. A weather grid's isolines are framed on the same box as its fills.
+  The new `GridMetadata.CellExtent` and `GridMetadata.GetCellExtent` give the
+  extent for any regular grid, and `CoverageExtent.ToWgs84Bounds` is removed:
+  use `CoverageMetadata.GetGeographicExtent`
+  ([#1849](https://github.com/philliphoff/EncDotNet.S100/issues/1849)).
 - **Curvilinear grids and meshes to S-111.** `s100 s111 convert` also reads
   currents on a curvilinear grid (2-D latitude and longitude, as ROMS writes)
   or an unstructured mesh (FVCOM nodes or element centres, or a UGRID

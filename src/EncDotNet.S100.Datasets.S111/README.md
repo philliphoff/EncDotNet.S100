@@ -214,6 +214,14 @@ with both values missing (NaN) at a time is written as the fill value.
 - **`S111CoverageSource`**: the `ICoverageSource` for the coverage pipeline.
   `AtTime` returns a copy at another time step without moving this one, so
   a pick at one time can run beside a render at another.
+  `Metadata.NativeExtent` is the area the grid's cells cover. Values are at
+  the grid points and the origin is the south-western point (S-111 Ed 2.0.0
+  §4.5.2), and each point stands for a neighbourhood half a cell in each
+  direction (§7.9). So the extent runs from `origin − spacing / 2` to
+  `origin + (numPoints − 0.5) × spacing` on each axis
+  (`GridMetadata.CellExtent`). `S111DatasetReader.ReadMetadata`, the processor's
+  metadata and the catalog's dataset bounds report the same box, and a pick
+  or `sample` finds the nearest grid point anywhere inside it.
 - **`S111PortrayalCatalogue`**: the arrow portrayal. See
   [Portrayal](#portrayal).
 - **`S111SpeedBandReader`**: reads the nine speed bands and three scale

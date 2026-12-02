@@ -86,7 +86,8 @@ a name such as `luacsharp` and reads the `S100_LUA_ENGINE` override.
 - `CoveragePipeline.ProcessAsync` takes an optional `Viewport`. When you pass
   one, it uses `GridRegion.FromViewport` to sample only the cells inside the
   viewport, at the viewport's ground resolution. It clamps the subset to the
-  intersection of the viewport and the grid extent, and picks a stride so the
+  intersection of the viewport and the grid's cells (`GridMetadata.CellExtent`,
+  half a spacing past the outer grid points), and picks a stride so the
   ground resolution isn't finer than the cell size. Without a viewport it
   samples the full grid.
 - For a grid in a CRS other than EPSG:4326, also pass `wgs84ToNative`, an

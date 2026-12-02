@@ -598,7 +598,8 @@ Each processor calculates the value once:
   so later renders don't walk every coordinate again.
 - HDF5 processors (S-102, S-104, S-111) take the extent and CRS from the
   georeferencing the coverage source has already read, without reading the
-  values again. S-104 and S-111 station series (format 8) use the union of
+  values again. A grid's extent is its cells, half a spacing past the outer
+  grid points (`GridMetadata.CellExtent`), as for weather grids. S-104 and S-111 station series (format 8) use the union of
   their station positions.
 
 The default interface implementation carries only `Spec`, so a processor that
