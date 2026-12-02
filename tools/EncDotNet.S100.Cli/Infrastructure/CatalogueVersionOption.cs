@@ -59,20 +59,7 @@ internal static class CatalogueVersionOption
     public static string? Describe(string product, CatalogueEditionChoice choice, CatalogueEditionPolicy policy)
     {
         ArgumentNullException.ThrowIfNull(choice);
-        if (choice.Edition is not { } edition)
-            return null;
-
-        var notes = new List<string>();
-        if (choice.Reason == CatalogueEditionReason.PinUnavailable && policy.PinnedVersion is { } pinned)
-            notes.Add($"{pinned} isn't bundled");
-        if (choice.Reason == CatalogueEditionReason.MatchFallback && choice.Declared is { } unmatched)
-            notes.Add($"{unmatched.Major}.{unmatched.Minor} isn't bundled");
-        if (choice.IsConverted && choice.Declared is { } older)
-            notes.Add($"converted from {older}");
-        if (choice.IsOlderThanChart && choice.Declared is { } newer)
-            notes.Add($"made for {newer}");
-
-        return notes.Count == 0 ? $"{product} {edition}" : $"{product} {edition} ({string.Join("; ", notes)})";
+        return choice.Describe(product, policy);
     }
 
     private static IEnumerable<SpecVersion> BundledVersions() =>

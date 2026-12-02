@@ -57,6 +57,33 @@ public sealed record CatalogueEditionChoice(SpecVersion? Edition, SpecVersion? D
     public bool IsOlderThanChart => Compare() > 0;
 
     /// <summary>
+    /// Says which edition draws the chart, in the wording the viewer, the
+    /// <c>s100</c> CLI and MCP share (design note <c>catalogue-versions-ux.md</c>
+    /// §6), e.g. <c>"S-101 2.1.0 (converted from 2.0.0)"</c> or
+    /// <c>"S-101 2.0.0 (made for 2.1.0)"</c>.
+    /// </summary>
+    /// <param name="product">The product, e.g. <c>"S-101"</c>.</param>
+    /// <param name="policy">The policy that made the choice, to name a pinned version that isn't bundled.</param>
+    /// <returns>The description, or <see langword="null"/> when the product isn't versioned.</returns>
+    public string? Describe(string product, CatalogueEditionPolicy policy)
+    {
+        if (Edition is not { } edition)
+            return null;
+
+        var notes = new List<string>();
+        if (Reason == CatalogueEditionReason.PinUnavailable && policy.PinnedVersion is { } pinned)
+            notes.Add($"{pinned} isn't bundled");
+        if (Reason == CatalogueEditionReason.MatchFallback && Declared is { } unmatched)
+            notes.Add($"{unmatched.Major}.{unmatched.Minor} isn't bundled");
+        if (IsConverted && Declared is { } older)
+            notes.Add($"converted from {older}");
+        if (IsOlderThanChart && Declared is { } newer)
+            notes.Add($"made for {newer}");
+
+        return notes.Count == 0 ? $"{product} {edition}" : $"{product} {edition} ({string.Join("; ", notes)})";
+    }
+
+    /// <summary>
     /// Chooses the edition that draws a chart.
     /// </summary>
     /// <param name="policy">The product's policy.</param>

@@ -62,6 +62,21 @@ public sealed class BundledDatasetProcessorFactory : IDatasetProcessorFactory, I
     public static BundledDatasetProcessorFactory Create(LuaEngineKind luaEngine, CatalogueEditionPolicy catalogueEdition) =>
         new(S100PipelineHost.Create(luaEngine: luaEngine, catalogueEdition: catalogueEdition));
 
+    /// <summary>
+    /// Which bundled catalogue edition draws each product's charts. Set a
+    /// product's policy here to change the edition of processors created
+    /// afterwards; reopen its datasets to redraw them.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The factory has been disposed.</exception>
+    public CatalogueEditions CatalogueEditions
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return _host.CatalogueEditions;
+        }
+    }
+
     /// <inheritdoc />
     public IDatasetProcessor CreateProcessor(string path)
     {

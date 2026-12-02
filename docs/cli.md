@@ -2378,6 +2378,7 @@ lists them all.
 | `--allow-changes` | off | HTTP only. Also serves the tools that open datasets by path and change the Library. |
 | `--toolsets <names>` | all | Serves only these toolsets, comma-separated: `query`, `datasets`, `presentation`, `routes`, `tides` and `library`, or a profile such as `route-planning`. See [Choose toolsets](mcp-server.md#choose-toolsets). An unknown name exits with code 2. |
 | `--lua-engine <engine>` | `luacsharp` | The Lua engine that runs the portrayal rules: `luacsharp` or `moonsharp`. See [Lua engine](#lua-engine). |
+| `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts at startup: `latest`, `match` or a bundled version such as `2.0.0`. The `set_catalogue_version` tool changes it. See [Catalogue version](#catalogue-version). |
 | `--debug` | off | Prints a full stack trace on error. |
 
 ```bash
@@ -2594,8 +2595,9 @@ s100 reference export --spec S-124 --out s124-reference
 ## Catalogue version
 
 The S-101 feature and portrayal catalogues are bundled at Editions 2.0.0 and
-2.1.0. `render`, `tiles export`, `tiles serve`, `info` and `validate` draw every
-S-101 chart with the newest unless `--catalogue-version` says otherwise. The
+2.1.0. `render`, `tiles export`, `tiles serve`, `info`, `validate` and `mcp serve`
+draw every S-101 chart with the newest unless `--catalogue-version` says
+otherwise. Over MCP, the `set_catalogue_version` tool takes the same values. The
 values are the ones the SoundCharts **Edition** setting offers:
 
 | Value | Draws a chart with |

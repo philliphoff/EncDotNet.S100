@@ -122,4 +122,26 @@ public class CatalogueEditionChoiceTests
         Assert.False(choice.IsConverted);
         Assert.False(choice.IsOlderThanChart);
     }
+
+    [Theory]
+    [InlineData("latest", "2.0.0", "S-101 2.1.0 (converted from 2.0.0)")]
+    [InlineData("2.0.0", "2.1.0", "S-101 2.0.0 (made for 2.1.0)")]
+    [InlineData("match", "2.0.1", "S-101 2.0.0")]
+    [InlineData("match", "1.2.0", "S-101 2.1.0 (1.2 isn't bundled; converted from 1.2.0)")]
+    [InlineData("1.2.0", "2.1.0", "S-101 2.1.0 (1.2.0 isn't bundled)")]
+    public void Describe_uses_the_wording_shared_with_the_CLI_and_MCP(string policyText, string declared, string expected)
+    {
+        Assert.True(CatalogueEditionPolicy.TryParse(policyText, out var policy));
+        var choice = CatalogueEditionChoice.Resolve(policy, Bundled, SpecVersion.Parse(declared));
+
+        Assert.Equal(expected, choice.Describe("S-101", policy));
+    }
+
+    [Fact]
+    public void Describe_is_silent_for_a_product_without_versioned_catalogues()
+    {
+        var choice = CatalogueEditionChoice.Resolve(CatalogueEditionPolicy.Latest, [], V200);
+
+        Assert.Null(choice.Describe("S-401", CatalogueEditionPolicy.Latest));
+    }
 }

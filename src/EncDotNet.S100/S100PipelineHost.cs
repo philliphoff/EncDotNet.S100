@@ -28,6 +28,7 @@ internal sealed class S100PipelineHost : IDisposable
     private readonly PortrayalCatalogueManager _portrayalManager;
     private readonly FeatureCatalogueManager _featureManager;
     private readonly DatasetPipelineFactory _factory;
+    private readonly CatalogueEditions _catalogueEditions;
     private bool _disposed;
 
     private S100PipelineHost(
@@ -38,6 +39,7 @@ internal sealed class S100PipelineHost : IDisposable
     {
         _portrayalManager = portrayalManager;
         _featureManager = featureManager;
+        _catalogueEditions = catalogueEditions;
         _factory = new DatasetPipelineFactory(
             portrayalManager,
             LuaEngineFactory.Create(luaEngine),
@@ -153,6 +155,19 @@ internal sealed class S100PipelineHost : IDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             return _factory;
+        }
+    }
+
+    /// <summary>
+    /// Which bundled catalogue edition draws each product's charts. Changing a
+    /// policy affects processors created afterwards.
+    /// </summary>
+    internal CatalogueEditions CatalogueEditions
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return _catalogueEditions;
         }
     }
 

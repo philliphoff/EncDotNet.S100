@@ -135,7 +135,7 @@ edited.
 |---|---|---|---|
 | `query` | Read the loaded datasets: list, describe, find, identify, query, search and sample | 12 tools, ~6,200 tokens | 12 tools, ~6,200 tokens |
 | `datasets` | Open and close datasets by path, and add live data sources | 3 tools, ~400 tokens | 5 tools, ~800 tokens |
-| `presentation` | Palette, display category and mode, time step, viewport and render to an image | 5 tools, ~1,100 tokens | 6 tools, ~1,700 tokens |
+| `presentation` | Palette, display category and mode, catalogue edition, time step, viewport and render to an image | 5 tools, ~1,100 tokens | 7 tools, ~2,000 tokens |
 | `routes` | Check and plan routes and map where a boat can go; in SoundCharts, also create, edit, import and export them | 24 tools, ~10,200 tokens | 3 tools, ~4,600 tokens |
 | `passage` | Check mode, departure, findings, clearance and route weather settings | 12 tools, ~2,900 tokens | none |
 | `tides` | Tide and current stations and their predictions | 4 tools, ~2,100 tokens | 4 tools, ~2,100 tokens |
@@ -145,14 +145,14 @@ edited.
 | `map` | Viewport, pick, timeline, dataset state, notifications, own ship, measure and range/bearing | 15 tools, ~5,200 tokens | none |
 | `ui` | Panels and app screenshots; with `--mcp-test-hooks`, the [test tools](#test-tools) too | 13 tools with test hooks, ~4,200 tokens | none |
 | `diagnostics` | Render and performance diagnostics and recent logs | 7 tools, ~1,700 tokens | none |
-| `all` | Every toolset | 131 tools with test hooks, ~44,400 tokens | 42 tools, ~20,100 tokens |
+| `all` | Every toolset | 131 tools with test hooks, ~44,400 tokens | 43 tools, ~20,300 tokens |
 
 Profiles name a set of toolsets for a kind of task:
 
 | Profile | Toolsets | SoundCharts | `s100 mcp serve` |
 |---|---|---|---|
 | `route-planning` | `query`, `datasets`, `routes`, `passage`, `tides` | 55 tools, ~21,800 tokens | 24 tools, ~14,500 tokens |
-| `visual-check` | `query`, `datasets`, `presentation`, `display`, `map`, `ui` | 63 tools, ~20,900 tokens | 23 tools, ~8,700 tokens |
+| `visual-check` | `query`, `datasets`, `presentation`, `display`, `map`, `ui` | 63 tools, ~20,900 tokens | 24 tools, ~8,900 tokens |
 
 Over HTTP, `s100 mcp serve` still leaves out the tools that open datasets by
 path and change the Library unless you pass `--allow-changes`, whatever the
@@ -233,6 +233,7 @@ Both hosts provide these tools. They change the host's in-memory state only.
 | `set_palette` | Yes | Sets the palette to `Day`, `Dusk` or `Night` (case-insensitive). Calling it with the current palette does nothing. Returns the applied and previous palette. |
 | `set_display_category` | Yes | Sets the ECDIS display category to `DisplayBase`, `Standard`, `OtherInformation` or `All` (case-insensitive). Calling it with the current category does nothing. In SoundCharts it matches the `--display-category` startup option. `All` leaves out the S-101 shallow-water pattern, data-quality patterns and low-accuracy marker (viewing groups 90000, 90010 and 90011), which SoundCharts and `s100 mcp serve` hide by default. |
 | `set_display_mode` | Yes | Sets a product's display mode (S-100 Part 9 §11.7). Only S-411 sea ice has more than one: `ice-concentration` (default), `ice-sod` (stage of development) or `ice-navigational`, a provisional preview derived from concentration that isn't a POLARIS or RIO product. Accepts the same values as `s100 render --display-mode`, and the product's own mode ids. `spec` selects the product (default `S-411`). Returns the applied and previous mode ids and whether the applied mode is `provisional`. Independent of `set_display_category`. |
+| `set_catalogue_version` | Yes | `s100 mcp serve` only for now. Sets which bundled catalogue edition draws a product's charts: `catalogueVersion` is `latest` (the default; older charts are converted forward), `match` (each chart's own major.minor when it's bundled, otherwise the newest) or a bundled version such as `2.0.0` (drawn as-is; a newer chart isn't converted back). These are the values of `s100 --catalogue-version` and the SoundCharts **Edition** setting. `spec` selects the product (default `S-101`, the only one bundled at several editions). The product's open charts are reopened under the same ids. Returns the applied and `previous` value, the `bundled` versions newest first, and `datasets`: each chart's `id`, the edition it's `drawnWith`, the edition it `declared`, the `reason` (`latest`, `matchedChart`, `matchFallback`, `noDeclaredEdition`, `pinned` or `pinUnavailable`), whether it was `converted` forward or is `olderThanChart`, and a `description` such as `S-101 2.0.0 (made for 2.1.0)`. A version that isn't bundled is an `invalid_argument` error listing the bundled versions. `s100 mcp serve --catalogue-version` sets the starting value. |
 | `set_time_step` | Yes | Moves the time of time-aware datasets (S-104, S-111, S-411, and the weather formats GRIB2, NetCDF and CAP) to a sample. The samples are every loaded dataset's steps together, as `list_time_steps` lists them for each. Pass `index` (zero-based, from `list_time_steps`) or `timestamp` (ISO 8601, snapped to the nearest sample). Returns the resolved index and timestamp. In SoundCharts it matches the `--time-step` startup option. |
 | `set_viewport` | Yes | Sets the view. The two hosts take different arguments; see [set_viewport](#set_viewport). In SoundCharts with its map split, `map` names the map to move. |
 | `render_to_image` | No | Returns a PNG of the current view as an MCP image. In SoundCharts it shows what the user sees; in `s100 mcp serve` it renders the session's datasets. See [Images](#images). S-104 is drawn with SoundCharts' own gauges and isolines, not IHO symbology ([S-104 portrayal](../src/EncDotNet.S100.Datasets.S104/README.md#portrayal)). In SoundCharts with its map split, `map` (an id from `list_maps`) names the map to render; without it, the active map. `s100 mcp serve` returns `map_not_found` for any `map`. |

@@ -165,6 +165,11 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         public IReadOnlyList<string>? SelectedToolsets =>
             McpToolsets.TryParse(Toolsets ?? McpToolsets.AllName, out var toolsets, out _) ? toolsets : null;
 
+        [CommandOption(CatalogueVersionOption.Template)]
+        [Description(CatalogueVersionOption.Description + " set_catalogue_version changes it for the session.")]
+        [DefaultValue(CatalogueVersionOption.Default)]
+        public string CatalogueVersion { get; init; } = CatalogueVersionOption.Default;
+
         [CommandOption(LuaEngineOption.Template)]
         [Description(LuaEngineOption.Description)]
         [DefaultValue(LuaEngineOption.Default)]
@@ -212,6 +217,8 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                 return ValidationResult.Error("--current-station-reach applies only with --tide-predictions.");
             if (LuaEngineOption.Validate(LuaEngine) is { Successful: false } luaEngineError)
                 return luaEngineError;
+            if (CatalogueVersionOption.Validate(CatalogueVersion) is { Successful: false } catalogueVersionError)
+                return catalogueVersionError;
             if (Toolsets is not null && !McpToolsets.TryParse(Toolsets, out _, out var toolsetError))
                 return ValidationResult.Error($"--toolsets: {toolsetError}");
 
@@ -259,7 +266,8 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
             // it holds each dataset both as a projected LoadedDataset (read tools)
             // and an open render handle (headless renderer), and is what
             // open_dataset / close_dataset and the Library's loads mutate.
-            using var processors = BundledDatasetProcessorFactory.Create(LuaEngineOption.Resolve(settings.LuaEngine));
+            using var processors = BundledDatasetProcessorFactory.Create(
+                LuaEngineOption.Resolve(settings.LuaEngine), CatalogueVersionOption.Resolve(settings.CatalogueVersion));
             using var catalog = new HeadlessMutableCatalog(new ProjNetCrsTransformFactory(), processors);
 
             // Ownership of any exchange-set extraction transfers to the catalog,
@@ -347,7 +355,9 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                 catalog: allowChanges ? catalog : null,
                 viewport: new StaticCapabilityAccessor<IViewportController>(session),
                 // Adding a source fetches from the network or opens a port, like opening a path.
-                liveSources: allowChanges ? liveSources : null)
+                liveSources: allowChanges ? liveSources : null,
+                catalogueEditions: new StaticCapabilityAccessor<ICatalogueEditionController>(
+                    new HeadlessCatalogueEditions(processors.CatalogueEditions, catalog)))
                 .Concat(LibraryMcpTools.Create(
                     library,
                     allowChanges ? library : null,

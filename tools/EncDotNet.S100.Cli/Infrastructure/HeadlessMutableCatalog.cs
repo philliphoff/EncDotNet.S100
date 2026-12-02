@@ -48,7 +48,8 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
     // past the check — consistent with HeadlessS100Session.
     private volatile bool _disposed;
 
-    private sealed record Entry(LoadedDataset Loaded, IDatasetProcessor Processor);
+    // Input is how a file dataset was opened, so Reopen can open it again; null for a live source.
+    private sealed record Entry(LoadedDataset Loaded, IDatasetProcessor Processor, FileDatasetInput? Input = null);
 
     /// <summary>Creates the catalog.</summary>
     /// <param name="transforms">
@@ -276,6 +277,87 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
         return id;
     }
 
+    /// <summary>
+    /// Opens again, from the shared factory, each file dataset whose resident
+    /// processor <paramref name="match"/> selects, keeping its id, so a changed
+    /// catalogue edition policy redraws it. A dataset that fails to reopen keeps
+    /// its current processor, with the reason on stderr.
+    /// </summary>
+    /// <param name="match">Selects the processors to replace.</param>
+    /// <returns>Each selected dataset's id and its resident processor, new or kept.</returns>
+    public IReadOnlyList<(DatasetId Id, IDatasetProcessor Processor)> Reopen(Func<IDatasetProcessor, bool> match)
+    {
+        ArgumentNullException.ThrowIfNull(match);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        var replaced = new List<IDatasetProcessor>();
+        var selected = new List<(DatasetId, IDatasetProcessor)>();
+        lock (_gate)
+        {
+            for (var i = 0; i < _entries.Count; i++)
+            {
+                var entry = _entries[i];
+                if (entry.Input is not { } input || !match(entry.Processor))
+                    continue;
+
+                var reopened = TryOpenLocked(entry.Loaded.Id, input);
+                if (reopened is null)
+                {
+                    selected.Add((entry.Loaded.Id, entry.Processor));
+                    continue;
+                }
+
+                _entries[i] = reopened;
+                replaced.Add(entry.Processor);
+                selected.Add((entry.Loaded.Id, reopened.Processor));
+            }
+
+            if (replaced.Count > 0)
+                UpdateSnapshotLocked();
+        }
+
+        if (replaced.Count > 0)
+        {
+            DisposeProcessorsUnderGate(replaced);
+            RaiseChanged(DatasetCatalogChangeKind.Batch, id: null);
+        }
+
+        return selected;
+    }
+
+    /// <summary>The ids and resident processors of the datasets <paramref name="match"/> selects.</summary>
+    /// <param name="match">Selects the processors.</param>
+    /// <returns>The selected datasets, in catalog order.</returns>
+    public IReadOnlyList<(DatasetId Id, IDatasetProcessor Processor)> ProcessorsWhere(Func<IDatasetProcessor, bool> match)
+    {
+        ArgumentNullException.ThrowIfNull(match);
+        lock (_gate)
+        {
+            return [.. _entries.Where(e => match(e.Processor)).Select(e => (e.Loaded.Id, e.Processor))];
+        }
+    }
+
+    private Entry? TryOpenLocked(DatasetId id, FileDatasetInput input)
+    {
+        IDatasetProcessor? processor = null;
+        try
+        {
+            processor = _factory.CreateProcessor(input.Path, input.Spec);
+            if (LoadedDatasetProjector.Project(id, processor, input.ExternalTextResolver, _transforms) is { } projected)
+                return new Entry(projected, processor, input);
+            Console.Error.WriteLine($"Kept '{id.Value}' as it was: it has no catalog projection when reopened.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException
+            or InvalidOperationException or FormatException or NotSupportedException
+            or ArgumentException or S100DatasetSchemaException)
+        {
+            Console.Error.WriteLine($"Kept '{id.Value}' as it was: it couldn't be reopened: {ex.Message}");
+        }
+
+        (processor as IDisposable)?.Dispose();
+        return null;
+    }
+
     /// <inheritdoc />
     public bool Remove(DatasetId id)
     {
@@ -403,7 +485,7 @@ internal sealed class HeadlessMutableCatalog : IMutableDatasetCatalog, IDisposab
                 continue;
             }
 
-            _entries.Add(new Entry(projected, processor));
+            _entries.Add(new Entry(projected, processor, input));
             added.Add(id);
         }
 
