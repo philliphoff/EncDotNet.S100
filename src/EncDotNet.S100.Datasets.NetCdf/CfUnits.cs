@@ -60,6 +60,7 @@ internal static class CfUnits
             {
                 "m" or "meter" or "meters" or "metre" or "metres" => 1,
                 "cm" or "centimeter" or "centimeters" or "centimetre" or "centimetres" => 0.01,
+                "mm" or "millimeter" or "millimeters" or "millimetre" or "millimetres" => 0.001,
                 "ft" or "foot" or "feet" => 0.3048,
                 _ => null,
             },

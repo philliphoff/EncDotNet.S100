@@ -1,0 +1,285 @@
+using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Datasets.S104;
+using EncDotNet.S100.Datasets.S104.Validation;
+using EncDotNet.S100.Datasets.S104.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
+using static EncDotNet.S100.TestSupport.NetCdfFixtures;
+
+namespace EncDotNet.S100.Cli.Tests;
+
+/// <summary>
+/// <c>s100 s104 convert</c> (#1845): NetCDF water level grids written as
+/// S-104 regular-grid datasets and read back.
+/// </summary>
+[Collection(ConsoleCollection.Name)]
+public sealed class S104ConvertCommandTests : IDisposable
+{
+    private readonly string _directory = Directory.CreateTempSubdirectory("s100-s104-convert-").FullName;
+
+    public void Dispose() => Directory.Delete(_directory, recursive: true);
+
+    private string PathFor(string name) => Path.Combine(_directory, name);
+
+    private static DateTime Start => WaterLevelGrid.Times[0];
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Converts_a_NetCdf_grid_that_reads_back_and_passes_the_S104_rules(bool netCdf3)
+    {
+        var input = netCdf3
+            ? WriteWaterLevelNetCdf3(PathFor("zos3.nc"))
+            : WriteWaterLevelNetCdf4(PathFor("zos.nc"), new WaterLevelLayout
+            {
+                GlobalAttributes = new() { ["forecast_reference_time"] = "2026-10-24T18:00:00Z" },
+            });
+        var output = PathFor("out/104ZZ00ZOS.h5");
+
+        var (exit, stdout, stderr) = Run(["s104", "convert", input, "-o", output, "--vertical-datum", "MSL"]);
+
+        Assert.Equal(0, exit);
+        Assert.Equal(string.Empty, stdout);
+        Assert.Contains("7 time step(s) of 'zos' on a 4 × 6 grid", stderr);
+        Assert.Contains("vertical datum 3 (Mean Sea Level)", stderr);
+        Assert.Contains("Not for navigation", stderr);
+        Assert.Contains(netCdf3 ? "(now: the file has no" : "(the file's forecast_reference_time)", stderr);
+
+        var dataset = Read(output);
+        Assert.Equal(2, dataset.DataCodingFormat);
+        Assert.Equal(3, dataset.VerticalDatum);
+        Assert.Equal(5, dataset.DataDynamicity);
+        Assert.Equal(0.2, dataset.WaterLevelTrendThreshold!.Value, 6);
+        Assert.Equal(60, dataset.TrendInterval);
+        Assert.StartsWith(NetCdfWaterLevelConversion.MethodPrefix, dataset.MethodWaterLevelProduct);
+        Assert.Contains("not for navigation", dataset.MethodWaterLevelProduct);
+        if (!netCdf3)
+        {
+            Assert.Equal("20261024", dataset.IssueDate);
+            Assert.Equal("180000Z", dataset.IssueTime);
+        }
+
+        Assert.Equal(7, dataset.Coverages.Count);
+        Assert.Equal(WaterLevelGrid.Times, dataset.Coverages.Select(c => c.TimePoint));
+        var first = dataset.Coverages[0];
+        Assert.Equal(50.0, first.OriginLatitude, 5);
+        Assert.Equal(-1.5, first.OriginLongitude, 5);
+        Assert.Equal(4, first.NumPointsLatitudinal);
+        Assert.Equal(6, first.NumPointsLongitudinal);
+        Assert.Equal(WaterLevel(2, 3, 4), dataset.Coverages[4].Values[2 * 6 + 3].Height, 4);
+        Assert.Equal(S104GriddedWriter.HeightFillValue, dataset.Coverages[4].Values[^1].Height);
+        Assert.Equal(S104WaterLevelTrends.Unknown, dataset.Coverages[4].Values[^1].Trend);
+
+        // The tide rises 0.25 m/h at the start and falls near 6 h.
+        Assert.Equal(S104WaterLevelTrends.Increasing, dataset.Coverages[0].Values[0].Trend);
+        Assert.Equal(S104WaterLevelTrends.Steady, dataset.Coverages[3].Values[0].Trend);
+        Assert.Equal(S104WaterLevelTrends.Decreasing, dataset.Coverages[6].Values[0].Trend);
+
+        var report = S104DatasetRules.Default.Run(dataset);
+        Assert.True(report.IsValid);
+        Assert.Empty(report.Findings);
+    }
+
+    [Fact]
+    public void Bbox_from_to_and_step_cut_the_grid_and_times()
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        var output = PathFor("cut.h5");
+
+        var (exit, _, stderr) = Run([
+            "s104", "convert", input, "-o", output, "--vertical-datum", "3",
+            "--bbox", "-1.35,50.05,-1.05,50.25",
+            "--from", "2026-10-25T01:00", "--to", "2026-10-25T05:00Z", "--step", "2h",
+            "--data-dynamicity", "3", "--trend-threshold", "0.1", "--issue", "2026-10-25T00:30Z"]);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("(--issue)", stderr);
+        var dataset = Read(output);
+        Assert.Equal(3, dataset.DataDynamicity);
+        Assert.Equal(0.1, dataset.WaterLevelTrendThreshold!.Value, 6);
+        Assert.Equal("003000Z", dataset.IssueTime);
+        Assert.Equal([Start.AddHours(1), Start.AddHours(3), Start.AddHours(5)], dataset.Coverages.Select(c => c.TimePoint));
+        var first = dataset.Coverages[0];
+        Assert.Equal(50.1, first.OriginLatitude, 5);
+        Assert.Equal(-1.3, first.OriginLongitude, 5);
+        Assert.Equal(2, first.NumPointsLatitudinal);
+        Assert.Equal(3, first.NumPointsLongitudinal);
+        Assert.Equal(WaterLevel(1, 2, 3), dataset.Coverages[1].Values[0].Height, 4);
+        Assert.Equal(WaterLevel(2, 4, 3), dataset.Coverages[1].Values[1 * 3 + 2].Height, 4);
+        Assert.Empty(S104DatasetRules.Default.Run(dataset).Findings);
+    }
+
+    [Fact]
+    public void Trends_use_the_files_own_neighbours_when_steps_are_skipped()
+    {
+        // At 0 h the tide rises 0.24 m in the first hour: increasing. With
+        // --step 3h a difference over 0 h to 3 h (0.16 m/h) would call it
+        // steady; the file's own next step (1 h) gives the closer rate.
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        var output = PathFor("step.h5");
+
+        var (exit, _, _) = Run(["s104", "convert", input, "-o", output, "--vertical-datum", "MSL", "--step", "3h"]);
+
+        Assert.Equal(0, exit);
+        var dataset = Read(output);
+        Assert.Equal(3, dataset.Coverages.Count);
+        Assert.Equal(S104WaterLevelTrends.Increasing, dataset.Coverages[0].Values[0].Trend);
+        Assert.Equal(S104WaterLevelTrends.Steady, dataset.Coverages[1].Values[0].Trend);
+    }
+
+    [Fact]
+    public void Uneven_steps_are_refused_with_a_hint_to_use_step()
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("uneven.nc"), new WaterLevelLayout { Hours = [0, 1, 2, 4, 6] });
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL"]);
+        var (stepExit, _, _) = Run(["s104", "convert", input, "-o", PathFor("y.h5"), "--vertical-datum", "MSL", "--from", "2026-10-25T02:00Z", "--step", "2h"]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("uneven", stderr);
+        Assert.Contains("--step", stderr);
+        Assert.False(File.Exists(PathFor("x.h5")));
+        Assert.Equal(0, stepExit);
+        Assert.Equal(3, Read(PathFor("y.h5")).Coverages.Count);
+    }
+
+    [Fact]
+    public void A_step_the_file_cant_give_is_refused()
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--step", "90m"]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("multiple of the file's time step", stderr);
+    }
+
+    [Fact]
+    public void A_variable_is_read_by_name()
+    {
+        var input = WriteWaterLevelNetCdf3(PathFor("zeta.nc"), new WaterLevelLayout { Name = "zeta", StandardName = null, Units = "cm", PerMetre = 100 });
+
+        var noName = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL"]);
+        var named = Run(["s104", "convert", input, "-o", PathFor("zeta.h5"), "--vertical-datum", "MSL", "--variable", "zeta"]);
+
+        Assert.Equal(2, noName.Exit);
+        Assert.Contains("name the variable", noName.Stderr);
+        Assert.Equal(0, named.Exit);
+        Assert.Equal(WaterLevel(1, 1, 2), Read(PathFor("zeta.h5")).Coverages[2].Values[1 * 6 + 1].Height, 4);
+    }
+
+    [Theory]
+    [InlineData("curvilinear")]
+    [InlineData("unstructured")]
+    [InlineData("levels")]
+    public void Unsupported_grids_exit_4(string kind)
+    {
+        var input = kind switch
+        {
+            "curvilinear" => WriteCurvilinearWaterLevelNetCdf4(PathFor("roms.nc")),
+            "unstructured" => WriteUnstructuredWaterLevelNetCdf4(PathFor("fvcom.nc")),
+            _ => WriteWaterLevelNetCdf4(PathFor("levels.nc"), new WaterLevelLayout { Levels = 2 }),
+        };
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL"]);
+
+        Assert.Equal(4, exit);
+        Assert.StartsWith("Not supported:", stderr);
+    }
+
+    [Fact]
+    public void A_bbox_outside_the_grid_and_an_empty_time_range_are_refused()
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+
+        var bbox = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--bbox", "10,10,11,11"]);
+        var times = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--from", "2027-01-01"]);
+
+        Assert.Equal(2, bbox.Exit);
+        Assert.Contains("holds no grid node", bbox.Stderr);
+        Assert.Equal(2, times.Exit);
+        Assert.Contains("the file runs from 2026-10-25T00:00:00Z", times.Stderr);
+    }
+
+    [Fact]
+    public void A_file_that_isnt_NetCdf_is_refused()
+    {
+        var input = PathFor("not.nc");
+        File.WriteAllText(input, "not netcdf");
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL"]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("isn't a NetCDF file", stderr);
+    }
+
+    [Theory]
+    [InlineData]
+    [InlineData("--vertical-datum", "geoid")]
+    [InlineData("--vertical-datum", "42")]
+    [InlineData("--vertical-datum", "MSL", "--data-dynamicity", "4")]
+    [InlineData("--vertical-datum", "MSL", "--data-dynamicity", "6")]
+    [InlineData("--vertical-datum", "MSL", "--bbox", "1,2,3")]
+    [InlineData("--vertical-datum", "MSL", "--bbox", "3,2,1,4")]
+    [InlineData("--vertical-datum", "MSL", "--from", "tomorrow")]
+    [InlineData("--vertical-datum", "MSL", "--from", "2026-10-26", "--to", "2026-10-25")]
+    [InlineData("--vertical-datum", "MSL", "--step", "soon")]
+    [InlineData("--vertical-datum", "MSL", "--step", "19h")]
+    [InlineData("--vertical-datum", "MSL", "--trend-threshold", "-1")]
+    public void Bad_options_are_refused(params string[] options)
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        var output = PathFor("x.h5");
+
+        var (exit, _, _) = Run(["s104", "convert", input, "-o", output, .. options]);
+
+        Assert.NotEqual(0, exit);
+        Assert.False(File.Exists(output));
+    }
+
+    [Fact]
+    public void Output_and_input_are_required()
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+
+        Assert.NotEqual(0, Run(["s104", "convert", input, "--vertical-datum", "MSL"]).Exit);
+        Assert.NotEqual(0, Run(["s104", "convert", PathFor("missing.nc"), "-o", PathFor("x.h5"), "--vertical-datum", "MSL"]).Exit);
+    }
+
+    [Theory]
+    [InlineData("3", 3)]
+    [InlineData("MSL", 3)]
+    [InlineData("mllw", 12)]
+    [InlineData("LAT", 23)]
+    [InlineData("MeanSeaLevel", 3)]
+    public void Vertical_datums_parse_as_codes_or_abbreviations(string text, int code)
+    {
+        Assert.True(Commands.S104ConvertCommandSettings.TryParseVerticalDatum(text, out var parsed));
+        Assert.Equal(code, parsed);
+    }
+
+    private static S104Dataset Read(string path)
+    {
+        using var file = PureHdfFile.Open(path);
+        return Assert.IsType<S104DatasetData.GriddedCoverage>(S104DatasetReader.ReadAny(file)).Dataset;
+    }
+
+    private static (int Exit, string Stdout, string Stderr) Run(string[] args)
+    {
+        var originalOut = Console.Out;
+        var originalError = Console.Error;
+        var stdout = new StringWriter();
+        var stderr = new StringWriter();
+        Console.SetOut(stdout);
+        Console.SetError(stderr);
+        try
+        {
+            var exit = CliApp.Build().Run(args);
+            return (exit, stdout.ToString().ReplaceLineEndings("\n"), stderr.ToString().ReplaceLineEndings("\n"));
+        }
+        finally
+        {
+            Console.SetOut(originalOut);
+            Console.SetError(originalError);
+        }
+    }
+}

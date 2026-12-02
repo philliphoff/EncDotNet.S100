@@ -141,6 +141,7 @@ dotnet run --project tools/EncDotNet.S100.Cli -- list-specs
 | [`s101 convert`](#s101-convert) | Converts an S-101 dataset to an S-57 cell or exchange set, for testing and S-57-only tools. |
 | [`s102 convert`](#s102-convert) | Converts a single-resolution BAG to an S-102 dataset. |
 | [`nis convert`](#nis-convert) | Converts one cell of an Esri ArcGIS Maritime S-57 NIS (a file geodatabase) to an S-57 cell or exchange set, or to S-101. |
+| [`s104 convert`](#s104-convert) | Converts water level on a regular grid in a NetCDF-CF model file to an S-104 dataset. |
 | [`mcp serve`](#mcp-serve) | Serves the S-100 MCP tools for a set of datasets, over standard input and output or HTTP. |
 | [`feed serve`](#feed-serve) | Serves a folder, exchange set or dataset as an S-100 feed over HTTP. |
 | [`feed export`](#feed-export) | Writes a folder, exchange set or dataset as a static S-100 feed. |
@@ -2382,6 +2383,76 @@ Check the cell with `validate`, look at it with `render`, and convert it on to
 S-101 with `s57 convert`. [Converting an NIS to S-57](nis-to-s57.md) covers
 what the NIS holds, how it's converted, and the limits.
 
+## s104 convert
+
+```text
+s100 s104 convert <input.nc> -o <output.h5> --vertical-datum <datum> [options]
+```
+
+`s104 convert` reads water level on a regular latitude/longitude grid from a
+NetCDF-CF model file (NetCDF-3 or NetCDF-4), such as Copernicus Marine `zos`
+or a regional ocean model's sea surface height, and writes it as an S-104
+Edition 2.0.0 dataset in data coding format 2 (regular grid), one time step
+per group. It prints a summary on standard error: the grid, the times, the
+variable and its units, the vertical datum and where the issue time came
+from.
+
+`--vertical-datum` is required, and the command doesn't guess it. It must say
+what the file's heights are measured from. Model output is usually relative to
+mean sea level or a geoid, not to a chart datum. The heights are written as
+the file gives them, converted to metres, and aren't shifted to another datum.
+A wrong datum gives a file that validates but reports wrong water levels, and
+moves depths by the wrong amount wherever S-104 adjusts a chart.
+
+The water level variable is found by its CF `standard_name`:
+`sea_surface_height_above_geoid`, `sea_surface_height_above_mean_sea_level`,
+`sea_surface_height_above_geopotential_datum`,
+`sea_surface_height_above_reference_datum`,
+`water_surface_height_above_reference_datum` or `sea_surface_height`, in that
+order. Name another with `--variable`. Heights in m, cm, mm or ft are converted
+to metres; `scale_factor`, `add_offset`, `_FillValue` and `missing_value` are
+applied, and missing heights become the S-104 fill value. Rows running south
+and longitudes from 0 to 360 are reordered, as for
+[weather grids](weather.md).
+
+S-104 needs one even time step of whole seconds, at most 65,535 seconds
+(18 h 12 min). When the file's steps are uneven, the command stops and
+suggests `--step`. Trends (rising, falling, steady) are derived from the
+file's neighbouring heights: a level that changes by less than
+`--trend-threshold` metres in 60 minutes is steady.
+
+The result is model output, not an official product. Its
+`methodWaterLevelProduct` names the file and variable and says it isn't for
+navigation.
+
+| Option | Default | Description |
+|---|---|---|
+| `-o`, `--output <path>` | required | The S-104 file to write. |
+| `--vertical-datum <datum>` | required | The S-100 vertical datum the heights are relative to: a code, such as `3` (mean sea level), `12` (MLLW) or `23` (LAT), or an abbreviation (`MSL`, `MLLW`, `LAT`, …). |
+| `--data-dynamicity <code>` | `5` | The S-104 `dataDynamicity`: `1` observation, `2` astronomical prediction, `3` analysis or hybrid, `5` hydrodynamic forecast. `4` (hindcast) was dropped in Edition 2.0.0 and is refused. |
+| `--variable <name>` | by standard name | The variable to read. |
+| `--bbox <W,S,E,N>` | whole grid | Keeps the grid nodes in a longitude/latitude box. |
+| `--from <time>` | first time | The first time to keep: ISO 8601 or a date, UTC when it has no offset. |
+| `--to <time>` | last time | The last time to keep. |
+| `--step <step>` | every time | Keeps a time every step from the first: minutes, or with a unit (`30m`, `1h`). A multiple of the file's step. |
+| `--trend-threshold <m/h>` | `0.2` | The `waterLevelTrendThreshold`, in metres per hour. |
+| `--issue <time>` | from the file | The issue time. Without it: the file's `forecast_reference_time`, else its `date_issued` or `date_created` attribute, else now. |
+
+```bash
+s100 s104 convert zos.nc -o 104ZZ00ZOS.h5 --vertical-datum MSL
+s100 s104 convert model.nc -o out.h5 --vertical-datum 3 --variable zeta --bbox -1.5,50.0,-1.0,50.5
+s100 s104 convert model.nc -o out.h5 --vertical-datum MSL --from 2026-11-13T00:00Z --to 2026-11-14T00:00Z --step 1h
+```
+
+The command exits with `2` when the file can't be converted as asked: it isn't
+NetCDF, has no water level variable or units, its times are uneven, or nothing
+is left after `--bbox`, `--from` and `--to`. It exits with `4` for grids it
+doesn't read: curvilinear grids (2-D latitude and longitude, as ROMS writes),
+unstructured meshes (FVCOM, ADCIRC), projected grids, grids that cross 180°,
+and variables with several levels.
+
+Check the result with `validate`, and look at it with `info` or `render`.
+
 ## mcp serve
 
 ```text
@@ -2672,9 +2743,9 @@ in its light description. Lua-CSharp lists them as reference Lua does.
 |---|---|
 | `0` | Success. |
 | `1` | Unexpected error. Run again with `--debug` for a stack trace. For `feed export`, some datasets couldn't be written. For `health`, the server didn't answer `200 OK`. |
-| `2` | The product specification couldn't be detected, or no datasets could be resolved or loaded from the inputs. An HDF5 file is detected only from its root `productSpecification` attribute, which S-100 requires; when that's missing, names a product the CLI doesn't read, or the file can't be read as HDF5 (for example an encrypted S-100 dataset outside its exchange set), the message says so. For `tiles export`, also: the datasets have no geometry, or the tile set is over 100,000 tiles without `--yes`. For `tiles serve`: the path isn't a raster tile set it can read, or, as for `tiles export`, the datasets can't be read or have no geometry. For `route check`: the route file can't be read. For `tides stations` and `tides predict`: there's no station catalogue, no station matches, or the station can't be predicted on the datum. |
+| `2` | The product specification couldn't be detected, or no datasets could be resolved or loaded from the inputs. An HDF5 file is detected only from its root `productSpecification` attribute, which S-100 requires; when that's missing, names a product the CLI doesn't read, or the file can't be read as HDF5 (for example an encrypted S-100 dataset outside its exchange set), the message says so. For `tiles export`, also: the datasets have no geometry, or the tile set is over 100,000 tiles without `--yes`. For `tiles serve`: the path isn't a raster tile set it can read, or, as for `tiles export`, the datasets can't be read or have no geometry. For `route check`: the route file can't be read. For `tides stations` and `tides predict`: there's no station catalogue, no station matches, or the station can't be predicted on the datum. For `s104 convert`: the input can't be converted as asked. |
 | `3` | The product specification doesn't support headless rendering or display-list output. |
-| `4` | The dataset is recognised, but its structure or encoding isn't supported, such as an unsupported data coding format. |
+| `4` | The dataset is recognised, but its structure or encoding isn't supported, such as an unsupported data coding format, or for `s104 convert` a grid that isn't a regular latitude/longitude grid. |
 | `5` | The dataset is recognised but doesn't conform: a required attribute, dataset or group is missing or malformed. |
 | `6` | `validate` only: failing findings, or failed signature or checksum checks. |
 | `7` | `route check` only: findings at or above `--fail-on`. |

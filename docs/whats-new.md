@@ -15,6 +15,17 @@ month. For package versions and release assets, see
   `EncDotNet.S100.Datasets.S102.Bag.BagReader` reads the BAG and
   `S102GridCrop` cuts an S-102 grid
   ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
+- **NetCDF water level to S-104.** `s100 s104 convert` writes water level on
+  a regular latitude/longitude grid in a NetCDF-CF model file, such as
+  Copernicus Marine `zos`, as an S-104 regular-grid dataset (data coding
+  format 2). `--vertical-datum` is required and never guessed; heights are
+  converted to metres but not shifted. `--bbox`, `--from`, `--to` and
+  `--step` cut the grid and times, trends are derived from neighbouring
+  heights, and the dataset says it's model output, not for navigation.
+  Curvilinear and unstructured grids (ROMS, FVCOM) are refused. The pieces are
+  in the libraries: `NetCdfWaterLevelGrid` reads the grid, and
+  `S104WaterLevelTrends` derives trends for `S104GriddedWriter`
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 
 ## November 2026
 
