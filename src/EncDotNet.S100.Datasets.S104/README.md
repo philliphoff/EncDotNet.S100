@@ -136,6 +136,15 @@ file in data coding format 2 (regular grid), the layout the reader reads back.
 Each `WaterLevelCoverage` is one time step of the same grid. Like the station
 writer, it returns an `Hdf5WriteGroup` for `PureHdfWriter` to write.
 
+Edition 2.0.0 allows only format 2 for gridded water level: Table 10-1 says
+S-104 contains one format, regularly gridded data; Table 12-2 allows only
+`dataCodingFormat` 2; and Table 12-9 lists only `regularGrid`, with
+`irregularGrid` and `variableCellSize` not used. There's no writer for a
+curvilinear grid or mesh at its own points, as `S111UngeorectifiedGridWriter`
+does for currents: such water level would need regridding first. (Annex D-2.1
+also names formats 3 and 7, which conflicts with those tables; this library
+follows the tables.)
+
 ```csharp
 using EncDotNet.S100.Datasets.S104;
 using EncDotNet.S100.Datasets.S104.Writing;

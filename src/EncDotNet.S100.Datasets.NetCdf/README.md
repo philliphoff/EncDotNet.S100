@@ -92,13 +92,16 @@ float[] heights = grid.ReadHeights(timeIndex: 0);
   such as FVCOM), projected grids, uneven spacing and a regional grid across
   the antimeridian throw `UnsupportedGridException`
   (`EncDotNet.S100.Pipelines.Coverage`), whose messages don't mention
-  weather. A variable with several levels throws `NotSupportedException`;
+  weather. For a curvilinear grid or a mesh, the message adds that S-104
+  Edition 2.0.0 allows only data coding format 2, a regular grid (Table
+  10-1), so the model's points can't be written without regridding, which
+  isn't supported. A variable with several levels throws `NotSupportedException`;
   length-1 dimensions are allowed.
 
 ## Read surface currents
 
 `NetCdfCurrentGrid` reads surface currents on a regular latitude/longitude
-grid, for writing S-111 (issue
+grid, a curvilinear grid or an unstructured mesh, for writing S-111 (issue
 [#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 `NetCdfCurrentConverter` in `EncDotNet.S100.Datasets.Pipelines` converts it to
 an S-111 dataset, and `s100 s111 convert` calls that.
@@ -115,14 +118,19 @@ using var grid = NetCdfCurrentGrid.Open("uv.nc", new NetCdfCurrentGridOptions
 
 Console.WriteLine($"{string.Join(", ", grid.VariableNames)}: level {grid.Depth} m of {grid.LevelCount}");
 
-// Knots and degrees true toward, row-major with the south row first, missing as NaN.
+// Knots and degrees true toward, missing as NaN: row-major with the south row
+// first on a regular grid (Grid), or in the order of Points on a curvilinear grid or mesh.
 NetCdfCurrentStep step = grid.ReadCurrents(timeIndex: 0);
+Console.WriteLine(grid.Geometry == NetCdfGridGeometry.Regular
+    ? $"{grid.Grid?.NumRows} × {grid.Grid?.NumColumns} grid"
+    : $"{grid.Points.Count} points ({string.Join(", ", grid.CoordinateNames)})");
 ```
 
 - **Variables.** The pair named in `NetCdfCurrentGridOptions`, or else the
   first pair on the grid with the standard names
   `eastward_sea_water_velocity` and `northward_sea_water_velocity`, their
-  `surface_` forms, or `sea_water_speed` with
+  `surface_` forms, the grid-relative `sea_water_x_velocity` and
+  `sea_water_y_velocity` (also `_at_u_location`/`_at_v_location`), or `sea_water_speed` with
   `sea_water_velocity_to_direction` (or `direction_of_sea_water_velocity`).
   Half a pair, or two candidates for one, fails, asking for the variables to
   be named. `Components` says which kind was read.
@@ -144,10 +152,51 @@ NetCdfCurrentStep step = grid.ReadCurrents(timeIndex: 0);
   `height` or `altitude` standard name) and units of length. The shallowest
   level is read, or the one the `Depth` option names (within 1 cm); another
   depth fails, listing the levels. Terrain-following coordinates (sigma,
-  s-levels), a level dimension with no coordinate, and more than one extra
-  dimension throw `NotSupportedException`.
-- **Grid and time.** As for water level: the same coordinate and time rules,
-  and the same refusals with `UnsupportedGridException`.
+  s-levels) with no level at s = 0 (see below), a level dimension with no
+  coordinate, and more than one extra dimension throw
+  `NotSupportedException`.
+- **Positions.** Found from the variables themselves, not from the first
+  latitude in the file: a UGRID `mesh` and `location` (the mesh's
+  `node_coordinates`, `face_coordinates` or `edge_coordinates`), else the
+  CF `coordinates` attribute, else the latitude and longitude variables on
+  the variable's dimensions. `Geometry` says what they make:
+  - `Regular`: 1-D latitude and longitude on their own dimensions. The same
+    coordinate rules as water level; `Grid` is the `GridMetadata` and
+    `Points` is empty.
+  - `Curvilinear`: 2-D latitude and longitude on the variable's last two
+    dimensions, as ROMS writes. `Grid` is null and `Points` lists the grid
+    points read, in row-major order.
+  - `Unstructured`: latitude and longitude along the variable's last
+    dimension, as FVCOM and ADCIRC write, or a UGRID mesh. `Points` lists
+    the nodes or element centres; FVCOM's `u` and `v` on `nele` are read at
+    `lonc` and `latc`.
+
+  Points with no valid position are left out, as are points a ROMS
+  `mask_rho` of 0 marks as land. `CoordinateNames` names the latitude and
+  longitude read. Nothing is interpolated.
+- **Grid-relative velocity.** On a curvilinear grid, velocity with the
+  standard names `sea_water_x_velocity` and `sea_water_y_velocity` is along
+  the grid's axes; it's turned to east and north with the grid's `angle`
+  (or a variable with standard name `angle_of_rotation_from_east_to_x`) in
+  radians or degrees: east = u cos θ − v sin θ, north = u sin θ + v cos θ.
+  `RotatedToEastAndNorth` says so. Velocity on a curvilinear grid with
+  neither these nor eastward/northward standard names throws
+  `CfConventionsException`; one along the grid with no angle throws
+  `UnsupportedGridException`.
+- **ROMS staggering.** When u and v are on different points, they are read
+  only as a ROMS Arakawa C grid: u on (eta_rho, xi_rho − 1) and v on
+  (eta_rho − 1, xi_rho) points of the rho grid of `angle`. They're averaged
+  to the inner rho points, u = ½(u[j, i−1] + u[j, i]) and
+  v = ½(v[j−1, i] + v[j, i]), then turned with the angle
+  (`AveragedFromStaggeredPoints`). Any other pair on different points throws
+  `UnsupportedGridException`; values on different points are never mixed.
+- **Terrain-following levels.** CF defines s = 0 as the sea surface for
+  ocean sigma and s-coordinates (CF Appendix D). ROMS `s_rho` and FVCOM
+  `siglay` are layer centres whose top layer is below the surface, so they
+  throw `NotSupportedException`. A coordinate with a level at s = 0 is read
+  at that level as depth 0; another `Depth` fails.
+- **Time.** As for water level, and the same refusals for projected grids
+  and grids across the antimeridian with `UnsupportedGridException`.
 
 ## Formats
 

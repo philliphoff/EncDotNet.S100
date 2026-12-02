@@ -3,7 +3,9 @@ namespace EncDotNet.S100.Datasets.NetCdf;
 /// <summary>
 /// The surface currents at one time of a <see cref="NetCdfCurrentGrid"/>:
 /// speeds and directions row-major on <see cref="NetCdfCurrentGrid.Grid"/>
-/// (<c>row × NumColumns + column</c>, the south row first).
+/// (<c>row × NumColumns + column</c>, the south row first) for a regular
+/// grid, or one per point of <see cref="NetCdfCurrentGrid.Points"/>, in
+/// that order, for a curvilinear grid or a mesh.
 /// </summary>
 public sealed class NetCdfCurrentStep
 {

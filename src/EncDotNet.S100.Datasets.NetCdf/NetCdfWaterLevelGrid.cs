@@ -34,7 +34,11 @@ namespace EncDotNet.S100.Datasets.NetCdf;
 /// Curvilinear grids (2-D latitude and longitude, as ROMS writes), unstructured
 /// meshes (latitude and longitude along one node dimension, or a UGRID
 /// <c>mesh</c>, as FVCOM writes), projected grids and uneven spacing throw
-/// <see cref="UnsupportedGridException"/>. A variable with several
+/// <see cref="UnsupportedGridException"/>. The curvilinear and mesh refusals
+/// say why: S-104 Edition 2.0.0 allows only
+/// data coding format 2, a regular grid, so the model's own points can't be
+/// written as S-104 (unlike S-111, see <see cref="NetCdfCurrentGrid"/>), and
+/// regridding isn't supported. A variable with several
 /// levels along another dimension throws <see cref="NotSupportedException"/>;
 /// dimensions of length 1 are allowed.
 /// </para>
@@ -223,13 +227,22 @@ public sealed class NetCdfWaterLevelGrid : IDisposable
     /// <summary>Closes the file.</summary>
     public void Dispose() => File.Dispose();
 
+    /// <summary>
+    /// The end of the message refusing a curvilinear grid or an unstructured
+    /// mesh: S-104 Edition 2.0.0 Table 10-1 and Table 12-2 (row 1) allow only
+    /// data coding format 2, a regular grid, and §10.2.2.6 leaves out the
+    /// <c>Positioning</c> group that would hold each point's position.
+    /// </summary>
+    internal const string PointSetRefusal =
+        " S-104 Edition 2.0.0 allows only data coding format 2, a regular grid (Table 10-1), so the model's own points can't be written; they would need regridding to a regular grid, which isn't supported.";
+
     private static NetCdfWaterLevelGrid ReadCore(NetCdfFile file, string? variableName)
     {
-        var (latitude, longitude) = CfGrid.FindRegularAxes(file);
+        var (latitude, longitude) = CfGrid.FindRegularAxes(file, PointSetRefusal);
         var variable = variableName is null
             ? FindByStandardName(file, latitude, longitude)
             : CfGrid.FindNumericVariable(file, variableName);
-        CfGrid.RequireOnGrid(file, variable, latitude, longitude, out int latitudeIndex, out int longitudeIndex);
+        CfGrid.RequireOnGrid(file, variable, latitude, longitude, out int latitudeIndex, out int longitudeIndex, PointSetRefusal);
 
         var (times, timeIndex) = CfGrid.ReadVariableTimes(file, variable, "the water levels");
 
