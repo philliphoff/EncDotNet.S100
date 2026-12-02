@@ -21,6 +21,14 @@ public readonly record struct S101UnmappedAttribute(string S101FeatureCode, stri
 public readonly record struct S57AttributeNulled(string ObjectClass, string Attribute);
 
 /// <summary>
+/// A DSPM datum subfield written as 0 because nothing in the S-101 dataset
+/// states the datum.
+/// </summary>
+/// <param name="Subfield">The DSPM subfield: <c>SDAT</c> or <c>VDAT</c>.</param>
+/// <param name="Clause">The Annex C clause that converts the datum: 3.9 or 3.10.</param>
+public readonly record struct S57DatumNotStated(string Subfield, string Clause);
+
+/// <summary>
 /// Optional diagnostics for
 /// <see cref="S101ToS57Translator.Translate(EncDotNet.S100.Datasets.S101.S101Document, S101ToS57TranslationDiagnostics?)"/>:
 /// aggregate counts of what the translation read, wrote, dropped, folded and
@@ -47,6 +55,7 @@ public sealed class S101ToS57TranslationDiagnostics
     private readonly Dictionary<string, int> _skinOfTheEarthCuts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _movedToNational = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _unencodableText = new(StringComparer.Ordinal);
+    private readonly List<S57DatumNotStated> _datumsNotStated = [];
 
     /// <summary>Number of S-101 feature records read.</summary>
     public int FeaturesRead { get; internal set; }
@@ -141,6 +150,17 @@ public sealed class S101ToS57TranslationDiagnostics
     public IReadOnlyDictionary<S101FeatureDrop, int> DroppedInformationTypes => _droppedInformationTypes;
 
     private readonly Dictionary<S101FeatureDrop, int> _droppedInformationTypes = new();
+
+    /// <summary>
+    /// DSPM datums the translator wrote as 0 because the S-101 dataset states
+    /// none: no <c>SoundingDatum</c> feature or vertical CRS datum for
+    /// <c>SDAT</c> (S-65 Annex C §3.9), no <c>VerticalDatumOfData</c> feature
+    /// for <c>VDAT</c> (§3.10). The producer must set them; S-58 checks 1510a
+    /// and 1504a report them.
+    /// </summary>
+    public IReadOnlyList<S57DatumNotStated> DatumsNotStated => _datumsNotStated;
+
+    internal void RecordDatumNotStated(string subfield, string clause) => _datumsNotStated.Add(new S57DatumNotStated(subfield, clause));
 
     internal void RecordDroppedInformationType(string s101Code, string clause) => Increment(_droppedInformationTypes, new S101FeatureDrop(s101Code, clause));
 

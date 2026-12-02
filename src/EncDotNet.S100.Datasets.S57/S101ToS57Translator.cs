@@ -268,8 +268,11 @@ public sealed partial class S101ToS57Translator
 
         public S57Document Run()
         {
-            var (soundingDatum, droppedSoundingDatums) = DatasetDatum("SoundingDatum", "3.9");
-            var (verticalDatum, droppedVerticalDatums) = DatasetDatum("VerticalDatumOfData", "3.10");
+            // §3.9: the reference sounding datum is the one the dataset's
+            // vertical CRS states (S-101 §5.3). Heights have no dataset-level
+            // datum in S-101 (§5.1, note), so §3.10 has only the features.
+            var (soundingDatum, droppedSoundingDatums) = DatasetDatum("SoundingDatum", "3.9", "SDAT", _s101.SoundingVerticalDatum?.FeatureCatalogueCode);
+            var (verticalDatum, droppedVerticalDatums) = DatasetDatum("VerticalDatumOfData", "3.10", "VDAT", datasetDatum: null);
 
             PlanStructure();
             foreach (var feature in _s101.Features)
@@ -396,31 +399,41 @@ public sealed partial class S101ToS57Translator
 
         // §3.9 / §3.10: S-57 states a dataset's sounding and vertical datum once,
         // in DSPM, where S-101 covers the data with SoundingDatum and
-        // VerticalDatumOfData features. The commonest verticalDatum among them
-        // becomes the dataset's (the "default" Annex C lets a converter assign),
-        // and the features that carry it are not converted; the rest become
-        // M_SDAT / M_VDAT.
-        private (int? Datum, HashSet<uint> Dropped) DatasetDatum(string s101Class, string clause)
+        // VerticalDatumOfData features. A single such feature gives the
+        // dataset's datum and isn't converted. With several, the datum the
+        // dataset states elsewhere is the DSPM one (for soundings, its
+        // vertical CRS), or, failing that, the commonest verticalDatum among
+        // them (the "default" Annex C lets a converter assign); the features
+        // that carry it aren't converted and the rest become M_SDAT / M_VDAT.
+        // With none, the dataset-level datum stands alone. When nothing
+        // states a datum DSPM gets 0 and the diagnostics say so.
+        private (int? Datum, HashSet<uint> Dropped) DatasetDatum(string s101Class, string clause, string dspmSubfield, int? datasetDatum)
         {
-            var values = new List<(uint RecordId, string? Value)>();
+            var values = new List<(uint RecordId, int? Value)>();
             foreach (var feature in _s101.Features)
             {
                 if (ClassOf(feature) != s101Class) continue;
                 var tree = BuildTree(feature.Attributes, _s101.AttributeTypeCatalogue, _owner._bindings);
-                values.Add((feature.RecordId, tree.Find(n => n.Code == "verticalDatum")?.Value));
+                var text = tree.Find(n => n.Code == "verticalDatum")?.Value;
+                values.Add((feature.RecordId, int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) && v > 0 ? v : null));
             }
 
-            var dropped = new HashSet<uint>();
-            if (values.Count == 0) return (null, dropped);
+            var datum = values.Count switch
+            {
+                0 => datasetDatum,
+                1 => values[0].Value ?? datasetDatum,
+                _ => datasetDatum ?? values
+                    .Where(v => v.Value is not null)
+                    .GroupBy(v => v.Value)
+                    .OrderByDescending(g => g.Count())
+                    .ThenBy(g => g.Key)
+                    .FirstOrDefault()?.Key,
+            };
 
-            var commonest = values
-                .Where(v => !string.IsNullOrEmpty(v.Value))
-                .GroupBy(v => v.Value!, StringComparer.Ordinal)
-                .OrderByDescending(g => g.Count())
-                .FirstOrDefault()?.Key;
+            var dropped = new HashSet<uint>();
             foreach (var (recordId, value) in values)
             {
-                if (values.Count == 1 || value == commonest)
+                if (values.Count == 1 || (value is not null && value == datum))
                 {
                     dropped.Add(recordId);
                     _diagnostics?.RecordDroppedFeature(s101Class, clause);
@@ -428,7 +441,10 @@ public sealed partial class S101ToS57Translator
                 }
             }
 
-            return (int.TryParse(commonest, NumberStyles.Integer, CultureInfo.InvariantCulture, out var datum) ? datum : null, dropped);
+            if (datum is null)
+                _diagnostics?.RecordDatumNotStated(dspmSubfield, clause);
+
+            return (datum, dropped);
         }
 
         private string? ClassOf(S101FeatureRecord feature)

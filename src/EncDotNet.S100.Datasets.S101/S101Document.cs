@@ -70,6 +70,29 @@ public sealed class S101Document
     public IReadOnlyDictionary<uint, S101MultiPointRecord> MultiPoints { get; init; }
         = ReadOnlyDictionary<uint, S101MultiPointRecord>.Empty;
 
+    /// <summary>
+    /// The dataset's coordinate reference systems (CSID record, S-101 §5 and
+    /// Annex B-5.1.9 to B-5.1.12), in CRIX order: the WGS 84 horizontal CRS
+    /// and the vertical CRSs that sounding Z coordinates refer to through
+    /// their <c>VCID</c>. Empty when the dataset has no CSID record, as in an
+    /// update dataset.
+    /// </summary>
+    public IReadOnlyList<S101CoordinateReferenceSystem> CoordinateReferenceSystems { get; init; } = [];
+
+    /// <summary>
+    /// The vertical datum of the dataset's first vertical CRS, the datum of
+    /// sounding depths (S-101 §5.3), or <see langword="null"/> when the
+    /// dataset has no vertical CRS with a datum.
+    /// </summary>
+    /// <remarks>
+    /// The vertical CRS applies only to depths held in Z coordinates. Depths,
+    /// heights and clearances held in attributes take their datum from the
+    /// <c>SoundingDatum</c> and <c>VerticalDatumOfData</c> meta features
+    /// (S-101 §5.1, note).
+    /// </remarks>
+    public S101VerticalDatum? SoundingVerticalDatum
+        => CoordinateReferenceSystems.FirstOrDefault(c => c.IsVertical && c.VerticalDatum is not null)?.VerticalDatum;
+
     /// <summary>Curve segment records keyed by record id (RCNM = 120).</summary>
     public required IReadOnlyDictionary<uint, S101CurveSegmentRecord> CurveSegments { get; init; }
 
@@ -223,6 +246,89 @@ public sealed class S101DatasetStructureInfo
 
     /// <summary>Coordinate multiplication factor for Z (depth/height). Use 10<sup>7</sup> when zero.</summary>
     public uint CoordinateMultiplicationFactorZ { get; init; }
+}
+
+/// <summary>
+/// One CRS component of the CSID record: a CRSH field with, for a vertical
+/// CRS, its CSAX and VDAT fields (S-101 Annex B-5.1.10 to B-5.1.12).
+/// </summary>
+public sealed record S101CoordinateReferenceSystem
+{
+    /// <summary>CRS type (CRST) of a 2D geographic CRS.</summary>
+    public const int GeographicType = 1;
+
+    /// <summary>CRS type (CRST) of a vertical CRS.</summary>
+    public const int VerticalType = 5;
+
+    /// <summary>CRS index (CRIX): 1 for the horizontal CRS, greater than 1 for vertical CRSs.</summary>
+    public int Index { get; init; }
+
+    /// <summary>CRS type (CRST): 1 = 2D geographic, 5 = vertical.</summary>
+    public int Type { get; init; }
+
+    /// <summary>Coordinate system type (CSTY): 1 = ellipsoidal, 3 = vertical.</summary>
+    public int CoordinateSystemType { get; init; }
+
+    /// <summary>CRS name (CRNM), such as <c>WGS84</c> or <c>Depth - mean sea level</c>.</summary>
+    public string Name { get; init; } = "";
+
+    /// <summary>CRS identifier (CRSI), such as <c>4326</c>; empty for a vertical CRS.</summary>
+    public string Identifier { get; init; } = "";
+
+    /// <summary>CRS source (CRSS): 2 = EPSG, 255 = not applicable.</summary>
+    public int Source { get; init; }
+
+    /// <summary>CRS source information (SCRI); normally omitted.</summary>
+    public string SourceInformation { get; init; } = "";
+
+    /// <summary>The coordinate system axes (CSAX) of a vertical CRS.</summary>
+    public IReadOnlyList<S101CoordinateAxis> Axes { get; init; } = [];
+
+    /// <summary>The vertical datum (VDAT) of a vertical CRS.</summary>
+    public S101VerticalDatum? VerticalDatum { get; init; }
+
+    /// <summary>Whether this is a vertical CRS (CRST 5).</summary>
+    public bool IsVertical => Type == VerticalType;
+}
+
+/// <summary>A CSAX coordinate system axis (S-101 Annex B-5.1.11).</summary>
+/// <param name="AxisType">Axis type (AXTY): 12 = gravity-related depth.</param>
+/// <param name="UnitOfMeasure">Axis unit of measure (AXUM): 4 = metre.</param>
+public sealed record S101CoordinateAxis(int AxisType, int UnitOfMeasure);
+
+/// <summary>A VDAT vertical datum field (S-101 Annex B-5.1.12).</summary>
+public sealed record S101VerticalDatum
+{
+    /// <summary>Datum source (DTSR) for a datum from the feature catalogue.</summary>
+    public const int FeatureCatalogueSource = 2;
+
+    /// <summary>Datum name (DTNM), such as <c>mean sea level</c>.</summary>
+    public string Name { get; init; } = "";
+
+    /// <summary>
+    /// Datum identifier (DTID). With <see cref="Source"/> 2 it's the code of
+    /// the datum in the feature catalogue's <c>verticalDatum</c> enumeration,
+    /// such as <c>3</c> for mean sea level.
+    /// </summary>
+    public string Identifier { get; init; } = "";
+
+    /// <summary>Datum source (DTSR): 2 = feature catalogue.</summary>
+    public int Source { get; init; }
+
+    /// <summary>Datum source information (SCRI); normally omitted.</summary>
+    public string SourceInformation { get; init; } = "";
+
+    /// <summary>
+    /// The feature catalogue <c>verticalDatum</c> code this datum names, or
+    /// <see langword="null"/> when its source isn't the feature catalogue or
+    /// its identifier isn't a code.
+    /// </summary>
+    public int? FeatureCatalogueCode
+        => Source == FeatureCatalogueSource
+            && int.TryParse(Identifier, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var code)
+            && code > 0
+                ? code
+                : null;
 }
 
 /// <summary>PRID + C2IT — Point record with a single 2D coordinate.</summary>

@@ -185,6 +185,108 @@ public class S101DocumentWriterTests
     }
 
     [Fact]
+    public void WriteThenRead_PreservesCoordinateReferenceSystems()
+    {
+        var original = BuildSampleDocument();
+        original = new S101Document
+        {
+            Identification = original.Identification,
+            StructureInfo = original.StructureInfo,
+            CoordinateReferenceSystems = CompoundCrs("Depth - mean sea level", "mean sea level", "3"),
+            FeatureTypeCatalogue = original.FeatureTypeCatalogue,
+            AttributeTypeCatalogue = original.AttributeTypeCatalogue,
+            Points = original.Points,
+            MultiPoints = original.MultiPoints,
+            CurveSegments = original.CurveSegments,
+            CompositeCurves = original.CompositeCurves,
+            Surfaces = original.Surfaces,
+            Features = original.Features,
+            InformationTypes = original.InformationTypes,
+            InformationTypeCatalogue = original.InformationTypeCatalogue,
+            InformationAssociationCatalogue = original.InformationAssociationCatalogue,
+            FeatureAssociationCatalogue = original.FeatureAssociationCatalogue,
+            RoleCatalogue = original.RoleCatalogue,
+        };
+
+        using var stream = new MemoryStream(S101DocumentWriter.Write(original));
+        var rt = S101DocumentReader.ReadFromStream(stream);
+
+        Assert.Equal(2, rt.CoordinateReferenceSystems.Count);
+        var horizontal = rt.CoordinateReferenceSystems[0];
+        Assert.Equal((1, 1, 1, "WGS84", "4326", 2), (horizontal.Index, horizontal.Type, horizontal.CoordinateSystemType, horizontal.Name, horizontal.Identifier, horizontal.Source));
+        Assert.Empty(horizontal.Axes);
+        Assert.Equal(original.CoordinateReferenceSystems[1].VerticalDatum, rt.CoordinateReferenceSystems[1].VerticalDatum);
+        Assert.Equal(original.CoordinateReferenceSystems[1].Axes, rt.CoordinateReferenceSystems[1].Axes);
+        Assert.Equal(original.CoordinateReferenceSystems[1].Name, rt.CoordinateReferenceSystems[1].Name);
+        Assert.Equal(3, rt.SoundingVerticalDatum?.FeatureCatalogueCode);
+    }
+
+    [Fact]
+    public void Write_WithoutCoordinateReferenceSystems_ReadsBackNone()
+    {
+        using var stream = new MemoryStream(S101DocumentWriter.Write(BuildSampleDocument()));
+        var rt = S101DocumentReader.ReadFromStream(stream);
+
+        Assert.Empty(rt.CoordinateReferenceSystems);
+        Assert.Null(rt.SoundingVerticalDatum);
+    }
+
+    [Fact]
+    public void Read_IhoTestDataset_ExposesVerticalCrsDatum()
+    {
+        var fixture = LocateFixture(Path.Combine("S101", "S-101", "DATASET_FILES", "101AA00DS0004.000"));
+        Assert.SkipWhen(fixture is null, "IHO S-101 test dataset 101AA00DS0004.000 not found.");
+
+        var document = S101DocumentReader.ReadFromFile(fixture!);
+
+        // S-101 §5: the WGS 84 horizontal CRS, then the vertical CRS of the soundings.
+        Assert.Collection(
+            document.CoordinateReferenceSystems,
+            horizontal =>
+            {
+                Assert.Equal(1, horizontal.Index);
+                Assert.Equal(S101CoordinateReferenceSystem.GeographicType, horizontal.Type);
+                Assert.Equal("4326", horizontal.Identifier);
+                Assert.Null(horizontal.VerticalDatum);
+            },
+            vertical =>
+            {
+                Assert.True(vertical.IsVertical);
+                Assert.Equal([new S101CoordinateAxis(12, 4)], vertical.Axes);
+                Assert.Equal("mean higher high water", vertical.VerticalDatum?.Name);
+            });
+        Assert.Equal(21, document.SoundingVerticalDatum?.FeatureCatalogueCode);
+    }
+
+    [Theory]
+    [InlineData("3", 2, 3)]
+    [InlineData("23", 2, 23)]
+    [InlineData("", 2, null)]
+    [InlineData("LAT", 2, null)]
+    [InlineData("3", 1, null)]
+    public void VerticalDatum_FeatureCatalogueCode_NeedsCatalogueSourceAndNumericId(string identifier, int source, int? expected)
+    {
+        var datum = new S101VerticalDatum { Identifier = identifier, Source = source };
+
+        Assert.Equal(expected, datum.FeatureCatalogueCode);
+    }
+
+    private static IReadOnlyList<S101CoordinateReferenceSystem> CompoundCrs(string crsName, string datumName, string datumId) =>
+    [
+        new S101CoordinateReferenceSystem { Index = 1, Type = 1, CoordinateSystemType = 1, Name = "WGS84", Identifier = "4326", Source = 2 },
+        new S101CoordinateReferenceSystem
+        {
+            Index = 2,
+            Type = 5,
+            CoordinateSystemType = 3,
+            Name = crsName,
+            Source = 255,
+            Axes = [new S101CoordinateAxis(12, 4)],
+            VerticalDatum = new S101VerticalDatum { Name = datumName, Identifier = datumId, Source = 2 },
+        },
+    ];
+
+    [Fact]
     public void WriteToFile_WithEmptyPath_ThrowsArgumentException()
     {
         var document = BuildSampleDocument();
