@@ -101,7 +101,8 @@ The file declares `INT.IHO.S-102.3.0.0` and has:
   uncertainty ranges and the `values` compound.
 
 Grid points are cell centres (`dataOffsetCode` 5), so both bounding boxes are
-half a cell outside the outer grid points. The writer doesn't write
+half a cell outside the outer grid points, the same footprint
+`S102DatasetReader` reports as the extent (`BathymetryCoverage.CellExtent`). The writer doesn't write
 `QualityOfBathymetryCoverage` or `geographicIdentifier`, which S-102 doesn't
 use. `Encode` throws `ArgumentException` when the dataset can't be written:
 values that don't match the grid size, a spacing that isn't positive, a
@@ -315,7 +316,15 @@ feature outside the table throws `NotSupportedException`.
     specification, the grid extent and `HorizontalCrsEpsg` (for UTM
     reprojection). It reads only the georeferencing attributes, not the
     `depth` and `uncertainty` values.
+  - The extent is the area the cells cover. Grid points are cell centres
+    (`dataOffsetCode` 5, S-102 Ed 3.0.0 §4.4.1), so it runs from
+    `origin − spacing / 2` to `origin + (numPoints − 0.5) × spacing` on each
+    axis: the grid envelope of §4.2.1.1.6 and the box the writer puts in the
+    instance bounding box. `ReadMetadata`, `S102CoverageSource.Metadata.NativeExtent`
+    and the catalog's dataset bounds all report it. It's in the dataset's
+    CRS, so metres for a UTM grid.
 - **`BathymetryCoverage`** and **`BathymetryValue`**: a grid and its values.
+  `BathymetryCoverage.CellExtent` is the extent above for one coverage.
   `BathymetryCoverage.GroupPath` is the HDF5 path of the coverage, such as
   `/BathymetryCoverage/BathymetryCoverage.01`. Validation findings use it as
   `RelatedFeatureId`.

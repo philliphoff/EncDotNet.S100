@@ -60,7 +60,7 @@ internal sealed class PassageGrid
         Columns = columns;
         _toNative = toNative;
         _toWgs84 = toWgs84;
-        _centerX = originX + (columns * spacingX / 2);
+        _centerX = originX + ((columns - 1) * spacingX / 2);
     }
 
     /// <summary>The latitude (or northing) of the first row.</summary>
@@ -85,17 +85,24 @@ internal sealed class PassageGrid
     public bool IsGeographic => _toNative is null;
 
     /// <summary>
-    /// The grid's own extent, from the first row and column to one spacing
-    /// past the last, in degrees (longitudes possibly beyond ±180°); <c>null</c>
-    /// for a projected grid.
+    /// The grid's own extent, the cells centred on its grid points: half a
+    /// spacing outside the first and last row and column, in degrees
+    /// (longitudes possibly beyond ±180°); <c>null</c> for a projected grid.
     /// </summary>
-    public BoundingBox? GeographicExtent => IsGeographic
-        ? new BoundingBox(
-            Math.Min(OriginY, OriginY + (Rows * SpacingY)),
-            Math.Min(OriginX, OriginX + (Columns * SpacingX)),
-            Math.Max(OriginY, OriginY + (Rows * SpacingY)),
-            Math.Max(OriginX, OriginX + (Columns * SpacingX)))
-        : null;
+    public BoundingBox? GeographicExtent
+    {
+        get
+        {
+            if (!IsGeographic)
+            {
+                return null;
+            }
+
+            var (south, north) = CellRange(OriginY, SpacingY, Rows);
+            var (west, east) = CellRange(OriginX, SpacingX, Columns);
+            return new BoundingBox(south, west, north, east);
+        }
+    }
 
     /// <summary>
     /// Builds the lookup for one grid, from its georeferencing as encoded.
@@ -170,18 +177,27 @@ internal sealed class PassageGrid
     }
 
     /// <summary>
-    /// The cell containing a WGS-84 position, flooring from the origin as
-    /// S-102 cells do; <c>null</c> outside the grid.
+    /// The cell containing a WGS-84 position; <c>null</c> outside the grid.
     /// </summary>
+    /// <remarks>
+    /// Grid points are cell centres (S-102 Ed 3.0.0 §4.4.1, Figure 4-5;
+    /// <c>dataOffsetCode</c> 5), so a cell runs half a spacing either side of
+    /// its grid point, and the outer cells reach half a spacing past the outer
+    /// grid points. This is the cell the renderers draw under the position.
+    /// A position on the boundary between two cells is in the one further
+    /// from the origin.
+    /// </remarks>
     /// <param name="latitude">The latitude.</param>
     /// <param name="longitude">The longitude, in any frame.</param>
     /// <returns>The row and column, or <c>null</c>.</returns>
     public (int Row, int Column)? FindCell(double latitude, double longitude)
     {
         var (x, y) = ToGrid(latitude, longitude);
-        var row = (int)Math.Floor((y - OriginY) / SpacingY);
-        var column = (int)Math.Floor((x - OriginX) / SpacingX);
-        return row >= 0 && row < Rows && column >= 0 && column < Columns ? (row, column) : null;
+        var rowIndex = Math.Floor(((y - OriginY) / SpacingY) + 0.5);
+        var columnIndex = Math.Floor(((x - OriginX) / SpacingX) + 0.5);
+        return rowIndex >= 0 && rowIndex < Rows && columnIndex >= 0 && columnIndex < Columns
+            ? ((int)rowIndex, (int)columnIndex)
+            : null;
     }
 
     /// <summary>
@@ -252,6 +268,15 @@ internal sealed class PassageGrid
         var b = GeographicExtent ?? fallback;
         var shift = IsGeographic ? WrapNear((west + east) / 2, (b.WestLongitude + b.EastLongitude) / 2) - ((west + east) / 2) : 0;
         return b.NorthLatitude >= south && b.SouthLatitude <= north && b.EastLongitude >= west + shift && b.WestLongitude <= east + shift;
+    }
+
+    // The outer cell edges on one axis: half a spacing outside the first and
+    // last grid points, whichever way the spacing runs.
+    private static (double Min, double Max) CellRange(double origin, double spacing, int count)
+    {
+        var half = Math.Abs(spacing) / 2;
+        var last = origin + (spacing * Math.Max(count - 1, 0));
+        return (Math.Min(origin, last) - half, Math.Max(origin, last) + half);
     }
 
     /// <summary>The longitude 360° turns away from <paramref name="longitude"/> that is nearest <paramref name="center"/>.</summary>

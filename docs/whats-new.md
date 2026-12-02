@@ -18,6 +18,18 @@ month. For package versions and release assets, see
   exit `4`. In the library, `EncDotNet.S100.Datasets.S102.Grids.GeoTiffReader`
   returns a `GeoTiffGrid`
   ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
+- **S-102 extents no longer shifted half a cell.** S-102 grid points are
+  cell centres, but the reader computed a grid's extent from the origin to
+  one spacing past the last point, which put it half a cell north and east
+  of the data. `S102DatasetReader.ReadMetadata`, the coverage source's
+  native extent and the catalog's dataset bounds now run half a cell outside
+  the outer grid points, matching the bounding boxes the writer and NOAA
+  write (S-102 Ed 3.0.0 §4.2.1.1.6). A pick or a route check's charted depth
+  now finds the cell centred on the nearest grid point, the cell the
+  renderers draw, instead of the one whose south-west corner is below the
+  position; this also applies to S-104 and S-111 picks. The new
+  `BathymetryCoverage.CellExtent` gives a coverage's extent
+  ([#1849](https://github.com/philliphoff/EncDotNet.S100/issues/1849)).
 - **ESRI ASCII grids and XYZ soundings to S-102.** `s100 s102 convert` also
   reads ESRI ASCII grids and XYZ files, recognised by their content. Points
   that lie on a regular grid are written as that grid; scattered soundings
@@ -25,7 +37,9 @@ month. For package versions and release assets, see
   default), `mean` or `deepest`, and empty cells stay at the fill value.
   These formats don't state a sign, so `--positive up` or `--positive down`
   is required, as is `--vertical-datum`; the CRS comes from a sidecar `.prj`
-  file or `--horizontal-crs`. In the library, the
+  file or `--horizontal-crs`. A `.prj` naming a CRS that S-102 Table 5-1
+  doesn't list, such as NAD83 / UTM zone 18N, is refused before anything is
+  written, with the same `--horizontal-crs` hint as a BAG. In the library, the
   `EncDotNet.S100.Datasets.S102.Grids` namespace has `EsriAsciiGridReader`,
   `XyzReader` and `SoundingBinner`
   ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).

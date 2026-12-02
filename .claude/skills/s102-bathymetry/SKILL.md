@@ -84,8 +84,13 @@ description: |
    `CoverageColorScheme.NoDataColor` (palette `NODTA` token), so every
    renderer paints fill cells the same; `RenderNoDataFill = false` leaves
    them transparent over an ENC.
-5. Grid origin is the **node** of the first grid point, not a cell edge:
-   bitmap extents need a half-cell pad.
+5. Grid origin is the **node** of the first grid point, not a cell edge
+   (cell centres, `dataOffsetCode` 5, S-102 Ed 3.0.0 §4.4.1): bitmap
+   extents need a half-cell pad, the dataset extent is
+   `BathymetryCoverage.CellExtent` (origin − spacing/2 … origin +
+   (n − 0.5)·spacing, §4.2.1.1.6, the writer's bounding boxes), and the
+   cell under a point is `floor((p − origin)/spacing + 0.5)`
+   (`PassageGrid.FindCell`), never a plain floor (#1849).
 6. Row 0 is the **southernmost** row; bitmaps draw row 0 at the top, so
    flip with `rows - 1 - row`.
 7. Downsampling keeps the shallowest depth (min) and largest uncertainty

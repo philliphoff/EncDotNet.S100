@@ -23,8 +23,9 @@ public class CoveragePickHelperTests
                 { 7f, 8f, 9f },
             });
 
-        // Click at (lat 11.5, lon 21.5) → row 1, col 1 (centre cell).
-        var result = CoveragePickHelper.Sample(source, IdentityFactory.Instance, latitude: 11.5, longitude: 21.5);
+        // Grid points are cell centres: a click near (lat 11, lon 21) → row 1,
+        // col 1 (the middle cell).
+        var result = CoveragePickHelper.Sample(source, IdentityFactory.Instance, latitude: 11.3, longitude: 20.7);
 
         Assert.NotNull(result);
         Assert.Equal(1, result!.Row);
@@ -56,10 +57,30 @@ public class CoveragePickHelperTests
                 { 3f, 4f },
             });
 
-        var result = CoveragePickHelper.Sample(source, IdentityFactory.Instance, latitude: 0.5, longitude: 0.5);
+        var result = CoveragePickHelper.Sample(source, IdentityFactory.Instance, latitude: 0.2, longitude: -0.2);
         Assert.NotNull(result);
         Assert.Equal(fill, result!.Values["depth"]);
         Assert.Equal(fill, result.NoDataValue);
+    }
+
+    /// <summary>
+    /// Grid points are cell centres: a click just inside the outer half cell
+    /// south-west of the origin finds the first cell, and one just outside the
+    /// cells finds nothing (#1849).
+    /// </summary>
+    [Fact]
+    public void Sample_OuterHalfCell_FindsTheEdgeCellAndNothingBeyond()
+    {
+        var source = BuildStubSource(originLat: 10.0, originLon: 20.0, spacing: 1.0,
+            depths: new[,] { { 1f, 2f }, { 3f, 4f } });
+
+        var southWest = CoveragePickHelper.Sample(source, IdentityFactory.Instance, latitude: 9.6, longitude: 19.6);
+        Assert.Equal((0, 0), (southWest?.Row, southWest?.Col));
+        var northEast = CoveragePickHelper.Sample(source, IdentityFactory.Instance, latitude: 11.4, longitude: 21.4);
+        Assert.Equal((1, 1), (northEast?.Row, northEast?.Col));
+
+        Assert.Null(CoveragePickHelper.Sample(source, IdentityFactory.Instance, latitude: 9.4, longitude: 20.0));
+        Assert.Null(CoveragePickHelper.Sample(source, IdentityFactory.Instance, latitude: 11.6, longitude: 20.0));
     }
 
     /// <summary>
@@ -89,10 +110,11 @@ public class CoveragePickHelperTests
 
         var factory = new ProjNetCrsTransformFactory();
 
-        // Aim at the centre of cell (row 2, col 3) in native metres, then
-        // project that native point back to WGS84 to obtain the click.
-        double targetEasting = originEasting + (3 + 0.5) * spacing;
-        double targetNorthing = originNorthing + (2 + 0.5) * spacing;
+        // Aim at the centre of cell (row 2, col 3) in native metres, which is
+        // its grid point, then project that native point back to WGS84 to
+        // obtain the click.
+        double targetEasting = originEasting + 3 * spacing;
+        double targetNorthing = originNorthing + 2 * spacing;
         var toWgs84 = factory.Create("EPSG:32631", "EPSG:4326");
         var (lon, lat) = toWgs84.Transform(targetEasting, targetNorthing);
 
@@ -143,7 +165,7 @@ public class CoveragePickHelperTests
             },
             horizontalCrs: "4258");
 
-        var result = CoveragePickHelper.Sample(source, IdentityFactory.Instance, latitude: 11.5, longitude: -158.5);
+        var result = CoveragePickHelper.Sample(source, IdentityFactory.Instance, latitude: 11.0, longitude: -159.0);
 
         Assert.NotNull(result);
         Assert.Equal((1, 1), (result!.Row, result.Col));
