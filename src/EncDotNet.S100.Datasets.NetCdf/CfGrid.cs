@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Datasets.Weather;
 using EncDotNet.S100.Pipelines.Coverage;
 
 namespace EncDotNet.S100.Datasets.NetCdf;
@@ -81,6 +82,197 @@ internal static class CfGrid
 
         throw new UnsupportedGridException(
             $"Variable '{variable.Name}' is on a projected grid (grid_mapping '{first}', grid_mapping_name '{gridType ?? "unknown"}'). Only regular latitude/longitude grids are supported; projected grids such as Lambert conformal or polar stereographic need reprojection, which isn't supported yet.");
+    }
+
+    /// <summary>
+    /// The 1-D latitude and longitude coordinates of a regular grid. Refuses
+    /// a file without them, a curvilinear grid (2-D coordinates) and an
+    /// unstructured mesh (both along one node dimension).
+    /// </summary>
+    internal static (NetCdfVariable Latitude, NetCdfVariable Longitude) FindRegularAxes(NetCdfFile file)
+    {
+        var latitude = FindAxis(file, Axis.Latitude);
+        var longitude = FindAxis(file, Axis.Longitude);
+        if (latitude is null || longitude is null)
+        {
+            throw new CfConventionsException(
+                $"The file has no {(latitude is null ? "latitude" : "longitude")} coordinate this reader recognises " +
+                "(a variable with standard_name 'latitude'/'longitude', axis 'Y'/'X', or units 'degrees_north'/'degrees_east'), " +
+                $"so it isn't a CF latitude/longitude grid. Variables found: {ListVariables(file)}.");
+        }
+
+        RequireOneDimensional(latitude, longitude);
+        if (string.Equals(latitude.Dimensions[0].Name, longitude.Dimensions[0].Name, StringComparison.Ordinal))
+        {
+            throw new UnsupportedGridException(
+                $"The grid is an unstructured mesh: latitude and longitude ({latitude}, {longitude}) run along the same dimension, as FVCOM and ADCIRC nodes do. " +
+                "Only regular latitude/longitude grids, with 1-D latitude and longitude along their own dimensions, are supported.");
+        }
+
+        return (latitude, longitude);
+    }
+
+    /// <summary>The numeric variable <paramref name="name"/>.</summary>
+    internal static NetCdfVariable FindNumericVariable(NetCdfFile file, string name)
+    {
+        var variable = file.FindVariable(name)
+            ?? throw new CfConventionsException($"The file has no variable '{name}'. Variables found: {ListVariables(file)}.");
+        if (!variable.IsNumeric)
+        {
+            throw new CfConventionsException($"Variable '{name}' holds {variable.DataType} values, not numbers.");
+        }
+
+        return variable;
+    }
+
+    /// <summary>
+    /// Checks that <paramref name="variable"/> is on the latitude/longitude
+    /// grid, ends with its latitude and longitude dimensions, and isn't on a
+    /// UGRID mesh or a projected grid mapping.
+    /// </summary>
+    internal static void RequireOnGrid(
+        NetCdfFile file,
+        NetCdfVariable variable,
+        NetCdfVariable latitude,
+        NetCdfVariable longitude,
+        out int latitudeIndex,
+        out int longitudeIndex)
+    {
+        if (variable.FindAttribute("mesh") is not null || variable.FindAttribute("location") is not null)
+        {
+            throw new UnsupportedGridException(
+                $"Variable '{variable.Name}' is on an unstructured (UGRID) mesh ('mesh'/'location' attributes). Only regular latitude/longitude grids are supported.");
+        }
+
+        latitudeIndex = IndexOf(variable, latitude.Dimensions[0]);
+        longitudeIndex = IndexOf(variable, longitude.Dimensions[0]);
+        if (latitudeIndex < 0 || longitudeIndex < 0)
+        {
+            throw new CfConventionsException(
+                $"Variable '{variable}' isn't on the {latitude.Name} × {longitude.Name} grid. Variables found: {ListVariables(file)}.");
+        }
+
+        RequireLatitudeLongitudeMapping(file, variable);
+
+        int rank = variable.Dimensions.Count;
+        if (Math.Max(latitudeIndex, longitudeIndex) != rank - 1 || Math.Min(latitudeIndex, longitudeIndex) != rank - 2)
+        {
+            throw new CfConventionsException(
+                $"Variable '{variable}' doesn't end with its {latitude.Name} and {longitude.Name} dimensions, so it can't be read as a grid.");
+        }
+    }
+
+    /// <summary>
+    /// The file's valid times and the index of <paramref name="variable"/>'s
+    /// time dimension (−1 when it has none, which a single time allows).
+    /// <paramref name="subject"/> names what the variable holds in messages,
+    /// such as "the water levels".
+    /// </summary>
+    internal static (IReadOnlyList<DateTime> Times, int TimeIndex) ReadVariableTimes(NetCdfFile file, NetCdfVariable variable, string subject)
+    {
+        var time = FindTime(file)
+            ?? throw new CfConventionsException(
+                $"The file has no time coordinate this reader recognises (standard_name 'time', axis 'T', or units '<unit> since <time>'), so {subject} have no valid time. Variables found: {ListVariables(file)}.");
+        var times = ReadTimes(file, time);
+        if (times.Count == 0)
+        {
+            throw new CfConventionsException($"The time coordinate '{time.Name}' has no values, so {subject} have no valid time.");
+        }
+
+        int timeIndex = time.Dimensions.Count == 1 ? IndexOf(variable, time.Dimensions[0]) : -1;
+        if (timeIndex < 0 && times.Count > 1)
+        {
+            throw new CfConventionsException($"Variable '{variable.Name}' has no '{time.Name}' dimension in a file with {times.Count} time steps.");
+        }
+
+        if (timeIndex >= 0 && variable.Dimensions[timeIndex].Length != times.Count)
+        {
+            throw new CfConventionsException(
+                string.Create(CultureInfo.InvariantCulture,
+                    $"Variable '{variable.Name}' has {variable.Dimensions[timeIndex].Length} steps along '{variable.Dimensions[timeIndex].Name}', but the time coordinate '{time.Name}' has {times.Count} values."));
+        }
+
+        return (times, timeIndex);
+    }
+
+    /// <summary>
+    /// The layout that normalises the regular grid on
+    /// <paramref name="latitude"/> and <paramref name="longitude"/>: south-west
+    /// origin, rows north, longitudes within −180° to 180°.
+    /// </summary>
+    /// <exception cref="UnsupportedGridException">The grid isn't regular, or the layout can't normalise it.</exception>
+    internal static WeatherGridLayout RegularLayout(NetCdfFile file, NetCdfVariable latitude, NetCdfVariable longitude)
+    {
+        var latitudes = ReadCoordinate(file, latitude);
+        var longitudes = ReadCoordinate(file, longitude);
+        var native = new WeatherNativeGrid(
+            latitudes.Length,
+            longitudes.Length,
+            latitudes[0],
+            longitudes[0],
+            RegularIncrement(latitude, latitudes),
+            RegularIncrement(longitude, longitudes));
+        try
+        {
+            return WeatherGridLayout.Create(native);
+        }
+        catch (UnsupportedWeatherGridException e)
+        {
+            // The layout is shared with the weather model; a product grid
+            // reports the same reason under the neutral type.
+            throw new UnsupportedGridException(e.Message, e);
+        }
+    }
+
+    /// <summary>
+    /// Reads one time step of a gridded variable, unpacked and normalised to
+    /// <paramref name="layout"/>: row-major, south row first, missing values
+    /// as NaN. <paramref name="fixedIndices"/> gives the index along each
+    /// other leading dimension (a level), or 0 when the array is shorter.
+    /// </summary>
+    internal static float[] ReadStep(
+        NetCdfFile file,
+        NetCdfVariable variable,
+        int timeDimension,
+        int step,
+        IReadOnlyDictionary<int, int>? fixedIndices,
+        bool longitudeFirst,
+        CfPacking packing,
+        WeatherGridLayout layout)
+    {
+        int rank = variable.Dimensions.Count;
+        var start = new long[rank];
+        var count = new long[rank];
+        for (int d = 0; d < rank; d++)
+        {
+            if (d == timeDimension)
+            {
+                start[d] = step;
+                count[d] = 1;
+            }
+            else if (fixedIndices is not null && fixedIndices.TryGetValue(d, out int index))
+            {
+                start[d] = index;
+                count[d] = 1;
+            }
+            else
+            {
+                count[d] = variable.Dimensions[d].Length;
+            }
+        }
+
+        var raw = file.Read(variable, start, count);
+        var native = layout.Native;
+        int rows = native.Rows, columns = native.Columns;
+        var values = new float[raw.Length];
+        for (int i = 0; i < raw.Length; i++)
+        {
+            // Longitude-major variables are transposed into latitude rows.
+            int destination = longitudeFirst ? (i % rows) * columns + i / rows : i;
+            values[destination] = packing.Unpack(raw[i]);
+        }
+
+        return layout.Normalize(values);
     }
 
     internal static NetCdfVariable? FindTime(NetCdfFile file)

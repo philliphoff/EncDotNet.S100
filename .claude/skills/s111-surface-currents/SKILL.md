@@ -10,8 +10,9 @@ description: |
   S111* files in src/EncDotNet.S100.Datasets.Pipelines and
   tests/EncDotNet.S100.Pipelines.Tests, coverage arrow renderers,
   S111DatasetReader, S111CoverageSource, S111PortrayalCatalogue,
-  S111SpeedBandReader, S111StationSeriesWriter, S111CurrentPredictions,
-  SymbolThinning. DO NOT USE FOR: S-104 water levels (use
+  S111SpeedBandReader, S111StationSeriesWriter, S111GriddedWriter,
+  S111CurrentPredictions, NetCdfCurrentGrid, NetCdfCurrentConverter,
+  `s100 s111 convert`, SymbolThinning. DO NOT USE FOR: S-104 water levels (use
   s104-water-level), S-102 bathymetry (use s102-bathymetry), generic
   HDF5 (use s100-framework).
 ---
@@ -23,7 +24,8 @@ description: |
   `S111ReadOptions`, `S111Dataset`, `S111StationSeriesDataset`,
   `SurfaceCurrentCoverage`/`Value`/`Station`, `S111CoverageSource`,
   `S111PortrayalCatalogue`, `S111SpeedBandReader`, `Writing/`
-  (`S111StationSeriesWriter`, `S111CurrentPredictions`),
+  (`S111StationSeriesWriter`, `S111GriddedWriter`, shared `S111Encoding`,
+  `S111CurrentPredictions`),
   `Validation/S111SurfaceCurrentRules`. Its README is the reference,
   including the spec conformance table for arrows.
 - `src/EncDotNet.S100.Datasets.Pipelines/`: `S111DatasetProcessor`,
@@ -69,9 +71,36 @@ description: |
    extra dusk/night alpha (catalogue colours already include it).
 7. Handle 0/360° wrap-around when interpolating or aggregating directions.
 
+## Writing and conversion checklist
+1. Write strictly, read leniently: `S111GriddedWriter` / `S111StationSeriesWriter`
+   refuse values Ed 2.0.0 doesn't allow (speed 0–99 kn, direction [0, 360),
+   both-or-neither missing, mandatory Table 12-1/12-3 attributes); the reader
+   accepts other editions' codes.
+2. Shared encoding lives in `S111Encoding`; change both writers together.
+3. NetCDF → S-111 (`NetCdfCurrentGrid` + `NetCdfCurrentConverter`,
+   `s100 s111 convert`): direction is `atan2(u, v)` toward, calm = 0;
+   CF `_from_direction` gets +180°; speeds to knots (m/s, cm/s, km/h, kn).
+   The level is never guessed: shallowest z-level, the `Depth` named, or a
+   single level whose depth is known; sigma/s-levels are refused (exit 4);
+   an unknown single-level depth is `GridConversionError.UnknownDepth` (exit 2).
+4. Round-trip tests run `S111SurfaceCurrentRules.Default` and expect no
+   findings.
+
 ## Pitfalls
 - A file may hold several `SurfaceCurrent.NN` instances; iterate.
 - Speed 0 is still drawn with the band-1 arrow in its encoded direction.
-- Predicted datasets use producer `ZZ01`, `typeOfCurrentData` 3, and a
-  "not for navigation" `methodCurrentsProduct`; depth is negative below
-  the surface (`depthTypeIndex` 2).
+- Predicted datasets use producer `ZZ01`, `dataDynamicity` 2 (and
+  `typeOfCurrentData` 3 for Ed 1.x readers), and a "not for navigation"
+  `methodCurrentsProduct`; depth is negative below the surface.
+- **Edition 1.x vs 2.0.0 depth codes.** Ed 2.0.0 Table 12-11:
+  `depthTypeIndex` 1 = height or depth (upward axis, negative below the
+  datum, needs `verticalCS` 6499, `verticalDatumReference` 1 and
+  `verticalDatum`), 2 = layer average (positive thickness).
+  `verticalCoordinateBase` must be 2 (verticalDatum). NOAA's Ed 1.0 files
+  write 2 for a depth below the surface. Writers emit Ed 2.0.0 (depth
+  below the sea surface = type 1 from `verticalDatum` 48); the reader keeps
+  whatever the file says. `Group_F` units are `knot` and `degree`, upper
+  99.00 / 359.9 (Table 10-3); min/max dataset speeds are float64, −1 unknown.
+- `dataDynamicity` (Ed 2.0.0, instance, Table 12-10) replaced
+  `typeOfCurrentData`; S-111 keeps 4 (hindcast), unlike S-104 Ed 2.0.
+

@@ -116,8 +116,20 @@ public static class S111DatasetReader
             ? (float)root.ReadDoubleAttribute("surfaceCurrentDepth")
             : null;
 
+        // S-111 Ed 2.0.0 Table 12-1 rows 26 and 32: where the current is in
+        // the water column. Read as written; the numbering of depthTypeIndex
+        // changed between editions (Table 12-11).
+        int? depthTypeIndex = root.AttributeExists("depthTypeIndex")
+            ? (int)root.ReadInt64Attribute("depthTypeIndex")
+            : null;
+
+        int? verticalDatum = root.AttributeExists("verticalDatum")
+            ? (int)root.ReadInt64Attribute("verticalDatum")
+            : null;
+
         var scGroup = root.OpenGroup("SurfaceCurrent");
         const string surfaceCurrentPath = "/SurfaceCurrent";
+        int? dataDynamicity = ReadDataDynamicity(scGroup);
 
         // S-111 Edition 2.0.0 §12.2 — every SurfaceCurrent container
         // carries a dataCodingFormat enum that selects the per-instance
@@ -163,6 +175,7 @@ public static class S111DatasetReader
                 SurfaceCurrentDepth = surfaceCurrentDepth,
                 DataCodingFormat = dataCodingFormat,
                 TypeOfCurrentData = typeOfCurrentData,
+                DataDynamicity = dataDynamicity,
                 MethodCurrentsProduct = methodCurrentsProduct,
                 Stations = stations,
                 AxisOrder = axisOrder,
@@ -198,8 +211,11 @@ public static class S111DatasetReader
             IssueTime = issueTime,
             Metadata = metadata,
             SurfaceCurrentDepth = surfaceCurrentDepth,
+            DepthTypeIndex = depthTypeIndex,
+            VerticalDatum = verticalDatum,
             DataCodingFormat = dataCodingFormat,
             TypeOfCurrentData = typeOfCurrentData,
+            DataDynamicity = dataDynamicity,
             MethodCurrentsProduct = methodCurrentsProduct,
             Coverages = coverages,
             AxisOrder = gridAxisOrder,
@@ -418,6 +434,23 @@ public static class S111DatasetReader
     /// (S-100 Part 10c §10.2.1 Table). Used only in error messages, not
     /// in dispatch logic.
     /// </summary>
+    /// <summary>
+    /// The <c>dataDynamicity</c> of the first <c>SurfaceCurrent.NN</c>
+    /// instance that has one (S-111 Ed 2.0.0 Table 12-3 row 10), or
+    /// <c>null</c>: Edition 1.x files carry <c>typeOfCurrentData</c> instead.
+    /// </summary>
+    private static int? ReadDataDynamicity(IHdf5Group scGroup)
+    {
+        foreach (var name in scGroup.GroupNames.Where(n => n.StartsWith("SurfaceCurrent.", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        {
+            var instance = scGroup.OpenGroup(name);
+            if (instance.AttributeExists("dataDynamicity"))
+                return (int)instance.ReadInt64Attribute("dataDynamicity");
+        }
+
+        return null;
+    }
+
     private static string DataCodingFormatName(int dcf) => dcf switch
     {
         1 => "time series at fixed stations (irregular)",

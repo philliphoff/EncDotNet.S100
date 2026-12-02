@@ -164,6 +164,49 @@ public sealed class S111CurrentPredictionsTests : IDisposable
         }));
     }
 
+    [Fact]
+    public void Encode_WritesTheEditionTwoVerticalReferenceAndDataDynamicity()
+    {
+        // S-111 Ed 2.0.0 Table 12-1 rows 26 to 32 and Table 12-11: a depth
+        // below the sea surface is depthTypeIndex 1 (height or depth) from
+        // verticalDatum 48 (sea surface), with verticalCoordinateBase 2.
+        var predictor = new CurrentPredictor(NoaaCurrentFixture.Station(DeceptionPass));
+        var dataset = S111CurrentPredictions.CreateDataset(
+            predictor, DeceptionPass, "x", DeceptionPassPosition, 5.49, Start, Start.AddHours(1), TimeSpan.FromMinutes(6), Issued);
+
+        var root = S111StationSeriesWriter.Encode(dataset);
+
+        Assert.Equal(1, Convert.ToInt32(root.Attributes["depthTypeIndex"]));
+        Assert.Equal(-5.49f, root.Attributes["surfaceCurrentDepth"]);
+        Assert.Equal(6499, root.Attributes["verticalCS"]);
+        Assert.Equal(2, Convert.ToInt32(root.Attributes["verticalCoordinateBase"]));
+        Assert.Equal(1, Convert.ToInt32(root.Attributes["verticalDatumReference"]));
+        Assert.Equal((int)VerticalDatum.SeaSurface, root.Attributes["verticalDatum"]);
+        var surfaceCurrent = root.Groups["SurfaceCurrent"];
+        Assert.Equal(4, Convert.ToInt32(surfaceCurrent.Attributes["commonPointRule"]));
+        Assert.IsType<double>(surfaceCurrent.Attributes["minDatasetCurrentSpeed"]);
+        Assert.Equal(2, Convert.ToInt32(surfaceCurrent.Groups["SurfaceCurrent.01"].Attributes["dataDynamicity"]));
+
+        var read = WriteAndRead(dataset, "vertical.h5");
+        Assert.Equal(2, read.DataDynamicity);
+        Assert.Equal(3, read.TypeOfCurrentData);
+    }
+
+    [Fact]
+    public void Encode_RefusesADataDynamicityS111DoesntHave()
+    {
+        var predictor = new CurrentPredictor(NoaaCurrentFixture.Station(DeceptionPass));
+        var dataset = S111CurrentPredictions.CreateDataset(
+            predictor, DeceptionPass, "x", DeceptionPassPosition, null, Start, Start.AddHours(1), TimeSpan.FromMinutes(6), Issued);
+
+        Assert.Throws<ArgumentException>(() => S111StationSeriesWriter.Encode(new S111StationSeriesDataset
+        {
+            IssueDate = "20260101",
+            DataDynamicity = 11,
+            Stations = dataset.Stations,
+        }));
+    }
+
     private S111StationSeriesDataset WriteAndRead(S111StationSeriesDataset dataset, string fileName)
     {
         var path = Path.Combine(_directory, fileName);

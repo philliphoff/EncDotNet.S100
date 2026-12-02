@@ -68,6 +68,13 @@ public sealed class S111StationSeriesDataset
     public int? TypeOfCurrentData { get; init; }
 
     /// <summary>
+    /// The <c>dataDynamicity</c> of the first <c>SurfaceCurrent.NN</c>
+    /// instance (S-111 Ed 2.0.0 Table 12-3 row 10, Table 12-10), or
+    /// <c>null</c> when absent. See <see cref="S111Dataset.DataDynamicity"/>.
+    /// </summary>
+    public int? DataDynamicity { get; init; }
+
+    /// <summary>
     /// The outcome of the dataset-level axis-order check on the station
     /// positions (issue #650), or <c>null</c> when there are no positions.
     /// When it is <see cref="EncDotNet.S100.DataModel.AxisOrderOutcome.Swapped"/>

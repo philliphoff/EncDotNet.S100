@@ -3,9 +3,10 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// <summary>
 /// How a water level or surface current series was produced, so a host can
 /// label every value as observed, predicted, analysed, hindcast or forecast
-/// (#1505). The numbers are S-104 Edition 2.0.0 <c>dataDynamicity</c>;
-/// <see cref="DataDynamicityCodes.FromS111TypeOfCurrentData"/> maps S-111's
-/// <c>typeOfCurrentData</c> onto them.
+/// (#1505). The numbers are S-104 Edition 2.0.0 <c>dataDynamicity</c>, which
+/// S-111 Edition 2.0.0 shares (S-111 Table 12-10);
+/// <see cref="DataDynamicityCodes.FromS111TypeOfCurrentData"/> maps S-111
+/// Edition 1.x <c>typeOfCurrentData</c> onto them.
 /// </summary>
 public enum DataDynamicity
 {

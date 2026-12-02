@@ -36,4 +36,10 @@ public enum GridConversionError
 
     /// <summary>Every value in the selected times and area is missing (land or fill values).</summary>
     NoValues,
+
+    /// <summary>
+    /// The file doesn't say at what depth its values are, and the product
+    /// must declare it (S-111 <c>surfaceCurrentDepth</c>).
+    /// </summary>
+    UnknownDepth,
 }

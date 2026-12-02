@@ -8,7 +8,7 @@ namespace EncDotNet.S100.Datasets.Pipelines.Conversion;
 /// The steps every NetCDF model grid → S-100 time-series grid conversion
 /// shares, whatever the product: choosing the times, cropping to a bounding
 /// box and resolving the issue time. <see cref="NetCdfWaterLevelConverter"/>
-/// uses them for S-104; a surface current converter for S-111 would too.
+/// uses them for S-104 and <see cref="NetCdfCurrentConverter"/> for S-111.
 /// </summary>
 internal static class GridConversion
 {
@@ -31,6 +31,30 @@ internal static class GridConversion
             SpacingLatitudinal = grid.SpacingLatitudinal,
             SpacingLongitudinal = grid.SpacingLongitudinal,
         };
+    }
+
+    /// <summary>
+    /// Checks the options every converter shares: a positive step, a time
+    /// range and a bounding box the right way round.
+    /// </summary>
+    /// <exception cref="ArgumentException">An option is out of range.</exception>
+    internal static void ValidateSelection(DateTime? from, DateTime? to, TimeSpan? step, BoundingBox? bounds, string paramName)
+    {
+        if (step is { } every && every <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(paramName, every, "The step must be positive.");
+        }
+
+        if (from is { } first && to is { } last && AsUtc(first) > AsUtc(last))
+        {
+            throw new ArgumentException("The first time to keep is after the last.", paramName);
+        }
+
+        if (bounds is { } box &&
+            (!(box.WestLongitude < box.EastLongitude) || !(box.SouthLatitude < box.NorthLatitude)))
+        {
+            throw new ArgumentException("The bounding box must have its west edge west of its east edge and its south edge south of its north edge.", paramName);
+        }
     }
 
     /// <summary>

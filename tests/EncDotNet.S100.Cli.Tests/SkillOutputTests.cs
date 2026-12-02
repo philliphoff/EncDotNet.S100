@@ -148,6 +148,28 @@ public sealed class SkillOutputTests
     }
 
     [Fact]
+    public async Task S111ConvertGuidanceSaysTheLevelIsNeverGuessed()
+    {
+        var output = new StringWriter();
+
+        var exitCode = await CliRunner.RunAsync(
+            ["--skill"],
+            new CliVersionInfo("2.4.1", "2.4.1+abc1234"),
+            new CountingUpdateChecker(),
+            new StringWriter(),
+            standardOutput: output);
+
+        Assert.Equal(0, exitCode);
+        var document = output.ToString();
+        var section = document[document.IndexOf("### `s100 s111 convert`", StringComparison.Ordinal)..];
+        Assert.Contains("The level is never guessed.", section);
+        Assert.Contains("toward which the current\nflows", section.ReplaceLineEndings("\n"));
+        Assert.Contains("--u-variable", section);
+        Assert.Contains("--depth", section);
+        Assert.Contains("| Convert surface currents on a regular grid in a NetCDF-CF model file to S-111", document);
+    }
+
+    [Fact]
     public async Task S102ConvertGuidanceCoversTextGridsAndNeverGuessesTheSign()
     {
         var output = new StringWriter();

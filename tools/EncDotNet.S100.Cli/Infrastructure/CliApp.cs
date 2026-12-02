@@ -205,6 +205,17 @@ internal static class CliApp
                     .WithExample("s104", "convert", "model.nc", "-o", "out.h5", "--vertical-datum", "MSL", "--from", "2026-11-13T00:00Z", "--to", "2026-11-14T00:00Z", "--step", "1h");
             });
 
+            config.AddBranch("s111", s111 =>
+            {
+                s111.SetDescription("S-111 (IHO S-111 surface currents) specific operations.");
+
+                s111.AddCommand<S111ConvertCommand>("convert")
+                    .WithDescription("Convert surface currents on a regular latitude/longitude grid in a NetCDF-CF model file to an S-111 regular-grid dataset (data coding format 2). Speeds become knots; directions are degrees true toward which the current flows. The level is never guessed. Model output: not for navigation.")
+                    .WithExample("s111", "convert", "uv.nc", "-o", "111ZZ00UV.h5")
+                    .WithExample("s111", "convert", "model.nc", "-o", "out.h5", "--u-variable", "water_u", "--v-variable", "water_v", "--depth", "0", "--bbox", "-1.5,50.0,-1.0,50.5")
+                    .WithExample("s111", "convert", "radar.nc", "-o", "out.h5", "--data-dynamicity", "1", "--from", "2026-11-13T00:00Z", "--to", "2026-11-14T00:00Z", "--step", "1h");
+            });
+
             config.AddBranch("nis", nis =>
             {
                 nis.SetDescription("Esri ArcGIS Maritime S-57 Nautical Information System (NIS) operations.");
