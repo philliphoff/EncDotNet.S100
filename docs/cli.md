@@ -2393,9 +2393,14 @@ WGS 84 CRS with the same zone:
 Error: The BAG's horizontal CRS is EPSG:26918 (NAD83 / UTM zone 18N), which S-102 Edition 3.0.0 doesn't allow; Table 5-1 lists only [...]. s102 convert doesn't reproject. To label the grid with the matching WGS 84 CRS, pass --horizontal-crs 32618 (WGS 84 / UTM zone 18N). [...]
 ```
 
+An ESRI ASCII grid or XYZ file whose `.prj` names such a CRS gets the same
+message, starting `The .prj file's horizontal CRS is EPSG:26918`. For an XYZ
+file the check comes before any binning.
+
 `--horizontal-crs 32618` then writes the grid's coordinates unchanged,
-labelled as WGS 84 / UTM zone 18N, and the summary has a `Relabelled:` line
-naming the BAG's CRS. There's no datum shift: NAD83 and ETRS89 differ from
+labelled as WGS 84 / UTM zone 18N. For a BAG the summary has a `Relabelled:`
+line naming the BAG's CRS; for an ASCII grid or XYZ file the CRS line says
+`(from the option; the .prj file gives 26918)`. There's no datum shift: NAD83 and ETRS89 differ from
 WGS 84 by about a metre, so decide whether that's acceptable for the data
 before relabelling it.
 

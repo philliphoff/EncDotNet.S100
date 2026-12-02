@@ -331,10 +331,17 @@ public class CoverageMetadata
     /// <summary>
     /// The full (level-0) grid footprint in the grid's native CRS
     /// (<see cref="HorizontalCRS"/>), derived from the grid origin, spacing
-    /// and point counts: from the origin to one spacing past the last grid
-    /// point on each axis.
+    /// and point counts.
     /// </summary>
     /// <remarks>
+    /// <para>
+    /// How the footprint relates to the grid points depends on the product.
+    /// S-102 grid points are cell centres (<c>dataOffsetCode</c> 5), so its
+    /// source reports the outer cell edges: half a spacing outside the outer
+    /// grid points on each axis (S-102 Ed 3.0.0 §4.2.1.1.6). The S-104, S-111
+    /// and weather sources report from the origin to one spacing past the last
+    /// grid point.
+    /// </para>
     /// <para>
     /// <see cref="BoundingBox"/> is reused here as a plain axis-aligned
     /// rectangle: <see cref="BoundingBox.SouthLatitude"/> /

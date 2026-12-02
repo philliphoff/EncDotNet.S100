@@ -46,13 +46,15 @@ and names the line.
 
 The output's CRS must be one S-102 Edition 3.0.0 Table 5-1 lists: EPSG:4326,
 a WGS 84 UTM zone (32601–32660, 32701–32760) or WGS 84 UPS (5041, 5042).
-Another CRS exits `2` before anything is written. For a NAD83 UTM zone
-(269zz), an ETRS89 UTM zone (258zz) or NAD83/ETRS89 geographic (4269, 4258),
-the message names the WGS 84 code with the same zone, such as
-`--horizontal-crs 32618` for EPSG:26918. That option relabels the
-coordinates without a datum shift; the datums differ by about a metre, so ask
-the user before passing it. The summary then has a `Relabelled:` line naming
-the BAG's CRS. The command never reprojects, so a CRS with no WGS 84
+Another CRS exits `2` before anything is written, whether it comes from the
+BAG, from an ASCII grid's or XYZ file's `.prj`, or from `--horizontal-crs`.
+For a NAD83 UTM zone (269zz), an ETRS89 UTM zone (258zz) or NAD83/ETRS89
+geographic (4269, 4258), the message names the WGS 84 code with the same
+zone, such as `--horizontal-crs 32618` for EPSG:26918. That option relabels
+the coordinates without a datum shift; the datums differ by about a metre, so
+ask the user before passing it. The summary then names the source's CRS: a
+`Relabelled:` line for a BAG, or `(from the option; the .prj file gives
+26918)` for an ASCII grid or XYZ file. The command never reprojects, so a CRS with no WGS 84
 counterpart (such as a state plane) can't be converted.
 
 For a BAG, the issue date is `--issue-date YYYYMMDD`, else the BAG metadata's
