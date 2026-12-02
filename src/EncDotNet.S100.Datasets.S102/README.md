@@ -3,7 +3,7 @@
 This package reads S-102 Bathymetric Surface datasets from HDF5 files and
 portrays their depth grids with the S-102 portrayal catalogue. It also
 validates a dataset against the S-102 Edition 3.0.0 checklist, writes S-102,
-and converts a BAG survey grid to S-102. Reference it
+and converts a BAG, an ESRI ASCII grid or XYZ soundings to S-102. Reference it
 when you need the depth and uncertainty grids directly. To open and render a
 dataset without wiring catalogues yourself, use the
 [`EncDotNet.S100`](../EncDotNet.S100/README.md) package instead.
@@ -158,6 +158,67 @@ box in degrees; for a UTM grid it projects the box first.
 
 `s100 s102 convert` runs these steps from the command line; see the
 [CLI reference](../../docs/cli.md#s102-convert).
+
+## Convert an ESRI ASCII grid or XYZ points
+
+The `EncDotNet.S100.Datasets.S102.Grids` namespace reads text formats into a
+`SurveyGrid`: depths (positive down) on a regular grid whose origin is the
+south-west cell centre, row 0 in the south. `ToS102Dataset` maps it to an
+`S102Dataset`. These formats state no sign, vertical datum or date, so the
+caller gives the sign as a `ZPositive` and the datum and date in
+`SurveyGridConversionOptions`:
+
+```csharp
+using EncDotNet.S100.Datasets.S102;
+using EncDotNet.S100.Datasets.S102.Grids;
+using EncDotNet.S100.Datasets.S102.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
+
+// z is an elevation (positive up), so depth is -z.
+SurveyGrid grid = EsriAsciiGridReader.Read("path/to/survey.asc", ZPositive.Up);
+
+S102Dataset dataset = grid.ToS102Dataset(new SurveyGridConversionOptions
+{
+    HorizontalCrs = grid.HorizontalCrs ?? 32618,   // from survey.prj, if it identifies one
+    VerticalDatum = 12,                            // Mean Lower Low Water
+    IssueDate = "20240615",
+});
+
+PureHdfWriter.Write(S102DatasetWriter.Encode(dataset), "102US00SURVEY.h5");
+```
+
+- **`EsriAsciiGridReader`** reads the header keys `ncols`, `nrows`,
+  `xllcorner` or `xllcenter`, `yllcorner` or `yllcenter`, `cellsize` (or
+  `dx` and `dy`) and `NODATA_value`, in any case. It flips the north-first
+  rows and moves a corner origin half a cell in. A `NODATA_value` or `NaN`
+  cell has no depth.
+- **`XyzReader.Scan`** reads `x y z` or `x y z uncertainty` lines, separated
+  by whitespace, commas or semicolons, with `#` comments and an optional
+  header line. It returns an `XyzScan` with the point count, the extent and
+  the `XyzLattice` the points lie on, if any. `XyzScan.ToSurveyGrid` reads
+  the file again: onto the lattice when there's no cell size or the cell size
+  equals the lattice spacing, otherwise into bins.
+- **`SoundingBinner`** bins soundings into square cells with a
+  `SoundingStatistic`: `Shoalest` (the least depth; the default for
+  navigation), `Mean` or `Deepest`. Shoalest and deepest keep the chosen
+  sounding's uncertainty; mean keeps the largest in the cell. Cell centres are
+  whole multiples of the cell size (`i = floor(x / size + 0.5)`), so grids
+  binned with one cell size line up. Empty cells have no depth and become
+  the S-102 fill value; nothing is interpolated.
+
+The path overloads read a sidecar `.prj` file (the source's name with the
+extension `.prj`) and identify its EPSG code the way `BagReader` identifies a
+BAG's, including ESRI-style WKT such as `WGS_1984_UTM_Zone_18N`. When there's
+no `.prj` or it isn't identified, `SurveyGrid.HorizontalCrs` is `null` and
+`ToS102Dataset` needs the CRS in its options.
+
+The points of an XYZ file lie on a lattice when each axis has at least two
+distinct values, every value is within 5% of a spacing of a lattice node,
+there are at least as many nodes as points but no more than ten times as
+many, and no two points share a node. Lines are streamed and read twice, so
+memory is proportional to the grid, not to the number of points; a grid
+larger than `SurveyGrid.MaxCells` (2^28 cells) is refused. Malformed input
+throws `GridFileFormatException`, with the line number when there's one.
 
 ## Main types
 
