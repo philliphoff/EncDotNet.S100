@@ -1,7 +1,7 @@
 using System.Globalization;
-using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.NetCdf;
+using EncDotNet.S100.Datasets.Pipelines.Conversion;
 using EncDotNet.S100.Datasets.S104.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
 using Spectre.Console.Cli;
@@ -17,9 +17,10 @@ namespace EncDotNet.S100.Cli.Commands;
 /// <remarks>
 /// <para>
 /// A thin driver: <see cref="NetCdfWaterLevelGrid"/> reads the grid,
-/// <see cref="NetCdfWaterLevelConversion"/> picks the times and nodes and
-/// derives the trends, and <see cref="S104GriddedWriter"/> encodes the
-/// result. The heights are written as the file gives them, in metres; the
+/// <see cref="NetCdfWaterLevelConverter"/> picks the times and nodes, the
+/// issue time and the metadata and derives the trends, and
+/// <see cref="S104GriddedWriter"/> encodes the result. The command names its
+/// own options in the converter's errors. The heights are written as the file gives them, in metres; the
 /// vertical datum is the user's statement of what they're relative to.
 /// </para>
 /// <para>
@@ -30,23 +31,29 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </remarks>
 internal sealed class S104ConvertCommand : Command<S104ConvertCommandSettings>
 {
+    /// <summary>How the command names itself in <c>methodWaterLevelProduct</c>.</summary>
+    internal const string ConvertedBy = "EncDotNet.S100 s100 s104 convert";
+
     public override int Execute(CommandContext context, S104ConvertCommandSettings settings, CancellationToken cancellationToken)
     {
         try
         {
             using var grid = NetCdfWaterLevelGrid.Open(settings.InputPath, settings.Variable);
-            var (issued, issueSource) = IssueTime(settings, grid);
-            var options = new NetCdfWaterLevelConversion.Options(
-                settings.VerticalDatumCode,
-                settings.DataDynamicity,
-                issued,
-                settings.TrendThreshold,
-                settings.FromUtc,
-                settings.ToUtc,
-                settings.StepSpan,
-                settings.Bounds,
-                Path.GetFileName(settings.InputPath));
-            var dataset = NetCdfWaterLevelConversion.Convert(grid, options, cancellationToken);
+            var options = new S104ConversionOptions
+            {
+                VerticalDatum = settings.VerticalDatumCode,
+                DataDynamicity = settings.DataDynamicity,
+                TrendThreshold = settings.TrendThreshold,
+                From = settings.FromUtc,
+                To = settings.ToUtc,
+                Step = settings.StepSpan,
+                Bounds = settings.Bounds,
+                IssueTime = settings.IssueUtc,
+                SourceName = Path.GetFileName(settings.InputPath),
+                ConvertedBy = ConvertedBy,
+            };
+            var result = NetCdfWaterLevelConverter.Convert(grid, options, cancellationToken);
+            var dataset = result.Dataset;
             var encoded = S104GriddedWriter.Encode(dataset);
 
             var path = Path.GetFullPath(settings.OutputPath);
@@ -57,26 +64,25 @@ internal sealed class S104ConvertCommand : Command<S104ConvertCommandSettings>
 
             PureHdfWriter.Write(encoded, path);
 
-            var first = dataset.Coverages[0];
-            var last = dataset.Coverages[^1];
-            var step = dataset.Coverages.Count > 1 ? last.TimePoint - dataset.Coverages[^2].TimePoint : TimeSpan.Zero;
-            var every = step > TimeSpan.Zero
-                ? string.Create(CultureInfo.InvariantCulture, $" every {step.TotalMinutes:0.##} min.")
+            var first = result.Times[0];
+            var last = result.Times[^1];
+            var every = result.Times.Count > 1
+                ? string.Create(CultureInfo.InvariantCulture, $" every {(last - result.Times[^2]).TotalMinutes:0.##} min.")
                 : ".";
             Console.Error.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
-                $"Wrote {path}: {dataset.Coverages.Count} time step(s) of '{grid.VariableName}' on a {first.NumPointsLatitudinal} × {first.NumPointsLongitudinal} grid, {first.TimePoint:yyyy-MM-dd'T'HH:mm'Z'} to {last.TimePoint:yyyy-MM-dd'T'HH:mm'Z'}{every}"));
+                $"Wrote {path}: {result.Times.Count} time step(s) of '{grid.VariableName}' on a {result.Grid.NumRows} × {result.Grid.NumColumns} grid, {first:yyyy-MM-dd'T'HH:mm'Z'} to {last:yyyy-MM-dd'T'HH:mm'Z'}{every}"));
             Console.Error.WriteLine(
                 $"Heights in metres ({Describe(grid)}), written as relative to vertical datum {settings.VerticalDatumCode} ({VerticalDatums.GetLabel(settings.VerticalDatumCode)}) as given; not shifted.");
             Console.Error.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
-                $"Issue time {issued:yyyy-MM-dd'T'HH:mm:ss'Z'} ({issueSource}); dataDynamicity {settings.DataDynamicity}; trends from consecutive heights, threshold {settings.TrendThreshold:0.###} m/h."));
+                $"Issue time {result.IssueTime:yyyy-MM-dd'T'HH:mm:ss'Z'} ({Describe(result.IssueTimeSource)}); dataDynamicity {settings.DataDynamicity}; trends from consecutive heights, threshold {settings.TrendThreshold:0.###} m/h."));
             Console.Error.WriteLine("Model output, not an official product. Not for navigation.");
             return 0;
         }
-        catch (NetCdfWaterLevelConversion.ConversionException ex)
+        catch (GridConversionException ex)
         {
-            return Fail("Error", ex.Message, 2);
+            return Fail("Error", Describe(ex), 2);
         }
         catch (Exception ex) when (ex is CfConventionsException or NetCdfFormatException or ArgumentException)
         {
@@ -92,31 +98,28 @@ internal sealed class S104ConvertCommand : Command<S104ConvertCommandSettings>
         }
     }
 
-    private static (DateTime Time, string Source) IssueTime(S104ConvertCommandSettings settings, NetCdfWaterLevelGrid grid)
+    /// <summary>The converter's error, naming this command's options.</summary>
+    internal static string Describe(GridConversionException error) => error.Error switch
     {
-        if (settings.IssueUtc is { } given)
-        {
-            return (given, "--issue");
-        }
+        GridConversionError.StepNotInFile =>
+            $"{error.Detail}; --step must be a multiple of the file's time step, and the file can't skip a step it picks.",
+        GridConversionError.UnevenSteps when error.SuggestedStep is { } step =>
+            $"{error.Detail}; pick an even subset with --step (for example --step {step.TotalMinutes.ToString("0.##", CultureInfo.InvariantCulture)}m) or a shorter --from/--to range.",
+        GridConversionError.StepNotEncodable =>
+            $"{error.Detail} Pick a subset with --step.",
+        GridConversionError.NoNodeInBounds when error.Bounds is { } box =>
+            string.Create(CultureInfo.InvariantCulture, $"--bbox {box.WestLongitude},{box.SouthLatitude},{box.EastLongitude},{box.NorthLatitude} holds no grid node; {error.Detail}"),
+        _ => error.Message,
+    };
 
-        if (grid.ReferenceTime is { } reference)
-        {
-            return (reference, "the file's forecast_reference_time");
-        }
-
-        if (grid.DateIssued is { } issued)
-        {
-            return (issued, "the file's date_issued");
-        }
-
-        if (grid.DateCreated is { } created)
-        {
-            return (created, "the file's date_created");
-        }
-
-        var now = DateTime.UtcNow;
-        return (new DateTime(now.Ticks - (now.Ticks % TimeSpan.TicksPerSecond), DateTimeKind.Utc), "now: the file has no forecast_reference_time, date_issued or date_created");
-    }
+    private static string Describe(IssueTimeSource source) => source switch
+    {
+        IssueTimeSource.Options => "--issue",
+        IssueTimeSource.ForecastReferenceTime => "the file's forecast_reference_time",
+        IssueTimeSource.DateIssued => "the file's date_issued",
+        IssueTimeSource.DateCreated => "the file's date_created",
+        _ => "now: the file has no forecast_reference_time, date_issued or date_created",
+    };
 
     private static string Describe(NetCdfWaterLevelGrid grid)
     {

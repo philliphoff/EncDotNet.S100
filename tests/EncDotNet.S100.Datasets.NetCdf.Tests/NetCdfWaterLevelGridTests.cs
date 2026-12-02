@@ -1,4 +1,4 @@
-using EncDotNet.S100.Datasets.Weather;
+using EncDotNet.S100.Pipelines.Coverage;
 using static EncDotNet.S100.TestSupport.NetCdfFixtures;
 
 namespace EncDotNet.S100.Datasets.NetCdf.Tests;
@@ -193,7 +193,7 @@ public sealed class NetCdfWaterLevelGridTests : IDisposable
     {
         var path = WriteCurvilinearWaterLevelNetCdf4(PathFor("roms.nc"));
 
-        var error = Assert.Throws<UnsupportedWeatherGridException>(() => NetCdfWaterLevelGrid.Open(path, "zeta"));
+        var error = Assert.Throws<UnsupportedGridException>(() => NetCdfWaterLevelGrid.Open(path, "zeta"));
 
         Assert.Contains("curvilinear", error.Message);
     }
@@ -203,9 +203,21 @@ public sealed class NetCdfWaterLevelGridTests : IDisposable
     {
         var path = WriteUnstructuredWaterLevelNetCdf4(PathFor("fvcom.nc"));
 
-        var error = Assert.Throws<UnsupportedWeatherGridException>(() => NetCdfWaterLevelGrid.Open(path));
+        var error = Assert.Throws<UnsupportedGridException>(() => NetCdfWaterLevelGrid.Open(path));
 
         Assert.Contains("unstructured mesh", error.Message);
+        Assert.DoesNotContain("weather", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void A_regional_grid_across_the_antimeridian_is_refused_without_naming_weather()
+    {
+        var path = WriteWaterLevelNetCdf4(PathFor("dateline.nc"), grid: new Grid(50.0, 179.8, 0.1, 4, 6, Steps: 2, StepHours: 1));
+
+        var error = Assert.Throws<UnsupportedGridException>(() => NetCdfWaterLevelGrid.Open(path));
+
+        Assert.Contains("antimeridian", error.Message);
+        Assert.DoesNotContain("weather", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

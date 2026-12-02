@@ -8,8 +8,9 @@ namespace EncDotNet.S100.Datasets.NetCdf;
 /// A water level (sea surface height) variable of a NetCDF-CF model file on a
 /// regular latitude/longitude grid: the grid, the valid times, and the
 /// heights at each time in metres, read when asked for. It's the input of
-/// <c>s100 s104 convert</c>, and is kept apart from the weather grid model:
-/// a water level isn't a weather parameter.
+/// <c>NetCdfWaterLevelConverter</c> in EncDotNet.S100.Datasets.Pipelines
+/// (and <c>s100 s104 convert</c>), and is kept apart from the weather grid
+/// model: a water level isn't a weather parameter.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -33,7 +34,7 @@ namespace EncDotNet.S100.Datasets.NetCdf;
 /// Curvilinear grids (2-D latitude and longitude, as ROMS writes), unstructured
 /// meshes (latitude and longitude along one node dimension, or a UGRID
 /// <c>mesh</c>, as FVCOM writes), projected grids and uneven spacing throw
-/// <see cref="UnsupportedWeatherGridException"/>. A variable with several
+/// <see cref="UnsupportedGridException"/>. A variable with several
 /// levels along another dimension throws <see cref="NotSupportedException"/>;
 /// dimensions of length 1 are allowed.
 /// </para>
@@ -157,7 +158,7 @@ public sealed class NetCdfWaterLevelGrid : IDisposable
     /// isn't there, isn't on the grid or has no length units, or no variable
     /// has a water level standard name.
     /// </exception>
-    /// <exception cref="UnsupportedWeatherGridException">The grid isn't a regular latitude/longitude grid.</exception>
+    /// <exception cref="UnsupportedGridException">The grid isn't a regular latitude/longitude grid.</exception>
     /// <exception cref="NotSupportedException">The variable has several levels.</exception>
     public static NetCdfWaterLevelGrid Open(string path, string? variableName = null)
     {
@@ -172,7 +173,7 @@ public sealed class NetCdfWaterLevelGrid : IDisposable
     /// <returns>The grid; dispose it to close the file.</returns>
     /// <exception cref="NetCdfFormatException">The stream isn't NetCDF this reader supports.</exception>
     /// <exception cref="CfConventionsException">See <see cref="Open(string, string?)"/>.</exception>
-    /// <exception cref="UnsupportedWeatherGridException">The grid isn't a regular latitude/longitude grid.</exception>
+    /// <exception cref="UnsupportedGridException">The grid isn't a regular latitude/longitude grid.</exception>
     /// <exception cref="NotSupportedException">The variable has several levels.</exception>
     public static NetCdfWaterLevelGrid Open(Stream stream, string? variableName = null, bool leaveOpen = false) =>
         Read(NetCdfFile.Open(stream, leaveOpen), variableName);
@@ -185,7 +186,7 @@ public sealed class NetCdfWaterLevelGrid : IDisposable
     /// <param name="variableName">The variable to read, or <see langword="null"/> to find one by <see cref="StandardNames"/>.</param>
     /// <returns>The grid.</returns>
     /// <exception cref="CfConventionsException">See <see cref="Open(string, string?)"/>.</exception>
-    /// <exception cref="UnsupportedWeatherGridException">The grid isn't a regular latitude/longitude grid.</exception>
+    /// <exception cref="UnsupportedGridException">The grid isn't a regular latitude/longitude grid.</exception>
     /// <exception cref="NotSupportedException">The variable has several levels.</exception>
     public static NetCdfWaterLevelGrid Read(NetCdfFile file, string? variableName = null)
     {
@@ -261,7 +262,7 @@ public sealed class NetCdfWaterLevelGrid : IDisposable
         CfGrid.RequireOneDimensional(latitude, longitude);
         if (string.Equals(latitude.Dimensions[0].Name, longitude.Dimensions[0].Name, StringComparison.Ordinal))
         {
-            throw new UnsupportedWeatherGridException(
+            throw new UnsupportedGridException(
                 $"The grid is an unstructured mesh: latitude and longitude ({latitude}, {longitude}) run along the same dimension, as FVCOM and ADCIRC nodes do. " +
                 "Only regular latitude/longitude grids, with 1-D latitude and longitude along their own dimensions, are supported.");
         }
@@ -324,7 +325,17 @@ public sealed class NetCdfWaterLevelGrid : IDisposable
             longitudes[0],
             CfGrid.RegularIncrement(latitude, latitudes),
             CfGrid.RegularIncrement(longitude, longitudes));
-        var layout = WeatherGridLayout.Create(native);
+        WeatherGridLayout layout;
+        try
+        {
+            layout = WeatherGridLayout.Create(native);
+        }
+        catch (UnsupportedWeatherGridException e)
+        {
+            // The layout is shared with the weather model; a water level grid
+            // reports the same reason under the neutral type.
+            throw new UnsupportedGridException(e.Message, e);
+        }
 
         return new NetCdfWaterLevelGrid(
             file,
@@ -385,7 +396,7 @@ public sealed class NetCdfWaterLevelGrid : IDisposable
     {
         if (variable.FindAttribute("mesh") is not null || variable.FindAttribute("location") is not null)
         {
-            throw new UnsupportedWeatherGridException(
+            throw new UnsupportedGridException(
                 $"Variable '{variable.Name}' is on an unstructured (UGRID) mesh ('mesh'/'location' attributes). Only regular latitude/longitude grids are supported.");
         }
 

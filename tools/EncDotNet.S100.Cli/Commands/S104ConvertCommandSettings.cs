@@ -2,7 +2,9 @@ using System.ComponentModel;
 using System.Globalization;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.Pipelines.Conversion;
 using EncDotNet.S100.Datasets.S104.Writing;
+using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Tides;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -17,7 +19,7 @@ namespace EncDotNet.S100.Cli.Commands;
 internal sealed class S104ConvertCommandSettings : CommandSettings
 {
     /// <summary>The default <c>waterLevelTrendThreshold</c>, in metres per hour.</summary>
-    internal const double DefaultTrendThreshold = 0.2;
+    internal const double DefaultTrendThreshold = S104ConversionOptions.DefaultTrendThreshold;
 
     [CommandArgument(0, "<input>")]
     [Description("The NetCDF-CF model file (.nc, NetCDF-3 or NetCDF-4) holding water level on a regular latitude/longitude grid.")]
@@ -33,8 +35,8 @@ internal sealed class S104ConvertCommandSettings : CommandSettings
 
     [CommandOption("--data-dynamicity <CODE>")]
     [Description("The S-104 dataDynamicity: 1 observation, 2 astronomical prediction, 3 analysis or hybrid, 5 hydrodynamic forecast (default). 4 (hindcast) was dropped in S-104 Edition 2.0.0.")]
-    [DefaultValue(5)]
-    public int DataDynamicity { get; init; } = 5;
+    [DefaultValue(S104ConversionOptions.DefaultDataDynamicity)]
+    public int DataDynamicity { get; init; } = S104ConversionOptions.DefaultDataDynamicity;
 
     [CommandOption("--variable <NAME>")]
     [Description("The water level variable to read. Default: the variable whose CF standard_name is sea_surface_height_above_geoid, _above_mean_sea_level, _above_geopotential_datum, _above_reference_datum, water_surface_height_above_reference_datum or sea_surface_height.")]
@@ -145,7 +147,7 @@ internal sealed class S104ConvertCommandSettings : CommandSettings
     internal int VerticalDatumCode => TryParseVerticalDatum(VerticalDatum, out var code) ? code : 0;
 
     /// <summary>The bounding box given, or <see langword="null"/>.</summary>
-    internal (double West, double South, double East, double North)? Bounds =>
+    internal BoundingBox? Bounds =>
         Bbox is not null && TryParseBbox(Bbox, out var box) ? box : null;
 
     /// <summary>The first time given, in UTC, or <see langword="null"/>.</summary>
@@ -189,9 +191,9 @@ internal sealed class S104ConvertCommandSettings : CommandSettings
         return true;
     }
 
-    internal static bool TryParseBbox(string text, out (double West, double South, double East, double North) box)
+    internal static bool TryParseBbox(string text, out BoundingBox box)
     {
-        box = default;
+        box = new BoundingBox(0, 0, 0, 0);
         if (!CompositeViewportBuilder.TryParseDoubles(text, 4, out var values))
         {
             return false;
@@ -202,7 +204,7 @@ internal sealed class S104ConvertCommandSettings : CommandSettings
             return false;
         }
 
-        box = (values[0], values[1], values[2], values[3]);
+        box = new BoundingBox(values[1], values[0], values[3], values[2]);
         return true;
     }
 

@@ -22,9 +22,16 @@ month. For package versions and release assets, see
   converted to metres but not shifted. `--bbox`, `--from`, `--to` and
   `--step` cut the grid and times, trends are derived from neighbouring
   heights, and the dataset says it's model output, not for navigation.
-  Curvilinear and unstructured grids (ROMS, FVCOM) are refused. The pieces are
-  in the libraries: `NetCdfWaterLevelGrid` reads the grid, and
-  `S104WaterLevelTrends` derives trends for `S104GriddedWriter`
+  Curvilinear and unstructured grids (ROMS, FVCOM) are refused. The
+  conversion is in the library, for any host:
+  `NetCdfWaterLevelConverter.Convert` (`EncDotNet.S100.Datasets.Pipelines`)
+  takes a `NetCdfWaterLevelGrid` and `S104ConversionOptions` and returns the
+  dataset with the times, grid and issue-time source it chose, or throws
+  `GridConversionException`; `S104WaterLevelTrends` derives the trends and
+  `S104GriddedWriter` encodes the result. Grids neither NetCDF reader can
+  handle throw `UnsupportedGridException` (in `EncDotNet.S100.Core`), which
+  `UnsupportedWeatherGridException` now derives from; the water level reader
+  throws it directly, and the grid messages no longer say "weather grid"
   ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 
 ## November 2026

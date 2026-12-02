@@ -227,11 +227,13 @@ var withTrends = S104WaterLevelTrends.Derive(coverages, thresholdMetresPerHour: 
 one, and a one-sided difference at the ends or next to a missing height. A
 node with no height, or no neighbour with one, gets 0 (unknown), as does a
 dataset with one step. `FromNeighbours` works on one step and its neighbours,
-for a producer that keeps steps the dataset leaves out (`s100 s104 convert`
-uses the file's own neighbours when `--step` skips steps), and `Classify`
-classifies one rate. Readers never recompute trends; these are for writing.
-`s100 s104 convert` builds a gridded dataset this way from NetCDF model output
-(see [Command-line rendering](../../docs/cli.md#s104-convert)).
+for a producer that keeps steps the dataset leaves out
+(`NetCdfWaterLevelConverter` uses the file's own neighbours when its step
+skips steps), and `Classify` classifies one rate. Readers never recompute
+trends; these are for writing. `NetCdfWaterLevelConverter` in
+`EncDotNet.S100.Datasets.Pipelines` builds a gridded dataset this way from
+NetCDF model output, and `s100 s104 convert` calls it (see
+[Command-line rendering](../../docs/cli.md#s104-convert)).
 
 ## Main types
 

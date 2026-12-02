@@ -1,5 +1,5 @@
 using System.Globalization;
-using EncDotNet.S100.Datasets.Weather;
+using EncDotNet.S100.Pipelines.Coverage;
 
 namespace EncDotNet.S100.Datasets.NetCdf;
 
@@ -47,7 +47,7 @@ internal static class CfGrid
     {
         if (latitude.Dimensions.Count >= 2 || longitude.Dimensions.Count >= 2)
         {
-            throw new UnsupportedWeatherGridException(
+            throw new UnsupportedGridException(
                 $"The grid is curvilinear: latitude and longitude are 2-D variables ({latitude}, {longitude}). Only regular latitude/longitude grids, with 1-D latitude and longitude coordinates, are supported.");
         }
 
@@ -79,7 +79,7 @@ internal static class CfGrid
         if (string.Equals(gridType, "latitude_longitude", StringComparison.OrdinalIgnoreCase))
             return;
 
-        throw new UnsupportedWeatherGridException(
+        throw new UnsupportedGridException(
             $"Variable '{variable.Name}' is on a projected grid (grid_mapping '{first}', grid_mapping_name '{gridType ?? "unknown"}'). Only regular latitude/longitude grids are supported; projected grids such as Lambert conformal or polar stereographic need reprojection, which isn't supported yet.");
     }
 
@@ -142,7 +142,7 @@ internal static class CfGrid
         var values = UnpackCoordinate(coordinate, file.ReadAll(coordinate));
         if (values.Length < 2)
         {
-            throw new UnsupportedWeatherGridException(
+            throw new UnsupportedGridException(
                 string.Create(CultureInfo.InvariantCulture,
                     $"The '{coordinate.Name}' coordinate has {values.Length} point(s); a grid needs at least two along latitude and longitude to know its spacing."));
         }
@@ -168,7 +168,7 @@ internal static class CfGrid
             double step = values[i] - values[i - 1];
             if (!double.IsFinite(step) || Math.Abs(step - increment) > tolerance)
             {
-                throw new UnsupportedWeatherGridException(
+                throw new UnsupportedGridException(
                     string.Create(CultureInfo.InvariantCulture,
                         $"The '{coordinate.Name}' coordinate isn't evenly spaced (step {step:0.######}° between points {i - 1} and {i}, against {increment:0.######}° on average), so the grid isn't a regular latitude/longitude grid (it may be a Gaussian grid). Only regular grids are supported."));
             }

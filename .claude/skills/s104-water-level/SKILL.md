@@ -29,7 +29,8 @@ description: |
   `Validation/S104DatasetRules`. Its README is the reference, especially
   the Portrayal section.
 - `src/EncDotNet.S100.Datasets.Pipelines/`: `S104DatasetProcessor`,
-  `Sampling/S104CoverageSamplers`, `S104FeatureDescriber`.
+  `Sampling/S104CoverageSamplers`, `S104FeatureDescriber`,
+  `Conversion/NetCdfWaterLevelConverter` (NetCDF → S-104).
 - Tests: `tests/EncDotNet.S100.Datasets.S104.Tests/` (reader, writer,
   sampler); `tests/EncDotNet.S100.Pipelines.Tests/S104*.cs` (processor,
   `S104CoverageStyleTests`); `tests/EncDotNet.S100.VisualRegression.Tests/
@@ -85,9 +86,10 @@ description: |
 9. Trends for writers: `Writing/S104WaterLevelTrends` (rise over
    `trendInterval` vs `waterLevelTrendThreshold`, shared with
    `S104TidePredictions`); `Derive`/`FromNeighbours` give 0 (unknown) where
-   no neighbour has a height. NetCDF → S-104 is `s100 s104 convert`
-   (`NetCdfWaterLevelGrid` in Datasets.NetCdf + CLI
-   `NetCdfWaterLevelConversion`): regular lat/lon grids only, the vertical
+   no neighbour has a height. NetCDF → S-104 is
+   `NetCdfWaterLevelGrid` (Datasets.NetCdf) + `NetCdfWaterLevelConverter`
+   (Datasets.Pipelines `Conversion`, errors as `GridConversionException`),
+   called by `s100 s104 convert`: regular lat/lon grids only, the vertical
    datum is required and never guessed, heights are never shifted.
 
 ## Portrayal is SoundCharts' own, by design

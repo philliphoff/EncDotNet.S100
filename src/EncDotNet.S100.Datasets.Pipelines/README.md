@@ -94,6 +94,8 @@ more detail.
   [Validation](#validation).
 - The pick services in the `.Query` namespace and the dataset catalog in
   `.Catalog`. See [Pick services and dataset catalog](#pick-services-and-dataset-catalog).
+- **`NetCdfWaterLevelConverter`**: converts NetCDF model water level to an
+  S-104 dataset. See [Convert NetCDF water level to S-104](#convert-netcdf-water-level-to-s-104).
 
 Some of these types, including `IDatasetProcessor`, `ILiveDatasetProcessor`,
 `DatasetProcessorOwner`, `MapPresentationState`, `MapDataset` and the S-98
@@ -394,6 +396,74 @@ S-100, with an application portrayal (`NHC tropical cyclone GIS data`).
 whatever the file is called, and `MatchFolder` claims a folder of NHC forecast
 zips for one storm. The wind radii and best track zips aren't claimed on their
 own.
+
+## Convert NetCDF water level to S-104
+
+`NetCdfWaterLevelConverter` (namespace `.Conversion`) turns water level on a
+regular latitude/longitude grid in a NetCDF-CF model file into an S-104
+Edition 2.0.0 regular-grid dataset (data coding format 2), ready for
+`S104GriddedWriter`. `s100 s104 convert` is a thin caller of it, and any other
+host can call it the same way
+([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
+
+```csharp
+using EncDotNet.S100.Datasets.NetCdf;
+using EncDotNet.S100.Datasets.Pipelines.Conversion;
+using EncDotNet.S100.Datasets.S104.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
+using EncDotNet.S100.Pipelines;
+
+using var grid = NetCdfWaterLevelGrid.Open("zos.nc");
+var result = NetCdfWaterLevelConverter.Convert(grid, new S104ConversionOptions
+{
+    VerticalDatum = 3, // mean sea level: what the file's heights are relative to
+    Bounds = new BoundingBox(50.0, -1.5, 50.5, -1.0),
+    Step = TimeSpan.FromHours(1),
+    SourceName = "zos.nc",
+});
+
+PureHdfWriter.Write(S104GriddedWriter.Encode(result.Dataset), "104ZZ00ZOS.h5");
+Console.WriteLine($"{result.Times.Count} steps, issued {result.IssueTime:u} ({result.IssueTimeSource})");
+```
+
+- **Datum.** `VerticalDatum` is required and written as given. The converter
+  never guesses it and never shifts the heights: they're the file's values in
+  metres.
+- **Times.** `From` and `To` (UTC; a time of unspecified kind is read as
+  UTC) limit the times, and `Step` keeps one every step from the first, as a
+  multiple of the file's step. Without `Step` the times kept must be evenly
+  spaced. S-104 needs a step of whole seconds, at most 65,535.
+- **Area.** `Bounds` keeps the grid nodes in a WGS-84 box.
+- **Trends.** Each node's trend comes from `S104WaterLevelTrends.FromNeighbours`
+  with the file's own neighbouring times, also those outside `From`/`To` or
+  between the times `Step` picks. `TrendThreshold` (default 0.2 m/h) is the
+  `waterLevelTrendThreshold`; `trendInterval` is 60 minutes.
+- **Metadata.** `DataDynamicity` defaults to 5 (hydrodynamic forecast); 4 is
+  refused. The issue time is `IssueTime`, else the file's
+  `forecast_reference_time`, `date_issued` or `date_created`, else now
+  (`TimeProvider`); `IssueTimeSource` says which. `methodWaterLevelProduct`
+  starts with `MethodPrefix`, names the model, `SourceName`, the variable and
+  `ConvertedBy`, and says the dataset isn't an official product and isn't for
+  navigation.
+
+`S104ConversionResult` carries the dataset, the issue time and its source,
+the times kept and their `Step`, and the `Grid` of the nodes kept.
+
+Errors:
+
+| Exception | When |
+|---|---|
+| `ArgumentException` | An option is out of range: an unknown vertical datum code, a data dynamicity other than 1, 2, 3 or 5, a negative trend threshold, a step that isn't positive, or a time range or box the wrong way round. |
+| `GridConversionException` | The times or area hold nothing, the times are uneven or out of order, the step can't be kept or written, or every height kept is missing. `Error` says which. The message names what to change in the options' terms; `Detail`, `SuggestedStep` and `Bounds` let a host word it with its own option names, as `s100 s104 convert` does. |
+
+Grids the reader can't handle (curvilinear, unstructured, projected, several
+levels) fail earlier, in `NetCdfWaterLevelGrid`, with
+`UnsupportedGridException` or `NotSupportedException`.
+
+The time selection, cropping and issue-time rules are shared, internally, by
+any NetCDF grid to S-100 conversion. S-111 surface currents from NetCDF
+would add a `NetCdfCurrentConverter` with its own options and result on the
+same steps.
 
 ## Sources that aren't files
 
