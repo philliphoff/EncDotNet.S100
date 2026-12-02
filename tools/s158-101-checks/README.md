@@ -43,7 +43,7 @@ Don't commit the `.xlsx`: it is an IHO publication.
 ## Scripts
 
 The workbook reader is shared with the S-158:100 generator and lives in
-[`tools/s158-xlsx/s158_xlsx.py`](../s158-xlsx/s158_xlsx.py). It reads a
+[`tools/s158-xlsx/s158_xlsx.py`](https://github.com/philliphoff/EncDotNet.S100/blob/main/tools/s158-xlsx/s158_xlsx.py). It reads a
 check sheet's data columns, found by header text, plus sheet and edition
 helpers and C# literal helpers.
 
