@@ -77,15 +77,23 @@ PureHdfWriter.Write(S102DatasetWriter.Encode(dataset), "102ZZ00EXAMPLE.h5");
 
 The writer takes one coverage, with values row-major from the south row, depths
 in metres positive down, and `S102DatasetWriter.FillValue` (1,000,000) for a
-cell without data. The horizontal CRS is geographic, such as EPSG:4326, or a
-UTM zone on WGS 84, NAD83 or ETRS89. The vertical datum must be an S-100 code
-that S-102 allows (1 to 30, or 44); the writer never assumes one.
+cell without data. The horizontal CRS must be one that S-102 Edition 3.0.0
+§5.2, Table 5-1 lists: EPSG:4326, a WGS 84 UTM zone (EPSG:32601 to 32660 and
+32701 to 32760) or WGS 84 UPS North or South (EPSG:5041, 5042).
+`S102HorizontalCrs.IsAllowed` tells you whether a code is one of them. The
+writer doesn't reproject. It refuses another CRS, such as a NAD83 (269zz) or
+ETRS89 (258zz) UTM zone, and the message names the WGS 84 CRS with the same
+zone (`S102HorizontalCrs.Wgs84Equivalent`). Labelling a NAD83 or ETRS89 grid
+with that code keeps its coordinates without a datum shift, about a metre
+off, so it's the data producer's decision. The vertical datum must be an
+S-100 code that S-102 allows (1 to 30, or 44); the writer never assumes one.
 
 The file declares `INT.IHO.S-102.3.0.0` and has:
 
 - The root attributes of S-102 Table 10-2, including `verticalCS` 6498 (depth,
-  metres, down) and a bounding box in degrees. For a UTM grid, the box is the
-  grid's footprint projected back along its edges.
+  metres, down) and a bounding box in degrees. For a UTM or UPS grid, the box
+  is the grid's footprint projected back along its edges; a UPS grid that
+  holds the pole reaches it and spans every longitude.
 - `Group_F` with the `depth` and `uncertainty` rows of Table 10-3.
 - `BathymetryCoverage` with the Table 10-4 attributes and `axisNames`, one
   `BathymetryCoverage.01` instance with the grid's origin, spacing, size and
@@ -97,7 +105,7 @@ half a cell outside the outer grid points. The writer doesn't write
 `QualityOfBathymetryCoverage` or `geographicIdentifier`, which S-102 doesn't
 use. `Encode` throws `ArgumentException` when the dataset can't be written:
 values that don't match the grid size, a spacing that isn't positive, a
-missing vertical datum or issue date, an unsupported CRS, a grid outside its
+missing vertical datum or issue date, a CRS Table 5-1 doesn't list, a grid outside its
 CRS's range, `NaN` or infinite values, or more than one coverage.
 
 ## Convert a BAG
@@ -116,8 +124,12 @@ using var file = PureHdfFile.Open("path/to/survey.bag");
 BagSurface surface = BagReader.Read(file);
 
 // Give what the metadata doesn't identify; null keeps the BAG's value.
+// A NAD83 or ETRS89 UTM grid needs a CRS from S-102 Table 5-1: relabelling
+// it as the WGS 84 zone skips the datum shift, so decide that for your data.
+int? crs = surface.HorizontalCrs;
 S102Dataset dataset = surface.ToS102Dataset(new BagConversionOptions
 {
+    HorizontalCrs = crs is { } code && !S102HorizontalCrs.IsAllowed(code) ? S102HorizontalCrs.Wgs84Equivalent(code) : null,
     VerticalDatum = surface.VerticalDatum is null ? 12 : null,   // Mean Lower Low Water
 });
 
@@ -154,7 +166,8 @@ value for both, and a null uncertainty becomes the fill value. It throws
 an abbreviation (`MLLW`, `LAT`, `MSL`, …) into a code S-102 allows. It
 refuses names that don't identify one datum, such as `Chart Datum`.
 `S102GridCrop.Crop` keeps the cells of a one-coverage dataset that overlap a
-box in degrees; for a UTM grid it projects the box first.
+box in degrees; for a UTM or UPS grid it projects the box first. It doesn't
+need a Table 5-1 CRS, so it also crops a NAD83 or ETRS89 UTM grid.
 
 `s100 s102 convert` runs these steps from the command line; see the
 [CLI reference](../../docs/cli.md#s102-convert).
@@ -182,6 +195,10 @@ box in degrees; for a UTM grid it projects the box first.
 - **`S102DatasetWriter`** (`EncDotNet.S100.Datasets.S102.Writing`): encodes
   an `S102Dataset` as S-102 Edition 3.0.0 HDF5. See
   [Write a dataset](#write-a-dataset).
+- **`S102HorizontalCrs`**: the horizontal CRSs S-102 Ed 3.0.0 Table 5-1
+  allows (`IsAllowed`), the WGS 84 CRS matching a NAD83 or ETRS89 one
+  (`Wgs84Equivalent`), and CRS names for messages. The writer and rule
+  `S102-R-3.1` both use it.
 - **`BagReader`** and **`BagSurface`** (`EncDotNet.S100.Datasets.S102.Bag`):
   read a single-resolution BAG and map it to an `S102Dataset`. See
   [Convert a BAG](#convert-a-bag).
@@ -272,7 +289,7 @@ foreach (var finding in report.Findings)
 |---------|----------|--------|
 | `S102-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. |
 | `S102-R-2.1` | Error | The fill value in `Depth` and `Uncertainty` is exactly `1_000_000f`. `NaN` and ±`Infinity` aren't allowed as substitutes. |
-| `S102-R-3.1` | Warning | `HorizontalCRS`, when set, is a recognised EPSG code: 4326, 4269 or a WGS 84 UTM zone. |
+| `S102-R-3.1` | Warning | `HorizontalCRS`, when set, is a CRS from S-102 Ed 3.0.0 Table 5-1: 4326, a WGS 84 UTM zone (32601 to 32660, 32701 to 32760) or WGS 84 UPS (5041, 5042), the CRSs `S102DatasetWriter` writes. A file on another CRS, such as NAD83, is still read. |
 | `S102-R-3.2` | Warning | `IssueDate`, when set, is an ISO 8601 date or date-time, basic (`20260902`) or extended (`2026-09-02`). |
 | `S102-R-3.3` | Warning | `IssueTime`, when set, is an ISO 8601 time of day, basic (`105406+0000`) or extended (`10:54:06Z`). |
 | `S102-R-4.1` | Error | Each coverage's origin is valid in `HorizontalCRS`: latitude in [-90, 90] and longitude in [-180, 180] when geographic; within UTM easting and northing bounds, and reprojectable to WGS 84, when projected. |

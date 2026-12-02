@@ -11,27 +11,32 @@ namespace EncDotNet.S100.Datasets.S102.Writing;
 /// </summary>
 public static class S102GridCrop
 {
-    // Points sampled along each edge when projecting the box to UTM: a
+    // Points sampled along each edge when projecting the box to UTM or UPS: a
     // latitude/longitude rectangle's edges are curves in a projected CRS.
     private const int EdgeSamples = 32;
 
     // A fraction of a cell, in grid index units.
     private const double IndexTolerance = 1e-9;
 
+    private static readonly double[] CardinalLongitudes = [-180, -90, 0, 90, 180];
+
     /// <summary>
     /// Returns a copy of a one-coverage dataset with only the grid cells
     /// that overlap a box.
     /// </summary>
     /// <param name="dataset">
-    /// The dataset, with one coverage on a geographic CRS or a UTM zone the
-    /// writer accepts (<see cref="S102DatasetWriter.Encode"/>). Grid points
+    /// The dataset, with one coverage on a geographic CRS, a UTM zone on
+    /// WGS 84, NAD83 or ETRS89, or WGS 84 UPS. Cropping doesn't need a CRS
+    /// from S-102 Ed 3.0.0 Table 5-1; writing does
+    /// (<see cref="S102DatasetWriter.Encode"/>). Grid points
     /// are cell centres (S-102 Ed 3.0.0 §4.2.1.1.6), so a cell spans half a
     /// spacing either side of its point.
     /// </param>
     /// <param name="bounds">
     /// The box in decimal degrees, west of east. For a UTM grid it is
     /// projected along its edges and the cells overlapping the projected
-    /// box's rectangle are kept, which can be slightly more than the box.
+    /// box's rectangle are kept, which can be slightly more than the box;
+    /// likewise for a UPS grid.
     /// The degrees are taken on the CRS's own geographic base (for example
     /// NAD83 for EPSG:26918), not converted from WGS 84.
     /// </param>
@@ -106,12 +111,21 @@ public static class S102GridCrop
 
     private static (double MinX, double MinY, double MaxX, double MaxY) InGridCrs(int? crs, BoundingBox bounds)
     {
-        if (crs is { } code && UtmZone.TryFrom(code) is { } zone)
+        if (crs is { } code && GridProjection.TryFrom(code) is { } projection)
         {
             double minX = double.MaxValue;
             double minY = double.MaxValue;
             double maxX = double.MinValue;
             double maxY = double.MinValue;
+            void Add(GeoPosition position)
+            {
+                var (x, y) = projection.Forward(position);
+                minX = Math.Min(minX, x);
+                maxX = Math.Max(maxX, x);
+                minY = Math.Min(minY, y);
+                maxY = Math.Max(maxY, y);
+            }
+
             for (int step = 0; step <= EdgeSamples; step++)
             {
                 double fraction = (double)step / EdgeSamples;
@@ -126,11 +140,18 @@ public static class S102GridCrop
                 ];
                 foreach (var position in edgePoints)
                 {
-                    var (x, y) = zone.Forward(position);
-                    minX = Math.Min(minX, x);
-                    maxX = Math.Max(maxX, x);
-                    minY = Math.Min(minY, y);
-                    maxY = Math.Max(maxY, y);
+                    Add(position);
+                }
+            }
+
+            // A polar projection's x and y peak along a parallel where it
+            // crosses a cardinal meridian.
+            foreach (double longitude in CardinalLongitudes)
+            {
+                if (longitude >= bounds.WestLongitude && longitude <= bounds.EastLongitude)
+                {
+                    Add(new GeoPosition(bounds.SouthLatitude, longitude));
+                    Add(new GeoPosition(bounds.NorthLatitude, longitude));
                 }
             }
 
@@ -140,7 +161,7 @@ public static class S102GridCrop
         if (GridGeoreferencing.Classify(crs) != HorizontalCrsKind.Geographic || crs is null)
         {
             throw new ArgumentException(
-                $"Horizontal CRS {(crs is null ? "(none)" : $"EPSG:{crs}")} can't be cropped; use a geographic CRS or a UTM zone on WGS 84, NAD83 or ETRS89.",
+                $"Horizontal CRS {(crs is null ? "(none)" : $"EPSG:{crs}")} can't be cropped; use a geographic CRS, a UTM zone on WGS 84, NAD83 or ETRS89, or WGS 84 UPS.",
                 "dataset");
         }
 

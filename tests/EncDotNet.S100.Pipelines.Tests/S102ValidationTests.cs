@@ -127,26 +127,37 @@ public class S102ValidationTests
 
     // ----- R-3.1 -----
 
-    [Fact]
-    public void R3_1_Fires_On_Unknown_Epsg()
+    [Theory]
+    [InlineData(12345)]
+    [InlineData(4269)]
+    [InlineData(26918)]
+    [InlineData(25832)]
+    [InlineData(3857)]
+    public void R3_1_Fires_On_A_Crs_Outside_Table_5_1(int code)
     {
         var dataset = new S102Dataset
         {
-            HorizontalCRS = 12345,
+            HorizontalCRS = code,
             Coverages = new[] { MakeCoverage() },
         };
 
         var report = S102DatasetRules.Default.Run(dataset);
         var f = Assert.Single(report.Findings, x => x.RuleId == "S102-R-3.1");
         Assert.Equal(ValidationSeverity.Warning, f.Severity);
+        Assert.Contains("Table 5-1", f.Message, StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData(4326)]
-    [InlineData(4269)]
+    [InlineData(32601)]
     [InlineData(32630)]
+    [InlineData(32660)]
+    [InlineData(32701)]
     [InlineData(32750)]
-    public void R3_1_Does_Not_Fire_On_Known_Epsg(int code)
+    [InlineData(32760)]
+    [InlineData(5041)]
+    [InlineData(5042)]
+    public void R3_1_Does_Not_Fire_On_A_Table_5_1_Crs(int code)
     {
         var dataset = new S102Dataset
         {
