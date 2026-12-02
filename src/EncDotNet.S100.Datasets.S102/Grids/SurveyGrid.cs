@@ -3,8 +3,8 @@ using EncDotNet.S100.Datasets.S102.Writing;
 namespace EncDotNet.S100.Datasets.S102.Grids;
 
 /// <summary>
-/// A regular depth grid read from a text format (an ESRI ASCII grid or an
-/// XYZ file, gridded or binned), laid out as S-102 lays out a coverage.
+/// A regular depth grid read from an ESRI ASCII grid, an XYZ file (gridded
+/// or binned) or a GeoTIFF, laid out as S-102 lays out a coverage.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -15,8 +15,8 @@ namespace EncDotNet.S100.Datasets.S102.Grids;
 /// <see cref="ZPositive"/> the caller gave.
 /// </para>
 /// <para>
-/// Make one with <see cref="EsriAsciiGridReader"/>, <see cref="XyzReader"/>
-/// or <see cref="SoundingBinner"/>, and turn it into S-102 with
+/// Make one with <see cref="EsriAsciiGridReader"/>, <see cref="XyzReader"/>,
+/// <see cref="SoundingBinner"/> or <see cref="GeoTiffReader"/>, and turn it into S-102 with
 /// <see cref="ToS102Dataset"/>.
 /// </para>
 /// </remarks>
@@ -62,12 +62,16 @@ public sealed class SurveyGrid
     public float[]? Uncertainty { get; init; }
 
     /// <summary>
-    /// The EPSG code a sidecar <c>.prj</c> file identified, or <c>null</c>
-    /// when there's no <c>.prj</c> or it couldn't be identified.
+    /// The EPSG code a sidecar <c>.prj</c> file or a GeoTIFF's GeoKeys
+    /// identified, or <c>null</c> when there's none or it couldn't be identified.
     /// </summary>
     public int? HorizontalCrs { get; init; }
 
-    /// <summary>The text of the sidecar <c>.prj</c> file, or <c>null</c> when there's none.</summary>
+    /// <summary>
+    /// What the source states about its CRS: the text of the sidecar
+    /// <c>.prj</c> file, or a GeoTIFF's horizontal GeoKeys; <c>null</c> when
+    /// there's none.
+    /// </summary>
     public string? HorizontalReferenceSystem { get; init; }
 
     /// <summary>
@@ -107,7 +111,7 @@ public sealed class SurveyGrid
         int crs = options.HorizontalCrs ?? HorizontalCrs ?? throw new InvalidOperationException(
             HorizontalReferenceSystem is null
                 ? $"The grid's horizontal CRS isn't stated; set {nameof(SurveyGridConversionOptions)}.{nameof(SurveyGridConversionOptions.HorizontalCrs)}."
-                : $"The .prj file's CRS couldn't be identified as an EPSG code; set {nameof(SurveyGridConversionOptions)}.{nameof(SurveyGridConversionOptions.HorizontalCrs)}.");
+                : $"The grid's stated CRS ({HorizontalReferenceSystem}) couldn't be identified as an EPSG code; set {nameof(SurveyGridConversionOptions)}.{nameof(SurveyGridConversionOptions.HorizontalCrs)}.");
         int datum = options.VerticalDatum ?? throw new InvalidOperationException(
             $"The grid's vertical datum isn't stated; set {nameof(SurveyGridConversionOptions)}.{nameof(SurveyGridConversionOptions.VerticalDatum)}.");
         string issueDate = options.IssueDate ?? throw new InvalidOperationException(

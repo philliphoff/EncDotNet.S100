@@ -17,7 +17,7 @@ namespace EncDotNet.S100.Cli.Commands;
 internal sealed class S102ConvertCommandSettings : CommandSettings
 {
     [CommandArgument(0, "<source>")]
-    [Description("Path to the bathymetry to convert: a single-resolution BAG (.bag), an ESRI ASCII grid (.asc) or an XYZ file of gridded or scattered points (.xyz).")]
+    [Description("Path to the bathymetry to convert: a single-resolution BAG (.bag), a single-band GeoTIFF (.tif), an ESRI ASCII grid (.asc) or an XYZ file of gridded or scattered points (.xyz).")]
     public string SourcePath { get; init; } = string.Empty;
 
     [CommandOption("-o|--output <output>")]
@@ -41,7 +41,7 @@ internal sealed class S102ConvertCommandSettings : CommandSettings
     public string? IssueDate { get; init; }
 
     [CommandOption("--positive <DIRECTION>")]
-    [Description("Whether z in an ESRI ASCII grid or XYZ file is an elevation ('up', negated to depth) or a depth ('down'). Required for those formats; a BAG states its sign and refuses the option.")]
+    [Description("Whether the values in a GeoTIFF, an ESRI ASCII grid or an XYZ file are elevations ('up', negated to depth) or depths ('down'). Required for those formats; a BAG states its sign and refuses the option.")]
     public string? Positive { get; init; }
 
     [CommandOption("--cell-size <SIZE>")]

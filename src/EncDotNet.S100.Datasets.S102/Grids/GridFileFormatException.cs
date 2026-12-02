@@ -1,9 +1,10 @@
 namespace EncDotNet.S100.Datasets.S102.Grids;
 
 /// <summary>
-/// Thrown when an ESRI ASCII grid or an XYZ file is malformed: a missing or
-/// unknown header key, a value that isn't a number, a line with the wrong
-/// number of columns, or too few or too many grid values.
+/// Thrown when an ESRI ASCII grid, an XYZ file or a GeoTIFF is malformed: a
+/// missing or unknown header key, a value that isn't a number, a line with
+/// the wrong number of columns, too few or too many grid values, or a
+/// corrupt or ungeoreferenced TIFF.
 /// </summary>
 public sealed class GridFileFormatException : FormatException
 {
