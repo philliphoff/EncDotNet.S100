@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.S102;
 using EncDotNet.S100.Datasets.S102.Grids;
 using EncDotNet.S100.Datasets.S102.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
@@ -192,11 +193,24 @@ internal sealed partial class S102ConvertCommand
         return positive;
     }
 
-    /// <summary>The CRS from the option or the <c>.prj</c> file, or <c>null</c> after reporting that neither gives one.</summary>
+    /// <summary>
+    /// The CRS from the option or the <c>.prj</c> file, or <c>null</c> after
+    /// reporting that neither gives one, or that it isn't one S-102 Ed 3.0.0
+    /// Table 5-1 allows. The Table 5-1 check is the BAG path's, with its
+    /// <c>--horizontal-crs</c> hint (<see cref="CrsRefusal"/>), made before
+    /// any binning and before anything is written.
+    /// </summary>
     private static int? RequireCrs(S102ConvertCommandSettings settings, int? fromPrj, string? prjText, string formatName)
     {
         if ((settings.HorizontalCrsCode ?? fromPrj) is { } crs)
-            return crs;
+        {
+            if (S102HorizontalCrs.IsAllowed(crs))
+                return crs;
+
+            AnsiConsole.MarkupLineInterpolated(
+                $"[red]Error:[/] {CrsRefusal(crs, settings.HorizontalCrsCode is not null ? "--horizontal-crs gives" : "The .prj file's horizontal CRS is")}");
+            return null;
+        }
 
         if (prjText is null)
         {

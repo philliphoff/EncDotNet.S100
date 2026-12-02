@@ -156,7 +156,8 @@ internal sealed partial class S102ConvertCommand : Command<S102ConvertCommandSet
 
         if (!S102HorizontalCrs.IsAllowed(crs.Value))
         {
-            AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {CrsRefusal(crs.Value, settings.HorizontalCrsCode is not null)}");
+            AnsiConsole.MarkupLineInterpolated(
+                $"[red]Error:[/] {CrsRefusal(crs.Value, settings.HorizontalCrsCode is not null ? "--horizontal-crs gives" : "The BAG's horizontal CRS is")}");
             return 2;
         }
 
@@ -206,11 +207,16 @@ internal sealed partial class S102ConvertCommand : Command<S102ConvertCommandSet
     /// <summary>
     /// Why a horizontal CRS outside S-102 Ed 3.0.0 Table 5-1 can't be
     /// converted, and, for NAD83 or ETRS89, the <c>--horizontal-crs</c> that
-    /// relabels the grid on WGS 84.
+    /// relabels the grid on WGS 84. Shared by every source format, so a BAG,
+    /// an ESRI ASCII grid and an XYZ file are refused alike.
     /// </summary>
-    internal static string CrsRefusal(int crs, bool fromOption)
+    /// <param name="crs">The EPSG code that isn't allowed.</param>
+    /// <param name="origin">
+    /// Where the CRS came from, as the start of the sentence: for example
+    /// "--horizontal-crs gives" or "The .prj file's horizontal CRS is".
+    /// </param>
+    internal static string CrsRefusal(int crs, string origin)
     {
-        string origin = fromOption ? "--horizontal-crs gives" : "The BAG's horizontal CRS is";
         string message =
             $"{origin} EPSG:{crs}{NameSuffix(crs)}, which S-102 Edition 3.0.0 doesn't allow; Table 5-1 lists only " +
             $"{S102HorizontalCrs.AllowedDescription}. s102 convert doesn't reproject.";

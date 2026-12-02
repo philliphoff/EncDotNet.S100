@@ -25,7 +25,9 @@ month. For package versions and release assets, see
   default), `mean` or `deepest`, and empty cells stay at the fill value.
   These formats don't state a sign, so `--positive up` or `--positive down`
   is required, as is `--vertical-datum`; the CRS comes from a sidecar `.prj`
-  file or `--horizontal-crs`. In the library, the
+  file or `--horizontal-crs`. A `.prj` naming a CRS that S-102 Table 5-1
+  doesn't list, such as NAD83 / UTM zone 18N, is refused before anything is
+  written, with the same `--horizontal-crs` hint as a BAG. In the library, the
   `EncDotNet.S100.Datasets.S102.Grids` namespace has `EsriAsciiGridReader`,
   `XyzReader` and `SoundingBinner`
   ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
