@@ -24,8 +24,9 @@ namespace EncDotNet.S100.Cli.Commands;
 /// The source format is detected from the file's content, then its
 /// extension: an HDF5 file with <c>/BAG_root</c> is a BAG, text whose first
 /// key is an ESRI ASCII grid header key is an ESRI ASCII grid, and text whose
-/// lines are three or four numbers is XYZ (see <c>S102ConvertCommand.Grids.cs</c>).
-/// GeoTIFF is recognised and refused as not supported yet. The horizontal
+/// lines are three or four numbers is XYZ (see <c>S102ConvertCommand.Grids.cs</c>),
+/// and a file with TIFF magic bytes is a GeoTIFF (see
+/// <c>S102ConvertCommand.GeoTiff.cs</c>). The horizontal
 /// CRS and vertical datum come from the source unless an option gives them,
 /// and the command refuses to guess either.
 /// </para>
@@ -66,10 +67,9 @@ internal sealed partial class S102ConvertCommand : Command<S102ConvertCommandSet
                 case SourceFormat.Xyz:
                     return ConvertXyz(settings, cancellationToken);
                 case SourceFormat.GeoTiff:
-                    AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {Describe(format)} input isn't supported yet; convert a BAG, an ESRI ASCII grid or an XYZ file.");
-                    return 4;
+                    return ConvertGeoTiff(settings, cancellationToken);
                 default:
-                    AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {settings.SourcePath} isn't a format s102 convert recognises. Give a single-resolution BAG (.bag), an ESRI ASCII grid (.asc) or an XYZ file (.xyz).");
+                    AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {settings.SourcePath} isn't a format s102 convert recognises. Give a single-resolution BAG (.bag), a GeoTIFF (.tif), an ESRI ASCII grid (.asc) or an XYZ file (.xyz).");
                     return 2;
             }
         }
@@ -156,7 +156,8 @@ internal sealed partial class S102ConvertCommand : Command<S102ConvertCommandSet
 
         if (!S102HorizontalCrs.IsAllowed(crs.Value))
         {
-            AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {CrsRefusal(crs.Value, settings.HorizontalCrsCode is not null)}");
+            AnsiConsole.MarkupLineInterpolated(
+                $"[red]Error:[/] {CrsRefusal(crs.Value, settings.HorizontalCrsCode is not null ? "--horizontal-crs gives" : "The BAG's horizontal CRS is")}");
             return 2;
         }
 
@@ -206,11 +207,16 @@ internal sealed partial class S102ConvertCommand : Command<S102ConvertCommandSet
     /// <summary>
     /// Why a horizontal CRS outside S-102 Ed 3.0.0 Table 5-1 can't be
     /// converted, and, for NAD83 or ETRS89, the <c>--horizontal-crs</c> that
-    /// relabels the grid on WGS 84.
+    /// relabels the grid on WGS 84. Shared by every source format, so a BAG,
+    /// an ESRI ASCII grid and an XYZ file are refused alike.
     /// </summary>
-    internal static string CrsRefusal(int crs, bool fromOption)
+    /// <param name="crs">The EPSG code that isn't allowed.</param>
+    /// <param name="origin">
+    /// Where the CRS came from, as the start of the sentence: for example
+    /// "--horizontal-crs gives" or "The .prj file's horizontal CRS is".
+    /// </param>
+    internal static string CrsRefusal(int crs, string origin)
     {
-        string origin = fromOption ? "--horizontal-crs gives" : "The BAG's horizontal CRS is";
         string message =
             $"{origin} EPSG:{crs}{NameSuffix(crs)}, which S-102 Edition 3.0.0 doesn't allow; Table 5-1 lists only " +
             $"{S102HorizontalCrs.AllowedDescription}. s102 convert doesn't reproject.";
@@ -241,14 +247,6 @@ internal sealed partial class S102ConvertCommand : Command<S102ConvertCommandSet
 
         return false;
     }
-
-    private static string Describe(SourceFormat format) => format switch
-    {
-        SourceFormat.EsriAsciiGrid => "ESRI ASCII grid",
-        SourceFormat.Xyz => "XYZ",
-        SourceFormat.GeoTiff => "GeoTIFF",
-        _ => format.ToString(),
-    };
 
     private static string Describe(BagReferenceSystem? system)
     {

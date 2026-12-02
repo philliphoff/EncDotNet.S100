@@ -38,10 +38,13 @@ description: |
   `S102VerticalDatumNames`), `Bag/` (`BagReader`, `BagSurface`: a
   single-resolution BAG to `S102Dataset`) and `Grids/` (`EsriAsciiGridReader`,
   `XyzReader`/`XyzScan`, `SoundingBinner`: text grids and scattered
-  soundings to a `SurveyGrid`), driven by `s100 s102 convert`. Binning
-  defaults to the shoalest sounding per cell; never interpolate empty cells.
+  soundings to a `SurveyGrid`; `GeoTiffReader`/`GeoTiffGrid`: a managed
+  single-band GeoTIFF reader, with internal `TiffImage`, `TiffCodecs` and
+  `GeoKeys`), driven by `s100 s102 convert`. Binning defaults to the
+  shoalest sounding per cell; never interpolate empty cells.
 - Tests: `tests/EncDotNet.S100.Datasets.S102.Tests` (writer, BAG reader,
-  `Grids/`; synthetic BAGs from `tests/_shared/BagFixtures.cs`) and
+  `Grids/`; synthetic BAGs from `tests/_shared/BagFixtures.cs`, synthetic
+  GeoTIFFs from `tests/_shared/TiffFixtures.cs`) and
   `tests/EncDotNet.S100.Pipelines.Tests/S102*.cs`.
   Real data: `tests/datasets/S102/`.
 - CLI tool: `tools/RenderS102/`.
@@ -94,6 +97,11 @@ description: |
    (`S102DepthAdjuster`) changes only the sampled copy, never the grid.
 
 ## Pitfalls
+- GeoTIFF raster type: `PixelIsArea` (default) tie points are pixel
+  corners, so the S-102 origin is half a pixel in; `PixelIsPoint` tie
+  points are centres. Getting this wrong shifts the grid half a cell. Don't
+  add a TIFF/GDAL NuGet dependency: the library ships into hosts such as
+  the ArcGIS Pro add-in. Never take the sign from a GeoTIFF; require it.
 - Several `BathymetryCoverage.NN` instances (tiles) may exist; iterate.
 - Call `S102PortrayalCatalogue.SwitchPaletteAsync` before
   `ResolveColorScheme` (which throws until the Lua rule is loaded).

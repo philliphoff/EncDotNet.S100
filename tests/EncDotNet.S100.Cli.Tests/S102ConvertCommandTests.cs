@@ -275,15 +275,16 @@ public sealed class S102ConvertCommandTests : IDisposable
     [Theory]
     [InlineData("survey.tif")]
     [InlineData("survey.dat")]
-    public void GeoTiff_IsNotSupportedYet(string fileName)
+    public void TiffMagic_IsReadAsGeoTiff_WhateverTheExtension(string fileName)
     {
+        // A TIFF header with no image directory: detected by its magic bytes, then malformed.
         var source = Path.Combine(_directory, fileName);
         File.WriteAllBytes(source, [(byte)'I', (byte)'I', 42, 0, 8, 0, 0, 0]);
 
-        var (exit, stdout) = Run(["s102", "convert", "-o", Output(), source]);
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "up", "-o", Output(), source]);
 
-        Assert.Equal(4, exit);
-        Assert.Contains("GeoTIFF input isn't supported yet", stdout);
+        Assert.Equal(5, exit);
+        Assert.Contains("Malformed source: GeoTIFF:", stdout);
     }
 
     [Fact]

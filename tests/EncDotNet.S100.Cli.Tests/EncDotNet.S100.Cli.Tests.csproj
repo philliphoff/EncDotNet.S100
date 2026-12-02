@@ -33,6 +33,7 @@
     <Compile Include="..\_shared\CodsusFixtures.cs" Link="TestSupport\CodsusFixtures.cs" />
     <Compile Include="..\_shared\WeatherFakeServer.cs" Link="TestSupport\WeatherFakeServer.cs" />
     <Compile Include="..\_shared\BagFixtures.cs" Link="TestSupport\BagFixtures.cs" />
+    <Compile Include="..\_shared\TiffFixtures.cs" Link="TestSupport\TiffFixtures.cs" />
   </ItemGroup>
 
   <ItemGroup>

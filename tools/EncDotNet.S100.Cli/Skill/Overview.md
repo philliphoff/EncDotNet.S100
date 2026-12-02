@@ -21,7 +21,7 @@ command offers it, and treat paths as local filesystem paths.
 | Serve a built tile set, or datasets rendered on demand, to a local web map on XYZ URLs or to a GIS as WMTS or WMS | `s100 tiles serve` |
 | Convert an S-57 base cell to S-101 (or an inland ENC cell to S-401) | `s100 s57 convert` |
 | Convert an S-101 dataset to an S-57 cell or exchange set for testing or S-57-only tools (not a production ENC) | `s100 s101 convert --to s57` |
-| Convert gridded bathymetry (a single-resolution BAG, an ESRI ASCII grid or XYZ points, binning scattered soundings) to an S-102 dataset | `s100 s102 convert` |
+| Convert gridded bathymetry (a single-resolution BAG, a GeoTIFF, an ESRI ASCII grid or XYZ points, binning scattered soundings) to an S-102 dataset | `s100 s102 convert` |
 | Convert water level on a regular grid in a NetCDF-CF model file to S-104 (format 2; model output, not for navigation) | `s100 s104 convert --vertical-datum <code>` |
 | Convert surface currents on a regular grid in a NetCDF-CF model file to S-111 (format 2; knots, direction toward; model output, not for navigation) | `s100 s111 convert` |
 | Convert one cell of an Esri ArcGIS Maritime S-57 NIS (a file geodatabase) to an S-57 cell or exchange set, or to S-101 (not a production ENC) | `s100 nis convert --to s57` or `--to s101` |

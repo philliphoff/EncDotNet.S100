@@ -6,6 +6,18 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **GeoTIFF to S-102.** `s100 s102 convert` reads a single-band GeoTIFF of
+  depths or elevations, with a managed reader and no new dependency: classic
+  TIFF and BigTIFF, strips or tiles, no compression, LZW, Deflate or
+  PackBits, predictors 1 to 3, and float or integer samples with
+  `GDAL_NODATA`. The grid origin is the south-west pixel's centre for both
+  `PixelIsArea` and `PixelIsPoint`. `--positive` is required; the CRS comes
+  from the GeoKeys and is checked against S-102 Table 5-1, and the vertical
+  datum comes from `VerticalCSTypeGeoKey` when it names one S-102 datum, else
+  `--vertical-datum`. JPEG compression, more than one band and rotated grids
+  exit `4`. In the library, `EncDotNet.S100.Datasets.S102.Grids.GeoTiffReader`
+  returns a `GeoTiffGrid`
+  ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
 - **ESRI ASCII grids and XYZ soundings to S-102.** `s100 s102 convert` also
   reads ESRI ASCII grids and XYZ files, recognised by their content. Points
   that lie on a regular grid are written as that grid; scattered soundings

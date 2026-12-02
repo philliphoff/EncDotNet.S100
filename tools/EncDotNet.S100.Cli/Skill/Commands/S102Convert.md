@@ -1,11 +1,11 @@
 #### Agent guidance
 
-Pass the source and an explicit output path (`-o`, an `.h5` file). Three
+Pass the source and an explicit output path (`-o`, an `.h5` file). Four
 formats are read, recognised by content, not extension: a single-resolution
-BAG (an HDF5 file with `/BAG_root`), an ESRI ASCII grid (the first line is a
-header key such as `ncols`) and XYZ (lines of `x y z` or `x y z
-uncertainty`). A variable-resolution BAG and GeoTIFF are refused with exit
-code `4`. An S-102 file as input exits `2`.
+BAG (an HDF5 file with `/BAG_root`), a GeoTIFF (TIFF or BigTIFF magic
+bytes), an ESRI ASCII grid (the first line is a header key such as `ncols`)
+and XYZ (lines of `x y z` or `x y z uncertainty`). A variable-resolution BAG
+is refused with exit code `4`. An S-102 file as input exits `2`.
 
 The command never guesses a sign, datum or CRS. Ask the user for a missing
 value rather than choosing one: a wrong sign, datum or CRS gives a file that
@@ -40,9 +40,35 @@ shoalest` (the default: the least depth per cell, the safe choice for
 navigation), `mean` or `deepest`, on depths after the sign is applied. Empty
 cells are the fill value; nothing is interpolated. Cell centres are whole
 multiples of the cell size. `--statistic` without `--cell-size` is refused,
-and `--cell-size` is refused for a BAG or an ESRI ASCII grid. A ragged or
-non-numeric XYZ line, or a malformed ASCII header or value count, exits `5`
-and names the line.
+and `--cell-size` is refused for a BAG, a GeoTIFF or an ESRI ASCII grid. A
+ragged or non-numeric XYZ line, or a malformed ASCII header or value count,
+exits `5` and names the line.
+
+**GeoTIFF.** One band of depths or elevations, read with managed code:
+
+- `--positive up` or `--positive down` is required (exit `2`); the command
+  doesn't take the sign from the file. When `VerticalCSTypeGeoKey` is an
+  EPSG "depth" or "height" CRS whose direction contradicts `--positive`, the
+  command exits `2`.
+- The horizontal CRS comes from `ProjectedCSTypeGeoKey` or
+  `GeographicTypeGeoKey`, else `--horizontal-crs` is required (exit `2`).
+- The vertical datum comes from `VerticalCSTypeGeoKey` only when it is an
+  EPSG tidal-datum CRS that names one S-102 datum (such as 5866, MLLW depth,
+  or 5861, LAT depth); otherwise `--vertical-datum` is required (exit `2`).
+  The option overrides the file.
+- The origin is the south-west pixel's centre: for `PixelIsArea` (the
+  default) half a pixel in from the tie point's corner, for `PixelIsPoint`
+  the tie point itself. The summary prints the raster type and the origin.
+- A `GDAL_NODATA` value or NaN is the fill value. A GDAL scale and offset
+  are applied, and values in feet (`VerticalUnitsGeoKey` 9002 or 9003) are
+  converted to metres. The issue date is `--issue-date`, else today (UTC).
+  Uncertainty is the fill value.
+- Read: strips or tiles; no compression, LZW, Deflate or PackBits;
+  predictors 1–3; float16/32/64 and 8-, 16- or 32-bit integers. Exit `4`
+  for JPEG and other compressions, more than one band, a rotated or sheared
+  ModelTransformation, ground control points or a geocentric CRS. A corrupt
+  or ungeoreferenced TIFF exits `5`. `--cell-size` and `--statistic` are
+  refused (exit `2`).
 
 The output's CRS must be one S-102 Edition 3.0.0 Table 5-1 lists: EPSG:4326,
 a WGS 84 UTM zone (32601–32660, 32701–32760) or WGS 84 UPS (5041, 5042).
@@ -51,9 +77,9 @@ Another CRS exits `2` before anything is written. For a NAD83 UTM zone
 the message names the WGS 84 code with the same zone, such as
 `--horizontal-crs 32618` for EPSG:26918. That option relabels the
 coordinates without a datum shift; the datums differ by about a metre, so ask
-the user before passing it. The summary then has a `Relabelled:` line naming
-the BAG's CRS. The command never reprojects, so a CRS with no WGS 84
-counterpart (such as a state plane) can't be converted.
+the user before passing it. For a BAG or a GeoTIFF, the summary then has a
+`Relabelled:` line naming the source's CRS. The command never reprojects, so
+a CRS with no WGS 84 counterpart (such as a state plane) can't be converted.
 
 For a BAG, the issue date is `--issue-date YYYYMMDD`, else the BAG metadata's
 citation date (or its date stamp), else today in UTC; the summary says which.
