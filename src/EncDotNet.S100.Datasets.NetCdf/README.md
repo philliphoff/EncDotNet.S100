@@ -95,6 +95,60 @@ float[] heights = grid.ReadHeights(timeIndex: 0);
   weather. A variable with several levels throws `NotSupportedException`;
   length-1 dimensions are allowed.
 
+## Read surface currents
+
+`NetCdfCurrentGrid` reads surface currents on a regular latitude/longitude
+grid, for writing S-111 (issue
+[#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
+`NetCdfCurrentConverter` in `EncDotNet.S100.Datasets.Pipelines` converts it to
+an S-111 dataset, and `s100 s111 convert` calls that.
+
+```csharp
+using EncDotNet.S100.Datasets.NetCdf;
+
+// Variables found by standard_name; name them, or give a depth, with options.
+using var grid = NetCdfCurrentGrid.Open("uv.nc", new NetCdfCurrentGridOptions
+{
+    EastwardVariable = "water_u",
+    NorthwardVariable = "water_v",
+});
+
+Console.WriteLine($"{string.Join(", ", grid.VariableNames)}: level {grid.Depth} m of {grid.LevelCount}");
+
+// Knots and degrees true toward, row-major with the south row first, missing as NaN.
+NetCdfCurrentStep step = grid.ReadCurrents(timeIndex: 0);
+```
+
+- **Variables.** The pair named in `NetCdfCurrentGridOptions`, or else the
+  first pair on the grid with the standard names
+  `eastward_sea_water_velocity` and `northward_sea_water_velocity`, their
+  `surface_` forms, or `sea_water_speed` with
+  `sea_water_velocity_to_direction` (or `direction_of_sea_water_velocity`).
+  Half a pair, or two candidates for one, fails, asking for the variables to
+  be named. `Components` says which kind was read.
+- **Speed.** Units must be given: m/s, cm/s, km/h or knots, converted to
+  knots.
+- **Direction.** Degrees clockwise from true north toward which the current
+  flows, from 0 up to 360, as S-111 defines it. From velocities it's
+  `atan2(u, v)`: north 0°, east 90°, south 180°, west 270°, and a calm node
+  (u = v = 0) has direction 0. A direction variable must be in degrees and
+  must say by its `standard_name` whether it's toward or from; a
+  `sea_water_velocity_from_direction` is turned round by 180°. A node missing
+  either value is NaN in both.
+- **Level.** Never guessed. With one level, `Depth` (metres below the sea
+  surface) comes from a length-1 vertical coordinate or a scalar coordinate
+  in `coordinates`, or is 0 when both variables have `surface_` standard
+  names; otherwise it's the `Depth` option, or null. A `Depth` option that
+  disagrees with the file fails. With several levels along one dimension,
+  the coordinate must be a z-level: a `positive` attribute (or a `depth`,
+  `height` or `altitude` standard name) and units of length. The shallowest
+  level is read, or the one the `Depth` option names (within 1 cm); another
+  depth fails, listing the levels. Terrain-following coordinates (sigma,
+  s-levels), a level dimension with no coordinate, and more than one extra
+  dimension throw `NotSupportedException`.
+- **Grid and time.** As for water level: the same coordinate and time rules,
+  and the same refusals with `UnsupportedGridException`.
+
 ## Formats
 
 | Format | Signature | How it's read |

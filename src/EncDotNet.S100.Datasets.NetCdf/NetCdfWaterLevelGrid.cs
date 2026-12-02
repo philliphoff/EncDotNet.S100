@@ -217,31 +217,7 @@ public sealed class NetCdfWaterLevelGrid : IDisposable
         ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(timeIndex, Times.Count);
         cancellationToken.ThrowIfCancellationRequested();
 
-        int rank = _variable.Dimensions.Count;
-        var start = new long[rank];
-        var count = new long[rank];
-        for (int d = 0; d < rank; d++)
-        {
-            count[d] = d == _timeIndex ? 1 : _variable.Dimensions[d].Length;
-        }
-
-        if (_timeIndex >= 0)
-        {
-            start[_timeIndex] = timeIndex;
-        }
-
-        var raw = File.Read(_variable, start, count);
-        var native = _layout.Native;
-        int rows = native.Rows, columns = native.Columns;
-        var values = new float[raw.Length];
-        for (int i = 0; i < raw.Length; i++)
-        {
-            // Longitude-major variables are transposed into latitude rows.
-            int destination = _longitudeFirst ? (i % rows) * columns + i / rows : i;
-            values[destination] = _packing.Unpack(raw[i]);
-        }
-
-        return _layout.Normalize(values);
+        return CfGrid.ReadStep(File, _variable, _timeIndex, timeIndex, null, _longitudeFirst, _packing, _layout);
     }
 
     /// <summary>Closes the file.</summary>
@@ -249,50 +225,13 @@ public sealed class NetCdfWaterLevelGrid : IDisposable
 
     private static NetCdfWaterLevelGrid ReadCore(NetCdfFile file, string? variableName)
     {
-        var latitude = CfGrid.FindAxis(file, CfGrid.Axis.Latitude);
-        var longitude = CfGrid.FindAxis(file, CfGrid.Axis.Longitude);
-        if (latitude is null || longitude is null)
-        {
-            throw new CfConventionsException(
-                $"The file has no {(latitude is null ? "latitude" : "longitude")} coordinate this reader recognises " +
-                "(a variable with standard_name 'latitude'/'longitude', axis 'Y'/'X', or units 'degrees_north'/'degrees_east'), " +
-                $"so it isn't a CF latitude/longitude grid. Variables found: {CfGrid.ListVariables(file)}.");
-        }
-
-        CfGrid.RequireOneDimensional(latitude, longitude);
-        if (string.Equals(latitude.Dimensions[0].Name, longitude.Dimensions[0].Name, StringComparison.Ordinal))
-        {
-            throw new UnsupportedGridException(
-                $"The grid is an unstructured mesh: latitude and longitude ({latitude}, {longitude}) run along the same dimension, as FVCOM and ADCIRC nodes do. " +
-                "Only regular latitude/longitude grids, with 1-D latitude and longitude along their own dimensions, are supported.");
-        }
-
+        var (latitude, longitude) = CfGrid.FindRegularAxes(file);
         var variable = variableName is null
             ? FindByStandardName(file, latitude, longitude)
-            : FindByName(file, variableName);
-        RequireOnGrid(file, variable, latitude, longitude, out int latitudeIndex, out int longitudeIndex);
+            : CfGrid.FindNumericVariable(file, variableName);
+        CfGrid.RequireOnGrid(file, variable, latitude, longitude, out int latitudeIndex, out int longitudeIndex);
 
-        var time = CfGrid.FindTime(file)
-            ?? throw new CfConventionsException(
-                $"The file has no time coordinate this reader recognises (standard_name 'time', axis 'T', or units '<unit> since <time>'), so the water levels have no valid time. Variables found: {CfGrid.ListVariables(file)}.");
-        var times = CfGrid.ReadTimes(file, time);
-        if (times.Count == 0)
-        {
-            throw new CfConventionsException($"The time coordinate '{time.Name}' has no values, so the water levels have no valid time.");
-        }
-
-        int timeIndex = time.Dimensions.Count == 1 ? CfGrid.IndexOf(variable, time.Dimensions[0]) : -1;
-        if (timeIndex < 0 && times.Count > 1)
-        {
-            throw new CfConventionsException($"Variable '{variable.Name}' has no '{time.Name}' dimension in a file with {times.Count} time steps.");
-        }
-
-        if (timeIndex >= 0 && variable.Dimensions[timeIndex].Length != times.Count)
-        {
-            throw new CfConventionsException(
-                string.Create(CultureInfo.InvariantCulture,
-                    $"Variable '{variable.Name}' has {variable.Dimensions[timeIndex].Length} steps along '{variable.Dimensions[timeIndex].Name}', but the time coordinate '{time.Name}' has {times.Count} values."));
-        }
+        var (times, timeIndex) = CfGrid.ReadVariableTimes(file, variable, "the water levels");
 
         int rank = variable.Dimensions.Count;
         for (int d = 0; d < rank - 2; d++)
@@ -316,48 +255,15 @@ public sealed class NetCdfWaterLevelGrid : IDisposable
             ?? throw new CfConventionsException(
                 $"Variable '{variable.Name}' has units '{units}', which aren't a length this reader converts to metres (m, cm, mm or ft).");
 
-        var latitudes = CfGrid.ReadCoordinate(file, latitude);
-        var longitudes = CfGrid.ReadCoordinate(file, longitude);
-        var native = new WeatherNativeGrid(
-            latitudes.Length,
-            longitudes.Length,
-            latitudes[0],
-            longitudes[0],
-            CfGrid.RegularIncrement(latitude, latitudes),
-            CfGrid.RegularIncrement(longitude, longitudes));
-        WeatherGridLayout layout;
-        try
-        {
-            layout = WeatherGridLayout.Create(native);
-        }
-        catch (UnsupportedWeatherGridException e)
-        {
-            // The layout is shared with the weather model; a water level grid
-            // reports the same reason under the neutral type.
-            throw new UnsupportedGridException(e.Message, e);
-        }
-
         return new NetCdfWaterLevelGrid(
             file,
             variable,
             timeIndex,
             longitudeIndex < latitudeIndex,
             CfPacking.For(variable, conversion),
-            layout,
+            CfGrid.RegularLayout(file, latitude, longitude),
             times,
             CfGrid.FindReferenceTime(file));
-    }
-
-    private static NetCdfVariable FindByName(NetCdfFile file, string name)
-    {
-        var variable = file.FindVariable(name)
-            ?? throw new CfConventionsException($"The file has no variable '{name}'. Variables found: {CfGrid.ListVariables(file)}.");
-        if (!variable.IsNumeric)
-        {
-            throw new CfConventionsException($"Variable '{name}' holds {variable.DataType} values, not numbers.");
-        }
-
-        return variable;
     }
 
     private static NetCdfVariable FindByStandardName(NetCdfFile file, NetCdfVariable latitude, NetCdfVariable longitude)
@@ -384,37 +290,5 @@ public sealed class NetCdfWaterLevelGrid : IDisposable
         throw new CfConventionsException(
             $"No variable on the {latitude.Name} × {longitude.Name} grid has a water level standard_name ({string.Join(", ", StandardNames)}); " +
             $"name the variable to read. Variables found: {CfGrid.ListVariables(file)}.");
-    }
-
-    private static void RequireOnGrid(
-        NetCdfFile file,
-        NetCdfVariable variable,
-        NetCdfVariable latitude,
-        NetCdfVariable longitude,
-        out int latitudeIndex,
-        out int longitudeIndex)
-    {
-        if (variable.FindAttribute("mesh") is not null || variable.FindAttribute("location") is not null)
-        {
-            throw new UnsupportedGridException(
-                $"Variable '{variable.Name}' is on an unstructured (UGRID) mesh ('mesh'/'location' attributes). Only regular latitude/longitude grids are supported.");
-        }
-
-        latitudeIndex = CfGrid.IndexOf(variable, latitude.Dimensions[0]);
-        longitudeIndex = CfGrid.IndexOf(variable, longitude.Dimensions[0]);
-        if (latitudeIndex < 0 || longitudeIndex < 0)
-        {
-            throw new CfConventionsException(
-                $"Variable '{variable}' isn't on the {latitude.Name} × {longitude.Name} grid. Variables found: {CfGrid.ListVariables(file)}.");
-        }
-
-        CfGrid.RequireLatitudeLongitudeMapping(file, variable);
-
-        int rank = variable.Dimensions.Count;
-        if (Math.Max(latitudeIndex, longitudeIndex) != rank - 1 || Math.Min(latitudeIndex, longitudeIndex) != rank - 2)
-        {
-            throw new CfConventionsException(
-                $"Variable '{variable}' doesn't end with its {latitude.Name} and {longitude.Name} dimensions, so it can't be read as a grid.");
-        }
     }
 }

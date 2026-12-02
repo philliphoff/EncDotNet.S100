@@ -21,6 +21,7 @@ internal static class SkillContent
             ["s101 convert"] = "Commands.S101Convert.md",
             ["s102 convert"] = "Commands.S102Convert.md",
             ["s104 convert"] = "Commands.S104Convert.md",
+            ["s111 convert"] = "Commands.S111Convert.md",
             ["nis convert"] = "Commands.NisConvert.md",
             ["mcp serve"] = "Commands.McpServe.md",
             ["route check"] = "Commands.RouteCheck.md",

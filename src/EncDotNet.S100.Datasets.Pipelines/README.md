@@ -96,6 +96,8 @@ more detail.
   `.Catalog`. See [Pick services and dataset catalog](#pick-services-and-dataset-catalog).
 - **`NetCdfWaterLevelConverter`**: converts NetCDF model water level to an
   S-104 dataset. See [Convert NetCDF water level to S-104](#convert-netcdf-water-level-to-s-104).
+- **`NetCdfCurrentConverter`**: converts NetCDF model surface currents to an
+  S-111 dataset. See [Convert NetCDF currents to S-111](#convert-netcdf-currents-to-s-111).
 
 Some of these types, including `IDatasetProcessor`, `ILiveDatasetProcessor`,
 `DatasetProcessorOwner`, `MapPresentationState`, `MapDataset` and the S-98
@@ -460,10 +462,61 @@ Grids the reader can't handle (curvilinear, unstructured, projected, several
 levels) fail earlier, in `NetCdfWaterLevelGrid`, with
 `UnsupportedGridException` or `NotSupportedException`.
 
-The time selection, cropping and issue-time rules are shared, internally, by
-any NetCDF grid to S-100 conversion. S-111 surface currents from NetCDF
-would add a `NetCdfCurrentConverter` with its own options and result on the
-same steps.
+The time selection, cropping and issue-time rules are shared, internally,
+with `NetCdfCurrentConverter`.
+
+## Convert NetCDF currents to S-111
+
+`NetCdfCurrentConverter` (namespace `.Conversion`) turns surface currents on
+a regular latitude/longitude grid, read by `NetCdfCurrentGrid`, into an S-111
+Edition 2.0.0 regular-grid dataset (data coding format 2), ready for
+`S111GriddedWriter`. `s100 s111 convert` is a thin caller of it
+([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
+
+```csharp
+using EncDotNet.S100.Datasets.NetCdf;
+using EncDotNet.S100.Datasets.Pipelines.Conversion;
+using EncDotNet.S100.Datasets.S111.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
+using EncDotNet.S100.Pipelines;
+
+// The level: the shallowest z-level, or the one Depth names (metres below the surface).
+using var grid = NetCdfCurrentGrid.Open("uv.nc", new NetCdfCurrentGridOptions { Depth = 0 });
+var result = NetCdfCurrentConverter.Convert(grid, new S111ConversionOptions
+{
+    Bounds = new BoundingBox(50.0, -1.5, 50.5, -1.0),
+    Step = TimeSpan.FromHours(1),
+    SourceName = "uv.nc",
+});
+
+PureHdfWriter.Write(S111GriddedWriter.Encode(result.Dataset), "111ZZ00UV.h5");
+Console.WriteLine($"{result.Times.Count} steps at {result.Depth} m, issued {result.IssueTime:u} ({result.IssueTimeSource})");
+```
+
+- **Values.** Speeds in knots, rounded to 0.01 kn, and directions in degrees
+  true toward which the current flows, rounded to 0.1° (a direction that
+  rounds to 360 is 0), as S-111 Annex A gives them. Missing nodes stay NaN,
+  which the writer stores as the fill value.
+- **Level.** The grid's `Depth`. When the file doesn't give it and no `Depth`
+  option was set, the converter throws `GridConversionException` with
+  `UnknownDepth`. The dataset has `depthTypeIndex` 1, `surfaceCurrentDepth`
+  as the negated depth (an upward axis) and `verticalDatum` 48, sea surface
+  (Table 12-1, Table 12-11). S-111 has no vertical datum for the values
+  themselves; this one says where the depth is measured from.
+- **Times and area.** As for S-104: `From`, `To`, `Step` and `Bounds`, with
+  the same rules and the same 65,535-second limit.
+- **Metadata.** `DataDynamicity` defaults to 5 (hydrodynamic forecast) and
+  can be 1 to 10; S-111 keeps 4 (hindcast). The issue time comes from the
+  same places as for S-104. `methodCurrentsProduct` starts with
+  `MethodPrefix`, names the model, `SourceName`, the variables and their
+  standard names, the level and `ConvertedBy`, and says the dataset isn't an
+  official product and isn't for navigation.
+
+`S111ConversionResult` carries the dataset, the issue time and its source,
+the times kept and their `Step`, the `Grid` of the nodes kept and the
+`Depth`. Option errors throw `ArgumentException`; selection errors throw
+`GridConversionException` as above, plus `UnknownDepth`. Grids, variables
+and levels the reader can't handle fail earlier, in `NetCdfCurrentGrid`.
 
 ## Sources that aren't files
 
