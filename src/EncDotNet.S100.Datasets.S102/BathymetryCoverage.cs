@@ -1,3 +1,5 @@
+using EncDotNet.S100.Pipelines;
+
 namespace EncDotNet.S100.Datasets.S102;
 
 /// <summary>
@@ -48,6 +50,55 @@ public sealed class BathymetryCoverage
     /// (S-102 Edition 3.0.0 §3 tiling).
     /// </summary>
     public string? GroupPath { get; init; }
+
+    /// <summary>
+    /// The area the grid's cells cover, in the dataset's horizontal CRS:
+    /// half a spacing outside the outer grid points on each axis.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// S-102 grid points are cell centres (<c>dataOffsetCode</c> 5,
+    /// S-102 Ed 3.0.0 Table 10-4), and the grid origin is the south-western
+    /// grid point (§4.4.1, Figure 4-5), so the cells run from
+    /// <c>origin − spacing / 2</c> to
+    /// <c>origin + (numPoints − 1) × spacing + spacing / 2</c>. That is the
+    /// grid envelope of §4.2.1.1.6 and the box the instance bounding box
+    /// attributes (Table 10-6, 1a–1d) describe.
+    /// </para>
+    /// <para>
+    /// As with <c>CoverageMetadata.NativeExtent</c>, the
+    /// <see cref="BoundingBox"/> is a plain rectangle in native units:
+    /// northing and easting in metres for a projected (UTM or UPS) grid.
+    /// A negative spacing still gives south below north and west below east.
+    /// </para>
+    /// </remarks>
+    public BoundingBox CellExtent => GetCellExtent(
+        OriginLatitude, OriginLongitude,
+        SpacingLatitudinal, SpacingLongitudinal,
+        NumPointsLatitudinal, NumPointsLongitudinal);
+
+    /// <summary>
+    /// The area a grid's cells cover (see <see cref="CellExtent"/>), from its
+    /// georeferencing attributes alone.
+    /// </summary>
+    internal static BoundingBox GetCellExtent(
+        double originLatitude, double originLongitude,
+        double spacingLatitudinal, double spacingLongitudinal,
+        int numPointsLatitudinal, int numPointsLongitudinal)
+    {
+        var (south, north) = CellRange(originLatitude, spacingLatitudinal, numPointsLatitudinal);
+        var (west, east) = CellRange(originLongitude, spacingLongitudinal, numPointsLongitudinal);
+        return new BoundingBox(south, west, north, east);
+    }
+
+    // The outer cell edges on one axis: half a spacing outside the first and
+    // last grid points, whichever way the spacing runs.
+    private static (double Min, double Max) CellRange(double origin, double spacing, int count)
+    {
+        double half = Math.Abs(spacing) / 2;
+        double last = origin + (spacing * Math.Max(count - 1, 0));
+        return (Math.Min(origin, last) - half, Math.Max(origin, last) + half);
+    }
 
     /// <summary>
     /// Flat array of bathymetry values, ordered row-major.

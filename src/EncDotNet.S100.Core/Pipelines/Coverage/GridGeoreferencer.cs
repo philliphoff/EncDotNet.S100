@@ -36,11 +36,14 @@ public sealed class GridGeoreferencer
         );
 
     /// <summary>
-    /// Inverse: converts native CRS coordinates to the nearest grid cell.
+    /// Inverse: converts native CRS coordinates to the grid cell containing
+    /// them. Grid positions are cell centres (<see cref="ToNative"/>), so a
+    /// cell runs half a spacing either side of its position; the result can
+    /// lie outside the grid.
     /// </summary>
     public (int Row, int Col) ToGrid(double x, double y) =>
         (
-            (int)((y - _metadata.OriginLatitude) / _metadata.SpacingLatitudinal),
-            (int)((x - _metadata.OriginLongitude) / _metadata.SpacingLongitudinal)
+            (int)Math.Floor(((y - _metadata.OriginLatitude) / _metadata.SpacingLatitudinal) + 0.5),
+            (int)Math.Floor(((x - _metadata.OriginLongitude) / _metadata.SpacingLongitudinal) + 0.5)
         );
 }

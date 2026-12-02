@@ -1,5 +1,4 @@
 using EncDotNet.S100.Core;
-using EncDotNet.S100.Datasets.S102;
 using EncDotNet.S100.Datasets.S104;
 using EncDotNet.S100.Datasets.S111;
 using EncDotNet.S100.Pipelines;
@@ -213,7 +212,7 @@ public static class LoadedDatasetProjector
             S412DatasetData d => Gml(id, "S-412", d.Model.ReadMetadata(), data),
             S421DatasetData d => Gml(id, "S-421", d.Model.ReadMetadata(), data),
             S102CoverageData d => new LoadedDataset(
-                id, d.Source.Spec, ResolveCoverageBounds(d.Source, ComputeS102Bounds(d.Source.Dataset), transforms), null, data),
+                id, d.Source.Spec, ResolveCoverageBounds(d.Source, d.Source.Coverage.CellExtent, transforms, cellExtent: true), null, data),
             S104CoverageData d => new LoadedDataset(
                 id, d.Source.Spec, ResolveCoverageBounds(d.Source, ComputeS104Bounds(d.Source.Dataset), transforms), null, data),
             S104StationSeriesData d => new LoadedDataset(
@@ -254,8 +253,12 @@ public static class LoadedDatasetProjector
         => new(id, new SpecRef(specName, metadata.Spec.Edition), metadata.Extent ?? WorldBounds, null, data);
 
     private static BoundingBox ResolveCoverageBounds(
-        ICoverageSource source, BoundingBox? naiveBounds, ICrsTransformFactory? transforms)
+        ICoverageSource source, BoundingBox? naiveBounds, ICrsTransformFactory? transforms, bool cellExtent = false)
     {
+        // cellExtent: S-102 grid points are cell centres (dataOffsetCode 5),
+        // so its bounds are the outer cell edges, the source's NativeExtent,
+        // half a spacing outside the outer grid points (S-102 Ed 3.0.0
+        // §4.2.1.1.6, #1849). S-104 and S-111 bounds stay at their nodes.
         // LoadedDataset.Bounds is contractually WGS-84; a gridded S-102 /
         // S-104 / S-111 coverage may be in a projected CRS (e.g. UTM zone 31N)
         // whose grid georeferencing is native metres, so reproject through
@@ -266,7 +269,9 @@ public static class LoadedDatasetProjector
         {
             try
             {
-                return CoverageExtent.ToWgs84Bounds(source.Metadata, transforms) ?? WorldBounds;
+                return cellExtent
+                    ? source.Metadata.GetGeographicExtent(transforms)
+                    : CoverageExtent.ToWgs84Bounds(source.Metadata, transforms) ?? WorldBounds;
             }
             catch (Exception ex) when (ex is NotSupportedException or FormatException or OverflowException)
             {
@@ -278,19 +283,6 @@ public static class LoadedDatasetProjector
         }
 
         return naiveBounds ?? WorldBounds;
-    }
-
-    private static BoundingBox? ComputeS102Bounds(S102Dataset dataset)
-    {
-        if (dataset.Coverages is null || dataset.Coverages.Count == 0) return null;
-        var cov = dataset.Coverages[0];
-        if (cov.NumPointsLatitudinal <= 0 || cov.NumPointsLongitudinal <= 0) return null;
-
-        var south = cov.OriginLatitude;
-        var west = cov.OriginLongitude;
-        var north = cov.OriginLatitude + (cov.NumPointsLatitudinal - 1) * cov.SpacingLatitudinal;
-        var east = cov.OriginLongitude + (cov.NumPointsLongitudinal - 1) * cov.SpacingLongitudinal;
-        return new BoundingBox(south, west, north, east);
     }
 
     private static BoundingBox? ComputeS104Bounds(S104Dataset dataset)

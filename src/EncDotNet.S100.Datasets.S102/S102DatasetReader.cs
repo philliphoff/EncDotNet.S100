@@ -101,7 +101,9 @@ public static class S102DatasetReader
     /// </summary>
     /// <remarks>
     /// The extent is the union of every <c>BathymetryCoverage.NN</c>
-    /// instance's grid footprint, computed from the mandatory grid-georef
+    /// instance's cell footprint (<see cref="BathymetryCoverage.CellExtent"/>:
+    /// half a spacing outside the outer grid points, which are cell centres,
+    /// S-102 Ed 3.0.0 §4.2.1.1.6), computed from the mandatory grid-georef
     /// attributes (S-100 Part 10c §10.2.1.2) exactly as
     /// <c>S102CoverageSource.Metadata.NativeExtent</c> derives it — so
     /// <see cref="DatasetMetadata.Extent"/> matches the full-load extent. The
@@ -149,7 +151,7 @@ public static class S102DatasetReader
         : null;
 
     /// <summary>
-    /// Computes the union grid footprint of every <c>BathymetryCoverage.NN</c>
+    /// Computes the union cell footprint of every <c>BathymetryCoverage.NN</c>
     /// instance from georef attributes alone (no <c>values</c> read), or
     /// <c>null</c> when the dataset carries no coverage instances.
     /// </summary>
@@ -169,18 +171,19 @@ public static class S102DatasetReader
             var instance = bcGroup.OpenGroup(instanceName);
             var g = ReadCoverageGeoref(instance, $"/BathymetryCoverage/{instanceName}");
 
-            // Grid origin is the node position of the first grid point; the far
-            // edge is origin + spacing * count. Take min/max so a negative
-            // spacing (origin at the north/east edge) still yields a correct box.
-            double latA = g.OriginLatitude;
-            double latB = g.OriginLatitude + g.SpacingLatitudinal * g.NumPointsLatitudinal;
-            double lonA = g.OriginLongitude;
-            double lonB = g.OriginLongitude + g.SpacingLongitudinal * g.NumPointsLongitudinal;
+            // Grid points are cell centres (dataOffsetCode 5), so the footprint
+            // is the outer cell edges, half a spacing outside the outer grid
+            // points (S-102 Ed 3.0.0 §4.2.1.1.6, §4.4.1), not origin to
+            // origin + spacing × count (#1849).
+            var cells = BathymetryCoverage.GetCellExtent(
+                g.OriginLatitude, g.OriginLongitude,
+                g.SpacingLatitudinal, g.SpacingLongitudinal,
+                g.NumPointsLatitudinal, g.NumPointsLongitudinal);
 
-            south = Math.Min(south, Math.Min(latA, latB));
-            north = Math.Max(north, Math.Max(latA, latB));
-            west = Math.Min(west, Math.Min(lonA, lonB));
-            east = Math.Max(east, Math.Max(lonA, lonB));
+            south = Math.Min(south, cells.SouthLatitude);
+            north = Math.Max(north, cells.NorthLatitude);
+            west = Math.Min(west, cells.WestLongitude);
+            east = Math.Max(east, cells.EastLongitude);
             any = true;
         }
 

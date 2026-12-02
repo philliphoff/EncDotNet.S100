@@ -2,7 +2,6 @@ using System.Diagnostics;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Diagnostics;
-using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Coverage;
 using EncDotNet.S100.Pipelines.Coverage.Pyramid;
 
@@ -85,7 +84,9 @@ public class S102CoverageSource : ICoverageSource
 
     /// <inheritdoc/>
     /// <remarks>
-    /// The grid geometry reflects the currently selected overview level. The
+    /// The grid geometry reflects the currently selected overview level; its
+    /// origin is the centre of the first (south-western) cell. The native
+    /// extent is the level-0 <see cref="BathymetryCoverage.CellExtent"/>. The
     /// value fields are <c>depth</c> and <c>uncertainty</c>, both in metres,
     /// with <see cref="FillValue"/> marking no-data cells.
     /// </remarks>
@@ -111,11 +112,9 @@ public class S102CoverageSource : ICoverageSource
             return new CoverageMetadata
             {
                 Spec = Spec,
-                NativeExtent = new BoundingBox(
-                    _coverage.OriginLatitude,
-                    _coverage.OriginLongitude,
-                    _coverage.OriginLatitude + _coverage.SpacingLatitudinal * _coverage.NumPointsLatitudinal,
-                    _coverage.OriginLongitude + _coverage.SpacingLongitudinal * _coverage.NumPointsLongitudinal),
+                // Grid points are cell centres: the footprint is the outer
+                // cell edges, half a spacing outside them (#1849).
+                NativeExtent = _coverage.CellExtent,
                 GridMetadata = new GridMetadata
                 {
                     NumRows = level.Rows,

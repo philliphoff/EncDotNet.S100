@@ -37,7 +37,9 @@ public class CatalogRouteCheckSourcesTests
     {
         var sources = Sources(S102("102A", depthAt: (r, c) => 10 + r + c / 10f));
 
-        var depth = Assert.IsType<ChartedDepth>(sources.Depth!.Sample(new GeoPosition(0.015, 0.025)));
+        // Grid points are cell centres: (0.01, 0.02) is cell 1,2's centre, and
+        // a point 0.004° from it is still in it.
+        var depth = Assert.IsType<ChartedDepth>(sources.Depth!.Sample(new GeoPosition(0.014, 0.016)));
 
         Assert.Equal(ChartedDepthKind.Bathymetry, depth.Kind);
         Assert.Equal(11.2, depth.DepthMeters, 4);
@@ -95,7 +97,7 @@ public class CatalogRouteCheckSourcesTests
         // 0,001° of longitude at the equator is about 111 m.
         Assert.InRange(spacing!.Value, 110, 112);
         Assert.Equal("fine", sources.Depth!.Sample(new GeoPosition(0.005, 0.005))!.DatasetId);
-        Assert.Equal("coarse", sources.Depth!.Sample(new GeoPosition(0.035, 0.035))!.DatasetId);
+        Assert.Equal("coarse", sources.Depth!.Sample(new GeoPosition(0.03, 0.03))!.DatasetId);
         Assert.Null(sources.Depth!.FinestGridSpacingMeters(new BoundingBox(1, 1, 2, 2)));
     }
 
@@ -106,12 +108,12 @@ public class CatalogRouteCheckSourcesTests
             S102("102A", depthAt: (r, c) => r == 0 && c == 0 ? Datasets.S102.S102CoverageSource.FillValue : 20),
             S101(S101AreaSynth.DepthArea(5, S101AreaSynth.Box(-0.05, -0.05, 0.05, 0.05))));
 
-        var masked = sources.Depth!.Sample(new GeoPosition(0.005, 0.005))!;
+        var masked = sources.Depth!.Sample(new GeoPosition(0.002, 0.002))!;
         Assert.Equal(ChartedDepthKind.DepthArea, masked.Kind);
         Assert.Equal(5, masked.DepthMeters);
         Assert.True(masked.IsLowConfidence);
 
-        Assert.Equal(ChartedDepthKind.Bathymetry, sources.Depth!.Sample(new GeoPosition(0.015, 0.015))!.Kind);
+        Assert.Equal(ChartedDepthKind.Bathymetry, sources.Depth!.Sample(new GeoPosition(0.008, 0.008))!.Kind);
     }
 
     [Fact]

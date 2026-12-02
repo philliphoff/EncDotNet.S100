@@ -252,7 +252,11 @@ public sealed class QuirkScenarioTests : IDisposable
         var scenario = Generate(QuirkScenarios.Longitudes0To360());
         var catalog = Catalog(scenario);
 
-        Assert.Equal(225, catalog.Datasets.Single(d => d.Id.Value == QuirkScenarios.Surface).Bounds.WestLongitude, 6);
+        // The grid origin stays at 225°; the catalog bounds are the outer cell
+        // edges, half a cell west of it (#1849).
+        var coverage = S102(scenario).Coverages[0];
+        Assert.Equal(225, coverage.OriginLongitude, 6);
+        Assert.Equal(225 - (coverage.SpacingLongitudinal / 2), catalog.Datasets.Single(d => d.Id.Value == QuirkScenarios.Surface).Bounds.WestLongitude, 9);
         Assert.Equal(AxisOrderOutcome.AsEncoded, S102(scenario).AxisOrder!.Outcome);
 
         // Sampled at −135°, the S-102 surface and S-104 grid are read as in

@@ -131,9 +131,13 @@ public class ProjectedCoverageExtentTests
 
             // DatasetMetadata.Extent is native (metres), labelled by the CRS
             // code — the same value S102DatasetReader.ReadMetadata probes.
+            // Grid points are cell centres, so the extent starts half a
+            // 16 m spacing outside the origin (#1849).
             Assert.Equal(Utm17N, metadata.HorizontalCrsEpsg);
-            Assert.Equal(OriginNorthing, metadata.Extent!.SouthLatitude, 6);
-            Assert.Equal(OriginEasting, metadata.Extent.WestLongitude, 6);
+            Assert.Equal(OriginNorthing - 8, metadata.Extent!.SouthLatitude, 6);
+            Assert.Equal(OriginEasting - 8, metadata.Extent.WestLongitude, 6);
+            Assert.Equal(OriginNorthing + (7 * 16) + 8, metadata.Extent.NorthLatitude, 6);
+            Assert.Equal(OriginEasting + (7 * 16) + 8, metadata.Extent.EastLongitude, 6);
 
             AssertNearLakeErie(metadata.GetGeographicExtent(Factory)!);
         }

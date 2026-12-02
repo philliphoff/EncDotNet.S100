@@ -428,13 +428,9 @@ public static class S102DatasetWriter
     {
         public static CellBounds Of(BathymetryCoverage coverage)
         {
-            double halfLatitude = coverage.SpacingLatitudinal / 2;
-            double halfLongitude = coverage.SpacingLongitudinal / 2;
-            return new(
-                coverage.OriginLatitude - halfLatitude,
-                coverage.OriginLongitude - halfLongitude,
-                coverage.OriginLatitude + (coverage.SpacingLatitudinal * (coverage.NumPointsLatitudinal - 1)) + halfLatitude,
-                coverage.OriginLongitude + (coverage.SpacingLongitudinal * (coverage.NumPointsLongitudinal - 1)) + halfLongitude);
+            // The same footprint the reader reports as the dataset's extent.
+            var extent = coverage.CellExtent;
+            return new(extent.SouthLatitude, extent.WestLongitude, extent.NorthLatitude, extent.EastLongitude);
         }
 
         public (double South, double West, double North, double East) ClampedToWorld() => (

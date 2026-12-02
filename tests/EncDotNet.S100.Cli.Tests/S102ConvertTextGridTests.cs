@@ -126,6 +126,57 @@ public sealed class S102ConvertTextGridTests : IDisposable
         Assert.Contains("--vertical-datum", stdout);
     }
 
+    // The same grid's points as XYZ elevations, 4 m apart.
+    private const string UtmXyz = """
+        320002 4500002 -5
+        320006 4500002 -4
+        320010 4500002 -3
+        320002 4500006 -9
+        320006 4500006 -8
+        320010 4500006 -7
+        """;
+
+    // A .prj naming NAD83 / UTM zone 18N (EPSG:26918), which S-102 Ed 3.0.0
+    // Table 5-1 doesn't list.
+    private const string EsriNad83Utm18NWkt =
+        "PROJCS[\"NAD_1983_UTM_Zone_18N\",GEOGCS[\"GCS_North_American_1983\",DATUM[\"D_North_American_1983\",SPHEROID[\"GRS_1980\",6378137.0,298.257222101]]," +
+        "PRIMEM[\"Greenwich\",0.0],UNIT[\"Degree\",0.0174532925199433]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"False_Easting\",500000.0]," +
+        "PARAMETER[\"False_Northing\",0.0],PARAMETER[\"Central_Meridian\",-75.0],PARAMETER[\"Scale_Factor\",0.9996],PARAMETER[\"Latitude_Of_Origin\",0.0]," +
+        "UNIT[\"Meter\",1.0]]";
+
+    [Theory]
+    [InlineData("grid.asc", "grid.prj", UtmAsciiGrid)]
+    [InlineData("soundings.xyz", "soundings.prj", UtmXyz)]
+    public void TextSource_WithANad83Prj_ExitsTwo_WithTheTable51Hint_AndWritesNothing(string fileName, string prjName, string text)
+    {
+        var source = Write(fileName, text);
+        Write(prjName, EsriNad83Utm18NWkt);
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "up", "--vertical-datum", "12", "-o", output, source]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("The .prj file's horizontal CRS is EPSG:26918 (NAD83 / UTM zone 18N), which S-102 Edition 3.0.0 doesn't allow; Table 5-1 lists only", stdout);
+        Assert.Contains("pass --horizontal-crs 32618 (WGS 84 / UTM zone 18N)", stdout);
+        Assert.False(File.Exists(output));
+    }
+
+    [Theory]
+    [InlineData("grid.asc", "grid.prj", UtmAsciiGrid)]
+    [InlineData("soundings.xyz", "soundings.prj", UtmXyz)]
+    public void TextSource_WithANad83Prj_ConvertsWithTheSuggestedCrs(string fileName, string prjName, string text)
+    {
+        var source = Write(fileName, text);
+        Write(prjName, EsriNad83Utm18NWkt);
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "up", "--vertical-datum", "12", "--horizontal-crs", "32618", "-o", output, source]);
+
+        Assert.True(exit == 0, stdout);
+        Assert.Contains("Horizontal CRS: EPSG:32618 (from the option; the .prj file gives 26918)", stdout);
+        Assert.Equal(32618, ReadS102(output).HorizontalCRS);
+    }
+
     [Fact]
     public void AsciiGrid_WithoutCrs_ExitsTwo()
     {
