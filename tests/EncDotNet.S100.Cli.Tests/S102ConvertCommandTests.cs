@@ -273,18 +273,35 @@ public sealed class S102ConvertCommandTests : IDisposable
     }
 
     [Theory]
-    [InlineData("grid.asc", "ESRI ASCII grid")]
-    [InlineData("soundings.xyz", "XYZ")]
-    [InlineData("survey.tif", "GeoTIFF")]
-    public void OtherGridFormats_AreNotSupportedYet(string fileName, string format)
+    [InlineData("survey.tif")]
+    [InlineData("survey.dat")]
+    public void GeoTiff_IsNotSupportedYet(string fileName)
     {
         var source = Path.Combine(_directory, fileName);
-        File.WriteAllText(source, "ncols 1\n");
+        File.WriteAllBytes(source, [(byte)'I', (byte)'I', 42, 0, 8, 0, 0, 0]);
 
         var (exit, stdout) = Run(["s102", "convert", "-o", Output(), source]);
 
         Assert.Equal(4, exit);
-        Assert.Contains($"{format} input isn't supported yet", stdout);
+        Assert.Contains("GeoTIFF input isn't supported yet", stdout);
+    }
+
+    [Fact]
+    public void Bag_RefusesPositive()
+    {
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "down", "-o", Output(), WriteBag(new BagFixtures.Bag())]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("--positive doesn't apply", stdout);
+    }
+
+    [Fact]
+    public void Bag_RefusesCellSize()
+    {
+        var (exit, stdout) = Run(["s102", "convert", "--cell-size", "4", "-o", Output(), WriteBag(new BagFixtures.Bag())]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("--cell-size and --statistic apply only to XYZ", stdout);
     }
 
     [Fact]
@@ -319,6 +336,10 @@ public sealed class S102ConvertCommandTests : IDisposable
     [InlineData("--bbox", "1,2,3")]
     [InlineData("--bbox", "3,2,1,4")]
     [InlineData("--issue-date", "2024-06-15")]
+    [InlineData("--positive", "sideways")]
+    [InlineData("--cell-size", "0")]
+    [InlineData("--cell-size", "four")]
+    [InlineData("--statistic", "median")]
     public void InvalidOption_IsRefused(string option, string value)
     {
         var (exit, stdout) = Run(["s102", "convert", option, value, "-o", Output(), WriteBag(new BagFixtures.Bag())]);

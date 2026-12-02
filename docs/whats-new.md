@@ -6,6 +6,17 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **ESRI ASCII grids and XYZ soundings to S-102.** `s100 s102 convert` also
+  reads ESRI ASCII grids and XYZ files, recognised by their content. Points
+  that lie on a regular grid are written as that grid; scattered soundings
+  are binned into cells of `--cell-size` with `--statistic shoalest` (the
+  default), `mean` or `deepest`, and empty cells stay at the fill value.
+  These formats don't state a sign, so `--positive up` or `--positive down`
+  is required, as is `--vertical-datum`; the CRS comes from a sidecar `.prj`
+  file or `--horizontal-crs`. In the library, the
+  `EncDotNet.S100.Datasets.S102.Grids` namespace has `EsriAsciiGridReader`,
+  `XyzReader` and `SoundingBinner`
+  ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
 - **Convert a BAG to S-102.** `s100 s102 convert` reads a single-resolution
   BAG and writes an S-102 Edition 3.0.0 dataset, with depth as the negated
   elevation. It takes the horizontal CRS and vertical datum from the BAG's

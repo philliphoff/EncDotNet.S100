@@ -22,14 +22,15 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </para>
 /// <para>
 /// The source format is detected from the file's content, then its
-/// extension: an HDF5 file with <c>/BAG_root</c> is a BAG. Other gridded
-/// formats (ESRI ASCII grids, XYZ, GeoTIFF) are recognised by extension and
-/// refused as not supported yet, so each can be added as a case here. The
-/// horizontal CRS and vertical datum come from the source unless an option
-/// gives them, and the command refuses to guess either.
+/// extension: an HDF5 file with <c>/BAG_root</c> is a BAG, text whose first
+/// key is an ESRI ASCII grid header key is an ESRI ASCII grid, and text whose
+/// lines are three or four numbers is XYZ (see <c>S102ConvertCommand.Grids.cs</c>).
+/// GeoTIFF is recognised and refused as not supported yet. The horizontal
+/// CRS and vertical datum come from the source unless an option gives them,
+/// and the command refuses to guess either.
 /// </para>
 /// </remarks>
-internal sealed class S102ConvertCommand : Command<S102ConvertCommandSettings>
+internal sealed partial class S102ConvertCommand : Command<S102ConvertCommandSettings>
 {
     private static readonly byte[] Hdf5Signature = [0x89, (byte)'H', (byte)'D', (byte)'F', (byte)'\r', (byte)'\n', 0x1a, (byte)'\n'];
 
@@ -53,18 +54,22 @@ internal sealed class S102ConvertCommand : Command<S102ConvertCommandSettings>
             switch (format)
             {
                 case SourceFormat.Bag:
-                    return ConvertBag(settings);
+                    return RefuseGridOptions(settings, "A BAG", positive: true) ?? ConvertBag(settings);
                 case SourceFormat.S102:
                     AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {settings.SourcePath} is already an S-102 dataset; there's nothing to convert.");
                     return 2;
                 case SourceFormat.OtherHdf5:
                     AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {settings.SourcePath} is an HDF5 file but not a BAG (it has no /BAG_root group). Only BAG input is supported.");
                     return 4;
-                case SourceFormat.EsriAsciiGrid or SourceFormat.Xyz or SourceFormat.GeoTiff:
-                    AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {Describe(format)} input isn't supported yet; only a single-resolution BAG can be converted.");
+                case SourceFormat.EsriAsciiGrid:
+                    return ConvertEsriAsciiGrid(settings, cancellationToken);
+                case SourceFormat.Xyz:
+                    return ConvertXyz(settings, cancellationToken);
+                case SourceFormat.GeoTiff:
+                    AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {Describe(format)} input isn't supported yet; convert a BAG, an ESRI ASCII grid or an XYZ file.");
                     return 4;
                 default:
-                    AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {settings.SourcePath} isn't a format s102 convert recognises. Give a single-resolution BAG (.bag).");
+                    AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {settings.SourcePath} isn't a format s102 convert recognises. Give a single-resolution BAG (.bag), an ESRI ASCII grid (.asc) or an XYZ file (.xyz).");
                     return 2;
             }
         }
@@ -109,6 +114,12 @@ internal sealed class S102ConvertCommand : Command<S102ConvertCommandSettings>
                 : groups.Contains("BathymetryCoverage") ? SourceFormat.S102
                 : SourceFormat.OtherHdf5;
         }
+
+        if (IsTiff(path))
+            return SourceFormat.GeoTiff;
+
+        if (SniffText(path) is { } text)
+            return text;
 
         return Path.GetExtension(path).ToLowerInvariant() switch
         {

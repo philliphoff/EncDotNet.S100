@@ -35,10 +35,13 @@ description: |
 - Portrayal catalogue: `src/EncDotNet.S100.Specifications/content/S102/pc/`
   (`BathymetryCoverage.lua`, `ColorProfiles/colorProfile.xml`).
 - Writing and conversion: `Writing/` (`S102DatasetWriter`, `S102GridCrop`,
-  `S102VerticalDatumNames`) and `Bag/` (`BagReader`, `BagSurface`: a
-  single-resolution BAG to `S102Dataset`), driven by `s100 s102 convert`.
-- Tests: `tests/EncDotNet.S100.Datasets.S102.Tests` (writer, BAG reader;
-  synthetic BAGs from `tests/_shared/BagFixtures.cs`) and
+  `S102VerticalDatumNames`), `Bag/` (`BagReader`, `BagSurface`: a
+  single-resolution BAG to `S102Dataset`) and `Grids/` (`EsriAsciiGridReader`,
+  `XyzReader`/`XyzScan`, `SoundingBinner`: text grids and scattered
+  soundings to a `SurveyGrid`), driven by `s100 s102 convert`. Binning
+  defaults to the shoalest sounding per cell; never interpolate empty cells.
+- Tests: `tests/EncDotNet.S100.Datasets.S102.Tests` (writer, BAG reader,
+  `Grids/`; synthetic BAGs from `tests/_shared/BagFixtures.cs`) and
   `tests/EncDotNet.S100.Pipelines.Tests/S102*.cs`.
   Real data: `tests/datasets/S102/`.
 - CLI tool: `tools/RenderS102/`.

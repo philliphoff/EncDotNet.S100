@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
+using EncDotNet.S100.Datasets.S102.Grids;
 using EncDotNet.S100.Datasets.S102.Writing;
 using EncDotNet.S100.Pipelines;
 using Spectre.Console.Cli;
@@ -9,12 +10,14 @@ namespace EncDotNet.S100.Cli.Commands;
 /// <summary>
 /// Settings for <c>s100 s102 convert</c>: the gridded bathymetry to read, the
 /// S-102 file to write, and what the source may not state (horizontal CRS,
-/// vertical datum, issue date), plus an optional box to cut the grid to.
+/// vertical datum, issue date, the sign of z and, for scattered soundings,
+/// the cell size and statistic to bin them with), plus an optional box to
+/// cut the grid to.
 /// </summary>
 internal sealed class S102ConvertCommandSettings : CommandSettings
 {
     [CommandArgument(0, "<source>")]
-    [Description("Path to the gridded bathymetry to convert. Only a single-resolution BAG (.bag) is supported.")]
+    [Description("Path to the bathymetry to convert: a single-resolution BAG (.bag), an ESRI ASCII grid (.asc) or an XYZ file of gridded or scattered points (.xyz).")]
     public string SourcePath { get; init; } = string.Empty;
 
     [CommandOption("-o|--output <output>")]
@@ -36,6 +39,18 @@ internal sealed class S102ConvertCommandSettings : CommandSettings
     [CommandOption("--issue-date <YYYYMMDD>")]
     [Description("The issue date to write. Defaults to the source's metadata date, else today (UTC).")]
     public string? IssueDate { get; init; }
+
+    [CommandOption("--positive <DIRECTION>")]
+    [Description("Whether z in an ESRI ASCII grid or XYZ file is an elevation ('up', negated to depth) or a depth ('down'). Required for those formats; a BAG states its sign and refuses the option.")]
+    public string? Positive { get; init; }
+
+    [CommandOption("--cell-size <SIZE>")]
+    [Description("Bin the points of an XYZ file into square cells this size, in the CRS's units (metres for UTM, degrees for EPSG:4326). Required when the points aren't on a regular grid. Cell centres are whole multiples of the size.")]
+    public string? CellSize { get; init; }
+
+    [CommandOption("--statistic <STATISTIC>")]
+    [Description("How binning turns the soundings in a cell into its depth: shoalest (the least depth, the default), mean or deepest. Needs --cell-size.")]
+    public string? Statistic { get; init; }
 
     [CommandOption("--debug")]
     [Description("Show full stack traces on error.")]
@@ -68,6 +83,18 @@ internal sealed class S102ConvertCommandSettings : CommandSettings
         if (IssueDate is not null && !TryParseDate(IssueDate, out _))
             return Spectre.Console.ValidationResult.Error($"Invalid --issue-date '{IssueDate}'. Use YYYYMMDD.");
 
+        if (Positive is not null && TryParsePositive(Positive) is null)
+            return Spectre.Console.ValidationResult.Error($"Invalid --positive '{Positive}'. Use up (z is an elevation) or down (z is a depth).");
+
+        if (CellSize is not null && TryParseCellSize(CellSize) is null)
+            return Spectre.Console.ValidationResult.Error($"Invalid --cell-size '{CellSize}'. Give a positive number in the CRS's units, such as 4 (metres) or 0.0001 (degrees).");
+
+        if (Statistic is not null && TryParseStatistic(Statistic) is null)
+            return Spectre.Console.ValidationResult.Error($"Invalid --statistic '{Statistic}'. Use shoalest, mean or deepest.");
+
+        if (Statistic is not null && CellSize is null)
+            return Spectre.Console.ValidationResult.Error("--statistic applies only to binning; give --cell-size with it.");
+
         return Spectre.Console.ValidationResult.Success();
     }
 
@@ -84,6 +111,33 @@ internal sealed class S102ConvertCommandSettings : CommandSettings
     internal string? IssueDateText => IssueDate is not null && TryParseDate(IssueDate, out var date)
         ? date.ToString("yyyyMMdd", CultureInfo.InvariantCulture)
         : null;
+
+    /// <summary>The <c>--positive</c> direction, or <c>null</c> when not given.</summary>
+    internal ZPositive? PositiveDirection => Positive is null ? null : TryParsePositive(Positive);
+
+    /// <summary>The <c>--cell-size</c>, or <c>null</c> when not given.</summary>
+    internal double? CellSizeValue => CellSize is null ? null : TryParseCellSize(CellSize);
+
+    /// <summary>The <c>--statistic</c>, shoalest when not given.</summary>
+    internal SoundingStatistic StatisticValue => (Statistic is null ? null : TryParseStatistic(Statistic)) ?? SoundingStatistic.Shoalest;
+
+    internal static ZPositive? TryParsePositive(string text) => text.Trim().ToLowerInvariant() switch
+    {
+        "up" => ZPositive.Up,
+        "down" => ZPositive.Down,
+        _ => null,
+    };
+
+    internal static double? TryParseCellSize(string text) =>
+        double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double size) && double.IsFinite(size) && size > 0 ? size : null;
+
+    internal static SoundingStatistic? TryParseStatistic(string text) => text.Trim().ToLowerInvariant() switch
+    {
+        "shoalest" => SoundingStatistic.Shoalest,
+        "mean" => SoundingStatistic.Mean,
+        "deepest" => SoundingStatistic.Deepest,
+        _ => null,
+    };
 
     internal static bool TryParseEpsg(string text, out int code)
     {

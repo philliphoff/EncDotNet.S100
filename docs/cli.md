@@ -139,7 +139,7 @@ dotnet run --project tools/EncDotNet.S100.Cli -- list-specs
 | [`health`](#health) | Checks that a `tiles serve`, `feed serve` or `mcp serve --transport http` on this computer answers, for container health checks. |
 | [`s57 convert`](#s57-convert) | Converts an S-57 cell to an S-101 dataset, or an inland ENC cell to S-401. |
 | [`s101 convert`](#s101-convert) | Converts an S-101 dataset to an S-57 cell or exchange set, for testing and S-57-only tools. |
-| [`s102 convert`](#s102-convert) | Converts a single-resolution BAG to an S-102 dataset. |
+| [`s102 convert`](#s102-convert) | Converts a single-resolution BAG, an ESRI ASCII grid or XYZ points to an S-102 dataset. |
 | [`nis convert`](#nis-convert) | Converts one cell of an Esri ArcGIS Maritime S-57 NIS (a file geodatabase) to an S-57 cell or exchange set, or to S-101. |
 | [`s104 convert`](#s104-convert) | Converts water level on a regular grid in a NetCDF-CF model file to an S-104 dataset. |
 | [`mcp serve`](#mcp-serve) | Serves the S-100 MCP tools for a set of datasets, over standard input and output or HTTP. |
@@ -2282,12 +2282,14 @@ what Annex C drops, the options and what a producer still has to do.
 s100 s102 convert -o <output.h5> <source> [options]
 ```
 
-`s102 convert` reads gridded bathymetry and writes it as an S-102 Edition
-3.0.0 dataset with one bathymetry coverage. It reads a single-resolution BAG
-(Bathymetric Attributed Grid); it finds a BAG by its content, an HDF5 file
-with a `/BAG_root` group. It refuses a variable-resolution BAG, and ESRI
-ASCII grids (`.asc`), XYZ (`.xyz`) and GeoTIFF (`.tif`), which it doesn't read
-yet.
+`s102 convert` reads bathymetry and writes it as an S-102 Edition 3.0.0
+dataset with one bathymetry coverage. It reads a single-resolution BAG
+(Bathymetric Attributed Grid), an ESRI ASCII grid or an XYZ file of gridded or
+scattered points. It recognises the format by its content: a BAG is an HDF5
+file with a `/BAG_root` group, an ESRI ASCII grid starts with a header key
+such as `ncols`, and an XYZ file has lines of three or four numbers, so the
+extension doesn't matter. It refuses a variable-resolution BAG and GeoTIFF,
+which it doesn't read yet.
 
 Each S-102 depth is the BAG's elevation negated, so depths are positive down.
 Uncertainties are copied. A BAG null (1,000,000) becomes the S-102 fill value.
@@ -2308,6 +2310,56 @@ When either can't be identified, the command stops with exit code `2` and
 names the option to give. An option overrides the metadata. The summary
 gives the CRS, datum and issue date it wrote and where each came from.
 
+An ESRI ASCII grid or an XYZ file states no sign, vertical datum or date, so:
+
+- `--positive up` or `--positive down` is required: `up` means z is an
+  elevation, and each depth is z negated; `down` means z is already a depth.
+  A BAG states its sign, so the command refuses `--positive` for one.
+- `--vertical-datum` is required.
+- The horizontal CRS comes from a `.prj` file next to the source (the same
+  name with the extension `.prj`) when the command can identify it, in the
+  same way as a BAG's WKT, including ESRI WKT such as
+  `WGS_1984_UTM_Zone_18N`. Otherwise `--horizontal-crs` is required.
+- The issue date is `--issue-date`, else today (UTC).
+- The S-102 uncertainty is the fill value, unless an XYZ file has a fourth
+  column, which is read as the uncertainty.
+
+An ESRI ASCII grid's header keys (`ncols`, `nrows`, `xllcorner` or
+`xllcenter`, `yllcorner` or `yllcenter`, `cellsize` or `dx` and `dy`, and
+`NODATA_value`) can be in any case. Its rows run north to south, so the
+command flips them, and a corner origin moves half a cell in to the
+south-west cell centre. A `NODATA_value` cell becomes the fill value.
+
+An XYZ line is `x y z` or `x y z uncertainty`, x being the easting or
+longitude, separated by spaces, tabs, commas or semicolons. Lines starting
+with `#` are comments, and the first line may be a header such as
+`x,y,z`. A point whose z is `NaN` is skipped. Every line must have as many
+numbers as the first; a ragged or non-numeric line stops the command with
+exit code `5`. The command reads the points in one of two ways:
+
+- **On a grid.** When the points lie on a regular grid, it writes that grid
+  as it is, with an empty node as the fill value. The points are on a grid
+  when each axis has at least two distinct values and every value is within
+  5% of a spacing of a grid node, there are at least as many nodes as points
+  but no more than ten times as many, and no two points share a node.
+- **Binned.** Otherwise it needs `--cell-size`, in the CRS's units (metres
+  for UTM, degrees for EPSG:4326), and bins the points into square cells
+  with `--statistic`: `shoalest` (the least depth, so the highest point; the
+  default), `mean` or `deepest`. The statistic applies to depths, after the
+  sign is applied. A cell without points is the fill value; nothing is
+  interpolated. With `shoalest` or `deepest` a cell's uncertainty is that of
+  the point kept; with `mean` it's the largest in the cell. When
+  `--cell-size` equals the spacing of points on a grid, the grid is written
+  as it is.
+
+Cell centres are whole multiples of the cell size: a point at x is in the
+column whose centre is `round(x / size) * size`, rounding a half up, and the
+same for y. The grid runs from the cell of the smallest x and y to the cell
+of the largest, so files binned with the same cell size line up. A cell size
+that would make more than 268,435,456 cells is refused. The command reads
+the file twice and keeps only the grid in memory, so a file of millions of
+points needs no more memory than its grid.
+
 | Option | Default | Description |
 |---|---|---|
 | `-o`, `--output <path>` | required | The S-102 HDF5 file to write. |
@@ -2315,12 +2367,18 @@ gives the CRS, datum and issue date it wrote and where each came from.
 | `--horizontal-crs <epsg>` | from the BAG | The EPSG code of the grid's CRS, such as `32618` or `EPSG:32618`: 4326, a WGS 84 UTM zone or WGS 84 UPS (5041, 5042). It relabels the grid and doesn't reproject or datum-shift it. |
 | `--bbox <W,S,E,N>` | whole grid | Writes only the cells that overlap the box, in decimal degrees on the grid's own datum. For a UTM grid the box is projected and the rectangle around it is kept. |
 | `--issue-date <YYYYMMDD>` | BAG date, else today | The issue date. Without it the command uses the BAG metadata's citation date, then its date stamp, then today (UTC). |
+| `--positive <up\|down>` | required for ASCII and XYZ | Whether z is an elevation (`up`, negated to a depth) or a depth (`down`). Refused for a BAG. |
+| `--cell-size <size>` | grid as it is | Bins XYZ points into square cells this size, in the CRS's units. Required when the points aren't on a grid. Refused for a BAG or an ESRI ASCII grid. |
+| `--statistic <name>` | `shoalest` | The depth of a binned cell: `shoalest`, `mean` or `deepest`. Needs `--cell-size`. |
 | `--debug` | off | Prints a full stack trace on error. |
 
 ```bash
 s100 s102 convert -o 102US00SURVEY.h5 survey.bag
 s100 s102 convert --vertical-datum 12 -o 102US00SURVEY.h5 survey.bag
 s100 s102 convert --horizontal-crs 32618 --bbox -75.6,38.9,-75.5,39.0 -o 102US00SURVEY.h5 survey.bag
+s100 s102 convert --positive up --vertical-datum 12 --horizontal-crs 32618 -o 102US00GRID.h5 grid.asc
+s100 s102 convert --positive down --vertical-datum MLLW --horizontal-crs 32618 --cell-size 4 -o 102US00SNDG.h5 soundings.xyz
+s100 s102 convert --positive down --vertical-datum MLLW --horizontal-crs 4326 --cell-size 0.0001 --statistic mean -o 102US00SNDG.h5 soundings.xyz
 ```
 
 The output's CRS must be one that S-102 Edition 3.0.0 §5.2, Table 5-1 lists:
@@ -2341,9 +2399,12 @@ WGS 84 by about a metre, so decide whether that's acceptable for the data
 before relabelling it.
 
 The command exits `2` for a missing CRS or datum, a CRS that S-102 doesn't
-allow, a box outside the grid or an S-102 file as input; `4` for an unsupported
-format or a variable-resolution BAG; and `5` for a BAG whose metadata or
-layers are missing or don't agree. Check the output with `validate` and look
+allow, a box outside the grid or an S-102 file as input, and for a missing or
+refused `--positive` or `--cell-size`, scattered points without
+`--cell-size`, or a cell size that gives too many cells; `4` for an
+unsupported format or a variable-resolution BAG; and `5` for a BAG whose
+metadata or layers are missing or don't agree, or a malformed ESRI ASCII
+grid or XYZ file. Check the output with `validate` and look
 at it with `render`.
 
 ## nis convert
@@ -2756,10 +2817,10 @@ in its light description. Lua-CSharp lists them as reference Lua does.
 |---|---|
 | `0` | Success. |
 | `1` | Unexpected error. Run again with `--debug` for a stack trace. For `feed export`, some datasets couldn't be written. For `health`, the server didn't answer `200 OK`. |
-| `2` | The product specification couldn't be detected, or no datasets could be resolved or loaded from the inputs. An HDF5 file is detected only from its root `productSpecification` attribute, which S-100 requires; when that's missing, names a product the CLI doesn't read, or the file can't be read as HDF5 (for example an encrypted S-100 dataset outside its exchange set), the message says so. For `tiles export`, also: the datasets have no geometry, or the tile set is over 100,000 tiles without `--yes`. For `tiles serve`: the path isn't a raster tile set it can read, or, as for `tiles export`, the datasets can't be read or have no geometry. For `route check`: the route file can't be read. For `tides stations` and `tides predict`: there's no station catalogue, no station matches, or the station can't be predicted on the datum. For `s104 convert`: the input can't be converted as asked. |
+| `2` | The product specification couldn't be detected, or no datasets could be resolved or loaded from the inputs. An HDF5 file is detected only from its root `productSpecification` attribute, which S-100 requires; when that's missing, names a product the CLI doesn't read, or the file can't be read as HDF5 (for example an encrypted S-100 dataset outside its exchange set), the message says so. For `tiles export`, also: the datasets have no geometry, or the tile set is over 100,000 tiles without `--yes`. For `tiles serve`: the path isn't a raster tile set it can read, or, as for `tiles export`, the datasets can't be read or have no geometry. For `route check`: the route file can't be read. For `tides stations` and `tides predict`: there's no station catalogue, no station matches, or the station can't be predicted on the datum. For `s104 convert`: the input can't be converted as asked. For `s102 convert`: the CRS, vertical datum, `--positive` or, for scattered XYZ points, `--cell-size` is missing, or the input can't be converted as asked. |
 | `3` | The product specification doesn't support headless rendering or display-list output. |
 | `4` | The dataset is recognised, but its structure or encoding isn't supported, such as an unsupported data coding format, or for `s104 convert` a grid that isn't a regular latitude/longitude grid. |
-| `5` | The dataset is recognised but doesn't conform: a required attribute, dataset or group is missing or malformed. |
+| `5` | The dataset is recognised but doesn't conform: a required attribute, dataset or group is missing or malformed. For `s102 convert`, also a malformed ESRI ASCII grid or XYZ file. |
 | `6` | `validate` only: failing findings, or failed signature or checksum checks. |
 | `7` | `route check` only: findings at or above `--fail-on`. |
 | `8` | `tides update --check` only: NOAA or the mirror has newer data than the catalogue. |
