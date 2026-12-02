@@ -187,6 +187,41 @@ public sealed class PortrayalCatalogueManager : IDisposable, ICatalogueProvider<
     }
 
     /// <summary>
+    /// Registers a portrayal catalogue for <paramref name="spec"/> that is
+    /// opened from <paramref name="sourceFactory"/> on first use, not now.
+    /// Evicts any previously cached provider or path for that spec. Use it to
+    /// make catalogues available that may never be needed, such as older
+    /// bundled editions.
+    /// </summary>
+    /// <param name="spec">The spec reference.</param>
+    /// <param name="sourceFactory">Creates the catalogue's source when the provider is first requested.</param>
+    public void SetSource(SpecRef spec, Func<IAssetSource> sourceFactory)
+    {
+        if (spec.Name is null) throw new ArgumentException("SpecRef must have a name.", nameof(spec));
+        ArgumentNullException.ThrowIfNull(sourceFactory);
+
+        if (_providers.TryRemove(spec, out var old) && old.IsValueCreated)
+        {
+            old.Value.Dispose();
+        }
+        _assetCaches.TryRemove(spec, out _);
+        _catalogueHashes.TryRemove(spec, out _);
+        _paths.TryRemove(spec, out _);
+
+        _providers[spec] = new Lazy<PortrayalCatalogueProvider>(
+            () =>
+            {
+                // SYNC BRIDGE: as GetProvider's cache-miss path.
+                var provider = PortrayalCatalogueProvider.OpenAsync(sourceFactory()).GetAwaiter().GetResult();
+                provider.AttachAssetCache(GetOrCreateAssetCache(spec));
+                return provider;
+            },
+            LazyThreadSafetyMode.ExecutionAndPublication);
+
+        CataloguesChanged?.Invoke(this, new CataloguesChangedEventArgs(spec));
+    }
+
+    /// <summary>
     /// Gets (or lazily opens) the <see cref="PortrayalCatalogueProvider"/> for the given product spec.
     /// </summary>
     public PortrayalCatalogueProvider GetProvider(string productSpec) =>

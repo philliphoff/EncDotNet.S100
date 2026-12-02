@@ -1,0 +1,160 @@
+using System.Collections.Concurrent;
+using EncDotNet.S100.Core;
+using EncDotNet.S100.Features;
+using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Specifications;
+
+namespace EncDotNet.S100.Datasets.Pipelines;
+
+/// <summary>
+/// Chooses which bundled catalogue edition draws each chart of a product that
+/// bundles several, from a per-product <see cref="CatalogueEditionPolicy"/>
+/// (<see cref="CatalogueEditionPolicy.Latest"/> unless set).
+/// </summary>
+/// <remarks>
+/// <para>
+/// The managers' unversioned slot (<c>SpecRef("S-101", default)</c>) holds the
+/// catalogue the host registered for the product: the latest bundled edition,
+/// or a custom one. The constructor also registers every older bundled edition
+/// in a versioned slot (<c>SpecRef("S-101", 2.0.0)</c>), without opening it. A
+/// chart drawn with the latest edition uses the unversioned slot, as it did
+/// before editions could be chosen; a chart drawn with an older one uses its
+/// versioned slot.
+/// </para>
+/// <para>
+/// A custom catalogue wins over the policy for its kind (the viewer's
+/// precedence: command line, custom, policy, bundled): a host that registers
+/// one calls <see cref="SetOverride"/>, and that kind then always comes from
+/// the unversioned slot. The returned <see cref="CatalogueEditionChoice"/>
+/// still says which bundled edition the policy chose.
+/// </para>
+/// <para>Thread-safe. Create it where the host registers its catalogues, on the thread that does.</para>
+/// </remarks>
+public sealed class CatalogueEditions
+{
+    private readonly ConcurrentDictionary<string, CatalogueEditionPolicy> _policies = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, (bool Feature, bool Portrayal)> _overrides = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Creates the service and registers every bundled edition but the latest
+    /// of each product with <paramref name="features"/> and
+    /// <paramref name="portrayals"/>, in versioned slots, unopened.
+    /// </summary>
+    /// <param name="features">The feature catalogue manager processors read.</param>
+    /// <param name="portrayals">The portrayal catalogue manager processors read.</param>
+    public CatalogueEditions(FeatureCatalogueManager features, PortrayalCatalogueManager portrayals)
+    {
+        ArgumentNullException.ThrowIfNull(features);
+        ArgumentNullException.ThrowIfNull(portrayals);
+
+        foreach (var product in Specification.AvailableSpecs)
+        {
+            var versions = Specification.GetCatalogueVersions(product);
+            if (versions.Count < 2)
+                continue;
+            var name = SpecName.Normalize(product);
+            foreach (var version in versions.Take(versions.Count - 1))
+            {
+                var slot = new SpecRef(name, version);
+                if (Specification.HasFeatureCatalogue(product, version))
+                    features.SetSource(slot, Specification.CreateFeatureCatalogueSource(product, version));
+                if (Specification.HasPortrayalCatalogue(product, version))
+                    portrayals.SetSource(slot, () => Specification.CreatePortrayalCatalogueSource(product, version));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Raised after <see cref="SetPolicy"/> changes a product's policy, with the
+    /// product in <see cref="CataloguesChangedEventArgs.Spec"/>, on the thread
+    /// that changed it. Charts of the product should be drawn again.
+    /// </summary>
+    public event EventHandler<CataloguesChangedEventArgs>? PolicyChanged;
+
+    /// <summary>The policy for <paramref name="product"/>; <see cref="CatalogueEditionPolicy.Latest"/> unless set.</summary>
+    /// <param name="product">The product, e.g. <c>"S-101"</c> or <c>"S101"</c>.</param>
+    /// <returns>The policy.</returns>
+    public CatalogueEditionPolicy GetPolicy(string product) =>
+        _policies.TryGetValue(SpecName.Normalize(product), out var policy) ? policy : CatalogueEditionPolicy.Latest;
+
+    /// <summary>
+    /// Sets the policy for <paramref name="product"/> and raises
+    /// <see cref="PolicyChanged"/> when it changed. A pinned version needn't be
+    /// bundled: charts are then drawn with the latest edition and the choice
+    /// says <see cref="CatalogueEditionReason.PinUnavailable"/>.
+    /// </summary>
+    /// <param name="product">The product, e.g. <c>"S-101"</c>.</param>
+    /// <param name="policy">The policy.</param>
+    public void SetPolicy(string product, CatalogueEditionPolicy policy)
+    {
+        var name = SpecName.Normalize(product);
+        var previous = GetPolicy(name);
+        _policies[name] = policy;
+        if (previous != policy)
+            PolicyChanged?.Invoke(this, new CataloguesChangedEventArgs(new SpecRef(name, default)));
+    }
+
+    /// <summary>
+    /// Says whether the host registered its own feature or portrayal catalogue
+    /// for <paramref name="product"/> in the unversioned slot. That catalogue
+    /// then draws every chart, whatever the policy.
+    /// </summary>
+    /// <param name="product">The product, e.g. <c>"S-101"</c>.</param>
+    /// <param name="featureCatalogue">Whether a custom feature catalogue is registered.</param>
+    /// <param name="portrayalCatalogue">Whether a custom portrayal catalogue is registered.</param>
+    public void SetOverride(string product, bool featureCatalogue, bool portrayalCatalogue) =>
+        _overrides[SpecName.Normalize(product)] = (featureCatalogue, portrayalCatalogue);
+
+    /// <summary>The bundled catalogue versions of <paramref name="product"/>, oldest first; empty when it has none.</summary>
+    /// <param name="product">The product, e.g. <c>"S-101"</c>.</param>
+    /// <returns>The versions.</returns>
+    public static IReadOnlyList<SpecVersion> GetBundledVersions(string product) =>
+        Specification.GetCatalogueVersions(product);
+
+    /// <summary>
+    /// Chooses the edition that draws a chart of <paramref name="product"/>
+    /// declaring <paramref name="declared"/>, and the manager slots to read its
+    /// catalogues from.
+    /// </summary>
+    /// <param name="product">The product, e.g. <c>"S-101"</c>.</param>
+    /// <param name="declared">The edition the chart declares, or <see langword="null"/>.</param>
+    /// <returns>The choice and slots.</returns>
+    public CatalogueSelection Select(string product, SpecVersion? declared) =>
+        Select(product, declared, GetPolicy(product), _overrides.GetValueOrDefault(SpecName.Normalize(product)));
+
+    /// <summary>
+    /// The selection when no <see cref="CatalogueEditions"/> is configured: the
+    /// latest bundled edition, from the unversioned slots.
+    /// </summary>
+    /// <param name="product">The product, e.g. <c>"S-101"</c>.</param>
+    /// <param name="declared">The edition the chart declares, or <see langword="null"/>.</param>
+    /// <returns>The choice and slots.</returns>
+    public static CatalogueSelection SelectLatest(string product, SpecVersion? declared) =>
+        Select(product, declared, CatalogueEditionPolicy.Latest, (true, true));
+
+    private static CatalogueSelection Select(
+        string product, SpecVersion? declared, CatalogueEditionPolicy policy, (bool Feature, bool Portrayal) overrides)
+    {
+        var name = SpecName.Normalize(product);
+        var versions = Specification.GetCatalogueVersions(name);
+        var choice = CatalogueEditionChoice.Resolve(policy, versions, declared);
+        var unversioned = new SpecRef(name, default);
+        if (choice.Edition is not { } edition || edition == versions[^1])
+            return new CatalogueSelection(choice, unversioned, unversioned);
+
+        var versioned = new SpecRef(name, edition);
+        return new CatalogueSelection(
+            choice,
+            overrides.Feature ? unversioned : versioned,
+            overrides.Portrayal ? unversioned : versioned);
+    }
+}
+
+/// <summary>
+/// The catalogue edition chosen for a chart and the manager slots its
+/// catalogues are read from.
+/// </summary>
+/// <param name="Choice">The edition chosen, and why.</param>
+/// <param name="FeatureCatalogue">The <see cref="FeatureCatalogueManager"/> slot to read.</param>
+/// <param name="PortrayalCatalogue">The <see cref="PortrayalCatalogueManager"/> slot to read.</param>
+public sealed record CatalogueSelection(CatalogueEditionChoice Choice, SpecRef FeatureCatalogue, SpecRef PortrayalCatalogue);

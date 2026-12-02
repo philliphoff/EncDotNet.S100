@@ -478,6 +478,57 @@ When the declared edition differs in a way that may affect rendering,
 `VersionAssessment.IsWarning` is `true`. `s100 info`, `s100 render` and the
 SoundCharts dataset list show the warning without blocking.
 
+## Catalogue editions
+
+When a product's catalogues are bundled at more than one edition (S-101 2.0.0
+and 2.1.0), `CatalogueEditions` chooses which edition draws each chart from a
+per-product `CatalogueEditionPolicy`:
+
+| Policy | Text form | Draws a chart with |
+|---|---|---|
+| `CatalogueEditionPolicy.Latest` (default) | `latest` | The newest bundled edition. Older charts are converted forward. |
+| `CatalogueEditionPolicy.MatchChart` | `match` | The bundled edition of the chart's own major.minor (a 2.0.1 chart uses 2.0.0). The newest when that isn't bundled or the chart declares no edition. |
+| `CatalogueEditionPolicy.Pin(version)` | `2.0.0` | That edition, as-is: a newer chart isn't converted backward. The newest when the version isn't bundled. |
+
+```csharp
+var features = new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue);
+var portrayals = new PortrayalCatalogueManager();
+portrayals.SetSource("S-101", Specification.CreatePortrayalCatalogueSource("S-101"));
+
+var editions = new CatalogueEditions(features, portrayals);
+editions.SetPolicy("S-101", CatalogueEditionPolicy.Pin(new SpecVersion(2, 0, 0)));
+
+var factory = new DatasetPipelineFactory(
+    portrayals,
+    LuaEngineFactory.Create(LuaEngineKinds.Default),
+    new ProjNetCrsTransformFactory(),
+    features,
+    new DisplayPlaneAuthorityProvider(),
+    catalogueEditions: editions);
+
+var processor = factory.CreateProcessor("101AA00DS0001.000");
+```
+
+- The managers' unversioned slot (`SpecRef("S-101", default)`) keeps the
+  catalogue the host registered: the latest bundled edition or a custom one.
+  The `CatalogueEditions` constructor registers each older bundled edition in
+  its own slot (`SpecRef("S-101", 2.0.0)`), unopened until a chart needs it.
+- A host that registers a custom feature or portrayal catalogue calls
+  `SetOverride`; that kind then always draws, whatever the policy.
+- `SetPolicy` raises `PolicyChanged` when the policy changes; reopen the
+  product's charts to draw them again.
+- `S101DatasetProcessor.CatalogueEdition` (`CatalogueEditionChoice`) says
+  which edition draws the chart, the edition it declares, why
+  (`CatalogueEditionReason`), and whether it was converted forward
+  (`IsConverted`) or is drawn with an older edition than it was made for
+  (`IsOlderThanChart`).
+- Without a `CatalogueEditions` every chart is drawn with the latest edition,
+  as before.
+
+The choice itself is `CatalogueEditionChoice.Resolve(policy, bundled,
+declared)` in `EncDotNet.S100.Core`, for hosts that need to show it without
+opening a chart.
+
 ## Product identity and portrayal product
 
 `IDatasetProcessor.Spec` is the dataset's product identity: what it is. Use it

@@ -38,4 +38,10 @@ public sealed class DatasetProcessorServices
     /// in-memory cache.
     /// </summary>
     public IPortrayalInstructionCache? SharedInstructionCache { get; init; }
+
+    /// <summary>
+    /// Optional per-product choice of bundled catalogue edition; <see langword="null"/>
+    /// draws every chart with the latest bundled edition.
+    /// </summary>
+    public CatalogueEditions? CatalogueEditions { get; init; }
 }

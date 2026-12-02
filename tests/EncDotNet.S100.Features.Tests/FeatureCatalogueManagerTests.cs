@@ -34,9 +34,18 @@ public class FeatureCatalogueManagerTests
     public void GetCatalogue_SpecRefOverload_ReturnsParsedCatalogue()
     {
         var mgr = new FeatureCatalogueManager(spec => spec == "S-101" ? Open(MinimalFcXml) : null);
-        var fc = mgr.GetCatalogue(new SpecRef("S-101", new SpecVersion(1, 2, 0)));
+        var fc = mgr.GetCatalogue(new SpecRef("S-101", default));
         Assert.NotNull(fc);
-        Assert.Equal(new CatalogueRef("S-101", new SpecVersion(2, 0, 0)), fc!.CatalogueRef);
+        Assert.Equal(new CatalogueRef("S-101", new SpecVersion(2, 0, 0)), fc.CatalogueRef);
+    }
+
+    [Fact]
+    public void GetCatalogue_StringResolver_DoesNotAnswerAVersionedSlot()
+    {
+        // A name-only resolver serves the host's catalogue; it must not stand
+        // in for a specific edition's slot (catalogue edition policy).
+        var mgr = new FeatureCatalogueManager((string _) => Open(MinimalFcXml));
+        Assert.Null(mgr.GetCatalogue(new SpecRef("S-101", new SpecVersion(1, 2, 0))));
     }
 
     [Fact]
@@ -111,7 +120,7 @@ public class FeatureCatalogueManagerTests
             return Open(MinimalFcXml);
         });
 
-        mgr.GetCatalogue(new SpecRef("S-101", new SpecVersion(1, 2, 0)));
+        mgr.GetCatalogue(new SpecRef("S-101", default));
         Assert.Equal("S-101", lastReceived);
     }
 
