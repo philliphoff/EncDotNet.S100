@@ -513,6 +513,15 @@ public partial class S101ToS57TranslatorTests
     }
 
     [Fact]
+    public void NumberOfFeatures_BoundDirectly_FoldsIntoInform()
+    {
+        // S-101 FC 2.1.0 binds numberOfFeatures on the feature itself.
+        var feature = Single(new S101ToS57Translator().Translate(PointFeature("Landmark", R("numberOfFeatures", "2"))));
+
+        Assert.Equal("2 features", Value(feature, AttlInform));
+    }
+
+    [Fact]
     public void MultiplicityOfFeatures_IsOptional()
     {
         var options = new S101ToS57TranslationOptions { IncludeOptionalInform = false };
@@ -719,6 +728,20 @@ public partial class S101ToS57TranslatorTests
         Assert.NotNull(rule);
         Assert.Equal(s57, rule.S57Acronym);
         Assert.Equal(clause, rule.Clause);
+    }
+
+    // S-101 FC 2.1.0 renames two classes; cells of either edition convert.
+    [Theory]
+    [InlineData("SweptArea", "SWPARE")]
+    [InlineData("HighConfidenceDepthArea", "SWPARE")]
+    [InlineData("CollisionRegulationsLimit", "CTNARE")]
+    [InlineData("CollisionRegulations", "CTNARE")]
+    public void Rules_ResolveBothEditionsOfARenamedClass(string s101, string s57)
+    {
+        var rule = S101ToS57Rules.Default.ResolveFeature(s101);
+
+        Assert.NotNull(rule);
+        Assert.Equal(s57, rule.S57Acronym);
     }
 
     [Fact]

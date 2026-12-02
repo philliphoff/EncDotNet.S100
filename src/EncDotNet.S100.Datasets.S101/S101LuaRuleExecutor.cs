@@ -197,10 +197,18 @@ internal static class S101ContextParameterBindings
         new("FullLightLines", m => m.FullLightLines, LuaValueSerializers.Bool),
         new("RadarOverlay", m => m.RadarOverlay, LuaValueSerializers.Bool),
         new("IgnoreScaleMinimum", m => m.IgnoreScaleMinimum, LuaValueSerializers.Bool),
-        // NationalLanguage is only sent when explicitly chosen — a blank value
-        // leaves the catalogue's declared default (eng) in place.
+        // The language is only sent when explicitly chosen — a blank value
+        // leaves the catalogue's declared default (eng) in place. S-101 PC
+        // 2.0.0 (and S-401) declare NationalLanguage; PC 2.1.0 renamed it
+        // PreferredLanguage, an ordered comma-separated list.
         new("NationalLanguage",
             m => string.IsNullOrWhiteSpace(m.NationalLanguage) ? null : m.NationalLanguage,
             LuaValueSerializers.Str),
+        new("PreferredLanguage",
+            m => string.IsNullOrWhiteSpace(m.NationalLanguage) ? null : m.NationalLanguage,
+            LuaValueSerializers.Str),
+        // S-101 PC 2.1.0: the clearance at or below which a bridge span
+        // raises NavHazard (SpanFixed / SpanOpening).
+        new("SafetyHeight", m => m.SafetyHeight.TotalMetres, LuaValueSerializers.Number),
     ];
 }

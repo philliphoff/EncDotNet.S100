@@ -702,8 +702,9 @@ public sealed partial class S57ToS101Translator
 
     // ── ORIENT → orientation ────────────────────────────────────────────
     // ORIENT resolves to `orientationValue`, which some classes bind directly
-    // (e.g. RecommendedTrack, RadarLine). NavigationLine, CurrentNonGravitational,
-    // TidalStreamFloodEbb, Crane (and S-401 Daymark) bind it only inside the
+    // (e.g. RecommendedTrack, RadarLine, and from S-101 FC 2.1.0
+    // CurrentNonGravitational and TidalStreamFloodEbb). NavigationLine, Crane,
+    // the two streams in FC 2.0.0 (and S-401 Daymark) bind it only inside the
     // `orientation` complex, so there ORIENT is assembled into that complex
     // (S-65 Annex B clauses 3.3.1, 3.4, 10.1.1; IEHG S-57 ENC to S-401 Conversion
     // Guidance 3.27, 3.28, 3.32).
@@ -724,12 +725,11 @@ public sealed partial class S57ToS101Translator
     private const string S101AttrSpeedMaximum = "speedMaximum";
 
     // S-57 MLTYLT (Multiplicity of lights, ATTL 110) maps to the S-101
-    // `multiplicityOfFeatures` complex attribute, which the bundled FC binds on
-    // the light classes (LightAllAround, LightSectored, LightAirObstruction).
-    // The complex carries a mandatory `multiplicityKnown` [1..1] boolean and an
-    // optional `numberOfFeatures` [0..1] integer. The S-57 MLTYLT integer (the
-    // number of lights exhibited) is carried verbatim into `numberOfFeatures`
-    // with `multiplicityKnown` set true.
+    // `numberOfFeatures` integer, carried verbatim (the number of lights
+    // exhibited). S-101 FC 2.1.0 binds it directly on the light classes
+    // (LightAllAround, LightSectored, LightAirObstruction); FC 2.0.0 nests it in
+    // the `multiplicityOfFeatures` complex with a mandatory `multiplicityKnown`
+    // boolean, which is then set true.
     private const ushort S57AttrMltylt = 110;  // MLTYLT — multiplicity of lights
     private const string S101AttrMultiplicityOfFeatures = "multiplicityOfFeatures";
     private const string S101AttrMultiplicityKnown = "multiplicityKnown";
@@ -3277,6 +3277,8 @@ public sealed partial class S57ToS101Translator
             // multiplicityOfFeatures source — MLTYLT, assembled into the complex
             // on the light classes that bind it.
             bool bindsMultiplicityOfFeatures = _featureBindings.Binds(feature.S101Code, S101AttrMultiplicityOfFeatures);
+            bool bindsNumberOfFeatures = !bindsMultiplicityOfFeatures
+                && _featureBindings.Binds(feature.S101Code, S101AttrNumberOfFeatures);
             string? mltyltValue = null;
             // Bridge category source — CATBRG, assembled on the feature class
             // that binds `openingBridge` (Bridge).
@@ -3355,7 +3357,7 @@ public sealed partial class S57ToS101Translator
                         break;
                     case S57AttrRadwal: if (bindsRadarWaveLength && !string.IsNullOrEmpty(a.Value)) radwalValue = a.Value; break;
                     case S57AttrCurvel: if (bindsSpeed && !string.IsNullOrEmpty(a.Value)) curvelValue = a.Value; break;
-                    case S57AttrMltylt: if (bindsMultiplicityOfFeatures && !string.IsNullOrEmpty(a.Value)) mltyltValue = a.Value; break;
+                    case S57AttrMltylt: if ((bindsMultiplicityOfFeatures || bindsNumberOfFeatures) && !string.IsNullOrEmpty(a.Value)) mltyltValue = a.Value; break;
                     case S57AttrCatbrg: if (bindsOpeningBridge && !string.IsNullOrEmpty(a.Value)) catbrgValue = a.Value; break;
                     case S57AttrVeracc: if (bindsVerticalClearance && !isBridge && !string.IsNullOrEmpty(a.Value)) veraccValue = a.Value; break;
                     default:
@@ -3476,7 +3478,7 @@ public sealed partial class S57ToS101Translator
                 // On the light classes that bind it, MLTYLT is assembled into
                 // the `multiplicityOfFeatures` complex below rather than passed
                 // through.
-                if (bindsMultiplicityOfFeatures && a.AttributeCode is S57AttrMltylt)
+                if ((bindsMultiplicityOfFeatures || bindsNumberOfFeatures) && a.AttributeCode is S57AttrMltylt)
                     continue;
 
                 // The shore-power attributes are assembled into the
@@ -3859,12 +3861,16 @@ public sealed partial class S57ToS101Translator
                 AppendSpeedInstance(builder, curvelValue ?? string.Empty);
             }
 
-            // Append the `multiplicityOfFeatures` complex-attribute instance.
-            // MLTYLT (the number of lights) feeds the optional `numberOfFeatures`
-            // integer; the mandatory `multiplicityKnown` boolean is set true.
+            // Append MLTYLT (the number of lights) as `numberOfFeatures`: inside a
+            // `multiplicityOfFeatures` instance with `multiplicityKnown` true
+            // where the catalogue has that complex (FC 2.0.0), else directly.
             if (bindsMultiplicityOfFeatures && mltyltValue is not null)
             {
                 AppendMultiplicityOfFeaturesInstance(builder, mltyltValue);
+            }
+            else if (bindsNumberOfFeatures && mltyltValue is not null)
+            {
+                builder.Add(new S101Attribute(GetOrAssignAttributeCode(S101AttrNumberOfFeatures), 1, mltyltValue));
             }
 
             // Append the bridge category attributes assembled from CATBRG.

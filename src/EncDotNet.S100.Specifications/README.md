@@ -108,6 +108,7 @@ and `Fonts/`. S-104 has no portrayal catalogue, so its `pc/` folder is empty.
 Some products have a README with their source, edition and any changes made
 when they were copied:
 
+- [S-101](content/S101/README.md)
 - [S-131](content/S131/README.md)
 - [S-201](content/S201/README.md)
 - [S-401](content/S401/README.md)

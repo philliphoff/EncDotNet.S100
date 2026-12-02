@@ -1,9 +1,9 @@
 namespace EncDotNet.S100.Datasets.S101.Tests;
 
 /// <summary>
-/// Unit tests for <see cref="S101LegacyFeatureNames"/>, the legacy (pre-2.0.0)
-/// → S-101 Edition 2.0.0 feature class name normalization used to dispatch the
-/// bundled 2.0.0 Portrayal Catalogue Lua rules (S-100 Part 9A).
+/// Unit tests for <see cref="S101LegacyFeatureNames"/>, the normalization of
+/// feature class names from earlier S-101 editions to those of the catalogue in
+/// use, which the Portrayal Catalogue Lua rules dispatch on (S-100 Part 9A).
 /// </summary>
 public class S101LegacyFeatureNamesTests
 {
@@ -123,5 +123,40 @@ public class S101LegacyFeatureNamesTests
             code => { requested = code; return "3"; });
 
         Assert.Equal("categoryOfMooringWarpingFacility", requested);
+    }
+
+    // S-101 FC 2.1.0 replaces SweptArea and CollisionRegulationsLimit.
+    private static readonly string[] Edition21Classes = ["HighConfidenceDepthArea", "CollisionRegulations"];
+    private static readonly string[] Edition20Classes = ["SweptArea", "CollisionRegulationsLimit"];
+
+    [Theory]
+    [InlineData("SweptArea", "HighConfidenceDepthArea")]
+    [InlineData("CollisionRegulationsLimit", "CollisionRegulations")]
+    public void Normalize_Edition20Rename_MapsForwardUnder21Catalogue(string legacy, string expected)
+    {
+        Assert.Equal(expected, S101LegacyFeatureNames.Normalize(legacy, isDefined: Edition21Classes.Contains));
+    }
+
+    [Theory]
+    [InlineData("SweptArea")]
+    [InlineData("CollisionRegulationsLimit")]
+    public void Normalize_Edition20Rename_KeepsNameUnder20Catalogue(string name)
+    {
+        Assert.Equal(name, S101LegacyFeatureNames.Normalize(name, isDefined: Edition20Classes.Contains));
+    }
+
+    [Theory]
+    [InlineData("HighConfidenceDepthArea")]
+    [InlineData("CollisionRegulations")]
+    public void Normalize_Edition21Name_IsNeverMappedBackward(string name)
+    {
+        Assert.Equal(name, S101LegacyFeatureNames.Normalize(name, isDefined: Edition20Classes.Contains));
+        Assert.Equal(name, S101LegacyFeatureNames.Normalize(name));
+    }
+
+    [Fact]
+    public void Normalize_Edition20Rename_WithoutCatalogue_AssumesLatest()
+    {
+        Assert.Equal("HighConfidenceDepthArea", S101LegacyFeatureNames.Normalize("SweptArea"));
     }
 }

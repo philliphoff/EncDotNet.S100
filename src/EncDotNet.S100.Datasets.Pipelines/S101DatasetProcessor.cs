@@ -1190,6 +1190,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         sb.Append(mariner.RadarOverlay ? '1' : '0');
         sb.Append(mariner.IgnoreScaleMinimum ? '1' : '0');
         sb.Append('|').Append(mariner.NationalLanguage);
+        sb.Append('|').Append(mariner.SafetyHeight.TotalMetres.ToString(c));
     }
 
     /// <summary>

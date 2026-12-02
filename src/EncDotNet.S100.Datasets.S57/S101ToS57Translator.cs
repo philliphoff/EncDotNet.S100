@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Specifications;
@@ -97,7 +98,9 @@ public sealed partial class S101ToS57Translator
         ArgumentNullException.ThrowIfNull(options);
         _rules = rules;
         _options = options;
-        _bindings = S101FeatureAttributeBindings.Default;
+        // Read cells of every bundled S-101 edition (Annex C is written against
+        // S-101 2.0.0; FC 2.1.0 changes some complexes).
+        _bindings = S101FeatureAttributeBindings.ForAllEditions("S-101");
         _valueTypes = DefaultValueTypes.Value;
     }
 
@@ -116,13 +119,22 @@ public sealed partial class S101ToS57Translator
 
     private static FrozenDictionary<string, string> LoadValueTypes()
     {
-        using var stream = Specification.TryOpenFeatureCatalogue("S-101")
-            ?? throw new InvalidOperationException("Bundled S-101 Feature Catalogue not found in EncDotNet.S100.Specifications.");
-        var fc = FeatureCatalogueReader.Read(stream);
-        return fc.SimpleAttributes
-            .Where(a => !string.IsNullOrEmpty(a.Code))
-            .GroupBy(a => a.Code, StringComparer.Ordinal)
-            .ToFrozenDictionary(g => g.Key, g => g.First().ValueType, StringComparer.Ordinal);
+        // Every bundled edition, latest first, so a value type the editions
+        // disagree on comes from the latest one.
+        var versions = Specification.GetCatalogueVersions("S-101");
+        IEnumerable<SpecVersion?> editions = versions.Count == 0 ? [null] : Enumerable.Reverse(versions).Select(v => (SpecVersion?)v);
+        var types = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var version in editions)
+        {
+            using var stream = (version is { } v ? Specification.TryOpenFeatureCatalogue("S-101", v) : Specification.TryOpenFeatureCatalogue("S-101"))
+                ?? throw new InvalidOperationException("Bundled S-101 Feature Catalogue not found in EncDotNet.S100.Specifications.");
+            foreach (var attribute in FeatureCatalogueReader.Read(stream).SimpleAttributes)
+            {
+                if (!string.IsNullOrEmpty(attribute.Code))
+                    types.TryAdd(attribute.Code, attribute.ValueType);
+            }
+        }
+        return types.ToFrozenDictionary(StringComparer.Ordinal);
     }
 
     // ── Attribute tree ──────────────────────────────────────────────────
@@ -791,6 +803,14 @@ public sealed partial class S101ToS57Translator
                 return;
             }
 
+            // S-101 FC 2.1.0 binds numberOfFeatures directly; 2.0.0 nested it
+            // in multiplicityOfFeatures. Both fold into INFORM (§2.1.1).
+            if (node.Code == "numberOfFeatures")
+            {
+                FoldMultiplicity(true, node.Value, bag);
+                return;
+            }
+
             TranslateSimple(s101Class, node.Code, node.Value, bag);
         }
 
@@ -1079,14 +1099,18 @@ public sealed partial class S101ToS57Translator
         // folds into INFORM as "[n] features", or "Multiple features" when the
         // number isn't known.
         private void FoldMultiplicity(AttributeNode node, AttributeBag bag)
+            => FoldMultiplicity(
+                NormaliseBoolean(node.Sub("multiplicityKnown") ?? string.Empty) == S101ToS57Rules.BooleanTrue,
+                node.Sub("numberOfFeatures"),
+                bag);
+
+        private void FoldMultiplicity(bool known, string? number, AttributeBag bag)
         {
             if (!_options.IncludeOptionalInform)
             {
                 _diagnostics?.RecordDroppedAttribute("multiplicityOfFeatures", "2.1.1");
                 return;
             }
-            var known = NormaliseBoolean(node.Sub("multiplicityKnown") ?? string.Empty) == S101ToS57Rules.BooleanTrue;
-            var number = node.Sub("numberOfFeatures");
             bag.Inform.Add(known && !string.IsNullOrEmpty(number) ? $"{number} features" : "Multiple features");
             _diagnostics?.RecordFoldedIntoInform("multiplicityOfFeatures");
         }
