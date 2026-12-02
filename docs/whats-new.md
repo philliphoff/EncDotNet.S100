@@ -23,6 +23,23 @@ month. For package versions and release assets, see
   extent for any regular grid, and `CoverageExtent.ToWgs84Bounds` is removed:
   use `CoverageMetadata.GetGeographicExtent`
   ([#1849](https://github.com/philliphoff/EncDotNet.S100/issues/1849)).
+- **Curvilinear grids and meshes to S-111.** `s100 s111 convert` also reads
+  currents on a curvilinear grid (2-D latitude and longitude, as ROMS writes)
+  or an unstructured mesh (FVCOM nodes or element centres, or a UGRID
+  `mesh_topology`), and writes them in S-111 data coding format 3
+  (ungeorectified grid) at the model's own points, without interpolation.
+  ROMS `u` and `v` on their staggered points are averaged to the rho points,
+  and velocity along the grid's axes is turned to east and north by the grid
+  `angle`. Terrain-following levels are read only at s = 0, the sea surface,
+  so ROMS `s_rho` and FVCOM `siglay` are still refused. `--bbox` keeps the
+  points inside the box, and the summary says which data coding format was
+  written and why. S-104 Edition 2.0.0 allows only regular grids, so
+  `s100 s104 convert` still refuses curvilinear grids and meshes, and now says
+  why. In the library, `S111UngeorectifiedGridWriter` writes format 3,
+  `NetCdfCurrentGrid` has `Geometry` and `Points`, and
+  `S111ConversionResult.Dataset` is an `S111DatasetData` with an `Encode()`
+  method
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 - **GeoTIFF to S-102.** `s100 s102 convert` reads a single-band GeoTIFF of
   depths or elevations, with a managed reader and no new dependency: classic
   TIFF and BigTIFF, strips or tiles, no compression, LZW, Deflate or

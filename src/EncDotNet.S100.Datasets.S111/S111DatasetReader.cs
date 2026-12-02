@@ -174,6 +174,8 @@ public static class S111DatasetReader
                 IssueTime = issueTime,
                 Metadata = metadata,
                 SurfaceCurrentDepth = surfaceCurrentDepth,
+                DepthTypeIndex = depthTypeIndex,
+                VerticalDatum = verticalDatum,
                 DataCodingFormat = dataCodingFormat,
                 TypeOfCurrentData = typeOfCurrentData,
                 DataDynamicity = dataDynamicity,
