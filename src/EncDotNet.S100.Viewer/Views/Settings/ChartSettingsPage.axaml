@@ -360,7 +360,7 @@
             <!-- National Language -->
             <StackPanel Spacing="6">
                 <views:ReferenceTerm Text="{x:Static loc:Strings.Settings_NationalLanguage}"
-                                     Link="S-101/DisplaySetting/NationalLanguage"
+                                     Link="S-101/DisplaySetting/PreferredLanguage"
                                      AutomationProperties.AutomationId="Reference.Term"
                                      FontSize="12"
                                      FontWeight="SemiBold" />
