@@ -1,3 +1,5 @@
+using EncDotNet.S100.Pipelines.Coverage;
+
 namespace EncDotNet.S100.Datasets.Weather;
 
 /// <summary>
@@ -5,7 +7,13 @@ namespace EncDotNet.S100.Datasets.Weather;
 /// regional grid that crosses the antimeridian, or one whose geometry is
 /// invalid. The message says why, in words a user can act on.
 /// </summary>
-public class UnsupportedWeatherGridException : NotSupportedException
+/// <remarks>
+/// The weather readers (GRIB2, NetCDF) and <see cref="WeatherGridLayout"/>
+/// throw it. It derives from <see cref="UnsupportedGridException"/>, which
+/// readers of other gridded data (NetCDF water level) throw for the same
+/// kinds of grid.
+/// </remarks>
+public class UnsupportedWeatherGridException : UnsupportedGridException
 {
     /// <summary>Creates the exception with a message.</summary>
     /// <param name="message">Why the grid isn't supported.</param>

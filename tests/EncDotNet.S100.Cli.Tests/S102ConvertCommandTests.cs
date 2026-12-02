@@ -81,16 +81,62 @@ public sealed class S102ConvertCommandTests : IDisposable
         Assert.True(validateExit == 0, validate);
     }
 
-    [Fact]
-    public void Nad83UtmBag_IsWrittenWithAWarning()
+    [Theory]
+    [InlineData("WKT", BagFixtures.Nad83Utm18Wkt, 26918, "NAD83 / UTM zone 18N", 32618, "WGS 84 / UTM zone 18N")]
+    [InlineData("EPSG", "25832", 25832, "ETRS89 / UTM zone 32N", 32632, "WGS 84 / UTM zone 32N")]
+    public void Nad83OrEtrs89UtmBag_ExitsTwo_AndNamesTheWgs84Zone(string codeSpace, string code, int epsg, string name, int suggestion, string suggestionName)
     {
+        var source = WriteBag(new BagFixtures.Bag { HorizontalCode = code, HorizontalCodeSpace = codeSpace });
         var output = Output();
 
-        var (exit, stdout) = Run(["s102", "convert", "-o", output, WriteBag(new BagFixtures.Bag())]);
+        var (exit, stdout) = Run(["s102", "convert", "-o", output, source]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains($"The BAG's horizontal CRS is EPSG:{epsg} ({name}), which S-102 Edition 3.0.0 doesn't allow; Table 5-1 lists only", stdout);
+        Assert.Contains($"pass --horizontal-crs {suggestion} ({suggestionName})", stdout);
+        Assert.Contains("without a datum shift", stdout);
+        Assert.False(File.Exists(output));
+    }
+
+    [Fact]
+    public void Nad83UtmBag_WithTheWgs84Zone_IsRelabelled_AndPassesTheRules()
+    {
+        var source = WriteBag(new BagFixtures.Bag());
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--horizontal-crs", "32618", "-o", output, source]);
 
         Assert.True(exit == 0, stdout);
-        Assert.Contains("Warning: EPSG:26918 isn't one of the CRSs S-102 Edition 3.0.0 lists", stdout);
-        Assert.Equal(26918, ReadS102(output).HorizontalCRS);
+        Assert.Contains("Horizontal CRS: EPSG:32618 (from the option; the BAG metadata gives 26918)", stdout);
+        Assert.Contains(
+            "Relabelled: the BAG states EPSG:26918 (NAD83 / UTM zone 18N); its coordinates are kept and labelled EPSG:32618, without a datum shift or reprojection.",
+            stdout);
+        Assert.DoesNotContain("Warning", stdout);
+
+        var dataset = ReadS102(output);
+        Assert.Equal(32618, dataset.HorizontalCRS);
+        Assert.Equal(4_500_000, dataset.Coverages[0].OriginLatitude);
+        Assert.Equal(320_000, dataset.Coverages[0].OriginLongitude);
+        var report = S102DatasetRules.Validate(dataset, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        Assert.Empty(report.Findings);
+
+        var (validateExit, validate) = Run(["validate", output]);
+        Assert.True(validateExit == 0, validate);
+        Assert.DoesNotContain("S102-R-3.1", validate);
+    }
+
+    [Fact]
+    public void Nad83HorizontalCrsOption_ExitsTwo_AndNamesTheWgs84Zone()
+    {
+        var source = WriteBag(new BagFixtures.Bag { HorizontalCode = BagFixtures.Wgs84Utm18Wkt });
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--horizontal-crs", "26918", "-o", output, source]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("--horizontal-crs gives EPSG:26918 (NAD83 / UTM zone 18N)", stdout);
+        Assert.Contains("pass --horizontal-crs 32618", stdout);
+        Assert.False(File.Exists(output));
     }
 
     [Fact]
@@ -119,7 +165,7 @@ public sealed class S102ConvertCommandTests : IDisposable
     {
         var output = Output();
 
-        var (exit, stdout) = Run(["s102", "convert", "-o", output, WriteBag(new BagFixtures.Bag { CitationDate = null, DateStamp = null })]);
+        var (exit, stdout) = Run(["s102", "convert", "-o", output, WriteBag(new BagFixtures.Bag { HorizontalCode = BagFixtures.Wgs84Utm18Wkt, CitationDate = null, DateStamp = null })]);
 
         Assert.True(exit == 0, stdout);
         Assert.Contains("(from today (UTC); the BAG metadata has no date)", stdout);
@@ -154,7 +200,7 @@ public sealed class S102ConvertCommandTests : IDisposable
     [Fact]
     public void BboxOutsideTheGrid_ExitsTwo()
     {
-        var (exit, stdout) = Run(["s102", "convert", "--bbox", "10,10,11,11", "-o", Output(), WriteBag(new BagFixtures.Bag())]);
+        var (exit, stdout) = Run(["s102", "convert", "--bbox", "10,10,11,11", "-o", Output(), WriteBag(new BagFixtures.Bag { HorizontalCode = BagFixtures.Wgs84Utm18Wkt })]);
 
         Assert.Equal(2, exit);
         Assert.Contains("No grid cell overlaps", stdout);
@@ -163,7 +209,11 @@ public sealed class S102ConvertCommandTests : IDisposable
     [Fact]
     public void UnknownVerticalDatum_NeedsTheOption()
     {
-        var source = WriteBag(new BagFixtures.Bag { VerticalCode = "VERT_CS[\"Chart Datum\",VERT_DATUM[\"Chart Datum\",2005]]" });
+        var source = WriteBag(new BagFixtures.Bag
+        {
+            HorizontalCode = BagFixtures.Wgs84Utm18Wkt,
+            VerticalCode = "VERT_CS[\"Chart Datum\",VERT_DATUM[\"Chart Datum\",2005]]",
+        });
         var output = Output();
 
         var (exit, stdout) = Run(["s102", "convert", "-o", output, source]);
@@ -192,12 +242,16 @@ public sealed class S102ConvertCommandTests : IDisposable
     }
 
     [Fact]
-    public void CrsTheWriterCantWrite_ExitsTwo()
+    public void CrsOutsideTable51_ExitsTwo()
     {
-        var (exit, stdout) = Run(["s102", "convert", "--horizontal-crs", "3857", "-o", Output(), WriteBag(new BagFixtures.Bag())]);
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--horizontal-crs", "3857", "-o", output, WriteBag(new BagFixtures.Bag())]);
 
         Assert.Equal(2, exit);
-        Assert.Contains("EPSG:3857", stdout);
+        Assert.Contains("--horizontal-crs gives EPSG:3857, which S-102 Edition 3.0.0 doesn't allow", stdout);
+        Assert.Contains("only if the grid's coordinates are already in it", stdout);
+        Assert.False(File.Exists(output));
     }
 
     [Fact]

@@ -92,7 +92,7 @@ foreach (var source in WeatherCoverageSource.CreateForGroups(set))
 | `WeatherPalette` | The styles' Day, Dusk and Night colours, as an `ApplicationPalette`. |
 | `WindBarb` | The pennants, full barbs and half barbs of a wind speed, rounded to 5 kn. |
 | `WeatherPortrayal` | Builds the coverage sub-layers of a source and its styles. |
-| `UnsupportedWeatherGridException` | Thrown for a grid the model can't hold, such as one that crosses the antimeridian. |
+| `UnsupportedWeatherGridException` | Thrown for a grid the model can't hold, such as one that crosses the antimeridian. It derives from `UnsupportedGridException` in `EncDotNet.S100.Core`, which the NetCDF water level reader throws for the same grids; `WeatherGridLayout`'s messages say "grid", not "weather grid", so either reader can pass them on. |
 
 ## Parameters
 

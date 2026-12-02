@@ -2364,7 +2364,7 @@ points needs no more memory than its grid.
 |---|---|---|
 | `-o`, `--output <path>` | required | The S-102 HDF5 file to write. |
 | `--vertical-datum <code>` | from the BAG | The S-100 vertical datum code (1 to 30, or 44) or a name such as `MLLW` or `Lowest Astronomical Tide`. |
-| `--horizontal-crs <epsg>` | from the BAG | The EPSG code of the grid's CRS, such as `32618` or `EPSG:32618`: geographic, or a UTM zone on WGS 84, NAD83 or ETRS89. It relabels the grid and doesn't reproject it. |
+| `--horizontal-crs <epsg>` | from the BAG | The EPSG code of the grid's CRS, such as `32618` or `EPSG:32618`: 4326, a WGS 84 UTM zone or WGS 84 UPS (5041, 5042). It relabels the grid and doesn't reproject or datum-shift it. |
 | `--bbox <W,S,E,N>` | whole grid | Writes only the cells that overlap the box, in decimal degrees on the grid's own datum. For a UTM grid the box is projected and the rectangle around it is kept. |
 | `--issue-date <YYYYMMDD>` | BAG date, else today | The issue date. Without it the command uses the BAG metadata's citation date, then its date stamp, then today (UTC). |
 | `--positive <up\|down>` | required for ASCII and XYZ | Whether z is an elevation (`up`, negated to a depth) or a depth (`down`). Refused for a BAG. |
@@ -2381,12 +2381,25 @@ s100 s102 convert --positive down --vertical-datum MLLW --horizontal-crs 32618 -
 s100 s102 convert --positive down --vertical-datum MLLW --horizontal-crs 4326 --cell-size 0.0001 --statistic mean -o 102US00SNDG.h5 soundings.xyz
 ```
 
-S-102 Edition 3.0.0 Table 5-1 lists only WGS 84, its UTM zones and UPS. A BAG
-on NAD83 or ETRS89 UTM is written on its own CRS, with a warning, and
-`validate` reports `S102-R-3.1` on it.
+The output's CRS must be one that S-102 Edition 3.0.0 §5.2, Table 5-1 lists:
+EPSG:4326 (WGS 84), EPSG:32601 to 32660 and 32701 to 32760 (WGS 84 UTM zones
+1N to 60N and 1S to 60S), or EPSG:5041 and 5042 (WGS 84 UPS North and South).
+The command doesn't reproject, so it stops with exit code `2` on another CRS
+before writing anything. For a BAG on NAD83 or ETRS89, the message names the
+WGS 84 CRS with the same zone:
 
-The command exits `2` for a missing CRS or datum, a box outside the grid, a
-CRS the writer can't write or an S-102 file as input, and for a missing or
+```text
+Error: The BAG's horizontal CRS is EPSG:26918 (NAD83 / UTM zone 18N), which S-102 Edition 3.0.0 doesn't allow; Table 5-1 lists only [...]. s102 convert doesn't reproject. To label the grid with the matching WGS 84 CRS, pass --horizontal-crs 32618 (WGS 84 / UTM zone 18N). [...]
+```
+
+`--horizontal-crs 32618` then writes the grid's coordinates unchanged,
+labelled as WGS 84 / UTM zone 18N, and the summary has a `Relabelled:` line
+naming the BAG's CRS. There's no datum shift: NAD83 and ETRS89 differ from
+WGS 84 by about a metre, so decide whether that's acceptable for the data
+before relabelling it.
+
+The command exits `2` for a missing CRS or datum, a CRS that S-102 doesn't
+allow, a box outside the grid or an S-102 file as input, and for a missing or
 refused `--positive` or `--cell-size`, scattered points without
 `--cell-size`, or a cell size that gives too many cells; `4` for an
 unsupported format or a variable-resolution BAG; and `5` for a BAG whose

@@ -66,6 +66,13 @@ description: |
 2. CRS: read `horizontalCRS`, falling back to Edition 2.1's
    `horizontalDatumValue`. Grids are often UTM (EPSG:326xx): reproject
    per pixel; never stretch a native-CRS bitmap into an EPSG:3857 bbox.
+   Read leniently, write strictly: the reader takes any EPSG code, but
+   Table 5-1 (§5.2) allows only 4326, WGS 84 UTM 32601–32660 / 32701–32760
+   and UPS 5041 / 5042. `S102HorizontalCrs.IsAllowed` is that list, shared
+   by `S102DatasetWriter` (refuses others) and `S102-R-3.1` (warns). NAD83
+   (269zz) and ETRS89 (258zz) UTM are refused with the same-zone WGS 84
+   code from `Wgs84Equivalent`; relabelling skips a ~1 m datum shift, so
+   it's the user's call (`s100 s102 convert --horizontal-crs`).
 3. `depth` and `uncertainty` are float32 (`BathymetryValue` is an explicit
    8-byte layout); don't widen to float64 in the public API. Field order
    must match the file's compound type, not the spec table.

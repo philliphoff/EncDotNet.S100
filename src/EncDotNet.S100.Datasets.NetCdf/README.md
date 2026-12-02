@@ -50,8 +50,10 @@ format layer underneath, if you need the raw variables and attributes.
 
 `NetCdfWaterLevelGrid` reads one water level (sea surface height) variable on
 a regular latitude/longitude grid, apart from the weather grid model, for
-writing S-104 (`s100 s104 convert`, issue
+writing S-104 (issue
 [#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
+`NetCdfWaterLevelConverter` in `EncDotNet.S100.Datasets.Pipelines` converts
+it to an S-104 dataset, and `s100 s104 convert` calls that.
 
 ```csharp
 using EncDotNet.S100.Datasets.NetCdf;
@@ -87,9 +89,11 @@ float[] heights = grid.ReadHeights(timeIndex: 0);
   attributes.
 - **Refused.** 2-D latitude and longitude (curvilinear, such as ROMS),
   latitude and longitude along one dimension or a UGRID `mesh` (unstructured,
-  such as FVCOM), projected grids and uneven spacing throw
-  `UnsupportedWeatherGridException`. A variable with several levels throws
-  `NotSupportedException`; length-1 dimensions are allowed.
+  such as FVCOM), projected grids, uneven spacing and a regional grid across
+  the antimeridian throw `UnsupportedGridException`
+  (`EncDotNet.S100.Pipelines.Coverage`), whose messages don't mention
+  weather. A variable with several levels throws `NotSupportedException`;
+  length-1 dimensions are allowed.
 
 ## Formats
 
@@ -140,7 +144,7 @@ Failures say what to do or what the file holds:
 |---|---|
 | `NetCdfFormatException` | Not NetCDF, CDF-5, a damaged or truncated file, groups only, an unsupported filter |
 | `CfConventionsException` | No latitude, longitude or time coordinate; unsupported time units or calendar; no variable the parameter table knows. The message lists the variables found, with their standard names |
-| `UnsupportedWeatherGridException` | 2-D latitude and longitude (a curvilinear grid), a `grid_mapping` variable other than `latitude_longitude` (named in the message), uneven spacing, or a regional grid across the antimeridian. A `grid_mapping` that names a variable the file doesn't have is ignored: ERDDAP subsets leave it out, and the 1-D latitude and longitude already place the grid |
+| `UnsupportedWeatherGridException` (an `UnsupportedGridException`) | 2-D latitude and longitude (a curvilinear grid), a `grid_mapping` variable other than `latitude_longitude` (named in the message), uneven spacing, or a regional grid across the antimeridian. A `grid_mapping` that names a variable the file doesn't have is ignored: ERDDAP subsets leave it out, and the 1-D latitude and longitude already place the grid |
 
 ## Dependencies
 

@@ -116,14 +116,23 @@ public sealed class BagReaderTests : IDisposable
     }
 
     [Fact]
-    public void Nad83UtmBag_IsWritten_AndTheRulesWarnItIsntAnS102Crs()
+    public void Nad83UtmBag_IsRefusedByTheWriter_AndRelabelledAsWgs84PassesTheRules()
     {
-        var read = WriteAndRead(Read(new BagFixtures.Bag()).ToS102Dataset());
+        var surface = Read(new BagFixtures.Bag());
+        Assert.Equal(26918, surface.HorizontalCrs);
 
-        Assert.Equal(26918, read.HorizontalCRS);
-        var finding = Assert.Single(S102DatasetRules.Validate(read).Findings);
-        Assert.Equal("S102-R-3.1", finding.RuleId);
-        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
+        var error = Assert.Throws<ArgumentException>(() => S102DatasetWriter.Encode(surface.ToS102Dataset()));
+        Assert.Contains("Table 5-1", error.Message, StringComparison.Ordinal);
+        Assert.Contains("EPSG:32618", error.Message, StringComparison.Ordinal);
+
+        // Relabelled, the coordinates are kept and only the CRS changes.
+        var read = WriteAndRead(surface.ToS102Dataset(new BagConversionOptions { HorizontalCrs = S102HorizontalCrs.Wgs84Equivalent(26918) }));
+
+        Assert.Equal(32618, read.HorizontalCRS);
+        Assert.Equal(surface.OriginX, read.Coverages[0].OriginLongitude);
+        Assert.Equal(surface.OriginY, read.Coverages[0].OriginLatitude);
+        var report = S102DatasetRules.Validate(read, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        Assert.Empty(report.Findings);
     }
 
     [Fact]
@@ -314,15 +323,19 @@ public sealed class BagReaderTests : IDisposable
         using (var file = PureHdfFile.Open(path))
         {
             BagSurface surface = BagReader.Read(file);
+            int? crs = surface.HorizontalCrs;
             S102Dataset dataset = surface.ToS102Dataset(new BagConversionOptions
             {
+                HorizontalCrs = crs is { } code && !S102HorizontalCrs.IsAllowed(code) ? S102HorizontalCrs.Wgs84Equivalent(code) : null,
                 VerticalDatum = surface.VerticalDatum is null ? 12 : null,
             });
             PureHdfWriter.Write(S102DatasetWriter.Encode(dataset), output);
         }
 
         using var written = PureHdfFile.Open(output);
-        Assert.Equal(12, S102DatasetReader.Read(written).VerticalDatum);
+        var read = S102DatasetReader.Read(written);
+        Assert.Equal(12, read.VerticalDatum);
+        Assert.Equal(32618, read.HorizontalCRS);
     }
 
     private S102Dataset WriteAndRead(S102Dataset dataset)

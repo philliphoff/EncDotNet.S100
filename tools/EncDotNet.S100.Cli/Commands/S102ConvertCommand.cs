@@ -1,4 +1,5 @@
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.S102;
 using EncDotNet.S100.Datasets.S102.Bag;
 using EncDotNet.S100.Datasets.S102.Writing;
 using EncDotNet.S100.Hdf5;
@@ -153,6 +154,12 @@ internal sealed partial class S102ConvertCommand : Command<S102ConvertCommandSet
             return 2;
         }
 
+        if (!S102HorizontalCrs.IsAllowed(crs.Value))
+        {
+            AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {CrsRefusal(crs.Value, settings.HorizontalCrsCode is not null)}");
+            return 2;
+        }
+
         var (issueDate, issueDateSource) = settings.IssueDateText is { } given ? (given, "--issue-date")
             : surface.Date is { } dated ? (dated, "BAG metadata")
             : (DateTime.UtcNow.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture), "today (UTC); the BAG metadata has no date");
@@ -180,10 +187,10 @@ internal sealed partial class S102ConvertCommand : Command<S102ConvertCommandSet
             $"[grey]Vertical datum:[/] {datum} {VerticalDatums.GetLabel(datum)} ({Source(settings.VerticalDatumCode, surface.VerticalDatum, datum.Value)}).");
         AnsiConsole.MarkupLineInterpolated($"[grey]Issue date:[/] {issueDate} (from {issueDateSource}).");
 
-        if (!IsS102TableCrs(crs.Value))
+        if (surface.HorizontalCrs is { } stated && stated != crs)
         {
             AnsiConsole.MarkupLineInterpolated(
-                $"[yellow]Warning:[/] EPSG:{crs} isn't one of the CRSs S-102 Edition 3.0.0 lists (Table 5-1: WGS 84, its UTM zones and UPS), so s100 validate reports S102-R-3.1. The grid isn't reprojected.");
+                $"[grey]Relabelled:[/] the BAG states EPSG:{stated}{NameSuffix(stated)}; its coordinates are kept and labelled EPSG:{crs}, without a datum shift or reprojection.");
         }
 
         return 0;
@@ -196,8 +203,28 @@ internal sealed partial class S102ConvertCommand : Command<S102ConvertCommandSet
         _ => "from the option",
     };
 
-    // S-102 Ed 3.0.0 Table 5-1.
-    private static bool IsS102TableCrs(int epsg) => epsg is 4326 or 5041 or 5042 or (>= 32601 and <= 32660) or (>= 32701 and <= 32760);
+    /// <summary>
+    /// Why a horizontal CRS outside S-102 Ed 3.0.0 Table 5-1 can't be
+    /// converted, and, for NAD83 or ETRS89, the <c>--horizontal-crs</c> that
+    /// relabels the grid on WGS 84.
+    /// </summary>
+    internal static string CrsRefusal(int crs, bool fromOption)
+    {
+        string origin = fromOption ? "--horizontal-crs gives" : "The BAG's horizontal CRS is";
+        string message =
+            $"{origin} EPSG:{crs}{NameSuffix(crs)}, which S-102 Edition 3.0.0 doesn't allow; Table 5-1 lists only " +
+            $"{S102HorizontalCrs.AllowedDescription}. s102 convert doesn't reproject.";
+        if (S102HorizontalCrs.Wgs84Equivalent(crs) is { } suggestion)
+        {
+            return message +
+                $" To label the grid with the matching WGS 84 CRS, pass --horizontal-crs {suggestion}{NameSuffix(suggestion)}. " +
+                "That relabels the coordinates without a datum shift; the two datums differ by about a metre, so decide whether that's acceptable for the data.";
+        }
+
+        return message + " Give a Table 5-1 CRS with --horizontal-crs only if the grid's coordinates are already in it.";
+    }
+
+    private static string NameSuffix(int epsg) => S102HorizontalCrs.Name(epsg) is { } name ? $" ({name})" : string.Empty;
 
     private static bool IsHdf5(string path)
     {

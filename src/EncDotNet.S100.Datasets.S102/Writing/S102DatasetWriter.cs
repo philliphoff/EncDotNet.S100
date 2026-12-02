@@ -28,7 +28,16 @@ namespace EncDotNet.S100.Datasets.S102.Writing;
 /// grid points. The instance bounding box is in the dataset's horizontal
 /// CRS; the root bounding box is in decimal degrees of the CRS's
 /// geographic base (Table 10-2, Note 3), computed along the grid's edges
-/// for a projected (UTM) CRS.
+/// for a projected (UTM or UPS) CRS. A UPS grid that holds its pole has a
+/// root bounding box from the pole to its farthest latitude, all the way
+/// round in longitude.
+/// </para>
+/// <para>
+/// The horizontal CRS must be one S-102 Ed 3.0.0 Table 5-1 lists
+/// (<see cref="S102HorizontalCrs.IsAllowed"/>): WGS 84, a WGS 84 UTM zone
+/// or WGS 84 UPS. The writer doesn't reproject; a grid on another datum,
+/// such as NAD83 or ETRS89, is refused with the Table 5-1 CRS to use
+/// instead (<see cref="S102HorizontalCrs.Wgs84Equivalent"/>).
 /// </para>
 /// <para>
 /// No <c>QualityOfBathymetryCoverage</c> is written (multiplicity 0..1,
@@ -62,16 +71,13 @@ public static class S102DatasetWriter
     // footprint: a UTM rectangle's edges are curves in latitude/longitude.
     private const int EdgeSamples = 32;
 
-    private const double UtmMaxEasting = 1_000_000;
-    private const double UtmMaxNorthing = 10_000_000;
-
     /// <summary>
     /// Encodes a dataset with one bathymetry coverage.
     /// </summary>
     /// <param name="dataset">
     /// The dataset. It needs exactly one coverage, an
-    /// <see cref="S102Dataset.HorizontalCRS"/> that is geographic (such as
-    /// EPSG:4326) or a UTM zone on WGS 84, NAD83 or ETRS89, an
+    /// <see cref="S102Dataset.HorizontalCRS"/> from S-102 Ed 3.0.0 Table 5-1
+    /// (EPSG:4326, a WGS 84 UTM zone, or WGS 84 UPS North or South), an
     /// <see cref="S102Dataset.VerticalDatum"/> from the S-100 vertical datum
     /// codes S-102 allows (1 to 30 and 44), and an
     /// <see cref="S102Dataset.IssueDate"/> in ISO 8601 (<c>yyyyMMdd</c>).
@@ -95,9 +101,9 @@ public static class S102DatasetWriter
         int crs = dataset.HorizontalCRS ?? 0;
         int verticalDatum = dataset.VerticalDatum ?? 0;
         var coverage = dataset.Coverages[0];
-        var projection = UtmZone.TryFrom(crs);
+        var projection = GridProjection.TryFrom(crs);
         var cells = CellBounds.Of(coverage);
-        var (south, west, north, east) = projection is { } zone ? GeographicBounds(zone, cells) : cells.ClampedToWorld();
+        var (south, west, north, east) = projection is not null ? GeographicBounds(projection, cells) : cells.ClampedToWorld();
 
         var root = new Hdf5WriteGroup()
             .SetAttribute("productSpecification", ProductSpecification)
@@ -163,9 +169,9 @@ public static class S102DatasetWriter
             throw Invalid("The dataset has no horizontal CRS; S-102 requires an EPSG code (Table 10-2).");
         }
 
-        if (GridGeoreferencing.Classify(crs) != HorizontalCrsKind.Geographic && UtmZone.TryFrom(crs) is null)
+        if (!S102HorizontalCrs.IsAllowed(crs))
         {
-            throw Invalid($"Horizontal CRS EPSG:{crs} can't be written; use a geographic CRS or a UTM zone on WGS 84, NAD83 or ETRS89.");
+            throw Invalid(UnsupportedCrsMessage(crs));
         }
 
         if (!Iso8601Text.IsCalendarDate(dataset.IssueDate))
@@ -225,7 +231,7 @@ public static class S102DatasetWriter
             throw Invalid("The grid origin isn't a finite position.");
         }
 
-        if (UtmZone.TryFrom(crs) is null)
+        if (GridProjection.TryFrom(crs) is not { } projection)
         {
             if (coverage.OriginLatitude < -90 || farLatitude > 90 || coverage.OriginLongitude < -180 || farLongitude > 180)
             {
@@ -234,12 +240,13 @@ public static class S102DatasetWriter
                     $"({Format(farLatitude)}, {Format(farLongitude)}); they must lie within latitude [-90, 90] and longitude [-180, 180].");
             }
         }
-        else if (coverage.OriginLongitude < 0 || farLongitude > UtmMaxEasting || coverage.OriginLatitude < 0 || farLatitude > UtmMaxNorthing)
+        else if (coverage.OriginLongitude < 0 || farLongitude > projection.MaxEasting ||
+            coverage.OriginLatitude < 0 || farLatitude > projection.MaxNorthing)
         {
             throw Invalid(
                 $"The grid points run from easting {Format(coverage.OriginLongitude)} m, northing {Format(coverage.OriginLatitude)} m " +
                 $"to easting {Format(farLongitude)} m, northing {Format(farLatitude)} m; EPSG:{crs} needs eastings in " +
-                "[0, 1000000] m and northings in [0, 10000000] m.");
+                $"[0, {Format(projection.MaxEasting)}] m and northings in [0, {Format(projection.MaxNorthing)}] m.");
         }
 
         for (long index = 0; index < coverage.Values.LongLength; index++)
@@ -256,29 +263,73 @@ public static class S102DatasetWriter
         }
     }
 
-    /// <summary>The latitude and longitude range of a projected rectangle, sampled along its edges.</summary>
-    private static (double South, double West, double North, double East) GeographicBounds(UtmZone zone, CellBounds cells)
+    /// <summary>
+    /// The latitude and longitude range of a projected rectangle, sampled
+    /// along its edges. For a polar projection, the point of each edge
+    /// nearest the pole is sampled too, and a rectangle that holds the pole
+    /// reaches it and spans every longitude.
+    /// </summary>
+    private static (double South, double West, double North, double East) GeographicBounds(GridProjection projection, CellBounds cells)
     {
         double south = double.MaxValue;
         double west = double.MaxValue;
         double north = double.MinValue;
         double east = double.MinValue;
+        void Add(double x, double y)
+        {
+            var position = projection.Reverse(x, y);
+            south = Math.Min(south, position.Latitude);
+            north = Math.Max(north, position.Latitude);
+            west = Math.Min(west, position.Longitude);
+            east = Math.Max(east, position.Longitude);
+        }
+
         for (int step = 0; step <= EdgeSamples; step++)
         {
             double fraction = (double)step / EdgeSamples;
             double easting = cells.West + ((cells.East - cells.West) * fraction);
             double northing = cells.South + ((cells.North - cells.South) * fraction);
-            foreach (var (x, y) in new[] { (easting, cells.South), (easting, cells.North), (cells.West, northing), (cells.East, northing) })
+            Add(easting, cells.South);
+            Add(easting, cells.North);
+            Add(cells.West, northing);
+            Add(cells.East, northing);
+        }
+
+        if (projection.Pole is { } pole)
+        {
+            double nearestEasting = Math.Clamp(pole.Easting, cells.West, cells.East);
+            double nearestNorthing = Math.Clamp(pole.Northing, cells.South, cells.North);
+            Add(nearestEasting, cells.South);
+            Add(nearestEasting, cells.North);
+            Add(cells.West, nearestNorthing);
+            Add(cells.East, nearestNorthing);
+            if (nearestEasting == pole.Easting && nearestNorthing == pole.Northing)
             {
-                var position = zone.Reverse(x, y);
-                south = Math.Min(south, position.Latitude);
-                north = Math.Max(north, position.Latitude);
-                west = Math.Min(west, position.Longitude);
-                east = Math.Max(east, position.Longitude);
+                south = Math.Min(south, pole.Latitude);
+                north = Math.Max(north, pole.Latitude);
+                west = -180;
+                east = 180;
             }
         }
 
         return (south, west, north, east);
+    }
+
+    /// <summary>Why a CRS outside Table 5-1 can't be written, with the CRS to use instead when there's one.</summary>
+    private static string UnsupportedCrsMessage(int crs)
+    {
+        string name = S102HorizontalCrs.Name(crs) is { } known ? $" ({known})" : string.Empty;
+        string message =
+            $"Horizontal CRS EPSG:{crs}{name} can't be written; S-102 Edition 3.0.0 allows only " +
+            $"{S102HorizontalCrs.AllowedDescription} (Table 5-1). The writer doesn't reproject.";
+        if (S102HorizontalCrs.Wgs84Equivalent(crs) is { } suggestion)
+        {
+            message +=
+                $" The matching Table 5-1 CRS is EPSG:{suggestion} ({S102HorizontalCrs.Name(suggestion)}). " +
+                $"The datums differ by about a metre, so labelling the grid EPSG:{suggestion} without a datum shift is the data producer's decision.";
+        }
+
+        return message;
     }
 
     internal static bool IsS102VerticalDatum(int code) => code is (>= 1 and <= 30) or 44;

@@ -22,7 +22,10 @@ month. For package versions and release assets, see
   elevation. It takes the horizontal CRS and vertical datum from the BAG's
   metadata, or from `--horizontal-crs` and `--vertical-datum` when the
   metadata doesn't identify them, and never guesses either. `--bbox` cuts the
-  grid and `--issue-date` sets the date. In the library,
+  grid and `--issue-date` sets the date. The output's horizontal CRS must be
+  one that S-102 Table 5-1 lists, so a BAG on a NAD83 or ETRS89 UTM zone
+  needs `--horizontal-crs` with the WGS 84 zone of the same number, which
+  relabels it without a datum shift. In the library,
   `EncDotNet.S100.Datasets.S102.Bag.BagReader` reads the BAG and
   `S102GridCrop` cuts an S-102 grid
   ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
@@ -33,9 +36,16 @@ month. For package versions and release assets, see
   converted to metres but not shifted. `--bbox`, `--from`, `--to` and
   `--step` cut the grid and times, trends are derived from neighbouring
   heights, and the dataset says it's model output, not for navigation.
-  Curvilinear and unstructured grids (ROMS, FVCOM) are refused. The pieces are
-  in the libraries: `NetCdfWaterLevelGrid` reads the grid, and
-  `S104WaterLevelTrends` derives trends for `S104GriddedWriter`
+  Curvilinear and unstructured grids (ROMS, FVCOM) are refused. The
+  conversion is in the library, for any host:
+  `NetCdfWaterLevelConverter.Convert` (`EncDotNet.S100.Datasets.Pipelines`)
+  takes a `NetCdfWaterLevelGrid` and `S104ConversionOptions` and returns the
+  dataset with the times, grid and issue-time source it chose, or throws
+  `GridConversionException`; `S104WaterLevelTrends` derives the trends and
+  `S104GriddedWriter` encodes the result. Grids neither NetCDF reader can
+  handle throw `UnsupportedGridException` (in `EncDotNet.S100.Core`), which
+  `UnsupportedWeatherGridException` now derives from; the water level reader
+  throws it directly, and the grid messages no longer say "weather grid"
   ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 
 ## November 2026
