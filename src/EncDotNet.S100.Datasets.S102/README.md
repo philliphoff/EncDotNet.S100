@@ -234,6 +234,72 @@ memory is proportional to the grid, not to the number of points; a grid
 larger than `SurveyGrid.MaxCells` (2^28 cells) is refused. Malformed input
 throws `GridFileFormatException`, with the line number when there's one.
 
+## Convert a GeoTIFF
+
+`GeoTiffReader` reads a single-band GeoTIFF of depths or elevations into a
+`GeoTiffGrid`, with managed code and no TIFF or GDAL dependency. Its `Grid`
+is a `SurveyGrid` laid out as above. A GeoTIFF doesn't reliably state its
+sign, so the caller gives it:
+
+```csharp
+using EncDotNet.S100.Datasets.S102;
+using EncDotNet.S100.Datasets.S102.Grids;
+using EncDotNet.S100.Datasets.S102.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
+
+// The values are elevations (positive up), so depth is -z.
+GeoTiffGrid tiff = GeoTiffReader.Read("path/to/survey.tif", ZPositive.Up);
+
+// The CRS comes from the GeoKeys, and the vertical datum from
+// VerticalCSTypeGeoKey when it names one S-102 datum; options override both.
+S102Dataset dataset = tiff.ToS102Dataset(new SurveyGridConversionOptions
+{
+    VerticalDatum = tiff.VerticalDatum ?? 12,   // Mean Lower Low Water
+    IssueDate = "20240615",
+});
+
+PureHdfWriter.Write(S102DatasetWriter.Encode(dataset), "102US00SURVEY.h5");
+```
+
+What the reader handles:
+
+| Area | Read | Refused |
+|---|---|---|
+| Container | Classic TIFF and BigTIFF, little- and big-endian; the first image | |
+| Layout | Strips or tiles, one band | More than one band (`NotSupportedException`) |
+| Compression | None, LZW (5), Deflate (8, 32946), PackBits (32773) | JPEG, LERC, Zstandard, WebP and the rest |
+| Predictor | 1, 2 (horizontal), 3 (floating point) | 3 with integer samples |
+| Samples | float16, float32, float64; signed and unsigned 8-, 16- and 32-bit integers | Other bit depths, complex samples |
+| Georeferencing | ModelPixelScale with one ModelTiepoint, or ModelTransformation | Rotation or shear, ground control points, a geocentric CRS |
+
+- **Origin.** `SurveyGrid` puts the origin on the south-west pixel's
+  centre (S-102 Ed 3.0.0 §4.4.1). For `GTRasterTypeGeoKey` `PixelIsArea`
+  (the default) a pixel spans raster coordinates (i, j) to (i + 1, j + 1),
+  so the tie point is a pixel corner and the centre is half a pixel in. For
+  `PixelIsPoint` the tie point is the pixel centre. For example, 2 m pixels,
+  3 rows, tie point (0, 0) → (500000, 4500000): the origin is (500001,
+  4499995) for `PixelIsArea` and (500000, 4499996) for `PixelIsPoint`.
+  North-first rows are flipped so row 0 is south; `GeoTiffGrid.RasterType`
+  says which applied.
+- **CRS.** `ProjectedCSTypeGeoKey` or `GeographicTypeGeoKey`, by
+  `GTModelTypeGeoKey`, gives `SurveyGrid.HorizontalCrs`; a user-defined
+  CRS (32767) gives `null`, and `HorizontalReferenceSystem` holds the keys.
+- **Vertical datum.** `VerticalCSTypeGeoKey` gives
+  `GeoTiffGrid.VerticalDatum` only for an EPSG tidal-datum CRS that names one
+  S-102 datum, such as 5866 (MLLW depth) or 5861 (LAT depth).
+  `VerticalAxis` is the CRS's direction (depth CRSs point down, height CRSs
+  up), so a caller can check the sign it gave; the reader doesn't use it.
+- **Values.** NaN or the `GDAL_NODATA` value (tag 42113) has no depth. A
+  GDAL scale and offset in `GDAL_METADATA` are applied, and values in feet
+  (`VerticalUnitsGeoKey` 9002 or 9003, or GDAL's unit type) are converted to
+  metres. With no unit stated, values are taken as metres.
+- **Memory.** Pixels are decoded one strip or tile at a time into the
+  `float` grid, so memory is the grid plus one block. A grid larger than
+  `SurveyGrid.MaxCells` is refused.
+
+A malformed or ungeoreferenced TIFF throws `GridFileFormatException`; a
+feature outside the table throws `NotSupportedException`.
+
 ## Main types
 
 - **`S102Dataset`**: the dataset, with its horizontal CRS, vertical datum and
@@ -272,6 +338,10 @@ throws `GridFileFormatException`, with the line number when there's one.
 - **`BagReader`** and **`BagSurface`** (`EncDotNet.S100.Datasets.S102.Bag`):
   read a single-resolution BAG and map it to an `S102Dataset`. See
   [Convert a BAG](#convert-a-bag).
+- **`SurveyGrid`** and its readers (`EncDotNet.S100.Datasets.S102.Grids`):
+  `EsriAsciiGridReader`, `XyzReader`, `SoundingBinner` and `GeoTiffReader`.
+  See [Convert an ESRI ASCII grid or XYZ points](#convert-an-esri-ascii-grid-or-xyz-points)
+  and [Convert a GeoTIFF](#convert-a-geotiff).
 - **`S102CoverageSource`**: the `ICoverageSource` for the coverage pipeline.
   See [Downsampling](#downsampling).
 - **`S102PortrayalCatalogue`**: the coverage portrayal catalogue that shades
