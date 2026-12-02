@@ -96,6 +96,11 @@ a name such as `luacsharp` and reads the `S100_LUA_ENGINE` override.
   its spacing scaled by the stride. A sampled subset is drawn at its true
   location.
 - Viewport sampling happens when the pipeline builds the layer.
+- `UnsupportedGridException` (a `NotSupportedException`) is what grid readers
+  throw for input that isn't a regular latitude/longitude grid: curvilinear,
+  projected, unevenly spaced, an unstructured mesh or a regional grid across
+  the antimeridian. The NetCDF water level reader throws it, and the weather
+  model's `UnsupportedWeatherGridException` derives from it.
 - `ICoverageSource` can also serve an overview pyramid (S-100 Part 10c):
   `AvailableOverviewLevels` lists the levels and `SelectOverviewLevel` picks one.
   `CoveragePyramid` and `CoveragePyramidBuilder` (namespace

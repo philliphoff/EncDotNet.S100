@@ -1,4 +1,5 @@
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Datasets.Pipelines.Conversion;
 using EncDotNet.S100.Datasets.S104;
 using EncDotNet.S100.Datasets.S104.Validation;
 using EncDotNet.S100.Datasets.S104.Writing;
@@ -50,8 +51,9 @@ public sealed class S104ConvertCommandTests : IDisposable
         Assert.Equal(5, dataset.DataDynamicity);
         Assert.Equal(0.2, dataset.WaterLevelTrendThreshold!.Value, 6);
         Assert.Equal(60, dataset.TrendInterval);
-        Assert.StartsWith(NetCdfWaterLevelConversion.MethodPrefix, dataset.MethodWaterLevelProduct);
+        Assert.StartsWith(NetCdfWaterLevelConverter.MethodPrefix, dataset.MethodWaterLevelProduct);
         Assert.Contains("not for navigation", dataset.MethodWaterLevelProduct);
+        Assert.Contains("(EncDotNet.S100 s100 s104 convert)", dataset.MethodWaterLevelProduct);
         if (!netCdf3)
         {
             Assert.Equal("20261024", dataset.IssueDate);
@@ -198,6 +200,28 @@ public sealed class S104ConvertCommandTests : IDisposable
         Assert.Contains("holds no grid node", bbox.Stderr);
         Assert.Equal(2, times.Exit);
         Assert.Contains("the file runs from 2026-10-25T00:00:00Z", times.Stderr);
+    }
+
+    [Fact]
+    public void Conversion_errors_name_the_commands_options()
+    {
+        // The library's errors name no option; the command words them with its own.
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        var uneven = WriteWaterLevelNetCdf4(PathFor("uneven.nc"), new WaterLevelLayout { Hours = [0, 1, 2, 4, 6] });
+
+        var step = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--step", "90m"]);
+        var steps = Run(["s104", "convert", uneven, "-o", PathFor("x.h5"), "--vertical-datum", "MSL"]);
+        var bbox = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--bbox", "10,10,11,11"]);
+
+        Assert.Equal(
+            "Error: The file has no time 90 min after 2026-10-25T00:00:00Z (the next is 2026-10-25T03:00:00Z); --step must be a multiple of the file's time step, and the file can't skip a step it picks.\n",
+            step.Stderr);
+        Assert.Equal(
+            "Error: The time steps are uneven: 60 min from 2026-10-25T00:00:00Z but 120 min from 2026-10-25T02:00:00Z. S-104 needs a uniform step; pick an even subset with --step (for example --step 120m) or a shorter --from/--to range.\n",
+            steps.Stderr);
+        Assert.Equal(
+            "Error: --bbox 10,10,11,11 holds no grid node; the grid's nodes span -1.5,50,-1,50.299999 (west,south,east,north).\n",
+            bbox.Stderr);
     }
 
     [Fact]

@@ -841,8 +841,8 @@ As built (#1071):
   unit (feet, knots, km/h, hPa). Length-1 vertical dimensions are allowed, and
   a 10 m height is the wind level. A variable with several levels is listed as
   ignored. 2-D latitude/longitude and a `grid_mapping` other than
-  `latitude_longitude` throw `UnsupportedWeatherGridException` naming the grid
-  type; uneven spacing does too.
+  `latitude_longitude` throw `UnsupportedWeatherGridException` (an
+  `UnsupportedGridException`) naming the grid type; uneven spacing does too.
 - **Model and run.** The model is the global `source`, `institution` or
   `title`; the run is a `forecast_reference_time` variable or global
   attribute. A file without one is reported as analysis steps with no run time.

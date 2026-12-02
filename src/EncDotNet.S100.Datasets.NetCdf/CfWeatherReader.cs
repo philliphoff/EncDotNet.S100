@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Datasets.Weather;
+using EncDotNet.S100.Pipelines.Coverage;
 using EncDotNet.S100.Quantities;
 
 namespace EncDotNet.S100.Datasets.NetCdf;
@@ -19,6 +20,20 @@ internal static class CfWeatherReader
         IReadOnlyList<NetCdfIgnoredVariable> Ignored);
 
     public static Result Read(NetCdfFile file, string? name)
+    {
+        try
+        {
+            return ReadCore(file, name);
+        }
+        catch (UnsupportedGridException e) when (e is not UnsupportedWeatherGridException)
+        {
+            // CfGrid is shared with the water level reader and throws the
+            // neutral type; the weather API promises the weather one.
+            throw new UnsupportedWeatherGridException(e.Message, e);
+        }
+    }
+
+    private static Result ReadCore(NetCdfFile file, string? name)
     {
         var latitude = CfGrid.FindAxis(file, CfGrid.Axis.Latitude);
         var longitude = CfGrid.FindAxis(file, CfGrid.Axis.Longitude);

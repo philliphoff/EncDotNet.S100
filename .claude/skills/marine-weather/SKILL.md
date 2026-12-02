@@ -86,7 +86,8 @@ description: |
 4. Layer planes/priorities match README: fills `OnDemandSurface` 0, barbs/
    arrows `DynamicArrows` 20, isolines 90, fronts 92, TC track 95, NDBC 100.
 5. Unsupported input fails with a message naming the template/grid/filter
-   (`UnsupportedGribException`, `UnsupportedWeatherGridException`,
+   (`UnsupportedGribException`, `UnsupportedWeatherGridException` (an
+   `UnsupportedGridException`, which the water level reader throws),
    `CfConventionsException`, `NetCdfFormatException`), or is listed in
    `IgnoredFields`/`IgnoredVariables` — never silently dropped.
 6. Warning time uses `WarningValidity` (`src/EncDotNet.S100.Core/DatasetPipelines/WarningValidity.cs`),
