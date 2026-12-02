@@ -142,6 +142,7 @@ dotnet run --project tools/EncDotNet.S100.Cli -- list-specs
 | [`s102 convert`](#s102-convert) | Converts a single-resolution BAG, an ESRI ASCII grid or XYZ points to an S-102 dataset. |
 | [`nis convert`](#nis-convert) | Converts one cell of an Esri ArcGIS Maritime S-57 NIS (a file geodatabase) to an S-57 cell or exchange set, or to S-101. |
 | [`s104 convert`](#s104-convert) | Converts water level on a regular grid in a NetCDF-CF model file to an S-104 dataset. |
+| [`s111 convert`](#s111-convert) | Converts surface currents on a regular grid in a NetCDF-CF model file to an S-111 dataset. |
 | [`mcp serve`](#mcp-serve) | Serves the S-100 MCP tools for a set of datasets, over standard input and output or HTTP. |
 | [`feed serve`](#feed-serve) | Serves a folder, exchange set or dataset as an S-100 feed over HTTP. |
 | [`feed export`](#feed-export) | Writes a folder, exchange set or dataset as a static S-100 feed. |
@@ -2532,6 +2533,88 @@ and variables with several levels.
 
 Check the result with `validate`, and look at it with `info` or `render`.
 
+## s111 convert
+
+```text
+s100 s111 convert <input.nc> -o <output.h5> [options]
+```
+
+`s111 convert` reads surface currents on a regular latitude/longitude grid
+from a NetCDF-CF model file (NetCDF-3 or NetCDF-4), such as a regional ocean
+model's `uo`/`vo`, HYCOM's `water_u`/`water_v` or an HF radar total-vector
+file, and writes them as an S-111 Edition 2.0.0 dataset in data coding
+format 2 (regular grid), one time step per group. It prints a summary on
+standard error: the grid, the times, the variables and their units, the level
+and where the issue time came from.
+
+The current is read from eastward and northward velocities, found by CF
+`standard_name` (`eastward_sea_water_velocity` and
+`northward_sea_water_velocity`, or their `surface_` forms), or from a speed
+and direction (`sea_water_speed` with `sea_water_velocity_to_direction` or
+`direction_of_sea_water_velocity`). Name other variables with `--u-variable`
+and `--v-variable`, or `--speed-variable` and `--direction-variable`. A
+direction must say by its `standard_name` whether it's the direction the
+current flows toward or comes from; one that comes from
+(`sea_water_velocity_from_direction`) is turned round by 180°.
+
+Speeds in m/s, cm/s, km/h or knots are converted to knots and rounded to
+0.01 kn. Directions are degrees clockwise from true north toward which the
+current flows, as S-111 defines them, rounded to 0.1°: from velocities,
+`atan2(u, v)`, so a current flowing north is 0° and one flowing east is 90°.
+A calm node has speed 0 and direction 0. A node missing either value is
+written as the S-111 fill value.
+
+The command doesn't guess the level. A file with one level is read at that
+level, and its depth comes from a length-1 vertical coordinate or scalar
+coordinate, or is 0 m when both variables have `surface_` standard names.
+When the file doesn't give the depth, the command stops and asks for
+`--depth`, in metres below the sea surface. A file with several z-levels
+(a vertical coordinate with a `positive` attribute or a depth or height
+`standard_name`, in units of length) is read at the shallowest level, or at
+the level `--depth` names. The depth is written as `depthTypeIndex` 1 with a
+`surfaceCurrentDepth` that is negative below the sea surface, from vertical
+datum 48 (sea surface).
+
+S-111 needs one even time step of whole seconds, at most 65,535 seconds
+(18 h 12 min). When the file's steps are uneven, the command stops and
+suggests `--step`.
+
+The result is model output, not an official product. Its
+`methodCurrentsProduct` names the file, variables and level and says it isn't
+for navigation.
+
+| Option | Default | Description |
+|---|---|---|
+| `-o`, `--output <path>` | required | The S-111 file to write. |
+| `--data-dynamicity <code>` | `5` | The S-111 `dataDynamicity`: `1` observation, `2` astronomical prediction, `3` analysis or hybrid, `4` hydrodynamic hindcast, `5` hydrodynamic forecast, `6` to `10` differences. |
+| `--u-variable <name>` | by standard name | The eastward velocity, with `--v-variable`. |
+| `--v-variable <name>` | by standard name | The northward velocity, with `--u-variable`. |
+| `--speed-variable <name>` | by standard name | The speed, with `--direction-variable`, in place of the velocities. |
+| `--direction-variable <name>` | by standard name | The direction, with `--speed-variable`. |
+| `--depth <metres>` | from the file | The depth of the level to read, in metres below the sea surface. |
+| `--bbox <W,S,E,N>` | whole grid | Keeps the grid nodes in a longitude/latitude box. |
+| `--from <time>` | first time | The first time to keep: ISO 8601 or a date, UTC when it has no offset. |
+| `--to <time>` | last time | The last time to keep. |
+| `--step <step>` | every time | Keeps a time every step from the first: minutes, or with a unit (`30m`, `1h`). A multiple of the file's step. |
+| `--issue <time>` | from the file | The issue time. Without it: the file's `forecast_reference_time`, else its `date_issued` or `date_created` attribute, else now. |
+
+```bash
+s100 s111 convert uv.nc -o 111ZZ00UV.h5
+s100 s111 convert model.nc -o out.h5 --u-variable water_u --v-variable water_v --depth 0 --bbox -1.5,50.0,-1.0,50.5
+s100 s111 convert radar.nc -o out.h5 --data-dynamicity 1 --from 2026-11-13T00:00Z --to 2026-11-14T00:00Z --step 1h
+```
+
+The command exits with `2` when the file can't be converted as asked: it isn't
+NetCDF, has no current variables, has missing or unconvertible units, doesn't
+give the depth of its only level, its times are uneven, or nothing is left
+after `--bbox`, `--from` and `--to`. It exits with `4` for grids and levels it
+doesn't read: curvilinear grids (ROMS), unstructured meshes (FVCOM, ADCIRC),
+projected grids, grids that cross 180°, terrain-following (sigma or s-)
+levels, and variables with more than one dimension besides time, latitude,
+longitude and level.
+
+Check the result with `validate`, and look at it with `info` or `render`.
+
 ## mcp serve
 
 ```text
@@ -2822,9 +2905,9 @@ in its light description. Lua-CSharp lists them as reference Lua does.
 |---|---|
 | `0` | Success. |
 | `1` | Unexpected error. Run again with `--debug` for a stack trace. For `feed export`, some datasets couldn't be written. For `health`, the server didn't answer `200 OK`. |
-| `2` | The product specification couldn't be detected, or no datasets could be resolved or loaded from the inputs. An HDF5 file is detected only from its root `productSpecification` attribute, which S-100 requires; when that's missing, names a product the CLI doesn't read, or the file can't be read as HDF5 (for example an encrypted S-100 dataset outside its exchange set), the message says so. For `tiles export`, also: the datasets have no geometry, or the tile set is over 100,000 tiles without `--yes`. For `tiles serve`: the path isn't a raster tile set it can read, or, as for `tiles export`, the datasets can't be read or have no geometry. For `route check`: the route file can't be read. For `tides stations` and `tides predict`: there's no station catalogue, no station matches, or the station can't be predicted on the datum. For `s104 convert`: the input can't be converted as asked. For `s102 convert`: the CRS, vertical datum, `--positive` or, for scattered XYZ points, `--cell-size` is missing, or the input can't be converted as asked. |
+| `2` | The product specification couldn't be detected, or no datasets could be resolved or loaded from the inputs. An HDF5 file is detected only from its root `productSpecification` attribute, which S-100 requires; when that's missing, names a product the CLI doesn't read, or the file can't be read as HDF5 (for example an encrypted S-100 dataset outside its exchange set), the message says so. For `tiles export`, also: the datasets have no geometry, or the tile set is over 100,000 tiles without `--yes`. For `tiles serve`: the path isn't a raster tile set it can read, or, as for `tiles export`, the datasets can't be read or have no geometry. For `route check`: the route file can't be read. For `tides stations` and `tides predict`: there's no station catalogue, no station matches, or the station can't be predicted on the datum. For `s104 convert` and `s111 convert`: the input can't be converted as asked. For `s102 convert`: the CRS, vertical datum, `--positive` or, for scattered XYZ points, `--cell-size` is missing, or the input can't be converted as asked. |
 | `3` | The product specification doesn't support headless rendering or display-list output. |
-| `4` | The dataset is recognised, but its structure or encoding isn't supported, such as an unsupported data coding format, or for `s104 convert` a grid that isn't a regular latitude/longitude grid. |
+| `4` | The dataset is recognised, but its structure or encoding isn't supported, such as an unsupported data coding format, or for `s104 convert` and `s111 convert` a grid that isn't a regular latitude/longitude grid, or for `s111 convert` levels that aren't z-levels. |
 | `5` | The dataset is recognised but doesn't conform: a required attribute, dataset or group is missing or malformed. For `s102 convert`, also a malformed ESRI ASCII grid or XYZ file. |
 | `6` | `validate` only: failing findings, or failed signature or checksum checks. |
 | `7` | `route check` only: findings at or above `--fail-on`. |

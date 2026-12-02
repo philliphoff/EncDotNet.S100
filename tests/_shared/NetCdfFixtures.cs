@@ -290,6 +290,225 @@ internal static class NetCdfFixtures
         return path;
     }
 
+    /// <summary>The current grid: 4 × 6 nodes 0.1° apart from 50.0°N 1.5°W, with 7 hourly steps.</summary>
+    public static Grid CurrentGrid { get; } = new(50.0, -1.5, 0.1, 4, 6, Steps: 7, StepHours: 1);
+
+    /// <summary>How the vertical coordinate of <see cref="CurrentFile"/> is written.</summary>
+    public enum CurrentLevels
+    {
+        /// <summary>No vertical dimension.</summary>
+        None,
+
+        /// <summary>A <c>depth</c> coordinate, <c>positive</c> down, 0, 5, 10 … m.</summary>
+        DepthDown,
+
+        /// <summary>A <c>z</c> coordinate, <c>positive</c> up, −10, −5, 0 m (deepest first).</summary>
+        HeightUp,
+
+        /// <summary>An <c>s_rho</c> coordinate, <c>ocean_s_coordinate_g2</c>, dimensionless.</summary>
+        Sigma,
+
+        /// <summary>A length-1 vertical dimension with no coordinate variable.</summary>
+        UnknownSingle,
+    }
+
+    /// <summary>How <see cref="CurrentFile"/> lays out its variables.</summary>
+    public sealed record CurrentLayout
+    {
+        /// <summary>Whether to write speed and direction instead of eastward and northward velocity.</summary>
+        public bool SpeedAndDirection { get; init; }
+
+        /// <summary>The first variable's name (u, or the speed).</summary>
+        public string FirstName { get; init; } = "uo";
+
+        /// <summary>The second variable's name (v, or the direction).</summary>
+        public string SecondName { get; init; } = "vo";
+
+        /// <summary>The first variable's <c>standard_name</c>, or <see langword="null"/> for none.</summary>
+        public string? FirstStandardName { get; init; } = "eastward_sea_water_velocity";
+
+        /// <summary>The second variable's <c>standard_name</c>, or <see langword="null"/> for none.</summary>
+        public string? SecondStandardName { get; init; } = "northward_sea_water_velocity";
+
+        /// <summary>The <c>units</c> of the speed or velocity, or <see langword="null"/> for none.</summary>
+        public string? Units { get; init; } = "m s-1";
+
+        /// <summary>The stored value of one metre a second in <see cref="Units"/> (100 for cm/s).</summary>
+        public double PerMetreSecond { get; init; } = 1;
+
+        /// <summary>The vertical coordinate.</summary>
+        public CurrentLevels Levels { get; init; }
+
+        /// <summary>The number of levels of <see cref="Levels"/> (1 for <see cref="CurrentLevels.UnknownSingle"/>).</summary>
+        public int LevelCount { get; init; } = 3;
+
+        /// <summary>The valid times, in hours after <see cref="Run"/>; the grid's steps by default.</summary>
+        public double[]? Hours { get; init; }
+
+        /// <summary>
+        /// The eastward and northward velocity at a node, step and level, in
+        /// m/s; <see cref="CurrentVelocity"/> by default.
+        /// </summary>
+        public Func<int, int, int, int, (double U, double V)>? Velocity { get; init; }
+
+        /// <summary>Extra global attributes.</summary>
+        public Dictionary<string, object> GlobalAttributes { get; init; } = [];
+    }
+
+    /// <summary>
+    /// The default velocity of <see cref="CurrentFile"/>, in m/s: the current
+    /// of <see cref="Current"/> plus 0.1 kn an hour, halved at each level
+    /// below the surface.
+    /// </summary>
+    public static (double U, double V) CurrentVelocity(int row, int column, int step, int depthIndex)
+    {
+        var (knots, to) = Current(row, column);
+        double speed = (knots + 0.1 * step) * Math.Pow(0.5, depthIndex) * 1852.0 / 3600.0;
+        double radians = to * Math.PI / 180;
+        return (speed * Math.Sin(radians), speed * Math.Cos(radians));
+    }
+
+    /// <summary>
+    /// A model surface current file on <paramref name="grid"/>
+    /// (<see cref="CurrentGrid"/> by default): <c>uo</c> and <c>vo</c> on
+    /// (time, latitude, longitude), or with a vertical dimension, with the
+    /// north-east node missing (<c>_FillValue</c>). Levels are indexed from
+    /// the surface down whatever order the file stores them in.
+    /// </summary>
+    public static FixtureFile CurrentFile(CurrentLayout? layout = null, Grid? grid = null)
+    {
+        layout ??= new CurrentLayout();
+        grid ??= CurrentGrid;
+        var velocity = layout.Velocity ?? CurrentVelocity;
+        var hours = layout.Hours ?? Enumerable.Range(0, grid.Steps).Select(t => (double)(t * grid.StepHours)).ToArray();
+        int rows = grid.Rows, cols = grid.Columns, steps = hours.Length;
+        int levels = layout.Levels switch
+        {
+            CurrentLevels.None => 1,
+            CurrentLevels.UnknownSingle => 1,
+            _ => layout.LevelCount,
+        };
+        var missing = MissingNode(grid);
+        const double fill = -9999;
+        var first = new double[steps * levels * rows * cols];
+        var second = new double[first.Length];
+        for (int t = 0; t < steps; t++)
+        {
+            for (int k = 0; k < levels; k++)
+            {
+                // HeightUp stores the deepest level first.
+                int depthIndex = layout.Levels == CurrentLevels.HeightUp ? levels - 1 - k : k;
+                for (int r = 0; r < rows; r++)
+                {
+                    for (int c = 0; c < cols; c++)
+                    {
+                        int i = ((t * levels + k) * rows + r) * cols + c;
+                        if ((r, c) == missing)
+                        {
+                            first[i] = second[i] = fill;
+                            continue;
+                        }
+
+                        var (u, v) = velocity(r, c, t, depthIndex);
+                        if (layout.SpeedAndDirection)
+                        {
+                            first[i] = Math.Sqrt(u * u + v * v) * layout.PerMetreSecond;
+                            double to = Math.Atan2(u, v) * 180 / Math.PI;
+                            second[i] = to < 0 ? to + 360 : to;
+                        }
+                        else
+                        {
+                            first[i] = u * layout.PerMetreSecond;
+                            second[i] = v * layout.PerMetreSecond;
+                        }
+                    }
+                }
+            }
+        }
+
+        Dictionary<string, object> Attributes(string? standardName, string? units)
+        {
+            var attributes = new Dictionary<string, object> { ["_FillValue"] = new[] { (float)fill } };
+            if (standardName is not null)
+                attributes["standard_name"] = standardName;
+            if (units is not null)
+                attributes["units"] = units;
+            return attributes;
+        }
+
+        var dimensions = new List<FixtureDimension> { new("time", steps, Unlimited: true) };
+        var variables = new List<FixtureVariable>
+        {
+            new("time", FixtureType.Double, ["time"], hours,
+                new() { ["units"] = "hours since 2026-10-25 00:00:00", ["standard_name"] = "time", ["axis"] = "T", ["calendar"] = "standard" }),
+        };
+        string? levelName = layout.Levels switch
+        {
+            CurrentLevels.DepthDown => "depth",
+            CurrentLevels.HeightUp => "z",
+            CurrentLevels.Sigma => "s_rho",
+            CurrentLevels.UnknownSingle => "level",
+            _ => null,
+        };
+        if (levelName is not null)
+        {
+            dimensions.Add(new(levelName, levels));
+        }
+
+        switch (layout.Levels)
+        {
+            case CurrentLevels.DepthDown:
+                variables.Add(new("depth", FixtureType.Float, ["depth"], Enumerable.Range(0, levels).Select(k => 5.0 * k).ToArray(),
+                    new() { ["units"] = "m", ["standard_name"] = "depth", ["positive"] = "down", ["axis"] = "Z" }));
+                break;
+            case CurrentLevels.HeightUp:
+                variables.Add(new("z", FixtureType.Float, ["z"], Enumerable.Range(0, levels).Select(k => -5.0 * (levels - 1 - k)).ToArray(),
+                    new() { ["units"] = "m", ["standard_name"] = "height", ["positive"] = "up", ["axis"] = "Z" }));
+                break;
+            case CurrentLevels.Sigma:
+                variables.Add(new("s_rho", FixtureType.Double, ["s_rho"], Enumerable.Range(0, levels).Select(k => -(k + 0.5) / levels).ToArray(),
+                    new() { ["standard_name"] = "ocean_s_coordinate_g2", ["positive"] = "up", ["axis"] = "Z" }));
+                break;
+        }
+
+        dimensions.Add(new("latitude", rows));
+        dimensions.Add(new("longitude", cols));
+        variables.Add(new("latitude", FixtureType.Float, ["latitude"], grid.Latitudes,
+            new() { ["units"] = "degrees_north", ["standard_name"] = "latitude", ["axis"] = "Y" }));
+        variables.Add(new("longitude", FixtureType.Float, ["longitude"], grid.Longitudes,
+            new() { ["units"] = "degrees_east", ["standard_name"] = "longitude", ["axis"] = "X" }));
+        string[] dims = levelName is null ? ["time", "latitude", "longitude"] : ["time", levelName, "latitude", "longitude"];
+        variables.Add(new(layout.FirstName, FixtureType.Float, dims, first, Attributes(layout.FirstStandardName, layout.Units)));
+        variables.Add(new(layout.SecondName, FixtureType.Float, dims, second,
+            Attributes(layout.SecondStandardName, layout.SpeedAndDirection ? "degree" : layout.Units)));
+
+        var global = new Dictionary<string, object>
+        {
+            ["Conventions"] = "CF-1.8",
+            ["title"] = "Surface current forecast (synthetic test data)",
+            ["source"] = "Synthetic ocean model",
+            ["institution"] = "Synthetic test centre",
+        };
+        foreach (var (key, value) in layout.GlobalAttributes)
+            global[key] = value;
+
+        return new FixtureFile { Dimensions = dimensions, GlobalAttributes = global, Variables = variables };
+    }
+
+    /// <summary>Writes <see cref="CurrentFile"/> as NetCDF-4.</summary>
+    public static string WriteCurrentFileNetCdf4(string path, CurrentLayout? layout = null, Grid? grid = null)
+    {
+        WriteNetCdf4(path, CurrentFile(layout, grid));
+        return path;
+    }
+
+    /// <summary>Writes <see cref="CurrentFile"/> as NetCDF-3 classic, with time as the record dimension.</summary>
+    public static string WriteCurrentFileNetCdf3(string path, CurrentLayout? layout = null, Grid? grid = null)
+    {
+        WriteNetCdf3(path, CurrentFile(layout, grid));
+        return path;
+    }
+
     /// <summary>
     /// Writes an ERDDAP-style NetCDF-3 wave file: <c>time</c> as the record
     /// dimension (seconds since 1970), a length-1 <c>depth</c>, latitudes north

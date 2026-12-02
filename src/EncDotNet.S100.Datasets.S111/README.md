@@ -90,7 +90,65 @@ prediction), and a `methodCurrentsProduct` that names the station and says
 the data is a harmonic prediction, not an official product and not for
 navigation. `S111CurrentPredictions.IsPrediction` recognises it. Speeds are
 knots and directions degrees true; the depth, when known, is written as
-`surfaceCurrentDepth`, negative below the sea surface (`depthTypeIndex` 2).
+`surfaceCurrentDepth`, negative below the sea surface, with `depthTypeIndex`
+1 (height or depth) and `verticalDatum` 48 (sea surface), as S-111 Edition
+2.0.0 Table 12-1 and Table 12-11 give them. `dataDynamicity` is 2
+(astronomical prediction); `typeOfCurrentData` 3 is kept for Edition 1
+readers.
+
+## Write a gridded dataset
+
+`S111GriddedWriter.Encode` turns an `S111Dataset` into an S-111 Edition 2.0.0
+file in data coding format 2 (regular grid): one `Group_NNN` per time step,
+each with a 2-D `values` array, south row first. It shares the root, feature
+information and feature type encoding with the station-series writer.
+`NetCdfCurrentConverter` in
+[`EncDotNet.S100.Datasets.Pipelines`](../EncDotNet.S100.Datasets.Pipelines/README.md#convert-netcdf-currents-to-s-111)
+builds the dataset from NetCDF model output, and `s100 s111 convert` calls it.
+
+```csharp
+using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.S111;
+using EncDotNet.S100.Datasets.S111.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
+
+var dataset = new S111Dataset
+{
+    IssueDate = "20260301",
+    IssueTime = "110000Z",
+    DataDynamicity = 5,                      // hydrodynamic forecast
+    DepthTypeIndex = 1,                      // height or depth
+    SurfaceCurrentDepth = -1.5f,             // 1.5 m below ...
+    VerticalDatum = (int)VerticalDatum.SeaSurface, // ... the sea surface
+    Coverages = coverages,                   // one SurfaceCurrentCoverage per time step
+};
+
+PureHdfWriter.Write(S111GriddedWriter.Encode(dataset), "111ZZ00EXAMPLE.h5");
+```
+
+The writer reads leniently written data strictly: it refuses, with an
+`ArgumentException`, what Edition 2.0.0 doesn't allow:
+
+- A data coding format other than 2, or a CRS other than EPSG:4326.
+- A missing `issueDate`, `issueTime`, `depthTypeIndex`,
+  `surfaceCurrentDepth` or `dataDynamicity` (Table 12-1, Table 12-3), a
+  `dataDynamicity` outside 1 to 10 (Table 12-10), or a depth type other than
+  1 or 2 (Table 12-11).
+- For `depthTypeIndex` 1, no `verticalDatum` or one that isn't an S-100
+  vertical datum code; for 2 (layer average), a thickness that isn't
+  positive.
+- Grids that differ between time steps, a `startSequence` other than `0,0`,
+  or local times.
+- Time steps that aren't even, whole seconds and at most 65,535 s
+  (`timeRecordInterval`).
+- A speed outside 0 to 99 knots, a direction outside 0 up to 360 degrees, or
+  one of the two missing without the other (Table 10-3, Annex A). A node
+  with both missing (NaN) is written as the fill value, −9999.
+
+It writes `Group_F` with the units `knot` and `degree` and the bounds of
+Table 10-3, `commonPointRule` 3, `interpolationType` 10, `sequencingRule`
+linear along `longitude,latitude`, and `minDatasetCurrentSpeed` and
+`maxDatasetCurrentSpeed` as 64-bit floats, −1 when unknown (Table 12-2).
 
 PureHDF's writer needs runtime code generation, so writing works in a
 trimmed application but not under NativeAOT. Reading works under both.
@@ -99,7 +157,12 @@ trimmed application but not under NativeAOT. Reading works under both.
 
 - **`S111Dataset`**: a gridded dataset, with its horizontal CRS, depth, data
   coding format and one coverage per time step.
-- **`S111DatasetReader`**: reads data coding formats 1, 2, 3 and 8. For
+- **`S111GriddedWriter`** and **`S111StationSeriesWriter`** (namespace
+  `EncDotNet.S100.Datasets.S111.Writing`): write data coding formats 2 and
+  8.
+- **`S111DatasetReader`**: reads data coding formats 1, 2, 3 and 8. It reads
+  `dataDynamicity`, `depthTypeIndex` and `verticalDatum` as the file gives
+  them, Edition 1 codes included. For
   format 1, each `Group_NNN/timePoint` is the timestamp, and the time-major
   values are transposed into per-node series. The reader ignores instance
   cadence metadata that conflicts with those timestamps, which occurs in

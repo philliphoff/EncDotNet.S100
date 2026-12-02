@@ -179,21 +179,7 @@ public static class NetCdfWaterLevelConverter
                 nameof(options), options.TrendThreshold, "The trend threshold must be a non-negative number of metres per hour.");
         }
 
-        if (options.Step is { } step && step <= TimeSpan.Zero)
-        {
-            throw new ArgumentOutOfRangeException(nameof(options), step, "The step must be positive.");
-        }
-
-        if (options.From is { } from && options.To is { } to && GridConversion.AsUtc(from) > GridConversion.AsUtc(to))
-        {
-            throw new ArgumentException("The first time to keep is after the last.", nameof(options));
-        }
-
-        if (options.Bounds is { } box &&
-            (!(box.WestLongitude < box.EastLongitude) || !(box.SouthLatitude < box.NorthLatitude)))
-        {
-            throw new ArgumentException("The bounding box must have its west edge west of its east edge and its south edge south of its north edge.", nameof(options));
-        }
+        GridConversion.ValidateSelection(options.From, options.To, options.Step, options.Bounds, nameof(options));
     }
 
     private static string MethodText(NetCdfWaterLevelGrid grid, S104ConversionOptions options)

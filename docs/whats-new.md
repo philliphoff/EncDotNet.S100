@@ -43,6 +43,23 @@ month. For package versions and release assets, see
   `EncDotNet.S100.Datasets.S102.Bag.BagReader` reads the BAG and
   `S102GridCrop` cuts an S-102 grid
   ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
+- **NetCDF surface currents to S-111.** `s100 s111 convert` writes surface
+  currents on a regular latitude/longitude grid in a NetCDF-CF model file as
+  an S-111 regular-grid dataset (data coding format 2). It reads eastward and
+  northward velocity, or speed and direction, converts speeds to knots, and
+  writes the direction the current flows toward in degrees true. The level is
+  never guessed: the shallowest z-level, the one `--depth` names, or the
+  file's only level, whose depth must be known. Terrain-following levels,
+  curvilinear and unstructured grids are refused. In the library,
+  `NetCdfCurrentGrid` (`EncDotNet.S100.Datasets.NetCdf`) reads the grid,
+  `NetCdfCurrentConverter.Convert` (`EncDotNet.S100.Datasets.Pipelines`)
+  converts it with `S111ConversionOptions`, and `S111GriddedWriter` writes
+  data coding format 2. The S-111 station-series writer now writes the
+  Edition 2.0.0 vertical reference (`depthTypeIndex` 1 from vertical datum
+  48, sea surface, instead of the Edition 1 code 2), the `Group_F` units
+  `knot` and `degree`, and `dataDynamicity`; the reader reads
+  `dataDynamicity`, `depthTypeIndex` and `verticalDatum`
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 - **NetCDF water level to S-104.** `s100 s104 convert` writes water level on
   a regular latitude/longitude grid in a NetCDF-CF model file, such as
   Copernicus Marine `zos`, as an S-104 regular-grid dataset (data coding
