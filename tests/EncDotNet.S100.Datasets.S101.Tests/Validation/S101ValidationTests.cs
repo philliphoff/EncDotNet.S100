@@ -191,8 +191,9 @@ public partial class S101ValidationTests
         // hazards, 15 on tracks and routeing measures, 18 on areas and lights, 23
         // on attributes, 17 on natural features, 14 on cultural features and
         // landmarks, 14 on ports, 9 on text placement and information types
-        // and 21 on the general encoding rules.
-        Assert.Equal(232, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
+        // 21 on the general encoding rules and 14 on sounding and vertical
+        // datums and quality of survey.
+        Assert.Equal(246, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
         Assert.Equal(rules.Count, rules.Select(r => r.RuleId).Distinct().Count());
     }
 
