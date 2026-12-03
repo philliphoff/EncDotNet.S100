@@ -296,7 +296,7 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 69 of the 71 Critical checks, check `101_0005`
-(Warning) and 162 of the 214 Error checks (see
+(Warning) and 176 of the 214 Error checks (see
 [depths and hazards](#error-checks-on-depths-and-hazards),
 [tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures),
 [areas and lights](#error-checks-on-areas-and-lights),
@@ -304,8 +304,9 @@ The pack implements 69 of the 71 Critical checks, check `101_0005`
 [natural features](#error-checks-on-natural-features),
 [cultural features and landmarks](#error-checks-on-cultural-features-and-landmarks),
 [ports](#error-checks-on-ports),
-[text placement and information types](#error-checks-on-text-placement-and-information-types)
-and [general encoding rules](#error-checks-on-the-general-encoding-rules)). The spatial
+[text placement and information types](#error-checks-on-text-placement-and-information-types),
+[general encoding rules](#error-checks-on-the-general-encoding-rules)
+and [datums and quality of survey](#error-checks-on-datums-and-quality-of-survey)). The spatial
 checks build the geometry with NetTopologySuite in the
 cell's integer coordinates, with a tolerance of one unit (1/CMF, S-158:101
 §8).
@@ -539,6 +540,24 @@ sub-attributes has.
 | `101_1033`, `101_1036`–`101_1039` | The components of a range system, deep water route, fairway system, two-way route or traffic separation scheme aggregation have the same known `scaleMinimum`. |
 | `101_1042` | A known `scaleMinimum` is a smaller scale than the `optimumDisplayScale` of the DataCoverage that covers the feature. |
 | `101_1368`–`101_1370` | A ServiceHours time interval doesn't start when it ends, and has both a known start and a known end. |
+
+#### Error checks on datums and quality of survey
+
+The tenth batch is the 14 Error checks on sounding and vertical datums and
+quality of survey (S-101 DCEG §3.9–§3.11, with `101_1043` of §3.0 and
+§3.10). A feature that reaches into a datum area without lying within it
+spans the boundary; a sounding on a datum boundary that is also the limit of
+the data coverage doesn't.
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_1043` | An intertidal DepthArea doesn't lie in a VerticalDatumOfData and a SoundingDatum with the same `verticalDatum`. |
+| `101_1088`, `101_1097` | SoundingDatum areas don't overlap; nor do VerticalDatumOfData areas. |
+| `101_1089`, `101_1091`, `101_1094` | A Sounding or DepthNoBottomFound doesn't cross or lie on a SoundingDatum boundary, and a group of soundings lies within one SoundingDatum. |
+| `101_1090` | A curve or surface with a known depth value lies within one SoundingDatum. |
+| `101_1092` | The covering SoundingDatum's `verticalDatum` is the `VDAT` datum of the vertical CRS. The reader doesn't keep each sounding's `VCID`, so this is checked for a cell with one vertical CRS. |
+| `101_1095`, `101_1096`, `101_1098` | A feature with a `verticalDatum` has a known `elevation`, `height` or `verticalClearanceValue`; one with such a value lies within one VerticalDatumOfData; so does a LandElevation curve. |
+| `101_1099`, `101_1101`, `101_1105` | A QualityOfSurvey that details detected features says significant features were detected; its minimum measurement distance isn't above the maximum; its minimum scale is a smaller scale than the maximum. |
 
 The Error checks of the other DCEG sections aren't implemented yet. The
 `s100` CLI has no command that lists the checks;
