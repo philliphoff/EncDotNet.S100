@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Globalization;
 using EncDotNet.S100.Datasets.S101;
+using EncDotNet.S100.Datasets.S57.Validation;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Specifications;
 using EncDotNet.S57;
@@ -685,6 +686,7 @@ public sealed partial class S101ToS57Translator
                 if (pending.Removed) continue;
                 var rule = pending.Rule;
                 var bag = pending.Bag;
+                ApplyCheck2000(pending);
                 if (S101ToS57Rules.S57MandatoryAttributes.TryGetValue(rule.S57Acronym, out var mandatory))
                 {
                     foreach (var acronym in mandatory)
@@ -719,6 +721,38 @@ public sealed partial class S101ToS57Translator
                 if (_diagnostics is not null) _diagnostics.FeaturesWritten++;
             }
             return records;
+        }
+
+        // S-58 check 2000 (§3.5): a value S-58 doesn't allow on the object
+        // class is dropped, unless the Annex C clause for the source feature
+        // type tells producers to keep it and ignore the check 2000 error
+        // (§5.13, §6.14 and others); then the finding is recorded as expected.
+        private void ApplyCheck2000(PendingObject pending)
+        {
+            var objectClass = pending.Rule.S57Acronym;
+            var clause = S101ToS57AnnexCClauses.FeatureTypes.GetValueOrDefault(pending.Rule.S101Code);
+            for (int i = pending.Bag.Values.Count - 1; i >= 0; i--)
+            {
+                var (acronym, _, values) = pending.Bag.Values[i];
+                if (!S58Check2000.ByAttributeAndObjectClass.TryGetValue((acronym, objectClass), out var row) || row.AllValues)
+                    continue;
+
+                if (clause is not null && S101ToS57AnnexCCheck2000.Set.Contains((clause, acronym)))
+                {
+                    if (values.Any(v => S58Rules.DisallowedValues(row, v).Count > 0))
+                        _diagnostics?.ExpectedS58Findings.Add("2000", pending.LongName, acronym, $"S-65 Annex C §{clause}");
+                    continue;
+                }
+
+                var removed = values.RemoveAll(v =>
+                {
+                    if (S58Rules.DisallowedValues(row, v).Count == 0) return false;
+                    _diagnostics?.RecordCheck2000Dropped(objectClass, acronym, v);
+                    return true;
+                });
+                if (removed > 0 && values.Count == 0)
+                    pending.Bag.Values.RemoveAt(i);
+            }
         }
 
         // Turns the assembled values into ATTF and NATF attributes: a List

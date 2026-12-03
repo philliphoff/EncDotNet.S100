@@ -18,8 +18,8 @@ message or solution text, which is IHO prose; the validation rules write
 their own finding messages.
 
 The types the tables use are in `S58CheckTypes.cs`, which is written by hand.
-The validation rules that use the tables come in later slices of #1823; see
-`docs/design/enc-validation-checks.md` §4.2.
+`S58Rules.cs` holds the validation rules that use the tables; more come in
+later slices of #1823 (see `docs/design/enc-validation-checks.md`).
 
 ## Regenerate
 

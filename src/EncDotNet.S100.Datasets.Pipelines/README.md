@@ -857,9 +857,10 @@ To write your own rules, see
 
 `S57DatasetProcessor` returns a report built from two passes:
 
-1. **Before translation**, `S57PreTranslationRules.Default` checks the raw
-   `EncDotNet.S57.S57Document` for things that don't survive translation, such
-   as `DSID` and `DSPM` presence and `M_COVR` coverage.
+1. **On the S-57 cell**, `S58Rules.Default` runs the IHO S-58 Ed 8.0.0
+   checks (rule IDs `S58-<check>`) on the raw `EncDotNet.S57.S57Document`, such
+   as the `DSID`/`DSPM` checks, the mandatory meta objects and check 2000. See
+   [the S-57 README](../EncDotNet.S100.Datasets.S57/README.md#s-58-checks).
 2. **After translation**, `S101DatasetRules.Default` checks the translated
    S-101 document. This pass runs only for a maritime cell. An inland cell is
    translated into S-401, which has no rule pack (the S-101 pack checks S-101
