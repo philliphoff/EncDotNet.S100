@@ -37,6 +37,15 @@ month. For package versions and release assets, see
   against its `expositionOfSounding` and the surrounding depth range. Their
   findings are Errors, not Critical; the other Error checks follow by
   section ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-58 object catalogue Errors, UOC §2–§3.** `S58Rules` adds the 40 S-58
+  §3.4 Error checks on S-57 UOC §2 and §3: HORDAT and VERDAT use, `M_VDAT`,
+  `M_SDAT` and `M_CSCL` against DSPM and each other, features and soundings
+  split by datum areas, SORDAT, SURSTA, SUREND, TIMSTA and TIMEND formats,
+  `M_QUAL` accuracy against CATZOC, SOUACC, TECSOU and QUASOU repeated or
+  degraded under `M_QUAL` and `M_SREL`, HORACC and VERACC, SCAMIN against
+  the compilation scale, tide and tidal stream prediction methods, and text
+  attribute limits. On NOAA cells most findings are SORDAT written
+  `CCYYMM00` ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-58 data structure Errors.** `S58Rules` adds 40 of the 42 S-58 §3.1
   Error checks and the last three §3.2 Errors it can run (502, 513, 555b):
   duplicated edges, vertices and soundings, point pointers, masked lines,
