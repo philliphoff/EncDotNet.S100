@@ -184,7 +184,7 @@ track. These checks need no depth settings.
 | `route_check.aid_to_navigation` | Check or Info | An aid to navigation (a buoy, beacon, daymark, light float or vessel, or AIS aid) inside the cross-track limits; Info within 0.1 NM beyond them. |
 | `route_check.structure_on_track` | Must review | A structure, such as a pile, dolphin, platform or fishing facility, within the track clearance (30 m) of the track line. |
 | `route_check.structure_in_corridor` | Check or Info | A structure elsewhere inside the limits; Info within 0.1 NM beyond them. |
-| `route_check.overhead_on_route` | Must review, Check or Info | A bridge, span, overhead cable or pipeline, or conveyor inside the limits; Info within 0.1 NM beyond them. A bridge span whose charted vertical clearance is at or below the air draft plus the required air gap is Must review. |
+| `route_check.overhead_on_route` | Check, Must review or Info | A bridge, span, overhead cable or pipeline, or conveyor inside the limits; Info within 0.1 NM beyond them. A bridge span whose charted vertical clearance is at or below the air draft plus the required air gap is Must review. |
 
 The route check runs the S-101 portrayal rules on the features in each leg's
 corridor, at the check's safety contour, and keeps the alerts they raise, so a
