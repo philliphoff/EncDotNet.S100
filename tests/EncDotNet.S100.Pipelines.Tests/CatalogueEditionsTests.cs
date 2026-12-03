@@ -40,6 +40,28 @@ public sealed class CatalogueEditionsTests : IDisposable
     }
 
     [Fact]
+    public void A_chart_is_validated_against_its_own_editions_feature_catalogue()
+    {
+        Assert.Equal(new SpecRef("S-101", V200), CatalogueEditions.ValidationFeatureCatalogue("S-101", V200));
+        Assert.Equal(new SpecRef("S-101", V200), CatalogueEditions.ValidationFeatureCatalogue("S-101", new SpecVersion(2, 0, 1)));
+        Assert.Equal(new SpecRef("S-101", default), CatalogueEditions.ValidationFeatureCatalogue("S-101", V210));
+        Assert.Equal(new SpecRef("S-101", default), CatalogueEditions.ValidationFeatureCatalogue("S-101", null));
+    }
+
+    [Fact]
+    public void A_converted_chart_keeps_its_classes_when_validated()
+    {
+        // Drawn with 2.1.0, which renamed SweptArea; S-158 checks it against FC 2.0.0.
+        var processor = Open("2.0.0", "SweptArea", editions: null);
+        Assert.True(processor.CatalogueEdition.IsConverted);
+
+        var report = processor.Validate(null);
+
+        Assert.NotNull(report);
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S158-100-100_0001" && f.Message.Contains("SweptArea", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Without_a_policy_service_a_chart_is_drawn_with_the_latest_edition()
     {
         var processor = Open("2.0.0", "SweptArea", editions: null);

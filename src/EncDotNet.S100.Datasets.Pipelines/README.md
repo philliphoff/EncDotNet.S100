@@ -677,6 +677,11 @@ var processor = factory.CreateProcessor("101AA00DS0001.000");
   (`IsOlderThanChart`).
 - Without a `CatalogueEditions` every chart is drawn with the latest edition,
   as before.
+- Validation doesn't follow the policy. A chart is checked against the
+  feature catalogue of its own edition, the bundled one with the same
+  major.minor (`CatalogueEditions.ValidationFeatureCatalogue` and
+  `ValidationDecoder`), so a converted 2.0 cell isn't faulted for classes
+  2.1.0 renamed.
 
 The choice itself is `CatalogueEditionChoice.Resolve(policy, bundled,
 declared)` in `EncDotNet.S100.Core`, for hosts that need to show it without
@@ -927,7 +932,9 @@ its updates.
 set: `ReadAsync` groups the catalogue's S-101 datasets into base cells and
 updates, with each file's catalogue bounding box, bounding polygons and
 `updateNumber` and the set's support files, and `Validate` runs the pack on
-each cell with its updates applied. See
+each cell with its updates applied. `Validate` takes a
+`FeatureCatalogueManager` and checks each cell against its own edition's
+feature catalogue. See
 [the S-101 README](../EncDotNet.S100.Datasets.S101/README.md#update-exchange-set-and-encoding-checks).
 
 ### Validate S-57 cells

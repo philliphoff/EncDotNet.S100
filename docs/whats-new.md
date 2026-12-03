@@ -41,7 +41,9 @@ month. For package versions and release assets, see
   *Matches charts* or *Pin unavailable*. Datasets rows show the edition a
   chart was made for and drawn with, and the inspector has an **Edition**
   field. The viewer's `--catalogue-version` option sets it for one session, and
-  the viewer's MCP server has `set_catalogue_version`.
+  the viewer's MCP server has `set_catalogue_version`. Validation, in the
+  libraries and `s100 validate`, checks each chart against the feature
+  catalogue of its own edition, whichever edition draws it.
 
 - **S-158:101 update, exchange-set and encoding checks.** 17 more
   S-158:101 Critical checks (69 of 71 now): an update against its base cell
