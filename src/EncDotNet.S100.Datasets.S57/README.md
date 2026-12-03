@@ -604,6 +604,26 @@ piers. On the NOAA ENC corpus (7,184 cells) these checks report eight
 findings: six LNDARE edges nothing else shares (1565) and one area SLCONS
 outside its Group 1 areas (1568, 1569).
 
+The §3.4 Error checks on S-57 UOC §5 and §6 (depths, rocks, wrecks and
+obstructions) compare depths with the depth areas around them.
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1639`, `S58-1640`, `S58-1642`, `S58-1647`, `S58-1650`, `S58-1656`, `S58-1658`, `S58-1664` | DEPCNT, SOUNDG, DEPARE, DRGARE, SWPARE, UWTROC, WRECKS and OBSTRN don't carry the attributes UOC §5 and §6 rule out (VERDAT, VERACC, SOUACC, VERLEN). They are in `S58Rules.ProhibitedAttributeRules`. |
+| `S58-1641`, `S58-1768a`, `S58-1768b` | An UWTROC isn't on a sounding; a sounding inside a DEPARE isn't at its DRVAL1 (unless the area is an isolated shallow area, bounded by one DEPCNT whose VALDCO is at least DRVAL1), nor inside a DEPARE or DRGARE shallower than its DRVAL1. |
+| `S58-1649`, `S58-1652`–`1655`, `S58-1782` | A DRGARE's SOUACC is better than its `M_QUAL`'s; a SWPARE with the geometry of an `M_QUAL` has its DRVAL1, and that `M_QUAL` has no POSACC; a SWPARE doesn't repeat its `M_QUAL` SOUACC, takes TECSOU 6, 8 or 13, and doesn't overlap another. |
+| `S58-1659a`–`1661c`, `S58-1665a`–`1667c`, `S58-1772a`–`1772b`, `S58-1774a`–`1774c` | The EXPSOU of a WRECKS, OBSTRN or UWTROC agrees with its VALSOU and the depth area it lies in: within the range (EXPSOU 1 or none) means deeper than DRVAL1 and no deeper than DRVAL2; shoaler (2) means no deeper than DRVAL1; deeper (3) means deeper than DRVAL2, or than DRVAL1 of a DRGARE without DRVAL2. |
+
+A feature that reaches several depth areas (a point on their shared edge, or
+an obstruction line or area across them) fails an EXPSOU check only when it
+fails against every one: EXPSOU describes the feature against the depth
+around it, and an obstruction across a contour is within one range and
+outside the other. 1652 compares DRVAL1 only when both objects give one. On
+the NOAA ENC corpus (7,184 cells) these checks report 34 findings: 29 EXPSOU
+disagreements (1772a 13, 1666 7, 1665a 6, 1659a 3), mostly a VALSOU equal
+to the area's DRVAL1 with no EXPSOU, and five soundings at or above their
+depth area's DRVAL1 (1768a, 1768b).
+
 Coverage of S-58 Ed 8.0.0, implemented of live checks:
 
 | Section | Critical | Error | Warning |
@@ -611,9 +631,9 @@ Coverage of S-58 Ed 8.0.0, implemented of live checks:
 | §3.1 Data structure | 51 / 63 | 40 / 42 | 0 / 26 |
 | §3.2 Product specification | 29 / 34 | 46 / 47 | 0 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
-| §3.4 Object catalogue | 30 / 32 | 90 / 204 | 0 / 73 |
+| §3.4 Object catalogue | 30 / 32 | 124 / 204 | 0 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **124 / 143** | **179 / 296** | **2 / 113** |
+| **All** | **124 / 143** | **213 / 296** | **2 / 113** |
 
 The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
 [Exchange-set checks](#exchange-set-checks)); the rest count
@@ -636,7 +656,7 @@ Not implemented yet:
   the value ranges the object catalogue doesn't carry, and §3.2 Error 520f
   (the lexical level of the field and unit terminators), which needs the ISO
   8211 encoding.
-- The §3.4 Error checks on S-57 UOC §5–§15, and the §3.1, §3.2 and §3.4
+- The §3.4 Error checks on S-57 UOC §7–§15, and the §3.1, §3.2 and §3.4
   Warnings. They come in later batches of #1826.
 
 ### Exchange-set checks
