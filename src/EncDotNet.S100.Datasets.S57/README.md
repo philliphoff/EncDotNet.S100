@@ -583,6 +583,27 @@ values in 25 cells written `CCYYMM00`, which isn't an Annex A date (`CCYYMM`
 is). 1531 reports 42 `M_QUAL` with POSACC 5 at CATZOC A1, which S-58 counts
 as no better than the zone.
 
+The §3.4 Error checks on S-57 UOC §4 (topography, coastline, ports,
+natural and cultural features) are mostly about attributes an object class
+may not carry; the rest check how features fit the land and water around
+them. "Shares an edge" means the two features reference the same edge.
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1564`, `S58-1567`, `S58-1570`–`1572`, `S58-1575`, `S58-1582`, `S58-1583`, `S58-1585`–`1587`, `S58-1591`, `S58-1593`, `S58-1594`, `S58-1598`, `S58-1600`, `S58-1601`, `S58-1608`, `S58-1610`, `S58-1611`, `S58-1616`, `S58-1618`, `S58-1626`–`1629`, `S58-1631`–`1636` | The object class doesn't carry an attribute UOC §4 rules out for it (VERACC, VERDAT, HORACC, NATCON, NATQUA, BURDEP or CONVIS), even empty. `S58Rules.ProhibitedAttributeRules` lists them. |
+| `S58-1565`, `S58-1566`, `S58-1620` | Every LNDARE edge is shared with a coastline, construction, gate or dam line, a water, dock, tunnel or coverage area, another LNDARE, or a structure that dries; a coastline or SLCONS line on inland water also bounds a depth area or other water-side object; a DYKCON edge between land and water is shared with a SLCONS line without CATSLC. |
+| `S58-1568`, `S58-1569`, `S58-1580`, `S58-1605` | Area SLCONS, GATCON and ICEARE lie on the Group 1 areas UOC §4 names; an area SLCONS that is under water, covers and uncovers or is awash lies on DEPARE or UNSARE. |
+| `S58-1573`, `S58-1584`, `S58-1619`, `S58-1637` | DRYDOC, area DYKCON, and area MORFAC and PYLONS that dry (WATLEV 1, 2, 6) lie on land. |
+| `S58-1578`, `S58-1597`, `S58-1613`, `S58-1623` | A GATCON with VERDAT has VERCLR; a RIVERS doesn't repeat a SEAARE's geometry; a TUNNEL over a CANALS has no clearances; a PYLONS that touches a bridge over water is a bridge pylon or pier (CATPYL 4, 5). |
+| `S58-1797` | No point BRIDGE, GRIDRN, PIPSOL, RAPIDS, ROADWY, RUNWAY, TUNNEL or WATFAL, point DAMCON other than a dam, point PRDARE without CATPRA, or area SLOGRD ECDIS doesn't show (no CATSLO, or CATSLO 1–5 or 7 without CONRAD 1). |
+
+A cell can't show bridge supports it leaves out, so 1623 only reports a
+`PYLONS` that touches a bridge over water and isn't CATPYL 4 or 5. Requiring
+a pier under every such bridge would flag most NOAA bridges, which encode no
+piers. On the NOAA ENC corpus (7,184 cells) these checks report eight
+findings: six LNDARE edges nothing else shares (1565) and one area SLCONS
+outside its Group 1 areas (1568, 1569).
+
 Coverage of S-58 Ed 8.0.0, implemented of live checks:
 
 | Section | Critical | Error | Warning |
@@ -590,9 +611,9 @@ Coverage of S-58 Ed 8.0.0, implemented of live checks:
 | §3.1 Data structure | 51 / 63 | 40 / 42 | 0 / 26 |
 | §3.2 Product specification | 29 / 34 | 46 / 47 | 0 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
-| §3.4 Object catalogue | 30 / 32 | 42 / 204 | 0 / 73 |
+| §3.4 Object catalogue | 30 / 32 | 90 / 204 | 0 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **124 / 143** | **131 / 296** | **2 / 113** |
+| **All** | **124 / 143** | **179 / 296** | **2 / 113** |
 
 The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
 [Exchange-set checks](#exchange-set-checks)); the rest count
@@ -615,7 +636,7 @@ Not implemented yet:
   the value ranges the object catalogue doesn't carry, and §3.2 Error 520f
   (the lexical level of the field and unit terminators), which needs the ISO
   8211 encoding.
-- The §3.4 Error checks on S-57 UOC §4–§15, and the §3.1, §3.2 and §3.4
+- The §3.4 Error checks on S-57 UOC §5–§15, and the §3.1, §3.2 and §3.4
   Warnings. They come in later batches of #1826.
 
 ### Exchange-set checks
