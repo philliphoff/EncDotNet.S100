@@ -17,7 +17,8 @@ public class S57ToS101TranslatorTests
         IEnumerable<EncDotNet.S57.S57FeatureRecord>? features = null,
         uint comf = 10_000_000,
         uint somf = 10,
-        int sdat = 0)
+        int sdat = 0,
+        int vdat = 0)
         => new()
         {
             DataSetIdentification = new EncDotNet.S57.S57DataSetIdentification
@@ -33,6 +34,7 @@ public class S57ToS101TranslatorTests
                 CoordinateMultiplicationFactor = (int)comf,
                 SoundingMultiplicationFactor = (int)somf,
                 SoundingDatum = sdat,
+                VerticalDatum = vdat,
             },
             VectorRecords = (vectorRecords ?? Array.Empty<EncDotNet.S57.S57VectorRecord>()).ToArray(),
             FeatureRecords = (features ?? Array.Empty<EncDotNet.S57.S57FeatureRecord>()).ToArray(),
@@ -647,6 +649,9 @@ public class S57ToS101TranslatorTests
 
     // A triangle cell with a coverage-available M_COVR, optional extra features.
     private static EncDotNet.S57.S57Document CoveredCell(int sdat, params EncDotNet.S57.S57FeatureRecord[] extra)
+        => CoveredCell(sdat, vdat: 0, extra);
+
+    private static EncDotNet.S57.S57Document CoveredCell(int sdat, int vdat, params EncDotNet.S57.S57FeatureRecord[] extra)
     {
         var coverage = Feat(
             recordId: 1, primitive: 3, objectClass: 302, // M_COVR
@@ -661,7 +666,8 @@ public class S57ToS101TranslatorTests
         return BuildDocument(
             vectorRecords: new[] { Node(1, 0, 0), Node(2, 0, 100), Node(3, 100, 50), Edge(10, 1, 2), Edge(11, 2, 3), Edge(12, 3, 1) },
             features: new[] { coverage }.Concat(extra),
-            sdat: sdat);
+            sdat: sdat,
+            vdat: vdat);
     }
 
     private static List<S101FeatureRecord> FeaturesOf(S101Document doc, string featureType)
@@ -709,6 +715,114 @@ public class S57ToS101TranslatorTests
         var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 0));
 
         Assert.Empty(FeaturesOf(s101, "SoundingDatum"));
+    }
+
+    // ── DSPM VDAT → VerticalDatumOfData when the cell has no M_VDAT ──
+    // S-65 Annex B (Ed 2.0.1) §2.1.2.
+
+    [Fact]
+    public void Translate_NoMVdat_DspmVdatBecomesVerticalDatumOfDataOverCoverage()
+    {
+        // NOAA ENCs state the vertical datum only in DSPM VDAT (16 = MHW).
+        var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 12, vdat: 16));
+
+        var coverage = Assert.Single(FeaturesOf(s101, "DataCoverage"));
+        var datum = Assert.Single(FeaturesOf(s101, "VerticalDatumOfData"));
+        Assert.Equal(["16"], AttributeValues(s101, datum)["verticalDatum"]);
+        Assert.Equal(coverage.SpatialAssociations, datum.SpatialAssociations);
+
+        // Same FIDN as the M_COVR it derives from; every derived feature has a FOID of its own.
+        Assert.Equal(coverage.FeatureIdentificationNumber, datum.FeatureIdentificationNumber);
+        var foids = s101.Features
+            .Select(f => (f.ProducingAgency, f.FeatureIdentificationNumber, f.FeatureIdentificationSubdivision))
+            .ToList();
+        Assert.Equal(foids.Count, foids.Distinct().Count());
+    }
+
+    [Fact]
+    public void Translate_ExplicitMVdat_WinsOverDspmVdat()
+    {
+        var mVdat = Feat(
+            recordId: 2, primitive: 3, objectClass: 312, // M_VDAT
+            featureIdentificationNumber: 2,
+            attributes: new[] { Attr(185, "3") },         // VERDAT = MSL
+            spatialPointers: new[]
+            {
+                Sp(RcnmEdge, 10, 1, 1, 0),
+                Sp(RcnmEdge, 11, 1, 1, 0),
+                Sp(RcnmEdge, 12, 1, 1, 0),
+            });
+
+        var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 12, vdat: 16, mVdat));
+
+        var datum = Assert.Single(FeaturesOf(s101, "VerticalDatumOfData"));
+        Assert.Equal(["3"], AttributeValues(s101, datum)["verticalDatum"]);
+    }
+
+    [Fact]
+    public void Translate_NoMVdat_NoDspmVdat_EmitsNoVerticalDatumOfData()
+    {
+        var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 12, vdat: 0));
+
+        Assert.Empty(FeaturesOf(s101, "VerticalDatumOfData"));
+    }
+
+    [Fact]
+    public void Translate_DspmVdatNotInTheCatalogue_IsDroppedAndCounted()
+    {
+        // 250 isn't listed by the S-101 verticalDatum enumeration.
+        var diagnostics = new S57TranslationDiagnostics();
+        var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 12, vdat: 250), diagnostics);
+
+        Assert.Empty(FeaturesOf(s101, "VerticalDatumOfData"));
+        Assert.Equal(1, diagnostics.DroppedEnumValues[new S57EnumValueDrop("verticalDatum", "250")]);
+    }
+
+    // ── DSPM SDAT → CSID vertical CRS (S-65 Annex B §2.1.3, S-101 §5.3) ──
+
+    [Fact]
+    public void Translate_DspmSdat_WritesWgs84AndTheSoundingDatumVerticalCrs()
+    {
+        var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 12));
+
+        Assert.Collection(
+            s101.CoordinateReferenceSystems,
+            horizontal =>
+            {
+                Assert.Equal((1, S101CoordinateReferenceSystem.GeographicType, "WGS84", "4326", 2),
+                    (horizontal.Index, horizontal.Type, horizontal.Name, horizontal.Identifier, horizontal.Source));
+                Assert.Null(horizontal.VerticalDatum);
+            },
+            vertical =>
+            {
+                Assert.Equal(2, vertical.Index);
+                Assert.True(vertical.IsVertical);
+                Assert.Equal("Depth - mean lower low water", vertical.Name);
+                Assert.Equal([new S101CoordinateAxis(12, 4)], vertical.Axes);
+                Assert.Equal("mean lower low water", vertical.VerticalDatum?.Name);
+            });
+        Assert.Equal(12, s101.SoundingVerticalDatum?.FeatureCatalogueCode);
+    }
+
+    [Fact]
+    public void Translate_NoDspmSdat_WritesOnlyTheHorizontalCrs()
+    {
+        var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 0));
+
+        var crs = Assert.Single(s101.CoordinateReferenceSystems);
+        Assert.False(crs.IsVertical);
+        Assert.Null(s101.SoundingVerticalDatum);
+    }
+
+    [Fact]
+    public void Translate_DspmSdat_SurvivesWritingAndReadingTheS101Cell()
+    {
+        var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 12));
+
+        using var stream = new MemoryStream(S101DocumentWriter.Write(s101));
+        var read = S101Dataset.Open(stream).Document;
+
+        Assert.Equal(12, read.SoundingVerticalDatum?.FeatureCatalogueCode);
     }
 
     [Fact]
