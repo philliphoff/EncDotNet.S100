@@ -624,6 +624,27 @@ disagreements (1772a 13, 1666 7, 1665a 6, 1659a 3), mostly a VALSOU equal
 to the area's DRVAL1 with no EXPSOU, and five soundings at or above their
 depth area's DRVAL1 (1768a, 1768b).
 
+The §3.4 Error checks on S-57 UOC §7–§11 (seabed, moorings, tracks and
+routeing measures, cables, pipelines and offshore installations):
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1675`, `S58-1678`, `S58-1691`, `S58-1695`, `S58-1697`–`1699`, `S58-1701`, `S58-1708`, `S58-1713`, `S58-1715`–`1718`, `S58-1720` | The object classes don't carry the attributes UOC §7–§11 rule out (VERACC, VERDAT, DRVAL2, CONDTN). They are in `S58Rules.ProhibitedAttributeRules`. |
+| `S58-1673a`, `S58-1677` | SBDARE NATSUR values are separated by commas or slashes only; a MORFAC with BOYSHP is a mooring buoy (CATMOR 7). |
+| `S58-1791a`, `S58-1791b` | A leading line bearing a recommended track (NAVLNE, CATNAV 3) and a RECTRC based on fixed marks (CATTRK 1) share geometry. |
+| `S58-1685a`, `S58-1685b`, `S58-1686`–`1690`, `S58-1692` | A TSSBND is only the scheme's outer limit; TSELNE and TSEZNE separate the pairs of routeing parts UOC §10.2 names (a TSEZNE may surround one roundabout); a TSSCRS meets four or more lanes and, like a TSSRON, doesn't overlap a TSEZNE; a DWRTPT lies on DEPARE and DRGARE areas. |
+| `S58-1700`, `S58-1703`, `S58-1704`, `S58-1706`, `S58-1707` | TESARE doesn't overlap EXEZNE; CBLSUB isn't a transmission line and CBLARE isn't for transmission lines or mooring cables; a CBLOHD with VERDAT has VERCLR or VERCSA; cables and pipelines take CONDTN 1 or 5 only. |
+
+Features that reach the data coverage boundary are skipped by 1686, 1687,
+1791a and 1791b, because the lanes they separate or the track they lie on
+can be in the next cell. 1686 and 1687 count routeing parts that touch the
+feature as well as those that share its edges. Expected findings
+(`S58ExpectedFindings`) cover check 2000 only, so a converted CBLSUB that
+keeps CATCBL 3 under S-65 Annex C §14.2 is still a 1703 finding. On the
+NOAA ENC corpus (7,184 cells) these checks report four findings: three
+tracks or leading lines without their partner (1791a, 1791b) and one TESARE
+over an EXEZNE (1700).
+
 Coverage of S-58 Ed 8.0.0, implemented of live checks:
 
 | Section | Critical | Error | Warning |
@@ -631,9 +652,9 @@ Coverage of S-58 Ed 8.0.0, implemented of live checks:
 | §3.1 Data structure | 51 / 63 | 40 / 42 | 0 / 26 |
 | §3.2 Product specification | 29 / 34 | 46 / 47 | 0 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
-| §3.4 Object catalogue | 30 / 32 | 124 / 204 | 0 / 73 |
+| §3.4 Object catalogue | 30 / 32 | 156 / 204 | 0 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **124 / 143** | **213 / 296** | **2 / 113** |
+| **All** | **124 / 143** | **245 / 296** | **2 / 113** |
 
 The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
 [Exchange-set checks](#exchange-set-checks)); the rest count
@@ -656,8 +677,10 @@ Not implemented yet:
   the value ranges the object catalogue doesn't carry, and §3.2 Error 520f
   (the lexical level of the field and unit terminators), which needs the ISO
   8211 encoding.
-- The §3.4 Error checks on S-57 UOC §7–§15, and the §3.1, §3.2 and §3.4
-  Warnings. They come in later batches of #1826.
+- §3.4 Error 1684 (measured distances), which the cell doesn't mark; the
+  §3.4 Error checks on S-57 UOC §12–§15 and the logical-consistency ones
+  (1672, 1783a, 1783b, 1785, 1787, 1793, 1794, 1809a, 1810); and the §3.1,
+  §3.2 and §3.4 Warnings. They come in later batches of #1826.
 
 ### Exchange-set checks
 
