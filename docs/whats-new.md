@@ -6,6 +6,15 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-58 product specification Errors.** `S58Rules` adds 43 of the 47 S-58
+  §3.2 Error checks, reported as `Error`: rectangular `M_COVR` and `M_QUAL`
+  cover of depth areas, COLOUR and COLPAT, empty attributes an object needs
+  (509), padded numbers, contradictory STATUS values, PERSTA and PEREND,
+  SIGGRP, SIGSEQ and SIGPER, TS_TSP, master and slave geometry, collection
+  objects, DSSI lexical levels and national text without its international
+  counterpart. On NOAA cells most findings are 509 for DEPARE areas with an
+  empty DRVAL1. The S-57 package README lists the checks and S-58 coverage by
+  class ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-58 exchange-set checks.** `S58Rules.ExchangeSetRules` implements the
   IHO S-58 Ed 8.0.0 §3.3 exchange-set checks on an `S58ExchangeSet` (the
   `CATALOG.031`, the files it lists and each base cell with its updates): the
