@@ -155,6 +155,47 @@ public sealed class CatalogueEditions
     public static CatalogueSelection SelectLatest(string product, SpecVersion? declared) =>
         Select(product, declared, CatalogueEditionPolicy.Latest, (true, true));
 
+    /// <summary>
+    /// The feature catalogue slot a chart of <paramref name="product"/>
+    /// declaring <paramref name="declared"/> is validated against, whatever
+    /// edition draws it: the bundled edition with the same major.minor (its
+    /// newest clarification), else the latest. S-158 checks a dataset against
+    /// the feature catalogue of the product edition it was made for, so a 2.0
+    /// cell isn't faulted for 2.0 classes that 2.1.0 renamed.
+    /// </summary>
+    /// <param name="product">The product, e.g. <c>"S-101"</c>.</param>
+    /// <param name="declared">The edition the chart declares, or <see langword="null"/>.</param>
+    /// <returns>The feature catalogue slot.</returns>
+    public static SpecRef ValidationFeatureCatalogue(string product, SpecVersion? declared) =>
+        Select(product, declared, CatalogueEditionPolicy.MatchChart, (false, false)).FeatureCatalogue;
+
+    /// <summary>
+    /// The feature catalogue decoder a chart of <paramref name="product"/>
+    /// declaring <paramref name="declared"/> is validated with
+    /// (<see cref="ValidationFeatureCatalogue"/>). An older edition comes from
+    /// <paramref name="features"/>' versioned slot when a
+    /// <see cref="CatalogueEditions"/> registered it, else straight from the
+    /// bundled catalogue.
+    /// </summary>
+    /// <param name="features">The host's feature catalogues.</param>
+    /// <param name="product">The product, e.g. <c>"S-101"</c>.</param>
+    /// <param name="declared">The edition the chart declares, or <see langword="null"/>.</param>
+    /// <returns>The decoder, or <see langword="null"/> when no catalogue is available.</returns>
+    public static FeatureCatalogueDecoder? ValidationDecoder(FeatureCatalogueManager features, string product, SpecVersion? declared)
+    {
+        ArgumentNullException.ThrowIfNull(features);
+        var slot = ValidationFeatureCatalogue(product, declared);
+        if (slot.Edition == default)
+            return features.GetDecoder(slot);
+        return features.GetDecoder(slot) ?? BundledDecoders.GetOrAdd(slot, s => new Lazy<FeatureCatalogueDecoder?>(() =>
+        {
+            using var stream = Specification.TryOpenFeatureCatalogue(s.Name, s.Edition);
+            return stream is null ? null : new FeatureCatalogueDecoder(FeatureCatalogueReader.Read(stream));
+        })).Value;
+    }
+
+    private static readonly ConcurrentDictionary<SpecRef, Lazy<FeatureCatalogueDecoder?>> BundledDecoders = new();
+
     private static CatalogueSelection Select(
         string product, SpecVersion? declared, CatalogueEditionPolicy policy, (bool Feature, bool Portrayal) overrides)
     {

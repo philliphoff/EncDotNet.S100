@@ -1471,6 +1471,26 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         }
     }
 
+    // Validation checks the chart against the feature catalogue of its own
+    // edition (CatalogueEditions.ValidationFeatureCatalogue), not the one that
+    // draws it: a converted 2.0 chart keeps its 2.0 classes and values.
+    private FeatureCatalogueDecoder? ValidationDecoder()
+    {
+        EnsureDecoder();
+        if (!CatalogueEdition.IsConverted)
+            return _decoder;
+        if (CatalogueEditions.ValidationFeatureCatalogue(_catalogueSpec, CatalogueEdition.Declared) == _featureCatalogueRef)
+            return _decoder;
+        try
+        {
+            return CatalogueEditions.ValidationDecoder(_featureCatalogueManager, _catalogueSpec, CatalogueEdition.Declared) ?? _decoder;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or ArgumentException or System.Xml.XmlException)
+        {
+            return _decoder;
+        }
+    }
+
     /// <summary>
     /// Runs the V-4 S-101 validation rule pack
     /// (<see cref="S101DatasetRules.Default"/>) against the parsed
@@ -1523,15 +1543,11 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             return null;
 
         if (context is not null)
-        {
-            EnsureDecoder();
-            return S101DatasetRules.Default.Run(S101DatasetView.From(_dataset.Document, _decoder), context);
-        }
+            return S101DatasetRules.Default.Run(S101DatasetView.From(_dataset.Document, ValidationDecoder()), context);
 
         if (!_validationCached)
         {
-            EnsureDecoder();
-            var view = S101DatasetView.From(_dataset.Document, _decoder);
+            var view = S101DatasetView.From(_dataset.Document, ValidationDecoder());
             _validationReport = S101DatasetRules.Default.Run(view);
             _validationCached = true;
         }
