@@ -113,7 +113,12 @@ public sealed class S101ConvertCommandTests : IDisposable
 
         Assert.True(forwardExit == 0, forward);
         Assert.True(reverseExit == 0, reverse);
-        Assert.DoesNotContain("Warning", reverse);
+        // The S-57 → S-101 translation carries DSPM SDAT as SoundingDatum
+        // features but has no VerticalDatumOfData counterpart for VDAT yet, so
+        // the reverse conversion warns about VDAT and nothing else.
+        var warnings = reverse.Split('\n').Where(l => l.Contains("Warning", StringComparison.Ordinal)).ToList();
+        var vdat = Assert.Single(warnings);
+        Assert.Contains("DSPM VDAT", vdat);
         var original = S57DocumentReader.Read(File.ReadAllBytes(source));
         var roundTripped = S57DocumentReader.Read(File.ReadAllBytes(s57));
         Assert.Equal(original.CoordinateMultiplicationFactor, roundTripped.CoordinateMultiplicationFactor);
