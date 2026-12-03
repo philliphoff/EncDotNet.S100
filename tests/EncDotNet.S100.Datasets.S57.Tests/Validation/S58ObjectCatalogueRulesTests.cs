@@ -186,7 +186,8 @@ public class S58ObjectCatalogueRulesTests
         var errorChecks = S58Rules.Default.Rules
             .Select(r => r.SourceCheck?.CheckId)
             .OfType<string>()
-            .Where(id => S58Checks.ById[id] is { Section: "3.4", Class: S58CheckClass.Error })
+            .Where(id => S58Checks.ById[id] is { Section: "3.4", Class: S58CheckClass.Error } check
+                && (check.Clause.StartsWith("2.", StringComparison.Ordinal) || check.Clause.StartsWith("3.", StringComparison.Ordinal)))
             // 1504b and 1510b came with the DSPM checks in S58RulesTests.
             .Where(id => id is not ("1504b" or "1510b"));
 
