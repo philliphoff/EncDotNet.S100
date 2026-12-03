@@ -1182,7 +1182,7 @@ public static class S158Part100Rules
     }
 
     /// <summary>The feature catalogue, indexed for the checks; built once per decoder.</summary>
-    private sealed class Catalogue
+    internal sealed class Catalogue
     {
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FeatureCatalogueDecoder, Catalogue> Cache = new();
 
