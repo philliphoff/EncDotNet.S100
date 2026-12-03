@@ -46,6 +46,15 @@ exits `5` and names the line.
 
 **GeoTIFF.** One band of depths or elevations, read with managed code:
 
+- A file with more than one band (samples per pixel) needs `--band <N>`,
+  numbered from 1 as GDAL numbers them (`--band 2` is `gdal_translate -b 2`).
+  Without it the command exits `4` and names the band count; a band the file
+  doesn't have exits `2`. Ask the user which band holds the depths or
+  elevations rather than guessing: GDAL's band descriptions often say. The
+  chosen band's GDAL scale, offset, unit type and description are used, and
+  the summary's `Source:` line names the band. `--band` is refused (exit `2`)
+  for a BAG, an ESRI ASCII grid or an XYZ file.
+
 - `--positive up` or `--positive down` is required (exit `2`); the command
   doesn't take the sign from the file. When `VerticalCSTypeGeoKey` is an
   EPSG "depth" or "height" CRS whose direction contradicts `--positive`, the
@@ -63,10 +72,12 @@ exits `5` and names the line.
   are applied, and values in feet (`VerticalUnitsGeoKey` 9002 or 9003) are
   converted to metres. The issue date is `--issue-date`, else today (UTC).
   Uncertainty is the fill value.
-- Read: strips or tiles; no compression, LZW, Deflate or PackBits;
-  predictors 1–3; float16/32/64 and 8-, 16- or 32-bit integers. Exit `4`
-  for JPEG and other compressions, more than one band, a rotated or sheared
-  ModelTransformation, ground control points or a geocentric CRS. A corrupt
+- Read: strips or tiles; bands interleaved or planar; no compression, LZW,
+  Deflate or PackBits; predictors 1–3; float16/32/64 and 8-, 16- or 32-bit
+  integers (only the chosen band's type matters; interleaved bands must be
+  whole bytes, and one size with a predictor). Exit `4` for JPEG and other
+  compressions, a rotated or sheared ModelTransformation, ground control
+  points or a geocentric CRS. A corrupt
   or ungeoreferenced TIFF exits `5`. `--cell-size` and `--statistic` are
   refused (exit `2`).
 

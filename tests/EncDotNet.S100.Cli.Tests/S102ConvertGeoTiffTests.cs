@@ -249,6 +249,85 @@ public sealed class S102ConvertGeoTiffTests : IDisposable
         Assert.False(File.Exists(output));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Band2Of3_IsConverted(int planar)
+    {
+        // Band 2 holds depths (positive down); bands 1 and 3 hold other values.
+        double[] depths = [5, 4, 3, 2, 9, double.NaN, 8, 7, 10, 11, 12, 13];
+        double[] other = [.. Enumerable.Repeat(-99d, 12)];
+        const string metadata = "<GDALMetadata><Item name=\"DESCRIPTION\" sample=\"1\" role=\"description\">depth</Item></GDALMetadata>";
+        var source = Write(TiffFixtures.Elevations() with
+        {
+            SamplesPerPixel = 3,
+            Bands = [other, depths, other],
+            PlanarConfiguration = planar,
+            Predictor = 3,
+            Compression = 8,
+            GdalMetadata = metadata,
+        });
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "down", "--vertical-datum", "12", "--band", "2", "--issue-date", "20240615", "-o", output, source]);
+
+        Assert.True(exit == 0, stdout);
+        Assert.Contains("Source: GeoTIFF, 3 rows x 4 columns, band 2 of 3 (depth), float32, compression Deflate, strips.", stdout);
+        var coverage = Assert.Single(ReadS102(output).Coverages);
+
+        // South row first.
+        Assert.Equal([10f, 11f, 12f, 13f, 9f, Fill, 8f, 7f, 5f, 4f, 3f, 2f], coverage.Values.Select(v => v.Depth));
+    }
+
+    [Fact]
+    public void MultiBand_WithoutBand_ExitsFour_AndSuggestsBand()
+    {
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "up", "--vertical-datum", "12", "-o", output, Write(TiffFixtures.Elevations() with { SamplesPerPixel = 3 })]);
+
+        Assert.Equal(4, exit);
+        Assert.Contains("Not supported: The GeoTIFF has 3 bands (samples per pixel), and s102 convert reads one band of depths or elevations. Choose it with --band <N>, numbered from 1 to 3", stdout);
+        Assert.False(File.Exists(output));
+    }
+
+    [Theory]
+    [InlineData(3, 4, "the GeoTIFF has 3 bands")]
+    [InlineData(1, 2, "the GeoTIFF has 1 band,")]
+    public void BandOutOfRange_ExitsTwo(int bands, int band, string message)
+    {
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "up", "--vertical-datum", "12", "--band", $"{band}", "-o", output, Write(TiffFixtures.Elevations() with { SamplesPerPixel = bands })]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains($"Error: --band {band} is out of range: {message}", stdout);
+        Assert.False(File.Exists(output));
+    }
+
+    [Fact]
+    public void SingleBand_Band1_IsConverted()
+    {
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "up", "--vertical-datum", "12", "--band", "1", "-o", Output(), Write(TiffFixtures.Elevations())]);
+
+        Assert.True(exit == 0, stdout);
+        Assert.Contains("Source: GeoTIFF, 3 rows x 4 columns, float32,", stdout);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    public void BandBelowOne_IsInvalid(string band)
+    {
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "up", "--vertical-datum", "12", "--band", band, "-o", output, Write(TiffFixtures.Elevations())]);
+
+        Assert.NotEqual(0, exit);
+        Assert.Contains($"Invalid --band '{band}'. Bands are numbered from 1, as in GDAL.", stdout);
+        Assert.False(File.Exists(output));
+    }
+
     [Fact]
     public void Ungeoreferenced_ExitsFive()
     {
