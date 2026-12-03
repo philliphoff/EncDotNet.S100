@@ -71,6 +71,18 @@ public sealed class S158Part101PortErrorsTests
         Assert.All(findings, x => Assert.Equal(ValidationSeverity.Error, x.Severity));
     }
 
+    [Fact]
+    public void Check1172_ACoastlineAlongTwoNeighbouringLandAreasIsNotBetweenThem()
+    {
+        // Two land areas side by side, and one coastline along both their
+        // southern edges: each bounds a different stretch of it.
+        var f = Clean();
+        f.Add("LandArea", Surf(f.Square(0.5, 0.5, 0.6, 0.6)));
+        f.Add("LandArea", Surf(f.Square(0.5, 0.6, 0.6, 0.7)));
+        f.Add("Coastline", Crv(f.Curve((0.5, 0.5), (0.5, 0.7))));
+        Assert.Empty(f.Run(S101DatasetRules.CoastlineNotBetweenLand));
+    }
+
     [Theory]
     [InlineData("5", 0)]
     [InlineData("1", 1)]

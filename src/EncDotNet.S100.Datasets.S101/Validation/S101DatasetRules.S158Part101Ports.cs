@@ -49,21 +49,32 @@ public static partial class S101DatasetRules
                 (S101FeatureView A, S101FeatureView B)? pair = null;
                 foreach (var curve in index.Segments(coast).Select(s => s.Curve).Distinct())
                 {
-                    // The finished land areas that share this curve: by
-                    // topology, or with their line work along it.
-                    var sharing = users.TryGetValue(curve, out var list) ? list.ToHashSet() : [];
-                    if (sharing.Count < 2 && index.CurveLine(curve) is { IsEmpty: false } line)
+                    // Two finished land areas that use this curve bound it on
+                    // both sides; otherwise the stretch of the curve within
+                    // the tolerance of both must be longer than CoincidentLength.
+                    var topological = users.TryGetValue(curve, out var list) ? list.Distinct().ToList() : [];
+                    if (topological.Count >= 2)
                     {
-                        foreach (var near in tree.Query(Grow(line.EnvelopeInternal)).GroupBy(n => n.Land).Where(n => !sharing.Contains(n.Key)))
+                        pair = (topological[0], topological[1]);
+                        break;
+                    }
+                    if (index.CurveLine(curve) is not { IsEmpty: false } line) continue;
+                    var near = tree.Query(Grow(line.EnvelopeInternal))
+                        .GroupBy(n => n.Land)
+                        .Where(n => !topological.Contains(n.Key))
+                        .Select(n => (Land: n.Key, Along: line.Intersection(UnaryUnionOp.Union(n.Select(x => x.Line).ToList()).Buffer(S101ValidationIndex.Tolerance))))
+                        .Where(n => n.Along.Length > CoincidentLength)
+                        .ToList();
+                    if (topological.Count == 1 && near.Count > 0) pair = (topological[0], near[0].Land);
+                    for (var i = 0; i < near.Count && pair is null; i++)
+                    {
+                        for (var j = i + 1; j < near.Count && pair is null; j++)
                         {
-                            var band = UnaryUnionOp.Union(near.Select(n => n.Line).ToList()).Buffer(S101ValidationIndex.Tolerance);
-                            if (line.Intersection(band).Length > Math.Min(CoincidentLength, line.Length / 2)) sharing.Add(near.Key);
+                            if (near[i].Along.Intersection(near[j].Along.Buffer(S101ValidationIndex.Tolerance)).Length > CoincidentLength)
+                                pair = (near[i].Land, near[j].Land);
                         }
                     }
-                    if (sharing.Count < 2) continue;
-                    var two = sharing.Take(2).ToArray();
-                    pair = (two[0], two[1]);
-                    break;
+                    if (pair is not null) break;
                 }
                 if (pair is not { } p) continue;
                 findings.Add(rule.Finding(view, coast,
