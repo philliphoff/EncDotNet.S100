@@ -296,12 +296,13 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 69 of the 71 Critical checks, check `101_0005`
-(Warning) and 104 of the 214 Error checks (see
+(Warning) and 118 of the 214 Error checks (see
 [depths and hazards](#error-checks-on-depths-and-hazards),
 [tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures),
 [areas and lights](#error-checks-on-areas-and-lights),
-[attributes](#error-checks-on-attributes)
-and [natural features](#error-checks-on-natural-features)). The spatial
+[attributes](#error-checks-on-attributes),
+[natural features](#error-checks-on-natural-features)
+and [cultural features and landmarks](#error-checks-on-cultural-features-and-landmarks)). The spatial
 checks build the geometry with NetTopologySuite in the
 cell's integer coordinates, with a tolerance of one unit (1/CMF, S-158:101
 §8).
@@ -460,6 +461,24 @@ all implemented. Features share geometry as they do for the
 | `101_1119`, `101_1120`, `101_1125` | A LandElevation curve and a Waterfall lie on land; a LandElevation point touches a LandArea or a Wreck dry at high water. |
 | `101_1121`, `101_1122`, `101_1127` | A River or Lake doesn't have the extent of a SeaAreaNamedWaterArea; a River, Canal or Lake lies in LandArea surfaces. |
 | `101_1133`, `101_1134`, `101_1135`, `101_1136` | An IceArea lies in LandArea, UnsurveyedArea and DepthArea surfaces; SlopingGround and a SlopeTopline lie on land; a Tideway lies in intertidal DepthAreas (`depthRangeMaximumValue` 0 m or less). |
+
+#### Error checks on cultural features and landmarks
+
+The sixth batch is the 14 Error checks on cultural features and landmarks
+(S-101 DCEG §6–§7), all implemented. A feature is in a BridgeAggregation in
+either role. A Bridge with no geometry has the extent of the other members
+of its aggregation.
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_1137`, `101_1167` | A BuiltUpArea, and a WindTurbine with `elevation`, lie in LandArea surfaces or on a LandArea point. |
+| `101_1143`, `101_1153` | A PylonBridgeSupport in a BridgeAggregation has a known `categoryOfPylon` of 4 (bridge pylon/tower) or 5 (bridge pier); a SpanFixed or SpanOpening is part of a BridgeAggregation. |
+| `101_1146`, `101_1147`, `101_1149` | A Bridge with no geometry is part of a BridgeAggregation and over navigable water (DepthArea, DredgedArea or UnsurveyedArea); a Bridge over navigable water is part of a BridgeAggregation. |
+| `101_1156` | A CableOverhead with `verticalDatum` has `verticalClearanceFixed` or `verticalClearanceSafe`. |
+| `101_1160` | A PylonBridgeSupport with `waterLevelEffect` 1, 2 or 6 lies in LandArea surfaces. |
+| `101_1162` | A Tunnel that covers a Canal has no `horizontalClearanceFixed` or `verticalClearanceFixed`. |
+| `101_1163`, `101_1165` | Only a windmill Landmark (`categoryOfLandmark` 18) has `condition` 4 (wingless); a bridge or dam Landmark (26, 27) is a point not inside navigable water; one on its edge, at the shoreline, passes. |
+| `101_1169`, `101_1170` | An offshore WindTurbine (`inTheWater` true) has no `height` when it floats (`waterLevelEffect` 7) and no `verticalLength` when it doesn't. |
 
 The Error checks of the other DCEG sections aren't implemented yet. The
 `s100` CLI has no command that lists the checks;

@@ -17,6 +17,13 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Error checks on cultural features and landmarks.**
+  `S101DatasetRules` adds the 14 IHO S-158:101 Ed 1.1.0 Error checks on
+  cultural features and landmarks (S-101 DCEG §6–§7): built-up areas on land,
+  bridge aggregations with their pylons and spans, overhead cable clearances,
+  dry pylons, tunnels over canals, wingless windmills, bridge and dam
+  landmarks, and the attributes of onshore and offshore wind turbines
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-158:101 Error checks on natural features.** `S101DatasetRules` adds
   the 17 IHO S-158:101 Ed 1.1.0 Error checks on natural features (S-101 DCEG
   §5): coastlines against land areas, inland water and lava flows, land
