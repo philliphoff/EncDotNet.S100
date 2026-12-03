@@ -15,8 +15,9 @@
 > 31 of the 34 S-158:101 Error checks on depths and hazards (DCEG §11 and
 > §13), all 15 on tracks and routeing measures (DCEG §15), all 18 on
 > regulated and restricted areas and lights (DCEG §16, §17, §19), all 23
-> on attributes (DCEG §27–§29), all 17 on natural features (DCEG §5), and
-> all 14 on cultural features and landmarks (DCEG §6–§7).
+> on attributes (DCEG §27–§29), all 17 on natural features (DCEG §5),
+> all 14 on cultural features and landmarks (DCEG §6–§7), and all 14 on
+> ports (DCEG §8).
 > Still open on the S-57 side: the checks that need the ISO 8211 encoding or
 > update files apart from the base (23, 26a, 27, 28, 29, 30, 32–36, 38, 536,
 > 540b, 555a), 547 (attribute sets per class), 548a (cell extent), 1518a/b

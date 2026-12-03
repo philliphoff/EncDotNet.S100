@@ -296,13 +296,14 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 69 of the 71 Critical checks, check `101_0005`
-(Warning) and 118 of the 214 Error checks (see
+(Warning) and 132 of the 214 Error checks (see
 [depths and hazards](#error-checks-on-depths-and-hazards),
 [tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures),
 [areas and lights](#error-checks-on-areas-and-lights),
 [attributes](#error-checks-on-attributes),
-[natural features](#error-checks-on-natural-features)
-and [cultural features and landmarks](#error-checks-on-cultural-features-and-landmarks)). The spatial
+[natural features](#error-checks-on-natural-features),
+[cultural features and landmarks](#error-checks-on-cultural-features-and-landmarks)
+and [ports](#error-checks-on-ports)). The spatial
 checks build the geometry with NetTopologySuite in the
 cell's integer coordinates, with a tolerance of one unit (1/CMF, S-158:101
 §8).
@@ -479,6 +480,23 @@ of its aggregation.
 | `101_1162` | A Tunnel that covers a Canal has no `horizontalClearanceFixed` or `verticalClearanceFixed`. |
 | `101_1163`, `101_1165` | Only a windmill Landmark (`categoryOfLandmark` 18) has `condition` 4 (wingless); a bridge or dam Landmark (26, 27) is a point not inside navigable water; one on its edge, at the shoreline, passes. |
 | `101_1169`, `101_1170` | An offshore WindTurbine (`inTheWater` true) has no `height` when it floats (`waterLevelEffect` 7) and no `verticalLength` when it doesn't. |
+
+#### Error checks on ports
+
+The seventh batch is the 14 Error checks on ports (S-101 DCEG §8), all
+implemented. Features share geometry as they do for the
+[tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures).
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_1172` | A Coastline doesn't run between two LandArea surfaces of which neither is under construction, under reclamation or planned (`condition` 1, 3, 5). |
+| `101_1174`, `101_1175` | A Pile curve has `categoryOfPile` 5 (piling); a Pile surface has 6 (area of piles). |
+| `101_1176`, `101_1186` | A Dyke surface and a DryDock lie in LandArea surfaces. |
+| `101_1177`, `101_1184` | A curve of a Dyke, or of a Dam, between a LandArea and a DepthArea (for a Dyke also a DredgedArea or UnsurveyedArea) is shared with a ShorelineConstruction curve without `categoryOfShorelineConstruction`. |
+| `101_1178`, `101_1179` | A ShorelineConstruction surface lies in LandArea, DepthArea and UnsurveyedArea surfaces; one with `waterLevelEffect` 3, 4 or 5 lies in DepthArea and UnsurveyedArea surfaces. |
+| `101_1181` | A Gate with a known `verticalDatum` has `verticalClearanceOpen.verticalClearanceValue`. |
+| `101_1187`, `101_1188`, `101_1192` | The boundary of a DryDock, a FloatingDock surface or a DockArea isn't shared with a ShorelineConstruction or Coastline curve. |
+| `101_1190` | A Pontoon lies in DepthArea, DredgedArea and UnsurveyedArea surfaces. |
 
 The Error checks of the other DCEG sections aren't implemented yet. The
 `s100` CLI has no command that lists the checks;
