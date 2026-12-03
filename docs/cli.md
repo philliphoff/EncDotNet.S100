@@ -1624,7 +1624,8 @@ s100 validate <dataset-or-exchange-set> [options]
 
 **A dataset file** is checked against its product specification's rule pack.
 Each finding has a rule id that traces to the specification (for example
-`S127-R-2.1`), a severity, a message, and, where the rule can locate the
+`S127-R-2.1`) or to the IHO check it implements (`S158-101-101_1226` for an
+S-101 cell, `S58-1504a` for an S-57 cell), a severity, a message, and, where the rule can locate the
 problem, a feature id or position. The severities, from most to least severe,
 are `critical`, `error`, `warning` and `info`. The first three are the check
 classes of IHO S-58 and S-158. The result depends only on the dataset,

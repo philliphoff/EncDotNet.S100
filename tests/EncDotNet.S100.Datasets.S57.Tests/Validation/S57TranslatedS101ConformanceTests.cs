@@ -14,7 +14,7 @@ namespace EncDotNet.S100.Datasets.S57.Tests.Validation;
 /// Covers the three translation artefacts NOAA cells exposed — complex
 /// sub-attributes without a parent index (S101-R-1.2), ring paths walked
 /// without their edge orientation (S101-R-3.2), and features derived from one
-/// S-57 object sharing its FOID (S101-R-2.1).
+/// S-57 object sharing its FOID (S158-101-101_0005).
 /// </summary>
 public class S57TranslatedS101ConformanceTests
 {
@@ -194,7 +194,7 @@ public class S57TranslatedS101ConformanceTests
         Assert.DoesNotContain(Validate(s101).Findings, f => f.RuleId == "S101-R-1.2");
     }
 
-    // ── S101-R-2.1: derived features get their own FIDS ─────────────────
+    // ── S158-101-101_0005: derived features get their own FIDS ─────────
 
     [Fact]
     public void Bridge_Span_Takes_The_Next_Free_Subdivision_And_Bridge_Keeps_The_S57_Identifier()
@@ -212,7 +212,7 @@ public class S57TranslatedS101ConformanceTests
         Assert.Equal((550, 77u, 6), (span.ProducingAgency, span.FeatureIdentificationNumber, span.FeatureIdentificationSubdivision));
         Assert.Equal(1, diagnostics.DerivedFeatureIdentifiersAssigned);
 
-        Assert.DoesNotContain(Validate(s101).Findings, f => f.RuleId == "S101-R-2.1");
+        Assert.DoesNotContain(Validate(s101).Findings, f => f.RuleId == "S158-101-101_0005");
     }
 
     [Fact]
@@ -229,7 +229,7 @@ public class S57TranslatedS101ConformanceTests
 
         var span = Assert.Single(s101.Features, f => s101.FeatureTypeCatalogue[f.FeatureTypeCode] == "SpanFixed");
         Assert.Equal(7, span.FeatureIdentificationSubdivision);
-        Assert.DoesNotContain(Validate(s101).Findings, f => f.RuleId == "S101-R-2.1");
+        Assert.DoesNotContain(Validate(s101).Findings, f => f.RuleId == "S158-101-101_0005");
     }
 
     [Fact]
@@ -244,7 +244,7 @@ public class S57TranslatedS101ConformanceTests
                 Feature(2, S57GeometricPrimitive.Point, ObjlBoylat, [NodeRef(2)], fidn: 9),
             ]));
 
-        var finding = Assert.Single(Validate(s101).Findings, f => f.RuleId == "S101-R-2.1");
+        var finding = Assert.Single(Validate(s101).Findings, f => f.RuleId == "S158-101-101_0005");
         Assert.NotNull(finding.Point);
         Assert.Equal(47.41, finding.Point!.Value.Latitude, 6);
         Assert.Equal(-122.61, finding.Point!.Value.Longitude, 6);
@@ -284,6 +284,8 @@ public class S57TranslatedS101ConformanceTests
 
         var report = Validate(s101);
         Assert.DoesNotContain(report.Findings, f => f.RuleId is "S101-R-3.2" or "S101-R-3.3");
-        Assert.True(report.IsValid, Describe(report));
+        // The lone DepthArea has no DataCoverage, so the S-158:101 coverage
+        // checks report; the generic structure rules must all pass.
+        Assert.DoesNotContain(report.Findings, f => f.RuleId.StartsWith("S101-", StringComparison.Ordinal));
     }
 }
