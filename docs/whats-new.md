@@ -120,6 +120,25 @@ month. For package versions and release assets, see
   read the grid the same way whatever it says, so the S-164 datasets, which
   declare 5 with a value at every grid point, read as before
   ([#1849](https://github.com/philliphoff/EncDotNet.S100/issues/1849)).
+- **S-104 and S-111 cell-centre grids.** A grid that declares
+  `dataOffsetCode` 5 with a `values` array one row and one column smaller
+  than `numPointsLatitudinal` by `numPointsLongitudinal` has its values at
+  the cell centres (S-104 Ed 2.0.0 §10.2.2.7, Note; S-111 Ed 2.0.0 §7.9). The
+  readers now read it that way: the origin moves half a spacing north-east,
+  there's one point fewer each way, and `WaterLevelCoverage` and
+  `SurfaceCurrentCoverage` set `PointsAtCellCentres`. Before, its values were
+  laid out on the declared grid points, one column short per row, and it
+  failed `S104-R-1.1` or `S111-R-1.1`.
+  A full-size array with code 5, as in the S-164 datasets and NOAA's S-104
+  files, reads as before.
+  The readers tell the two apart from the shape of the first time step's
+  `values` dataset, which the new `IHdf5Group.TryGetDatasetShape` reads
+  without reading the data, so deferred S-111 reads stay deferred. New rules:
+  `S104-R-1.3` and `S111-R-1.3` (Warning) report a `dataOffsetCode` other
+  than 1 or 5, which Table 12-2 row 14 doesn't allow; `S104-R-1.4` and
+  `S111-R-1.4` (Info) report code 5 on a grid read at its grid points,
+  including the S-164 datasets and NOAA's S-104 files
+  ([#1849](https://github.com/philliphoff/EncDotNet.S100/issues/1849)).
 - **GeoTIFF band selection.** `s100 s102 convert --band <n>` reads one band
   of a multi-band GeoTIFF, numbered from 1 as GDAL numbers them, so a file
   with elevation and uncertainty bands, or an alpha band, no longer has to be

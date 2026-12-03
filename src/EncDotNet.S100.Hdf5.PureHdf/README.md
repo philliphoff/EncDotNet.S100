@@ -56,4 +56,6 @@ does.
   root group.
 - `IHdf5Group` (from `EncDotNet.S100.Core`, namespace `EncDotNet.S100.Hdf5`)
   opens child groups and reads attributes, datasets and compound datasets.
+  `TryGetDatasetShape` reads a dataset's dimensions from its header without
+  reading the data.
 - `PureHdfWriter.Write` writes an `Hdf5WriteGroup` tree to a path or a stream.

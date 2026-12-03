@@ -119,8 +119,15 @@ description: |
   which is also the frame for the S-98 rule hiding model current arrows, and
   a lookup is the nearest node out to that edge (`PassageGrid.FindCell`)
   (#1849). `dataOffsetCode` (container, else instance) is reported as
-  `S111Dataset.DataOffsetCode` but never moves the points: S-164 declares 5
-  with a full numPoints values array, S-102-style.
+  `S111Dataset.DataOffsetCode`. Only code 5 with a reduced `values` shape
+  (numPoints − 1 each way; §7.9 defers to §10.2.2.7, whose S-104 Note states
+  it) moves the grid: the reader, deferred path and `ReadMetadata` included,
+  normalises it to the cell centres (origin + spacing/2, numPoints − 1,
+  `SurfaceCurrentCoverage.PointsAtCellCentres`) from the first step's shape
+  (`IHdf5Group.TryGetDatasetShape`), without reading values. S-164 declares
+  5 with a full numPoints values array, S-102-style; that reads as values at
+  the grid points. Rules: `S111-R-1.3` (Warning, code not 1 or 5), `S111-R-1.4`
+  (Info, code 5 read at the grid points; S-164 reports it).
 - A file may hold several `SurfaceCurrent.NN` instances; iterate.
 - Speed 0 is still drawn with the band-1 arrow in its encoded direction.
 - Predicted datasets use producer `ZZ01`, `dataDynamicity` 2 (and

@@ -44,6 +44,14 @@ without binding to a specific HDF5 library.
 [`EncDotNet.S100.Hdf5.PureHdf`](../EncDotNet.S100.Hdf5.PureHdf/README.md)
 implements them.
 
+`IHdf5Group.TryGetDatasetShape` returns a dataset's dimensions without
+reading its data, or `null` when there's no such dataset or the backend can't
+tell. `Hdf5DataOffset` uses it to recognise a regular grid with its values at
+the cell centres: `dataOffsetCode` 5 with a `values` array one row and one
+column smaller than the grid points (S-100 Part 10c Table 10c-10; S-104
+Ed 2.0.0 §10.2.2.7, Note). The S-104 and S-111 readers read such a grid at
+the cell centres.
+
 HDF5 readers throw two exception types:
 
 - `S100DatasetSchemaException`: a required attribute or group is missing or
