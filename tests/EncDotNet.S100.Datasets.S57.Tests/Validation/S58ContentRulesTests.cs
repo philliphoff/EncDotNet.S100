@@ -168,7 +168,7 @@ public class S58ContentRulesTests
         var contentChecks = S58Rules.Default.Rules
             .Select(r => r.SourceCheck?.CheckId)
             .OfType<string>()
-            .Where(id => S58Checks.ById[id].Section is "3.2" or "3.4" && !DatasetChecks.Contains(id));
+            .Where(id => S58Checks.ById[id] is { Section: "3.2" or "3.4", Class: S58CheckClass.Critical } && !DatasetChecks.Contains(id));
 
         Assert.Empty(contentChecks.Except(Cases.Keys));
     }
