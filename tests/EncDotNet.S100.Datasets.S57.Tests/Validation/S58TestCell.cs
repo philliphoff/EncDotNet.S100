@@ -10,9 +10,9 @@ namespace EncDotNet.S100.Datasets.S57.Tests.Validation;
 /// <remarks>
 /// The conformant cell is a 100 × 100 unit square of land (LNDARE, Group 1)
 /// on four edges between four connected nodes, run clockwise, covered by
-/// M_COVR (CATCOV 1), M_NSYS and M_QUAL. A COALNE runs along its west edge, a
-/// LNDMRK stands on an isolated node inside it and a SOUNDG references a
-/// sounding node.
+/// M_COVR (CATCOV 1), M_NSYS (MARSYS 1) and M_QUAL (CATZOC 2), all Group 2. A
+/// COALNE runs along its west edge, a LNDMRK (a tower, conspicuous) stands on
+/// an isolated node inside it and a SOUNDG references a sounding node.
 /// </remarks>
 internal sealed class S58TestCell
 {
@@ -30,6 +30,21 @@ internal sealed class S58TestCell
     public List<S57VectorRecord> Vectors { get; } = [];
 
     public List<S57FeatureRecord> Features { get; } = [];
+
+    /// <summary>DSID DSNM.</summary>
+    public string DataSetName { get; set; } = "AA5TEST1.000";
+
+    /// <summary>DSID EXPP: 1 (new) or 2 (revision).</summary>
+    public int ExchangePurpose { get; set; } = 1;
+
+    /// <summary>DSID EDTN.</summary>
+    public string EditionNumber { get; set; } = "1";
+
+    /// <summary>DSID UADT.</summary>
+    public string UpdateApplicationDate { get; set; } = "20261201";
+
+    /// <summary>DSSI DSTR (2, chain-node).</summary>
+    public int DataStructure { get; set; } = 2;
 
     private uint _nextFidn = 1;
 
@@ -51,27 +66,33 @@ internal sealed class S58TestCell
             Sounding(22, 60, 60, 50),
         ]);
         var square = new[] { Ptr(11, usage: 1), Ptr(12, usage: 1), Ptr(13, usage: 1), Ptr(14, usage: 1) };
-        cell.Area(S57ObjectCode.M_COVR, 255, square, (Catcov, "1"));
-        cell.Area(S57ObjectCode.M_NSYS, 255, square);
-        cell.Area(S57ObjectCode.M_QUAL, 255, square);
+        cell.Area(S57ObjectCode.M_COVR, 2, square, (Catcov, "1"));
+        cell.Area(S57ObjectCode.M_NSYS, 2, square, Attr("MARSYS", "1"));
+        cell.Area(S57ObjectCode.M_QUAL, 2, square, Attr("CATZOC", "2"));
         cell.Area(S57ObjectCode.LNDARE, 1, square);
         cell.Add(S57ObjectCode.COALNE, S57GeometricPrimitive.Line, 2, [Ptr(11)]);
-        cell.Add(S57ObjectCode.LNDMRK, S57GeometricPrimitive.Point, 2, [Ptr(21, Rcnm110, orientation: 255)]);
+        cell.Add(S57ObjectCode.LNDMRK, S57GeometricPrimitive.Point, 2, [Ptr(21, Rcnm110, orientation: 255)], [Attr("CATLMK", "17"), Attr("CONVIS", "1")]);
         cell.Add(S57ObjectCode.SOUNDG, S57GeometricPrimitive.Point, 2, [Ptr(22, Rcnm110, orientation: 255)]);
         return cell;
     }
+
+    /// <summary>An attribute by its acronym, for the builder's attribute lists.</summary>
+    public static (ushort Attl, string Value) Attr(string acronym, string value)
+        => ((ushort)S57ObjectCatalogue.Iho.GetAttribute(acronym)!.Code, value);
 
     public S57Document Build() => new()
     {
         DataSetIdentification = new S57DataSetIdentification
         {
             RecordName = new S57RecordName { RecordNameCode = 10, RecordId = 1 },
-            DataSetName = "AA5TEST1.000",
-            EditionNumber = "1",
+            DataSetName = DataSetName,
+            ExchangePurpose = ExchangePurpose,
+            EditionNumber = EditionNumber,
             UpdateNumber = "0",
             IssueDate = "20261201",
-            UpdateApplicationDate = "20261201",
+            UpdateApplicationDate = UpdateApplicationDate,
             ApplicationProfile = 1,
+            DataStructure = DataStructure,
         },
         DataSetParameters = new S57DataSetParameters
         {
@@ -197,7 +218,8 @@ internal sealed class S58TestCell
         S57ObjectCode code,
         IEnumerable<S57SpatialPointer>? pointers = null,
         S57GeometricPrimitive? primitive = null,
-        IEnumerable<(ushort Attl, string Value)>? attributes = null)
+        IEnumerable<(ushort Attl, string Value)>? attributes = null,
+        int? group = null)
     {
         var index = Features.FindIndex(f => f.ObjectCode == code);
         var old = Features[index];
@@ -206,9 +228,10 @@ internal sealed class S58TestCell
             unchecked((uint)old.RecordName.FeatureId),
             code,
             primitive ?? old.Primitive,
-            old.Group,
+            group ?? old.Group,
             pointers ?? old.SpatialPointers,
-            attributes ?? old.Attributes.Select(a => ((ushort)a.AttributeCode, a.Value ?? string.Empty)));
+            attributes ?? old.Attributes.Select(a => ((ushort)a.AttributeCode, a.Value ?? string.Empty)),
+            old.FeaturePointers);
     }
 
     /// <summary>Replaces the vector record with the same record name as <paramref name="vector"/>, or adds it.</summary>

@@ -8,9 +8,9 @@ restructured, as JSON with the Annex C clause for each drop.
 The output is an S-57 Edition 3.1 base cell for testing and for tools that read
 only S-57 (GDAL/OGR, OpenCPN). It is not a production ENC: Annex C expects the
 producer to finish the cell by hand. Don't present it as a chart for
-navigation. The command runs the S-58 checks the library implements (the §3.1
-structure and topology Critical checks, check 2000 and the DSID/DSPM and
-meta-object checks, not all of S-58) and prints
+navigation. The command runs the S-58 checks the library implements (the
+Critical checks of §3.1, §3.2 and §3.4, check 2000 and the DSID/DSPM checks,
+not all of S-58) and prints
 them; check 2000 findings S-65 Annex C sanctions are counted as expected. The
 `--report` JSON has them under `s58`. They don't change the exit code.
 

@@ -1,11 +1,15 @@
 # ENC validation checks (S-58 and S-158:101) — Design Note
 
-> Status: **In progress.** Slices 0a–0c, 1 and 2 are implemented (`S58Rules`
-> with check 2000, the §3.2 `DSID`/`DSPM` checks and the §3.1 Critical checks
-> on the parsed cell; Annex C expected findings on converter output; the IHO
-> test-cell harness). The §3.1 encoding and update-file checks (23, 26a, 27,
-> 28, 29, 30, 32–36, 38) and folding `S57TopologyCheck` in wait for slice 3. The S-57 side of §3 below describes the
-> state before slice 1. This note scopes the
+> Status: **In progress.** Slices 0a–0c and 1–3 are implemented (`S58Rules`
+> with check 2000 and the §3.1, §3.2 and §3.4 Critical checks that run on the
+> parsed cell; Annex C expected findings on converter output; the IHO
+> test-cell harness; `S57DatasetProcessor.Validate()` runs S-58 only). Still
+> open on the S-57 side: the checks that need the ISO 8211 encoding or update
+> files apart from the base (23, 26a, 27, 28, 29, 30, 32–36, 38, 536, 540b,
+> 555a), 547 (attribute sets per class), 548a (cell extent), 1518a/b (S-62),
+> the non-enumerated mandatory attributes of check 507, and retiring
+> `S57TopologyCheck` once the converters pass §3.1. The S-57 side of §3 below
+> describes the state before slice 1. This note scopes the
 > work to make the S-57 and S-101 validation rule packs follow the IHO's
 > published validation checks, and to check the cells the S-101 → S-57 and
 > NIS → S-57 converters write.

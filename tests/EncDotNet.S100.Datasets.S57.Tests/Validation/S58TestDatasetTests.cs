@@ -14,7 +14,7 @@ namespace EncDotNet.S100.Datasets.S57.Tests.Validation;
 /// <c>~/.cache/encdotnet/s58</c>) or point <c>ENCDOTNET_S58_TESTDATA</c> at a
 /// copy. The test skips when neither is there.
 /// </summary>
-public class S58TestDatasetTests
+public partial class S58TestDatasetTests
 {
     private const string DataVariable = "ENCDOTNET_S58_TESTDATA";
 
@@ -51,13 +51,23 @@ public class S58TestDatasetTests
 
     private static HashSet<string> Run(string root, string cell)
     {
-        // The base cell; some cells hold more than one test case, so take the
-        // first .000 nearest the cell's folder.
-        var file = Directory.EnumerateFiles(Path.Combine(root, "datasets", cell), "*.000", SearchOption.AllDirectories)
-            .OrderBy(f => f.Length).ThenBy(f => f, StringComparer.Ordinal).First();
-        var document = S57DocumentReader.ReadFromFile(file);
-        return S58Rules.Default.Run(document).Findings.Select(f => f.RuleId["S58-".Length..]).ToHashSet();
+        // The base cell and its update files, each read on its own: checks
+        // such as 533 and 534 are about an update file's own records. Some
+        // cells hold more than one test case, so take the files nearest the
+        // cell's folder.
+        var files = Directory.EnumerateFiles(Path.Combine(root, "datasets", cell), "*.*", SearchOption.AllDirectories)
+            .Where(f => UpdateExtension().IsMatch(Path.GetExtension(f)))
+            .GroupBy(f => Path.GetDirectoryName(f))
+            .OrderBy(g => g.Key!.Length).ThenBy(g => g.Key, StringComparer.Ordinal)
+            .First();
+        return files
+            .SelectMany(f => S58Rules.Default.Run(S57DocumentReader.ReadFromFile(f)).Findings)
+            .Select(f => f.RuleId["S58-".Length..])
+            .ToHashSet();
     }
+
+    [GeneratedRegex(@"^\.\d{3}$")]
+    private static partial Regex UpdateExtension();
 
     private static string? FindRoot()
     {
