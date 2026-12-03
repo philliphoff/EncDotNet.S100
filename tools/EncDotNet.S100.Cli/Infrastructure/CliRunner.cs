@@ -38,7 +38,7 @@ internal static class CliRunner
         var updateTask = updateChecker.CheckAsync();
         var exitCode = args is ["--version"] or ["-v"]
             ? WriteVersion(version, commandConsole, standardOutput)
-            : RunCommand(args, version, commandConsole, getEnvironmentVariable ?? Environment.GetEnvironmentVariable);
+            : RunCommand(args, version, commandConsole, getEnvironmentVariable ?? Environment.GetEnvironmentVariable, standardError);
 
         try
         {
@@ -83,9 +83,10 @@ internal static class CliRunner
         string[] args,
         CliVersionInfo version,
         IAnsiConsole? commandConsole,
-        Func<string, string?> getEnvironmentVariable)
+        Func<string, string?> getEnvironmentVariable,
+        TextWriter standardError)
     {
-        using var telemetry = CliTelemetry.Start(version.InformationalVersion, getEnvironmentVariable);
+        using var telemetry = CliTelemetry.Start(version.InformationalVersion, getEnvironmentVariable, standardError);
         using var command = telemetry.StartCommand(args);
         var exitCode = -1;
         try

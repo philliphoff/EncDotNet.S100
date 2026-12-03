@@ -82,16 +82,36 @@ internal sealed class CliTelemetry : IDisposable
     /// </summary>
     /// <param name="serviceVersion">The <c>service.version</c> resource attribute.</param>
     /// <param name="getEnvironmentVariable">Environment lookup.</param>
-    public static CliTelemetry Start(string serviceVersion, Func<string, string?> getEnvironmentVariable)
+    /// <param name="standardError">Where to warn when the configured exporters
+    /// can't start, such as an <c>ENC_DOTNET_OTEL_FILE</c> in a folder that
+    /// can't be written; the command then runs without telemetry.</param>
+    public static CliTelemetry Start(
+        string serviceVersion, Func<string, string?> getEnvironmentVariable, TextWriter standardError)
     {
         ArgumentNullException.ThrowIfNull(serviceVersion);
         ArgumentNullException.ThrowIfNull(getEnvironmentVariable);
+        ArgumentNullException.ThrowIfNull(standardError);
 
         var options = TelemetryExportOptions.FromEnvironment(DefaultServiceName, getEnvironmentVariable);
         if (!options.ExportsTraces && !options.ExportsMetrics)
         {
             return new CliTelemetry(null, null, getEnvironmentVariable);
         }
+
+        try
+        {
+            return Build(options, serviceVersion, getEnvironmentVariable);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            standardError.WriteLine($"Telemetry is off: {ex.Message}");
+            return new CliTelemetry(null, null, getEnvironmentVariable);
+        }
+    }
+
+    private static CliTelemetry Build(
+        TelemetryExportOptions options, string serviceVersion, Func<string, string?> getEnvironmentVariable)
+    {
 
         var resource = ResourceBuilder.CreateDefault()
             .AddService(serviceName: options.ServiceName, serviceVersion: serviceVersion);
@@ -105,14 +125,22 @@ internal sealed class CliTelemetry : IDisposable
                 .AddS100Exporters(options)
                 .Build()
             : null;
-        var meterProvider = options.ExportsMetrics
-            ? Sdk.CreateMeterProviderBuilder()
-                .SetResourceBuilder(resource)
-                .AddMeter(TelemetryExportOptions.SourceWildcard)
-                .AddS100Exporters(options)
-                .Build()
-            : null;
-        return new CliTelemetry(tracerProvider, meterProvider, getEnvironmentVariable);
+        try
+        {
+            var meterProvider = options.ExportsMetrics
+                ? Sdk.CreateMeterProviderBuilder()
+                    .SetResourceBuilder(resource)
+                    .AddMeter(TelemetryExportOptions.SourceWildcard)
+                    .AddS100Exporters(options)
+                    .Build()
+                : null;
+            return new CliTelemetry(tracerProvider, meterProvider, getEnvironmentVariable);
+        }
+        catch
+        {
+            tracerProvider?.Dispose();
+            throw;
+        }
     }
 
     /// <summary>

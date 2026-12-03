@@ -36,7 +36,7 @@ public sealed class CliTelemetryTests : IDisposable
     [Fact]
     public void Start_WithoutExporters_RecordsNothing()
     {
-        using var telemetry = CliTelemetry.Start("1.0.0", Env([]));
+        using var telemetry = CliTelemetry.Start("1.0.0", Env([]), TextWriter.Null);
         using var command = telemetry.StartCommand(["list-specs"]);
 
         Assert.False(telemetry.IsEnabled);
@@ -55,6 +55,20 @@ public sealed class CliTelemetryTests : IDisposable
         Assert.Equal(string.Empty, withoutTelemetry.Stderr);
         Assert.Equal(string.Empty, withTelemetry.Stderr);
         Assert.True(File.Exists(file));
+    }
+
+    [Fact]
+    public async Task Run_UnwritableTelemetryFileWarnsAndRunsTheCommand()
+    {
+        var blocker = Path.Combine(_dir, "not-a-folder");
+        File.WriteAllText(blocker, string.Empty);
+
+        var result = await RunAsync(["list-specs"], Env([
+            (FileExporterExtensions.FileExportEnvVar, Path.Combine(blocker, "telemetry.jsonl")),
+        ]));
+
+        Assert.Equal(0, result.Exit);
+        Assert.StartsWith("Telemetry is off:", result.Stderr, StringComparison.Ordinal);
     }
 
     [Fact]
