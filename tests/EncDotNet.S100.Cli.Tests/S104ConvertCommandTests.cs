@@ -360,6 +360,224 @@ public sealed class S104ConvertCommandTests : IDisposable
     }
 
     [Fact]
+    public void A_datum_offset_grid_moves_each_height_by_its_interpolated_offset_and_is_reported_and_recorded()
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        Directory.CreateDirectory(PathFor("grids"));
+        var offsets = WriteDatumOffsetNetCdf(PathFor("grids/msl_above_lat.nc"));
+        var plainOutput = PathFor("plain.h5");
+        var output = PathFor("lat.h5");
+
+        Assert.Equal(0, Run(["s104", "convert", input, "-o", plainOutput, "--vertical-datum", "MSL"]).Exit);
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", output, "--vertical-datum", "LAT", "--datum-offset-grid", offsets]);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("moved to vertical datum 23 (Lowest Astronomical Tide) by --datum-offset-grid msl_above_lat.nc (variable msl_above_lat, interpolated bilinearly at each node; offsets applied +", stderr);
+        Assert.Contains("written height = file height + offset (each offset is the height of the file's datum above it).", stderr);
+        var plain = Read(plainOutput);
+        var dataset = Read(output);
+        Assert.Equal(23, dataset.VerticalDatum);
+        Assert.Contains("by a gridded datum offset from file msl_above_lat.nc, variable msl_above_lat, interpolated bilinearly at each node", dataset.MethodWaterLevelProduct);
+        Assert.DoesNotContain("grids/", dataset.MethodWaterLevelProduct);
+        for (int step = 0; step < plain.Coverages.Count; step++)
+        {
+            var coverage = dataset.Coverages[step];
+            for (int node = 0; node < coverage.Values.Length; node++)
+            {
+                var before = plain.Coverages[step].Values[node];
+                var after = coverage.Values[node];
+                Assert.Equal(before.Trend, after.Trend);
+                if (before.Height == S104GriddedWriter.HeightFillValue)
+                {
+                    Assert.Equal(S104GriddedWriter.HeightFillValue, after.Height);
+                    continue;
+                }
+
+                double latitude = coverage.OriginLatitude + (node / coverage.NumPointsLongitudinal * coverage.SpacingLatitudinal);
+                double longitude = coverage.OriginLongitude + (node % coverage.NumPointsLongitudinal * coverage.SpacingLongitudinal);
+                Assert.Equal(before.Height + SlopedOffset(latitude, longitude), after.Height, 4);
+            }
+        }
+
+        Assert.Empty(S104DatasetRules.Default.Run(dataset).Findings);
+    }
+
+    [Fact]
+    public void A_constant_datum_offset_grid_writes_what_datum_offset_writes()
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        var offsets = WriteDatumOffsetNetCdf(PathFor("flat.nc"), new DatumOffsetLayout { Offset = (_, _) => -0.35 });
+
+        Assert.Equal(0, Run(["s104", "convert", input, "-o", PathFor("constant.h5"), "--vertical-datum", "LAT", "--datum-offset", "-0.35"]).Exit);
+        Assert.Equal(0, Run(["s104", "convert", input, "-o", PathFor("grid.h5"), "--vertical-datum", "LAT", "--datum-offset-grid", offsets]).Exit);
+
+        var constant = Read(PathFor("constant.h5"));
+        var gridded = Read(PathFor("grid.h5"));
+        for (int step = 0; step < constant.Coverages.Count; step++)
+        {
+            for (int node = 0; node < constant.Coverages[step].Values.Length; node++)
+            {
+                Assert.Equal(constant.Coverages[step].Values[node].Height, gridded.Coverages[step].Values[node].Height, 5);
+                Assert.Equal(constant.Coverages[step].Values[node].Trend, gridded.Coverages[step].Values[node].Trend);
+            }
+        }
+    }
+
+    [Fact]
+    public void A_datum_offset_grid_moves_regridded_heights()
+    {
+        var input = WriteRegridMesh(PathFor("fvcom.nc"), MeshConnectivity.Fvcom, netCdf3: true);
+        var offsets = WriteDatumOffsetNetCdf(PathFor("offset.nc"), netCdf3: true);
+        var output = PathFor("regrid.h5");
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", output, "--vertical-datum", "LAT", "--datum-offset-grid", offsets, "--regrid", "--cell-size", "0.01", "--issue", "2026-10-25T00:00Z"]);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("by --datum-offset-grid offset.nc", stderr);
+        var dataset = Read(output);
+        Assert.Contains("interpolated linearly", dataset.MethodWaterLevelProduct);
+        Assert.Contains("gridded datum offset", dataset.MethodWaterLevelProduct);
+        var coverage = dataset.Coverages[1];
+        int valued = 0;
+        for (int node = 0; node < coverage.Values.Length; node++)
+        {
+            double latitude = coverage.OriginLatitude + (node / coverage.NumPointsLongitudinal * coverage.SpacingLatitudinal);
+            double longitude = coverage.OriginLongitude + (node % coverage.NumPointsLongitudinal * coverage.SpacingLongitudinal);
+            float height = coverage.Values[node].Height;
+            if (height != S104GriddedWriter.HeightFillValue)
+            {
+                valued++;
+                Assert.Equal(LinearLevel(latitude, longitude, 1) + SlopedOffset(latitude, longitude), height, 3);
+            }
+        }
+
+        Assert.True(valued > 100, $"{valued} with values");
+        Assert.Empty(S104DatasetRules.Default.Run(dataset).Findings);
+    }
+
+    [Theory]
+    [InlineData(new[] { "--datum-offset", "1.2", "--datum-offset-grid", "{grid}" }, "Give --datum-offset or --datum-offset-grid, not both")]
+    [InlineData(new[] { "--datum-offset-variable", "msl_above_lat" }, "--datum-offset-variable names the variable of --datum-offset-grid, which wasn't given.")]
+    [InlineData(new[] { "--datum-offset-grid", "{missing}" }, "--datum-offset-grid file not found")]
+    [InlineData(new[] { "--datum-offset-grid", "{input}", "--datum-offset-variable", "nope" }, "--datum-offset-grid zos.nc: The file has no variable 'nope'.")]
+    public void Datum_offset_grid_options_that_dont_fit_exit_2(string[] options, string message)
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        var grid = WriteDatumOffsetNetCdf(PathFor("offset.nc"));
+        var output = PathFor("x.h5");
+        string[] arguments =
+        [
+            "s104", "convert", input, "-o", output, "--vertical-datum", "LAT",
+            .. options.Select(o => o.Replace("{grid}", grid).Replace("{missing}", PathFor("missing.nc")).Replace("{input}", input)),
+        ];
+
+        var (exit, _, stderr) = Run(arguments);
+
+        Assert.Equal(2, exit);
+        Assert.Contains(message, stderr);
+        Assert.False(File.Exists(output));
+    }
+
+    [Fact]
+    public void A_datum_offset_grid_that_isnt_NetCdf_exits_2()
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        var grid = PathFor("offset.gtx");
+        File.WriteAllBytes(grid, new byte[64]);
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "LAT", "--datum-offset-grid", grid]);
+
+        Assert.Equal(2, exit);
+        Assert.StartsWith("Error: --datum-offset-grid offset.gtx:", stderr);
+    }
+
+    [Theory]
+    [InlineData("degC", false, "No variable on the latitude × longitude grid has length units")]
+    [InlineData("degC", true, "Variable 'msl_above_lat' has units 'degC', which aren't a length")]
+    [InlineData(null, true, "Variable 'msl_above_lat' has no units")]
+    public void A_datum_offset_grid_without_length_units_exits_2(string? units, bool named, string message)
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        var grid = WriteDatumOffsetNetCdf(PathFor("offset.nc"), new DatumOffsetLayout { Units = units });
+        string[] variable = named ? ["--datum-offset-variable", "msl_above_lat"] : [];
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "LAT", "--datum-offset-grid", grid, .. variable]);
+
+        Assert.Equal(2, exit);
+        Assert.StartsWith("Error: --datum-offset-grid offset.nc:", stderr);
+        Assert.Contains(message, stderr);
+    }
+
+    [Fact]
+    public void Several_offset_variables_need_datum_offset_variable()
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        var grid = WriteDatumOffsetNetCdf(PathFor("offset.nc"), new DatumOffsetLayout { SecondVariable = "mllw_above_lat" });
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "LAT", "--datum-offset-grid", grid]);
+        var (namedExit, _, namedStderr) = Run(["s104", "convert", input, "-o", PathFor("y.h5"), "--vertical-datum", "MLLW", "--datum-offset-grid", grid, "--datum-offset-variable", "mllw_above_lat"]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("(msl_above_lat, mllw_above_lat); name the offset variable to read. Name it with --datum-offset-variable.", stderr);
+        Assert.Equal(0, namedExit);
+        Assert.Contains("(variable mllw_above_lat,", namedStderr);
+    }
+
+    [Fact]
+    public void A_datum_offset_grid_with_several_times_exits_4()
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        var grid = WriteDatumOffsetNetCdf(PathFor("offset.nc"), new DatumOffsetLayout { Times = 2 });
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "LAT", "--datum-offset-grid", grid]);
+
+        Assert.Equal(4, exit);
+        Assert.StartsWith("Not supported: --datum-offset-grid offset.nc:", stderr);
+    }
+
+    [Fact]
+    public void A_datum_offset_grid_that_misses_nodes_exits_2_and_a_bbox_inside_it_converts()
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        var grid = WriteDatumOffsetNetCdf(PathFor("offset.nc"), new DatumOffsetLayout { Grid = new Grid(50.0, -1.5, 0.1, 3, 6, Steps: 1) });
+        var output = PathFor("x.h5");
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", output, "--vertical-datum", "LAT", "--datum-offset-grid", grid]);
+        var (boxed, _, _) = Run(["s104", "convert", input, "-o", PathFor("box.h5"), "--vertical-datum", "LAT", "--datum-offset-grid", grid, "--bbox", "-1.55,49.95,-0.95,50.25"]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("5 of the 23 grid nodes written with a water level have no datum offset: 5 lie outside the datum offset grid", stderr);
+        Assert.Contains("Give a --datum-offset-grid that covers every node written, or a smaller --bbox.", stderr);
+        Assert.False(File.Exists(output));
+        Assert.Equal(0, boxed);
+    }
+
+    [Fact]
+    public void A_missing_offset_next_to_a_node_written_exits_2()
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        var grid = WriteDatumOffsetNetCdf(PathFor("offset.nc"), new DatumOffsetLayout { Missing = [(1, 1)] });
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "LAT", "--datum-offset-grid", grid]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("1 interpolate from a missing offset", stderr);
+        Assert.Contains("latitude 50, longitude -1.5 (next to a missing offset)", stderr);
+    }
+
+    [Fact]
+    public void A_datum_offset_grid_over_20_m_exits_2()
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        var grid = WriteDatumOffsetNetCdf(PathFor("offset.nc"), new DatumOffsetLayout { Units = "m", Offset = (_, _) => 120 });
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "LAT", "--datum-offset-grid", grid]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("an offset over 20 m either way, the first +120 m", stderr);
+    }
+
+    [Fact]
     public void Regrid_and_cell_size_are_refused_for_a_regular_grid_and_the_size_must_be_positive()
     {
         var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));

@@ -19,6 +19,21 @@ month. For package versions and release assets, see
   `S111GriddedWriter` and `S111StationSeriesWriter`, then takes the steps in
   a record gap out of the encoded S-104 grid and renumbers the rest
   ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
+- **S-104 conversion: gridded datum offset.** `s100 s104 convert
+  --datum-offset-grid <FILE>` (`S104ConversionOptions.DatumOffsetGrid`,
+  `DatumOffsetGrid`) moves model heights to the `--vertical-datum` given by
+  an offset that varies over the area, such as a separation grid of mean sea
+  level above LAT: a NetCDF-CF file with one variable in length units on a
+  regular latitude/longitude grid (`NetCdfDatumOffsetGrid`;
+  `--datum-offset-variable` names it when several qualify). The sign
+  convention is that of `--datum-offset`, and the offset is interpolated
+  bilinearly at each node written, on a regular grid and with `--regrid`.
+  A node written with a height outside the offset grid, next to a missing
+  offset or with an offset over 20 m either way is refused (exit 2), and
+  `--datum-offset` with `--datum-offset-grid` exits 2. The summary and
+  `methodWaterLevelProduct` name the file and variable and give the range of
+  offsets applied
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 - **S-158:101 update, exchange-set and encoding checks.** 17 more
   S-158:101 Critical checks (69 of 71 now): an update against its base cell
   (limits, update number, reference date), a base cell against its exchange

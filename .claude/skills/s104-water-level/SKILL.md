@@ -101,8 +101,17 @@ description: |
    offset = height of the file's datum above `verticalDatum`, written =
    file + offset; fill stays fill, trends come from unshifted heights; finite
    and |offset| ≤ `MaxDatumOffset` (20 m) or refused; recorded in
-   `methodWaterLevelProduct` (no S-104 attribute for it). Gridded offsets
-   aren't supported yet.
+   `methodWaterLevelProduct` (no S-104 attribute for it). Gridded:
+   `S104ConversionOptions.DatumOffsetGrid` (`DatumOffsetGrid`, read from
+   NetCDF-CF by `NetCdfDatumOffsetGrid`; `--datum-offset-grid`,
+   `--datum-offset-variable`), same convention, bilinear at each node written
+   (longitudes modulo 360°; global grids wrap), exclusive with a non-zero
+   constant. Strict on write: a node with a height outside the grid or next
+   to a missing offset → `GridConversionError.DatumOffsetUnavailable` (count +
+   first node), |sampled| > 20 m → `DatumOffsetOutOfRange`; fill nodes need
+   none; method records file name (no folder), variable, bilinear and the
+   applied range (`S104ConversionResult.DatumOffsets`). VDatum `.gtx` isn't
+   read, and published grids may carry the opposite sign.
 10. S-104 Ed 2.0.0 gridded water level is **DCF 2 only** (Table 10-1 "only
    one format (regularly-gridded data)"; Table 12-2 "only value 2"; Table
    12-9 lists only regularGrid; §10.2.2.6 Positioning "not used in this
