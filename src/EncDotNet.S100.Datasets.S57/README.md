@@ -500,6 +500,45 @@ enumerated attributes, such as VALSOU on WRECKS, aren't checked yet. Many
 production cells omit some of the marked attributes (NOAA cells often leave
 out NATQUA on SBDARE), so 507 is the most common Critical finding on real data.
 
+The §3.2 Error checks look at attribute values, relationships and the
+data set's text, and are reported as `Error`.
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-501`, `S58-549`, `S58-550`, `S58-576` | The `M_COVR` objects cover a rectangle; DEPARE and DRGARE, and an UNSARE that holds DEPCNT, OBSTRN, SOUNDG, UWTROC or WRECKS, are covered by `M_QUAL`; `M_QUAL` objects don't overlap. |
+| `S58-508a`, `S58-508b`, `S58-509`, `S58-512`, `S58-567` | Several COLOUR values come with COLPAT, and COLPAT with several COLOUR values; the attributes an object is meaningless without aren't empty; float and integer values aren't padded with zeros; a list attribute other than COLOUR, NATQUA and NATSUR doesn't repeat a value. |
+| `S58-559a`–`559g`, `S58-568`, `S58-569`, `S58-570` | STATUS doesn't combine contradictory values (permanent and temporary, watched and unwatched …); PERSTA and PEREND come together and differ. |
+| `S58-541b`, `S58-542`, `S58-557`, `S58-558`, `S58-543a`, `S58-543c`, `S58-543d` | SIGGRP of a rhythmic light, FOGSIG or RTPBCN is in brackets; SIGSEQ is a sequence of light and eclipse durations that adds up to SIGPER (to 0.05 s); TS_TSP has 29 values, a station name and HW or LW. |
+| `S58-516a`, `S58-516b`, `S58-516c` | A slave is on its point master's node, on its line master, or inside its area master. |
+| `S58-517a`, `S58-517b`, `S58-517c`, `S58-517e`, `S58-517f` | A collection object has no geometry and references at least two other features, each once, as peers. |
+| `S58-520a`, `S58-520b`, `S58-520d`, `S58-520e`, `S58-551b` | DSSI AALL is 0 or 1 and NALL 0, 1 or 2; ATTF text has no lexical level 2 characters, and ATTF and NATF text stays within AALL and NALL; the delete character is only used by an update's modify instruction. |
+| `S58-522`, `S58-572`, `S58-573`, `S58-574` | NOBJNM, NINFOM, NPLDST and NTXTDS come with OBJNAM, INFORM, PILDST and TXTDSC. |
+
+Check 509 reports an attribute that is present with no value; a missing one is
+check 507. Where S-58 names alternatives (CTNARE: INFORM or TXTDSC; M_NSYS:
+MARSYS or ORIENT; RESARE: CATREA or RESTRN), one known value is enough. S-58
+also lists CATLIT on LIGHTS, but only for air obstruction and fog detector
+lights, which only CATLIT itself tells apart, so LIGHTS isn't checked. Check
+508a only looks at object classes that take COLPAT (a COLPAT row in the check
+2000 table): SBDARE lists one colour per NATSUR value and has no COLPAT. On
+the NOAA ENC corpus (7,184 cells) most §3.2 Error findings are 509: about
+12,700 DEPARE areas in 731 cells have an empty DRVAL1, which S-58 names
+explicitly.
+
+Coverage of S-58 Ed 8.0.0, implemented of live checks:
+
+| Section | Critical | Error | Warning |
+|---------|----------|-------|---------|
+| §3.1 Data structure | 51 / 63 | 0 / 42 | 0 / 26 |
+| §3.2 Product specification | 29 / 34 | 43 / 47 | 0 / 12 |
+| §3.3 Exchange set | 0 / 14 | 0 / 2 | 0 / 2 |
+| §3.4 Object catalogue | 30 / 32 | 2 / 204 | 0 / 73 |
+| §3.5 Attribute values | — | 1 / 1 | — |
+| **All** | **110 / 143** | **46 / 296** | **0 / 113** |
+
+There's no `s100 validate --list-checks` yet; this table is the coverage
+report.
+
 Not implemented yet:
 
 - §3.1 checks that need the ISO 8211 encoding itself (23, 26a, 27, 28) or the
@@ -511,6 +550,12 @@ Not implemented yet:
   exchange set catalogue.
 - 1518a and 1518b (the producing agency and file name against S-62), which
   need the S-62 agency list.
+- §3.2 Errors 502 (cell file size), which needs the file rather than the
+  parsed cell; 513 (a geo object repeats its meta object's value), which needs
+  the pairing of meta and geo object attributes; and 520f and 555b, which
+  need the ISO 8211 encoding.
+- The §3.1, §3.3 and §3.4 Error checks other than 1504b and 1510b, and every
+  Warning. They come in later batches of #1826.
 
 `S58TestDatasetTests` runs the pack on the IHO S-58 Ed 8.0 test datasets and
 checks that each implemented check fires on the cell the IHO index names for
