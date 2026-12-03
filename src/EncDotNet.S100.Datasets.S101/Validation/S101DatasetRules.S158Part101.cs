@@ -773,30 +773,13 @@ public static partial class S101DatasetRules
 
     /// <summary>
     /// The S-158:101 Ed 1.1.0 Critical checks this pack doesn't implement,
-    /// with why. Each needs data the parsed dataset doesn't carry, or a
-    /// table the IHO hasn't published.
+    /// with why. Each needs data the reader doesn't keep, or a table the IHO
+    /// hasn't published.
     /// </summary>
     public static IReadOnlyDictionary<string, string> S158Part101Deferred { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["101_0006"] = "Compares an update with its base cell; exchange-set and update checks are #1827.",
-        ["101_0008"] = "Compares the exchange catalogue's bounding box and polygon with the cell; #1827.",
-        ["101_0009"] = "Checks the dataset file size, which the parsed dataset doesn't carry; #1827.",
-        ["101_0021"] = "Compares the catalogue's updateNumber with the file extension; #1827.",
-        ["101_0022"] = "Checks the format of support (picture) files in the exchange set; #1827.",
         ["101_1005"] = "Conditional mandatory attributes are given as prose in the DCEG, with no machine-readable table.",
         ["101_1376"] = "Needs the information associations on spatial records (SpatialQuality), which the reader doesn't keep.",
-        ["101_2005"] = "Compares an update's DSRD with its base cell; #1827.",
-        ["101_2008"] = "Checks the ISO 8211 update fields (COCC, C2IL) the reader applies and doesn't keep; #1827.",
-        ["101_2010"] = "Checks the ISO 8211 update fields (CCID, CUCO); #1827.",
-        ["101_2011"] = "Checks the ISO 8211 update fields (CCID, CUCO); #1827.",
-        ["101_2012"] = "Checks the ISO 8211 update fields (CCID, CCOC); #1827.",
-        ["101_2013"] = "Checks the ISO 8211 update fields (CCID, CCOC); #1827.",
-        ["101_2014"] = "Checks the ISO 8211 update fields (CCOC, CUCO); #1827.",
-        ["101_2015"] = "Checks the ISO 8211 update fields (CCOC, CUCO); #1827.",
-        ["101_2016"] = "Checks the ISO 8211 update fields (CCOC-CCIX); #1827.",
-        ["101_2017"] = "Checks FRID and FOID presence in update records; #1827.",
-        ["101_2018"] = "Checks FRID and FOID presence in update records; #1827.",
-        ["101_2020"] = "Checks the order of records in the file, which the reader doesn't keep; #1827.",
     };
 
     /// <summary>The <c>S158-101-*</c> rules in check-id order.</summary>
@@ -855,6 +838,7 @@ public static partial class S101DatasetRules
         SoundingsInWater,
         SoundingsAreThreeDimensional,
         CancellationHoldsOnlyDsid,
+        .. S158Part101FileRules,
     ];
 
     // ── Helpers ─────────────────────────────────────────────────────────

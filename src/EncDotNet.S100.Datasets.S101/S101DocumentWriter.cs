@@ -125,6 +125,10 @@ public static class S101DocumentWriter
         // C3IL VCID names the vertical CRS of the sounding depths (S-101 §5.3).
         var verticalCrs = doc.CoordinateReferenceSystems.FirstOrDefault(c => c.IsVertical)?.Index ?? 0;
 
+        // Records go in the order of S-101 Annex B-1: information types, then
+        // points, multi points, curves, composite curves, surfaces and features.
+        foreach (var info in doc.InformationTypes.Values)
+            builder.AddRecord(BuildInformationRecord(info, fieldDefs));
         foreach (var p in doc.Points.Values)
             builder.AddRecord(BuildPointRecord(p, fieldDefs));
         foreach (var m in doc.MultiPoints.Values)
@@ -135,8 +139,6 @@ public static class S101DocumentWriter
             builder.AddRecord(BuildCompositeCurveRecord(cc, fieldDefs));
         foreach (var s in doc.Surfaces.Values)
             builder.AddRecord(BuildSurfaceRecord(s, fieldDefs));
-        foreach (var info in doc.InformationTypes.Values)
-            builder.AddRecord(BuildInformationRecord(info, fieldDefs));
         foreach (var f in doc.Features)
             builder.AddRecord(BuildFeatureRecord(f, fieldDefs));
 
