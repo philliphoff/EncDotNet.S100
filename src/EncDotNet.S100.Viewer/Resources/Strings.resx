@@ -10902,4 +10902,200 @@
     <value>Pick a time…</value>
     <comment>Time chip menu item: opens the Timeline with the pane's cursor focused (split map step 3 D25)</comment>
   </data>
+  <data name="Catalogues_Edition_Header" xml:space="preserve">
+    <value>EDITION</value>
+    <comment>Catalogues details: group header for the edition chooser (catalogue-versions-ux.md D1)</comment>
+  </data>
+  <data name="Label_CataloguesEdition" xml:space="preserve">
+    <value>Edition</value>
+    <comment>Accessible name of the Catalogues Edition chooser</comment>
+  </data>
+  <data name="Catalogues_Edition_LatestFormat" xml:space="preserve">
+    <value>Latest ({0})</value>
+    <comment>Edition chooser item; {0} = newest bundled version</comment>
+  </data>
+  <data name="Catalogues_Edition_Match" xml:space="preserve">
+    <value>Match each chart's edition</value>
+    <comment>Edition chooser item</comment>
+  </data>
+  <data name="Catalogues_Edition_AlwaysUse" xml:space="preserve">
+    <value>Always use</value>
+    <comment>Edition chooser item header above the bundled versions</comment>
+  </data>
+  <data name="Catalogues_Edition_PinnedFormat" xml:space="preserve">
+    <value>Always {0}</value>
+    <comment>Edition chooser, closed box text for a pinned version; {0} = version</comment>
+  </data>
+  <data name="Catalogues_Edition_LatestItemHelpFormat" xml:space="preserve">
+    <value>Default. Older charts are converted to {0}.</value>
+    <comment>Edition chooser item help; {0} = newest bundled version</comment>
+  </data>
+  <data name="Catalogues_Edition_MatchItemHelp" xml:space="preserve">
+    <value>Each chart is drawn with the edition it was made for.</value>
+    <comment>Edition chooser item help</comment>
+  </data>
+  <data name="Catalogues_Edition_PinnedLatestItemHelpFormat" xml:space="preserve">
+    <value>Stays on {0} when a newer edition is added.</value>
+    <comment>Edition chooser item help for pinning the newest version; {0} = version</comment>
+  </data>
+  <data name="Catalogues_Edition_PinnedOlderItemHelp" xml:space="preserve">
+    <value>For comparing editions.</value>
+    <comment>Edition chooser item help for pinning an older version</comment>
+  </data>
+  <data name="Catalogues_Edition_LatestHelpFormat" xml:space="preserve">
+    <value>Every {0} chart is drawn with {1}. Charts made for {2} are converted when they load.</value>
+    <comment>Edition help line; {0} = product, {1} = newest version, {2} = older versions joined</comment>
+  </data>
+  <data name="Catalogues_Edition_MatchHelpFormat" xml:space="preserve">
+    <value>Each chart is drawn with the edition it was made for. Charts made for an edition SoundCharts doesn't include use the latest, {0}. Neighbouring charts may look different.</value>
+    <comment>Edition help line; {0} = newest version</comment>
+  </data>
+  <data name="Catalogues_Edition_PinnedHelpFormat" xml:space="preserve">
+    <value>Every {0} chart is drawn with {1}, whatever edition it was made for. Charts made for {2} may be missing features.</value>
+    <comment>Edition help line; {0} = product, {1} = pinned version, {2} = newer versions joined</comment>
+  </data>
+  <data name="Catalogues_Edition_PinnedS101LimitsNote" xml:space="preserve">
+    <value>Safety Height and all but your first language aren't used.</value>
+    <comment>Appended to the pinned help line when S-101 is pinned to 2.0.0</comment>
+  </data>
+  <data name="Catalogues_Edition_PinnedLatestHelpFormat" xml:space="preserve">
+    <value>Every {0} chart is drawn with {1}, and stays on it when a newer edition is added.</value>
+    <comment>Edition help line when the newest version is pinned; {0} = product, {1} = version</comment>
+  </data>
+  <data name="Catalogues_Edition_CommandLineHelp" xml:space="preserve">
+    <value>Set on the command line for this session. Restart without --catalogue-version to choose here.</value>
+    <comment>Edition help line when --catalogue-version was given</comment>
+  </data>
+  <data name="Catalogues_Edition_UnavailableHelpFormat" xml:space="preserve">
+    <value>{0} isn't included in this version of SoundCharts. Your pin is kept, but charts are drawn with the latest, {1}, until you choose again.</value>
+    <comment>Edition help line for a pin that isn't bundled; {0} = pinned version, {1} = newest version</comment>
+  </data>
+  <data name="Catalogues_Edition_CustomNoteFormat" xml:space="preserve">
+    <value>Your custom {0} catalogue draws instead of the built-in one.</value>
+    <comment>Appended to the Edition help line; {0} = feature or portrayal (lower case)</comment>
+  </data>
+  <data name="Catalogues_Edition_KindFeature" xml:space="preserve">
+    <value>feature</value>
+    <comment>Catalogues_Edition_CustomNoteFormat argument</comment>
+  </data>
+  <data name="Catalogues_Edition_KindPortrayal" xml:space="preserve">
+    <value>portrayal</value>
+    <comment>Catalogues_Edition_CustomNoteFormat argument</comment>
+  </data>
+  <data name="Catalogues_Field_Included" xml:space="preserve">
+    <value>Included</value>
+    <comment>Edition group field: the bundled editions</comment>
+  </data>
+  <data name="Catalogues_Field_InUse" xml:space="preserve">
+    <value>In use</value>
+    <comment>Edition group field: which editions draw the loaded datasets</comment>
+  </data>
+  <data name="Catalogues_InUse_OneFormat" xml:space="preserve">
+    <value>{0} for 1 dataset</value>
+    <comment>In use field; {0} = version</comment>
+  </data>
+  <data name="Catalogues_InUse_ManyFormat" xml:space="preserve">
+    <value>{0} for {1} datasets</value>
+    <comment>In use field; {0} = version, {1} = count</comment>
+  </data>
+  <data name="Catalogues_InUse_ConvertedFormat" xml:space="preserve">
+    <value>{0} converted from {1}</value>
+    <comment>In use field, appended after a comma; {0} = count, {1} = version</comment>
+  </data>
+  <data name="Catalogues_InUse_MadeForFormat" xml:space="preserve">
+    <value>{0} made for {1}</value>
+    <comment>In use field, appended after a comma; {0} = count, {1} = newer version</comment>
+  </data>
+  <data name="Catalogues_InUse_FallbackFormat" xml:space="preserve">
+    <value>{0} by fallback</value>
+    <comment>In use field, appended after a comma; {0} = count</comment>
+  </data>
+  <data name="Catalogues_InUse_None" xml:space="preserve">
+    <value>No datasets loaded</value>
+    <comment>In use field with nothing loaded</comment>
+  </data>
+  <data name="Catalogues_Tag_Pinned" xml:space="preserve">
+    <value>Pinned</value>
+    <comment>Catalogues row tag</comment>
+  </data>
+  <data name="Catalogues_Tag_Matches" xml:space="preserve">
+    <value>Matches charts</value>
+    <comment>Catalogues row tag</comment>
+  </data>
+  <data name="Catalogues_Tag_PinUnavailable" xml:space="preserve">
+    <value>Pin unavailable</value>
+    <comment>Catalogues row tag, warning tone</comment>
+  </data>
+  <data name="Catalogues_Row_MatchFormat" xml:space="preserve">
+    <value>Matches each chart · {0}</value>
+    <comment>Catalogues row line under Match; {0} = editions in use joined</comment>
+  </data>
+  <data name="Catalogues_Details_PinnedFormat" xml:space="preserve">
+    <value>pinned to {0}</value>
+    <comment>Appended to the Catalogues details summary; {0} = version</comment>
+  </data>
+  <data name="Catalogues_UseLatest" xml:space="preserve">
+    <value>Use latest</value>
+    <comment>Catalogues details button for a pinned product</comment>
+  </data>
+  <data name="Tooltip_CataloguesUseLatest" xml:space="preserve">
+    <value>Draw every chart of this product with the newest included edition</value>
+    <comment>Tooltip of Use latest</comment>
+  </data>
+  <data name="Catalogues_Toast_EditionFormat" xml:space="preserve">
+    <value>{0} is now drawn with {1}.</value>
+    <comment>Toast; {0} = product, {1} = version or Catalogues_Toast_LatestFormat</comment>
+  </data>
+  <data name="Catalogues_Toast_LatestFormat" xml:space="preserve">
+    <value>the latest, {0}</value>
+    <comment>Catalogues_Toast_EditionFormat argument; {0} = version</comment>
+  </data>
+  <data name="Catalogues_Toast_MatchFormat" xml:space="preserve">
+    <value>{0} charts are now drawn with the edition each was made for.</value>
+    <comment>Toast; {0} = product</comment>
+  </data>
+  <data name="Tooltip_CataloguesEdition" xml:space="preserve">
+    <value>Which bundled edition draws this product's charts</value>
+    <comment>Tooltip of the Edition chooser</comment>
+  </data>
+  <data name="Datasets_Edition_SameFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>Dataset row subtitle; {0} = product, {1} = version</comment>
+  </data>
+  <data name="Datasets_Edition_DifferentFormat" xml:space="preserve">
+    <value>{0} · {1} chart, drawn with {2}</value>
+    <comment>Dataset row subtitle; {0} = product, {1} = chart edition, {2} = catalogue edition</comment>
+  </data>
+  <data name="Datasets_Edition_UnknownFormat" xml:space="preserve">
+    <value>{0} · drawn with {1}</value>
+    <comment>Dataset row subtitle; {0} = product, {1} = catalogue edition</comment>
+  </data>
+  <data name="Tooltip_Edition_ConvertedFormat" xml:space="preserve">
+    <value>Made for {0} {1}. Converted to {2} when it loaded, so it draws like your other charts.</value>
+    <comment>Dataset subtitle tooltip</comment>
+  </data>
+  <data name="Tooltip_Edition_OlderFormat" xml:space="preserve">
+    <value>Made for {0} {1} but drawn with {2}, as set in Catalogues. Features new in {1} are drawn with the default symbol, and values new in {1} aren't shown.</value>
+    <comment>Dataset subtitle tooltip</comment>
+  </data>
+  <data name="Tooltip_Edition_MatchedFormat" xml:space="preserve">
+    <value>Made for {0} {1} and drawn with {1}.</value>
+    <comment>Dataset subtitle tooltip</comment>
+  </data>
+  <data name="Tooltip_Edition_UnknownFormat" xml:space="preserve">
+    <value>This chart doesn't say which {0} edition it was made for, so it's drawn with the latest, {1}.</value>
+    <comment>Dataset subtitle tooltip</comment>
+  </data>
+  <data name="Datasets_VersionWarning_NotIncludedFormat" xml:space="preserve">
+    <value>Made for {0} {1}, which SoundCharts doesn't include. Drawn with {2}; some features may be missing.</value>
+    <comment>Dataset version warning; {0} = product, {1} = chart edition, {2} = catalogue edition</comment>
+  </data>
+  <data name="Pane_DatasetField_Edition" xml:space="preserve">
+    <value>Edition</value>
+    <comment>Dataset inspector field: the edition the dataset declares</comment>
+  </data>
+  <data name="Catalogues_DrawnWith_ConvertedFormat" xml:space="preserve">
+    <value>Converted from {0} when it loaded.</value>
+    <comment>Dataset inspector, under Drawn with; {0} = chart edition</comment>
+  </data>
 </root>

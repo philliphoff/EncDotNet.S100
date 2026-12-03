@@ -159,6 +159,24 @@ public sealed partial class LiveAccessibleNameTests
         await AssertRealNamesAsync(host, minimumRows: 3);
     }
 
+    [AvaloniaFact]
+    public async Task Catalogues_details_with_the_edition_group_have_real_names()
+    {
+        // S-101 is bundled at several editions, so its details show the Edition
+        // group (catalogue-versions-ux.md D2), here pinned so Use latest shows.
+        var settings = new ViewerSettings { SettingsFilePath = Path.Combine(Path.GetTempPath(), $"settings-{Guid.NewGuid():N}.json") };
+        settings.CatalogueEditions["S-101"] = "2.0.0";
+        var registry = TestCatalogues.Registry(settings);
+        registry.Initialize(null, null);
+        var catalogues = TestCatalogues.ViewModel(registry, settings);
+        catalogues.ShowProduct("S-101");
+        using var host = ViewHost.Show(new CataloguesView { DataContext = catalogues }, width: 420, height: 2400);
+
+        Assert.True(host.IsShown("Catalogues.Details.Edition"));
+        Assert.True(host.IsShown("Catalogues.Details.UseLatest"));
+        await AssertRealNamesAsync(host, minimumRows: 3);
+    }
+
     /// <summary>
     /// Fails on any element whose name is a type name, and on any element a
     /// user acts on (a row, a button, a tree item) that has no name at all:

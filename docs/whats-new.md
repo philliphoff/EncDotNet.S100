@@ -4,6 +4,19 @@ This page lists notable changes to the libraries, tools and documentation, by
 month. For package versions and release assets, see
 [GitHub releases](https://github.com/philliphoff/EncDotNet.S100/releases).
 
+## December 2026
+
+- **Choose the catalogue edition in SoundCharts.** For a product bundled at
+  more than one edition (S-101 2.1.0 and 2.0.0), the product's details in
+  **Catalogues** have an **Edition** chooser: **Latest** (the default, which
+  converts older charts), **Match each chart's edition**, or a pinned
+  version under **Always use**. A change redraws the product's datasets at
+  once, with **Undo**, and is kept after restart. Rows are tagged *Pinned*,
+  *Matches charts* or *Pin unavailable*. Datasets rows show the edition a
+  chart was made for and drawn with, and the inspector has an **Edition**
+  field. The viewer's `--catalogue-version` option sets it for one session, and
+  the viewer's MCP server has `set_catalogue_version`.
+
 ## November 2026
 
 - **Critical validation findings and expected findings.** Validation has a

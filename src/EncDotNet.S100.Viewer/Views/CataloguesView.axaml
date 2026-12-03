@@ -4,6 +4,7 @@
              xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
              xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
              xmlns:bh="using:EncDotNet.S100.Viewer.Behaviors"
+             xmlns:conv="using:EncDotNet.S100.Viewer"
              x:Class="EncDotNet.S100.Viewer.Views.CataloguesView"
              x:DataType="vm:CataloguesViewModel">
 
@@ -67,6 +68,28 @@
         </Style>
 
         <Style Selector="SelectableTextBlock.fieldValue.missing">
+            <Setter Property="Foreground" Value="{DynamicResource WarningColor}" />
+        </Style>
+
+        <!-- The Edition chooser (catalogue-versions-ux.md D2): items are named after
+             their closed text ("Always 2.0.0"); the Always use heading isn't
+             selectable and is hidden from assistive tech. -->
+        <Style Selector="ComboBox#EditionChooser ComboBoxItem" x:DataType="vm:CatalogueEditionItemViewModel">
+            <Setter Property="AutomationProperties.AutomationId" Value="Catalogues.Details.Edition.Item" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding ClosedText}" />
+            <Setter Property="IsEnabled" Value="{Binding IsSelectable}" />
+        </Style>
+        <Style Selector="ComboBox#EditionChooser ComboBoxItem:disabled">
+            <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
+        </Style>
+
+        <Style Selector="SelectableTextBlock.editionHelp">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="SelectableTextBlock.editionHelp.warning">
+            <Setter Property="Opacity" Value="1" />
             <Setter Property="Foreground" Value="{DynamicResource WarningColor}" />
         </Style>
 
@@ -354,11 +377,62 @@
                         </Button>
                     </Grid>
 
+                    <!-- Which bundled edition draws the product's charts (catalogue-versions-ux.md D1, D2, D6);
+                         only for a product bundled at several (D3). -->
+                    <StackPanel Spacing="3" DataContext="{Binding Edition}" IsVisible="{Binding ., Converter={x:Static ObjectConverters.IsNotNull}}"
+                                x:DataType="vm:CatalogueEditionGroupViewModel">
+                        <TextBlock Classes="catalogueGroupHeader" Text="{Binding Header, FallbackValue={x:Null}}" />
+                        <StackPanel Spacing="4" Margin="12,0,0,0">
+                            <ComboBox x:Name="EditionChooser" MinWidth="220" HorizontalAlignment="Left"
+                                      ItemsSource="{Binding Items}"
+                                      SelectedItem="{Binding SelectedItem}"
+                                      IsEnabled="{Binding CanChoose, FallbackValue=False}"
+                                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_CataloguesEdition}"
+                                      AutomationProperties.AutomationId="Catalogues.Details.Edition"
+                                      AutomationProperties.Name="{x:Static loc:Strings.Label_CataloguesEdition}"
+                                      AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_CataloguesEdition}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:CatalogueEditionItemViewModel">
+                                        <StackPanel Spacing="1">
+                                            <TextBlock Text="{Binding Text}" IsVisible="{Binding IsSelectable}" />
+                                            <TextBlock Text="{Binding Text, Converter={x:Static conv:ToUpperConverter.Instance}}" IsVisible="{Binding IsHeading}"
+                                                       FontSize="10" FontWeight="SemiBold" Opacity="0.6" Margin="0,4,0,0" />
+                                            <TextBlock Text="{Binding Help}" IsVisible="{Binding HasHelp}" FontSize="11" Opacity="0.6" TextWrapping="Wrap" MaxWidth="280" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                                <ComboBox.SelectionBoxItemTemplate>
+                                    <DataTemplate x:DataType="vm:CatalogueEditionItemViewModel">
+                                        <TextBlock Text="{Binding ClosedText}" />
+                                    </DataTemplate>
+                                </ComboBox.SelectionBoxItemTemplate>
+                            </ComboBox>
+                            <SelectableTextBlock Classes="editionHelp" Classes.warning="{Binding IsHelpWarning, FallbackValue=False}"
+                                                 Text="{Binding HelpText, FallbackValue={x:Null}}"
+                                                 AutomationProperties.AutomationId="Catalogues.Details.Edition.Help" />
+                            <Grid ColumnDefinitions="88,*" RowDefinitions="Auto,Auto" RowSpacing="2">
+                                <TextBlock Grid.Row="0" Classes="fieldLabel" Text="{x:Static loc:Strings.Catalogues_Field_Included}" />
+                                <SelectableTextBlock Grid.Row="0" Grid.Column="1" Classes="fieldValue" Text="{Binding IncludedText, FallbackValue={x:Null}}"
+                                                     AutomationProperties.AutomationId="Catalogues.Details.Edition.Included" />
+                                <TextBlock Grid.Row="1" Classes="fieldLabel" Text="{x:Static loc:Strings.Catalogues_Field_InUse}" />
+                                <SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="fieldValue" Text="{Binding InUseText, FallbackValue={x:Null}}"
+                                                     AutomationProperties.AutomationId="Catalogues.Details.Edition.InUse" />
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+
                     <ContentControl Content="{Binding Feature}" ContentTemplate="{StaticResource DetailsGroupTemplate}" />
                     <ContentControl Content="{Binding Portrayal}" ContentTemplate="{StaticResource DetailsGroupTemplate}" />
 
                     <!-- Actions (D11, D12): the main one first. -->
                     <WrapPanel Orientation="Horizontal" IsVisible="{Binding HasDetailsActions}">
+                        <Button Classes="Outline" Margin="0,0,6,6"
+                                AutomationProperties.AutomationId="Catalogues.Details.UseLatest"
+                                Content="{x:Static loc:Strings.Catalogues_UseLatest}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_CataloguesUseLatest}"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_CataloguesUseLatest}"
+                                IsVisible="{Binding CanUseLatest}"
+                                Command="{Binding Owner.UseLatestCommand, FallbackValue={x:Null}}" CommandParameter="{Binding}" />
                         <Button Classes="Primary" Margin="0,0,6,6"
                                 AutomationProperties.AutomationId="Catalogues.Details.AddPortrayal"
                                 Content="{x:Static loc:Strings.Catalogues_AddPortrayal}"

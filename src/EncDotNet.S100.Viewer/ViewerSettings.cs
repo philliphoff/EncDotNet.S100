@@ -78,6 +78,16 @@ internal sealed partial class ViewerSettings
     /// </summary>
     public Dictionary<string, string> FeatureCataloguePaths { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Which bundled catalogue edition draws each product's charts, keyed by
+    /// product spec (e.g. "S-101"): <c>match</c> or a pinned version such as
+    /// <c>2.0.0</c> (design note <c>catalogue-versions-ux.md</c> D1). A product
+    /// that isn't listed uses the latest. A pinned version that a later build
+    /// no longer bundles is kept (§9.3). Read and written only by
+    /// <c>Services.CatalogueRegistry</c>.
+    /// </summary>
+    public Dictionary<string, string> CatalogueEditions { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Custom accent color hex string (e.g. "#007ACC"). Defaults to VS Code blue.</summary>
     public string AccentColor { get; set; } = "#007ACC";
 

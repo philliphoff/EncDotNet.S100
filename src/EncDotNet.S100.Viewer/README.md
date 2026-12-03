@@ -1942,6 +1942,41 @@ notification says so, with **Undo**. Catalogues given with
 `--feature-catalogue` and `--portrayal-catalogue` show as *Command line, this
 session*; restart without the flag to stop using one.
 
+### Catalogue editions
+
+A product bundled at more than one edition (today S-101, at 2.1.0 and 2.0.0)
+has an **Edition** group at the top of its details. Its chooser decides which
+bundled edition draws the product's charts:
+
+- **Latest (2.1.0)**, the default: every chart is drawn with the newest
+  edition, and charts made for an older one are converted when they load.
+- **Match each chart's edition**: each chart is drawn with the edition it
+  was made for. A chart made for an edition the viewer doesn't include, or
+  that declares none, uses the latest. The row is tagged *Matches charts*.
+- Under **Always use**, a version: every chart is drawn with it. The row is
+  tagged *Pinned* and the details have **Use latest**. A chart made for a
+  newer edition is drawn as-is, so its row's second line stands out.
+
+Under the chooser, **Included** lists the bundled editions and **In use**
+says which of them draw the loaded datasets and how many were converted. A
+change applies at once, redraws the product's datasets and is kept after
+restart, with **Undo** in its notification. A pinned edition that a later
+version of the viewer no longer includes is kept, tagged *Pin unavailable*,
+and charts are drawn with the latest until you choose again.
+
+`--catalogue-version <VERSION>` (`latest`, `match` or a bundled version)
+sets the edition for this session only: the chooser is disabled and the row
+is tagged *Command line*. A custom or command-line catalogue still draws
+instead of the bundled edition for its kind.
+
+A dataset's row shows its edition after the product: "S-101 · 2.1.0", or
+"S-101 · 2.0.0 chart, drawn with 2.1.0" when it was converted. The Dataset
+tab of the inspector has an **Edition** field, the edition the dataset
+declares, and **Drawn with** names the edition that drew it, with a line when
+it was converted. Over MCP, `set_catalogue_version` does the same as the
+chooser. See the design note
+[Catalogue versions UX](../../docs/design/catalogue-versions-ux.md).
+
 ## Settings
 
 Open **Settings** from the gear icon in the activity bar. Settings are grouped
