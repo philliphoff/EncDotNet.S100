@@ -17,6 +17,15 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Error checks on areas and lights.** `S101DatasetRules` adds
+  the 18 IHO S-158:101 Ed 1.1.0 Error checks on regulated and restricted
+  areas (S-101 DCEG §16, §17) and on lights (DCEG §19): territorial seas and
+  exclusive economic zones, reported anchorages, dumping grounds, pollution
+  regulation areas and restricted areas; and signal periods against their
+  sequences, fixed and rhythmic lights, lights on buoys, disposed and
+  emergency lights, major lights on land, directional light sectors and
+  sector lines
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-158:101 Error checks on tracks and routeing measures.**
   `S101DatasetRules` adds the 15 IHO S-158:101 Ed 1.1.0 Error checks on
   tracks and routeing measures (S-101 DCEG §15): navigation lines and the

@@ -353,7 +353,7 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> TssCrossingClearOfSeparation { get; } = Check(
         "101_1304", "A traffic separation scheme crossing doesn't overlap a separation zone or line",
-        (view, rule) => OverlapsSeparation(view, rule, "TrafficSeparationSchemeCrossing"));
+        (view, rule) => OverlapsAny(view, rule, "TrafficSeparationSchemeCrossing", "SeparationZoneOrLine"));
 
     /// <summary>
     /// <c>S158-101-101_1305</c> (Error; S-101 DCEG §15.22.1): a
@@ -362,7 +362,7 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> TssRoundaboutClearOfSeparation { get; } = Check(
         "101_1305", "A traffic separation scheme roundabout doesn't overlap a separation zone or line",
-        (view, rule) => OverlapsSeparation(view, rule, "TrafficSeparationSchemeRoundabout"));
+        (view, rule) => OverlapsAny(view, rule, "TrafficSeparationSchemeRoundabout", "SeparationZoneOrLine"));
 
     /// <summary>The Error rules on tracks and routeing measures, in check-id order.</summary>
     private static IValidationRule<S101DatasetView>[] S158Part101RouteErrorRules =>
@@ -514,27 +514,28 @@ public static partial class S101DatasetRules
 
     /// <summary>
     /// One finding for each <paramref name="type"/> surface whose interior a
-    /// SeparationZoneOrLine shares: a zone overlapping it beyond the
-    /// tolerance, or a line inside it.
+    /// feature of <paramref name="otherType"/> shares: a surface overlapping
+    /// it beyond the tolerance, containing it or lying in it, or a curve or
+    /// point inside it.
     /// </summary>
-    private static IEnumerable<ValidationFinding> OverlapsSeparation(S101DatasetView view, S158CheckRule rule, string type)
+    private static IEnumerable<ValidationFinding> OverlapsAny(S101DatasetView view, S158CheckRule rule, string type, string otherType)
     {
         var index = S101ValidationIndex.For(view);
         var areas = Located(index, view.OfType(type).Where(f => S101ValidationIndex.PrimitiveOf(f) == S101Primitive.Surface)).ToList();
         if (areas.Count == 0) return [];
-        var separations = Located(index, view.OfType("SeparationZoneOrLine")).ToList();
+        var others = Located(index, view.OfType(otherType)).ToList();
         var findings = new List<ValidationFinding>();
         foreach (var (area, g) in areas)
         {
             var interior = new Lazy<IPreparedGeometry>(() => S101ValidationIndex.Interior(g));
-            foreach (var (separation, sg) in separations)
+            foreach (var (other, og) in others)
             {
-                if (!g.EnvelopeInternal.Intersects(sg.EnvelopeInternal)) continue;
-                var clash = sg.Dimension == Dimension.Surface
-                    ? S101ValidationIndex.OverlapBeyondTolerance(g, sg)
-                    : interior.Value.Intersects(sg);
+                if (!g.EnvelopeInternal.Intersects(og.EnvelopeInternal)) continue;
+                var clash = og.Dimension == Dimension.Surface
+                    ? S101ValidationIndex.OverlapBeyondTolerance(g, og)
+                    : interior.Value.Intersects(og);
                 if (!clash) continue;
-                findings.Add(rule.Finding(view, area, $"{Describe(area)} overlaps {Describe(separation)}."));
+                findings.Add(rule.Finding(view, area, $"{Describe(area)} overlaps {Describe(other)}."));
                 break;
             }
         }
