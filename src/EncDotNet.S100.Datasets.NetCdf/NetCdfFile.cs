@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 
 namespace EncDotNet.S100.Datasets.NetCdf;
 
@@ -240,6 +241,28 @@ public abstract class NetCdfFile : IDisposable
 
     /// <summary>Reads a character or string variable's text, as <see cref="ReadText"/> describes. Called under the file's lock.</summary>
     private protected abstract IReadOnlyList<string> ReadTextCore(NetCdfVariable variable);
+
+    /// <summary>
+    /// Splits a character (<c>NC_CHAR</c>) variable's bytes into one string
+    /// per index along its other dimensions, the last dimension the string
+    /// length, each decoded as UTF-8 and trimmed.
+    /// </summary>
+    /// <param name="variable">The character variable.</param>
+    /// <param name="bytes">Its bytes, row-major.</param>
+    /// <returns>The strings, row-major.</returns>
+    private protected static string[] SplitCharacters(NetCdfVariable variable, ReadOnlySpan<byte> bytes)
+    {
+        // NC_CHAR holds bytes; text beyond ASCII is UTF-8, a character
+        // possibly spanning several elements, so a row is decoded whole.
+        int stringLength = variable.Dimensions.Count == 0 ? 1 : (int)variable.Dimensions[^1].Length;
+        if (stringLength == 0)
+            return [];
+
+        var result = new string[bytes.Length / stringLength];
+        for (int i = 0; i < result.Length; i++)
+            result[i] = TrimText(Encoding.UTF8.GetString(bytes.Slice(i * stringLength, stringLength)));
+        return result;
+    }
 
     /// <summary>Trims trailing NULs and white space from a string read from a file.</summary>
     private protected static string TrimText(string text) => text.TrimEnd('\0', ' ', '\t', '\r', '\n');

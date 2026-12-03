@@ -1,9 +1,12 @@
 # ENC validation checks (S-58 and S-158:101) — Design Note
 
-> Status: **In progress.** Slices 0a–0c, 1–3, 4 and 4b are implemented
+> Status: **In progress.** Slices 0a–0c, 1–3, 4 and 4b and the S-58 half of
+> slice 6 are implemented
 > (`S58Rules` with check 2000 and the §3.1, §3.2 and §3.4 Critical checks that
 > run on the parsed cell; Annex C expected findings on converter output; the
 > IHO test-cell harness; `S57DatasetProcessor.Validate()` runs S-58 only;
+> `S58Rules.ExchangeSetRules`, every live §3.3 check, on an `S58ExchangeSet`
+> and through `s100 validate CATALOG.031`;
 > `S101DatasetRules` keyed to S-158:101, with 52 of its 71 Critical checks;
 > `S158Part100Rules`, 64 S-158:100 Critical checks, replacing the `S101-R-*`
 > rules). Slice 5 has started: 43 of the 47 S-58 §3.2 Error checks.
@@ -166,8 +169,14 @@ the IHO messages back.
   isn't a general interpreter for the S-58 check syntax.
 - Check 2000 is one table-driven rule built from the generated table. It
   comes first because Annex C depends on it (§4.5).
-- Exchange-set checks (§3.3) run on `S57ExchangeSet`, next to
-  `S57ExchangeSetVerifier`.
+- Exchange-set checks (§3.3) run on `S58ExchangeSet`, a model of the
+  catalogue, the files it lists and each base cell with its updates. It is
+  read from disk apart from `S57ExchangeSetVerifier`, because 1012 and 1014
+  need a set that the verifier can't open (no catalogue, or files outside
+  `ENC_ROOT`). Check 1024a compares the catalogue limits with all `M_COVR`
+  objects, to 10⁻⁶° at least: NOAA's limits include CATCOV 2 and are rounded
+  to six decimals. With CATCOV 1 alone and a 1/COMF tolerance, 676 of its
+  7,184 cells failed.
 - When `S58Rules` covers the Critical checks, `S57DatasetProcessor.Validate()`
   returns S-58 findings only and stops the `S101-as-S57/` relabelling.
   Translation problems stay in `S57TranslationDiagnostics`, which is where

@@ -42,6 +42,7 @@ internal sealed class DatasetReadSpyFile : IHdf5File
         public double ReadDoubleAttribute(string name) => _inner.ReadDoubleAttribute(name);
         public long ReadInt64Attribute(string name) => _inner.ReadInt64Attribute(name);
         public string ReadStringAttribute(string name) => _inner.ReadStringAttribute(name);
+        public IReadOnlyList<ulong>? TryGetDatasetShape(string name) => _inner.TryGetDatasetShape(name);
 
         public T[] ReadDataset<T>(string name) where T : unmanaged
         {

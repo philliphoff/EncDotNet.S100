@@ -293,6 +293,16 @@ public sealed class PureHdfFile : IHdf5File
             }
         }
 
+        public IReadOnlyList<ulong>? TryGetDatasetShape(string name)
+        {
+            // Reads only the dataset's object header (its dataspace), never
+            // its data, so a reader can check a values array's shape cheaply.
+            if (!_group.LinkExists(name) || _group.Get(name) is not IH5Dataset dataset)
+                return null;
+
+            return dataset.Space.Dimensions;
+        }
+
         public IReadOnlyList<double>? TryReadCompoundMember(string datasetName, string memberName)
         {
             var start = Stopwatch.GetTimestamp();

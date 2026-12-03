@@ -49,6 +49,42 @@ public partial class S58TestDatasetTests
         Assert.Empty(misses);
     }
 
+    [Fact]
+    public void Each_exchange_set_check_fires_on_its_index_cell()
+    {
+        var root = FindRoot();
+        Assert.SkipWhen(root is null, $"S-58 test datasets not found; run tools/s58-checks/fetch-test-datasets.sh or set {DataVariable}.");
+
+        var index = ReadIndex(Path.Combine(root!, "index", "Index.xlsx"));
+        var implemented = S58Rules.ExchangeSetRules.Rules.Select(r => r.SourceCheck?.CheckId).OfType<string>().ToHashSet();
+        var fired = new Dictionary<string, HashSet<string>>();
+        var misses = new List<string>();
+        var tested = 0;
+
+        foreach (var (check, cell) in index)
+        {
+            if (!implemented.Contains(check)) continue;
+            if (!fired.TryGetValue(cell, out var checks))
+                fired[cell] = checks = RunExchangeSets(root!, cell);
+            tested++;
+            if (!checks.Contains(check)) misses.Add($"{check} on {cell}");
+        }
+
+        Assert.True(tested >= 14, $"Only {tested} index rows matched exchange-set checks.");
+        Assert.Empty(misses);
+    }
+
+    // Every folder in the cell's tree that holds a catalogue or a data set
+    // file is an exchange set: some cells hold more than one test case.
+    private static HashSet<string> RunExchangeSets(string root, string cell)
+        => Directory.EnumerateDirectories(Path.Combine(root, "datasets", cell), "*", SearchOption.AllDirectories)
+            .Where(d => Directory.EnumerateFiles(d).Any(f =>
+                string.Equals(Path.GetFileName(f), S58ExchangeSet.CatalogueFileName, StringComparison.OrdinalIgnoreCase)
+                || UpdateExtension().IsMatch(Path.GetExtension(f))))
+            .SelectMany(d => S58Rules.ExchangeSetRules.Run(S58ExchangeSet.Open(d)).Findings)
+            .Select(f => f.RuleId["S58-".Length..])
+            .ToHashSet();
+
     private static HashSet<string> Run(string root, string cell)
     {
         // The base cell and its update files, each read on its own: checks

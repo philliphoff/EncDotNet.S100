@@ -357,5 +357,14 @@ public static partial class S58Rules
             RelatedFeatureId = featureId,
             Point = point,
         };
+
+        public ValidationFinding Finding(string? datasetId, string message, string? featureId = null) => new()
+        {
+            RuleId = RuleId,
+            Severity = Severity,
+            Message = message,
+            DatasetId = datasetId,
+            RelatedFeatureId = featureId,
+        };
     }
 }
