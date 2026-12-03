@@ -9,7 +9,7 @@
 > and through `s100 validate CATALOG.031`;
 > `S101DatasetRules` keyed to S-158:101, with 52 of its 71 Critical checks;
 > `S158Part100Rules`, 64 S-158:100 Critical checks, replacing the `S101-R-*`
-> rules).
+> rules). Slice 5 has started: 43 of the 47 S-58 §3.2 Error checks.
 > Still open on the S-57 side: the checks that need the ISO 8211 encoding or
 > update files apart from the base (23, 26a, 27, 28, 29, 30, 32–36, 38, 536,
 > 540b, 555a), 547 (attribute sets per class), 548a (cell extent), 1518a/b
