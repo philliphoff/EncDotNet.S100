@@ -49,7 +49,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         [Description(
             "Comma-separated list of rule ids (or glob patterns using '*') whose findings are " +
             "dropped from the report and ignored by the exit code — e.g. " +
-            "--suppress S101-R-1.2,S101-R-3.2 or --suppress \"S101-*\". Useful for muting a " +
+            "--suppress S158-101-101_1251,S158-100-100_0030 or --suppress \"S158-100-*\". Useful for muting a " +
             "known rule class (such as feature-catalogue-version mismatches) to surface the " +
             "more-likely-real findings.")]
         public string? Suppress { get; init; }
@@ -690,7 +690,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
     /// only wildcard is <c>*</c>, which matches any run of characters
     /// (including none); every other character must match literally. A pattern
     /// with no wildcard therefore behaves as an exact, case-insensitive rule-id
-    /// match (e.g. <c>S101-R-1.2</c>), while <c>S101-*</c> or
+    /// match (e.g. <c>S158-101-101_1251</c>), while <c>S158-100-*</c> or
     /// <c>*-PROJ-UNSUPPORTED</c> match a whole class of rules.
     /// </summary>
     internal static bool RuleIdMatches(string ruleId, string pattern)

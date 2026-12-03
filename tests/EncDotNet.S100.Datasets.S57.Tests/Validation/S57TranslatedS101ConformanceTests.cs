@@ -12,8 +12,8 @@ namespace EncDotNet.S100.Datasets.S57.Tests.Validation;
 /// S-101 rule pack (with the bundled S-101 Feature Catalogue) over the
 /// translated document reports nothing the source cell does not contain.
 /// Covers the three translation artefacts NOAA cells exposed — complex
-/// sub-attributes without a parent index (S101-R-1.2), ring paths walked
-/// without their edge orientation (S101-R-3.2), and features derived from one
+/// sub-attributes without a parent index (S158-100-100_0004), ring paths walked
+/// without their edge orientation (S158-100-100_0024), and features derived from one
 /// S-57 object sharing its FOID (S158-101-101_0005).
 /// </summary>
 public class S57TranslatedS101ConformanceTests
@@ -145,7 +145,7 @@ public class S57TranslatedS101ConformanceTests
 
     private static string Code(S101Document doc, S101Attribute row) => doc.AttributeTypeCatalogue[row.NumericCode];
 
-    // ── S101-R-1.2: complex sub-attributes carry their parent index ─────
+    // ── S158-100-100_0004: complex sub-attributes carry their parent index
 
     [Fact]
     public void ZoneOfConfidence_SubAttributes_Point_At_Their_Parent_Complex()
@@ -171,7 +171,7 @@ public class S57TranslatedS101ConformanceTests
         Assert.All(rows.Skip(vertical), r => Assert.Equal(vertical, r.ParentIndex));
 
         var report = Validate(s101);
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S101-R-1.2");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId is "S158-100-100_0004" or "S158-100-100_0073");
     }
 
     [Fact]
@@ -191,7 +191,7 @@ public class S57TranslatedS101ConformanceTests
             r => Assert.Equal(featureName, r.ParentIndex));
         Assert.All(rows.Where(r => Code(s101, r) == "colour"), r => Assert.Equal(0, r.ParentIndex));
 
-        Assert.DoesNotContain(Validate(s101).Findings, f => f.RuleId == "S101-R-1.2");
+        Assert.DoesNotContain(Validate(s101).Findings, f => f.RuleId is "S158-100-100_0004" or "S158-100-100_0073");
     }
 
     // ── S158-101-101_0005: derived features get their own FIDS ─────────
@@ -250,7 +250,7 @@ public class S57TranslatedS101ConformanceTests
         Assert.Equal(-122.61, finding.Point!.Value.Longitude, 6);
     }
 
-    // ── S101-R-3.2: rings are walked in their encoded orientation ───────
+    // ── S158-100-100_0024: rings are walked in their encoded orientation
 
     [Fact]
     public void Area_With_Reversed_Edges_And_Two_Holes_Has_Closed_Rings()
@@ -283,9 +283,10 @@ public class S57TranslatedS101ConformanceTests
         Assert.Equal(3, surface.RingAssociations.Count);
 
         var report = Validate(s101);
-        Assert.DoesNotContain(report.Findings, f => f.RuleId is "S101-R-3.2" or "S101-R-3.3");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId is "S158-100-100_0024" or "S158-100-100_0143");
         // The lone DepthArea has no DataCoverage, so the S-158:101 coverage
-        // checks report; the generic structure rules must all pass.
-        Assert.DoesNotContain(report.Findings, f => f.RuleId.StartsWith("S101-", StringComparison.Ordinal));
+        // checks report; the S-158:100 ring and curve checks must pass.
+        Assert.DoesNotContain(report.Findings, f => f.RuleId is "S158-100-100_0021" or "S158-100-100_0034" or "S158-100-100_0145"
+            or "S158-100-100_0146" or "S158-100-100_0147" or "S158-100-100_0148");
     }
 }

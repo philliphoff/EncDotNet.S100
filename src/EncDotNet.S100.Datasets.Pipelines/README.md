@@ -867,8 +867,8 @@ To write your own rules, see
    clauses), so its report is the first pass only.
 
 The two reports are joined with finding order kept and counters summed. Rule
-IDs from the second pass get the prefix `S101-as-S57/`, so `S101-R-2.1` shows
-as `S101-as-S57/S101-R-2.1` and you can tell which stage a finding came from.
+IDs from the second pass get the prefix `S101-as-S57/`, so `S158-101-101_0005`
+shows as `S101-as-S57/S158-101-101_0005` and you can tell which stage a finding came from.
 Findings from the first pass keep their `S57-*` IDs.
 
 ### ValidationRunner

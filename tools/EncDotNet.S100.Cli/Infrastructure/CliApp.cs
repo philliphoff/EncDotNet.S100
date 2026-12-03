@@ -131,7 +131,7 @@ internal static class CliApp
                 .WithDescription("Validate an S-100 dataset against its product specification's normative rule pack, or verify an exchange set's integrity (S-100 Part 15 signatures, or S-57 / S-63 CATALOG.031 CRCs).")
                 .WithExample("validate", "warnings.gml")
                 .WithExample("validate", "route.gml", "--strict")
-                .WithExample("validate", "chart.000", "--suppress", "S101-R-1.2,S101-R-3.2")
+                .WithExample("validate", "chart.000", "--suppress", "S158-101-101_1251,S158-100-100_0030")
                 .WithExample("validate", "currents.h5", "--format", "json")
                 .WithExample("validate", "exchangeset/CATALOG.XML")
                 .WithExample("validate", "exchangeset.zip", "--format", "json")

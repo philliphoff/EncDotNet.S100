@@ -1449,7 +1449,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// <para>
     /// When no S-101 Feature Catalogue is available the façade is
     /// built without a decoder; rules requiring catalogue lookup
-    /// (<c>S101-R-1.2</c>, <c>S101-R-4.1</c>) degrade to no-ops per
+    /// (for example <c>S158-100-100_0004</c>, <c>S158-100-100_0005</c>) degrade to no-ops per
     /// design §8.1. Reader-level parse failures occur in the
     /// constructor and never reach this method; the
     /// <c>S101-PROJ-PARSE</c> rule is a documented placeholder for
@@ -1459,7 +1459,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     public ValidationReport? Validate()
     {
         // The bundled rule pack asserts S-101 normative clauses (its findings
-        // carry S101-R-* rule ids), so it must not be run against an S-401
+        // carry S-158:101 check ids), so it must not be run against an S-401
         // inland cell read through this same processor: the products share an
         // encoding, not a rule set. Returning null is the contract's "no rule
         // pack for this spec" answer (distinct from an empty report, which

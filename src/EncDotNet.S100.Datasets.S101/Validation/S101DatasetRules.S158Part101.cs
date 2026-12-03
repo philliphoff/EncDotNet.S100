@@ -897,7 +897,7 @@ public static partial class S101DatasetRules
     /// along every boundary, so the pairwise intersections run only on a
     /// dataset that has an overlap.
     /// </remarks>
-    private static IEnumerable<ValidationFinding> Overlaps(S101DatasetView view, CheckRule rule, string[] types)
+    private static IEnumerable<ValidationFinding> Overlaps(S101DatasetView view, S158CheckRule rule, string[] types)
     {
         var index = S101ValidationIndex.For(view);
         var areas = types.SelectMany(view.OfType)
@@ -928,7 +928,7 @@ public static partial class S101DatasetRules
     /// One finding for each feature of <paramref name="type"/> whose
     /// <paramref name="attribute"/> differs from the value most of them have.
     /// </summary>
-    private static IEnumerable<ValidationFinding> Deviants(S101DatasetView view, CheckRule rule, string type, string attribute)
+    private static IEnumerable<ValidationFinding> Deviants(S101DatasetView view, S158CheckRule rule, string type, string attribute)
     {
         var values = view.OfType(type).Select(f => (Feature: f, Value: S101ValidationIndex.Attribute(f, attribute).Value)).ToList();
         if (values.Select(v => v.Value).Distinct().Count() < 2) return [];
@@ -937,7 +937,7 @@ public static partial class S101DatasetRules
             $"{Describe(v.Feature)} has {attribute} {v.Value ?? "(none)"}; the dataset's other {type} features have {usual ?? "(none)"}."));
     }
 
-    private static IEnumerable<ValidationFinding> CompareEquipmentDates(S101DatasetView view, CheckRule rule, string sub, bool before)
+    private static IEnumerable<ValidationFinding> CompareEquipmentDates(S101DatasetView view, S158CheckRule rule, string sub, bool before)
     {
         var findings = new List<ValidationFinding>();
         foreach (var (structure, equipment) in S101ValidationIndex.For(view).Associated("StructureEquipment", "theStructure"))
@@ -977,7 +977,7 @@ public static partial class S101DatasetRules
         return Math.Sign(string.CompareOrdinal(a, b));
     }
 
-    private static IEnumerable<ValidationFinding> ContoursOutOfRange(S101DatasetView view, CheckRule rule, string areaType, bool checkMaximum)
+    private static IEnumerable<ValidationFinding> ContoursOutOfRange(S101DatasetView view, S158CheckRule rule, string areaType, bool checkMaximum)
     {
         var index = S101ValidationIndex.For(view);
         var skinCurves = index.CurveUsers(SkinOfTheEarth);
@@ -1010,7 +1010,7 @@ public static partial class S101DatasetRules
     }
 
     private static IEnumerable<ValidationFinding> Misoriented(
-        S101DatasetView view, CheckRule rule, string type, Func<S101FeatureView, bool> select, double limit, bool reciprocal)
+        S101DatasetView view, S158CheckRule rule, string type, Func<S101FeatureView, bool> select, double limit, bool reciprocal)
     {
         var cmf = S101SpatialGeometry.EffectiveCmf(view.Raw.StructureInfo);
         var findings = new List<ValidationFinding>();

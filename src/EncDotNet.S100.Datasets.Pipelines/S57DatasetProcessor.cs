@@ -832,8 +832,8 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
     /// applied.
     /// </description></item>
     /// <item><description>
-    /// The generic rules of <see cref="S101DatasetRules.Default"/> and its
-    /// FOID uniqueness check against the translated
+    /// The S-158:100 checks that replaced the former <c>S101-R-*</c> rules,
+    /// and S-158:101 FOID uniqueness, against the translated
     /// <see cref="S101Document"/> via the
     /// <see cref="S101DatasetView"/> façade — every finding produced
     /// here is rebadged with the prefix <c>"S101-as-S57/"</c> so
@@ -859,12 +859,22 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
             {
                 EnsureDecoder();
                 var view = S101DatasetView.From(_translatedDataset.Document, _decoder);
-                // Only the rules this pass ran before the S-158:101 checks
-                // were added: a translated S-57 cell isn't S-101 producer
-                // data, and the pass goes with #1825.
-                var post = new ValidationRuleSet<S101DatasetView>(S101DatasetRules.Default.Rules
-                    .Where(r => r.RuleId.StartsWith("S101-", StringComparison.Ordinal) || r == S101DatasetRules.FoidUniqueness))
-                    .Run(view);
+                // Only the checks this pass ran before the S-158 rule packs
+                // (the former S101-R-* rules and FOID uniqueness): a translated
+                // S-57 cell isn't S-101 producer data, and the pass goes with
+                // #1825.
+                var post = new ValidationRuleSet<S101DatasetView>(
+                [
+                    S158Part100Rules.FeatureTypeCodesDeclared,
+                    S158Part100Rules.AttributeCodesDeclared,
+                    S158Part100Rules.AttributeBindings,
+                    S158Part100Rules.ReferencesResolve,
+                    S158Part100Rules.RingsClosed,
+                    S158Part100Rules.CompositeCurveContinuity,
+                    S158Part100Rules.ListedValues,
+                    S158Part100Rules.CoordinatesInRange,
+                    S101DatasetRules.FoidUniqueness,
+                ]).Run(view);
                 _validationReport = ConcatReports.Concat(pre, post, rebadgePrefix: "S101-as-S57/");
             }
             else
