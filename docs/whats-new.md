@@ -23,6 +23,15 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Error checks on the general encoding rules.**
+  `S101DatasetRules` adds 21 of the 23 IHO S-158:101 Ed 1.1.0 Error checks
+  on the general encoding rules (S-101 DCEG §2): multiplicity of features,
+  mandatory attribute values (linked table `101_1004`), English information,
+  date ranges, colour patterns, updates that move the data coverage,
+  heights, feature names, scale minimums of aggregations and against the
+  optimum display scale, and service hours intervals. The SpatialQuality
+  checks `101_1010` and `101_1011` wait on the reader
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-158:101 Error checks on text placement and information types.**
   `S101DatasetRules` adds the 9 IHO S-158:101 Ed 1.1.0 Error checks on text
   placement and information types (S-101 DCEG §23–§24): text placement scale
@@ -44,6 +53,10 @@ month. For package versions and release assets, see
   shoreline constructions, shoreline construction surfaces on the skin of the
   earth, gate clearances, docks apart from the shoreline, and pontoons in
   the water ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-104 data coding format check.** `S104-R-1.2` now accepts only data
+  coding format 2 (regular grid) for a gridded `S104Dataset` and reports
+  format 3 (ungeorectified grid) as an Error, as S-104 Edition 2.0.0
+  Table 10-1 and Table 12-2 allow only format 2.
 - **S-158:101 Error checks on cultural features and landmarks.**
   `S101DatasetRules` adds the 14 IHO S-158:101 Ed 1.1.0 Error checks on
   cultural features and landmarks (S-101 DCEG §6–§7): built-up areas on land,

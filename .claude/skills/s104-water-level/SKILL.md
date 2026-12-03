@@ -107,7 +107,8 @@ description: |
    one format (regularly-gridded data)"; Table 12-2 "only value 2"; Table
    12-9 lists only regularGrid; §10.2.2.6 Positioning "not used in this
    edition"). Annex D-2.1's "format 2, 3 or 7" and §11.2.3's dcf8 example
-   contradict the tables; follow the tables. So curvilinear/mesh model
+   contradict the tables; follow the tables. `S104-R-1.2` reports any
+   other format on an `S104Dataset` as an Error. So curvilinear/mesh model
    water level can't be written at its own points (unlike S-111 DCF 3). It's
    refused (`RegridRequiredException`, reason
    `NetCdfWaterLevelGrid.PointSetRefusal`) unless the caller opts in with
