@@ -296,11 +296,12 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 69 of the 71 Critical checks, check `101_0005`
-(Warning) and 87 of the 214 Error checks (see
+(Warning) and 104 of the 214 Error checks (see
 [depths and hazards](#error-checks-on-depths-and-hazards),
 [tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures),
-[areas and lights](#error-checks-on-areas-and-lights)
-and [attributes](#error-checks-on-attributes)). The spatial
+[areas and lights](#error-checks-on-areas-and-lights),
+[attributes](#error-checks-on-attributes)
+and [natural features](#error-checks-on-natural-features)). The spatial
 checks build the geometry with NetTopologySuite in the
 cell's integer coordinates, with a tolerance of one unit (1/CMF, S-158:101
 §8).
@@ -443,6 +444,22 @@ information type has `RelatedFeatureId` `"info:{RCID}"` and no location.
 | `101_1396`, `101_1397`, `101_1398` | A surface, point or curve that covers and uncovers or is awash (`waterLevelEffect` 4 or 5) doesn't lie in a LandArea surface. A point or line on the coastline isn't in it. |
 | `101_1403`, `101_1404`, `101_1405` | No two `information` instances repeat a `fileReference`; each has a known `fileReference` or `text`; one with a `fileLocator` has a known `fileReference`. |
 | `101_1406`, `101_1407` | A `sectorLimit` with a known bearing on one limit has a different known bearing on the other. |
+
+#### Error checks on natural features
+
+The fifth batch is the 17 Error checks on natural features (S-101 DCEG §5),
+all implemented. Features share geometry as they do for the
+[tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures).
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_1108`, `101_1109`, `101_1129` | A Coastline shares geometry with a LandArea; it doesn't lie inside a LandArea surface, or run between two LandArea surfaces along a ShorelineConstruction or DryDock that isn't under construction, under reclamation or planned (`condition` 1, 3, 5); along a lava flow (LandRegion, `categoryOfLandRegion` 14) it has `natureOfSurface` 11. |
+| `101_1110` | No curve of a Coastline or ShorelineConstruction lies on a River, Canal, Lake, DockArea, DryDock or LockBasin and on no DepthArea, DredgedArea or UnsurveyedArea. |
+| `101_1116` | The boundary of a LandArea surface lies on the features of S-158:101 linked table `101_1116`: coastline and shoreline curves, inland water and other LandArea surfaces, and dry (`waterLevelEffect` 1, 2 or 6) causeways, wrecks, obstructions and the like. The limit of the DataCoverage counts too, since a cell cuts land there; up to 20 units of open boundary are allowed. |
+| `101_1117`, `101_1118` | A LandArea point or curve inside a LandArea surface lies in a Canal, Lake or River surface; an IslandGroup isn't named like a LandArea it aggregates. |
+| `101_1119`, `101_1120`, `101_1125` | A LandElevation curve and a Waterfall lie on land; a LandElevation point touches a LandArea or a Wreck dry at high water. |
+| `101_1121`, `101_1122`, `101_1127` | A River or Lake doesn't have the extent of a SeaAreaNamedWaterArea; a River, Canal or Lake lies in LandArea surfaces. |
+| `101_1133`, `101_1134`, `101_1135`, `101_1136` | An IceArea lies in LandArea, UnsurveyedArea and DepthArea surfaces; SlopingGround and a SlopeTopline lie on land; a Tideway lies in intertidal DepthAreas (`depthRangeMaximumValue` 0 m or less). |
 
 The Error checks of the other DCEG sections aren't implemented yet. The
 `s100` CLI has no command that lists the checks;
