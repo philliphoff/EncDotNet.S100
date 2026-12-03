@@ -1633,10 +1633,8 @@ not on palette or time step. A specification with no rule pack, such as S-401,
 reports that no rules are available and exits with code `0`. That's different
 from a dataset that was checked and passed.
 
-An S-57 cell is checked twice: once against S-57 rules for the fields that
-don't survive translation, and once against the S-101 rule pack after
-translation. Findings from the second pass have rule ids prefixed with
-`S101-as-S57/`. See [Bringing S-57 into the pipeline](s57-to-s101.md#validate-a-cell).
+An S-57 cell is checked against the IHO S-58 checks (rule ids `S58-<check>`)
+on the cell itself. See [Bringing S-57 into the pipeline](s57-to-s101.md#validate-a-cell).
 
 **An exchange set** (a folder with `CATALOG.XML`, the `CATALOG.XML` file, or a
 `.zip`) has each file's digital signature and checksum verified (S-100

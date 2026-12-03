@@ -150,10 +150,9 @@ public sealed class ValidateCommandTests
     [Fact]
     public void Validate_suppressing_all_rules_drops_findings_and_passes()
     {
-        // The S-57 cell is translated to S-101; its duplicate FOID is flagged
-        // by the "S101-as-S57/*" rule family as S-158:101 check 101_0005, a
-        // Warning, so it doesn't fail the run. Suppressing that family should
-        // leave no effective findings and flip the dataset to valid.
+        // The S-57 cell's findings are all S-58 checks ("S58-*"); its
+        // duplicate FOID is one of them. Suppressing that family should leave
+        // no effective findings and flip the dataset to valid (exit 0).
         var dir = Directory.CreateTempSubdirectory("s100-validate-").FullName;
         try
         {
@@ -163,11 +162,10 @@ public sealed class ValidateCommandTests
             using var baseline = JsonDocument.Parse(baselineOut);
             int baselineFindings = baseline.RootElement.GetProperty("findings").GetArrayLength();
             Assert.True(baselineFindings > 0, "Expected the duplicate FOID to be reported.");
-            Assert.False(baseline.RootElement.GetProperty("valid").GetBoolean());
-            Assert.Equal(0, baselineExit);
+            Assert.Equal(6, baselineExit);
 
             var (exit, stdout) = RunCapturingStdout(
-                ["validate", dataset, "--format", "json", "--suppress", "S101-as-S57/*"]);
+                ["validate", dataset, "--format", "json", "--suppress", "S58-*"]);
 
             using var doc = JsonDocument.Parse(stdout);
             var root = doc.RootElement;
@@ -196,7 +194,7 @@ public sealed class ValidateCommandTests
             // Suppress just one of the flagged rules; the zero compilation scale
             // (S58-1549, Critical) keeps it failing.
             int exit = CliApp.Build().Run(
-                ["validate", dataset, "--suppress", "S101-as-S57/S158-101-101_0005"], TestContext.Current.CancellationToken);
+                ["validate", dataset, "--suppress", "S58-560b"], TestContext.Current.CancellationToken);
             Assert.Equal(6, exit);
         }
         finally

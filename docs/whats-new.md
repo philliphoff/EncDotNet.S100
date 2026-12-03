@@ -6,6 +6,19 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-58 coverage, object and attribute checks; S-57 validation is S-58
+  only.** `S58Rules` adds the S-58 §3.2 and §3.4 Critical checks that run on
+  the parsed cell: features inside the data coverage, the skin of the earth
+  (groups, coverage, overlaps), prohibited and unknown object classes and
+  attributes, mandatory attributes, date formats, single values, shared
+  FOIDs, NEWOBJ virtual AtoNs, the file name and data structure, track and
+  route orientation, aids to navigation and their equipment, and master and
+  slave dates. Each fires on its IHO S-58 Ed 8.0 test cell. Breaking change:
+  `S57DatasetProcessor.Validate()` no longer runs the S-101 pack on the
+  translated cell, so S-57 reports have no `S101-as-S57/*` findings; S-57
+  cells are judged by S-58 alone. Production cells often fail check 507 (NOAA
+  cells leave out attributes such as NATQUA on SBDARE)
+  ([#1825](https://github.com/philliphoff/EncDotNet.S100/issues/1825)).
 - **S-158:101 checks for S-101 cells.** `S101DatasetRules` now implements
   IHO S-158:101 Ed 1.1.0 *ENC Validation Checks*: 52 of the 71 Critical
   checks, among them the skin-of-the-earth topology and coverage checks,

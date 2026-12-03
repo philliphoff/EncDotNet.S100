@@ -248,6 +248,22 @@ internal sealed class S58Cell
         return geometry;
     }
 
+    private readonly Dictionary<S57FeatureRecord, Geometry?> _validGeometries = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>
+    /// <see cref="Geometry(S57FeatureRecord)"/> when it is valid, else
+    /// <see langword="null"/>. Overlay and relate operations use this: they are
+    /// slow or fail on an invalid polygon, which the §3.1 checks report.
+    /// </summary>
+    public Geometry? ValidGeometry(S57FeatureRecord feature)
+    {
+        if (_validGeometries.TryGetValue(feature, out var cached)) return cached;
+        var geometry = Geometry(feature);
+        var valid = geometry is null || geometry is Point || geometry.IsValid ? geometry : null;
+        _validGeometries[feature] = valid;
+        return valid;
+    }
+
     private Geometry? PointGeometry(S57FeatureRecord feature)
     {
         var points = feature.SpatialPointers
@@ -274,6 +290,17 @@ internal sealed class S58Cell
             .Select(c => Factory.CreateLinearRing(c))
             .ToArray();
         return Factory.CreatePolygon(Factory.CreateLinearRing(shell), holes);
+    }
+
+    private readonly Dictionary<string, object?> _memo = new(StringComparer.Ordinal);
+
+    /// <summary>A value built once per cell and kept under <paramref name="key"/>.</summary>
+    public T Memo<T>(string key, Func<T> build)
+    {
+        if (_memo.TryGetValue(key, out var cached)) return (T)cached!;
+        var value = build();
+        _memo[key] = value;
+        return value;
     }
 
     /// <summary>The value of attribute <paramref name="acronym"/> on the feature, trimmed, or <see langword="null"/>.</summary>

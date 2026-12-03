@@ -862,21 +862,12 @@ To write your own rules, see
 
 ### Validate S-57 cells
 
-`S57DatasetProcessor` returns a report built from two passes:
-
-1. **On the S-57 cell**, `S58Rules.Default` runs the IHO S-58 Ed 8.0.0
-   checks (rule IDs `S58-<check>`) on the raw `EncDotNet.S57.S57Document`, such
-   as the `DSID`/`DSPM` checks, the mandatory meta objects and check 2000. See
-   [the S-57 README](../EncDotNet.S100.Datasets.S57/README.md#s-58-checks).
-2. **After translation**, `S101DatasetRules.Default` checks the translated
-   S-101 document. This pass runs only for a maritime cell. An inland cell is
-   translated into S-401, which has no rule pack (the S-101 pack checks S-101
-   clauses), so its report is the first pass only.
-
-The two reports are joined with finding order kept and counters summed. Rule
-IDs from the second pass get the prefix `S101-as-S57/`, so `S101-R-2.1` shows
-as `S101-as-S57/S101-R-2.1` and you can tell which stage a finding came from.
-Findings from the first pass keep their `S57-*` IDs.
+`S57DatasetProcessor.Validate()` runs `S58Rules.Default`, the IHO S-58 Ed
+8.0.0 checks (rule IDs `S58-<check>`), on the raw `EncDotNet.S57.S57Document`
+after its updates are applied, for maritime and inland cells alike. The S-101
+or S-401 translation isn't checked; translation problems are in the
+translation diagnostics. See
+[the S-57 README](../EncDotNet.S100.Datasets.S57/README.md#s-58-checks).
 
 ### ValidationRunner
 
