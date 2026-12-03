@@ -967,7 +967,10 @@ dataset.
 - **Safety Height**: bridge spans whose vertical clearance is missing or at
   or below this raise a navigation hazard alert (S-101 2.1.0 and later;
   default 20 m). It's in metres, or in feet for any other depth unit. Route
-  checks use the route's own air draft instead.
+  checks use the route's own **Air draft** plus **Required air gap** from
+  the Passage card instead: a span at or below it is under **Must review**,
+  and without an air draft every span is listed to check, with *Add an air
+  draft to check bridge spans* above the findings.
 - **Four-shade depth scheme**
 - **Highlight shallow-water dangers**
 - **Plain boundaries**
@@ -1490,11 +1493,11 @@ decimal degrees work too. A waypoint's menu has **Insert waypoint after** and
 A route needs only waypoints. The **Passage** card under the route's name holds
 optional values for the whole route: **Draft · squat**, **Speed** (over ground,
 in knots), **Departure** (empty uses the view time), **Required UKC** (static),
-**Vessel** (name, MMSI, IMO, call sign, length and beam) and **Cross-track**
+**Air draft** and **Required air gap** (static), **Vessel** (name, MMSI, IMO, call sign, length and beam) and **Cross-track**
 (one value for both sides, or `port / stbd`, in metres). A set field has a
 solid border; an empty one is dashed and reads **+ Add**. Type a value and
-press Enter, or clear a field to unset it. Draft, squat and UKC use the depth
-unit from Mariner Settings (feet for any unit other than metres). On a new
+press Enter, or clear a field to unset it. Draft, squat, UKC, air draft and
+air gap use the depth unit from Mariner Settings (feet for any unit other than metres). On a new
 route the card is one line; click it to open it.
 
 Every leg inherits the passage values. Click a leg to open its detail and give
@@ -1669,7 +1672,8 @@ opens as a **received** route:
 - An S-421 route can be drawn with its own S-421 portrayal (**Native**) or
   with the route tools (**Planning**). An RTZ route has no portrayal of its
   own, so it's drawn in Planning mode. **Check route** always draws Planning.
-- **Your check settings** (draft, squat, required UKC and departure) can
+- **Your check settings** (draft, squat, required UKC, air draft, air gap
+  and departure) can
   change. They're kept on this computer for the route, not written into it.
   Speed and cross-track limits stay as the file gives them.
 - Opening the same route again selects it; a newer edition replaces it. An

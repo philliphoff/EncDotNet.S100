@@ -6038,6 +6038,15 @@
   <data name="Routes_PassageStatic" xml:space="preserve">
     <value>static</value>
   </data>
+  <data name="Routes_PassageAirDraft" xml:space="preserve">
+    <value>Air draft</value>
+  </data>
+  <data name="Routes_PassageRequiredAirGap" xml:space="preserve">
+    <value>Required air gap</value>
+  </data>
+  <data name="Routes_SummaryAirDraftFormat" xml:space="preserve">
+    <value>air draft {0}</value>
+  </data>
   <data name="Routes_PassageVessel" xml:space="preserve">
     <value>Vessel</value>
   </data>
@@ -6194,6 +6203,9 @@
   <data name="Check_AddDraft" xml:space="preserve">
     <value>Add a draft to check clearance</value>
   </data>
+  <data name="Check_AddAirDraft" xml:space="preserve">
+    <value>Add an air draft to check bridge spans</value>
+  </data>
   <data name="Check_NoDraftVerdictNone" xml:space="preserve">
     <value>No findings for your settings</value>
   </data>
@@ -6274,6 +6286,12 @@
   </data>
   <data name="RouteCheck_S102ShoalInCorridor" xml:space="preserve">
     <value>S-102 depths shallower than the safety contour inside the cross-track limits</value>
+  </data>
+  <data name="RouteCheck_VerticalClearanceFormat" xml:space="preserve">
+    <value>clearance {0}</value>
+  </data>
+  <data name="RouteCheck_NoVerticalClearance" xml:space="preserve">
+    <value>no charted clearance</value>
   </data>
   <data name="RouteCheck_ToPortFormat" xml:space="preserve">
     <value>{0:0} m to port</value>

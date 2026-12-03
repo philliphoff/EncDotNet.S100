@@ -809,6 +809,9 @@ internal static partial class Strings
     public static string Tooltip_PassageDeparture => Get(nameof(Tooltip_PassageDeparture));
     public static string Routes_PassageRequiredUkc => Get(nameof(Routes_PassageRequiredUkc));
     public static string Routes_PassageStatic => Get(nameof(Routes_PassageStatic));
+    public static string Routes_PassageAirDraft => Get(nameof(Routes_PassageAirDraft));
+    public static string Routes_PassageRequiredAirGap => Get(nameof(Routes_PassageRequiredAirGap));
+    public static string Routes_SummaryAirDraftFormat => Get(nameof(Routes_SummaryAirDraftFormat));
     public static string Routes_PassageVessel => Get(nameof(Routes_PassageVessel));
     public static string Routes_PassageCrossTrack => Get(nameof(Routes_PassageCrossTrack));
     public static string Tooltip_PassageCrossTrack => Get(nameof(Tooltip_PassageCrossTrack));
@@ -1970,6 +1973,7 @@ internal static partial class Strings
     public static string Check_FooterNoData => Get(nameof(Check_FooterNoData));
     public static string Check_Computing => Get(nameof(Check_Computing));
     public static string Check_AddDraft => Get(nameof(Check_AddDraft));
+    public static string Check_AddAirDraft => Get(nameof(Check_AddAirDraft));
     public static string Check_NoDraftVerdictNone => Get(nameof(Check_NoDraftVerdictNone));
     public static string Tooltip_CheckRouteNoLegs => Get(nameof(Tooltip_CheckRouteNoLegs));
     public static string Check_ErrorFormat => Get(nameof(Check_ErrorFormat));
@@ -2022,6 +2026,8 @@ internal static partial class Strings
     public static string RouteCheck_CrossesS102Shoal => Get(nameof(RouteCheck_CrossesS102Shoal));
     public static string RouteCheck_S102ShoalInCorridor => Get(nameof(RouteCheck_S102ShoalInCorridor));
     public static string RouteCheck_ToPortFormat => Get(nameof(RouteCheck_ToPortFormat));
+    public static string RouteCheck_VerticalClearanceFormat => Get(nameof(RouteCheck_VerticalClearanceFormat));
+    public static string RouteCheck_NoVerticalClearance => Get(nameof(RouteCheck_NoVerticalClearance));
     public static string RouteCheck_ToStarboardFormat => Get(nameof(RouteCheck_ToStarboardFormat));
     public static string RouteCheck_OnTrack => Get(nameof(RouteCheck_OnTrack));
     public static string RouteCheck_LeastDepthFormat => Get(nameof(RouteCheck_LeastDepthFormat));

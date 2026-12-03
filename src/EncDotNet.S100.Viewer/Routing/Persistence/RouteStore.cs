@@ -185,6 +185,8 @@ internal static partial class RouteStore
             SpeedKnots = passage.SpeedKnots,
             Departure = passage.Departure,
             RequiredUkcMeters = passage.RequiredUkcMeters,
+            AirDraftMeters = passage.AirDraftMeters,
+            RequiredAirGapMeters = passage.RequiredAirGapMeters,
             PortCrossTrackMeters = passage.PortCrossTrackMeters,
             StarboardCrossTrackMeters = passage.StarboardCrossTrackMeters,
         };
@@ -309,6 +311,8 @@ internal static partial class RouteStore
         passage.SpeedKnots = document.SpeedKnots;
         passage.Departure = document.Departure;
         passage.RequiredUkcMeters = document.RequiredUkcMeters;
+        passage.AirDraftMeters = document.AirDraftMeters;
+        passage.RequiredAirGapMeters = document.RequiredAirGapMeters;
         passage.PortCrossTrackMeters = document.PortCrossTrackMeters;
         passage.StarboardCrossTrackMeters = document.StarboardCrossTrackMeters;
     }
