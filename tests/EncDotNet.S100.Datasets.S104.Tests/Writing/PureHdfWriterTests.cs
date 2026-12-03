@@ -104,6 +104,21 @@ public sealed class PureHdfWriterTests : IDisposable
         Assert.Throws<ArgumentException>(() => root.SetDataset("grid", [1f, 2f, 3f], 2, 2));
     }
 
+    [Fact]
+    public void RemoveAttribute_LeavesItOutOfTheFile()
+    {
+        var root = new Hdf5WriteGroup()
+            .SetAttribute("kept", 1)
+            .SetAttribute("removed", 2)
+            .RemoveAttribute("removed")
+            .RemoveAttribute("neverSet");
+
+        Assert.Equal(["kept"], root.Attributes.Keys);
+        using var file = PureHdfFile.Open(Write(root));
+        Assert.True(file.Root.AttributeExists("kept"));
+        Assert.False(file.Root.AttributeExists("removed"));
+    }
+
     private string Write(Hdf5WriteGroup root)
     {
         var path = Path.Combine(_directory, $"{Guid.NewGuid():N}.h5");

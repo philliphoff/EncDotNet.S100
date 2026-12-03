@@ -87,8 +87,14 @@ public sealed class QuirkScenarioTests : IDisposable
             "104ZZ00SPIT_GRD S104-R-4.2 Error",
         ],
 
-        // S-158:101 101_1023: a maximum display scale smaller than the optimum.
-        ["quirk-display-scales"] = ["101ZZ00SPIT5 S158-101-101_1023 Critical"],
+        // S-158:101 101_1004: the coastal cell's DataCoverage has no
+        // maximumDisplayScale; 101_1023: the harbour cell's maximum display
+        // scale is smaller than its optimum.
+        ["quirk-display-scales"] =
+        [
+            "101ZZ00SPIT3 S158-101-101_1004 Error",
+            "101ZZ00SPIT5 S158-101-101_1023 Critical",
+        ],
 
         // S-158:100 100_0021 and 100_0042: a spiked ring intersects itself.
         ["quirk-mixed-dimension-area"] =

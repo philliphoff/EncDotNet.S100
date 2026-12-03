@@ -329,17 +329,18 @@ public static partial class S101DatasetRules
     /// The attribute rows of a feature or information record, how to name it
     /// in a message and how to write a finding about it.
     /// </summary>
-    private sealed record AttributeOwner(string Name, IReadOnlyList<S101AttributeView> Rows, Func<string, ValidationFinding> Finding);
+    private sealed record AttributeOwner(string Name, string? Type, IReadOnlyList<S101AttributeView> Rows, Func<string, ValidationFinding> Finding);
 
     /// <summary>Every feature, then every information record, as an <see cref="AttributeOwner"/>.</summary>
     private static IEnumerable<AttributeOwner> AttributeOwners(S101DatasetView view, S158CheckRule rule)
     {
         foreach (var f in view.Features)
-            yield return new AttributeOwner(Describe(f), f.Attributes, message => rule.Finding(view, f, message));
+            yield return new AttributeOwner(Describe(f), f.FeatureTypeAcronym, f.Attributes, message => rule.Finding(view, f, message));
         var doc = view.Raw;
         foreach (var info in doc.InformationTypes.Values)
         {
-            var type = doc.InformationTypeCatalogue.TryGetValue(info.InformationTypeCode, out var acronym) ? acronym : "Information";
+            var known = doc.InformationTypeCatalogue.TryGetValue(info.InformationTypeCode, out var acronym);
+            var type = known ? acronym : "Information";
             var rows = info.Attributes
                 .Select(a => new S101AttributeView
                 {
@@ -351,7 +352,7 @@ public static partial class S101DatasetRules
                 })
                 .ToList();
             var related = $"info:{info.RecordId}";
-            yield return new AttributeOwner($"{type} record {info.RecordId}", rows, message => rule.RecordFinding(view, related, message));
+            yield return new AttributeOwner($"{type} record {info.RecordId}", known ? acronym : null, rows, message => rule.RecordFinding(view, related, message));
         }
     }
 

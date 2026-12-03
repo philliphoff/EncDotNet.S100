@@ -126,6 +126,16 @@ public sealed class Hdf5WriteGroup
     public Hdf5WriteGroup SetEnumAttribute<TEnum>(string name, TEnum value)
         where TEnum : struct, Enum => SetAttributeValue(name, value);
 
+    /// <summary>Removes an attribute, if the group has one with the name.</summary>
+    /// <param name="name">The attribute's name.</param>
+    /// <returns>This group.</returns>
+    public Hdf5WriteGroup RemoveAttribute(string name)
+    {
+        ValidateName(name);
+        _attributes.Remove(name);
+        return this;
+    }
+
     /// <summary>Adds or replaces a one-dimensional string dataset.</summary>
     /// <param name="name">The dataset's name, without a <c>/</c>.</param>
     /// <param name="values">The strings, written as variable-length UTF-8.</param>
