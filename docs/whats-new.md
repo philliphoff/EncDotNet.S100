@@ -17,6 +17,12 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Error checks on ports.** `S101DatasetRules` adds the 14 IHO
+  S-158:101 Ed 1.1.0 Error checks on ports (S-101 DCEG §8): coastlines
+  between finished land areas, pile categories, dykes and dams with their
+  shoreline constructions, shoreline construction surfaces on the skin of the
+  earth, gate clearances, docks apart from the shoreline, and pontoons in
+  the water ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-158:101 Error checks on cultural features and landmarks.**
   `S101DatasetRules` adds the 14 IHO S-158:101 Ed 1.1.0 Error checks on
   cultural features and landmarks (S-101 DCEG §6–§7): built-up areas on land,
