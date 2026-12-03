@@ -23,6 +23,23 @@ public sealed class SurfaceCurrentCoverage
     /// <summary>Number of grid points in the longitudinal direction (columns).</summary>
     public required int NumPointsLongitudinal { get; init; }
 
+    /// <summary>
+    /// <c>true</c> when the instance declares <c>dataOffsetCode</c> 5 and
+    /// stores its values at the cell centres in the reduced form, one row and
+    /// one column smaller than its <c>numPointsLatitudinal</c> by
+    /// <c>numPointsLongitudinal</c> grid (S-111 Ed 2.0.0 §7.9).
+    /// </summary>
+    /// <remarks>
+    /// <see cref="S111DatasetReader"/> then reads the cell centres as the grid
+    /// points: <see cref="OriginLatitude"/> and <see cref="OriginLongitude"/>
+    /// are the declared origin plus half a spacing, and
+    /// <see cref="NumPointsLatitudinal"/> and <see cref="NumPointsLongitudinal"/>
+    /// the declared counts minus one, so each point stands for its cell like
+    /// any other grid point. <c>false</c> for values at the grid points,
+    /// including a file that declares 5 with a full-size <c>values</c> array.
+    /// </remarks>
+    public bool PointsAtCellCentres { get; init; }
+
     /// <summary>Start sequence describing the origin corner of the grid (e.g. "0,0").</summary>
     public string? StartSequence { get; init; }
 

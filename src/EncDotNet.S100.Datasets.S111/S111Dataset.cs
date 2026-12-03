@@ -92,22 +92,24 @@ public sealed class S111Dataset
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The code is reported, not applied: whatever it says, the reader puts
-    /// value <c>(row, column)</c> at <c>gridOrigin + index × gridSpacing</c>,
+    /// Absent or <c>1</c> is the default convention: value
+    /// <c>(row, column)</c> is at <c>gridOrigin + index × gridSpacing</c>,
     /// with <c>numPointsLatitudinal</c> by <c>numPointsLongitudinal</c>
     /// values, each point standing for the cell around it (§7.9), so the
     /// extent is <see cref="EncDotNet.S100.Pipelines.Coverage.GridMetadata.GetCellExtent"/>.
     /// </para>
     /// <para>
-    /// Absent or <c>1</c> is that convention (§7.9). Code <c>5</c> could
-    /// instead mean values at the centres of the cells between the grid
-    /// points, with a <c>values</c> array one row and one column smaller
-    /// (S-104 Ed 2.0.0 §10.2.2.7, Note), but producers don't write it that
-    /// way: the S-164 S-104 and S-111 test datasets declare <c>5</c> on the
-    /// feature container with a full <c>values</c> array, as S-102 Ed 3.0.0
-    /// does with the origin at the centre of the first cell (§4.4.1,
-    /// Figure 4-5). Shifting such grids by half a cell would misplace them.
-    /// Codes <c>2</c> to <c>4</c> aren't allowed in S-111 (Table 12-2 row 14).
+    /// Code <c>5</c> puts the values at the centres of the cells between the
+    /// grid points, with a <c>values</c> array one row and one column smaller
+    /// (§7.9; S-104 Ed 2.0.0 §10.2.2.7, Note). The reader reads that reduced
+    /// form at the cell centres (see <see cref="SurfaceCurrentCoverage.PointsAtCellCentres"/>).
+    /// A full-size array with code <c>5</c> is read at the grid points, as
+    /// for code <c>1</c>: the S-164 S-104 and S-111 test datasets declare
+    /// <c>5</c> on the feature container with a full <c>values</c> array, as
+    /// S-102 Ed 3.0.0 does with the origin at the centre of the first cell
+    /// (§4.4.1, Figure 4-5), and shifting such grids by half a cell would
+    /// misplace them. Codes <c>2</c> to <c>4</c> aren't allowed in S-111
+    /// (Table 12-2 row 14) and are read like <c>1</c>.
     /// </para>
     /// </remarks>
     public int? DataOffsetCode { get; init; }

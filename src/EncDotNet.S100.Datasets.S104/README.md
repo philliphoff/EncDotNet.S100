@@ -311,9 +311,16 @@ NetCDF model output, and `s100 s104 convert` calls it (see
   metadata and the catalog's dataset bounds report the same box, and a pick
   or `sample` finds the nearest grid point anywhere inside it.
   `S104Dataset.DataOffsetCode` reports a `dataOffsetCode` from the
-  `WaterLevel` container or an instance, but the grid is read the same way
-  whatever it is: the S-164 test datasets declare 5 with a value at every
-  grid point, as S-102 does, so the code doesn't move the points.
+  `WaterLevel` container or else an instance. Code 5 with a `values` array one
+  row and one column smaller than `numPointsLatitudinal` by
+  `numPointsLongitudinal` is the cell-centre form (§7.9.1; S-104 Ed 2.0.0
+  §10.2.2.7, Note): the reader reads the cell centres as the grid, with the
+  origin moved half a spacing north-east and one point fewer each way, and
+  sets `WaterLevelCoverage.PointsAtCellCentres`. The extent is then the declared grid
+  points' box. It checks the first time step's `values` shape without
+  reading the values. Any other code or shape is read
+  with the values at the grid points: the S-164 test datasets declare 5
+  with a value at every grid point, as S-102 does, so they read as before.
 - **`S104CoverageStyle`**: the SoundCharts portrayal of water level: the
   palette, station symbols, instruction builders, isoline interval and label
   formats. See [Portrayal](#portrayal).
@@ -441,8 +448,10 @@ foreach (var finding in report.Findings)
 
 | Rule ID | Severity | Checks |
 |---------|----------|--------|
-| `S104-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. |
+| `S104-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. A cell-centre grid (code 5, one row and one column fewer) passes, since the reader reads it at the cell centres. |
 | `S104-R-1.2` | Error | `DataCodingFormat` is a supported gridded format: 2 or 3. |
+| `S104-R-1.3` | Warning | `DataOffsetCode`, when set, is 1 (lower left) or 5 (barycentre of cell); other cell corners aren't allowed (Table 12-2 row 14). |
+| `S104-R-1.4` | Info | A grid that declares `DataOffsetCode` 5 has (`numPointsLatitudinal` − 1) × (`numPointsLongitudinal` − 1) values at the cell centres. One finding per instance read at its grid points instead; the S-164 test datasets and NOAA's S-104 files report it. |
 | `S104-R-2.1` | Warning | `Coverages` are in strictly increasing `TimePoint` order. One finding at the first violation. |
 | `S104-R-2.2` | Warning | The intervals between `TimePoint`s are within ±10% of the median interval. Skipped when there are fewer than three coverages. |
 | `S104-R-3.1` | Warning | `MethodWaterLevelProduct` is set when there's more than one coverage. |
