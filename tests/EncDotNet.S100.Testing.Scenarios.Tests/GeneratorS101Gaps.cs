@@ -5,7 +5,10 @@ namespace EncDotNet.S100.Testing.Scenarios.Tests;
 /// scenario validation tests leave them out: adjacent areas don't share
 /// their boundary curves (<c>101_0001</c>), the cells have no
 /// NavigationalSystemOfMarks (<c>101_1056</c>), and some soundings fall
-/// outside the depth areas (<c>101_1409</c>).
+/// outside the depth areas (<c>101_1409</c>). Of the Error checks, some
+/// soundings equal the minimum depth of their area (<c>101_1197</c>), and
+/// wrecks and obstructions shoaler than their depth area have no
+/// <c>expositionOfSounding</c> (<c>101_1241</c>, <c>101_1255</c>).
 /// </summary>
 internal static class GeneratorS101Gaps
 {
@@ -13,6 +16,9 @@ internal static class GeneratorS101Gaps
     {
         "S158-101-101_0001",
         "S158-101-101_1056",
+        "S158-101-101_1197",
+        "S158-101-101_1241",
+        "S158-101-101_1255",
         "S158-101-101_1409",
     };
 

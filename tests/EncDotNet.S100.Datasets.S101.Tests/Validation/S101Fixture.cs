@@ -20,6 +20,9 @@ internal sealed class S101Fixture
 {
     public const double Cmf = 10_000_000;
 
+    /// <summary>The Z coordinate multiplication factor (DSSI <c>CMFZ</c>).</summary>
+    public const double CmfZ = 100;
+
     private readonly Dictionary<string, ushort> _featureCodes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ushort> _attributeCodes = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ushort> _associationCodes = new(StringComparer.Ordinal);
@@ -78,7 +81,7 @@ internal sealed class S101Fixture
             RecordId = id,
             Y = (int)Math.Round(lat * Cmf),
             X = (int)Math.Round(lon * Cmf),
-            Z = depth is { } z ? (int)Math.Round(z * Cmf) : null,
+            Z = depth is { } z ? (int)Math.Round(z * CmfZ) : null,
             RecordVersion = 1,
             UpdateInstruction = S101UpdateInstruction.Insert,
         };
@@ -92,7 +95,7 @@ internal sealed class S101Fixture
         _multiPoints[id] = new S101MultiPointRecord
         {
             RecordId = id,
-            Points = [.. soundings.Select(s => ((int)Math.Round(s.Lat * Cmf), (int)Math.Round(s.Lon * Cmf), (int)Math.Round(s.Depth * Cmf)))],
+            Points = [.. soundings.Select(s => ((int)Math.Round(s.Lat * Cmf), (int)Math.Round(s.Lon * Cmf), (int)Math.Round(s.Depth * CmfZ)))],
             RecordVersion = 1,
             UpdateInstruction = S101UpdateInstruction.Insert,
         };
@@ -266,7 +269,7 @@ internal sealed class S101Fixture
             {
                 CoordinateMultiplicationFactorX = (uint)Cmf,
                 CoordinateMultiplicationFactorY = (uint)Cmf,
-                CoordinateMultiplicationFactorZ = 100,
+                CoordinateMultiplicationFactorZ = (uint)CmfZ,
             },
             FeatureTypeCatalogue = catalogues["FTCS"],
             AttributeTypeCatalogue = catalogues["ATCS"],
