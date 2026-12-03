@@ -210,15 +210,19 @@ public sealed class S111ConvertCommandTests : IDisposable
     }
 
     [Theory]
-    [InlineData("curvilinear")]
-    [InlineData("unstructured")]
+    [InlineData("staggered")]
+    [InlineData("no-angle")]
+    [InlineData("s-levels")]
+    [InlineData("siglay")]
     [InlineData("sigma")]
     public void Unsupported_grids_and_levels_exit_4(string kind)
     {
         var input = kind switch
         {
-            "curvilinear" => WriteCurvilinearWaterLevelNetCdf4(PathFor("roms.nc")),
-            "unstructured" => WriteUnstructuredWaterLevelNetCdf4(PathFor("fvcom.nc")),
+            "staggered" => WriteCurvilinearCurrentNetCdf4(PathFor("roms.nc"), new CurvilinearLayout { BadStagger = true }),
+            "no-angle" => WriteCurvilinearCurrentNetCdf4(PathFor("roms.nc"), new CurvilinearLayout { Velocity = CurvilinearVelocity.GridXy, WithAngle = false }),
+            "s-levels" => WriteCurvilinearCurrentNetCdf4(PathFor("roms.nc"), new CurvilinearLayout { Levels = CurvilinearLevels.SRho }),
+            "siglay" => WriteFvcomCurrentNetCdf3(PathFor("fvcom.nc"), sigmaLayers: true),
             _ => WriteCurrentFileNetCdf4(PathFor("sigma.nc"), new CurrentLayout { Levels = CurrentLevels.Sigma }),
         };
 
@@ -226,6 +230,96 @@ public sealed class S111ConvertCommandTests : IDisposable
 
         Assert.Equal(4, exit);
         Assert.StartsWith("Not supported:", stderr);
+    }
+
+    [Fact]
+    public void A_ROMS_grid_is_written_at_its_own_points_in_data_coding_format_3()
+    {
+        var input = WriteCurvilinearCurrentNetCdf4(PathFor("roms.nc"));
+        var output = PathFor("roms.h5");
+
+        var (exit, stdout, stderr) = Run(["s111", "convert", input, "-o", output, "--depth", "0"]);
+
+        Assert.Equal(0, exit);
+        Assert.Equal(string.Empty, stdout);
+        Assert.Contains("3 time step(s) of 'u' and 'v' at 11 points", stderr);
+        Assert.Contains(
+            "Data coding format 3 (ungeorectified grid): the file's currents are on a curvilinear grid (2-D lat_rho, lon_rho), written at the model's own points without interpolation; " +
+            "u and v averaged from their staggered points to the rho points, turned from the grid's axes to east and north by the grid angle.",
+            stderr);
+        var dataset = ReadPoints(output);
+        Assert.Equal(3, dataset.DataCodingFormat);
+        Assert.Equal(11, dataset.Stations.Count);
+        Assert.Equal(0f, dataset.SurfaceCurrentDepth);
+        Assert.Contains("not interpolated", dataset.MethodCurrentsProduct);
+    }
+
+    [Fact]
+    public void A_regular_grid_says_it_is_written_in_data_coding_format_2()
+    {
+        var (exit, _, stderr) = Run(["s111", "convert", WriteCurrentFileNetCdf4(PathFor("uv.nc")), "-o", PathFor("uv.h5"), "--depth", "0"]);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("Data coding format 2 (regular grid): the file's grid is a regular latitude/longitude grid", stderr);
+    }
+
+    [Fact]
+    public void A_UGRID_mesh_is_cropped_to_the_points_in_the_bbox()
+    {
+        var input = WriteUgridCurrentNetCdf3(PathFor("ugrid.nc"));
+        var output = PathFor("ugrid.h5");
+
+        var (exit, _, stderr) = Run(["s111", "convert", input, "-o", output, "--bbox", "-1.5,50.0,-1.2,50.2"]);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("at 3 points", stderr);
+        Assert.Contains("an unstructured mesh (mesh_face_lat, mesh_face_lon along one dimension)", stderr);
+        Assert.Equal(3, ReadPoints(output).Stations.Count);
+    }
+
+    [Fact]
+    public void FVCOM_Itime_and_Itime2_give_exact_even_time_steps()
+    {
+        // FVCOM's float32 modified Julian days drift by minutes; its integer
+        // Itime and Itime2 are exact.
+        var input = WriteFvcomCurrentNetCdf3(PathFor("fvcom.nc"), timeVariables: FvcomTimeVariables.Integer, floatTime: true);
+        var output = PathFor("fvcom.h5");
+
+        var (exit, _, stderr) = Run(["s111", "convert", input, "-o", output, "--depth", "0"]);
+
+        Assert.True(exit == 0, stderr);
+        var station = ReadPoints(output).Stations[0];
+        Assert.Equal(EncDotNet.S100.TestSupport.NetCdfFixtures.Run, station.StartTime);
+        Assert.Equal(EncDotNet.S100.TestSupport.NetCdfFixtures.Run.AddHours(2), station.EndTime);
+        Assert.Equal(TimeSpan.FromHours(1), station.TimeRecordInterval);
+
+        var (floatExit, _, floatError) = Run(["s111", "convert", WriteFvcomCurrentNetCdf3(PathFor("float.nc"), floatTime: true), "-o", PathFor("float.h5"), "--depth", "0"]);
+        Assert.NotEqual(0, floatExit);
+        Assert.Contains("--step", floatError);
+    }
+
+    [Fact]
+    public void A_bbox_with_no_point_exits_2()
+    {
+        var input = WriteUgridCurrentNetCdf3(PathFor("ugrid.nc"));
+        var output = PathFor("x.h5");
+
+        var (exit, _, stderr) = Run(["s111", "convert", input, "-o", output, "--bbox", "2,51,3,52"]);
+
+        Assert.Equal(2, exit);
+        Assert.StartsWith("Error: --bbox 2,51,3,52 holds no point; the file's 5 points span", stderr);
+        Assert.False(File.Exists(output));
+    }
+
+    [Fact]
+    public void Curvilinear_velocity_of_unknown_direction_exits_2()
+    {
+        var input = WriteCurvilinearCurrentNetCdf4(PathFor("roms.nc"), new CurvilinearLayout { Velocity = CurvilinearVelocity.Unnamed });
+
+        var (exit, _, stderr) = Run(["s111", "convert", input, "-o", PathFor("x.h5"), "--u-variable", "u", "--v-variable", "v", "--depth", "0"]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("sea_water_x_velocity", stderr);
     }
 
     [Fact]
@@ -280,6 +374,12 @@ public sealed class S111ConvertCommandTests : IDisposable
         var dataset = S111DatasetReader.Read(file);
         _ = dataset.Coverages.Select(coverage => coverage.Values).ToList();
         return dataset;
+    }
+
+    private static S111StationSeriesDataset ReadPoints(string path)
+    {
+        using var file = PureHdfFile.Open(path);
+        return Assert.IsType<S111DatasetData.StationSeries>(S111DatasetReader.ReadAny(file)).Dataset;
     }
 
     private static (int Exit, string Stdout, string Stderr) Run(string[] args)

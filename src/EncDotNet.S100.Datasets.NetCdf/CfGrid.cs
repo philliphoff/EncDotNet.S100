@@ -41,15 +41,33 @@ internal static class CfGrid
             ?? Best(v => string.Equals(v.GetText("axis"), axisLetter, StringComparison.OrdinalIgnoreCase) && !IsProjected(v));
     }
 
+    /// <summary>
+    /// Whether <paramref name="variable"/> holds latitudes or longitudes
+    /// (<paramref name="axis"/>): by <c>standard_name</c>, by CF units, or as
+    /// a coordinate variable with that <c>axis</c> (CF §4.1, §4.2).
+    /// </summary>
+    internal static bool IsAxis(NetCdfVariable variable, Axis axis)
+    {
+        if (!variable.IsNumeric || IsProjected(variable))
+            return false;
+
+        string standardName = axis == Axis.Latitude ? "latitude" : "longitude";
+        string axisLetter = axis == Axis.Latitude ? "Y" : "X";
+        string[] units = axis == Axis.Latitude ? LatitudeUnits : LongitudeUnits;
+        return string.Equals(variable.GetText("standard_name"), standardName, StringComparison.Ordinal)
+            || units.Contains(variable.GetText("units")?.ToLowerInvariant())
+            || (variable.IsCoordinateVariable && string.Equals(variable.GetText("axis"), axisLetter, StringComparison.OrdinalIgnoreCase));
+    }
+
     internal static bool IsProjected(NetCdfVariable variable) =>
         variable.GetText("standard_name") is "projection_x_coordinate" or "projection_y_coordinate" or "grid_latitude" or "grid_longitude";
 
-    internal static void RequireOneDimensional(NetCdfVariable latitude, NetCdfVariable longitude)
+    internal static void RequireOneDimensional(NetCdfVariable latitude, NetCdfVariable longitude, string? unsupportedNote = null)
     {
         if (latitude.Dimensions.Count >= 2 || longitude.Dimensions.Count >= 2)
         {
             throw new UnsupportedGridException(
-                $"The grid is curvilinear: latitude and longitude are 2-D variables ({latitude}, {longitude}). Only regular latitude/longitude grids, with 1-D latitude and longitude coordinates, are supported.");
+                $"The grid is curvilinear: latitude and longitude are 2-D variables ({latitude}, {longitude}). Only regular latitude/longitude grids, with 1-D latitude and longitude coordinates, are supported.{unsupportedNote}");
         }
 
         if (latitude.Dimensions.Count != 1 || longitude.Dimensions.Count != 1)
@@ -88,8 +106,10 @@ internal static class CfGrid
     /// The 1-D latitude and longitude coordinates of a regular grid. Refuses
     /// a file without them, a curvilinear grid (2-D coordinates) and an
     /// unstructured mesh (both along one node dimension).
+    /// <paramref name="unsupportedNote"/>, when given, ends the message
+    /// refusing a curvilinear grid or a mesh (say why the caller can't use one).
     /// </summary>
-    internal static (NetCdfVariable Latitude, NetCdfVariable Longitude) FindRegularAxes(NetCdfFile file)
+    internal static (NetCdfVariable Latitude, NetCdfVariable Longitude) FindRegularAxes(NetCdfFile file, string? unsupportedNote = null)
     {
         var latitude = FindAxis(file, Axis.Latitude);
         var longitude = FindAxis(file, Axis.Longitude);
@@ -101,12 +121,12 @@ internal static class CfGrid
                 $"so it isn't a CF latitude/longitude grid. Variables found: {ListVariables(file)}.");
         }
 
-        RequireOneDimensional(latitude, longitude);
+        RequireOneDimensional(latitude, longitude, unsupportedNote);
         if (string.Equals(latitude.Dimensions[0].Name, longitude.Dimensions[0].Name, StringComparison.Ordinal))
         {
             throw new UnsupportedGridException(
                 $"The grid is an unstructured mesh: latitude and longitude ({latitude}, {longitude}) run along the same dimension, as FVCOM and ADCIRC nodes do. " +
-                "Only regular latitude/longitude grids, with 1-D latitude and longitude along their own dimensions, are supported.");
+                $"Only regular latitude/longitude grids, with 1-D latitude and longitude along their own dimensions, are supported.{unsupportedNote}");
         }
 
         return (latitude, longitude);
@@ -136,12 +156,13 @@ internal static class CfGrid
         NetCdfVariable latitude,
         NetCdfVariable longitude,
         out int latitudeIndex,
-        out int longitudeIndex)
+        out int longitudeIndex,
+        string? unsupportedNote = null)
     {
         if (variable.FindAttribute("mesh") is not null || variable.FindAttribute("location") is not null)
         {
             throw new UnsupportedGridException(
-                $"Variable '{variable.Name}' is on an unstructured (UGRID) mesh ('mesh'/'location' attributes). Only regular latitude/longitude grids are supported.");
+                $"Variable '{variable.Name}' is on an unstructured (UGRID) mesh ('mesh'/'location' attributes). Only regular latitude/longitude grids are supported.{unsupportedNote}");
         }
 
         latitudeIndex = IndexOf(variable, latitude.Dimensions[0]);
@@ -168,11 +189,34 @@ internal static class CfGrid
     /// <paramref name="subject"/> names what the variable holds in messages,
     /// such as "the water levels".
     /// </summary>
+    /// <remarks>
+    /// FVCOM's integer <c>Itime</c> and <c>Itime2</c>, when well formed along
+    /// one of the variable's dimensions, give exact times and are preferred
+    /// over the float <c>time</c>, whatever it says (float32 modified Julian
+    /// days resolve only 337.5 s). A file with <c>Itime</c> or <c>Itime2</c>
+    /// that can't be read falls back to the <c>Times</c> strings, then to the
+    /// CF time coordinate; so does a file whose CF time coordinate is missing
+    /// or has units this reader can't parse. Other files are read from the CF
+    /// time coordinate alone (<see cref="FvcomTimes"/>).
+    /// </remarks>
     internal static (IReadOnlyList<DateTime> Times, int TimeIndex) ReadVariableTimes(NetCdfFile file, NetCdfVariable variable, string subject)
     {
-        var time = FindTime(file)
-            ?? throw new CfConventionsException(
+        if (FvcomTimes.ReadIntegerTimes(file, variable) is { } integerTimes)
+            return integerTimes;
+
+        var time = FindTime(file);
+        if ((FvcomTimes.HasIntegerTimes(file) || !HasReadableUnits(time)) &&
+            FvcomTimes.ReadTimeStrings(file, variable) is { } stringTimes)
+        {
+            return stringTimes;
+        }
+
+        if (time is null)
+        {
+            throw new CfConventionsException(
                 $"The file has no time coordinate this reader recognises (standard_name 'time', axis 'T', or units '<unit> since <time>'), so {subject} have no valid time. Variables found: {ListVariables(file)}.");
+        }
+
         var times = ReadTimes(file, time);
         if (times.Count == 0)
         {
@@ -273,6 +317,22 @@ internal static class CfGrid
         }
 
         return layout.Normalize(values);
+    }
+
+    private static bool HasReadableUnits(NetCdfVariable? time)
+    {
+        if (time?.GetText("units") is not { } units)
+            return false;
+
+        try
+        {
+            CfTimeUnits.Parse(units, time.GetText("calendar"));
+            return true;
+        }
+        catch (CfConventionsException)
+        {
+            return false;
+        }
     }
 
     internal static NetCdfVariable? FindTime(NetCdfFile file)

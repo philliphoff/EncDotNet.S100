@@ -58,7 +58,7 @@ public sealed class QuirkScenarioTests : IDisposable
         foreach (var entry in exchangeSet.Datasets)
         {
             using var dataset = await entry.OpenAsync(TestContext.Current.CancellationToken);
-            foreach (var finding in dataset.Validate()!.Findings)
+            foreach (var finding in dataset.Validate()!.Findings.Where(f => !GeneratorS101Gaps.Contains(f.RuleId)))
             {
                 findings.Add($"{System.IO.Path.GetFileNameWithoutExtension(entry.Metadata.RelativePath)} {finding.RuleId} {finding.Severity}");
             }
@@ -87,9 +87,19 @@ public sealed class QuirkScenarioTests : IDisposable
             "104ZZ00SPIT_GRD S104-R-4.2 Error",
         ],
 
+        // S-158:101 101_1023: a maximum display scale smaller than the optimum.
+        ["quirk-display-scales"] = ["101ZZ00SPIT5 S158-101-101_1023 Critical"],
+
+        // S-158:100 100_0021 and 100_0042: a spiked ring intersects itself.
+        ["quirk-mixed-dimension-area"] =
+        [
+            "101ZZ00SPIT5 S158-100-100_0021 Critical",
+            "101ZZ00SPIT5 S158-100-100_0042 Critical",
+        ],
+
         // Not noticed by any rule: a missing or different S-102 datum,
-        // inverted or missing display scales, no-data holes, a spiked ring,
-        // and two same-band cells that disagree.
+        // missing display scales, no-data holes, and two same-band cells that
+        // disagree.
     };
 
     [Theory]

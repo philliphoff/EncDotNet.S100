@@ -458,25 +458,38 @@ Errors:
 | `ArgumentException` | An option is out of range: an unknown vertical datum code, a data dynamicity other than 1, 2, 3 or 5, a negative trend threshold, a step that isn't positive, or a time range or box the wrong way round. |
 | `GridConversionException` | The times or area hold nothing, the times are uneven or out of order, the step can't be kept or written, or every height kept is missing. `Error` says which. The message names what to change in the options' terms; `Detail`, `SuggestedStep` and `Bounds` let a host word it with its own option names, as `s100 s104 convert` does. |
 
-Grids the reader can't handle (curvilinear, unstructured, projected, several
-levels) fail earlier, in `NetCdfWaterLevelGrid`, with
-`UnsupportedGridException` or `NotSupportedException`.
+Grids the reader can't handle (projected, several levels, a mesh without
+connectivity) fail earlier, in `NetCdfWaterLevelGrid`, with
+`UnsupportedGridException` or `NotSupportedException`. S-104 Edition 2.0.0
+allows only data coding format 2, a regular grid (Table 10-1, Table 12-2), so
+a curvilinear grid or mesh is converted only when the grid is opened with a
+regrid cell size (`NetCdfWaterLevelGridOptions.RegridCellSize`); without one
+it throws `RegridRequiredException`. A regridded grid converts like any other:
+the heights, and so the trends, are the interpolated ones, and
+`methodWaterLevelProduct` adds how they were interpolated and the cell size.
+S-104 has no attribute for how a producer made its grid (`interpolationType`,
+Table 12-2 row 13, is for readers and allows only nearest neighbour), so
+`methodWaterLevelProduct` (row 8) is where it's said.
 
 The time selection, cropping and issue-time rules are shared, internally,
 with `NetCdfCurrentConverter`.
 
 ## Convert NetCDF currents to S-111
 
-`NetCdfCurrentConverter` (namespace `.Conversion`) turns surface currents on
-a regular latitude/longitude grid, read by `NetCdfCurrentGrid`, into an S-111
-Edition 2.0.0 regular-grid dataset (data coding format 2), ready for
-`S111GriddedWriter`. `s100 s111 convert` is a thin caller of it
+`NetCdfCurrentConverter` (namespace `.Conversion`) turns surface currents
+read by `NetCdfCurrentGrid` into an S-111 Edition 2.0.0 dataset: a regular
+latitude/longitude grid into data coding format 2 (regular grid), for
+`S111GriddedWriter`; a curvilinear grid or an unstructured mesh into data
+coding format 3 (ungeorectified grid) at the model's own points, for
+`S111UngeorectifiedGridWriter`. S-111 defines format 3 for ungeorectified
+grids, curvilinear and triangular grids among them, and point sets (clause
+3, Table 10-1), so nothing is interpolated. `s100 s111 convert` is a thin
+caller of it
 ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 
 ```csharp
 using EncDotNet.S100.Datasets.NetCdf;
 using EncDotNet.S100.Datasets.Pipelines.Conversion;
-using EncDotNet.S100.Datasets.S111.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
 using EncDotNet.S100.Pipelines;
 
@@ -489,8 +502,9 @@ var result = NetCdfCurrentConverter.Convert(grid, new S111ConversionOptions
     SourceName = "uv.nc",
 });
 
-PureHdfWriter.Write(S111GriddedWriter.Encode(result.Dataset), "111ZZ00UV.h5");
-Console.WriteLine($"{result.Times.Count} steps at {result.Depth} m, issued {result.IssueTime:u} ({result.IssueTimeSource})");
+// Encode picks the writer for the data coding format: 2 for a regular grid, 3 for points.
+PureHdfWriter.Write(result.Encode(), "111ZZ00UV.h5");
+Console.WriteLine($"Format {result.DataCodingFormat}, {result.NodeCount} nodes, {result.Times.Count} steps at {result.Depth} m, issued {result.IssueTime:u} ({result.IssueTimeSource})");
 ```
 
 - **Values.** Speeds in knots, rounded to 0.01 kn, and directions in degrees
@@ -504,7 +518,17 @@ Console.WriteLine($"{result.Times.Count} steps at {result.Depth} m, issued {resu
   (Table 12-1, Table 12-11). S-111 has no vertical datum for the values
   themselves; this one says where the depth is measured from.
 - **Times and area.** As for S-104: `From`, `To`, `Step` and `Bounds`, with
-  the same rules and the same 65,535-second limit.
+  the same rules and the same 65,535-second limit. On a curvilinear grid or
+  mesh, `Bounds` keeps the points inside the box (edges included); a box with
+  none throws `GridConversionException` with `NoNodeInBounds`, giving the
+  points' extent.
+- **Points.** In format 3, each point kept is a node of
+  `Positioning/geometryValues`, in the reader's order, and every node has a
+  value at every time kept (S-111 §10.2.2.5, §10.2.2.6, Table 10-5). A point
+  missing at every time kept, such as land, is left out; a set of points
+  wider than 180° of longitude throws `UnsupportedGridException`. The
+  `methodCurrentsProduct` says the points weren't interpolated, and whether
+  u and v were averaged from staggered points and turned by the grid angle.
 - **Metadata.** `DataDynamicity` defaults to 5 (hydrodynamic forecast) and
   can be 1 to 10; S-111 keeps 4 (hindcast). The issue time comes from the
   same places as for S-104. `methodCurrentsProduct` starts with
@@ -512,9 +536,11 @@ Console.WriteLine($"{result.Times.Count} steps at {result.Depth} m, issued {resu
   standard names, the level and `ConvertedBy`, and says the dataset isn't an
   official product and isn't for navigation.
 
-`S111ConversionResult` carries the dataset, the issue time and its source,
-the times kept and their `Step`, the `Grid` of the nodes kept and the
-`Depth`. Option errors throw `ArgumentException`; selection errors throw
+`S111ConversionResult` carries the dataset (`S111DatasetData`: a
+`GriddedCoverage` or a `StationSeries`), its `DataCodingFormat` and the
+file's `Geometry`, `Encode()`, the issue time and its source, the times kept
+and their `Step`, the `Grid` of the nodes kept (null for format 3), the
+`NodeCount`, the `Depth` and the `SurfaceCurrentDepth` written. Option errors throw `ArgumentException`; selection errors throw
 `GridConversionException` as above, plus `UnknownDepth`. Grids, variables
 and levels the reader can't handle fail earlier, in `NetCdfCurrentGrid`.
 
@@ -579,7 +605,8 @@ Each processor calculates the value once:
   so later renders don't walk every coordinate again.
 - HDF5 processors (S-102, S-104, S-111) take the extent and CRS from the
   georeferencing the coverage source has already read, without reading the
-  values again. S-104 and S-111 station series (format 8) use the union of
+  values again. A grid's extent is its cells, half a spacing past the outer
+  grid points (`GridMetadata.CellExtent`), as for weather grids. S-104 and S-111 station series (format 8) use the union of
   their station positions.
 
 The default interface implementation carries only `Spec`, so a processor that
@@ -833,22 +860,30 @@ For the rules each pack checks, see the product package READMEs, for example
 To write your own rules, see
 [Custom catalogues and validation](../../docs/catalogues-and-validation.md).
 
+### Validate S-101 cells with their files
+
+`S101DatasetProcessor.Validate(ValidationContext?)` runs the S-101 pack with a
+context. Pass an `S101DatasetFiles` (the base cell's and update files' bytes)
+as its `Services` and the S-158:101 update, encoding and file-size checks run
+as well; the processor doesn't keep the bytes itself, and only the
+context-free report is cached. `s100 validate` does this for an S-101 cell and
+its updates.
+
+`S101ExchangeSetValidation` does it for the S-101 cells of an S-100 exchange
+set: `ReadAsync` groups the catalogue's S-101 datasets into base cells and
+updates, with each file's catalogue bounding box, bounding polygons and
+`updateNumber` and the set's support files, and `Validate` runs the pack on
+each cell with its updates applied. See
+[the S-101 README](../EncDotNet.S100.Datasets.S101/README.md#update-exchange-set-and-encoding-checks).
+
 ### Validate S-57 cells
 
-`S57DatasetProcessor` returns a report built from two passes:
-
-1. **Before translation**, `S57PreTranslationRules.Default` checks the raw
-   `EncDotNet.S57.S57Document` for things that don't survive translation, such
-   as `DSID` and `DSPM` presence and `M_COVR` coverage.
-2. **After translation**, `S101DatasetRules.Default` checks the translated
-   S-101 document. This pass runs only for a maritime cell. An inland cell is
-   translated into S-401, which has no rule pack (the S-101 pack checks S-101
-   clauses), so its report is the first pass only.
-
-The two reports are joined with finding order kept and counters summed. Rule
-IDs from the second pass get the prefix `S101-as-S57/`, so `S101-R-2.1` shows
-as `S101-as-S57/S101-R-2.1` and you can tell which stage a finding came from.
-Findings from the first pass keep their `S57-*` IDs.
+`S57DatasetProcessor.Validate()` runs `S58Rules.Default`, the IHO S-58 Ed
+8.0.0 checks (rule IDs `S58-<check>`), on the raw `EncDotNet.S57.S57Document`
+after its updates are applied, for maritime and inland cells alike. The S-101
+or S-401 translation isn't checked; translation problems are in the
+translation diagnostics. See
+[the S-57 README](../EncDotNet.S100.Datasets.S57/README.md#s-58-checks).
 
 ### ValidationRunner
 

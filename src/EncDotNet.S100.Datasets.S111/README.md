@@ -149,17 +149,63 @@ It writes `Group_F` with the units `knot` and `degree` and the bounds of
 Table 10-3, `commonPointRule` 3, `interpolationType` 10, `sequencingRule`
 linear along `longitude,latitude`, and `minDatasetCurrentSpeed` and
 `maxDatasetCurrentSpeed` as 64-bit floats, −1 when unknown (Table 12-2).
+The root and instance bounding boxes are the grid's cell extent: half a
+spacing outside the outer grid points, rounded outward to 32-bit floats and
+kept within latitudes −90 to 90 and longitudes −180 to 180. Each grid point
+is the sample point of a neighbourhood half a cell in each direction (§7.9),
+and this is the extent the reader reports. The writer writes no
+`dataOffsetCode`: §7.9 says it should not be encoded for data at the grid
+points, and code 5 (barycentre of cell) is for data at the centres of the
+cells between grid points, one fewer each way than the grid points.
 
 PureHDF's writer needs runtime code generation, so writing works in a
 trimmed application but not under NativeAOT. Reading works under both.
+
+## Write an ungeorectified grid
+
+`S111UngeorectifiedGridWriter.Encode` turns an `S111StationSeriesDataset`
+with `DataCodingFormat` 3 into an S-111 Edition 2.0.0 file in data coding
+format 3 (ungeorectified grid): the points of a curvilinear grid or an
+unstructured mesh, at the model's own positions. S-111 defines an
+ungeorectified grid as one whose node positions can't be calculated from
+other nodes, curvilinear and triangular grids among them (clause 3,
+Table 10-1). `NetCdfCurrentConverter` builds the dataset from ROMS, FVCOM and
+UGRID model output, and `s100 s111 convert` calls it.
+
+The file has:
+
+- `SurfaceCurrent.01/Positioning/geometryValues`: one compound
+  (`longitude`, `latitude`) per node, in the order of `Stations`
+  (§10.2.2.6, Table 10-4; S-100 Part 10c Table 10c-16).
+- One `Group_NNN` per time, each with its `timePoint` and a 1-D `values`
+  array of (`surfaceCurrentSpeed`, `surfaceCurrentDirection`), one per node
+  (§10.2.2.5, Table 10-5: numROWS = numberOfNodes, numCOLS = 1).
+- `numberOfNodes` on the instance (Table 12-3), and `timeRecordInterval`
+  only when the times are evenly spaced, whole seconds and at most 65,535 s;
+  the attribute is optional, and each group's `timePoint` gives its time.
+- `commonPointRule` 3 (high) and `interpolationType` 10 (discrete), as
+  Table 12-2 gives them for format 3. The root, depth and `Group_F` are as for
+  the gridded writer.
+
+The reader reads it back as an `S111StationSeriesDataset` with one station
+per node (`SurfaceCurrent.01:Node_NNN`), the processor validates it with the
+station rules, and the portrayal draws an arrow at each node, thinned point by
+point (§9.3.3).
+
+The writer refuses, with an `ArgumentException`, a data coding format other
+than 3, a CRS other than EPSG:4326, missing metadata as for the gridded
+writer, no nodes, nodes that don't share the same times (UTC, whole seconds,
+increasing), invalid positions, and speeds or directions out of range. A node
+with both values missing (NaN) at a time is written as the fill value.
 
 ## Main types
 
 - **`S111Dataset`**: a gridded dataset, with its horizontal CRS, depth, data
   coding format and one coverage per time step.
-- **`S111GriddedWriter`** and **`S111StationSeriesWriter`** (namespace
-  `EncDotNet.S100.Datasets.S111.Writing`): write data coding formats 2 and
-  8.
+- **`S111GriddedWriter`**, **`S111UngeorectifiedGridWriter`** and
+  **`S111StationSeriesWriter`** (namespace
+  `EncDotNet.S100.Datasets.S111.Writing`): write data coding formats 2, 3
+  and 8.
 - **`S111DatasetReader`**: reads data coding formats 1, 2, 3 and 8. It reads
   `dataDynamicity`, `depthTypeIndex` and `verticalDatum` as the file gives
   them, Edition 1 codes included. For
@@ -176,6 +222,25 @@ trimmed application but not under NativeAOT. Reading works under both.
 - **`S111CoverageSource`**: the `ICoverageSource` for the coverage pipeline.
   `AtTime` returns a copy at another time step without moving this one, so
   a pick at one time can run beside a render at another.
+  `Metadata.NativeExtent` is the area the grid's cells cover. Values are at
+  the grid points and the origin is the south-western point (S-111 Ed 2.0.0
+  §4.5.2), and each point stands for a neighbourhood half a cell in each
+  direction (§7.9). So the extent runs from `origin − spacing / 2` to
+  `origin + (numPoints − 0.5) × spacing` on each axis
+  (`GridMetadata.CellExtent`). `S111DatasetReader.ReadMetadata`, the processor's
+  metadata and the catalog's dataset bounds report the same box, and a pick
+  or `sample` finds the nearest grid point anywhere inside it.
+  `S111Dataset.DataOffsetCode` reports a `dataOffsetCode` from the
+  `SurfaceCurrent` container or else an instance. Code 5 with a `values` array one
+  row and one column smaller than `numPointsLatitudinal` by
+  `numPointsLongitudinal` is the cell-centre form (§7.9; S-104 Ed 2.0.0
+  §10.2.2.7, Note): the reader reads the cell centres as the grid, with the
+  origin moved half a spacing north-east and one point fewer each way, and
+  sets `SurfaceCurrentCoverage.PointsAtCellCentres`. The extent is then the declared grid
+  points' box. It checks the first time step's `values` shape without
+  reading the values, so deferred reads stay deferred. Any other code or shape is read
+  with the values at the grid points: the S-164 test datasets declare 5
+  with a value at every grid point, as S-102 does, so they read as before.
 - **`S111PortrayalCatalogue`**: the arrow portrayal. See
   [Portrayal](#portrayal).
 - **`S111SpeedBandReader`**: reads the nine speed bands and three scale
@@ -314,7 +379,9 @@ foreach (var finding in report.Findings)
 
 | Rule ID | Severity | Checks |
 |---------|----------|--------|
-| `S111-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. |
+| `S111-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. A cell-centre grid (code 5, one row and one column fewer) passes, since the reader reads it at the cell centres. |
+| `S111-R-1.3` | Warning | `DataOffsetCode`, when set, is 1 (lower left) or 5 (barycentre of cell); other cell corners aren't allowed (Table 12-2 row 14). |
+| `S111-R-1.4` | Info | A grid that declares `DataOffsetCode` 5 has (`numPointsLatitudinal` − 1) × (`numPointsLongitudinal` − 1) values at the cell centres. One finding per instance read at its grid points instead; the S-164 test datasets and NOAA's S-104 files report it. |
 | `S111-R-2.1` | Warning | `Coverages` are in strictly increasing `TimePoint` order, and the intervals between them are within ±10% of the median interval. |
 | `S111-R-3.1` | Warning | `SurfaceCurrentDepth`, when set, is within 1500 m of its reference level. Depths below the sea surface are negative (`depthTypeIndex`). |
 | `S111-R-3.2` | Warning | `TypeOfCurrentData`, when set, is in the S-111 enumeration 1–6. |
@@ -326,6 +393,9 @@ foreach (var finding in report.Findings)
 | `S111-STATION-TIME` | Error | A station's explicit timestamps aren't strictly increasing. |
 | `S111-STATION-SPEED` | Error | A station has a negative or non-finite speed. |
 | `S111-STATION-DIRECTION` | Error | A station has a direction outside 0–360 degrees. |
+
+There's no `S111-R-1.2`: the `dataOffsetCode` rules take the same ids as the
+S-104 pack's, `R-1.3` and `R-1.4`.
 
 `S111DatasetProcessor` checks station series itself with the `S111-STATION-*`
 rules, because the rule pack works on gridded `S111Dataset`s. `S111-R-2.1`

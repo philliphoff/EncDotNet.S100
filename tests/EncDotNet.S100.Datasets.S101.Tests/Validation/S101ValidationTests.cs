@@ -182,25 +182,34 @@ public partial class S101ValidationTests
     // ---------------------------------------------------------------
 
     [Fact]
-    public void Default_RuleSet_Has_Ten_Rules()
+    public void Default_RuleSet_Has_The_S158_100_And_S158_101_Checks()
     {
-        Assert.Equal(10, S101DatasetRules.Default.Rules.Count);
+        var rules = S101DatasetRules.Default.Rules;
+        Assert.Equal(["S101-PROJ-PARSE"], rules.Where(r => r.RuleId.StartsWith("S101-", StringComparison.Ordinal)).Select(r => r.RuleId));
+        Assert.Equal(S158Part100Rules.Default.Rules.Count, rules.Count(r => r.RuleId.StartsWith("S158-100-", StringComparison.Ordinal)));
+        // 69 Critical (and 101_0005, a Warning) plus 31 Error checks on depths and
+        // hazards, 15 on tracks and routeing measures, 18 on areas and lights, 23
+        // on attributes, 17 on natural features and 14 on cultural features and
+        // landmarks.
+        Assert.Equal(188, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
+        Assert.Equal(rules.Count, rules.Select(r => r.RuleId).Distinct().Count());
     }
 
     [Fact]
-    public void Clean_Dataset_Produces_No_Findings()
+    public void Bare_Dataset_Reports_Only_Its_Missing_Content()
     {
+        // A bare fixture has no DataCoverage or NavigationalSystemOfMarks
+        // (S-158:101 101_1054, 101_1056), and its one feature has no content
+        // (S-158:100 100_0055).
         var doc = Document(features: new[] { Feature(1) });
         var report = S101DatasetRules.Default.Run(ViewOf(doc, BuildDecoder()));
 
-        Assert.True(report.IsValid,
-            $"Expected no findings; got: {string.Join(", ", report.Findings.Select(f => f.RuleId + ": " + f.Message))}");
-        Assert.Equal(10, report.RulesEvaluated);
-        Assert.Equal(0, report.RulesWithFindings);
+        Assert.Equal(S101DatasetRules.Default.Rules.Count, report.RulesEvaluated);
+        Assert.Equal(["S158-100-100_0055", "S158-101-101_1054", "S158-101-101_1056"], report.Findings.Select(f => f.RuleId).Order());
     }
 
     // ---------------------------------------------------------------
-    // S101-R-1.1  Feature type code resolves
+    // S158-100-100_0149  Feature type code resolves
     // ---------------------------------------------------------------
 
     [Fact]
@@ -209,8 +218,8 @@ public partial class S101ValidationTests
         var doc = Document(features: new[] { Feature(1, typeCode: UnknownFeatureCode) });
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
 
-        var finding = Assert.Single(report.Findings, f => f.RuleId == "S101-R-1.1");
-        Assert.Equal(ValidationSeverity.Error, finding.Severity);
+        var finding = Assert.Single(report.Findings, f => f.RuleId == "S158-100-100_0149");
+        Assert.Equal(ValidationSeverity.Critical, finding.Severity);
         Assert.Contains(UnknownFeatureCode.ToString(), finding.Message);
         Assert.Equal("1:1.1", finding.RelatedFeatureId);
     }
@@ -224,11 +233,11 @@ public partial class S101ValidationTests
             Feature(2, typeCode: SoundingCode, fidn: 2),
         });
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S101-R-1.1");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S158-100-100_0149");
     }
 
     // ---------------------------------------------------------------
-    // S101-R-1.2  Attribute code resolution + FC binding
+    // S158-100-100_0070  Attribute code resolution + FC binding
     // ---------------------------------------------------------------
 
     [Fact]
@@ -238,8 +247,8 @@ public partial class S101ValidationTests
         var doc = Document(features: new[] { Feature(1, attributes: attrs) });
         var report = S101DatasetRules.Default.Run(ViewOf(doc, BuildDecoder()));
 
-        var finding = Assert.Single(report.Findings, f => f.RuleId == "S101-R-1.2");
-        Assert.Equal(ValidationSeverity.Error, finding.Severity);
+        var finding = Assert.Single(report.Findings, f => f.RuleId == "S158-100-100_0070");
+        Assert.Equal(ValidationSeverity.Critical, finding.Severity);
         Assert.Contains(UnknownAttrCode.ToString(), finding.Message);
     }
 
@@ -251,7 +260,7 @@ public partial class S101ValidationTests
         var doc = Document(features: new[] { Feature(1, typeCode: SoundingCode, attributes: attrs) });
         var report = S101DatasetRules.Default.Run(ViewOf(doc, BuildDecoder()));
 
-        var finding = Assert.Single(report.Findings, f => f.RuleId == "S101-R-1.2");
+        var finding = Assert.Single(report.Findings, f => f.RuleId == "S158-100-100_0004");
         Assert.Contains("DRVAL1", finding.Message);
         Assert.Contains("Sounding", finding.Message);
     }
@@ -262,7 +271,7 @@ public partial class S101ValidationTests
         S101Attribute[] attrs = [new S101Attribute(Drval1Code, 1, "5.0")];
         var doc = Document(features: new[] { Feature(1, attributes: attrs) });
         var report = S101DatasetRules.Default.Run(ViewOf(doc, BuildDecoder()));
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S101-R-1.2");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S158-100-100_0004");
     }
 
     [Fact]
@@ -273,15 +282,15 @@ public partial class S101ValidationTests
         S101Attribute[] attrs = [new S101Attribute(Drval1Code, 1, "5.0")];
         var doc = Document(features: new[] { Feature(1, typeCode: SoundingCode, attributes: attrs) });
         var report = S101DatasetRules.Default.Run(ViewOf(doc, decoder: null));
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S101-R-1.2");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S158-100-100_0004");
     }
 
     // ---------------------------------------------------------------
-    // S101-R-2.1  FOID uniqueness
+    // S158-101-101_0005  FOID uniqueness (was S101-R-2.1)
     // ---------------------------------------------------------------
 
     [Fact]
-    public void R2_1_Fires_Once_Per_Duplicate_With_First_As_Anchor()
+    public void Foid_Uniqueness_Fires_Once_Per_Duplicate_With_First_As_Anchor()
     {
         // Anchor (rcid 1) + two duplicates (rcid 2, 3) all share FOID 1:1.1
         var doc = Document(features: new[]
@@ -291,15 +300,16 @@ public partial class S101ValidationTests
             Feature(rcid: 3, agency: 1, fidn: 1, fids: 1),
         });
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
-        var foid = report.Findings.Where(f => f.RuleId == "S101-R-2.1").ToList();
+        var foid = report.Findings.Where(f => f.RuleId == "S158-101-101_0005").ToList();
         Assert.Equal(2, foid.Count);
+        Assert.All(foid, f => Assert.Equal(ValidationSeverity.Warning, f.Severity));
         Assert.All(foid, f => Assert.Equal("1:1.1", f.RelatedFeatureId));
         Assert.Contains(foid, f => f.Message.Contains("RCID 2") && f.Message.Contains("RCID 1"));
         Assert.Contains(foid, f => f.Message.Contains("RCID 3") && f.Message.Contains("RCID 1"));
     }
 
     [Fact]
-    public void R2_1_Passes_When_Foids_Are_Unique()
+    public void Foid_Uniqueness_Passes_When_Foids_Are_Unique()
     {
         var doc = Document(features: new[]
         {
@@ -308,11 +318,11 @@ public partial class S101ValidationTests
             Feature(3, fidn: 3),
         });
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S101-R-2.1");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S158-101-101_0005");
     }
 
     // ---------------------------------------------------------------
-    // S101-R-3.1  Spatial associations resolve
+    // S158-100-100_0010  Spatial associations resolve
     // ---------------------------------------------------------------
 
     [Fact]
@@ -322,9 +332,9 @@ public partial class S101ValidationTests
         var doc = Document(features: new[] { Feature(1, spatial: spas) });
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
 
-        var finding = Assert.Single(report.Findings, f => f.RuleId == "S101-R-3.1");
-        Assert.Contains("RCID=999", finding.Message);
-        Assert.Contains("RCNM=110", finding.Message);
+        var finding = Assert.Single(report.Findings, f => f.RuleId == "S158-100-100_0010");
+        Assert.Contains("RCID 999", finding.Message);
+        Assert.Contains("RCNM 110", finding.Message);
     }
 
     [Fact]
@@ -336,11 +346,11 @@ public partial class S101ValidationTests
             features: new[] { Feature(1, spatial: spas) },
             points: new[] { pt });
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S101-R-3.1");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S158-100-100_0010");
     }
 
     // ---------------------------------------------------------------
-    // S101-R-3.2  Surface ring closure
+    // S158-100-100_0024  Surface ring closure
     // ---------------------------------------------------------------
 
     [Fact]
@@ -371,9 +381,9 @@ public partial class S101ValidationTests
             surfaces: new[] { surface });
 
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
-        var f = Assert.Single(report.Findings, x => x.RuleId == "S101-R-3.2");
+        var f = Assert.Single(report.Findings, x => x.RuleId == "S158-100-100_0024");
         Assert.Equal("surf:20", f.RelatedFeatureId);
-        Assert.Contains("not closed", f.Message);
+        Assert.Contains("isn't closed", f.Message);
     }
 
     [Fact]
@@ -395,7 +405,7 @@ public partial class S101ValidationTests
             curves: new[] { curveA, curveB },
             surfaces: new[] { surface });
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
-        Assert.Contains(report.Findings, f => f.RuleId == "S101-R-3.2" && f.Message.Contains("distinct"));
+        Assert.Contains(report.Findings, f => f.RuleId == "S158-100-100_0024" && f.Message.Contains("distinct"));
     }
 
     [Fact]
@@ -424,11 +434,11 @@ public partial class S101ValidationTests
             surfaces: new[] { surface });
 
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S101-R-3.2");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S158-100-100_0024");
     }
 
     // ---------------------------------------------------------------
-    // S101-R-3.3  Composite curve continuity
+    // S158-100-100_0143  Composite curve continuity
     // ---------------------------------------------------------------
 
     [Fact]
@@ -455,7 +465,7 @@ public partial class S101ValidationTests
             curves: new[] { cA, cB },
             composites: new[] { composite });
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
-        var finding = Assert.Single(report.Findings, f => f.RuleId == "S101-R-3.3");
+        var finding = Assert.Single(report.Findings, f => f.RuleId == "S158-100-100_0143");
         Assert.Equal("composite:50", finding.RelatedFeatureId);
     }
 
@@ -479,11 +489,11 @@ public partial class S101ValidationTests
             curves: new[] { cA, cB },
             composites: new[] { composite });
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S101-R-3.3");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S158-100-100_0143");
     }
 
     // ---------------------------------------------------------------
-    // S101-R-4.1  Enumerated attribute domain
+    // S158-100-100_0005  Enumerated attribute domain
     // ---------------------------------------------------------------
 
     [Fact]
@@ -494,8 +504,8 @@ public partial class S101ValidationTests
         var doc = Document(features: new[] { Feature(1, typeCode: ObstrCode, attributes: attrs) });
         var report = S101DatasetRules.Default.Run(ViewOf(doc, BuildDecoder()));
 
-        var finding = Assert.Single(report.Findings, f => f.RuleId == "S101-R-4.1");
-        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
+        var finding = Assert.Single(report.Findings, f => f.RuleId == "S158-100-100_0005");
+        Assert.Equal(ValidationSeverity.Critical, finding.Severity);
         Assert.Contains("CATPIB", finding.Message);
         Assert.Contains("'9'", finding.Message);
     }
@@ -506,7 +516,7 @@ public partial class S101ValidationTests
         S101Attribute[] attrs = [new S101Attribute(CatpibCode, 1, "1")];
         var doc = Document(features: new[] { Feature(1, typeCode: ObstrCode, attributes: attrs) });
         var report = S101DatasetRules.Default.Run(ViewOf(doc, BuildDecoder()));
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S101-R-4.1");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S158-100-100_0005");
     }
 
     [Fact]
@@ -515,11 +525,11 @@ public partial class S101ValidationTests
         S101Attribute[] attrs = [new S101Attribute(Objnam, 1, "anything")];
         var doc = Document(features: new[] { Feature(1, attributes: attrs) });
         var report = S101DatasetRules.Default.Run(ViewOf(doc, BuildDecoder()));
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S101-R-4.1");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S158-100-100_0005");
     }
 
     // ---------------------------------------------------------------
-    // S101-R-5.1  Coordinates within WGS-84 range
+    // S158-100-100_0066  Coordinates within WGS-84 range
     // ---------------------------------------------------------------
 
     [Fact]
@@ -529,7 +539,7 @@ public partial class S101ValidationTests
         var pt = new S101PointRecord { RecordId = 1, Y = 1_000_000_000, X = 0 };
         var doc = Document(points: new[] { pt });
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
-        Assert.Contains(report.Findings, f => f.RuleId == "S101-R-5.1");
+        Assert.Contains(report.Findings, f => f.RuleId == "S158-100-100_0066");
     }
 
     [Fact]
@@ -538,11 +548,11 @@ public partial class S101ValidationTests
         var pt = new S101PointRecord { RecordId = 1, Y = 500_000_000, X = 0 };
         var doc = Document(points: new[] { pt });
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S101-R-5.1");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S158-100-100_0066");
     }
 
     // ---------------------------------------------------------------
-    // S101-R-5.2  Information associations resolve
+    // S158-100-100_0010  Information associations resolve
     // ---------------------------------------------------------------
 
     [Fact]
@@ -551,8 +561,8 @@ public partial class S101ValidationTests
         S101InformationAssociation[] info = [new S101InformationAssociation(0, 999, 0)];
         var doc = Document(features: new[] { Feature(1, info: info) });
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
-        var finding = Assert.Single(report.Findings, f => f.RuleId == "S101-R-5.2");
-        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
+        var finding = Assert.Single(report.Findings, f => f.RuleId == "S158-100-100_0010");
+        Assert.Equal(ValidationSeverity.Critical, finding.Severity);
         Assert.Contains("999", finding.Message);
     }
 
@@ -565,7 +575,7 @@ public partial class S101ValidationTests
             features: new[] { Feature(1, info: info) },
             information: new[] { iRec });
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S101-R-5.2");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S158-100-100_0010");
     }
 
     // ---------------------------------------------------------------

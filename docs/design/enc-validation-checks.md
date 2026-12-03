@@ -1,6 +1,28 @@
 # ENC validation checks (S-58 and S-158:101) — Design Note
 
-> Status: **Proposal.** Nothing here is implemented yet. This note scopes the
+> Status: **In progress.** Slices 0a–0c, 1–4b and 6 are implemented
+> (`S58Rules` with check 2000 and the §3.1, §3.2 and §3.4 Critical checks that
+> run on the parsed cell; Annex C expected findings on converter output; the
+> IHO test-cell harness; `S57DatasetProcessor.Validate()` runs S-58 only;
+> `S58Rules.ExchangeSetRules`, every live §3.3 check, on an `S58ExchangeSet`
+> and through `s100 validate CATALOG.031`;
+> `S101DatasetRules` keyed to S-158:101, with 69 of its 71 Critical checks,
+> the update, exchange-set and encoding ones reading `S101DatasetFiles` from
+> `ValidationContext.Services`;
+> `S158Part100Rules`, 64 S-158:100 Critical checks, replacing the `S101-R-*`
+> rules). Slice 5 has started: 40 of the 42 S-58 §3.1 Error checks, 46 of
+> the 47 §3.2 Error checks, the §3.4 Error checks but 1684 and 1729 (S-58 Errors 291 of 296),
+> 31 of the 34 S-158:101 Error checks on depths and hazards (DCEG §11 and
+> §13), all 15 on tracks and routeing measures (DCEG §15), all 18 on
+> regulated and restricted areas and lights (DCEG §16, §17, §19), all 23
+> on attributes (DCEG §27–§29), all 17 on natural features (DCEG §5), and
+> all 14 on cultural features and landmarks (DCEG §6–§7).
+> Still open on the S-57 side: the checks that need the ISO 8211 encoding or
+> update files apart from the base (23, 26a, 27, 28, 29, 30, 32–36, 38, 536,
+> 540b, 555a), 547 (attribute sets per class), 548a (cell extent), 1518a/b
+> (S-62), the non-enumerated mandatory attributes of check 507, and retiring
+> `S57TopologyCheck` once the converters pass §3.1. The S-57 side of §3 below
+> describes the state before slice 1. This note scopes the
 > work to make the S-57 and S-101 validation rule packs follow the IHO's
 > published validation checks, and to check the cells the S-101 → S-57 and
 > NIS → S-57 converters write.
@@ -154,8 +176,14 @@ the IHO messages back.
   isn't a general interpreter for the S-58 check syntax.
 - Check 2000 is one table-driven rule built from the generated table. It
   comes first because Annex C depends on it (§4.5).
-- Exchange-set checks (§3.3) run on `S57ExchangeSet`, next to
-  `S57ExchangeSetVerifier`.
+- Exchange-set checks (§3.3) run on `S58ExchangeSet`, a model of the
+  catalogue, the files it lists and each base cell with its updates. It is
+  read from disk apart from `S57ExchangeSetVerifier`, because 1012 and 1014
+  need a set that the verifier can't open (no catalogue, or files outside
+  `ENC_ROOT`). Check 1024a compares the catalogue limits with all `M_COVR`
+  objects, to 10⁻⁶° at least: NOAA's limits include CATCOV 2 and are rounded
+  to six decimals. With CATCOV 1 alone and a 1/COMF tolerance, 676 of its
+  7,184 cells failed.
 - When `S58Rules` covers the Critical checks, `S57DatasetProcessor.Validate()`
   returns S-58 findings only and stops the `S101-as-S57/` relabelling.
   Translation problems stay in `S57TranslationDiagnostics`, which is where
@@ -174,9 +202,16 @@ the IHO messages back.
   arcs, Part 11 and Part 17. Parts 10b and 10c, and the per-product
   S-158:1xx lists, are in #1839.
 - The eight linked tables become generated lookup tables.
-- Some checks span more than one dataset, such as inter-dataset (S-158:101
-  §6 order 4) or S-158:98. These need `ValidationContext.Services` and
-  belong in a later slice.
+- Some checks span more than one file or dataset. The update and
+  exchange-set checks (an update against its base cell, a cell against its
+  catalogue entry) and the ISO 8211 update-field checks read an
+  `S101DatasetFiles` from `ValidationContext.Services`: the base cell and
+  update files, the catalogue's metadata for each and the support files.
+  S-158:101 Ed 1.1.0 §6 also names inter-dataset checks between adjacent or
+  intersecting cells (order 4), but its check list defines none yet (the
+  table still says `???`); they, and S-158:98, can use the same seam.
+  Catalogues write a bounding polygon's `posList` in either axis order (the
+  IHO test exchange sets put longitude first), so `101_0008` accepts both.
 
 ### 4.5 Annex C and converter output
 

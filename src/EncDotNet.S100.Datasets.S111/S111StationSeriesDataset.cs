@@ -55,6 +55,22 @@ public sealed class S111StationSeriesDataset
     public float? SurfaceCurrentDepth { get; init; }
 
     /// <summary>
+    /// The <c>depthTypeIndex</c> root attribute, or <c>null</c> when absent.
+    /// See <see cref="S111Dataset.DepthTypeIndex"/>: in S-111 Edition 2.0.0
+    /// (Table 12-11) <c>1</c> is a height or depth relative to
+    /// <see cref="VerticalDatum"/> and <c>2</c> a layer average.
+    /// </summary>
+    public int? DepthTypeIndex { get; init; }
+
+    /// <summary>
+    /// The <c>verticalDatum</c> root attribute: the S-100 vertical datum code
+    /// <see cref="SurfaceCurrentDepth"/> is measured from when
+    /// <see cref="DepthTypeIndex"/> is 1 (S-111 Ed 2.0.0 Table 12-1 row 32;
+    /// <c>48</c> is the sea surface), or <c>null</c> when absent.
+    /// </summary>
+    public int? VerticalDatum { get; init; }
+
+    /// <summary>
     /// Data coding format — <c>1</c> for time-major fixed stations,
     /// <c>3</c> for ungeorectified grid, or <c>8</c> for station-major fixed
     /// stations (S-111 Edition 2.0.0 Table 10-5).

@@ -236,8 +236,8 @@ throws `GridFileFormatException`, with the line number when there's one.
 
 ## Convert a GeoTIFF
 
-`GeoTiffReader` reads a single-band GeoTIFF of depths or elevations into a
-`GeoTiffGrid`, with managed code and no TIFF or GDAL dependency. Its `Grid`
+`GeoTiffReader` reads one band of a GeoTIFF of depths or elevations, and
+optionally a band of uncertainties, into a `GeoTiffGrid`, with managed code and no TIFF or GDAL dependency. Its `Grid`
 is a `SurveyGrid` laid out as above. A GeoTIFF doesn't reliably state its
 sign, so the caller gives it:
 
@@ -261,15 +261,53 @@ S102Dataset dataset = tiff.ToS102Dataset(new SurveyGridConversionOptions
 PureHdfWriter.Write(S102DatasetWriter.Encode(dataset), "102US00SURVEY.h5");
 ```
 
+A file with more than one band (samples per pixel) is read one band at a
+time. `GeoTiffReader.CountBands` reads only the image directory and says how
+many there are; pass the band, numbered from 1 as GDAL numbers them:
+
+```csharp
+// Band 1 holds elevations; band 2, say, holds their uncertainty.
+if (GeoTiffReader.CountBands("path/to/survey.tif") > 1)
+{
+    GeoTiffGrid elevation = GeoTiffReader.Read("path/to/survey.tif", ZPositive.Up, band: 1);
+    Console.WriteLine($"Band {elevation.Band} of {elevation.BandCount}: {elevation.BandDescription}");
+}
+```
+
+Without a band, a multi-band file throws `NotSupportedException`; a band
+the file doesn't have throws `ArgumentOutOfRangeException`.
+
+To fill the S-102 `uncertainty` (S-102 Ed 3.0.0 §4.4.2.1, Table 10-3:
+metres, positive), name a second band. Its values go into
+`SurveyGrid.Uncertainty`, and `ToS102Dataset` carries them into the
+dataset:
+
+```csharp
+// Band 1 holds elevations; band 2 holds their uncertainty.
+GeoTiffGrid tiff = GeoTiffReader.Read("path/to/survey.tif", ZPositive.Up, band: 1, uncertaintyBand: 2);
+Console.WriteLine($"Uncertainty: band {tiff.UncertaintyBand} ({tiff.UncertaintyBandDescription}), {tiff.UncertaintySampleType}");
+```
+
+The uncertainty band has its own sample type, GDAL scale, offset and unit,
+and is converted to metres as depths are, but the `ZPositive` doesn't apply
+to it. NaN or `GDAL_NODATA` is `float.NaN` in the grid and the fill value
+in the dataset, as is every cell without a depth. Other values are kept as
+read, negative ones included: `S102DatasetWriter.Encode` refuses a negative
+uncertainty (`ArgumentException`), so check them first to report them
+against the band, as `s100 s102 convert` does. An uncertainty band equal to
+the depth band throws `ArgumentException`. In an interleaved file both bands
+come from one decoding of each strip or tile; in a planar file each band's
+blocks are decoded in turn.
+
 What the reader handles:
 
 | Area | Read | Refused |
 |---|---|---|
 | Container | Classic TIFF and BigTIFF, little- and big-endian; the first image | |
-| Layout | Strips or tiles, one band | More than one band (`NotSupportedException`) |
+| Layout | Strips or tiles; one band, or any band of an interleaved (`PlanarConfiguration` 1) or planar (2) file | A multi-band file without a band (`NotSupportedException`); interleaved samples that aren't whole bytes, or of different sizes with a predictor |
 | Compression | None, LZW (5), Deflate (8, 32946), PackBits (32773) | JPEG, LERC, Zstandard, WebP and the rest |
-| Predictor | 1, 2 (horizontal), 3 (floating point) | 3 with integer samples |
-| Samples | float16, float32, float64; signed and unsigned 8-, 16- and 32-bit integers | Other bit depths, complex samples |
+| Predictor | 1, 2 (horizontal), 3 (floating point), across an interleaved pixel's samples as libtiff does | 3 with integer samples |
+| Samples | float16, float32, float64; signed and unsigned 8-, 16- and 32-bit integers, per band (`BitsPerSample` and `SampleFormat` per sample) | Other bit depths or complex samples in the chosen band |
 | Georeferencing | ModelPixelScale with one ModelTiepoint, or ModelTransformation | Rotation or shear, ground control points, a geocentric CRS |
 
 - **Origin.** `SurveyGrid` puts the origin on the south-west pixel's
@@ -289,10 +327,12 @@ What the reader handles:
   S-102 datum, such as 5866 (MLLW depth) or 5861 (LAT depth).
   `VerticalAxis` is the CRS's direction (depth CRSs point down, height CRSs
   up), so a caller can check the sign it gave; the reader doesn't use it.
-- **Values.** NaN or the `GDAL_NODATA` value (tag 42113) has no depth. A
-  GDAL scale and offset in `GDAL_METADATA` are applied, and values in feet
-  (`VerticalUnitsGeoKey` 9002 or 9003, or GDAL's unit type) are converted to
-  metres. With no unit stated, values are taken as metres.
+- **Values.** NaN or the `GDAL_NODATA` value (tag 42113, which applies to
+  every band) has no depth. The chosen band's GDAL scale and offset in
+  `GDAL_METADATA` (items whose zero-based `sample` is the band's, or with
+  no `sample`) are applied, and its description is
+  `GeoTiffGrid.BandDescription`. Values in feet (`VerticalUnitsGeoKey` 9002
+  or 9003, or the band's GDAL unit type) are converted to metres. With no unit stated, values are taken as metres.
 - **Memory.** Pixels are decoded one strip or tile at a time into the
   `float` grid, so memory is the grid plus one block. A grid larger than
   `SurveyGrid.MaxCells` is refused.

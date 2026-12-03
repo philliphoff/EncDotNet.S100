@@ -136,6 +136,16 @@ file in data coding format 2 (regular grid), the layout the reader reads back.
 Each `WaterLevelCoverage` is one time step of the same grid. Like the station
 writer, it returns an `Hdf5WriteGroup` for `PureHdfWriter` to write.
 
+Edition 2.0.0 allows only format 2 for gridded water level: Table 10-1 says
+S-104 contains one format, regularly gridded data; Table 12-2 allows only
+`dataCodingFormat` 2; and Table 12-9 lists only `regularGrid`, with
+`irregularGrid` and `variableCellSize` not used. There's no writer for a
+curvilinear grid or mesh at its own points, as `S111UngeorectifiedGridWriter`
+does for currents: such water level is regridded first, on request, by
+`NetCdfWaterLevelGrid` (see the NetCdf README). (Annex D-2.1
+also names formats 3 and 7, which conflicts with those tables; this library
+follows the tables.)
+
 ```csharp
 using EncDotNet.S100.Datasets.S104;
 using EncDotNet.S100.Datasets.S104.Writing;
@@ -187,6 +197,15 @@ The writer:
 - writes the dataset's `issueTime`, `waterLevelTrendThreshold` and
   `dataDynamicity`, which Edition 2.0.0 makes mandatory, and its
   `trendInterval` when it gives one (default 60 minutes).
+- writes the root and instance bounding boxes as the grid's cell extent:
+  half a spacing outside the outer grid points, rounded outward to 32-bit
+  floats and kept within latitudes −90 to 90 and longitudes −180 to 180.
+  Each grid point is the sample point of a neighbourhood half a cell in each
+  direction (§7.9.1), and this is the extent the reader reports.
+- writes no `dataOffsetCode`. §7.9.1 says it should not be encoded for data
+  at the grid points. Code 5 (barycentre of cell) is for data at the centres
+  of the cells between grid points, with a `values` array one row and one
+  column smaller than the number of points (§10.2.2.7, Note).
 
 It throws `ArgumentException`, naming the problem, when the dataset can't be
 encoded:
@@ -276,12 +295,32 @@ NetCDF model output, and `s100 s104 convert` calls it (see
   the nearest cell and an `S104TimeSeriesPoint` per step with height and
   trend, in time order and optionally limited to a `from`/`to` range. It finds
   the nearest cell in the coverage's geographic coordinates (EPSG:4326 in
-  S-104 Ed 2.0.0) without reprojecting. Cells with the fill value report a
+  S-104 Ed 2.0.0) without reprojecting, out to half a spacing past the
+  outer grid points. Cells with the fill value report a
   `null` height. The MCP server's `sample` tool uses it for time
   windows.
 - **`S104CoverageSource`**: the `ICoverageSource` for the coverage pipeline.
   `AtTime` returns a copy at another time step without moving this one, so
   a pick at one time can run beside a render at another.
+  `Metadata.NativeExtent` is the area the grid's cells cover. Values are at
+  the grid points and the origin is the south-western point (S-104 Ed 2.0.0
+  §4.5.2), and each point stands for a neighbourhood half a cell in each
+  direction (§7.9.1). So the extent runs from `origin − spacing / 2` to
+  `origin + (numPoints − 0.5) × spacing` on each axis
+  (`GridMetadata.CellExtent`). `S104DatasetReader.ReadMetadata`, the processor's
+  metadata and the catalog's dataset bounds report the same box, and a pick
+  or `sample` finds the nearest grid point anywhere inside it.
+  `S104Dataset.DataOffsetCode` reports a `dataOffsetCode` from the
+  `WaterLevel` container or else an instance. Code 5 with a `values` array one
+  row and one column smaller than `numPointsLatitudinal` by
+  `numPointsLongitudinal` is the cell-centre form (§7.9.1; S-104 Ed 2.0.0
+  §10.2.2.7, Note): the reader reads the cell centres as the grid, with the
+  origin moved half a spacing north-east and one point fewer each way, and
+  sets `WaterLevelCoverage.PointsAtCellCentres`. The extent is then the declared grid
+  points' box. It checks the first time step's `values` shape without
+  reading the values. Any other code or shape is read
+  with the values at the grid points: the S-164 test datasets declare 5
+  with a value at every grid point, as S-102 does, so they read as before.
 - **`S104CoverageStyle`**: the SoundCharts portrayal of water level: the
   palette, station symbols, instruction builders, isoline interval and label
   formats. See [Portrayal](#portrayal).
@@ -409,8 +448,10 @@ foreach (var finding in report.Findings)
 
 | Rule ID | Severity | Checks |
 |---------|----------|--------|
-| `S104-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. |
+| `S104-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. A cell-centre grid (code 5, one row and one column fewer) passes, since the reader reads it at the cell centres. |
 | `S104-R-1.2` | Error | `DataCodingFormat` is a supported gridded format: 2 or 3. |
+| `S104-R-1.3` | Warning | `DataOffsetCode`, when set, is 1 (lower left) or 5 (barycentre of cell); other cell corners aren't allowed (Table 12-2 row 14). |
+| `S104-R-1.4` | Info | A grid that declares `DataOffsetCode` 5 has (`numPointsLatitudinal` − 1) × (`numPointsLongitudinal` − 1) values at the cell centres. One finding per instance read at its grid points instead; the S-164 test datasets and NOAA's S-104 files report it. |
 | `S104-R-2.1` | Warning | `Coverages` are in strictly increasing `TimePoint` order. One finding at the first violation. |
 | `S104-R-2.2` | Warning | The intervals between `TimePoint`s are within ±10% of the median interval. Skipped when there are fewer than three coverages. |
 | `S104-R-3.1` | Warning | `MethodWaterLevelProduct` is set when there's more than one coverage. |

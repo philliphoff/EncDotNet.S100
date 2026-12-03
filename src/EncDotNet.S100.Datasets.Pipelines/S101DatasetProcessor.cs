@@ -1449,17 +1449,29 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// <para>
     /// When no S-101 Feature Catalogue is available the façade is
     /// built without a decoder; rules requiring catalogue lookup
-    /// (<c>S101-R-1.2</c>, <c>S101-R-4.1</c>) degrade to no-ops per
+    /// (for example <c>S158-100-100_0004</c>, <c>S158-100-100_0005</c>) degrade to no-ops per
     /// design §8.1. Reader-level parse failures occur in the
     /// constructor and never reach this method; the
     /// <c>S101-PROJ-PARSE</c> rule is a documented placeholder for
     /// future reader diagnostics (design §5.2 Stance A).
     /// </para>
     /// </remarks>
-    public ValidationReport? Validate()
+    public ValidationReport? Validate() => Validate(context: null);
+
+    /// <summary>
+    /// Runs <see cref="S101DatasetRules.Default"/> with <paramref name="context"/>,
+    /// for example one whose <see cref="ValidationContext.Services"/> carries
+    /// the <see cref="S101DatasetFiles"/> the cell was read from, so the
+    /// S-158:101 update, exchange-set and encoding checks run. The processor
+    /// doesn't keep the files' bytes itself. Only the report without a context
+    /// is cached.
+    /// </summary>
+    /// <param name="context">The validation context, or <see langword="null"/> for the default.</param>
+    /// <returns>The report, or <see langword="null"/> for an S-401 cell, which has no rule pack.</returns>
+    public ValidationReport? Validate(ValidationContext? context)
     {
         // The bundled rule pack asserts S-101 normative clauses (its findings
-        // carry S101-R-* rule ids), so it must not be run against an S-401
+        // carry S-158:101 check ids), so it must not be run against an S-401
         // inland cell read through this same processor: the products share an
         // encoding, not a rule set. Returning null is the contract's "no rule
         // pack for this spec" answer (distinct from an empty report, which
@@ -1468,6 +1480,12 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         // S-158:401 validation checks when those leave draft.
         if (!string.Equals(_catalogueSpec, DefaultSpec, StringComparison.Ordinal))
             return null;
+
+        if (context is not null)
+        {
+            EnsureDecoder();
+            return S101DatasetRules.Default.Run(S101DatasetView.From(_dataset.Document, _decoder), context);
+        }
 
         if (!_validationCached)
         {

@@ -1,6 +1,7 @@
 using System.Globalization;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Pipelines.Coverage;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.Pipelines.Navigation;
@@ -98,11 +99,16 @@ internal sealed class PassageGrid
                 return null;
             }
 
-            var (south, north) = CellRange(OriginY, SpacingY, Rows);
-            var (west, east) = CellRange(OriginX, SpacingX, Columns);
-            return new BoundingBox(south, west, north, east);
+            return CellExtent;
         }
     }
+
+    /// <summary>
+    /// The grid's own extent in its native axes: half a spacing outside the
+    /// first and last row and column (<see cref="GridMetadata.GetCellExtent"/>),
+    /// with <c>Y</c> as latitude and <c>X</c> as longitude.
+    /// </summary>
+    public BoundingBox CellExtent => GridMetadata.GetCellExtent(OriginY, OriginX, SpacingY, SpacingX, Rows, Columns);
 
     /// <summary>
     /// Builds the lookup for one grid, from its georeferencing as encoded.
@@ -180,10 +186,14 @@ internal sealed class PassageGrid
     /// The cell containing a WGS-84 position; <c>null</c> outside the grid.
     /// </summary>
     /// <remarks>
-    /// Grid points are cell centres (S-102 Ed 3.0.0 §4.4.1, Figure 4-5;
-    /// <c>dataOffsetCode</c> 5), so a cell runs half a spacing either side of
-    /// its grid point, and the outer cells reach half a spacing past the outer
-    /// grid points. This is the cell the renderers draw under the position.
+    /// Every grid point stands for the cell around it: S-102 grid points are
+    /// cell centres (S-102 Ed 3.0.0 §4.4.1, Figure 4-5; <c>dataOffsetCode</c>
+    /// 5), and an S-104 or S-111 grid point represents a neighbourhood half a
+    /// cell in each direction (S-104 Ed 2.0.0 §7.9.1, S-111 Ed 2.0.0 §7.9).
+    /// So a cell runs half a spacing either side of its grid point, the outer
+    /// cells reach half a spacing past the outer grid points
+    /// (<c>GridMetadata.CellExtent</c>), and the cell is that of the nearest
+    /// grid point. This is the cell the renderers draw under the position.
     /// A position on the boundary between two cells is in the one further
     /// from the origin.
     /// </remarks>
@@ -198,29 +208,6 @@ internal sealed class PassageGrid
         return rowIndex >= 0 && rowIndex < Rows && columnIndex >= 0 && columnIndex < Columns
             ? ((int)rowIndex, (int)columnIndex)
             : null;
-    }
-
-    /// <summary>
-    /// The node nearest a WGS-84 position inside the grid's node extent, as
-    /// S-104 and S-111 grids are read; <c>null</c> outside it.
-    /// </summary>
-    /// <param name="latitude">The latitude.</param>
-    /// <param name="longitude">The longitude, in any frame.</param>
-    /// <returns>The row and column, or <c>null</c>.</returns>
-    public (int Row, int Column)? FindNearestNode(double latitude, double longitude)
-    {
-        var (x, y) = ToGrid(latitude, longitude);
-        var maxY = OriginY + ((Rows - 1) * SpacingY);
-        var maxX = OriginX + ((Columns - 1) * SpacingX);
-        if (y < Math.Min(OriginY, maxY) || y > Math.Max(OriginY, maxY)
-            || x < Math.Min(OriginX, maxX) || x > Math.Max(OriginX, maxX))
-        {
-            return null;
-        }
-
-        return (
-            Math.Clamp((int)Math.Round((y - OriginY) / SpacingY), 0, Rows - 1),
-            Math.Clamp((int)Math.Round((x - OriginX) / SpacingX), 0, Columns - 1));
     }
 
     /// <summary>A node's position in WGS-84, with its longitude in −180…180.</summary>
@@ -268,15 +255,6 @@ internal sealed class PassageGrid
         var b = GeographicExtent ?? fallback;
         var shift = IsGeographic ? WrapNear((west + east) / 2, (b.WestLongitude + b.EastLongitude) / 2) - ((west + east) / 2) : 0;
         return b.NorthLatitude >= south && b.SouthLatitude <= north && b.EastLongitude >= west + shift && b.WestLongitude <= east + shift;
-    }
-
-    // The outer cell edges on one axis: half a spacing outside the first and
-    // last grid points, whichever way the spacing runs.
-    private static (double Min, double Max) CellRange(double origin, double spacing, int count)
-    {
-        var half = Math.Abs(spacing) / 2;
-        var last = origin + (spacing * Math.Max(count - 1, 0));
-        return (Math.Min(origin, last) - half, Math.Max(origin, last) + half);
     }
 
     /// <summary>The longitude 360° turns away from <paramref name="longitude"/> that is nearest <paramref name="center"/>.</summary>

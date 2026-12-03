@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S57;
 using EncDotNet.S57.ExchangeSets;
@@ -177,8 +178,26 @@ public sealed class S101ConvertCommandTests : IDisposable
         Assert.NotNull(entry.SouthernmostLatitude);
         Assert.True(entry.NorthernmostLatitude > entry.SouthernmostLatitude);
 
-        var (validateExit, validate) = Run(["validate", catalogPath]);
-        Assert.True(validateExit == 0, validate);
+        // The catalogue verifies and passes the S-58 §3.3 exchange-set checks.
+        // The cell's own S-58 findings (converter gaps such as check 31) are
+        // reported too, so the exit code isn't asserted.
+        var original = Console.Out;
+        var buffer = new StringWriter();
+        Console.SetOut(buffer);
+        try
+        {
+            CliApp.Build().Run(["validate", catalogPath, "--format", "json"], TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            Console.SetOut(original);
+        }
+        var validate = buffer.ToString();
+        using var report = JsonDocument.Parse(validate);
+        Assert.True(report.RootElement.GetProperty("integrityVerified").GetBoolean(), validate);
+        Assert.DoesNotContain(
+            report.RootElement.GetProperty("validation").GetProperty("findings").EnumerateArray(),
+            f => f.GetProperty("ruleId").GetString()!.StartsWith("S58-10", StringComparison.Ordinal));
     }
 
     [Fact]

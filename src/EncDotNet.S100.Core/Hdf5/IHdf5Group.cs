@@ -20,6 +20,26 @@ public interface IHdf5Group
     IReadOnlyList<string> DatasetNames =>
         throw new NotSupportedException($"{GetType().Name} can't list a group's datasets.");
 
+    /// <summary>
+    /// Gets a child dataset's dimensions from its dataspace, without reading
+    /// its data: one length per axis, slowest-varying first (row-major, as
+    /// HDF5 stores them), or an empty list for a scalar dataset.
+    /// </summary>
+    /// <remarks>
+    /// Readers use the shape to tell layouts apart before (or instead of)
+    /// reading the values, for example a regular grid whose <c>values</c>
+    /// array is one row and one column smaller than
+    /// <c>numPointsLatitudinal</c> × <c>numPointsLongitudinal</c> because the
+    /// data are at cell centres (<c>dataOffsetCode</c> 5; S-100 Part 10c
+    /// Table 10c-10, S-104 Ed 2.0.0 §10.2.2.7).
+    /// </remarks>
+    /// <param name="name">The dataset's name in this group.</param>
+    /// <returns>
+    /// The dimensions, or <c>null</c> when the group has no dataset with that
+    /// name or the backend can't report a shape (the default implementation).
+    /// </returns>
+    IReadOnlyList<ulong>? TryGetDatasetShape(string name) => null;
+
     /// <summary>Returns <c>true</c> if an attribute with the given name exists on this group.</summary>
     bool AttributeExists(string name);
 

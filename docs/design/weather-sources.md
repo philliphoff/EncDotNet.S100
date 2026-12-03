@@ -1130,6 +1130,10 @@ reads a whole file into a `WeatherGridSet`. `GribDatasetProcessor` (in
 - **NetCDF-4:** a generated CF file, written with PureHDF in a test
   helper, that matches the Copernicus wave variable names. Real
   Copernicus data needs attribution and an account, so don't commit it.
+  PureHDF can't write netCDF-C's one-byte `NC_CHAR` strings, so two small
+  synthetic files written by netCDF-C (`tests/datasets/NetCDF`, built by
+  `tools/netcdf-fixtures/make_netcdf4_char_fixtures.py`) cover character
+  variables and FVCOM's `Times`.
 - **NetCDF-3:** a generated file plus one small ERDDAP subset (NOAA
   dataset, public domain).
 - **CAP:** two or three archived NWS marine alerts, plus a hand-written

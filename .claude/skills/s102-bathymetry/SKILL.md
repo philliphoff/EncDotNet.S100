@@ -39,8 +39,9 @@ description: |
   single-resolution BAG to `S102Dataset`) and `Grids/` (`EsriAsciiGridReader`,
   `XyzReader`/`XyzScan`, `SoundingBinner`: text grids and scattered
   soundings to a `SurveyGrid`; `GeoTiffReader`/`GeoTiffGrid`: a managed
-  single-band GeoTIFF reader, with internal `TiffImage`, `TiffCodecs` and
-  `GeoKeys`), driven by `s100 s102 convert`. Binning defaults to the
+  GeoTIFF reader of one band at a time, chunky or planar, plus an optional
+  uncertainty band into `SurveyGrid.Uncertainty`, with internal
+  `TiffImage`, `TiffCodecs` and `GeoKeys`), driven by `s100 s102 convert`. Binning defaults to the
   shoalest sounding per cell; never interpolate empty cells.
 - Tests: `tests/EncDotNet.S100.Datasets.S102.Tests` (writer, BAG reader,
   `Grids/`; synthetic BAGs from `tests/_shared/BagFixtures.cs`, synthetic
@@ -107,6 +108,17 @@ description: |
   points are centres. Getting this wrong shifts the grid half a cell. Don't
   add a TIFF/GDAL NuGet dependency: the library ships into hosts such as
   the ArcGIS Pro add-in. Never take the sign from a GeoTIFF; require it.
+- GeoTIFF bands are numbered from 1 (GDAL), but `GDAL_METADATA` items'
+  `sample` attribute from 0. In chunky (interleaved) data, predictors 2 and
+  3 difference a sample against the same sample of the previous pixel
+  (stride = SamplesPerPixel), and predictor 3's byte planes span every
+  sample in the row (TIFF Technical Note 3, libtiff `fpAcc`).
+- A GeoTIFF uncertainty band (`--uncertainty-band`) is a magnitude in
+  metres (S-102 Ed 3.0.0 §4.4.2.1, Table 10-3: lower bound 0): apply its
+  own GDAL scale/offset/units, never the `--positive` sign flip. The reader
+  keeps negative values as read; the writer refuses them, and the CLI
+  refuses first (exit 2) naming the band. Planar bands may differ in sample
+  size, so size each band's blocks separately.
 - Several `BathymetryCoverage.NN` instances (tiles) may exist; iterate.
 - Call `S102PortrayalCatalogue.SwitchPaletteAsync` before
   `ResolveColorScheme` (which throws until the Lua rule is loaded).

@@ -1,4 +1,5 @@
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Pipelines.Coverage;
 
 namespace EncDotNet.S100.Datasets.S102;
 
@@ -72,33 +73,10 @@ public sealed class BathymetryCoverage
     /// A negative spacing still gives south below north and west below east.
     /// </para>
     /// </remarks>
-    public BoundingBox CellExtent => GetCellExtent(
+    public BoundingBox CellExtent => GridMetadata.GetCellExtent(
         OriginLatitude, OriginLongitude,
         SpacingLatitudinal, SpacingLongitudinal,
         NumPointsLatitudinal, NumPointsLongitudinal);
-
-    /// <summary>
-    /// The area a grid's cells cover (see <see cref="CellExtent"/>), from its
-    /// georeferencing attributes alone.
-    /// </summary>
-    internal static BoundingBox GetCellExtent(
-        double originLatitude, double originLongitude,
-        double spacingLatitudinal, double spacingLongitudinal,
-        int numPointsLatitudinal, int numPointsLongitudinal)
-    {
-        var (south, north) = CellRange(originLatitude, spacingLatitudinal, numPointsLatitudinal);
-        var (west, east) = CellRange(originLongitude, spacingLongitudinal, numPointsLongitudinal);
-        return new BoundingBox(south, west, north, east);
-    }
-
-    // The outer cell edges on one axis: half a spacing outside the first and
-    // last grid points, whichever way the spacing runs.
-    private static (double Min, double Max) CellRange(double origin, double spacing, int count)
-    {
-        double half = Math.Abs(spacing) / 2;
-        double last = origin + (spacing * Math.Max(count - 1, 0));
-        return (Math.Min(origin, last) - half, Math.Max(origin, last) + half);
-    }
 
     /// <summary>
     /// Flat array of bathymetry values, ordered row-major.

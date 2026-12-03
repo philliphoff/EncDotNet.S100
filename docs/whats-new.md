@@ -6,6 +6,337 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-158:101 update, exchange-set and encoding checks.** 17 more
+  S-158:101 Critical checks (69 of 71 now): an update against its base cell
+  (limits, update number, reference date), a base cell against its exchange
+  catalogue bounding box and polygons, the 10 MB file limit, TIFF pictures,
+  the ISO 8211 update fields (`FOID`, `CUCO`, `CCOC`, `COCC`) and the record
+  order. They read a new `S101DatasetFiles` from `ValidationContext.Services`.
+  `s100 validate` passes it for an S-101 cell with its updates and for the
+  S-101 cells of an S-100 exchange set (`S101ExchangeSetValidation`).
+  `S101DocumentWriter` now writes information records before spatial records,
+  as S-101 Annex B-1 orders them
+  ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Error checks on cultural features and landmarks.**
+  `S101DatasetRules` adds the 14 IHO S-158:101 Ed 1.1.0 Error checks on
+  cultural features and landmarks (S-101 DCEG §6–§7): built-up areas on land,
+  bridge aggregations with their pylons and spans, overhead cable clearances,
+  dry pylons, tunnels over canals, wingless windmills, bridge and dam
+  landmarks, and the attributes of onshore and offshore wind turbines
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-158:101 Error checks on natural features.** `S101DatasetRules` adds
+  the 17 IHO S-158:101 Ed 1.1.0 Error checks on natural features (S-101 DCEG
+  §5): coastlines against land areas, inland water and lava flows, land
+  areas bounded by coastline or the other features of linked table
+  `101_1116`, islands in inland water, island group names, land elevations,
+  waterfalls, rivers and lakes, ice areas, slopes and tideways
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-158:101 Error checks on attributes.** `S101DatasetRules` adds the 23
+  IHO S-158:101 Ed 1.1.0 Error checks on attributes and their values (S-101
+  DCEG §27–§29): colour patterns, date ranges, depth ranges, clearance
+  uncertainties without a value, permanent features with periodic dates,
+  features whose `waterLevelEffect` disagrees with the land or intertidal
+  areas they lie in, `information` file references and texts, and sector
+  limits. The `periodicDateRange` and `information` checks also read
+  information types
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-158:101 Error checks on areas and lights.** `S101DatasetRules` adds
+  the 18 IHO S-158:101 Ed 1.1.0 Error checks on regulated and restricted
+  areas (S-101 DCEG §16, §17) and on lights (DCEG §19): territorial seas and
+  exclusive economic zones, reported anchorages, dumping grounds, pollution
+  regulation areas and restricted areas; and signal periods against their
+  sequences, fixed and rhythmic lights, lights on buoys, disposed and
+  emergency lights, major lights on land, directional light sectors and
+  sector lines
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-158:101 Error checks on tracks and routeing measures.**
+  `S101DatasetRules` adds the 15 IHO S-158:101 Ed 1.1.0 Error checks on
+  tracks and routeing measures (S-101 DCEG §15): navigation lines and the
+  recommended tracks they share geometry with, straight leading lines,
+  tracks over land, measured distances in range systems, fairway systems,
+  deep water routes over surveyed water, and the parts of a traffic
+  separation scheme. The orientation checks `101_1286`, `101_1287` and
+  `101_1293`–`101_1296` now read the simple `orientationValue` of
+  RecommendedTrack and the route centrelines; they found nothing before
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-158:101 Error checks on depths and hazards.** `S101DatasetRules` now
+  implements the first batch of IHO S-158:101 Ed 1.1.0 Error checks: 31 of
+  the 34 on depths (S-101 DCEG §11) and on obstructions and hazards (DCEG
+  §13). They check soundings against the depth range of the area they lie
+  in, repeated sounding positions and survey techniques, swept areas, depth
+  contours on land, drying and awash surfaces in depth areas, hazards and
+  foul ground in water areas, and each rock, wreck and obstruction sounding
+  against its `expositionOfSounding` and the surrounding depth range. Their
+  findings are Errors, not Critical; the other Error checks follow by
+  section ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-58 logical-consistency Errors.** `S58Rules` adds the nine S-58 §3.4
+  Error checks that cite logical consistency: points repeating an area of
+  their class, wingless landmarks, covers-and-uncovers and awash areas over
+  depth areas, intertidal areas where the vertical and sounding datums are
+  the same, track and navigation line orientations, lights that are all
+  restricted, directional lights on floating aids, and major lights on land
+  without a structure. S-58 Error coverage is now 291 of 296; the rest need
+  data the cell or the reader doesn't give. On NOAA cells most findings are
+  drying depth areas in Great Lakes and inland cells (1809a)
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-58 object catalogue Errors, UOC §12–§15.** `S58Rules` adds 37 of the
+  38 S-58 §3.4 Error checks on S-57 UOC §12 (aids to navigation) and §15
+  (collections): 19 more prohibited attributes, radar reflectors, M_NSYS
+  orientation overlaps, MARSYS repeated from M_NSYS, light attributes
+  (ORIENT, rhythm, VERDAT, multiplicity, emergency lights), radiobeacon
+  orientation and collection members. NOAA cells give one finding
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-58 object catalogue Errors, UOC §7–§11.** `S58Rules` adds 32 of the
+  33 S-58 §3.4 Error checks on S-57 UOC §7–§11: 15 more prohibited
+  attributes, SBDARE NATSUR separators, mooring buoys, leading lines and
+  their tracks, traffic separation scheme boundaries, separation lines and
+  zones, crossings and roundabouts, deep water routes on depth areas,
+  territorial seas and economic zones, and cable and pipeline categories and
+  conditions. NOAA cells give four findings
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-58 object catalogue Errors, UOC §5–§6.** `S58Rules` adds the 34 S-58
+  §3.4 Error checks on S-57 UOC §5 and §6 (depths, rocks, wrecks and
+  obstructions): eight more prohibited attributes, soundings against the
+  DRVAL1 of their depth area, swept areas against their `M_QUAL`, and the
+  EXPSOU of WRECKS, OBSTRN and UWTROC against the depth range around them
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-58 object catalogue Errors, UOC §4.** `S58Rules` adds the 48 S-58
+  §3.4 Error checks on S-57 UOC §4 (topography, coastline, ports, natural
+  and cultural features): 32 attributes an object class may not carry
+  (`S58Rules.ProhibitedAttributeRules`), LNDARE edges bounded by a
+  coastline, construction or water, shorelines on inland water, structures
+  that must lie on land or on Group 1 areas, dyke shorelines, bridge
+  pylons, and the encodings ECDIS doesn't display (1797). NOAA cells give
+  eight findings in all
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-58 object catalogue Errors, UOC §2–§3.** `S58Rules` adds the 40 S-58
+  §3.4 Error checks on S-57 UOC §2 and §3: HORDAT and VERDAT use, `M_VDAT`,
+  `M_SDAT` and `M_CSCL` against DSPM and each other, features and soundings
+  split by datum areas, SORDAT, SURSTA, SUREND, TIMSTA and TIMEND formats,
+  `M_QUAL` accuracy against CATZOC, SOUACC, TECSOU and QUASOU repeated or
+  degraded under `M_QUAL` and `M_SREL`, HORACC and VERACC, SCAMIN against
+  the compilation scale, tide and tidal stream prediction methods, and text
+  attribute limits. On NOAA cells most findings are SORDAT written
+  `CCYYMM00` ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-58 data structure Errors.** `S58Rules` adds 40 of the 42 S-58 §3.1
+  Error checks and the last three §3.2 Errors it can run (502, 513, 555b):
+  duplicated edges, vertices and soundings, point pointers, masked lines,
+  date, sector, scale and depth ranges, straight tracks, features that must
+  lie on land or in water (LNDELV, SLOGRD, BUAARE, coastlines, `WATLEV`
+  1–5), recommended tracks clear of land and drying features, duplicate
+  features and collections, relationship loops and missing related
+  features, ASCII comments, meta values repeated on geo objects, and record
+  order. 94 (update pointers that change nothing) and 502 (cell files over
+  5 MB) run in `S58Rules.ExchangeSetRules`
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-58 product specification Errors.** `S58Rules` adds 43 of the 47 S-58
+  §3.2 Error checks, reported as `Error`: rectangular `M_COVR` and `M_QUAL`
+  cover of depth areas, COLOUR and COLPAT, empty attributes an object needs
+  (509), padded numbers, contradictory STATUS values, PERSTA and PEREND,
+  SIGGRP, SIGSEQ and SIGPER, TS_TSP, master and slave geometry, collection
+  objects, DSSI lexical levels and national text without its international
+  counterpart. On NOAA cells most findings are 509 for DEPARE areas with an
+  empty DRVAL1. The S-57 package README lists the checks and S-58 coverage by
+  class ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-58 exchange-set checks.** `S58Rules.ExchangeSetRules` implements the
+  IHO S-58 Ed 8.0.0 §3.3 exchange-set checks on an `S58ExchangeSet` (the
+  `CATALOG.031`, the files it lists and each base cell with its updates): the
+  catalogue's presence, format and `ENC_ROOT` folder, volume names, CRCs, text
+  and picture files, update numbers, lexical levels, agencies and FOIDs, and
+  catalogue and coverage limits. Each fires on its IHO S-58 Ed 8.0 test cell.
+  `s100 validate CATALOG.031` now runs them, and S-58 on every base cell with
+  its updates applied, after verifying the CRCs; the JSON report gains a
+  `validation` object
+  ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **Uncertainty from a GeoTIFF band.** `s100 s102 convert --uncertainty-band
+  <N>` writes a second band of a GeoTIFF as the S-102 uncertainty of each
+  cell, in metres (S-102 Ed 3.0.0 §4.4.2.1, Table 10-3), where it was the
+  fill value before. The band has its own GDAL scale, offset and units, and
+  `--positive` doesn't negate it; NaN and `GDAL_NODATA` become the fill
+  value. A negative uncertainty in a cell that would be written exits `2`
+  before anything is written, as do a band the file doesn't have and the
+  depth band itself; a multi-band file without `--band` still exits `4`. The
+  summary's `Uncertainty:` line names the band. In the library,
+  `GeoTiffReader.Read(path, positive, band, uncertaintyBand)` fills
+  `SurveyGrid.Uncertainty`, decoding each strip or tile once for both bands
+  when they are interleaved, and `GeoTiffGrid` has `UncertaintyBand`,
+  `UncertaintyBandDescription`, `UncertaintySampleType` and
+  `UncertaintyMetresPerUnit`
+  ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
+- **NetCDF-4 character text keeps non-ASCII characters.**
+  `NetCdfFile.ReadText` decodes a NetCDF-4 character (`NC_CHAR`) variable's
+  rows as UTF-8, as it already did for NetCDF-3, so a name such as
+  "Göteborg" is no longer read with replacement characters
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
+- **S-158:100 checks for S-101 cells.** `S158Part100Rules` implements the
+  generic IHO S-158:100 Ed 1.0.0 checks that S-158:101 applies to S-101 —
+  64 Critical data checks from S-100 Parts 5, 5a, 7 and 10a (feature
+  catalogue, geometry and ISO 8211 encoding) — over the `S101Document`
+  model, so other ISO 8211 products can reuse them. `S101DatasetRules.Default`
+  runs them first. The old generic rules are rekeyed: `S101-R-1.1` is
+  `S158-100-100_0149`, `S101-R-1.2` is `S158-100-100_0070` and
+  `S158-100-100_0004`, `S101-R-3.1` and `S101-R-5.2` are `S158-100-100_0010`,
+  `S101-R-3.2` is `S158-100-100_0024`, `S101-R-3.3` is `S158-100-100_0143`,
+  `S101-R-4.1` is `S158-100-100_0005` and `S101-R-5.1` is
+  `S158-100-100_0066`; all are now Critical, as the check list classes them
+  ([#1840](https://github.com/philliphoff/EncDotNet.S100/issues/1840)).
+- **S-58 coverage, object and attribute checks; S-57 validation is S-58
+  only.** `S58Rules` adds the S-58 §3.2 and §3.4 Critical checks that run on
+  the parsed cell: features inside the data coverage, the skin of the earth
+  (groups, coverage, overlaps), prohibited and unknown object classes and
+  attributes, mandatory attributes, date formats, single values, shared
+  FOIDs, NEWOBJ virtual AtoNs, the file name and data structure, track and
+  route orientation, aids to navigation and their equipment, and master and
+  slave dates. Each fires on its IHO S-58 Ed 8.0 test cell. Breaking change:
+  `S57DatasetProcessor.Validate()` no longer runs the S-101 pack on the
+  translated cell, so S-57 reports have no `S101-as-S57/*` findings; S-57
+  cells are judged by S-58 alone. Production cells often fail check 507 (NOAA
+  cells leave out attributes such as NATQUA on SBDARE)
+  ([#1825](https://github.com/philliphoff/EncDotNet.S100/issues/1825)).
+- **S-158:101 checks for S-101 cells.** `S101DatasetRules` now implements
+  IHO S-158:101 Ed 1.1.0 *ENC Validation Checks*: 52 of the 71 Critical
+  checks, among them the skin-of-the-earth topology and coverage checks,
+  display scales, structure and equipment, depth contours, hazards and
+  route orientations. Rules are keyed to the check (`S158-101-101_1226`),
+  take its class and cite it through `SourceCheck`; the other 19 Critical
+  checks are listed in `S101DatasetRules.S158Part101Deferred` with why.
+  `S101-R-2.1` is now `S158-101-101_0005` and a Warning, as the check list
+  classes it. The reader keeps three fields the checks need: a curve's
+  interpolation (`SEGH`), a spatial association's `SMIN` and `SMAX`, and a
+  point's Z (`C3IT`), and the writer writes them
+  ([#1832](https://github.com/philliphoff/EncDotNet.S100/issues/1832)).
+- **S-58 structure and topology checks.** `S58Rules` now runs the S-58 §3.1
+  Critical checks that need only the parsed cell: record names and
+  identifiers, spatial pointer values, edge sequence and direction, area
+  boundaries (closure, winding, exterior first, nesting, self-crossing),
+  edge and node topology, the skin of the earth, structures on supporting
+  objects, depth contours, master/slave links and size limits. Each fires on
+  its IHO S-58 Ed 8.0 test cell; `tools/s58-checks/fetch-test-datasets.sh`
+  fetches the cells for the test that checks this
+  ([#1831](https://github.com/philliphoff/EncDotNet.S100/issues/1831)).
+- **Exact FVCOM times.** FVCOM writes `time` as float32 modified Julian
+  days, which resolve only 337.5 s in 2026, so `s100 s111 convert` read
+  hourly FVCOM output as uneven steps minutes off the hour and stopped.
+  NetCDF water level and current reads now take the time from FVCOM's
+  integer `Itime` (days) and `Itime2` (milliseconds into the day) when both
+  are well formed, even where `time` disagrees, then from the `Times`
+  strings, then from `time`. Files without `Itime` or `Itime2` are read as
+  before. `NetCdfFile.ReadText` reads character and string variables
+- **Curvilinear grids and meshes to S-104, regridded on request.**
+  `s100 s104 convert --regrid --cell-size <degrees>` converts water level on a
+  curvilinear grid (ROMS) or an unstructured mesh (FVCOM, ADCIRC, UGRID) by
+  interpolating it linearly onto a regular grid, since S-104 Edition 2.0.0
+  allows only data coding format 2 (Table 10-1). Heights are bilinear within
+  the model's grid cells and barycentric within its own mesh triangles (`nv`,
+  `element` or `face_node_connectivity`; a mesh without them is refused).
+  Grid points are whole multiples of the cell size over the model's extent or
+  `--bbox`; points outside the model, and points whose cell has a land
+  (`mask_rho`) or missing corner, get the fill value. Trends come from the
+  interpolated heights, and `methodWaterLevelProduct` says how the heights
+  were interpolated. Without `--regrid` such files are still refused, and
+  the message now names the options; `--regrid` needs `--cell-size`, and
+  `--cell-size` alone doesn't regrid. In the library, `LinearRegridder` builds
+  the weights once and applies them to every time step;
+  `NetCdfWaterLevelGrid.Open` takes `NetCdfWaterLevelGridOptions` (variable,
+  `RegridCellSize`, `RegridBounds`) in place of a variable name, and a
+  curvilinear grid or mesh without a cell size throws
+  `RegridRequiredException`
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
+- **S-104 and S-111 writers write the cell extent.** `S104GriddedWriter`
+  and `S111GriddedWriter`, and so `s100 s104 convert` and `s100 s111 convert`
+  for regular grids, wrote the root and instance bounding boxes at the outer
+  grid points. They now write the cell extent the readers report: half a
+  spacing outside the outer grid points, rounded outward and kept within
+  latitudes −90 to 90 and longitudes −180 to 180. The writers still write no
+  `dataOffsetCode`: S-104 Ed 2.0.0 §7.9.1 and S-111 Ed 2.0.0 §7.9 say not to
+  encode it for values at the grid points, and code 5 is for values at the
+  centres of the cells between grid points, with one row and one column
+  fewer than the points (S-104 §10.2.2.7). The readers now report a declared
+  code as `S104Dataset.DataOffsetCode` and `S111Dataset.DataOffsetCode`, but
+  read the grid the same way whatever it says, so the S-164 datasets, which
+  declare 5 with a value at every grid point, read as before
+  ([#1849](https://github.com/philliphoff/EncDotNet.S100/issues/1849)).
+- **S-104 and S-111 cell-centre grids.** A grid that declares
+  `dataOffsetCode` 5 with a `values` array one row and one column smaller
+  than `numPointsLatitudinal` by `numPointsLongitudinal` has its values at
+  the cell centres (S-104 Ed 2.0.0 §10.2.2.7, Note; S-111 Ed 2.0.0 §7.9). The
+  readers now read it that way: the origin moves half a spacing north-east,
+  there's one point fewer each way, and `WaterLevelCoverage` and
+  `SurfaceCurrentCoverage` set `PointsAtCellCentres`. Before, its values were
+  laid out on the declared grid points, one column short per row, and it
+  failed `S104-R-1.1` or `S111-R-1.1`.
+  A full-size array with code 5, as in the S-164 datasets and NOAA's S-104
+  files, reads as before.
+  The readers tell the two apart from the shape of the first time step's
+  `values` dataset, which the new `IHdf5Group.TryGetDatasetShape` reads
+  without reading the data, so deferred S-111 reads stay deferred. New rules:
+  `S104-R-1.3` and `S111-R-1.3` (Warning) report a `dataOffsetCode` other
+  than 1 or 5, which Table 12-2 row 14 doesn't allow; `S104-R-1.4` and
+  `S111-R-1.4` (Info) report code 5 on a grid read at its grid points,
+  including the S-164 datasets and NOAA's S-104 files
+  ([#1849](https://github.com/philliphoff/EncDotNet.S100/issues/1849)).
+- **GeoTIFF band selection.** `s100 s102 convert --band <n>` reads one band
+  of a multi-band GeoTIFF, numbered from 1 as GDAL numbers them, so a file
+  with elevation and uncertainty bands, or an alpha band, no longer has to be
+  split with `gdal_translate -b` first. Bands can be interleaved or planar,
+  with every compression and predictor the reader supports; predictors 2
+  and 3 run across an interleaved pixel's samples as libtiff does. Only the
+  chosen band's sample type has to be supported, and its own GDAL scale,
+  offset, unit type and description are used. A multi-band file without
+  `--band` still exits `4`, and now names the option; a band the file
+  doesn't have exits `2`, as does `--band` with a BAG, an ESRI ASCII grid or
+  an XYZ file. In the library, `GeoTiffReader.Read` takes a `band`,
+  `GeoTiffReader.CountBands` counts them, and `GeoTiffGrid` has `Band`,
+  `BandCount` and `BandDescription`. The GeoTIFF notes in `docs/cli.md` move
+  from `render` to `s102 convert`, where they belong
+  ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
+- **S-58 checks for S-57 cells.** S-57 cells are now checked against IHO S-58
+  Ed 8.0.0 *ENC Validation Checks* on the cell itself. `S58Rules` replaces
+  `S57PreTranslationRules`: rules are keyed to the S-58 check (`S58-1504a`),
+  take its class (Critical, Error or Warning) and cite it through
+  `SourceCheck`. This first set covers check 2000 (the attribute values
+  allowed on each object class) and the checks on the `DSID` and `DSPM`
+  fields and the mandatory meta objects; the `S57-R-1.1` and `S57-R-1.2` rules
+  are gone. `S101ToS57Translator` applies check 2000 as it writes: a value
+  S-58 disallows is dropped unless the S-65 Annex C clause for the feature
+  type tells producers to keep it, and those kept values are reported as
+  expected findings with the clause. `s100 s101 convert --to s57` and
+  `s100 nis convert` print the S-58 results and add them to `--report`
+  ([#1824](https://github.com/philliphoff/EncDotNet.S100/issues/1824)).
+- **S-104, S-111 and weather grid extents match the cells.** An S-104 or
+  S-111 grid's extent, and a weather grid's coverage extent, used to run from
+  the origin to one spacing past the last grid point, which left out half a
+  cell on the south and west and reached half a cell too far on the north and
+  east; the catalog's S-104 and S-111 bounds stopped at the grid points. Each grid point stands for the cell around it (S-104 Ed
+  2.0.0 §7.9.1, S-111 Ed 2.0.0 §7.9; GRIB2 and CF values are at the grid
+  points), so the coverage source's native extent, `ReadMetadata`, the
+  catalog's dataset bounds and the S-111 frame used by the S-98 rule that
+  hides model current arrows now run half a spacing outside the outer grid
+  points, as S-102's do. Picks, the MCP `sample` tool and route checks'
+  S-104 and S-111 lookups now find the nearest grid point anywhere in that
+  box; before, `sample` and route checks found nothing in the outer half
+  cells. A weather grid's isolines are framed on the same box as its fills.
+  The new `GridMetadata.CellExtent` and `GridMetadata.GetCellExtent` give the
+  extent for any regular grid, and `CoverageExtent.ToWgs84Bounds` is removed:
+  use `CoverageMetadata.GetGeographicExtent`
+  ([#1849](https://github.com/philliphoff/EncDotNet.S100/issues/1849)).
+- **Curvilinear grids and meshes to S-111.** `s100 s111 convert` also reads
+  currents on a curvilinear grid (2-D latitude and longitude, as ROMS writes)
+  or an unstructured mesh (FVCOM nodes or element centres, or a UGRID
+  `mesh_topology`), and writes them in S-111 data coding format 3
+  (ungeorectified grid) at the model's own points, without interpolation.
+  ROMS `u` and `v` on their staggered points are averaged to the rho points,
+  and velocity along the grid's axes is turned to east and north by the grid
+  `angle`. Terrain-following levels are read only at s = 0, the sea surface,
+  so ROMS `s_rho` and FVCOM `siglay` are still refused. `--bbox` keeps the
+  points inside the box, and the summary says which data coding format was
+  written and why. S-104 Edition 2.0.0 allows only regular grids, so
+  `s100 s104 convert` refuses curvilinear grids and meshes unless asked to
+  regrid them (above). In the library, `S111UngeorectifiedGridWriter` writes format 3,
+  `NetCdfCurrentGrid` has `Geometry` and `Points`, and
+  `S111ConversionResult.Dataset` is an `S111DatasetData` with an `Encode()`
+  method
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 - **GeoTIFF to S-102.** `s100 s102 convert` reads a single-band GeoTIFF of
   depths or elevations, with a managed reader and no new dependency: classic
   TIFF and BigTIFF, strips or tiles, no compression, LZW, Deflate or

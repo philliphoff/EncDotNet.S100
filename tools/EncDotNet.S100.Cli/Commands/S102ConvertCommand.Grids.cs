@@ -31,7 +31,7 @@ internal sealed partial class S102ConvertCommand
 
     private static int ConvertEsriAsciiGrid(S102ConvertCommandSettings settings, CancellationToken cancellationToken)
     {
-        if (RefuseGridOptions(settings, $"An {EsriAsciiGridName}", positive: false) is { } refused)
+        if ((RefuseGridOptions(settings, $"An {EsriAsciiGridName}", positive: false) ?? RefuseBand(settings, $"an {EsriAsciiGridName}")) is { } refused)
             return refused;
         if (RequireTextOptions(settings, $"An {EsriAsciiGridName}") is not { } positive)
             return 2;
@@ -51,6 +51,8 @@ internal sealed partial class S102ConvertCommand
 
     private static int ConvertXyz(S102ConvertCommandSettings settings, CancellationToken cancellationToken)
     {
+        if (RefuseBand(settings, $"an {XyzName}") is { } refused)
+            return refused;
         if (RequireTextOptions(settings, $"An {XyzName}") is not { } positive)
             return 2;
 
@@ -225,6 +227,22 @@ internal sealed partial class S102ConvertCommand
         }
 
         return null;
+    }
+
+    /// <summary>Refuses <c>--band</c> and <c>--uncertainty-band</c> for a source that isn't a GeoTIFF.</summary>
+    /// <param name="settings">The command's settings.</param>
+    /// <param name="source">The source, as "a BAG" or "an XYZ file".</param>
+    /// <returns>Exit code 2 when either option is given, else <c>null</c>.</returns>
+    private static int? RefuseBand(S102ConvertCommandSettings settings, string source)
+    {
+        string? option = settings.Band is not null ? "--band"
+            : settings.UncertaintyBand is not null ? "--uncertainty-band"
+            : null;
+        if (option is null)
+            return null;
+
+        AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {option} applies only to a GeoTIFF; the source is {source}.");
+        return 2;
     }
 
     private static int Malformed(S102ConvertCommandSettings settings, GridFileFormatException ex)
