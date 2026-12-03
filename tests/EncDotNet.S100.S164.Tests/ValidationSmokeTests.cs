@@ -5,8 +5,9 @@ namespace EncDotNet.S100.S164.Tests;
 /// <summary>
 /// Validates every S-101 base cell in the pinned S-164 release with the
 /// default rule pack and compares its Critical findings from the IHO
-/// S-158:101 Ed 1.1.0 checks with the ones the data is known to have
-/// (issue #1832; design note <c>docs/design/enc-validation-checks.md</c> §5).
+/// S-158:100 Ed 1.0.0 and S-158:101 Ed 1.1.0 checks with the ones the
+/// data is known to have (issues #1832 and #1840; design note
+/// <c>docs/design/enc-validation-checks.md</c> §5).
 /// Like the other S-164 tests, it skips when the data isn't cached.
 /// </summary>
 public sealed class ValidationSmokeTests
@@ -20,12 +21,17 @@ public sealed class ValidationSmokeTests
     /// LockBasin holes in the skin of the earth (101_0001, 101_0002), hazards
     /// with both a sounding and a default clearance depth (101_1229), wrecks
     /// with both a sounding and a category (101_1251), equipment in open
-    /// water (101_1318) and display scales outside S-101 Table 3-1 (101_1024).
+    /// water (101_1318), display scales outside S-101 Table 3-1 (101_1024),
+    /// spatial records no feature uses (100_0030), and attributes that are
+    /// unbound or have unlisted values (100_0004, 100_0005).
     /// The table guards against changes in the checks; a set or rule not
     /// listed must have none.
     /// </summary>
     private static readonly Dictionary<(string ExchangeSet, string Rule), int> Expected = new()
     {
+        [("Chart1", "S158-100-100_0030")] = 30,
+        [("Chart1", "S158-100-100_0055")] = 1,
+        [("Chart1", "S158-100-100_0057")] = 1,
         [("Chart1", "S158-101-101_0001")] = 39,
         [("Chart1", "S158-101-101_0002")] = 2,
         [("Chart1", "S158-101-101_0003")] = 4,
@@ -37,26 +43,32 @@ public sealed class ValidationSmokeTests
         [("Chart1", "S158-101-101_1251")] = 1,
         [("Chart1", "S158-101-101_1318")] = 6,
         [("Chart1", "S158-101-101_1408")] = 300,
+        [("DisplayBase", "S158-100-100_0030")] = 6,
         [("DisplayBase", "S158-101-101_0001")] = 3,
         [("DisplayBase", "S158-101-101_0002")] = 1,
         [("DisplayBase", "S158-101-101_1024")] = 1,
         [("DisplayBase", "S158-101-101_1040")] = 2,
         [("DisplayBase", "S158-101-101_1056")] = 1,
         [("DisplayBase", "S158-101-101_1229")] = 3,
+        [("DisplayOther", "S158-100-100_0030")] = 1,
         [("DisplayOther", "S158-101-101_1024")] = 1,
         [("DisplayOther", "S158-101-101_1056")] = 1,
         [("DisplayOther", "S158-101-101_1219")] = 1,
         [("DisplayOther", "S158-101-101_1229")] = 8,
         [("DisplayOther", "S158-101-101_1251")] = 2,
+        [("DisplayOther_FC210", "S158-100-100_0004")] = 12,
+        [("DisplayOther_FC210", "S158-100-100_0030")] = 1,
         [("DisplayOther_FC210", "S158-101-101_1024")] = 1,
         [("DisplayOther_FC210", "S158-101-101_1056")] = 1,
         [("DisplayOther_FC210", "S158-101-101_1219")] = 1,
         [("DisplayOther_FC210", "S158-101-101_1229")] = 8,
         [("DisplayOther_FC210", "S158-101-101_1251")] = 2,
+        [("DisplayStandard", "S158-100-100_0030")] = 5,
         [("DisplayStandard", "S158-101-101_1024")] = 1,
         [("DisplayStandard", "S158-101-101_1050")] = 1,
         [("DisplayStandard", "S158-101-101_1183")] = 1,
         [("DisplayStandard", "S158-101-101_1318")] = 2,
+        [("GoodBaseCells", "S158-100-100_0030")] = 54,
         [("GoodBaseCells", "S158-101-101_1021")] = 1,
         [("GoodBaseCells", "S158-101-101_1229")] = 13,
         [("GoodBaseCells", "S158-101-101_1239")] = 1,
@@ -66,10 +78,14 @@ public sealed class ValidationSmokeTests
         [("InitialPowerUp", "S158-101-101_1051")] = 1,
         [("InitialPowerUp", "S158-101-101_1229")] = 45,
         [("InitialPowerUp", "S158-101-101_1251")] = 13,
+        [("MultipleRevisions", "S158-100-100_0005")] = 4,
+        [("MultipleRevisions", "S158-100-100_0030")] = 3,
+        [("NavigationalHazards", "S158-100-100_0030")] = 3,
         [("NavigationalHazards", "S158-101-101_1229")] = 22,
         [("NavigationalHazardsOverview", "S158-101-101_1408")] = 26,
         [("OutOfCatalogueSequenceDataset", "S158-101-101_1229")] = 5,
         [("OutOfCatalogueSequenceDataset", "S158-101-101_1251")] = 1,
+        [("PowerUp", "S158-100-100_0030")] = 54,
         [("PowerUp", "S158-101-101_1021")] = 1,
         [("PowerUp", "S158-101-101_1023")] = 1,
         [("PowerUp", "S158-101-101_1051")] = 1,
@@ -77,9 +93,11 @@ public sealed class ValidationSmokeTests
         [("PowerUp", "S158-101-101_1239")] = 1,
         [("PowerUp", "S158-101-101_1251")] = 15,
         [("PowerUp", "S158-101-101_1318")] = 1,
+        [("Settings", "S158-100-100_0071")] = 2,
         [("Settings", "S158-101-101_1229")] = 1,
         [("Settings", "S158-101-101_1239")] = 1,
         [("Settings", "S158-101-101_1251")] = 1,
+        [("UpdateInformation", "S158-100-100_0030")] = 54,
         [("UpdateInformation", "S158-101-101_1021")] = 1,
         [("UpdateInformation", "S158-101-101_1229")] = 13,
         [("UpdateInformation", "S158-101-101_1239")] = 1,
@@ -117,7 +135,7 @@ public sealed class ValidationSmokeTests
             var report = dataset.Validate();
             Assert.NotNull(report);
             critical.AddRange(report.Findings
-                .Where(f => f.Severity == ValidationSeverity.Critical && f.RuleId.StartsWith("S158-101-", StringComparison.Ordinal))
+                .Where(f => f.Severity == ValidationSeverity.Critical && f.RuleId.StartsWith("S158-", StringComparison.Ordinal))
                 .Select(f => (Path.GetFileName(entry.Metadata.RelativePath), f)));
         }
 

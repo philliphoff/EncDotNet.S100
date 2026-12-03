@@ -1647,7 +1647,7 @@ packs; validate them one at a time.
 | Option | Default | Description |
 |---|---|---|
 | `--format <format>` | `text` | `text` prints a table. `json` prints a report for scripts and CI. |
-| `--suppress <patterns>` | none | Drops findings whose rule id matches, comma-separated, for example `--suppress S101-R-1.2,S101-R-3.2` or `--suppress "S101-*"`. |
+| `--suppress <patterns>` | none | Drops findings whose rule id matches, comma-separated, for example `--suppress S158-101-101_1251,S158-100-100_0030` or `--suppress "S158-100-*"`. |
 | `--strict` | off | Fails on warnings as well as critical and error findings. For an exchange set, also fails unsigned files, files without a checksum, and signatures from a signer that isn't verified. |
 | `--trust-root <path>` | none | Trusts a Scheme Administrator root certificate, a DER or PEM file, when verifying an S-100 exchange set. Repeat it to trust several. See below. |
 | `--no-updates` | off | Validates an S-101 base cell without its update files. See [S-101 updates](#s-101-updates). |
@@ -1657,8 +1657,8 @@ packs; validate them one at a time.
 s100 validate warnings.gml
 s100 validate route.gml --strict
 s100 validate currents.h5 --format json
-s100 validate chart.000 --suppress S101-R-1.2,S101-R-3.2
-s100 validate chart.000 --suppress "S101-*"
+s100 validate chart.000 --suppress S158-101-101_1251,S158-100-100_0030
+s100 validate chart.000 --suppress "S158-100-*"
 s100 validate exchange-set/CATALOG.XML
 s100 validate exchange-set.zip --format json
 s100 validate s57-set/CATALOG.031

@@ -1,4 +1,6 @@
 using EncDotNet.S100.Datasets.S101.Validation;
+using EncDotNet.S100.Features;
+using EncDotNet.S100.Specifications;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.S101.Tests.Validation;
@@ -28,6 +30,10 @@ internal sealed class S101Fixture
     private readonly Dictionary<uint, S101CompositeCurveRecord> _composites = new();
     private readonly Dictionary<uint, S101SurfaceRecord> _surfaces = new();
     private readonly List<Draft> _features = [];
+    private readonly Dictionary<string, ushort> _informationCodes = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ushort> _informationAssociationCodes = new(StringComparer.Ordinal);
+    private readonly List<(uint Id, string Type, Attr[] Attributes)> _information = [];
+    private readonly List<(string Field, ushort Code, string Name)> _extra = [];
     private uint _nextId = 1;
 
     /// <summary>DSID application profile: <c>1</c> base, <c>2</c> update.</summary>
@@ -174,6 +180,36 @@ internal sealed class S101Fixture
     public void Associate(Draft source, Draft target, string association, string targetRole)
         => source.Associations.Add((association, target.RecordId, targetRole));
 
+    /// <summary>Adds an information record with attributes; returns its RCID.</summary>
+    public uint Information(string type, params Attr[] attributes)
+    {
+        var id = _nextId++;
+        _information.Add((id, type, attributes));
+        return id;
+    }
+
+    /// <summary>Links a feature to an information record.</summary>
+    public void AssociateInformation(Draft source, uint information, string association, string role)
+        => source.InformationAssociations.Add((association, information, role));
+
+    /// <summary>Adds a curve record as given, with no checks; returns its RCID.</summary>
+    public uint RawCurve(S101PointAssociation[] points, params (double Lat, double Lon)[] coordinates)
+    {
+        var id = _nextId++;
+        _curves[id] = new S101CurveSegmentRecord
+        {
+            RecordId = id,
+            PointAssociations = points,
+            IntermediateCoordinates = [.. coordinates.Select(v => ((int)Math.Round(v.Lat * Cmf), (int)Math.Round(v.Lon * Cmf)))],
+            RecordVersion = 1,
+            UpdateInstruction = S101UpdateInstruction.Insert,
+        };
+        return id;
+    }
+
+    /// <summary>Adds an extra catalogue entry: <paramref name="field"/> is FTCS, ATCS, ITCS, IACS, FACS or ARCS.</summary>
+    public void CatalogueEntry(string field, ushort code, string name) => _extra.Add((field, code, name));
+
     /// <summary>Writes the cell with <see cref="S101DocumentWriter"/> and reads it back.</summary>
     public S101Document Build()
     {
@@ -186,7 +222,28 @@ internal sealed class S101Fixture
                 Code(_associationCodes, association);
                 Code(_roleCodes, role);
             }
+            foreach (var (association, _, role) in f.InformationAssociations)
+            {
+                Code(_informationAssociationCodes, association);
+                Code(_roleCodes, role);
+            }
         }
+        foreach (var (_, type, attributes) in _information)
+        {
+            Code(_informationCodes, type);
+            foreach (var a in attributes) a.Register(name => Code(_attributeCodes, name));
+        }
+
+        var catalogues = new Dictionary<string, Dictionary<ushort, string>>
+        {
+            ["FTCS"] = Invert(_featureCodes),
+            ["ATCS"] = Invert(_attributeCodes),
+            ["ITCS"] = Invert(_informationCodes),
+            ["IACS"] = Invert(_informationAssociationCodes),
+            ["FACS"] = Invert(_associationCodes),
+            ["ARCS"] = Invert(_roleCodes),
+        };
+        foreach (var (field, code, name) in _extra) catalogues[field][code] = name;
 
         var document = new S101Document
         {
@@ -211,28 +268,42 @@ internal sealed class S101Fixture
                 CoordinateMultiplicationFactorY = (uint)Cmf,
                 CoordinateMultiplicationFactorZ = 100,
             },
-            FeatureTypeCatalogue = Invert(_featureCodes),
-            AttributeTypeCatalogue = Invert(_attributeCodes),
-            InformationTypeCatalogue = new Dictionary<ushort, string>(),
-            InformationAssociationCatalogue = new Dictionary<ushort, string>(),
-            FeatureAssociationCatalogue = Invert(_associationCodes),
-            RoleCatalogue = Invert(_roleCodes),
+            FeatureTypeCatalogue = catalogues["FTCS"],
+            AttributeTypeCatalogue = catalogues["ATCS"],
+            InformationTypeCatalogue = catalogues["ITCS"],
+            InformationAssociationCatalogue = catalogues["IACS"],
+            FeatureAssociationCatalogue = catalogues["FACS"],
+            RoleCatalogue = catalogues["ARCS"],
             Points = _points,
             MultiPoints = _multiPoints,
             CurveSegments = _curves,
             CompositeCurves = _composites,
             Surfaces = _surfaces,
-            InformationTypes = new Dictionary<uint, S101InformationRecord>(),
-            Features = [.. _features.Select(f => f.ToRecord(_featureCodes, _attributeCodes, _associationCodes, _roleCodes))],
+            InformationTypes = _information.ToDictionary(i => i.Id, i => new S101InformationRecord
+            {
+                RecordId = i.Id,
+                InformationTypeCode = _informationCodes[i.Type],
+                Attributes = Attr.Rows(i.Attributes, _attributeCodes),
+                RecordVersion = 1,
+                UpdateInstruction = S101UpdateInstruction.Insert,
+            }),
+            Features = [.. _features.Select(f => f.ToRecord(_featureCodes, _attributeCodes, _associationCodes, _informationAssociationCodes, _roleCodes))],
         };
 
         using var stream = new MemoryStream(S101DocumentWriter.Write(document));
         return S101DocumentReader.ReadFromStream(stream);
     }
 
-    /// <summary>Builds the cell and runs one rule on it.</summary>
-    public List<ValidationFinding> Run(IValidationRule<S101DatasetView> rule)
-        => [.. rule.Evaluate(S101DatasetView.From(Build(), decoder: null), new ValidationContext())];
+    /// <summary>Builds the cell and runs one rule on it, with the bundled S-101 Feature Catalogue when <paramref name="withCatalogue"/> is set.</summary>
+    public List<ValidationFinding> Run(IValidationRule<S101DatasetView> rule, bool withCatalogue = false)
+        => [.. rule.Evaluate(S101DatasetView.From(Build(), withCatalogue ? Decoder.Value : null), new ValidationContext())];
+
+    private static readonly Lazy<FeatureCatalogueDecoder> Decoder = new(() =>
+    {
+        using var stream = Specification.TryOpenFeatureCatalogue("S-101")
+            ?? throw new InvalidOperationException("Bundled S-101 Feature Catalogue not found.");
+        return new FeatureCatalogueDecoder(FeatureCatalogueReader.Read(stream));
+    });
 
     private static ushort Code(Dictionary<string, ushort> codes, string name)
     {
@@ -246,39 +317,58 @@ internal sealed class S101Fixture
     internal sealed class Draft(uint recordId, string type, S101SpatialAssociation[] spatial, Attr[] attributes)
     {
         private static uint _lastFidn = 1000;
-        private readonly uint _fidn = Interlocked.Increment(ref _lastFidn);
 
-        public uint RecordId { get; } = recordId;
+        public uint RecordId { get; set; } = recordId;
 
         public string Type { get; } = type;
 
         public Attr[] Attributes { get; } = attributes;
 
+        /// <summary>FOID FIDN; unique unless a test sets it.</summary>
+        public uint Fidn { get; set; } = Interlocked.Increment(ref _lastFidn);
+
+        /// <summary>FRID RUIN.</summary>
+        public S101UpdateInstruction Instruction { get; set; } = S101UpdateInstruction.Insert;
+
+        /// <summary>FRID RVER.</summary>
+        public int Version { get; set; } = 1;
+
+        /// <summary>Attribute rows to write instead of <see cref="Attributes"/>, with numeric codes as given.</summary>
+        public S101Attribute[]? RawAttributes { get; set; }
+
+        /// <summary>The update instruction written on the feature's associations.</summary>
+        public S101UpdateInstruction AssociationInstruction { get; set; } = S101UpdateInstruction.Insert;
+
         public List<(string Association, uint Target, string Role)> Associations { get; } = [];
 
+        public List<(string Association, uint Target, string Role)> InformationAssociations { get; } = [];
+
+        /// <summary>Feature associations to write with numeric codes as given.</summary>
+        public List<S101FeatureAssociation> RawAssociations { get; } = [];
+
+        /// <summary>Information associations to write with numeric codes as given.</summary>
+        public List<S101InformationAssociation> RawInformationAssociations { get; } = [];
+
         /// <summary>The FOID key the view gives the feature.</summary>
-        public string FoidKey => $"1:{_fidn}.1";
+        public string FoidKey => $"1:{Fidn}.1";
 
         public S101FeatureRecord ToRecord(
             Dictionary<string, ushort> features, Dictionary<string, ushort> attributes,
-            Dictionary<string, ushort> associations, Dictionary<string, ushort> roles)
-        {
-            var rows = new List<S101Attribute>();
-            foreach (var a in Attributes) a.Append(rows, attributes);
-            return new S101FeatureRecord
+            Dictionary<string, ushort> associations, Dictionary<string, ushort> informationAssociations, Dictionary<string, ushort> roles)
+            => new()
             {
                 RecordId = RecordId,
                 FeatureTypeCode = features[Type],
                 ProducingAgency = 1,
-                FeatureIdentificationNumber = _fidn,
+                FeatureIdentificationNumber = Fidn,
                 FeatureIdentificationSubdivision = 1,
-                Attributes = rows,
+                Attributes = RawAttributes ?? (IReadOnlyList<S101Attribute>)Attr.Rows(Attributes, attributes),
                 SpatialAssociations = spatial,
-                FeatureAssociations = [.. Associations.Select(a => new S101FeatureAssociation(associations[a.Association], a.Target, roles[a.Role]))],
-                RecordVersion = 1,
-                UpdateInstruction = S101UpdateInstruction.Insert,
+                FeatureAssociations = [.. Associations.Select(a => new S101FeatureAssociation(associations[a.Association], a.Target, roles[a.Role], AssociationInstruction)), .. RawAssociations],
+                InformationAssociations = [.. InformationAssociations.Select(a => new S101InformationAssociation(informationAssociations[a.Association], a.Target, roles[a.Role], AssociationInstruction)), .. RawInformationAssociations],
+                RecordVersion = Version,
+                UpdateInstruction = Instruction,
             };
-        }
     }
 
     /// <summary>An attribute: simple, or complex with sub-attributes.</summary>
@@ -313,9 +403,19 @@ internal sealed class S101Fixture
             foreach (var s in Subs) s.Register(code);
         }
 
-        public void Append(List<S101Attribute> rows, Dictionary<string, ushort> codes, ushort parent = 0)
+        /// <summary>The ATTR rows of <paramref name="attributes"/>, with ATIX numbered per code and parent.</summary>
+        public static List<S101Attribute> Rows(IEnumerable<Attr> attributes, Dictionary<string, ushort> codes)
         {
-            rows.Add(new S101Attribute(codes[Code], 1, Value ?? string.Empty, parent));
+            var rows = new List<S101Attribute>();
+            foreach (var a in attributes) a.Append(rows, codes, 0);
+            return rows;
+        }
+
+        private void Append(List<S101Attribute> rows, Dictionary<string, ushort> codes, ushort parent)
+        {
+            var code = codes[Code];
+            var index = (ushort)(rows.Count(r => r.NumericCode == code && r.ParentIndex == parent) + 1);
+            rows.Add(new S101Attribute(code, index, Value ?? string.Empty, parent, S101UpdateInstruction.Insert));
             var position = (ushort)rows.Count;
             foreach (var s in Subs) s.Append(rows, codes, position);
         }

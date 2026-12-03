@@ -6,6 +6,18 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-158:100 checks for S-101 cells.** `S158Part100Rules` implements the
+  generic IHO S-158:100 Ed 1.0.0 checks that S-158:101 applies to S-101 —
+  64 Critical data checks from S-100 Parts 5, 5a, 7 and 10a (feature
+  catalogue, geometry and ISO 8211 encoding) — over the `S101Document`
+  model, so other ISO 8211 products can reuse them. `S101DatasetRules.Default`
+  runs them first. The old generic rules are rekeyed: `S101-R-1.1` is
+  `S158-100-100_0149`, `S101-R-1.2` is `S158-100-100_0070` and
+  `S158-100-100_0004`, `S101-R-3.1` and `S101-R-5.2` are `S158-100-100_0010`,
+  `S101-R-3.2` is `S158-100-100_0024`, `S101-R-3.3` is `S158-100-100_0143`,
+  `S101-R-4.1` is `S158-100-100_0005` and `S101-R-5.1` is
+  `S158-100-100_0066`; all are now Critical, as the check list classes them
+  ([#1840](https://github.com/philliphoff/EncDotNet.S100/issues/1840)).
 - **S-58 coverage, object and attribute checks; S-57 validation is S-58
   only.** `S58Rules` adds the S-58 §3.2 and §3.4 Critical checks that run on
   the parsed cell: features inside the data coverage, the skin of the earth

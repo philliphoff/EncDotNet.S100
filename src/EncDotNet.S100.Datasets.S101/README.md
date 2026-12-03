@@ -266,8 +266,9 @@ keeps all of these so updates can be applied.
 ## Validation
 
 The bundled rule pack, `EncDotNet.S100.Datasets.S101.Validation.S101DatasetRules.Default`,
-checks a cell against the IHO S-158:101 Ed 1.1.0 *ENC Validation Checks* for
-S-101 Ed 2.0.0, plus a few generic rules, and returns a `ValidationReport`.
+checks a cell against the IHO S-158:100 Ed 1.0.0 generic checks and the
+S-158:101 Ed 1.1.0 *ENC Validation Checks* for S-101 Ed 2.0.0, and returns a
+`ValidationReport`.
 `S101DatasetProcessor.Validate()` runs it for you. To run it directly:
 
 ```csharp
@@ -277,8 +278,8 @@ var view = S101DatasetView.From(document, decoder);
 var report = S101DatasetRules.Default.Run(view);
 ```
 
-`decoder` is a `FeatureCatalogueDecoder` over the S-101 feature catalogue; the
-S-158:101 checks don't need it. The rules read the cell through the view types
+`decoder` is a `FeatureCatalogueDecoder` over the S-101 feature catalogue;
+the S-158:100 feature catalogue checks are skipped without it. The rules read the cell through the view types
 in `Validation/` (`S101DatasetView`, `S101FeatureView`, `S101AttributeView`),
 which use the feature catalogue's names instead of the raw
 `S101FeatureRecord` shape.
@@ -328,24 +329,56 @@ The checks are written for S-101 Ed 2.0.0. A cell of an earlier edition uses
 some names Ed 2.0.0 changed (association roles, for example), so expect
 findings on those.
 
-### Generic rules
+### S-158:100 checks
 
-| Rule ID | Severity | Checks |
-|---------|----------|--------|
-| `S101-R-1.1` | Error | The feature type code resolves to a feature catalogue acronym. |
-| `S101-R-1.2` | Error | The attribute code resolves and is bound where it sits: a top-level row (`PAIX` 0) to the feature class (following the catalogue's `SuperType` chain), and a sub-attribute row to the complex attribute its `PAIX` points at. |
-| `S101-R-3.1` | Error | Spatial associations resolve to the right record type (point, curve, surface, composite curve). |
-| `S101-R-3.2` | Error | Surface rings are closed and have at least three distinct points. Each ring is walked in its encoded orientation (ring association, composite curve component and curve). |
-| `S101-R-3.3` | Error | Composite curves are continuous: the end of segment N equals the start of segment N+1. |
-| `S101-R-4.1` | Warning | Enumerated attribute values are in the domain the feature catalogue declares. |
-| `S101-R-5.1` | Warning | Resolved latitude and longitude are within WGS 84 ranges. |
-| `S101-R-5.2` | Warning | Information associations resolve to a known information record. |
-| `S101-PROJ-PARSE` | — | Reserved for future parser findings. It has no checks yet. |
+`S158Part100Rules` holds the generic IHO S-158:100 Ed 1.0.0 checks that
+S-158:101 §5 applies to S-101: the data checks of S-100 Parts 5 and 5a
+(feature catalogue), Part 7 (spatial schema) and Part 10a (ISO 8211
+encoding). They work on any dataset read into `S101Document`, so an S-401
+pack can reuse them. Their ids are `S158-100-` plus the check id, they take
+the check's class, and `S101DatasetRules.Default` runs them first.
+
+| Checks | What they check |
+|--------|-----------------|
+| `100_0001`, `0003`–`0006`, `0012` | Feature types, attributes and associations are in the feature catalogue and bound where they're used (with the upper multiplicity); geometric primitives are permitted; values are listed and have their value type's format. These need the `FeatureCatalogueDecoder`. |
+| `100_0007`, `0008`, `0010`, `0076`–`0078`, `0151`, `0152` | Associations: not to the feature itself, not repeated, resolving to a record, and with codes and roles the dataset declares. |
+| `100_0019`, `0021`, `0024`, `0030`–`0034`, `0036`, `0037`, `0040`, `0042`, `0044`–`0046`, `0058`, `0059`, `0139`, `0140`, `0143`, `0145`–`0148` | Geometry: curves have segments and begin and end points, don't repeat vertices or cross themselves; composite curves are continuous; surfaces have one exterior ring, clockwise, and anticlockwise interior rings inside it that touch at one point at most; every spatial record is used; a feature uses one kind of primitive and each curve once. |
+| `100_0055`–`0057`, `0061`, `0066`, `0070`, `0071`, `0073`–`0075`, `0080`, `0117`, `0149`, `0153` | Records: not empty; features sharing a FOID agree; inserted records have `RVER` 1 and insert all their attributes and associations; attribute indices and parent indices are valid; record ids and coordinates are in range; type and attribute codes are declared. |
+| `100_0092`–`0109` | The catalogue fields (`ATCS`, `ITCS`, `FTCS`, `IACS`, `FACS`, `ARCS`) declare each name once, and only names the feature catalogue defines. |
+
+`S158Part100Rules.CoveredBy` lists the checks that repeat one of these in
+another Part (for example `100_0144` is `100_0024`), and
+`S158Part100Rules.NotImplemented` lists the rest of the 127 applicable
+Critical checks with the reason for each: most need parts of the ISO 8211
+file the reader doesn't keep (the DDR, record order, duplicate codes,
+attributes on associations, the CRS records) or update records (#1827).
+`100_0041` (one spatial association per surface feature) is left out because
+its text is a question and producers encode multi-surface features;
+`100_0135` and `100_0136` wait until the writer writes whole curve segments.
+Part 17 (exchange sets) is #1827.
+
+An update instruction of `None` marks a record built in memory, such as the
+S-57 translator's output; the checks on update instructions skip it.
+
+### Rule ids before S-158
+
+| Old id | Old severity | New id | Severity |
+|--------|--------------|--------|----------|
+| `S101-R-1.1` | Error | `S158-100-100_0149` | Critical |
+| `S101-R-1.2` | Error | `S158-100-100_0070` (code not in `ATCS`) and `S158-100-100_0004` (not bound where it sits) | Critical |
+| `S101-R-2.1` | Error | `S158-101-101_0005` | Warning |
+| `S101-R-3.1` | Error | `S158-100-100_0010` | Critical |
+| `S101-R-3.2` | Error | `S158-100-100_0024` | Critical |
+| `S101-R-3.3` | Error | `S158-100-100_0143` | Critical |
+| `S101-R-4.1` | Warning | `S158-100-100_0005` | Critical |
+| `S101-R-5.1` | Warning | `S158-100-100_0066` | Critical |
+| `S101-R-5.2` | Warning | `S158-100-100_0010` | Critical |
+| `S101-PROJ-PARSE` | — | unchanged: reserved for future parser findings | — |
 
 A finding about a feature carries its location: the position of a single-point
 feature, or else the WGS 84 envelope of its geometry. Geometry findings also
-carry the ring's envelope and the vertex at the gap (`S101-R-3.2`), the break
-(`S101-R-3.3`) or the crossing (`101_1209`), so a map overlay can mark them.
+carry the ring's envelope and the vertex at the gap (`100_0024`), the break
+(`100_0143`) or the crossing (`101_1209`), so a map overlay can mark them.
 
 S-57 cells aren't checked with this pack: they get the S-58 checks on the cell
 itself. See [`EncDotNet.S100.Datasets.S57`](../EncDotNet.S100.Datasets.S57/README.md#validation).

@@ -17,7 +17,7 @@ namespace EncDotNet.S100.Datasets.S101.Validation;
 /// A view with a <c>null</c> <see cref="Acronym"/> represents an
 /// attribute whose numeric code did not resolve against the dataset's
 /// embedded attribute catalogue — this is the failure mode reported by
-/// <c>S101-R-1.2</c>. The raw <see cref="NumericCode"/> remains
+/// <c>S158-100-100_0070</c>. The raw <see cref="NumericCode"/> remains
 /// available so the finding can cite it.
 /// </para>
 /// </remarks>
