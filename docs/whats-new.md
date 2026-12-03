@@ -6,6 +6,15 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-58 structure and topology checks.** `S58Rules` now runs the S-58 §3.1
+  Critical checks that need only the parsed cell: record names and
+  identifiers, spatial pointer values, edge sequence and direction, area
+  boundaries (closure, winding, exterior first, nesting, self-crossing),
+  edge and node topology, the skin of the earth, structures on supporting
+  objects, depth contours, master/slave links and size limits. Each fires on
+  its IHO S-58 Ed 8.0 test cell; `tools/s58-checks/fetch-test-datasets.sh`
+  fetches the cells for the test that checks this
+  ([#1831](https://github.com/philliphoff/EncDotNet.S100/issues/1831)).
 - **Exact FVCOM times.** FVCOM writes `time` as float32 modified Julian
   days, which resolve only 337.5 s in 2026, so `s100 s111 convert` read
   hourly FVCOM output as uneven steps minutes off the hour and stopped.
