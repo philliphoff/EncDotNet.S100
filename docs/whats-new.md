@@ -55,6 +55,16 @@ month. For package versions and release assets, see
   against its `expositionOfSounding` and the surrounding depth range. Their
   findings are Errors, not Critical; the other Error checks follow by
   section ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-58 logical-consistency Errors.** `S58Rules` adds the nine S-58 §3.4
+  Error checks that cite logical consistency: points repeating an area of
+  their class, wingless landmarks, covers-and-uncovers and awash areas over
+  depth areas, intertidal areas where the vertical and sounding datums are
+  the same, track and navigation line orientations, lights that are all
+  restricted, directional lights on floating aids, and major lights on land
+  without a structure. S-58 Error coverage is now 291 of 296; the rest need
+  data the cell or the reader doesn't give. On NOAA cells most findings are
+  drying depth areas in Great Lakes and inland cells (1809a)
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-58 object catalogue Errors, UOC §12–§15.** `S58Rules` adds 37 of the
   38 S-58 §3.4 Error checks on S-57 UOC §12 (aids to navigation) and §15
   (collections): 19 more prohibited attributes, radar reflectors, M_NSYS

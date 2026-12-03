@@ -225,6 +225,7 @@ public static partial class S58Rules
             .. DepthErrorRules,
             .. RouteingErrorRules,
             .. AidErrorRules,
+            .. LogicalConsistencyCatalogueRules,
             ReferenceEquals(expected, S58ExpectedFindings.None) ? AllowedAttributeValues : Check2000(expected),
         ];
         return new ValidationRuleSet<S57Document>(rules);
