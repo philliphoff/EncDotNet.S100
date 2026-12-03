@@ -296,14 +296,15 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 69 of the 71 Critical checks, check `101_0005`
-(Warning) and 132 of the 214 Error checks (see
+(Warning) and 141 of the 214 Error checks (see
 [depths and hazards](#error-checks-on-depths-and-hazards),
 [tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures),
 [areas and lights](#error-checks-on-areas-and-lights),
 [attributes](#error-checks-on-attributes),
 [natural features](#error-checks-on-natural-features),
-[cultural features and landmarks](#error-checks-on-cultural-features-and-landmarks)
-and [ports](#error-checks-on-ports)). The spatial
+[cultural features and landmarks](#error-checks-on-cultural-features-and-landmarks),
+[ports](#error-checks-on-ports)
+and [text placement and information types](#error-checks-on-text-placement-and-information-types)). The spatial
 checks build the geometry with NetTopologySuite in the
 cell's integer coordinates, with a tolerance of one unit (1/CMF, S-158:101
 §8).
@@ -497,6 +498,24 @@ implemented. Features share geometry as they do for the
 | `101_1181` | A Gate with a known `verticalDatum` has `verticalClearanceOpen.verticalClearanceValue`. |
 | `101_1187`, `101_1188`, `101_1192` | The boundary of a DryDock, a FloatingDock surface or a DockArea isn't shared with a ShorelineConstruction or Coastline curve. |
 | `101_1190` | A Pontoon lies in DepthArea, DredgedArea and UnsurveyedArea surfaces. |
+
+#### Error checks on text placement and information types
+
+The eighth batch is the 9 Error checks on text placement and information
+types (S-101 DCEG §23–§24), all implemented. A TextPlacement places text
+for the feature it has a TextAssociation with. In a ServiceHours, each
+`timeIntervalsByDayOfWeek` pairs the n-th `timeOfDayStart` with the n-th
+`timeOfDayEnd`; an interval with no `dayOfWeek` applies to every day, and
+one that ends at or before its start (past midnight) isn't compared for
+overlaps.
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_1361`, `101_1362` | A TextPlacement doesn't have a smaller-scale `scaleMinimum` than its feature; the TextPlacements of a feature don't share a `textType`. |
+| `101_1364` | The time intervals of a `scheduleByDayOfWeek` don't overlap on any day, with `dayOfWeekIsRange` ranges expanded. |
+| `101_1365`, `101_1366` | `timeIntervalsByDayOfWeek` instances are in `dayOfWeek` order; within one, the start times and the end times are each in time order. |
+| `101_1367`, `101_1371`, `101_1372` | A day range has two `dayOfWeek` values; there are as many start as end times; each interval has a known day or time. |
+| `101_1373` | A NauticalInformation with `pictorialRepresentation` is associated only with features whose type allows `pictorialRepresentation`. Needs the catalogue decoder. |
 
 The Error checks of the other DCEG sections aren't implemented yet. The
 `s100` CLI has no command that lists the checks;

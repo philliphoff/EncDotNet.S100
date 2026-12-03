@@ -17,6 +17,12 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Error checks on text placement and information types.**
+  `S101DatasetRules` adds the 9 IHO S-158:101 Ed 1.1.0 Error checks on text
+  placement and information types (S-101 DCEG §23–§24): text placement scale
+  limits and text types, service hours that overlap, are out of order,
+  have unpaired times or unknown intervals, and pictures for features that
+  don't allow them ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-158:101 Error checks on ports.** `S101DatasetRules` adds the 14 IHO
   S-158:101 Ed 1.1.0 Error checks on ports (S-101 DCEG §8): coastlines
   between finished land areas, pile categories, dykes and dams with their

@@ -107,8 +107,9 @@ public static partial class S101DatasetRules
     /// §13), on tracks and routeing measures (DCEG §15), on regulated and
     /// restricted areas and lights (DCEG §16, §17, §19), on attributes
     /// and their values (DCEG §27–§29), on natural features (DCEG §5), on
-    /// cultural features and landmarks (DCEG §6–§7), and on ports (DCEG §8),
-    /// each batch in check-id order.
+    /// cultural features and landmarks (DCEG §6–§7), on ports (DCEG §8), and
+    /// on text placement and information types (DCEG §23–§24), each batch in
+    /// check-id order.
     /// </summary>
     /// <remarks>
     /// Built on first use: the rules are declared across the partial files of
@@ -128,6 +129,7 @@ public static partial class S101DatasetRules
         .. S158Part101NaturalFeatureErrorRules,
         .. S158Part101CulturalErrorRules,
         .. S158Part101PortErrorRules,
+        .. S158Part101TextAndInformationErrorRules,
     ]));
 
     /// <summary>
