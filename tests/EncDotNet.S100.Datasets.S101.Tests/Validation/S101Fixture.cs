@@ -72,8 +72,22 @@ internal sealed class S101Fixture
         fixture.Add("NavigationalSystemOfMarks", Surf(fixture.CoverageSurface), ("marksNavigationalSystemOf", "1"));
         fixture.DepthArea = fixture.Add("DepthArea", Surf(fixture.CoverageSurface),
             ("depthRangeMinimumValue", "0"), ("depthRangeMaximumValue", "10"));
+        fixture.Add("QualityOfBathymetricData", [Surf(fixture.CoverageSurface)], QualityOfBathymetry);
         return fixture;
     }
+
+    /// <summary>
+    /// The attributes of the clean cell's QualityOfBathymetricData: an
+    /// assessed zone of confidence A2 with its uncertainties (S-101 DCEG §3.8).
+    /// </summary>
+    public static Attr[] QualityOfBathymetry { get; } =
+    [
+        Attr.Simple("dataAssessment", "1"),
+        Attr.Complex("zoneOfConfidence",
+            Attr.Simple("categoryOfZoneOfConfidenceInData", "2"),
+            Attr.Complex("horizontalPositionUncertainty", ("uncertaintyFixed", "5")),
+            Attr.Complex("verticalUncertainty", ("uncertaintyFixed", "0.5"))),
+    ];
 
     /// <summary>A point record; returns its RCID.</summary>
     public uint Point(double lat, double lon, double? depth = null)

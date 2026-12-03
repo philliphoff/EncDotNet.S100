@@ -296,7 +296,7 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 69 of the 71 Critical checks, check `101_0005`
-(Warning) and 176 of the 214 Error checks (see
+(Warning) and 196 of the 214 Error checks (see
 [depths and hazards](#error-checks-on-depths-and-hazards),
 [tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures),
 [areas and lights](#error-checks-on-areas-and-lights),
@@ -305,8 +305,9 @@ The pack implements 69 of the 71 Critical checks, check `101_0005`
 [cultural features and landmarks](#error-checks-on-cultural-features-and-landmarks),
 [ports](#error-checks-on-ports),
 [text placement and information types](#error-checks-on-text-placement-and-information-types),
-[general encoding rules](#error-checks-on-the-general-encoding-rules)
-and [datums and quality of survey](#error-checks-on-datums-and-quality-of-survey)). The spatial
+[general encoding rules](#error-checks-on-the-general-encoding-rules),
+[datums and quality of survey](#error-checks-on-datums-and-quality-of-survey)
+and [buoyage and quality of bathymetric data](#error-checks-on-buoyage-and-quality-of-bathymetric-data)). The spatial
 checks build the geometry with NetTopologySuite in the
 cell's integer coordinates, with a tolerance of one unit (1/CMF, S-158:101
 §8).
@@ -558,6 +559,27 @@ the data coverage doesn't.
 | `101_1092` | The covering SoundingDatum's `verticalDatum` is the `VDAT` datum of the vertical CRS. The reader doesn't keep each sounding's `VCID`, so this is checked for a cell with one vertical CRS. |
 | `101_1095`, `101_1096`, `101_1098` | A feature with a `verticalDatum` has a known `elevation`, `height` or `verticalClearanceValue`; one with such a value lies within one VerticalDatumOfData; so does a LandElevation curve. |
 | `101_1099`, `101_1101`, `101_1105` | A QualityOfSurvey that details detected features says significant features were detected; its minimum measurement distance isn't above the maximum; its minimum scale is a smaller scale than the maximum. |
+
+#### Error checks on buoyage and quality of bathymetric data
+
+The eleventh batch is 20 of the 23 Error checks on local direction of
+buoyage and quality of bathymetric data (S-101 DCEG §3.7–§3.8). The other
+three, `101_1071`–`101_1073`, compare a feature's uncertainty with a zone
+of confidence category and go with the §3.3 checks. A
+QualityOfBathymetricData's values may sit on the feature, in its
+`zoneOfConfidence`, or on an associated SpatialQuality; the checks read all
+three.
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_1057`–`101_1059` | LocalDirectionOfBuoyage areas don't overlap, lie in NavigationalSystemOfMarks areas and have their `marksNavigationalSystemOf`. |
+| `101_1061`, `101_1062` | DepthAreas and DredgedAreas at scales larger than 1:700 000, and UnsurveyedAreas over bathymetric features, are covered by QualityOfBathymetricData. |
+| `101_1063` | QualityOfBathymetricData areas overlap only as depth layers 0.1 m apart. |
+| `101_1065`–`101_1067`, `101_1084` | The vertical uncertainty of a rock, wreck or obstruction improves on the worst one of its quality data; a DredgedArea's isn't greater. |
+| `101_1069`, `101_1076` | Quality data over an UnsurveyedArea with bathymetric features, and unassessed quality data, have their prescribed values. |
+| `101_1075`, `101_1083` | The survey dates of quality data are the latest end and oldest start of the QualityOfSurvey features it covers. |
+| `101_1077`, `101_1079` | Detected feature details mean significant features were detected; zones of confidence follow each other in time. |
+| `101_1085`, `101_1086`, `101_1087A`, `101_1087B` | Quality data of a SweptArea has no horizontal uncertainty other than 0; quality data has both uncertainties, given once, not both in its zone of confidence and on a SpatialQuality. |
 
 The Error checks of the other DCEG sections aren't implemented yet. The
 `s100` CLI has no command that lists the checks;

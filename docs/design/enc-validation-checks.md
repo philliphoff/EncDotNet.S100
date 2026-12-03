@@ -20,8 +20,9 @@
 > ports (DCEG §8), all 9 on text placement and information types
 > (DCEG §23–§24), 21 of the 23 on the general encoding rules (DCEG §2;
 > `101_1010` and `101_1011` need the information associations of spatial
-> records), and all 14 on datums and quality of survey (DCEG §3.9–§3.11 and
-> `101_1043`).
+> records), all 14 on datums and quality of survey (DCEG §3.9–§3.11 and
+> `101_1043`), and 20 of the 23 on buoyage and quality of bathymetric data
+> (DCEG §3.7–§3.8; `101_1071`–`101_1073` go with §3.3).
 > Still open on the S-57 side: the checks that need the ISO 8211 encoding or
 > update files apart from the base (23, 26a, 27, 28, 29, 30, 32–36, 38, 536,
 > 540b, 555a), 547 (attribute sets per class), 548a (cell extent), 1518a/b

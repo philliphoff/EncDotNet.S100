@@ -353,6 +353,20 @@ public static class S101CellWriter
             builder.AddSoundings(soundings);
         }
 
+        // Quality of bathymetric data over the whole cell (S-101 DCEG §3.8),
+        // added last so the other features keep their record ids.
+        builder.AddSurface(
+            "QualityOfBathymetricData",
+            coverage,
+            [],
+            new FeatureAttribute("dataAssessment", "1"),
+            new FeatureAttribute("zoneOfConfidence", "",
+            [
+                new FeatureAttribute("categoryOfZoneOfConfidenceInData", "2"),
+                new FeatureAttribute("horizontalPositionUncertainty", "", [new FeatureAttribute("uncertaintyFixed", "5")]),
+                new FeatureAttribute("verticalUncertainty", "", [new FeatureAttribute("uncertaintyFixed", "0.5")]),
+            ]));
+
         return builder.Build(new S101DatasetIdentification
         {
             RecordName = 10,

@@ -202,12 +202,7 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IValidationRule<S101DatasetView> SurveyFeaturesDetected { get; } = Check(
         "101_1099", "Detected feature details mean significant features were detected",
-        (view, rule) => view.OfType("QualityOfSurvey")
-            .Where(f => Children(f, 0, "featuresDetected").Any(d =>
-                (ValuesUnder(f, d, "sizeOfFeaturesDetected").Count > 0 || ValuesUnder(f, d, "leastDepthOfDetectedFeaturesMeasured").Any(IsTrue))
-                && !ValuesUnder(f, d, "significantFeaturesDetected").Any(IsTrue)))
-            .Select(f => rule.Finding(view, f,
-                $"{Describe(f)} gives sizeOfFeaturesDetected or leastDepthOfDetectedFeaturesMeasured but significantFeaturesDetected isn't true.")));
+        (view, rule) => FeaturesDetectedFindings(view, rule, "QualityOfSurvey"));
 
     /// <summary>
     /// <c>S158-101-101_1101</c> (Error; S-101 DCEG §3.11.1): a QualityOfSurvey
@@ -302,6 +297,20 @@ public static partial class S101DatasetRules
         }
         return findings;
     }
+
+    /// <summary>
+    /// One finding for each <paramref name="type"/> whose
+    /// <c>featuresDetected</c> has a known <c>sizeOfFeaturesDetected</c> or
+    /// <c>leastDepthOfDetectedFeaturesMeasured</c> true but
+    /// <c>significantFeaturesDetected</c> not true.
+    /// </summary>
+    private static IEnumerable<ValidationFinding> FeaturesDetectedFindings(S101DatasetView view, S158CheckRule rule, string type)
+        => view.OfType(type)
+            .Where(f => Children(f, 0, "featuresDetected").Any(d =>
+                (ValuesUnder(f, d, "sizeOfFeaturesDetected").Count > 0 || ValuesUnder(f, d, "leastDepthOfDetectedFeaturesMeasured").Any(IsTrue))
+                && !ValuesUnder(f, d, "significantFeaturesDetected").Any(IsTrue)))
+            .Select(f => rule.Finding(view, f,
+                $"{Describe(f)} gives sizeOfFeaturesDetected or leastDepthOfDetectedFeaturesMeasured but significantFeaturesDetected isn't true."));
 
     /// <summary>Whether a feature has a known <c>elevation</c>, <c>height</c> or <c>verticalClearanceValue</c> (at any level).</summary>
     private static bool HasHeight(S101FeatureView f)
