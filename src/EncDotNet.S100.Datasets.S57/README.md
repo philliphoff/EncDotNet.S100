@@ -659,6 +659,23 @@ The §3.4 Error checks on S-57 UOC §12 (aids to navigation) and §15
 On the NOAA ENC corpus (7,184 cells) these checks report one finding: a
 light with both ORIENT and sector limits (1790a).
 
+The §3.4 Error checks that cite logical consistency rather than a UOC
+clause:
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1672`, `S58-1785` | A point doesn't lie in an area of its own class with the same attributes (LNDARE, OBSTRN and WRECKS exempt); only a windmill or windmotor is wingless (CONDTN 4). |
+| `S58-1783a`, `S58-1783b`, `S58-1809a` | An area that covers and uncovers doesn't overlap a DEPARE with DRVAL1 ≥ 0, nor an awash one a DEPARE with DRVAL1 > 0; where a DEPARE dries (DRVAL2 ≤ 0), the vertical datum (M_VDAT, else VDAT) isn't the sounding datum (M_SDAT, else SDAT). |
+| `S58-1787`, `S58-1793`, `S58-1794`, `S58-1810` | A NAVLNE and RECTRC on the same edge have the same or reciprocal ORIENT; not every light of one master is restricted or obscured (LITVIS 6, 7); a directional light isn't on a buoy, light float, light vessel or mooring buoy; an all-round light on land of 10 NM or more (not aero, air obstruction or Morse) has a structure or other aid at its position. |
+
+1810 counts any aid structure or equipment class at the light's position,
+and a light that is a slave already has its structure. On the NOAA ENC
+corpus (7,184 cells) most findings are 1809a: about 7,200 drying DEPAREs
+(DRVAL2 ≤ 0) in 570 cells whose vertical and sounding datums are the same,
+mostly Great Lakes and inland cells on one low water datum, where S-58
+expects no intertidal area. 1783a reports 106 areas that cover and uncover
+over a DEPARE starting at 0 m, and 1783b one.
+
 Coverage of S-58 Ed 8.0.0, implemented of live checks:
 
 | Section | Critical | Error | Warning |
@@ -666,9 +683,9 @@ Coverage of S-58 Ed 8.0.0, implemented of live checks:
 | §3.1 Data structure | 51 / 63 | 40 / 42 | 0 / 26 |
 | §3.2 Product specification | 29 / 34 | 46 / 47 | 0 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
-| §3.4 Object catalogue | 30 / 32 | 193 / 204 | 0 / 73 |
+| §3.4 Object catalogue | 30 / 32 | 202 / 204 | 0 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **124 / 143** | **282 / 296** | **2 / 113** |
+| **All** | **124 / 143** | **291 / 296** | **2 / 113** |
 
 The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
 [Exchange-set checks](#exchange-set-checks)); the rest count
@@ -693,9 +710,7 @@ Not implemented yet:
   8211 encoding.
 - §3.4 Errors 1684 (measured distances), which the cell doesn't mark, and
   1729 (aids conform to the IALA system of MARSYS), which needs each
-  system's rules; the logical-consistency §3.4 Errors (1672, 1783a, 1783b,
-  1785, 1787, 1793, 1794, 1809a, 1810); and the §3.1, §3.2 and §3.4
-  Warnings. They come in later batches of #1826.
+  system's rules; and the §3.1, §3.2 and §3.4 Warnings. They come in later batches of #1826.
 
 ### Exchange-set checks
 
