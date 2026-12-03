@@ -104,6 +104,25 @@ public readonly struct WorldToScreen
     }
 
 
+    internal double MinX => _minX;
+    internal double MaxY => _maxY;
+    internal double ScaleX => _scaleX;
+    internal double ScaleY => _scaleY;
+    internal bool WrapX => _wrapX;
+
+    internal (double X, double Y) ProjectDouble((double X, double Y) world)
+    {
+        double worldX = world.X;
+        if (_wrapX)
+        {
+            double dx = worldX - _minX;
+            dx -= Math.Floor(dx / WebMercator.Circumference) * WebMercator.Circumference;
+            worldX = _minX + dx;
+        }
+
+        return ((worldX - _minX) * _scaleX, (_maxY - world.Y) * _scaleY);
+    }
+
     /// <summary>
     /// Projects an EPSG:3857 world coordinate to a screen pixel (origin top-left,
     /// <c>+Y</c> down).

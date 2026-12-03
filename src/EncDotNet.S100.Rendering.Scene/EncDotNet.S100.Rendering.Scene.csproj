@@ -17,6 +17,7 @@
     <InternalsVisibleTo Include="EncDotNet.S100.Rendering.Engine" />
     <InternalsVisibleTo Include="EncDotNet.S100.Renderers.Skia" />
     <InternalsVisibleTo Include="EncDotNet.S100.Pipelines.Tests" />
+    <InternalsVisibleTo Include="EncDotNet.S100.Rendering.Scene.Tests" />
   </ItemGroup>
 
   <ItemGroup>
