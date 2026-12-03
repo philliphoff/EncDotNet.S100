@@ -17,6 +17,13 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Error checks on natural features.** `S101DatasetRules` adds
+  the 17 IHO S-158:101 Ed 1.1.0 Error checks on natural features (S-101 DCEG
+  §5): coastlines against land areas, inland water and lava flows, land
+  areas bounded by coastline or the other features of linked table
+  `101_1116`, islands in inland water, island group names, land elevations,
+  waterfalls, rivers and lakes, ice areas, slopes and tideways
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-158:101 Error checks on attributes.** `S101DatasetRules` adds the 23
   IHO S-158:101 Ed 1.1.0 Error checks on attributes and their values (S-101
   DCEG §27–§29): colour patterns, date ranges, depth ranges, clearance
