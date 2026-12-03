@@ -17,7 +17,8 @@ internal static class CliRunner
         TextWriter standardError,
         IAnsiConsole? commandConsole = null,
         TimeSpan? updateCompletionGracePeriod = null,
-        TextWriter? standardOutput = null)
+        TextWriter? standardOutput = null,
+        Func<string, string?>? getEnvironmentVariable = null)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(version);
@@ -37,9 +38,7 @@ internal static class CliRunner
         var updateTask = updateChecker.CheckAsync();
         var exitCode = args is ["--version"] or ["-v"]
             ? WriteVersion(version, commandConsole, standardOutput)
-            : CliApp
-                .Build(version.DisplayVersion, commandConsole)
-                .Run(args);
+            : RunCommand(args, version, commandConsole, getEnvironmentVariable ?? Environment.GetEnvironmentVariable);
 
         try
         {
@@ -74,6 +73,32 @@ internal static class CliRunner
         }
 
         return exitCode;
+    }
+
+    /// <summary>
+    /// Runs a command under its root span (issue #1909) and flushes the
+    /// telemetry before returning, whatever the exit code.
+    /// </summary>
+    private static int RunCommand(
+        string[] args,
+        CliVersionInfo version,
+        IAnsiConsole? commandConsole,
+        Func<string, string?> getEnvironmentVariable)
+    {
+        using var telemetry = CliTelemetry.Start(version.InformationalVersion, getEnvironmentVariable);
+        using var command = telemetry.StartCommand(args);
+        var exitCode = -1;
+        try
+        {
+            exitCode = CliApp
+                .Build(version.DisplayVersion, commandConsole, interceptor: telemetry.IsEnabled ? command : null)
+                .Run(args);
+            return exitCode;
+        }
+        finally
+        {
+            command.Complete(exitCode);
+        }
     }
 
     /// <summary>

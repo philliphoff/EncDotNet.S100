@@ -157,6 +157,21 @@ dotnet run --project tools/EncDotNet.S100.Cli -c Release -- reference probe --sp
 | `--parallel <COUNT>` | the processor count | How many Lua sessions run at once. The output doesn't depend on it. |
 | `--feature-type <CODE>` | every feature type | Probes only this feature type; repeat it for more. For trying the prober out. |
 
+## Telemetry
+
+`Infrastructure/CliTelemetry` turns on OpenTelemetry for a run only when the
+environment configures an exporter (OTLP, `ENC_DOTNET_OTEL_FILE` or
+`ENC_DOTNET_OTEL_CONSOLE`), through the `TelemetryExportOptions` the viewer
+also uses, in `EncDotNet.S100.Diagnostics.Export`. `CliRunner` starts a root
+`s100.cli.command` span per command, parented from `TRACEPARENT` and
+`TRACESTATE`, and disposes the providers on every exit path so a short run
+flushes its spans. `CliTelemetry.CommandScope` is the Spectre interceptor that
+names the span after the resolved command and tags its key options. Commands
+start their own spans from `CliTelemetry.ActivitySource`; `s57 convert` and
+`validate` do. With nothing configured no provider is built, so
+`StartActivity` returns `null` and a run pays nothing. For the variables, see
+[Telemetry](../../docs/cli.md#telemetry).
+
 ## Add or change a command
 
 1. Add or edit the command class in `Commands/`. Give every option a

@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Datasets.S101;
+using EncDotNet.S100.Datasets.S57.Diagnostics;
 using EncDotNet.S57;
 
 namespace EncDotNet.S100.Datasets.S57;
@@ -904,13 +905,28 @@ public sealed partial class S57ToS101Translator
                 nameof(s57));
         }
 
+        using var activity = Telemetry.ActivitySource.StartActivity("s100.s57.translate");
+        activity?.SetTag("s100.s57.dataset", s57.DataSetIdentification?.DataSetName);
+        activity?.SetTag("s100.s57.target", $"{_target.Spec} {_target.Edition}");
+        activity?.SetTag("s100.s57.feature.count", s57.FeatureRecords.Count);
+
         var ctx = new TranslationContext(
             s57, _mapping, _allowedEnumValues, _featureBindings, diagnostics, _target.InlineTextualInformation);
-        ctx.IndexVectorRecords();
-        ctx.TranslateNodes();
-        ctx.TranslateEdges();
-        ctx.TranslateFeatures();
-        ctx.FinishRecords();
+        using (Telemetry.ActivitySource.StartActivity("s100.s57.translate.spatial"))
+        {
+            ctx.IndexVectorRecords();
+            ctx.TranslateNodes();
+            ctx.TranslateEdges();
+        }
+        using (Telemetry.ActivitySource.StartActivity("s100.s57.translate.features"))
+        {
+            ctx.TranslateFeatures();
+        }
+        using (Telemetry.ActivitySource.StartActivity("s100.s57.translate.finish"))
+        {
+            ctx.FinishRecords();
+        }
+        activity?.SetTag("s100.s101.feature.count", ctx.Features.Count);
 
         // S57Document.CoordinateMultiplicationFactor / SoundingMultiplicationFactor
         // already supply the documented defaults (10_000_000 and 10).

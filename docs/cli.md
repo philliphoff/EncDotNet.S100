@@ -186,6 +186,48 @@ COLUMNS=120 s100 info dataset.h5 > info.txt  # wraps at 120 columns
 A wide table can still abbreviate its column headers to fit, as it does in a
 terminal of that width. Use `--format json` where a command offers it.
 
+### Telemetry
+
+`s100` can export OpenTelemetry traces and metrics, for example to a collector
+in a hosted sandbox. Telemetry is off unless one of these variables turns an
+exporter on:
+
+| Variable | Effect |
+|---|---|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Exports traces and metrics over OTLP to this endpoint. `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` or `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` turns on one signal only. The other standard `OTEL_EXPORTER_OTLP_*` variables, such as `OTEL_EXPORTER_OTLP_PROTOCOL` and `OTEL_EXPORTER_OTLP_HEADERS`, apply. |
+| `ENC_DOTNET_OTEL_FILE=<path>` | Writes traces and metrics to `<path>` as newline-delimited JSON. |
+| `ENC_DOTNET_OTEL_CONSOLE=1` | Writes traces and metrics to standard output. This mixes them into the command's output, so use it only to check the setup. |
+
+These standard variables also apply when telemetry is on:
+
+| Variable | Effect |
+|---|---|
+| `OTEL_SERVICE_NAME` | The `service.name` resource attribute. Defaults to `s100`. |
+| `OTEL_RESOURCE_ATTRIBUTES` | Extra resource attributes. |
+| `TRACEPARENT`, `TRACESTATE` | A W3C trace context. The command's root span joins this trace, so it appears under the caller's span. |
+| `OTEL_TRACES_SAMPLER` | The sampler. The default keeps the caller's sampling decision from `TRACEPARENT`. |
+
+Each run has one root span, named `s100` and the command, for example
+`s100 s57 convert`. Its tags give the command (`s100.cli.command`), its main
+inputs (`s100.cli.dataset`, or `s100.cli.input`, `s100.cli.output` and
+`s100.cli.target` for `s57 convert`) and the exit code (`process.exit.code`);
+a non-zero exit code sets the span's status to error. The library spans for
+reading, portraying and validating datasets sit under it. `s57 convert` adds
+`s100.cli.s57.convert`, with `s100.cli.s57.open`, `s100.s57.translate` and
+`s100.cli.s101.write` below it, and `validate` adds `s100.cli.validate`. The
+`s100.cli.command.duration` histogram records each command's duration.
+
+`s100` flushes telemetry before it exits, including after an error. Standard
+output, standard error and the exit code are the same with telemetry on or
+off, except for `ENC_DOTNET_OTEL_CONSOLE`.
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317 \
+  s100 s57 convert -o 101US00TEST.000 US5TEST.000
+```
+
+For the span names the libraries use, see [Observability](observability.md).
+
 ## render
 
 ```text

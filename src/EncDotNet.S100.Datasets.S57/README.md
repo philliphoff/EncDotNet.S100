@@ -419,6 +419,13 @@ collected. The counters are:
   - `DerivedFeatureIdentifiersAssigned`: derived features, such as bridge
     spans, given their own `FIDS`.
 
+When a tracer listens to the `EncDotNet.S100.Datasets.S57` source, each
+`Translate` call records an `s100.s57.translate` span, tagged with the cell
+name, the target product and the feature counts in and out, with
+`s100.s57.translate.spatial`, `s100.s57.translate.features` and
+`s100.s57.translate.finish` spans for its stages. See
+[Observability](../../docs/observability.md).
+
 `s100 s57 convert` prints these counters as a summary and writes them as JSON
 with `--report`. See [Bringing S-57 into the pipeline](../../docs/s57-to-s101.md).
 
