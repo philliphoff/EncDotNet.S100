@@ -296,10 +296,11 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 69 of the 71 Critical checks, check `101_0005`
-(Warning) and 64 of the 214 Error checks (see
+(Warning) and 87 of the 214 Error checks (see
 [depths and hazards](#error-checks-on-depths-and-hazards),
-[tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures)
-and [areas and lights](#error-checks-on-areas-and-lights)). The spatial
+[tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures),
+[areas and lights](#error-checks-on-areas-and-lights)
+and [attributes](#error-checks-on-attributes)). The spatial
 checks build the geometry with NetTopologySuite in the
 cell's integer coordinates, with a tolerance of one unit (1/CMF, S-158:101
 §8).
@@ -425,6 +426,23 @@ LightSectored.
 | `101_1327`, `101_1328`, `101_1330` | Horizontally or vertically disposed lights (`categoryOfLight` 19 or 20) give a `multiplicityOfFeatures.numberOfFeatures` above 1; an emergency light (17) shares its position with another LightAllAround or LightSectored; a major LightAllAround on land is equipment of a structure, or a structure feature lies at its position. |
 | `101_1333`, `101_1334`, `101_1335` | A light sector doesn't give both a directional `orientationValue` and a sector limit bearing. A directional LightSectored isn't a component, with a RecommendedTrack or NavigationLine, of an aggregation (any association ending in `Aggregation`; `101_1335` is the RangeSystemAggregation case): the track or line carries the orientation. |
 | `101_1338`, `101_1339` | Not every light sector is deliberately restricted (`lightVisibility` 6); a sector line is no longer than the sector's `valueOfNominalRange`. |
+
+#### Error checks on attributes
+
+The fourth batch is the 23 Error checks on attributes and their values
+(S-101 DCEG §27–§29), all implemented. The checks on `periodicDateRange` and
+`information` read information types as well as features; a finding on an
+information type has `RelatedFeatureId` `"info:{RCID}"` and no location.
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_1381`, `101_1389`, `101_1392` | A `colourPattern` comes with at least two known `colour` values; a known `depthRangeMaximumValue` isn't less than a known `depthRangeMinimumValue`; a permanent feature (`status` 1) has no `periodicDateRange`. |
+| `101_1383`, `101_1384`, `101_1386`, `101_1387` | A `fixedDateRange` ends after it starts and a `surveyDateRange` doesn't end before it starts (dates are compared only when they leave out the same parts); a `periodicDateRange` with a known start has a known end, and the other way round. |
+| `101_1390`, `101_1399`–`101_1402` | A `horizontalClearanceFixed` with a `horizontalDistanceUncertainty`, and a `verticalClearanceFixed`, `…Closed`, `…Open` or `…Safe` with a `verticalUncertainty.uncertaintyFixed`, has a known clearance value. |
+| `101_1393`, `101_1394`, `101_1395` | An always-submerged feature (`waterLevelEffect` 3) doesn't lie in or cross a LandArea surface or an intertidal DepthArea (`depthRangeMaximumValue` 0 m or less), as a curve or surface; as a point, it lies in a DepthArea deeper than 0 m, a DredgedArea or an UnsurveyedArea, and not on a LandArea point or curve. A DepthArea with no maximum counts as deeper than 0 m when its minimum is at least 0 m. |
+| `101_1396`, `101_1397`, `101_1398` | A surface, point or curve that covers and uncovers or is awash (`waterLevelEffect` 4 or 5) doesn't lie in a LandArea surface. A point or line on the coastline isn't in it. |
+| `101_1403`, `101_1404`, `101_1405` | No two `information` instances repeat a `fileReference`; each has a known `fileReference` or `text`; one with a `fileLocator` has a known `fileReference`. |
+| `101_1406`, `101_1407` | A `sectorLimit` with a known bearing on one limit has a different known bearing on the other. |
 
 The Error checks of the other DCEG sections aren't implemented yet. The
 `s100` CLI has no command that lists the checks;

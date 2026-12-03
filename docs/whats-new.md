@@ -17,6 +17,15 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Error checks on attributes.** `S101DatasetRules` adds the 23
+  IHO S-158:101 Ed 1.1.0 Error checks on attributes and their values (S-101
+  DCEG §27–§29): colour patterns, date ranges, depth ranges, clearance
+  uncertainties without a value, permanent features with periodic dates,
+  features whose `waterLevelEffect` disagrees with the land or intertidal
+  areas they lie in, `information` file references and texts, and sector
+  limits. The `periodicDateRange` and `information` checks also read
+  information types
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-158:101 Error checks on areas and lights.** `S101DatasetRules` adds
   the 18 IHO S-158:101 Ed 1.1.0 Error checks on regulated and restricted
   areas (S-101 DCEG §16, §17) and on lights (DCEG §19): territorial seas and
