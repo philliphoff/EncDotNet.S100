@@ -30,6 +30,7 @@ public static class S101DocumentWriter
 {
     // Record names (RCNM) per S-101 / S-100 Part 10a.
     private const byte RcnmDataset = 10;
+    private const byte RcnmCrs = 15;
     private const byte RcnmFeature = 100;
     private const byte RcnmPoint = 110;
     private const byte RcnmMultiPoint = 115;
@@ -118,11 +119,16 @@ public static class S101DocumentWriter
         builder.AddRecord(Iso8211DataDescriptiveRecordWriter.BuildDdr(fieldDefs.Values, options: Options));
 
         builder.AddRecord(BuildDatasetRecord(doc, fieldDefs));
+        if (doc.CoordinateReferenceSystems.Count > 0)
+            builder.AddRecord(BuildCrsRecord(doc.CoordinateReferenceSystems, fieldDefs));
+
+        // C3IL VCID names the vertical CRS of the sounding depths (S-101 §5.3).
+        var verticalCrs = doc.CoordinateReferenceSystems.FirstOrDefault(c => c.IsVertical)?.Index ?? 0;
 
         foreach (var p in doc.Points.Values)
             builder.AddRecord(BuildPointRecord(p, fieldDefs));
         foreach (var m in doc.MultiPoints.Values)
-            builder.AddRecord(BuildMultiPointRecord(m, fieldDefs));
+            builder.AddRecord(BuildMultiPointRecord(m, verticalCrs, fieldDefs));
         foreach (var c in doc.CurveSegments.Values)
             builder.AddRecord(BuildCurveRecord(c, fieldDefs));
         foreach (var cc in doc.CompositeCurves.Values)
@@ -214,13 +220,41 @@ public static class S101DocumentWriter
         return new Iso8211RecordBuilder(Options).AddField(prid).AddField(c2it).Build();
     }
 
-    private static Iso8211Record BuildMultiPointRecord(S101MultiPointRecord m, IReadOnlyDictionary<string, Iso8211FieldDefinition> fieldDefs)
+    // S-101 Annex B-5.1.9 to B-5.1.12: CSID, then a CRSH per CRS component,
+    // each vertical one followed by its CSAX and VDAT.
+    private static Iso8211Record BuildCrsRecord(
+        IReadOnlyList<S101CoordinateReferenceSystem> crs,
+        IReadOnlyDictionary<string, Iso8211FieldDefinition> fieldDefs)
+    {
+        var record = new Iso8211RecordBuilder(Options)
+            .AddField(Field("CSID", fieldDefs).AddSubfields((int)RcnmCrs, 1, crs.Count));
+        foreach (var c in crs)
+        {
+            record.AddField(Field("CRSH", fieldDefs).AddSubfields(
+                c.Index, c.Type, c.CoordinateSystemType, c.Name, c.Identifier, c.Source, c.SourceInformation));
+            if (c.Axes.Count > 0)
+            {
+                var csax = Field("CSAX", fieldDefs);
+                foreach (var axis in c.Axes)
+                    csax.AddSubfields(axis.AxisType, axis.UnitOfMeasure);
+                record.AddField(csax);
+            }
+            if (c.VerticalDatum is { } datum)
+            {
+                record.AddField(Field("VDAT", fieldDefs).AddSubfields(
+                    datum.Name, datum.Identifier, datum.Source, datum.SourceInformation));
+            }
+        }
+        return record.Build();
+    }
+
+    private static Iso8211Record BuildMultiPointRecord(S101MultiPointRecord m, int verticalCrs, IReadOnlyDictionary<string, Iso8211FieldDefinition> fieldDefs)
     {
         var mrid = Field("MRID", fieldDefs).AddSubfields(
             (int)RcnmMultiPoint, m.RecordId, (int)m.RecordVersion, (int)m.UpdateInstruction);
         var c3il = Field("C3IL", fieldDefs);
         // Leading VCID (b11) followed by repeating Y/X/Z triples (rep@1).
-        c3il.AddSubfield(0);
+        c3il.AddSubfield(verticalCrs);
         foreach (var (y, x, z) in m.Points)
             c3il.AddSubfields(y, x, z);
 
@@ -379,6 +413,15 @@ public static class S101DocumentWriter
             Def("FASC", "Feature Association", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.MixedDataTypes, -1,
                 ("RRNM", U1), ("RRID", U4), ("NFAC", U2), ("NARC", U2), ("FAUI", U1)),
             Def("ARCS", "Association Role Codes", Iso8211DataStructureCode.Array, Iso8211DataTypeCode.MixedDataTypes, 0, ("ARCD", A), ("ARNC", U2)),
+
+            Def("CSID", "Coordinate Reference System Record Identifier", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.ImplicitPoint, -1,
+                ("RCNM", U1), ("RCID", U4), ("NCRC", U1)),
+            Def("CRSH", "Coordinate Reference System Header", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.MixedDataTypes, -1,
+                ("CRIX", U1), ("CRST", U1), ("CSTY", U1), ("CRNM", A), ("CRSI", A), ("CRSS", U1), ("SCRI", A)),
+            Def("CSAX", "Coordinate System Axes", Iso8211DataStructureCode.Array, Iso8211DataTypeCode.ImplicitPoint, 0,
+                ("AXTY", U1), ("AXUM", U1)),
+            Def("VDAT", "Vertical Datum", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.MixedDataTypes, -1,
+                ("DTNM", A), ("DTID", A), ("DTSR", U1), ("SCRI", A)),
 
             Def("PRID", "Point Record Identifier", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.ImplicitPoint, -1,
                 ("RCNM", U1), ("RCID", U4), ("RVER", U2), ("RUIN", U1)),

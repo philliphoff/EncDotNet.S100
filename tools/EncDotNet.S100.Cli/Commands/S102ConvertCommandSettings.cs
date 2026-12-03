@@ -11,13 +11,13 @@ namespace EncDotNet.S100.Cli.Commands;
 /// Settings for <c>s100 s102 convert</c>: the gridded bathymetry to read, the
 /// S-102 file to write, and what the source may not state (horizontal CRS,
 /// vertical datum, issue date, the sign of z and, for scattered soundings,
-/// the cell size and statistic to bin them with), plus an optional box to
-/// cut the grid to.
+/// the cell size and statistic to bin them with), the band of a multi-band
+/// GeoTIFF, plus an optional box to cut the grid to.
 /// </summary>
 internal sealed class S102ConvertCommandSettings : CommandSettings
 {
     [CommandArgument(0, "<source>")]
-    [Description("Path to the bathymetry to convert: a single-resolution BAG (.bag), a single-band GeoTIFF (.tif), an ESRI ASCII grid (.asc) or an XYZ file of gridded or scattered points (.xyz).")]
+    [Description("Path to the bathymetry to convert: a single-resolution BAG (.bag), a GeoTIFF (.tif), an ESRI ASCII grid (.asc) or an XYZ file of gridded or scattered points (.xyz).")]
     public string SourcePath { get; init; } = string.Empty;
 
     [CommandOption("-o|--output <output>")]
@@ -51,6 +51,10 @@ internal sealed class S102ConvertCommandSettings : CommandSettings
     [CommandOption("--statistic <STATISTIC>")]
     [Description("How binning turns the soundings in a cell into its depth: shoalest (the least depth, the default), mean or deepest. Needs --cell-size.")]
     public string? Statistic { get; init; }
+
+    [CommandOption("--band <N>")]
+    [Description("The GeoTIFF band to read, numbered from 1 as GDAL numbers them. Required for a GeoTIFF with more than one band; refused for other formats.")]
+    public int? Band { get; init; }
 
     [CommandOption("--debug")]
     [Description("Show full stack traces on error.")]
@@ -91,6 +95,9 @@ internal sealed class S102ConvertCommandSettings : CommandSettings
 
         if (Statistic is not null && TryParseStatistic(Statistic) is null)
             return Spectre.Console.ValidationResult.Error($"Invalid --statistic '{Statistic}'. Use shoalest, mean or deepest.");
+
+        if (Band is < 1)
+            return Spectre.Console.ValidationResult.Error($"Invalid --band '{Band}'. Bands are numbered from 1, as in GDAL.");
 
         if (Statistic is not null && CellSize is null)
             return Spectre.Console.ValidationResult.Error("--statistic applies only to binning; give --cell-size with it.");

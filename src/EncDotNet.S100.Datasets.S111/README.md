@@ -149,6 +149,14 @@ It writes `Group_F` with the units `knot` and `degree` and the bounds of
 Table 10-3, `commonPointRule` 3, `interpolationType` 10, `sequencingRule`
 linear along `longitude,latitude`, and `minDatasetCurrentSpeed` and
 `maxDatasetCurrentSpeed` as 64-bit floats, −1 when unknown (Table 12-2).
+The root and instance bounding boxes are the grid's cell extent: half a
+spacing outside the outer grid points, rounded outward to 32-bit floats and
+kept within latitudes −90 to 90 and longitudes −180 to 180. Each grid point
+is the sample point of a neighbourhood half a cell in each direction (§7.9),
+and this is the extent the reader reports. The writer writes no
+`dataOffsetCode`: §7.9 says it should not be encoded for data at the grid
+points, and code 5 (barycentre of cell) is for data at the centres of the
+cells between grid points, one fewer each way than the grid points.
 
 PureHDF's writer needs runtime code generation, so writing works in a
 trimmed application but not under NativeAOT. Reading works under both.
@@ -222,6 +230,10 @@ with both values missing (NaN) at a time is written as the fill value.
   (`GridMetadata.CellExtent`). `S111DatasetReader.ReadMetadata`, the processor's
   metadata and the catalog's dataset bounds report the same box, and a pick
   or `sample` finds the nearest grid point anywhere inside it.
+  `S111Dataset.DataOffsetCode` reports a `dataOffsetCode` from the
+  `SurfaceCurrent` container or an instance, but the grid is read the same
+  way whatever it is: the S-164 test datasets declare 5 with a value at every
+  grid point, as S-102 does, so the code doesn't move the points.
 - **`S111PortrayalCatalogue`**: the arrow portrayal. See
   [Portrayal](#portrayal).
 - **`S111SpeedBandReader`**: reads the nine speed bands and three scale

@@ -632,8 +632,17 @@ What it covers:
   objects tile it without overlap. Adjoining coverages merge into one
   `CATCOV` 1 object. The largest optimum display scale becomes the
   compilation scale (`DSPM` `CSCL`), and a coverage at another scale gets an
-  `M_CSCL`. The commonest `SoundingDatum` and `VerticalDatumOfData` go to the
-  dataset parameters and the rest to `M_SDAT`/`M_VDAT`. Update Information is
+  `M_CSCL`. A single `SoundingDatum` or `VerticalDatumOfData` feature gives the
+  dataset parameters (`DSPM` `SDAT`/`VDAT`) and isn't converted. With
+  several, `SDAT` is the datum of the dataset's vertical CRS (CSID `VDAT`,
+  S-101 §5.3), as §3.9 says, and only the features with another datum
+  become `M_SDAT`. With no `SoundingDatum` feature, `SDAT` is the vertical
+  CRS datum alone. `VDAT` has no dataset-level source, because the vertical
+  CRS covers sounding depths only (S-101 §5.1), so with several
+  `VerticalDatumOfData` features it's the commonest one (the "default"
+  §3.10 allows) and the rest become `M_VDAT`. When nothing states a datum the
+  subfield is written as 0 and `DatumsNotStated` reports it, for the
+  producer to set (S-58 checks 1510a and 1504a). Update Information is
   dropped.
 - **Feature and attribute classes (§4–§30).** The rules (`S101ToS57Rules`)
   invert the forward mapping, with an Annex C override layer, and cite an
@@ -739,8 +748,8 @@ it's dropped (`S101ToS57Coverage.Clauses`; a test keeps this table current):
 | 3.6 | NavigationalSystemOfMarks | rule | M_NSYS |
 | 3.7 | LocalDirectionOfBuoyage | rule | M_NSYS |
 | 3.8 | QualityOfBathymetricData | rule | M_QUAL |
-| 3.9 | SoundingDatum | structural | DSPM SDAT for the commonest datum, M_SDAT for the others (§3.9) |
-| 3.10 | VerticalDatumOfData | structural | DSPM VDAT for the commonest datum, M_VDAT for the others (§3.10) |
+| 3.9 | SoundingDatum | structural | DSPM SDAT from a single feature or the vertical CRS datum, M_SDAT for features with another datum (§3.9) |
+| 3.10 | VerticalDatumOfData | structural | DSPM VDAT from a single feature or the commonest datum, M_VDAT for the others (§3.10) |
 | 3.11 | QualityOfSurvey | rule | M_SREL |
 | 3.12 | UpdateInformation | dropped | not converted (§3.12) |
 | 4.1 | MagneticVariation | rule | MAGVAR |
