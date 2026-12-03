@@ -76,7 +76,12 @@ description: |
 8. Grid writing: `S104GriddedWriter` emits DCF 2 from an `S104Dataset`
    (one grid, one `WaterLevel.01`, uniform time step, EPSG:4326 only),
    2-D `values` [numPointsLatitudinal, numPointsLongitudinal], south row
-   first; non-finite heights become `-9999`. Shares `Group_F`, value
+   first; non-finite heights become `-9999`. Root and instance bounding boxes
+   are the cell extent (half a spacing outside the outer points, rounded
+   outward, clamped to ±90/±180), and no `dataOffsetCode` is written:
+   §7.9.1 says don't encode it for data at grid points; code 5 would mean
+   values at the centres of the cells between points, numPoints − 1 each
+   way (§10.2.2.7 Note). Shares `Group_F`, value
    records and metadata checks with the station writer through
    `Writing/S104Encoding`. Both writers refuse a dataset without
    `issueTime`, `waterLevelTrendThreshold` (Table 12-1) or
@@ -127,7 +132,10 @@ portrayal (`S100Products.S104Portrayal`).
   (§4.5.2, §7.9.1): the extent is `GridMetadata.CellExtent`, origin −
   spacing/2 … origin + (n − 0.5)·spacing, and a lookup is the nearest node
   out to that edge (`PassageGrid.FindCell`), never origin … origin + n·spacing
-  nor the node box (#1849). `dataOffsetCode` 5 grids aren't read specially.
+  nor the node box (#1849). `dataOffsetCode` (container, else instance)
+  is reported as `S104Dataset.DataOffsetCode` but never moves the points:
+  S-164 declares 5 with a full numPoints values array, S-102-style, so
+  every code reads as values at the grid points.
 - A file may hold several `WaterLevel.NN` instances; iterate.
 - `S104TimeSeriesSampler` works on DCF 2 in geographic coordinates
   without reprojecting.
