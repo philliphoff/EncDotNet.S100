@@ -21,6 +21,16 @@ month. For package versions and release assets, see
   `UncertaintyBandDescription`, `UncertaintySampleType` and
   `UncertaintyMetresPerUnit`
   ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
+- **S-58 exchange-set checks.** `S58Rules.ExchangeSetRules` implements the
+  IHO S-58 Ed 8.0.0 §3.3 exchange-set checks on an `S58ExchangeSet` (the
+  `CATALOG.031`, the files it lists and each base cell with its updates): the
+  catalogue's presence, format and `ENC_ROOT` folder, volume names, CRCs, text
+  and picture files, update numbers, lexical levels, agencies and FOIDs, and
+  catalogue and coverage limits. Each fires on its IHO S-58 Ed 8.0 test cell.
+  `s100 validate CATALOG.031` now runs them, and S-58 on every base cell with
+  its updates applied, after verifying the CRCs; the JSON report gains a
+  `validation` object
+  ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
 - **NetCDF-4 character text keeps non-ASCII characters.**
   `NetCdfFile.ReadText` decodes a NetCDF-4 character (`NC_CHAR`) variable's
   rows as UTF-8, as it already did for NetCDF-3, so a name such as
