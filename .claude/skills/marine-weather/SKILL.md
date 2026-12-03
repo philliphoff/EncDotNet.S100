@@ -123,8 +123,12 @@ description: |
 - **Terrain-following levels:** CF Appendix D puts s = 0 at the free
   surface; ROMS `s_rho`/FVCOM `siglay` are layer centres below it. Only a
   level at s = 0 is read (as 0 m); the rest are refused.
-- **FVCOM time:** `time` is float MJD days, which loses minutes near 60000
-  days; real files also carry `Itime`/`Itime2` (integers), not read yet.
+- **FVCOM time:** `time` is float32 MJD days, which resolves only 337.5 s
+  near MJD 60000. `CfGrid.ReadVariableTimes` (S-104/S-111 conversion) reads
+  `Itime` (days since the epoch in its units) + `Itime2` (ms into the day)
+  first (`FvcomTimes`), then `Times` strings, then `time`; `Times` is only
+  tried when `Itime`/`Itime2` exist or `time` is unusable. Weather grids
+  (`CfWeatherReader`) still read `time` only.
 - **CF:** time only in s/min/h/days since, standard/gregorian calendars;
   NetCDF-4 groups, CDF-5, multi-level variables unsupported.
 - **Time is UTC** (GRIB, CF, S-412 `FixedDateRange`, TC `ValidTime`). Except:

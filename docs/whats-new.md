@@ -6,6 +6,15 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Exact FVCOM times.** FVCOM writes `time` as float32 modified Julian
+  days, which resolve only 337.5 s in 2026, so `s100 s111 convert` read
+  hourly FVCOM output as uneven steps minutes off the hour and stopped.
+  NetCDF water level and current reads now take the time from FVCOM's
+  integer `Itime` (days) and `Itime2` (milliseconds into the day) when both
+  are well formed, even where `time` disagrees, then from the `Times`
+  strings, then from `time`. Files without `Itime` or `Itime2` are read as
+  before. `NetCdfFile.ReadText` reads character and string variables
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 - **S-104, S-111 and weather grid extents match the cells.** An S-104 or
   S-111 grid's extent, and a weather grid's coverage extent, used to run from
   the origin to one spacing past the last grid point, which left out half a

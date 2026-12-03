@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Text;
 using PureHDF;
 using PureHDF.Filters;
@@ -1074,13 +1075,20 @@ internal static class NetCdfFixtures
     /// <c>u</c> and <c>v</c> (<c>eastward_/northward_sea_water_velocity</c>)
     /// on (time, nele) and, when <paramref name="sigmaLayers"/>, on (time,
     /// siglay, nele) with FVCOM's 2-D <c>siglay</c>. Times are modified Julian
-    /// days. Element <see cref="DryElement"/> is missing.
+    /// days in a double <c>time</c>, or a float one when
+    /// <paramref name="floatTime"/> (as FVCOM writes it), with FVCOM's
+    /// <c>Itime</c>, <c>Itime2</c> and <c>Times</c> as
+    /// <paramref name="timeVariables"/> asks. Element <see cref="DryElement"/>
+    /// is missing.
     /// </summary>
-    public static FixtureFile FvcomCurrentFile(bool sigmaLayers = false)
+    public static FixtureFile FvcomCurrentFile(
+        bool sigmaLayers = false,
+        FvcomTimeVariables timeVariables = FvcomTimeVariables.None,
+        bool floatTime = false)
     {
         int elements = MeshElements.Length, nodes = elements + 2, steps = PointHours.Length;
         int layers = sigmaLayers ? 2 : 1;
-        double mjdRun = (Run - new DateTime(1858, 11, 17, 0, 0, 0, DateTimeKind.Utc)).TotalDays;
+        double mjdRun = (Run - Mjd0).TotalDays;
         double[] Field(bool east)
         {
             var values = new double[steps * layers * elements];
@@ -1098,7 +1106,7 @@ internal static class NetCdfFixtures
         var dimensions = new List<FixtureDimension> { new("time", steps, Unlimited: true), new("node", nodes), new("nele", elements) };
         var variables = new List<FixtureVariable>
         {
-            new("time", FixtureType.Double, ["time"], PointHours.Select(h => mjdRun + h / 24).ToArray(),
+            new("time", floatTime ? FixtureType.Float : FixtureType.Double, ["time"], PointHours.Select(h => mjdRun + h / 24).ToArray(),
                 new() { ["units"] = "days since 1858-11-17 00:00:00", ["long_name"] = "time", ["format"] = "modified julian day (MJD)", ["time_zone"] = "UTC" }),
             new("lon", FixtureType.Float, ["node"], Enumerable.Range(0, nodes).Select(n => -1.5 + 0.08 * n).ToArray(),
                 new() { ["units"] = "degrees_east", ["standard_name"] = "longitude", ["long_name"] = "nodal longitude" }),
@@ -1111,6 +1119,25 @@ internal static class NetCdfFixtures
             new("zeta", FixtureType.Float, ["time", "node"], new double[steps * nodes],
                 new() { ["units"] = "meters", ["standard_name"] = "sea_surface_height_above_geoid" }),
         };
+        if (timeVariables.HasFlag(FvcomTimeVariables.Integer))
+        {
+            // FVCOM src/mod_nctools.F ITIME_OBJECT, ITIME2_OBJECT; src/mod_time.F TIME2NCITIME.
+            var times = PointHours.Select(h => Run.AddHours(h)).ToArray();
+            variables.Add(new("Itime", FixtureType.Int, ["time"], times.Select(t => Math.Floor((t - Mjd0).TotalDays)).ToArray(),
+                new() { ["units"] = "days since 1858-11-17 00:00:00", ["format"] = "modified julian day (MJD)", ["time_zone"] = "UTC" }));
+            variables.Add(new("Itime2", FixtureType.Int, ["time"], times.Select(t => (double)(long)t.TimeOfDay.TotalMilliseconds).ToArray(),
+                new() { ["units"] = "msec since 00:00:00", ["time_zone"] = "UTC" }));
+        }
+
+        if (timeVariables.HasFlag(FvcomTimeVariables.Strings))
+        {
+            // FVCOM src/mod_nctools.F DATETIME_OBJECT.
+            dimensions.Add(new("DateStrLen", 26));
+            variables.Add(new("Times", FixtureType.Char, ["time", "DateStrLen"],
+                CharValues(PointHours.Select(h => Run.AddHours(h).ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff", CultureInfo.InvariantCulture)), 26),
+                new() { ["time_zone"] = "UTC" }));
+        }
+
         if (sigmaLayers)
         {
             dimensions.Add(new("siglay", layers));
@@ -1136,21 +1163,46 @@ internal static class NetCdfFixtures
         };
     }
 
+    /// <summary>The FVCOM time variables an <see cref="FvcomCurrentFile"/> carries besides <c>time</c>.</summary>
+    [Flags]
+    public enum FvcomTimeVariables
+    {
+        /// <summary>Only <c>time</c>.</summary>
+        None = 0,
+
+        /// <summary><c>Itime</c> (whole days since MJD 0) and <c>Itime2</c> (milliseconds into the day).</summary>
+        Integer = 1,
+
+        /// <summary><c>Times(time, DateStrLen)</c> strings, <c>YYYY-MM-DDThh:mm:ss.ffffff</c>.</summary>
+        Strings = 2,
+    }
+
+    /// <summary>The epoch of modified Julian days, 1858-11-17 00:00 UTC.</summary>
+    public static readonly DateTime Mjd0 = new(1858, 11, 17, 0, 0, 0, DateTimeKind.Utc);
+
     /// <summary>
     /// Writes <see cref="FvcomCurrentFile"/> as NetCDF-3 classic, as FVCOM
     /// does; its 2-D <c>siglay</c> shares the name of a dimension, which
     /// NetCDF-4 only allows for a coordinate variable.
     /// </summary>
-    public static string WriteFvcomCurrentNetCdf3(string path, bool sigmaLayers = false)
+    public static string WriteFvcomCurrentNetCdf3(
+        string path,
+        bool sigmaLayers = false,
+        FvcomTimeVariables timeVariables = FvcomTimeVariables.None,
+        bool floatTime = false)
     {
-        WriteNetCdf3(path, FvcomCurrentFile(sigmaLayers));
+        WriteNetCdf3(path, FvcomCurrentFile(sigmaLayers, timeVariables, floatTime));
         return path;
     }
 
     /// <summary>Writes <see cref="FvcomCurrentFile"/> as NetCDF-4.</summary>
-    public static string WriteFvcomCurrentNetCdf4(string path, bool sigmaLayers = false)
+    public static string WriteFvcomCurrentNetCdf4(
+        string path,
+        bool sigmaLayers = false,
+        FvcomTimeVariables timeVariables = FvcomTimeVariables.None,
+        bool floatTime = false)
     {
-        WriteNetCdf4(path, FvcomCurrentFile(sigmaLayers));
+        WriteNetCdf4(path, FvcomCurrentFile(sigmaLayers, timeVariables, floatTime));
         return path;
     }
 
@@ -1214,7 +1266,19 @@ internal static class NetCdfFixtures
 
         /// <summary>64-bit float.</summary>
         Double,
+
+        /// <summary>
+        /// Characters (<c>NC_CHAR</c>), one character code per value, the last
+        /// dimension the string length. NetCDF-4 writes them as one
+        /// variable-length string (<c>NC_STRING</c>) per index of the other
+        /// dimensions.
+        /// </summary>
+        Char,
     }
+
+    /// <summary>The character codes of <paramref name="texts"/>, each padded with NULs to <paramref name="length"/>.</summary>
+    public static double[] CharValues(IEnumerable<string> texts, int length) =>
+        texts.SelectMany(t => t.PadRight(length, '\0')[..length].Select(c => (double)c)).ToArray();
 
     /// <summary>A fixture dimension.</summary>
     public sealed record FixtureDimension(string Name, int Length, bool Unlimited = false);
@@ -1398,26 +1462,36 @@ internal static class NetCdfFixtures
                 continue;
 
             var lengths = variable.Dimensions.Select(d => model.Dimensions.Single(x => x.Name == d).Length).ToArray();
-            var data = TypedArray(variable.Type, variable.Values, lengths);
+            var variableDimensions = variable.Dimensions;
             H5Dataset dataset;
-            if (lengths.Length >= 2)
+            if (variable.Type == FixtureType.Char)
+            {
+                // One variable-length string per row of the last dimension.
+                int length = lengths[^1];
+                var texts = Enumerable.Range(0, variable.Values.Length / length)
+                    .Select(i => new string(variable.Values.AsSpan(i * length, length).ToArray().Select(c => (char)c).ToArray()).TrimEnd('\0'))
+                    .ToArray();
+                dataset = new H5Dataset(texts);
+                variableDimensions = variable.Dimensions[..^1];
+            }
+            else if (lengths.Length >= 2)
             {
                 var chunks = lengths.Select((l, i) => i == 0 ? 1u : (uint)l).ToArray();
                 dataset = new H5Dataset(
-                    data,
+                    TypedArray(variable.Type, variable.Values, lengths),
                     chunks: chunks,
                     datasetCreation: new H5DatasetCreation(Filters: filters?.ToList() ?? [ShuffleFilter.Id, DeflateFilter.Id]));
             }
             else
             {
-                dataset = new H5Dataset(data);
+                dataset = new H5Dataset(TypedArray(variable.Type, variable.Values, lengths));
             }
 
             foreach (var (key, value) in variable.Attributes)
                 dataset.Attributes[key] = AttributeValue(value);
-            if (dimensionList && variable.Dimensions.Length > 0)
+            if (dimensionList && variableDimensions.Length > 0)
             {
-                dataset.Attributes["DIMENSION_LIST"] = variable.Dimensions
+                dataset.Attributes["DIMENSION_LIST"] = variableDimensions
                     .Select(d => new H5ObjectReference[] { scales[d] })
                     .ToArray();
             }
@@ -1637,7 +1711,7 @@ internal static class NetCdfFixtures
             foreach (var d in v.Dimensions)
                 Int(model.Dimensions.FindIndex(x => x.Name == d));
             Attributes(v.Attributes);
-            Int(v.Type switch { FixtureType.Short => 3, FixtureType.Int => 4, FixtureType.Float => 5, _ => 6 });
+            Int(v.Type switch { FixtureType.Char => 2, FixtureType.Short => 3, FixtureType.Int => 4, FixtureType.Float => 5, _ => 6 });
             Int((int)((slabBytes(v) + 3) & ~3L));
             long begin = begins.GetValueOrDefault(v.Name);
             if (offset64)
@@ -1651,6 +1725,7 @@ internal static class NetCdfFixtures
 
     private static int Size(FixtureType type) => type switch
     {
+        FixtureType.Char => 1,
         FixtureType.Short => 2,
         FixtureType.Int or FixtureType.Float => 4,
         _ => 8,
@@ -1665,6 +1740,7 @@ internal static class NetCdfFixtures
             var span = bytes.AsSpan(i * size, size);
             switch (type)
             {
+                case FixtureType.Char: span[0] = (byte)values[i]; break;
                 case FixtureType.Short: BinaryPrimitives.WriteInt16BigEndian(span, (short)values[i]); break;
                 case FixtureType.Int: BinaryPrimitives.WriteInt32BigEndian(span, (int)values[i]); break;
                 case FixtureType.Float: BinaryPrimitives.WriteSingleBigEndian(span, (float)values[i]); break;

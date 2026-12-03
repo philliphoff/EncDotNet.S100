@@ -214,6 +214,10 @@ Console.WriteLine(grid.Geometry == NetCdfGridGeometry.Regular
 - **Not supported.** CDF-5 (`CDF\x05`), NetCDF-4 groups (only the root
   group is read), and compound, enum, opaque and variable-length types. Each
   fails with a message saying so.
+- **Text.** `NetCdfFile.ReadText` reads a character (`NC_CHAR`) variable as
+  one string per row of its last dimension, and a string (`NC_STRING`)
+  variable as one string per value. NetCDF-4 stores `NC_CHAR` as
+  one-byte HDF5 strings, which are reported as `NetCdfDataType.Char`.
 
 ## CF rules
 
@@ -224,7 +228,30 @@ Console.WriteLine(grid.Geometry == NetCdfGridGeometry.Regular
   longitudes are normalised by the weather model.
 - **Time.** Units of seconds, minutes, hours or days since a reference time,
   in the `standard`, `gregorian` or `proleptic_gregorian` calendar
-  (`CfTimeUnits`). Months, years and other calendars fail.
+  (`CfTimeUnits`), rounded to the nearest millisecond. Months, years and
+  other calendars fail.
+- **FVCOM time.** FVCOM writes `time` as float32 modified Julian days, which
+  near MJD 60000 resolve only 337.5 s, so hourly steps read from it are
+  minutes off the hour and uneven. Beside it FVCOM writes `Itime` (whole
+  days, in the same "days since" units), `Itime2` (`"msec since 00:00:00"`,
+  milliseconds into the day) and `Times` (`"2026-10-25T00:00:00.000000"`),
+  all UTC (FVCOM `src/mod_nctools.F`). Water level and currents
+  (`NetCdfWaterLevelGrid`, `NetCdfCurrentGrid`) read times in this order:
+  1. `Itime` + `Itime2`, when both are 1-D whole numbers along one of the
+     variable's dimensions, `Itime` counts days since a date, `Itime2`
+     counts milliseconds within one day, and neither holds a fill value or
+     names a time zone other than UTC. They're used even when `time`
+     disagrees with them.
+  2. `Times`, characters along `(time, DateStrLen)` or one string per time,
+     when every value is an ISO 8601 time and its `time_zone` is UTC (or
+     absent). It's tried only when the file has `Itime` or `Itime2` that
+     can't be read, or when the CF time coordinate is missing or its units
+     can't be parsed.
+  3. The CF time coordinate, as for any other file.
+
+  Idealised FVCOM runs (`"days since 0.0"`, `time_zone = "none"`) have no
+  calendar date and still fail. Weather grids read the CF time coordinate
+  only.
 - **Variables.** A data variable on the latitude × longitude grid is matched
   to the weather parameter table by its `standard_name` and converted to the
   table's units (feet, knots, km/h and hPa are converted, and degrees Celsius
