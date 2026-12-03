@@ -11,6 +11,7 @@ namespace EncDotNet.S100.Cli.Tests;
 /// checks among them. The cell is the committed NOAA fixture, catalogued in a
 /// temporary <c>ENC_ROOT</c>.
 /// </summary>
+[Collection(ConsoleCollection.Name)]
 public sealed class ValidateS57ExchangeSetCommandTests : IDisposable
 {
     private readonly string _volume = Directory.CreateTempSubdirectory("s100-validate-s57-set-").FullName;
