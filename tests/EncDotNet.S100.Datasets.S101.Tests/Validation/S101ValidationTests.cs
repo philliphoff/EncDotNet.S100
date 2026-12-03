@@ -187,7 +187,7 @@ public partial class S101ValidationTests
         var rules = S101DatasetRules.Default.Rules;
         Assert.Equal(["S101-PROJ-PARSE"], rules.Where(r => r.RuleId.StartsWith("S101-", StringComparison.Ordinal)).Select(r => r.RuleId));
         Assert.Equal(S158Part100Rules.Default.Rules.Count, rules.Count(r => r.RuleId.StartsWith("S158-100-", StringComparison.Ordinal)));
-        Assert.Equal(53, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
+        Assert.Equal(70, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
         Assert.Equal(rules.Count, rules.Select(r => r.RuleId).Distinct().Count());
     }
 

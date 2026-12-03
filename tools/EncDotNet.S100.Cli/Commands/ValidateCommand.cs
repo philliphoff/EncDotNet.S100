@@ -6,10 +6,13 @@ using System.Text.RegularExpressions;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Datasets.S101.Validation;
 using EncDotNet.S100.Datasets.S57;
 using EncDotNet.S100.Datasets.S57.Validation;
 using EncDotNet.S100.ExchangeSets;
+using EncDotNet.S100.Features;
 using EncDotNet.S100.Hdf5;
+using EncDotNet.S100.Specifications;
 using EncDotNet.S100.Validation;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -128,7 +131,11 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                 ? CliConsoleWidth.Create(Console.Error)
                 : null;
             var processor = DatasetProcessorLoader.Create(factory, spec, settings, updateConsole);
-            var report = processor.Validate();
+            // An S-101 cell's update, encoding and file-size checks read the
+            // files it came from (S-158:101; S101DatasetFiles).
+            var report = processor is S101DatasetProcessor s101
+                ? s101.Validate(new ValidationContext { Services = S101Files(settings) })
+                : processor.Validate();
 
             string[] patterns = Array.Empty<string>();
             if (settings.Suppress is not null)
@@ -168,6 +175,17 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         }
     }
 
+    /// <summary>The S-101 cell at the dataset path and, unless <c>--no-updates</c>, its sequential update files.</summary>
+    private static S101DatasetFiles S101Files(Settings settings)
+    {
+        var updates = settings.NoUpdates ? [] : S101FilesystemUpdateDiscovery.FindSequentialUpdates(settings.DatasetPath);
+        return new S101DatasetFiles
+        {
+            Base = new S101DatasetFile(Path.GetFileName(settings.DatasetPath), File.ReadAllBytes(settings.DatasetPath)),
+            Updates = [.. updates.Select(u => new S101DatasetFile(Path.GetFileName(u), File.ReadAllBytes(u)))],
+        };
+    }
+
     // ── Exchange set integrity / signature verification ──────────────
 
     /// <summary>
@@ -204,9 +222,33 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                 .GetAwaiter()
                 .GetResult();
 
-            return format == OutputFormat.Json
-                ? EmitVerifyJson(result, settings.Strict)
-                : EmitVerifyText(result, kind, settings.Strict, trustRootsGiven: trustedRoots.Count > 0);
+            // The S-101 cells are then checked against S-158:101 with their
+            // updates, catalogue metadata and support files.
+            var cells = S101ExchangeSetValidation.ReadAsync(exchangeSet).GetAwaiter().GetResult();
+            ValidationReport? report = null;
+            if (cells.Count > 0)
+            {
+                using var featureCatalogues = new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue);
+                report = S101ExchangeSetValidation.Validate(cells, featureCatalogues.GetDecoder("S-101"));
+            }
+
+            string[] patterns = [];
+            if (settings.Suppress is not null)
+                TryParseSuppressPatterns(settings.Suppress, out patterns);
+
+            if (format == OutputFormat.Json)
+            {
+                if (report is null)
+                    return EmitVerifyJson(result, settings.Strict);
+                var validation = BuildValidatePayload(new SpecRef("S-101", default), report, patterns, out var counts);
+                return Math.Max(EmitVerifyJson(result, settings.Strict, validation: validation), ExitCodeFor(counts, settings.Strict));
+            }
+
+            var exit = EmitVerifyText(result, kind, settings.Strict, trustRootsGiven: trustedRoots.Count > 0);
+            if (report is null)
+                return exit;
+            AnsiConsole.WriteLine();
+            return Math.Max(exit, EmitText(new SpecRef("S-101 cells", default), report, settings.Strict, patterns));
         }
         catch (Exception ex)
         {

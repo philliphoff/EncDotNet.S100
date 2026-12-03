@@ -860,6 +860,22 @@ For the rules each pack checks, see the product package READMEs, for example
 To write your own rules, see
 [Custom catalogues and validation](../../docs/catalogues-and-validation.md).
 
+### Validate S-101 cells with their files
+
+`S101DatasetProcessor.Validate(ValidationContext?)` runs the S-101 pack with a
+context. Pass an `S101DatasetFiles` (the base cell's and update files' bytes)
+as its `Services` and the S-158:101 update, encoding and file-size checks run
+as well; the processor doesn't keep the bytes itself, and only the
+context-free report is cached. `s100 validate` does this for an S-101 cell and
+its updates.
+
+`S101ExchangeSetValidation` does it for the S-101 cells of an S-100 exchange
+set: `ReadAsync` groups the catalogue's S-101 datasets into base cells and
+updates, with each file's catalogue bounding box, bounding polygons and
+`updateNumber` and the set's support files, and `Validate` runs the pack on
+each cell with its updates applied. See
+[the S-101 README](../EncDotNet.S100.Datasets.S101/README.md#update-exchange-set-and-encoding-checks).
+
 ### Validate S-57 cells
 
 `S57DatasetProcessor.Validate()` runs `S58Rules.Default`, the IHO S-58 Ed

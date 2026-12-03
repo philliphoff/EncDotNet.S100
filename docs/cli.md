@@ -1648,8 +1648,16 @@ agencies and limits) and the per-cell checks on every base cell with its
 updates applied. A second table lists those findings, with the file each one
 is about; in the JSON report they're under `validation`, in the same shape as a
 single dataset's report. `--suppress` and `--strict` apply to them. The
-datasets of an S-100 exchange set aren't checked against rule packs; validate
-them one at a time.
+S-101 cells of an S-100 exchange set are checked against IHO S-158:101 with
+their updates, their catalogue metadata (bounding box, bounding polygons,
+`updateNumber`) and the set's support files: a second table, or `validation`
+in the JSON report, lists those findings. Other products' datasets aren't
+checked against rule packs; validate them one at a time.
+
+An S-101 cell validated on its own is checked with its update files (unless
+`--no-updates`), so the S-158:101 update checks run: update numbers against
+file extensions, reference dates, the ISO 8211 update fields and the order of
+records.
 
 | Option | Default | Description |
 |---|---|---|

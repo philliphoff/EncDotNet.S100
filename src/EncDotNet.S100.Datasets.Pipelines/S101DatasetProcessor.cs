@@ -1456,7 +1456,19 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// future reader diagnostics (design §5.2 Stance A).
     /// </para>
     /// </remarks>
-    public ValidationReport? Validate()
+    public ValidationReport? Validate() => Validate(context: null);
+
+    /// <summary>
+    /// Runs <see cref="S101DatasetRules.Default"/> with <paramref name="context"/>,
+    /// for example one whose <see cref="ValidationContext.Services"/> carries
+    /// the <see cref="S101DatasetFiles"/> the cell was read from, so the
+    /// S-158:101 update, exchange-set and encoding checks run. The processor
+    /// doesn't keep the files' bytes itself. Only the report without a context
+    /// is cached.
+    /// </summary>
+    /// <param name="context">The validation context, or <see langword="null"/> for the default.</param>
+    /// <returns>The report, or <see langword="null"/> for an S-401 cell, which has no rule pack.</returns>
+    public ValidationReport? Validate(ValidationContext? context)
     {
         // The bundled rule pack asserts S-101 normative clauses (its findings
         // carry S-158:101 check ids), so it must not be run against an S-401
@@ -1468,6 +1480,12 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         // S-158:401 validation checks when those leave draft.
         if (!string.Equals(_catalogueSpec, DefaultSpec, StringComparison.Ordinal))
             return null;
+
+        if (context is not null)
+        {
+            EnsureDecoder();
+            return S101DatasetRules.Default.Run(S101DatasetView.From(_dataset.Document, _decoder), context);
+        }
 
         if (!_validationCached)
         {

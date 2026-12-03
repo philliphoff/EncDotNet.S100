@@ -1,13 +1,14 @@
 # ENC validation checks (S-58 and S-158:101) — Design Note
 
-> Status: **In progress.** Slices 0a–0c, 1–3, 4 and 4b and the S-58 half of
-> slice 6 are implemented
+> Status: **In progress.** Slices 0a–0c, 1–4b and 6 are implemented
 > (`S58Rules` with check 2000 and the §3.1, §3.2 and §3.4 Critical checks that
 > run on the parsed cell; Annex C expected findings on converter output; the
 > IHO test-cell harness; `S57DatasetProcessor.Validate()` runs S-58 only;
 > `S58Rules.ExchangeSetRules`, every live §3.3 check, on an `S58ExchangeSet`
 > and through `s100 validate CATALOG.031`;
-> `S101DatasetRules` keyed to S-158:101, with 52 of its 71 Critical checks;
+> `S101DatasetRules` keyed to S-158:101, with 69 of its 71 Critical checks,
+> the update, exchange-set and encoding ones reading `S101DatasetFiles` from
+> `ValidationContext.Services`;
 > `S158Part100Rules`, 64 S-158:100 Critical checks, replacing the `S101-R-*`
 > rules).
 > Still open on the S-57 side: the checks that need the ISO 8211 encoding or
@@ -195,9 +196,16 @@ the IHO messages back.
   arcs, Part 11 and Part 17. Parts 10b and 10c, and the per-product
   S-158:1xx lists, are in #1839.
 - The eight linked tables become generated lookup tables.
-- Some checks span more than one dataset, such as inter-dataset (S-158:101
-  §6 order 4) or S-158:98. These need `ValidationContext.Services` and
-  belong in a later slice.
+- Some checks span more than one file or dataset. The update and
+  exchange-set checks (an update against its base cell, a cell against its
+  catalogue entry) and the ISO 8211 update-field checks read an
+  `S101DatasetFiles` from `ValidationContext.Services`: the base cell and
+  update files, the catalogue's metadata for each and the support files.
+  S-158:101 Ed 1.1.0 §6 also names inter-dataset checks between adjacent or
+  intersecting cells (order 4), but its check list defines none yet (the
+  table still says `???`); they, and S-158:98, can use the same seam.
+  Catalogues write a bounding polygon's `posList` in either axis order (the
+  IHO test exchange sets put longitude first), so `101_0008` accepts both.
 
 ### 4.5 Annex C and converter output
 

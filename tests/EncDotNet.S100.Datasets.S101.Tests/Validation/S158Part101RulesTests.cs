@@ -41,7 +41,7 @@ public sealed class S158Part101RulesTests
         var deferred = S101DatasetRules.S158Part101Deferred.Keys.ToHashSet();
 
         Assert.Equal(71, critical.Count);
-        Assert.Equal(52, implemented.Count);
+        Assert.Equal(69, implemented.Count);
         Assert.Empty(implemented.Intersect(deferred));
         Assert.Equal(critical.Order(), implemented.Union(deferred).Order());
     }
