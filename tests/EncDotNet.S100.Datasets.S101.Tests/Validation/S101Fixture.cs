@@ -31,6 +31,7 @@ internal sealed class S101Fixture
     private readonly Dictionary<uint, S101MultiPointRecord> _multiPoints = new();
     private readonly Dictionary<uint, S101CurveSegmentRecord> _curves = new();
     private readonly Dictionary<uint, S101CompositeCurveRecord> _composites = new();
+    private readonly List<(uint Curve, string Association, uint Information, string Role)> _curveInformation = [];
     private readonly Dictionary<uint, S101SurfaceRecord> _surfaces = new();
     private readonly List<Draft> _features = [];
     private readonly Dictionary<string, ushort> _informationCodes = new(StringComparer.Ordinal);
@@ -227,6 +228,10 @@ internal sealed class S101Fixture
         return id;
     }
 
+    /// <summary>Links a curve segment record to an information record (INAS on the spatial record).</summary>
+    public void AssociateCurveInformation(uint curve, uint information, string association, string role)
+        => _curveInformation.Add((curve, association, information, role));
+
     /// <summary>Adds an extra catalogue entry: <paramref name="field"/> is FTCS, ATCS, ITCS, IACS, FACS or ARCS.</summary>
     public void CatalogueEntry(string field, ushort code, string name) => _extra.Add((field, code, name));
 
@@ -252,6 +257,21 @@ internal sealed class S101Fixture
         {
             Code(_informationCodes, type);
             foreach (var a in attributes) a.Register(name => Code(_attributeCodes, name));
+        }
+        foreach (var group in _curveInformation.GroupBy(c => c.Curve))
+        {
+            var c = _curves[group.Key];
+            _curves[group.Key] = new S101CurveSegmentRecord
+            {
+                RecordId = c.RecordId,
+                PointAssociations = c.PointAssociations,
+                IntermediateCoordinates = c.IntermediateCoordinates,
+                Interpolation = c.Interpolation,
+                RecordVersion = c.RecordVersion,
+                UpdateInstruction = c.UpdateInstruction,
+                InformationAssociations = [.. group.Select(i => new S101InformationAssociation(
+                    Code(_informationAssociationCodes, i.Association), i.Information, Code(_roleCodes, i.Role), S101UpdateInstruction.Insert))],
+            };
         }
 
         var catalogues = new Dictionary<string, Dictionary<ushort, string>>

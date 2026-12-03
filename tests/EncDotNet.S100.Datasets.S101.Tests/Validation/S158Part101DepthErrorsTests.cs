@@ -14,7 +14,7 @@ namespace EncDotNet.S100.Datasets.S101.Tests.Validation;
 public sealed class S158Part101DepthErrorsTests
 {
     [Fact]
-    public void EveryDepthAndHazardErrorCheckIsImplementedOrDeferred()
+    public void EveryDepthAndHazardErrorCheckIsImplemented()
     {
         var section = S158Part101Checks.All
             .Where(c => c.Classification == S158CheckClassification.Error
@@ -22,12 +22,9 @@ public sealed class S158Part101DepthErrorsTests
             .Select(c => c.CheckId)
             .ToHashSet();
         var implemented = S101DatasetRules.Default.Rules.Select(r => r.SourceCheck?.CheckId).OfType<string>().Where(section.Contains).ToHashSet();
-        var deferred = S101DatasetRules.S158Part101DepthErrorsDeferred.Keys.ToHashSet();
 
         Assert.Equal(34, section.Count);
-        Assert.Equal(31, implemented.Count);
-        Assert.Empty(implemented.Intersect(deferred));
-        Assert.Equal(section.Order(), implemented.Union(deferred).Order());
+        Assert.Equal(section.Order(), implemented.Order());
         Assert.All(S101DatasetRules.Default.Rules.Where(r => r.SourceCheck?.CheckId is { } id && section.Contains(id)),
             r => Assert.Equal(ValidationSeverity.Error, r.DefaultSeverity));
     }

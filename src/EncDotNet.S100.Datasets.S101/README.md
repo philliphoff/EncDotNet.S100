@@ -251,6 +251,12 @@ to S-401 too. For the bundled S-401 catalogues, see
 | FRID | Feature | Feature type, attributes, spatial associations (with any `SMIN`/`SMAX`) |
 | IRID | Information type | Records that features refer to |
 
+Features and the spatial records (points, multipoints, curves, composite
+curves and surfaces) keep their information associations (`INAS`) in
+`InformationAssociations`, such as the SpatialQuality of a geometry (S-101
+DCEG §24.5). `S101DocumentWriter` writes them back after the record's
+identifier field.
+
 `S101Document.CoordinateReferenceSystems` holds the CSID components and
 `SoundingVerticalDatum` the datum of the first vertical CRS, which is the
 datum of sounding depths (S-101 §5.3). Its `FeatureCatalogueCode` is the
@@ -296,7 +302,7 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 69 of the 71 Critical checks, check `101_0005`
-(Warning) and 196 of the 214 Error checks (see
+(Warning) and all 214 Error checks (see
 [depths and hazards](#error-checks-on-depths-and-hazards),
 [tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures),
 [areas and lights](#error-checks-on-areas-and-lights),
@@ -306,8 +312,9 @@ The pack implements 69 of the 71 Critical checks, check `101_0005`
 [ports](#error-checks-on-ports),
 [text placement and information types](#error-checks-on-text-placement-and-information-types),
 [general encoding rules](#error-checks-on-the-general-encoding-rules),
-[datums and quality of survey](#error-checks-on-datums-and-quality-of-survey)
-and [buoyage and quality of bathymetric data](#error-checks-on-buoyage-and-quality-of-bathymetric-data)). The spatial
+[datums and quality of survey](#error-checks-on-datums-and-quality-of-survey),
+[buoyage and quality of bathymetric data](#error-checks-on-buoyage-and-quality-of-bathymetric-data)
+and [the remaining ones](#the-remaining-error-checks)). The spatial
 checks build the geometry with NetTopologySuite in the
 cell's integer coordinates, with a tolerance of one unit (1/CMF, S-158:101
 §8).
@@ -328,8 +335,9 @@ cell's integer coordinates, with a tolerance of one unit (1/CMF, S-158:101
 
 `S101DatasetRules.S158Part101Deferred` lists the other two Critical checks
 with the reason each isn't implemented: `101_1005` (conditional mandatory
-attributes) has no machine-readable table, and `101_1376` needs information
-associations on spatial records, which the reader doesn't keep.
+attributes) has no machine-readable table, and `101_1376` doesn't say how
+the SpatialQuality records of a QualityOfBathymetricData correspond to its
+zones of confidence.
 
 #### Update, exchange-set and encoding checks
 
@@ -392,9 +400,8 @@ Critical finding does.
 | `101_1230`–`101_1235`, `101_1241`–`101_1246`, `101_1255`–`101_1260` | An UnderwaterAwashRock isn't at a sounding's position. The `valueOfSounding` of a rock, Wreck or Obstruction fits its `expositionOfSounding` against the DepthArea or DredgedArea it lies in (a rock) or overlaps (a wreck or obstruction): within the area's range (1, or not given), shoaler than its minimum (2) or deeper than its maximum, or its dredged depth when it has no maximum (3). |
 | `101_1273` | A MarineFarmCulture above water at high water (`waterLevelEffect` 1 or 2) has a `height`. |
 
-`S101DatasetRules.S158Part101DepthErrorsDeferred` lists the other three:
-`101_1238`, `101_1250` and `101_1265` need the SpatialQuality associated
-with a hazard's spatial record, which the reader doesn't keep.
+The other three, `101_1238`, `101_1250` and `101_1265`, are in the
+[last batch](#the-remaining-error-checks).
 
 #### Error checks on tracks and routeing measures
 
@@ -524,8 +531,7 @@ overlaps.
 
 The ninth batch is 21 of the 23 Error checks on the general encoding rules
 (S-101 DCEG §2). The other two, `101_1010` and `101_1011` (SpatialQuality
-on curves and surfaces), need the information associations of spatial
-records, which `S101DocumentReader` doesn't keep yet. An attribute that is
+on curves and surfaces), are in the [last batch](#the-remaining-error-checks). An attribute that is
 missing has no value; a complex attribute has a value when one of its
 sub-attributes has.
 
@@ -565,7 +571,7 @@ the data coverage doesn't.
 The eleventh batch is 20 of the 23 Error checks on local direction of
 buoyage and quality of bathymetric data (S-101 DCEG §3.7–§3.8). The other
 three, `101_1071`–`101_1073`, compare a feature's uncertainty with a zone
-of confidence category and go with the §3.3 checks. A
+of confidence category and are in the [last batch](#the-remaining-error-checks). A
 QualityOfBathymetricData's values may sit on the feature, in its
 `zoneOfConfidence`, or on an associated SpatialQuality; the checks read all
 three.
@@ -581,8 +587,29 @@ three.
 | `101_1077`, `101_1079` | Detected feature details mean significant features were detected; zones of confidence follow each other in time. |
 | `101_1085`, `101_1086`, `101_1087A`, `101_1087B` | Quality data of a SweptArea has no horizontal uncertainty other than 0; quality data has both uncertainties, given once, not both in its zone of confidence and on a SpatialQuality. |
 
-The Error checks of the other DCEG sections aren't implemented yet. The
-`s100` CLI has no command that lists the checks;
+#### The remaining Error checks
+
+The last batch is the other 18 Error checks (S-101 DCEG §2.4.7, §3.3,
+§3.8.1, §4.8, §10, §13, §20 and §22), so all 214 are implemented. A zone of
+confidence gives a vertical accuracy at a depth: A1 0.5 m + 1 %, A2 and B
+1 m + 2 %, C 2 m + 5 %; D and U give none. A feature's uncertainty is no
+better than its quality data when it is at least that accuracy for every
+zone of confidence, at the feature's `valueOfSounding` (0 m when unknown).
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_0010` | A point feature other than a LandArea, Obstruction or Wreck doesn't lie in a surface of the same type with the same attributes. |
+| `101_0018`, `101_0019` | A real value has no zero before its first significant digit or after its last decimal digit; an integer value has no leading zero. Needs the catalogue decoder for the attribute types. |
+| `101_1010`, `101_1011` | A SpatialQuality isn't associated with a surface feature or surface record (a QualityOfBathymetricData's QualityOfBathymetricDataComposition aside, DCEG §24.5); one associated with a curve or composite curve record has no `verticalUncertainty.uncertaintyFixed`. |
+| `101_1046` | A geographic feature doesn't repeat the value of an attribute of a meta feature that covers it (identifiers, `scaleMinimum`, `featureName` and `information` aside). |
+| `101_1047`–`101_1049` | The vertical uncertainty of a rock, wreck or obstruction is better than the zone of confidence of its quality data. |
+| `101_1071`–`101_1073` | So is the vertical uncertainty of a SpatialQuality of a rock, wreck or obstruction, against the zone of confidence with the same fixed date range. |
+| `101_1196` | A `tidalStreamValue` with a `speedMaximum` of 0 has no `orientation.orientationValue`. |
+| `101_1238`, `101_1250`, `101_1265` | A rock, wreck or obstruction without a known `valueOfSounding` has no SpatialQuality, on the feature or its geometry, with a known vertical uncertainty. |
+| `101_1358` | A RadarReflector doesn't lie on a point or surface feature whose type allows `radarConspicuous`. Needs the catalogue decoder. |
+| `101_1359` | A CoastGuardStation named as an MRCC has `isMRCC` true. |
+
+The `s100` CLI has no command that lists the checks;
 `S101DatasetRules.Default.Rules` does, with each rule's `SourceCheck`.
 
 The checks are written for S-101 Ed 2.0.0. A cell of an earlier edition uses
