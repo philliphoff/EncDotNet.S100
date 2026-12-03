@@ -210,8 +210,11 @@ public static class S101DocumentWriter
     {
         var prid = Field("PRID", fieldDefs).AddSubfields(
             (int)RcnmPoint, p.RecordId, (int)p.RecordVersion, (int)p.UpdateInstruction);
-        var c2it = Field("C2IT", fieldDefs).AddSubfields(p.Y, p.X);
-        return new Iso8211RecordBuilder(Options).AddField(prid).AddField(c2it).Build();
+        // A 3-D point is a C3IT tuple, a 2-D one a C2IT (S-100 Part 10a §10a-5.5).
+        var coordinate = p.Z is { } z
+            ? Field("C3IT", fieldDefs).AddSubfields(0 /* VCID */, p.Y, p.X, z)
+            : Field("C2IT", fieldDefs).AddSubfields(p.Y, p.X);
+        return new Iso8211RecordBuilder(Options).AddField(prid).AddField(coordinate).Build();
     }
 
     private static Iso8211Record BuildMultiPointRecord(S101MultiPointRecord m, IReadOnlyDictionary<string, Iso8211FieldDefinition> fieldDefs)
@@ -240,6 +243,8 @@ public static class S101DocumentWriter
                 ptas.AddSubfields((int)a.RecordName, a.RecordId, (int)a.Topology);
             record.AddField(ptas);
         }
+
+        record.AddField(Field("SEGH", fieldDefs).AddSubfield((int)c.Interpolation));
 
         if (c.IntermediateCoordinates.Count > 0)
         {
@@ -300,7 +305,7 @@ public static class S101DocumentWriter
         {
             var spas = Field("SPAS", fieldDefs);
             foreach (var a in f.SpatialAssociations)
-                spas.AddSubfields((int)a.RecordName, a.RecordId, (int)a.Orientation, 0 /* SMIN */, 0 /* SMAX */, (int)a.UpdateInstruction);
+                spas.AddSubfields((int)a.RecordName, a.RecordId, (int)a.Orientation, a.ScaleMinimum ?? 0u, a.ScaleMaximum ?? 0u, (int)a.UpdateInstruction);
             record.AddField(spas);
         }
 
@@ -384,6 +389,8 @@ public static class S101DocumentWriter
                 ("RCNM", U1), ("RCID", U4), ("RVER", U2), ("RUIN", U1)),
             Def("C2IT", "2-D Integer Coordinate Tuple", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.ImplicitPoint, -1,
                 ("YCOO", S4), ("XCOO", S4)),
+            Def("C3IT", "3-D Integer Coordinate Tuple", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.ImplicitPoint, -1,
+                ("VCID", U1), ("YCOO", S4), ("XCOO", S4), ("ZCOO", S4)),
 
             Def("MRID", "Multi Point Record Identifier", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.ImplicitPoint, -1,
                 ("RCNM", U1), ("RCID", U4), ("RVER", U2), ("RUIN", U1)),
@@ -394,6 +401,8 @@ public static class S101DocumentWriter
                 ("RCNM", U1), ("RCID", U4), ("RVER", U2), ("RUIN", U1)),
             Def("PTAS", "Point Association", Iso8211DataStructureCode.Array, Iso8211DataTypeCode.ImplicitPoint, 0,
                 ("RRNM", U1), ("RRID", U4), ("TOPI", U1)),
+            Def("SEGH", "Segment Header", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.ImplicitPoint, -1,
+                ("INTP", U1)),
             Def("C2IL", "2-D Integer Coordinate List", Iso8211DataStructureCode.Array, Iso8211DataTypeCode.ImplicitPoint, 0,
                 ("YCOO", S4), ("XCOO", S4)),
 

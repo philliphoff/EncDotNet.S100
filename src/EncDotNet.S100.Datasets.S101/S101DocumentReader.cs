@@ -383,6 +383,12 @@ internal static class S101DocumentReader
         TryRead<T>(reader, group, ordinal, out var value) ? value : fallback;
 
     /// <summary>
+    /// A SPAS <c>SMIN</c> or <c>SMAX</c> value, or <see langword="null"/> when it
+    /// isn't encoded: zero, or all bits set (the ISO 8211 binary null).
+    /// </summary>
+    private static uint? ScaleValue(uint value) => value is 0 or uint.MaxValue ? null : value;
+
+    /// <summary>
     /// Reads a subfield by group and ordinal. A subfield before the field's repeating group
     /// occurs once, so it's read by its position in the field whatever the group.
     /// </summary>
@@ -442,6 +448,7 @@ internal static class S101DocumentReader
         var ruin = ReadUpdateInstruction(pridReader, "RUIN");
 
         int y = 0, x = 0;
+        int? z = null;
         var c2it = record.GetFieldByTag("C2IT");
         if (c2it is not null)
         {
@@ -450,8 +457,16 @@ internal static class S101DocumentReader
             y = c2itReader.GetSubfield<int>("YCOO");
             x = c2itReader.GetSubfield<int>("XCOO");
         }
+        else if (record.GetFieldByTag("C3IT") is { } c3it && ddr.GetFieldDefinition("C3IT") is { } c3itDef)
+        {
+            // A 3-D point, for example a Sounding (S-100 Part 10a §10a-5.5; S-101 Annex B §6.1.14).
+            var c3itReader = new Iso8211FieldReader(c3itDef, c3it.Data);
+            y = c3itReader.GetSubfield<int>("YCOO");
+            x = c3itReader.GetSubfield<int>("XCOO");
+            z = c3itReader.GetSubfield<int>("ZCOO");
+        }
 
-        return new S101PointRecord { RecordId = rcid, Y = y, X = x, RecordVersion = rver, UpdateInstruction = ruin };
+        return new S101PointRecord { RecordId = rcid, Y = y, X = x, Z = z, RecordVersion = rver, UpdateInstruction = ruin };
     }
 
     /// <summary>
@@ -532,6 +547,11 @@ internal static class S101DocumentReader
             }
         }
 
+        // SEGH — segment header; S-101 has one segment per curve (S-100 Part 10a §10a-5.7.2).
+        byte interpolation = 0;
+        if (record.GetFieldByTag("SEGH") is { } seghField && ddr.GetFieldDefinition("SEGH") is { } seghDef)
+            new Iso8211FieldReader(seghDef, seghField.Data).TryGetSubfield("INTP", out interpolation);
+
         // C2IL — intermediate 2D coordinates
         var coords = new List<(int Y, int X)>();
         foreach (var c2ilField in record.GetFieldsByTag("C2IL"))
@@ -554,6 +574,7 @@ internal static class S101DocumentReader
             RecordId = rcid,
             PointAssociations = ptas,
             IntermediateCoordinates = coords,
+            Interpolation = interpolation,
             RecordVersion = rver,
             UpdateInstruction = ruin,
         };
@@ -673,13 +694,16 @@ internal static class S101DocumentReader
             var spasReader = new Iso8211FieldReader(spasDef, spasField.Data);
             var (rrnmAt, rridAt, orntAt, sauiAt) =
                 (Ordinal(spasReader, "RRNM"), Ordinal(spasReader, "RRID"), Ordinal(spasReader, "ORNT"), Ordinal(spasReader, "SAUI"));
+            var (sminAt, smaxAt) = (Ordinal(spasReader, "SMIN"), Ordinal(spasReader, "SMAX"));
             for (int g = 0, count = Repetitions(spasReader); g < count; g++)
             {
                 var rrnm = Required<byte>(spasReader, g, rrnmAt, "RRNM");
                 var rrid = Required<uint>(spasReader, g, rridAt, "RRID");
                 var ornt = Required<byte>(spasReader, g, orntAt, "ORNT");
                 var saui = ReadUpdateInstruction(spasReader, g, sauiAt);
-                spatials.Add(new S101SpatialAssociation(rrnm, rrid, ornt, saui));
+                var smin = ScaleValue(Optional<uint>(spasReader, g, sminAt, 0));
+                var smax = ScaleValue(Optional<uint>(spasReader, g, smaxAt, 0));
+                spatials.Add(new S101SpatialAssociation(rrnm, rrid, ornt, saui, smin, smax));
             }
         }
 

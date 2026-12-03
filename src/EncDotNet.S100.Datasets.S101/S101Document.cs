@@ -237,6 +237,13 @@ public sealed class S101PointRecord
     /// <summary>X coordinate (longitude × CMFX).</summary>
     public int X { get; init; }
 
+    /// <summary>
+    /// Z coordinate (depth or height × CMFZ) when the point is encoded as a
+    /// 3-D tuple (<c>C3IT</c>), or <see langword="null"/> for a 2-D tuple
+    /// (<c>C2IT</c>) (S-100 Part 10a §10a-5.5; S-101 Annex B §6.1.14).
+    /// </summary>
+    public int? Z { get; init; }
+
     /// <summary>Record version (RVER); increments as the record is updated. S-100 Part 10a.</summary>
     public int RecordVersion { get; init; }
 
@@ -276,6 +283,17 @@ public sealed class S101CurveSegmentRecord
 
     /// <summary>Intermediate coordinates between begin and end points, in (Y, X) order.</summary>
     public IReadOnlyList<(int Y, int X)> IntermediateCoordinates { get; init; } = [];
+
+    /// <summary>
+    /// The segment's interpolation (<c>SEGH</c> <c>INTP</c>, S-100 Part 10a
+    /// §10a-5.7.2): <see cref="LoxodromicInterpolation"/> (4) for S-101, which
+    /// allows no other (S-101 PS §4.8.1). <c>0</c> when the record has no
+    /// <c>SEGH</c> field.
+    /// </summary>
+    public byte Interpolation { get; init; } = LoxodromicInterpolation;
+
+    /// <summary>The <c>SEGH</c> <c>INTP</c> value for loxodromic interpolation (S-100 Part 10a §10a-5.7.2).</summary>
+    public const byte LoxodromicInterpolation = 4;
 
     /// <summary>Record version (RVER); increments as the record is updated. S-100 Part 10a.</summary>
     public int RecordVersion { get; init; }
@@ -409,11 +427,21 @@ public readonly record struct S101Attribute(
 /// <param name="RecordId">RCID of the referenced spatial record.</param>
 /// <param name="Orientation">Orientation: 1 = forward, 2 = reverse.</param>
 /// <param name="UpdateInstruction">Per-pointer update instruction (SAUI) used during update application; <see cref="S101UpdateInstruction.None"/> in base cells.</param>
+/// <param name="ScaleMinimum">
+/// The scale minimum of the association (<c>SMIN</c>), or <see langword="null"/>
+/// when it isn't encoded. S-101 doesn't use it (S-101 PS §4.8.2).
+/// </param>
+/// <param name="ScaleMaximum">
+/// The scale maximum of the association (<c>SMAX</c>), or <see langword="null"/>
+/// when it isn't encoded. S-101 doesn't use it (S-101 PS §4.8.2).
+/// </param>
 public readonly record struct S101SpatialAssociation(
     byte RecordName,
     uint RecordId,
     byte Orientation,
-    S101UpdateInstruction UpdateInstruction = S101UpdateInstruction.None);
+    S101UpdateInstruction UpdateInstruction = S101UpdateInstruction.None,
+    uint? ScaleMinimum = null,
+    uint? ScaleMaximum = null);
 
 /// <summary>Feature association from the FACS field: links a feature to another feature.</summary>
 /// <param name="NumericCode">Numeric association code resolved against <see cref="S101Document.FeatureAssociationCatalogue"/>.</param>

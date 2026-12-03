@@ -353,7 +353,7 @@ public class S58RulesTests
     public void Delegation_Translated_S101_Findings_Are_Rebadged_With_S101_As_S57_Prefix()
     {
         // Two BCNCAR point features sharing the same FOID triple. The S-57 →
-        // S-101 translator keeps the FOID, so S101-R-2.1 (FOID uniqueness)
+        // S-101 translator keeps the FOID, so S158-101-101_0005 (FOID uniqueness)
         // fires on the translated S101Document. S57DatasetProcessor.Validate()
         // rebadges those findings with the "S101-as-S57/" prefix until the
         // S-58 pack covers what they stand in for (#1825).
@@ -378,6 +378,6 @@ public class S58RulesTests
         var view = S101DatasetView.From(translated, decoder: null);
         var s101Report = S101DatasetRules.Default.Run(view);
 
-        Assert.Contains(s101Report.Findings, f => f.RuleId == "S101-R-2.1");
+        Assert.Contains(s101Report.Findings, f => f.RuleId == "S158-101-101_0005");
     }
 }

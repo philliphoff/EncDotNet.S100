@@ -6,6 +6,18 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-158:101 checks for S-101 cells.** `S101DatasetRules` now implements
+  IHO S-158:101 Ed 1.1.0 *ENC Validation Checks*: 52 of the 71 Critical
+  checks, among them the skin-of-the-earth topology and coverage checks,
+  display scales, structure and equipment, depth contours, hazards and
+  route orientations. Rules are keyed to the check (`S158-101-101_1226`),
+  take its class and cite it through `SourceCheck`; the other 19 Critical
+  checks are listed in `S101DatasetRules.S158Part101Deferred` with why.
+  `S101-R-2.1` is now `S158-101-101_0005` and a Warning, as the check list
+  classes it. The reader keeps three fields the checks need: a curve's
+  interpolation (`SEGH`), a spatial association's `SMIN` and `SMAX`, and a
+  point's Z (`C3IT`), and the writer writes them
+  ([#1832](https://github.com/philliphoff/EncDotNet.S100/issues/1832)).
 - **S-58 checks for S-57 cells.** S-57 cells are now checked against IHO S-58
   Ed 8.0.0 *ENC Validation Checks* on the cell itself. `S58Rules` replaces
   `S57PreTranslationRules`: rules are keyed to the S-58 check (`S58-1504a`),

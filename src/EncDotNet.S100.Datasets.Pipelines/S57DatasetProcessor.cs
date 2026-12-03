@@ -832,7 +832,8 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
     /// applied.
     /// </description></item>
     /// <item><description>
-    /// <see cref="S101DatasetRules.Default"/> against the translated
+    /// The generic rules of <see cref="S101DatasetRules.Default"/> and its
+    /// FOID uniqueness check against the translated
     /// <see cref="S101Document"/> via the
     /// <see cref="S101DatasetView"/> façade — every finding produced
     /// here is rebadged with the prefix <c>"S101-as-S57/"</c> so
@@ -858,7 +859,12 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
             {
                 EnsureDecoder();
                 var view = S101DatasetView.From(_translatedDataset.Document, _decoder);
-                var post = S101DatasetRules.Default.Run(view);
+                // Only the rules this pass ran before the S-158:101 checks
+                // were added: a translated S-57 cell isn't S-101 producer
+                // data, and the pass goes with #1825.
+                var post = new ValidationRuleSet<S101DatasetView>(S101DatasetRules.Default.Rules
+                    .Where(r => r.RuleId.StartsWith("S101-", StringComparison.Ordinal) || r == S101DatasetRules.FoidUniqueness))
+                    .Run(view);
                 _validationReport = ConcatReports.Concat(pre, post, rebadgePrefix: "S101-as-S57/");
             }
             else

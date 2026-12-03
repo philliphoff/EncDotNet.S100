@@ -77,6 +77,50 @@ internal static class S101SpatialGeometry
     }
 
     /// <summary>
+    /// Resolves the rings of a surface to vertex paths. Each RIAS entry
+    /// references a curve or composite curve (S-100 Part 10a §4.3.3); its
+    /// path is walked in the entry's orientation, honouring each composite
+    /// component's own orientation. A ring is normally one entry, but an
+    /// encoding that spreads a ring over consecutive entries of the same
+    /// usage is accepted: entries accumulate into one path until it closes or
+    /// the usage changes. A <c>null</c> path marks a ring with a dangling
+    /// reference. Each path comes with its usage (1 exterior, 2 interior).
+    /// </summary>
+    internal static IEnumerable<(List<(int Y, int X)>? Points, byte Usage)> ResolveRings(S101Document document, S101SurfaceRecord surface)
+    {
+        List<(int Y, int X)>? current = null;
+        bool dangling = false;
+        byte usage = 0;
+        foreach (var ra in surface.RingAssociations)
+        {
+            if (current is not null && ra.Usage != usage)
+            {
+                yield return (dangling ? null : current, usage);
+                current = null;
+            }
+
+            if (current is null)
+            {
+                current = new List<(int Y, int X)>();
+                dangling = false;
+                usage = ra.Usage;
+            }
+
+            if (!AppendCurvePath(document, ra.RecordName, ra.RecordId, ra.Orientation == 2, current))
+                dangling = true;
+
+            if (!dangling && current.Count > 3 && current[0] == current[^1])
+            {
+                yield return (current, usage);
+                current = null;
+            }
+        }
+
+        if (current is not null)
+            yield return (dangling ? null : current, usage);
+    }
+
+    /// <summary>
     /// Appends every vertex of the spatial record a spatial association
     /// references — the point, the points of a multi-point, the vertices of a
     /// curve or composite curve, or the vertices of every ring of a surface.

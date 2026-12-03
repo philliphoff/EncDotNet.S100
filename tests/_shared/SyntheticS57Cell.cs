@@ -35,7 +35,7 @@ internal static class SyntheticS57Cell
     /// Writes a copy of the NOAA fixture into <paramref name="directory"/> with
     /// source errors a validator must report: the second <c>DEPARE</c> feature
     /// is given the FOID of the first (a duplicate feature object identifier,
-    /// <c>S101-R-2.1</c> once translated) and, when
+    /// <c>S158-101-101_0005</c> once translated) and, when
     /// <paramref name="zeroCompilationScale"/> is set, the DSPM compilation
     /// scale is zeroed (<c>S58-1549</c>). Returns the cell's full path.
     /// </summary>
