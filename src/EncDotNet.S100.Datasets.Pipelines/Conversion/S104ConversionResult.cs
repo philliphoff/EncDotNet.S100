@@ -14,13 +14,15 @@ public sealed class S104ConversionResult
         DateTime issueTime,
         IssueTimeSource issueTimeSource,
         IReadOnlyList<DateTime> times,
-        GridMetadata grid)
+        GridMetadata grid,
+        DatumOffsetRange? datumOffsets)
     {
         Dataset = dataset;
         IssueTime = issueTime;
         IssueTimeSource = issueTimeSource;
         Times = times;
         Grid = grid;
+        DatumOffsets = datumOffsets;
     }
 
     /// <summary>
@@ -49,4 +51,13 @@ public sealed class S104ConversionResult
     /// bounding box): origin at the south-west node, rows running north.
     /// </summary>
     public GridMetadata Grid { get; }
+
+    /// <summary>
+    /// The smallest and largest datum offset added to a height written: the
+    /// constant <see cref="S104ConversionOptions.DatumOffset"/>, or the range
+    /// sampled from <see cref="S104ConversionOptions.DatumOffsetGrid"/> at the
+    /// nodes written with a height. <see langword="null"/> when no offset was
+    /// applied.
+    /// </summary>
+    public DatumOffsetRange? DatumOffsets { get; }
 }

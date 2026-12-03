@@ -42,4 +42,17 @@ public enum GridConversionError
     /// must declare it (S-111 <c>surfaceCurrentDepth</c>).
     /// </summary>
     UnknownDepth,
+
+    /// <summary>
+    /// A node written with a value lies outside the datum offset grid, or
+    /// interpolates from a missing offset
+    /// (<see cref="S104ConversionOptions.DatumOffsetGrid"/>).
+    /// </summary>
+    DatumOffsetUnavailable,
+
+    /// <summary>
+    /// An offset sampled from the datum offset grid at a node written is over
+    /// <see cref="S104ConversionOptions.MaxDatumOffset"/> either way.
+    /// </summary>
+    DatumOffsetOutOfRange,
 }

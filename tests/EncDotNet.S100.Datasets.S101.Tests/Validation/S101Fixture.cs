@@ -31,6 +31,7 @@ internal sealed class S101Fixture
     private readonly Dictionary<uint, S101MultiPointRecord> _multiPoints = new();
     private readonly Dictionary<uint, S101CurveSegmentRecord> _curves = new();
     private readonly Dictionary<uint, S101CompositeCurveRecord> _composites = new();
+    private readonly List<(uint Curve, string Association, uint Information, string Role)> _curveInformation = [];
     private readonly Dictionary<uint, S101SurfaceRecord> _surfaces = new();
     private readonly List<Draft> _features = [];
     private readonly Dictionary<string, ushort> _informationCodes = new(StringComparer.Ordinal);
@@ -44,6 +45,9 @@ internal sealed class S101Fixture
 
     /// <summary>DSID dataset edition.</summary>
     public string Edition { get; set; } = "1";
+
+    /// <summary>The CSID coordinate reference systems; none by default.</summary>
+    public List<S101CoordinateReferenceSystem> CoordinateReferenceSystems { get; } = [];
 
     /// <summary>The surface of the clean cell's coverage, NSoM and DepthArea.</summary>
     public uint CoverageSurface { get; private set; }
@@ -69,8 +73,22 @@ internal sealed class S101Fixture
         fixture.Add("NavigationalSystemOfMarks", Surf(fixture.CoverageSurface), ("marksNavigationalSystemOf", "1"));
         fixture.DepthArea = fixture.Add("DepthArea", Surf(fixture.CoverageSurface),
             ("depthRangeMinimumValue", "0"), ("depthRangeMaximumValue", "10"));
+        fixture.Add("QualityOfBathymetricData", [Surf(fixture.CoverageSurface)], QualityOfBathymetry);
         return fixture;
     }
+
+    /// <summary>
+    /// The attributes of the clean cell's QualityOfBathymetricData: an
+    /// assessed zone of confidence A2 with its uncertainties (S-101 DCEG §3.8).
+    /// </summary>
+    public static Attr[] QualityOfBathymetry { get; } =
+    [
+        Attr.Simple("dataAssessment", "1"),
+        Attr.Complex("zoneOfConfidence",
+            Attr.Simple("categoryOfZoneOfConfidenceInData", "2"),
+            Attr.Complex("horizontalPositionUncertainty", ("uncertaintyFixed", "5")),
+            Attr.Complex("verticalUncertainty", ("uncertaintyFixed", "0.5"))),
+    ];
 
     /// <summary>A point record; returns its RCID.</summary>
     public uint Point(double lat, double lon, double? depth = null)
@@ -210,6 +228,10 @@ internal sealed class S101Fixture
         return id;
     }
 
+    /// <summary>Links a curve segment record to an information record (INAS on the spatial record).</summary>
+    public void AssociateCurveInformation(uint curve, uint information, string association, string role)
+        => _curveInformation.Add((curve, association, information, role));
+
     /// <summary>Adds an extra catalogue entry: <paramref name="field"/> is FTCS, ATCS, ITCS, IACS, FACS or ARCS.</summary>
     public void CatalogueEntry(string field, ushort code, string name) => _extra.Add((field, code, name));
 
@@ -235,6 +257,21 @@ internal sealed class S101Fixture
         {
             Code(_informationCodes, type);
             foreach (var a in attributes) a.Register(name => Code(_attributeCodes, name));
+        }
+        foreach (var group in _curveInformation.GroupBy(c => c.Curve))
+        {
+            var c = _curves[group.Key];
+            _curves[group.Key] = new S101CurveSegmentRecord
+            {
+                RecordId = c.RecordId,
+                PointAssociations = c.PointAssociations,
+                IntermediateCoordinates = c.IntermediateCoordinates,
+                Interpolation = c.Interpolation,
+                RecordVersion = c.RecordVersion,
+                UpdateInstruction = c.UpdateInstruction,
+                InformationAssociations = [.. group.Select(i => new S101InformationAssociation(
+                    Code(_informationAssociationCodes, i.Association), i.Information, Code(_roleCodes, i.Role), S101UpdateInstruction.Insert))],
+            };
         }
 
         var catalogues = new Dictionary<string, Dictionary<ushort, string>>
@@ -271,6 +308,7 @@ internal sealed class S101Fixture
                 CoordinateMultiplicationFactorY = (uint)Cmf,
                 CoordinateMultiplicationFactorZ = (uint)CmfZ,
             },
+            CoordinateReferenceSystems = CoordinateReferenceSystems,
             FeatureTypeCatalogue = catalogues["FTCS"],
             AttributeTypeCatalogue = catalogues["ATCS"],
             InformationTypeCatalogue = catalogues["ITCS"],

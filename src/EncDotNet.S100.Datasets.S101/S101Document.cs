@@ -355,6 +355,12 @@ public sealed class S101PointRecord
 
     /// <summary>Record update instruction (RUIN). <see cref="S101UpdateInstruction.Insert"/> for base cells. S-100 Part 10a.</summary>
     public S101UpdateInstruction UpdateInstruction { get; init; }
+
+    /// <summary>
+    /// The record's information associations (INAS), such as a
+    /// SpatialQuality for the geometry (S-101 Annex B; DCEG §2.4.7, §24.5).
+    /// </summary>
+    public IReadOnlyList<S101InformationAssociation> InformationAssociations { get; init; } = [];
 }
 
 /// <summary>
@@ -376,6 +382,12 @@ public sealed class S101MultiPointRecord
 
     /// <summary>Record update instruction (RUIN). S-100 Part 10a.</summary>
     public S101UpdateInstruction UpdateInstruction { get; init; }
+
+    /// <summary>
+    /// The record's information associations (INAS), such as a
+    /// SpatialQuality for the geometry (S-101 Annex B; DCEG §2.4.7, §24.5).
+    /// </summary>
+    public IReadOnlyList<S101InformationAssociation> InformationAssociations { get; init; } = [];
 }
 
 /// <summary>CRID + PTAS + C2IL — Curve segment with start/end point refs and intermediate coordinates.</summary>
@@ -406,6 +418,12 @@ public sealed class S101CurveSegmentRecord
 
     /// <summary>Record update instruction (RUIN). S-100 Part 10a.</summary>
     public S101UpdateInstruction UpdateInstruction { get; init; }
+
+    /// <summary>
+    /// The record's information associations (INAS), such as a
+    /// SpatialQuality for the geometry (S-101 Annex B; DCEG §2.4.7, §24.5).
+    /// </summary>
+    public IReadOnlyList<S101InformationAssociation> InformationAssociations { get; init; } = [];
 }
 
 /// <summary>Point-topology association from the PTAS field.</summary>
@@ -428,6 +446,12 @@ public sealed class S101CompositeCurveRecord
 
     /// <summary>Record update instruction (RUIN). S-100 Part 10a.</summary>
     public S101UpdateInstruction UpdateInstruction { get; init; }
+
+    /// <summary>
+    /// The record's information associations (INAS), such as a
+    /// SpatialQuality for the geometry (S-101 Annex B; DCEG §2.4.7, §24.5).
+    /// </summary>
+    public IReadOnlyList<S101InformationAssociation> InformationAssociations { get; init; } = [];
 }
 
 /// <summary>Curve usage from the CUCO field.</summary>
@@ -450,6 +474,12 @@ public sealed class S101SurfaceRecord
 
     /// <summary>Record update instruction (RUIN). S-100 Part 10a.</summary>
     public S101UpdateInstruction UpdateInstruction { get; init; }
+
+    /// <summary>
+    /// The record's information associations (INAS), such as a
+    /// SpatialQuality for the geometry (S-101 Annex B; DCEG §2.4.7, §24.5).
+    /// </summary>
+    public IReadOnlyList<S101InformationAssociation> InformationAssociations { get; init; } = [];
 }
 
 /// <summary>Ring association from the RIAS field.</summary>

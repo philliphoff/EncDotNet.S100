@@ -2,8 +2,12 @@ using System.Globalization;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.S102;
 using EncDotNet.S100.Datasets.S102.Writing;
+using EncDotNet.S100.Datasets.S104;
+using EncDotNet.S100.Datasets.S104.Writing;
+using EncDotNet.S100.Datasets.S111;
+using EncDotNet.S100.Datasets.S111.Writing;
+using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Hdf5.PureHdf;
-using EncDotNet.S100.Testing.Scenarios.Hdf5;
 using EncDotNet.S100.Testing.Scenarios.Quirks;
 using EncDotNet.S100.Testing.Scenarios.World;
 
@@ -187,8 +191,8 @@ public static class CoverageWriters
         {
             HorizontalCRS = 4326,
             VerticalDatum = world.Datums.ChartDatum,
-            IssueDate = issued.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
-            IssueTime = issued.ToString("HHmmss'Z'", CultureInfo.InvariantCulture),
+            IssueDate = IssueDate(issued),
+            IssueTime = IssueTime(issued),
             Coverages =
             [
                 new BathymetryCoverage
@@ -212,18 +216,7 @@ public static class CoverageWriters
 
         quirks.ApplyToHdf5Root(root);
 
-        // S-102 Ed 3.0.0 Table 10-6: the instance's grid georeferencing and bounding box.
-        var instance = root.Group("BathymetryCoverage").Group("BathymetryCoverage.01");
-        var written = quirks.Grid((grid.OriginLatitude, grid.OriginLongitude, grid.SpacingLatitudinal, grid.SpacingLongitudinal, grid.Rows, grid.Columns));
-        instance
-            .SetAttribute("gridOriginLatitude", written.OriginLatitude)
-            .SetAttribute("gridOriginLongitude", written.OriginLongitude)
-            .SetAttribute("gridSpacingLatitudinal", written.SpacingLatitudinal)
-            .SetAttribute("gridSpacingLongitudinal", written.SpacingLongitudinal)
-            .SetAttribute("numPointsLatitudinal", (uint)written.Rows)
-            .SetAttribute("numPointsLongitudinal", (uint)written.Columns);
-        quirks.ApplyLongitudeFrame(instance);
-
+        WriteGridQuirks(root.Group("BathymetryCoverage").Group("BathymetryCoverage.01"), grid, quirks);
         PureHdfWriter.Write(root, path);
     }
 
@@ -251,48 +244,71 @@ public static class CoverageWriters
     /// <param name="start">The first record (UTC).</param>
     /// <param name="end">The last record (UTC).</param>
     /// <param name="quirks">The dataset's producer quirks, or <c>null</c> for none.</param>
+    /// <remarks>
+    /// The library's <see cref="S104StationSeriesWriter"/> encodes the true
+    /// stations; records in a <see cref="RecordGap"/> are the fill value. The
+    /// quirks (a declared CRS or datum, the 0…360° longitude frame, swapped
+    /// axes) are then applied to the encoded file.
+    /// </remarks>
     public static void WriteS104Stations(SyntheticWorld world, S104StationsSpec spec, string path, DateTime issued, DateTime start, DateTime end, DatasetQuirks? quirks = null)
     {
         quirks ??= DatasetQuirks.None;
         end = quirks.LastRecord(end);
         var times = Times(start, end, spec.Interval);
-        var stations = new List<S104Dcf8FixtureBuilder.Station<S104Dcf8FixtureBuilder.SpecValueRow>>();
-        double south = double.MaxValue, west = double.MaxValue, north = double.MinValue, east = double.MinValue;
+        var stations = new List<WaterLevelStation>();
         foreach (var station in world.Tide.Stations)
         {
             var position = world.Frame.ToGeo(station.X, station.Y);
-            south = Math.Min(south, position.Latitude);
-            north = Math.Max(north, position.Latitude);
-            west = Math.Min(west, position.Longitude);
-            east = Math.Max(east, position.Longitude);
-            var (latitude, longitude) = quirks.Position(position.Latitude, position.Longitude);
-            stations.Add(new S104Dcf8FixtureBuilder.Station<S104Dcf8FixtureBuilder.SpecValueRow>
+            var heights = new float[times.Count];
+            var trends = new byte[times.Count];
+            for (var i = 0; i < times.Count; i++)
+            {
+                if (quirks.IsInGap(times[i]))
+                {
+                    heights[i] = S104FillValue;
+                    continue;
+                }
+
+                heights[i] = (float)world.Tide.HeightAt(station.X, station.Y, times[i]);
+                trends[i] = Trend(world.Tide.RateAt(station.X, station.Y, times[i]));
+            }
+
+            stations.Add(new WaterLevelStation
             {
                 Identifier = station.Identifier,
-                Latitude = (float)latitude,
-                Longitude = (float)longitude,
-                StartDateTime = TimePoint(start),
-                EndDateTime = TimePoint(end),
-                TimeRecordInterval = (long)spec.Interval.TotalSeconds,
-                Values = times.Select(t => quirks.IsInGap(t)
-                    ? new S104Dcf8FixtureBuilder.SpecValueRow { WaterLevelHeight = S104FillValue }
-                    : new S104Dcf8FixtureBuilder.SpecValueRow
-                    {
-                        WaterLevelHeight = (float)world.Tide.HeightAt(station.X, station.Y, t),
-                        WaterLevelTrend = Trend(world.Tide.RateAt(station.X, station.Y, t)),
-                    }).ToArray(),
+                Latitude = position.Latitude,
+                Longitude = position.Longitude,
+                StartTime = start,
+                EndTime = times[^1],
+                TimeRecordInterval = spec.Interval,
+                NumberOfTimes = times.Count,
+                Heights = heights,
+                Trends = trends,
             });
         }
 
-        // Pad the declared extent by a float's worth so the stations'
-        // single-precision positions stay inside it.
-        const double pad = 1e-4;
-        var root = S104Root(world, issued, west - pad, south - pad, east + pad, north + pad);
+        var root = S104StationSeriesWriter.Encode(new S104StationSeriesDataset
+        {
+            HorizontalCRS = 4326,
+            VerticalDatum = world.Datums.WaterLevelDatum,
+            IssueDate = IssueDate(issued),
+            IssueTime = IssueTime(issued),
+            GeographicIdentifier = GeographicIdentifier(world),
+            MethodWaterLevelProduct = "astronomical prediction",
+            WaterLevelTrendThreshold = TrendThreshold,
+            DataDynamicity = AstronomicalPrediction,
+            Stations = stations,
+        });
         quirks.ApplyToHdf5Root(root);
-        S104Dcf8FixtureBuilder.WriteFile(
-            path,
-            stations,
-            extraRootAttributes: root);
+
+        // S-104 Ed 2.0.0 §10.2.3: the station positions, in station order.
+        var instance = root.Group("WaterLevel").Group("WaterLevel.01");
+        quirks.ApplyLongitudeFrame(instance);
+        instance.Group("Positioning").SetDataset(
+            "geometryValues",
+            stations.Select(s => StationPosition.Written(quirks, s.Latitude, s.Longitude)).ToArray());
+
+        PureHdfWriter.Write(root, path);
     }
 
     /// <summary>Writes an S-104 grid.</summary>
@@ -303,50 +319,67 @@ public static class CoverageWriters
     /// <param name="start">The first step (UTC).</param>
     /// <param name="end">The last step (UTC).</param>
     /// <param name="quirks">The dataset's producer quirks, or <c>null</c> for none.</param>
+    /// <remarks>
+    /// The library's <see cref="S104GriddedWriter"/> encodes every step from
+    /// <paramref name="start"/> to the last record, a regular series. The
+    /// quirks (a declared CRS or datum, the 0…360° longitude frame, swapped
+    /// axes) are then applied to the encoded file, and the steps in a
+    /// <see cref="RecordGap"/> are taken out of it: the instance keeps its
+    /// declared interval and first and last record times, as a producer that
+    /// drops steps would write.
+    /// </remarks>
     public static void WriteS104Grid(SyntheticWorld world, S104GridSpec spec, string path, DateTime issued, DateTime start, DateTime end, DatasetQuirks? quirks = null)
     {
         quirks ??= DatasetQuirks.None;
         end = quirks.LastRecord(end);
         var grid = Grid(world, spec);
-        var steps = new List<(string, S104FixtureBuilder.SpecRow[])>();
-        foreach (var t in Times(start, end, spec.Interval).Where(t => !quirks.IsInGap(t)))
+        var times = Times(start, end, spec.Interval);
+        var coverages = new List<WaterLevelCoverage>();
+        foreach (var t in times)
         {
-            var values = new S104FixtureBuilder.SpecRow[grid.Rows * grid.Columns];
+            var values = new WaterLevelValue[grid.Rows * grid.Columns];
             for (var row = 0; row < grid.Rows; row++)
             {
                 for (var col = 0; col < grid.Columns; col++)
                 {
                     var node = grid.Node(row, col);
                     var (x, y) = world.Frame.ToLocal(node.Latitude, node.Longitude);
-                    values[row * grid.Columns + col] = new S104FixtureBuilder.SpecRow
-                    {
-                        WaterLevelHeight = (float)world.Tide.HeightAt(x, y, t),
-                        WaterLevelTrend = Trend(world.Tide.RateAt(x, y, t)),
-                    };
+                    values[row * grid.Columns + col] = new WaterLevelValue(
+                        (float)world.Tide.HeightAt(x, y, t),
+                        Trend(world.Tide.RateAt(x, y, t)));
                 }
             }
 
-            steps.Add((TimePoint(t), values));
+            coverages.Add(new WaterLevelCoverage
+            {
+                OriginLatitude = grid.OriginLatitude,
+                OriginLongitude = grid.OriginLongitude,
+                SpacingLatitudinal = grid.SpacingLatitudinal,
+                SpacingLongitudinal = grid.SpacingLongitudinal,
+                NumPointsLatitudinal = grid.Rows,
+                NumPointsLongitudinal = grid.Columns,
+                TimePoint = t,
+                Values = values,
+            });
         }
 
-        var root = S104Root(world, issued, grid.OriginLongitude, grid.OriginLatitude, grid.EastLongitude, grid.NorthLatitude);
+        var root = S104GriddedWriter.Encode(new S104Dataset
+        {
+            HorizontalCRS = 4326,
+            VerticalDatum = world.Datums.WaterLevelDatum,
+            IssueDate = IssueDate(issued),
+            IssueTime = IssueTime(issued),
+            GeographicIdentifier = GeographicIdentifier(world),
+            MethodWaterLevelProduct = "Synthetic harmonic prediction (M2, S2)",
+            WaterLevelTrendThreshold = TrendThreshold,
+            DataDynamicity = AstronomicalPrediction,
+            Coverages = coverages,
+        });
         quirks.ApplyToHdf5Root(root);
-        var written = quirks.Grid((grid.OriginLatitude, grid.OriginLongitude, grid.SpacingLatitudinal, grid.SpacingLongitudinal, grid.Rows, grid.Columns));
-        S104FixtureBuilder.WriteTimeSeries(
-            path,
-            new S104FixtureBuilder.GridGeoreference(written.OriginLatitude, written.OriginLongitude, written.SpacingLatitudinal, written.SpacingLongitudinal, written.Rows, written.Columns),
-            steps,
-            root,
-            featureAttributes: new Dictionary<string, object>
-            {
-                ["methodWaterLevelProduct"] = "Synthetic harmonic prediction (M2, S2)",
-            },
-            instanceAttributes: new Dictionary<string, object>
-            {
-                ["dateTimeOfFirstRecord"] = TimePoint(start),
-                ["dateTimeOfLastRecord"] = TimePoint(end),
-                ["timeRecordInterval"] = (long)spec.Interval.TotalSeconds,
-            });
+        var instance = root.Group("WaterLevel").Group("WaterLevel.01");
+        WriteGridQuirks(instance, grid, quirks);
+        RemoveGapSteps(instance, times, quirks);
+        PureHdfWriter.Write(root, path);
     }
 
     /// <summary>The S-111 grid for a current grid.</summary>
@@ -380,14 +413,19 @@ public static class CoverageWriters
     /// <param name="start">The first step (UTC).</param>
     /// <param name="end">The last step (UTC).</param>
     /// <param name="quirks">The dataset's producer quirks, or <c>null</c> for none.</param>
+    /// <remarks>
+    /// The library's <see cref="S111GriddedWriter"/> encodes the true grid;
+    /// the quirks (a declared CRS or datum, the 0…360° longitude frame,
+    /// swapped axes) are then applied to the encoded file.
+    /// </remarks>
     public static void WriteS111Grid(SyntheticWorld world, S111GridSpec spec, string path, DateTime issued, DateTime start, DateTime end, DatasetQuirks? quirks = null)
     {
         quirks ??= DatasetQuirks.None;
         var grid = Grid(world, spec);
-        var steps = new List<(string, S111FixtureBuilder.SpecRow[])>();
+        var coverages = new List<SurfaceCurrentCoverage>();
         foreach (var t in Times(start, end, spec.Interval))
         {
-            var values = new S111FixtureBuilder.SpecRow[grid.Rows * grid.Columns];
+            var values = new SurfaceCurrentValue[grid.Rows * grid.Columns];
             for (var row = 0; row < grid.Rows; row++)
             {
                 for (var col = 0; col < grid.Columns; col++)
@@ -395,36 +433,39 @@ public static class CoverageWriters
                     var node = grid.Node(row, col);
                     var (x, y) = world.Frame.ToLocal(node.Latitude, node.Longitude);
                     var (speed, direction) = S111Value(world, x, y, t);
-                    values[row * grid.Columns + col] = new S111FixtureBuilder.SpecRow
-                    {
-                        SurfaceCurrentSpeed = speed,
-                        SurfaceCurrentDirection = direction,
-                    };
+                    values[row * grid.Columns + col] = new SurfaceCurrentValue(speed, direction);
                 }
             }
 
-            steps.Add((TimePoint(t), values));
+            coverages.Add(new SurfaceCurrentCoverage
+            {
+                OriginLatitude = grid.OriginLatitude,
+                OriginLongitude = grid.OriginLongitude,
+                SpacingLatitudinal = grid.SpacingLatitudinal,
+                SpacingLongitudinal = grid.SpacingLongitudinal,
+                NumPointsLatitudinal = grid.Rows,
+                NumPointsLongitudinal = grid.Columns,
+                TimePoint = t,
+                Values = values,
+            });
         }
 
-        var root = S111Root(world, issued, grid.OriginLongitude, grid.OriginLatitude, grid.EastLongitude, grid.NorthLatitude);
+        var root = S111GriddedWriter.Encode(new S111Dataset
+        {
+            HorizontalCRS = 4326,
+            IssueDate = IssueDate(issued),
+            IssueTime = IssueTime(issued),
+            GeographicIdentifier = GeographicIdentifier(world),
+            DepthTypeIndex = HeightOrDepth,
+            SurfaceCurrentDepth = 0,
+            VerticalDatum = (int)VerticalDatum.SeaSurface,
+            DataDynamicity = AstronomicalPrediction,
+            MethodCurrentsProduct = "Synthetic tidal streams from the harmonic prediction (M2, S2)",
+            Coverages = coverages,
+        });
         quirks.ApplyToHdf5Root(root);
-        var written = quirks.Grid((grid.OriginLatitude, grid.OriginLongitude, grid.SpacingLatitudinal, grid.SpacingLongitudinal, grid.Rows, grid.Columns));
-        S111FixtureBuilder.WriteTimeSeries(
-            path,
-            new S111FixtureBuilder.GridGeoreference(written.OriginLatitude, written.OriginLongitude, written.SpacingLatitudinal, written.SpacingLongitudinal, written.Rows, written.Columns),
-            steps,
-            root,
-            featureAttributes: new Dictionary<string, object>
-            {
-                ["typeOfCurrentData"] = (byte)3,
-                ["methodCurrentsProduct"] = "Synthetic tidal streams from the harmonic prediction (M2, S2)",
-            },
-            instanceAttributes: new Dictionary<string, object>
-            {
-                ["dateTimeOfFirstRecord"] = TimePoint(start),
-                ["dateTimeOfLastRecord"] = TimePoint(end),
-                ["timeRecordInterval"] = (long)spec.Interval.TotalSeconds,
-            });
+        WriteGridQuirks(root.Group("SurfaceCurrent").Group("SurfaceCurrent.01"), grid, quirks);
+        PureHdfWriter.Write(root, path);
     }
 
     /// <summary>Writes S-111 station series of surface currents at the world's tide stations.</summary>
@@ -434,55 +475,47 @@ public static class CoverageWriters
     /// <param name="issued">The issue time (UTC).</param>
     /// <param name="start">The first record (UTC).</param>
     /// <param name="end">The last record (UTC).</param>
+    /// <remarks>The library's <see cref="S111StationSeriesWriter"/> encodes the stations.</remarks>
     public static void WriteS111Stations(SyntheticWorld world, S111StationsSpec spec, string path, DateTime issued, DateTime start, DateTime end)
     {
         var times = Times(start, end, spec.Interval);
-        var stations = new List<S111Dcf8FixtureBuilder.Station<S111Dcf8FixtureBuilder.SpecValueRow>>();
-        double south = double.MaxValue, west = double.MaxValue, north = double.MinValue, east = double.MinValue;
+        var stations = new List<SurfaceCurrentStation>();
         foreach (var station in world.Tide.Stations)
         {
             var position = world.Frame.ToGeo(station.X, station.Y);
-            south = Math.Min(south, position.Latitude);
-            north = Math.Max(north, position.Latitude);
-            west = Math.Min(west, position.Longitude);
-            east = Math.Max(east, position.Longitude);
-            stations.Add(new S111Dcf8FixtureBuilder.Station<S111Dcf8FixtureBuilder.SpecValueRow>
+            var speeds = new float[times.Count];
+            var directions = new float[times.Count];
+            for (var i = 0; i < times.Count; i++)
+            {
+                (speeds[i], directions[i]) = S111Value(world, station.X, station.Y, times[i]);
+            }
+
+            stations.Add(new SurfaceCurrentStation
             {
                 Identifier = station.Identifier,
-                Latitude = (float)position.Latitude,
-                Longitude = (float)position.Longitude,
-                StartDateTime = TimePoint(start),
-                EndDateTime = TimePoint(end),
-                TimeRecordInterval = (long)spec.Interval.TotalSeconds,
-                Values = times.Select(t =>
-                {
-                    var (speed, direction) = S111Value(world, station.X, station.Y, t);
-                    return new S111Dcf8FixtureBuilder.SpecValueRow { SurfaceCurrentSpeed = speed, SurfaceCurrentDirection = direction };
-                }).ToArray(),
+                Latitude = position.Latitude,
+                Longitude = position.Longitude,
+                StartTime = start,
+                EndTime = times[^1],
+                TimeRecordInterval = spec.Interval,
+                NumberOfTimes = times.Count,
+                SpeedsKnots = speeds,
+                DirectionsDegreesTrue = directions,
             });
         }
 
-        const double pad = 1e-4;
-        S111Dcf8FixtureBuilder.WriteFile(
-            path,
-            stations,
-            extraRootAttributes: S111Root(world, issued, west - pad, south - pad, east + pad, north + pad));
+        var root = S111StationSeriesWriter.Encode(new S111StationSeriesDataset
+        {
+            HorizontalCRS = 4326,
+            IssueDate = IssueDate(issued),
+            IssueTime = IssueTime(issued),
+            GeographicIdentifier = GeographicIdentifier(world),
+            SurfaceCurrentDepth = 0,
+            DataDynamicity = AstronomicalPrediction,
+            Stations = stations,
+        });
+        PureHdfWriter.Write(root, path);
     }
-
-    private static Dictionary<string, object> S111Root(SyntheticWorld world, DateTime issued, double west, double south, double east, double north) => new()
-    {
-        ["productSpecification"] = "INT.IHO.S-111.2.0",
-        ["issueDate"] = issued.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
-        ["issueTime"] = issued.ToString("HHmmss'Z'", CultureInfo.InvariantCulture),
-        ["horizontalCRS"] = 4326,
-        ["westBoundLongitude"] = west,
-        ["eastBoundLongitude"] = east,
-        ["southBoundLatitude"] = south,
-        ["northBoundLatitude"] = north,
-        ["geographicIdentifier"] = $"{world.Name} (fictitious, synthetic test data)",
-        ["depthTypeIndex"] = (byte)2,
-        ["surfaceCurrentDepth"] = 0.0,
-    };
 
     /// <summary>The S-104 time format, such as <c>20260301T000000Z</c>.</summary>
     /// <param name="utc">The time (UTC).</param>
@@ -493,21 +526,82 @@ public static class CoverageWriters
     private static byte Trend(double metresPerHour) =>
         metresPerHour > TrendThreshold ? (byte)2 : metresPerHour < -TrendThreshold ? (byte)1 : (byte)3;
 
-    private static Dictionary<string, object> S104Root(SyntheticWorld world, DateTime issued, double west, double south, double east, double north) => new()
+    // S-104 Ed 2.0.0 Table 12-10 and S-111 Ed 2.0.0 Table 12-3 dataDynamicity:
+    // 2, astronomical prediction (the world's tide is harmonic).
+    private const int AstronomicalPrediction = 2;
+
+    // S-111 Ed 2.0.0 Table 12-11 depthTypeIndex: 1, a height or depth (here
+    // 0 m from the sea surface, the surface current).
+    private const int HeightOrDepth = 1;
+
+    private static string IssueDate(DateTime issued) => issued.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+
+    private static string IssueTime(DateTime issued) => issued.ToString("HHmmss'Z'", CultureInfo.InvariantCulture);
+
+    private static string GeographicIdentifier(SyntheticWorld world) => $"{world.Name} (fictitious, synthetic test data)";
+
+    // S-102 Ed 3.0.0 Table 10-6, S-104 and S-111 Ed 2.0.0 Table 12-3: the
+    // instance's grid georeferencing as the quirks write it (longitude
+    // frame, axis order), and its bounding box in their longitude frame.
+    private static void WriteGridQuirks(Hdf5WriteGroup instance, GeoGrid grid, DatasetQuirks quirks)
     {
-        ["productSpecification"] = "INT.IHO.S-104.2.0",
-        ["issueDate"] = issued.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
-        ["issueTime"] = issued.ToString("HHmmss'Z'", CultureInfo.InvariantCulture),
-        ["horizontalCRS"] = 4326,
-        ["westBoundLongitude"] = west,
-        ["eastBoundLongitude"] = east,
-        ["southBoundLatitude"] = south,
-        ["northBoundLatitude"] = north,
-        ["geographicIdentifier"] = $"{world.Name} (fictitious, synthetic test data)",
-        ["verticalCS"] = 6499,
-        ["verticalCoordinateBase"] = (byte)2,
-        ["verticalDatumReference"] = (byte)1,
-        ["verticalDatum"] = world.Datums.WaterLevelDatum,
-        ["waterLevelTrendThreshold"] = TrendThreshold,
-    };
+        var written = quirks.Grid((grid.OriginLatitude, grid.OriginLongitude, grid.SpacingLatitudinal, grid.SpacingLongitudinal, grid.Rows, grid.Columns));
+        instance
+            .SetAttribute("gridOriginLatitude", written.OriginLatitude)
+            .SetAttribute("gridOriginLongitude", written.OriginLongitude)
+            .SetAttribute("gridSpacingLatitudinal", written.SpacingLatitudinal)
+            .SetAttribute("gridSpacingLongitudinal", written.SpacingLongitudinal)
+            .SetAttribute("numPointsLatitudinal", (uint)written.Rows)
+            .SetAttribute("numPointsLongitudinal", (uint)written.Columns);
+        quirks.ApplyLongitudeFrame(instance);
+    }
+
+    // Takes the steps in a record gap out of an encoded regular series and
+    // numbers the rest from Group_001 again, with suffixes of one length
+    // (S-100 Part 10c §10c-9.7). The instance keeps its declared
+    // timeRecordInterval and first and last record times.
+    private static void RemoveGapSteps(Hdf5WriteGroup instance, IReadOnlyList<DateTime> times, DatasetQuirks quirks)
+    {
+        var steps = instance.Groups.Keys.Where(name => name.StartsWith("Group_", StringComparison.Ordinal)).ToList();
+        var kept = new List<string>();
+        for (var i = 0; i < steps.Count; i++)
+        {
+            if (quirks.IsInGap(times[i]))
+            {
+                instance.RemoveGroup(steps[i]);
+            }
+            else
+            {
+                kept.Add(steps[i]);
+            }
+        }
+
+        if (kept.Count == steps.Count)
+        {
+            return;
+        }
+
+        var format = new string('0', Math.Max(3, kept.Count.ToString(CultureInfo.InvariantCulture).Length));
+        for (var i = 0; i < kept.Count; i++)
+        {
+            instance.RenameGroup(kept[i], $"Group_{(i + 1).ToString(format, CultureInfo.InvariantCulture)}");
+        }
+
+        instance
+            .SetAttribute("numberOfTimes", (uint)kept.Count)
+            .SetAttribute("numGRP", (uint)kept.Count);
+    }
+
+    // An S-104 Positioning/geometryValues record (S-104 Ed 2.0.0 §10.2.3).
+    private struct StationPosition
+    {
+        [Hdf5Member("latitude")] public double Latitude;
+        [Hdf5Member("longitude")] public double Longitude;
+
+        public static StationPosition Written(DatasetQuirks quirks, double latitude, double longitude)
+        {
+            var (writtenLatitude, writtenLongitude) = quirks.Position(latitude, longitude);
+            return new StationPosition { Latitude = writtenLatitude, Longitude = writtenLongitude };
+        }
+    }
 }

@@ -122,10 +122,10 @@ chart or for the IHO test area at 32° S 63° E.
 |---|---|---|
 | S-101 | `S101CellWriter` | `DataCoverage` (with display scales), `SoundingDatum`, `LandArea`, `DepthArea`, `DredgedArea`, `Coastline`, `DepthContour` and `Sounding`. |
 | S-102 | `CoverageWriters.WriteS102` and the public `S102DatasetWriter` | One depth and uncertainty grid. The depth at each node is the model's depth there. The writer encodes only conforming data, so a missing vertical datum and the producer quirks are applied to the encoded file before it's written. |
-| S-104 | `CoverageWriters.WriteS104Stations` | Station series (data coding format 8) at the world's tide stations. |
-| S-104 | `CoverageWriters.WriteS104Grid` | A regular grid (data coding format 2) with one step per record time. |
-| S-111 | `CoverageWriters.WriteS111Grid` | A regular grid of surface currents (data coding format 2), speed in knots and direction towards, one step per record time. |
-| S-111 | `CoverageWriters.WriteS111Stations` | Current station series (data coding format 8) at the world's tide stations. |
+| S-104 | `CoverageWriters.WriteS104Stations` and the public `S104StationSeriesWriter` | Station series (data coding format 8) at the world's tide stations, as an astronomical prediction. Records in a `RecordGap` are the fill value. The producer quirks are applied to the encoded file, station positions included. |
+| S-104 | `CoverageWriters.WriteS104Grid` and the public `S104GriddedWriter` | A regular grid (data coding format 2) with one step per record time, as an astronomical prediction. The writer encodes only a regular series, so the steps in a `RecordGap` are taken out of the encoded file afterwards, with the quirks. |
+| S-111 | `CoverageWriters.WriteS111Grid` and the public `S111GriddedWriter` | A regular grid of surface currents (data coding format 2) at the sea surface, speed in knots and direction towards, one step per record time. The quirks are applied to the encoded file. |
+| S-111 | `CoverageWriters.WriteS111Stations` and the public `S111StationSeriesWriter` | Current station series (data coding format 8) at the world's tide stations, at the sea surface. |
 | S-421 | `S421RouteBuilder` and the public `S421DatasetWriter` | A route through named places, with each leg's draft and required UKC (as the static UKC), 100 m cross-track limits, and a manual schedule with the planned speed, the departure and each waypoint's ETA. |
 | S-122 | `S122ProtectedAreaWriter` | Edition 2.0.0: a `DataCoverage`, one `MarineProtectedArea` (name, category, restriction, status, and a `periodicDateRange` for each season it applies) and the `Authority` that manages it. |
 | S-124 | `S124WarningWriter` | One navigational warning per dataset: a point, line or area, its validity, publication time, an optional cancellation date, and the warnings it cancels. Edition 2.0.0 by default; `S124Edition = 1` writes Edition 1.0.0. |
@@ -267,7 +267,9 @@ longitudes: at the writer's coordinate factor of 10⁷, 225° overflows a 32-bit
 coordinate.
 
 `DatasetQuirks` turns a dataset's quirks into hooks the writers call, such as
-`ApplyToHdf5Root`, `Position`, `Grid`, `IsNoData` and `IsInGap`. With no
+`ApplyToHdf5Root`, `Position`, `Grid`, `IsNoData` and `IsInGap`. The HDF5
+products are encoded by the library's writers, which write only conforming
+data, so their quirks are applied to the encoded `Hdf5WriteGroup` tree. With no
 quirks every hook returns its input, so the output is unchanged. To support
 quirks in another writer, take a `DatasetQuirks` and pass what it writes
 through the hooks that apply to its product.

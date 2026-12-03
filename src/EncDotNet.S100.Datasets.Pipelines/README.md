@@ -428,9 +428,48 @@ PureHdfWriter.Write(S104GriddedWriter.Encode(result.Dataset), "104ZZ00ZOS.h5");
 Console.WriteLine($"{result.Times.Count} steps, issued {result.IssueTime:u} ({result.IssueTimeSource})");
 ```
 
-- **Datum.** `VerticalDatum` is required and written as given. The converter
-  never guesses it and never shifts the heights: they're the file's values in
-  metres.
+- **Datum.** `VerticalDatum` is required and written as given (S-104
+  Table 12-1, `verticalDatum`). The converter never guesses it. Without
+  `DatumOffset` the heights are the file's values in metres, so
+  `VerticalDatum` must be the file's own datum. `DatumOffset` (metres,
+  default 0) is the height of the file's datum above `VerticalDatum`,
+  negative when it lies below: each height written is the file's height plus
+  the offset (mean sea level 1.2 m above LAT: `VerticalDatum = 23`,
+  `DatumOffset = 1.2`). Missing heights stay missing, and trends come from
+  the unshifted heights, so they don't change. The offset must be finite and
+  at most `S104ConversionOptions.MaxDatumOffset` (20 m) either way; a larger
+  one is almost certainly in the wrong units. A non-zero offset is recorded in
+  `methodWaterLevelProduct` (Table 12-2), as S-104 has no attribute for it.
+  `DatumOffsetGrid` (below) is an offset that varies over the area.
+- **Gridded datum offset.** `DatumOffsetGrid` is a regular latitude/longitude
+  grid of offsets in metres with the same sign convention as `DatumOffset`,
+  such as a separation grid of mean sea level above LAT.
+  `DatumOffsetGrid.Open(path, variableName)` reads one from a NetCDF-CF file
+  (`NetCdfDatumOffsetGrid`: length units converted to metres, fill values
+  missing, longitudes normalised) and names the file, without its folder, in
+  `SourceName`; the constructor takes any `GridMetadata` and offsets.
+  `TrySample` interpolates bilinearly, comparing longitudes modulo 360°. Set
+  it as `S104ConversionOptions.DatumOffsetGrid` (not with a non-zero
+  `DatumOffset`) and the converter adds the offset sampled at each node
+  written, on a regular grid and when regridded. It's strict on write: a node
+  written with a height outside the grid or next to a missing offset throws
+  `GridConversionException` with `DatumOffsetUnavailable`, giving the count
+  and the first node, and an offset over `MaxDatumOffset` either way throws
+  with `DatumOffsetOutOfRange`; nothing is extrapolated or skipped. Fill
+  nodes need no offset and trends don't change. `methodWaterLevelProduct`
+  names the source and variable, the bilinear interpolation and the range
+  applied, which `S104ConversionResult.DatumOffsets` also gives.
+
+```csharp
+var offsets = DatumOffsetGrid.Open("msl_above_lat.nc");
+var result = NetCdfWaterLevelConverter.Convert(grid, new S104ConversionOptions
+{
+    VerticalDatum = 23, // LAT
+    DatumOffsetGrid = offsets,
+});
+Console.WriteLine($"Offsets {result.DatumOffsets?.Minimum:0.###} to {result.DatumOffsets?.Maximum:0.###} m");
+```
+
 - **Times.** `From` and `To` (UTC; a time of unspecified kind is read as
   UTC) limit the times, and `Step` keeps one every step from the first, as a
   multiple of the file's step. Without `Step` the times kept must be evenly
@@ -445,7 +484,7 @@ Console.WriteLine($"{result.Times.Count} steps, issued {result.IssueTime:u} ({re
   `forecast_reference_time`, `date_issued` or `date_created`, else now
   (`TimeProvider`); `IssueTimeSource` says which. `methodWaterLevelProduct`
   starts with `MethodPrefix`, names the model, `SourceName`, the variable and
-  `ConvertedBy`, and says the dataset isn't an official product and isn't for
+  `ConvertedBy` (with any regridding and datum offset), and says the dataset isn't an official product and isn't for
   navigation.
 
 `S104ConversionResult` carries the dataset, the issue time and its source,
@@ -455,8 +494,8 @@ Errors:
 
 | Exception | When |
 |---|---|
-| `ArgumentException` | An option is out of range: an unknown vertical datum code, a data dynamicity other than 1, 2, 3 or 5, a negative trend threshold, a step that isn't positive, or a time range or box the wrong way round. |
-| `GridConversionException` | The times or area hold nothing, the times are uneven or out of order, the step can't be kept or written, or every height kept is missing. `Error` says which. The message names what to change in the options' terms; `Detail`, `SuggestedStep` and `Bounds` let a host word it with its own option names, as `s100 s104 convert` does. |
+| `ArgumentException` | An option is out of range: an unknown vertical datum code, a datum offset that isn't finite or is over 20 m either way, a non-zero datum offset with a datum offset grid, a data dynamicity other than 1, 2, 3 or 5, a negative trend threshold, a step that isn't positive, or a time range or box the wrong way round. |
+| `GridConversionException` | The times or area hold nothing, the times are uneven or out of order, the step can't be kept or written, every height kept is missing, or a node written has no offset in the datum offset grid or one over 20 m either way. `Error` says which. The message names what to change in the options' terms; `Detail`, `SuggestedStep` and `Bounds` let a host word it with its own option names, as `s100 s104 convert` does. |
 
 Grids the reader can't handle (projected, several levels, a mesh without
 connectivity) fail earlier, in `NetCdfWaterLevelGrid`, with

@@ -156,6 +156,32 @@ float[] heights = grid.ReadHeights(timeIndex: 0); // interpolated onto grid.Grid
 `LinearRegridder` takes plain arrays (`ForCurvilinearGrid`, `ForTriangles`,
 `CreateGrid`), so it isn't tied to NetCDF.
 
+## Read a datum offset grid
+
+`NetCdfDatumOffsetGrid` reads a vertical datum separation surface, such as
+the height of mean sea level above LAT, for the gridded datum offset of
+`s100 s104 convert --datum-offset-grid` (`DatumOffsetGrid` in
+`EncDotNet.S100.Datasets.Pipelines`). It reads the whole grid and closes the
+file.
+
+```csharp
+var offsets = NetCdfDatumOffsetGrid.Open("msl_above_lat.nc"); // or Open(path, "variable")
+Console.WriteLine($"{offsets.VariableName} ({offsets.Units}): {offsets.Grid.NumRows} x {offsets.Grid.NumColumns}");
+float first = offsets.Offsets[0]; // metres, south row first, NaN where missing
+```
+
+- **Variable.** The one named, or else the only numeric variable on the
+  latitude × longitude grid with length units that isn't a coordinate. None,
+  or several, throws `CfConventionsException` naming the candidates.
+- **Values.** Units must be given and be a length (m, cm, mm or ft); they're
+  converted to metres. Packing and missing values follow the CF rules below.
+  The values aren't interpreted: the caller says which datum lies above which.
+- **Grid.** The same coordinate rules as water level: 1-D, evenly spaced,
+  normalised to a south-west origin and −180 to 180 longitudes. Other
+  dimensions (a time or a level) must have length 1, or
+  `NotSupportedException` is thrown; curvilinear grids, meshes and projected
+  grids throw `UnsupportedGridException`.
+
 ## Read surface currents
 
 `NetCdfCurrentGrid` reads surface currents on a regular latitude/longitude

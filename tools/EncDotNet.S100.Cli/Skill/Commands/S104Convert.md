@@ -4,14 +4,39 @@ Pass a NetCDF-CF model file (NetCDF-3 or NetCDF-4), `-o` for the S-104 file
 and `--vertical-datum`. The output is S-104 Edition 2.0.0 in data coding
 format 2 (regular grid), one time step per `Group_NNN`.
 
-`--vertical-datum` is required and is never guessed. It must name what the
-file's heights are measured from: model output is usually relative to mean
-sea level (`3` or `MSL`) or a geoid, not to a chart datum. The command writes
-the heights as the file gives them, converted to metres, and doesn't shift
-them, so a wrong datum gives a file that validates but reports wrong water
-levels. Ask the user when the file doesn't say; the `standard_name` the
-command reports (for example `sea_surface_height_above_geoid`) is a hint, not
-an S-100 datum.
+`--vertical-datum` is required and is never guessed. It names the datum the
+written heights are relative to. Without `--datum-offset` or
+`--datum-offset-grid` it must name what
+the file's heights are measured from: model output is usually relative to mean
+sea level (`3` or `MSL`) or a geoid, not to a chart datum. The command then
+writes the heights as the file gives them, converted to metres, so a wrong
+datum gives a file that validates but reports wrong water levels. Ask the user
+when the file doesn't say; the `standard_name` the command reports (for
+example `sea_surface_height_above_geoid`) is a hint, not an S-100 datum.
+
+`--datum-offset <METRES>` moves the heights to `--vertical-datum` by a
+constant: the height of the file's datum above `--vertical-datum` (negative
+when below), so written height = file height + offset. Mean sea level 1.2 m
+above LAT: `--vertical-datum LAT --datum-offset 1.2`; below:
+`--datum-offset -0.35`. Fill values, trends and uncertainty don't
+change. Never invent an offset: take it from the user or a published datum
+relationship for the area. A non-finite offset or one over 20 m either way
+exits 2 (likely centimetres, feet or a sign mistake). The summary line and
+`methodWaterLevelProduct` state the offset and convention.
+
+`--datum-offset-grid <FILE>` takes an offset that varies over the area (a
+separation grid, such as mean sea level above LAT or MLLW): NetCDF-CF, one
+variable in m, cm, mm or ft on a regular latitude/longitude grid
+(`--datum-offset-variable <NAME>` when several variables have length units).
+Same sign convention as `--datum-offset` (height of the file's datum above
+`--vertical-datum`; written = file + offset), interpolated bilinearly at each
+node; 0–360 and −180–180 longitudes both work. Check the sign of a published
+grid before using it: a grid of the chart datum relative to mean sea level is
+the negative of this offset. Strict: a node written with a height outside the
+grid, next to a missing offset, or with an offset over 20 m either way exits
+2 with the count and first location; narrow with `--bbox` rather than expect
+extrapolation. Fill nodes need no offset. Not with `--datum-offset` (exit
+2).
 
 The water level variable is found by CF `standard_name`
 (`sea_surface_height_above_geoid`, `_above_mean_sea_level`,
@@ -51,11 +76,15 @@ and water level on element centres are refused; `--regrid` or `--cell-size`
 on a regular grid is an error (exit 2).
 
 Output: a summary on standard error, nothing on standard output. Exit `2` for
-input it can't convert (not NetCDF, no water level variable, missing units,
+input it can't convert (a `--datum-offset` that isn't finite or is over 20 m,
+both `--datum-offset` and `--datum-offset-grid`, an offset grid that can't be
+read or doesn't cover every node written,
+not NetCDF, no water level variable, missing units,
 uneven times, nothing selected, `--regrid` and `--cell-size` not given
 together, either on a regular grid, or a cell size too small), `4` for
 unsupported grids: curvilinear grids and meshes without `--regrid`, meshes without connectivity, projected grids, grids across the
-antimeridian, and variables with several levels. Check the result with
+antimeridian, variables with several levels, and offset grids that aren't
+regular or have several times. Check the result with
 `s100 validate <out.h5>`.
 
 The file is model output, not an official product: its

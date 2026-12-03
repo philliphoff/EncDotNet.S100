@@ -44,46 +44,9 @@ public sealed class DatasetQuirks
         where T : ProducerQuirk => Get<T>() is not null;
 
     /// <summary>
-    /// Applies the quirks to HDF5 root attributes: vertical datum, horizontal
-    /// CRS, and the bounding box's longitude frame.
-    /// </summary>
-    /// <param name="root">The root attributes, changed in place.</param>
-    public void ApplyToHdf5Root(IDictionary<string, object> root)
-    {
-        ArgumentNullException.ThrowIfNull(root);
-        if (Get<DeclaredVerticalDatum>() is { } datum)
-        {
-            if (datum.Code is { } code)
-            {
-                root["verticalDatum"] = code;
-            }
-            else
-            {
-                root.Remove("verticalDatum");
-            }
-        }
-
-        if (Get<DeclaredHorizontalCrs>() is { } crs)
-        {
-            root["horizontalCRS"] = crs.Epsg;
-        }
-
-        if (Has<LongitudeFrame0To360>())
-        {
-            foreach (var bound in new[] { "westBoundLongitude", "eastBoundLongitude" })
-            {
-                if (root.TryGetValue(bound, out var value) && value is double longitude)
-                {
-                    root[bound] = Longitude(longitude);
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// Applies the quirks to an encoded HDF5 file's root attributes, as
-    /// <see cref="ApplyToHdf5Root(IDictionary{string, object})"/> does to a
-    /// dictionary: for a file that a library writer, which writes only
+    /// Applies the quirks to an encoded HDF5 file's root attributes:
+    /// vertical datum, horizontal CRS, and the bounding box's longitude
+    /// frame. The file is one a library writer, which writes only
     /// conforming data, has encoded.
     /// </summary>
     /// <param name="root">The file's root group, changed in place.</param>

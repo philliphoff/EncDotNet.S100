@@ -50,6 +50,28 @@ month. For package versions and release assets, see
   its own HDF5 code, then applies producer quirks such as a missing vertical
   datum to the encoded file
   ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
+- **`Hdf5WriteGroup.RemoveGroup` and `RenameGroup`.** An HDF5 tree being
+  built can now drop a child group and rename one in place. The test
+  scenario generator now writes its S-104 and S-111 grids and station series
+  with the public `S104GriddedWriter`, `S104StationSeriesWriter`,
+  `S111GriddedWriter` and `S111StationSeriesWriter`, then takes the steps in
+  a record gap out of the encoded S-104 grid and renumbers the rest
+  ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
+- **S-104 conversion: gridded datum offset.** `s100 s104 convert
+  --datum-offset-grid <FILE>` (`S104ConversionOptions.DatumOffsetGrid`,
+  `DatumOffsetGrid`) moves model heights to the `--vertical-datum` given by
+  an offset that varies over the area, such as a separation grid of mean sea
+  level above LAT: a NetCDF-CF file with one variable in length units on a
+  regular latitude/longitude grid (`NetCdfDatumOffsetGrid`;
+  `--datum-offset-variable` names it when several qualify). The sign
+  convention is that of `--datum-offset`, and the offset is interpolated
+  bilinearly at each node written, on a regular grid and with `--regrid`.
+  A node written with a height outside the offset grid, next to a missing
+  offset or with an offset over 20 m either way is refused (exit 2), and
+  `--datum-offset` with `--datum-offset-grid` exits 2. The summary and
+  `methodWaterLevelProduct` name the file and variable and give the range of
+  offsets applied
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 - **S-158:101 update, exchange-set and encoding checks.** 17 more
   S-158:101 Critical checks (69 of 71 now): an update against its base cell
   (limits, update number, reference date), a base cell against its exchange
@@ -61,6 +83,31 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **All S-158:101 Error checks.** `S101DatasetRules` adds the last 18 IHO
+  S-158:101 Ed 1.1.0 Error checks, so all 214 are implemented: points in
+  surfaces of the same type, zero-padded values, SpatialQuality on surfaces
+  and curves, attributes repeated from meta features, uncertainties against
+  zones of confidence, slack tidal streams, hazards of unknown depth with an
+  uncertainty, radar reflectors on conspicuous features and MRCC stations.
+  `S101DocumentReader` and `S101DocumentWriter` now keep the information
+  associations of spatial records
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-158:101 Error checks on buoyage and quality of bathymetric data.**
+  `S101DatasetRules` adds 20 of the 23 IHO S-158:101 Ed 1.1.0 Error checks
+  on local direction of buoyage and quality of bathymetric data (S-101 DCEG
+  §3.7–§3.8): overlapping and misplaced buoyage directions, depths and
+  unsurveyed areas without quality data, quality layers, uncertainties of
+  hazards and dredged areas, unsurveyed and unassessed quality values,
+  survey dates, zones of confidence, and uncertainties given twice
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-158:101 Error checks on datums and quality of survey.**
+  `S101DatasetRules` adds the 14 IHO S-158:101 Ed 1.1.0 Error checks on
+  sounding and vertical datums and quality of survey (S-101 DCEG
+  §3.9–§3.11, and `101_1043`): overlapping datum areas, soundings, depths
+  and heights across datum boundaries, the sounding datum against the
+  vertical CRS, intertidal areas with one datum for both, vertical datums
+  without a height, and quality of survey values
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-158:101 Error checks on the general encoding rules.**
   `S101DatasetRules` adds 21 of the 23 IHO S-158:101 Ed 1.1.0 Error checks
   on the general encoding rules (S-101 DCEG §2): multiplicity of features,
@@ -76,6 +123,15 @@ month. For package versions and release assets, see
   limits and text types, service hours that overlap, are out of order,
   have unpaired times or unknown intervals, and pictures for features that
   don't allow them ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-104 conversion: constant datum offset.** `s100 s104 convert
+  --datum-offset <METRES>` (`S104ConversionOptions.DatumOffset`) moves model
+  heights to the `--vertical-datum` given: the offset is the height of the
+  model's datum above that datum, and each height written is the model's
+  height plus the offset. Fill values and trends don't change, on a regular
+  grid and with `--regrid`. Offsets that aren't finite or are over 20 m either
+  way are refused (exit 2). The summary and `methodWaterLevelProduct` state
+  the offset and its sign convention
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 - **S-158:101 Error checks on ports.** `S101DatasetRules` adds the 14 IHO
   S-158:101 Ed 1.1.0 Error checks on ports (S-101 DCEG §8): coastlines
   between finished land areas, pile categories, dykes and dams with their

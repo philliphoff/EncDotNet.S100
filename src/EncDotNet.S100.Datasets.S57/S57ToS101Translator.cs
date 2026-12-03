@@ -579,6 +579,7 @@ public sealed partial class S57ToS101Translator
     private const string S101AttrHorizontalDistanceUncertainty = "horizontalDistanceUncertainty";
     private const string S101AttrVerticalDatum = "verticalDatum";
     private const string S101ClassSoundingDatum = "SoundingDatum";
+    private const string S101ClassVerticalDatumOfData = "VerticalDatumOfData";
     private const string S101AttrScaleMinimum = "scaleMinimum";
     private const string S101AttrCategoryOfLandmark = "categoryOfLandmark";
     private const string S101AttrVisualProminence = "visualProminence";
@@ -936,6 +937,7 @@ public sealed partial class S57ToS101Translator
                 CoordinateMultiplicationFactorY = cmf,
                 CoordinateMultiplicationFactorZ = somf,
             },
+            CoordinateReferenceSystems = ctx.BuildCoordinateReferenceSystems(),
             FeatureTypeCatalogue = ctx.FeatureTypeCatalogue,
             AttributeTypeCatalogue = ctx.AttributeTypeCatalogue,
             Points = ctx.Points,
@@ -1176,10 +1178,11 @@ public sealed partial class S57ToS101Translator
             }
 
             // Coverage-available M_COVR objects and whether the cell carries an
-            // explicit M_SDAT, for the dataset-level sounding datum fallback.
-            // See EmitDatasetSoundingDatum.
+            // explicit M_SDAT or M_VDAT, for the dataset-level sounding and
+            // vertical datum fallbacks. See EmitDatasetDatum.
             var coverageFeatures = new List<(EncDotNet.S57.S57FeatureRecord Record, IReadOnlyList<S101SpatialAssociation> Spatials)>();
             var emittedSoundingDatum = false;
+            var emittedVerticalDatum = false;
             var coveragePlan = PlanCoverage(featureRecords);
 
             for (int fi = 0; fi < featureRecords.Count; fi++)
@@ -1356,10 +1359,14 @@ public sealed partial class S57ToS101Translator
                     coverageFeatures.Add((feat, spatials));
                 else if (resolved.S101Code == S101ClassSoundingDatum)
                     emittedSoundingDatum = true;
+                else if (resolved.S101Code == S101ClassVerticalDatumOfData)
+                    emittedVerticalDatum = true;
             }
 
             if (!emittedSoundingDatum)
-                EmitDatasetSoundingDatum(coverageFeatures);
+                EmitDatasetDatum(S101ClassSoundingDatum, _s57.DataSetParameters?.SoundingDatum, coverageFeatures);
+            if (!emittedVerticalDatum)
+                EmitDatasetDatum(S101ClassVerticalDatumOfData, _s57.DataSetParameters?.VerticalDatum, coverageFeatures);
 
             EmitBridgeAggregations(bridgePlan);
             EmitUnjoinedBridgeEquipment(bridgePlan);
@@ -1437,35 +1444,40 @@ public sealed partial class S57ToS101Translator
             return new S57HazardDepths(areas);
         }
 
-        // ── Dataset sounding datum (DSPM SDAT) ──────────────────────────
+        // ── Dataset datums (DSPM SDAT and VDAT) ─────────────────────────
 
-        // S-57 states a cell's sounding datum once, in the DSPM SDAT subfield
-        // (S-57 Part 3 §7.3.1.1), and uses M_SDAT meta objects only where the
-        // producer chooses to encode it as an area; most ENCs (NOAA's among
-        // them) carry no M_SDAT at all. S-101 has no dataset-level sounding
-        // datum: it is the verticalDatum of SoundingDatum meta features, which
-        // cover the dataset's data coverage. So when the cell has no M_SDAT,
-        // emit one SoundingDatum per coverage-available M_COVR, sharing its
-        // geometry and carrying SDAT, so the translated dataset still states
-        // the datum its depths are referred to. An explicit M_SDAT wins: the
-        // fallback is skipped as soon as one is translated.
-        private void EmitDatasetSoundingDatum(
+        // S-57 states a cell's sounding and vertical datums once, in the DSPM
+        // SDAT and VDAT subfields (S-57 Part 3 §7.3.1.1), and uses M_SDAT and
+        // M_VDAT meta objects only where the producer chooses to encode them
+        // as areas; most ENCs (NOAA's among them) carry neither. S-101 has no
+        // dataset-level datum for attribute depths and heights: they take it
+        // from the verticalDatum of SoundingDatum and VerticalDatumOfData meta
+        // features, which cover the dataset's data coverage (S-101 §5.1,
+        // note; DCEG §3.9, §3.10). So, as S-65 Annex B (Ed 2.0.1) §2.1.2 and
+        // §2.1.3 direct, emit one SoundingDatum carrying SDAT and one
+        // VerticalDatumOfData carrying VDAT per coverage-available M_COVR,
+        // sharing its geometry. An explicit M_SDAT or M_VDAT wins: Annex B
+        // cookie-cuts the default around it, which needs polygon clipping, so
+        // the fallback for that class is skipped as soon as one is translated.
+        private void EmitDatasetDatum(
+            string s101Class,
+            int? s57Datum,
             IReadOnlyList<(EncDotNet.S57.S57FeatureRecord Record, IReadOnlyList<S101SpatialAssociation> Spatials)> coverage)
         {
             if (coverage.Count == 0
-                || !_featureBindings.Binds(S101ClassSoundingDatum, S101AttrVerticalDatum)
-                || _s57.DataSetParameters?.SoundingDatum is not { } sdat
-                || sdat <= 0)
+                || !_featureBindings.Binds(s101Class, S101AttrVerticalDatum)
+                || s57Datum is not { } datum
+                || datum <= 0)
                 return;
 
-            var value = sdat.ToString(CultureInfo.InvariantCulture);
+            var value = datum.ToString(CultureInfo.InvariantCulture);
             if (_allowedEnumValues is not null && !_allowedEnumValues.IsAllowed(S101AttrVerticalDatum, value))
             {
                 _diagnostics?.RecordDroppedEnumValue(S101AttrVerticalDatum, value);
                 return;
             }
 
-            var typeCode = GetOrAssignFeatureTypeCode(S101ClassSoundingDatum);
+            var typeCode = GetOrAssignFeatureTypeCode(s101Class);
             IReadOnlyList<S101Attribute> attributes =
                 [new S101Attribute(GetOrAssignAttributeCode(S101AttrVerticalDatum), 1, value)];
             foreach (var (record, spatials) in coverage)
@@ -1488,6 +1500,56 @@ public sealed partial class S57ToS101Translator
                     InformationAssociations = [],
                 });
             }
+        }
+
+        // ── Coordinate reference systems (CSID) ─────────────────────────
+
+        // S-101 §5 and Annex B-5.1.9 to B-5.1.12: the CSID record holds the
+        // WGS 84 horizontal CRS (CRIX 1) and the vertical CRS that sounding
+        // depths in Z coordinates refer to. S-65 Annex B (Ed 2.0.1) §2.1.1
+        // takes the horizontal datum from DSPM HDAT, which S-57 and S-101
+        // both require to be WGS 84, and §2.1.3 puts DSPM SDAT in the DTID of
+        // the vertical CRS's VDAT field. The names follow the IHO S-101 test
+        // datasets: CRNM "Depth - <datum>", DTNM the lower-case datum label.
+        // Without a usable SDAT only the horizontal CRS is written.
+        public IReadOnlyList<S101CoordinateReferenceSystem> BuildCoordinateReferenceSystems()
+        {
+            var horizontal = new S101CoordinateReferenceSystem
+            {
+                Index = 1,
+                Type = S101CoordinateReferenceSystem.GeographicType,
+                CoordinateSystemType = 1, // ellipsoidal
+                Name = "WGS84",
+                Identifier = "4326",
+                Source = 2, // EPSG
+            };
+
+            if (_s57.DataSetParameters?.SoundingDatum is not { } sdat || sdat <= 0)
+                return [horizontal];
+
+            var value = sdat.ToString(CultureInfo.InvariantCulture);
+            if (_allowedEnumValues is not null && !_allowedEnumValues.IsAllowed(S101AttrVerticalDatum, value))
+                return [horizontal];
+
+            var datumName = _allowedEnumValues?.TryGetLabel(S101AttrVerticalDatum, value, out var label) == true
+                ? label.ToLowerInvariant()
+                : "";
+            var vertical = new S101CoordinateReferenceSystem
+            {
+                Index = 2,
+                Type = S101CoordinateReferenceSystem.VerticalType,
+                CoordinateSystemType = 3, // vertical
+                Name = datumName.Length > 0 ? $"Depth - {datumName}" : "Depth",
+                Source = 255, // not applicable
+                Axes = [new S101CoordinateAxis(AxisType: 12, UnitOfMeasure: 4)], // gravity-related depth, metres
+                VerticalDatum = new S101VerticalDatum
+                {
+                    Name = datumName,
+                    Identifier = value,
+                    Source = S101VerticalDatum.FeatureCatalogueSource,
+                },
+            };
+            return [horizontal, vertical];
         }
 
         // ── Bridges (S-65 Annex B §4.8.10) ──────────────────────────────

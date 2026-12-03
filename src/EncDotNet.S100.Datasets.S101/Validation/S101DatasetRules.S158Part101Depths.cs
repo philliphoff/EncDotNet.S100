@@ -384,18 +384,6 @@ public static partial class S101DatasetRules
             .Where(f => S101ValidationIndex.Number(f, "waterLevelEffect") is 1 or 2 && !S101ValidationIndex.Attribute(f, "height").Present)
             .Select(f => rule.Finding(view, f, $"{Describe(f)} has waterLevelEffect {S101ValidationIndex.Number(f, "waterLevelEffect"):0} and no height.")));
 
-    /// <summary>
-    /// The S-158:101 Ed 1.1.0 Error checks on depths (S-101 DCEG §11) and on
-    /// obstructions and hazards (DCEG §13) that this pack doesn't implement,
-    /// with why. The other Error checks aren't implemented yet (#1826).
-    /// </summary>
-    public static IReadOnlyDictionary<string, string> S158Part101DepthErrorsDeferred { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["101_1238"] = "Needs the SpatialQuality associated with the rock's spatial record, which the reader doesn't keep.",
-        ["101_1250"] = "Needs the SpatialQuality associated with the wreck's spatial record, which the reader doesn't keep.",
-        ["101_1265"] = "Needs the SpatialQuality associated with the obstruction's spatial record, which the reader doesn't keep.",
-    };
-
     /// <summary>The Error rules on depths and hazards, in check-id order.</summary>
     private static IValidationRule<S101DatasetView>[] S158Part101DepthErrorRules =>
     [
