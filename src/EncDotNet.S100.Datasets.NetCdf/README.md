@@ -274,8 +274,11 @@ Console.WriteLine(grid.Geometry == NetCdfGridGeometry.Regular
   fails with a message saying so.
 - **Text.** `NetCdfFile.ReadText` reads a character (`NC_CHAR`) variable as
   one string per row of its last dimension, and a string (`NC_STRING`)
-  variable as one string per value. NetCDF-4 stores `NC_CHAR` as
-  one-byte HDF5 strings, which are reported as `NetCdfDataType.Char`.
+  variable as one string per value. Each row of characters is decoded as
+  UTF-8 and trailing NULs and white space are trimmed. NetCDF-4 stores
+  `NC_CHAR` as one-byte HDF5 strings, which are reported as
+  `NetCdfDataType.Char` and read as bytes, so a character that spans two of
+  them survives.
 
 ## CF rules
 

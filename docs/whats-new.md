@@ -6,6 +6,12 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **NetCDF-4 character text keeps non-ASCII characters.**
+  `NetCdfFile.ReadText` decodes a NetCDF-4 character (`NC_CHAR`) variable's
+  rows as UTF-8, as it already did for NetCDF-3, so a name such as
+  "Göteborg" is no longer read with replacement characters
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
+
 - **S-158:100 checks for S-101 cells.** `S158Part100Rules` implements the
   generic IHO S-158:100 Ed 1.0.0 checks that S-158:101 applies to S-101 —
   64 Critical data checks from S-100 Parts 5, 5a, 7 and 10a (feature

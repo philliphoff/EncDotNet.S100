@@ -292,11 +292,7 @@ internal sealed class NetCdf3File : NetCdfFile
         for (int i = 0; i < codes.Length; i++)
             bytes[i] = (byte)codes[i];
 
-        int stringLength = rank == 0 ? 1 : (int)count[^1];
-        var result = new string[bytes.Length / stringLength];
-        for (int i = 0; i < result.Length; i++)
-            result[i] = TrimText(Encoding.UTF8.GetString(bytes, i * stringLength, stringLength));
-        return result;
+        return SplitCharacters(variable, bytes);
     }
 
     private void ReadRun(long offset, int length, Span<double> destination, Layout layout)

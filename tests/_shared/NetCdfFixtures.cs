@@ -1569,7 +1569,9 @@ internal static class NetCdfFixtures
         /// Characters (<c>NC_CHAR</c>), one character code per value, the last
         /// dimension the string length. NetCDF-4 writes them as one
         /// variable-length string (<c>NC_STRING</c>) per index of the other
-        /// dimensions.
+        /// dimensions: PureHDF can't write netCDF-C's one-byte strings
+        /// beside other text, so genuine NetCDF-4 <c>NC_CHAR</c> files are in
+        /// <c>tests/datasets/NetCDF</c>.
         /// </summary>
         Char,
     }
