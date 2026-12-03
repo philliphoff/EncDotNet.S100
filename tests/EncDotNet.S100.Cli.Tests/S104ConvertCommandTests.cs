@@ -189,7 +189,7 @@ public sealed class S104ConvertCommandTests : IDisposable
         if (kind != "levels")
         {
             Assert.Contains("S-104 Edition 2.0.0 allows only data coding format 2", stderr);
-            Assert.Contains("Give --cell-size <DEGREES>", stderr);
+            Assert.Contains("Give --regrid --cell-size <DEGREES>", stderr);
             Assert.DoesNotContain("RegridCellSize", stderr);
         }
     }
@@ -198,7 +198,7 @@ public sealed class S104ConvertCommandTests : IDisposable
     [InlineData("curvilinear")]
     [InlineData("fvcom")]
     [InlineData("adcirc")]
-    public void Cell_size_regrids_a_curvilinear_grid_or_mesh_to_an_S104_grid_that_reads_back(string kind)
+    public void Regrid_with_a_cell_size_converts_a_curvilinear_grid_or_mesh_to_an_S104_grid_that_reads_back(string kind)
     {
         var input = kind switch
         {
@@ -208,7 +208,7 @@ public sealed class S104ConvertCommandTests : IDisposable
         };
         var output = PathFor("out/104ZZ00REGRID.h5");
 
-        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", output, "--vertical-datum", "MSL", "--cell-size", "0.01", "--issue", "2026-10-25T00:00Z"]);
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", output, "--vertical-datum", "MSL", "--regrid", "--cell-size", "0.01", "--issue", "2026-10-25T00:00Z"]);
 
         Assert.Equal(0, exit);
         Assert.Contains("Regridded linearly from the model's", stderr);
@@ -253,25 +253,45 @@ public sealed class S104ConvertCommandTests : IDisposable
     }
 
     [Fact]
-    public void Cell_size_is_refused_for_a_regular_grid_and_must_be_positive()
+    public void Regrid_and_cell_size_are_refused_for_a_regular_grid_and_the_size_must_be_positive()
     {
         var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
 
-        var regular = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--cell-size", "0.01"]);
-        var negative = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--cell-size", "-1"]);
+        var regrid = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--regrid", "--cell-size", "0.01"]);
+        var cellSize = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--cell-size", "0.01"]);
+        var negative = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--regrid", "--cell-size", "-1"]);
 
-        Assert.Equal(2, regular.Exit);
-        Assert.Contains("already on a regular latitude/longitude grid", regular.Stderr);
-        Assert.DoesNotContain("(Parameter", regular.Stderr);
+        Assert.Equal(2, regrid.Exit);
+        Assert.Contains("already on a regular latitude/longitude grid", regrid.Stderr);
+        Assert.DoesNotContain("(Parameter", regrid.Stderr);
+        Assert.Equal(2, cellSize.Exit);
+        Assert.Contains("--cell-size applies only with --regrid", cellSize.Stderr);
         Assert.NotEqual(0, negative.Exit);
+        Assert.False(File.Exists(PathFor("x.h5")));
     }
 
     [Fact]
-    public void A_mesh_without_connectivity_exits_4_even_with_a_cell_size()
+    public void Regrid_needs_a_cell_size_and_a_cell_size_alone_does_not_regrid()
+    {
+        var input = WriteRegridCurvilinearNetCdf4(PathFor("roms.nc"));
+
+        var noSize = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--regrid"]);
+        var noRegrid = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--cell-size", "0.01"]);
+
+        Assert.Equal(2, noSize.Exit);
+        Assert.Contains("--regrid needs --cell-size <DEGREES>", noSize.Stderr);
+        Assert.Equal(2, noRegrid.Exit);
+        Assert.Contains("curvilinear", noRegrid.Stderr);
+        Assert.Contains("Add --regrid", noRegrid.Stderr);
+        Assert.False(File.Exists(PathFor("x.h5")));
+    }
+
+    [Fact]
+    public void A_mesh_without_connectivity_exits_4_even_with_regrid()
     {
         var input = WriteRegridMesh(PathFor("nodes.nc"), MeshConnectivity.None);
 
-        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--cell-size", "0.01"]);
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--regrid", "--cell-size", "0.01"]);
 
         Assert.Equal(4, exit);
         Assert.Contains("no triangles joining its nodes", stderr);

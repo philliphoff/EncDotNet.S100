@@ -101,7 +101,7 @@ description: |
    refused (`RegridRequiredException`, reason
    `NetCdfWaterLevelGrid.PointSetRefusal`) unless the caller opts in with
    `NetCdfWaterLevelGridOptions.RegridCellSize` (`s100 s104 convert
-   --cell-size`): `LinearRegridder` then interpolates bilinearly in
+   --regrid --cell-size`, both required): `LinearRegridder` then interpolates bilinearly in
    curvilinear cells and barycentrically in the file's own mesh triangles
    (FVCOM `nv`, ADCIRC `element`, UGRID `face_node_connectivity`; no
    connectivity → refused, never triangulated) onto nodes at whole multiples

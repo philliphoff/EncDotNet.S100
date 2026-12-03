@@ -7,7 +7,7 @@ month. For package versions and release assets, see
 ## December 2026
 
 - **Curvilinear grids and meshes to S-104, regridded on request.**
-  `s100 s104 convert --cell-size <degrees>` converts water level on a
+  `s100 s104 convert --regrid --cell-size <degrees>` converts water level on a
   curvilinear grid (ROMS) or an unstructured mesh (FVCOM, ADCIRC, UGRID) by
   interpolating it linearly onto a regular grid, since S-104 Edition 2.0.0
   allows only data coding format 2 (Table 10-1). Heights are bilinear within
@@ -17,8 +17,9 @@ month. For package versions and release assets, see
   `--bbox`; points outside the model, and points whose cell has a land
   (`mask_rho`) or missing corner, get the fill value. Trends come from the
   interpolated heights, and `methodWaterLevelProduct` says how the heights
-  were interpolated. Without `--cell-size` such files are still refused, and
-  the message now names the option. In the library, `LinearRegridder` builds
+  were interpolated. Without `--regrid` such files are still refused, and
+  the message now names the options; `--regrid` needs `--cell-size`, and
+  `--cell-size` alone doesn't regrid. In the library, `LinearRegridder` builds
   the weights once and applies them to every time step;
   `NetCdfWaterLevelGrid.Open` takes `NetCdfWaterLevelGridOptions` (variable,
   `RegridCellSize`, `RegridBounds`) in place of a variable name, and a

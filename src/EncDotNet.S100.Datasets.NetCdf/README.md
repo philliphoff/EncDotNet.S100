@@ -104,7 +104,7 @@ float[] heights = grid.ReadHeights(timeIndex: 0);
 ### Regrid a curvilinear grid or a mesh
 
 Regridding is opt-in, because the heights written are then interpolated, not
-the model's. Give a cell size in degrees, and optionally a box:
+the model's (in the CLI, `s100 s104 convert --regrid --cell-size <DEGREES>`). Give a cell size in degrees, and optionally a box:
 
 ```csharp
 using EncDotNet.S100.Datasets.NetCdf;

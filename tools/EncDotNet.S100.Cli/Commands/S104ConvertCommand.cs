@@ -12,8 +12,8 @@ namespace EncDotNet.S100.Cli.Commands;
 /// <c>s100 s104 convert &lt;file.nc&gt; -o &lt;out.h5&gt; --vertical-datum &lt;code&gt;</c>:
 /// converts water level on a regular latitude/longitude grid in a NetCDF-CF
 /// model file to an S-104 Edition 2.0.0 regular-grid dataset (data coding
-/// format 2). With <c>--cell-size</c>, water level on a curvilinear grid or
-/// an unstructured mesh is regridded linearly to a regular grid first.
+/// format 2). With <c>--regrid --cell-size</c>, water level on a curvilinear
+/// grid or an unstructured mesh is regridded linearly to a regular grid first.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -26,9 +26,11 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </para>
 /// <para>
 /// Exit codes: 0 written; 2 bad input (not NetCDF, no water level variable,
-/// uneven times, nothing selected, <c>--cell-size</c> on a regular grid or
-/// too small for the area); 4 a grid or variable this reader doesn't support
-/// (curvilinear or unstructured without <c>--cell-size</c>, a mesh without
+/// uneven times, nothing selected, <c>--regrid</c> without <c>--cell-size</c>,
+/// <c>--cell-size</c> without <c>--regrid</c>, <c>--regrid</c> on a regular
+/// grid or a cell size too small for the area); 4 a grid or variable this
+/// reader doesn't support (curvilinear or unstructured without
+/// <c>--regrid</c>, a mesh without
 /// connectivity, several levels); 1 any other error.
 /// </para>
 /// </remarks>
@@ -39,14 +41,24 @@ internal sealed class S104ConvertCommand : Command<S104ConvertCommandSettings>
 
     public override int Execute(CommandContext context, S104ConvertCommandSettings settings, CancellationToken cancellationToken)
     {
+        if (settings.Regrid && settings.CellSizeDegrees is null)
+        {
+            return Fail("Error", "--regrid needs --cell-size <DEGREES>, the size of the regular grid's cells in degrees (for example --regrid --cell-size 0.01).", 2);
+        }
+
         try
         {
             using var grid = NetCdfWaterLevelGrid.Open(settings.InputPath, new NetCdfWaterLevelGridOptions
             {
                 VariableName = settings.Variable,
-                RegridCellSize = settings.CellSizeDegrees,
+                RegridCellSize = settings.Regrid ? settings.CellSizeDegrees : null,
                 RegridBounds = settings.Bounds,
             });
+            if (settings.CellSizeDegrees is not null && !settings.Regrid)
+            {
+                return Fail("Error", $"--cell-size applies only with --regrid, and '{grid.VariableName}' is already on a regular latitude/longitude grid, which is converted as it is.", 2);
+            }
+
             var options = new S104ConversionOptions
             {
                 VerticalDatum = settings.VerticalDatumCode,
@@ -109,9 +121,14 @@ internal sealed class S104ConvertCommand : Command<S104ConvertCommandSettings>
         {
             return Fail("Error", ex.Message, 2);
         }
+        catch (RegridRequiredException ex) when (settings.CellSizeDegrees is not null)
+        {
+            // --cell-size alone doesn't opt in: regridding interpolates the model's heights.
+            return Fail("Error", $"{ex.Reason} Add --regrid to interpolate them linearly to a regular grid with the --cell-size given.", 2);
+        }
         catch (RegridRequiredException ex)
         {
-            return Fail("Not supported", $"{ex.Reason} Give --cell-size <DEGREES> (for example --cell-size 0.01) to interpolate them linearly to a regular grid.", 4);
+            return Fail("Not supported", $"{ex.Reason} Give --regrid --cell-size <DEGREES> (for example --regrid --cell-size 0.01) to interpolate them linearly to a regular grid.", 4);
         }
         catch (NotSupportedException ex)
         {

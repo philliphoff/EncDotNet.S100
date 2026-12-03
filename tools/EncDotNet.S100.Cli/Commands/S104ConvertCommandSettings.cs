@@ -58,8 +58,12 @@ internal sealed class S104ConvertCommandSettings : CommandSettings
     [Description("Keep a time every STEP from the first: minutes, or with a unit (30m, 1h, 90s). A multiple of the file's step; S-104 needs an even step of at most 65,535 s. Default: every time in the file, which must be evenly spaced.")]
     public string? Step { get; init; }
 
+    [CommandOption("--regrid")]
+    [Description("Regrid water level on a curvilinear grid (ROMS) or an unstructured mesh (FVCOM, ADCIRC, UGRID) linearly to a regular grid: bilinear within the model's grid cells, barycentric within its mesh triangles, fill where the model has no value. S-104 Edition 2.0.0 allows only a regular grid, so those files need it. Needs --cell-size; refused for a regular grid.")]
+    public bool Regrid { get; init; }
+
     [CommandOption("--cell-size <DEGREES>")]
-    [Description("Regrid water level on a curvilinear grid (ROMS) or an unstructured mesh (FVCOM, ADCIRC, UGRID) to a regular grid with cells this size, in degrees (e.g. 0.01): bilinear within the model's grid cells, barycentric within its mesh triangles, fill where the model has no value. Required for those files, since S-104 Edition 2.0.0 allows only a regular grid; refused for a regular grid. Grid points are whole multiples of the size.")]
+    [Description("With --regrid, the size of the regular grid's cells, in degrees (e.g. 0.01). Grid points are whole multiples of the size.")]
     public string? CellSize { get; init; }
 
     [CommandOption("--trend-threshold <M_PER_HOUR>")]
