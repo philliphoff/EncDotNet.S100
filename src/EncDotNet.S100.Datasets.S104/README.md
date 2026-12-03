@@ -449,7 +449,7 @@ foreach (var finding in report.Findings)
 | Rule ID | Severity | Checks |
 |---------|----------|--------|
 | `S104-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. A cell-centre grid (code 5, one row and one column fewer) passes, since the reader reads it at the cell centres. |
-| `S104-R-1.2` | Error | `DataCodingFormat` is a supported gridded format: 2 or 3. |
+| `S104-R-1.2` | Error | `DataCodingFormat` is 2 (regular grid), the only format S-104 Edition 2.0.0 allows (Table 10-1, Table 12-2). |
 | `S104-R-1.3` | Warning | `DataOffsetCode`, when set, is 1 (lower left) or 5 (barycentre of cell); other cell corners aren't allowed (Table 12-2 row 14). |
 | `S104-R-1.4` | Info | A grid that declares `DataOffsetCode` 5 has (`numPointsLatitudinal` − 1) × (`numPointsLongitudinal` − 1) values at the cell centres. One finding per instance read at its grid points instead; the S-164 test datasets and NOAA's S-104 files report it. |
 | `S104-R-2.1` | Warning | `Coverages` are in strictly increasing `TimePoint` order. One finding at the first violation. |

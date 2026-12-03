@@ -109,26 +109,29 @@ public class S104ValidationTests
 
     // ----- R-1.2 -----
 
-    [Fact]
-    public void R1_2_Fires_On_Unsupported_DataCodingFormat()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(7)]
+    [InlineData(8)]
+    public void R1_2_Fires_On_DataCodingFormat_Other_Than_Regular_Grid(int dcf)
     {
-        var dataset = MakeDataset(dcf: 8, coverages: MakeCoverage());
+        // S-104 Ed 2.0.0 Table 10-1 and Table 12-2 row 1 allow only 2.
+        var dataset = MakeDataset(dcf: dcf, coverages: MakeCoverage());
 
         var report = S104DatasetRules.Default.Run(dataset);
 
         var f = Assert.Single(report.Findings, x => x.RuleId == "S104-R-1.2");
         Assert.Equal(ValidationSeverity.Error, f.Severity);
-        Assert.Contains("8", f.Message);
+        Assert.Contains($"DataCodingFormat {dcf} ", f.Message);
     }
 
     [Fact]
-    public void R1_2_Does_Not_Fire_For_Supported_DataCodingFormats()
+    public void R1_2_Does_Not_Fire_For_Regular_Grid()
     {
-        var report2 = S104DatasetRules.Default.Run(MakeDataset(dcf: 2, coverages: MakeCoverage()));
-        var report3 = S104DatasetRules.Default.Run(MakeDataset(dcf: 3, coverages: MakeCoverage()));
+        var report = S104DatasetRules.Default.Run(MakeDataset(dcf: 2, coverages: MakeCoverage()));
 
-        Assert.DoesNotContain(report2.Findings, x => x.RuleId == "S104-R-1.2");
-        Assert.DoesNotContain(report3.Findings, x => x.RuleId == "S104-R-1.2");
+        Assert.DoesNotContain(report.Findings, x => x.RuleId == "S104-R-1.2");
     }
 
     // ----- R-2.1 -----
