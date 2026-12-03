@@ -46,6 +46,15 @@ month. For package versions and release assets, see
   against its `expositionOfSounding` and the surrounding depth range. Their
   findings are Errors, not Critical; the other Error checks follow by
   section ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-58 object catalogue Errors, UOC §4.** `S58Rules` adds the 48 S-58
+  §3.4 Error checks on S-57 UOC §4 (topography, coastline, ports, natural
+  and cultural features): 32 attributes an object class may not carry
+  (`S58Rules.ProhibitedAttributeRules`), LNDARE edges bounded by a
+  coastline, construction or water, shorelines on inland water, structures
+  that must lie on land or on Group 1 areas, dyke shorelines, bridge
+  pylons, and the encodings ECDIS doesn't display (1797). NOAA cells give
+  eight findings in all
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-58 object catalogue Errors, UOC §2–§3.** `S58Rules` adds the 40 S-58
   §3.4 Error checks on S-57 UOC §2 and §3: HORDAT and VERDAT use, `M_VDAT`,
   `M_SDAT` and `M_CSCL` against DSPM and each other, features and soundings
