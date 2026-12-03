@@ -46,6 +46,12 @@ internal sealed class S58TestCell
     /// <summary>DSSI DSTR (2, chain-node).</summary>
     public int DataStructure { get; set; } = 2;
 
+    /// <summary>DSSI AALL, the ATTF lexical level (0, ASCII).</summary>
+    public int AttfLexicalLevel { get; set; }
+
+    /// <summary>DSSI NALL, the NATF lexical level (0, ASCII).</summary>
+    public int NatfLexicalLevel { get; set; }
+
     private uint _nextFidn = 1;
 
     /// <summary>A cell that passes every implemented check.</summary>
@@ -93,6 +99,8 @@ internal sealed class S58TestCell
             UpdateApplicationDate = UpdateApplicationDate,
             ApplicationProfile = 1,
             DataStructure = DataStructure,
+            AttfLexicalLevel = AttfLexicalLevel,
+            NatfLexicalLevel = NatfLexicalLevel,
         },
         DataSetParameters = new S57DataSetParameters
         {
@@ -173,9 +181,10 @@ internal sealed class S58TestCell
         int group,
         IEnumerable<S57SpatialPointer> pointers,
         IEnumerable<(ushort Attl, string Value)>? attributes = null,
-        IEnumerable<S57FeaturePointer>? featurePointers = null)
+        IEnumerable<S57FeaturePointer>? featurePointers = null,
+        IEnumerable<(ushort Attl, string Value)>? nationalAttributes = null)
     {
-        var feature = Feature(Features.Count + 1, _nextFidn++, code, primitive, group, pointers, attributes, featurePointers);
+        var feature = Feature(Features.Count + 1, _nextFidn++, code, primitive, group, pointers, attributes, featurePointers, nationalAttributes: nationalAttributes);
         Features.Add(feature);
         return feature;
     }
@@ -190,7 +199,8 @@ internal sealed class S58TestCell
         IEnumerable<(ushort Attl, string Value)>? attributes = null,
         IEnumerable<S57FeaturePointer>? featurePointers = null,
         int agency = 550,
-        int fids = 1) => new()
+        int fids = 1,
+        IEnumerable<(ushort Attl, string Value)>? nationalAttributes = null) => new()
         {
             RecordName = new S57RecordName
             {
@@ -205,7 +215,7 @@ internal sealed class S58TestCell
             ObjectCode = code,
             RecordVersion = 1,
             Attributes = [.. (attributes ?? []).Select(a => new S57AttributeValue { AttributeCode = a.Attl, Value = a.Value })],
-            NationalAttributes = [],
+            NationalAttributes = [.. (nationalAttributes ?? []).Select(a => new S57AttributeValue { AttributeCode = a.Attl, Value = a.Value })],
             SpatialPointers = [.. pointers],
             FeaturePointers = [.. featurePointers ?? []],
         };

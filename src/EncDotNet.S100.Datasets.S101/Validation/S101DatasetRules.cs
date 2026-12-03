@@ -102,7 +102,9 @@ public static partial class S101DatasetRules
     /// <summary>
     /// The canonical default rule set for S-101 datasets: the S-158:100
     /// checks of <see cref="S158Part100Rules.Default"/>, <c>S101-PROJ-PARSE</c>,
-    /// then the <c>S158-101-*</c> checks in check-id order.
+    /// the <c>S158-101-*</c> Critical checks in check-id order, then the
+    /// <c>S158-101-*</c> Error checks on depths and hazards (S-101 DCEG §11,
+    /// §13) in check-id order.
     /// </summary>
     /// <remarks>
     /// Built on first use: the rules are declared across the partial files of
@@ -115,6 +117,7 @@ public static partial class S101DatasetRules
         .. S158Part100Rules.Default.Rules,
         ParserDiagnosticPlaceholder,
         .. S158Part101Rules,
+        .. S158Part101DepthErrorRules,
     ]));
 
     /// <summary>
