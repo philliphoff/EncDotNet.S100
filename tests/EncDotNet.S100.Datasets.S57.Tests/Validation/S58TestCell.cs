@@ -46,11 +46,11 @@ internal sealed class S58TestCell
     /// <summary>DSSI DSTR (2, chain-node).</summary>
     public int DataStructure { get; set; } = 2;
 
-    /// <summary>DSSI AALL, the ATTF lexical level (1, ISO 8859-1).</summary>
-    public int AttfLexicalLevel { get; set; } = 1;
+    /// <summary>DSSI AALL, the ATTF lexical level (0, ASCII).</summary>
+    public int AttfLexicalLevel { get; set; }
 
-    /// <summary>DSSI NALL, the NATF lexical level (2, UCS-2).</summary>
-    public int NatfLexicalLevel { get; set; } = 2;
+    /// <summary>DSSI NALL, the NATF lexical level (0, ASCII).</summary>
+    public int NatfLexicalLevel { get; set; }
 
     private uint _nextFidn = 1;
 
