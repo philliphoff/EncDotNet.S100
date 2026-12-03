@@ -82,7 +82,7 @@ public class S111ValidationTests
         var report = S111SurfaceCurrentRules.Default.Run(dataset);
 
         Assert.True(report.IsValid, $"Expected clean dataset to be valid; got: {string.Join("; ", report.Findings.Select(f => f.Message))}");
-        Assert.Equal(8, report.RulesEvaluated); // 6 normative + 2 PROJ surrogates
+        Assert.Equal(10, report.RulesEvaluated); // 8 normative + 2 PROJ surrogates
         Assert.Equal(0, report.RulesWithFindings);
         Assert.Empty(report.Findings);
     }
@@ -499,4 +499,94 @@ public class S111ValidationTests
     {
         Assert.Throws<ArgumentNullException>(() => S111SurfaceCurrentRules.Validate(null!));
     }
+
+    // ----- R-1.3 / R-1.4: dataOffsetCode (Table 12-2 row 14, §7.9) -----
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(0)]
+    public void R1_3_Flags_A_Cell_Corner_Other_Than_Lower_Left(int code)
+    {
+        var dataset = WithOffsetCode(code, MakeCoverage());
+
+        var finding = Assert.Single(S111SurfaceCurrentRules.Default.Run(dataset).Findings);
+
+        Assert.Equal("S111-R-1.3", finding.RuleId);
+        Assert.Equal(ValidationSeverity.Warning, finding.Severity);
+        Assert.Contains($"dataOffsetCode {code}", finding.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(1)]
+    public void R1_3_And_R1_4_Accept_The_Default_Convention(int? code)
+    {
+        var report = S111SurfaceCurrentRules.Default.Run(WithOffsetCode(code, MakeCoverage()));
+
+        Assert.Empty(report.Findings);
+    }
+
+    [Fact]
+    public void Code5_With_The_Reduced_Grid_Has_No_Findings()
+    {
+        var coverage = new SurfaceCurrentCoverage
+        {
+            OriginLatitude = 50.005,
+            OriginLongitude = -0.995,
+            SpacingLatitudinal = 0.01,
+            SpacingLongitudinal = 0.01,
+            NumPointsLatitudinal = 2,
+            NumPointsLongitudinal = 3,
+            PointsAtCellCentres = true,
+            GroupPath = "/SurfaceCurrent/SurfaceCurrent.01",
+            TimePoint = BaseTime,
+            Values = FillValues(6, speedKnots: 2.0f, direction: 90.0f),
+        };
+
+        var report = S111SurfaceCurrentRules.Default.Run(WithOffsetCode(5, coverage));
+
+        Assert.True(report.IsValid, string.Join("; ", report.Findings.Select(f => f.Message)));
+    }
+
+    [Fact]
+    public void R1_4_Reports_Code5_With_A_Full_Size_Grid_Once_Per_Instance_As_Info()
+    {
+        var dataset = WithOffsetCode(
+            5,
+            MakeCoverage(timePoint: BaseTime),
+            MakeCoverage(timePoint: BaseTime.AddHours(1)),
+            MakeCoverage(timePoint: BaseTime.AddHours(2), groupPath: "/SurfaceCurrent/SurfaceCurrent.02"));
+
+        var report = S111SurfaceCurrentRules.Default.Run(dataset);
+
+        Assert.All(report.Findings, f => Assert.Equal("S111-R-1.4", f.RuleId));
+        Assert.All(report.Findings, f => Assert.Equal(ValidationSeverity.Info, f.Severity));
+        Assert.Equal(["/SurfaceCurrent/SurfaceCurrent.01", "/SurfaceCurrent/SurfaceCurrent.02"], report.Findings.Select(f => f.RelatedFeatureId));
+        Assert.False(report.Fails(strict: true));
+    }
+
+    [Fact]
+    public void R1_1_Mentions_The_Reduced_Shape_When_Code5_Is_Declared()
+    {
+        var coverage = MakeCoverage(rows: 3, cols: 3, values: FillValues(4, speedKnots: 2.0f, direction: 90.0f));
+
+        var finding = Assert.Single(
+            S111SurfaceCurrentRules.Default.Run(WithOffsetCode(5, coverage)).Findings,
+            f => f.RuleId == "S111-R-1.1");
+
+        Assert.Contains("With dataOffsetCode 5", finding.Message, StringComparison.Ordinal);
+    }
+
+    private static S111Dataset WithOffsetCode(int? code, params SurfaceCurrentCoverage[] coverages) => new()
+    {
+        HorizontalCRS = 4326,
+        IssueDate = "2026-05-28T00:00:00Z",
+        DataCodingFormat = 2,
+        SurfaceCurrentDepth = 2.0f,
+        TypeOfCurrentData = 6,
+        DataOffsetCode = code,
+        Coverages = coverages,
+    };
 }

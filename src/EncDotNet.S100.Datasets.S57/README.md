@@ -512,10 +512,42 @@ Not implemented yet:
 - 1518a and 1518b (the producing agency and file name against S-62), which
   need the S-62 agency list.
 
+### Exchange-set checks
+
+`S58Rules.ExchangeSetRules` holds the S-58 §3.3 exchange-set checks. They run
+on an `S58ExchangeSet`: the catalogue (`CATALOG.031`), the files it lists and
+where they were found, and each base cell with its update files.
+`S58ExchangeSet.Open` reads one from disk: the `ENC_ROOT` folder, its
+`CATALOG.031`, or the volume folder above `ENC_ROOT`. A folder with no
+catalogue still lists its dataset files, so the update checks run and 1012
+reports the missing catalogue. A host that already holds parsed cells can
+build an `S58ExchangeSet` from `S58ExchangeSetFile`s instead.
+
+| Rule IDs | Severity | Checks |
+|----------|----------|--------|
+| `S58-1006`, `S58-1008`, `S58-1010` | Critical | An update has its base cell's lexical levels (`AALL`, `NALL`) and DSID `AGEN`; the features it carries use an agency the base cell uses; a feature it modifies keeps its FOID. |
+| `S58-1021a` | Critical | An update file's `UPDN` is its extension. A re-issued base cell (`.000`) keeps its update number. |
+| `S58-1012`, `S58-1013`, `S58-1014`, `S58-1017` | Critical | There's a catalogue, in a folder named `ENC_ROOT`, with volume names `VnnXnn`, and its `CATD` fields have the structure S-57 Part 3 §7.4 gives them. Every file it lists is where it says. |
+| `S58-1011`, `S58-1015`, `S58-1023` | Critical | Files a feature names in `TXTDSC`, `NTXTDS` or `PICREP` are in the exchange set; text and picture files are named `XXXXXXXX.TXT` or `XXXXXXXX.TIF`, once each; picture files are TIFFs. |
+| `S58-1016` | Critical | Each file's CRC is the catalogue's `CRCS`. Leading zeros don't matter. |
+| `S58-1024a`, `S58-1024b` | Critical | The catalogue's limits for a base cell are the extent of its `M_COVR` objects (CATCOV 1 and 2, as producers write them), to 1/COMF or 10⁻⁶°, whichever is larger, since producers round the limits to six decimals; an update keeps the base cell's catalogue limits and `M_COVR` extent. |
+| `S58-1009`, `S58-1019` | Warning | The catalogue describes only catalogue fields; a feature's `TXTDSC` and `NTXTDS` name different files. |
+| `S58-1018`, `S58-1024c` | Error | Data set files are catalogued with `IMPL` `BIN`; an update doesn't move the data coverage (`M_COVR` CATCOV 1) boundary by more than 0.25 mm at the compilation scale. |
+
+`S58Rules.ValidateExchangeSet` runs these checks, then `S58Rules.Default` on
+every base cell with its updates applied, and `S58Rules.UpdateFileRules` (531,
+533, 534, 539, 1522b, the checks about a file's own DSID) on each update file.
+Each finding's `DatasetId` is the file's catalogue path. A dataset file that's
+there but can't be read gets an `S58-READ` Error. `s100 validate` runs it on
+`CATALOG.031` after verifying the CRCs.
+
 `S58TestDatasetTests` runs the pack on the IHO S-58 Ed 8.0 test datasets and
 checks that each implemented check fires on the cell the IHO index names for
 it. It reads the base cell and each update file on its own, so the checks on
-an update's own records (533, 534) are tested too. The cells aren't committed:
+an update's own records (533, 534) are tested too. A second test opens every
+folder in the cell's tree that holds a catalogue or a dataset file as an
+`S58ExchangeSet` and checks the §3.3 checks the same way; all 14 index rows
+for §3.3 fire. The cells aren't committed:
 fetch them with
 `tools/s58-checks/fetch-test-datasets.sh`, or set `ENCDOTNET_S58_TESTDATA`. The
 test skips without them.

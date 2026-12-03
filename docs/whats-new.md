@@ -16,6 +16,21 @@ month. For package versions and release assets, see
   against its `expositionOfSounding` and the surrounding depth range. Their
   findings are Errors, not Critical; the other Error checks follow by
   section ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-58 exchange-set checks.** `S58Rules.ExchangeSetRules` implements the
+  IHO S-58 Ed 8.0.0 §3.3 exchange-set checks on an `S58ExchangeSet` (the
+  `CATALOG.031`, the files it lists and each base cell with its updates): the
+  catalogue's presence, format and `ENC_ROOT` folder, volume names, CRCs, text
+  and picture files, update numbers, lexical levels, agencies and FOIDs, and
+  catalogue and coverage limits. Each fires on its IHO S-58 Ed 8.0 test cell.
+  `s100 validate CATALOG.031` now runs them, and S-58 on every base cell with
+  its updates applied, after verifying the CRCs; the JSON report gains a
+  `validation` object
+  ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **NetCDF-4 character text keeps non-ASCII characters.**
+  `NetCdfFile.ReadText` decodes a NetCDF-4 character (`NC_CHAR`) variable's
+  rows as UTF-8, as it already did for NetCDF-3, so a name such as
+  "Göteborg" is no longer read with replacement characters
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 - **S-158:100 checks for S-101 cells.** `S158Part100Rules` implements the
   generic IHO S-158:100 Ed 1.0.0 checks that S-158:101 applies to S-101 —
   64 Critical data checks from S-100 Parts 5, 5a, 7 and 10a (feature
@@ -103,6 +118,25 @@ month. For package versions and release assets, see
   code as `S104Dataset.DataOffsetCode` and `S111Dataset.DataOffsetCode`, but
   read the grid the same way whatever it says, so the S-164 datasets, which
   declare 5 with a value at every grid point, read as before
+  ([#1849](https://github.com/philliphoff/EncDotNet.S100/issues/1849)).
+- **S-104 and S-111 cell-centre grids.** A grid that declares
+  `dataOffsetCode` 5 with a `values` array one row and one column smaller
+  than `numPointsLatitudinal` by `numPointsLongitudinal` has its values at
+  the cell centres (S-104 Ed 2.0.0 §10.2.2.7, Note; S-111 Ed 2.0.0 §7.9). The
+  readers now read it that way: the origin moves half a spacing north-east,
+  there's one point fewer each way, and `WaterLevelCoverage` and
+  `SurfaceCurrentCoverage` set `PointsAtCellCentres`. Before, its values were
+  laid out on the declared grid points, one column short per row, and it
+  failed `S104-R-1.1` or `S111-R-1.1`.
+  A full-size array with code 5, as in the S-164 datasets and NOAA's S-104
+  files, reads as before.
+  The readers tell the two apart from the shape of the first time step's
+  `values` dataset, which the new `IHdf5Group.TryGetDatasetShape` reads
+  without reading the data, so deferred S-111 reads stay deferred. New rules:
+  `S104-R-1.3` and `S111-R-1.3` (Warning) report a `dataOffsetCode` other
+  than 1 or 5, which Table 12-2 row 14 doesn't allow; `S104-R-1.4` and
+  `S111-R-1.4` (Info) report code 5 on a grid read at its grid points,
+  including the S-164 datasets and NOAA's S-104 files
   ([#1849](https://github.com/philliphoff/EncDotNet.S100/issues/1849)).
 - **GeoTIFF band selection.** `s100 s102 convert --band <n>` reads one band
   of a multi-band GeoTIFF, numbered from 1 as GDAL numbers them, so a file

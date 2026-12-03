@@ -217,36 +217,20 @@ internal sealed partial class NetCdf4File : NetCdfFile
     private protected override IReadOnlyList<string> ReadTextCore(NetCdfVariable variable)
     {
         var dataset = _datasets[variable];
-        string[] values;
         try
         {
-            values = dataset.Space.Rank == 0 ? [dataset.Read<string>()] : dataset.Read<string[]>();
+            // NC_CHAR's one-byte strings are read as their bytes: decoded one
+            // at a time, a UTF-8 character spanning two of them would be lost.
+            if (variable.DataType == NetCdfDataType.Char)
+                return SplitCharacters(variable, dataset.Read<byte[]>());
+
+            var values = dataset.Space.Rank == 0 ? [dataset.Read<string>()] : dataset.Read<string[]>();
+            return values.Select(TrimText).ToArray();
         }
         catch (Exception ex) when (ex is not (OutOfMemoryException or OperationCanceledException))
         {
             throw new NetCdfFormatException($"Variable '{variable.Name}' can't be read as text: {Innermost(ex).Message}", ex);
         }
-
-        if (variable.DataType != NetCdfDataType.Char)
-            return values.Select(TrimText).ToArray();
-
-        // NC_CHAR: one single-character string per element (empty for a NUL
-        // pad), the last dimension the string length.
-        int rank = variable.Dimensions.Count;
-        int length = rank == 0 ? 1 : (int)variable.Dimensions[^1].Length;
-        if (length == 0)
-            return [];
-
-        var result = new string[values.Length / length];
-        var characters = new char[length];
-        for (int i = 0; i < result.Length; i++)
-        {
-            for (int c = 0; c < length; c++)
-                characters[c] = values[i * length + c] is { Length: > 0 } one ? one[0] : '\0';
-            result[i] = TrimText(new string(characters));
-        }
-
-        return result;
     }
 
     private protected override void DisposeCore()

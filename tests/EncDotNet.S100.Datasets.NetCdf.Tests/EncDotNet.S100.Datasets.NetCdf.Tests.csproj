@@ -21,6 +21,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Synthetic NetCDF-4 files written by netCDF-C; see tests/datasets/NetCDF/README.md. -->
+    <Content Include="..\datasets\NetCDF\*.nc" CopyToOutputDirectory="PreserveNewest" Link="TestData\NetCDF\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\EncDotNet.S100.Datasets.NetCdf\EncDotNet.S100.Datasets.NetCdf.csproj" />
   </ItemGroup>
 
