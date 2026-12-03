@@ -45,6 +45,9 @@ internal sealed class S101Fixture
     /// <summary>DSID dataset edition.</summary>
     public string Edition { get; set; } = "1";
 
+    /// <summary>The CSID coordinate reference systems; none by default.</summary>
+    public List<S101CoordinateReferenceSystem> CoordinateReferenceSystems { get; } = [];
+
     /// <summary>The surface of the clean cell's coverage, NSoM and DepthArea.</summary>
     public uint CoverageSurface { get; private set; }
 
@@ -271,6 +274,7 @@ internal sealed class S101Fixture
                 CoordinateMultiplicationFactorY = (uint)Cmf,
                 CoordinateMultiplicationFactorZ = (uint)CmfZ,
             },
+            CoordinateReferenceSystems = CoordinateReferenceSystems,
             FeatureTypeCatalogue = catalogues["FTCS"],
             AttributeTypeCatalogue = catalogues["ATCS"],
             InformationTypeCatalogue = catalogues["ITCS"],
