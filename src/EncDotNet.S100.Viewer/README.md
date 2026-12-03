@@ -1974,6 +1974,10 @@ datasets and is kept after restart, with **Undo** in its notification. A pinned 
 version of the viewer no longer includes is kept, tagged *Pin unavailable*,
 and charts are drawn with the latest until you choose again.
 
+The **Chart reference** follows the chooser: it describes the pinned
+edition when one is pinned, and the latest otherwise, including under
+**Match each chart's edition**. It has no edition picker of its own.
+
 `--catalogue-version <VERSION>` (`latest`, `match` or a bundled version)
 sets the edition for this session only: the chooser is disabled and the row
 is tagged *Command line*. A custom or command-line catalogue still draws
