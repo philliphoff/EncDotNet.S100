@@ -1,6 +1,9 @@
 # ENC validation checks (S-58 and S-158:101) — Design Note
 
-> Status: **Proposal.** Nothing here is implemented yet. This note scopes the
+> Status: **In progress.** Slices 0a–0c and 1 are implemented (`S58Rules`
+> with check 2000 and the §3.2 `DSID`/`DSPM` checks; Annex C expected
+> findings on converter output). The S-57 side of §3 below describes the
+> state before slice 1. This note scopes the
 > work to make the S-57 and S-101 validation rule packs follow the IHO's
 > published validation checks, and to check the cells the S-101 → S-57 and
 > NIS → S-57 converters write.
