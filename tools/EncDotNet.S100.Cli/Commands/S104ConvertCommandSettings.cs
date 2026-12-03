@@ -22,7 +22,7 @@ internal sealed class S104ConvertCommandSettings : CommandSettings
     internal const double DefaultTrendThreshold = S104ConversionOptions.DefaultTrendThreshold;
 
     [CommandArgument(0, "<input>")]
-    [Description("The NetCDF-CF model file (.nc, NetCDF-3 or NetCDF-4) holding water level on a regular latitude/longitude grid.")]
+    [Description("The NetCDF-CF model file (.nc, NetCDF-3 or NetCDF-4) holding water level on a regular latitude/longitude grid, or on a curvilinear grid or mesh to regrid with --cell-size.")]
     public string InputPath { get; init; } = string.Empty;
 
     [CommandOption("-o|--output <FILE>")]
@@ -43,7 +43,7 @@ internal sealed class S104ConvertCommandSettings : CommandSettings
     public string? Variable { get; init; }
 
     [CommandOption("--bbox <BBOX>")]
-    [Description("Keep the grid nodes in a WGS-84 bounding box 'minLon,minLat,maxLon,maxLat' (e.g. --bbox -1.5,50.0,-1.0,50.5). Default: the whole grid.")]
+    [Description("Keep the grid nodes in a WGS-84 bounding box 'minLon,minLat,maxLon,maxLat' (e.g. --bbox -1.5,50.0,-1.0,50.5); with --cell-size, regrid only this area. Default: the whole grid.")]
     public string? Bbox { get; init; }
 
     [CommandOption("--from <TIME>")]
@@ -57,6 +57,10 @@ internal sealed class S104ConvertCommandSettings : CommandSettings
     [CommandOption("--step <STEP>")]
     [Description("Keep a time every STEP from the first: minutes, or with a unit (30m, 1h, 90s). A multiple of the file's step; S-104 needs an even step of at most 65,535 s. Default: every time in the file, which must be evenly spaced.")]
     public string? Step { get; init; }
+
+    [CommandOption("--cell-size <DEGREES>")]
+    [Description("Regrid water level on a curvilinear grid (ROMS) or an unstructured mesh (FVCOM, ADCIRC, UGRID) to a regular grid with cells this size, in degrees (e.g. 0.01): bilinear within the model's grid cells, barycentric within its mesh triangles, fill where the model has no value. Required for those files, since S-104 Edition 2.0.0 allows only a regular grid; refused for a regular grid. Grid points are whole multiples of the size.")]
+    public string? CellSize { get; init; }
 
     [CommandOption("--trend-threshold <M_PER_HOUR>")]
     [Description("The waterLevelTrendThreshold, in metres per hour: a level changing more slowly than this over 60 minutes is steady. Trends are derived from consecutive heights. Default 0.2.")]
@@ -135,6 +139,11 @@ internal sealed class S104ConvertCommandSettings : CommandSettings
             return ValidationResult.Error($"--step '{Step}' isn't a step of at most {ushort.MaxValue} seconds, such as 30, 30m, 1h or 90s.");
         }
 
+        if (CellSize is not null && TryParseCellSize(CellSize) is null)
+        {
+            return ValidationResult.Error($"--cell-size '{CellSize}' isn't a positive number of degrees, such as 0.01.");
+        }
+
         if (!double.IsFinite(TrendThreshold) || TrendThreshold < 0)
         {
             return ValidationResult.Error("--trend-threshold must be a non-negative number of metres per hour.");
@@ -158,6 +167,9 @@ internal sealed class S104ConvertCommandSettings : CommandSettings
 
     /// <summary>The issue time given, in UTC, or <see langword="null"/>.</summary>
     internal DateTime? IssueUtc => ParseUtc(Issue);
+
+    /// <summary>The regrid cell size given, in degrees, or <see langword="null"/>.</summary>
+    internal double? CellSizeDegrees => CellSize is null ? null : TryParseCellSize(CellSize);
 
     /// <summary>The step given, or <see langword="null"/>.</summary>
     internal TimeSpan? StepSpan => Step is not null && TideCli.TryParseStep(Step, out var step) ? step : null;
@@ -207,6 +219,9 @@ internal sealed class S104ConvertCommandSettings : CommandSettings
         box = new BoundingBox(values[1], values[0], values[3], values[2]);
         return true;
     }
+
+    internal static double? TryParseCellSize(string text) =>
+        double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double size) && double.IsFinite(size) && size > 0 ? size : null;
 
     private static DateTime? ParseUtc(string? text) =>
         text is not null && TideCli.TryParseTime(text, TimeZoneInfo.Utc, out var time) ? time.UtcDateTime : null;

@@ -141,7 +141,8 @@ S-104 contains one format, regularly gridded data; Table 12-2 allows only
 `dataCodingFormat` 2; and Table 12-9 lists only `regularGrid`, with
 `irregularGrid` and `variableCellSize` not used. There's no writer for a
 curvilinear grid or mesh at its own points, as `S111UngeorectifiedGridWriter`
-does for currents: such water level would need regridding first. (Annex D-2.1
+does for currents: such water level is regridded first, on request, by
+`NetCdfWaterLevelGrid` (see the NetCdf README). (Annex D-2.1
 also names formats 3 and 7, which conflicts with those tables; this library
 follows the tables.)
 

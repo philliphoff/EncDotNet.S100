@@ -189,7 +189,92 @@ public sealed class S104ConvertCommandTests : IDisposable
         if (kind != "levels")
         {
             Assert.Contains("S-104 Edition 2.0.0 allows only data coding format 2", stderr);
+            Assert.Contains("Give --cell-size <DEGREES>", stderr);
+            Assert.DoesNotContain("RegridCellSize", stderr);
         }
+    }
+
+    [Theory]
+    [InlineData("curvilinear")]
+    [InlineData("fvcom")]
+    [InlineData("adcirc")]
+    public void Cell_size_regrids_a_curvilinear_grid_or_mesh_to_an_S104_grid_that_reads_back(string kind)
+    {
+        var input = kind switch
+        {
+            "curvilinear" => WriteRegridCurvilinearNetCdf4(PathFor("roms.nc")),
+            "fvcom" => WriteRegridMesh(PathFor("fvcom.nc"), MeshConnectivity.Fvcom, netCdf3: true),
+            _ => WriteRegridMesh(PathFor("adcirc.nc"), MeshConnectivity.Adcirc),
+        };
+        var output = PathFor("out/104ZZ00REGRID.h5");
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", output, "--vertical-datum", "MSL", "--cell-size", "0.01", "--issue", "2026-10-25T00:00Z"]);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("Regridded linearly from the model's", stderr);
+        Assert.Contains(kind == "curvilinear" ? "curvilinear grid (bilinear within its cells)" : "mesh (barycentric within its triangles)", stderr);
+        Assert.Contains("to 0.01° cells", stderr);
+
+        var dataset = Read(output);
+        Assert.Equal(2, dataset.DataCodingFormat);
+        Assert.Equal(3, dataset.Coverages.Count);
+        Assert.Contains("interpolated linearly", dataset.MethodWaterLevelProduct);
+        var coverage = dataset.Coverages[1];
+        Assert.Equal(0.01, coverage.SpacingLatitudinal, 9);
+        Assert.Equal(0.01, coverage.SpacingLongitudinal, 9);
+        Assert.Equal(0, Math.IEEERemainder(coverage.OriginLatitude, 0.01), 6);
+        Assert.Equal(0, Math.IEEERemainder(coverage.OriginLongitude, 0.01), 6);
+        if (kind != "curvilinear")
+        {
+            Assert.Equal((21, 21), (coverage.NumPointsLatitudinal, coverage.NumPointsLongitudinal));
+            Assert.Equal(50.0, coverage.OriginLatitude, 6);
+            Assert.Equal(-1.5, coverage.OriginLongitude, 6);
+        }
+
+        int filled = 0, valued = 0;
+        for (int node = 0; node < coverage.Values.Length; node++)
+        {
+            double latitude = coverage.OriginLatitude + (node / coverage.NumPointsLongitudinal * coverage.SpacingLatitudinal);
+            double longitude = coverage.OriginLongitude + (node % coverage.NumPointsLongitudinal * coverage.SpacingLongitudinal);
+            float height = coverage.Values[node].Height;
+            if (height == S104GriddedWriter.HeightFillValue)
+            {
+                filled++;
+            }
+            else
+            {
+                valued++;
+                Assert.Equal(LinearLevel(latitude, longitude, 1), height, 3);
+            }
+        }
+
+        Assert.True(filled > 0 && valued > 100, $"{filled} filled, {valued} with values");
+        Assert.True(S104DatasetRules.Default.Run(dataset).IsValid);
+    }
+
+    [Fact]
+    public void Cell_size_is_refused_for_a_regular_grid_and_must_be_positive()
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+
+        var regular = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--cell-size", "0.01"]);
+        var negative = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--cell-size", "-1"]);
+
+        Assert.Equal(2, regular.Exit);
+        Assert.Contains("already on a regular latitude/longitude grid", regular.Stderr);
+        Assert.DoesNotContain("(Parameter", regular.Stderr);
+        Assert.NotEqual(0, negative.Exit);
+    }
+
+    [Fact]
+    public void A_mesh_without_connectivity_exits_4_even_with_a_cell_size()
+    {
+        var input = WriteRegridMesh(PathFor("nodes.nc"), MeshConnectivity.None);
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", PathFor("x.h5"), "--vertical-datum", "MSL", "--cell-size", "0.01"]);
+
+        Assert.Equal(4, exit);
+        Assert.Contains("no triangles joining its nodes", stderr);
     }
 
     [Fact]

@@ -8,9 +8,9 @@ namespace EncDotNet.S100.Datasets.Pipelines.Conversion;
 
 /// <summary>
 /// Converts water level on a regular latitude/longitude grid in a NetCDF-CF
-/// model file (<see cref="NetCdfWaterLevelGrid"/>) to an S-104 Edition 2.0.0
-/// regular-grid dataset (data coding format 2) for
-/// <see cref="S104GriddedWriter"/>.
+/// model file (<see cref="NetCdfWaterLevelGrid"/>), or regridded to one from
+/// a curvilinear grid or a mesh, to an S-104 Edition 2.0.0 regular-grid
+/// dataset (data coding format 2) for <see cref="S104GriddedWriter"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -20,15 +20,18 @@ namespace EncDotNet.S100.Datasets.Pipelines.Conversion;
 /// relative to, never a guess), and derives each node's trend with
 /// <see cref="S104WaterLevelTrends.FromNeighbours"/>. Trends use the file's own
 /// neighbouring times, also outside the time range kept or between the times
-/// a step picks, which give the closest estimate of the rate.
+/// a step picks, which give the closest estimate of the rate. On a regridded
+/// grid (<see cref="NetCdfWaterLevelGrid.Regridder"/>) the heights and so the
+/// trends are the interpolated ones; a node missing at a neighbouring time
+/// has an unknown trend.
 /// </para>
 /// <para>
 /// The metadata: the issue time from the options, else the file's
 /// <c>forecast_reference_time</c>, <c>date_issued</c> or <c>date_created</c>,
 /// else now (<see cref="S104ConversionResult.IssueTimeSource"/> says which);
 /// <c>methodWaterLevelProduct</c> naming the model, source, variable and
-/// <see cref="S104ConversionOptions.ConvertedBy"/>,
-/// starting with <see cref="MethodPrefix"/> and saying the output is not an
+/// <see cref="S104ConversionOptions.ConvertedBy"/> (and, when regridded, how
+/// and to what cell size), starting with <see cref="MethodPrefix"/> and saying the output is not an
 /// official product and not for navigation; <c>trendInterval</c> 60 minutes;
 /// EPSG:4326.
 /// </para>
@@ -189,6 +192,24 @@ public static class NetCdfWaterLevelConverter
         var source = string.IsNullOrWhiteSpace(sourceName) ? string.Empty : $"{sourceName}, ";
         var standardName = grid.StandardName is { } name ? $", standard_name {name}" : string.Empty;
         return $"{MethodPrefix}{(model is null ? string.Empty : $" ({model})")}: {source}variable {grid.VariableName}{standardName}, " +
-            $"converted to metres and not moved to another datum ({options.ConvertedBy}). Not an official product; not for navigation.";
+            $"converted to metres{RegridText(grid)} and not moved to another datum ({options.ConvertedBy}). Not an official product; not for navigation.";
+    }
+
+    // S-104 Edition 2.0.0 has no attribute for how a producer made its grid
+    // (interpolationType, Table 12-2 row 13, is the method a reader should
+    // use, and only nearestneighbor is allowed), so the regridding is said in
+    // methodWaterLevelProduct (Table 12-2 row 8: "forecast method or model, etc.").
+    private static string RegridText(NetCdfWaterLevelGrid grid)
+    {
+        if (grid.Regridder is not { } regridder)
+        {
+            return string.Empty;
+        }
+
+        var method = grid.Geometry == NetCdfGridGeometry.Curvilinear
+            ? "bilinearly within the cells of the model's curvilinear grid"
+            : "barycentrically within the triangles of the model's mesh";
+        return string.Create(CultureInfo.InvariantCulture,
+            $", interpolated linearly ({method}, without extrapolation) to a regular grid of {regridder.Grid.SpacingLatitudinal:0.#########}° cells");
     }
 }

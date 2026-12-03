@@ -12,7 +12,8 @@ namespace EncDotNet.S100.Cli.Commands;
 /// <c>s100 s104 convert &lt;file.nc&gt; -o &lt;out.h5&gt; --vertical-datum &lt;code&gt;</c>:
 /// converts water level on a regular latitude/longitude grid in a NetCDF-CF
 /// model file to an S-104 Edition 2.0.0 regular-grid dataset (data coding
-/// format 2).
+/// format 2). With <c>--cell-size</c>, water level on a curvilinear grid or
+/// an unstructured mesh is regridded linearly to a regular grid first.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -25,8 +26,10 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </para>
 /// <para>
 /// Exit codes: 0 written; 2 bad input (not NetCDF, no water level variable,
-/// uneven times, nothing selected); 4 a grid or variable this reader doesn't
-/// support (curvilinear, unstructured, several levels); 1 any other error.
+/// uneven times, nothing selected, <c>--cell-size</c> on a regular grid or
+/// too small for the area); 4 a grid or variable this reader doesn't support
+/// (curvilinear or unstructured without <c>--cell-size</c>, a mesh without
+/// connectivity, several levels); 1 any other error.
 /// </para>
 /// </remarks>
 internal sealed class S104ConvertCommand : Command<S104ConvertCommandSettings>
@@ -38,7 +41,12 @@ internal sealed class S104ConvertCommand : Command<S104ConvertCommandSettings>
     {
         try
         {
-            using var grid = NetCdfWaterLevelGrid.Open(settings.InputPath, settings.Variable);
+            using var grid = NetCdfWaterLevelGrid.Open(settings.InputPath, new NetCdfWaterLevelGridOptions
+            {
+                VariableName = settings.Variable,
+                RegridCellSize = settings.CellSizeDegrees,
+                RegridBounds = settings.Bounds,
+            });
             var options = new S104ConversionOptions
             {
                 VerticalDatum = settings.VerticalDatumCode,
@@ -72,6 +80,13 @@ internal sealed class S104ConvertCommand : Command<S104ConvertCommandSettings>
             Console.Error.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"Wrote {path}: {result.Times.Count} time step(s) of '{grid.VariableName}' on a {result.Grid.NumRows} × {result.Grid.NumColumns} grid, {first:yyyy-MM-dd'T'HH:mm'Z'} to {last:yyyy-MM-dd'T'HH:mm'Z'}{every}"));
+            if (grid.Regridder is { } regridder)
+            {
+                Console.Error.WriteLine(string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"Regridded linearly from the model's {(grid.Geometry == NetCdfGridGeometry.Curvilinear ? "curvilinear grid (bilinear within its cells)" : "mesh (barycentric within its triangles)")} to {settings.CellSizeDegrees:0.#########}° cells; {regridder.CoveredNodeCount} of {result.Grid.NumRows * result.Grid.NumColumns} nodes lie inside the model, the rest are fill values."));
+            }
+
             Console.Error.WriteLine(
                 $"Heights in metres ({Describe(grid)}), written as relative to vertical datum {settings.VerticalDatumCode} ({VerticalDatums.GetLabel(settings.VerticalDatumCode)}) as given; not shifted.");
             Console.Error.WriteLine(string.Create(
@@ -84,9 +99,19 @@ internal sealed class S104ConvertCommand : Command<S104ConvertCommandSettings>
         {
             return Fail("Error", Describe(ex), 2);
         }
-        catch (Exception ex) when (ex is CfConventionsException or NetCdfFormatException or ArgumentException)
+        catch (ArgumentException ex)
+        {
+            // The library's message without .NET's "(Parameter 'name')".
+            var message = ex.ParamName is { } name ? ex.Message.Replace($" (Parameter '{name}')", string.Empty, StringComparison.Ordinal) : ex.Message;
+            return Fail("Error", message, 2);
+        }
+        catch (Exception ex) when (ex is CfConventionsException or NetCdfFormatException)
         {
             return Fail("Error", ex.Message, 2);
+        }
+        catch (RegridRequiredException ex)
+        {
+            return Fail("Not supported", $"{ex.Reason} Give --cell-size <DEGREES> (for example --cell-size 0.01) to interpolate them linearly to a regular grid.", 4);
         }
         catch (NotSupportedException ex)
         {

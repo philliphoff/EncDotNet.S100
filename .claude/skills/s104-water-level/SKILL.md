@@ -89,17 +89,27 @@ description: |
    no neighbour has a height. NetCDF → S-104 is
    `NetCdfWaterLevelGrid` (Datasets.NetCdf) + `NetCdfWaterLevelConverter`
    (Datasets.Pipelines `Conversion`, errors as `GridConversionException`),
-   called by `s100 s104 convert`: regular lat/lon grids only, the vertical
-   datum is required and never guessed, heights are never shifted.
+   called by `s100 s104 convert`: regular lat/lon grids (curvilinear grids
+   and meshes only regridded on request, see 10), the vertical datum is
+   required and never guessed, heights are never shifted.
 10. S-104 Ed 2.0.0 gridded water level is **DCF 2 only** (Table 10-1 "only
    one format (regularly-gridded data)"; Table 12-2 "only value 2"; Table
    12-9 lists only regularGrid; §10.2.2.6 Positioning "not used in this
    edition"). Annex D-2.1's "format 2, 3 or 7" and §11.2.3's dcf8 example
    contradict the tables; follow the tables. So curvilinear/mesh model
-   water level can't be written at its own points (unlike S-111 DCF 3) and
-   stays refused with that reason (`NetCdfWaterLevelGrid.PointSetRefusal`);
-   it would need regridding. `S104StationSeriesWriter`'s DCF 8 is an
-   existing deviation from Table 12-2.
+   water level can't be written at its own points (unlike S-111 DCF 3). It's
+   refused (`RegridRequiredException`, reason
+   `NetCdfWaterLevelGrid.PointSetRefusal`) unless the caller opts in with
+   `NetCdfWaterLevelGridOptions.RegridCellSize` (`s100 s104 convert
+   --cell-size`): `LinearRegridder` then interpolates bilinearly in
+   curvilinear cells and barycentrically in the file's own mesh triangles
+   (FVCOM `nv`, ADCIRC `element`, UGRID `face_node_connectivity`; no
+   connectivity → refused, never triangulated) onto nodes at whole multiples
+   of the cell size; no extrapolation, and a land (`mask_rho`) or fill corner
+   gives fill. Weights are built once per file. The interpolation is recorded
+   in `methodWaterLevelProduct` (Table 12-2 row 8); `interpolationType`
+   (row 13) is the reader's method and stays nearest neighbour.
+   `S104StationSeriesWriter`'s DCF 8 is an existing deviation from Table 12-2.
 
 ## Portrayal is SoundCharts' own, by design
 IHO publishes no S-104 Ed 2.0.0 portrayal: the spec treats water levels
