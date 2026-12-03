@@ -12,7 +12,8 @@ namespace EncDotNet.S100.Cli.Commands;
 /// S-102 file to write, and what the source may not state (horizontal CRS,
 /// vertical datum, issue date, the sign of z and, for scattered soundings,
 /// the cell size and statistic to bin them with), the band of a multi-band
-/// GeoTIFF, plus an optional box to cut the grid to.
+/// GeoTIFF and its band of uncertainties, plus an optional box to cut the
+/// grid to.
 /// </summary>
 internal sealed class S102ConvertCommandSettings : CommandSettings
 {
@@ -56,6 +57,10 @@ internal sealed class S102ConvertCommandSettings : CommandSettings
     [Description("The GeoTIFF band to read, numbered from 1 as GDAL numbers them. Required for a GeoTIFF with more than one band; refused for other formats.")]
     public int? Band { get; init; }
 
+    [CommandOption("--uncertainty-band <N>")]
+    [Description("The GeoTIFF band of vertical uncertainties, numbered from 1 as GDAL numbers them, written as S-102's uncertainty in metres. It isn't --band; --positive doesn't apply to it, and a negative uncertainty is refused. Refused for other formats.")]
+    public int? UncertaintyBand { get; init; }
+
     [CommandOption("--debug")]
     [Description("Show full stack traces on error.")]
     public bool Debug { get; init; }
@@ -98,6 +103,9 @@ internal sealed class S102ConvertCommandSettings : CommandSettings
 
         if (Band is < 1)
             return Spectre.Console.ValidationResult.Error($"Invalid --band '{Band}'. Bands are numbered from 1, as in GDAL.");
+
+        if (UncertaintyBand is < 1)
+            return Spectre.Console.ValidationResult.Error($"Invalid --uncertainty-band '{UncertaintyBand}'. Bands are numbered from 1, as in GDAL.");
 
         if (Statistic is not null && CellSize is null)
             return Spectre.Console.ValidationResult.Error("--statistic applies only to binning; give --cell-size with it.");

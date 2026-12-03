@@ -328,6 +328,152 @@ public sealed class S102ConvertGeoTiffTests : IDisposable
         Assert.False(File.Exists(output));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void UncertaintyBand_FillsTheUncertainty(int planar)
+    {
+        // Band 1: elevations; band 2: uncertainty in feet, with a GDAL scale; band 3: other values.
+        double[] uncertainties = [10, 20, 30, 40, 50, 60, 70, 80, -9999, double.NaN, 110, 120];
+        const string metadata =
+            "<GDALMetadata>" +
+            "<Item name=\"DESCRIPTION\" sample=\"1\" role=\"description\">uncertainty</Item>" +
+            "<Item name=\"SCALE\" sample=\"1\" role=\"scale\">0.1</Item>" +
+            "<Item name=\"UNITTYPE\" sample=\"1\" role=\"unittype\">ft</Item>" +
+            "</GDALMetadata>";
+        var source = Write(TiffFixtures.Elevations() with
+        {
+            SamplesPerPixel = 3,
+            Bands = [TiffFixtures.Elevations().Values, uncertainties, [.. Enumerable.Repeat(-99d, 12)]],
+            PlanarConfiguration = planar,
+            Compression = 5,
+            NoData = "-9999",
+            GdalMetadata = metadata,
+        });
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "up", "--vertical-datum", "12", "--band", "1", "--uncertainty-band", "2", "--issue-date", "20261203", "-o", output, source]);
+
+        Assert.True(exit == 0, stdout);
+        Assert.Contains("Uncertainty: band 2 of 3 (uncertainty), float32, converted to metres (x 0.3048), not negated by --positive; 9 cells with an uncertainty, the rest written as the fill value.", stdout);
+        Assert.DoesNotContain("none in the source", stdout);
+        var dataset = ReadS102(output);
+        var coverage = Assert.Single(dataset.Coverages);
+
+        // South row first: file row 2, then 1, then 0. Cell 5 has no depth; file cells 8 and 9 are no-data.
+        float Feet(double value) => (float)(value * 0.1 * 0.3048);
+        float[] expected = [Fill, Fill, Feet(110), Feet(120), Feet(50), Fill, Feet(70), Feet(80), Feet(10), Feet(20), Feet(30), Feet(40)];
+        Assert.Equal(expected, coverage.Values.Select(v => v.Uncertainty));
+        Assert.Equal([5f, 4f, 3f, 2f], coverage.Values.Take(4).Select(v => v.Depth));
+        var report = S102DatasetRules.Validate(dataset, new ValidationContext { CrsTransformFactory = new ProjNetCrsTransformFactory() });
+        Assert.Empty(report.Findings);
+    }
+
+    [Theory]
+    [InlineData("up")]
+    [InlineData("down")]
+    public void UncertaintyBand_IsNotNegatedByPositive(string positive)
+    {
+        var source = Write(TiffFixtures.Elevations() with { SamplesPerPixel = 2, Bands = [TiffFixtures.Elevations().Values, [.. Enumerable.Repeat(0.5, 12)]] });
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--positive", positive, "--vertical-datum", "12", "--band", "1", "--uncertainty-band", "2", "-o", output, source]);
+
+        Assert.True(exit == 0, stdout);
+        Assert.Contains("Uncertainty: band 2 of 2, float32, in metres, not negated by --positive; 11 cells with an uncertainty", stdout);
+        var values = Assert.Single(ReadS102(output).Coverages).Values;
+        Assert.Equal(positive == "up" ? 5f : -5f, values[0].Depth);
+        Assert.All(values.Where(v => v.Depth != Fill), v => Assert.Equal(0.5f, v.Uncertainty));
+    }
+
+    [Fact]
+    public void NegativeUncertainty_ExitsTwo_AndNamesTheBand()
+    {
+        double[] uncertainties = [0.5, 0.5, 0.5, 0.5, 0.5, -0.5, 0.5, 0.5, 0.5, 0.5, 0.5, -0.25];
+        var source = Write(TiffFixtures.Elevations() with { SamplesPerPixel = 2, Bands = [TiffFixtures.Elevations().Values, uncertainties] });
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "up", "--vertical-datum", "12", "--band", "1", "--uncertainty-band", "2", "-o", output, source]);
+
+        // File cell 5 has no depth, so only file cell 11 (S-102 row 0, column 3) is refused.
+        Assert.Equal(2, exit);
+        Assert.Contains("Error: Band 2, the --uncertainty-band, has 1 cell with a depth and a negative or infinite uncertainty, the first -0.25 m at S-102 row 0, column 3", stdout);
+        Assert.Contains("S-102 uncertainties are positive (S-102 Ed 3.0.0 §4.4.2.1, Table 10-3)", stdout);
+        Assert.False(File.Exists(output));
+    }
+
+    [Fact]
+    public void NegativeUncertainty_OutsideTheBbox_IsNotWritten_AndNotRefused()
+    {
+        // The negative uncertainty is in the north-east cell; --bbox keeps
+        // the two western columns (eastings 500000 to 500004, about 0.00005°).
+        double[] uncertainties = [0.5, 0.5, 0.5, -1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5];
+        var source = Write(TiffFixtures.Elevations() with { SamplesPerPixel = 2, Bands = [TiffFixtures.Elevations().Values, uncertainties] });
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "up", "--vertical-datum", "12", "--band", "1", "--uncertainty-band", "2", "--bbox", "-75.001,40,-74.99996,41", "-o", output, source]);
+
+        Assert.True(exit == 0, stdout);
+        var coverage = Assert.Single(ReadS102(output).Coverages);
+        Assert.Equal(2, coverage.NumPointsLongitudinal);
+        Assert.DoesNotContain(-1f, coverage.Values.Select(v => v.Uncertainty));
+    }
+
+    [Theory]
+    [InlineData(3, 4, "the GeoTIFF has 3 bands")]
+    [InlineData(1, 2, "the GeoTIFF has 1 band,")]
+    public void UncertaintyBandOutOfRange_ExitsTwo(int bands, int band, string message)
+    {
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "up", "--vertical-datum", "12", "--band", "1", "--uncertainty-band", $"{band}", "-o", output, Write(TiffFixtures.Elevations() with { SamplesPerPixel = bands })]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains($"Error: --uncertainty-band {band} is out of range: {message}", stdout);
+        Assert.False(File.Exists(output));
+    }
+
+    [Theory]
+    [InlineData(3, "2", "2", "(--band)")]
+    [InlineData(1, null, "1", "(band 1, the only one without --band)")]
+    public void UncertaintyBand_ThatIsTheDepthBand_ExitsTwo(int bands, string? band, string uncertaintyBand, string which)
+    {
+        var output = Output();
+        string[] bandArgs = band is null ? [] : ["--band", band];
+
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "up", "--vertical-datum", "12", .. bandArgs, "--uncertainty-band", uncertaintyBand, "-o", output, Write(TiffFixtures.Elevations() with { SamplesPerPixel = bands })]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains($"Error: --uncertainty-band {uncertaintyBand} is the band of depths or elevations {which}.", stdout);
+        Assert.False(File.Exists(output));
+    }
+
+    [Fact]
+    public void UncertaintyBand_OnAMultiBandFileWithoutBand_ExitsFour()
+    {
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "up", "--vertical-datum", "12", "--uncertainty-band", "2", "-o", output, Write(TiffFixtures.Elevations() with { SamplesPerPixel = 3 })]);
+
+        Assert.Equal(4, exit);
+        Assert.Contains("Choose it with --band <N>, numbered from 1 to 3", stdout);
+        Assert.False(File.Exists(output));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-1")]
+    public void UncertaintyBandBelowOne_IsInvalid(string band)
+    {
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "up", "--vertical-datum", "12", "--uncertainty-band", band, "-o", output, Write(TiffFixtures.Elevations())]);
+
+        Assert.NotEqual(0, exit);
+        Assert.Contains($"Invalid --uncertainty-band '{band}'. Bands are numbered from 1, as in GDAL.", stdout);
+        Assert.False(File.Exists(output));
+    }
+
     [Fact]
     public void Ungeoreferenced_ExitsFive()
     {

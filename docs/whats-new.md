@@ -46,6 +46,21 @@ month. For package versions and release assets, see
   its updates applied, after verifying the CRCs; the JSON report gains a
   `validation` object
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **Uncertainty from a GeoTIFF band.** `s100 s102 convert --uncertainty-band
+  <N>` writes a second band of a GeoTIFF as the S-102 uncertainty of each
+  cell, in metres (S-102 Ed 3.0.0 §4.4.2.1, Table 10-3), where it was the
+  fill value before. The band has its own GDAL scale, offset and units, and
+  `--positive` doesn't negate it; NaN and `GDAL_NODATA` become the fill
+  value. A negative uncertainty in a cell that would be written exits `2`
+  before anything is written, as do a band the file doesn't have and the
+  depth band itself; a multi-band file without `--band` still exits `4`. The
+  summary's `Uncertainty:` line names the band. In the library,
+  `GeoTiffReader.Read(path, positive, band, uncertaintyBand)` fills
+  `SurveyGrid.Uncertainty`, decoding each strip or tile once for both bands
+  when they are interleaved, and `GeoTiffGrid` has `UncertaintyBand`,
+  `UncertaintyBandDescription`, `UncertaintySampleType` and
+  `UncertaintyMetresPerUnit`
+  ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
 - **NetCDF-4 character text keeps non-ASCII characters.**
   `NetCdfFile.ReadText` decodes a NetCDF-4 character (`NC_CHAR`) variable's
   rows as UTF-8, as it already did for NetCDF-3, so a name such as

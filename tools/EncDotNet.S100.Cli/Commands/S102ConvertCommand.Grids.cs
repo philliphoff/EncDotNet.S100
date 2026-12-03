@@ -229,16 +229,19 @@ internal sealed partial class S102ConvertCommand
         return null;
     }
 
-    /// <summary>Refuses <c>--band</c> for a source that isn't a GeoTIFF.</summary>
+    /// <summary>Refuses <c>--band</c> and <c>--uncertainty-band</c> for a source that isn't a GeoTIFF.</summary>
     /// <param name="settings">The command's settings.</param>
     /// <param name="source">The source, as "a BAG" or "an XYZ file".</param>
-    /// <returns>Exit code 2 when <c>--band</c> is given, else <c>null</c>.</returns>
+    /// <returns>Exit code 2 when either option is given, else <c>null</c>.</returns>
     private static int? RefuseBand(S102ConvertCommandSettings settings, string source)
     {
-        if (settings.Band is null)
+        string? option = settings.Band is not null ? "--band"
+            : settings.UncertaintyBand is not null ? "--uncertainty-band"
+            : null;
+        if (option is null)
             return null;
 
-        AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] --band applies only to a GeoTIFF; the source is {source}.");
+        AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {option} applies only to a GeoTIFF; the source is {source}.");
         return 2;
     }
 
