@@ -236,8 +236,8 @@ throws `GridFileFormatException`, with the line number when there's one.
 
 ## Convert a GeoTIFF
 
-`GeoTiffReader` reads one band of a GeoTIFF of depths or elevations into a
-`GeoTiffGrid`, with managed code and no TIFF or GDAL dependency. Its `Grid`
+`GeoTiffReader` reads one band of a GeoTIFF of depths or elevations, and
+optionally a band of uncertainties, into a `GeoTiffGrid`, with managed code and no TIFF or GDAL dependency. Its `Grid`
 is a `SurveyGrid` laid out as above. A GeoTIFF doesn't reliably state its
 sign, so the caller gives it:
 
@@ -276,6 +276,28 @@ if (GeoTiffReader.CountBands("path/to/survey.tif") > 1)
 
 Without a band, a multi-band file throws `NotSupportedException`; a band
 the file doesn't have throws `ArgumentOutOfRangeException`.
+
+To fill the S-102 `uncertainty` (S-102 Ed 3.0.0 §4.4.2.1, Table 10-3:
+metres, positive), name a second band. Its values go into
+`SurveyGrid.Uncertainty`, and `ToS102Dataset` carries them into the
+dataset:
+
+```csharp
+// Band 1 holds elevations; band 2 holds their uncertainty.
+GeoTiffGrid tiff = GeoTiffReader.Read("path/to/survey.tif", ZPositive.Up, band: 1, uncertaintyBand: 2);
+Console.WriteLine($"Uncertainty: band {tiff.UncertaintyBand} ({tiff.UncertaintyBandDescription}), {tiff.UncertaintySampleType}");
+```
+
+The uncertainty band has its own sample type, GDAL scale, offset and unit,
+and is converted to metres as depths are, but the `ZPositive` doesn't apply
+to it. NaN or `GDAL_NODATA` is `float.NaN` in the grid and the fill value
+in the dataset, as is every cell without a depth. Other values are kept as
+read, negative ones included: `S102DatasetWriter.Encode` refuses a negative
+uncertainty (`ArgumentException`), so check them first to report them
+against the band, as `s100 s102 convert` does. An uncertainty band equal to
+the depth band throws `ArgumentException`. In an interleaved file both bands
+come from one decoding of each strip or tile; in a planar file each band's
+blocks are decoded in turn.
 
 What the reader handles:
 

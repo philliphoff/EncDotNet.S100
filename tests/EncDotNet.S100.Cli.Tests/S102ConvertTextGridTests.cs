@@ -223,6 +223,21 @@ public sealed class S102ConvertTextGridTests : IDisposable
         Assert.False(File.Exists(output));
     }
 
+    [Theory]
+    [InlineData("grid.asc", "an ESRI ASCII grid")]
+    [InlineData("points.xyz", "an XYZ file")]
+    public void TextGrid_RefusesUncertaintyBand(string fileName, string source)
+    {
+        var text = fileName.EndsWith(".asc", StringComparison.Ordinal) ? UtmAsciiGrid : UtmXyz;
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--positive", "up", "--vertical-datum", "12", "--horizontal-crs", "32618", "--uncertainty-band", "2", "-o", output, Write(fileName, text)]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains($"--uncertainty-band applies only to a GeoTIFF; the source is {source}.", stdout);
+        Assert.False(File.Exists(output));
+    }
+
     [Fact]
     public void MalformedAsciiGrid_ExitsFive()
     {

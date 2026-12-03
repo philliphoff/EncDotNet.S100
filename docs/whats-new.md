@@ -6,6 +6,21 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Uncertainty from a GeoTIFF band.** `s100 s102 convert --uncertainty-band
+  <N>` writes a second band of a GeoTIFF as the S-102 uncertainty of each
+  cell, in metres (S-102 Ed 3.0.0 §4.4.2.1, Table 10-3), where it was the
+  fill value before. The band has its own GDAL scale, offset and units, and
+  `--positive` doesn't negate it; NaN and `GDAL_NODATA` become the fill
+  value. A negative uncertainty in a cell that would be written exits `2`
+  before anything is written, as do a band the file doesn't have and the
+  depth band itself; a multi-band file without `--band` still exits `4`. The
+  summary's `Uncertainty:` line names the band. In the library,
+  `GeoTiffReader.Read(path, positive, band, uncertaintyBand)` fills
+  `SurveyGrid.Uncertainty`, decoding each strip or tile once for both bands
+  when they are interleaved, and `GeoTiffGrid` has `UncertaintyBand`,
+  `UncertaintyBandDescription`, `UncertaintySampleType` and
+  `UncertaintyMetresPerUnit`
+  ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
 - **S-158:100 checks for S-101 cells.** `S158Part100Rules` implements the
   generic IHO S-158:100 Ed 1.0.0 checks that S-158:101 applies to S-101 —
   64 Critical data checks from S-100 Parts 5, 5a, 7 and 10a (feature

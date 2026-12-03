@@ -54,6 +54,15 @@ exits `5` and names the line.
   chosen band's GDAL scale, offset, unit type and description are used, and
   the summary's `Source:` line names the band. `--band` is refused (exit `2`)
   for a BAG, an ESRI ASCII grid or an XYZ file.
+- `--uncertainty-band <N>` names a second band whose values become the S-102
+  uncertainty, in metres (S-102 Ed 3.0.0 §4.4.2.1, Table 10-3), with that
+  band's own GDAL scale, offset and units; `--positive` doesn't negate it.
+  NaN or `GDAL_NODATA` is the fill value. A negative uncertainty in a cell
+  to be written exits `2` before writing; so do a band out of range and the
+  depth band itself. On a multi-band file `--band` is still required (exit
+  `4`). Ask the user which band holds the uncertainties; band descriptions
+  often say. The summary's `Uncertainty:` line names the band. Refused
+  (exit `2`) for other formats.
 
 - `--positive up` or `--positive down` is required (exit `2`); the command
   doesn't take the sign from the file. When `VerticalCSTypeGeoKey` is an
@@ -71,7 +80,7 @@ exits `5` and names the line.
 - A `GDAL_NODATA` value or NaN is the fill value. A GDAL scale and offset
   are applied, and values in feet (`VerticalUnitsGeoKey` 9002 or 9003) are
   converted to metres. The issue date is `--issue-date`, else today (UTC).
-  Uncertainty is the fill value.
+  Uncertainty is the fill value without `--uncertainty-band`.
 - Read: strips or tiles; bands interleaved or planar; no compression, LZW,
   Deflate or PackBits; predictors 1–3; float16/32/64 and 8-, 16- or 32-bit
   integers (only the chosen band's type matters; interleaved bands must be
