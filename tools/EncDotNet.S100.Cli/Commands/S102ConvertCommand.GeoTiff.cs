@@ -19,7 +19,8 @@ namespace EncDotNet.S100.Cli.Commands;
 /// <c>--horizontal-crs</c> gives it, and is checked against S-102 Ed 3.0.0
 /// Table 5-1 before anything is written. The vertical datum comes from
 /// <c>VerticalCSTypeGeoKey</c> only when that names one S-102 datum, else
-/// <c>--vertical-datum</c> is required.
+/// <c>--vertical-datum</c> is required. A file with more than one band needs
+/// <c>--band</c> (exit 4 without it); a band the file doesn't have exits 2.
 /// </remarks>
 internal sealed partial class S102ConvertCommand
 {
@@ -40,7 +41,22 @@ internal sealed partial class S102ConvertCommand
         GeoTiffGrid tiff;
         try
         {
-            tiff = GeoTiffReader.Read(settings.SourcePath, positive, cancellationToken);
+            int bands = GeoTiffReader.CountBands(settings.SourcePath);
+            if (settings.Band is { } chosen && chosen > bands)
+            {
+                AnsiConsole.MarkupLineInterpolated(
+                    $"[red]Error:[/] --band {chosen} is out of range: the {GeoTiffName} has {bands} band{(bands == 1 ? "" : "s")}, numbered from 1 as GDAL numbers them.");
+                return 2;
+            }
+
+            if (settings.Band is null && bands > 1)
+            {
+                AnsiConsole.MarkupLineInterpolated(
+                    $"[red]Not supported:[/] The {GeoTiffName} has {bands} bands (samples per pixel), and s102 convert reads one band of depths or elevations. Choose it with --band <N>, numbered from 1 to {bands} as GDAL numbers them, such as --band 1.");
+                return 4;
+            }
+
+            tiff = GeoTiffReader.Read(settings.SourcePath, positive, settings.Band ?? 1, cancellationToken);
         }
         catch (GridFileFormatException ex)
         {
@@ -111,7 +127,7 @@ internal sealed partial class S102ConvertCommand
         AnsiConsole.MarkupLineInterpolated(
             $"[green]Converted[/] {settings.SourcePath} [green]→[/] {settings.OutputPath} as S-102 3.0.0 ({coverage.NumPointsLatitudinal} rows x {coverage.NumPointsLongitudinal} columns, {withDepth} cells with a depth).");
         AnsiConsole.MarkupLineInterpolated(
-            $"[grey]Source:[/] {(tiff.IsBigTiff ? "BigTIFF" : GeoTiffName)}, {grid.Rows} rows x {grid.Columns} columns, {tiff.SampleType}, compression {tiff.Compression}, {(tiff.IsTiled ? "tiled" : "strips")}.");
+            $"[grey]Source:[/] {(tiff.IsBigTiff ? "BigTIFF" : GeoTiffName)}, {grid.Rows} rows x {grid.Columns} columns, {BandText(tiff)}{tiff.SampleType}, compression {tiff.Compression}, {(tiff.IsTiled ? "tiled" : "strips")}.");
         AnsiConsole.MarkupLineInterpolated(
             $"[grey]Raster type:[/] {(tiff.RasterType == GeoTiffRasterType.PixelIsArea ? "PixelIsArea; the origin is half a pixel in from the tie point's corner" : "PixelIsPoint; the tie point is a pixel centre")}, so the south-west cell centre is ({Format(grid.OriginX)}, {Format(grid.OriginY)}).");
         AnsiConsole.MarkupLineInterpolated(
@@ -136,5 +152,15 @@ internal sealed partial class S102ConvertCommand
         AnsiConsole.MarkupLineInterpolated($"[grey]Issue date:[/] {issueDate} (from {issueDateSource}).");
         AnsiConsole.MarkupLineInterpolated($"[grey]Uncertainty:[/] none in the source; written as the fill value.");
         return 0;
+    }
+
+    // "band 2 of 3 (uncertainty), " for a multi-band file, else nothing.
+    private static string BandText(GeoTiffGrid tiff)
+    {
+        if (tiff.BandCount == 1)
+            return string.Empty;
+
+        string description = tiff.BandDescription is { } text ? $" ({text})" : string.Empty;
+        return $"band {tiff.Band} of {tiff.BandCount}{description}, ";
     }
 }

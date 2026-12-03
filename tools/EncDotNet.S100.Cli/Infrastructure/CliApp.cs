@@ -188,11 +188,12 @@ internal static class CliApp
                 s102.SetDescription("S-102 (IHO S-102 Bathymetric Surface) specific operations.");
 
                 s102.AddCommand<S102ConvertCommand>("convert")
-                    .WithDescription("Convert gridded bathymetry (a single-resolution BAG, a single-band GeoTIFF, an ESRI ASCII grid or XYZ points) to an S-102 Edition 3.0.0 dataset. The sign, horizontal CRS and vertical datum come from the source or the options, never a guess.")
+                    .WithDescription("Convert gridded bathymetry (a single-resolution BAG, one band of a GeoTIFF, an ESRI ASCII grid or XYZ points) to an S-102 Edition 3.0.0 dataset. The sign, horizontal CRS and vertical datum come from the source or the options, never a guess.")
                     .WithExample("s102", "convert", "-o", "102US00SURVEY.h5", "survey.bag")
                     .WithExample("s102", "convert", "--vertical-datum", "12", "-o", "102US00SURVEY.h5", "survey.bag")
                     .WithExample("s102", "convert", "--horizontal-crs", "32618", "--bbox", "-75.6,38.9,-75.5,39.0", "-o", "102US00SURVEY.h5", "survey.bag")
-                    .WithExample("s102", "convert", "--positive", "up", "--vertical-datum", "MLLW", "-o", "102US00GRID.h5", "survey.tif");
+                    .WithExample("s102", "convert", "--positive", "up", "--vertical-datum", "MLLW", "-o", "102US00GRID.h5", "survey.tif")
+                    .WithExample("s102", "convert", "--positive", "up", "--vertical-datum", "MLLW", "--band", "1", "-o", "102US00GRID.h5", "elevation-uncertainty.tif");
             });
 
             config.AddBranch("s104", s104 =>

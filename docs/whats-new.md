@@ -15,6 +15,21 @@ month. For package versions and release assets, see
   strings, then from `time`. Files without `Itime` or `Itime2` are read as
   before. `NetCdfFile.ReadText` reads character and string variables
   ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
+- **GeoTIFF band selection.** `s100 s102 convert --band <n>` reads one band
+  of a multi-band GeoTIFF, numbered from 1 as GDAL numbers them, so a file
+  with elevation and uncertainty bands, or an alpha band, no longer has to be
+  split with `gdal_translate -b` first. Bands can be interleaved or planar,
+  with every compression and predictor the reader supports; predictors 2
+  and 3 run across an interleaved pixel's samples as libtiff does. Only the
+  chosen band's sample type has to be supported, and its own GDAL scale,
+  offset, unit type and description are used. A multi-band file without
+  `--band` still exits `4`, and now names the option; a band the file
+  doesn't have exits `2`, as does `--band` with a BAG, an ESRI ASCII grid or
+  an XYZ file. In the library, `GeoTiffReader.Read` takes a `band`,
+  `GeoTiffReader.CountBands` counts them, and `GeoTiffGrid` has `Band`,
+  `BandCount` and `BandDescription`. The GeoTIFF notes in `docs/cli.md` move
+  from `render` to `s102 convert`, where they belong
+  ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
 - **S-58 checks for S-57 cells.** S-57 cells are now checked against IHO S-58
   Ed 8.0.0 *ENC Validation Checks* on the cell itself. `S58Rules` replaces
   `S57PreTranslationRules`: rules are keyed to the S-58 check (`S58-1504a`),
