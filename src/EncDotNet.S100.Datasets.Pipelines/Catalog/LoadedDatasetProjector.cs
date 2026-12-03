@@ -1,7 +1,4 @@
 using EncDotNet.S100.Core;
-using EncDotNet.S100.Datasets.S102;
-using EncDotNet.S100.Datasets.S104;
-using EncDotNet.S100.Datasets.S111;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Coverage;
 using EncDotNet.S100.Scripting;
@@ -213,9 +210,9 @@ public static class LoadedDatasetProjector
             S412DatasetData d => Gml(id, "S-412", d.Model.ReadMetadata(), data),
             S421DatasetData d => Gml(id, "S-421", d.Model.ReadMetadata(), data),
             S102CoverageData d => new LoadedDataset(
-                id, d.Source.Spec, ResolveCoverageBounds(d.Source, ComputeS102Bounds(d.Source.Dataset), transforms), null, data),
+                id, d.Source.Spec, ResolveCoverageBounds(d.Source, transforms), null, data),
             S104CoverageData d => new LoadedDataset(
-                id, d.Source.Spec, ResolveCoverageBounds(d.Source, ComputeS104Bounds(d.Source.Dataset), transforms), null, data),
+                id, d.Source.Spec, ResolveCoverageBounds(d.Source, transforms), null, data),
             S104StationSeriesData d => new LoadedDataset(
                 id,
                 HdfDeclaredSpec.Resolve(d.Dataset.DeclaredProductSpecification, "S-104"),
@@ -223,7 +220,7 @@ public static class LoadedDatasetProjector
                 ComputeTimeRange(d.Dataset.MinTime, d.Dataset.MaxTime, d.Dataset.Stations.Count),
                 data),
             S111CoverageData d => new LoadedDataset(
-                id, d.Source.Spec, ResolveCoverageBounds(d.Source, ComputeS111Bounds(d.Source.Dataset), transforms), null, data),
+                id, d.Source.Spec, ResolveCoverageBounds(d.Source, transforms), null, data),
             S111StationSeriesData d => new LoadedDataset(
                 id,
                 HdfDeclaredSpec.Resolve(d.Dataset.DeclaredProductSpecification, "S-111"),
@@ -253,20 +250,27 @@ public static class LoadedDatasetProjector
         DatasetId id, string specName, DatasetMetadata metadata, LoadedDatasetData data)
         => new(id, new SpecRef(specName, metadata.Spec.Edition), metadata.Extent ?? WorldBounds, null, data);
 
-    private static BoundingBox ResolveCoverageBounds(
-        ICoverageSource source, BoundingBox? naiveBounds, ICrsTransformFactory? transforms)
+    private static BoundingBox ResolveCoverageBounds(ICoverageSource source, ICrsTransformFactory? transforms)
     {
-        // LoadedDataset.Bounds is contractually WGS-84; a gridded S-102 /
-        // S-104 / S-111 coverage may be in a projected CRS (e.g. UTM zone 31N)
-        // whose grid georeferencing is native metres, so reproject through
-        // CoverageExtent when a transform factory is available rather than
-        // treating native origin/spacing as degrees. Without a factory, fall
-        // back to the naive box built straight from the grid attributes.
+        // Every grid point stands for the cell around it, so the bounds are
+        // the outer cell edges, the source's NativeExtent, half a spacing
+        // outside the outer grid points (S-102 Ed 3.0.0 §4.2.1.1.6; S-104 Ed
+        // 2.0.0 §7.9.1; S-111 Ed 2.0.0 §7.9; #1849), where a pick still finds
+        // a nearest point. LoadedDataset.Bounds is contractually WGS-84; a
+        // gridded S-102 / S-104 / S-111 coverage may be in a projected CRS
+        // (e.g. UTM zone 31N) whose grid georeferencing is native metres, so
+        // reproject when a transform factory is available rather than treating
+        // native origin/spacing as degrees. Without a factory, fall back to
+        // the native box.
+        var metadata = source.Metadata;
+        if (metadata.GridMetadata.NumRows <= 0 || metadata.GridMetadata.NumColumns <= 0)
+            return WorldBounds;
+
         if (transforms is not null)
         {
             try
             {
-                return CoverageExtent.ToWgs84Bounds(source.Metadata, transforms) ?? WorldBounds;
+                return metadata.GetGeographicExtent(transforms);
             }
             catch (Exception ex) when (ex is NotSupportedException or FormatException or OverflowException)
             {
@@ -277,46 +281,7 @@ public static class LoadedDatasetProjector
             }
         }
 
-        return naiveBounds ?? WorldBounds;
-    }
-
-    private static BoundingBox? ComputeS102Bounds(S102Dataset dataset)
-    {
-        if (dataset.Coverages is null || dataset.Coverages.Count == 0) return null;
-        var cov = dataset.Coverages[0];
-        if (cov.NumPointsLatitudinal <= 0 || cov.NumPointsLongitudinal <= 0) return null;
-
-        var south = cov.OriginLatitude;
-        var west = cov.OriginLongitude;
-        var north = cov.OriginLatitude + (cov.NumPointsLatitudinal - 1) * cov.SpacingLatitudinal;
-        var east = cov.OriginLongitude + (cov.NumPointsLongitudinal - 1) * cov.SpacingLongitudinal;
-        return new BoundingBox(south, west, north, east);
-    }
-
-    private static BoundingBox? ComputeS104Bounds(S104Dataset dataset)
-    {
-        if (dataset.Coverages is null || dataset.Coverages.Count == 0) return null;
-        var cov = dataset.Coverages[0];
-        if (cov.NumPointsLatitudinal <= 0 || cov.NumPointsLongitudinal <= 0) return null;
-
-        var south = cov.OriginLatitude;
-        var west = cov.OriginLongitude;
-        var north = cov.OriginLatitude + (cov.NumPointsLatitudinal - 1) * cov.SpacingLatitudinal;
-        var east = cov.OriginLongitude + (cov.NumPointsLongitudinal - 1) * cov.SpacingLongitudinal;
-        return new BoundingBox(south, west, north, east);
-    }
-
-    private static BoundingBox? ComputeS111Bounds(S111Dataset dataset)
-    {
-        if (dataset.Coverages is null || dataset.Coverages.Count == 0) return null;
-        var cov = dataset.Coverages[0];
-        if (cov.NumPointsLatitudinal <= 0 || cov.NumPointsLongitudinal <= 0) return null;
-
-        var south = cov.OriginLatitude;
-        var west = cov.OriginLongitude;
-        var north = cov.OriginLatitude + (cov.NumPointsLatitudinal - 1) * cov.SpacingLatitudinal;
-        var east = cov.OriginLongitude + (cov.NumPointsLongitudinal - 1) * cov.SpacingLongitudinal;
-        return new BoundingBox(south, west, north, east);
+        return metadata.NativeExtent;
     }
 
     private static BoundingBox? ComputeStationBounds<TStation>(

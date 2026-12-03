@@ -154,7 +154,7 @@ internal sealed partial class NetCdf4File : NetCdfFile
 
             var variable = new NetCdfVariable(
                 dataset.Name,
-                ToDataType(dataset.Type),
+                ToVariableDataType(dataset.Type),
                 variableDimensions,
                 ReadAttributes(dataset));
             variables.Add(variable);
@@ -211,6 +211,25 @@ internal sealed partial class NetCdf4File : NetCdfFile
         catch (Exception ex) when (ex is not (ArgumentException or OutOfMemoryException or OperationCanceledException))
         {
             throw new NetCdfFormatException($"Variable '{variable.Name}' can't be read: {Innermost(ex).Message}", ex);
+        }
+    }
+
+    private protected override IReadOnlyList<string> ReadTextCore(NetCdfVariable variable)
+    {
+        var dataset = _datasets[variable];
+        try
+        {
+            // NC_CHAR's one-byte strings are read as their bytes: decoded one
+            // at a time, a UTF-8 character spanning two of them would be lost.
+            if (variable.DataType == NetCdfDataType.Char)
+                return SplitCharacters(variable, dataset.Read<byte[]>());
+
+            var values = dataset.Space.Rank == 0 ? [dataset.Read<string>()] : dataset.Read<string[]>();
+            return values.Select(TrimText).ToArray();
+        }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or OperationCanceledException))
+        {
+            throw new NetCdfFormatException($"Variable '{variable.Name}' can't be read as text: {Innermost(ex).Message}", ex);
         }
     }
 
@@ -357,6 +376,12 @@ internal sealed partial class NetCdf4File : NetCdfFile
             return null;
         }
     }
+
+    // NetCDF-4 stores NC_CHAR as a fixed-length HDF5 string of one byte
+    // (NetCDF User Guide, "NetCDF-4 Format"); a variable of them is text
+    // along its last dimension, not one string per value.
+    private static NetCdfDataType ToVariableDataType(IH5DataType type) =>
+        type.Class == H5DataTypeClass.String && type.Size == 1 ? NetCdfDataType.Char : ToDataType(type);
 
     private static NetCdfDataType ToDataType(IH5DataType type)
     {

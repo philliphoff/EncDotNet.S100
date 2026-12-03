@@ -43,6 +43,7 @@ internal static class S101DocumentReader
         var surfaces = new Dictionary<uint, S101SurfaceRecord>();
         var features = new List<S101FeatureRecord>();
         var informationTypes = new Dictionary<uint, S101InformationRecord>();
+        IReadOnlyList<S101CoordinateReferenceSystem> crs = [];
         var recordCount = 0;
         long bytesRead = 0;
 
@@ -72,6 +73,10 @@ internal static class S101DocumentReader
 
                 case "DSSI" when dsid is null:
                     // DSSI is on the same record as DSID; handled within DSID case.
+                    break;
+
+                case "CSID":
+                    crs = ParseCoordinateReferenceSystems(record, ddr);
                     break;
 
                 case "PRID":
@@ -139,6 +144,7 @@ internal static class S101DocumentReader
         {
             Identification = dsid ?? new S101DatasetIdentification(),
             StructureInfo = dssi ?? new S101DatasetStructureInfo(),
+            CoordinateReferenceSystems = crs,
             FeatureTypeCatalogue = featureTypeCatalogue,
             AttributeTypeCatalogue = attributeTypeCatalogue,
             Points = points,
@@ -383,6 +389,12 @@ internal static class S101DocumentReader
         TryRead<T>(reader, group, ordinal, out var value) ? value : fallback;
 
     /// <summary>
+    /// A SPAS <c>SMIN</c> or <c>SMAX</c> value, or <see langword="null"/> when it
+    /// isn't encoded: zero, or all bits set (the ISO 8211 binary null).
+    /// </summary>
+    private static uint? ScaleValue(uint value) => value is 0 or uint.MaxValue ? null : value;
+
+    /// <summary>
     /// Reads a subfield by group and ordinal. A subfield before the field's repeating group
     /// occurs once, so it's read by its position in the field whatever the group.
     /// </summary>
@@ -430,6 +442,77 @@ internal static class S101DocumentReader
         };
     }
 
+    /// <summary>
+    /// Parses the CSID record (S-101 Annex B-5.1.9 to B-5.1.12): one CRSH
+    /// field per CRS component, each vertical one followed by its CSAX and
+    /// VDAT fields.
+    /// </summary>
+    private static IReadOnlyList<S101CoordinateReferenceSystem> ParseCoordinateReferenceSystems(
+        Iso8211Record record, Iso8211DataDescriptiveRecord ddr)
+    {
+        var result = new List<S101CoordinateReferenceSystem>();
+        S101CoordinateReferenceSystem? current = null;
+        foreach (var field in record.Fields)
+        {
+            if (field.Tag is not ("CRSH" or "CSAX" or "VDAT") || ddr.GetFieldDefinition(field.Tag) is not { } definition)
+                continue;
+
+            var reader = new Iso8211FieldReader(definition, field.Data);
+            switch (field.Tag)
+            {
+                case "CRSH":
+                    if (current is not null) result.Add(current);
+                    reader.TryGetSubfield<byte>("CRIX", out var crix);
+                    reader.TryGetSubfield<byte>("CRST", out var crst);
+                    reader.TryGetSubfield<byte>("CSTY", out var csty);
+                    reader.TryGetSubfield<string>("CRNM", out var crnm);
+                    reader.TryGetSubfield<string>("CRSI", out var crsi);
+                    reader.TryGetSubfield<byte>("CRSS", out var crss);
+                    reader.TryGetSubfield<string>("SCRI", out var scri);
+                    current = new S101CoordinateReferenceSystem
+                    {
+                        Index = crix,
+                        Type = crst,
+                        CoordinateSystemType = csty,
+                        Name = crnm ?? "",
+                        Identifier = crsi ?? "",
+                        Source = crss,
+                        SourceInformation = scri ?? "",
+                    };
+                    break;
+
+                case "CSAX" when current is not null:
+                    var axisType = Ordinal(reader, "AXTY");
+                    var unit = Ordinal(reader, "AXUM");
+                    var axes = new List<S101CoordinateAxis>();
+                    for (int g = 0, count = Repetitions(reader); g < count; g++)
+                        axes.Add(new S101CoordinateAxis(Optional<byte>(reader, g, axisType, 0), Optional<byte>(reader, g, unit, 0)));
+                    current = current with { Axes = axes };
+                    break;
+
+                case "VDAT" when current is not null:
+                    reader.TryGetSubfield<string>("DTNM", out var dtnm);
+                    reader.TryGetSubfield<string>("DTID", out var dtid);
+                    reader.TryGetSubfield<byte>("DTSR", out var dtsr);
+                    reader.TryGetSubfield<string>("SCRI", out var datumScri);
+                    current = current with
+                    {
+                        VerticalDatum = new S101VerticalDatum
+                        {
+                            Name = dtnm ?? "",
+                            Identifier = dtid ?? "",
+                            Source = dtsr,
+                            SourceInformation = datumScri ?? "",
+                        },
+                    };
+                    break;
+            }
+        }
+
+        if (current is not null) result.Add(current);
+        return result;
+    }
+
     private static S101PointRecord? ParsePoint(Iso8211Record record, Iso8211DataDescriptiveRecord ddr)
     {
         var pridField = record.GetFieldByTag("PRID");
@@ -442,6 +525,7 @@ internal static class S101DocumentReader
         var ruin = ReadUpdateInstruction(pridReader, "RUIN");
 
         int y = 0, x = 0;
+        int? z = null;
         var c2it = record.GetFieldByTag("C2IT");
         if (c2it is not null)
         {
@@ -450,8 +534,16 @@ internal static class S101DocumentReader
             y = c2itReader.GetSubfield<int>("YCOO");
             x = c2itReader.GetSubfield<int>("XCOO");
         }
+        else if (record.GetFieldByTag("C3IT") is { } c3it && ddr.GetFieldDefinition("C3IT") is { } c3itDef)
+        {
+            // A 3-D point, for example a Sounding (S-100 Part 10a §10a-5.5; S-101 Annex B §6.1.14).
+            var c3itReader = new Iso8211FieldReader(c3itDef, c3it.Data);
+            y = c3itReader.GetSubfield<int>("YCOO");
+            x = c3itReader.GetSubfield<int>("XCOO");
+            z = c3itReader.GetSubfield<int>("ZCOO");
+        }
 
-        return new S101PointRecord { RecordId = rcid, Y = y, X = x, RecordVersion = rver, UpdateInstruction = ruin };
+        return new S101PointRecord { RecordId = rcid, Y = y, X = x, Z = z, RecordVersion = rver, UpdateInstruction = ruin };
     }
 
     /// <summary>
@@ -532,6 +624,11 @@ internal static class S101DocumentReader
             }
         }
 
+        // SEGH — segment header; S-101 has one segment per curve (S-100 Part 10a §10a-5.7.2).
+        byte interpolation = 0;
+        if (record.GetFieldByTag("SEGH") is { } seghField && ddr.GetFieldDefinition("SEGH") is { } seghDef)
+            new Iso8211FieldReader(seghDef, seghField.Data).TryGetSubfield("INTP", out interpolation);
+
         // C2IL — intermediate 2D coordinates
         var coords = new List<(int Y, int X)>();
         foreach (var c2ilField in record.GetFieldsByTag("C2IL"))
@@ -554,6 +651,7 @@ internal static class S101DocumentReader
             RecordId = rcid,
             PointAssociations = ptas,
             IntermediateCoordinates = coords,
+            Interpolation = interpolation,
             RecordVersion = rver,
             UpdateInstruction = ruin,
         };
@@ -673,13 +771,16 @@ internal static class S101DocumentReader
             var spasReader = new Iso8211FieldReader(spasDef, spasField.Data);
             var (rrnmAt, rridAt, orntAt, sauiAt) =
                 (Ordinal(spasReader, "RRNM"), Ordinal(spasReader, "RRID"), Ordinal(spasReader, "ORNT"), Ordinal(spasReader, "SAUI"));
+            var (sminAt, smaxAt) = (Ordinal(spasReader, "SMIN"), Ordinal(spasReader, "SMAX"));
             for (int g = 0, count = Repetitions(spasReader); g < count; g++)
             {
                 var rrnm = Required<byte>(spasReader, g, rrnmAt, "RRNM");
                 var rrid = Required<uint>(spasReader, g, rridAt, "RRID");
                 var ornt = Required<byte>(spasReader, g, orntAt, "ORNT");
                 var saui = ReadUpdateInstruction(spasReader, g, sauiAt);
-                spatials.Add(new S101SpatialAssociation(rrnm, rrid, ornt, saui));
+                var smin = ScaleValue(Optional<uint>(spasReader, g, sminAt, 0));
+                var smax = ScaleValue(Optional<uint>(spasReader, g, smaxAt, 0));
+                spatials.Add(new S101SpatialAssociation(rrnm, rrid, ornt, saui, smin, smax));
             }
         }
 

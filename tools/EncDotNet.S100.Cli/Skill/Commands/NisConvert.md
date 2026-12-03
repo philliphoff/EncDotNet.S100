@@ -24,7 +24,11 @@ given. `--bbox W,S,E,N` keeps only features whose extent overlaps the box.
 
 Use `--report` for the JSON diagnostics: features read and written, soundings
 grouped, `-32767` values written as unknown, relationships unresolved,
-identities assigned, and dropped object classes or unknown attributes.
+identities assigned, and dropped object classes or unknown attributes. An S-57
+conversion also prints the S-58 checks the library implements (the
+Critical checks of §3.1, §3.2 and §3.4, check 2000 and the DSID/DSPM checks,
+not all of S-58), run on the written
+cell, and the report has them under `s58`; they don't change the exit code.
 
 The output is an S-57 Edition 3.1 base cell for testing, previewing and tools
 that read S-57; it is not a production ENC. Check it with

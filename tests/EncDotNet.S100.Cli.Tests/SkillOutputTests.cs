@@ -127,6 +127,76 @@ public sealed class SkillOutputTests
             path => Assert.Contains(path, registeredPaths));
     }
 
+    [Fact]
+    public async Task S104ConvertGuidanceSaysTheVerticalDatumIsNeverGuessed()
+    {
+        var output = new StringWriter();
+
+        var exitCode = await CliRunner.RunAsync(
+            ["--skill"],
+            new CliVersionInfo("2.4.1", "2.4.1+abc1234"),
+            new CountingUpdateChecker(),
+            new StringWriter(),
+            standardOutput: output);
+
+        Assert.Equal(0, exitCode);
+        var document = output.ToString();
+        var section = document[document.IndexOf("### `s100 s104 convert`", StringComparison.Ordinal)..];
+        Assert.Contains("`--vertical-datum` is required and is never guessed", section);
+        Assert.Contains("--data-dynamicity", section);
+        Assert.Contains("| Convert water level on a regular grid in a NetCDF-CF model file to S-104", document);
+    }
+
+    [Fact]
+    public async Task S111ConvertGuidanceSaysTheLevelIsNeverGuessed()
+    {
+        var output = new StringWriter();
+
+        var exitCode = await CliRunner.RunAsync(
+            ["--skill"],
+            new CliVersionInfo("2.4.1", "2.4.1+abc1234"),
+            new CountingUpdateChecker(),
+            new StringWriter(),
+            standardOutput: output);
+
+        Assert.Equal(0, exitCode);
+        var document = output.ToString();
+        var section = document[document.IndexOf("### `s100 s111 convert`", StringComparison.Ordinal)..];
+        Assert.Contains("The level is never guessed.", section);
+        Assert.Contains("toward which the current\nflows", section.ReplaceLineEndings("\n"));
+        Assert.Contains("--u-variable", section);
+        Assert.Contains("--depth", section);
+        Assert.Contains("| Convert surface currents in a NetCDF-CF model file to S-111", document);
+        Assert.Contains("format 3 (ungeorectified grid) at the model's own points", section.ReplaceLineEndings(" "));
+        Assert.Contains("Nothing is interpolated.", section);
+        Assert.Contains("s = 0", section);
+    }
+
+    [Fact]
+    public async Task S102ConvertGuidanceCoversTextGridsAndNeverGuessesTheSign()
+    {
+        var output = new StringWriter();
+
+        var exitCode = await CliRunner.RunAsync(
+            ["--skill"],
+            new CliVersionInfo("2.4.1", "2.4.1+abc1234"),
+            new CountingUpdateChecker(),
+            new StringWriter(),
+            standardOutput: output);
+
+        Assert.Equal(0, exitCode);
+        var document = output.ToString();
+        var start = document.IndexOf("### `s100 s102 convert`", StringComparison.Ordinal);
+        var end = document.IndexOf("### `s100 ", start + 1, StringComparison.Ordinal);
+        var section = document[start..(end < 0 ? document.Length : end)];
+        Assert.Contains("--positive", section);
+        Assert.Contains("--cell-size", section);
+        Assert.Contains("--statistic", section);
+        Assert.Contains("The command never guesses a sign, datum or CRS.", section);
+        Assert.Contains("nothing is interpolated", section);
+        Assert.Contains("| Convert gridded bathymetry (a single-resolution BAG, a GeoTIFF, an ESRI ASCII grid or XYZ points", document);
+    }
+
     private static IEnumerable<(string Path, ICommandInfo Command)> WalkCommands(
         IEnumerable<ICommandInfo> commands,
         IReadOnlyList<string> parentPath)

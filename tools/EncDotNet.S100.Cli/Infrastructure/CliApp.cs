@@ -131,7 +131,7 @@ internal static class CliApp
                 .WithDescription("Validate an S-100 dataset against its product specification's normative rule pack, or verify an exchange set's integrity (S-100 Part 15 signatures, or S-57 / S-63 CATALOG.031 CRCs).")
                 .WithExample("validate", "warnings.gml")
                 .WithExample("validate", "route.gml", "--strict")
-                .WithExample("validate", "chart.000", "--suppress", "S101-R-1.2,S101-R-3.2")
+                .WithExample("validate", "chart.000", "--suppress", "S158-101-101_1251,S158-100-100_0030")
                 .WithExample("validate", "currents.h5", "--format", "json")
                 .WithExample("validate", "exchangeset/CATALOG.XML")
                 .WithExample("validate", "exchangeset.zip", "--format", "json")
@@ -181,6 +181,42 @@ internal static class CliApp
                     .WithExample("s101", "convert", "--to", "s57", "-o", "XX5CELL1.000", "101XX00CELL1.000", "--report", "report.json")
                     .WithExample("s101", "convert", "--to", "s57", "--exchange-set", "--cell-name", "XX5CELL1", "-o", "s57set", "101XX00CELL1.000")
                     .WithExample("s101", "convert", "--to", "s57", "--no-optional-inform", "--inform-length", "truncate", "-o", "XX5CELL1.000", "101XX00CELL1.000");
+            });
+
+            config.AddBranch("s102", s102 =>
+            {
+                s102.SetDescription("S-102 (IHO S-102 Bathymetric Surface) specific operations.");
+
+                s102.AddCommand<S102ConvertCommand>("convert")
+                    .WithDescription("Convert gridded bathymetry (a single-resolution BAG, one band of a GeoTIFF, an ESRI ASCII grid or XYZ points) to an S-102 Edition 3.0.0 dataset. The sign, horizontal CRS and vertical datum come from the source or the options, never a guess.")
+                    .WithExample("s102", "convert", "-o", "102US00SURVEY.h5", "survey.bag")
+                    .WithExample("s102", "convert", "--vertical-datum", "12", "-o", "102US00SURVEY.h5", "survey.bag")
+                    .WithExample("s102", "convert", "--horizontal-crs", "32618", "--bbox", "-75.6,38.9,-75.5,39.0", "-o", "102US00SURVEY.h5", "survey.bag")
+                    .WithExample("s102", "convert", "--positive", "up", "--vertical-datum", "MLLW", "-o", "102US00GRID.h5", "survey.tif")
+                    .WithExample("s102", "convert", "--positive", "up", "--vertical-datum", "MLLW", "--band", "1", "-o", "102US00GRID.h5", "elevation-uncertainty.tif");
+            });
+
+            config.AddBranch("s104", s104 =>
+            {
+                s104.SetDescription("S-104 (IHO S-104 water level) specific operations.");
+
+                s104.AddCommand<S104ConvertCommand>("convert")
+                    .WithDescription("Convert water level on a regular latitude/longitude grid in a NetCDF-CF model file to an S-104 regular-grid dataset (data coding format 2). --vertical-datum is required and isn't guessed; heights aren't shifted. Model output: not for navigation.")
+                    .WithExample("s104", "convert", "zos.nc", "-o", "104ZZ00ZOS.h5", "--vertical-datum", "MSL")
+                    .WithExample("s104", "convert", "model.nc", "-o", "out.h5", "--vertical-datum", "3", "--variable", "zeta", "--bbox", "-1.5,50.0,-1.0,50.5")
+                    .WithExample("s104", "convert", "model.nc", "-o", "out.h5", "--vertical-datum", "MSL", "--from", "2026-11-13T00:00Z", "--to", "2026-11-14T00:00Z", "--step", "1h");
+            });
+
+            config.AddBranch("s111", s111 =>
+            {
+                s111.SetDescription("S-111 (IHO S-111 surface currents) specific operations.");
+
+                s111.AddCommand<S111ConvertCommand>("convert")
+                    .WithDescription("Convert surface currents in a NetCDF-CF model file to S-111: a regular latitude/longitude grid as data coding format 2, a curvilinear grid (ROMS) or unstructured mesh (FVCOM, UGRID) as data coding format 3 at the model's own points, without interpolation. Speeds become knots; directions are degrees true toward which the current flows. The level is never guessed. Model output: not for navigation.")
+                    .WithExample("s111", "convert", "uv.nc", "-o", "111ZZ00UV.h5")
+                    .WithExample("s111", "convert", "model.nc", "-o", "out.h5", "--u-variable", "water_u", "--v-variable", "water_v", "--depth", "0", "--bbox", "-1.5,50.0,-1.0,50.5")
+                    .WithExample("s111", "convert", "radar.nc", "-o", "out.h5", "--data-dynamicity", "1", "--from", "2026-11-13T00:00Z", "--to", "2026-11-14T00:00Z", "--step", "1h")
+                    .WithExample("s111", "convert", "mesh_surface.nc", "-o", "out.h5", "--depth", "0", "--bbox", "-71.0,41.0,-70.0,42.0");
             });
 
             config.AddBranch("nis", nis =>

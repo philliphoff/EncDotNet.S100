@@ -2,7 +2,8 @@
 
 This package reads S-102 Bathymetric Surface datasets from HDF5 files and
 portrays their depth grids with the S-102 portrayal catalogue. It also
-validates a dataset against the S-102 Edition 3.0.0 checklist. Reference it
+validates a dataset against the S-102 Edition 3.0.0 checklist, writes S-102,
+and converts a BAG, an ESRI ASCII grid or XYZ soundings to S-102. Reference it
 when you need the depth and uncertainty grids directly. To open and render a
 dataset without wiring catalogues yourself, use the
 [`EncDotNet.S100`](../EncDotNet.S100/README.md) package instead.
@@ -35,6 +36,310 @@ cells without data hold the fill value 1,000,000. Origin and spacing are in the
 dataset's horizontal CRS, which may be projected. For a full walk through the
 grid, see [Reading product data](../../docs/reading-product-data.md).
 
+## Write a dataset
+
+`S102DatasetWriter.Encode` turns an `S102Dataset` into the S-102 Edition 3.0.0
+HDF5 layout as an `Hdf5WriteGroup`. Write that with `PureHdfWriter` from
+`EncDotNet.S100.Hdf5.PureHdf`:
+
+```csharp
+using EncDotNet.S100.Datasets.S102;
+using EncDotNet.S100.Datasets.S102.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
+
+var dataset = new S102Dataset
+{
+    HorizontalCRS = 32619,   // WGS 84 / UTM zone 19N
+    VerticalDatum = 12,      // Mean Lower Low Water
+    IssueDate = "20260301",
+    IssueTime = "120000Z",
+    Coverages =
+    [
+        new BathymetryCoverage
+        {
+            OriginLatitude = 4_700_000,   // northing of the south-west grid point
+            OriginLongitude = 300_000,    // easting of the south-west grid point
+            SpacingLatitudinal = 4,
+            SpacingLongitudinal = 4,
+            NumPointsLatitudinal = 2,
+            NumPointsLongitudinal = 3,
+            Values =
+            [
+                new(12.5f, 0.3f), new(12.1f, 0.3f), new(S102DatasetWriter.FillValue, S102DatasetWriter.FillValue),
+                new(11.8f, 0.3f), new(11.2f, 0.3f), new(10.9f, 0.3f),
+            ],
+        },
+    ],
+};
+
+PureHdfWriter.Write(S102DatasetWriter.Encode(dataset), "102ZZ00EXAMPLE.h5");
+```
+
+The writer takes one coverage, with values row-major from the south row, depths
+in metres positive down, and `S102DatasetWriter.FillValue` (1,000,000) for a
+cell without data. The horizontal CRS must be one that S-102 Edition 3.0.0
+§5.2, Table 5-1 lists: EPSG:4326, a WGS 84 UTM zone (EPSG:32601 to 32660 and
+32701 to 32760) or WGS 84 UPS North or South (EPSG:5041, 5042).
+`S102HorizontalCrs.IsAllowed` tells you whether a code is one of them. The
+writer doesn't reproject. It refuses another CRS, such as a NAD83 (269zz) or
+ETRS89 (258zz) UTM zone, and the message names the WGS 84 CRS with the same
+zone (`S102HorizontalCrs.Wgs84Equivalent`). Labelling a NAD83 or ETRS89 grid
+with that code keeps its coordinates without a datum shift, about a metre
+off, so it's the data producer's decision. The vertical datum must be an
+S-100 code that S-102 allows (1 to 30, or 44); the writer never assumes one.
+
+The file declares `INT.IHO.S-102.3.0.0` and has:
+
+- The root attributes of S-102 Table 10-2, including `verticalCS` 6498 (depth,
+  metres, down) and a bounding box in degrees. For a UTM or UPS grid, the box
+  is the grid's footprint projected back along its edges; a UPS grid that
+  holds the pole reaches it and spans every longitude.
+- `Group_F` with the `depth` and `uncertainty` rows of Table 10-3.
+- `BathymetryCoverage` with the Table 10-4 attributes and `axisNames`, one
+  `BathymetryCoverage.01` instance with the grid's origin, spacing, size and
+  bounding box in its own CRS, and a `Group_001` with the depth and
+  uncertainty ranges and the `values` compound.
+
+Grid points are cell centres (`dataOffsetCode` 5), so both bounding boxes are
+half a cell outside the outer grid points, the same footprint
+`S102DatasetReader` reports as the extent (`BathymetryCoverage.CellExtent`). The writer doesn't write
+`QualityOfBathymetryCoverage` or `geographicIdentifier`, which S-102 doesn't
+use. `Encode` throws `ArgumentException` when the dataset can't be written:
+values that don't match the grid size, a spacing that isn't positive, a
+missing vertical datum or issue date, a CRS Table 5-1 doesn't list, a grid outside its
+CRS's range, `NaN` or infinite values, or more than one coverage.
+
+## Convert a BAG
+
+`BagReader` (`EncDotNet.S100.Datasets.S102.Bag`) reads a single-resolution
+BAG (Bathymetric Attributed Grid) into a `BagSurface`. `ToS102Dataset` maps
+that to an `S102Dataset` for the writer:
+
+```csharp
+using EncDotNet.S100.Datasets.S102;
+using EncDotNet.S100.Datasets.S102.Bag;
+using EncDotNet.S100.Datasets.S102.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
+
+using var file = PureHdfFile.Open("path/to/survey.bag");
+BagSurface surface = BagReader.Read(file);
+
+// Give what the metadata doesn't identify; null keeps the BAG's value.
+// A NAD83 or ETRS89 UTM grid needs a CRS from S-102 Table 5-1: relabelling
+// it as the WGS 84 zone skips the datum shift, so decide that for your data.
+int? crs = surface.HorizontalCrs;
+S102Dataset dataset = surface.ToS102Dataset(new BagConversionOptions
+{
+    HorizontalCrs = crs is { } code && !S102HorizontalCrs.IsAllowed(code) ? S102HorizontalCrs.Wgs84Equivalent(code) : null,
+    VerticalDatum = surface.VerticalDatum is null ? 12 : null,   // Mean Lower Low Water
+});
+
+PureHdfWriter.Write(S102DatasetWriter.Encode(dataset), "102US00SURVEY.h5");
+```
+
+The reader takes `/BAG_root/elevation` and `/BAG_root/uncertainty`, and the
+grid size, corner points, reference systems and date from the ISO 19115 XML
+in `/BAG_root/metadata`. BAG grid points are cell centres with row 0 in the
+south, as in S-102, so the S-102 origin is the south-west cell centre and no
+row is flipped. The spacing comes from the corner points; the reader refuses
+metadata whose resolution disagrees with them.
+
+- **`BagSurface.HorizontalCrs`** is an EPSG code from the horizontal
+  reference system: a stated code, an EPSG `AUTHORITY` or `ID` in the WKT, or
+  a geographic CRS or standard UTM zone on WGS 84, NAD83 or ETRS89 described
+  by WKT or a PROJ string. Anything else is `null`.
+- **`BagSurface.VerticalDatum`** is the S-100 code that the vertical reference
+  system's names resolve to through `S102VerticalDatumNames`, such as 12 for
+  `VERT_CS["MLLW",…]`. It's `null` when no name resolves, when two names
+  resolve to different datums, or when the system is only an EPSG code.
+- **`BagSurface.Date`** is the citation date, else the metadata's date stamp,
+  as `yyyyMMdd`.
+
+`ToS102Dataset` negates each elevation into a depth and copies the
+uncertainty. A null (1,000,000) or `NaN` elevation becomes the S-102 fill
+value for both, and a null uncertainty becomes the fill value. It throws
+`InvalidOperationException` when the CRS, datum or date is unknown and
+`BagConversionOptions` doesn't give it. `BagReader.Read` throws
+`S100DatasetNotSupportedException` for a variable-resolution BAG and
+`S100DatasetSchemaException` for missing or inconsistent layers or metadata.
+
+`S102VerticalDatumNames.TryResolve` turns a code, an S-100 register label or
+an abbreviation (`MLLW`, `LAT`, `MSL`, …) into a code S-102 allows. It
+refuses names that don't identify one datum, such as `Chart Datum`.
+`S102GridCrop.Crop` keeps the cells of a one-coverage dataset that overlap a
+box in degrees; for a UTM or UPS grid it projects the box first. It doesn't
+need a Table 5-1 CRS, so it also crops a NAD83 or ETRS89 UTM grid.
+
+`s100 s102 convert` runs these steps from the command line; see the
+[CLI reference](../../docs/cli.md#s102-convert).
+
+## Convert an ESRI ASCII grid or XYZ points
+
+The `EncDotNet.S100.Datasets.S102.Grids` namespace reads text formats into a
+`SurveyGrid`: depths (positive down) on a regular grid whose origin is the
+south-west cell centre, row 0 in the south. `ToS102Dataset` maps it to an
+`S102Dataset`. These formats state no sign, vertical datum or date, so the
+caller gives the sign as a `ZPositive` and the datum and date in
+`SurveyGridConversionOptions`:
+
+```csharp
+using EncDotNet.S100.Datasets.S102;
+using EncDotNet.S100.Datasets.S102.Grids;
+using EncDotNet.S100.Datasets.S102.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
+
+// z is an elevation (positive up), so depth is -z.
+SurveyGrid grid = EsriAsciiGridReader.Read("path/to/survey.asc", ZPositive.Up);
+
+S102Dataset dataset = grid.ToS102Dataset(new SurveyGridConversionOptions
+{
+    HorizontalCrs = grid.HorizontalCrs ?? 32618,   // from survey.prj, if it identifies one
+    VerticalDatum = 12,                            // Mean Lower Low Water
+    IssueDate = "20240615",
+});
+
+PureHdfWriter.Write(S102DatasetWriter.Encode(dataset), "102US00SURVEY.h5");
+```
+
+- **`EsriAsciiGridReader`** reads the header keys `ncols`, `nrows`,
+  `xllcorner` or `xllcenter`, `yllcorner` or `yllcenter`, `cellsize` (or
+  `dx` and `dy`) and `NODATA_value`, in any case. It flips the north-first
+  rows and moves a corner origin half a cell in. A `NODATA_value` or `NaN`
+  cell has no depth.
+- **`XyzReader.Scan`** reads `x y z` or `x y z uncertainty` lines, separated
+  by whitespace, commas or semicolons, with `#` comments and an optional
+  header line. It returns an `XyzScan` with the point count, the extent and
+  the `XyzLattice` the points lie on, if any. `XyzScan.ToSurveyGrid` reads
+  the file again: onto the lattice when there's no cell size or the cell size
+  equals the lattice spacing, otherwise into bins.
+- **`SoundingBinner`** bins soundings into square cells with a
+  `SoundingStatistic`: `Shoalest` (the least depth; the default for
+  navigation), `Mean` or `Deepest`. Shoalest and deepest keep the chosen
+  sounding's uncertainty; mean keeps the largest in the cell. Cell centres are
+  whole multiples of the cell size (`i = floor(x / size + 0.5)`), so grids
+  binned with one cell size line up. Empty cells have no depth and become
+  the S-102 fill value; nothing is interpolated.
+
+The path overloads read a sidecar `.prj` file (the source's name with the
+extension `.prj`) and identify its EPSG code the way `BagReader` identifies a
+BAG's, including ESRI-style WKT such as `WGS_1984_UTM_Zone_18N`. When there's
+no `.prj` or it isn't identified, `SurveyGrid.HorizontalCrs` is `null` and
+`ToS102Dataset` needs the CRS in its options.
+
+The points of an XYZ file lie on a lattice when each axis has at least two
+distinct values, every value is within 5% of a spacing of a lattice node,
+there are at least as many nodes as points but no more than ten times as
+many, and no two points share a node. Lines are streamed and read twice, so
+memory is proportional to the grid, not to the number of points; a grid
+larger than `SurveyGrid.MaxCells` (2^28 cells) is refused. Malformed input
+throws `GridFileFormatException`, with the line number when there's one.
+
+## Convert a GeoTIFF
+
+`GeoTiffReader` reads one band of a GeoTIFF of depths or elevations, and
+optionally a band of uncertainties, into a `GeoTiffGrid`, with managed code and no TIFF or GDAL dependency. Its `Grid`
+is a `SurveyGrid` laid out as above. A GeoTIFF doesn't reliably state its
+sign, so the caller gives it:
+
+```csharp
+using EncDotNet.S100.Datasets.S102;
+using EncDotNet.S100.Datasets.S102.Grids;
+using EncDotNet.S100.Datasets.S102.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
+
+// The values are elevations (positive up), so depth is -z.
+GeoTiffGrid tiff = GeoTiffReader.Read("path/to/survey.tif", ZPositive.Up);
+
+// The CRS comes from the GeoKeys, and the vertical datum from
+// VerticalCSTypeGeoKey when it names one S-102 datum; options override both.
+S102Dataset dataset = tiff.ToS102Dataset(new SurveyGridConversionOptions
+{
+    VerticalDatum = tiff.VerticalDatum ?? 12,   // Mean Lower Low Water
+    IssueDate = "20240615",
+});
+
+PureHdfWriter.Write(S102DatasetWriter.Encode(dataset), "102US00SURVEY.h5");
+```
+
+A file with more than one band (samples per pixel) is read one band at a
+time. `GeoTiffReader.CountBands` reads only the image directory and says how
+many there are; pass the band, numbered from 1 as GDAL numbers them:
+
+```csharp
+// Band 1 holds elevations; band 2, say, holds their uncertainty.
+if (GeoTiffReader.CountBands("path/to/survey.tif") > 1)
+{
+    GeoTiffGrid elevation = GeoTiffReader.Read("path/to/survey.tif", ZPositive.Up, band: 1);
+    Console.WriteLine($"Band {elevation.Band} of {elevation.BandCount}: {elevation.BandDescription}");
+}
+```
+
+Without a band, a multi-band file throws `NotSupportedException`; a band
+the file doesn't have throws `ArgumentOutOfRangeException`.
+
+To fill the S-102 `uncertainty` (S-102 Ed 3.0.0 §4.4.2.1, Table 10-3:
+metres, positive), name a second band. Its values go into
+`SurveyGrid.Uncertainty`, and `ToS102Dataset` carries them into the
+dataset:
+
+```csharp
+// Band 1 holds elevations; band 2 holds their uncertainty.
+GeoTiffGrid tiff = GeoTiffReader.Read("path/to/survey.tif", ZPositive.Up, band: 1, uncertaintyBand: 2);
+Console.WriteLine($"Uncertainty: band {tiff.UncertaintyBand} ({tiff.UncertaintyBandDescription}), {tiff.UncertaintySampleType}");
+```
+
+The uncertainty band has its own sample type, GDAL scale, offset and unit,
+and is converted to metres as depths are, but the `ZPositive` doesn't apply
+to it. NaN or `GDAL_NODATA` is `float.NaN` in the grid and the fill value
+in the dataset, as is every cell without a depth. Other values are kept as
+read, negative ones included: `S102DatasetWriter.Encode` refuses a negative
+uncertainty (`ArgumentException`), so check them first to report them
+against the band, as `s100 s102 convert` does. An uncertainty band equal to
+the depth band throws `ArgumentException`. In an interleaved file both bands
+come from one decoding of each strip or tile; in a planar file each band's
+blocks are decoded in turn.
+
+What the reader handles:
+
+| Area | Read | Refused |
+|---|---|---|
+| Container | Classic TIFF and BigTIFF, little- and big-endian; the first image | |
+| Layout | Strips or tiles; one band, or any band of an interleaved (`PlanarConfiguration` 1) or planar (2) file | A multi-band file without a band (`NotSupportedException`); interleaved samples that aren't whole bytes, or of different sizes with a predictor |
+| Compression | None, LZW (5), Deflate (8, 32946), PackBits (32773) | JPEG, LERC, Zstandard, WebP and the rest |
+| Predictor | 1, 2 (horizontal), 3 (floating point), across an interleaved pixel's samples as libtiff does | 3 with integer samples |
+| Samples | float16, float32, float64; signed and unsigned 8-, 16- and 32-bit integers, per band (`BitsPerSample` and `SampleFormat` per sample) | Other bit depths or complex samples in the chosen band |
+| Georeferencing | ModelPixelScale with one ModelTiepoint, or ModelTransformation | Rotation or shear, ground control points, a geocentric CRS |
+
+- **Origin.** `SurveyGrid` puts the origin on the south-west pixel's
+  centre (S-102 Ed 3.0.0 §4.4.1). For `GTRasterTypeGeoKey` `PixelIsArea`
+  (the default) a pixel spans raster coordinates (i, j) to (i + 1, j + 1),
+  so the tie point is a pixel corner and the centre is half a pixel in. For
+  `PixelIsPoint` the tie point is the pixel centre. For example, 2 m pixels,
+  3 rows, tie point (0, 0) → (500000, 4500000): the origin is (500001,
+  4499995) for `PixelIsArea` and (500000, 4499996) for `PixelIsPoint`.
+  North-first rows are flipped so row 0 is south; `GeoTiffGrid.RasterType`
+  says which applied.
+- **CRS.** `ProjectedCSTypeGeoKey` or `GeographicTypeGeoKey`, by
+  `GTModelTypeGeoKey`, gives `SurveyGrid.HorizontalCrs`; a user-defined
+  CRS (32767) gives `null`, and `HorizontalReferenceSystem` holds the keys.
+- **Vertical datum.** `VerticalCSTypeGeoKey` gives
+  `GeoTiffGrid.VerticalDatum` only for an EPSG tidal-datum CRS that names one
+  S-102 datum, such as 5866 (MLLW depth) or 5861 (LAT depth).
+  `VerticalAxis` is the CRS's direction (depth CRSs point down, height CRSs
+  up), so a caller can check the sign it gave; the reader doesn't use it.
+- **Values.** NaN or the `GDAL_NODATA` value (tag 42113, which applies to
+  every band) has no depth. The chosen band's GDAL scale and offset in
+  `GDAL_METADATA` (items whose zero-based `sample` is the band's, or with
+  no `sample`) are applied, and its description is
+  `GeoTiffGrid.BandDescription`. Values in feet (`VerticalUnitsGeoKey` 9002
+  or 9003, or the band's GDAL unit type) are converted to metres. With no unit stated, values are taken as metres.
+- **Memory.** Pixels are decoded one strip or tile at a time into the
+  `float` grid, so memory is the grid plus one block. A grid larger than
+  `SurveyGrid.MaxCells` is refused.
+
+A malformed or ungeoreferenced TIFF throws `GridFileFormatException`; a
+feature outside the table throws `NotSupportedException`.
+
 ## Main types
 
 - **`S102Dataset`**: the dataset, with its horizontal CRS, vertical datum and
@@ -51,10 +356,32 @@ grid, see [Reading product data](../../docs/reading-product-data.md).
     specification, the grid extent and `HorizontalCrsEpsg` (for UTM
     reprojection). It reads only the georeferencing attributes, not the
     `depth` and `uncertainty` values.
+  - The extent is the area the cells cover. Grid points are cell centres
+    (`dataOffsetCode` 5, S-102 Ed 3.0.0 §4.4.1), so it runs from
+    `origin − spacing / 2` to `origin + (numPoints − 0.5) × spacing` on each
+    axis: the grid envelope of §4.2.1.1.6 and the box the writer puts in the
+    instance bounding box. `ReadMetadata`, `S102CoverageSource.Metadata.NativeExtent`
+    and the catalog's dataset bounds all report it. It's in the dataset's
+    CRS, so metres for a UTM grid.
 - **`BathymetryCoverage`** and **`BathymetryValue`**: a grid and its values.
+  `BathymetryCoverage.CellExtent` is the extent above for one coverage.
   `BathymetryCoverage.GroupPath` is the HDF5 path of the coverage, such as
   `/BathymetryCoverage/BathymetryCoverage.01`. Validation findings use it as
   `RelatedFeatureId`.
+- **`S102DatasetWriter`** (`EncDotNet.S100.Datasets.S102.Writing`): encodes
+  an `S102Dataset` as S-102 Edition 3.0.0 HDF5. See
+  [Write a dataset](#write-a-dataset).
+- **`S102HorizontalCrs`**: the horizontal CRSs S-102 Ed 3.0.0 Table 5-1
+  allows (`IsAllowed`), the WGS 84 CRS matching a NAD83 or ETRS89 one
+  (`Wgs84Equivalent`), and CRS names for messages. The writer and rule
+  `S102-R-3.1` both use it.
+- **`BagReader`** and **`BagSurface`** (`EncDotNet.S100.Datasets.S102.Bag`):
+  read a single-resolution BAG and map it to an `S102Dataset`. See
+  [Convert a BAG](#convert-a-bag).
+- **`SurveyGrid`** and its readers (`EncDotNet.S100.Datasets.S102.Grids`):
+  `EsriAsciiGridReader`, `XyzReader`, `SoundingBinner` and `GeoTiffReader`.
+  See [Convert an ESRI ASCII grid or XYZ points](#convert-an-esri-ascii-grid-or-xyz-points)
+  and [Convert a GeoTIFF](#convert-a-geotiff).
 - **`S102CoverageSource`**: the `ICoverageSource` for the coverage pipeline.
   See [Downsampling](#downsampling).
 - **`S102PortrayalCatalogue`**: the coverage portrayal catalogue that shades
@@ -142,7 +469,7 @@ foreach (var finding in report.Findings)
 |---------|----------|--------|
 | `S102-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. |
 | `S102-R-2.1` | Error | The fill value in `Depth` and `Uncertainty` is exactly `1_000_000f`. `NaN` and ±`Infinity` aren't allowed as substitutes. |
-| `S102-R-3.1` | Warning | `HorizontalCRS`, when set, is a recognised EPSG code: 4326, 4269 or a WGS 84 UTM zone. |
+| `S102-R-3.1` | Warning | `HorizontalCRS`, when set, is a CRS from S-102 Ed 3.0.0 Table 5-1: 4326, a WGS 84 UTM zone (32601 to 32660, 32701 to 32760) or WGS 84 UPS (5041, 5042), the CRSs `S102DatasetWriter` writes. A file on another CRS, such as NAD83, is still read. |
 | `S102-R-3.2` | Warning | `IssueDate`, when set, is an ISO 8601 date or date-time, basic (`20260902`) or extended (`2026-09-02`). |
 | `S102-R-3.3` | Warning | `IssueTime`, when set, is an ISO 8601 time of day, basic (`105406+0000`) or extended (`10:54:06Z`). |
 | `S102-R-4.1` | Error | Each coverage's origin is valid in `HorizontalCRS`: latitude in [-90, 90] and longitude in [-180, 180] when geographic; within UTM easting and northing bounds, and reprojectable to WGS 84, when projected. |

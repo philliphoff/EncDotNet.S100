@@ -1432,11 +1432,9 @@ defined" for it.
 - Findings with a location are also marked on the map, colored by severity, so
   you can see clusters without scrolling the list.
 
-S-57 datasets are checked twice: once against the raw S-57 records (such as
-whether DSID and DSPM are present, and `M_COVR` coverage), then with the S-101
-rules against the translated data. Findings from the second check are prefixed
-`S101-as-S57/`, so you can tell whether a problem is in the S-57 input or in
-the translation.
+S-57 datasets are checked against the IHO S-58 checks on the S-57 cell itself
+(rule IDs `S58-<check>`), such as the `DSID` and `DSPM` fields, the chain-node
+topology, the skin of the earth and the attributes each object class needs.
 
 ## Measure and plan routes
 

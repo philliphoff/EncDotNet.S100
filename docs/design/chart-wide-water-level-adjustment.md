@@ -300,7 +300,8 @@ the dataset, station or grid, the time or period, and the datum status.
 Outside the footprint the chart is charted, and the basis says so.
 
 As built in phase 3a, the line is the merged edge of the source's footprint
-(each grid's node extent and a 10 km disc round each station), drawn
+(each grid's cells, half a spacing past its outer nodes, and a 10 km
+disc round each station), drawn
 dash-dot in teal (artboard B4) on the viewer's overlay band. It doesn't yet
 leave out masked nodes or areas refused for datum, draw station cell edges,
 or select to show the basis; the **DEPTHS** flyout lists the sources that

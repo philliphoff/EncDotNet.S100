@@ -42,10 +42,11 @@ Don't commit the `.xlsx`: it is an IHO publication.
 
 ## Scripts
 
-- `s158_xlsx.py` reads an S-158 check-list workbook into plain facts: the
-  check sheet's data columns, found by header text, plus sheet and edition
-  helpers and C# literal helpers. It isn't specific to S-101, so other
-  S-158 part generators can import it.
+The workbook reader is shared with the S-158:100 generator and lives in
+[`tools/s158-xlsx/s158_xlsx.py`](https://github.com/philliphoff/EncDotNet.S100/blob/main/tools/s158-xlsx/s158_xlsx.py). It reads a
+check sheet's data columns, found by header text, plus sheet and edition
+helpers and C# literal helpers.
+
 - `generate_cs.py` holds the S-101 parts: the `S101Checks` sheet with its
   `S-58 Check(s)` column, the eight linked tables and the Feature Catalogue
   name matching.

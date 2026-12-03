@@ -1,6 +1,7 @@
 using System.Globalization;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Pipelines.Coverage;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.Pipelines.Navigation;
@@ -60,7 +61,7 @@ internal sealed class PassageGrid
         Columns = columns;
         _toNative = toNative;
         _toWgs84 = toWgs84;
-        _centerX = originX + (columns * spacingX / 2);
+        _centerX = originX + ((columns - 1) * spacingX / 2);
     }
 
     /// <summary>The latitude (or northing) of the first row.</summary>
@@ -85,17 +86,29 @@ internal sealed class PassageGrid
     public bool IsGeographic => _toNative is null;
 
     /// <summary>
-    /// The grid's own extent, from the first row and column to one spacing
-    /// past the last, in degrees (longitudes possibly beyond ±180°); <c>null</c>
-    /// for a projected grid.
+    /// The grid's own extent, the cells centred on its grid points: half a
+    /// spacing outside the first and last row and column, in degrees
+    /// (longitudes possibly beyond ±180°); <c>null</c> for a projected grid.
     /// </summary>
-    public BoundingBox? GeographicExtent => IsGeographic
-        ? new BoundingBox(
-            Math.Min(OriginY, OriginY + (Rows * SpacingY)),
-            Math.Min(OriginX, OriginX + (Columns * SpacingX)),
-            Math.Max(OriginY, OriginY + (Rows * SpacingY)),
-            Math.Max(OriginX, OriginX + (Columns * SpacingX)))
-        : null;
+    public BoundingBox? GeographicExtent
+    {
+        get
+        {
+            if (!IsGeographic)
+            {
+                return null;
+            }
+
+            return CellExtent;
+        }
+    }
+
+    /// <summary>
+    /// The grid's own extent in its native axes: half a spacing outside the
+    /// first and last row and column (<see cref="GridMetadata.GetCellExtent"/>),
+    /// with <c>Y</c> as latitude and <c>X</c> as longitude.
+    /// </summary>
+    public BoundingBox CellExtent => GridMetadata.GetCellExtent(OriginY, OriginX, SpacingY, SpacingX, Rows, Columns);
 
     /// <summary>
     /// Builds the lookup for one grid, from its georeferencing as encoded.
@@ -170,41 +183,31 @@ internal sealed class PassageGrid
     }
 
     /// <summary>
-    /// The cell containing a WGS-84 position, flooring from the origin as
-    /// S-102 cells do; <c>null</c> outside the grid.
+    /// The cell containing a WGS-84 position; <c>null</c> outside the grid.
     /// </summary>
+    /// <remarks>
+    /// Every grid point stands for the cell around it: S-102 grid points are
+    /// cell centres (S-102 Ed 3.0.0 §4.4.1, Figure 4-5; <c>dataOffsetCode</c>
+    /// 5), and an S-104 or S-111 grid point represents a neighbourhood half a
+    /// cell in each direction (S-104 Ed 2.0.0 §7.9.1, S-111 Ed 2.0.0 §7.9).
+    /// So a cell runs half a spacing either side of its grid point, the outer
+    /// cells reach half a spacing past the outer grid points
+    /// (<c>GridMetadata.CellExtent</c>), and the cell is that of the nearest
+    /// grid point. This is the cell the renderers draw under the position.
+    /// A position on the boundary between two cells is in the one further
+    /// from the origin.
+    /// </remarks>
     /// <param name="latitude">The latitude.</param>
     /// <param name="longitude">The longitude, in any frame.</param>
     /// <returns>The row and column, or <c>null</c>.</returns>
     public (int Row, int Column)? FindCell(double latitude, double longitude)
     {
         var (x, y) = ToGrid(latitude, longitude);
-        var row = (int)Math.Floor((y - OriginY) / SpacingY);
-        var column = (int)Math.Floor((x - OriginX) / SpacingX);
-        return row >= 0 && row < Rows && column >= 0 && column < Columns ? (row, column) : null;
-    }
-
-    /// <summary>
-    /// The node nearest a WGS-84 position inside the grid's node extent, as
-    /// S-104 and S-111 grids are read; <c>null</c> outside it.
-    /// </summary>
-    /// <param name="latitude">The latitude.</param>
-    /// <param name="longitude">The longitude, in any frame.</param>
-    /// <returns>The row and column, or <c>null</c>.</returns>
-    public (int Row, int Column)? FindNearestNode(double latitude, double longitude)
-    {
-        var (x, y) = ToGrid(latitude, longitude);
-        var maxY = OriginY + ((Rows - 1) * SpacingY);
-        var maxX = OriginX + ((Columns - 1) * SpacingX);
-        if (y < Math.Min(OriginY, maxY) || y > Math.Max(OriginY, maxY)
-            || x < Math.Min(OriginX, maxX) || x > Math.Max(OriginX, maxX))
-        {
-            return null;
-        }
-
-        return (
-            Math.Clamp((int)Math.Round((y - OriginY) / SpacingY), 0, Rows - 1),
-            Math.Clamp((int)Math.Round((x - OriginX) / SpacingX), 0, Columns - 1));
+        var rowIndex = Math.Floor(((y - OriginY) / SpacingY) + 0.5);
+        var columnIndex = Math.Floor(((x - OriginX) / SpacingX) + 0.5);
+        return rowIndex >= 0 && rowIndex < Rows && columnIndex >= 0 && columnIndex < Columns
+            ? ((int)rowIndex, (int)columnIndex)
+            : null;
     }
 
     /// <summary>A node's position in WGS-84, with its longitude in −180…180.</summary>

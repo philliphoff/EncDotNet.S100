@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using System.Globalization;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.S101;
+using EncDotNet.S100.Datasets.S57.Validation;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Specifications;
 using EncDotNet.S57;
@@ -280,8 +281,11 @@ public sealed partial class S101ToS57Translator
 
         public S57Document Run()
         {
-            var (soundingDatum, droppedSoundingDatums) = DatasetDatum("SoundingDatum", "3.9");
-            var (verticalDatum, droppedVerticalDatums) = DatasetDatum("VerticalDatumOfData", "3.10");
+            // §3.9: the reference sounding datum is the one the dataset's
+            // vertical CRS states (S-101 §5.3). Heights have no dataset-level
+            // datum in S-101 (§5.1, note), so §3.10 has only the features.
+            var (soundingDatum, droppedSoundingDatums) = DatasetDatum("SoundingDatum", "3.9", "SDAT", _s101.SoundingVerticalDatum?.FeatureCatalogueCode);
+            var (verticalDatum, droppedVerticalDatums) = DatasetDatum("VerticalDatumOfData", "3.10", "VDAT", datasetDatum: null);
 
             PlanStructure();
             foreach (var feature in _s101.Features)
@@ -408,31 +412,41 @@ public sealed partial class S101ToS57Translator
 
         // §3.9 / §3.10: S-57 states a dataset's sounding and vertical datum once,
         // in DSPM, where S-101 covers the data with SoundingDatum and
-        // VerticalDatumOfData features. The commonest verticalDatum among them
-        // becomes the dataset's (the "default" Annex C lets a converter assign),
-        // and the features that carry it are not converted; the rest become
-        // M_SDAT / M_VDAT.
-        private (int? Datum, HashSet<uint> Dropped) DatasetDatum(string s101Class, string clause)
+        // VerticalDatumOfData features. A single such feature gives the
+        // dataset's datum and isn't converted. With several, the datum the
+        // dataset states elsewhere is the DSPM one (for soundings, its
+        // vertical CRS), or, failing that, the commonest verticalDatum among
+        // them (the "default" Annex C lets a converter assign); the features
+        // that carry it aren't converted and the rest become M_SDAT / M_VDAT.
+        // With none, the dataset-level datum stands alone. When nothing
+        // states a datum DSPM gets 0 and the diagnostics say so.
+        private (int? Datum, HashSet<uint> Dropped) DatasetDatum(string s101Class, string clause, string dspmSubfield, int? datasetDatum)
         {
-            var values = new List<(uint RecordId, string? Value)>();
+            var values = new List<(uint RecordId, int? Value)>();
             foreach (var feature in _s101.Features)
             {
                 if (ClassOf(feature) != s101Class) continue;
                 var tree = BuildTree(feature.Attributes, _s101.AttributeTypeCatalogue, _owner._bindings);
-                values.Add((feature.RecordId, tree.Find(n => n.Code == "verticalDatum")?.Value));
+                var text = tree.Find(n => n.Code == "verticalDatum")?.Value;
+                values.Add((feature.RecordId, int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) && v > 0 ? v : null));
             }
 
-            var dropped = new HashSet<uint>();
-            if (values.Count == 0) return (null, dropped);
+            var datum = values.Count switch
+            {
+                0 => datasetDatum,
+                1 => values[0].Value ?? datasetDatum,
+                _ => datasetDatum ?? values
+                    .Where(v => v.Value is not null)
+                    .GroupBy(v => v.Value)
+                    .OrderByDescending(g => g.Count())
+                    .ThenBy(g => g.Key)
+                    .FirstOrDefault()?.Key,
+            };
 
-            var commonest = values
-                .Where(v => !string.IsNullOrEmpty(v.Value))
-                .GroupBy(v => v.Value!, StringComparer.Ordinal)
-                .OrderByDescending(g => g.Count())
-                .FirstOrDefault()?.Key;
+            var dropped = new HashSet<uint>();
             foreach (var (recordId, value) in values)
             {
-                if (values.Count == 1 || value == commonest)
+                if (values.Count == 1 || (value is not null && value == datum))
                 {
                     dropped.Add(recordId);
                     _diagnostics?.RecordDroppedFeature(s101Class, clause);
@@ -440,7 +454,10 @@ public sealed partial class S101ToS57Translator
                 }
             }
 
-            return (int.TryParse(commonest, NumberStyles.Integer, CultureInfo.InvariantCulture, out var datum) ? datum : null, dropped);
+            if (datum is null)
+                _diagnostics?.RecordDatumNotStated(dspmSubfield, clause);
+
+            return (datum, dropped);
         }
 
         private string? ClassOf(S101FeatureRecord feature)
@@ -697,6 +714,7 @@ public sealed partial class S101ToS57Translator
                 if (pending.Removed) continue;
                 var rule = pending.Rule;
                 var bag = pending.Bag;
+                ApplyCheck2000(pending);
                 if (S101ToS57Rules.S57MandatoryAttributes.TryGetValue(rule.S57Acronym, out var mandatory))
                 {
                     foreach (var acronym in mandatory)
@@ -731,6 +749,38 @@ public sealed partial class S101ToS57Translator
                 if (_diagnostics is not null) _diagnostics.FeaturesWritten++;
             }
             return records;
+        }
+
+        // S-58 check 2000 (§3.5): a value S-58 doesn't allow on the object
+        // class is dropped, unless the Annex C clause for the source feature
+        // type tells producers to keep it and ignore the check 2000 error
+        // (§5.13, §6.14 and others); then the finding is recorded as expected.
+        private void ApplyCheck2000(PendingObject pending)
+        {
+            var objectClass = pending.Rule.S57Acronym;
+            var clause = S101ToS57AnnexCClauses.FeatureTypes.GetValueOrDefault(pending.Rule.S101Code);
+            for (int i = pending.Bag.Values.Count - 1; i >= 0; i--)
+            {
+                var (acronym, _, values) = pending.Bag.Values[i];
+                if (!S58Check2000.ByAttributeAndObjectClass.TryGetValue((acronym, objectClass), out var row) || row.AllValues)
+                    continue;
+
+                if (clause is not null && S101ToS57AnnexCCheck2000.Set.Contains((clause, acronym)))
+                {
+                    if (values.Any(v => S58Rules.DisallowedValues(row, v).Count > 0))
+                        _diagnostics?.ExpectedS58Findings.Add("2000", pending.LongName, acronym, $"S-65 Annex C §{clause}");
+                    continue;
+                }
+
+                var removed = values.RemoveAll(v =>
+                {
+                    if (S58Rules.DisallowedValues(row, v).Count == 0) return false;
+                    _diagnostics?.RecordCheck2000Dropped(objectClass, acronym, v);
+                    return true;
+                });
+                if (removed > 0 && values.Count == 0)
+                    pending.Bag.Values.RemoveAt(i);
+            }
         }
 
         // Turns the assembled values into ATTF and NATF attributes: a List

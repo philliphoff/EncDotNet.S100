@@ -6,8 +6,8 @@ namespace EncDotNet.S100.Datasets.S101.Tests.Validation;
 /// <summary>
 /// Tests for the parts of the S-101 rule pack that read nesting and geometry
 /// the way S-100 Part 10a encodes them: complex sub-attributes identified by
-/// their <c>PAIX</c> (S101-R-1.2), ring paths walked in their encoded
-/// orientation (S101-R-3.2), and the map location findings carry.
+/// their <c>PAIX</c> (S158-100-100_0004), ring paths walked in their encoded
+/// orientation (S158-100-100_0024), and the map location findings carry.
 /// </summary>
 public partial class S101ValidationTests
 {
@@ -77,7 +77,7 @@ public partial class S101ValidationTests
             attributeCatalogue: AttributeCatalogueWithFeatureName);
 
     // ---------------------------------------------------------------
-    // S101-R-1.2  sub-attributes are checked against their complex
+    // S158-100-100_0004  sub-attributes are checked against their complex
     // ---------------------------------------------------------------
 
     [Fact]
@@ -91,7 +91,7 @@ public partial class S101ValidationTests
 
         var report = S101DatasetRules.Default.Run(ViewOf(doc, BuildDecoderWithFeatureName()));
 
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S101-R-1.2");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S158-100-100_0004");
     }
 
     [Fact]
@@ -105,9 +105,9 @@ public partial class S101ValidationTests
 
         var report = S101DatasetRules.Default.Run(ViewOf(doc, BuildDecoderWithFeatureName()));
 
-        var finding = Assert.Single(report.Findings, f => f.RuleId == "S101-R-1.2");
+        var finding = Assert.Single(report.Findings, f => f.RuleId == "S158-100-100_0004");
         Assert.Contains("'name'", finding.Message);
-        Assert.Contains("not bound to that feature class", finding.Message);
+        Assert.Contains("doesn't bind", finding.Message);
     }
 
     [Fact]
@@ -119,8 +119,8 @@ public partial class S101ValidationTests
 
         var report = S101DatasetRules.Default.Run(ViewOf(doc, BuildDecoderWithFeatureName()));
 
-        var finding = Assert.Single(report.Findings, f => f.RuleId == "S101-R-1.2");
-        Assert.Contains("inside complex attribute 'featureName'", finding.Message);
+        var finding = Assert.Single(report.Findings, f => f.RuleId == "S158-100-100_0004");
+        Assert.Contains("inside 'featureName'", finding.Message);
     }
 
     [Fact]
@@ -133,9 +133,11 @@ public partial class S101ValidationTests
 
         var report = S101DatasetRules.Default.Run(ViewOf(doc, BuildDecoderWithFeatureName()));
 
-        var findings = report.Findings.Where(f => f.RuleId == "S101-R-1.2").ToList();
-        Assert.Equal(2, findings.Count);
-        Assert.All(findings, f => Assert.Contains("does not point at a complex attribute", f.Message));
+        // PAIX 1 points at a simple attribute (100_0004); PAIX 9 points past
+        // the last row (100_0073).
+        var finding = Assert.Single(report.Findings, f => f.RuleId == "S158-100-100_0004");
+        Assert.Contains("isn't a complex attribute", finding.Message);
+        Assert.Single(report.Findings, f => f.RuleId == "S158-100-100_0073");
     }
 
     [Fact]
@@ -145,7 +147,7 @@ public partial class S101ValidationTests
 
         var report = S101DatasetRules.Default.Run(ViewOf(doc, BuildDecoderWithFeatureName()));
 
-        var finding = Assert.Single(report.Findings, f => f.RuleId == "S101-R-1.2");
+        var finding = Assert.Single(report.Findings, f => f.RuleId == "S158-100-100_0004");
         Assert.NotNull(finding.Point);
         Assert.Equal(47.4, finding.Point!.Value.Latitude, 9);
         Assert.Equal(-122.6, finding.Point!.Value.Longitude, 9);
@@ -153,7 +155,7 @@ public partial class S101ValidationTests
     }
 
     // ---------------------------------------------------------------
-    // S101-R-3.2  orientation-aware ring walking
+    // S158-100-100_0024  orientation-aware ring walking
     // ---------------------------------------------------------------
 
     // A square ring p1 → p2 → p3 → p4 → p1 whose second edge is stored p3 → p2
@@ -214,7 +216,7 @@ public partial class S101ValidationTests
 
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
 
-        Assert.DoesNotContain(report.Findings, f => f.RuleId is "S101-R-3.2" or "S101-R-3.3");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId is "S158-100-100_0024" or "S158-100-100_0143");
     }
 
     [Fact]
@@ -241,8 +243,8 @@ public partial class S101ValidationTests
 
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
 
-        var finding = Assert.Single(report.Findings, f => f.RuleId == "S101-R-3.2");
-        Assert.Contains("not closed", finding.Message);
+        var finding = Assert.Single(report.Findings, f => f.RuleId == "S158-100-100_0024");
+        Assert.Contains("isn't closed", finding.Message);
         Assert.Equal(47.5, finding.Point!.Value.Latitude, 9);
         Assert.Equal(-122.5, finding.Point!.Value.Longitude, 9);
         var box = finding.BoundingBox!;
@@ -273,7 +275,7 @@ public partial class S101ValidationTests
 
         var report = S101DatasetRules.Default.Run(ViewOf(doc, BuildDecoder()));
 
-        var finding = Assert.Single(report.Findings, f => f.RuleId == "S101-R-1.2");
+        var finding = Assert.Single(report.Findings, f => f.RuleId == "S158-100-100_0004");
         Assert.Null(finding.Point);
         var box = finding.BoundingBox!;
         Assert.Equal(47.4, box.SouthLatitude, 9);

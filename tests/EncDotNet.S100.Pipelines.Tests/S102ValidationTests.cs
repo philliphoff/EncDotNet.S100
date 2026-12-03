@@ -1,5 +1,4 @@
 using EncDotNet.S100.Crs.ProjNet;
-using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.S102;
 using EncDotNet.S100.Datasets.S102.Validation;
 using EncDotNet.S100.Hdf5.PureHdf;
@@ -9,8 +8,7 @@ namespace EncDotNet.S100.Pipelines.Tests;
 
 /// <summary>
 /// Synthetic-fixture tests for the V-1 S-102 rule pack
-/// (<see cref="S102DatasetRules"/>) and the
-/// <see cref="ConcatReports"/> helper. No real HDF5 files
+/// (<see cref="S102DatasetRules"/>). No real HDF5 files
 /// required; every fixture is constructed in-memory.
 /// </summary>
 public class S102ValidationTests
@@ -127,26 +125,37 @@ public class S102ValidationTests
 
     // ----- R-3.1 -----
 
-    [Fact]
-    public void R3_1_Fires_On_Unknown_Epsg()
+    [Theory]
+    [InlineData(12345)]
+    [InlineData(4269)]
+    [InlineData(26918)]
+    [InlineData(25832)]
+    [InlineData(3857)]
+    public void R3_1_Fires_On_A_Crs_Outside_Table_5_1(int code)
     {
         var dataset = new S102Dataset
         {
-            HorizontalCRS = 12345,
+            HorizontalCRS = code,
             Coverages = new[] { MakeCoverage() },
         };
 
         var report = S102DatasetRules.Default.Run(dataset);
         var f = Assert.Single(report.Findings, x => x.RuleId == "S102-R-3.1");
         Assert.Equal(ValidationSeverity.Warning, f.Severity);
+        Assert.Contains("Table 5-1", f.Message, StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData(4326)]
-    [InlineData(4269)]
+    [InlineData(32601)]
     [InlineData(32630)]
+    [InlineData(32660)]
+    [InlineData(32701)]
     [InlineData(32750)]
-    public void R3_1_Does_Not_Fire_On_Known_Epsg(int code)
+    [InlineData(32760)]
+    [InlineData(5041)]
+    [InlineData(5042)]
+    public void R3_1_Does_Not_Fire_On_A_Table_5_1_Crs(int code)
     {
         var dataset = new S102Dataset
         {
@@ -485,89 +494,5 @@ public class S102ValidationTests
         var report = S102DatasetRules.Default.Run(dataset);
         var f = Assert.Single(report.Findings, x => x.RuleId == "S102-R-1.1");
         Assert.Equal("/BathymetryCoverage/BathymetryCoverage.01", f.RelatedFeatureId);
-    }
-
-    // ----- ConcatReports -----
-
-    [Fact]
-    public void ConcatReports_Rebadge_Keeps_Critical_Severity_And_ExpectedBy()
-    {
-        var a = new ValidationReport(
-            [new ValidationFinding { RuleId = "A-1", Severity = ValidationSeverity.Critical, Message = "first" }],
-            RulesEvaluated: 1,
-            RulesWithFindings: 1);
-        var b = new ValidationReport(
-            [new ValidationFinding
-            {
-                RuleId = "S58-2000",
-                Severity = ValidationSeverity.Error,
-                Message = "second",
-                ExpectedBy = "S-65 Annex C §4.8.10",
-            }],
-            RulesEvaluated: 1,
-            RulesWithFindings: 1);
-
-        var combined = ConcatReports.Concat(a, b, rebadgePrefix: "X/");
-
-        Assert.Equal(ValidationSeverity.Critical, combined.Findings[0].Severity);
-        Assert.Equal("X/S58-2000", combined.Findings[1].RuleId);
-        Assert.Equal("S-65 Annex C §4.8.10", combined.Findings[1].ExpectedBy);
-        Assert.Equal(new ValidationCounts(Critical: 1, Error: 0, Warning: 0, Info: 0, Expected: 1), combined.Counts);
-    }
-
-    [Fact]
-    public void ConcatReports_Sums_Counters_And_Preserves_Order()
-    {
-        var a = new ValidationReport(
-            [new ValidationFinding
-            {
-                RuleId = "A-1",
-                Severity = ValidationSeverity.Error,
-                Message = "first",
-            }],
-            RulesEvaluated: 2,
-            RulesWithFindings: 1);
-
-        var b = new ValidationReport(
-            [
-                new ValidationFinding { RuleId = "B-1", Severity = ValidationSeverity.Warning, Message = "second" },
-                new ValidationFinding { RuleId = "B-2", Severity = ValidationSeverity.Info, Message = "third" }],
-            RulesEvaluated: 3,
-            RulesWithFindings: 2);
-
-        var combined = ConcatReports.Concat(a, b);
-
-        Assert.Equal(5, combined.RulesEvaluated);
-        Assert.Equal(3, combined.RulesWithFindings);
-        Assert.Equal(new[] { "A-1", "B-1", "B-2" }, combined.Findings.Select(f => f.RuleId).ToArray());
-    }
-
-    [Fact]
-    public void ConcatReports_Rebadges_Second_Reports_Rule_Ids()
-    {
-        var a = new ValidationReport(
-            [new ValidationFinding
-            {
-                RuleId = "S57-R-1.1",
-                Severity = ValidationSeverity.Error,
-                Message = "from pre",
-            }],
-            RulesEvaluated: 1,
-            RulesWithFindings: 1);
-
-        var b = new ValidationReport(
-            [new ValidationFinding
-            {
-                RuleId = "S101-R-2.1",
-                Severity = ValidationSeverity.Warning,
-                Message = "from translated",
-            }],
-            RulesEvaluated: 1,
-            RulesWithFindings: 1);
-
-        var combined = ConcatReports.Concat(a, b, rebadgePrefix: "S101-as-S57/");
-
-        Assert.Equal("S57-R-1.1", combined.Findings[0].RuleId);
-        Assert.Equal("S101-as-S57/S101-R-2.1", combined.Findings[1].RuleId);
     }
 }

@@ -216,16 +216,10 @@ public abstract class WeatherGridProcessorBase :
     {
         ArgumentNullException.ThrowIfNull(gridSet);
         ArgumentNullException.ThrowIfNull(times);
-        var grid = gridSet.Grid;
-        double halfLat = grid.SpacingLatitudinal / 2, halfLon = grid.SpacingLongitudinal / 2;
         return new DatasetMetadata
         {
             Spec = spec,
-            Extent = new BoundingBox(
-                Math.Max(-90, grid.OriginLatitude - halfLat),
-                grid.OriginLongitude - halfLon,
-                Math.Min(90, grid.OriginLatitude + (grid.Rows - 1) * grid.SpacingLatitudinal + halfLat),
-                grid.OriginLongitude + (grid.Columns - 1) * grid.SpacingLongitudinal + halfLon),
+            Extent = gridSet.Grid.Extent,
             HorizontalCrsEpsg = 4326,
             TimeCoverage = times.Count == 0 ? null : new TimeCoverage(times.Min(), times.Max()),
         };

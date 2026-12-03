@@ -141,19 +141,14 @@ internal static class CoverageLayerLowering
             return null;
 
         // Sampled grid nodes are cell centres. Derive the native bounds from the
-        // sampled metadata and add the half-cell pad before reprojection so a
-        // viewport subset is neither stretched to the source extent nor clipped
-        // through its outer cells.
-        double xEnd = metadata.OriginLongitude
-            + (metadata.NumColumns - 1) * metadata.SpacingLongitudinal;
-        double yEnd = metadata.OriginLatitude
-            + (metadata.NumRows - 1) * metadata.SpacingLatitudinal;
-        double halfCellX = Math.Abs(metadata.SpacingLongitudinal) / 2.0;
-        double halfCellY = Math.Abs(metadata.SpacingLatitudinal) / 2.0;
-        double minX = Math.Min(metadata.OriginLongitude, xEnd) - halfCellX;
-        double maxX = Math.Max(metadata.OriginLongitude, xEnd) + halfCellX;
-        double minY = Math.Min(metadata.OriginLatitude, yEnd) - halfCellY;
-        double maxY = Math.Max(metadata.OriginLatitude, yEnd) + halfCellY;
+        // sampled metadata, half a cell outside the outer nodes, before
+        // reprojection so a viewport subset is neither stretched to the source
+        // extent nor clipped through its outer cells.
+        var cells = metadata.CellExtent;
+        double minX = cells.WestLongitude;
+        double maxX = cells.EastLongitude;
+        double minY = cells.SouthLatitude;
+        double maxY = cells.NorthLatitude;
 
         var crs = coverage.Georeferencer.CRS;
         var nativeToWgs84 = crsTransformFactory.Create(crs, "EPSG:4326");

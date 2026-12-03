@@ -103,7 +103,7 @@ public sealed class S101FeatureView
     /// <see cref="S101Document.FeatureTypeCatalogue"/> — for example
     /// <c>"DepthArea"</c>. <c>null</c> when
     /// <see cref="S101FeatureRecord.FeatureTypeCode"/> does not appear
-    /// in the catalogue (the failure mode reported by <c>S101-R-1.1</c>).
+    /// in the catalogue (the failure mode reported by <c>S158-100-100_0149</c>).
     /// </summary>
     public string? FeatureTypeAcronym { get; }
 

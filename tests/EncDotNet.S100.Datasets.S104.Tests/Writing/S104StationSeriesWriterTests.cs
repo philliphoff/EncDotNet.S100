@@ -25,7 +25,9 @@ public sealed class S104StationSeriesWriterTests : IDisposable
         var read = WriteAndRead(dataset);
 
         Assert.Equal(2, read.Stations.Count);
-        Assert.Null(read.DataDynamicity);
+        Assert.Equal("110000Z", read.IssueTime);
+        Assert.Equal(2, read.DataDynamicity);
+        Assert.Equal(0.2, Assert.IsType<double>(read.WaterLevelTrendThreshold), 6);
         Assert.Null(read.TrendInterval);
         Assert.Equal(23, read.VerticalDatum);
         var a = read.Stations[0];
@@ -57,6 +59,9 @@ public sealed class S104StationSeriesWriterTests : IDisposable
         Assert.Equal(6499, root.Attributes["verticalCS"]);
         Assert.Equal(-1.2f, root.Attributes["westBoundLongitude"]);
         Assert.Equal(50.4f, root.Attributes["northBoundLatitude"]);
+        Assert.Equal("110000Z", root.Attributes["issueTime"]);
+        Assert.Equal(0.2f, root.Attributes["waterLevelTrendThreshold"]);
+        Assert.False(root.Attributes.ContainsKey("trendInterval"));
         var waterLevel = root.Groups["WaterLevel"];
         Assert.Equal(8, Convert.ToInt32(waterLevel.Attributes["dataCodingFormat"]));
         Assert.Equal(-0.5f, waterLevel.Attributes["minDatasetHeight"]);
@@ -66,6 +71,7 @@ public sealed class S104StationSeriesWriterTests : IDisposable
         Assert.Equal((ushort)3600, instance.Attributes["timeRecordInterval"]);
         Assert.Equal("20260301T120000Z", instance.Attributes["dateTimeOfFirstRecord"]);
         Assert.Equal("20260301T130000Z", instance.Attributes["dateTimeOfLastRecord"]);
+        Assert.Equal(2, Convert.ToInt32(instance.Attributes["dataDynamicity"]));
         Assert.Equal(["Group_001", "Group_002", "Positioning"], instance.Groups.Keys);
         Assert.Equal(["featureCode", "WaterLevel"], root.Groups["Group_F"].Datasets.Keys);
     }
@@ -108,6 +114,74 @@ public sealed class S104StationSeriesWriterTests : IDisposable
         Assert.Throws<ArgumentException>(() => S104StationSeriesWriter.Encode(Dataset()));
     }
 
+    public static TheoryData<string, string> MissingMandatoryAttributes() => new()
+    {
+        { "issueTime", "Table 12-1" },
+        { "waterLevelTrendThreshold", "Table 12-1" },
+        { "dataDynamicity", "Table 12-3" },
+    };
+
+    [Theory]
+    [MemberData(nameof(MissingMandatoryAttributes))]
+    public void Encode_RefusesADatasetWithoutAMandatoryAttribute(string attribute, string table)
+    {
+        var good = Dataset(Station("A", 50, 0, TimeSpan.FromHours(1), [1f], [0], null));
+        var dataset = new S104StationSeriesDataset
+        {
+            VerticalDatum = good.VerticalDatum,
+            IssueDate = good.IssueDate,
+            IssueTime = attribute == "issueTime" ? null : good.IssueTime,
+            WaterLevelTrendThreshold = attribute == "waterLevelTrendThreshold" ? null : good.WaterLevelTrendThreshold,
+            DataDynamicity = attribute == "dataDynamicity" ? null : good.DataDynamicity,
+            Stations = good.Stations,
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() => S104StationSeriesWriter.Encode(dataset));
+        Assert.Equal("dataset", exception.ParamName);
+        Assert.Contains($"requires {attribute}", exception.Message, StringComparison.Ordinal);
+        Assert.Contains(table, exception.Message, StringComparison.Ordinal);
+        Assert.Contains("S-104 Edition 2.0.0", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Encode_RefusesANegativeTrendThreshold()
+    {
+        var good = Dataset(Station("A", 50, 0, TimeSpan.FromHours(1), [1f], [0], null));
+        var dataset = new S104StationSeriesDataset
+        {
+            VerticalDatum = good.VerticalDatum,
+            IssueDate = good.IssueDate,
+            IssueTime = good.IssueTime,
+            WaterLevelTrendThreshold = -0.1,
+            DataDynamicity = good.DataDynamicity,
+            Stations = good.Stations,
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() => S104StationSeriesWriter.Encode(dataset));
+        Assert.Equal("dataset", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(9)]
+    public void Encode_RefusesADataDynamicityOutsideEdition2(int dataDynamicity)
+    {
+        var good = Dataset(Station("A", 50, 0, TimeSpan.FromHours(1), [1f], [0], null));
+        var dataset = new S104StationSeriesDataset
+        {
+            VerticalDatum = good.VerticalDatum,
+            IssueDate = good.IssueDate,
+            IssueTime = good.IssueTime,
+            WaterLevelTrendThreshold = good.WaterLevelTrendThreshold,
+            DataDynamicity = dataDynamicity,
+            Stations = good.Stations,
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() => S104StationSeriesWriter.Encode(dataset));
+        Assert.Equal("dataset", exception.ParamName);
+        Assert.Contains("Table 12-10", exception.Message, StringComparison.Ordinal);
+    }
+
     private S104StationSeriesDataset WriteAndRead(S104StationSeriesDataset dataset)
     {
         var path = Path.Combine(_directory, "stations.h5");
@@ -122,6 +196,9 @@ public sealed class S104StationSeriesWriterTests : IDisposable
     {
         VerticalDatum = verticalDatum,
         IssueDate = "20260301",
+        IssueTime = "110000Z",
+        WaterLevelTrendThreshold = 0.2,
+        DataDynamicity = 2,
         Stations = stations,
     };
 

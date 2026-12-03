@@ -1,3 +1,6 @@
+using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Pipelines.Coverage;
+
 namespace EncDotNet.S100.Datasets.S102;
 
 /// <summary>
@@ -48,6 +51,32 @@ public sealed class BathymetryCoverage
     /// (S-102 Edition 3.0.0 §3 tiling).
     /// </summary>
     public string? GroupPath { get; init; }
+
+    /// <summary>
+    /// The area the grid's cells cover, in the dataset's horizontal CRS:
+    /// half a spacing outside the outer grid points on each axis.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// S-102 grid points are cell centres (<c>dataOffsetCode</c> 5,
+    /// S-102 Ed 3.0.0 Table 10-4), and the grid origin is the south-western
+    /// grid point (§4.4.1, Figure 4-5), so the cells run from
+    /// <c>origin − spacing / 2</c> to
+    /// <c>origin + (numPoints − 1) × spacing + spacing / 2</c>. That is the
+    /// grid envelope of §4.2.1.1.6 and the box the instance bounding box
+    /// attributes (Table 10-6, 1a–1d) describe.
+    /// </para>
+    /// <para>
+    /// As with <c>CoverageMetadata.NativeExtent</c>, the
+    /// <see cref="BoundingBox"/> is a plain rectangle in native units:
+    /// northing and easting in metres for a projected (UTM or UPS) grid.
+    /// A negative spacing still gives south below north and west below east.
+    /// </para>
+    /// </remarks>
+    public BoundingBox CellExtent => GridMetadata.GetCellExtent(
+        OriginLatitude, OriginLongitude,
+        SpacingLatitudinal, SpacingLongitudinal,
+        NumPointsLatitudinal, NumPointsLongitudinal);
 
     /// <summary>
     /// Flat array of bathymetry values, ordered row-major.

@@ -56,6 +56,15 @@ S-104 Edition 2.0.0 file in data coding format 8 (time series at fixed
 stations), the layout the reader above reads back. It returns an HDF5 tree
 (`Hdf5WriteGroup`, in `EncDotNet.S100.Core`); `PureHdfWriter` writes it out.
 
+The dataset must give everything S-104 Edition 2.0.0 makes mandatory: an
+S-100 vertical datum code, data coding format 8, `IssueDate`, `IssueTime` and
+`WaterLevelTrendThreshold` (Table 12-1) and `DataDynamicity` (Table 12-3).
+`TrendInterval` is optional (default 60 minutes). The writer throws
+`ArgumentException`, naming the missing attribute and its table, when one is
+absent, and also when the threshold is negative or not a number, the data
+dynamicity isn't an Edition 2.0.0 code (1, 2, 3 or 5; hindcast, 4, was
+dropped), or the stations' times, values or positions are inconsistent.
+
 To write tide predictions for a station, `S104TidePredictions.CreateDataset`
 predicts the heights from the station's harmonic constituents and fills in the
 dataset:
@@ -103,8 +112,12 @@ A predicted dataset isn't an official product, and says so:
 - The heights are on the station's datum, written as the S-100 vertical datum
   code (`MLLW` is 12, `LAT` 23). A datum with no code, such as station datum,
   mean tide level or NAVD88, throws `ArgumentException`.
+- Its `issueTime` and `issueDate` are the `issuedUtc` you pass; the CLI
+  passes the time the predictions are generated.
 - Each trend compares the rise over an hour with 0.2 m, as NOAA's S-104 files
-  do: steady below it, otherwise increasing or decreasing.
+  do: steady below it, otherwise increasing or decreasing. The dataset
+  records this as `waterLevelTrendThreshold` 0.2 m/h and `trendInterval`
+  60 minutes.
 
 To write any `ITidePredictor`, such as a subordinate station's
 `SubordinateTidePredictor`, use the overload that takes the predictor, the
@@ -116,10 +129,136 @@ writes predictions this way from the station catalogue.
 PureHDF's writer needs runtime code generation, so writing works in a trimmed
 application but not under NativeAOT. Reading works under both.
 
+## Write a gridded dataset
+
+`S104GriddedWriter.Encode` turns an `S104Dataset` into an S-104 Edition 2.0.0
+file in data coding format 2 (regular grid), the layout the reader reads back.
+Each `WaterLevelCoverage` is one time step of the same grid. Like the station
+writer, it returns an `Hdf5WriteGroup` for `PureHdfWriter` to write.
+
+Edition 2.0.0 allows only format 2 for gridded water level: Table 10-1 says
+S-104 contains one format, regularly gridded data; Table 12-2 allows only
+`dataCodingFormat` 2; and Table 12-9 lists only `regularGrid`, with
+`irregularGrid` and `variableCellSize` not used. There's no writer for a
+curvilinear grid or mesh at its own points, as `S111UngeorectifiedGridWriter`
+does for currents: such water level is regridded first, on request, by
+`NetCdfWaterLevelGrid` (see the NetCdf README). (Annex D-2.1
+also names formats 3 and 7, which conflicts with those tables; this library
+follows the tables.)
+
+```csharp
+using EncDotNet.S100.Datasets.S104;
+using EncDotNet.S100.Datasets.S104.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
+
+var start = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+var coverages = Enumerable.Range(0, 24).Select(hour => new WaterLevelCoverage
+{
+    // The south-west node and the spacing, in degrees (EPSG:4326).
+    OriginLatitude = 50.0,
+    OriginLongitude = -1.5,
+    SpacingLatitudinal = 0.01,
+    SpacingLongitudinal = 0.01,
+    NumPointsLatitudinal = 100,
+    NumPointsLongitudinal = 150,
+    TimePoint = start.AddHours(hour),
+    // Your model's heights and trends, row-major and south row first:
+    // Values[row * 150 + column].
+    Values = HeightsAndTrendsAt(start.AddHours(hour)),
+}).ToList();
+
+var dataset = new S104Dataset
+{
+    VerticalDatum = 3,                        // S-100 code: mean sea level
+    IssueDate = "20260301",
+    IssueTime = "000000Z",
+    MethodWaterLevelProduct = "Hydrodynamic model forecast",
+    DataDynamicity = 5,                       // hydrodynamic forecast
+    WaterLevelTrendThreshold = 0.2,           // m/h
+    Coverages = coverages,
+};
+
+PureHdfWriter.Write(S104GriddedWriter.Encode(dataset), "104ZZ00EXAMPLE.h5");
+```
+
+The writer:
+
+- writes the root metadata (S-104 Ed 2.0.0 Table 12-1), `Group_F` (Table
+  10-3), the `WaterLevel` feature container with `axisNames`, the sequencing
+  rule and nearest-neighbour interpolation (Table 12-2), one `WaterLevel.01`
+  instance with the grid origin, spacing, number of points and record times
+  (Table 12-3), and a `Group_NNN` per time step with its `timePoint` and a
+  two-dimensional `values` compound of `waterLevelHeight` and
+  `waterLevelTrend`.
+- adds the `uncertainty` member to every step's values when any coverage has
+  `Uncertainties`; steps without them get the fill value −1.0.
+- writes a height that isn't a finite number, such as NaN for land in model
+  output, as the fill value −9999.0.
+- writes the dataset's `issueTime`, `waterLevelTrendThreshold` and
+  `dataDynamicity`, which Edition 2.0.0 makes mandatory, and its
+  `trendInterval` when it gives one (default 60 minutes).
+- writes the root and instance bounding boxes as the grid's cell extent:
+  half a spacing outside the outer grid points, rounded outward to 32-bit
+  floats and kept within latitudes −90 to 90 and longitudes −180 to 180.
+  Each grid point is the sample point of a neighbourhood half a cell in each
+  direction (§7.9.1), and this is the extent the reader reports.
+- writes no `dataOffsetCode`. §7.9.1 says it should not be encoded for data
+  at the grid points. Code 5 (barycentre of cell) is for data at the centres
+  of the cells between grid points, with a `values` array one row and one
+  column smaller than the number of points (§10.2.2.7, Note).
+
+It throws `ArgumentException`, naming the problem, when the dataset can't be
+encoded:
+
+- The data coding format isn't 2, the horizontal CRS isn't EPSG:4326 (or
+  unset), or there's no issue date.
+- A mandatory attribute is missing: `IssueTime` or `WaterLevelTrendThreshold`
+  (Table 12-1), or `DataDynamicity` (Table 12-3). The message names the
+  attribute and the table. The threshold must be zero or more and the data
+  dynamicity an Edition 2.0.0 code: 1, 2, 3 or 5 (Table 12-10). Hindcast (4)
+  was dropped in Edition 2.0.0; the reader still accepts it from older files,
+  but the writer refuses it.
+- The vertical datum isn't an S-100 vertical datum code. The writer never
+  guesses a datum.
+- The coverages aren't all on one grid with a positive spacing inside
+  latitudes −90 to 90 and longitudes −180 to 180, or one doesn't have a value
+  (and an uncertainty, when given) per node.
+- The times aren't in UTC, in order and a uniform step of whole seconds apart,
+  at most 65,535 s.
+- A trend code is above 3, or a height is outside ±99.99 m.
+
+The file has one feature instance, so a dataset read from a file with several
+`WaterLevel.NN` instances on different grids can't be written back.
+
+### Derive trends
+
+A model gives heights but no trends. `S104WaterLevelTrends` derives them as
+`S104TidePredictions` does: the rise over `trendInterval` (60 minutes by
+default) is steady below `waterLevelTrendThreshold`, otherwise increasing or
+decreasing.
+
+```csharp
+// Before encoding: trends from consecutive heights, 0.2 m/h threshold.
+var withTrends = S104WaterLevelTrends.Derive(coverages, thresholdMetresPerHour: 0.2);
+```
+
+`Derive` uses the central difference between the steps before and after each
+one, and a one-sided difference at the ends or next to a missing height. A
+node with no height, or no neighbour with one, gets 0 (unknown), as does a
+dataset with one step. `FromNeighbours` works on one step and its neighbours,
+for a producer that keeps steps the dataset leaves out
+(`NetCdfWaterLevelConverter` uses the file's own neighbours when its step
+skips steps), and `Classify` classifies one rate. Readers never recompute
+trends; these are for writing. `NetCdfWaterLevelConverter` in
+`EncDotNet.S100.Datasets.Pipelines` builds a gridded dataset this way from
+NetCDF model output, and `s100 s104 convert` calls it (see
+[Command-line rendering](../../docs/cli.md#s104-convert)).
+
 ## Main types
 
 - **`S104Dataset`**: a gridded dataset, with its horizontal CRS, vertical
-  datum, data coding format and one coverage per time step.
+  datum, data coding format, trend threshold and interval, and one coverage
+  per time step.
 - **`S104DatasetReader`**: reads data coding formats 2 (regular grid), 1
   (time-major station series) and 8 (station-major station series).
   - For format 1, each `Group_NNN/timePoint` is the timestamp, including on
@@ -142,21 +281,46 @@ application but not under NativeAOT. Reading works under both.
   `RelatedFeatureId`.
 - **`S104StationSeriesDataset`** and **`WaterLevelStation`**: a station series
   and one station's name, heights and trends, with the dataset's
-  `DataDynamicity` and `TrendInterval` when it gives them.
+  `IssueTime`, `WaterLevelTrendThreshold`, `DataDynamicity` and
+  `TrendInterval` when it gives them.
 - **`S104StationSeriesWriter`** and **`S104TidePredictions`** (namespace
   `EncDotNet.S100.Datasets.S104.Writing`): write a station series, and turn
   tide predictions into one. See [Write a station series](#write-a-station-series).
+- **`S104GriddedWriter`** (namespace `EncDotNet.S100.Datasets.S104.Writing`):
+  writes a regular-grid dataset. See [Write a gridded dataset](#write-a-gridded-dataset).
+- **`S104WaterLevelTrends`** (namespace `EncDotNet.S100.Datasets.S104.Writing`):
+  derives `waterLevelTrend` codes from heights. See [Derive trends](#derive-trends).
 - **`S104TimeSeriesSampler`**: samples a regular-grid (format 2) dataset at a
   geographic position across its time steps. It returns an `S104TimeSeries`:
   the nearest cell and an `S104TimeSeriesPoint` per step with height and
   trend, in time order and optionally limited to a `from`/`to` range. It finds
   the nearest cell in the coverage's geographic coordinates (EPSG:4326 in
-  S-104 Ed 2.0.0) without reprojecting. Cells with the fill value report a
+  S-104 Ed 2.0.0) without reprojecting, out to half a spacing past the
+  outer grid points. Cells with the fill value report a
   `null` height. The MCP server's `sample` tool uses it for time
   windows.
 - **`S104CoverageSource`**: the `ICoverageSource` for the coverage pipeline.
   `AtTime` returns a copy at another time step without moving this one, so
   a pick at one time can run beside a render at another.
+  `Metadata.NativeExtent` is the area the grid's cells cover. Values are at
+  the grid points and the origin is the south-western point (S-104 Ed 2.0.0
+  §4.5.2), and each point stands for a neighbourhood half a cell in each
+  direction (§7.9.1). So the extent runs from `origin − spacing / 2` to
+  `origin + (numPoints − 0.5) × spacing` on each axis
+  (`GridMetadata.CellExtent`). `S104DatasetReader.ReadMetadata`, the processor's
+  metadata and the catalog's dataset bounds report the same box, and a pick
+  or `sample` finds the nearest grid point anywhere inside it.
+  `S104Dataset.DataOffsetCode` reports a `dataOffsetCode` from the
+  `WaterLevel` container or else an instance. Code 5 with a `values` array one
+  row and one column smaller than `numPointsLatitudinal` by
+  `numPointsLongitudinal` is the cell-centre form (§7.9.1; S-104 Ed 2.0.0
+  §10.2.2.7, Note): the reader reads the cell centres as the grid, with the
+  origin moved half a spacing north-east and one point fewer each way, and
+  sets `WaterLevelCoverage.PointsAtCellCentres`. The extent is then the declared grid
+  points' box. It checks the first time step's `values` shape without
+  reading the values. Any other code or shape is read
+  with the values at the grid points: the S-164 test datasets declare 5
+  with a value at every grid point, as S-102 does, so they read as before.
 - **`S104CoverageStyle`**: the SoundCharts portrayal of water level: the
   palette, station symbols, instruction builders, isoline interval and label
   formats. See [Portrayal](#portrayal).
@@ -284,8 +448,10 @@ foreach (var finding in report.Findings)
 
 | Rule ID | Severity | Checks |
 |---------|----------|--------|
-| `S104-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. |
+| `S104-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. A cell-centre grid (code 5, one row and one column fewer) passes, since the reader reads it at the cell centres. |
 | `S104-R-1.2` | Error | `DataCodingFormat` is a supported gridded format: 2 or 3. |
+| `S104-R-1.3` | Warning | `DataOffsetCode`, when set, is 1 (lower left) or 5 (barycentre of cell); other cell corners aren't allowed (Table 12-2 row 14). |
+| `S104-R-1.4` | Info | A grid that declares `DataOffsetCode` 5 has (`numPointsLatitudinal` − 1) × (`numPointsLongitudinal` − 1) values at the cell centres. One finding per instance read at its grid points instead; the S-164 test datasets and NOAA's S-104 files report it. |
 | `S104-R-2.1` | Warning | `Coverages` are in strictly increasing `TimePoint` order. One finding at the first violation. |
 | `S104-R-2.2` | Warning | The intervals between `TimePoint`s are within ±10% of the median interval. Skipped when there are fewer than three coverages. |
 | `S104-R-3.1` | Warning | `MethodWaterLevelProduct` is set when there's more than one coverage. |

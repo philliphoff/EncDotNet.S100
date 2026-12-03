@@ -30,6 +30,9 @@ public partial class S101ToS57TranslatorTests
         private readonly Dictionary<uint, S101InformationRecord> _information = new();
         private readonly List<S101FeatureRecord> _features = [];
 
+        // The verticalDatum code of the dataset's vertical CRS (CSID VDAT), if any.
+        public int? SoundingCrsDatum { get; set; }
+
         public uint Point(uint id, int y, int x)
         {
             _points[id] = new S101PointRecord { RecordId = id, Y = y, X = x };
@@ -162,6 +165,21 @@ public partial class S101ToS57TranslatorTests
         {
             Identification = new S101DatasetIdentification { DatasetName = "101TEST", DatasetReferenceDate = "2025-05-01", DatasetEdition = "3" },
             StructureInfo = new S101DatasetStructureInfo { CoordinateMultiplicationFactorX = 10_000_000, CoordinateMultiplicationFactorY = 10_000_000, CoordinateMultiplicationFactorZ = 10 },
+            CoordinateReferenceSystems = SoundingCrsDatum is { } datum
+                ?
+                [
+                    new S101CoordinateReferenceSystem { Index = 1, Type = 1, CoordinateSystemType = 1, Name = "WGS84", Identifier = "4326", Source = 2 },
+                    new S101CoordinateReferenceSystem
+                    {
+                        Index = 2,
+                        Type = 5,
+                        CoordinateSystemType = 3,
+                        Source = 255,
+                        Axes = [new S101CoordinateAxis(12, 4)],
+                        VerticalDatum = new S101VerticalDatum { Identifier = datum.ToString(System.Globalization.CultureInfo.InvariantCulture), Source = 2 },
+                    },
+                ]
+                : [],
             FeatureTypeCatalogue = _featureTypes,
             AttributeTypeCatalogue = _attributes,
             Points = _points,
@@ -570,6 +588,94 @@ public partial class S101ToS57TranslatorTests
         var mSdat = Assert.Single(result.FeatureRecords);
         Assert.Equal((int)S57ObjectCode.M_SDAT, (int)mSdat.ObjectCode);
         Assert.Equal(3, mSdat.RecordName.FeatureId);
+    }
+
+    [Fact]
+    public void SoundingDatum_NoFeatures_TakesTheVerticalCrsDatum()
+    {
+        var b = new DocumentBuilder { SoundingCrsDatum = 21 };
+        b.Feature("VerticalDatumOfData", (110, b.Point(1, 0, 0)), [R("verticalDatum", "16")]);
+        var diagnostics = new S101ToS57TranslationDiagnostics();
+
+        var result = new S101ToS57Translator().Translate(b.Build(), diagnostics);
+
+        Assert.Equal(21, result.DataSetParameters!.SoundingDatum);
+        Assert.Equal(16, result.DataSetParameters.VerticalDatum);
+        Assert.Empty(result.FeatureRecords);
+        Assert.Empty(diagnostics.DatumsNotStated);
+    }
+
+    [Fact]
+    public void SoundingDatum_SeveralFeatures_KeepsTheVerticalCrsDatumAndConvertsTheOthers()
+    {
+        // §3.9: with several features, those that differ from the vertical
+        // CRS datum become M_SDAT, even when they are the commonest.
+        var b = new DocumentBuilder { SoundingCrsDatum = 3 };
+        b.Feature("SoundingDatum", (110, b.Point(1, 0, 0)), [R("verticalDatum", "12")], fidn: 1);
+        b.Feature("SoundingDatum", (110, b.Point(2, 0, 0)), [R("verticalDatum", "12")], fidn: 2);
+        b.Feature("SoundingDatum", (110, b.Point(3, 0, 0)), [R("verticalDatum", "3")], fidn: 3);
+        var diagnostics = new S101ToS57TranslationDiagnostics();
+
+        var result = new S101ToS57Translator().Translate(b.Build(), diagnostics);
+
+        Assert.Equal(3, result.DataSetParameters!.SoundingDatum);
+        Assert.All(result.FeatureRecords, f => Assert.Equal((int)S57ObjectCode.M_SDAT, (int)f.ObjectCode));
+        Assert.Equal([1, 2], result.FeatureRecords.Select(f => (int)f.RecordName.FeatureId).Order());
+        Assert.Equal(1, diagnostics.DroppedFeatures[new S101FeatureDrop("SoundingDatum", "3.9")]);
+    }
+
+    [Fact]
+    public void SoundingDatum_SingleFeature_WinsOverTheVerticalCrsDatum()
+    {
+        // §3.9: a single feature isn't converted, so its datum is the cell's.
+        var b = new DocumentBuilder { SoundingCrsDatum = 21 };
+        b.Feature("SoundingDatum", (110, b.Point(1, 0, 0)), [R("verticalDatum", "23")]);
+
+        var result = new S101ToS57Translator().Translate(b.Build());
+
+        Assert.Equal(23, result.DataSetParameters!.SoundingDatum);
+        Assert.Empty(result.FeatureRecords);
+    }
+
+    [Fact]
+    public void SoundingDatum_SingleFeatureWithoutValue_FallsBackToTheVerticalCrsDatum()
+    {
+        var b = new DocumentBuilder { SoundingCrsDatum = 21 };
+        b.Feature("SoundingDatum", (110, b.Point(1, 0, 0)), []);
+
+        var result = new S101ToS57Translator().Translate(b.Build());
+
+        Assert.Equal(21, result.DataSetParameters!.SoundingDatum);
+        Assert.Empty(result.FeatureRecords);
+    }
+
+    [Fact]
+    public void Datums_NothingStated_AreZeroAndReported()
+    {
+        var diagnostics = new S101ToS57TranslationDiagnostics();
+
+        var result = new S101ToS57Translator().Translate(PointFeature("Landmark"), diagnostics);
+
+        Assert.Equal(0, result.DataSetParameters!.SoundingDatum);
+        Assert.Equal(0, result.DataSetParameters.VerticalDatum);
+        Assert.Equal(
+            [new S57DatumNotStated("SDAT", "3.9"), new S57DatumNotStated("VDAT", "3.10")],
+            diagnostics.DatumsNotStated);
+    }
+
+    [Fact]
+    public void VerticalDatum_IsNotTakenFromTheVerticalCrs()
+    {
+        // S-101 §5.1: the vertical CRS is for sounding depths only, so it
+        // says nothing about the datum of heights.
+        var b = new DocumentBuilder { SoundingCrsDatum = 21 };
+        b.Feature("Landmark", (110, b.Point(1, 0, 0)), []);
+        var diagnostics = new S101ToS57TranslationDiagnostics();
+
+        var result = new S101ToS57Translator().Translate(b.Build(), diagnostics);
+
+        Assert.Equal(0, result.DataSetParameters!.VerticalDatum);
+        Assert.Equal([new S57DatumNotStated("VDAT", "3.10")], diagnostics.DatumsNotStated);
     }
 
     [Fact]
