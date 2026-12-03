@@ -231,9 +231,16 @@ with both values missing (NaN) at a time is written as the fill value.
   metadata and the catalog's dataset bounds report the same box, and a pick
   or `sample` finds the nearest grid point anywhere inside it.
   `S111Dataset.DataOffsetCode` reports a `dataOffsetCode` from the
-  `SurfaceCurrent` container or an instance, but the grid is read the same
-  way whatever it is: the S-164 test datasets declare 5 with a value at every
-  grid point, as S-102 does, so the code doesn't move the points.
+  `SurfaceCurrent` container or else an instance. Code 5 with a `values` array one
+  row and one column smaller than `numPointsLatitudinal` by
+  `numPointsLongitudinal` is the cell-centre form (§7.9; S-104 Ed 2.0.0
+  §10.2.2.7, Note): the reader reads the cell centres as the grid, with the
+  origin moved half a spacing north-east and one point fewer each way, and
+  sets `SurfaceCurrentCoverage.PointsAtCellCentres`. The extent is then the declared grid
+  points' box. It checks the first time step's `values` shape without
+  reading the values, so deferred reads stay deferred. Any other code or shape is read
+  with the values at the grid points: the S-164 test datasets declare 5
+  with a value at every grid point, as S-102 does, so they read as before.
 - **`S111PortrayalCatalogue`**: the arrow portrayal. See
   [Portrayal](#portrayal).
 - **`S111SpeedBandReader`**: reads the nine speed bands and three scale
@@ -372,7 +379,9 @@ foreach (var finding in report.Findings)
 
 | Rule ID | Severity | Checks |
 |---------|----------|--------|
-| `S111-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. |
+| `S111-R-1.1` | Error | Each coverage's `Values.Length` equals `NumPointsLatitudinal × NumPointsLongitudinal`. A cell-centre grid (code 5, one row and one column fewer) passes, since the reader reads it at the cell centres. |
+| `S111-R-1.3` | Warning | `DataOffsetCode`, when set, is 1 (lower left) or 5 (barycentre of cell); other cell corners aren't allowed (Table 12-2 row 14). |
+| `S111-R-1.4` | Info | A grid that declares `DataOffsetCode` 5 has (`numPointsLatitudinal` − 1) × (`numPointsLongitudinal` − 1) values at the cell centres. One finding per instance read at its grid points instead; the S-164 test datasets and NOAA's S-104 files report it. |
 | `S111-R-2.1` | Warning | `Coverages` are in strictly increasing `TimePoint` order, and the intervals between them are within ±10% of the median interval. |
 | `S111-R-3.1` | Warning | `SurfaceCurrentDepth`, when set, is within 1500 m of its reference level. Depths below the sea surface are negative (`depthTypeIndex`). |
 | `S111-R-3.2` | Warning | `TypeOfCurrentData`, when set, is in the S-111 enumeration 1–6. |
@@ -384,6 +393,9 @@ foreach (var finding in report.Findings)
 | `S111-STATION-TIME` | Error | A station's explicit timestamps aren't strictly increasing. |
 | `S111-STATION-SPEED` | Error | A station has a negative or non-finite speed. |
 | `S111-STATION-DIRECTION` | Error | A station has a direction outside 0–360 degrees. |
+
+There's no `S111-R-1.2`: the `dataOffsetCode` rules take the same ids as the
+S-104 pack's, `R-1.3` and `R-1.4`.
 
 `S111DatasetProcessor` checks station series itself with the `S111-STATION-*`
 rules, because the rule pack works on gridded `S111Dataset`s. `S111-R-2.1`

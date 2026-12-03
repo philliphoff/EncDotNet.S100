@@ -294,6 +294,7 @@ public static class S104DatasetReader
             double spacingLon = instance.ReadRequiredDoubleAttribute("gridSpacingLongitudinal", "S-104", null, instancePath, spec);
             int numLat = (int)instance.ReadRequiredInt64Attribute("numPointsLatitudinal", "S-104", null, instancePath, spec);
             int numLon = (int)instance.ReadRequiredInt64Attribute("numPointsLongitudinal", "S-104", null, instancePath, spec);
+            AdoptCellCentres(wlGroup, instance, ref originLat, ref originLon, spacingLat, spacingLon, ref numLat, ref numLon);
 
             // Each grid point stands for the cell around it (S-104 Ed 2.0.0
             // §7.9.1), so the footprint is the outer cell edges, half a spacing
@@ -477,7 +478,7 @@ public static class S104DatasetReader
                 continue;
 
             var instance = wlGroup.OpenGroup(instanceName);
-            ReadInstance(instance, coverages, $"/WaterLevel/{instanceName}");
+            ReadInstance(wlGroup, instance, coverages, $"/WaterLevel/{instanceName}");
         }
 
         return coverages;
@@ -502,7 +503,7 @@ public static class S104DatasetReader
         _ => "unknown",
     };
 
-    private static void ReadInstance(IHdf5Group instance, List<WaterLevelCoverage> coverages, string instancePath)
+    private static void ReadInstance(IHdf5Group wlGroup, IHdf5Group instance, List<WaterLevelCoverage> coverages, string instancePath)
     {
         // S-100 Part 10c §10.2.1.2 — the grid-georef attributes are
         // required on every dcf2 WaterLevel.NN instance group.
@@ -513,6 +514,7 @@ public static class S104DatasetReader
         double spacingLon = instance.ReadRequiredDoubleAttribute("gridSpacingLongitudinal", "S-104", null, instancePath, spec);
         int numLat = (int)instance.ReadRequiredInt64Attribute("numPointsLatitudinal", "S-104", null, instancePath, spec);
         int numLon = (int)instance.ReadRequiredInt64Attribute("numPointsLongitudinal", "S-104", null, instancePath, spec);
+        bool cellCentres = AdoptCellCentres(wlGroup, instance, ref originLat, ref originLon, spacingLat, spacingLon, ref numLat, ref numLon);
 
         string? startSequence = instance.AttributeExists("startSequence")
             ? instance.ReadStringAttribute("startSequence")
@@ -541,6 +543,7 @@ public static class S104DatasetReader
                 SpacingLongitudinal = spacingLon,
                 NumPointsLatitudinal = numLat,
                 NumPointsLongitudinal = numLon,
+                PointsAtCellCentres = cellCentres,
                 StartSequence = startSequence,
                 GroupPath = instancePath,
                 TimePoint = timePoint,
@@ -901,13 +904,44 @@ public static class S104DatasetReader
     }
 
     /// <summary>
+    /// Moves an instance's grid onto its cell centres when it declares
+    /// <c>dataOffsetCode</c> 5 and its <c>values</c> arrays are one row and one
+    /// column smaller than its grid points (S-104 Ed 2.0.0 §10.2.2.7, Note; S-100
+    /// Part 10c Table 10c-10): the origin moves by half a spacing and each
+    /// count drops by one, so every value sits at a point standing for its
+    /// cell, as for any other grid. Any other shape, including a full-size
+    /// array with code 5, keeps the grid as declared.
+    /// </summary>
+    /// <returns><c>true</c> when the grid was moved onto the cell centres.</returns>
+    private static bool AdoptCellCentres(
+        IHdf5Group featureContainer,
+        IHdf5Group instance,
+        ref double originLat,
+        ref double originLon,
+        double spacingLat,
+        double spacingLon,
+        ref int numLat,
+        ref int numLon)
+    {
+        if (!Hdf5DataOffset.IsReducedCellCentreInstance(featureContainer, instance, numLat, numLon))
+            return false;
+
+        originLat += spacingLat / 2;
+        originLon += spacingLon / 2;
+        numLat--;
+        numLon--;
+        return true;
+    }
+
+    /// <summary>
     /// The <c>dataOffsetCode</c> of the feature container (S-104 Edition 2.0.0
     /// Table 12-2 row 14), or else of the first <c>WaterLevel.NN</c> instance
     /// that has one, or <c>null</c> when no group declares it.
     /// </summary>
     /// <remarks>
-    /// Read leniently and reported only: the grid is read the same way
-    /// whatever the code (see <see cref="S104Dataset.DataOffsetCode"/>).
+    /// Read leniently and reported as declared. The grid moves onto the cell
+    /// centres only for code 5 with a reduced <c>values</c> array
+    /// (see <see cref="S104Dataset.DataOffsetCode"/>).
     /// </remarks>
     private static int? ReadDataOffsetCode(IHdf5Group wlGroup)
     {
