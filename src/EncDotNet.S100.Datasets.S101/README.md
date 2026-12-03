@@ -296,9 +296,11 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 69 of the 71 Critical checks, check `101_0005`
-(Warning) and 46 of the 214 Error checks (see
-[depths and hazards](#error-checks-on-depths-and-hazards) and
-[tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures)). The spatial checks build the geometry with NetTopologySuite in the
+(Warning) and 64 of the 214 Error checks (see
+[depths and hazards](#error-checks-on-depths-and-hazards),
+[tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures)
+and [areas and lights](#error-checks-on-areas-and-lights)). The spatial
+checks build the geometry with NetTopologySuite in the
 cell's integer coordinates, with a tolerance of one unit (1/CMF, S-158:101
 §8).
 
@@ -405,6 +407,24 @@ that cross at more than about 6° share less than that.
 | `101_1300` | A SeparationZoneOrLine shares edges with one TrafficSeparationSchemeRoundabout and nothing else, two or more TrafficSeparationSchemeLanePart or DeepWaterRoutePart features, or a lane part and an InshoreTrafficZone, or a roundabout and a DeepWaterRoutePart or InshoreTrafficZone. |
 | `101_1301`, `101_1302` | A TrafficSeparationSchemeBoundary lies on the limit of a TrafficSeparationSchemeRoundabout or lane part, and not on the limit between a SeparationZoneOrLine and a roundabout, lane part or InshoreTrafficZone. |
 | `101_1303`, `101_1304`, `101_1305` | A TrafficSeparationSchemeCrossing shares edges with four or more lane parts or TwoWayRouteParts; neither a crossing nor a roundabout overlaps, contains or lies in a SeparationZoneOrLine. |
+
+#### Error checks on areas and lights
+
+The third batch is the 18 Error checks on regulated and restricted areas
+(S-101 DCEG §16, §17) and on lights (DCEG §19), all implemented. The light
+checks read each rhythm of a light: a `rhythmOfLight` of a LightAllAround,
+LightFogDetector or LightAirObstruction, or a `sectorCharacteristics` of a
+LightSectored.
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_1307`, `101_1309`, `101_1310` | A TerritorialSeaArea doesn't overlap, contain or lie in an ExclusiveEconomicZone; a reported anchorage (`categoryOfAnchorage` 15) is a point; a DumpingGround lies in DepthArea and UnsurveyedArea. |
+| `101_1314`, `101_1316` | A MarinePollutionRegulationsArea has an `information`, or an associated NauticalInformation has one; a RestrictedArea has a known `restriction`. |
+| `101_1322`, `101_1323`, `101_1325` | A `signalPeriod` is the sum of its `signalSequence` durations, on a light's rhythm or on the feature itself (a FogSignal); a fixed light (`lightCharacteristic` 1) has no `signalGroup`, `signalPeriod` or `signalSequence`; any other light has a known `signalGroup` and `signalPeriod`. As worded, `101_1325` also asks a continuous quick or very quick light (`lightCharacteristic` 4 or 5) for a period; most of its findings on real cells are those. |
+| `101_1326`, `101_1336` | A LightAllAround or LightFogDetector on a buoy (through StructureEquipment) has no `height`; a LightSectored with a `directionalCharacter` isn't on a buoy. |
+| `101_1327`, `101_1328`, `101_1330` | Horizontally or vertically disposed lights (`categoryOfLight` 19 or 20) give a `multiplicityOfFeatures.numberOfFeatures` above 1; an emergency light (17) shares its position with another LightAllAround or LightSectored; a major LightAllAround on land is equipment of a structure, or a structure feature lies at its position. |
+| `101_1333`, `101_1334`, `101_1335` | A light sector doesn't give both a directional `orientationValue` and a sector limit bearing. A directional LightSectored isn't a component, with a RecommendedTrack or NavigationLine, of an aggregation (any association ending in `Aggregation`; `101_1335` is the RangeSystemAggregation case): the track or line carries the orientation. |
+| `101_1338`, `101_1339` | Not every light sector is deliberately restricted (`lightVisibility` 6); a sector line is no longer than the sector's `valueOfNominalRange`. |
 
 The Error checks of the other DCEG sections aren't implemented yet. The
 `s100` CLI has no command that lists the checks;
