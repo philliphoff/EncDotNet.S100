@@ -182,21 +182,27 @@ public partial class S101ValidationTests
     // ---------------------------------------------------------------
 
     [Fact]
-    public void Default_RuleSet_Has_Ten_Rules()
+    public void Default_RuleSet_Has_Nine_Generic_Rules_And_The_S158_Checks()
     {
-        Assert.Equal(10, S101DatasetRules.Default.Rules.Count);
+        var rules = S101DatasetRules.Default.Rules;
+        Assert.Equal(9, rules.Count(r => r.RuleId.StartsWith("S101-", StringComparison.Ordinal)));
+        Assert.Equal(53, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
+        Assert.Equal(rules.Count, rules.Select(r => r.RuleId).Distinct().Count());
     }
 
     [Fact]
-    public void Clean_Dataset_Produces_No_Findings()
+    public void Clean_Dataset_Produces_No_Generic_Findings()
     {
+        // A bare fixture has no DataCoverage or NavigationalSystemOfMarks, which
+        // S-158:101 checks 101_1054 and 101_1056 report; the generic rules pass.
         var doc = Document(features: new[] { Feature(1) });
         var report = S101DatasetRules.Default.Run(ViewOf(doc, BuildDecoder()));
 
-        Assert.True(report.IsValid,
-            $"Expected no findings; got: {string.Join(", ", report.Findings.Select(f => f.RuleId + ": " + f.Message))}");
-        Assert.Equal(10, report.RulesEvaluated);
-        Assert.Equal(0, report.RulesWithFindings);
+        var generic = report.Findings.Where(f => f.RuleId.StartsWith("S101-", StringComparison.Ordinal)).ToList();
+        Assert.True(generic.Count == 0,
+            $"Expected no findings; got: {string.Join(", ", generic.Select(f => f.RuleId + ": " + f.Message))}");
+        Assert.Equal(S101DatasetRules.Default.Rules.Count, report.RulesEvaluated);
+        Assert.Equal(["S158-101-101_1054", "S158-101-101_1056"], report.Findings.Select(f => f.RuleId).Order());
     }
 
     // ---------------------------------------------------------------
@@ -277,11 +283,11 @@ public partial class S101ValidationTests
     }
 
     // ---------------------------------------------------------------
-    // S101-R-2.1  FOID uniqueness
+    // S158-101-101_0005  FOID uniqueness (was S101-R-2.1)
     // ---------------------------------------------------------------
 
     [Fact]
-    public void R2_1_Fires_Once_Per_Duplicate_With_First_As_Anchor()
+    public void Foid_Uniqueness_Fires_Once_Per_Duplicate_With_First_As_Anchor()
     {
         // Anchor (rcid 1) + two duplicates (rcid 2, 3) all share FOID 1:1.1
         var doc = Document(features: new[]
@@ -291,15 +297,16 @@ public partial class S101ValidationTests
             Feature(rcid: 3, agency: 1, fidn: 1, fids: 1),
         });
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
-        var foid = report.Findings.Where(f => f.RuleId == "S101-R-2.1").ToList();
+        var foid = report.Findings.Where(f => f.RuleId == "S158-101-101_0005").ToList();
         Assert.Equal(2, foid.Count);
+        Assert.All(foid, f => Assert.Equal(ValidationSeverity.Warning, f.Severity));
         Assert.All(foid, f => Assert.Equal("1:1.1", f.RelatedFeatureId));
         Assert.Contains(foid, f => f.Message.Contains("RCID 2") && f.Message.Contains("RCID 1"));
         Assert.Contains(foid, f => f.Message.Contains("RCID 3") && f.Message.Contains("RCID 1"));
     }
 
     [Fact]
-    public void R2_1_Passes_When_Foids_Are_Unique()
+    public void Foid_Uniqueness_Passes_When_Foids_Are_Unique()
     {
         var doc = Document(features: new[]
         {
@@ -308,7 +315,7 @@ public partial class S101ValidationTests
             Feature(3, fidn: 3),
         });
         var report = S101DatasetRules.Default.Run(ViewOf(doc));
-        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S101-R-2.1");
+        Assert.DoesNotContain(report.Findings, f => f.RuleId == "S158-101-101_0005");
     }
 
     // ---------------------------------------------------------------

@@ -6,29 +6,35 @@ using EncDotNet.S100.Validation;
 namespace EncDotNet.S100.Datasets.S101.Validation;
 
 /// <summary>
-/// The default <see cref="ValidationRuleSet{TModel}"/> of normative rules
-/// for an S-101 dataset, evaluated through the spec-vocabulary
-/// <see cref="S101DatasetView"/> façade. Rule identifiers follow
-/// <c>S101-R-{clause}</c> for normative rules and
-/// <c>S101-PROJ-{kind}</c> for projection-diagnostic surrogates.
+/// The default <see cref="ValidationRuleSet{TModel}"/> for an S-101 dataset,
+/// evaluated through the spec-vocabulary <see cref="S101DatasetView"/> façade:
+/// the IHO S-158:101 Ed 1.1.0 ENC validation checks this pack implements, and
+/// a few generic S-100 rules.
 /// </summary>
 /// <remarks>
 /// <para>
-/// This is the V-4 rule pack as defined in
-/// <c>docs/design/enc-validation-checks.md</c>. The pack reads from
-/// the thin façade introduced in the same PR (input model option (b),
-/// design §3.1); rules cite the relevant spec clause and the
-/// <c>s101-enc</c> skill review checklist item they implement.
+/// A rule that implements an S-158:101 check has the id <c>S158-101-</c> plus
+/// the check id (<c>S158-101-101_1226</c>), the severity of the check's class
+/// (Critical Error → <see cref="ValidationSeverity.Critical"/>, Error,
+/// Warning) and a <see cref="IValidationRule{TModel}.SourceCheck"/> citing the
+/// check and the S-101 clause it conforms to. The class comes from the
+/// generated catalogue (<c>S158Part101Checks</c>), so it can't drift. The
+/// finding messages are our own; the IHO check text isn't reproduced. See
+/// <c>docs/design/enc-validation-checks.md</c> §4.4.
 /// </para>
 /// <para>
-/// Per-finding payload conventions follow design §4.3:
-/// <list type="bullet">
-/// <item><description>S-101 feature findings — <c>RelatedFeatureId = "{agency}:{FIDN}.{FIDS}"</c></description></item>
-/// <item><description>Spatial record findings — <c>RelatedFeatureId = "surf:{RCID}"</c> / <c>"curve:{RCID}"</c> / <c>"point:{RCID}"</c></description></item>
-/// </list>
+/// The generic rules (<c>S101-R-*</c>) check catalogue resolution, attribute
+/// bindings, record references, rings and coordinate ranges; they have no
+/// S-158:101 counterpart. <c>S101-PROJ-PARSE</c> is a placeholder for reader
+/// diagnostics.
+/// </para>
+/// <para>
+/// Finding payloads: a feature finding has <c>RelatedFeatureId</c>
+/// <c>"{agency}:{FIDN}.{FIDS}"</c>; a spatial record finding has
+/// <c>"surf:{RCID}"</c>, <c>"curve:{RCID}"</c> or <c>"point:{RCID}"</c>.
 /// </para>
 /// </remarks>
-public static class S101DatasetRules
+public static partial class S101DatasetRules
 {
     /// <summary>
     /// <c>S101-R-1.1</c> — Every feature record's
@@ -171,52 +177,33 @@ public static class S101DatasetRules
             .Build();
 
     /// <summary>
-    /// <c>S101-R-2.1</c> — Feature Object Identifier (FOID) triples
-    /// (<c>producingAgency</c>, <c>FIDN</c>, <c>FIDS</c>) must be
-    /// unique across <see cref="S101DatasetView.Features"/>. Each
-    /// duplicate occurrence emits one finding; the first occurrence
-    /// is the anchor and is not flagged.
+    /// <c>S158-101-101_0005</c> (Warning; S-101 PS §4.4): Feature Object
+    /// Identifier triples (<c>producingAgency</c>, <c>FIDN</c>, <c>FIDS</c>)
+    /// are unique across <see cref="S101DatasetView.Features"/>. Each
+    /// duplicate emits one finding; the first occurrence is the anchor and
+    /// isn't flagged. Was <c>S101-R-2.1</c> (Error).
     /// </summary>
-    /// <remarks>
-    /// Spec reference: S-101 Edition 1.2.0 §6 / S-100 Part 10a §4.3.2
-    /// — the FOID composite key uniquely identifies a feature
-    /// instance within an exchange set. Implements the design
-    /// note §8.4 ("FOID uniqueness — one finding per duplicate;
-    /// first occurrence is the anchor") and the <c>s101-enc</c>
-    /// skill review checklist item "FOID uniqueness".
-    /// </remarks>
-    public static IValidationRule<S101DatasetView> FoidUniqueness { get; } =
-        ValidationRuleBuilder.RuleFor<S101DatasetView>("S101-R-2.1")
-            .WithDescription("Feature Object Identifier triples must be unique within the dataset.")
-            .WithSeverity(ValidationSeverity.Error)
-            .Yield((view, _) =>
+    public static IValidationRule<S101DatasetView> FoidUniqueness { get; } = Check(
+        "101_0005", "Feature object identifiers are unique within the dataset",
+        (view, rule) =>
+        {
+            var anchors = new Dictionary<string, S101FeatureView>(StringComparer.Ordinal);
+            var findings = new List<ValidationFinding>();
+            foreach (var f in view.Features)
             {
-                var datasetId = view.Raw.Identification.DatasetName;
-                var anchors = new Dictionary<string, S101FeatureView>(StringComparer.Ordinal);
-                var findings = new List<ValidationFinding>();
-                foreach (var f in view.Features)
+                var key = f.FoidKey;
+                if (anchors.TryGetValue(key, out var anchor))
                 {
-                    var key = f.FoidKey;
-                    if (anchors.TryGetValue(key, out var anchor))
-                    {
-                        findings.Add(new ValidationFinding
-                        {
-                            RuleId = "S101-R-2.1",
-                            Severity = ValidationSeverity.Error,
-                            Message = $"Duplicate FOID '{key}': feature RCID {f.Raw.RecordId} repeats the " +
-                                $"identifier first used by feature RCID {anchor.Raw.RecordId}.",
-                            DatasetId = datasetId,
-                            RelatedFeatureId = key,
-                        }.At(view.Locate(f)));
-                    }
-                    else
-                    {
-                        anchors[key] = f;
-                    }
+                    findings.Add(rule.Finding(view, f,
+                        $"Duplicate FOID '{key}': feature RCID {f.Raw.RecordId} repeats the identifier first used by feature RCID {anchor.Raw.RecordId}."));
                 }
-                return findings;
-            })
-            .Build();
+                else
+                {
+                    anchors[key] = f;
+                }
+            }
+            return findings;
+        });
 
     /// <summary>
     /// <c>S101-R-3.1</c> — Every spatial association on every feature
@@ -497,18 +484,30 @@ public static class S101DatasetRules
             })
             .Build();
 
-    /// <summary>The canonical default rule set for S-101 datasets.</summary>
-    public static ValidationRuleSet<S101DatasetView> Default { get; } = new(
+    /// <summary>
+    /// The canonical default rule set for S-101 datasets: the generic
+    /// <c>S101-R-*</c> rules, then the <c>S158-101-*</c> checks in check-id
+    /// order.
+    /// </summary>
+    /// <remarks>
+    /// Built on first use: the rules are declared across the partial files of
+    /// this class, whose static initializers run in no guaranteed order.
+    /// </remarks>
+    public static ValidationRuleSet<S101DatasetView> Default => LazyDefault.Value;
+
+    private static readonly Lazy<ValidationRuleSet<S101DatasetView>> LazyDefault = new(() => new(
+    [
         FeatureTypeResolves,
         AttributeBindingsValid,
-        FoidUniqueness,
         SpatialAssociationsResolve,
         SurfaceRingsClosed,
         CompositeCurveContinuity,
         EnumeratedAttributeDomain,
         CoordinatesInWgs84Range,
         InformationAssociationsResolve,
-        ParserDiagnosticPlaceholder);
+        ParserDiagnosticPlaceholder,
+        .. S158Part101Rules,
+    ]));
 
     /// <summary>
     /// Convenience wrapper around <see cref="ValidationRuleSet{T}.Run(T, ValidationContext?)"/>
@@ -607,7 +606,7 @@ public static class S101DatasetRules
         var relatedId = $"surf:{surface.RecordId}";
         var cmf = S101SpatialGeometry.EffectiveCmf(view.Raw.StructureInfo);
 
-        foreach (var pts in ResolveRings(view.Raw, surface))
+        foreach (var (pts, _) in S101SpatialGeometry.ResolveRings(view.Raw, surface))
         {
             if (pts is null) continue; // Dangling reference — R-3.1 territory.
 
@@ -645,50 +644,6 @@ public static class S101DatasetRules
                 });
             }
         }
-    }
-
-    /// <summary>
-    /// Resolves the rings of a surface to vertex paths. Each RIAS entry
-    /// references a curve or composite curve (S-100 Part 10a §4.3.3); its
-    /// path is walked in the entry's orientation, honouring each composite
-    /// component's own orientation. A ring is normally one entry, but an
-    /// encoding that spreads a ring over consecutive entries of the same
-    /// usage is accepted: entries accumulate into one path until it closes or
-    /// the usage changes. A <c>null</c> path marks a ring with a dangling
-    /// reference.
-    /// </summary>
-    private static IEnumerable<List<(int Y, int X)>?> ResolveRings(S101Document document, S101SurfaceRecord surface)
-    {
-        List<(int Y, int X)>? current = null;
-        bool dangling = false;
-        byte usage = 0;
-        foreach (var ra in surface.RingAssociations)
-        {
-            if (current is not null && ra.Usage != usage)
-            {
-                yield return dangling ? null : current;
-                current = null;
-            }
-
-            if (current is null)
-            {
-                current = new List<(int Y, int X)>();
-                dangling = false;
-                usage = ra.Usage;
-            }
-
-            if (!S101SpatialGeometry.AppendCurvePath(document, ra.RecordName, ra.RecordId, ra.Orientation == 2, current))
-                dangling = true;
-
-            if (!dangling && current.Count > 3 && current[0] == current[^1])
-            {
-                yield return current;
-                current = null;
-            }
-        }
-
-        if (current is not null)
-            yield return dangling ? null : current;
     }
 
     private static int CountDistinct(List<(int Y, int X)> pts)
@@ -743,6 +698,58 @@ public static class S101DatasetRules
             previousEnd = end;
             index++;
         }
+    }
+
+    /// <summary>
+    /// Builds the rule for S-158:101 check <paramref name="checkId"/>: id
+    /// <c>S158-101-{checkId}</c>, the severity of the check's class and a
+    /// source-check reference to the catalogue entry.
+    /// </summary>
+    private static IValidationRule<S101DatasetView> Check(
+        string checkId, string description, Func<S101DatasetView, CheckRule, IEnumerable<ValidationFinding>> evaluate)
+    {
+        var check = S158Part101Checks.Get(checkId);
+        var clause = $"S-101 {string.Join(", ", check.StandardsDocuments)} {check.ClauseReference}";
+        var rule = new CheckRule($"S158-101-{checkId}", Severity(check.Classification));
+        return ValidationRuleBuilder.RuleFor<S101DatasetView>(rule.RuleId)
+            .WithDescription($"{description} (S-158:101 Ed {S158Part101Edition} check {checkId}; {clause}).")
+            .WithSeverity(rule.Severity)
+            .WithSourceCheck(new ValidationCheckReference(S158Part101Standard, S158Part101Edition, checkId, clause))
+            .Yield((view, _) => evaluate(view, rule))
+            .Build();
+    }
+
+    private static ValidationSeverity Severity(S158CheckClassification classification) => classification switch
+    {
+        S158CheckClassification.CriticalError => ValidationSeverity.Critical,
+        S158CheckClassification.Error => ValidationSeverity.Error,
+        _ => ValidationSeverity.Warning,
+    };
+
+    /// <summary>A rule's id and severity, and the findings it writes.</summary>
+    private sealed record CheckRule(string RuleId, ValidationSeverity Severity)
+    {
+        /// <summary>A finding about a feature, located at its geometry.</summary>
+        public ValidationFinding Finding(S101DatasetView view, S101FeatureView feature, string message)
+            => Create(view, message, feature.FoidKey).At(view.Locate(feature));
+
+        /// <summary>A finding about a spatial record, located at its geometry.</summary>
+        public ValidationFinding SpatialFinding(S101DatasetView view, byte recordName, uint recordId, string message)
+            => Create(view, message, S101DatasetView.SpatialRelatedId(new S101SpatialAssociation(recordName, recordId, 1)))
+                .At(view.LocateSpatial(recordName, recordId));
+
+        /// <summary>A finding about the dataset as a whole.</summary>
+        public ValidationFinding DatasetFinding(S101DatasetView view, string message, S101FindingLocation location = default)
+            => Create(view, message, null).At(location);
+
+        private ValidationFinding Create(S101DatasetView view, string message, string? relatedId) => new()
+        {
+            RuleId = RuleId,
+            Severity = Severity,
+            Message = message,
+            DatasetId = view.Raw.Identification.DatasetName,
+            RelatedFeatureId = relatedId,
+        };
     }
 
     /// <summary>
