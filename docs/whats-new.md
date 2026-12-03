@@ -27,6 +27,17 @@ month. For package versions and release assets, see
   against its `expositionOfSounding` and the surrounding depth range. Their
   findings are Errors, not Critical; the other Error checks follow by
   section ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-58 data structure Errors.** `S58Rules` adds 40 of the 42 S-58 §3.1
+  Error checks and the last three §3.2 Errors it can run (502, 513, 555b):
+  duplicated edges, vertices and soundings, point pointers, masked lines,
+  date, sector, scale and depth ranges, straight tracks, features that must
+  lie on land or in water (LNDELV, SLOGRD, BUAARE, coastlines, `WATLEV`
+  1–5), recommended tracks clear of land and drying features, duplicate
+  features and collections, relationship loops and missing related
+  features, ASCII comments, meta values repeated on geo objects, and record
+  order. 94 (update pointers that change nothing) and 502 (cell files over
+  5 MB) run in `S58Rules.ExchangeSetRules`
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-58 product specification Errors.** `S58Rules` adds 43 of the 47 S-58
   §3.2 Error checks, reported as `Error`: rectangular `M_COVR` and `M_QUAL`
   cover of depth areas, COLOUR and COLPAT, empty attributes an object needs

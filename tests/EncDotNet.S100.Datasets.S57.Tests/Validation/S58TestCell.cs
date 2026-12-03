@@ -52,14 +52,20 @@ internal sealed class S58TestCell
     /// <summary>DSSI NALL, the NATF lexical level (0, ASCII).</summary>
     public int NatfLexicalLevel { get; set; }
 
+    /// <summary>DSID COMT.</summary>
+    public string Comment { get; set; } = string.Empty;
+
     private uint _nextFidn = 1;
 
     /// <summary>A cell that passes every implemented check.</summary>
     public static S58TestCell Conformant()
     {
         var cell = new S58TestCell();
+        // Soundings, then isolated nodes, then connected nodes (S-58 555b).
         cell.Vectors.AddRange(
         [
+            Sounding(22, 60, 60, 50),
+            Node(21, 50, 50, connected: false),
             Node(1, 0, 0),
             Node(2, 0, 100),
             Node(3, 100, 100),
@@ -68,8 +74,6 @@ internal sealed class S58TestCell
             Edge(12, 2, 3),
             Edge(13, 3, 4),
             Edge(14, 4, 1),
-            Node(21, 50, 50, connected: false),
-            Sounding(22, 60, 60, 50),
         ]);
         var square = new[] { Ptr(11, usage: 1), Ptr(12, usage: 1), Ptr(13, usage: 1), Ptr(14, usage: 1) };
         cell.Area(S57ObjectCode.M_COVR, 2, square, (Catcov, "1"));
@@ -101,6 +105,7 @@ internal sealed class S58TestCell
             DataStructure = DataStructure,
             AttfLexicalLevel = AttfLexicalLevel,
             NatfLexicalLevel = NatfLexicalLevel,
+            Comment = Comment,
         },
         DataSetParameters = new S57DataSetParameters
         {

@@ -174,7 +174,9 @@ public class S58ProductSpecificationRulesTests
         var errorChecks = S58Rules.Default.Rules
             .Select(r => r.SourceCheck?.CheckId)
             .OfType<string>()
-            .Where(id => S58Checks.ById[id] is { Section: "3.2", Class: S58CheckClass.Error });
+            .Where(id => S58Checks.ById[id] is { Section: "3.2", Class: S58CheckClass.Error })
+            // 513 and 555b have their fixtures in S58LogicalConsistencyRulesTests.
+            .Where(id => id is not ("513" or "555b"));
 
         Assert.Empty(errorChecks.Except(Cases.Keys));
     }

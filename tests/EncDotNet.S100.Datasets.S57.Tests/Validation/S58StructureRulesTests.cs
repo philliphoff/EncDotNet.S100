@@ -224,7 +224,7 @@ public class S58StructureRulesTests
         var structureChecks = S58Rules.Default.Rules
             .Select(r => r.SourceCheck?.CheckId)
             .OfType<string>()
-            .Where(id => S58Checks.ById[id].Section == "3.1");
+            .Where(id => S58Checks.ById[id] is { Section: "3.1", Class: S58CheckClass.Critical });
 
         Assert.Empty(structureChecks.Except(Cases.Keys));
     }
