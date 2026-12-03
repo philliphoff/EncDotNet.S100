@@ -6,6 +6,16 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-158:101 Error checks on depths and hazards.** `S101DatasetRules` now
+  implements the first batch of IHO S-158:101 Ed 1.1.0 Error checks: 31 of
+  the 34 on depths (S-101 DCEG §11) and on obstructions and hazards (DCEG
+  §13). They check soundings against the depth range of the area they lie
+  in, repeated sounding positions and survey techniques, swept areas, depth
+  contours on land, drying and awash surfaces in depth areas, hazards and
+  foul ground in water areas, and each rock, wreck and obstruction sounding
+  against its `expositionOfSounding` and the surrounding depth range. Their
+  findings are Errors, not Critical; the other Error checks follow by
+  section ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-58 product specification Errors.** `S58Rules` adds 43 of the 47 S-58
   §3.2 Error checks, reported as `Error`: rectangular `M_COVR` and `M_QUAL`
   cover of depth areas, COLOUR and COLPAT, empty attributes an object needs
