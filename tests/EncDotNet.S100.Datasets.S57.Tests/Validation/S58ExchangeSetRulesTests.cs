@@ -110,6 +110,40 @@ public sealed class S58ExchangeSetRulesTests
     }
 
     [Fact]
+    public void Update_that_leaves_spatial_pointers_unchanged_is_94()
+    {
+        var cell = Base();
+        var landmark = cell.FeatureRecords.Single(f => f.ObjectCode == S57ObjectCode.LNDMRK);
+        var modified = landmark with
+        {
+            UpdateInstruction = S57UpdateInstruction.Modify,
+            RecordVersion = 2,
+            Attributes = [],
+            NationalAttributes = [],
+            SpatialPointerControl = new S57FieldUpdateControl { UpdateInstruction = S57UpdateInstruction.Modify, Index = 1, Count = 1 },
+        };
+
+        AssertFinding("S58-94", Set(cell, Update(features: [modified])), UpdateName);
+    }
+
+    [Fact]
+    public void Cell_file_over_5_MB_is_502()
+    {
+        var set = Set(Base());
+        var large = new S58ExchangeSetFile(BaseName, set.Files[0].Entry, Base(), new byte[(5 * 1024 * 1024) + 1]);
+        set = new S58ExchangeSet
+        {
+            DirectoryName = set.DirectoryName,
+            HasCatalogueFile = true,
+            Catalogue = set.Catalogue,
+            CatalogueFieldTags = set.CatalogueFieldTags,
+            Files = [large],
+        };
+
+        AssertFinding("S58-502", set, BaseName);
+    }
+
+    [Fact]
     public void Update_number_that_isnt_the_extension_is_1021a()
     {
         var update = WithDsid(Update(), d => d with { UpdateNumber = "2" });

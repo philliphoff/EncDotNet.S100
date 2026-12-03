@@ -364,7 +364,52 @@ public static partial class S58Rules
         return findings;
     });
 
-    /// <summary>The §3.3 exchange-set rules, in check order.</summary>
+    /// <summary>
+    /// <c>S58-94</c> (E, §3.1): an update's FSPC and FSPT fields change the
+    /// spatial pointers of the feature they modify (S-57 Part 3 §8.4.2).
+    /// </summary>
+    public static IValidationRule<S58ExchangeSet> SpatialUpdatesChangeFeature { get; } = SetRule("94", (set, rule) =>
+    {
+        var findings = new List<ValidationFinding>();
+        foreach (var cell in set.Cells)
+        {
+            foreach (var (update, before, after) in UpdateSteps(cell))
+            {
+                if (after is null) continue;
+                foreach (var feature in update.Document!.FeatureRecords)
+                {
+                    if (feature.UpdateInstruction != S57UpdateInstruction.Modify || feature.SpatialPointerControl is null) continue;
+                    var id = feature.RecordName.RecordId;
+                    var from = before.FeatureRecords.FirstOrDefault(f => f.RecordName.RecordId == id);
+                    var to = after.FeatureRecords.FirstOrDefault(f => f.RecordName.RecordId == id);
+                    if (from is null || to is null || !SamePointers(from.SpatialPointers, to.SpatialPointers)) continue;
+                    findings.Add(rule.Finding(update.Name,
+                        $"Update {update.LeafName} has FSPC and FSPT fields for feature record {id} that leave its spatial pointers as they were.",
+                        to.LongName?.ToString()));
+                }
+            }
+        }
+        return findings;
+    });
+
+    /// <summary>
+    /// <c>S58-502</c> (E, §3.2): no data set file is larger than 5 MB
+    /// (5 × 2²⁰ bytes) (S-57 ENC PS §2.2).
+    /// </summary>
+    public static IValidationRule<S58ExchangeSet> CellFileSize { get; } = SetRule("502", (set, rule) =>
+        from file in set.Files
+        where file.UpdateNumber is not null && file.Exists
+        let length = file.ReadContent()?.LongLength ?? 0
+        where length > MaximumCellFileSize
+        select rule.Finding(file.Name, string.Create(CultureInfo.InvariantCulture,
+            $"{file.LeafName} is {length / 1048576.0:0.##} MB; a cell file may be at most 5 MB.")));
+
+    private const long MaximumCellFileSize = 5L * 1024 * 1024;
+
+    /// <summary>
+    /// The §3.3 exchange-set rules, in check order, then the file checks 94
+    /// (§3.1) and 502 (§3.2).
+    /// </summary>
     public static ValidationRuleSet<S58ExchangeSet> ExchangeSetRules
         => LazyInitializer.EnsureInitialized(ref _exchangeSetRules, () => new ValidationRuleSet<S58ExchangeSet>(
         [
@@ -386,13 +431,15 @@ public static partial class S58Rules
             BaseCellLimits,
             UpdateLimits,
             UpdateKeepsCoverage,
+            SpatialUpdatesChangeFeature,
+            CellFileSize,
         ]));
 
     private static ValidationRuleSet<S58ExchangeSet>? _exchangeSetRules;
 
     /// <summary>
     /// The per-cell rules that are about one file's own DSID and so are run on
-    /// each update file on its own: 531, 533, 534, 539 and 1522b.
+    /// each update file on its own: 531, 533, 534, 539, 1522b and 555b.
     /// </summary>
     public static ValidationRuleSet<S57Document> UpdateFileRules
         => LazyInitializer.EnsureInitialized(ref _updateFileRules, () => new ValidationRuleSet<S57Document>(
@@ -402,6 +449,7 @@ public static partial class S58Rules
             CancellationHoldsOnlyDsid,
             ApplicationProfile,
             UpdateApplicationDateOnUpdate,
+            UpdateFileDataOrder,
         ]));
 
     private static ValidationRuleSet<S57Document>? _updateFileRules;
@@ -484,6 +532,10 @@ public static partial class S58Rules
     private static bool SameLimits(CatalogueLimits a, CatalogueLimits b)
         => Math.Abs(a.South - b.South) < 1e-9 && Math.Abs(a.West - b.West) < 1e-9
             && Math.Abs(a.North - b.North) < 1e-9 && Math.Abs(a.East - b.East) < 1e-9;
+
+    private static bool SamePointers(IReadOnlyList<S57SpatialPointer> a, IReadOnlyList<S57SpatialPointer> b)
+        => a.Count == b.Count && a.Zip(b).All(p => S58Cell.Key(p.First.Name) == S58Cell.Key(p.Second.Name)
+            && p.First.Orientation == p.Second.Orientation && p.First.Usage == p.Second.Usage && p.First.Mask == p.Second.Mask);
 
     private static bool Same(S57LongName a, S57LongName b)
         => a.AgencyCode == b.AgencyCode && a.FeatureId == b.FeatureId && a.FeatureSubdivision == b.FeatureSubdivision;

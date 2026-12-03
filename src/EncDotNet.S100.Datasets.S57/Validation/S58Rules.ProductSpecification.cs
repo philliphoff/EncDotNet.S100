@@ -7,9 +7,8 @@ using NetTopologySuite.Geometries.Prepared;
 namespace EncDotNet.S100.Datasets.S57.Validation;
 
 // S-58 Ed 8.0.0 Error checks of §3.2 (ENC Product Specification) that can be
-// run on the parsed cell. Left for later: 502 needs the cell file's size;
-// 513 needs the pairing of meta-object attributes with geo-object ones;
-// 520f and 555b need the ISO 8211 encoding itself.
+// run on the parsed cell. 502 is in ExchangeSetRules and 513 and 555b are
+// in S58Rules.LogicalConsistency.cs; 520f needs the ISO 8211 encoding itself.
 public static partial class S58Rules
 {
     // ── Tables ──────────────────────────────────────────────────────────

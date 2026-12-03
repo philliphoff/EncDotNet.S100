@@ -525,25 +525,60 @@ the NOAA ENC corpus (7,184 cells) most §3.2 Error findings are 509: about
 12,700 DEPARE areas in 731 cells have an empty DRVAL1, which S-58 names
 explicitly.
 
+The §3.1 Error checks look at edges, relationships, attribute ranges and
+where features lie against land and water. Like the Critical checks, they
+compare geometry in cell units with a tolerance of one unit (1/COMF): a line
+or area "runs into" an area only when it reaches more than one unit inside it.
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1`, `S58-79`, `S58-81`, `S58-87` | No edge runs along another edge (or itself) for a segment; edges of one line feature cross only at a connected node; no two soundings share a position; an edge doesn't repeat a vertex. |
+| `S58-10a`, `S58-10b`, `S58-11`, `S58-71b` | A point's FSPT `ORNT` and `USAG` are 255; an edge used with `USAG` 3 (truncated by the data limit) is an `M_COVR` edge; a line feature masks no edge. |
+| `S58-46`, `S58-47a`, `S58-47b`, `S58-48`, `S58-49`, `S58-97` | DATEND is after DATSTA and SUREND not before SURSTA; a sector light has both SECTR1 and SECTR2, on different bearings (0 and 360 are one); SCVAL2 isn't below SCVAL1 nor DRVAL2 below DRVAL1. |
+| `S58-50` | A RECTRC on fixed marks (CATTRK 1) and a NAVLNE are straight: every vertex is within 0.5 mm at the compilation scale of the rhumb line or great circle between the ends. |
+| `S58-52a`, `S58-52b`, `S58-53a`, `S58-53b`, `S58-56` | LNDELV, SLOGRD, SLOTOP and BUAARE lie on land; a point LNDELV may also stand on a drying wreck. |
+| `S58-57a`–`57d` | A coastline bounds a LNDARE (or a mangrove VEGATN, for CATCOA 7) or lies on land; it doesn't have land on both sides unless one side is being built (CONDTN 1, 3 or 5); and inside land it doesn't lie on a built SLCONS or DRYDOC. |
+| `S58-61a`–`61c`, `S58-93a`–`93c`, `S58-76`, `S58-63` | Features always under water (WATLEV 3) are in water, not on land or a drying DEPARE; features that cover and uncover or are awash (WATLEV 4, 5) aren't on land; DEPCNT doesn't run into LNDARE, FLODOC, HULKES or PONTON; a RECTRC doesn't meet those or anything that dries (WATLEV 1, 2). |
+| `S58-67a`, `S58-67b`, `S58-72a`, `S58-72b`, `S58-96`, `S58-98` | No duplicate features or collections; master–slave and collection links form no loop; a slave isn't also a master; peer relationships involve a collection; every related feature is in the cell. |
+| `S58-95` | The DSID and DSPM comments are ASCII (lexical level 0). |
+
+With them come the last §3.2 Errors that can run on the parsed cell. `S58-513`
+reports a geo object that repeats the value of an attribute its covering meta
+object carries for it: `M_ACCY` POSACC and SOUACC; `M_QUAL` POSACC, SOUACC,
+SURSTA, SUREND and TECSOU; `M_SREL` QUAPOS, QUASOU, SURSTA, SUREND and TECSOU;
+`M_VDAT` VERDAT. `S58-555b` checks the record order: soundings, then other
+isolated nodes, then connected nodes, and meta features before geo features.
+Applying updates appends records, so `S58Rules.Default` checks the order only
+on a cell with `UPDN` 0, and `S58Rules.UpdateFileRules` checks each update
+file. Two file checks are in `S58Rules.ExchangeSetRules`: `S58-94` (an update's
+FSPC and FSPT leave the feature's pointers as they were) and `S58-502` (a
+dataset file is over 5 MB, 5 × 2²⁰ bytes).
+
+On the NOAA ENC corpus (7,184 cells) these checks report eight findings in
+all: three recommended tracks that touch land (63), a bent navigation line
+(50), two cells that list an `M_QUAL` after their soundings (555b) and one
+pair of identical `C_ASSO` (67b).
+
 Coverage of S-58 Ed 8.0.0, implemented of live checks:
 
 | Section | Critical | Error | Warning |
 |---------|----------|-------|---------|
-| §3.1 Data structure | 51 / 63 | 0 / 42 | 0 / 26 |
-| §3.2 Product specification | 29 / 34 | 43 / 47 | 0 / 12 |
+| §3.1 Data structure | 51 / 63 | 40 / 42 | 0 / 26 |
+| §3.2 Product specification | 29 / 34 | 46 / 47 | 0 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
 | §3.4 Object catalogue | 30 / 32 | 2 / 204 | 0 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **124 / 143** | **48 / 296** | **2 / 113** |
+| **All** | **124 / 143** | **91 / 296** | **2 / 113** |
 
-The §3.3 row counts `S58Rules.ExchangeSetRules` (see
-[Exchange-set checks](#exchange-set-checks)); the others count
+The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
+[Exchange-set checks](#exchange-set-checks)); the rest count
 `S58Rules.Default`. There's no `s100 validate --list-checks` yet; this table
 is the coverage report.
 
 Not implemented yet:
 
-- §3.1 checks that need the ISO 8211 encoding itself (23, 26a, 27, 28) or the
+- §3.1 checks that need the ISO 8211 encoding itself (23, 26a, 27, 28: the
+  DSSI record counts aren't exposed) or the
   update files apart from the base (29, 30, 32–36, 38), and §3.2 checks 536,
   540b and 555a, for the same reason.
 - 547 (attributes the object class doesn't allow), which needs the object
@@ -552,12 +587,12 @@ Not implemented yet:
   exchange set catalogue.
 - 1518a and 1518b (the producing agency and file name against S-62), which
   need the S-62 agency list.
-- §3.2 Errors 502 (cell file size), which needs the file rather than the
-  parsed cell; 513 (a geo object repeats its meta object's value), which needs
-  the pairing of meta and geo object attributes; and 520f and 555b, which
-  need the ISO 8211 encoding.
-- The §3.1 and §3.4 Error checks other than 1504b and 1510b, and the §3.1,
-  §3.2 and §3.4 Warnings. They come in later batches of #1826.
+- §3.1 Error 26b (attribute values in their Appendix A range), which needs
+  the value ranges the object catalogue doesn't carry, and §3.2 Error 520f
+  (the lexical level of the field and unit terminators), which needs the ISO
+  8211 encoding.
+- The §3.4 Error checks other than 1504b and 1510b, and the §3.1, §3.2 and
+  §3.4 Warnings. They come in later batches of #1826.
 
 ### Exchange-set checks
 
@@ -580,10 +615,12 @@ build an `S58ExchangeSet` from `S58ExchangeSetFile`s instead.
 | `S58-1024a`, `S58-1024b` | Critical | The catalogue's limits for a base cell are the extent of its `M_COVR` objects (CATCOV 1 and 2, as producers write them), to 1/COMF or 10⁻⁶°, whichever is larger, since producers round the limits to six decimals; an update keeps the base cell's catalogue limits and `M_COVR` extent. |
 | `S58-1009`, `S58-1019` | Warning | The catalogue describes only catalogue fields; a feature's `TXTDSC` and `NTXTDS` name different files. |
 | `S58-1018`, `S58-1024c` | Error | Data set files are catalogued with `IMPL` `BIN`; an update doesn't move the data coverage (`M_COVR` CATCOV 1) boundary by more than 0.25 mm at the compilation scale. |
+| `S58-94`, `S58-502` | Error | An update's FSPC and FSPT fields change the pointers of the feature they modify (§3.1); no dataset file is over 5 MB (§3.2). |
 
 `S58Rules.ValidateExchangeSet` runs these checks, then `S58Rules.Default` on
 every base cell with its updates applied, and `S58Rules.UpdateFileRules` (531,
-533, 534, 539, 1522b, the checks about a file's own DSID) on each update file.
+533, 534, 539, 1522b and 555b, the checks about a file's own DSID and record
+order) on each update file.
 Each finding's `DatasetId` is the file's catalogue path. A dataset file that's
 there but can't be read gets an `S58-READ` Error. `s100 validate` runs it on
 `CATALOG.031` after verifying the CRCs.
