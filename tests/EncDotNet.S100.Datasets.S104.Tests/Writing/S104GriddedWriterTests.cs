@@ -109,10 +109,11 @@ public sealed class S104GriddedWriterTests : IDisposable
 
         Assert.Equal(23, root.Attributes["verticalDatum"]);
         Assert.Equal(6499, root.Attributes["verticalCS"]);
-        Assert.Equal(-1.5f, root.Attributes["westBoundLongitude"]);
-        Assert.Equal(-1.125f, root.Attributes["eastBoundLongitude"]);
-        Assert.Equal(50.0f, root.Attributes["southBoundLatitude"]);
-        Assert.Equal(50.5f, root.Attributes["northBoundLatitude"]);
+        // The cell extent: half a spacing outside the outer grid points (§7.9.1).
+        Assert.Equal(-1.5625f, root.Attributes["westBoundLongitude"]);
+        Assert.Equal(-1.0625f, root.Attributes["eastBoundLongitude"]);
+        Assert.Equal(49.875f, root.Attributes["southBoundLatitude"]);
+        Assert.Equal(50.625f, root.Attributes["northBoundLatitude"]);
         Assert.Equal(0.2f, root.Attributes["waterLevelTrendThreshold"]);
         Assert.Equal(60u, root.Attributes["trendInterval"]);
 

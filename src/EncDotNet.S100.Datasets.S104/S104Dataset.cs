@@ -83,6 +83,35 @@ public sealed class S104Dataset
     public int? DataDynamicity { get; init; }
 
     /// <summary>
+    /// The <c>dataOffsetCode</c> the file declares (S-104 Ed 2.0.0 Table 12-2
+    /// row 14, S-100 Part 10c Table 10c-10, §10c-9.6.1): <c>1</c> data at
+    /// the lower-left (XMin, YMin) corner of the cell, <c>2</c> to <c>4</c>
+    /// the other corners, <c>5</c> the barycentre of the cell; or
+    /// <c>null</c> when absent, as the writers leave it.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The code is reported, not applied: whatever it says, the reader puts
+    /// value <c>(row, column)</c> at <c>gridOrigin + index × gridSpacing</c>,
+    /// with <c>numPointsLatitudinal</c> by <c>numPointsLongitudinal</c>
+    /// values, each point standing for the cell around it (§7.9.1), so the
+    /// extent is <see cref="EncDotNet.S100.Pipelines.Coverage.GridMetadata.GetCellExtent"/>.
+    /// </para>
+    /// <para>
+    /// Absent or <c>1</c> is that convention (§7.9.1). Code <c>5</c> could
+    /// instead mean values at the centres of the cells between the grid
+    /// points, with a <c>values</c> array one row and one column smaller
+    /// (S-104 Ed 2.0.0 §10.2.2.7, Note), but producers don't write it that
+    /// way: the S-164 S-104 and S-111 test datasets declare <c>5</c> on the
+    /// feature container with a full <c>values</c> array, as S-102 Ed 3.0.0
+    /// does with the origin at the centre of the first cell (§4.4.1,
+    /// Figure 4-5). Shifting such grids by half a cell would misplace them.
+    /// Codes <c>2</c> to <c>4</c> aren't allowed in S-104 (Table 12-2 row 14).
+    /// </para>
+    /// </remarks>
+    public int? DataOffsetCode { get; init; }
+
+    /// <summary>
     /// The outcome of the dataset-level axis-order check on the grid
     /// footprints (issue #650), or <c>null</c> when it was not run (no
     /// coverages, or a projected horizontal CRS). Grid georeferencing is
