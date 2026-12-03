@@ -23,7 +23,7 @@ namespace EncDotNet.S100.Datasets.S57.Validation;
 /// <para>
 /// The pack covers check 2000 (§3.5), most §3.1, §3.2 and §3.4 Critical
 /// checks, most §3.1 and §3.2 Error checks and the §3.4 Error checks on
-/// S-57 UOC §2 to §4. The rest of S-58 comes in later
+/// S-57 UOC §2 to §6. The rest of S-58 comes in later
 /// slices; see <c>docs/design/enc-validation-checks.md</c>.
 /// </para>
 /// </remarks>
@@ -222,6 +222,7 @@ public static partial class S58Rules
             .. LogicalConsistencyErrorRules,
             .. ObjectCatalogueErrorRules,
             .. FeatureErrorRules,
+            .. DepthErrorRules,
             ReferenceEquals(expected, S58ExpectedFindings.None) ? AllowedAttributeValues : Check2000(expected),
         ];
         return new ValidationRuleSet<S57Document>(rules);

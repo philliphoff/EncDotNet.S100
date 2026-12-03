@@ -12,7 +12,7 @@ public static partial class S58Rules
 {
     // ── Tables ──────────────────────────────────────────────────────────
 
-    // Attributes S-57 UOC §4 doesn't allow on an object class (S-58 §3.4).
+    // Attributes S-57 UOC §4–§6 don't allow on an object class (S-58 §3.4).
     private static readonly (string CheckId, string ObjectClass, string[] Attributes, string Clause)[] UocProhibitedAttributes =
     [
         ("1564", "CTRPNT", ["VERACC", "VERDAT"], "4.3"),
@@ -47,6 +47,14 @@ public static partial class S58Rules
         ("1634", "FNCLNE", ["VERACC", "VERDAT"], "4.8.16"),
         ("1635", "FORSTC", ["VERACC", "VERDAT"], "4.8.17"),
         ("1636", "PYLONS", ["VERACC", "VERDAT"], "4.8.18"),
+        ("1639", "DEPCNT", ["VERDAT"], "5.2"),
+        ("1640", "SOUNDG", ["VERDAT"], "5.3"),
+        ("1642", "DEPARE", ["VERDAT", "SOUACC"], "5.4.1"),
+        ("1647", "DRGARE", ["VERDAT"], "5.5"),
+        ("1650", "SWPARE", ["VERDAT"], "5.6"),
+        ("1656", "UWTROC", ["VERDAT"], "6.1.2"),
+        ("1658", "WRECKS", ["VERACC", "VERDAT", "VERLEN"], "6.2.1"),
+        ("1664", "OBSTRN", ["VERACC", "VERDAT"], "6.2.2"),
     ];
 
     // Check 1565 (a, b): what may bound a LNDARE.
@@ -86,10 +94,10 @@ public static partial class S58Rules
 
     /// <summary>
     /// The S-58 §3.4 checks on attributes an object class may not carry
-    /// (S-57 UOC §4): 1564, 1567, 1570–1572, 1575, 1582, 1583, 1585–1587,
-    /// 1591, 1593, 1594, 1598, 1600, 1601, 1608, 1610, 1611, 1616, 1618,
-    /// 1626–1629 and 1631–1636. Each is an Error when the attribute is
-    /// present, even empty.
+    /// (S-57 UOC §4–§6): 1564, 1567, 1570–1572, 1575, 1582, 1583,
+    /// 1585–1587, 1591, 1593, 1594, 1598, 1600, 1601, 1608, 1610, 1611, 1616,
+    /// 1618, 1626–1629, 1631–1636, 1639, 1640, 1642, 1647, 1650, 1656, 1658
+    /// and 1664. Each is an Error when the attribute is present, even empty.
     /// </summary>
     public static IReadOnlyList<IValidationRule<S57Document>> ProhibitedAttributeRules { get; } =
         [.. UocProhibitedAttributes.Select(r => ProhibitedAttributeRule(r.CheckId, r.ObjectClass, r.Attributes, r.Clause))];
