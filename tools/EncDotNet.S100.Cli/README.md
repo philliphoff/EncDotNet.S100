@@ -175,5 +175,10 @@ When you write a command:
 
 - Use the shared exit codes listed in
   [Exit codes](../../docs/cli.md#exit-codes).
+- To let a command write its report to a file, add `-o|--output <PATH>`
+  and keep standard output as the default, as `validate` does: write the
+  report in the selected `--format`, error reports included, create missing
+  parent folders, overwrite an existing file, and leave standard output
+  empty.
 - In `mcp serve`, write every human-readable message to standard error,
   because standard output carries the MCP protocol.

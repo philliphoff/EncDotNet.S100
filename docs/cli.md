@@ -1662,6 +1662,7 @@ records.
 | Option | Default | Description |
 |---|---|---|
 | `--format <format>` | `text` | `text` prints a table. `json` prints a report for scripts and CI. |
+| `-o`, `--output <path>` | standard output | Writes the report to a file instead, in the `--format` you chose. See below. |
 | `--suppress <patterns>` | none | Drops findings whose rule id matches, comma-separated, for example `--suppress S158-101-101_1251,S158-100-100_0030` or `--suppress "S158-100-*"`. |
 | `--strict` | off | Fails on warnings as well as critical and error findings. For an exchange set, also fails unsigned files, files without a checksum, and signatures from a signer that isn't verified. |
 | `--trust-root <path>` | none | Trusts a Scheme Administrator root certificate, a DER or PEM file, when verifying an S-100 exchange set. Repeat it to trust several. See below. |
@@ -1676,6 +1677,7 @@ s100 validate chart.000 --suppress S158-101-101_1251,S158-100-100_0030
 s100 validate chart.000 --suppress "S158-100-*"
 s100 validate exchange-set/CATALOG.XML
 s100 validate exchange-set.zip --format json
+s100 validate exchange-set.zip --format json --output reports/validation.json
 s100 validate s57-set/CATALOG.031
 s100 validate exchange-set --trust-root iho-sa.crt --strict
 ```
@@ -1693,6 +1695,16 @@ root shows as `SignatureValidUntrusted`, and the summary reads "Signer not
 verified" rather than "Verified". The JSON report's `hasUnverifiedSigners` is
 `true`. With `--strict`, such a signature fails. `--trust-root` doesn't apply
 to S-57 exchange sets, whose signatures aren't checked yet.
+
+With `--output`, the report goes to the file and nothing goes to standard
+output. The file holds what standard output would have: the text table, or the
+JSON report, including the JSON error report (`error` and `message`) when the
+dataset can't be read or recognised, so the file exists whenever `validate`
+runs. Missing parent folders are created and an existing file is overwritten.
+A text report has no colours and wraps at 80 columns. Standard error gets a
+`Wrote validation report to <path>` line, and the exit code is the same as
+without `--output`. If the file can't be created, `validate` prints the reason
+to standard error and exits with code `1`.
 
 `--suppress` patterns match rule ids without regard to case. `*` matches any
 run of characters and is the only wildcard, so a pattern without `*` matches
