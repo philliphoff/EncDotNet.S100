@@ -6,6 +6,17 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-58 §3.1 and §3.2 Warnings.** `S58Rules` adds 36 S-58 Warning checks:
+  24 of the 26 in §3.1 and all 12 in §3.2. They flag lines that should be
+  chained or that share edges with their own class, depth area limits that
+  aren't contour values, floating contours, unsupported daymarks and
+  buildings, anchorages in prohibited areas, coincident lights with the same
+  character, masked and data-limit edges, padded attribute values,
+  coincident nodes, shared FOIDs, national text that repeats its twin,
+  tidal stream panel values and dense edge vertices. 90b and 90c need the
+  DDR, which the reader doesn't keep. S-58 Warning coverage is now 38 of
+  113 ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+
 - **`Hdf5WriteGroup.RemoveAttribute`.** An HDF5 tree being built can now
   drop an attribute, as well as replace one. The test scenario generator uses
   it to write S-102 surfaces with the public `S102DatasetWriter` in place of

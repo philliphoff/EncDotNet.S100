@@ -677,16 +677,39 @@ mostly Great Lakes and inland cells on one low water datum, where S-58
 expects no intertidal area. 1783a reports 106 areas that cover and uncover
 over a DEPARE starting at 0 m, and 1783b one.
 
+The §3.1 and §3.2 Warning checks:
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-19`, `S58-71a`, `S58-515`, `S58-571` | An area's edge on the data limit (an M_COVR CATCOV 1 edge no other such M_COVR uses) has USAG 3, and USAG 3 edges have MASK 255; an area away from the coverage boundary doesn't mask every edge; edge vertices are at least 0.3 mm apart at the compilation scale. |
+| `S58-40`, `S58-45a`, `S58-45b`, `S58-548c` | Two lines of one class and attributes meeting end to end at a two-edge node are one feature; a line shares no edge with another of its class (for BERTHS, CBLOHD, CBLSUB, CONVYR, DWRTCL, FERYRT, MARCUL, MORFAC, NAVLNE, PIPSOL, RCRTCL and RECTRC, one with the same attributes); M_COVRs with the same attributes don't share a boundary. |
+| `S58-43`, `S58-44a`–`S58-44d` | A DEPCNT runs between two Group 1 areas unless it lies in an UNSARE or DRGARE; a DEPARE's DRVAL1 and DRVAL2 are contour values in the cell, shallower than all contours (DRVAL1) or the deepest DRVAL2, or, for an isolated shallow or deep area, its shallowest or deepest sounding. |
+| `S58-51a`, `S58-51b`, `S58-55`, `S58-58`–`S58-60`, `S58-62` | A COALNE doesn't run along a line SLCONS or a dry area SLCONS on land; a point or line LNDARE isn't on land outside inland waters; a line SBDARE or OBSTRN doesn't run along an area of its class; a CBLSUB doesn't run into land; a pontoon, hulk or floating dock edge shared with a coastline or shoreline construction is also a LNDARE edge. |
+| `S58-54b`, `S58-54c`, `S58-64`, `S58-65` | A DAYMAR that isn't a slave, and a BUISGL or CRANES, stand on a supporting object; an ACHARE (not CATACH 8) doesn't lie in or overlap an area with RESTRN 1; coincident lights in use with the same character don't have overlapping sectors. |
+| `S58-73a`, `S58-73b`, `S58-83`, `S58-503` | No attribute value starts or ends with a space, and no list value contains one; no two nodes are at one position; FOIDs are unique. |
+| `S58-521a`–`S58-521d`, `S58-543b`, `S58-543e`, `S58-543f`, `S58-562` | OBJNAM, INFORM, PILDST and TXTDSC differ from their national twins; a TS_TSP station identifier is letters and digits, its stream orientations whole numbers from 0 to 360 and its rates 0.0 to 20.0; a NEWOBJ's INFORM starts with its CLSNAM and contains its CLSDEF. |
+
+571 reports one finding per cell, with the number of edges and the first.
+40 skips a node where three or more edges meet. On the NOAA ENC corpus
+(7,184 cells) these checks report about 45,000 findings. Most are 40: about
+30,700 pairs of DEPCNT or COALNE split at a plain node in 2,597 cells. 571
+fires in 6,881 cells, 44a–44d about 4,900 times (most often a DRVAL2 that
+isn't a contour value), 43 1,442 times, 65 932 times (mostly a range light
+and its intensified twin, or seasonal lights with different periods) and
+71a 179 times on M_QUAL that mask every edge. The other checks report 84
+findings between them, and 51a, 51b, 54b, 54c, 58–60, 62, 73a, 73b, 83,
+515, 521a–521d, 543b, 543e, 543f, 548c and 562 report none.
+
 Coverage of S-58 Ed 8.0.0, implemented of live checks:
 
 | Section | Critical | Error | Warning |
 |---------|----------|-------|---------|
-| §3.1 Data structure | 51 / 63 | 40 / 42 | 0 / 26 |
-| §3.2 Product specification | 29 / 34 | 46 / 47 | 0 / 12 |
+| §3.1 Data structure | 51 / 63 | 40 / 42 | 24 / 26 |
+| §3.2 Product specification | 29 / 34 | 46 / 47 | 12 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
 | §3.4 Object catalogue | 30 / 32 | 202 / 204 | 0 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **124 / 143** | **291 / 296** | **2 / 113** |
+| **All** | **124 / 143** | **291 / 296** | **38 / 113** |
 
 The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
 [Exchange-set checks](#exchange-set-checks)); the rest count
@@ -711,7 +734,10 @@ Not implemented yet:
   8211 encoding.
 - §3.4 Errors 1684 (measured distances), which the cell doesn't mark, and
   1729 (aids conform to the IALA system of MARSYS), which needs each
-  system's rules; and the §3.1, §3.2 and §3.4 Warnings. They come in later batches of #1826.
+  system's rules.
+- §3.1 Warnings 90b and 90c (the DDR of an EN or ER file describes only
+  that file's structure), which need the DDR the reader doesn't keep.
+- The §3.4 Warnings, which come in later batches of #1826.
 
 ### Exchange-set checks
 
