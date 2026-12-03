@@ -12,7 +12,7 @@ import re
 import sys
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 's158-xlsx'))
 import s158_xlsx  # noqa: E402
 from s158_xlsx import cs_string, cs_strings, sheet_rows, warn  # noqa: E402
 
@@ -100,7 +100,7 @@ def checks(wb):
 
 
 def checks_cs(live):
-    out = [HEADER, 'namespace EncDotNet.S100.Datasets.S101.Validation;', '',
+    out = [HEADER, 'using EncDotNet.S100.Validation;', '', 'namespace EncDotNet.S100.Datasets.S101.Validation;', '',
            'internal static partial class S158Part101Checks', '{',
            '    private static S158Part101Check[] CreateEntries() =>', '    [']
     for c in live:

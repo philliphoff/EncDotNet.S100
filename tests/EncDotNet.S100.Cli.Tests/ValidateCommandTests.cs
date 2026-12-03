@@ -192,7 +192,7 @@ public sealed class ValidateCommandTests
             Assert.Equal(6, baselineExit);
 
             // Suppress just one of the flagged rules; the zero compilation scale
-            // (S57-R-1.1) keeps it failing.
+            // (S58-1549, Critical) keeps it failing.
             int exit = CliApp.Build().Run(
                 ["validate", dataset, "--suppress", "S101-as-S57/S101-R-2.1"], TestContext.Current.CancellationToken);
             Assert.Equal(6, exit);

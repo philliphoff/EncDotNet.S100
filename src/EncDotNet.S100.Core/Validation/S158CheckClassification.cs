@@ -1,8 +1,10 @@
-namespace EncDotNet.S100.Datasets.S101.Validation;
+namespace EncDotNet.S100.Validation;
 
 /// <summary>
 /// The class an IHO S-158 validation check gives the condition it reports
-/// (S-158:101 Ed 1.1.0, <c>Classification</c> column).
+/// (<c>Classification</c> column of the S-158:100 Ed 1.0.0 and S-158:101
+/// Ed 1.1.0 check lists, which spell it <c>C</c>, <c>E</c>, <c>W</c> and
+/// <c>Critical Error</c>, <c>Error</c>, <c>Warning</c>).
 /// </summary>
 internal enum S158CheckClassification
 {
