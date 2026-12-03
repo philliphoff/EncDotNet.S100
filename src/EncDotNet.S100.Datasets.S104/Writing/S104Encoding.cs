@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Hdf5;
+using EncDotNet.S100.Pipelines.Coverage;
 
 namespace EncDotNet.S100.Datasets.S104.Writing;
 
@@ -148,6 +149,43 @@ internal static class S104Encoding
 
     /// <summary>Rounds a bound up to single precision, so the bound stays at or above the value.</summary>
     internal static float Up(double value) => (float)value < value ? MathF.BitIncrement((float)value) : (float)value;
+
+    /// <summary>
+    /// The bounding box of a regular grid in single precision: the outer
+    /// cell edges, half a spacing outside the outer grid points, rounded
+    /// outward and kept within latitudes −90 to 90 and longitudes −180 to
+    /// 180.
+    /// </summary>
+    /// <remarks>
+    /// Each grid point is the sample point of a neighbourhood extending half
+    /// a cell each way (S-104 Ed 2.0.0 §7.9.1, after S-100 Part 8 §8-5.2.8), so the area the
+    /// grid covers is its cell extent
+    /// (<see cref="GridMetadata.GetCellExtent"/>), the extent the reader
+    /// reports, not the box of the grid points.
+    /// </remarks>
+    /// <param name="originLatitude">The latitude of the south-west grid point.</param>
+    /// <param name="originLongitude">The longitude of the south-west grid point.</param>
+    /// <param name="spacingLatitudinal">The distance between rows, in degrees.</param>
+    /// <param name="spacingLongitudinal">The distance between columns, in degrees.</param>
+    /// <param name="numPointsLatitudinal">The number of rows.</param>
+    /// <param name="numPointsLongitudinal">The number of columns.</param>
+    /// <returns>The west, south, east and north bounds.</returns>
+    internal static (float West, float South, float East, float North) CellBounds(
+        double originLatitude,
+        double originLongitude,
+        double spacingLatitudinal,
+        double spacingLongitudinal,
+        int numPointsLatitudinal,
+        int numPointsLongitudinal)
+    {
+        var cells = GridMetadata.GetCellExtent(
+            originLatitude, originLongitude, spacingLatitudinal, spacingLongitudinal, numPointsLatitudinal, numPointsLongitudinal);
+        return (
+            Math.Max(Down(cells.WestLongitude), -180f),
+            Math.Max(Down(cells.SouthLatitude), -90f),
+            Math.Min(Up(cells.EastLongitude), 180f),
+            Math.Min(Up(cells.NorthLatitude), 90f));
+    }
 
     /// <summary>
     /// The smallest and largest heights other than the fill value, or the

@@ -170,6 +170,12 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
 
         AnsiConsole.Write(table);
 
+        foreach (var datum in diagnostics.DatumsNotStated)
+        {
+            AnsiConsole.MarkupLineInterpolated(
+                $"[yellow]Warning:[/] the dataset states no {(datum.Subfield == "SDAT" ? "sounding" : "vertical")} datum, so DSPM {datum.Subfield} is 0 (S-65 Annex C §{datum.Clause}). Set it before distributing the cell.");
+        }
+
         void AddCounts(string label, IEnumerable<int> values)
         {
             var total = Total(values);
@@ -245,6 +251,9 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
             ["skinOfTheEarthCuts"] = Counts(diagnostics.SkinOfTheEarthCuts.Select(p => (p.Key, p.Value))),
             ["movedToNational"] = Counts(diagnostics.MovedToNational.Select(p => (p.Key, p.Value))),
             ["unencodableText"] = Counts(diagnostics.UnencodableText.Select(p => (p.Key, p.Value))),
+            ["datumsNotStated"] = new JsonArray(diagnostics.DatumsNotStated
+                .Select(d => (JsonNode?)new JsonObject { ["subfield"] = d.Subfield, ["clause"] = d.Clause })
+                .ToArray()),
             ["check2000Dropped"] = new JsonArray(diagnostics.Check2000Dropped
                 .OrderByDescending(p => p.Value)
                 .Select(p => (JsonNode?)new JsonObject
