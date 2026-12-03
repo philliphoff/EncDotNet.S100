@@ -1097,6 +1097,154 @@ internal static class NetCdfFixtures
     }
 
     // -----------------------------------------------------------------
+    // Datum offset grids (issue #1845)
+    // -----------------------------------------------------------------
+
+    /// <summary>
+    /// The datum offset grid: 7 × 10 nodes 0.07° apart from 49.9°N 1.6°W, so
+    /// it covers <see cref="WaterLevelGrid"/> (50.0°N to 50.3°N, 1.5°W to
+    /// 1.0°W) and <see cref="RegridMeshFile"/> with nodes between theirs.
+    /// </summary>
+    public static Grid DatumOffsetGridSpec { get; } = new(49.9, -1.6, 0.07, 7, 10, Steps: 1);
+
+    /// <summary>
+    /// A bilinear offset surface, in metres: bilinear interpolation between
+    /// its own values gives it back exactly anywhere.
+    /// </summary>
+    public static double SlopedOffset(double latitude, double longitude) =>
+        1.0 + (0.8 * (latitude - 50)) - (0.4 * (longitude + 1.5)) + (2.0 * (latitude - 50) * (longitude + 1.5));
+
+    /// <summary>How <see cref="DatumOffsetFile"/> lays out its grid.</summary>
+    public sealed record DatumOffsetLayout
+    {
+        /// <summary>The grid; <see cref="DatumOffsetGridSpec"/> by default.</summary>
+        public Grid? Grid { get; init; }
+
+        /// <summary>The offset at a position, in metres; <see cref="SlopedOffset"/> by default.</summary>
+        public Func<double, double, double>? Offset { get; init; }
+
+        /// <summary>The variable's name.</summary>
+        public string Name { get; init; } = "msl_above_lat";
+
+        /// <summary>Its <c>units</c>, or <see langword="null"/> for none.</summary>
+        public string? Units { get; init; } = "m";
+
+        /// <summary>The stored value of one metre in <see cref="Units"/> (100 for cm).</summary>
+        public double PerMetre { get; init; } = 1;
+
+        /// <summary>Whether longitudes are written 0 to 360.</summary>
+        public bool Longitudes0To360 { get; init; }
+
+        /// <summary>Whether latitudes run north to south.</summary>
+        public bool NorthToSouth { get; init; }
+
+        /// <summary>Nodes (row, column on the normalised grid) written as the fill value.</summary>
+        public (int Row, int Column)[] Missing { get; init; } = [];
+
+        /// <summary>The length of a leading <c>time</c> dimension, or 0 for none.</summary>
+        public int Times { get; init; }
+
+        /// <summary>Another variable on the grid with length units, or <see langword="null"/>.</summary>
+        public string? SecondVariable { get; init; }
+    }
+
+    /// <summary>
+    /// A datum offset file: one variable of offsets (<see cref="SlopedOffset"/>
+    /// by default) on (latitude, longitude), in double precision, with a
+    /// <c>_FillValue</c> of −9999.
+    /// </summary>
+    public static FixtureFile DatumOffsetFile(DatumOffsetLayout? layout = null)
+    {
+        layout ??= new DatumOffsetLayout();
+        var grid = layout.Grid ?? DatumOffsetGridSpec;
+        var offset = layout.Offset ?? SlopedOffset;
+        int rows = grid.Rows, cols = grid.Columns, times = Math.Max(1, layout.Times);
+        var latitudes = grid.Latitudes;
+        var longitudes = grid.Longitudes;
+        var fileLatitudes = layout.NorthToSouth ? latitudes.Reverse().ToArray() : latitudes;
+        int[] columnOrder = Enumerable.Range(0, cols).ToArray();
+        var fileLongitudes = longitudes;
+        if (layout.Longitudes0To360)
+        {
+            var wrapped = longitudes.Select(l => l < 0 ? l + 360 : l).ToArray();
+            columnOrder = columnOrder.OrderBy(c => wrapped[c]).ToArray();
+            fileLongitudes = columnOrder.Select(c => wrapped[c]).ToArray();
+        }
+
+        const double fill = -9999;
+        var data = new double[times * rows * cols];
+        for (int t = 0; t < times; t++)
+        {
+            for (int fileRow = 0; fileRow < rows; fileRow++)
+            {
+                int row = layout.NorthToSouth ? rows - 1 - fileRow : fileRow;
+                for (int fileColumn = 0; fileColumn < cols; fileColumn++)
+                {
+                    int column = columnOrder[fileColumn];
+                    data[((t * rows) + fileRow) * cols + fileColumn] = layout.Missing.Contains((row, column))
+                        ? fill
+                        : offset(latitudes[row], longitudes[column]) * layout.PerMetre;
+                }
+            }
+        }
+
+        var attributes = new Dictionary<string, object>
+        {
+            ["long_name"] = "Height of mean sea level above lowest astronomical tide",
+            ["_FillValue"] = new[] { fill },
+        };
+        if (layout.Units is not null)
+            attributes["units"] = layout.Units;
+
+        var dimensions = new List<FixtureDimension>();
+        var variables = new List<FixtureVariable>();
+        string[] dims = ["latitude", "longitude"];
+        if (layout.Times > 0)
+        {
+            dimensions.Add(new("time", layout.Times));
+            variables.Add(new("time", FixtureType.Double, ["time"], Enumerable.Range(0, layout.Times).Select(t => (double)t).ToArray(),
+                new() { ["units"] = "hours since 2026-10-25 00:00:00", ["standard_name"] = "time", ["axis"] = "T" }));
+            dims = ["time", "latitude", "longitude"];
+        }
+
+        dimensions.Add(new("latitude", rows));
+        dimensions.Add(new("longitude", cols));
+        variables.Add(new("latitude", FixtureType.Double, ["latitude"], fileLatitudes,
+            new() { ["units"] = "degrees_north", ["standard_name"] = "latitude", ["axis"] = "Y" }));
+        variables.Add(new("longitude", FixtureType.Double, ["longitude"], fileLongitudes,
+            new() { ["units"] = "degrees_east", ["standard_name"] = "longitude", ["axis"] = "X" }));
+        variables.Add(new(layout.Name, FixtureType.Double, dims, data, attributes));
+        if (layout.SecondVariable is { } second)
+        {
+            variables.Add(new(second, FixtureType.Double, dims, data.Select(v => v == fill ? fill : v / 2).ToArray(),
+                new() { ["units"] = "m", ["_FillValue"] = new[] { fill } }));
+        }
+
+        return new FixtureFile
+        {
+            Dimensions = dimensions,
+            GlobalAttributes = new() { ["Conventions"] = "CF-1.8", ["title"] = "Datum separation (synthetic test data)" },
+            Variables = variables,
+        };
+    }
+
+    /// <summary>Writes <see cref="DatumOffsetFile"/> as NetCDF-4, or NetCDF-3 classic.</summary>
+    public static string WriteDatumOffsetNetCdf(string path, DatumOffsetLayout? layout = null, bool netCdf3 = false)
+    {
+        var file = DatumOffsetFile(layout);
+        if (netCdf3)
+        {
+            WriteNetCdf3(path, file);
+        }
+        else
+        {
+            WriteNetCdf4(path, file);
+        }
+
+        return path;
+    }
+
+    // -----------------------------------------------------------------
     // Curvilinear (ROMS) and unstructured (FVCOM, UGRID) currents
     // -----------------------------------------------------------------
 

@@ -3,6 +3,7 @@ using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.NetCdf;
 using EncDotNet.S100.Datasets.S104;
 using EncDotNet.S100.Datasets.S104.Writing;
+using EncDotNet.S100.Pipelines.Coverage;
 
 namespace EncDotNet.S100.Datasets.Pipelines.Conversion;
 
@@ -16,9 +17,11 @@ namespace EncDotNet.S100.Datasets.Pipelines.Conversion;
 /// <para>
 /// It keeps the times and nodes asked for (<see cref="S104ConversionOptions"/>),
 /// keeps the heights as the file gives them in metres, moved to the vertical
-/// datum by <see cref="S104ConversionOptions.DatumOffset"/> when one is
-/// given (the vertical datum is the caller's statement of what the written
-/// heights are relative to, never a guess), and derives each node's trend with
+/// datum by <see cref="S104ConversionOptions.DatumOffset"/> or by offsets
+/// sampled bilinearly from <see cref="S104ConversionOptions.DatumOffsetGrid"/>
+/// at each node when one is given (the vertical datum is the caller's
+/// statement of what the written heights are relative to, never a guess), and
+/// derives each node's trend with
 /// <see cref="S104WaterLevelTrends.FromNeighbours"/> from the file's own
 /// heights, so a datum offset doesn't change it. Trends use the file's own
 /// neighbouring times, also outside the time range kept or between the times
@@ -33,7 +36,8 @@ namespace EncDotNet.S100.Datasets.Pipelines.Conversion;
 /// else now (<see cref="S104ConversionResult.IssueTimeSource"/> says which);
 /// <c>methodWaterLevelProduct</c> naming the model, source, variable and
 /// <see cref="S104ConversionOptions.ConvertedBy"/> (and, when regridded, how
-/// and to what cell size, and any datum offset), starting with <see cref="MethodPrefix"/> and saying the output is not an
+/// and to what cell size, and any datum offset: constant, or gridded with its
+/// source, variable and the range applied), starting with <see cref="MethodPrefix"/> and saying the output is not an
 /// official product and not for navigation; <c>trendInterval</c> 60 minutes;
 /// EPSG:4326.
 /// </para>
@@ -57,13 +61,16 @@ public static class NetCdfWaterLevelConverter
     /// <exception cref="ArgumentException">
     /// An option is out of range: an unknown vertical datum code, a datum
     /// offset that isn't finite or is over
-    /// <see cref="S104ConversionOptions.MaxDatumOffset"/> either way, a data
+    /// <see cref="S104ConversionOptions.MaxDatumOffset"/> either way, a
+    /// non-zero datum offset given with a datum offset grid, a data
     /// dynamicity other than 1, 2, 3 or 5, a negative trend threshold, a
     /// step that isn't positive, or a box or time range the wrong way round.
     /// </exception>
     /// <exception cref="GridConversionException">
     /// The times or area chosen hold nothing, the times are uneven or the
-    /// step can't be kept, or every height chosen is missing.
+    /// step can't be kept, every height chosen is missing, or a node written
+    /// with a height has no offset in the datum offset grid or one over
+    /// <see cref="S104ConversionOptions.MaxDatumOffset"/> either way.
     /// </exception>
     public static S104ConversionResult Convert(
         NetCdfWaterLevelGrid grid,
@@ -79,6 +86,8 @@ public static class NetCdfWaterLevelConverter
         var indices = GridConversion.SelectTimes(grid.Times, from, to, options.Step, Product);
         var window = GridConversion.WindowFor(grid.Grid, options.Bounds);
         var kept = window.Of(grid.Grid);
+        var offsets = NodeOffsets(kept, options);
+        var written = new bool[kept.NumRows * kept.NumColumns];
 
         var cache = new Dictionary<int, float[]>();
         float[] Read(int index)
@@ -104,7 +113,14 @@ public static class NetCdfWaterLevelConverter
             }
 
             var heights = Read(index);
-            anyHeight |= heights.Any(float.IsFinite);
+            for (int node = 0; node < heights.Length; node++)
+            {
+                if (float.IsFinite(heights[node]))
+                {
+                    written[node] = true;
+                    anyHeight = true;
+                }
+            }
 
             bool hasEarlier = index > 0 && times[index - 1] < times[index];
             bool hasLater = index < times.Count - 1 && times[index + 1] > times[index];
@@ -119,7 +135,7 @@ public static class NetCdfWaterLevelConverter
             var values = new WaterLevelValue[heights.Length];
             for (int node = 0; node < values.Length; node++)
             {
-                values[node] = new WaterLevelValue(Shift(heights[node], options.DatumOffset), trends[node]);
+                values[node] = new WaterLevelValue(Shift(heights[node], offsets.At(node)), trends[node]);
             }
 
             coverages.Add(new WaterLevelCoverage
@@ -141,6 +157,8 @@ public static class NetCdfWaterLevelConverter
             throw new GridConversionException(GridConversionError.NoValues, message, message);
         }
 
+        var applied = offsets.Check(written);
+
         var (issued, issueSource) = GridConversion.ResolveIssueTime(
             options.IssueTime, grid.ReferenceTime, grid.DateIssued, grid.DateCreated, options.TimeProvider);
         var dataset = new S104Dataset
@@ -151,7 +169,7 @@ public static class NetCdfWaterLevelConverter
             IssueTime = issued.ToString("HHmmss'Z'", CultureInfo.InvariantCulture),
             DataCodingFormat = 2,
             DataDynamicity = options.DataDynamicity,
-            MethodWaterLevelProduct = MethodText(grid, options),
+            MethodWaterLevelProduct = MethodText(grid, options, applied),
             WaterLevelTrendThreshold = options.TrendThreshold,
             TrendInterval = S104WaterLevelTrends.DefaultTrendIntervalMinutes,
             Coverages = coverages,
@@ -162,7 +180,8 @@ public static class NetCdfWaterLevelConverter
             issued,
             issueSource,
             coverages.Select(c => c.TimePoint).ToList(),
-            kept);
+            kept,
+            applied);
     }
 
     /// <summary>
@@ -185,6 +204,13 @@ public static class NetCdfWaterLevelConverter
         {
             throw new ArgumentOutOfRangeException(
                 nameof(options), options.DatumOffset, "The datum offset must be a finite number of metres.");
+        }
+
+        if (options.DatumOffset != 0 && options.DatumOffsetGrid is not null)
+        {
+            throw new ArgumentException(
+                "Give a constant datum offset or a datum offset grid, not both: a grid gives the whole offset at each node.",
+                nameof(options));
         }
 
         if (Math.Abs(options.DatumOffset) > S104ConversionOptions.MaxDatumOffset)
@@ -212,28 +238,45 @@ public static class NetCdfWaterLevelConverter
         GridConversion.ValidateSelection(options.From, options.To, options.Step, options.Bounds, nameof(options));
     }
 
-    private static string MethodText(NetCdfWaterLevelGrid grid, S104ConversionOptions options)
+    private static string MethodText(NetCdfWaterLevelGrid grid, S104ConversionOptions options, DatumOffsetRange? applied)
     {
         var sourceName = options.SourceName;
         var model = grid.Title ?? grid.Source ?? grid.Institution;
         var source = string.IsNullOrWhiteSpace(sourceName) ? string.Empty : $"{sourceName}, ";
         var standardName = grid.StandardName is { } name ? $", standard_name {name}" : string.Empty;
         return $"{MethodPrefix}{(model is null ? string.Empty : $" ({model})")}: {source}variable {grid.VariableName}{standardName}, " +
-            $"converted to metres{RegridText(grid)}{DatumText(options)} ({options.ConvertedBy}). Not an official product; not for navigation.";
+            $"converted to metres{RegridText(grid)}{DatumText(options, applied)} ({options.ConvertedBy}). Not an official product; not for navigation.";
     }
 
     // S-104 Edition 2.0.0 records only the datum the heights are relative to
     // (verticalDatumReference and verticalDatum, Table 12-1 rows 32 and 33),
     // not the datum the model used or how the heights were moved, so the
     // offset is said in methodWaterLevelProduct (Table 12-2 row 8).
-    private static string DatumText(S104ConversionOptions options)
+    private static string DatumText(S104ConversionOptions options, DatumOffsetRange? applied)
     {
+        var datum = VerticalDatums.GetLabel(options.VerticalDatum);
+        if (options.DatumOffsetGrid is { } offsetGrid)
+        {
+            var from = (offsetGrid.SourceName, offsetGrid.VariableName) switch
+            {
+                ({ } file, { } variable) => $" from file {file}, variable {variable},",
+                ({ } file, null) => $" from file {file},",
+                (null, { } variable) => $" from variable {variable},",
+                _ => string.Empty,
+            };
+            var range = applied is { } r
+                ? string.Create(CultureInfo.InvariantCulture, $"; offsets applied {r.Minimum:+0.###;-0.###;0} m to {r.Maximum:+0.###;-0.###;0} m")
+                : string.Empty;
+            return string.Create(CultureInfo.InvariantCulture,
+                $" and moved to vertical datum {options.VerticalDatum} ({datum}) by a gridded datum offset{from} interpolated bilinearly at each node " +
+                $"(written height = model height + offset, the offset being the height of the model's datum above it{range})");
+        }
+
         if (options.DatumOffset == 0)
         {
             return " and not moved to another datum";
         }
 
-        var datum = VerticalDatums.GetLabel(options.VerticalDatum);
         var where = options.DatumOffset > 0 ? "above" : "below";
         return string.Create(CultureInfo.InvariantCulture,
             $" and moved to vertical datum {options.VerticalDatum} ({datum}) by a constant datum offset of {options.DatumOffset:+0.###;-0.###} m " +
@@ -256,5 +299,123 @@ public static class NetCdfWaterLevelConverter
             : "barycentrically within the triangles of the model's mesh";
         return string.Create(CultureInfo.InvariantCulture,
             $", interpolated linearly ({method}, without extrapolation) to a regular grid of {regridder.Grid.SpacingLatitudinal:0.#########}° cells");
+    }
+
+    /// <summary>
+    /// The offset to add at each node of the grid kept: the constant
+    /// <see cref="S104ConversionOptions.DatumOffset"/>, or
+    /// <see cref="S104ConversionOptions.DatumOffsetGrid"/> sampled at each node
+    /// once, with why a node has none.
+    /// </summary>
+    private static NodeOffsetTable NodeOffsets(GridMetadata kept, S104ConversionOptions options)
+    {
+        if (options.DatumOffsetGrid is not { } offsetGrid)
+        {
+            return new NodeOffsetTable(kept, options.DatumOffset, null, null, null);
+        }
+
+        int count = kept.NumRows * kept.NumColumns;
+        var values = new double[count];
+        var status = new DatumOffsetGrid.SampleStatus[count];
+        for (int node = 0; node < count; node++)
+        {
+            var (latitude, longitude) = NodePosition(kept, node);
+            status[node] = offsetGrid.Sample(latitude, longitude, out values[node]);
+        }
+
+        return new NodeOffsetTable(kept, 0, values, status, offsetGrid);
+    }
+
+    private static (double Latitude, double Longitude) NodePosition(GridMetadata grid, int node) =>
+        (grid.OriginLatitude + (node / grid.NumColumns * grid.SpacingLatitudinal),
+            grid.OriginLongitude + (node % grid.NumColumns * grid.SpacingLongitudinal));
+
+    private static string Position(GridMetadata grid, int node)
+    {
+        var (latitude, longitude) = NodePosition(grid, node);
+        return string.Create(CultureInfo.InvariantCulture, $"latitude {latitude:0.######}, longitude {longitude:0.######}");
+    }
+
+    private sealed class NodeOffsetTable(
+        GridMetadata kept,
+        double constant,
+        double[]? values,
+        DatumOffsetGrid.SampleStatus[]? status,
+        DatumOffsetGrid? offsetGrid)
+    {
+        public double At(int node) => values is null ? constant : values[node];
+
+        /// <summary>
+        /// Refuses a node written with a height that has no offset or one out
+        /// of range, and returns the range of offsets applied.
+        /// </summary>
+        public DatumOffsetRange? Check(bool[] written)
+        {
+            if (values is null || status is null || offsetGrid is null)
+            {
+                return constant == 0 ? null : new DatumOffsetRange(constant, constant);
+            }
+
+            int outside = 0, missing = 0, nodes = 0, tooLarge = 0;
+            int firstUnavailable = -1, firstTooLarge = -1;
+            double minimum = double.PositiveInfinity, maximum = double.NegativeInfinity;
+            for (int node = 0; node < written.Length; node++)
+            {
+                if (!written[node])
+                {
+                    continue;
+                }
+
+                nodes++;
+                switch (status[node])
+                {
+                    case DatumOffsetGrid.SampleStatus.Outside:
+                        outside++;
+                        break;
+                    case DatumOffsetGrid.SampleStatus.Missing:
+                        missing++;
+                        break;
+                    default:
+                        if (Math.Abs(values[node]) > S104ConversionOptions.MaxDatumOffset)
+                        {
+                            tooLarge++;
+                            firstTooLarge = firstTooLarge < 0 ? node : firstTooLarge;
+                        }
+
+                        minimum = Math.Min(minimum, values[node]);
+                        maximum = Math.Max(maximum, values[node]);
+                        continue;
+                }
+
+                firstUnavailable = firstUnavailable < 0 ? node : firstUnavailable;
+            }
+
+            if (firstUnavailable >= 0)
+            {
+                var grid = offsetGrid.Grid;
+                double north = grid.OriginLatitude + ((grid.NumRows - 1) * grid.SpacingLatitudinal);
+                double east = grid.OriginLongitude + ((grid.NumColumns - 1) * grid.SpacingLongitudinal);
+                var why = status[firstUnavailable] == DatumOffsetGrid.SampleStatus.Outside
+                    ? "outside the grid"
+                    : "next to a missing offset";
+                var detail = string.Create(CultureInfo.InvariantCulture,
+                    $"{outside + missing} of the {nodes} grid nodes written with a water level have no datum offset: {outside} lie outside the datum offset grid and {missing} interpolate from a missing offset (a fill value). " +
+                    $"The first is at {Position(kept, firstUnavailable)} ({why}). The offset grid's nodes span {grid.OriginLongitude:0.######},{grid.OriginLatitude:0.######},{east:0.######},{north:0.######} (west,south,east,north); offsets aren't extrapolated or skipped.");
+                throw new GridConversionException(
+                    GridConversionError.DatumOffsetUnavailable,
+                    $"{detail} Give an offset grid that covers every node written, or keep a smaller area.",
+                    detail);
+            }
+
+            if (firstTooLarge >= 0)
+            {
+                var message = string.Create(CultureInfo.InvariantCulture,
+                    $"The datum offset grid gives {tooLarge} of the {nodes} grid nodes written with a water level an offset over {S104ConversionOptions.MaxDatumOffset:0} m either way, the first {values[firstTooLarge]:+0.###;-0.###} m at {Position(kept, firstTooLarge)}: " +
+                    $"a vertical datum offset at sea is a few metres, so the grid is likely in the wrong units or for another datum (an ellipsoid).");
+                throw new GridConversionException(GridConversionError.DatumOffsetOutOfRange, message, message);
+            }
+
+            return nodes == 0 ? null : new DatumOffsetRange(minimum, maximum);
+        }
     }
 }

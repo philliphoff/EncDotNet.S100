@@ -14,8 +14,8 @@ namespace EncDotNet.S100.Cli.Commands;
 /// <summary>
 /// Settings for <c>s100 s104 convert</c>: the NetCDF water level file to
 /// read, the S-104 file to write, the vertical datum the heights written are
-/// relative to (never guessed) and an optional constant offset to it, and the
-/// times and area to keep.
+/// relative to (never guessed) and an optional constant or gridded offset to
+/// it, and the times and area to keep.
 /// </summary>
 internal sealed class S104ConvertCommandSettings : CommandSettings
 {
@@ -31,12 +31,20 @@ internal sealed class S104ConvertCommandSettings : CommandSettings
     public string OutputPath { get; init; } = string.Empty;
 
     [CommandOption("--vertical-datum <DATUM>")]
-    [Description("Required. The S-100 vertical datum the heights written are relative to: a code (3 = mean sea level, 12 = MLLW, 23 = LAT, ...) or an abbreviation (MSL, MLLW, LAT, ...). Without --datum-offset it must describe what the heights in the file are measured from (model output is usually mean sea level or a geoid), and the heights are written as the file gives them.")]
+    [Description("Required. The S-100 vertical datum the heights written are relative to: a code (3 = mean sea level, 12 = MLLW, 23 = LAT, ...) or an abbreviation (MSL, MLLW, LAT, ...). Without --datum-offset or --datum-offset-grid it must describe what the heights in the file are measured from (model output is usually mean sea level or a geoid), and the heights are written as the file gives them.")]
     public string? VerticalDatum { get; init; }
 
     [CommandOption("--datum-offset <METRES>")]
-    [Description("A constant offset, in metres, from the file's own datum to --vertical-datum: the height of the file's datum above that datum (negative when it lies below). Every height written is the file's height plus the offset; fill values, trends and uncertainty don't change. For example, model heights above mean sea level where mean sea level lies 1.2 m above LAT: --vertical-datum LAT --datum-offset 1.2. At most 20 m either way. Default: 0, heights written as given.")]
+    [Description("A constant offset, in metres, from the file's own datum to --vertical-datum: the height of the file's datum above that datum (negative when it lies below). Every height written is the file's height plus the offset; fill values, trends and uncertainty don't change. For example, model heights above mean sea level where mean sea level lies 1.2 m above LAT: --vertical-datum LAT --datum-offset 1.2. At most 20 m either way. Default: 0, heights written as given. Not with --datum-offset-grid.")]
     public string? DatumOffset { get; init; }
+
+    [CommandOption("--datum-offset-grid <FILE>")]
+    [Description("A NetCDF-CF file of offsets that vary over the area, on a regular latitude/longitude grid in length units (m, cm, mm or ft), such as a separation grid of mean sea level above LAT. Same sign convention as --datum-offset: each offset is the height of the file's datum above --vertical-datum, and written height = file height + offset, the offset interpolated bilinearly at each node. Every node written with a height must lie inside the grid and next to offsets that aren't missing, each at most 20 m either way, or nothing is written (exit 2). Not with --datum-offset.")]
+    public string? DatumOffsetGrid { get; init; }
+
+    [CommandOption("--datum-offset-variable <NAME>")]
+    [Description("With --datum-offset-grid, the offset variable to read. Default: the only variable on the grid with length units.")]
+    public string? DatumOffsetVariable { get; init; }
 
     [CommandOption("--data-dynamicity <CODE>")]
     [Description("The S-104 dataDynamicity: 1 observation, 2 astronomical prediction, 3 analysis or hybrid, 5 hydrodynamic forecast (default). 4 (hindcast) was dropped in S-104 Edition 2.0.0.")]
