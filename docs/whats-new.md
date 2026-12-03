@@ -6,6 +6,16 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-58 structure and topology checks.** `S58Rules` now runs the S-58 §3.1
+  Critical checks that need only the parsed cell: record names and
+  identifiers, spatial pointer values, edge sequence and direction, area
+  boundaries (closure, winding, exterior first, nesting, self-crossing),
+  edge and node topology, the skin of the earth, structures on supporting
+  objects, depth contours, master/slave links and size limits. Each fires on
+  its IHO S-58 Ed 8.0 test cell; `tools/s58-checks/fetch-test-datasets.sh`
+  fetches the cells for the test that checks this
+  ([#1831](https://github.com/philliphoff/EncDotNet.S100/issues/1831)).
+
 - **S-58 checks for S-57 cells.** S-57 cells are now checked against IHO S-58
   Ed 8.0.0 *ENC Validation Checks* on the cell itself. `S58Rules` replaces
   `S57PreTranslationRules`: rules are keyed to the S-58 check (`S58-1504a`),
