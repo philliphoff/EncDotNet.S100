@@ -1641,8 +1641,15 @@ on the cell itself. See [Bringing S-57 into the pipeline](s57-to-s101.md#validat
 Part 15). An S-57 or S-63 exchange set (`CATALOG.031`) has its CRCs
 verified. Its S-63 signatures aren't checked yet: each file shows
 `SignatureNotChecked` rather than `NotSigned`, and the summary says the
-signatures weren't checked. The datasets themselves aren't checked against rule
-packs; validate them one at a time.
+signatures weren't checked. The S-57 set is then checked against IHO S-58 Ed
+8.0.0: the §3.3 exchange-set checks (catalogue format, `ENC_ROOT` structure,
+volume names, CRCs, text and picture files, update numbers, lexical levels,
+agencies and limits) and the per-cell checks on every base cell with its
+updates applied. A second table lists those findings, with the file each one
+is about; in the JSON report they're under `validation`, in the same shape as a
+single dataset's report. `--suppress` and `--strict` apply to them. The
+datasets of an S-100 exchange set aren't checked against rule packs; validate
+them one at a time.
 
 | Option | Default | Description |
 |---|---|---|

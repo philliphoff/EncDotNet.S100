@@ -7,6 +7,7 @@ using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.S57;
+using EncDotNet.S100.Datasets.S57.Validation;
 using EncDotNet.S100.ExchangeSets;
 using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Validation;
@@ -23,10 +24,10 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </summary>
 /// <remarks>
 /// Validation is a pure function of the parsed dataset (independent of
-/// palette, opacity, or time step). Specs without a rule pack — coverage
-/// products and S-101 / S-57 today — report "no rules available" and exit
-/// successfully; this is distinct from a dataset that was evaluated and
-/// found conformant.
+/// palette, opacity, or time step). Specs without a rule pack report "no rules
+/// available" and exit successfully; this is distinct from a dataset that was
+/// evaluated and found conformant. An S-100 exchange set is verified; an S-57
+/// exchange set (<c>CATALOG.031</c>) is verified and checked against S-58.
 /// </remarks>
 internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings>
 {
@@ -221,9 +222,11 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
     }
 
     /// <summary>
-    /// Integrity-verifies an S-57 / S-63 exchange set (<c>CATALOG.031</c>) using
-    /// the upstream S-57 verifier, mapped onto the same result model and
-    /// exit-code semantics as the S-100 path so both products surface uniformly.
+    /// Checks an S-57 / S-63 exchange set (<c>CATALOG.031</c>): integrity
+    /// verification by the upstream S-57 verifier, mapped onto the same result
+    /// model as the S-100 path, then the IHO S-58 Ed 8.0.0 checks: the §3.3
+    /// exchange-set checks and the per-cell pack on every base cell with its
+    /// updates applied (<see cref="S58Rules.ValidateExchangeSet(string, ValidationContext?)"/>).
     /// </summary>
     private static int VerifyS57ExchangeSet(Settings settings, OutputFormat format)
     {
@@ -235,10 +238,22 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                 .VerifyAsync(root)
                 .GetAwaiter()
                 .GetResult();
+            var report = S58Rules.ValidateExchangeSet(root);
 
-            return format == OutputFormat.Json
-                ? EmitVerifyJson(result, settings.Strict, product: "S-57")
-                : EmitVerifyText(result, "S-57 folder", settings.Strict);
+            string[] patterns = [];
+            if (settings.Suppress is not null)
+                TryParseSuppressPatterns(settings.Suppress, out patterns);
+
+            if (format == OutputFormat.Json)
+            {
+                var validation = BuildValidatePayload(new SpecRef("S-57", default), report, patterns, out var counts);
+                var verifyExit = EmitVerifyJson(result, settings.Strict, product: "S-57", validation);
+                return Math.Max(verifyExit, ExitCodeFor(counts, settings.Strict));
+            }
+
+            var exit = EmitVerifyText(result, "S-57 folder", settings.Strict);
+            AnsiConsole.WriteLine();
+            return Math.Max(exit, EmitText(new SpecRef("S-57 exchange set", default), report, settings.Strict, patterns));
         }
         catch (Exception ex)
         {
@@ -337,7 +352,8 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         return FindingsExitCode;
     }
 
-    private static int EmitVerifyJson(ExchangeSetVerificationResult result, bool strict, string product = "S-100")
+    private static int EmitVerifyJson(
+        ExchangeSetVerificationResult result, bool strict, string product = "S-100", ValidatePayload? validation = null)
     {
         int failed = result.FileResults.Count(f => FileFailed(f, strict));
 
@@ -369,7 +385,8 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                             FailureReason: signature.FailureReason.ToString(),
                             Detail: signature.Detail))
                         .ToArray()))
-                .ToArray());
+                .ToArray(),
+            Validation: validation);
 
         Console.Out.WriteLine(JsonSerializer.Serialize(payload, Json.VerifyPayload));
         return failed == 0 ? 0 : FindingsExitCode;
@@ -428,8 +445,12 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         }
 
         var table = new Table().Border(TableBorder.Rounded);
+        // An exchange set's findings come from more than one file: say which.
+        bool manyDatasets = kept.Select(f => f.DatasetId).Distinct().Skip(1).Any();
         table.AddColumn("Severity");
         table.AddColumn("Rule");
+        if (manyDatasets)
+            table.AddColumn("File");
         table.AddColumn("Message");
         table.AddColumn("Location");
         bool anyExpected = kept.Any(f => f.IsExpected);
@@ -438,13 +459,11 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
 
         foreach (var finding in kept)
         {
-            var cells = new List<string>
-            {
-                SeverityMarkup(finding),
-                Markup.Escape(finding.RuleId),
-                Markup.Escape(finding.Message),
-                Markup.Escape(FormatLocation(finding)),
-            };
+            var cells = new List<string> { SeverityMarkup(finding), Markup.Escape(finding.RuleId) };
+            if (manyDatasets)
+                cells.Add(Markup.Escape(finding.DatasetId ?? string.Empty));
+            cells.Add(Markup.Escape(finding.Message));
+            cells.Add(Markup.Escape(FormatLocation(finding)));
             if (anyExpected)
                 cells.Add(Markup.Escape(finding.ExpectedBy ?? string.Empty));
             table.AddRow(cells.ToArray());
@@ -467,13 +486,21 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
 
     private static int EmitJson(SpecRef spec, ValidationReport? report, bool strict, IReadOnlyList<string> suppressPatterns)
     {
+        var payload = BuildValidatePayload(spec, report, suppressPatterns, out var counts);
+        Console.Out.WriteLine(JsonSerializer.Serialize(payload, Json.ValidatePayload));
+        return report is null ? 0 : ExitCodeFor(counts, strict);
+    }
+
+    private static ValidatePayload BuildValidatePayload(
+        SpecRef spec, ValidationReport? report, IReadOnlyList<string> suppressPatterns, out ValidationCounts counts)
+    {
         IReadOnlyList<ValidationFinding> kept = report is null
             ? []
             : Partition(report, suppressPatterns).Kept;
         int suppressedCount = report is null ? 0 : report.Findings.Count - kept.Count;
-        var counts = ValidationCounts.Count(kept);
+        counts = ValidationCounts.Count(kept);
 
-        var payload = new ValidatePayload(
+        return new ValidatePayload(
             Specification: spec.Name,
             Edition: spec.Edition.ToString(),
             RulesAvailable: report is not null,
@@ -496,9 +523,6 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                         ? new BoxPayload(b.SouthLatitude, b.WestLongitude, b.NorthLatitude, b.EastLongitude)
                         : null))
                 .ToArray());
-
-        Console.Out.WriteLine(JsonSerializer.Serialize(payload, Json.ValidatePayload));
-        return report is null ? 0 : ExitCodeFor(counts, strict);
     }
 
     /// <summary>
@@ -595,7 +619,8 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         bool SignaturesNotChecked,
         bool Valid,
         int FailedCount,
-        IReadOnlyList<VerifyFilePayload> Files);
+        IReadOnlyList<VerifyFilePayload> Files,
+        ValidatePayload? Validation);
 
     private sealed record VerifyFilePayload(
         string FileName,
