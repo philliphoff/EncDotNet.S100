@@ -62,6 +62,49 @@ public sealed class Hdf5WriteGroup
         return group;
     }
 
+    /// <summary>Removes a child group and everything in it, if the group has one with the name.</summary>
+    /// <param name="name">The child group's name.</param>
+    /// <returns>This group.</returns>
+    public Hdf5WriteGroup RemoveGroup(string name)
+    {
+        ValidateName(name);
+        _groups.Remove(name);
+        return this;
+    }
+
+    /// <summary>Renames a child group, keeping its place in the order.</summary>
+    /// <param name="name">The child group's name.</param>
+    /// <param name="newName">Its new name, without a <c>/</c>.</param>
+    /// <returns>This group.</returns>
+    /// <exception cref="ArgumentException">
+    /// There's no child group named <paramref name="name"/>, or
+    /// <paramref name="newName"/> is empty, has a <c>/</c>, or is another
+    /// group's or a dataset's name.
+    /// </exception>
+    public Hdf5WriteGroup RenameGroup(string name, string newName)
+    {
+        ValidateName(name);
+        ValidateName(newName);
+        int index = _groups.IndexOf(name);
+        if (index < 0)
+        {
+            throw new ArgumentException($"There's no group '{name}'.", nameof(name));
+        }
+
+        if (string.Equals(name, newName, StringComparison.Ordinal))
+        {
+            return this;
+        }
+
+        if (_groups.ContainsKey(newName) || _datasets.ContainsKey(newName))
+        {
+            throw new ArgumentException($"'{newName}' is already a group or a dataset.", nameof(newName));
+        }
+
+        _groups.SetAt(index, newName, _groups.GetAt(index).Value);
+        return this;
+    }
+
     /// <summary>Sets a variable-length UTF-8 string attribute.</summary>
     /// <param name="name">The attribute's name.</param>
     /// <param name="value">The value.</param>

@@ -119,6 +119,50 @@ public sealed class PureHdfWriterTests : IDisposable
         Assert.False(file.Root.AttributeExists("removed"));
     }
 
+    [Fact]
+    public void RemoveGroup_LeavesItAndItsContentsOutOfTheFile()
+    {
+        var root = new Hdf5WriteGroup();
+        root.Group("kept").SetAttribute("a", 1);
+        root.Group("removed").SetDataset("values", [1f, 2f]);
+        root.RemoveGroup("removed").RemoveGroup("neverAdded");
+
+        Assert.Equal(["kept"], root.Groups.Keys);
+        using var file = PureHdfFile.Open(Write(root));
+        Assert.Equal(["kept"], file.Root.GroupNames);
+    }
+
+    [Fact]
+    public void RenameGroup_KeepsItsContentsAndPlace()
+    {
+        var root = new Hdf5WriteGroup();
+        root.Group("Group_001");
+        root.Group("Group_003").SetAttribute("timePoint", "20260301T020000Z").SetDataset("values", [1f, 2f]);
+        root.Group("Positioning");
+        root.RemoveGroup("Group_001").RenameGroup("Group_003", "Group_001").RenameGroup("Positioning", "Positioning");
+
+        Assert.Equal(["Group_001", "Positioning"], root.Groups.Keys);
+        Assert.Equal("20260301T020000Z", root.Groups["Group_001"].Attributes["timePoint"]);
+        using var file = PureHdfFile.Open(Write(root));
+        var renamed = file.Root.OpenGroup("Group_001");
+        Assert.Equal("20260301T020000Z", renamed.ReadStringAttribute("timePoint"));
+        Assert.Equal([1f, 2f], renamed.ReadDataset<float>("values"));
+    }
+
+    [Fact]
+    public void RenameGroup_RejectsMissingAndClashingNames()
+    {
+        var root = new Hdf5WriteGroup().SetDataset("values", [1f]);
+        root.Group("a");
+        root.Group("b");
+
+        Assert.Throws<ArgumentException>(() => root.RenameGroup("missing", "c"));
+        Assert.Throws<ArgumentException>(() => root.RenameGroup("a", "b"));
+        Assert.Throws<ArgumentException>(() => root.RenameGroup("a", "values"));
+        Assert.Throws<ArgumentException>(() => root.RenameGroup("a", "x/y"));
+        Assert.Equal(["a", "b"], root.Groups.Keys);
+    }
+
     private string Write(Hdf5WriteGroup root)
     {
         var path = Path.Combine(_directory, $"{Guid.NewGuid():N}.h5");
