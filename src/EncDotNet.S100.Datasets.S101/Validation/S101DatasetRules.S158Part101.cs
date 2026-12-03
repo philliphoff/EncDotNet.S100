@@ -850,7 +850,11 @@ public static partial class S101DatasetRules
 
     private static bool TwoWay(S101FeatureView f) => S101ValidationIndex.Number(f, "trafficFlow") == 4;
 
-    private static double? Orientation(S101FeatureView f) => S101ValidationIndex.SubNumber(f, "orientation", "orientationValue");
+    // S-101 FC: NavigationLine carries orientationValue in the complex
+    // attribute orientation; RecommendedTrack, Fairway and the route
+    // centrelines carry it as a simple attribute.
+    private static double? Orientation(S101FeatureView f)
+        => S101ValidationIndex.SubNumber(f, "orientation", "orientationValue") ?? S101ValidationIndex.Number(f, "orientationValue");
 
     private static bool IsUnknown((bool Present, string? Value) attribute) => attribute.Present && attribute.Value is null;
 

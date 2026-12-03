@@ -17,6 +17,16 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Error checks on tracks and routeing measures.**
+  `S101DatasetRules` adds the 15 IHO S-158:101 Ed 1.1.0 Error checks on
+  tracks and routeing measures (S-101 DCEG §15): navigation lines and the
+  recommended tracks they share geometry with, straight leading lines,
+  tracks over land, measured distances in range systems, fairway systems,
+  deep water routes over surveyed water, and the parts of a traffic
+  separation scheme. The orientation checks `101_1286`, `101_1287` and
+  `101_1293`–`101_1296` now read the simple `orientationValue` of
+  RecommendedTrack and the route centrelines; they found nothing before
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-158:101 Error checks on depths and hazards.** `S101DatasetRules` now
   implements the first batch of IHO S-158:101 Ed 1.1.0 Error checks: 31 of
   the 34 on depths (S-101 DCEG §11) and on obstructions and hazards (DCEG
