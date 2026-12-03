@@ -109,6 +109,16 @@ internal static class CfPoints
         return values;
     }
 
+    /// <summary>
+    /// The ROMS land mask <c>mask_rho</c> (1 water, 0 land) when it's on
+    /// <paramref name="dimensions"/>, else <see langword="null"/>.
+    /// </summary>
+    internal static double[]? FindMask(NetCdfFile file, IReadOnlyList<NetCdfDimension> dimensions) =>
+        file.FindVariable("mask_rho") is { IsNumeric: true } mask &&
+            mask.Dimensions.Select(d => d.Name).SequenceEqual(dimensions.Select(d => d.Name), StringComparer.Ordinal)
+            ? ReadCoordinate(file, mask)
+            : null;
+
     /// <summary>A longitude in degrees, wrapped to −180° up to 180°.</summary>
     internal static double NormalizeLongitude(double longitude)
     {

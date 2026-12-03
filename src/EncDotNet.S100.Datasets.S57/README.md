@@ -423,23 +423,13 @@ with `--report`. See [Bringing S-57 into the pipeline](../../docs/s57-to-s101.md
 
 ## Validation
 
-`S57DatasetProcessor.Validate()` validates in two passes:
-
-1. **On the S-57 cell**, `S58Rules.Default` runs IHO S-58 Ed 8.0.0 *ENC
-   Validation Checks* on the raw `EncDotNet.S57.S57Document`, after its updates
-   are applied.
-2. **After translation**, the translated S-101 document is checked with
-   `S101DatasetRules.Default`, the same pack that runs on native S-101 cells.
-   Its rule IDs get the prefix `S101-as-S57/`, so you can tell whether a
-   problem is in the S-57 source or in the translated S-101. This pass only
-   runs for a maritime cell. An inland cell is translated into S-401, which has
-   no rule pack, so its report holds the first pass only.
-
-The translation itself passes the S-101 pack: across the 7,184 cells of the
-NOAA ENC corpus, the only findings on the translated S-101 are the duplicate
-feature identifiers in the source data. Findings about a feature or spatial
-record carry its location (a point, or the envelope of its geometry), so the
-viewer's validation overlay can mark them.
+`S57DatasetProcessor.Validate()` runs `S58Rules.Default`, the IHO S-58 Ed
+8.0.0 *ENC Validation Checks*, on the raw `EncDotNet.S57.S57Document` after its
+updates are applied. The S-101 or S-401 translation isn't checked: problems
+translating the cell are reported in the translation diagnostics, not as
+findings. Findings about a feature or spatial record carry its location (a
+point, or the envelope of its geometry), so the viewer's validation overlay can
+mark them.
 
 ### S-58 checks
 
@@ -466,14 +456,77 @@ generated from the S-58 PDF by
 | `S58-1523b` | Critical | A base cell isn't issued (`ISDT`) before its `UADT`. |
 | `S58-2000` | Error | Every value of a list or enumerated attribute is one the check 2000 table allows on the object class. A `*` row (every Appendix A value) passes any value. |
 
+The §3.1 (S-57 data structure) Critical checks run on the parsed cell and its
+chain-node topology. Coordinates stay in the cell's integer units, so the
+spatial checks have the 1/COMF tolerance S-58 asks for.
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-3`, `S58-4`, `S58-5`, `S58-7`, `S58-8` | Record names are unique and valid (RCNM, RCID); feature identifiers (AGEN, FIDN, FIDS) are in range; a feature doesn't repeat an attribute. |
+| `S58-9a`–`9c`, `S58-10c`, `S58-88a`–`88c` | FSPT `ORNT`, `USAG` and `MASK` take the values allowed for points, lines and areas. |
+| `S58-12`, `S58-20a`, `S58-20b`, `S58-24`, `S58-82`, `S58-86` | Features have geometry of a primitive their class permits; no spatial record is orphaned; SOUNDG references SG3D; an edge is used once per feature; a point references one node. |
+| `S58-13a`–`13d` | Line and area edges follow on in sequence and in direction. Edges that would chain in another order are 13a or 13c; edges that don't meet are 13b or 13d. |
+| `S58-14`–`18c`, `S58-78`, `S58-80a`–`80c` | Area boundaries close, run clockwise (exterior) or counter-clockwise (interior), have one exterior referenced first, don't cross, and nest correctly. |
+| `S58-2`, `S58-21`, `S58-22`, `S58-25a`, `S58-25c`, `S58-31`, `S58-84a`, `S58-84b` | Edges reference their beginning then end node by VRPT, both connected nodes; only edges have VRPT; SG2D doesn't repeat a node; connected nodes are on edges and isolated nodes aren't. |
+| `S58-42`, `S58-54a`, `S58-74`, `S58-75`, `S58-77` | Skin-of-the-earth edges are shared in opposite directions; structures stand on a supporting object; floating depth contours fit their DEPARE or DRGARE; contours don't cross. |
+| `S58-89a`, `S58-89b` | A master references each slave once, and a slave has one master. |
+| `S58-99`, `S58-100`, `S58-101` | SG3D, SG2D and FSPT stay within their size limits. |
+
+The §3.2 (ENC product specification) and §3.4 (use of the object catalogue)
+Critical checks look at the cell's objects, attributes and data set fields, and
+compare geometry across features. Areas are compared as polygons in cell
+units; overlaps that only share an edge don't count, and slivers under one
+square unit are ignored. An area whose polygon isn't valid is left out of
+these comparisons, because the §3.1 checks already report it.
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-500`, `S58-544`, `S58-548b` | Features lie inside the data coverage (`M_COVR` CATCOV 1) and outside any area of no coverage (CATCOV 2); `M_COVR` objects don't overlap. |
+| `S58-518a`, `S58-518b`, `S58-519a`, `S58-519b`, `S58-553`, `S58-554` | Skin-of-the-earth areas are Group 1 and everything else Group 2; together they cover exactly the data coverage without overlapping; Group 1 has no DATSTA, DATEND, PERSTA or PEREND; an edge on the coverage limit belongs to one Group 1 object. |
+| `S58-504`, `S58-507`, `S58-511`, `S58-545`, `S58-546` | No prohibited object class (CANBNK, `$AREAS` …) or attribute (SCAMAX, RECDAT …); every object class and attribute code is in the object catalogue; the attributes S-58 marks mandatory are present. |
+| `S58-551a`, `S58-1515a`, `S58-1679` | Attribute values have no C0 control characters; dates are CCYYMMDD, CCYYMM, CCYY, --MMDD or --MM; enumerated, float, integer and coded-string attributes have one value. |
+| `S58-560a`, `S58-560b`, `S58-566` | Features that share a FOID match in class, attributes and primitive, and aren't points; a NEWOBJ is one of the virtual AtoN encodings. |
+| `S58-531`, `S58-533`, `S58-534`, `S58-575`, `S58-1792` | The file name is `CCPXXXXX.EEE`; an update has no `UADT`; a cell cancellation (EDTN 0) holds only `DSID`; DSSI `DSTR` is 2 (chain-node); the cell doesn't cross 180°. |
+| `S58-1554a`, `S58-1554b` | Group 1 and meta objects have no SCAMIN. |
+| `S58-1617`, `S58-1651`, `S58-1775`, `S58-1804` | An area DAMCON is on LNDARE; a SWPARE doesn't overlap dry areas; light, fog signal and other equipment in the water has a structure as master or stands on a supporting object; an OBSTRN, UWTROC or WRECKS point isn't on a depth area's edge. |
+| `S58-1681`, `S58-1683`, `S58-1694`, `S58-1696`, `S58-1789a`, `S58-1789b` | A one-way RECTRC, DWRTCL or RCRTCL runs within 5° of its ORIENT; a two-way one, or a NAVLNE, within 5° of ORIENT or its reciprocal; the RECTRC and NAVLNE of a `C_AGGR` agree within 3°. |
+| `S58-1723`, `S58-1726`, `S58-1727`, `S58-1795a`–`1795f` | The parts of an aid to navigation share a node; `M_NSYS` objects with MARSYS cover the data without overlapping; a slave's DATSTA, DATEND, PERSTA and PEREND agree with its master's. |
+
+Check 507 uses the `#` and `(#)` markers of the check 2000 table, so it covers
+the list and enumerated attributes S-58 marks mandatory. COLPAT is only
+required when COLOUR has more than one value, as in the IHO test cell for the
+check. The mandatory attributes of S-57 Supplement No. 3 that aren't list or
+enumerated attributes, such as VALSOU on WRECKS, aren't checked yet. Many
+production cells omit some of the marked attributes (NOAA cells often leave
+out NATQUA on SBDARE), so 507 is the most common Critical finding on real data.
+
+Not implemented yet:
+
+- §3.1 checks that need the ISO 8211 encoding itself (23, 26a, 27, 28) or the
+  update files apart from the base (29, 30, 32–36, 38), and §3.2 checks 536,
+  540b and 555a, for the same reason.
+- 547 (attributes the object class doesn't allow), which needs the object
+  catalogue's attribute sets per class.
+- 548a (`M_COVR` matches the cell extent), which needs the extent from the
+  exchange set catalogue.
+- 1518a and 1518b (the producing agency and file name against S-62), which
+  need the S-62 agency list.
+
+`S58TestDatasetTests` runs the pack on the IHO S-58 Ed 8.0 test datasets and
+checks that each implemented check fires on the cell the IHO index names for
+it. It reads the base cell and each update file on its own, so the checks on
+an update's own records (533, 534) are tested too. The cells aren't committed:
+fetch them with
+`tools/s58-checks/fetch-test-datasets.sh`, or set `ENCDOTNET_S58_TESTDATA`. The
+test skips without them.
+
 Check 2000 only checks the (attribute, object class) pairs its table lists,
 and only the rows with a list of values. A `*` row allows every value S-57
 Appendix A defines, including the values Supplement No. 3 added; the
 EncDotNet.S57 object catalogue doesn't have all of those (it stops `RESTRN` at
 15), so a `*` row passes any value. An
-attribute the class doesn't allow at all is check 547, and the mandatory
-markers `#` and `(#)` are checks 507 and 509; those come later, with the rest
-of S-58 ([design note](../../docs/design/enc-validation-checks.md)).
+attribute the class doesn't allow at all is check 547, which isn't implemented
+yet ([design note](../../docs/design/enc-validation-checks.md)).
 
 To mark findings as expected, pass the ones you expect to `S58Rules.For`. The
 reverse translation fills an `S58ExpectedFindings` for you (see
@@ -484,9 +537,8 @@ var report = S58Rules.For(diagnostics.ExpectedS58Findings).Run(s57);
 int expected = report.Counts.Expected;   // S-65 Annex C sanctioned check 2000 errors
 ```
 
-The two reports are joined in
-[`EncDotNet.S100.Datasets.Pipelines`](../EncDotNet.S100.Datasets.Pipelines/README.md#validate-s-57-cells)
-and cached on the processor.
+The report is cached on the processor in
+[`EncDotNet.S100.Datasets.Pipelines`](../EncDotNet.S100.Datasets.Pipelines/README.md#validate-s-57-cells).
 
 ## Exchange-set integrity verification
 

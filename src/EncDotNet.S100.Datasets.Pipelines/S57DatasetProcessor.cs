@@ -5,7 +5,6 @@ using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Geometry;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Datasets.S101;
-using EncDotNet.S100.Datasets.S101.Validation;
 using EncDotNet.S100.Datasets.S57;
 using EncDotNet.S100.Datasets.S57.Validation;
 using EncDotNet.S100.Features;
@@ -66,7 +65,6 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
     private EncDotNet.S100.Features.FeatureCatalogueDecoder? _decoder;
     private bool _decoderLoaded;
     private ValidationReport? _validationReport;
-    private bool _validationCached;
     private DatasetMetadata? _metadata;
 
     // Single-entry cache of the unfiltered Lua rule output, keyed by the
@@ -823,66 +821,16 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
     }
 
     /// <summary>
-    /// Runs the S-57 validation pipeline against this dataset and
-    /// returns the aggregated report. Composes two rule packs:
-    /// <list type="number">
-    /// <item><description>
-    /// <see cref="S58Rules.Default"/> (IHO S-58 Ed 8.0.0 checks) against the
+    /// Runs <see cref="S58Rules.Default"/> (IHO S-58 Ed 8.0.0 checks) on the
     /// raw <see cref="EncDotNet.S57.S57Document"/>, after its updates are
-    /// applied.
-    /// </description></item>
-    /// <item><description>
-    /// The S-158:100 checks that replaced the former <c>S101-R-*</c> rules,
-    /// and S-158:101 FOID uniqueness, against the translated
-    /// <see cref="S101Document"/> via the
-    /// <see cref="S101DatasetView"/> façade — every finding produced
-    /// here is rebadged with the prefix <c>"S101-as-S57/"</c> so
-    /// downstream consumers can distinguish native S-101 findings
-    /// from those inherited via translation
-    /// (<c>docs/design/enc-validation-checks.md</c>).
-    /// </description></item>
-    /// </list>
-    /// The second pass runs only for a maritime cell translated into S-101.
-    /// An inland cell is translated into S-401, which has no rule pack (the
-    /// S-101 pack asserts S-101 normative clauses), so its report carries the
-    /// S-58 findings alone. The second pass goes when the S-58 pack covers
-    /// the checks it stands in for (#1825).
-    /// The result is cached on the processor and returned verbatim
-    /// on subsequent calls.
+    /// applied, and returns the report. Problems translating the cell to
+    /// S-101 or S-401 aren't findings here; they are in the translation
+    /// diagnostics. The result is cached on the processor and returned
+    /// verbatim on later calls.
     /// </summary>
     public ValidationReport? Validate()
     {
-        if (!_validationCached)
-        {
-            var pre = S58Rules.Default.Run(_rawS57Document);
-            if (ReferenceEquals(_target, S57TranslationTarget.S101))
-            {
-                EnsureDecoder();
-                var view = S101DatasetView.From(_translatedDataset.Document, _decoder);
-                // Only the checks this pass ran before the S-158 rule packs
-                // (the former S101-R-* rules and FOID uniqueness): a translated
-                // S-57 cell isn't S-101 producer data, and the pass goes with
-                // #1825.
-                var post = new ValidationRuleSet<S101DatasetView>(
-                [
-                    S158Part100Rules.FeatureTypeCodesDeclared,
-                    S158Part100Rules.AttributeCodesDeclared,
-                    S158Part100Rules.AttributeBindings,
-                    S158Part100Rules.ReferencesResolve,
-                    S158Part100Rules.RingsClosed,
-                    S158Part100Rules.CompositeCurveContinuity,
-                    S158Part100Rules.ListedValues,
-                    S158Part100Rules.CoordinatesInRange,
-                    S101DatasetRules.FoidUniqueness,
-                ]).Run(view);
-                _validationReport = ConcatReports.Concat(pre, post, rebadgePrefix: "S101-as-S57/");
-            }
-            else
-            {
-                _validationReport = pre;
-            }
-            _validationCached = true;
-        }
+        _validationReport ??= S58Rules.Default.Run(_rawS57Document);
         return _validationReport;
     }
 

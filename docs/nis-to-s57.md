@@ -187,9 +187,10 @@ commonest values among the features.
   features take the producing agency; add the code with `--agency-code`.
 
 After the summary, an S-57 conversion prints the results of the S-58 checks the
-library implements, run on the written cell: check 2000 (allowed attribute
-values) and the checks on the `DSID` and `DSPM` fields and the mandatory meta
-objects. It isn't a full S-58 validation, and the results don't change the
+library implements, run on the written cell: the Critical checks of §3.1
+(structure and topology), §3.2 (the ENC product specification) and §3.4 (use
+of the object catalogue), check 2000 (allowed attribute values) and the checks
+on the `DSID` and `DSPM` fields. It isn't a full S-58 validation, and the results don't change the
 exit code. With `--report`, the JSON has them as an `s58` object. See the
 [Datasets.S57 README](../src/EncDotNet.S100.Datasets.S57/README.md#s-58-checks)
 for the checks.

@@ -380,10 +380,8 @@ feature, or else the WGS 84 envelope of its geometry. Geometry findings also
 carry the ring's envelope and the vertex at the gap (`100_0024`), the break
 (`100_0143`) or the crossing (`101_1209`), so a map overlay can mark them.
 
-The S-57 pipeline runs the checks that replaced the old `S101-R-*` rules and
-`101_0005` on translated S-57 cells and prefixes the rule IDs with `S101-as-S57/`, so you can tell which
-stage a finding came from.
-See [`EncDotNet.S100.Datasets.S57`](../EncDotNet.S100.Datasets.S57/README.md#validation).
+S-57 cells aren't checked with this pack: they get the S-58 checks on the cell
+itself. See [`EncDotNet.S100.Datasets.S57`](../EncDotNet.S100.Datasets.S57/README.md#validation).
 
 The pack doesn't run on S-401 datasets: `Validate()` returns `null` for them,
 which means no rule pack is available.

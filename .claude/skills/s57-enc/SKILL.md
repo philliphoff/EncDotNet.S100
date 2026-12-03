@@ -79,9 +79,9 @@ description: |
   `S57DatasetProcessor.UpdateReport`.
 - Validation: `Validation/S58Rules.cs` (IHO S-58 Ed 8.0.0 checks, ids
   `S58-<check>`, severity from the generated `S58Checks` class) on the raw
-  cell, then the
-  S-101 pack on the translation (rule ids prefixed `S101-as-S57/`; skipped for
-  S-401). Exchange sets: `S57ExchangeSetCatalog`, `S57ExchangeSetVerification`.
+  cell only; `S58Cell` indexes topology and geometry, and the rules are split
+  by section (`S58Rules.Structure.cs` §3.1, `S58Rules.Content.cs` §3.2/§3.4).
+  The translation isn't validated. Exchange sets: `S57ExchangeSetCatalog`, `S57ExchangeSetVerification`.
 
 ## Review checklist
 1. New forward mappings go in the rule tables and must still pass the FC

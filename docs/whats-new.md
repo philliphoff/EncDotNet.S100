@@ -18,6 +18,19 @@ month. For package versions and release assets, see
   `S101-R-4.1` is `S158-100-100_0005` and `S101-R-5.1` is
   `S158-100-100_0066`; all are now Critical, as the check list classes them
   ([#1840](https://github.com/philliphoff/EncDotNet.S100/issues/1840)).
+- **S-58 coverage, object and attribute checks; S-57 validation is S-58
+  only.** `S58Rules` adds the S-58 §3.2 and §3.4 Critical checks that run on
+  the parsed cell: features inside the data coverage, the skin of the earth
+  (groups, coverage, overlaps), prohibited and unknown object classes and
+  attributes, mandatory attributes, date formats, single values, shared
+  FOIDs, NEWOBJ virtual AtoNs, the file name and data structure, track and
+  route orientation, aids to navigation and their equipment, and master and
+  slave dates. Each fires on its IHO S-58 Ed 8.0 test cell. Breaking change:
+  `S57DatasetProcessor.Validate()` no longer runs the S-101 pack on the
+  translated cell, so S-57 reports have no `S101-as-S57/*` findings; S-57
+  cells are judged by S-58 alone. Production cells often fail check 507 (NOAA
+  cells leave out attributes such as NATQUA on SBDARE)
+  ([#1825](https://github.com/philliphoff/EncDotNet.S100/issues/1825)).
 - **S-158:101 checks for S-101 cells.** `S101DatasetRules` now implements
   IHO S-158:101 Ed 1.1.0 *ENC Validation Checks*: 52 of the 71 Critical
   checks, among them the skin-of-the-earth topology and coverage checks,
@@ -30,6 +43,43 @@ month. For package versions and release assets, see
   interpolation (`SEGH`), a spatial association's `SMIN` and `SMAX`, and a
   point's Z (`C3IT`), and the writer writes them
   ([#1832](https://github.com/philliphoff/EncDotNet.S100/issues/1832)).
+- **S-58 structure and topology checks.** `S58Rules` now runs the S-58 §3.1
+  Critical checks that need only the parsed cell: record names and
+  identifiers, spatial pointer values, edge sequence and direction, area
+  boundaries (closure, winding, exterior first, nesting, self-crossing),
+  edge and node topology, the skin of the earth, structures on supporting
+  objects, depth contours, master/slave links and size limits. Each fires on
+  its IHO S-58 Ed 8.0 test cell; `tools/s58-checks/fetch-test-datasets.sh`
+  fetches the cells for the test that checks this
+  ([#1831](https://github.com/philliphoff/EncDotNet.S100/issues/1831)).
+- **Exact FVCOM times.** FVCOM writes `time` as float32 modified Julian
+  days, which resolve only 337.5 s in 2026, so `s100 s111 convert` read
+  hourly FVCOM output as uneven steps minutes off the hour and stopped.
+  NetCDF water level and current reads now take the time from FVCOM's
+  integer `Itime` (days) and `Itime2` (milliseconds into the day) when both
+  are well formed, even where `time` disagrees, then from the `Times`
+  strings, then from `time`. Files without `Itime` or `Itime2` are read as
+  before. `NetCdfFile.ReadText` reads character and string variables
+- **Curvilinear grids and meshes to S-104, regridded on request.**
+  `s100 s104 convert --regrid --cell-size <degrees>` converts water level on a
+  curvilinear grid (ROMS) or an unstructured mesh (FVCOM, ADCIRC, UGRID) by
+  interpolating it linearly onto a regular grid, since S-104 Edition 2.0.0
+  allows only data coding format 2 (Table 10-1). Heights are bilinear within
+  the model's grid cells and barycentric within its own mesh triangles (`nv`,
+  `element` or `face_node_connectivity`; a mesh without them is refused).
+  Grid points are whole multiples of the cell size over the model's extent or
+  `--bbox`; points outside the model, and points whose cell has a land
+  (`mask_rho`) or missing corner, get the fill value. Trends come from the
+  interpolated heights, and `methodWaterLevelProduct` says how the heights
+  were interpolated. Without `--regrid` such files are still refused, and
+  the message now names the options; `--regrid` needs `--cell-size`, and
+  `--cell-size` alone doesn't regrid. In the library, `LinearRegridder` builds
+  the weights once and applies them to every time step;
+  `NetCdfWaterLevelGrid.Open` takes `NetCdfWaterLevelGridOptions` (variable,
+  `RegridCellSize`, `RegridBounds`) in place of a variable name, and a
+  curvilinear grid or mesh without a cell size throws
+  `RegridRequiredException`
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 - **S-104 and S-111 writers write the cell extent.** `S104GriddedWriter`
   and `S111GriddedWriter`, and so `s100 s104 convert` and `s100 s111 convert`
   for regular grids, wrote the root and instance bounding boxes at the outer
@@ -100,8 +150,8 @@ month. For package versions and release assets, see
   so ROMS `s_rho` and FVCOM `siglay` are still refused. `--bbox` keeps the
   points inside the box, and the summary says which data coding format was
   written and why. S-104 Edition 2.0.0 allows only regular grids, so
-  `s100 s104 convert` still refuses curvilinear grids and meshes, and now says
-  why. In the library, `S111UngeorectifiedGridWriter` writes format 3,
+  `s100 s104 convert` refuses curvilinear grids and meshes unless asked to
+  regrid them (above). In the library, `S111UngeorectifiedGridWriter` writes format 3,
   `NetCdfCurrentGrid` has `Geometry` and `Points`, and
   `S111ConversionResult.Dataset` is an `S111DatasetData` with an `Encode()`
   method

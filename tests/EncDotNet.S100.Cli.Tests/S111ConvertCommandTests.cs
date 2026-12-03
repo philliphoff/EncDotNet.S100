@@ -278,6 +278,27 @@ public sealed class S111ConvertCommandTests : IDisposable
     }
 
     [Fact]
+    public void FVCOM_Itime_and_Itime2_give_exact_even_time_steps()
+    {
+        // FVCOM's float32 modified Julian days drift by minutes; its integer
+        // Itime and Itime2 are exact.
+        var input = WriteFvcomCurrentNetCdf3(PathFor("fvcom.nc"), timeVariables: FvcomTimeVariables.Integer, floatTime: true);
+        var output = PathFor("fvcom.h5");
+
+        var (exit, _, stderr) = Run(["s111", "convert", input, "-o", output, "--depth", "0"]);
+
+        Assert.True(exit == 0, stderr);
+        var station = ReadPoints(output).Stations[0];
+        Assert.Equal(EncDotNet.S100.TestSupport.NetCdfFixtures.Run, station.StartTime);
+        Assert.Equal(EncDotNet.S100.TestSupport.NetCdfFixtures.Run.AddHours(2), station.EndTime);
+        Assert.Equal(TimeSpan.FromHours(1), station.TimeRecordInterval);
+
+        var (floatExit, _, floatError) = Run(["s111", "convert", WriteFvcomCurrentNetCdf3(PathFor("float.nc"), floatTime: true), "-o", PathFor("float.h5"), "--depth", "0"]);
+        Assert.NotEqual(0, floatExit);
+        Assert.Contains("--step", floatError);
+    }
+
+    [Fact]
     public void A_bbox_with_no_point_exits_2()
     {
         var input = WriteUgridCurrentNetCdf3(PathFor("ugrid.nc"));

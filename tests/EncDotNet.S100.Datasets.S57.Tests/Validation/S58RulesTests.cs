@@ -1,4 +1,3 @@
-using EncDotNet.S100.Datasets.S101.Validation;
 using EncDotNet.S100.Datasets.S57.Validation;
 using EncDotNet.S100.Validation;
 using EncDotNet.S57;
@@ -110,18 +109,28 @@ public class S58RulesTests
         S57DataSetIdentification? dsid = null, S57DataSetParameters? dspm = null, IEnumerable<S57FeatureRecord>? features = null)
         => BuildDocument(dsid ?? Dsid(), dspm ?? Dspm(), features);
 
+    // The fixtures here are minimal cells (meta objects with no geometry),
+    // so these tests run the DSID, DSPM, meta-object and check 2000 rules;
+    // S58StructureRulesTests and S58ContentRulesTests cover the geometry and
+    // object rules on a cell with real topology.
+    private static readonly HashSet<string> DatasetChecks =
+        ["505", "523", "524", "525", "526", "539", "540a", "1504a", "1504b", "1510a", "1510b", "1513", "1522b", "1523b", "1549", "2000"];
+
+    private static readonly ValidationRuleSet<S57Document> DatasetRules = new(
+        S58Rules.Default.Rules.Where(r => DatasetChecks.Contains(r.SourceCheck?.CheckId ?? string.Empty)));
+
     private static IReadOnlyList<ValidationFinding> Run(S57Document doc, string ruleId)
-        => [.. S58Rules.Default.Run(doc).Findings.Where(f => f.RuleId == ruleId)];
+        => [.. DatasetRules.Run(doc).Findings.Where(f => f.RuleId == ruleId)];
 
     // ── Whole pack ─────────────────────────────────────────────────────
 
     [Fact]
     public void Conformant_cell_has_no_findings()
     {
-        var report = S58Rules.Default.Run(Conformant());
+        var report = DatasetRules.Run(Conformant());
 
         Assert.Empty(report.Findings);
-        Assert.Equal(S58Rules.Default.Rules.Count, report.RulesEvaluated);
+        Assert.Equal(DatasetRules.Rules.Count, report.RulesEvaluated);
     }
 
     [Fact]
@@ -154,7 +163,7 @@ public class S58RulesTests
     [Fact]
     public void Check540a_reports_each_missing_record_and_skips_the_field_checks()
     {
-        var report = S58Rules.Default.Run(BuildDocument());
+        var report = DatasetRules.Run(BuildDocument());
 
         var findings = report.Findings.Where(f => f.RuleId == "S58-540a").ToList();
         Assert.Equal(2, findings.Count);
@@ -196,7 +205,7 @@ public class S58RulesTests
             _ => Dspm(huni: 2),
         });
 
-        var finding = Assert.Single(S58Rules.Default.Run(doc).Findings);
+        var finding = Assert.Single(DatasetRules.Run(doc).Findings);
         Assert.Equal(ruleId, finding.RuleId);
         Assert.Equal(ValidationSeverity.Critical, finding.Severity);
         Assert.Equal("TEST.000", finding.DatasetId);
@@ -205,11 +214,11 @@ public class S58RulesTests
     [Fact]
     public void Check1504_reports_an_empty_vertical_datum_as_critical_and_a_low_water_one_as_error()
     {
-        var empty = Assert.Single(S58Rules.Default.Run(Conformant(dspm: Dspm(vdat: 0))).Findings);
+        var empty = Assert.Single(DatasetRules.Run(Conformant(dspm: Dspm(vdat: 0))).Findings);
         Assert.Equal("S58-1504a", empty.RuleId);
         Assert.Equal(ValidationSeverity.Critical, empty.Severity);
 
-        var lowWater = Assert.Single(S58Rules.Default.Run(Conformant(dspm: Dspm(vdat: 23))).Findings);
+        var lowWater = Assert.Single(DatasetRules.Run(Conformant(dspm: Dspm(vdat: 23))).Findings);
         Assert.Equal("S58-1504b", lowWater.RuleId);
         Assert.Equal(ValidationSeverity.Error, lowWater.Severity);
     }
@@ -217,11 +226,11 @@ public class S58RulesTests
     [Fact]
     public void Check1510_reports_an_empty_sounding_datum_as_critical_and_a_high_water_one_as_error()
     {
-        var empty = Assert.Single(S58Rules.Default.Run(Conformant(dspm: Dspm(sdat: 0))).Findings);
+        var empty = Assert.Single(DatasetRules.Run(Conformant(dspm: Dspm(sdat: 0))).Findings);
         Assert.Equal("S58-1510a", empty.RuleId);
         Assert.Equal(ValidationSeverity.Critical, empty.Severity);
 
-        var highWater = Assert.Single(S58Rules.Default.Run(Conformant(dspm: Dspm(sdat: 16))).Findings);
+        var highWater = Assert.Single(DatasetRules.Run(Conformant(dspm: Dspm(sdat: 16))).Findings);
         Assert.Equal("S58-1510b", highWater.RuleId);
         Assert.Equal(ValidationSeverity.Error, highWater.Severity);
     }
@@ -229,7 +238,7 @@ public class S58RulesTests
     [Fact]
     public void Check1549_reports_an_empty_compilation_scale()
     {
-        var finding = Assert.Single(S58Rules.Default.Run(Conformant(dspm: Dspm(cscl: 0))).Findings);
+        var finding = Assert.Single(DatasetRules.Run(Conformant(dspm: Dspm(cscl: 0))).Findings);
 
         Assert.Equal("S58-1549", finding.RuleId);
         Assert.Equal(ValidationSeverity.Critical, finding.Severity);
@@ -346,38 +355,4 @@ public class S58RulesTests
     public void Expected_findings_can_not_be_added_to_the_shared_empty_set()
         => Assert.Throws<InvalidOperationException>(() =>
             S58ExpectedFindings.None.Add("2000", new S57LongName(1, 1, 1), "STATUS", "x"));
-
-    // ── Delegation: translated S-101 findings rebadged ─────────────────
-
-    [Fact]
-    public void Delegation_Translated_S101_Findings_Are_Rebadged_With_S101_As_S57_Prefix()
-    {
-        // Two BCNCAR point features sharing the same FOID triple. The S-57 →
-        // S-101 translator keeps the FOID, so S158-101-101_0005 (FOID uniqueness)
-        // fires on the translated S101Document. S57DatasetProcessor.Validate()
-        // rebadges those findings with the "S101-as-S57/" prefix until the
-        // S-58 pack covers what they stand in for (#1825).
-        var node = Node(1, 100, 200);
-        var doc = BuildDocument(
-            dsid: Dsid(),
-            dspm: Dspm(),
-            vectorRecords: new[] { node },
-            features: new[]
-            {
-                Feat(1, S57ObjectCode.BCNCAR,
-                     producingAgency: 540, featureIdentificationNumber: 42,
-                     primitive: 1, spatialPointers: new[] { NodePointer(1) }),
-                Feat(2, S57ObjectCode.BCNCAR,
-                     producingAgency: 540, featureIdentificationNumber: 42,
-                     primitive: 1, spatialPointers: new[] { NodePointer(1) }),
-            });
-
-        var translated = new S57ToS101Translator().Translate(doc);
-        Assert.Equal(2, translated.Features.Count);
-
-        var view = S101DatasetView.From(translated, decoder: null);
-        var s101Report = S101DatasetRules.Default.Run(view);
-
-        Assert.Contains(s101Report.Findings, f => f.RuleId == "S158-101-101_0005");
-    }
 }

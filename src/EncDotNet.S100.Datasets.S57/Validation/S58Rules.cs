@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Globalization;
+using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Validation;
 using EncDotNet.S57;
 
@@ -25,7 +26,7 @@ namespace EncDotNet.S100.Datasets.S57.Validation;
 /// slices; see <c>docs/design/enc-validation-checks.md</c>.
 /// </para>
 /// </remarks>
-public static class S58Rules
+public static partial class S58Rules
 {
     /// <summary>The standard the rules cite.</summary>
     public const string Standard = "S-58";
@@ -181,7 +182,14 @@ public static class S58Rules
     }
 
     /// <summary>Every rule in this pack, with no expected findings.</summary>
-    public static ValidationRuleSet<S57Document> Default { get; } = For(S58ExpectedFindings.None);
+    /// <remarks>
+    /// Built on first use: the rules are spread over the partial class's
+    /// files, whose static initializers run in no set order.
+    /// </remarks>
+    public static ValidationRuleSet<S57Document> Default
+        => LazyInitializer.EnsureInitialized(ref _default, () => For(S58ExpectedFindings.None));
+
+    private static ValidationRuleSet<S57Document>? _default;
 
     /// <summary>
     /// Every rule in this pack, with check 2000 marking the findings in
@@ -190,7 +198,8 @@ public static class S58Rules
     public static ValidationRuleSet<S57Document> For(S58ExpectedFindings expected)
     {
         ArgumentNullException.ThrowIfNull(expected);
-        return new(
+        List<IValidationRule<S57Document>> rules =
+        [
             MandatoryRecords,
             MandatoryMetaObjects,
             HorizontalDatum,
@@ -206,7 +215,11 @@ public static class S58Rules
             UpdateApplicationDateOnUpdate,
             IssueDateNotBeforeUpdateApplicationDate,
             CompilationScalePresent,
-            ReferenceEquals(expected, S58ExpectedFindings.None) ? AllowedAttributeValues : Check2000(expected));
+            .. StructureRules,
+            .. ContentRules,
+            ReferenceEquals(expected, S58ExpectedFindings.None) ? AllowedAttributeValues : Check2000(expected),
+        ];
+        return new ValidationRuleSet<S57Document>(rules);
     }
 
     /// <summary>Runs <see cref="Default"/> on <paramref name="document"/>.</summary>
@@ -334,13 +347,14 @@ public static class S58Rules
 
     private sealed record CheckRule(string RuleId, ValidationSeverity Severity)
     {
-        public ValidationFinding Finding(S57Document doc, string message, string? featureId = null) => new()
+        public ValidationFinding Finding(S57Document doc, string message, string? featureId = null, GeoPosition? point = null) => new()
         {
             RuleId = RuleId,
             Severity = Severity,
             Message = message,
             DatasetId = doc.DataSetIdentification?.DataSetName,
             RelatedFeatureId = featureId,
+            Point = point,
         };
     }
 }

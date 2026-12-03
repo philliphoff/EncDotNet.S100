@@ -75,7 +75,7 @@ public sealed class NetCdfWaterLevelGridTests : IDisposable
         Assert.Contains("name the variable", error.Message);
         Assert.Contains("zeta(time, latitude, longitude)", error.Message);
 
-        using var grid = NetCdfWaterLevelGrid.Open(path, "zeta");
+        using var grid = NetCdfWaterLevelGrid.Open(path, new NetCdfWaterLevelGridOptions { VariableName = "zeta" });
         Assert.Equal("zeta", grid.VariableName);
         Assert.Null(grid.StandardName);
         Assert.Equal(WaterLevel(0, 0, 1), grid.ReadHeights(1, Ct)[0], 4);
@@ -86,7 +86,7 @@ public sealed class NetCdfWaterLevelGridTests : IDisposable
     {
         var path = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
 
-        var error = Assert.Throws<CfConventionsException>(() => NetCdfWaterLevelGrid.Open(path, "eta"));
+        var error = Assert.Throws<CfConventionsException>(() => NetCdfWaterLevelGrid.Open(path, new NetCdfWaterLevelGridOptions { VariableName = "eta" }));
 
         Assert.Contains("no variable 'eta'", error.Message);
     }
@@ -193,7 +193,7 @@ public sealed class NetCdfWaterLevelGridTests : IDisposable
     {
         var path = WriteCurvilinearWaterLevelNetCdf4(PathFor("roms.nc"));
 
-        var error = Assert.Throws<UnsupportedGridException>(() => NetCdfWaterLevelGrid.Open(path, "zeta"));
+        var error = Assert.Throws<RegridRequiredException>(() => NetCdfWaterLevelGrid.Open(path, new NetCdfWaterLevelGridOptions { VariableName = "zeta" }));
 
         Assert.Contains("curvilinear", error.Message);
         Assert.Contains("S-104 Edition 2.0.0 allows only data coding format 2", error.Message);
@@ -204,7 +204,7 @@ public sealed class NetCdfWaterLevelGridTests : IDisposable
     {
         var path = WriteUnstructuredWaterLevelNetCdf4(PathFor("fvcom.nc"));
 
-        var error = Assert.Throws<UnsupportedGridException>(() => NetCdfWaterLevelGrid.Open(path));
+        var error = Assert.Throws<RegridRequiredException>(() => NetCdfWaterLevelGrid.Open(path));
 
         Assert.Contains("unstructured mesh", error.Message);
         Assert.Contains("S-104 Edition 2.0.0 allows only data coding format 2", error.Message);

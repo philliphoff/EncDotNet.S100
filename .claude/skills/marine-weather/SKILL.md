@@ -62,7 +62,8 @@ description: |
   `IgnoredFields`. Managed JPEG 2000 under `Internal/Jpeg2000`.
 - **NetCDF** (`Datasets.NetCdf`): `NetCdfFile` (3 and 4) → `CfWeatherReader`
   → `NetCdfWeatherDataset`. Model output for S-104/S-111:
-  `NetCdfWaterLevelGrid` (regular grids only) and `NetCdfCurrentGrid`, which
+  `NetCdfWaterLevelGrid` (regular grids; curvilinear grids and meshes only
+  when regridded on request with `LinearRegridder`) and `NetCdfCurrentGrid`, which
   finds positions per variable (`CfPoints`: UGRID `mesh`/`location`, else CF
   `coordinates`, else lat/lon on the variable's dimensions) and reads
   regular grids, curvilinear grids (ROMS, `angle`, staggered u/v averaged to
@@ -123,8 +124,12 @@ description: |
 - **Terrain-following levels:** CF Appendix D puts s = 0 at the free
   surface; ROMS `s_rho`/FVCOM `siglay` are layer centres below it. Only a
   level at s = 0 is read (as 0 m); the rest are refused.
-- **FVCOM time:** `time` is float MJD days, which loses minutes near 60000
-  days; real files also carry `Itime`/`Itime2` (integers), not read yet.
+- **FVCOM time:** `time` is float32 MJD days, which resolves only 337.5 s
+  near MJD 60000. `CfGrid.ReadVariableTimes` (S-104/S-111 conversion) reads
+  `Itime` (days since the epoch in its units) + `Itime2` (ms into the day)
+  first (`FvcomTimes`), then `Times` strings, then `time`; `Times` is only
+  tried when `Itime`/`Itime2` exist or `time` is unusable. Weather grids
+  (`CfWeatherReader`) still read `time` only.
 - **CF:** time only in s/min/h/days since, standard/gregorian calendars;
   NetCDF-4 groups, CDF-5, multi-level variables unsupported.
 - **Time is UTC** (GRIB, CF, S-412 `FixedDateRange`, TC `ValidTime`). Except:

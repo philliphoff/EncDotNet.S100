@@ -80,17 +80,17 @@ public class S57DatasetProcessorInlandTests
     }
 
     [Fact]
-    public void Validate_InlandCell_RunsOnlyTheS58Pack()
+    public void Validate_RunsOnlyTheS58Pack_ForMaritimeAndInlandCells()
     {
         var maritime = WithCell(S57ProductSpecification.ElectronicNavigationalChart, p => p.Validate());
         var inland = WithCell(S57ProductSpecification.InlandElectronicNavigationalChart, p => p.Validate());
 
         Assert.NotNull(maritime);
         Assert.NotNull(inland);
-        // The S-101 pack asserts S-101 clauses, so it must not judge an S-401
-        // translation; only the S-58 checks on the S-57 cell remain.
-        Assert.True(inland.RulesEvaluated < maritime.RulesEvaluated);
-        Assert.DoesNotContain(inland.Findings, f => f.RuleId.StartsWith("S101-as-S57/", StringComparison.Ordinal));
+        // Validate() runs S-58 on the S-57 cell itself; the S-101 or S-401
+        // translation isn't judged.
+        Assert.Equal(maritime.RulesEvaluated, inland.RulesEvaluated);
+        Assert.All(maritime.Findings, f => Assert.StartsWith("S58-", f.RuleId, StringComparison.Ordinal));
         Assert.All(inland.Findings, f => Assert.StartsWith("S58-", f.RuleId, StringComparison.Ordinal));
     }
 

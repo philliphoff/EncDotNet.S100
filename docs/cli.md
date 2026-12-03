@@ -141,7 +141,7 @@ dotnet run --project tools/EncDotNet.S100.Cli -- list-specs
 | [`s101 convert`](#s101-convert) | Converts an S-101 dataset to an S-57 cell or exchange set, for testing and S-57-only tools. |
 | [`s102 convert`](#s102-convert) | Converts a single-resolution BAG, a GeoTIFF, an ESRI ASCII grid or XYZ points to an S-102 dataset. |
 | [`nis convert`](#nis-convert) | Converts one cell of an Esri ArcGIS Maritime S-57 NIS (a file geodatabase) to an S-57 cell or exchange set, or to S-101. |
-| [`s104 convert`](#s104-convert) | Converts water level on a regular grid in a NetCDF-CF model file to an S-104 dataset. |
+| [`s104 convert`](#s104-convert) | Converts water level on a regular grid in a NetCDF-CF model file to an S-104 dataset, or regrids a curvilinear grid or mesh first with `--regrid --cell-size`. |
 | [`s111 convert`](#s111-convert) | Converts surface currents on a regular grid, curvilinear grid or unstructured mesh in a NetCDF-CF model file to an S-111 dataset. |
 | [`mcp serve`](#mcp-serve) | Serves the S-100 MCP tools for a set of datasets, over standard input and output or HTTP. |
 | [`feed serve`](#feed-serve) | Serves a folder, exchange set or dataset as an S-100 feed over HTTP. |
@@ -1633,10 +1633,8 @@ not on palette or time step. A specification with no rule pack, such as S-401,
 reports that no rules are available and exits with code `0`. That's different
 from a dataset that was checked and passed.
 
-An S-57 cell is checked twice: once against S-57 rules for the fields that
-don't survive translation, and once against the S-101 rule pack after
-translation. Findings from the second pass have rule ids prefixed with
-`S101-as-S57/`. See [Bringing S-57 into the pipeline](s57-to-s101.md#validate-a-cell).
+An S-57 cell is checked against the IHO S-58 checks (rule ids `S58-<check>`)
+on the cell itself. See [Bringing S-57 into the pipeline](s57-to-s101.md#validate-a-cell).
 
 **An exchange set** (a folder with `CATALOG.XML`, the `CATALOG.XML` file, or a
 `.zip`) has each file's digital signature and checksum verified (S-100
@@ -2572,10 +2570,12 @@ navigation.
 | `--vertical-datum <datum>` | required | The S-100 vertical datum the heights are relative to: a code, such as `3` (mean sea level), `12` (MLLW) or `23` (LAT), or an abbreviation (`MSL`, `MLLW`, `LAT`, …). |
 | `--data-dynamicity <code>` | `5` | The S-104 `dataDynamicity`: `1` observation, `2` astronomical prediction, `3` analysis or hybrid, `5` hydrodynamic forecast. `4` (hindcast) was dropped in Edition 2.0.0 and is refused. |
 | `--variable <name>` | by standard name | The variable to read. |
-| `--bbox <W,S,E,N>` | whole grid | Keeps the grid nodes in a longitude/latitude box. |
+| `--bbox <W,S,E,N>` | whole grid | Keeps the grid nodes in a longitude/latitude box. With `--regrid`, regrids only this box. |
 | `--from <time>` | first time | The first time to keep: ISO 8601 or a date, UTC when it has no offset. |
 | `--to <time>` | last time | The last time to keep. |
 | `--step <step>` | every time | Keeps a time every step from the first: minutes, or with a unit (`30m`, `1h`). A multiple of the file's step. |
+| `--regrid` | off | Regrids a curvilinear grid or a mesh linearly to a regular grid. Required for those files, needs `--cell-size`, and refused for a regular grid. |
+| `--cell-size <degrees>` | none | With `--regrid`, the size of the regular grid's cells, in degrees. |
 | `--trend-threshold <m/h>` | `0.2` | The `waterLevelTrendThreshold`, in metres per hour. |
 | `--issue <time>` | from the file | The issue time. Without it: the file's `forecast_reference_time`, else its `date_issued` or `date_created` attribute, else now. |
 
@@ -2583,19 +2583,48 @@ navigation.
 s100 s104 convert zos.nc -o 104ZZ00ZOS.h5 --vertical-datum MSL
 s100 s104 convert model.nc -o out.h5 --vertical-datum 3 --variable zeta --bbox -1.5,50.0,-1.0,50.5
 s100 s104 convert model.nc -o out.h5 --vertical-datum MSL --from 2026-11-13T00:00Z --to 2026-11-14T00:00Z --step 1h
+s100 s104 convert roms_his.nc -o out.h5 --vertical-datum MSL --variable zeta --regrid --cell-size 0.005
 ```
 
 The command exits with `2` when the file can't be converted as asked: it isn't
-NetCDF, has no water level variable or units, its times are uneven, or nothing
-is left after `--bbox`, `--from` and `--to`. It exits with `4` for grids it
-doesn't read: curvilinear grids (2-D latitude and longitude, as ROMS writes),
-unstructured meshes (FVCOM, ADCIRC), projected grids, grids that cross 180°,
-and variables with several levels.
+NetCDF, has no water level variable or units, its times are uneven, nothing
+is left after `--bbox`, `--from` and `--to`, `--regrid` is given without
+`--cell-size` or for a regular grid, `--cell-size` is given without
+`--regrid`, or the cell size makes more than 4096 × 4096 grid points. It
+exits with `4` for grids it doesn't read: curvilinear grids and meshes
+without `--regrid`,
+meshes without connectivity, projected grids, grids that cross 180°, and
+variables with several levels.
+
+### Regrid a curvilinear grid or a mesh
 
 S-104 Edition 2.0.0 allows only data coding format 2, a regular grid
-(Table 10-1), so a curvilinear grid or a mesh can't be written at the model's
-own points as `s111 convert` does. It would need regridding to a regular
-grid, which the command doesn't do.
+(Table 10-1), so a curvilinear grid (2-D latitude and longitude, as ROMS
+writes) or an unstructured mesh (FVCOM, ADCIRC, UGRID) can't be written at
+the model's own points as `s111 convert` does. Without `--regrid` the
+command refuses them and suggests `--regrid --cell-size <DEGREES>`.
+Regridding is opt-in because the heights written are then interpolated, not
+the model's, so `--cell-size` alone doesn't turn it on. With `--regrid` and
+`--cell-size`, the water level is interpolated linearly onto a regular grid
+with cells that size:
+
+- Grid points are the whole multiples of the cell size inside the model's
+  extent, or inside `--bbox`. Each stands for the cell around it.
+- Inside a curvilinear grid cell the height is bilinear between its four
+  corners; inside a mesh triangle it's barycentric between its three nodes.
+  The mesh's own triangles are used (FVCOM `nv`, ADCIRC `element`, UGRID
+  `face_node_connectivity`); a mesh without them is refused.
+- Nothing is extrapolated. Grid points outside the model, and grid points
+  whose cell or triangle has a corner on land (ROMS `mask_rho`) or a missing
+  height, get the S-104 fill value.
+- Trends are derived from the interpolated heights, as for a regular grid.
+- `methodWaterLevelProduct` says the heights were interpolated, how, and the
+  cell size; S-104 has no other attribute for it.
+
+Pick a cell size close to the model's own spacing near the area of interest:
+a smaller one adds points without adding detail, and a larger one smooths
+the model's features. The summary says how many grid points lie inside the
+model.
 
 Check the result with `validate`, and look at it with `info` or `render`.
 
@@ -2669,7 +2698,9 @@ below the sea surface, from vertical datum 48 (sea surface).
 
 S-111 needs one even time step of whole seconds, at most 65,535 seconds
 (18 h 12 min). When the file's steps are uneven, the command stops and
-suggests `--step`.
+suggests `--step`. FVCOM's float `time` loses minutes, so its exact integer
+`Itime` (days) and `Itime2` (milliseconds) are read instead when the file
+has them, then its `Times` strings.
 
 The result is model output, not an official product. Its
 `methodCurrentsProduct` names the file, variables and level and says it isn't
@@ -3001,9 +3032,9 @@ in its light description. Lua-CSharp lists them as reference Lua does.
 |---|---|
 | `0` | Success. |
 | `1` | Unexpected error. Run again with `--debug` for a stack trace. For `feed export`, some datasets couldn't be written. For `health`, the server didn't answer `200 OK`. |
-| `2` | The product specification couldn't be detected, or no datasets could be resolved or loaded from the inputs. An HDF5 file is detected only from its root `productSpecification` attribute, which S-100 requires; when that's missing, names a product the CLI doesn't read, or the file can't be read as HDF5 (for example an encrypted S-100 dataset outside its exchange set), the message says so. For `tiles export`, also: the datasets have no geometry, or the tile set is over 100,000 tiles without `--yes`. For `tiles serve`: the path isn't a raster tile set it can read, or, as for `tiles export`, the datasets can't be read or have no geometry. For `route check`: the route file can't be read. For `tides stations` and `tides predict`: there's no station catalogue, no station matches, or the station can't be predicted on the datum. For `s104 convert` and `s111 convert`: the input can't be converted as asked. For `s102 convert`: the CRS, vertical datum, `--positive` or, for scattered XYZ points, `--cell-size` is missing, or the input can't be converted as asked. |
+| `2` | The product specification couldn't be detected, or no datasets could be resolved or loaded from the inputs. An HDF5 file is detected only from its root `productSpecification` attribute, which S-100 requires; when that's missing, names a product the CLI doesn't read, or the file can't be read as HDF5 (for example an encrypted S-100 dataset outside its exchange set), the message says so. For `tiles export`, also: the datasets have no geometry, or the tile set is over 100,000 tiles without `--yes`. For `tiles serve`: the path isn't a raster tile set it can read, or, as for `tiles export`, the datasets can't be read or have no geometry. For `route check`: the route file can't be read. For `tides stations` and `tides predict`: there's no station catalogue, no station matches, or the station can't be predicted on the datum. For `s104 convert` and `s111 convert`: the input can't be converted as asked, including `s104 convert --regrid` for a regular grid, `--regrid` without `--cell-size`, or `--cell-size` without `--regrid`. For `s102 convert`: the CRS, vertical datum, `--positive` or, for scattered XYZ points, `--cell-size` is missing, or the input can't be converted as asked. |
 | `3` | The product specification doesn't support headless rendering or display-list output. |
-| `4` | The dataset is recognised, but its structure or encoding isn't supported, such as an unsupported data coding format, or for `s104 convert` a grid that isn't a regular latitude/longitude grid, or for `s111 convert` a grid it can't read point by point or levels that aren't z-levels or a terrain-following level at s = 0. |
+| `4` | The dataset is recognised, but its structure or encoding isn't supported, such as an unsupported data coding format, or for `s104 convert` a grid that isn't a regular latitude/longitude grid (a curvilinear grid or mesh without `--regrid`, or a mesh without connectivity), or for `s111 convert` a grid it can't read point by point or levels that aren't z-levels or a terrain-following level at s = 0. |
 | `5` | The dataset is recognised but doesn't conform: a required attribute, dataset or group is missing or malformed. For `s102 convert`, also a malformed ESRI ASCII grid or XYZ file. |
 | `6` | `validate` only: failing findings, or failed signature or checksum checks. |
 | `7` | `route check` only: findings at or above `--fail-on`. |
