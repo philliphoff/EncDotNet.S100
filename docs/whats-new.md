@@ -6,6 +6,16 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Safety Height and Preferred Languages in SoundCharts.** **Settings** >
+  **Chart display** > **Mariner Settings** has a **Safety Height**: with the
+  S-101 2.1.0 portrayal, a bridge span whose vertical clearance is missing or
+  at or below it raises a navigation hazard alert. **National Language** is
+  replaced by **Preferred Languages**, an ordered list sent to S-101 2.1.0 as
+  `PreferredLanguage`; S-101 2.0.0, S-401 and S-131 use its first language.
+  In the libraries, `MarinerSettings.NationalLanguage` is replaced by
+  `MarinerSettings.PreferredLanguages`, and ISO 639-2/B codes such as `fre`
+  are read as their /T forms, including by the CLI's `--national-language`.
+
 - **Choose the catalogue edition in SoundCharts.** For a product bundled at
   more than one edition (S-101 2.1.0 and 2.0.0), the product's details in
   **Catalogues** have an **Edition** chooser: **Latest** (the default, which

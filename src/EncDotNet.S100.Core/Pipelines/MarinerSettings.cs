@@ -84,14 +84,15 @@ public sealed record MarinerSettings
     public bool IgnoreScaleMinimum { get; init; } = false;
 
     /// <summary>
-    /// Preferred 3-letter ISO 639-2/T language code for chart text (S-100
-    /// Edition 5.2.1 specifies 639-2/T, e.g. <c>eng</c>, <c>fra</c>,
-    /// <c>deu</c>). It is sent as the S-101 2.0.0, S-401 and S-131 PC
-    /// parameter <c>NationalLanguage</c> and as the S-101 2.1.0 parameter
-    /// <c>PreferredLanguage</c>. An empty string means "use the catalogue's
-    /// declared default" — no override is sent to the portrayal engine.
+    /// The languages for chart text, most preferred first, as ISO 639-2/T
+    /// codes (S-100 Edition 5.2.1 specifies 639-2/T, e.g. <c>eng</c>,
+    /// <c>fra</c>, <c>deu</c>). The whole list is sent as the S-101 PC 2.1.0
+    /// parameter <c>PreferredLanguage</c>; the first is sent as the S-101 PC
+    /// 2.0.0, S-401 and S-131 parameter <c>NationalLanguage</c>, which takes
+    /// one language. <see cref="Pipelines.PreferredLanguages.Empty"/> means "use the
+    /// catalogue's declared default": no override is sent.
     /// </summary>
-    public string NationalLanguage { get; init; } = "";
+    public PreferredLanguages PreferredLanguages { get; init; } = PreferredLanguages.Empty;
 
     /// <summary>
     /// Safety height: a bridge span whose vertical clearance is missing or at

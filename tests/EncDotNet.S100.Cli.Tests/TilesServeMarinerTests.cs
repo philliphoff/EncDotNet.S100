@@ -50,7 +50,7 @@ public sealed class TilesServeMarinerTests
         Assert.True(mariner.FourShades);
         Assert.False(mariner.PlainBoundaries);
         Assert.True(mariner.IgnoreScaleMinimum);
-        Assert.Equal("fra", mariner.NationalLanguage);
+        Assert.Equal(PreferredLanguages.Of("fra"), mariner.PreferredLanguages);
 
         var display = style.ToEcdisDisplay();
         Assert.NotNull(display);

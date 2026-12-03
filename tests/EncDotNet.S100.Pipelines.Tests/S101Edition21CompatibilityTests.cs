@@ -124,11 +124,12 @@ public class S101Edition21CompatibilityTests
     }
 
     [Theory]
-    [InlineData("", "Puget Sound")]
-    [InlineData("fra", "Détroit de Puget")]
-    [InlineData("deu", "Puget Sound")]
-    [InlineData("deu, fra", "Détroit de Puget")]
-    public async Task Names_follow_the_preferred_language(string language, string expected)
+    [InlineData("", "Puget Sound", "Puget Sound")]
+    [InlineData("fra", "Détroit de Puget", "Détroit de Puget")]
+    [InlineData("deu", "Puget Sound", "Puget Sound")]
+    // 2.1.0 tries the whole list; 2.0.0 takes only the first language (NationalLanguage).
+    [InlineData("deu,fra", "Détroit de Puget", "Puget Sound")]
+    public async Task Names_follow_the_preferred_languages(string languages, string expected21, string expected20)
     {
         var dataset = Cell("SeaAreaNamedWaterArea", Geometry.Point,
         [
@@ -141,9 +142,10 @@ public class S101Edition21CompatibilityTests
             ("language", 1, "fra", 5),
             ("nameUsage", 1, "2", 5),
         ]);
-        var settings = MarinerSettings.Default with { NationalLanguage = language };
+        Assert.True(PreferredLanguages.TryParse(languages, out var preferred));
+        var settings = MarinerSettings.Default with { PreferredLanguages = preferred };
 
-        foreach (var version in new[] { Edition21, Edition20 })
+        foreach (var (version, expected) in new[] { (Edition21, expected21), (Edition20, expected20) })
         {
             var instructions = Instructions(await PortrayAsync(dataset, version, settings));
             Assert.True(instructions.Contains(expected, StringComparison.Ordinal), $"{version}: {instructions}");

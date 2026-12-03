@@ -155,9 +155,9 @@ The portrayal catalogues for S-101 Editions 2.0.0 and 2.1.0 are bundled, and
 Lua rules run through `S101LuaRuleExecutor` and `S101LuaDataProvider`.
 
 `S101LuaRuleExecutor` sets the context parameters the catalogue declares from
-`MarinerSettings`. `NationalLanguage` is sent as the 2.0.0 parameter
-`NationalLanguage` and as the 2.1.0 parameter `PreferredLanguage`, a
-comma-separated list of ISO 639-2/T codes. `SafetyHeight` (default 20 m) is
+`MarinerSettings`. `PreferredLanguages`, an ordered list of ISO 639-2/T
+codes, is sent as the 2.1.0 parameter `PreferredLanguage`, a comma-separated
+list, and its first language as the 2.0.0 parameter `NationalLanguage`. `SafetyHeight` (default 20 m) is
 the 2.1.0 parameter at or below which a bridge span's vertical clearance raises
 the `NavHazard` alert (S-101 PC 2.1.0 `SpanFixed` and `SpanOpening` rules).
 

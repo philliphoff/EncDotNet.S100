@@ -262,6 +262,40 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
         }
     }
 
+    private double _safetyHeight;
+
+    /// <summary>
+    /// Safety height in metres: on the chart, a bridge span whose vertical
+    /// clearance is missing or at or below it raises a navigation hazard alert
+    /// (S-101 PC 2.1.0 context parameter <c>SafetyHeight</c>, read by the
+    /// SpanFixed and SpanOpening rules; design note catalogue-versions-ux.md D11).
+    /// </summary>
+    public double SafetyHeight
+    {
+        get => _safetyHeight;
+        set
+        {
+            if (SetProperty(ref _safetyHeight, value))
+            {
+                _settings.SafetyHeight = value;
+                RaiseMarinerChanged();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The unit Safety Height shows in: metres when the depth unit is metres,
+    /// otherwise feet (fathoms make no sense for a height), as for wave limits.
+    /// </summary>
+    public DepthUnit HeightUnit => WavesInMetres ? DepthUnit.Metres : DepthUnit.Feet;
+
+    /// <summary>Reads a safety height typed in <see cref="HeightUnit"/> (or with a unit), in metres.</summary>
+    /// <param name="text">The text as typed.</param>
+    /// <param name="metres">The height in metres.</param>
+    /// <returns><see langword="true"/> when the text is a positive height.</returns>
+    public bool TryParseSafetyHeight(string? text, out double metres) =>
+        DepthFormatting.TryParse(text ?? string.Empty, HeightUnit, out metres) && metres > 0 && double.IsFinite(metres);
+
     private bool _fourShades;
     public bool FourShades
     {
@@ -988,19 +1022,58 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
         }
     }
 
-    private string _nationalLanguage = "";
-    public string NationalLanguage
+    private IReadOnlyList<string> _preferredLanguageCodes = [SystemLanguage];
+
+    /// <summary>The entry in <see cref="PreferredLanguageCodes"/> that stands for the system language.</summary>
+    public const string SystemLanguage = "";
+
+    /// <summary>
+    /// The languages for chart text, most preferred first (design note
+    /// catalogue-versions-ux.md D12): ISO 639-2/T codes, with
+    /// <see cref="SystemLanguage"/> for the operating system's language. Never
+    /// empty; codes are normalised (a bibliographic code becomes its
+    /// terminology code) and repeats dropped. Setting it saves and redraws.
+    /// </summary>
+    public IReadOnlyList<string> PreferredLanguageCodes
     {
-        get => _nationalLanguage;
+        get => _preferredLanguageCodes;
         set
         {
-            var v = value ?? string.Empty;
-            if (SetProperty(ref _nationalLanguage, v))
-            {
-                _settings.NationalLanguage = v;
-                RaiseMarinerChanged();
-            }
+            var codes = NormalizeLanguageCodes(value);
+            if (codes.SequenceEqual(_preferredLanguageCodes, StringComparer.Ordinal))
+                return;
+            _preferredLanguageCodes = codes;
+            _settings.PreferredLanguages = [.. codes];
+            _settings.NationalLanguage = null;
+            OnPropertyChanged();
+            RaiseMarinerChanged();
         }
+    }
+
+    /// <summary>The operating system's language as an ISO 639-2 code, or null when the runtime has none.</summary>
+    public static string? SystemLanguageCode
+    {
+        get
+        {
+            // The invariant culture's "ivl" isn't a language: the catalogue default applies.
+            var code = CultureInfo.CurrentUICulture.ThreeLetterISOLanguageName;
+            return LanguageCodes.TryNormalize(code, out var normalized) && normalized != "ivl" ? normalized : null;
+        }
+    }
+
+    private static List<string> NormalizeLanguageCodes(IEnumerable<string?>? stored)
+    {
+        var codes = new List<string>();
+        foreach (var entry in stored ?? [])
+        {
+            var code = string.IsNullOrWhiteSpace(entry)
+                ? SystemLanguage
+                : LanguageCodes.TryNormalize(entry, out var normalized) ? normalized : null;
+            if (code is not null && !codes.Contains(code))
+                codes.Add(code);
+        }
+
+        return codes.Count > 0 ? codes : [SystemLanguage];
     }
 
     /// <summary>
@@ -1013,6 +1086,7 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
         SafetyDepth = Quantities.Depth.FromMetres(_safetyDepth),
         ShallowContour = Quantities.Depth.FromMetres(_shallowContour),
         DeepContour = Quantities.Depth.FromMetres(_deepContour),
+        SafetyHeight = Quantities.Length.FromMetres(_safetyHeight),
         DepthUnit = _selectedDepthUnit,
         FourShades = _fourShades,
         ShallowWaterDangers = _shallowWaterDangers,
@@ -1021,24 +1095,10 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
         FullLightLines = _fullLightLines,
         RadarOverlay = _radarOverlay,
         IgnoreScaleMinimum = _ignoreScaleMinimum,
-        NationalLanguage = ResolveLanguageCode(_nationalLanguage),
+        // The system row follows the OS UI culture; without one it's left out.
+        PreferredLanguages = Pipelines.PreferredLanguages.Of(
+            _preferredLanguageCodes.Select(code => code == SystemLanguage ? SystemLanguageCode : code)),
     };
-
-    private static string ResolveLanguageCode(string stored)
-    {
-        if (!string.IsNullOrWhiteSpace(stored))
-            return stored;
-
-        // Empty / null means "follow the OS UI culture". Map the current UI
-        // culture's 3-letter ISO 639-2 code into the same form S-101 expects.
-        // If the runtime can't supply a real code (e.g. invariant culture
-        // returns "ivl"), fall back to empty so the executor skips the param
-        // and the catalogue default applies.
-        var code = CultureInfo.CurrentUICulture.ThreeLetterISOLanguageName;
-        if (string.IsNullOrEmpty(code) || code == "ivl")
-            return string.Empty;
-        return code;
-    }
 
     /// <summary>Loads the settings from <paramref name="settings"/> and applies the renderer's knobs.</summary>
     /// <param name="settings">The persisted settings, saved on each change.</param>
@@ -1065,6 +1125,7 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
         _safetyDepth = settings.SafetyDepth ?? def.SafetyDepth.TotalMetres;
         _shallowContour = settings.ShallowContour ?? def.ShallowContour.TotalMetres;
         _deepContour = settings.DeepContour ?? def.DeepContour.TotalMetres;
+        _safetyHeight = settings.SafetyHeight is > 0 and var height ? height : def.SafetyHeight.TotalMetres;
         _selectedDepthUnit = Enum.TryParse<DepthUnit>(settings.DepthUnit, ignoreCase: true, out var du)
             ? du
             : def.DepthUnit;
@@ -1183,7 +1244,9 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
         _portrayalPrewarmEnabled = settings.PortrayalPrewarmEnabled;
         _luaEngine = settings.ResolveLuaEngine();
         _showOverscaleIndication = settings.ShowOverscaleIndication;
-        _nationalLanguage = settings.NationalLanguage ?? def.NationalLanguage;
+        // Settings from before the list held one language (or none: the system's).
+        _preferredLanguageCodes = NormalizeLanguageCodes(
+            settings.PreferredLanguages is { Count: > 0 } languages ? languages : new string?[] { settings.NationalLanguage });
 
         _mcpEnabled = settings.McpEnabled;
         _mcpPort = settings.McpPort;

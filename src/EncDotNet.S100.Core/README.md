@@ -306,7 +306,13 @@ a C# port of Charles Karney's [GeographicLib](https://geographiclib.sourceforge.
   `EncDotNet.S100.Pipelines`).
 - `MarinerSettings`: the S-100 Part 9 §4.2 mariner selections, including the
   four depth contours and S-101 portrayal options such as `FourShades`,
-  `SimplifiedSymbols`, `RadarOverlay` and `NationalLanguage`.
+  `SimplifiedSymbols`, `RadarOverlay`, `SafetyHeight` and
+  `PreferredLanguages`.
+- `PreferredLanguages`: an ordered, value-equal list of ISO 639-2/T language
+  codes for chart text. `PreferredLanguages.Of` and `TryParse` lower-case the
+  codes, map the 20 ISO 639-2/B codes (such as `fre` and `ger`) to their /T
+  forms, and drop repeats. `LanguageCodes` does the same for one code and says
+  whether a code is a known language.
 - `DepthUnit` and `DepthFormatting`: culture-invariant conversion, formatting
   and parsing of depths in metres, feet, fathoms, and fathoms and feet.
 - [`EncDotNet.S100.Crs.ProjNet`](../EncDotNet.S100.Crs.ProjNet/README.md)

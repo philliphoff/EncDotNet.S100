@@ -1754,18 +1754,78 @@
   <data name="Basemap_Online" xml:space="preserve">
     <value>Online (OpenStreetMap)</value>
   </data>
-  <data name="Settings_NationalLanguage" xml:space="preserve">
-    <value>National Language</value>
+  <data name="Settings_SafetyHeight" xml:space="preserve">
+    <value>Safety Height</value>
   </data>
-  <data name="Tooltip_NationalLanguage" xml:space="preserve">
-    <value>Preferred 3-letter ISO 639-2/B code for chart text (S-101 PC NationalLanguage). Empty = catalogue default.</value>
+  <data name="Settings_SafetyHeight_Help" xml:space="preserve">
+    <value>Bridge spans with a vertical clearance at or below this raise a navigation hazard alert on the chart. Set it to your air draft plus a margin. Route checks use each route's own air draft instead. Used by S-101 2.1.0 and later.</value>
   </data>
-  <data name="Settings_NationalLanguage_Default" xml:space="preserve">
-    <value>(Catalogue default)</value>
+  <data name="Tooltip_SafetyHeight" xml:space="preserve">
+    <value>On the chart, a bridge span whose vertical clearance is missing or at or below this raises a navigation hazard alert (S-101 2.1.0 PC SafetyHeight). Route checks use the route's air draft and air gap. Metres, or feet when Depth Unit isn't metres.</value>
   </data>
-  <data name="Language_System" xml:space="preserve">
-    <value>System ({0})</value>
-    <comment>{0} is replaced with the OS UI language display name, e.g. "System (English (United States))".</comment>
+  <data name="Settings_PreferredLanguages" xml:space="preserve">
+    <value>Preferred Languages</value>
+  </data>
+  <data name="Settings_PreferredLanguages_Help" xml:space="preserve">
+    <value>Chart text in the first language a feature has. The list is tried in order; anything else uses the chart's default text.</value>
+  </data>
+  <data name="Settings_PreferredLanguages_SystemFormat" xml:space="preserve">
+    <value>System language: {0}</value>
+    <comment>{0} is the operating system's UI language, e.g. "English".</comment>
+  </data>
+  <data name="Settings_PreferredLanguages_RowNameFormat" xml:space="preserve">
+    <value>{0}, {1} {2}</value>
+    <comment>Accessible name of a row. {0} is its position from 1, {1} the language name, {2} its ISO 639-2 code.</comment>
+  </data>
+  <data name="Settings_PreferredLanguages_AddWatermark" xml:space="preserve">
+    <value>Add a language…</value>
+  </data>
+  <data name="Label_PreferredLanguagesAdd" xml:space="preserve">
+    <value>Add language</value>
+  </data>
+  <data name="Settings_PreferredLanguages_Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Tooltip_PreferredLanguagesAdd" xml:space="preserve">
+    <value>Add the language to the end of the list</value>
+  </data>
+  <data name="Settings_PreferredLanguages_UseCodeFormat" xml:space="preserve">
+    <value>Use code "{0}"</value>
+    <comment>{0} is an ISO 639-2 code the user typed.</comment>
+  </data>
+  <data name="Settings_PreferredLanguages_NeedsThreeLetters" xml:space="preserve">
+    <value>Needs three letters</value>
+  </data>
+  <data name="Settings_PreferredLanguages_FirstOnlyFormat" xml:space="preserve">
+    <value>Charts drawn with S-101 2.0.0, and S-401 inland charts, use only the first language, {0}.</value>
+    <comment>{0} is the first language's name.</comment>
+  </data>
+  <data name="Settings_PreferredLanguages_NotCodeFormat" xml:space="preserve">
+    <value>"{0}" isn't an ISO 639-2 language code. Use three letters, such as fra or eng.</value>
+    <comment>{0} is what the user typed.</comment>
+  </data>
+  <data name="Settings_PreferredLanguages_DuplicateFormat" xml:space="preserve">
+    <value>{0} is already in the list.</value>
+    <comment>{0} is a language name.</comment>
+  </data>
+  <data name="Settings_PreferredLanguages_AliasFormat" xml:space="preserve">
+    <value>{0} {1} · from {2}</value>
+    <comment>{0} language name, {1} the ISO 639-2/T code stored, {2} the /B code typed, e.g. "French fra · from fre".</comment>
+  </data>
+  <data name="Label_RemoveLanguage" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Tooltip_PreferredLanguagesMoveUpFormat" xml:space="preserve">
+    <value>Move {0} up (Alt+Up)</value>
+    <comment>{0} is a language name.</comment>
+  </data>
+  <data name="Tooltip_PreferredLanguagesMoveDownFormat" xml:space="preserve">
+    <value>Move {0} down (Alt+Down)</value>
+    <comment>{0} is a language name.</comment>
+  </data>
+  <data name="Tooltip_PreferredLanguagesRemoveFormat" xml:space="preserve">
+    <value>Remove {0} (Delete)</value>
+    <comment>{0} is a language name.</comment>
   </data>
   <data name="Status_MarinerSettingsApplied" xml:space="preserve">
     <value>Mariner settings applied.</value>

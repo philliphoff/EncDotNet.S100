@@ -75,7 +75,8 @@ internal static class ReferenceTargets
             "RadarOverlay" => OnOff(m.RadarOverlay),
             "IgnoreScaleMinimum" => OnOff(m.IgnoreScaleMinimum),
             // S-101 PC 2.0.0 NationalLanguage; PC 2.1.0 PreferredLanguage.
-            "NationalLanguage" or "PreferredLanguage" => string.IsNullOrWhiteSpace(m.NationalLanguage) ? null : m.NationalLanguage,
+            "NationalLanguage" => m.PreferredLanguages.First,
+            "PreferredLanguage" => m.PreferredLanguages.Count == 0 ? null : m.PreferredLanguages.ToString(),
             _ => null,
         };
     }
@@ -109,7 +110,8 @@ internal static class ReferenceTargets
             "RadarOverlay" => Bool(m.RadarOverlay),
             "IgnoreScaleMinimum" => Bool(m.IgnoreScaleMinimum),
             // S-101 PC 2.0.0 NationalLanguage; PC 2.1.0 PreferredLanguage.
-            "NationalLanguage" or "PreferredLanguage" => string.IsNullOrWhiteSpace(m.NationalLanguage) ? null : m.NationalLanguage,
+            "NationalLanguage" => m.PreferredLanguages.First,
+            "PreferredLanguage" => m.PreferredLanguages.Count == 0 ? null : m.PreferredLanguages.ToString(),
             _ => null,
         };
     }

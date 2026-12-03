@@ -964,6 +964,10 @@ dataset.
 - **Depth Unit**
 - **Safety Contour**, **Safety Depth**, **Shallow Contour** and **Deep
   Contour**
+- **Safety Height**: bridge spans whose vertical clearance is missing or at
+  or below this raise a navigation hazard alert (S-101 2.1.0 and later;
+  default 20 m). It's in metres, or in feet for any other depth unit. Route
+  checks use the route's own air draft instead.
 - **Four-shade depth scheme**
 - **Highlight shallow-water dangers**
 - **Plain boundaries**
@@ -971,8 +975,15 @@ dataset.
 - **Full light lines**
 - **Radar overlay mode**
 - **Ignore scale minimum**
-- **National Language**: the 3-letter ISO 639-2/B code for chart text, or
-  **(Catalogue default)**.
+- **Preferred Languages**: the languages for chart text, most preferred
+  first. A feature's text is in the first listed language it has, or the
+  chart's default. The list starts with the system language. Rows move with
+  their arrow buttons or Alt+Up and Alt+Down, and Delete removes one (the last
+  row stays). **Add a language…** takes a language name or an ISO 639-2 code;
+  a bibliographic code such as `fre` is stored as its terminology code, `fra`.
+  Charts drawn with S-101 2.0.0, and S-401 inland charts, use only the first
+  language. A single **National Language** saved by an earlier version becomes
+  a one-row list.
 
 **Weather on a route** sets the limits [Check route](#check-a-route) compares
 a loaded GRIB2 or NetCDF forecast with: **Wind limit (kn)** and **Wave height

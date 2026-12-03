@@ -4,6 +4,7 @@
              xmlns:viewer="using:EncDotNet.S100.Viewer"
              xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
              xmlns:views="using:EncDotNet.S100.Viewer.Views"
+             xmlns:ic="using:FluentIcons.Avalonia"
              x:Class="EncDotNet.S100.Viewer.Views.Settings.ChartSettingsPage"
              x:DataType="vm:ChartSettingsPageViewModel"
              views:ReferenceTerm.Terms="{Binding Terms}">
@@ -133,6 +134,26 @@
                          ToolTip.Tip="{x:Static loc:Strings.Tooltip_DeepContour}"
                          MinWidth="120"
                          HorizontalAlignment="Left" />
+            </StackPanel>
+
+            <!-- Safety Height (catalogue-versions-ux.md D11): metres, or feet when the depth unit isn't metres. -->
+            <StackPanel Spacing="6">
+                <views:ReferenceTerm Text="{x:Static loc:Strings.Settings_SafetyHeight}"
+                                     Link="S-101/DisplaySetting/SafetyHeight"
+                                     AutomationProperties.AutomationId="Reference.Term"
+                                     FontSize="12"
+                                     FontWeight="SemiBold" />
+                <TextBox Text="{Binding SafetyHeightDisplay, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                         AutomationProperties.AutomationId="Settings.SafetyHeight"
+                         AutomationProperties.Name="{x:Static loc:Strings.Settings_SafetyHeight}"
+                         AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_SafetyHeight}"
+                         ToolTip.Tip="{x:Static loc:Strings.Tooltip_SafetyHeight}"
+                         MinWidth="120"
+                         HorizontalAlignment="Left" />
+                <TextBlock Text="{x:Static loc:Strings.Settings_SafetyHeight_Help}"
+                           FontSize="11"
+                           Opacity="0.6"
+                           TextWrapping="Wrap" />
             </StackPanel>
 
             <!-- S-101 toggles -->
@@ -357,27 +378,123 @@
                        Opacity="0.6"
                        TextWrapping="Wrap" />
 
-            <!-- National Language -->
-            <StackPanel Spacing="6">
-                <views:ReferenceTerm Text="{x:Static loc:Strings.Settings_NationalLanguage}"
+            <!-- Preferred Languages: an ordered list (design note catalogue-versions-ux.md D12–D14). -->
+            <StackPanel Spacing="6" DataContext="{Binding Languages}" x:DataType="vm:PreferredLanguagesViewModel">
+                <views:ReferenceTerm Text="{x:Static loc:Strings.Settings_PreferredLanguages}"
                                      Link="S-101/DisplaySetting/PreferredLanguage"
                                      AutomationProperties.AutomationId="Reference.Term"
                                      FontSize="12"
                                      FontWeight="SemiBold" />
-                <ComboBox ItemsSource="{Binding AvailableLanguages}"
-                          AutomationProperties.AutomationId="Settings.NationalLanguage"
-                          AutomationProperties.Name="{x:Static loc:Strings.Settings_NationalLanguage}"
-                          SelectedValue="{Binding NationalLanguage}"
-                          SelectedValueBinding="{Binding Code}"
-                          ToolTip.Tip="{x:Static loc:Strings.Tooltip_NationalLanguage}"
-                          MinWidth="180"
-                          HorizontalAlignment="Left">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding DisplayName}" />
+                <ListBox Name="LanguageList"
+                         ItemsSource="{Binding Rows}"
+                         SelectedItem="{Binding SelectedRow}"
+                         AutomationProperties.AutomationId="Settings.PreferredLanguages"
+                         AutomationProperties.Name="{x:Static loc:Strings.Settings_PreferredLanguages}"
+                         AutomationProperties.HelpText="{x:Static loc:Strings.Settings_PreferredLanguages_Help}"
+                         MaxWidth="440"
+                         HorizontalAlignment="Left"
+                         MinWidth="320">
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem" x:DataType="vm:PreferredLanguageRowViewModel">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                            <Setter Property="AutomationProperties.AutomationId" Value="Settings.PreferredLanguages.Row" />
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.KeyBindings>
+                        <KeyBinding Gesture="Alt+Up"
+                                    Command="{Binding MoveUpCommand}"
+                                    CommandParameter="{Binding SelectedRow}" />
+                        <KeyBinding Gesture="Alt+Down"
+                                    Command="{Binding MoveDownCommand}"
+                                    CommandParameter="{Binding SelectedRow}" />
+                        <KeyBinding Gesture="Delete"
+                                    Command="{Binding RemoveCommand}"
+                                    CommandParameter="{Binding SelectedRow}" />
+                    </ListBox.KeyBindings>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PreferredLanguageRowViewModel">
+                            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="6">
+                                <TextBlock Grid.Column="0" Text="{Binding PositionText}" Opacity="0.6"
+                                           VerticalAlignment="Center" MinWidth="18" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding CodeText}" Opacity="0.6" />
+                                </StackPanel>
+                                <Button Grid.Column="2"
+                                        Classes="Icon"
+                                        Command="{Binding $parent[ListBox].((vm:PreferredLanguagesViewModel)DataContext).MoveUpCommand}"
+                                        CommandParameter="{Binding}"
+                                        IsEnabled="{Binding CanMoveUp}"
+                                        AutomationProperties.AutomationId="Settings.PreferredLanguages.Row.MoveUp"
+                                        AutomationProperties.Name="{x:Static loc:Strings.Label_MoveUp}"
+                                        AutomationProperties.AcceleratorKey="Alt+Up"
+                                        ToolTip.Tip="{Binding MoveUpTooltip}">
+                                    <ic:FluentIcon Icon="ArrowUp" IconVariant="Regular" FontSize="14" />
+                                </Button>
+                                <Button Grid.Column="3"
+                                        Classes="Icon"
+                                        Command="{Binding $parent[ListBox].((vm:PreferredLanguagesViewModel)DataContext).MoveDownCommand}"
+                                        CommandParameter="{Binding}"
+                                        IsEnabled="{Binding CanMoveDown}"
+                                        AutomationProperties.AutomationId="Settings.PreferredLanguages.Row.MoveDown"
+                                        AutomationProperties.Name="{x:Static loc:Strings.Label_MoveDown}"
+                                        AutomationProperties.AcceleratorKey="Alt+Down"
+                                        ToolTip.Tip="{Binding MoveDownTooltip}">
+                                    <ic:FluentIcon Icon="ArrowDown" IconVariant="Regular" FontSize="14" />
+                                </Button>
+                                <Button Grid.Column="4"
+                                        Classes="Icon"
+                                        Command="{Binding $parent[ListBox].((vm:PreferredLanguagesViewModel)DataContext).RemoveCommand}"
+                                        CommandParameter="{Binding}"
+                                        IsEnabled="{Binding CanRemove}"
+                                        AutomationProperties.AutomationId="Settings.PreferredLanguages.Row.Remove"
+                                        AutomationProperties.Name="{x:Static loc:Strings.Label_RemoveLanguage}"
+                                        AutomationProperties.AcceleratorKey="Delete"
+                                        ToolTip.Tip="{Binding RemoveTooltip}">
+                                    <ic:FluentIcon Icon="Dismiss" IconVariant="Regular" FontSize="14" />
+                                </Button>
+                            </Grid>
                         </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <!-- Enter adds and keeps focus in the box; picking a suggestion fills it first. -->
+                    <AutoCompleteBox Name="LanguageAddBox"
+                                     ItemsSource="{Binding AddOptions}"
+                                     Text="{Binding AddText}"
+                                     FilterMode="None"
+                                     MinimumPrefixLength="0"
+                                     MinWidth="240"
+                                     PlaceholderText="{x:Static loc:Strings.Settings_PreferredLanguages_AddWatermark}"
+                                     AutomationProperties.AutomationId="Settings.PreferredLanguages.Add"
+                                     AutomationProperties.Name="{x:Static loc:Strings.Label_PreferredLanguagesAdd}"
+                                     ToolTip.Tip="{x:Static loc:Strings.Tooltip_PreferredLanguagesAdd}">
+                        <AutoCompleteBox.KeyBindings>
+                            <KeyBinding Gesture="Enter" Command="{Binding AddCommand}" />
+                        </AutoCompleteBox.KeyBindings>
+                    </AutoCompleteBox>
+                    <Button Content="{x:Static loc:Strings.Settings_PreferredLanguages_Add}"
+                            Command="{Binding AddCommand}"
+                            AutomationProperties.AutomationId="Settings.PreferredLanguages.AddButton"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_PreferredLanguagesAdd}" />
+                </StackPanel>
+                <TextBlock Text="{Binding AddError}"
+                           IsVisible="{Binding HasAddError}"
+                           AutomationProperties.AutomationId="Settings.PreferredLanguages.Error"
+                           AutomationProperties.LiveSetting="Polite"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                           FontSize="11"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static loc:Strings.Settings_PreferredLanguages_Help}"
+                           FontSize="11"
+                           Opacity="0.6"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{Binding FirstOnlyNote}"
+                           IsVisible="{Binding HasFirstOnlyNote}"
+                           AutomationProperties.AutomationId="Settings.PreferredLanguages.Note"
+                           FontSize="11"
+                           Opacity="0.6"
+                           TextWrapping="Wrap" />
             </StackPanel>
 
         </StackPanel>

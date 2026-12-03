@@ -114,6 +114,6 @@ public class MarinerSettingsDefaultsTests
         Assert.False(d.RadarOverlay);
         Assert.False(d.IgnoreScaleMinimum);
         Assert.Equal(DepthUnit.Metres, d.DepthUnit);
-        Assert.Equal("", d.NationalLanguage);
+        Assert.Same(PreferredLanguages.Empty, d.PreferredLanguages);
     }
 }

@@ -716,7 +716,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
                 Basemap = ResolveBasemap(settings),
                 DisplayModeId = displayModeId,
                 Mariner = ResolveNationalLanguage(settings.NationalLanguage) is { } nationalLanguage
-                    ? MarinerSettings.Default with { NationalLanguage = nationalLanguage }
+                    ? MarinerSettings.Default with { PreferredLanguages = PreferredLanguages.Of(nationalLanguage) }
                     : null,
             };
 
@@ -986,7 +986,9 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
     /// <summary>
     /// Parses a <c>--national-language</c> value: blank means "not set"
     /// (<see langword="null"/>); otherwise a three-letter ISO 639-2 code,
-    /// returned in lower case as the portrayal catalogues compare it.
+    /// returned in lower case as the portrayal catalogues compare it, with a
+    /// bibliographic code mapped to its terminology code (<c>fre</c> →
+    /// <c>fra</c>, S-100 Edition 5.2.1 uses ISO 639-2/T).
     /// </summary>
     internal static bool TryParseNationalLanguage(string? value, out string? language)
     {
@@ -994,11 +996,10 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         if (string.IsNullOrWhiteSpace(value))
             return true;
 
-        var code = value.Trim();
-        if (code.Length != 3 || !code.All(char.IsAsciiLetter))
+        if (!LanguageCodes.TryNormalize(value, out var code))
             return false;
 
-        language = code.ToLowerInvariant();
+        language = code;
         return true;
     }
 

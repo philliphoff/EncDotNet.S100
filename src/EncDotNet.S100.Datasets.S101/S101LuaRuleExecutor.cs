@@ -202,10 +202,10 @@ internal static class S101ContextParameterBindings
         // 2.0.0 (and S-401) declare NationalLanguage; PC 2.1.0 renamed it
         // PreferredLanguage, an ordered comma-separated list.
         new("NationalLanguage",
-            m => string.IsNullOrWhiteSpace(m.NationalLanguage) ? null : m.NationalLanguage,
+            m => m.PreferredLanguages.First,
             LuaValueSerializers.Str),
         new("PreferredLanguage",
-            m => string.IsNullOrWhiteSpace(m.NationalLanguage) ? null : m.NationalLanguage,
+            m => m.PreferredLanguages.Count == 0 ? null : m.PreferredLanguages.ToString(),
             LuaValueSerializers.Str),
         // S-101 PC 2.1.0: the clearance at or below which a bridge span
         // raises NavHazard (SpanFixed / SpanOpening).

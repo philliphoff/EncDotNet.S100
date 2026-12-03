@@ -184,6 +184,17 @@ public sealed partial class LiveAccessibleNameTests
     /// visible text or tooltip instead, so a missing name is how a row named
     /// after its view model shows up there.
     /// </summary>
+    [AvaloniaFact]
+    public async Task Preferred_language_rows_have_real_names()
+    {
+        var settings = new ViewerSettingsService(new ViewerSettings { SettingsFilePath = Path.Combine(Path.GetTempPath(), $"languages-{Guid.NewGuid():N}.json") });
+        settings.PreferredLanguageCodes = ["fra", ViewerSettingsService.SystemLanguage, "eng"];
+        var page = new ChartSettingsPageViewModel(settings, new TideStationListViewModel(TideTestLists.Missing()));
+        using var host = ViewHost.Show(new Views.Settings.ChartSettingsPage { DataContext = page }, width: 700, height: 2600);
+
+        await AssertRealNamesAsync(host, minimumRows: 3);
+    }
+
     private static async Task AssertRealNamesAsync(ViewHost host, int minimumRows)
     {
         var automation = new ViewerUiAutomation(() => [host.Window]);
