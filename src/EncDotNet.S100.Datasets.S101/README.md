@@ -296,8 +296,9 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 69 of the 71 Critical checks, check `101_0005`
-(Warning) and 31 of the 214 Error checks (see
-[Error checks](#error-checks-on-depths-and-hazards)). The spatial checks build the geometry with NetTopologySuite in the
+(Warning) and 46 of the 214 Error checks (see
+[depths and hazards](#error-checks-on-depths-and-hazards) and
+[tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures)). The spatial checks build the geometry with NetTopologySuite in the
 cell's integer coordinates, with a tolerance of one unit (1/CMF, S-158:101
 §8).
 
@@ -383,10 +384,31 @@ Critical finding does.
 
 `S101DatasetRules.S158Part101DepthErrorsDeferred` lists the other three:
 `101_1238`, `101_1250` and `101_1265` need the SpatialQuality associated
-with a hazard's spatial record, which the reader doesn't keep. The Error
-checks of the other DCEG sections aren't implemented yet. The `s100` CLI has
-no command that lists the checks; `S101DatasetRules.Default.Rules` does, with
-each rule's `SourceCheck`.
+with a hazard's spatial record, which the reader doesn't keep.
+
+#### Error checks on tracks and routeing measures
+
+The second batch is the 15 Error checks on tracks and routeing measures
+(S-101 DCEG §15), all implemented. Two features share geometry when they use
+a common curve segment, or when more than 20 units of the line work of one (a
+curve, or a surface's boundary) lie within one unit of the other's; two lines
+that cross at more than about 6° share less than that.
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_1280`, `101_1281`, `101_1282` | A NavigationLine that shares geometry with a RecommendedTrack has the track's `orientationValue` or its reciprocal. A leading line bearing a recommended track (`categoryOfNavigationLine` 3) shares geometry with a RecommendedTrack based on fixed marks (`basedOnFixedMarks` true), and the other way round. S-158:101 words the track side with the S-57 `categoryOfRecommendedTrack` 1. |
+| `101_1285` | A NavigationLine, and a RecommendedTrack based on fixed marks, is straight: its vertices lie on the line between its ends drawn straight in latitude and longitude, the rhumb line or the geodesic, within two units or a thousandth of the line's length. Producers draw these lines straight in their own projection, which puts a vertex up to a metre off over a few kilometres. |
+| `101_1288` | A RecommendedTrack doesn't cross a LandArea, Pontoon, Hulk or FloatingDock curve or surface, or any feature with `waterLevelEffect` 1 or 2. It may end on a surface's edge. |
+| `101_1290` | A NavigationLine with a `measuredDistance` is part of a RangeSystem through a RangeSystemAggregation. S-158:101 asks for the whole measured distance, beacons included, to be grouped; the beacons can't be told from other marks without the group, so only the transit lines are checked. |
+| `101_1291`, `101_1292` | A Fairway in a FairwaySystem has no `maximumPermittedDraught`; a FairwaySystem aggregates at least two Fairways. |
+| `101_1298` | A DeepWaterRoutePart is covered by DepthArea and DredgedArea features. |
+| `101_1300` | A SeparationZoneOrLine shares edges with one TrafficSeparationSchemeRoundabout and nothing else, two or more TrafficSeparationSchemeLanePart or DeepWaterRoutePart features, or a lane part and an InshoreTrafficZone, or a roundabout and a DeepWaterRoutePart or InshoreTrafficZone. |
+| `101_1301`, `101_1302` | A TrafficSeparationSchemeBoundary lies on the limit of a TrafficSeparationSchemeRoundabout or lane part, and not on the limit between a SeparationZoneOrLine and a roundabout, lane part or InshoreTrafficZone. |
+| `101_1303`, `101_1304`, `101_1305` | A TrafficSeparationSchemeCrossing shares edges with four or more lane parts or TwoWayRouteParts; neither a crossing nor a roundabout overlaps, contains or lies in a SeparationZoneOrLine. |
+
+The Error checks of the other DCEG sections aren't implemented yet. The
+`s100` CLI has no command that lists the checks;
+`S101DatasetRules.Default.Rules` does, with each rule's `SourceCheck`.
 
 The checks are written for S-101 Ed 2.0.0. A cell of an earlier edition uses
 some names Ed 2.0.0 changed (association roles, for example), so expect
