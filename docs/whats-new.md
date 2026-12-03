@@ -6,6 +6,12 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Air draft in `s100 route check` and `check_route`.** `s100 route check`
+  takes `--air-draft` and `--air-gap`, and `check_route`'s `vessel` takes
+  `airDraftMeters` and `requiredAirGapMeters`, so bridge spans at or below air
+  draft + gap are Must review outside SoundCharts too. `check_route` on a
+  SoundCharts route uses the Passage card's air draft unless the request sets
+  one.
 - **Air draft in route checks.** A `PassagePlan` has an `AirDraft` and a
   `RequiredAirGap`. The chart check portrays with their sum as the S-101
   Safety Height, and a bridge span whose charted clearance is at or below

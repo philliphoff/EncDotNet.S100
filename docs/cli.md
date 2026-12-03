@@ -1761,6 +1761,8 @@ S-421 have no squat. These options replace the file's value on every leg:
 | `--speed <knots>` | the file's | Speed over ground. Speeds give the ETAs that warnings, seasonal areas and S-104 water levels are judged at. |
 | `--departure <iso8601>` | the file's, else now | Departure time. A time without an offset is UTC. |
 | `--required-ukc <metres>` | the file's | Required under-keel clearance. |
+| `--air-draft <metres>` | none | Air draft. With `--air-gap` it is the S-101 2.1.0 Safety Height: a bridge span whose charted vertical clearance is at or below their sum is a Must review `route_check.overhead_on_route` finding. Without an air draft every span on the track is a Check finding. See [Bridge spans and air draft](route-checks.md#bridge-spans-and-air-draft). |
+| `--air-gap <metres>` | `0` | Clearance to keep above the air draft. |
 | `--corridor <metres>` | each leg's limits | The corridor's half-width: how far it reaches to port, and to starboard, of the track. A side without a limit uses 50 m. |
 
 Other options:
@@ -1787,6 +1789,7 @@ flag most coastal water. Set them to the vessel's values.
 ```bash
 s100 route check route.rtz exchange-set/ --safety-contour 10 --safety-depth 10
 s100 route check route.gml enc.000 bathy.h5 tides.h5 warnings.gml --draft 7 --required-ukc 1
+s100 route check route.rtz exchange-set/ --air-draft 32 --air-gap 2
 s100 route check route.rtz exchange-set.zip --corridor 100 --fail-on check
 s100 route check route.gml exchange-set/ --departure 2026-03-01T06:00Z --speed 8 --window --format json
 s100 route check route.rtz enc.000 gfs.t06z.pgrb2.0p25 gfswave.t06z.grib2 --max-wind 25 --max-wave 3

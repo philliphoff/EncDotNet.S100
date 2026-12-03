@@ -213,6 +213,10 @@ clearance*.
   clearance. SoundCharts shows *Add an air draft to check bridge spans*
   above the findings.
 
+RTZ and S-421 carry no air draft. Set it on SoundCharts' Passage card, with
+`s100 route check --air-draft` and `--air-gap`, or with `check_route`'s
+`vessel.airDraftMeters` and `vessel.requiredAirGapMeters`.
+
 Bridges, cables and pipelines without a span keep their own rules.
 
 ## Regulated and protected areas

@@ -20,6 +20,8 @@ namespace EncDotNet.S100.Mcp.Tools;
 /// <param name="SafetyDepthMeters">The safety depth for the sounding check.</param>
 /// <param name="SpeedKnots">A speed for every leg; speeds give the ETAs.</param>
 /// <param name="SpeedThroughWater">Whether the speeds are through the water, so the ETAs add the current along the track (#1033).</param>
+/// <param name="AirDraftMeters">The air draft (a host route's own otherwise); with <paramref name="RequiredAirGapMeters"/> it is the S-101 PC 2.1.0 <c>SafetyHeight</c> bridge spans are judged against.</param>
+/// <param name="RequiredAirGapMeters">The clearance to keep above the air draft (a host route's own otherwise; default 0).</param>
 public sealed record VesselArguments(
     [property: Description("Draft in metres, for every leg (a route's own otherwise). With a draft on every leg the clearance check runs, and each leg's dangers are also judged against its draft + squat + required UKC.")] double? DraftMeters = null,
     [property: Description("Fixed squat allowance in metres, for every leg (a route's own otherwise; default 0).")] double? SquatMeters = null,
@@ -27,7 +29,9 @@ public sealed record VesselArguments(
     [property: Description("Safety contour in metres. With safetyDepthMeters, turns on the depth checks: depth, dredged and drying areas and S-102 cells shallower than it, and charted dangers. SoundCharts' findings list uses the mariner's settings (get_mariner_settings).")] double? SafetyContourMeters = null,
     [property: Description("Safety depth in metres, for soundings. Goes with safetyContourMeters.")] double? SafetyDepthMeters = null,
     [property: Description("Speed in knots, for every leg (a route's own otherwise). Speeds give the ETAs that warnings, seasonal areas, S-104 water levels and weather are judged at. Over the ground unless speedThroughWater is true.")] double? SpeedKnots = null,
-    [property: Description("The speeds are through the water: every check's ETAs add the current along the track, from loaded S-111 and, where it doesn't cover the place and time, current-station predictions (s100 mcp serve --tide-predictions). The result's 'currents' says what was read, and data.no_current_coverage (info) marks stretches with no current at the ETA, where the speed is taken as over the ground. Default false.")] bool? SpeedThroughWater = null)
+    [property: Description("The speeds are through the water: every check's ETAs add the current along the track, from loaded S-111 and, where it doesn't cover the place and time, current-station predictions (s100 mcp serve --tide-predictions). The result's 'currents' says what was read, and data.no_current_coverage (info) marks stretches with no current at the ETA, where the speed is taken as over the ground. Default false.")] bool? SpeedThroughWater = null,
+    [property: Description("Air draft in metres, for the route (a route's own otherwise). With requiredAirGapMeters it is the S-101 2.1.0 Safety Height: a bridge span whose charted vertical clearance is at or below their sum is route_check.overhead_on_route in must_review. Without an air draft every span is listed to check.")] double? AirDraftMeters = null,
+    [property: Description("Clearance to keep above the air draft, in metres (a route's own otherwise; default 0). Goes with airDraftMeters.")] double? RequiredAirGapMeters = null)
 {
     /// <summary>
     /// The first invalid value, as <c>(name, problem)</c> with the name
@@ -43,6 +47,8 @@ public sealed record VesselArguments(
         if (Arguments.NotPositive(SpeedKnots)) return ("speedKnots", "must be a positive number of knots");
         if (Arguments.Negative(SquatMeters)) return ("squatMeters", "must be zero or more metres");
         if (Arguments.Negative(RequiredUkcMeters)) return ("requiredUkcMeters", "must be zero or more metres");
+        if (Arguments.NotPositive(AirDraftMeters)) return ("airDraftMeters", "must be a positive number of metres");
+        if (Arguments.Negative(RequiredAirGapMeters)) return ("requiredAirGapMeters", "must be zero or more metres");
         return null;
     }
 }
