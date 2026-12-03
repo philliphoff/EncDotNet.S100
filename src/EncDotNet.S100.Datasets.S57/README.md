@@ -559,6 +559,30 @@ all: three recommended tracks that touch land (63), a bent navigation line
 (50), two cells that list an `M_QUAL` after their soundings (555b) and one
 pair of identical `C_ASSO` (67b).
 
+The §3.4 Error checks on S-57 UOC §2 and §3 compare attributes with the meta
+objects that cover a feature and with the DSPM fields. "Lies in" a meta area
+means within one unit (1/COMF) of it for a point, and reaching more than one
+unit into it for a line or area.
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1502`, `S58-1503`, `S58-1505`–`1508`, `S58-1511`, `S58-1512a`–`1512c` | No spatial record has HORDAT; VERDAT comes with a vertical distance; `M_VDAT` and `M_SDAT` don't repeat DSPM VDAT and SDAT or overlap; features with a vertical distance or depth, and SOUNDG soundings, lie wholly inside or outside each datum area, and no sounding is on its boundary. |
+| `S58-1515b`, `S58-1517`, `S58-1764` | SORDAT, SURSTA and SUREND are S-57 dates; TIMSTA and TIMEND are `hhmmss` (with `Z` or `±hhmm`); a permanent feature (STATUS 1) has no PERSTA or PEREND. |
+| `S58-1525`, `S58-1529`–`1539`, `S58-1541` | `M_QUAL` doesn't have both POSACC and DRVAL1; its POSACC and SOUACC are better than its CATZOC, and its SURSTA is the oldest of the `M_SREL` it covers; features don't repeat its TECSOU or SOUACC (or the SOUACC its CATZOC stands for); DRGARE, UWTROC, WRECKS and OBSTRN SOUACC is better than the CATZOC and SOUACC where they lie; SOUNDG doesn't repeat the `M_SREL` QUASOU. |
+| `S58-1544`, `S58-1545`, `S58-1546` | `M_ACCY` has no HORACC, SOUACC or VERACC; HORACC comes with HORCLR and VERACC with a vertical clearance. |
+| `S58-1550`, `S58-1551a`, `S58-1553` | `M_CSCL` doesn't repeat DSPM CSCL or overlap; SCAMIN is a smaller scale than the compilation scale where the feature lies (its `M_CSCL`, else CSCL). |
+| `S58-1557`–`1562` | T_HMON and TS_PRH use a harmonic method (T_MTOD 1, 2), T_NHMN and TS_PNH the non-harmonic one (3), and the non-harmonic ones are in a `C_ASSO` with a time series or harmonic prediction. |
+| `S58-1766`, `S58-1798` | PICREP, TXTDSC and NTXTDS name one file; INFORM and NINFOM are at most 300 characters. |
+
+The CATZOC accuracies are the S-4 B-290 values (A1 ±5 m and 0.5 m + 1% of
+depth, A2 ±20 m and 1 m + 2%, B ±50 m and 1 m + 2%, C ±500 m and 2 m + 5%);
+a feature's depth is its VALSOU (DRVAL1 for DRGARE). 1531 compares `M_QUAL`
+SOUACC with the fixed term only and doesn't check TECSOU, which has no
+accuracy. On the NOAA ENC corpus most findings are 1515b: about 1,160 SORDAT
+values in 25 cells written `CCYYMM00`, which isn't an Annex A date (`CCYYMM`
+is). 1531 reports 42 `M_QUAL` with POSACC 5 at CATZOC A1, which S-58 counts
+as no better than the zone.
+
 Coverage of S-58 Ed 8.0.0, implemented of live checks:
 
 | Section | Critical | Error | Warning |
@@ -566,9 +590,9 @@ Coverage of S-58 Ed 8.0.0, implemented of live checks:
 | §3.1 Data structure | 51 / 63 | 40 / 42 | 0 / 26 |
 | §3.2 Product specification | 29 / 34 | 46 / 47 | 0 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
-| §3.4 Object catalogue | 30 / 32 | 2 / 204 | 0 / 73 |
+| §3.4 Object catalogue | 30 / 32 | 42 / 204 | 0 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **124 / 143** | **91 / 296** | **2 / 113** |
+| **All** | **124 / 143** | **131 / 296** | **2 / 113** |
 
 The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
 [Exchange-set checks](#exchange-set-checks)); the rest count
@@ -591,8 +615,8 @@ Not implemented yet:
   the value ranges the object catalogue doesn't carry, and §3.2 Error 520f
   (the lexical level of the field and unit terminators), which needs the ISO
   8211 encoding.
-- The §3.4 Error checks other than 1504b and 1510b, and the §3.1, §3.2 and
-  §3.4 Warnings. They come in later batches of #1826.
+- The §3.4 Error checks on S-57 UOC §4–§15, and the §3.1, §3.2 and §3.4
+  Warnings. They come in later batches of #1826.
 
 ### Exchange-set checks
 
