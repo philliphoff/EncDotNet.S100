@@ -17,6 +17,10 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-104 data coding format check.** `S104-R-1.2` now accepts only data
+  coding format 2 (regular grid) for a gridded `S104Dataset` and reports
+  format 3 (ungeorectified grid) as an Error, as S-104 Edition 2.0.0
+  Table 10-1 and Table 12-2 allow only format 2.
 - **S-158:101 Error checks on cultural features and landmarks.**
   `S101DatasetRules` adds the 14 IHO S-158:101 Ed 1.1.0 Error checks on
   cultural features and landmarks (S-101 DCEG §6–§7): built-up areas on land,
