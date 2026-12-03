@@ -190,8 +190,9 @@ public partial class S101ValidationTests
         // 69 Critical (and 101_0005, a Warning) plus 31 Error checks on depths and
         // hazards, 15 on tracks and routeing measures, 18 on areas and lights, 23
         // on attributes, 17 on natural features, 14 on cultural features and
-        // landmarks, 14 on ports and 9 on text placement and information types.
-        Assert.Equal(211, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
+        // landmarks, 14 on ports, 9 on text placement and information types
+        // and 21 on the general encoding rules.
+        Assert.Equal(232, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
         Assert.Equal(rules.Count, rules.Select(r => r.RuleId).Distinct().Count());
     }
 
@@ -199,13 +200,14 @@ public partial class S101ValidationTests
     public void Bare_Dataset_Reports_Only_Its_Missing_Content()
     {
         // A bare fixture has no DataCoverage or NavigationalSystemOfMarks
-        // (S-158:101 101_1054, 101_1056), and its one feature has no content
-        // (S-158:100 100_0055).
+        // (S-158:101 101_1054, 101_1056), and its one feature, a DepthArea,
+        // has no content (S-158:100 100_0055) and so no depth range
+        // (S-158:101 101_1004).
         var doc = Document(features: new[] { Feature(1) });
         var report = S101DatasetRules.Default.Run(ViewOf(doc, BuildDecoder()));
 
         Assert.Equal(S101DatasetRules.Default.Rules.Count, report.RulesEvaluated);
-        Assert.Equal(["S158-100-100_0055", "S158-101-101_1054", "S158-101-101_1056"], report.Findings.Select(f => f.RuleId).Order());
+        Assert.Equal(["S158-100-100_0055", "S158-101-101_1004", "S158-101-101_1054", "S158-101-101_1056"], report.Findings.Select(f => f.RuleId).Order());
     }
 
     // ---------------------------------------------------------------

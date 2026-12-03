@@ -296,15 +296,16 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 69 of the 71 Critical checks, check `101_0005`
-(Warning) and 141 of the 214 Error checks (see
+(Warning) and 162 of the 214 Error checks (see
 [depths and hazards](#error-checks-on-depths-and-hazards),
 [tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures),
 [areas and lights](#error-checks-on-areas-and-lights),
 [attributes](#error-checks-on-attributes),
 [natural features](#error-checks-on-natural-features),
 [cultural features and landmarks](#error-checks-on-cultural-features-and-landmarks),
-[ports](#error-checks-on-ports)
-and [text placement and information types](#error-checks-on-text-placement-and-information-types)). The spatial
+[ports](#error-checks-on-ports),
+[text placement and information types](#error-checks-on-text-placement-and-information-types)
+and [general encoding rules](#error-checks-on-the-general-encoding-rules)). The spatial
 checks build the geometry with NetTopologySuite in the
 cell's integer coordinates, with a tolerance of one unit (1/CMF, S-158:101
 §8).
@@ -516,6 +517,28 @@ overlaps.
 | `101_1365`, `101_1366` | `timeIntervalsByDayOfWeek` instances are in `dayOfWeek` order; within one, the start times and the end times are each in time order. |
 | `101_1367`, `101_1371`, `101_1372` | A day range has two `dayOfWeek` values; there are as many start as end times; each interval has a known day or time. |
 | `101_1373` | A NauticalInformation with `pictorialRepresentation` is associated only with features whose type allows `pictorialRepresentation`. Needs the catalogue decoder. |
+
+#### Error checks on the general encoding rules
+
+The ninth batch is 21 of the 23 Error checks on the general encoding rules
+(S-101 DCEG §2). The other two, `101_1010` and `101_1011` (SpatialQuality
+on curves and surfaces), need the information associations of spatial
+records, which `S101DocumentReader` doesn't keep yet. An attribute that is
+missing has no value; a complex attribute has a value when one of its
+sub-attributes has.
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_1001`, `101_1002` | A `multiplicityOfFeatures` with a known `numberOfFeatures` has `multiplicityKnown` true, and one with `multiplicityKnown` true has a `numberOfFeatures`. |
+| `101_1004` | A feature or information type of S-158:101 linked table `101_1004` has a value for every attribute of one of its row's alternatives. |
+| `101_1008` | A feature or information type whose `information` instances all have a known `language` has one in English; an instance without a language is in English. |
+| `101_1018`, `101_1019` | A `fixedDateRange` has a known start or end; a feature other than a light with more than one `colour` has a known `colourPattern`. |
+| `101_1022` | The updates don't move the DataCoverage boundary of the base cell by more than 0.25 mm at its optimum display scale. Needs `S101DatasetFiles`. |
+| `101_1027` | `height` is `elevation` plus `verticalLength` when all three are known. |
+| `101_1028`–`101_1031` | No two `featureName` instances repeat a name and language; at most one has `nameUsage` 1; one with `nameUsage` 2 has one with 1; no two displayed names share a language. |
+| `101_1033`, `101_1036`–`101_1039` | The components of a range system, deep water route, fairway system, two-way route or traffic separation scheme aggregation have the same known `scaleMinimum`. |
+| `101_1042` | A known `scaleMinimum` is a smaller scale than the `optimumDisplayScale` of the DataCoverage that covers the feature. |
+| `101_1368`–`101_1370` | A ServiceHours time interval doesn't start when it ends, and has both a known start and a known end. |
 
 The Error checks of the other DCEG sections aren't implemented yet. The
 `s100` CLI has no command that lists the checks;

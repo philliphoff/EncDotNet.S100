@@ -262,7 +262,7 @@ public static partial class S101DatasetRules
     private static IEnumerable<(string Record, IReadOnlyList<S101AttributeView> Rows, Func<string, ValidationFinding> Finding)> ServiceHours(
         S101DatasetView view, S158CheckRule rule)
         => AttributeOwners(view, rule)
-            .Where(o => o.Name.StartsWith("ServiceHours record ", StringComparison.Ordinal))
+            .Where(o => string.Equals(o.Type, "ServiceHours", StringComparison.Ordinal))
             .Select(o => (o.Name, o.Rows, o.Finding));
 
     /// <summary>The positions of every <c>timeIntervalsByDayOfWeek</c> of every <c>scheduleByDayOfWeek</c>.</summary>
