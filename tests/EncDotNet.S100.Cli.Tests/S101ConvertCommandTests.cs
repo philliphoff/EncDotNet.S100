@@ -114,14 +114,16 @@ public sealed class S101ConvertCommandTests : IDisposable
 
         Assert.True(forwardExit == 0, forward);
         Assert.True(reverseExit == 0, reverse);
-        // The S-57 → S-101 translation carries DSPM SDAT as SoundingDatum
-        // features but has no VerticalDatumOfData counterpart for VDAT yet, so
-        // the reverse conversion warns about VDAT and nothing else.
-        var warnings = reverse.Split('\n').Where(l => l.Contains("Warning", StringComparison.Ordinal)).ToList();
-        var vdat = Assert.Single(warnings);
-        Assert.Contains("DSPM VDAT", vdat);
+        // The S-57 → S-101 translation carries DSPM SDAT and VDAT as
+        // SoundingDatum and VerticalDatumOfData features and SDAT as the
+        // vertical CRS, so the reverse conversion states both datums.
+        Assert.DoesNotContain("Warning", reverse, StringComparison.Ordinal);
         var original = S57DocumentReader.Read(File.ReadAllBytes(source));
         var roundTripped = S57DocumentReader.Read(File.ReadAllBytes(s57));
+        Assert.NotNull(original.DataSetParameters);
+        Assert.NotNull(roundTripped.DataSetParameters);
+        Assert.Equal(original.DataSetParameters.SoundingDatum, roundTripped.DataSetParameters.SoundingDatum);
+        Assert.Equal(original.DataSetParameters.VerticalDatum, roundTripped.DataSetParameters.VerticalDatum);
         Assert.Equal(original.CoordinateMultiplicationFactor, roundTripped.CoordinateMultiplicationFactor);
         Assert.InRange(roundTripped.FeatureRecords.Count, original.FeatureRecords.Count * 9 / 10, original.FeatureRecords.Count * 11 / 10);
     }
