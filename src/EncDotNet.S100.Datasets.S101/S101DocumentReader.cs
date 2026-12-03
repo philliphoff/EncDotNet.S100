@@ -543,7 +543,7 @@ internal static class S101DocumentReader
             z = c3itReader.GetSubfield<int>("ZCOO");
         }
 
-        return new S101PointRecord { RecordId = rcid, Y = y, X = x, Z = z, RecordVersion = rver, UpdateInstruction = ruin };
+        return new S101PointRecord { RecordId = rcid, Y = y, X = x, Z = z, RecordVersion = rver, UpdateInstruction = ruin, InformationAssociations = ReadInformationAssociations(record, ddr) };
     }
 
     /// <summary>
@@ -591,10 +591,37 @@ internal static class S101DocumentReader
         return new S101MultiPointRecord
         {
             RecordId = rcid,
+            InformationAssociations = ReadInformationAssociations(record, ddr),
             Points = coords,
             RecordVersion = rver,
             UpdateInstruction = ruin,
         };
+    }
+
+    /// <summary>
+    /// The INAS information associations of a feature or spatial record
+    /// (S-100 Part 10a; S-101 Annex B).
+    /// </summary>
+    private static List<S101InformationAssociation> ReadInformationAssociations(Iso8211Record record, Iso8211DataDescriptiveRecord ddr)
+    {
+        var informationAssociations = new List<S101InformationAssociation>();
+        foreach (var inasField in record.GetFieldsByTag("INAS"))
+        {
+            var inasDef = ddr.GetFieldDefinition("INAS");
+            if (inasDef is null) break;
+            var inasReader = new Iso8211FieldReader(inasDef, inasField.Data);
+            var (niacAt, rridAt, narcAt, iuinAt) =
+                (Ordinal(inasReader, "NIAC"), Ordinal(inasReader, "RRID"), Ordinal(inasReader, "NARC"), Ordinal(inasReader, "IUIN"));
+            for (int g = 0, count = Associations(inasReader, iuinAt); g < count; g++)
+            {
+                var niac = Required<ushort>(inasReader, g, niacAt, "NIAC");
+                var rrid = Required<uint>(inasReader, g, rridAt, "RRID");
+                var narc = Optional<ushort>(inasReader, g, narcAt, 0);
+                var iuin = ReadUpdateInstruction(inasReader, g, iuinAt);
+                informationAssociations.Add(new S101InformationAssociation(niac, rrid, narc, iuin));
+            }
+        }
+        return informationAssociations;
     }
 
     private static S101CurveSegmentRecord? ParseCurveSegment(Iso8211Record record, Iso8211DataDescriptiveRecord ddr)
@@ -649,6 +676,7 @@ internal static class S101DocumentReader
         return new S101CurveSegmentRecord
         {
             RecordId = rcid,
+            InformationAssociations = ReadInformationAssociations(record, ddr),
             PointAssociations = ptas,
             IntermediateCoordinates = coords,
             Interpolation = interpolation,
@@ -686,6 +714,7 @@ internal static class S101DocumentReader
         return new S101CompositeCurveRecord
         {
             RecordId = rcid,
+            InformationAssociations = ReadInformationAssociations(record, ddr),
             CurveComponents = components,
             RecordVersion = rver,
             UpdateInstruction = ruin,
@@ -723,6 +752,7 @@ internal static class S101DocumentReader
         return new S101SurfaceRecord
         {
             RecordId = rcid,
+            InformationAssociations = ReadInformationAssociations(record, ddr),
             RingAssociations = rings,
             RecordVersion = rver,
             UpdateInstruction = ruin,
@@ -803,24 +833,7 @@ internal static class S101DocumentReader
             }
         }
 
-        // INAS — Information associations
-        var informationAssociations = new List<S101InformationAssociation>();
-        foreach (var inasField in record.GetFieldsByTag("INAS"))
-        {
-            var inasDef = ddr.GetFieldDefinition("INAS");
-            if (inasDef is null) break;
-            var inasReader = new Iso8211FieldReader(inasDef, inasField.Data);
-            var (niacAt, rridAt, narcAt, iuinAt) =
-                (Ordinal(inasReader, "NIAC"), Ordinal(inasReader, "RRID"), Ordinal(inasReader, "NARC"), Ordinal(inasReader, "IUIN"));
-            for (int g = 0, count = Associations(inasReader, iuinAt); g < count; g++)
-            {
-                var niac = Required<ushort>(inasReader, g, niacAt, "NIAC");
-                var rrid = Required<uint>(inasReader, g, rridAt, "RRID");
-                var narc = Optional<ushort>(inasReader, g, narcAt, 0);
-                var iuin = ReadUpdateInstruction(inasReader, g, iuinAt);
-                informationAssociations.Add(new S101InformationAssociation(niac, rrid, narc, iuin));
-            }
-        }
+        var informationAssociations = ReadInformationAssociations(record, ddr);
 
         return new S101FeatureRecord
         {

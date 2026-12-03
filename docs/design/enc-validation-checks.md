@@ -12,17 +12,16 @@
 > `S158Part100Rules`, 64 S-158:100 Critical checks, replacing the `S101-R-*`
 > rules). Slice 5 has started: 40 of the 42 S-58 §3.1 Error checks, 46 of
 > the 47 §3.2 Error checks, the §3.4 Error checks but 1684 and 1729 (S-58 Errors 291 of 296),
-> 31 of the 34 S-158:101 Error checks on depths and hazards (DCEG §11 and
+> all 214 S-158:101 Error checks: all 34 on depths and hazards (DCEG §11 and
 > §13), all 15 on tracks and routeing measures (DCEG §15), all 18 on
 > regulated and restricted areas and lights (DCEG §16, §17, §19), all 23
 > on attributes (DCEG §27–§29), all 17 on natural features (DCEG §5),
 > all 14 on cultural features and landmarks (DCEG §6–§7), all 14 on
 > ports (DCEG §8), all 9 on text placement and information types
-> (DCEG §23–§24), 21 of the 23 on the general encoding rules (DCEG §2;
-> `101_1010` and `101_1011` need the information associations of spatial
-> records), all 14 on datums and quality of survey (DCEG §3.9–§3.11 and
-> `101_1043`), and 20 of the 23 on buoyage and quality of bathymetric data
-> (DCEG §3.7–§3.8; `101_1071`–`101_1073` go with §3.3).
+> (DCEG §23–§24), all 23 on the general encoding rules (DCEG §2), all 14
+> on datums and quality of survey (DCEG §3.9–§3.11 and `101_1043`), all 23
+> on buoyage and quality of bathymetric data (DCEG §3.7–§3.8), and the
+> rest of §3.3, §4.8, §10, §20 and §22.
 > Still open on the S-57 side: the checks that need the ISO 8211 encoding or
 > update files apart from the base (23, 26a, 27, 28, 29, 30, 32–36, 38, 536,
 > 540b, 555a), 547 (attribute sets per class), 548a (cell extent), 1518a/b

@@ -45,6 +45,15 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **All S-158:101 Error checks.** `S101DatasetRules` adds the last 18 IHO
+  S-158:101 Ed 1.1.0 Error checks, so all 214 are implemented: points in
+  surfaces of the same type, zero-padded values, SpatialQuality on surfaces
+  and curves, attributes repeated from meta features, uncertainties against
+  zones of confidence, slack tidal streams, hazards of unknown depth with an
+  uncertainty, radar reflectors on conspicuous features and MRCC stations.
+  `S101DocumentReader` and `S101DocumentWriter` now keep the information
+  associations of spatial records
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-158:101 Error checks on buoyage and quality of bathymetric data.**
   `S101DatasetRules` adds 20 of the 23 IHO S-158:101 Ed 1.1.0 Error checks
   on local direction of buoyage and quality of bathymetric data (S-101 DCEG

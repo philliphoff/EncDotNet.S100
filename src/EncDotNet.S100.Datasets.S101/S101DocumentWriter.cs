@@ -222,7 +222,9 @@ public static class S101DocumentWriter
         var coordinate = p.Z is { } z
             ? Field("C3IT", fieldDefs).AddSubfields(0 /* VCID */, p.Y, p.X, z)
             : Field("C2IT", fieldDefs).AddSubfields(p.Y, p.X);
-        return new Iso8211RecordBuilder(Options).AddField(prid).AddField(coordinate).Build();
+        var record = new Iso8211RecordBuilder(Options).AddField(prid);
+        AddInformationAssociations(record, p.InformationAssociations, fieldDefs);
+        return record.AddField(coordinate).Build();
     }
 
     // S-101 Annex B-5.1.9 to B-5.1.12: CSID, then a CRSH per CRS component,
@@ -263,7 +265,9 @@ public static class S101DocumentWriter
         foreach (var (y, x, z) in m.Points)
             c3il.AddSubfields(y, x, z);
 
-        return new Iso8211RecordBuilder(Options).AddField(mrid).AddField(c3il).Build();
+        var record = new Iso8211RecordBuilder(Options).AddField(mrid);
+        AddInformationAssociations(record, m.InformationAssociations, fieldDefs);
+        return record.AddField(c3il).Build();
     }
 
     private static Iso8211Record BuildCurveRecord(S101CurveSegmentRecord c, IReadOnlyDictionary<string, Iso8211FieldDefinition> fieldDefs)
@@ -271,6 +275,7 @@ public static class S101DocumentWriter
         var record = new Iso8211RecordBuilder(Options)
             .AddField(Field("CRID", fieldDefs).AddSubfields(
                 (int)RcnmCurve, c.RecordId, (int)c.RecordVersion, (int)c.UpdateInstruction));
+        AddInformationAssociations(record, c.InformationAssociations, fieldDefs);
 
         if (c.PointAssociations.Count > 0)
         {
@@ -298,6 +303,7 @@ public static class S101DocumentWriter
         var record = new Iso8211RecordBuilder(Options)
             .AddField(Field("CCID", fieldDefs).AddSubfields(
                 (int)RcnmCompositeCurve, cc.RecordId, (int)cc.RecordVersion, (int)cc.UpdateInstruction));
+        AddInformationAssociations(record, cc.InformationAssociations, fieldDefs);
 
         if (cc.CurveComponents.Count > 0)
         {
@@ -315,6 +321,7 @@ public static class S101DocumentWriter
         var record = new Iso8211RecordBuilder(Options)
             .AddField(Field("SRID", fieldDefs).AddSubfields(
                 (int)RcnmSurface, s.RecordId, (int)s.RecordVersion, (int)s.UpdateInstruction));
+        AddInformationAssociations(record, s.InformationAssociations, fieldDefs);
 
         if (s.RingAssociations.Count > 0)
         {
@@ -354,16 +361,20 @@ public static class S101DocumentWriter
             }
         }
 
-        if (f.InformationAssociations.Count > 0)
-        {
-            foreach (var a in f.InformationAssociations)
-            {
-                record.AddField(Field("INAS", fieldDefs).AddSubfields(
-                    (int)RcnmInformation, a.RecordId, (int)a.NumericCode, (int)a.RoleCode, (int)a.UpdateInstruction));
-            }
-        }
+        AddInformationAssociations(record, f.InformationAssociations, fieldDefs);
 
         return record.Build();
+    }
+
+    /// <summary>Adds one INAS field per information association (S-100 Part 10a; S-101 Annex B).</summary>
+    private static void AddInformationAssociations(
+        Iso8211RecordBuilder record, IReadOnlyList<S101InformationAssociation> associations, IReadOnlyDictionary<string, Iso8211FieldDefinition> fieldDefs)
+    {
+        foreach (var a in associations)
+        {
+            record.AddField(Field("INAS", fieldDefs).AddSubfields(
+                (int)RcnmInformation, a.RecordId, (int)a.NumericCode, (int)a.RoleCode, (int)a.UpdateInstruction));
+        }
     }
 
     private static Iso8211Record BuildInformationRecord(S101InformationRecord info, IReadOnlyDictionary<string, Iso8211FieldDefinition> fieldDefs)

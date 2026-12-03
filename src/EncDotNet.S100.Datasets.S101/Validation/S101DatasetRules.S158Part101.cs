@@ -779,7 +779,7 @@ public static partial class S101DatasetRules
     public static IReadOnlyDictionary<string, string> S158Part101Deferred { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["101_1005"] = "Conditional mandatory attributes are given as prose in the DCEG, with no machine-readable table.",
-        ["101_1376"] = "Needs the information associations on spatial records (SpatialQuality), which the reader doesn't keep.",
+        ["101_1376"] = "Doesn't say how the SpatialQuality records of a QualityOfBathymetricData correspond to its zoneOfConfidence instances (by count, order or values).",
     };
 
     /// <summary>The <c>S158-101-*</c> rules in check-id order.</summary>

@@ -13,22 +13,18 @@ namespace EncDotNet.S100.Datasets.S101.Tests.Validation;
 /// </summary>
 public sealed class S158Part101GeneralErrorsTests
 {
-    // SpatialQuality on curves and surfaces: needs the information
-    // associations of spatial records, which the reader doesn't keep yet.
-    private static readonly string[] Pending = ["101_1010", "101_1011"];
-
     private static bool InSection(S158Part101Check c)
         => c.Classification == S158CheckClassification.Error
             && (c.ClauseReference.StartsWith("2.", StringComparison.Ordinal) || c.ClauseReference.StartsWith("[2.", StringComparison.Ordinal));
 
     [Fact]
-    public void EveryGeneralErrorCheckButTheSpatialQualityOnesIsImplemented()
+    public void EveryGeneralErrorCheckIsImplemented()
     {
         var section = S158Part101Checks.All.Where(InSection).Select(c => c.CheckId).ToHashSet();
         var rules = S101DatasetRules.Default.Rules.Where(r => r.SourceCheck?.CheckId is { } id && section.Contains(id)).ToList();
 
         Assert.Equal(23, section.Count);
-        Assert.Equal(section.Except(Pending).Order(), rules.Select(r => r.SourceCheck?.CheckId).OfType<string>().Order());
+        Assert.Equal(section.Order(), rules.Select(r => r.SourceCheck?.CheckId).OfType<string>().Order());
         Assert.All(rules, r => Assert.Equal(ValidationSeverity.Error, r.DefaultSeverity));
     }
 

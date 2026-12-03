@@ -23,11 +23,11 @@ public sealed class S158Part101BathymetricQualityErrorsTests
     ];
 
     // The checks that compare a feature's uncertainty from a SpatialQuality
-    // with a zone of confidence category; they go with the §3.3 checks.
-    private static readonly string[] Pending = ["101_1071", "101_1072", "101_1073"];
+    // with a zone of confidence category, in the last batch.
+    private static readonly string[] ZoneChecks = ["101_1071", "101_1072", "101_1073"];
 
     [Fact]
-    public void EveryBuoyageAndQualityErrorCheckButTheZoneEquivalenceOnesIsImplemented()
+    public void EveryBuoyageAndQualityErrorCheckIsImplemented()
     {
         var section = S158Part101Checks.All
             .Where(c => c.Classification == S158CheckClassification.Error
@@ -36,8 +36,8 @@ public sealed class S158Part101BathymetricQualityErrorsTests
             .ToHashSet();
         var rules = S101DatasetRules.Default.Rules.Where(r => r.SourceCheck?.CheckId is { } id && section.Contains(id)).ToList();
 
-        Assert.Equal(Checks.Concat(Pending).Order(), section.Order());
-        Assert.Equal(Checks.Order(), rules.Select(r => r.SourceCheck?.CheckId).OfType<string>().Order());
+        Assert.Equal(Checks.Concat(ZoneChecks).Order(), section.Order());
+        Assert.Equal(Checks.Concat(ZoneChecks).Order(), rules.Select(r => r.SourceCheck?.CheckId).OfType<string>().Order());
         Assert.All(rules, r => Assert.Equal(ValidationSeverity.Error, r.DefaultSeverity));
     }
 
