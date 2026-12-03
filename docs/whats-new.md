@@ -6,6 +6,12 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **`Hdf5WriteGroup.RemoveAttribute`.** An HDF5 tree being built can now
+  drop an attribute, as well as replace one. The test scenario generator uses
+  it to write S-102 surfaces with the public `S102DatasetWriter` in place of
+  its own HDF5 code, then applies producer quirks such as a missing vertical
+  datum to the encoded file
+  ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
 - **S-158:101 update, exchange-set and encoding checks.** 17 more
   S-158:101 Critical checks (69 of 71 now): an update against its base cell
   (limits, update number, reference date), a base cell against its exchange
@@ -17,6 +23,12 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Error checks on text placement and information types.**
+  `S101DatasetRules` adds the 9 IHO S-158:101 Ed 1.1.0 Error checks on text
+  placement and information types (S-101 DCEG §23–§24): text placement scale
+  limits and text types, service hours that overlap, are out of order,
+  have unpaired times or unknown intervals, and pictures for features that
+  don't allow them ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-104 conversion: constant datum offset.** `s100 s104 convert
   --datum-offset <METRES>` (`S104ConversionOptions.DatumOffset`) moves model
   heights to the `--vertical-datum` given: the offset is the height of the

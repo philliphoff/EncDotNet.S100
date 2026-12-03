@@ -1,4 +1,6 @@
+using System.Globalization;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Testing.Scenarios.World;
 
 namespace EncDotNet.S100.Testing.Scenarios.Quirks;
@@ -74,6 +76,58 @@ public sealed class DatasetQuirks
                 {
                     root[bound] = Longitude(longitude);
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Applies the quirks to an encoded HDF5 file's root attributes, as
+    /// <see cref="ApplyToHdf5Root(IDictionary{string, object})"/> does to a
+    /// dictionary: for a file that a library writer, which writes only
+    /// conforming data, has encoded.
+    /// </summary>
+    /// <param name="root">The file's root group, changed in place.</param>
+    public void ApplyToHdf5Root(Hdf5WriteGroup root)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        if (Get<DeclaredVerticalDatum>() is { } datum)
+        {
+            if (datum.Code is { } code)
+            {
+                root.SetAttribute("verticalDatum", code);
+            }
+            else
+            {
+                root.RemoveAttribute("verticalDatum");
+            }
+        }
+
+        if (Get<DeclaredHorizontalCrs>() is { } crs)
+        {
+            root.SetAttribute("horizontalCRS", crs.Epsg);
+        }
+
+        ApplyLongitudeFrame(root);
+    }
+
+    /// <summary>
+    /// Rewrites a group's <c>westBoundLongitude</c> and
+    /// <c>eastBoundLongitude</c> in the longitude frame the quirks write.
+    /// </summary>
+    /// <param name="group">The group, changed in place.</param>
+    public void ApplyLongitudeFrame(Hdf5WriteGroup group)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        if (!Has<LongitudeFrame0To360>())
+        {
+            return;
+        }
+
+        foreach (var bound in new[] { "westBoundLongitude", "eastBoundLongitude" })
+        {
+            if (group.Attributes.TryGetValue(bound, out var value) && value is float or double)
+            {
+                group.SetAttribute(bound, Longitude(Convert.ToDouble(value, CultureInfo.InvariantCulture)));
             }
         }
     }

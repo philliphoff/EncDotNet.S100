@@ -45,7 +45,9 @@ struct Value
 ```
 
 Strings are variable-length UTF-8 and enums are HDF5 enumerations. Pass
-dimensions to `SetDataset` for a grid. Product writers such as
+dimensions to `SetDataset` for a grid. Setting a name again replaces its
+value, and `RemoveAttribute` takes an attribute out, so you can change a tree
+a product writer built before writing it. Product writers such as
 `S104StationSeriesWriter` build the tree for you. PureHDF's writer needs
 runtime code generation, so writing doesn't work under NativeAOT; reading
 does.
