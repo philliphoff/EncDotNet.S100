@@ -121,7 +121,7 @@ chart or for the IHO test area at 32° S 63° E.
 | Product | Writer | Contents |
 |---|---|---|
 | S-101 | `S101CellWriter` | `DataCoverage` (with display scales), `SoundingDatum`, `LandArea`, `DepthArea`, `DredgedArea`, `Coastline`, `DepthContour` and `Sounding`. |
-| S-102 | `CoverageWriters.WriteS102` | One depth and uncertainty grid. The depth at each node is the model's depth there. |
+| S-102 | `CoverageWriters.WriteS102` and the public `S102DatasetWriter` | One depth and uncertainty grid. The depth at each node is the model's depth there. The writer encodes only conforming data, so a missing vertical datum and the producer quirks are applied to the encoded file before it's written. |
 | S-104 | `CoverageWriters.WriteS104Stations` | Station series (data coding format 8) at the world's tide stations. |
 | S-104 | `CoverageWriters.WriteS104Grid` | A regular grid (data coding format 2) with one step per record time. |
 | S-111 | `CoverageWriters.WriteS111Grid` | A regular grid of surface currents (data coding format 2), speed in knots and direction towards, one step per record time. |

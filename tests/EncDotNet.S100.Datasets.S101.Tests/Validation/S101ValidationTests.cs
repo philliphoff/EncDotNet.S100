@@ -189,9 +189,9 @@ public partial class S101ValidationTests
         Assert.Equal(S158Part100Rules.Default.Rules.Count, rules.Count(r => r.RuleId.StartsWith("S158-100-", StringComparison.Ordinal)));
         // 69 Critical (and 101_0005, a Warning) plus 31 Error checks on depths and
         // hazards, 15 on tracks and routeing measures, 18 on areas and lights, 23
-        // on attributes, 17 on natural features and 14 on cultural features and
-        // landmarks.
-        Assert.Equal(188, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
+        // on attributes, 17 on natural features, 14 on cultural features and
+        // landmarks, 14 on ports and 9 on text placement and information types.
+        Assert.Equal(211, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
         Assert.Equal(rules.Count, rules.Select(r => r.RuleId).Distinct().Count());
     }
 

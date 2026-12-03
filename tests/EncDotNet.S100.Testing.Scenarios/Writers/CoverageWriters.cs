@@ -1,5 +1,8 @@
 using System.Globalization;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.S102;
+using EncDotNet.S100.Datasets.S102.Writing;
+using EncDotNet.S100.Hdf5.PureHdf;
 using EncDotNet.S100.Testing.Scenarios.Hdf5;
 using EncDotNet.S100.Testing.Scenarios.Quirks;
 using EncDotNet.S100.Testing.Scenarios.World;
@@ -146,7 +149,7 @@ public static class CoverageWriters
     public static float S102Depth(SyntheticWorld world, GeoPosition node)
     {
         var depth = world.DepthAt(node);
-        return depth <= -world.HighWaterHeight ? S102FileBuilder.FillValue : (float)depth;
+        return depth <= -world.HighWaterHeight ? S102DatasetWriter.FillValue : (float)depth;
     }
 
     /// <summary>Writes an S-102 surface.</summary>
@@ -155,53 +158,73 @@ public static class CoverageWriters
     /// <param name="path">The file to write.</param>
     /// <param name="issued">The issue time (UTC).</param>
     /// <param name="quirks">The dataset's producer quirks, or <c>null</c> for none.</param>
+    /// <remarks>
+    /// The library's <see cref="S102DatasetWriter"/> encodes the true grid,
+    /// and only conforming data. A missing vertical datum
+    /// (<see cref="S102SurfaceSpec.DeclareVerticalDatum"/>) and the quirks
+    /// (a declared CRS or datum, the 0…360° longitude frame, swapped axes)
+    /// are then applied to the encoded file, as a producer that writes them
+    /// would.
+    /// </remarks>
     public static void WriteS102(SyntheticWorld world, S102SurfaceSpec spec, string path, DateTime issued, DatasetQuirks? quirks = null)
     {
         quirks ??= DatasetQuirks.None;
         var grid = Grid(world, spec);
-        var values = new S102FileBuilder.BathymetryRow[grid.Rows * grid.Columns];
+        var values = new BathymetryValue[grid.Rows * grid.Columns];
         for (var row = 0; row < grid.Rows; row++)
         {
             for (var col = 0; col < grid.Columns; col++)
             {
                 var node = grid.Node(row, col);
                 var (x, y) = world.Frame.ToLocal(node.Latitude, node.Longitude);
-                var depth = quirks.IsNoData(x, y) ? S102FileBuilder.FillValue : S102Depth(world, node);
-                values[row * grid.Columns + col] = new S102FileBuilder.BathymetryRow
-                {
-                    Depth = depth,
-                    Uncertainty = depth == S102FileBuilder.FillValue ? S102FileBuilder.FillValue : (float)Math.Round(0.25 + 0.01 * Math.Abs(depth), 2),
-                };
+                var depth = quirks.IsNoData(x, y) ? S102DatasetWriter.FillValue : S102Depth(world, node);
+                var uncertainty = depth == S102DatasetWriter.FillValue ? S102DatasetWriter.FillValue : (float)Math.Round(0.25 + 0.01 * Math.Abs(depth), 2);
+                values[row * grid.Columns + col] = new BathymetryValue(depth, uncertainty);
             }
         }
 
-        var root = new Dictionary<string, object>
+        var dataset = new S102Dataset
         {
-            ["productSpecification"] = "INT.IHO.S-102.3.0.0",
-            ["issueDate"] = issued.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
-            ["issueTime"] = issued.ToString("HHmmss'Z'", CultureInfo.InvariantCulture),
-            ["horizontalCRS"] = 4326,
-            ["westBoundLongitude"] = grid.OriginLongitude,
-            ["eastBoundLongitude"] = grid.EastLongitude,
-            ["southBoundLatitude"] = grid.OriginLatitude,
-            ["northBoundLatitude"] = grid.NorthLatitude,
-            ["geographicIdentifier"] = $"{world.Name} (fictitious, synthetic test data)",
-            ["verticalCS"] = 6498,
-            ["verticalCoordinateBase"] = (byte)2,
-            ["verticalDatumReference"] = (byte)1,
+            HorizontalCRS = 4326,
+            VerticalDatum = world.Datums.ChartDatum,
+            IssueDate = issued.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
+            IssueTime = issued.ToString("HHmmss'Z'", CultureInfo.InvariantCulture),
+            Coverages =
+            [
+                new BathymetryCoverage
+                {
+                    OriginLatitude = grid.OriginLatitude,
+                    OriginLongitude = grid.OriginLongitude,
+                    SpacingLatitudinal = grid.SpacingLatitudinal,
+                    SpacingLongitudinal = grid.SpacingLongitudinal,
+                    NumPointsLatitudinal = grid.Rows,
+                    NumPointsLongitudinal = grid.Columns,
+                    Values = values,
+                },
+            ],
         };
-        if (spec.DeclareVerticalDatum)
+
+        var root = S102DatasetWriter.Encode(dataset);
+        if (!spec.DeclareVerticalDatum)
         {
-            root["verticalDatum"] = world.Datums.ChartDatum;
+            root.RemoveAttribute("verticalDatum");
         }
 
         quirks.ApplyToHdf5Root(root);
+
+        // S-102 Ed 3.0.0 Table 10-6: the instance's grid georeferencing and bounding box.
+        var instance = root.Group("BathymetryCoverage").Group("BathymetryCoverage.01");
         var written = quirks.Grid((grid.OriginLatitude, grid.OriginLongitude, grid.SpacingLatitudinal, grid.SpacingLongitudinal, grid.Rows, grid.Columns));
-        S102FileBuilder.Write(
-            path,
-            new S102FileBuilder.GridGeoreference(written.OriginLatitude, written.OriginLongitude, written.SpacingLatitudinal, written.SpacingLongitudinal, written.Rows, written.Columns),
-            values,
-            root);
+        instance
+            .SetAttribute("gridOriginLatitude", written.OriginLatitude)
+            .SetAttribute("gridOriginLongitude", written.OriginLongitude)
+            .SetAttribute("gridSpacingLatitudinal", written.SpacingLatitudinal)
+            .SetAttribute("gridSpacingLongitudinal", written.SpacingLongitudinal)
+            .SetAttribute("numPointsLatitudinal", (uint)written.Rows)
+            .SetAttribute("numPointsLongitudinal", (uint)written.Columns);
+        quirks.ApplyLongitudeFrame(instance);
+
+        PureHdfWriter.Write(root, path);
     }
 
     /// <summary>The record times from <paramref name="start"/> to <paramref name="end"/> inclusive.</summary>
