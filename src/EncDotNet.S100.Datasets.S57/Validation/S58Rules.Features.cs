@@ -12,7 +12,7 @@ public static partial class S58Rules
 {
     // ── Tables ──────────────────────────────────────────────────────────
 
-    // Attributes S-57 UOC §4–§11 don't allow on an object class (S-58 §3.4).
+    // Attributes S-57 UOC §4–§12 don't allow on an object class (S-58 §3.4).
     private static readonly (string CheckId, string ObjectClass, string[] Attributes, string Clause)[] UocProhibitedAttributes =
     [
         ("1564", "CTRPNT", ["VERACC", "VERDAT"], "4.3"),
@@ -70,6 +70,25 @@ public static partial class S58Rules
         ("1717", "FSHFAC", ["VERACC"], "11.9.1"),
         ("1718", "MARCUL", ["VERDAT"], "11.9.2"),
         ("1720", "ICEARE", ["VERACC", "VERDAT"], "11.13.1"),
+        ("1730", "BCNCAR", ["VERACC", "VERDAT"], "12.3.1"),
+        ("1731", "BCNISD", ["VERACC", "VERDAT"], "12.3.1"),
+        ("1732", "BCNLAT", ["VERACC", "VERDAT"], "12.3.1"),
+        ("1733", "BCNSAW", ["VERACC", "VERDAT"], "12.3.1"),
+        ("1734", "BCNSPP", ["VERACC", "VERDAT"], "12.3.1"),
+        ("1736", "DAYMAR", ["VERACC", "VERDAT"], "12.3.3"),
+        ("1737", "BOYCAR", ["VERACC"], "12.4.1"),
+        ("1738", "BOYINB", ["VERACC"], "12.4.1"),
+        ("1739", "BOYISD", ["VERACC"], "12.4.1"),
+        ("1740", "BOYLAT", ["VERACC"], "12.4.1"),
+        ("1741", "BOYSPP", ["VERACC"], "12.4.1"),
+        ("1742", "BOYSAW", ["VERACC"], "12.4.1"),
+        ("1744", "LITVES", ["HORACC", "VERACC"], "12.4.2"),
+        ("1745", "LITFLT", ["HORACC", "VERACC"], "12.4.2"),
+        ("1746", "TOPMAR", ["VERACC", "VERDAT", "VERLEN", "HEIGHT", "MARSYS"], "12.6"),
+        ("1747", "RETRFL", ["MARSYS", "VERACC", "VERDAT"], "12.7"),
+        ("1749", "LIGHTS", ["VERACC"], "12.8.1"),
+        ("1760", "RADSTA", ["VERACC", "VERDAT"], "12.11.3"),
+        ("1761", "RADRFL", ["VERACC", "VERDAT"], "12.12"),
     ];
 
     // Check 1565 (a, b): what may bound a LNDARE.
@@ -109,12 +128,12 @@ public static partial class S58Rules
 
     /// <summary>
     /// The S-58 §3.4 checks on attributes an object class may not carry
-    /// (S-57 UOC §4–§11): 1564, 1567, 1570–1572, 1575, 1582, 1583,
+    /// (S-57 UOC §4–§12): 1564, 1567, 1570–1572, 1575, 1582, 1583,
     /// 1585–1587, 1591, 1593, 1594, 1598, 1600, 1601, 1608, 1610, 1611, 1616,
     /// 1618, 1626–1629, 1631–1636, 1639, 1640, 1642, 1647, 1650, 1656, 1658,
-    /// 1664, 1675, 1678, 1691, 1695, 1697–1699, 1701, 1708, 1713 and
-    /// 1715–1718 and 1720. Each is an Error when the attribute is present,
-    /// even empty.
+    /// 1664, 1675, 1678, 1691, 1695, 1697–1699, 1701, 1708, 1713, 1715–1718,
+    /// 1720, 1730–1734, 1736–1742, 1744–1747, 1749, 1760 and 1761. Each is an
+    /// Error when the attribute is present, even empty.
     /// </summary>
     public static IReadOnlyList<IValidationRule<S57Document>> ProhibitedAttributeRules { get; } =
         [.. UocProhibitedAttributes.Select(r => ProhibitedAttributeRule(r.CheckId, r.ObjectClass, r.Attributes, r.Clause))];

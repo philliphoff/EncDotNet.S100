@@ -645,6 +645,20 @@ NOAA ENC corpus (7,184 cells) these checks report four findings: three
 tracks or leading lines without their partner (1791a, 1791b) and one TESARE
 over an EXEZNE (1700).
 
+The §3.4 Error checks on S-57 UOC §12 (aids to navigation) and §15
+(collections):
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1730`–`1734`, `S58-1736`–`1742`, `S58-1744`–`1747`, `S58-1749`, `S58-1760`, `S58-1761` | Beacons, buoys, daymarks, light floats and vessels, topmarks, retroreflectors, lights, radar stations and radar reflectors don't carry the attributes UOC §12 rules out (VERACC, VERDAT, HORACC, VERLEN, HEIGHT, MARSYS). They are in `S58Rules.ProhibitedAttributeRules`. |
+| `S58-1721`, `S58-1762` | A RADRFL isn't related to a beacon, buoy, light float or light vessel, and doesn't lie on a point or area that takes CONRAD; the object carries CONRAD 3 instead. |
+| `S58-1728`, `S58-1735a`, `S58-1735b` | M_NSYS objects with ORIENT don't overlap; beacons, buoys and lights don't repeat the MARSYS of their M_NSYS. |
+| `S58-1750`–`1752`, `S58-1754`–`1758`, `S58-1790a`–`1790c` | A light on a buoy has no HEIGHT; ORIENT only on directional or moiré lights, never with sector limits, and not on a light (or a light whose structure is) aggregated with a track; a fixed light has no rhythm; VERDAT doesn't repeat the M_VDAT or DSPM VDAT; disposed lights have MLTYLT above 1; an emergency light shares its position with a primary light. |
+| `S58-1759`, `S58-1777` | An RDOSTA with ORIENT is a directional radiobeacon; every feature a collection references is in the cell. |
+
+On the NOAA ENC corpus (7,184 cells) these checks report one finding: a
+light with both ORIENT and sector limits (1790a).
+
 Coverage of S-58 Ed 8.0.0, implemented of live checks:
 
 | Section | Critical | Error | Warning |
@@ -652,9 +666,9 @@ Coverage of S-58 Ed 8.0.0, implemented of live checks:
 | §3.1 Data structure | 51 / 63 | 40 / 42 | 0 / 26 |
 | §3.2 Product specification | 29 / 34 | 46 / 47 | 0 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
-| §3.4 Object catalogue | 30 / 32 | 156 / 204 | 0 / 73 |
+| §3.4 Object catalogue | 30 / 32 | 193 / 204 | 0 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **124 / 143** | **245 / 296** | **2 / 113** |
+| **All** | **124 / 143** | **282 / 296** | **2 / 113** |
 
 The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
 [Exchange-set checks](#exchange-set-checks)); the rest count
@@ -677,10 +691,11 @@ Not implemented yet:
   the value ranges the object catalogue doesn't carry, and §3.2 Error 520f
   (the lexical level of the field and unit terminators), which needs the ISO
   8211 encoding.
-- §3.4 Error 1684 (measured distances), which the cell doesn't mark; the
-  §3.4 Error checks on S-57 UOC §12–§15 and the logical-consistency ones
-  (1672, 1783a, 1783b, 1785, 1787, 1793, 1794, 1809a, 1810); and the §3.1,
-  §3.2 and §3.4 Warnings. They come in later batches of #1826.
+- §3.4 Errors 1684 (measured distances), which the cell doesn't mark, and
+  1729 (aids conform to the IALA system of MARSYS), which needs each
+  system's rules; the logical-consistency §3.4 Errors (1672, 1783a, 1783b,
+  1785, 1787, 1793, 1794, 1809a, 1810); and the §3.1, §3.2 and §3.4
+  Warnings. They come in later batches of #1826.
 
 ### Exchange-set checks
 
