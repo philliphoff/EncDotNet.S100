@@ -6,6 +6,26 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Curvilinear grids and meshes to S-104, regridded on request.**
+  `s100 s104 convert --regrid --cell-size <degrees>` converts water level on a
+  curvilinear grid (ROMS) or an unstructured mesh (FVCOM, ADCIRC, UGRID) by
+  interpolating it linearly onto a regular grid, since S-104 Edition 2.0.0
+  allows only data coding format 2 (Table 10-1). Heights are bilinear within
+  the model's grid cells and barycentric within its own mesh triangles (`nv`,
+  `element` or `face_node_connectivity`; a mesh without them is refused).
+  Grid points are whole multiples of the cell size over the model's extent or
+  `--bbox`; points outside the model, and points whose cell has a land
+  (`mask_rho`) or missing corner, get the fill value. Trends come from the
+  interpolated heights, and `methodWaterLevelProduct` says how the heights
+  were interpolated. Without `--regrid` such files are still refused, and
+  the message now names the options; `--regrid` needs `--cell-size`, and
+  `--cell-size` alone doesn't regrid. In the library, `LinearRegridder` builds
+  the weights once and applies them to every time step;
+  `NetCdfWaterLevelGrid.Open` takes `NetCdfWaterLevelGridOptions` (variable,
+  `RegridCellSize`, `RegridBounds`) in place of a variable name, and a
+  curvilinear grid or mesh without a cell size throws
+  `RegridRequiredException`
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 - **S-104 and S-111 writers write the cell extent.** `S104GriddedWriter`
   and `S111GriddedWriter`, and so `s100 s104 convert` and `s100 s111 convert`
   for regular grids, wrote the root and instance bounding boxes at the outer
@@ -76,8 +96,8 @@ month. For package versions and release assets, see
   so ROMS `s_rho` and FVCOM `siglay` are still refused. `--bbox` keeps the
   points inside the box, and the summary says which data coding format was
   written and why. S-104 Edition 2.0.0 allows only regular grids, so
-  `s100 s104 convert` still refuses curvilinear grids and meshes, and now says
-  why. In the library, `S111UngeorectifiedGridWriter` writes format 3,
+  `s100 s104 convert` refuses curvilinear grids and meshes unless asked to
+  regrid them (above). In the library, `S111UngeorectifiedGridWriter` writes format 3,
   `NetCdfCurrentGrid` has `Geometry` and `Points`, and
   `S111ConversionResult.Dataset` is an `S111DatasetData` with an `Encode()`
   method
