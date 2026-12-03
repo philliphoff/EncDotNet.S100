@@ -34,14 +34,28 @@ defaults to 5 (hydrodynamic forecast); 4 is refused, as Edition 2.0.0 dropped
 it. `--issue` defaults to the file's `forecast_reference_time`, then
 `date_issued` or `date_created`, then now; the command says which it used.
 
+S-104 Edition 2.0.0 allows only a regular grid (data coding format 2,
+Table 10-1), so a curvilinear grid (ROMS) or an unstructured mesh (FVCOM,
+ADCIRC, UGRID) can't be written at its own points as `s100 s111 convert`
+does. Such a file is refused (exit 4) unless `--regrid --cell-size <DEGREES>`
+asks for regridding (both are needed: `--regrid` without `--cell-size`, or
+`--cell-size` without `--regrid`, exits 2): heights are then interpolated linearly (bilinear in grid cells,
+barycentric in the file's own mesh triangles) onto grid points at whole
+multiples of the cell size over the model's extent or `--bbox`, with the fill
+value outside the model and wherever a cell has a land (`mask_rho`) or missing
+corner. Choose a cell size near the model's spacing (for example 0.005 to
+0.01 degrees for a coastal model); more than 4096 × 4096 points is refused.
+Tell the user the values are interpolated; `methodWaterLevelProduct` records
+it. A mesh without connectivity (`nv`, `element`, `face_node_connectivity`)
+and water level on element centres are refused; `--regrid` or `--cell-size`
+on a regular grid is an error (exit 2).
+
 Output: a summary on standard error, nothing on standard output. Exit `2` for
 input it can't convert (not NetCDF, no water level variable, missing units,
-uneven times, nothing selected), `4` for unsupported grids: curvilinear
-(ROMS), unstructured meshes (FVCOM, ADCIRC), projected grids, grids across the
-antimeridian, and variables with several levels. S-104 Edition 2.0.0 allows
-only a regular grid (data coding format 2, Table 10-1), so a curvilinear grid
-or mesh can't be written at its own points as `s100 s111 convert` does; it
-would need regridding, which the command doesn't do. Check the result with
+uneven times, nothing selected, `--regrid` and `--cell-size` not given
+together, either on a regular grid, or a cell size too small), `4` for
+unsupported grids: curvilinear grids and meshes without `--regrid`, meshes without connectivity, projected grids, grids across the
+antimeridian, and variables with several levels. Check the result with
 `s100 validate <out.h5>`.
 
 The file is model output, not an official product: its

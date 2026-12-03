@@ -62,7 +62,8 @@ description: |
   `IgnoredFields`. Managed JPEG 2000 under `Internal/Jpeg2000`.
 - **NetCDF** (`Datasets.NetCdf`): `NetCdfFile` (3 and 4) → `CfWeatherReader`
   → `NetCdfWeatherDataset`. Model output for S-104/S-111:
-  `NetCdfWaterLevelGrid` (regular grids only) and `NetCdfCurrentGrid`, which
+  `NetCdfWaterLevelGrid` (regular grids; curvilinear grids and meshes only
+  when regridded on request with `LinearRegridder`) and `NetCdfCurrentGrid`, which
   finds positions per variable (`CfPoints`: UGRID `mesh`/`location`, else CF
   `coordinates`, else lat/lon on the variable's dimensions) and reads
   regular grids, curvilinear grids (ROMS, `angle`, staggered u/v averaged to

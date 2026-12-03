@@ -206,6 +206,7 @@ public static class S101UpdateApplicator
                 ApplicationProfile = baseDocument.Identification.ApplicationProfile,
             },
             StructureInfo = baseDocument.StructureInfo,
+            CoordinateReferenceSystems = baseDocument.CoordinateReferenceSystems,
             FeatureTypeCatalogue = baseDocument.FeatureTypeCatalogue,
             AttributeTypeCatalogue = baseDocument.AttributeTypeCatalogue,
             Points = points,

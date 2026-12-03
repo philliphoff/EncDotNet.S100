@@ -799,6 +799,304 @@ internal static class NetCdfFixtures
     }
 
     // -----------------------------------------------------------------
+    // Water level to regrid: curvilinear and mesh (issue #1845)
+    // -----------------------------------------------------------------
+
+    /// <summary>
+    /// The water level of the regridding fixtures, in metres: linear in
+    /// latitude and longitude (so linear interpolation gives it back exactly)
+    /// and rising 0.1 m a step.
+    /// </summary>
+    public static double LinearLevel(double latitude, double longitude, int step) =>
+        0.3 + (2.0 * (longitude + 1.5)) - (1.5 * (latitude - 50)) + (0.1 * step);
+
+    /// <summary>The rho grid of <see cref="RegridCurvilinearFile"/>: 6 (eta) × 8 (xi) points.</summary>
+    public const int RegridRows = 6;
+
+    /// <inheritdoc cref="RegridRows"/>
+    public const int RegridColumns = 8;
+
+    /// <summary>The angle of <see cref="RegridCurvilinearFile"/>'s grid from east, counter-clockwise, in degrees.</summary>
+    public const double RegridAngle = 30;
+
+    /// <summary>The rho point of <see cref="RegridCurvilinearFile"/> that is missing (fill value) at step 1 only.</summary>
+    public static (int Row, int Column) DryRho => (4, 5);
+
+    /// <summary>
+    /// The fractional (row, column) of a position on <see cref="RegridCurvilinearFile"/>'s
+    /// grid: the inverse of <see cref="RhoPosition"/> at <see cref="RegridAngle"/>.
+    /// </summary>
+    public static (double Row, double Column) RhoIndex(double latitude, double longitude)
+    {
+        double a = RegridAngle * Math.PI / 180;
+        double dLat = (latitude - 50) / 0.02, dLon = (longitude + 1.5) / 0.02;
+        return ((dLat * Math.Cos(a)) - (dLon * Math.Sin(a)), (dLat * Math.Sin(a)) + (dLon * Math.Cos(a)));
+    }
+
+    /// <summary>
+    /// A ROMS-style water level file to regrid: <c>zeta</c>
+    /// (<see cref="LinearLevel"/>) on (ocean_time, eta_rho, xi_rho) with 2-D
+    /// <c>lat_rho</c>/<c>lon_rho</c> on a grid turned <see cref="RegridAngle"/>
+    /// from east (<see cref="RhoPosition"/>), 3 hourly steps, a
+    /// <c>mask_rho</c> marking <see cref="LandRho"/> as land (its zeta is 0,
+    /// as ROMS writes), and <see cref="DryRho"/> a <c>_FillValue</c> at step 1.
+    /// </summary>
+    public static FixtureFile RegridCurvilinearFile(bool withMask = true)
+    {
+        int points = RegridRows * RegridColumns, steps = PointHours.Length;
+        var lat = new double[points];
+        var lon = new double[points];
+        var mask = new double[points];
+        for (int row = 0; row < RegridRows; row++)
+        {
+            for (int column = 0; column < RegridColumns; column++)
+            {
+                var (latitude, longitude) = RhoPosition(row, column, RegridAngle);
+                lat[(row * RegridColumns) + column] = latitude;
+                lon[(row * RegridColumns) + column] = longitude;
+                mask[(row * RegridColumns) + column] = (row, column) == LandRho ? 0 : 1;
+            }
+        }
+
+        var zeta = new double[steps * points];
+        for (int t = 0; t < steps; t++)
+        {
+            for (int i = 0; i < points; i++)
+            {
+                int row = i / RegridColumns, column = i % RegridColumns;
+                zeta[(t * points) + i] = (row, column) == LandRho ? 0
+                    : (row, column) == DryRho && t == 1 ? 1e37
+                    : LinearLevel(lat[i], lon[i], t);
+            }
+        }
+
+        var variables = new List<FixtureVariable>
+        {
+            new("ocean_time", FixtureType.Double, ["ocean_time"], PointHours.Select(h => h * 3600).ToArray(),
+                new() { ["units"] = "seconds since 2026-10-25 00:00:00", ["standard_name"] = "time" }),
+            new("lat_rho", FixtureType.Double, ["eta_rho", "xi_rho"], lat, new() { ["units"] = "degree_north", ["standard_name"] = "latitude" }),
+            new("lon_rho", FixtureType.Double, ["eta_rho", "xi_rho"], lon, new() { ["units"] = "degree_east", ["standard_name"] = "longitude" }),
+        };
+        if (withMask)
+        {
+            variables.Add(new("mask_rho", FixtureType.Double, ["eta_rho", "xi_rho"], mask, new() { ["long_name"] = "mask on RHO-points", ["flag_values"] = new[] { 0.0, 1.0 } }));
+        }
+
+        variables.Add(new("zeta", FixtureType.Float, ["ocean_time", "eta_rho", "xi_rho"], zeta,
+            new() { ["units"] = "meter", ["standard_name"] = "sea_surface_height", ["coordinates"] = "lon_rho lat_rho ocean_time", ["_FillValue"] = new[] { 1e37f } }));
+
+        return new FixtureFile
+        {
+            Dimensions = [new("ocean_time", steps, Unlimited: true), new("eta_rho", RegridRows), new("xi_rho", RegridColumns)],
+            GlobalAttributes = new Dictionary<string, object> { ["Conventions"] = "CF-1.4", ["title"] = "ROMS-style water level (synthetic test data)" },
+            Variables = variables,
+        };
+    }
+
+    /// <summary>Writes <see cref="RegridCurvilinearFile"/> as NetCDF-4.</summary>
+    public static string WriteRegridCurvilinearNetCdf4(string path, bool withMask = true)
+    {
+        WriteNetCdf4(path, RegridCurvilinearFile(withMask));
+        return path;
+    }
+
+    /// <summary>How <see cref="RegridMeshFile"/> joins its nodes into triangles.</summary>
+    public enum MeshConnectivity
+    {
+        /// <summary>FVCOM: <c>nv</c> (three, nele), 1-based, with element centres <c>lonc</c>/<c>latc</c> and a <c>zeta_c</c> on them.</summary>
+        Fvcom,
+
+        /// <summary>ADCIRC: <c>element</c> (nele, nvertex), 1-based, nodes <c>x</c>/<c>y</c>.</summary>
+        Adcirc,
+
+        /// <summary>UGRID 1.0: a <c>mesh</c> whose <c>face_node_connectivity</c> is 0-based, and <c>zeta</c> on its nodes.</summary>
+        Ugrid,
+
+        /// <summary>No connectivity: nodes only.</summary>
+        None,
+    }
+
+    /// <summary>The mesh of <see cref="RegridMeshFile"/>: 5 × 5 nodes, 0.05° apart from 50°N 1.5°W.</summary>
+    public const int MeshSide = 5;
+
+    /// <summary>The node of <see cref="RegridMeshFile"/> missing (fill value) at step 1 only: the centre.</summary>
+    public const int DryNode = (2 * MeshSide) + 2;
+
+    /// <summary>
+    /// The position of mesh node (<paramref name="i"/> east, <paramref name="j"/> north):
+    /// a 0.05° lattice from 50°N 1.5°W whose inner nodes are moved up to 0.012°,
+    /// so the triangles aren't all alike; the outline and the hole's corner stay square.
+    /// </summary>
+    public static (double Latitude, double Longitude) MeshNode(int i, int j)
+    {
+        bool inner = i is > 0 and < MeshSide - 1 && j is > 0 and < MeshSide - 1 && !(i == MeshSide - 2 && j == MeshSide - 2);
+        double jitterLon = inner ? 0.006 * ((((i * 7) + (j * 3)) % 5) - 2) : 0;
+        double jitterLat = inner ? 0.006 * ((((i * 3) + (j * 5)) % 5) - 2) : 0;
+        return (50 + (0.05 * j) + jitterLat, -1.5 + (0.05 * i) + jitterLon);
+    }
+
+    /// <summary>
+    /// Whether a position lies in the north-east square of <see cref="RegridMeshFile"/>,
+    /// which has no triangles (outside the mesh).
+    /// </summary>
+    public static bool InMeshHole(double latitude, double longitude) =>
+        latitude > 50.15 && longitude > -1.35;
+
+    /// <summary>
+    /// The triangles of <see cref="RegridMeshFile"/>, 0-based, three nodes
+    /// each: two per lattice square, except the north-east square (a hole).
+    /// </summary>
+    public static int[] MeshTriangles()
+    {
+        var triangles = new List<int>();
+        for (int j = 0; j < MeshSide - 1; j++)
+        {
+            for (int i = 0; i < MeshSide - 1; i++)
+            {
+                if (i == MeshSide - 2 && j == MeshSide - 2)
+                {
+                    continue;
+                }
+
+                int a = (j * MeshSide) + i, b = a + 1, c = a + MeshSide + 1, d = a + MeshSide;
+                triangles.AddRange([a, b, c, a, c, d]);
+            }
+        }
+
+        return [.. triangles];
+    }
+
+    /// <summary>
+    /// A mesh water level file to regrid: <c>zeta</c> (<see cref="LinearLevel"/>)
+    /// on (time, node) at the <see cref="MeshNode"/> positions, 3 hourly
+    /// steps, <see cref="DryNode"/> a <c>_FillValue</c> at step 1, joined into
+    /// <see cref="MeshTriangles"/> as <paramref name="connectivity"/> says.
+    /// </summary>
+    public static FixtureFile RegridMeshFile(MeshConnectivity connectivity)
+    {
+        int nodes = MeshSide * MeshSide, steps = PointHours.Length;
+        var lat = new double[nodes];
+        var lon = new double[nodes];
+        for (int n = 0; n < nodes; n++)
+        {
+            (lat[n], lon[n]) = MeshNode(n % MeshSide, n / MeshSide);
+        }
+
+        var zeta = new double[steps * nodes];
+        for (int t = 0; t < steps; t++)
+        {
+            for (int n = 0; n < nodes; n++)
+            {
+                zeta[(t * nodes) + n] = n == DryNode && t == 1 ? -99999 : LinearLevel(lat[n], lon[n], t);
+            }
+        }
+
+        var triangles = MeshTriangles();
+        int elements = triangles.Length / 3;
+        string nodeDimension = connectivity == MeshConnectivity.Ugrid ? "nMesh_node" : "node";
+        var dimensions = new List<FixtureDimension> { new("time", steps, Unlimited: true), new(nodeDimension, nodes) };
+        var zetaAttributes = new Dictionary<string, object>
+        {
+            ["units"] = "m",
+            ["standard_name"] = "sea_surface_height_above_geoid",
+            ["_FillValue"] = new[] { -99999f },
+        };
+        var variables = new List<FixtureVariable>
+        {
+            new("time", FixtureType.Double, ["time"], PointHours, new() { ["units"] = "hours since 2026-10-25 00:00:00", ["standard_name"] = "time" }),
+        };
+        var (lonName, latName) = connectivity switch
+        {
+            MeshConnectivity.Adcirc => ("x", "y"),
+            MeshConnectivity.Ugrid => ("mesh_node_lon", "mesh_node_lat"),
+            _ => ("lon", "lat"),
+        };
+        variables.Add(new(lonName, FixtureType.Double, [nodeDimension], lon, new() { ["units"] = "degrees_east", ["standard_name"] = "longitude" }));
+        variables.Add(new(latName, FixtureType.Double, [nodeDimension], lat, new() { ["units"] = "degrees_north", ["standard_name"] = "latitude" }));
+
+        switch (connectivity)
+        {
+            case MeshConnectivity.Fvcom:
+                {
+                    dimensions.Add(new("three", 3));
+                    dimensions.Add(new("nele", elements));
+                    var nv = new double[3 * elements];
+                    for (int e = 0; e < elements; e++)
+                    {
+                        for (int k = 0; k < 3; k++)
+                        {
+                            nv[(k * elements) + e] = triangles[(3 * e) + k] + 1;
+                        }
+                    }
+
+                    variables.Add(new("nv", FixtureType.Int, ["three", "nele"], nv, new() { ["long_name"] = "nodes surrounding element" }));
+                    var lonc = Enumerable.Range(0, elements).Select(e => Enumerable.Range(0, 3).Average(k => lon[triangles[(3 * e) + k]])).ToArray();
+                    var latc = Enumerable.Range(0, elements).Select(e => Enumerable.Range(0, 3).Average(k => lat[triangles[(3 * e) + k]])).ToArray();
+                    variables.Add(new("lonc", FixtureType.Double, ["nele"], lonc, new() { ["units"] = "degrees_east", ["standard_name"] = "longitude" }));
+                    variables.Add(new("latc", FixtureType.Double, ["nele"], latc, new() { ["units"] = "degrees_north", ["standard_name"] = "latitude" }));
+                    var zetaC = new double[steps * elements];
+                    for (int t = 0; t < steps; t++)
+                    {
+                        for (int e = 0; e < elements; e++)
+                        {
+                            zetaC[(t * elements) + e] = LinearLevel(latc[e], lonc[e], t);
+                        }
+                    }
+
+                    variables.Add(new("zeta_c", FixtureType.Float, ["time", "nele"], zetaC, new() { ["units"] = "m", ["long_name"] = "Water surface elevation at element centres" }));
+                    break;
+                }
+
+            case MeshConnectivity.Adcirc:
+                dimensions.Add(new("nele", elements));
+                dimensions.Add(new("nvertex", 3));
+                variables.Add(new("element", FixtureType.Int, ["nele", "nvertex"], triangles.Select(n => (double)(n + 1)).ToArray(),
+                    new() { ["long_name"] = "element", ["units"] = "nondimensional" }));
+                break;
+
+            case MeshConnectivity.Ugrid:
+                dimensions.Add(new("nMesh_face", elements));
+                dimensions.Add(new("nMaxMesh_face_nodes", 3));
+                variables.Add(new("mesh", FixtureType.Int, [], [0], new()
+                {
+                    ["cf_role"] = "mesh_topology",
+                    ["topology_dimension"] = new[] { 2 },
+                    ["node_coordinates"] = $"{lonName} {latName}",
+                    ["face_node_connectivity"] = "mesh_face_nodes",
+                }));
+                variables.Add(new("mesh_face_nodes", FixtureType.Int, ["nMesh_face", "nMaxMesh_face_nodes"], triangles.Select(n => (double)n).ToArray(),
+                    new() { ["cf_role"] = "face_node_connectivity", ["start_index"] = new[] { 0 } }));
+                zetaAttributes["mesh"] = "mesh";
+                zetaAttributes["location"] = "node";
+                break;
+        }
+
+        variables.Add(new("zeta", FixtureType.Float, ["time", nodeDimension], zeta, zetaAttributes));
+        return new FixtureFile
+        {
+            Dimensions = dimensions,
+            GlobalAttributes = new Dictionary<string, object> { ["Conventions"] = "CF-1.8", ["title"] = $"{connectivity} mesh water level (synthetic test data)" },
+            Variables = variables,
+        };
+    }
+
+    /// <summary>Writes <see cref="RegridMeshFile"/> as NetCDF-4, or NetCDF-3 classic when <paramref name="netCdf3"/>.</summary>
+    public static string WriteRegridMesh(string path, MeshConnectivity connectivity, bool netCdf3 = false)
+    {
+        var file = RegridMeshFile(connectivity);
+        if (netCdf3)
+        {
+            WriteNetCdf3(path, file);
+        }
+        else
+        {
+            WriteNetCdf4(path, file);
+        }
+
+        return path;
+    }
+
+    // -----------------------------------------------------------------
     // Curvilinear (ROMS) and unstructured (FVCOM, UGRID) currents
     // -----------------------------------------------------------------
 

@@ -242,6 +242,7 @@ to S-401 too. For the bundled S-401 catalogues, see
 |-----|-------------|----------|
 | DSID | Dataset identification | Version, edition, product specification |
 | DSSI | Dataset structure information | `COMF` and `SOMF` scaling factors |
+| CSID | Coordinate reference systems | One `CRSH` per CRS; a vertical CRS adds `CSAX` and its `VDAT` datum (S-101 §5, Annex B-5.1.9 to B-5.1.12) |
 | PRID | Point | One 2D coordinate |
 | MRID | Multipoint | 3D sounding arrays in the `C3IL` field (`VCID` leader and a repeating `YCOO`/`XCOO`/`ZCOO` group) |
 | CRID | Curve | An ordered coordinate sequence |
@@ -249,6 +250,13 @@ to S-401 too. For the bundled S-401 catalogues, see
 | SRID | Surface | Ring-based polygon geometry |
 | FRID | Feature | Feature type, attributes, spatial associations |
 | IRID | Information type | Records that features refer to |
+
+`S101Document.CoordinateReferenceSystems` holds the CSID components and
+`SoundingVerticalDatum` the datum of the first vertical CRS, which is the
+datum of sounding depths (S-101 §5.3). Its `FeatureCatalogueCode` is the
+`verticalDatum` code, such as 3 for mean sea level. The writer writes the
+CSID record when the document has CRSs, and sets each `C3IL` `VCID` to the
+first vertical CRS.
 
 Every record identifier field also carries `RVER` (record version) and `RUIN`
 (record update instruction). The association and attribute fields carry their
