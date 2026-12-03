@@ -348,7 +348,8 @@ public class S58RulesTests
         Assert.Equal(2, findings.Count);
         Assert.Equal("S-65 Annex C §14.2", Assert.Single(findings, f => f.IsExpected).ExpectedBy);
         Assert.Equal(1, report.Counts.Expected);
-        Assert.Equal(1, report.Counts.Error);
+        // CATCBL 3 on CBLSUB is also S-58 1703, which expected findings don't cover.
+        Assert.Single(findings, f => !f.IsExpected);
     }
 
     [Fact]

@@ -55,6 +55,14 @@ month. For package versions and release assets, see
   against its `expositionOfSounding` and the surrounding depth range. Their
   findings are Errors, not Critical; the other Error checks follow by
   section ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-58 object catalogue Errors, UOC §7–§11.** `S58Rules` adds 32 of the
+  33 S-58 §3.4 Error checks on S-57 UOC §7–§11: 15 more prohibited
+  attributes, SBDARE NATSUR separators, mooring buoys, leading lines and
+  their tracks, traffic separation scheme boundaries, separation lines and
+  zones, crossings and roundabouts, deep water routes on depth areas,
+  territorial seas and economic zones, and cable and pipeline categories and
+  conditions. NOAA cells give four findings
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-58 object catalogue Errors, UOC §5–§6.** `S58Rules` adds the 34 S-58
   §3.4 Error checks on S-57 UOC §5 and §6 (depths, rocks, wrecks and
   obstructions): eight more prohibited attributes, soundings against the

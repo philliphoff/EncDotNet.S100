@@ -153,7 +153,9 @@ public class S58FeatureRulesTests
             .Select(r => r.SourceCheck)
             .OfType<ValidationCheckReference>()
             .Where(c => S58Checks.ById[c.CheckId].Class == S58CheckClass.Error && S58Checks.ById[c.CheckId].Section == "3.4"
-                && (S58Checks.ById[c.CheckId].Clause.StartsWith("4.", StringComparison.Ordinal) || c.CheckId == "1797"))
+                && (S58Checks.ById[c.CheckId].Clause.StartsWith("4.", StringComparison.Ordinal) || c.CheckId == "1797")
+                // 1677 (UOC §4.6.7.1 and §9.2.4) has its fixture in S58RouteingRulesTests.
+                && c.CheckId != "1677")
             .Select(c => c.CheckId);
 
         Assert.Empty(uoc4.Except(Cases.Keys));
