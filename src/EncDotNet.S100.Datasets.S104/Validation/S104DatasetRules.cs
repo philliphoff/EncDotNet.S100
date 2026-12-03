@@ -107,28 +107,36 @@ public static class S104DatasetRules
 
     /// <summary>
     /// <c>S104-R-1.2</c> — <see cref="S104Dataset.DataCodingFormat"/>
-    /// is in the supported set <c>{2, 3}</c> (regular grid /
-    /// ungeorectified grid). The reader currently rejects other formats
-    /// at parse time (raising
-    /// <see cref="EncDotNet.S100.Hdf5.S100DatasetNotSupportedException"/>);
-    /// this rule documents intent so future reader changes do not
-    /// silently widen the supported set.
+    /// is 2 (regularly-gridded arrays), the only data coding format
+    /// S-104 Edition 2.0.0 allows for gridded water level.
+    /// <see cref="S104DatasetReader"/> reads only format 2 into an
+    /// <see cref="S104Dataset"/> and raises
+    /// <see cref="EncDotNet.S100.Hdf5.S100DatasetNotSupportedException"/>
+    /// for other gridded formats, so this rule mainly catches datasets
+    /// built in code. Fixed-station series (formats 1 and 8) are read
+    /// into <see cref="S104StationSeriesDataset"/> and aren't checked
+    /// by this rule.
     /// </summary>
     /// <remarks>
-    /// Spec reference: S-100 Part 10c §10.2.1 (data coding format
-    /// enumeration); S-104 Edition 2.0.0 §10.2 (<c>dataCodingFormat</c>
-    /// root attribute on the <c>WaterLevel</c> group). Implements the
-    /// <c>s104-water-level</c> skill review-checklist item
-    /// "data coding format is the supported gridded set".
+    /// Spec reference: S-104 Edition 2.0.0 §10.2.1 Table 10-1 ("Since
+    /// S-104 contains only one format (regularly-gridded data), only one
+    /// of the dataCodingFormat values allowed by S-100 is used"), Table
+    /// 12-2 row 1 (<c>dataCodingFormat</c>: "This Product Specification
+    /// allows the use of only value 2 from S-100") and Table 12-9 (only
+    /// <c>regularGrid</c>); S-100 Part 10c §10.2.1 (data coding format
+    /// enumeration). Annex D-2.1, which is informative, also mentions
+    /// formats 3 and 7; the normative tables take precedence. Implements
+    /// the <c>s104-water-level</c> skill review-checklist item "gridded
+    /// water level is DCF 2 only".
     /// </remarks>
     public static IValidationRule<S104Dataset> DataCodingFormatIsSupported { get; } =
         ValidationRuleBuilder.RuleFor<S104Dataset>("S104-R-1.2")
-            .WithDescription("DataCodingFormat must be in the supported gridded set {2, 3}.")
+            .WithDescription("DataCodingFormat must be 2 (regularly-gridded arrays), the only format S-104 Edition 2.0.0 allows.")
             .WithSeverity(ValidationSeverity.Error)
             .Yield((dataset, _) =>
             {
                 int dcf = dataset.DataCodingFormat;
-                if (dcf == 2 || dcf == 3)
+                if (dcf == 2)
                     return Array.Empty<ValidationFinding>();
 
                 return new[]
@@ -138,8 +146,8 @@ public static class S104DatasetRules
                         RuleId = "S104-R-1.2",
                         Severity = ValidationSeverity.Error,
                         Message =
-                            $"DataCodingFormat {dcf} is not in the supported S-104 gridded set " +
-                            "{2 (regular grid), 3 (ungeorectified grid)}.",
+                            $"DataCodingFormat {dcf} is not allowed; S-104 Edition 2.0.0 allows only 2 " +
+                            "(regularly-gridded arrays) (Table 10-1, Table 12-2).",
                     },
                 };
             })
