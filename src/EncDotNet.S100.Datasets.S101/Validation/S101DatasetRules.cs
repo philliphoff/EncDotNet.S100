@@ -105,8 +105,8 @@ public static partial class S101DatasetRules
     /// the <c>S158-101-*</c> Critical checks in check-id order, then the
     /// <c>S158-101-*</c> Error checks on depths and hazards (S-101 DCEG §11,
     /// §13), on tracks and routeing measures (DCEG §15), and on regulated and
-    /// restricted areas and lights (DCEG §16, §17, §19), each batch in
-    /// check-id order.
+    /// restricted areas and lights (DCEG §16, §17, §19), and on attributes
+    /// and their values (DCEG §27–§29), each batch in check-id order.
     /// </summary>
     /// <remarks>
     /// Built on first use: the rules are declared across the partial files of
@@ -122,6 +122,7 @@ public static partial class S101DatasetRules
         .. S158Part101DepthErrorRules,
         .. S158Part101RouteErrorRules,
         .. S158Part101AreaAndLightErrorRules,
+        .. S158Part101AttributeErrorRules,
     ]));
 
     /// <summary>
