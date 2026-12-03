@@ -1,5 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using EncDotNet.S100.Datasets.S57.Validation;
+using EncDotNet.S100.Validation;
 using EncDotNet.S57;
 
 namespace EncDotNet.S100.Datasets.S57.Tests.RoundTrip;
@@ -82,6 +84,18 @@ public class S57RoundTripCorpusTests
                 var result = report.WriteReadBack.WriteAndReadBack(Path.GetFileName(path), back) ?? back;
                 var differences = comparer.Compare(dataset.Document, s101, result);
                 report.Add(Path.GetFileName(path), dataset.Document.FeatureRecords.Count, differences);
+
+                // S-58 check 2000 on the written cell: a finding the source cell
+                // doesn't already have, and that Annex C doesn't sanction, is the
+                // reverse translation's.
+                var sourceCheck2000 = S58Rules.AllowedAttributeValues.Evaluate(dataset.Document, ValidationContext.Default)
+                    .Select(f => f.Message)
+                    .ToHashSet(StringComparer.Ordinal);
+                foreach (var finding in S58Rules.Check2000(reverseDiagnostics.ExpectedS58Findings).Evaluate(result, ValidationContext.Default))
+                {
+                    if (!finding.IsExpected && !sourceCheck2000.Contains(finding.Message))
+                        report.UnexpectedCheck2000.Add(new CellFailure(Path.GetFileName(path), finding.Message));
+                }
             }
             catch (Exception ex)
             {
@@ -98,6 +112,7 @@ public class S57RoundTripCorpusTests
         File.WriteAllText(reportPath, JsonSerializer.Serialize(report, JsonOptions));
 
         _output.WriteLine($"Cells: {report.CellsCompared} compared, {report.CellsSkipped} skipped, {report.Failures.Count} failed.");
+        _output.WriteLine($"Unexpected S-58 check 2000 findings: {report.UnexpectedCheck2000.Count}.");
         _output.WriteLine($"Source objects: {report.SourceFeatures}. Differences: {report.Totals.Sum(t => t.Value)}.");
         foreach (var (cls, count) in report.Totals)
             _output.WriteLine($"  {cls}: {count}");
@@ -107,6 +122,7 @@ public class S57RoundTripCorpusTests
         _output.WriteLine($"Report: {reportPath}");
 
         Assert.Empty(report.Failures);
+        Assert.Empty(report.UnexpectedCheck2000);
         Assert.Empty(report.WriteReadBack.WriteFailures);
         Assert.Empty(report.WriteReadBack.ReadFailures);
     }
@@ -256,6 +272,10 @@ public class S57RoundTripCorpusTests
         public int SourceFeatures { get; private set; }
         public Dictionary<RoundTripClass, int> Totals { get; } = Enum.GetValues<RoundTripClass>().ToDictionary(c => c, _ => 0);
         public List<CellFailure> Failures { get; } = [];
+
+        // S-58 check 2000 findings on the written cells that are neither in
+        // the source cell nor sanctioned by S-65 Annex C.
+        public List<CellFailure> UnexpectedCheck2000 { get; } = [];
         public ReverseSummary? Reverse { get; set; }
         public int DataCoverageCuts { get; set; }
         public int DataCoverageNotCut { get; set; }

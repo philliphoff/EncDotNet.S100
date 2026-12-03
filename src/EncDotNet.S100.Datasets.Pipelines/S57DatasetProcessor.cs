@@ -281,9 +281,8 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
         _featureCatalogueManager = featureCatalogueManager;
         _instructionCache = sharedInstructionCache ?? new InMemoryPortrayalInstructionCache();
 
-        // Retain the raw S-57 document so the pre-translation
-        // validation pack (S57PreTranslationRules) can run against
-        // fields that do not survive translation — see
+        // Retain the raw S-57 document so the S-58 pack (S58Rules) checks
+        // the cell itself, not its translation — see
         // docs/design/enc-validation-checks.md.
         _rawS57Document = s57.Document;
         UpdateReport = s57.UpdateReport;
@@ -828,10 +827,9 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
     /// returns the aggregated report. Composes two rule packs:
     /// <list type="number">
     /// <item><description>
-    /// <see cref="S57PreTranslationRules.Default"/> against the raw
-    /// <see cref="EncDotNet.S57.S57Document"/> — catches the few
-    /// dataset-identity / coverage-metadata issues that do not
-    /// survive translation.
+    /// <see cref="S58Rules.Default"/> (IHO S-58 Ed 8.0.0 checks) against the
+    /// raw <see cref="EncDotNet.S57.S57Document"/>, after its updates are
+    /// applied.
     /// </description></item>
     /// <item><description>
     /// <see cref="S101DatasetRules.Default"/> against the translated
@@ -846,7 +844,8 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
     /// The second pass runs only for a maritime cell translated into S-101.
     /// An inland cell is translated into S-401, which has no rule pack (the
     /// S-101 pack asserts S-101 normative clauses), so its report carries the
-    /// pre-translation findings alone.
+    /// S-58 findings alone. The second pass goes when the S-58 pack covers
+    /// the checks it stands in for (#1825).
     /// The result is cached on the processor and returned verbatim
     /// on subsequent calls.
     /// </summary>
@@ -854,7 +853,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
     {
         if (!_validationCached)
         {
-            var pre = S57PreTranslationRules.Default.Run(_rawS57Document);
+            var pre = S58Rules.Default.Run(_rawS57Document);
             if (ReferenceEquals(_target, S57TranslationTarget.S101))
             {
                 EnsureDecoder();

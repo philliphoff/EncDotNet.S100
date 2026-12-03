@@ -14,8 +14,8 @@ export: convert a cell, or [open the NIS directly](#open-an-nis-directly) with
 `tiles serve`, `render` and `identify`.
 
 > [!IMPORTANT]
-> The output isn't a production ENC and mustn't be used for navigation. It
-> isn't checked against S-58, and the converter writes dataset records the NIS
+> The output isn't a production ENC and mustn't be used for navigation. Only
+> part of S-58 is checked (see below), and the converter writes dataset records the NIS
 > doesn't hold (edition, issue date, coverage) from defaults you can override.
 > Producers should issue cells with ArcGIS Maritime's own export.
 
@@ -185,6 +185,14 @@ commonest values among the features.
   in the IHO catalogue.
 - **Unknown agencies** counts long-name tokens with no numeric code. Those
   features take the producing agency; add the code with `--agency-code`.
+
+After the summary, an S-57 conversion prints the results of the S-58 checks the
+library implements, run on the written cell: check 2000 (allowed attribute
+values) and the checks on the `DSID` and `DSPM` fields and the mandatory meta
+objects. It isn't a full S-58 validation, and the results don't change the
+exit code. With `--report`, the JSON has them as an `s58` object. See the
+[Datasets.S57 README](../src/EncDotNet.S100.Datasets.S57/README.md#s-58-checks)
+for the checks.
 
 ## Limits
 
