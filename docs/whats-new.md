@@ -15,6 +15,19 @@ month. For package versions and release assets, see
   strings, then from `time`. Files without `Itime` or `Itime2` are read as
   before. `NetCdfFile.ReadText` reads character and string variables
   ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
+- **S-58 checks for S-57 cells.** S-57 cells are now checked against IHO S-58
+  Ed 8.0.0 *ENC Validation Checks* on the cell itself. `S58Rules` replaces
+  `S57PreTranslationRules`: rules are keyed to the S-58 check (`S58-1504a`),
+  take its class (Critical, Error or Warning) and cite it through
+  `SourceCheck`. This first set covers check 2000 (the attribute values
+  allowed on each object class) and the checks on the `DSID` and `DSPM`
+  fields and the mandatory meta objects; the `S57-R-1.1` and `S57-R-1.2` rules
+  are gone. `S101ToS57Translator` applies check 2000 as it writes: a value
+  S-58 disallows is dropped unless the S-65 Annex C clause for the feature
+  type tells producers to keep it, and those kept values are reported as
+  expected findings with the clause. `s100 s101 convert --to s57` and
+  `s100 nis convert` print the S-58 results and add them to `--report`
+  ([#1824](https://github.com/philliphoff/EncDotNet.S100/issues/1824)).
 - **S-104, S-111 and weather grid extents match the cells.** An S-104 or
   S-111 grid's extent, and a weather grid's coverage extent, used to run from
   the origin to one spacing past the last grid point, which left out half a

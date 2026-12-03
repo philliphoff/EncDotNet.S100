@@ -559,7 +559,7 @@ public class S102ValidationTests
         var a = new ValidationReport(
             [new ValidationFinding
             {
-                RuleId = "S57-R-1.1",
+                RuleId = "S58-1549",
                 Severity = ValidationSeverity.Error,
                 Message = "from pre",
             }],
@@ -578,7 +578,7 @@ public class S102ValidationTests
 
         var combined = ConcatReports.Concat(a, b, rebadgePrefix: "S101-as-S57/");
 
-        Assert.Equal("S57-R-1.1", combined.Findings[0].RuleId);
+        Assert.Equal("S58-1549", combined.Findings[0].RuleId);
         Assert.Equal("S101-as-S57/S101-R-2.1", combined.Findings[1].RuleId);
     }
 }

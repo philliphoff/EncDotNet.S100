@@ -37,7 +37,7 @@ internal static class SyntheticS57Cell
     /// is given the FOID of the first (a duplicate feature object identifier,
     /// <c>S101-R-2.1</c> once translated) and, when
     /// <paramref name="zeroCompilationScale"/> is set, the DSPM compilation
-    /// scale is zeroed (<c>S57-R-1.1</c>). Returns the cell's full path.
+    /// scale is zeroed (<c>S58-1549</c>). Returns the cell's full path.
     /// </summary>
     public static string WriteWithSourceErrors(string directory, string fileName, bool zeroCompilationScale = false)
     {

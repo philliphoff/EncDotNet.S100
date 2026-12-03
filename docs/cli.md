@@ -2285,8 +2285,11 @@ It warns when the dataset isn't S-101 Edition 2.0.0, the edition Annex C
 converts.
 
 The output is for testing and for tools that read only S-57, such as GDAL/OGR
-and OpenCPN. It isn't a production ENC: it isn't checked against S-58, and
-Annex C expects the producer to finish it by hand.
+and OpenCPN. It isn't a production ENC: Annex C expects the producer to finish
+it by hand. The command runs the S-58 checks the library implements on the
+cell and prints the results (with `--report`, as the `s58` object); see
+[Check the cell against S-58](s101-to-s57.md#check-the-cell-against-s-58).
+They don't change the exit code.
 
 | Option | Default | Description |
 |---|---|---|
