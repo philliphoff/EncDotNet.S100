@@ -116,7 +116,7 @@ before a re-run; any other non-empty folder is refused. Every option is in
 `s100 reference probe --spec S-101` runs each feature type's portrayal rule
 over the values it reads and writes what each combination draws, and which
 conditions held, to
-`src/EncDotNet.S100.Specifications/content/S101/pc/rule-probes.json`. The
+`src/EncDotNet.S100.Specifications/content/S101/<version>/pc/rule-probes.json` (the latest bundled version). The
 chart reference uses the file for its variant tables (symbol dictionary
 design note §7, R13a). Commit the file.
 

@@ -117,6 +117,11 @@ internal abstract class TilesRenderSettings : CommandSettings
     [DefaultValue(LuaEngineOption.Default)]
     public string LuaEngine { get; init; } = LuaEngineOption.Default;
 
+    [CommandOption(CatalogueVersionOption.Template)]
+    [Description(CatalogueVersionOption.Description)]
+    [DefaultValue(CatalogueVersionOption.Default)]
+    public string CatalogueVersion { get; init; } = CatalogueVersionOption.Default;
+
     [CommandOption("--display-mode <MODE>")]
     [Description("Select the S-411 sea-ice portrayal display mode (S-411 only): ice-concentration (default), ice-sod or ice-navigational (PROVISIONAL preview, not a POLARIS/RIO computation).")]
     public string? DisplayMode { get; init; }
@@ -363,6 +368,8 @@ internal abstract class TilesRenderSettings : CommandSettings
 
         if (LuaEngineOption.Validate(LuaEngine) is { Successful: false } luaEngineError)
             return luaEngineError;
+        if (CatalogueVersionOption.Validate(CatalogueVersion) is { Successful: false } catalogueVersionError)
+            return catalogueVersionError;
         if (DisplayMode is not null && !RenderCommand.TryParseDisplayMode(DisplayMode, out _))
             return ValidationResult.Error(
                 $"Invalid --display-mode value '{DisplayMode}'. Use ice-concentration, ice-sod or ice-navigational.");

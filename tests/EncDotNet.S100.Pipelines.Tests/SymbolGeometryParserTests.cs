@@ -198,12 +198,13 @@ public sealed class SymbolGeometryParserTests
         Assert.IsType<SymbolClosePath>(body.Segments[^1]);
 
         var outline = Assert.IsType<SymbolPath>(g.Shapes[1]);
+        // S-101 PC 2.1.0 draws symbol outlines in CHBLK (2.0.0 used OUTLW).
         Assert.Null(outline.Paint.Fill);
-        Assert.Equal("OUTLW", outline.Paint.Stroke?.Token);
+        Assert.Equal("CHBLK", outline.Paint.Stroke?.Token);
         Assert.Equal(0.32, outline.Paint.StrokeWidth, 6);
 
         var dot = Assert.IsType<SymbolCircle>(g.Shapes[2]);
-        Assert.Equal("OUTLW", dot.Paint.Fill?.Token);
+        Assert.Equal("CHBLK", dot.Paint.Fill?.Token);
         Assert.Equal(0.15, dot.Radius, 6);
     }
 

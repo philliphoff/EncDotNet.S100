@@ -197,6 +197,62 @@ public class S100MutableToolsTests
         Assert.Equal(PaletteType.Day, host.Current.Palette); // unchanged
     }
 
+    [Fact]
+    public async Task SetCatalogueVersion_RoundTripsOverTheWireWithEachChartsEdition()
+    {
+        var host = new FakeEditions();
+        var catalog = McpTestHelpers.NewCatalog();
+
+        await using var server = new S100McpServer(catalog, new S100McpServerOptions
+        {
+            BindAddress = IPAddress.Loopback,
+            Port = 0,
+            AdditionalTools = S100MutableTools.Create(
+                catalogueEditions: new StaticCapabilityAccessor<ICatalogueEditionController>(host)),
+        });
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        await using var client = await McpTestClient.ConnectAsync(server, TestContext.Current.CancellationToken);
+
+        var result = await client.CallToolAsync(
+            "set_catalogue_version",
+            new Dictionary<string, object?> { ["catalogueVersion"] = "2.0.0" },
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsError);
+        var json = JsonDocument.Parse(GetText(result)).RootElement;
+        Assert.Equal("S-101", json.GetProperty("spec").GetString());
+        Assert.Equal("2.0.0", json.GetProperty("catalogueVersion").GetString());
+        Assert.Equal("latest", json.GetProperty("previous").GetString());
+        Assert.Equal(["2.1.0", "2.0.0"], json.GetProperty("bundled").EnumerateArray().Select(v => v.GetString()));
+        var chart = Assert.Single(json.GetProperty("datasets").EnumerateArray());
+        Assert.Equal("chart", chart.GetProperty("id").GetString());
+        Assert.Equal("2.0.0", chart.GetProperty("drawnWith").GetString());
+        Assert.Equal("2.1.0", chart.GetProperty("declared").GetString());
+        Assert.Equal("pinned", chart.GetProperty("reason").GetString());
+        Assert.True(chart.GetProperty("olderThanChart").GetBoolean());
+        Assert.Equal("S-101 2.0.0 (made for 2.1.0)", chart.GetProperty("description").GetString());
+    }
+
+    private sealed class FakeEditions : ICatalogueEditionController
+    {
+        private static readonly EncDotNet.S100.Core.SpecVersion[] Bundled = [new(2, 0, 0), new(2, 1, 0)];
+        private EncDotNet.S100.Core.CatalogueEditionPolicy _policy;
+
+        public IReadOnlyList<string> VersionedProducts { get; } = ["S-101"];
+
+        public IReadOnlyList<EncDotNet.S100.Core.SpecVersion> GetBundledVersions(string product) => Bundled;
+
+        public EncDotNet.S100.Core.CatalogueEditionPolicy GetPolicy(string product) => _policy;
+
+        public Task<IReadOnlyList<CatalogueEditionInUse>> SetPolicyAsync(
+            string product, EncDotNet.S100.Core.CatalogueEditionPolicy policy, CancellationToken cancellationToken = default)
+        {
+            _policy = policy;
+            var choice = EncDotNet.S100.Core.CatalogueEditionChoice.Resolve(policy, Bundled, new(2, 1, 0));
+            return Task.FromResult<IReadOnlyList<CatalogueEditionInUse>>([new CatalogueEditionInUse("chart", choice)]);
+        }
+    }
+
     private static string GetText(ModelContextProtocol.Protocol.CallToolResult result)
     {
         var block = Assert.IsType<ModelContextProtocol.Protocol.TextContentBlock>(

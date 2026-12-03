@@ -78,6 +78,16 @@ internal sealed partial class ViewerSettings
     /// </summary>
     public Dictionary<string, string> FeatureCataloguePaths { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Which bundled catalogue edition draws each product's charts, keyed by
+    /// product spec (e.g. "S-101"): <c>match</c> or a pinned version such as
+    /// <c>2.0.0</c> (design note <c>catalogue-versions-ux.md</c> D1). A product
+    /// that isn't listed uses the latest. A pinned version that a later build
+    /// no longer bundles is kept (§9.3). Read and written only by
+    /// <c>Services.CatalogueRegistry</c>.
+    /// </summary>
+    public Dictionary<string, string> CatalogueEditions { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Custom accent color hex string (e.g. "#007ACC"). Defaults to VS Code blue.</summary>
     public string AccentColor { get; set; } = "#007ACC";
 
@@ -210,6 +220,12 @@ internal sealed partial class ViewerSettings
 
     /// <summary>Deep contour depth in metres.</summary>
     public double? DeepContour { get; set; }
+
+    /// <summary>
+    /// Safety height in metres (S-101 PC 2.1.0 context parameter
+    /// <c>SafetyHeight</c>); null for the catalogue default, 20 m.
+    /// </summary>
+    public double? SafetyHeight { get; set; }
 
     /// <summary>Display unit name ("Metres", "Feet", "FathomsFeet", "Fathoms").</summary>
     public string? DepthUnit { get; set; }
@@ -365,7 +381,20 @@ internal sealed partial class ViewerSettings
     /// </summary>
     public string? PerformanceProfile { get; set; }
 
-    /// <summary>3-letter ISO 639-2/B language code; empty = catalogue default.</summary>
+    /// <summary>
+    /// The languages for chart text, most preferred first: ISO 639-2/T codes,
+    /// or an empty string for the system language (design note
+    /// catalogue-versions-ux.md D12). Null until the list is first edited,
+    /// which reads as one row: the system language.
+    /// </summary>
+    public List<string>? PreferredLanguages { get; set; }
+
+    /// <summary>
+    /// The single chart-text language settings from before
+    /// <see cref="PreferredLanguages"/> stored: an ISO 639-2 code, or empty
+    /// for the system language. Read once as a one-row list and cleared when
+    /// the list is saved.
+    /// </summary>
     public string? NationalLanguage { get; set; }
 
     /// <summary>
