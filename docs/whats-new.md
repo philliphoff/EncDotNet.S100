@@ -26,6 +26,20 @@ month. For package versions and release assets, see
   curvilinear grid or mesh without a cell size throws
   `RegridRequiredException`
   ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
+- **S-104 and S-111 writers write the cell extent.** `S104GriddedWriter`
+  and `S111GriddedWriter`, and so `s100 s104 convert` and `s100 s111 convert`
+  for regular grids, wrote the root and instance bounding boxes at the outer
+  grid points. They now write the cell extent the readers report: half a
+  spacing outside the outer grid points, rounded outward and kept within
+  latitudes −90 to 90 and longitudes −180 to 180. The writers still write no
+  `dataOffsetCode`: S-104 Ed 2.0.0 §7.9.1 and S-111 Ed 2.0.0 §7.9 say not to
+  encode it for values at the grid points, and code 5 is for values at the
+  centres of the cells between grid points, with one row and one column
+  fewer than the points (S-104 §10.2.2.7). The readers now report a declared
+  code as `S104Dataset.DataOffsetCode` and `S111Dataset.DataOffsetCode`, but
+  read the grid the same way whatever it says, so the S-164 datasets, which
+  declare 5 with a value at every grid point, read as before
+  ([#1849](https://github.com/philliphoff/EncDotNet.S100/issues/1849)).
 - **GeoTIFF band selection.** `s100 s102 convert --band <n>` reads one band
   of a multi-band GeoTIFF, numbered from 1 as GDAL numbers them, so a file
   with elevation and uncertainty bands, or an alpha band, no longer has to be
