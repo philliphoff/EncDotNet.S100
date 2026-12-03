@@ -15,6 +15,14 @@ month. For package versions and release assets, see
   its IHO S-58 Ed 8.0 test cell; `tools/s58-checks/fetch-test-datasets.sh`
   fetches the cells for the test that checks this
   ([#1831](https://github.com/philliphoff/EncDotNet.S100/issues/1831)).
+- **Exact FVCOM times.** FVCOM writes `time` as float32 modified Julian
+  days, which resolve only 337.5 s in 2026, so `s100 s111 convert` read
+  hourly FVCOM output as uneven steps minutes off the hour and stopped.
+  NetCDF water level and current reads now take the time from FVCOM's
+  integer `Itime` (days) and `Itime2` (milliseconds into the day) when both
+  are well formed, even where `time` disagrees, then from the `Times`
+  strings, then from `time`. Files without `Itime` or `Itime2` are read as
+  before. `NetCdfFile.ReadText` reads character and string variables
 - **Curvilinear grids and meshes to S-104, regridded on request.**
   `s100 s104 convert --regrid --cell-size <degrees>` converts water level on a
   curvilinear grid (ROMS) or an unstructured mesh (FVCOM, ADCIRC, UGRID) by
