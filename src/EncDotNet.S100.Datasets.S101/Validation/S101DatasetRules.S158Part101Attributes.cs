@@ -341,20 +341,22 @@ public static partial class S101DatasetRules
         {
             var known = doc.InformationTypeCatalogue.TryGetValue(info.InformationTypeCode, out var acronym);
             var type = known ? acronym : "Information";
-            var rows = info.Attributes
-                .Select(a => new S101AttributeView
-                {
-                    Acronym = doc.AttributeTypeCatalogue.TryGetValue(a.NumericCode, out var code) ? code : null,
-                    NumericCode = a.NumericCode,
-                    Index = a.Index,
-                    ParentIndex = a.ParentIndex,
-                    Value = a.Value,
-                })
-                .ToList();
+            var rows = InformationRows(doc, info);
             var related = $"info:{info.RecordId}";
             yield return new AttributeOwner($"{type} record {info.RecordId}", known ? acronym : null, rows, message => rule.RecordFinding(view, related, message));
         }
     }
+
+    /// <summary>The attribute rows of an information record, with their acronyms.</summary>
+    private static List<S101AttributeView> InformationRows(S101Document doc, S101InformationRecord info)
+        => [.. info.Attributes.Select(a => new S101AttributeView
+        {
+            Acronym = doc.AttributeTypeCatalogue.TryGetValue(a.NumericCode, out var code) ? code : null,
+            NumericCode = a.NumericCode,
+            Index = a.Index,
+            ParentIndex = a.ParentIndex,
+            Value = a.Value,
+        })];
 
     /// <summary>The 1-based positions of the <paramref name="acronym"/> rows under <paramref name="parent"/> (0: the record itself).</summary>
     private static IEnumerable<int> Rows(IReadOnlyList<S101AttributeView> rows, int parent, string acronym)

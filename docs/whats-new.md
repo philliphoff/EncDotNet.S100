@@ -30,6 +30,14 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Error checks on buoyage and quality of bathymetric data.**
+  `S101DatasetRules` adds 20 of the 23 IHO S-158:101 Ed 1.1.0 Error checks
+  on local direction of buoyage and quality of bathymetric data (S-101 DCEG
+  §3.7–§3.8): overlapping and misplaced buoyage directions, depths and
+  unsurveyed areas without quality data, quality layers, uncertainties of
+  hazards and dredged areas, unsurveyed and unassessed quality values,
+  survey dates, zones of confidence, and uncertainties given twice
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-158:101 Error checks on datums and quality of survey.**
   `S101DatasetRules` adds the 14 IHO S-158:101 Ed 1.1.0 Error checks on
   sounding and vertical datums and quality of survey (S-101 DCEG
