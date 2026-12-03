@@ -6,6 +6,12 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **`Hdf5WriteGroup.RemoveAttribute`.** An HDF5 tree being built can now
+  drop an attribute, as well as replace one. The test scenario generator uses
+  it to write S-102 surfaces with the public `S102DatasetWriter` in place of
+  its own HDF5 code, then applies producer quirks such as a missing vertical
+  datum to the encoded file
+  ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
 - **S-158:101 update, exchange-set and encoding checks.** 17 more
   S-158:101 Critical checks (69 of 71 now): an update against its base cell
   (limits, update number, reference date), a base cell against its exchange
