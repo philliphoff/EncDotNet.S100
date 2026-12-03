@@ -18,12 +18,16 @@ internal sealed class CatalogueEditionGroupViewModel : ViewModelBase
     private CatalogueEditionState _edition;
     private IReadOnlyList<CatalogueEditionChoice> _inUse;
     private CatalogueEditionItemViewModel? _selectedItem;
+    private CatalogueEditionPolicy? _requested;
 
     /// <summary>Creates the group.</summary>
     /// <param name="product">The product's catalogues as in effect.</param>
     /// <param name="edition">Its edition state.</param>
     /// <param name="inUse">The editions that drew its loaded datasets.</param>
-    /// <param name="choose">Applies a policy the chooser picks; null leaves the chooser inert.</param>
+    /// <param name="choose">
+    /// Asks for a policy the chooser picks, called on every pick; the owner
+    /// debounces it (catalogue-versions-ux.md §4). Null leaves the chooser inert.
+    /// </param>
     public CatalogueEditionGroupViewModel(
         CatalogueProductState product,
         CatalogueEditionState edition,
@@ -63,7 +67,11 @@ internal sealed class CatalogueEditionGroupViewModel : ViewModelBase
             OnPropertyChanged(nameof(Items));
         }
 
-        _selectedItem = Items.FirstOrDefault(i => i.Policy == edition.Policy);
+        // A pick still waiting to apply stays shown; once the policy has
+        // caught up with it, the policy is shown again.
+        if (_requested == edition.Policy)
+            _requested = null;
+        _selectedItem = Items.FirstOrDefault(i => i.Policy == (_requested ?? edition.Policy));
         OnPropertyChanged(nameof(SelectedItem));
         OnPropertyChanged(nameof(CanChoose));
         OnPropertyChanged(nameof(HelpText));
@@ -95,10 +103,21 @@ internal sealed class CatalogueEditionGroupViewModel : ViewModelBase
                 return;
             _selectedItem = value;
             OnPropertyChanged();
-            if (value.Policy is { } policy && policy != _edition.Policy)
+            if (value.Policy is { } policy)
+            {
+                // Every pick goes to the owner, even back to the policy in
+                // effect, so it replaces a pick that hasn't applied yet.
+                _requested = policy;
                 _choose?.Invoke(policy);
+            }
         }
     }
+
+    /// <summary>
+    /// Forgets a pick that hasn't applied, when the policy was set another way
+    /// (Use latest, Undo), so the next update shows the policy in effect.
+    /// </summary>
+    public void CancelRequest() => _requested = null;
 
     /// <summary>False while <c>--catalogue-version</c> sets the edition (D6).</summary>
     public bool CanChoose => !_edition.FromCommandLine && _choose is not null;

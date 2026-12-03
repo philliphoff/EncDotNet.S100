@@ -1959,8 +1959,9 @@ bundled edition draws the product's charts:
 
 Under the chooser, **Included** lists the bundled editions and **In use**
 says which of them draw the loaded datasets and how many were converted. A
-change applies at once, redraws the product's datasets and is kept after
-restart, with **Undo** in its notification. A pinned edition that a later
+choice applies once the chooser has been still for 300 ms, so moving through
+its items with the arrow keys redraws once. It redraws the product's
+datasets and is kept after restart, with **Undo** in its notification. A pinned edition that a later
 version of the viewer no longer includes is kept, tagged *Pin unavailable*,
 and charts are drawn with the latest until you choose again.
 

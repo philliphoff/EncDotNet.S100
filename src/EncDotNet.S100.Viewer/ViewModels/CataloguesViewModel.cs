@@ -56,6 +56,9 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
     private readonly ExaminerLinks _examiner;
     private readonly Func<string, int> _loadedCount;
     private readonly Func<string, IReadOnlyList<CatalogueEditionChoice>>? _editionsInUse;
+    private readonly TimeProvider _time;
+    private readonly Action<Action> _dispatch;
+    private readonly Dictionary<string, ITimer> _pendingEditions = new(StringComparer.Ordinal);
     private readonly Action<string>? _openInChartReference;
     private readonly Action? _showLogs;
     private readonly Dictionary<string, CatalogueProductRowViewModel> _rowsBySpec = new(StringComparer.Ordinal);
@@ -77,6 +80,10 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
     /// The catalogue editions that drew a product's loaded datasets, for the
     /// Edition group's In use field (catalogue-versions-ux.md D2); null for none.
     /// </param>
+    /// <param name="timeProvider">Times the Edition chooser's debounce; <see cref="TimeProvider.System"/> when null.</param>
+    /// <param name="dispatch">
+    /// Runs a debounced edition change on the UI thread; <see cref="UiThread.RunOrPost"/> when null.
+    /// </param>
     public CataloguesViewModel(
         CatalogueRegistry registry,
         ViewerSettings settings,
@@ -86,7 +93,9 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
         Func<string, int> loadedCount,
         Action<string>? openInChartReference = null,
         Action? showLogs = null,
-        Func<string, IReadOnlyList<CatalogueEditionChoice>>? editionsInUse = null)
+        Func<string, IReadOnlyList<CatalogueEditionChoice>>? editionsInUse = null,
+        TimeProvider? timeProvider = null,
+        Action<Action>? dispatch = null)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(settings);
@@ -103,6 +112,8 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
         _openInChartReference = openInChartReference;
         _showLogs = showLogs;
         _editionsInUse = editionsInUse;
+        _time = timeProvider ?? TimeProvider.System;
+        _dispatch = dispatch ?? UiThread.RunOrPost;
         _pill = Enum.TryParse<CataloguesPill>(settings.CataloguesPill, ignoreCase: true, out var pill) ? pill : CataloguesPill.All;
 
         AddCommand = new AsyncRelayCommand(() => AddAsync(null));
@@ -547,13 +558,58 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
     }
 
     /// <summary>
-    /// Sets which bundled edition draws <paramref name="spec"/>'s charts, applied
-    /// live and confirmed with Undo (catalogue-versions-ux.md D5).
+    /// How long the Edition chooser waits after a pick before applying it, so
+    /// arrowing through its items redraws once (catalogue-versions-ux.md §4).
+    /// </summary>
+    public static readonly TimeSpan EditionDebounce = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>
+    /// A pick in the Edition chooser: applies <paramref name="policy"/> once no
+    /// other pick for <paramref name="spec"/> follows within
+    /// <see cref="EditionDebounce"/>. A later pick replaces it.
+    /// </summary>
+    /// <param name="spec">The product.</param>
+    /// <param name="policy">Latest, Match or a pinned version.</param>
+    internal void RequestEdition(string spec, CatalogueEditionPolicy policy)
+    {
+        CancelPendingEdition(spec);
+        ITimer? timer = null;
+        timer = _time.CreateTimer(
+            _ => _dispatch(() =>
+            {
+                // A pick replaced or cancelled meanwhile doesn't apply.
+                if (!_pendingEditions.TryGetValue(spec, out var pending) || !ReferenceEquals(pending, timer))
+                    return;
+                SetEdition(spec, policy);
+            }),
+            state: null,
+            EditionDebounce,
+            Timeout.InfiniteTimeSpan);
+        _pendingEditions[spec] = timer;
+    }
+
+    /// <summary>Whether a pick for <paramref name="spec"/> is waiting to apply.</summary>
+    /// <param name="spec">The product.</param>
+    internal bool HasPendingEdition(string spec) => _pendingEditions.ContainsKey(spec);
+
+    private void CancelPendingEdition(string spec)
+    {
+        if (_pendingEditions.Remove(spec, out var timer))
+            timer.Dispose();
+    }
+
+    /// <summary>
+    /// Sets which bundled edition draws <paramref name="spec"/>'s charts now,
+    /// applied live and confirmed with Undo (catalogue-versions-ux.md D5). A
+    /// pick still waiting in the chooser is dropped.
     /// </summary>
     /// <param name="spec">The product.</param>
     /// <param name="policy">Latest, Match or a pinned version.</param>
     internal void SetEdition(string spec, CatalogueEditionPolicy policy)
     {
+        CancelPendingEdition(spec);
+        if (_rowsBySpec.TryGetValue(spec, out var row))
+            row.Edition?.CancelRequest();
         var before = _registry.Editions.GetPolicy(spec);
         var redrawn = _loadedCount(spec);
         if (!_registry.SetEditionPolicy(spec, policy))
@@ -575,6 +631,9 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
         };
         Toast(NotificationSeverity.Success, WithRedrawn(message, redrawn), undo: () =>
         {
+            CancelPendingEdition(spec);
+            if (_rowsBySpec.TryGetValue(spec, out var undone))
+                undone.Edition?.CancelRequest();
             if (_registry.SetEditionPolicy(spec, before))
             {
                 Refresh();
@@ -650,5 +709,11 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
         kind == CatalogueKind.Feature ? Strings.Catalogues_Kind_Feature : Strings.Catalogues_Kind_Portrayal;
 
     /// <inheritdoc />
-    public void Dispose() => _registry.CataloguesChanged -= OnCataloguesChanged;
+    public void Dispose()
+    {
+        _registry.CataloguesChanged -= OnCataloguesChanged;
+        foreach (var timer in _pendingEditions.Values)
+            timer.Dispose();
+        _pendingEditions.Clear();
+    }
 }

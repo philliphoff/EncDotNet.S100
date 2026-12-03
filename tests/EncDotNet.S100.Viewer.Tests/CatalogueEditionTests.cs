@@ -24,6 +24,7 @@ public sealed class CatalogueEditionTests : IDisposable
     private readonly FeatureCatalogueManager _features = new();
     private readonly PortrayalCatalogueManager _portrayals = new();
     private readonly NotificationService _notifications = Notifications.TestNotifications.Create();
+    private readonly Microsoft.Extensions.Time.Testing.FakeTimeProvider _clock = new();
 
     public CatalogueEditionTests()
     {
@@ -136,7 +137,8 @@ public sealed class CatalogueEditionTests : IDisposable
             _settings,
             notifications: _notifications,
             loaded: new Dictionary<string, int> { ["S-101"] = loaded },
-            editionsInUse: _ => inUse ?? []);
+            editionsInUse: _ => inUse ?? [],
+            timeProvider: _clock);
 
     private static CatalogueProductRowViewModel S101(CataloguesViewModel vm) =>
         vm.AllRows.Single(r => r.Spec == "S-101");
@@ -175,6 +177,7 @@ public sealed class CatalogueEditionTests : IDisposable
         var vm = ViewModel(registry, loaded: 3);
 
         Group(vm).SelectedItem = Group(vm).Items.Single(i => i.Text == "2.0.0");
+        _clock.Advance(CataloguesViewModel.EditionDebounce);
 
         Assert.Equal(CatalogueEditionPolicy.Pin(V200), registry.Editions.GetPolicy("S-101"));
         var row = S101(vm);
@@ -195,6 +198,69 @@ public sealed class CatalogueEditionTests : IDisposable
 
         Assert.Equal(CatalogueEditionPolicy.Latest, registry.Editions.GetPolicy("S-101"));
         Assert.False(S101(vm).CanUseLatest);
+    }
+
+    [Fact]
+    public void Arrowing_through_the_chooser_applies_only_the_last_pick_once_it_settles()
+    {
+        var registry = Registry();
+        var redraws = 0;
+        registry.CataloguesChanged += (_, _) => redraws++;
+        var vm = ViewModel(registry, loaded: 3);
+        var group = Group(vm);
+
+        group.SelectedItem = group.Items.Single(i => i.Text == Strings.Catalogues_Edition_Match);
+        _clock.Advance(TimeSpan.FromMilliseconds(200));
+        group.SelectedItem = group.Items.Single(i => i.Text == "2.1.0");
+        _clock.Advance(TimeSpan.FromMilliseconds(200));
+        group.SelectedItem = group.Items.Single(i => i.Text == "2.0.0");
+
+        // Nothing applies while picks keep coming, and a refresh meanwhile
+        // keeps showing the last pick.
+        Assert.Equal(CatalogueEditionPolicy.Latest, registry.Editions.GetPolicy("S-101"));
+        Assert.True(vm.HasPendingEdition("S-101"));
+        vm.Refresh();
+        Assert.Equal("2.0.0", Group(vm).SelectedItem?.Text);
+
+        _clock.Advance(CataloguesViewModel.EditionDebounce);
+
+        Assert.Equal(CatalogueEditionPolicy.Pin(V200), registry.Editions.GetPolicy("S-101"));
+        Assert.Equal(1, redraws);
+        Assert.Single(_notifications.Active);
+        Assert.False(vm.HasPendingEdition("S-101"));
+    }
+
+    [Fact]
+    public void Picking_the_policy_in_effect_again_before_it_settles_changes_nothing()
+    {
+        var registry = Registry();
+        var vm = ViewModel(registry);
+        var group = Group(vm);
+
+        group.SelectedItem = group.Items.Single(i => i.Text == "2.0.0");
+        _clock.Advance(TimeSpan.FromMilliseconds(100));
+        group.SelectedItem = group.Items[0];
+        _clock.Advance(CataloguesViewModel.EditionDebounce);
+
+        Assert.Equal(CatalogueEditionPolicy.Latest, registry.Editions.GetPolicy("S-101"));
+        Assert.Empty(_notifications.Active);
+        Assert.Same(Group(vm).Items[0], Group(vm).SelectedItem);
+    }
+
+    [Fact]
+    public void Use_latest_drops_a_pick_that_has_not_applied()
+    {
+        var registry = Registry();
+        registry.SetEditionPolicy("S-101", CatalogueEditionPolicy.Pin(V200));
+        var vm = ViewModel(registry);
+
+        Group(vm).SelectedItem = Group(vm).Items.Single(i => i.Text == Strings.Catalogues_Edition_Match);
+        vm.UseLatestCommand.Execute(S101(vm));
+        _clock.Advance(CataloguesViewModel.EditionDebounce);
+
+        Assert.Equal(CatalogueEditionPolicy.Latest, registry.Editions.GetPolicy("S-101"));
+        Assert.False(vm.HasPendingEdition("S-101"));
+        Assert.Same(Group(vm).Items[0], Group(vm).SelectedItem);
     }
 
     [Fact]

@@ -258,7 +258,7 @@ internal sealed class CatalogueProductRowViewModel : ViewModelBase
 
     private CatalogueEditionGroupViewModel? CreateEdition() =>
         _state.Edition is { } edition
-            ? new CatalogueEditionGroupViewModel(_state, edition, _editionsInUse, policy => Owner?.SetEdition(Spec, policy))
+            ? new CatalogueEditionGroupViewModel(_state, edition, _editionsInUse, policy => Owner?.RequestEdition(Spec, policy))
             : null;
 
     /// <summary>Whether the row matches the filter text: its spec, name or declared name.</summary>

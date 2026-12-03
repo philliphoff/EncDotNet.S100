@@ -72,7 +72,8 @@ public sealed class CataloguesViewTests : IDisposable
     public void Choosing_an_edition_pins_it_shows_use_latest_and_a_product_at_one_edition_has_no_chooser()
     {
         var registry = Registry();
-        var vm = TestCatalogues.ViewModel(registry, _settings);
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
+        var vm = TestCatalogues.ViewModel(registry, _settings, timeProvider: clock);
         vm.ShowProduct("S-101");
         using var host = Show(vm);
 
@@ -84,6 +85,12 @@ public sealed class CataloguesViewTests : IDisposable
 
         chooser.SelectedItem = vm.SelectedRow?.Edition?.Items.Single(i => i.Text == "2.0.0");
         host.Settle();
+        Assert.Equal(EncDotNet.S100.Core.CatalogueEditionPolicy.Latest, registry.Editions.GetPolicy("S-101"));
+
+        // The pick applies once the chooser settles (catalogue-versions-ux.md §4).
+        clock.Advance(CataloguesViewModel.EditionDebounce);
+        host.Settle();
+        Assert.Equal("Always 2.0.0", Assert.IsType<CatalogueEditionItemViewModel>(chooser.SelectedItem).ClosedText);
 
         Assert.Equal(
             EncDotNet.S100.Core.CatalogueEditionPolicy.Pin(new EncDotNet.S100.Core.SpecVersion(2, 0, 0)),
