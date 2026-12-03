@@ -24,8 +24,9 @@ namespace EncDotNet.S100.Cli.Commands;
 /// The source format is detected from the file's content, then its
 /// extension: an HDF5 file with <c>/BAG_root</c> is a BAG, text whose first
 /// key is an ESRI ASCII grid header key is an ESRI ASCII grid, and text whose
-/// lines are three or four numbers is XYZ (see <c>S102ConvertCommand.Grids.cs</c>).
-/// GeoTIFF is recognised and refused as not supported yet. The horizontal
+/// lines are three or four numbers is XYZ (see <c>S102ConvertCommand.Grids.cs</c>),
+/// and a file with TIFF magic bytes is a GeoTIFF (see
+/// <c>S102ConvertCommand.GeoTiff.cs</c>). The horizontal
 /// CRS and vertical datum come from the source unless an option gives them,
 /// and the command refuses to guess either.
 /// </para>
@@ -66,10 +67,9 @@ internal sealed partial class S102ConvertCommand : Command<S102ConvertCommandSet
                 case SourceFormat.Xyz:
                     return ConvertXyz(settings, cancellationToken);
                 case SourceFormat.GeoTiff:
-                    AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {Describe(format)} input isn't supported yet; convert a BAG, an ESRI ASCII grid or an XYZ file.");
-                    return 4;
+                    return ConvertGeoTiff(settings, cancellationToken);
                 default:
-                    AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {settings.SourcePath} isn't a format s102 convert recognises. Give a single-resolution BAG (.bag), an ESRI ASCII grid (.asc) or an XYZ file (.xyz).");
+                    AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {settings.SourcePath} isn't a format s102 convert recognises. Give a single-resolution BAG (.bag), a GeoTIFF (.tif), an ESRI ASCII grid (.asc) or an XYZ file (.xyz).");
                     return 2;
             }
         }
@@ -247,14 +247,6 @@ internal sealed partial class S102ConvertCommand : Command<S102ConvertCommandSet
 
         return false;
     }
-
-    private static string Describe(SourceFormat format) => format switch
-    {
-        SourceFormat.EsriAsciiGrid => "ESRI ASCII grid",
-        SourceFormat.Xyz => "XYZ",
-        SourceFormat.GeoTiff => "GeoTIFF",
-        _ => format.ToString(),
-    };
 
     private static string Describe(BagReferenceSystem? system)
     {

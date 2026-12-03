@@ -2,6 +2,7 @@ using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Pipelines.Coverage;
 using EncDotNet.S100.Validation;
 using S100Diag = EncDotNet.S100.Datasets.S102.Diagnostics;
 
@@ -175,7 +176,7 @@ public static class S102DatasetReader
             // is the outer cell edges, half a spacing outside the outer grid
             // points (S-102 Ed 3.0.0 §4.2.1.1.6, §4.4.1), not origin to
             // origin + spacing × count (#1849).
-            var cells = BathymetryCoverage.GetCellExtent(
+            var cells = GridMetadata.GetCellExtent(
                 g.OriginLatitude, g.OriginLongitude,
                 g.SpacingLatitudinal, g.SpacingLongitudinal,
                 g.NumPointsLatitudinal, g.NumPointsLongitudinal);
