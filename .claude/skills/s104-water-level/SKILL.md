@@ -143,9 +143,15 @@ portrayal (`S100Products.S104Portrayal`).
   spacing/2 … origin + (n − 0.5)·spacing, and a lookup is the nearest node
   out to that edge (`PassageGrid.FindCell`), never origin … origin + n·spacing
   nor the node box (#1849). `dataOffsetCode` (container, else instance)
-  is reported as `S104Dataset.DataOffsetCode` but never moves the points:
-  S-164 declares 5 with a full numPoints values array, S-102-style, so
-  every code reads as values at the grid points.
+  is reported as `S104Dataset.DataOffsetCode`. Only code 5 with a reduced
+  `values` shape (numPoints − 1 each way, §10.2.2.7 Note; checked with
+  `IHdf5Group.TryGetDatasetShape` via `Hdf5DataOffset`) moves the grid: the
+  reader normalises it to the cell centres (origin + spacing/2, numPoints − 1,
+  `WaterLevelCoverage.PointsAtCellCentres`), so samplers and renderers need
+  nothing special. S-164 declares 5 with a full numPoints values array,
+  S-102-style; that and every other code read as values at the grid points.
+  Rules: `S104-R-1.3` (Warning, code not 1 or 5, Table 12-2 row 14),
+  `S104-R-1.4` (Info, code 5 read at the grid points; S-164 reports it).
 - A file may hold several `WaterLevel.NN` instances; iterate.
 - `S104TimeSeriesSampler` works on DCF 2 in geographic coordinates
   without reprojecting.
