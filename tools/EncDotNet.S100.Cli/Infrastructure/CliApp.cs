@@ -201,10 +201,11 @@ internal static class CliApp
                 s104.SetDescription("S-104 (IHO S-104 water level) specific operations.");
 
                 s104.AddCommand<S104ConvertCommand>("convert")
-                    .WithDescription("Convert water level on a regular latitude/longitude grid in a NetCDF-CF model file to an S-104 regular-grid dataset (data coding format 2). --vertical-datum is required and isn't guessed; heights aren't shifted. Model output: not for navigation.")
+                    .WithDescription("Convert water level on a regular latitude/longitude grid in a NetCDF-CF model file to an S-104 regular-grid dataset (data coding format 2). --vertical-datum is required and isn't guessed; heights are written as given, or moved by a constant --datum-offset. Model output: not for navigation.")
                     .WithExample("s104", "convert", "zos.nc", "-o", "104ZZ00ZOS.h5", "--vertical-datum", "MSL")
                     .WithExample("s104", "convert", "model.nc", "-o", "out.h5", "--vertical-datum", "3", "--variable", "zeta", "--bbox", "-1.5,50.0,-1.0,50.5")
-                    .WithExample("s104", "convert", "model.nc", "-o", "out.h5", "--vertical-datum", "MSL", "--from", "2026-11-13T00:00Z", "--to", "2026-11-14T00:00Z", "--step", "1h");
+                    .WithExample("s104", "convert", "model.nc", "-o", "out.h5", "--vertical-datum", "MSL", "--from", "2026-11-13T00:00Z", "--to", "2026-11-14T00:00Z", "--step", "1h")
+                    .WithExample("s104", "convert", "zos.nc", "-o", "104ZZ00ZOS.h5", "--vertical-datum", "LAT", "--datum-offset", "1.2");
             });
 
             config.AddBranch("s111", s111 =>

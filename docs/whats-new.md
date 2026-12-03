@@ -38,6 +38,15 @@ month. For package versions and release assets, see
   limits and text types, service hours that overlap, are out of order,
   have unpaired times or unknown intervals, and pictures for features that
   don't allow them ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+- **S-104 conversion: constant datum offset.** `s100 s104 convert
+  --datum-offset <METRES>` (`S104ConversionOptions.DatumOffset`) moves model
+  heights to the `--vertical-datum` given: the offset is the height of the
+  model's datum above that datum, and each height written is the model's
+  height plus the offset. Fill values and trends don't change, on a regular
+  grid and with `--regrid`. Offsets that aren't finite or are over 20 m either
+  way are refused (exit 2). The summary and `methodWaterLevelProduct` state
+  the offset and its sign convention
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 - **S-158:101 Error checks on ports.** `S101DatasetRules` adds the 14 IHO
   S-158:101 Ed 1.1.0 Error checks on ports (S-101 DCEG §8): coastlines
   between finished land areas, pile categories, dykes and dams with their

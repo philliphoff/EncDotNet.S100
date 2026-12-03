@@ -252,6 +252,113 @@ public sealed class S104ConvertCommandTests : IDisposable
         Assert.True(S104DatasetRules.Default.Run(dataset).IsValid);
     }
 
+    [Theory]
+    [InlineData("1.2", 1.2, "moved to vertical datum 23 (Lowest Astronomical Tide) by --datum-offset +1.2 m: written height = file height + 1.2 m (the file's datum lies 1.2 m above it).")]
+    [InlineData("-0.35", -0.35, "moved to vertical datum 23 (Lowest Astronomical Tide) by --datum-offset -0.35 m: written height = file height - 0.35 m (the file's datum lies 0.35 m below it).")]
+    [InlineData("0", 0.0, "written as relative to vertical datum 23 (Lowest Astronomical Tide) as given; not shifted.")]
+    public void A_datum_offset_moves_the_heights_and_is_reported_and_recorded(string text, double offset, string summary)
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        var plainOutput = PathFor("plain.h5");
+        var output = PathFor("lat.h5");
+
+        Assert.Equal(0, Run(["s104", "convert", input, "-o", plainOutput, "--vertical-datum", "MSL"]).Exit);
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", output, "--vertical-datum", "LAT", $"--datum-offset={text}"]);
+
+        Assert.Equal(0, exit);
+        Assert.Contains(summary, stderr);
+        var plain = Read(plainOutput);
+        var dataset = Read(output);
+        Assert.Equal(23, dataset.VerticalDatum);
+        Assert.Contains(offset == 0 ? "not moved to another datum" : $"constant datum offset of {(offset > 0 ? "+" : string.Empty)}{text} m", dataset.MethodWaterLevelProduct);
+        for (int step = 0; step < plain.Coverages.Count; step++)
+        {
+            for (int node = 0; node < plain.Coverages[step].Values.Length; node++)
+            {
+                var before = plain.Coverages[step].Values[node];
+                var after = dataset.Coverages[step].Values[node];
+                Assert.Equal(before.Trend, after.Trend);
+                if (before.Height == S104GriddedWriter.HeightFillValue)
+                {
+                    Assert.Equal(S104GriddedWriter.HeightFillValue, after.Height);
+                }
+                else
+                {
+                    Assert.Equal(before.Height + offset, after.Height, 4);
+                }
+            }
+        }
+
+        Assert.Equal(S104GriddedWriter.HeightFillValue, dataset.Coverages[4].Values[^1].Height);
+        Assert.Empty(S104DatasetRules.Default.Run(dataset).Findings);
+    }
+
+    [Fact]
+    public void A_datum_offset_moves_regridded_heights()
+    {
+        var input = WriteRegridMesh(PathFor("fvcom.nc"), MeshConnectivity.Fvcom, netCdf3: true);
+        var output = PathFor("regrid.h5");
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", output, "--vertical-datum", "LAT", "--datum-offset", "2.5", "--regrid", "--cell-size", "0.01", "--issue", "2026-10-25T00:00Z"]);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("by --datum-offset +2.5 m", stderr);
+        var dataset = Read(output);
+        Assert.Contains("interpolated linearly", dataset.MethodWaterLevelProduct);
+        Assert.Contains("constant datum offset of +2.5 m", dataset.MethodWaterLevelProduct);
+        var coverage = dataset.Coverages[1];
+        int filled = 0, valued = 0;
+        for (int node = 0; node < coverage.Values.Length; node++)
+        {
+            double latitude = coverage.OriginLatitude + (node / coverage.NumPointsLongitudinal * coverage.SpacingLatitudinal);
+            double longitude = coverage.OriginLongitude + (node % coverage.NumPointsLongitudinal * coverage.SpacingLongitudinal);
+            float height = coverage.Values[node].Height;
+            if (height == S104GriddedWriter.HeightFillValue)
+            {
+                filled++;
+            }
+            else
+            {
+                valued++;
+                Assert.Equal(LinearLevel(latitude, longitude, 1) + 2.5, height, 3);
+            }
+        }
+
+        Assert.True(filled > 0 && valued > 100, $"{filled} filled, {valued} with values");
+        Assert.Empty(S104DatasetRules.Default.Run(dataset).Findings);
+    }
+
+    [Fact]
+    public void A_negative_datum_offset_parses_as_a_separate_argument()
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", PathFor("neg.h5"), "--vertical-datum", "LAT", "--datum-offset", "-0.35"]);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("by --datum-offset -0.35 m", stderr);
+    }
+
+    [Theory]
+    [InlineData("NaN", "isn't a finite number of metres")]
+    [InlineData("Infinity", "isn't a finite number of metres")]
+    [InlineData("-Infinity", "isn't a finite number of metres")]
+    [InlineData("1.2m", "isn't a finite number of metres")]
+    [InlineData("120", "is over 20 m either way")]
+    [InlineData("-20.5", "is over 20 m either way")]
+    public void A_datum_offset_that_isnt_finite_or_is_too_large_exits_2(string text, string message)
+    {
+        var input = WriteWaterLevelNetCdf4(PathFor("zos.nc"));
+        var output = PathFor("x.h5");
+
+        var (exit, _, stderr) = Run(["s104", "convert", input, "-o", output, "--vertical-datum", "LAT", $"--datum-offset={text}"]);
+
+        Assert.Equal(2, exit);
+        Assert.StartsWith("Error: --datum-offset", stderr);
+        Assert.Contains(message, stderr);
+        Assert.False(File.Exists(output));
+    }
+
     [Fact]
     public void Regrid_and_cell_size_are_refused_for_a_regular_grid_and_the_size_must_be_positive()
     {

@@ -15,10 +15,12 @@ namespace EncDotNet.S100.Datasets.Pipelines.Conversion;
 /// <remarks>
 /// <para>
 /// It keeps the times and nodes asked for (<see cref="S104ConversionOptions"/>),
-/// keeps the heights as the file gives them (in metres, not moved to another
-/// datum: the vertical datum is the caller's statement of what they're
-/// relative to, never a guess), and derives each node's trend with
-/// <see cref="S104WaterLevelTrends.FromNeighbours"/>. Trends use the file's own
+/// keeps the heights as the file gives them in metres, moved to the vertical
+/// datum by <see cref="S104ConversionOptions.DatumOffset"/> when one is
+/// given (the vertical datum is the caller's statement of what the written
+/// heights are relative to, never a guess), and derives each node's trend with
+/// <see cref="S104WaterLevelTrends.FromNeighbours"/> from the file's own
+/// heights, so a datum offset doesn't change it. Trends use the file's own
 /// neighbouring times, also outside the time range kept or between the times
 /// a step picks, which give the closest estimate of the rate. On a regridded
 /// grid (<see cref="NetCdfWaterLevelGrid.Regridder"/>) the heights and so the
@@ -31,7 +33,7 @@ namespace EncDotNet.S100.Datasets.Pipelines.Conversion;
 /// else now (<see cref="S104ConversionResult.IssueTimeSource"/> says which);
 /// <c>methodWaterLevelProduct</c> naming the model, source, variable and
 /// <see cref="S104ConversionOptions.ConvertedBy"/> (and, when regridded, how
-/// and to what cell size), starting with <see cref="MethodPrefix"/> and saying the output is not an
+/// and to what cell size, and any datum offset), starting with <see cref="MethodPrefix"/> and saying the output is not an
 /// official product and not for navigation; <c>trendInterval</c> 60 minutes;
 /// EPSG:4326.
 /// </para>
@@ -53,7 +55,9 @@ public static class NetCdfWaterLevelConverter
     /// <param name="cancellationToken">Cancels the conversion.</param>
     /// <returns>The dataset and what was chosen.</returns>
     /// <exception cref="ArgumentException">
-    /// An option is out of range: an unknown vertical datum code, a data
+    /// An option is out of range: an unknown vertical datum code, a datum
+    /// offset that isn't finite or is over
+    /// <see cref="S104ConversionOptions.MaxDatumOffset"/> either way, a data
     /// dynamicity other than 1, 2, 3 or 5, a negative trend threshold, a
     /// step that isn't positive, or a box or time range the wrong way round.
     /// </exception>
@@ -115,7 +119,7 @@ public static class NetCdfWaterLevelConverter
             var values = new WaterLevelValue[heights.Length];
             for (int node = 0; node < values.Length; node++)
             {
-                values[node] = new WaterLevelValue(heights[node], trends[node]);
+                values[node] = new WaterLevelValue(Shift(heights[node], options.DatumOffset), trends[node]);
             }
 
             coverages.Add(new WaterLevelCoverage
@@ -161,12 +165,35 @@ public static class NetCdfWaterLevelConverter
             kept);
     }
 
+    /// <summary>
+    /// Moves a height to the target vertical datum: <c>height + offset</c>
+    /// (<see cref="S104ConversionOptions.DatumOffset"/>), leaving a missing
+    /// height missing.
+    /// </summary>
+    internal static float Shift(float height, double offset) =>
+        offset == 0 || !float.IsFinite(height) ? height : (float)(height + offset);
+
     private static void Validate(S104ConversionOptions options)
     {
         if (!VerticalDatums.TryGetLabel(options.VerticalDatum, out _))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(options), options.VerticalDatum, $"Vertical datum {options.VerticalDatum} isn't an S-100 vertical datum code.");
+        }
+
+        if (!double.IsFinite(options.DatumOffset))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options), options.DatumOffset, "The datum offset must be a finite number of metres.");
+        }
+
+        if (Math.Abs(options.DatumOffset) > S104ConversionOptions.MaxDatumOffset)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                options.DatumOffset,
+                string.Create(CultureInfo.InvariantCulture,
+                    $"The datum offset {options.DatumOffset:0.###} m is over {S104ConversionOptions.MaxDatumOffset:0} m either way: a vertical datum offset at sea is a few metres, so this is likely a units or sign mistake (centimetres or feet given as metres)."));
         }
 
         // S-104 Edition 2.0.0 Table 12-10; 4 (hindcast) was dropped.
@@ -192,7 +219,25 @@ public static class NetCdfWaterLevelConverter
         var source = string.IsNullOrWhiteSpace(sourceName) ? string.Empty : $"{sourceName}, ";
         var standardName = grid.StandardName is { } name ? $", standard_name {name}" : string.Empty;
         return $"{MethodPrefix}{(model is null ? string.Empty : $" ({model})")}: {source}variable {grid.VariableName}{standardName}, " +
-            $"converted to metres{RegridText(grid)} and not moved to another datum ({options.ConvertedBy}). Not an official product; not for navigation.";
+            $"converted to metres{RegridText(grid)}{DatumText(options)} ({options.ConvertedBy}). Not an official product; not for navigation.";
+    }
+
+    // S-104 Edition 2.0.0 records only the datum the heights are relative to
+    // (verticalDatumReference and verticalDatum, Table 12-1 rows 32 and 33),
+    // not the datum the model used or how the heights were moved, so the
+    // offset is said in methodWaterLevelProduct (Table 12-2 row 8).
+    private static string DatumText(S104ConversionOptions options)
+    {
+        if (options.DatumOffset == 0)
+        {
+            return " and not moved to another datum";
+        }
+
+        var datum = VerticalDatums.GetLabel(options.VerticalDatum);
+        var where = options.DatumOffset > 0 ? "above" : "below";
+        return string.Create(CultureInfo.InvariantCulture,
+            $" and moved to vertical datum {options.VerticalDatum} ({datum}) by a constant datum offset of {options.DatumOffset:+0.###;-0.###} m " +
+            $"(written height = model height {(options.DatumOffset > 0 ? '+' : '-')} {Math.Abs(options.DatumOffset):0.###} m; the model's datum lies {Math.Abs(options.DatumOffset):0.###} m {where} it)");
     }
 
     // S-104 Edition 2.0.0 has no attribute for how a producer made its grid

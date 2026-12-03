@@ -370,6 +370,132 @@ public sealed class NetCdfWaterLevelConverterTests : IDisposable
         Assert.Throws<ArgumentException>(() => NetCdfWaterLevelConverter.Convert(grid, new S104ConversionOptions { VerticalDatum = 3, Bounds = new BoundingBox(51, -1, 50, 0) }, Ct));
     }
 
+    [Theory]
+    [InlineData(1.2)]
+    [InlineData(-0.35)]
+    [InlineData(0.0)]
+    public void A_datum_offset_moves_every_height_but_not_fill_values_or_trends(double offset)
+    {
+        using var grid = NetCdfWaterLevelGrid.Open(WriteWaterLevelNetCdf4(PathFor("zos.nc")));
+        var plain = NetCdfWaterLevelConverter.Convert(grid, Msl, Ct).Dataset;
+
+        var shifted = NetCdfWaterLevelConverter.Convert(grid, new S104ConversionOptions { VerticalDatum = 23, DatumOffset = offset }, Ct).Dataset;
+
+        Assert.Equal(23, shifted.VerticalDatum);
+        Assert.Equal(plain.Coverages.Count, shifted.Coverages.Count);
+        int moved = 0;
+        for (int step = 0; step < plain.Coverages.Count; step++)
+        {
+            var before = plain.Coverages[step].Values;
+            var after = shifted.Coverages[step].Values;
+            for (int node = 0; node < before.Length; node++)
+            {
+                Assert.Equal(before[node].Trend, after[node].Trend);
+                if (float.IsNaN(before[node].Height))
+                {
+                    Assert.True(float.IsNaN(after[node].Height));
+                    continue;
+                }
+
+                Assert.Equal((float)(before[node].Height + offset), after[node].Height);
+                moved++;
+            }
+        }
+
+        Assert.True(moved > 100);
+        Assert.Equal(WaterLevel(2, 3, 4) + offset, shifted.Coverages[4].Values[(2 * 6) + 3].Height, 4);
+
+        var readBack = S104DatasetReaderRoundTrip(shifted);
+        Assert.Equal(23, readBack.VerticalDatum);
+        Assert.Equal(S104GriddedWriter.HeightFillValue, readBack.Coverages[4].Values[^1].Height);
+        Assert.Equal(WaterLevel(2, 3, 4) + offset, readBack.Coverages[4].Values[(2 * 6) + 3].Height, 4);
+        Assert.Equal(shifted.MethodWaterLevelProduct, readBack.MethodWaterLevelProduct);
+        Assert.Empty(S104DatasetRules.Default.Run(readBack).Findings);
+    }
+
+    [Theory]
+    [InlineData(1.2, "moved to vertical datum 23 (Lowest Astronomical Tide) by a constant datum offset of +1.2 m (written height = model height + 1.2 m; the model's datum lies 1.2 m above it)")]
+    [InlineData(-0.35, "moved to vertical datum 23 (Lowest Astronomical Tide) by a constant datum offset of -0.35 m (written height = model height - 0.35 m; the model's datum lies 0.35 m below it)")]
+    [InlineData(0.0, "and not moved to another datum")]
+    public void A_datum_offset_is_recorded_in_the_method(double offset, string expected)
+    {
+        using var grid = NetCdfWaterLevelGrid.Open(WriteWaterLevelNetCdf4(PathFor("zos.nc")));
+
+        var dataset = NetCdfWaterLevelConverter.Convert(grid, new S104ConversionOptions { VerticalDatum = 23, DatumOffset = offset }, Ct).Dataset;
+
+        Assert.Contains(expected, dataset.MethodWaterLevelProduct);
+        Assert.EndsWith("(EncDotNet.S100). Not an official product; not for navigation.", dataset.MethodWaterLevelProduct);
+    }
+
+    [Fact]
+    public void A_datum_offset_moves_the_heights_of_a_regridded_mesh()
+    {
+        var path = WriteRegridMesh(PathFor("adcirc.nc"), MeshConnectivity.Adcirc);
+        using var grid = NetCdfWaterLevelGrid.Open(path, new NetCdfWaterLevelGridOptions { RegridCellSize = 0.01 });
+        var plain = NetCdfWaterLevelConverter.Convert(grid, Msl, Ct).Dataset;
+
+        var shifted = NetCdfWaterLevelConverter.Convert(grid, new S104ConversionOptions { VerticalDatum = 23, DatumOffset = -1.5 }, Ct).Dataset;
+
+        Assert.Contains("interpolated linearly", shifted.MethodWaterLevelProduct);
+        Assert.Contains("constant datum offset of -1.5 m", shifted.MethodWaterLevelProduct);
+        int moved = 0, filled = 0;
+        for (int node = 0; node < plain.Coverages[1].Values.Length; node++)
+        {
+            var before = plain.Coverages[1].Values[node];
+            var after = shifted.Coverages[1].Values[node];
+            Assert.Equal(before.Trend, after.Trend);
+            if (float.IsNaN(before.Height))
+            {
+                Assert.True(float.IsNaN(after.Height));
+                filled++;
+            }
+            else
+            {
+                Assert.Equal((float)(before.Height - 1.5), after.Height);
+                moved++;
+            }
+        }
+
+        Assert.True(moved > 100 && filled > 0, $"{moved} moved, {filled} filled");
+        Assert.Empty(S104DatasetRules.Default.Run(S104DatasetReaderRoundTrip(shifted)).Findings);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    [InlineData(20.001)]
+    [InlineData(-120)]
+    public void A_datum_offset_that_isnt_finite_or_is_too_large_is_refused(double offset)
+    {
+        using var grid = NetCdfWaterLevelGrid.Open(WriteWaterLevelNetCdf4(PathFor("zos.nc")));
+
+        var error = Assert.Throws<ArgumentOutOfRangeException>(
+            () => NetCdfWaterLevelConverter.Convert(grid, new S104ConversionOptions { VerticalDatum = 23, DatumOffset = offset }, Ct));
+
+        Assert.Contains("datum offset", error.Message);
+    }
+
+    [Theory]
+    [InlineData(20.0)]
+    [InlineData(-20.0)]
+    public void A_datum_offset_at_the_bound_is_accepted(double offset)
+    {
+        using var grid = NetCdfWaterLevelGrid.Open(WriteWaterLevelNetCdf4(PathFor("zos.nc")));
+
+        var dataset = NetCdfWaterLevelConverter.Convert(grid, new S104ConversionOptions { VerticalDatum = 23, DatumOffset = offset }, Ct).Dataset;
+
+        Assert.Equal(WaterLevel(0, 0, 0) + offset, dataset.Coverages[0].Values[0].Height, 4);
+    }
+
+    [Theory]
+    [InlineData(float.NaN, 1.0)]
+    [InlineData(float.PositiveInfinity, 1.0)]
+    public void Shift_leaves_a_missing_height_missing(float height, double offset)
+    {
+        Assert.Equal(height, NetCdfWaterLevelConverter.Shift(height, offset));
+    }
+
     private static S104Dataset S104DatasetReaderRoundTrip(S104Dataset dataset)
     {
         var path = Path.Combine(Path.GetTempPath(), $"s104-convert-{Guid.NewGuid():N}.h5");
