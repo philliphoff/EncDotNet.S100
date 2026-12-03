@@ -272,6 +272,33 @@ internal sealed class NetCdf3File : NetCdfFile
         return result;
     }
 
+    private protected override IReadOnlyList<string> ReadTextCore(NetCdfVariable variable)
+    {
+        // NetCDF-3 has only NC_CHAR text: one byte per character, the last
+        // dimension the string length.
+        int rank = variable.Dimensions.Count;
+        var start = new long[rank];
+        var count = variable.Dimensions.Select(d => d.Length).ToArray();
+        long total = 1;
+        foreach (long length in count)
+            total *= length;
+        if (total == 0)
+            return [];
+        if (total > Array.MaxLength)
+            throw new ArgumentException($"Variable '{variable.Name}' has {total} characters, too many for one read.", nameof(variable));
+
+        var codes = ReadCore(variable, start, count, (int)total);
+        var bytes = new byte[codes.Length];
+        for (int i = 0; i < codes.Length; i++)
+            bytes[i] = (byte)codes[i];
+
+        int stringLength = rank == 0 ? 1 : (int)count[^1];
+        var result = new string[bytes.Length / stringLength];
+        for (int i = 0; i < result.Length; i++)
+            result[i] = TrimText(Encoding.UTF8.GetString(bytes, i * stringLength, stringLength));
+        return result;
+    }
+
     private void ReadRun(long offset, int length, Span<double> destination, Layout layout)
     {
         var bytes = new byte[length * layout.ElementSize];

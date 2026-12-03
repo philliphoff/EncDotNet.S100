@@ -76,7 +76,12 @@ description: |
 8. Grid writing: `S104GriddedWriter` emits DCF 2 from an `S104Dataset`
    (one grid, one `WaterLevel.01`, uniform time step, EPSG:4326 only),
    2-D `values` [numPointsLatitudinal, numPointsLongitudinal], south row
-   first; non-finite heights become `-9999`. Shares `Group_F`, value
+   first; non-finite heights become `-9999`. Root and instance bounding boxes
+   are the cell extent (half a spacing outside the outer points, rounded
+   outward, clamped to ±90/±180), and no `dataOffsetCode` is written:
+   §7.9.1 says don't encode it for data at grid points; code 5 would mean
+   values at the centres of the cells between points, numPoints − 1 each
+   way (§10.2.2.7 Note). Shares `Group_F`, value
    records and metadata checks with the station writer through
    `Writing/S104Encoding`. Both writers refuse a dataset without
    `issueTime`, `waterLevelTrendThreshold` (Table 12-1) or
@@ -89,17 +94,27 @@ description: |
    no neighbour has a height. NetCDF → S-104 is
    `NetCdfWaterLevelGrid` (Datasets.NetCdf) + `NetCdfWaterLevelConverter`
    (Datasets.Pipelines `Conversion`, errors as `GridConversionException`),
-   called by `s100 s104 convert`: regular lat/lon grids only, the vertical
-   datum is required and never guessed, heights are never shifted.
+   called by `s100 s104 convert`: regular lat/lon grids (curvilinear grids
+   and meshes only regridded on request, see 10), the vertical datum is
+   required and never guessed, heights are never shifted.
 10. S-104 Ed 2.0.0 gridded water level is **DCF 2 only** (Table 10-1 "only
    one format (regularly-gridded data)"; Table 12-2 "only value 2"; Table
    12-9 lists only regularGrid; §10.2.2.6 Positioning "not used in this
    edition"). Annex D-2.1's "format 2, 3 or 7" and §11.2.3's dcf8 example
    contradict the tables; follow the tables. So curvilinear/mesh model
-   water level can't be written at its own points (unlike S-111 DCF 3) and
-   stays refused with that reason (`NetCdfWaterLevelGrid.PointSetRefusal`);
-   it would need regridding. `S104StationSeriesWriter`'s DCF 8 is an
-   existing deviation from Table 12-2.
+   water level can't be written at its own points (unlike S-111 DCF 3). It's
+   refused (`RegridRequiredException`, reason
+   `NetCdfWaterLevelGrid.PointSetRefusal`) unless the caller opts in with
+   `NetCdfWaterLevelGridOptions.RegridCellSize` (`s100 s104 convert
+   --regrid --cell-size`, both required): `LinearRegridder` then interpolates bilinearly in
+   curvilinear cells and barycentrically in the file's own mesh triangles
+   (FVCOM `nv`, ADCIRC `element`, UGRID `face_node_connectivity`; no
+   connectivity → refused, never triangulated) onto nodes at whole multiples
+   of the cell size; no extrapolation, and a land (`mask_rho`) or fill corner
+   gives fill. Weights are built once per file. The interpolation is recorded
+   in `methodWaterLevelProduct` (Table 12-2 row 8); `interpolationType`
+   (row 13) is the reader's method and stays nearest neighbour.
+   `S104StationSeriesWriter`'s DCF 8 is an existing deviation from Table 12-2.
 
 ## Portrayal is SoundCharts' own, by design
 IHO publishes no S-104 Ed 2.0.0 portrayal: the spec treats water levels
@@ -127,7 +142,10 @@ portrayal (`S100Products.S104Portrayal`).
   (§4.5.2, §7.9.1): the extent is `GridMetadata.CellExtent`, origin −
   spacing/2 … origin + (n − 0.5)·spacing, and a lookup is the nearest node
   out to that edge (`PassageGrid.FindCell`), never origin … origin + n·spacing
-  nor the node box (#1849). `dataOffsetCode` 5 grids aren't read specially.
+  nor the node box (#1849). `dataOffsetCode` (container, else instance)
+  is reported as `S104Dataset.DataOffsetCode` but never moves the points:
+  S-164 declares 5 with a full numPoints values array, S-102-style, so
+  every code reads as values at the grid points.
 - A file may hold several `WaterLevel.NN` instances; iterate.
 - `S104TimeSeriesSampler` works on DCF 2 in geographic coordinates
   without reprojecting.

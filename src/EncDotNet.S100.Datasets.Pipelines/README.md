@@ -458,11 +458,18 @@ Errors:
 | `ArgumentException` | An option is out of range: an unknown vertical datum code, a data dynamicity other than 1, 2, 3 or 5, a negative trend threshold, a step that isn't positive, or a time range or box the wrong way round. |
 | `GridConversionException` | The times or area hold nothing, the times are uneven or out of order, the step can't be kept or written, or every height kept is missing. `Error` says which. The message names what to change in the options' terms; `Detail`, `SuggestedStep` and `Bounds` let a host word it with its own option names, as `s100 s104 convert` does. |
 
-Grids the reader can't handle (curvilinear, unstructured, projected, several
-levels) fail earlier, in `NetCdfWaterLevelGrid`, with
+Grids the reader can't handle (projected, several levels, a mesh without
+connectivity) fail earlier, in `NetCdfWaterLevelGrid`, with
 `UnsupportedGridException` or `NotSupportedException`. S-104 Edition 2.0.0
 allows only data coding format 2, a regular grid (Table 10-1, Table 12-2), so
-a curvilinear grid or mesh would need regridding, which isn't supported.
+a curvilinear grid or mesh is converted only when the grid is opened with a
+regrid cell size (`NetCdfWaterLevelGridOptions.RegridCellSize`); without one
+it throws `RegridRequiredException`. A regridded grid converts like any other:
+the heights, and so the trends, are the interpolated ones, and
+`methodWaterLevelProduct` adds how they were interpolated and the cell size.
+S-104 has no attribute for how a producer made its grid (`interpolationType`,
+Table 12-2 row 13, is for readers and allows only nearest neighbour), so
+`methodWaterLevelProduct` (row 8) is where it's said.
 
 The time selection, cropping and issue-time rules are shared, internally,
 with `NetCdfCurrentConverter`.

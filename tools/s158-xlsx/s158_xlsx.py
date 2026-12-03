@@ -1,12 +1,14 @@
 """Read an IHO S-158 check-list workbook (.xlsx) into plain facts.
 
-Shared by the S-158 part generators. It reads only data columns (ids,
-classes, references, editions, parent checks and linked-table flags) and
-never the check message, description or solution text, which is IHO prose.
+Shared by the S-158 part generators (tools/s158-100-checks,
+tools/s158-101-checks). It returns only data columns (ids, classes,
+references, editions, parent checks and linked-table flags), never the check
+message, description or solution text, which is IHO prose. read_checks can
+test that text against a pattern and return only whether it matched.
 
-Use it from a script in the same folder run with ``python3 -I``:
+Use it from a generator in a sibling folder run with ``python3 -I``:
 
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 's158-xlsx'))
     import s158_xlsx
 """
 
@@ -30,12 +32,19 @@ CHECK_COLUMNS = {
     'Linked Table': 'linked',
 }
 
-# S-158 check classes mapped to S158CheckClassification members.
+# S-158 check classes mapped to S158CheckClassification members. S-158:101
+# spells them out; S-158:100 uses the letters C, E and W.
 CLASSIFICATIONS = {
     'Critical Error': 'CriticalError',
     'Error': 'Error',
     'Warning': 'Warning',
+    'C': 'CriticalError',
+    'E': 'Error',
+    'W': 'Warning',
 }
+
+# Prose columns. read_checks only tests these against text_pattern.
+TEXT_COLUMNS = ('Check Message', 'Check Description')
 
 
 def warn(message):
@@ -74,14 +83,15 @@ def edition(wb, sheet):
     return None
 
 
-def read_checks(wb, sheet, parent_column=None):
+def read_checks(wb, sheet, parent_column=None, text_pattern=None):
     """The live checks of a check sheet as dicts of facts, in check-id order.
 
     Keys: id, dev, cls (an S158CheckClassification member), std (list of
     documents), clause, dqm, introduced, modified, parents (list of parent
     check ids from parent_column, for example 'S-58 Check(s)'), linked
-    (bool). Deleted checks are counted and left out. Returns
-    (checks, deleted count).
+    (bool) and text_matches (bool: whether text_pattern, a compiled regex,
+    matches the check message or description; False without a pattern).
+    Deleted checks are counted and left out. Returns (checks, deleted count).
     """
     rows = sheet_rows(wb, sheet)
     header = rows[0]
@@ -94,6 +104,11 @@ def read_checks(wb, sheet, parent_column=None):
             sys.exit(f'{sheet}: no "{required}" column in {header}')
     if parent_column and parent_column not in index:
         sys.exit(f'{sheet}: no "{parent_column}" column in {header}')
+    if text_pattern is not None:
+        for name in TEXT_COLUMNS:
+            if name not in header:
+                sys.exit(f'{sheet}: no "{name}" column in {header}')
+            index[name] = header.index(name)
 
     def cell(row, name):
         i = index.get(name)
@@ -115,6 +130,8 @@ def read_checks(wb, sheet, parent_column=None):
         c['linked'] = c['linked'] is not None
         parents = cell(r, parent_column) if parent_column else None
         c['parents'] = [] if parents in (None, 'N/A') else [p for p in re.split(r'[,;/\s]+', parents) if p]
+        c['text_matches'] = text_pattern is not None and any(
+            text_pattern.search(cell(r, name) or '') for name in TEXT_COLUMNS)
         del c['deleted']
         live.append(c)
     live.sort(key=lambda c: c['id'])

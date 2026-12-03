@@ -126,6 +126,32 @@ public abstract class NetCdfFile : IDisposable
     }
 
     /// <summary>
+    /// Reads the text of a character or string variable. A character
+    /// (<c>NC_CHAR</c>) variable's last dimension is the string length, so it
+    /// gives one string per index along its other dimensions (FVCOM's
+    /// <c>Times(time, DateStrLen)</c> gives one per time); a string
+    /// (<c>NC_STRING</c>) variable gives one per value. Trailing NULs and
+    /// white space are trimmed.
+    /// </summary>
+    /// <param name="variable">A <see cref="NetCdfDataType.Char"/> or <see cref="NetCdfDataType.String"/> variable of this file.</param>
+    /// <returns>The strings, row-major.</returns>
+    /// <exception cref="ArgumentException">The variable holds neither characters nor strings.</exception>
+    /// <exception cref="NetCdfFormatException">The data can't be read.</exception>
+    /// <exception cref="ObjectDisposedException">The file was disposed.</exception>
+    public IReadOnlyList<string> ReadText(NetCdfVariable variable)
+    {
+        ArgumentNullException.ThrowIfNull(variable);
+        if (variable.DataType is not (NetCdfDataType.Char or NetCdfDataType.String))
+            throw new ArgumentException($"Variable '{variable.Name}' holds {variable.DataType} values, not text.", nameof(variable));
+
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return ReadTextCore(variable);
+        }
+    }
+
+    /// <summary>
     /// Returns the format the leading bytes of a file announce: NetCDF-3
     /// classic (<c>CDF\x01</c>), 64-bit offset (<c>CDF\x02</c>), or HDF5 (the
     /// container of NetCDF-4), or <see langword="null"/> for anything else,
@@ -211,6 +237,12 @@ public abstract class NetCdfFile : IDisposable
 
     /// <summary>Reads a validated, non-empty hyperslab. Called under the file's lock.</summary>
     private protected abstract double[] ReadCore(NetCdfVariable variable, long[] start, long[] count, int total);
+
+    /// <summary>Reads a character or string variable's text, as <see cref="ReadText"/> describes. Called under the file's lock.</summary>
+    private protected abstract IReadOnlyList<string> ReadTextCore(NetCdfVariable variable);
+
+    /// <summary>Trims trailing NULs and white space from a string read from a file.</summary>
+    private protected static string TrimText(string text) => text.TrimEnd('\0', ' ', '\t', '\r', '\n');
 
     /// <summary>Releases the file's resources. Called once, under the file's lock.</summary>
     private protected abstract void DisposeCore();

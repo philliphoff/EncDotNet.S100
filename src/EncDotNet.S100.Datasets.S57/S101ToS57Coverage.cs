@@ -30,8 +30,8 @@ public static class S101ToS57Coverage
     {
         ["Bridge"] = "BRIDGE, one per span when it has spans, tied by C_AGGR (§6.6)",
         ["PhysicalAISAidToNavigation"] = "INFORM text on the structure it equips (§21.2)",
-        ["SoundingDatum"] = "DSPM SDAT for the commonest datum, M_SDAT for the others (§3.9)",
-        ["VerticalDatumOfData"] = "DSPM VDAT for the commonest datum, M_VDAT for the others (§3.10)",
+        ["SoundingDatum"] = "DSPM SDAT from a single feature or the vertical CRS datum, M_SDAT for features with another datum (§3.9)",
+        ["VerticalDatumOfData"] = "DSPM VDAT from a single feature or the commonest datum, M_VDAT for the others (§3.10)",
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     private static readonly FrozenDictionary<string, string> DroppedClasses = new Dictionary<string, string>(StringComparer.Ordinal)

@@ -141,7 +141,8 @@ S-104 contains one format, regularly gridded data; Table 12-2 allows only
 `dataCodingFormat` 2; and Table 12-9 lists only `regularGrid`, with
 `irregularGrid` and `variableCellSize` not used. There's no writer for a
 curvilinear grid or mesh at its own points, as `S111UngeorectifiedGridWriter`
-does for currents: such water level would need regridding first. (Annex D-2.1
+does for currents: such water level is regridded first, on request, by
+`NetCdfWaterLevelGrid` (see the NetCdf README). (Annex D-2.1
 also names formats 3 and 7, which conflicts with those tables; this library
 follows the tables.)
 
@@ -196,6 +197,15 @@ The writer:
 - writes the dataset's `issueTime`, `waterLevelTrendThreshold` and
   `dataDynamicity`, which Edition 2.0.0 makes mandatory, and its
   `trendInterval` when it gives one (default 60 minutes).
+- writes the root and instance bounding boxes as the grid's cell extent:
+  half a spacing outside the outer grid points, rounded outward to 32-bit
+  floats and kept within latitudes −90 to 90 and longitudes −180 to 180.
+  Each grid point is the sample point of a neighbourhood half a cell in each
+  direction (§7.9.1), and this is the extent the reader reports.
+- writes no `dataOffsetCode`. §7.9.1 says it should not be encoded for data
+  at the grid points. Code 5 (barycentre of cell) is for data at the centres
+  of the cells between grid points, with a `values` array one row and one
+  column smaller than the number of points (§10.2.2.7, Note).
 
 It throws `ArgumentException`, naming the problem, when the dataset can't be
 encoded:
@@ -300,6 +310,10 @@ NetCDF model output, and `s100 s104 convert` calls it (see
   (`GridMetadata.CellExtent`). `S104DatasetReader.ReadMetadata`, the processor's
   metadata and the catalog's dataset bounds report the same box, and a pick
   or `sample` finds the nearest grid point anywhere inside it.
+  `S104Dataset.DataOffsetCode` reports a `dataOffsetCode` from the
+  `WaterLevel` container or an instance, but the grid is read the same way
+  whatever it is: the S-164 test datasets declare 5 with a value at every
+  grid point, as S-102 does, so the code doesn't move the points.
 - **`S104CoverageStyle`**: the SoundCharts portrayal of water level: the
   palette, station symbols, instruction builders, isoline interval and label
   formats. See [Portrayal](#portrayal).

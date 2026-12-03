@@ -141,7 +141,7 @@ dotnet run --project tools/EncDotNet.S100.Cli -- list-specs
 | [`s101 convert`](#s101-convert) | Converts an S-101 dataset to an S-57 cell or exchange set, for testing and S-57-only tools. |
 | [`s102 convert`](#s102-convert) | Converts a single-resolution BAG, a GeoTIFF, an ESRI ASCII grid or XYZ points to an S-102 dataset. |
 | [`nis convert`](#nis-convert) | Converts one cell of an Esri ArcGIS Maritime S-57 NIS (a file geodatabase) to an S-57 cell or exchange set, or to S-101. |
-| [`s104 convert`](#s104-convert) | Converts water level on a regular grid in a NetCDF-CF model file to an S-104 dataset. |
+| [`s104 convert`](#s104-convert) | Converts water level on a regular grid in a NetCDF-CF model file to an S-104 dataset, or regrids a curvilinear grid or mesh first with `--regrid --cell-size`. |
 | [`s111 convert`](#s111-convert) | Converts surface currents on a regular grid, curvilinear grid or unstructured mesh in a NetCDF-CF model file to an S-111 dataset. |
 | [`mcp serve`](#mcp-serve) | Serves the S-100 MCP tools for a set of datasets, over standard input and output or HTTP. |
 | [`feed serve`](#feed-serve) | Serves a folder, exchange set or dataset as an S-100 feed over HTTP. |
@@ -217,43 +217,6 @@ The output format comes from the output file's extension: `.png`, `.jpg` or
 other extension writes PNG, unless you set `--format`.
 
 ### Render options
-
-A GeoTIFF is read with the library's own reader, without GDAL:
-
-- `--positive up` or `--positive down` is required: the command doesn't
-  take the sign from the file. If `VerticalCSTypeGeoKey` is an EPSG depth
-  CRS (axis down) or height CRS (axis up) that contradicts `--positive`, the
-  command stops with exit code `2`.
-- The horizontal CRS comes from `ProjectedCSTypeGeoKey` or
-  `GeographicTypeGeoKey`. Otherwise, or for a user-defined CRS,
-  `--horizontal-crs` is required.
-- The vertical datum comes from `VerticalCSTypeGeoKey` when it is an EPSG
-  tidal-datum CRS naming one S-102 datum: 5714 and 5715 (MSL), 5861 (LAT),
-  5862 (LLWLT), 5863 (ISLW), 5864 (MLLWS), 5865 (MLWS), 5866 (MLLW), 5867
-  (MLW), 5868 (MHW), 5869 (MHHW), 5870 (MHWS), 5871 (HHWLT) or 5872 (HAT).
-  Otherwise `--vertical-datum` is required. The option overrides the file.
-- The grid origin is the south-west pixel's centre. With
-  `GTRasterTypeGeoKey` `PixelIsArea` (the default), the tie point is a pixel's
-  outer corner, so the centre is half a pixel in; with `PixelIsPoint`, the
-  tie point is the centre. For 2 m pixels, 3 rows and a tie point at (0, 0)
-  → (500000, 4500000), the origin is (500001, 4499995) for `PixelIsArea` and
-  (500000, 4499996) for `PixelIsPoint`. The summary prints the raster type
-  and the origin.
-- NaN and the `GDAL_NODATA` value become the fill value. A GDAL scale and
-  offset are applied, and values in feet or US survey feet
-  (`VerticalUnitsGeoKey` 9002 or 9003) are converted to metres. The issue
-  date is `--issue-date`, else today (UTC), and the uncertainty is the fill
-  value.
-
-The reader takes classic TIFF and BigTIFF in either byte order, strips or
-tiles, no compression, LZW, Deflate or PackBits, predictors 1 to 3, and
-float16, float32, float64 or 8-, 16- or 32-bit integer samples. It reads one
-strip or tile at a time, so memory is the grid plus one block. It stops with
-exit code `4` for JPEG and other compressions, more than one band, a
-ModelTransformation that rotates or shears the grid, ground control points
-or a geocentric CRS, and with exit code `5` for a corrupt TIFF or one
-without georeferencing. Convert those with GDAL first, for example
-`gdal_translate -b 1 -co COMPRESS=DEFLATE` or `gdalwarp`.
 
 | Option | Default | Description |
 |---|---|---|
@@ -2323,7 +2286,7 @@ s100 s102 convert -o <output.h5> <source> [options]
 
 `s102 convert` reads bathymetry and writes it as an S-102 Edition 3.0.0
 dataset with one bathymetry coverage. It reads a single-resolution BAG
-(Bathymetric Attributed Grid), a single-band GeoTIFF, an ESRI ASCII grid or
+(Bathymetric Attributed Grid), one band of a GeoTIFF, an ESRI ASCII grid or
 an XYZ file of gridded or scattered points. It recognises the format by its
 content: a BAG is an HDF5 file with a `/BAG_root` group, a GeoTIFF starts
 with the TIFF or BigTIFF magic bytes, an ESRI ASCII grid starts with a header
@@ -2400,6 +2363,57 @@ that would make more than 268,435,456 cells is refused. The command reads
 the file twice and keeps only the grid in memory, so a file of millions of
 points needs no more memory than its grid.
 
+A GeoTIFF is read with the library's own reader, without GDAL:
+
+- `--positive up` or `--positive down` is required: the command doesn't
+  take the sign from the file. If `VerticalCSTypeGeoKey` is an EPSG depth
+  CRS (axis down) or height CRS (axis up) that contradicts `--positive`, the
+  command stops with exit code `2`.
+- The horizontal CRS comes from `ProjectedCSTypeGeoKey` or
+  `GeographicTypeGeoKey`. Otherwise, or for a user-defined CRS,
+  `--horizontal-crs` is required.
+- The vertical datum comes from `VerticalCSTypeGeoKey` when it is an EPSG
+  tidal-datum CRS naming one S-102 datum: 5714 and 5715 (MSL), 5861 (LAT),
+  5862 (LLWLT), 5863 (ISLW), 5864 (MLLWS), 5865 (MLWS), 5866 (MLLW), 5867
+  (MLW), 5868 (MHW), 5869 (MHHW), 5870 (MHWS), 5871 (HHWLT) or 5872 (HAT).
+  Otherwise `--vertical-datum` is required. The option overrides the file.
+- The grid origin is the south-west pixel's centre. With
+  `GTRasterTypeGeoKey` `PixelIsArea` (the default), the tie point is a pixel's
+  outer corner, so the centre is half a pixel in; with `PixelIsPoint`, the
+  tie point is the centre. For 2 m pixels, 3 rows and a tie point at (0, 0)
+  → (500000, 4500000), the origin is (500001, 4499995) for `PixelIsArea` and
+  (500000, 4499996) for `PixelIsPoint`. The summary prints the raster type
+  and the origin.
+- NaN and the `GDAL_NODATA` value become the fill value. A GDAL scale and
+  offset are applied, and values in feet or US survey feet
+  (`VerticalUnitsGeoKey` 9002 or 9003) are converted to metres. The issue
+  date is `--issue-date`, else today (UTC), and the uncertainty is the fill
+  value.
+
+The reader takes classic TIFF and BigTIFF in either byte order, strips or
+tiles, no compression, LZW, Deflate or PackBits, predictors 1 to 3, and
+float16, float32, float64 or 8-, 16- or 32-bit integer samples. It reads one
+strip or tile at a time, so memory is the grid plus one block. It stops with
+exit code `4` for JPEG and other compressions, a ModelTransformation that
+rotates or shears the grid, ground control points or a geocentric CRS, and
+with exit code `5` for a corrupt TIFF or one without georeferencing. Convert
+those with GDAL first, for example `gdal_translate -co COMPRESS=DEFLATE` or
+`gdalwarp`.
+
+A GeoTIFF with more than one band (samples per pixel) needs `--band`, which
+numbers the bands from 1 as GDAL does: `--band 2` reads the band that
+`gdal_translate -b 2` would extract. Without it the command stops with exit
+code `4` and says how many bands the file has; a band the file doesn't have
+stops it with exit code `2`. The bands can be interleaved in each pixel
+(`PlanarConfiguration` 1) or stored one plane per band (2), with any of the
+compressions and predictors above. Only the chosen band's sample type has to
+be one of those listed, so an 8-bit alpha band (`ExtraSamples`) next to a
+float32 depth band is fine; interleaved bands must each be a whole number of
+bytes, and the same size when a predictor is used. The chosen band's GDAL
+scale, offset, unit type and description are used; `GDAL_NODATA` applies to
+every band. For a file with more than one band, the summary's `Source:` line
+names the band, such as `band 2 of 3 (depth)`.
+
 | Option | Default | Description |
 |---|---|---|
 | `-o`, `--output <path>` | required | The S-102 HDF5 file to write. |
@@ -2410,6 +2424,7 @@ points needs no more memory than its grid.
 | `--positive <up\|down>` | required for GeoTIFF, ASCII and XYZ | Whether the values are elevations (`up`, negated to a depth) or depths (`down`). Refused for a BAG. |
 | `--cell-size <size>` | grid as it is | Bins XYZ points into square cells this size, in the CRS's units. Required when the points aren't on a grid. Refused for a BAG, a GeoTIFF or an ESRI ASCII grid. |
 | `--statistic <name>` | `shoalest` | The depth of a binned cell: `shoalest`, `mean` or `deepest`. Needs `--cell-size`. |
+| `--band <n>` | the only band | The GeoTIFF band to read, numbered from 1 as GDAL numbers them. Required for a GeoTIFF with more than one band. Refused for a BAG, an ESRI ASCII grid or an XYZ file. |
 | `--debug` | off | Prints a full stack trace on error. |
 
 ```bash
@@ -2418,6 +2433,7 @@ s100 s102 convert --vertical-datum 12 -o 102US00SURVEY.h5 survey.bag
 s100 s102 convert --horizontal-crs 32618 --bbox -75.6,38.9,-75.5,39.0 -o 102US00SURVEY.h5 survey.bag
 s100 s102 convert --positive up --vertical-datum 12 --horizontal-crs 32618 -o 102US00GRID.h5 grid.asc
 s100 s102 convert --positive up --vertical-datum MLLW -o 102US00GRID.h5 survey.tif
+s100 s102 convert --positive up --vertical-datum MLLW --band 1 -o 102US00GRID.h5 elevation-uncertainty.tif
 s100 s102 convert --positive down --vertical-datum MLLW --horizontal-crs 32618 --cell-size 4 -o 102US00SNDG.h5 soundings.xyz
 s100 s102 convert --positive down --vertical-datum MLLW --horizontal-crs 4326 --cell-size 0.0001 --statistic mean -o 102US00SNDG.h5 soundings.xyz
 ```
@@ -2447,10 +2463,11 @@ before relabelling it.
 The command exits `2` for a missing CRS or datum, a CRS that S-102 doesn't
 allow, a box outside the grid or an S-102 file as input, and for a missing or
 refused `--positive` or `--cell-size`, scattered points without
-`--cell-size`, or a cell size that gives too many cells, or a
-`--positive` that contradicts a GeoTIFF's vertical CRS; `4` for an
-unsupported format, a variable-resolution BAG or a GeoTIFF feature the
-reader doesn't support; and `5` for a BAG whose metadata or layers are
+`--cell-size`, or a cell size that gives too many cells, a
+`--positive` that contradicts a GeoTIFF's vertical CRS, or a `--band` the
+GeoTIFF doesn't have or given for another format; `4` for an
+unsupported format, a variable-resolution BAG, a GeoTIFF with more than one
+band and no `--band`, or a GeoTIFF feature the reader doesn't support; and `5` for a BAG whose metadata or layers are
 missing or don't agree, or a malformed ESRI ASCII grid, XYZ file or GeoTIFF. Check the output with `validate` and look
 at it with `render`.
 
@@ -2552,10 +2569,12 @@ navigation.
 | `--vertical-datum <datum>` | required | The S-100 vertical datum the heights are relative to: a code, such as `3` (mean sea level), `12` (MLLW) or `23` (LAT), or an abbreviation (`MSL`, `MLLW`, `LAT`, …). |
 | `--data-dynamicity <code>` | `5` | The S-104 `dataDynamicity`: `1` observation, `2` astronomical prediction, `3` analysis or hybrid, `5` hydrodynamic forecast. `4` (hindcast) was dropped in Edition 2.0.0 and is refused. |
 | `--variable <name>` | by standard name | The variable to read. |
-| `--bbox <W,S,E,N>` | whole grid | Keeps the grid nodes in a longitude/latitude box. |
+| `--bbox <W,S,E,N>` | whole grid | Keeps the grid nodes in a longitude/latitude box. With `--regrid`, regrids only this box. |
 | `--from <time>` | first time | The first time to keep: ISO 8601 or a date, UTC when it has no offset. |
 | `--to <time>` | last time | The last time to keep. |
 | `--step <step>` | every time | Keeps a time every step from the first: minutes, or with a unit (`30m`, `1h`). A multiple of the file's step. |
+| `--regrid` | off | Regrids a curvilinear grid or a mesh linearly to a regular grid. Required for those files, needs `--cell-size`, and refused for a regular grid. |
+| `--cell-size <degrees>` | none | With `--regrid`, the size of the regular grid's cells, in degrees. |
 | `--trend-threshold <m/h>` | `0.2` | The `waterLevelTrendThreshold`, in metres per hour. |
 | `--issue <time>` | from the file | The issue time. Without it: the file's `forecast_reference_time`, else its `date_issued` or `date_created` attribute, else now. |
 
@@ -2563,19 +2582,48 @@ navigation.
 s100 s104 convert zos.nc -o 104ZZ00ZOS.h5 --vertical-datum MSL
 s100 s104 convert model.nc -o out.h5 --vertical-datum 3 --variable zeta --bbox -1.5,50.0,-1.0,50.5
 s100 s104 convert model.nc -o out.h5 --vertical-datum MSL --from 2026-11-13T00:00Z --to 2026-11-14T00:00Z --step 1h
+s100 s104 convert roms_his.nc -o out.h5 --vertical-datum MSL --variable zeta --regrid --cell-size 0.005
 ```
 
 The command exits with `2` when the file can't be converted as asked: it isn't
-NetCDF, has no water level variable or units, its times are uneven, or nothing
-is left after `--bbox`, `--from` and `--to`. It exits with `4` for grids it
-doesn't read: curvilinear grids (2-D latitude and longitude, as ROMS writes),
-unstructured meshes (FVCOM, ADCIRC), projected grids, grids that cross 180°,
-and variables with several levels.
+NetCDF, has no water level variable or units, its times are uneven, nothing
+is left after `--bbox`, `--from` and `--to`, `--regrid` is given without
+`--cell-size` or for a regular grid, `--cell-size` is given without
+`--regrid`, or the cell size makes more than 4096 × 4096 grid points. It
+exits with `4` for grids it doesn't read: curvilinear grids and meshes
+without `--regrid`,
+meshes without connectivity, projected grids, grids that cross 180°, and
+variables with several levels.
+
+### Regrid a curvilinear grid or a mesh
 
 S-104 Edition 2.0.0 allows only data coding format 2, a regular grid
-(Table 10-1), so a curvilinear grid or a mesh can't be written at the model's
-own points as `s111 convert` does. It would need regridding to a regular
-grid, which the command doesn't do.
+(Table 10-1), so a curvilinear grid (2-D latitude and longitude, as ROMS
+writes) or an unstructured mesh (FVCOM, ADCIRC, UGRID) can't be written at
+the model's own points as `s111 convert` does. Without `--regrid` the
+command refuses them and suggests `--regrid --cell-size <DEGREES>`.
+Regridding is opt-in because the heights written are then interpolated, not
+the model's, so `--cell-size` alone doesn't turn it on. With `--regrid` and
+`--cell-size`, the water level is interpolated linearly onto a regular grid
+with cells that size:
+
+- Grid points are the whole multiples of the cell size inside the model's
+  extent, or inside `--bbox`. Each stands for the cell around it.
+- Inside a curvilinear grid cell the height is bilinear between its four
+  corners; inside a mesh triangle it's barycentric between its three nodes.
+  The mesh's own triangles are used (FVCOM `nv`, ADCIRC `element`, UGRID
+  `face_node_connectivity`); a mesh without them is refused.
+- Nothing is extrapolated. Grid points outside the model, and grid points
+  whose cell or triangle has a corner on land (ROMS `mask_rho`) or a missing
+  height, get the S-104 fill value.
+- Trends are derived from the interpolated heights, as for a regular grid.
+- `methodWaterLevelProduct` says the heights were interpolated, how, and the
+  cell size; S-104 has no other attribute for it.
+
+Pick a cell size close to the model's own spacing near the area of interest:
+a smaller one adds points without adding detail, and a larger one smooths
+the model's features. The summary says how many grid points lie inside the
+model.
 
 Check the result with `validate`, and look at it with `info` or `render`.
 
@@ -2649,7 +2697,9 @@ below the sea surface, from vertical datum 48 (sea surface).
 
 S-111 needs one even time step of whole seconds, at most 65,535 seconds
 (18 h 12 min). When the file's steps are uneven, the command stops and
-suggests `--step`.
+suggests `--step`. FVCOM's float `time` loses minutes, so its exact integer
+`Itime` (days) and `Itime2` (milliseconds) are read instead when the file
+has them, then its `Times` strings.
 
 The result is model output, not an official product. Its
 `methodCurrentsProduct` names the file, variables and level and says it isn't
@@ -2981,9 +3031,9 @@ in its light description. Lua-CSharp lists them as reference Lua does.
 |---|---|
 | `0` | Success. |
 | `1` | Unexpected error. Run again with `--debug` for a stack trace. For `feed export`, some datasets couldn't be written. For `health`, the server didn't answer `200 OK`. |
-| `2` | The product specification couldn't be detected, or no datasets could be resolved or loaded from the inputs. An HDF5 file is detected only from its root `productSpecification` attribute, which S-100 requires; when that's missing, names a product the CLI doesn't read, or the file can't be read as HDF5 (for example an encrypted S-100 dataset outside its exchange set), the message says so. For `tiles export`, also: the datasets have no geometry, or the tile set is over 100,000 tiles without `--yes`. For `tiles serve`: the path isn't a raster tile set it can read, or, as for `tiles export`, the datasets can't be read or have no geometry. For `route check`: the route file can't be read. For `tides stations` and `tides predict`: there's no station catalogue, no station matches, or the station can't be predicted on the datum. For `s104 convert` and `s111 convert`: the input can't be converted as asked. For `s102 convert`: the CRS, vertical datum, `--positive` or, for scattered XYZ points, `--cell-size` is missing, or the input can't be converted as asked. |
+| `2` | The product specification couldn't be detected, or no datasets could be resolved or loaded from the inputs. An HDF5 file is detected only from its root `productSpecification` attribute, which S-100 requires; when that's missing, names a product the CLI doesn't read, or the file can't be read as HDF5 (for example an encrypted S-100 dataset outside its exchange set), the message says so. For `tiles export`, also: the datasets have no geometry, or the tile set is over 100,000 tiles without `--yes`. For `tiles serve`: the path isn't a raster tile set it can read, or, as for `tiles export`, the datasets can't be read or have no geometry. For `route check`: the route file can't be read. For `tides stations` and `tides predict`: there's no station catalogue, no station matches, or the station can't be predicted on the datum. For `s104 convert` and `s111 convert`: the input can't be converted as asked, including `s104 convert --regrid` for a regular grid, `--regrid` without `--cell-size`, or `--cell-size` without `--regrid`. For `s102 convert`: the CRS, vertical datum, `--positive` or, for scattered XYZ points, `--cell-size` is missing, or the input can't be converted as asked. |
 | `3` | The product specification doesn't support headless rendering or display-list output. |
-| `4` | The dataset is recognised, but its structure or encoding isn't supported, such as an unsupported data coding format, or for `s104 convert` a grid that isn't a regular latitude/longitude grid, or for `s111 convert` a grid it can't read point by point or levels that aren't z-levels or a terrain-following level at s = 0. |
+| `4` | The dataset is recognised, but its structure or encoding isn't supported, such as an unsupported data coding format, or for `s104 convert` a grid that isn't a regular latitude/longitude grid (a curvilinear grid or mesh without `--regrid`, or a mesh without connectivity), or for `s111 convert` a grid it can't read point by point or levels that aren't z-levels or a terrain-following level at s = 0. |
 | `5` | The dataset is recognised but doesn't conform: a required attribute, dataset or group is missing or malformed. For `s102 convert`, also a malformed ESRI ASCII grid or XYZ file. |
 | `6` | `validate` only: failing findings, or failed signature or checksum checks. |
 | `7` | `route check` only: findings at or above `--fail-on`. |

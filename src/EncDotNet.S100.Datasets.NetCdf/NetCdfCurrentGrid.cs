@@ -556,7 +556,7 @@ public sealed class NetCdfCurrentGrid : IDisposable
 
         var latitudes = CfPoints.ReadCoordinate(file, positions.Latitude);
         var longitudes = CfPoints.ReadCoordinate(file, positions.Longitude);
-        var mask = positions.Geometry == NetCdfGridGeometry.Curvilinear ? FindMask(file, positions.Latitude.Dimensions) : null;
+        var mask = positions.Geometry == NetCdfGridGeometry.Curvilinear ? CfPoints.FindMask(file, positions.Latitude.Dimensions) : null;
         var indices = new List<int>();
         var located = new List<GeoPosition>();
         int rows = positions.Geometry == NetCdfGridGeometry.Curvilinear ? (int)positions.Latitude.Dimensions[0].Length : 1;
@@ -693,12 +693,6 @@ public sealed class NetCdfCurrentGrid : IDisposable
         };
         return CfPoints.ReadCoordinate(file, angle).Select(a => a * factor).ToArray();
     }
-
-    // ROMS mask_rho: 1 water, 0 land.
-    private static double[]? FindMask(NetCdfFile file, IReadOnlyList<NetCdfDimension> dimensions) =>
-        file.FindVariable("mask_rho") is { IsNumeric: true } mask && SameDimensions(mask, dimensions)
-            ? CfPoints.ReadCoordinate(file, mask)
-            : null;
 
     private static void RequireTrailing(NetCdfVariable variable, CfPoints.Placement placement)
     {

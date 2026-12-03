@@ -79,6 +79,12 @@ description: |
    both-or-neither missing, mandatory Table 12-1/12-3 attributes); the reader
    accepts other editions' codes.
 2. Shared encoding lives in `S111Encoding`; change the writers together.
+   `S111GriddedWriter`'s root and instance bounding boxes are the cell
+   extent (`S111Encoding.CellBounds`: half a spacing outside the outer
+   points, rounded outward, clamped to ±90/±180); no `dataOffsetCode` is
+   written (§7.9: not encoded for data at grid points; code 5 means values
+   at the centres of the cells between points, one fewer each way). DCF 3
+   and station writers keep the box of their points.
 3. NetCDF → S-111 (`NetCdfCurrentGrid` + `NetCdfCurrentConverter`,
    `s100 s111 convert`): direction is `atan2(u, v)` toward, calm = 0;
    CF `_from_direction` gets +180°; speeds to knots (m/s, cm/s, km/h, kn).
@@ -112,7 +118,9 @@ description: |
   `GridMetadata.CellExtent` (origin − spacing/2 … origin + (n − 0.5)·spacing),
   which is also the frame for the S-98 rule hiding model current arrows, and
   a lookup is the nearest node out to that edge (`PassageGrid.FindCell`)
-  (#1849).
+  (#1849). `dataOffsetCode` (container, else instance) is reported as
+  `S111Dataset.DataOffsetCode` but never moves the points: S-164 declares 5
+  with a full numPoints values array, S-102-style.
 - A file may hold several `SurfaceCurrent.NN` instances; iterate.
 - Speed 0 is still drawn with the band-1 arrow in its encoded direction.
 - Predicted datasets use producer `ZZ01`, `dataDynamicity` 2 (and

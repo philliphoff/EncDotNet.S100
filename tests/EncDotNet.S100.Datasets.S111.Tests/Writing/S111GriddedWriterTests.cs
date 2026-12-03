@@ -90,10 +90,11 @@ public sealed class S111GriddedWriterTests : IDisposable
         Assert.Equal(2, Convert.ToInt32(root.Attributes["verticalCoordinateBase"]));
         Assert.Equal(1, Convert.ToInt32(root.Attributes["verticalDatumReference"]));
         Assert.Equal(SeaSurface, root.Attributes["verticalDatum"]);
-        Assert.Equal(-1.5f, root.Attributes["westBoundLongitude"]);
-        Assert.Equal(-1.125f, root.Attributes["eastBoundLongitude"]);
-        Assert.Equal(50.0f, root.Attributes["southBoundLatitude"]);
-        Assert.Equal(50.5f, root.Attributes["northBoundLatitude"]);
+        // The cell extent: half a spacing outside the outer grid points (§7.9).
+        Assert.Equal(-1.5625f, root.Attributes["westBoundLongitude"]);
+        Assert.Equal(-1.0625f, root.Attributes["eastBoundLongitude"]);
+        Assert.Equal(49.875f, root.Attributes["southBoundLatitude"]);
+        Assert.Equal(50.625f, root.Attributes["northBoundLatitude"]);
 
         var surfaceCurrent = root.Groups["SurfaceCurrent"];
         Assert.Equal(2, Convert.ToInt32(surfaceCurrent.Attributes["dataCodingFormat"]));
