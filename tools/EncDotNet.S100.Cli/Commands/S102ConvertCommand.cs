@@ -55,7 +55,7 @@ internal sealed partial class S102ConvertCommand : Command<S102ConvertCommandSet
             switch (format)
             {
                 case SourceFormat.Bag:
-                    return RefuseGridOptions(settings, "A BAG", positive: true) ?? ConvertBag(settings);
+                    return RefuseGridOptions(settings, "A BAG", positive: true) ?? RefuseBand(settings, "a BAG") ?? ConvertBag(settings);
                 case SourceFormat.S102:
                     AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {settings.SourcePath} is already an S-102 dataset; there's nothing to convert.");
                     return 2;
