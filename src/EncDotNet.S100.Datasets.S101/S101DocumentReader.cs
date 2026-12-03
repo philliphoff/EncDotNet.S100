@@ -43,6 +43,7 @@ internal static class S101DocumentReader
         var surfaces = new Dictionary<uint, S101SurfaceRecord>();
         var features = new List<S101FeatureRecord>();
         var informationTypes = new Dictionary<uint, S101InformationRecord>();
+        IReadOnlyList<S101CoordinateReferenceSystem> crs = [];
         var recordCount = 0;
         long bytesRead = 0;
 
@@ -72,6 +73,10 @@ internal static class S101DocumentReader
 
                 case "DSSI" when dsid is null:
                     // DSSI is on the same record as DSID; handled within DSID case.
+                    break;
+
+                case "CSID":
+                    crs = ParseCoordinateReferenceSystems(record, ddr);
                     break;
 
                 case "PRID":
@@ -139,6 +144,7 @@ internal static class S101DocumentReader
         {
             Identification = dsid ?? new S101DatasetIdentification(),
             StructureInfo = dssi ?? new S101DatasetStructureInfo(),
+            CoordinateReferenceSystems = crs,
             FeatureTypeCatalogue = featureTypeCatalogue,
             AttributeTypeCatalogue = attributeTypeCatalogue,
             Points = points,
@@ -434,6 +440,77 @@ internal static class S101DocumentReader
             CoordinateMultiplicationFactorY = cmfy,
             CoordinateMultiplicationFactorZ = cmfz,
         };
+    }
+
+    /// <summary>
+    /// Parses the CSID record (S-101 Annex B-5.1.9 to B-5.1.12): one CRSH
+    /// field per CRS component, each vertical one followed by its CSAX and
+    /// VDAT fields.
+    /// </summary>
+    private static IReadOnlyList<S101CoordinateReferenceSystem> ParseCoordinateReferenceSystems(
+        Iso8211Record record, Iso8211DataDescriptiveRecord ddr)
+    {
+        var result = new List<S101CoordinateReferenceSystem>();
+        S101CoordinateReferenceSystem? current = null;
+        foreach (var field in record.Fields)
+        {
+            if (field.Tag is not ("CRSH" or "CSAX" or "VDAT") || ddr.GetFieldDefinition(field.Tag) is not { } definition)
+                continue;
+
+            var reader = new Iso8211FieldReader(definition, field.Data);
+            switch (field.Tag)
+            {
+                case "CRSH":
+                    if (current is not null) result.Add(current);
+                    reader.TryGetSubfield<byte>("CRIX", out var crix);
+                    reader.TryGetSubfield<byte>("CRST", out var crst);
+                    reader.TryGetSubfield<byte>("CSTY", out var csty);
+                    reader.TryGetSubfield<string>("CRNM", out var crnm);
+                    reader.TryGetSubfield<string>("CRSI", out var crsi);
+                    reader.TryGetSubfield<byte>("CRSS", out var crss);
+                    reader.TryGetSubfield<string>("SCRI", out var scri);
+                    current = new S101CoordinateReferenceSystem
+                    {
+                        Index = crix,
+                        Type = crst,
+                        CoordinateSystemType = csty,
+                        Name = crnm ?? "",
+                        Identifier = crsi ?? "",
+                        Source = crss,
+                        SourceInformation = scri ?? "",
+                    };
+                    break;
+
+                case "CSAX" when current is not null:
+                    var axisType = Ordinal(reader, "AXTY");
+                    var unit = Ordinal(reader, "AXUM");
+                    var axes = new List<S101CoordinateAxis>();
+                    for (int g = 0, count = Repetitions(reader); g < count; g++)
+                        axes.Add(new S101CoordinateAxis(Optional<byte>(reader, g, axisType, 0), Optional<byte>(reader, g, unit, 0)));
+                    current = current with { Axes = axes };
+                    break;
+
+                case "VDAT" when current is not null:
+                    reader.TryGetSubfield<string>("DTNM", out var dtnm);
+                    reader.TryGetSubfield<string>("DTID", out var dtid);
+                    reader.TryGetSubfield<byte>("DTSR", out var dtsr);
+                    reader.TryGetSubfield<string>("SCRI", out var datumScri);
+                    current = current with
+                    {
+                        VerticalDatum = new S101VerticalDatum
+                        {
+                            Name = dtnm ?? "",
+                            Identifier = dtid ?? "",
+                            Source = dtsr,
+                            SourceInformation = datumScri ?? "",
+                        },
+                    };
+                    break;
+            }
+        }
+
+        if (current is not null) result.Add(current);
+        return result;
     }
 
     private static S101PointRecord? ParsePoint(Iso8211Record record, Iso8211DataDescriptiveRecord ddr)

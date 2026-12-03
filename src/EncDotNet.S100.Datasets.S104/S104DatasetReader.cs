@@ -192,6 +192,7 @@ public static class S104DatasetReader
             WaterLevelTrendThreshold = waterLevelTrendThreshold,
             TrendInterval = trendInterval,
             DataDynamicity = ReadDataDynamicity(wlGroup),
+            DataOffsetCode = ReadDataOffsetCode(wlGroup),
             Coverages = coverages,
             AxisOrder = gridAxisOrder,
         })
@@ -894,6 +895,30 @@ public static class S104DatasetReader
             var instance = wlGroup.OpenGroup(instanceName);
             if (instance.AttributeExists("dataDynamicity"))
                 return (int)instance.ReadInt64Attribute("dataDynamicity");
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The <c>dataOffsetCode</c> of the feature container (S-104 Edition 2.0.0
+    /// Table 12-2 row 14), or else of the first <c>WaterLevel.NN</c> instance
+    /// that has one, or <c>null</c> when no group declares it.
+    /// </summary>
+    /// <remarks>
+    /// Read leniently and reported only: the grid is read the same way
+    /// whatever the code (see <see cref="S104Dataset.DataOffsetCode"/>).
+    /// </remarks>
+    private static int? ReadDataOffsetCode(IHdf5Group wlGroup)
+    {
+        if (wlGroup.AttributeExists("dataOffsetCode"))
+            return (int)wlGroup.ReadInt64Attribute("dataOffsetCode");
+
+        foreach (var name in wlGroup.GroupNames.Where(n => n.StartsWith("WaterLevel.", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        {
+            var instance = wlGroup.OpenGroup(name);
+            if (instance.AttributeExists("dataOffsetCode"))
+                return (int)instance.ReadInt64Attribute("dataOffsetCode");
         }
 
         return null;

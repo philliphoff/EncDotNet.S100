@@ -220,6 +220,7 @@ public static class S111DatasetReader
             TypeOfCurrentData = typeOfCurrentData,
             DataDynamicity = dataDynamicity,
             MethodCurrentsProduct = methodCurrentsProduct,
+            DataOffsetCode = ReadDataOffsetCode(scGroup),
             Coverages = coverages,
             AxisOrder = gridAxisOrder,
         })
@@ -451,6 +452,30 @@ public static class S111DatasetReader
             var instance = scGroup.OpenGroup(name);
             if (instance.AttributeExists("dataDynamicity"))
                 return (int)instance.ReadInt64Attribute("dataDynamicity");
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The <c>dataOffsetCode</c> of the feature container (S-111 Edition 2.0.0
+    /// Table 12-2 row 14), or else of the first <c>SurfaceCurrent.NN</c> instance
+    /// that has one, or <c>null</c> when no group declares it.
+    /// </summary>
+    /// <remarks>
+    /// Read leniently and reported only: the grid is read the same way
+    /// whatever the code (see <see cref="S111Dataset.DataOffsetCode"/>).
+    /// </remarks>
+    private static int? ReadDataOffsetCode(IHdf5Group scGroup)
+    {
+        if (scGroup.AttributeExists("dataOffsetCode"))
+            return (int)scGroup.ReadInt64Attribute("dataOffsetCode");
+
+        foreach (var name in scGroup.GroupNames.Where(n => n.StartsWith("SurfaceCurrent.", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        {
+            var instance = scGroup.OpenGroup(name);
+            if (instance.AttributeExists("dataOffsetCode"))
+                return (int)instance.ReadInt64Attribute("dataOffsetCode");
         }
 
         return null;

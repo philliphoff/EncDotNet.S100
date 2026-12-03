@@ -6,7 +6,7 @@ using System.Xml.Linq;
 namespace EncDotNet.S100.Datasets.S102.Grids;
 
 /// <summary>
-/// Reads a single-band GeoTIFF depth or elevation grid into a
+/// Reads one band of a GeoTIFF depth or elevation grid into a
 /// <see cref="SurveyGrid"/>, with managed code only.
 /// </summary>
 /// <remarks>
@@ -15,14 +15,29 @@ namespace EncDotNet.S100.Datasets.S102.Grids;
 /// first image only. Strips or tiles, compressed with none, LZW, Deflate
 /// (8 or 32946) or PackBits, with predictor 1 (none), 2 (horizontal) or 3
 /// (floating point). Samples are float16, float32 or float64, or signed or
-/// unsigned 8-, 16- or 32-bit integers. JPEG and other compressions, more
-/// than one band, and other sample types throw
-/// <see cref="NotSupportedException"/>.
+/// unsigned 8-, 16- or 32-bit integers. JPEG and other compressions, and
+/// other sample types throw <see cref="NotSupportedException"/>.
+/// </para>
+/// <para>
+/// <b>Bands.</b> A file with more than one sample per pixel is read one band
+/// at a time: the caller names the band, numbered from 1 as GDAL numbers
+/// them (<see cref="CountBands(Stream)"/> says how many there are). Without a
+/// band, such a file throws <see cref="NotSupportedException"/>. The samples
+/// may be interleaved (<c>PlanarConfiguration</c> 1, "chunky") or stored as
+/// one plane per band (2, "planar"). <c>BitsPerSample</c> and
+/// <c>SampleFormat</c> are read per sample, and only the chosen band's type
+/// has to be one of the above; in interleaved data every sample must be a
+/// whole number of bytes, and with predictor 2 or 3 every sample the same
+/// size. An extra sample such as alpha (<c>ExtraSamples</c>) is just another
+/// band. Predictor 2 and 3 run across each pixel's samples as libtiff does:
+/// a sample is differenced against the same sample of the pixel before.
 /// </para>
 /// <para>
 /// <b>Values.</b> A NaN, or a value equal to <c>GDAL_NODATA</c> (tag
-/// 42113), has no depth. A GDAL scale and offset (<c>GDAL_METADATA</c>, tag
-/// 42112) are applied. Values in feet or US survey feet
+/// 42113, which GDAL applies to every band), has no depth. The chosen band's
+/// GDAL scale and offset (<c>GDAL_METADATA</c>, tag 42112, items whose
+/// zero-based <c>sample</c> is the band's, or that have no <c>sample</c>)
+/// are applied. Values in feet or US survey feet
 /// (<c>VerticalUnitsGeoKey</c> 9002 or 9003, or GDAL's unit type) are
 /// converted to metres; with no unit stated, values are taken as metres.
 /// The caller gives the sign as a <see cref="ZPositive"/>: a GeoTIFF doesn't
@@ -59,6 +74,7 @@ public static class GeoTiffReader
     private const ushort SamplesPerPixel = 277;
     private const ushort RowsPerStrip = 278;
     private const ushort StripByteCounts = 279;
+    private const ushort PlanarConfiguration = 284;
     private const ushort PredictorTag = 317;
     private const ushort TileWidth = 322;
     private const ushort TileLength = 323;
@@ -111,30 +127,103 @@ public static class GeoTiffReader
         [5874] = ZPositive.Up,   // High Water height
     };
 
-    /// <summary>Reads a GeoTIFF file.</summary>
+    /// <summary>Reads a single-band GeoTIFF file.</summary>
     /// <param name="path">The <c>.tif</c> file.</param>
     /// <param name="positive">Whether the file's values are elevations (up) or depths (down).</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The grid, with depths positive down, in metres.</returns>
     /// <exception cref="GridFileFormatException">The file is malformed or isn't georeferenced.</exception>
-    /// <exception cref="NotSupportedException">The file uses a feature outside the supported subset.</exception>
+    /// <exception cref="NotSupportedException">
+    /// The file has more than one band, or uses a feature outside the supported subset.
+    /// </exception>
     public static GeoTiffGrid Read(string path, ZPositive positive, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = File.OpenRead(path);
-        return Read(stream, positive, cancellationToken);
+        return ReadCore(stream, positive, band: null, cancellationToken);
     }
 
-    /// <summary>Reads a GeoTIFF from a seekable stream.</summary>
+    /// <summary>Reads one band of a GeoTIFF file.</summary>
+    /// <param name="path">The <c>.tif</c> file.</param>
+    /// <param name="positive">Whether the band's values are elevations (up) or depths (down).</param>
+    /// <param name="band">The band to read, numbered from 1 as GDAL numbers them.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The grid, with depths positive down, in metres.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="band"/> is less than 1 or more than the file's bands.
+    /// </exception>
+    /// <exception cref="GridFileFormatException">The file is malformed or isn't georeferenced.</exception>
+    /// <exception cref="NotSupportedException">The file uses a feature outside the supported subset.</exception>
+    public static GeoTiffGrid Read(string path, ZPositive positive, int band, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentOutOfRangeException.ThrowIfLessThan(band, 1);
+        using var stream = File.OpenRead(path);
+        return ReadCore(stream, positive, band, cancellationToken);
+    }
+
+    /// <summary>Reads a single-band GeoTIFF from a seekable stream.</summary>
     /// <param name="stream">The file's bytes; it must be seekable.</param>
     /// <param name="positive">Whether the file's values are elevations (up) or depths (down).</param>
     /// <param name="cancellationToken">Cancels the read.</param>
     /// <returns>The grid, with depths positive down, in metres.</returns>
     /// <exception cref="GridFileFormatException">The file is malformed or isn't georeferenced.</exception>
-    /// <exception cref="NotSupportedException">The file uses a feature outside the supported subset.</exception>
+    /// <exception cref="NotSupportedException">
+    /// The file has more than one band, or uses a feature outside the supported subset.
+    /// </exception>
     public static GeoTiffGrid Read(Stream stream, ZPositive positive, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(stream);
+        return ReadCore(stream, positive, band: null, cancellationToken);
+    }
+
+    /// <summary>Reads one band of a GeoTIFF from a seekable stream.</summary>
+    /// <param name="stream">The file's bytes; it must be seekable.</param>
+    /// <param name="positive">Whether the band's values are elevations (up) or depths (down).</param>
+    /// <param name="band">The band to read, numbered from 1 as GDAL numbers them.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The grid, with depths positive down, in metres.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="band"/> is less than 1 or more than the file's bands.
+    /// </exception>
+    /// <exception cref="GridFileFormatException">The file is malformed or isn't georeferenced.</exception>
+    /// <exception cref="NotSupportedException">The file uses a feature outside the supported subset.</exception>
+    public static GeoTiffGrid Read(Stream stream, ZPositive positive, int band, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        ArgumentOutOfRangeException.ThrowIfLessThan(band, 1);
+        return ReadCore(stream, positive, band, cancellationToken);
+    }
+
+    /// <summary>
+    /// Counts the bands (samples per pixel) of a GeoTIFF file's first image,
+    /// reading only its header and image directory.
+    /// </summary>
+    /// <param name="path">The <c>.tif</c> file.</param>
+    /// <returns>The number of bands, at least 1.</returns>
+    /// <exception cref="GridFileFormatException">The header or the image directory is malformed.</exception>
+    public static int CountBands(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        using var stream = File.OpenRead(path);
+        return CountBands(stream);
+    }
+
+    /// <summary>
+    /// Counts the bands (samples per pixel) of a GeoTIFF's first image,
+    /// reading only its header and image directory.
+    /// </summary>
+    /// <param name="stream">The file's bytes; it must be seekable.</param>
+    /// <returns>The number of bands, at least 1.</returns>
+    /// <exception cref="GridFileFormatException">The header or the image directory is malformed.</exception>
+    public static int CountBands(Stream stream)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        return BandCount(TiffImage.Open(stream));
+    }
+
+    private static GeoTiffGrid ReadCore(Stream stream, ZPositive positive, int? band, CancellationToken cancellationToken)
+    {
         var image = TiffImage.Open(stream);
         var keys = GeoKeys.Read(image);
 
@@ -150,9 +239,9 @@ public static class GeoTiffReader
             throw TiffImage.Malformed($"The grid has {height} rows x {width} columns, more than {SurveyGrid.MaxCells} cells.");
         }
 
-        var sample = ReadSampleLayout(image);
+        var sample = ReadSampleLayout(image, band);
         var georeference = ReadGeoreference(image, keys, (int)width, (int)height);
-        var (scale, offset, metres) = ReadValueTransform(image, keys);
+        var (scale, offset, metres, description) = ReadValueTransform(image, keys, sample.Band - 1);
         var noData = ReadNoData(image);
 
         var depth = new float[width * height];
@@ -189,6 +278,9 @@ public static class GeoTiffReader
                 HorizontalReferenceSystem = horizontalText,
             },
             RasterType = georeference.RasterType,
+            Band = sample.Band,
+            BandCount = sample.Bands,
+            BandDescription = description,
             SampleType = sample.Name,
             Compression = TiffCodecs.Name(sample.Compression),
             IsTiled = image.Has(TileWidth),
@@ -202,18 +294,48 @@ public static class GeoTiffReader
         };
     }
 
-    private static SampleLayout ReadSampleLayout(TiffImage image)
+    private static int BandCount(TiffImage image)
     {
         long samplesPerPixel = image.Integer(SamplesPerPixel, 1);
-        if (samplesPerPixel != 1)
+        if (samplesPerPixel is < 1 or > ushort.MaxValue)
         {
-            throw new NotSupportedException(
-                $"The GeoTIFF has {samplesPerPixel} bands (samples per pixel); only a single-band grid of depths or elevations is read. Extract the band first, for example with gdal_translate -b 1.");
+            throw TiffImage.Malformed($"SamplesPerPixel is {samplesPerPixel}.");
         }
 
-        long bits = image.Integer(BitsPerSample, 1);
-        long format = image.Integer(SampleFormat, 1);
-        string? name = (format, bits) switch
+        return (int)samplesPerPixel;
+    }
+
+    private static SampleLayout ReadSampleLayout(TiffImage image, int? band)
+    {
+        int bands = BandCount(image);
+        if (band is null && bands != 1)
+        {
+            throw new NotSupportedException(
+                $"The GeoTIFF has {bands} bands (samples per pixel); one band of depths or elevations is read at a time. Name the band to read, numbered from 1 as GDAL numbers them, or extract it first, for example with gdal_translate -b 1.");
+        }
+
+        int chosen = band ?? 1;
+        if (chosen > bands)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(band), chosen, $"The GeoTIFF has {bands} band{(bands == 1 ? "" : "s")}, numbered from 1; there's no band {chosen}.");
+        }
+
+        int index = chosen - 1;
+        long[] bits = PerSample(image, BitsPerSample, "BitsPerSample", bands, 1);
+        long[] formats = PerSample(image, SampleFormat, "SampleFormat", bands, 1);
+        long planar = image.Integer(PlanarConfiguration, 1);
+        if (planar is not (1 or 2))
+        {
+            throw TiffImage.Malformed($"PlanarConfiguration is {planar}; expected 1 (chunky) or 2 (planar).");
+        }
+
+        // One band is stored the same way whatever PlanarConfiguration says.
+        bool interleaved = planar == 1 && bands > 1;
+        string which = bands == 1 ? "The GeoTIFF has" : $"Band {chosen} of the GeoTIFF has";
+        long bitCount = bits[index];
+        long format = formats[index];
+        string? name = (format, bitCount) switch
         {
             (1, 8) => "uint8",
             (1, 16) => "uint16",
@@ -238,7 +360,7 @@ public static class GeoTiffReader
                 _ => $"sample format {format}",
             };
             throw new NotSupportedException(
-                $"The GeoTIFF has {bits}-bit {kind} samples; only float16, float32, float64 and 8-, 16- or 32-bit integers are read.");
+                $"{which} {bitCount}-bit {kind} samples; only float16, float32, float64 and 8-, 16- or 32-bit integers are read.");
         }
 
         long compression = image.Integer(CompressionTag, TiffCodecs.None);
@@ -254,7 +376,61 @@ public static class GeoTiffReader
             throw new NotSupportedException($"The GeoTIFF uses predictor {predictor} with {name} samples; only predictor 1 or 2, or 3 with floating-point samples, is read.");
         }
 
-        return new SampleLayout(name, (int)format, (int)bits / 8, compression, (int)predictor);
+        int bytes = (int)bitCount / 8;
+        int pixelBytes = bytes;
+        int sampleOffset = 0;
+        if (interleaved)
+        {
+            // Each pixel holds every band's sample in turn (TIFF 6.0 §8, PlanarConfiguration = 1).
+            if (bits.Any(b => b is < 8 or > 64 || b % 8 != 0))
+            {
+                throw new NotSupportedException(
+                    $"The GeoTIFF interleaves samples of {string.Join(", ", bits.Distinct())} bits; only whole-byte samples of up to 64 bits are read from an interleaved (chunky) file. Extract the band first, for example with gdal_translate -b {chosen}.");
+            }
+
+            if (predictor != 1 && bits.Any(b => b != bitCount))
+            {
+                throw new NotSupportedException(
+                    $"The GeoTIFF uses predictor {predictor} on interleaved samples of different sizes ({string.Join(", ", bits)} bits); only samples of one size are read with a predictor.");
+            }
+
+            pixelBytes = (int)(bits.Sum() / 8);
+            sampleOffset = (int)(bits.Take(index).Sum() / 8);
+        }
+
+        return new SampleLayout(
+            Name: name,
+            Format: (int)format,
+            Bytes: bytes,
+            Compression: compression,
+            Predictor: (int)predictor,
+            Band: chosen,
+            Bands: bands,
+            Interleaved: interleaved,
+            PixelBytes: pixelBytes,
+            SampleOffset: sampleOffset);
+    }
+
+    // A per-sample field (TIFF 6.0 §8: N = SamplesPerPixel). One value for all samples is also accepted.
+    private static long[] PerSample(TiffImage image, ushort tag, string name, int bands, long fallback)
+    {
+        var values = image.Integers(tag);
+        if (values is null)
+        {
+            return Enumerable.Repeat(fallback, bands).ToArray();
+        }
+
+        if (values.Length == bands)
+        {
+            return values;
+        }
+
+        if (values.Length == 1)
+        {
+            return Enumerable.Repeat(values[0], bands).ToArray();
+        }
+
+        throw TiffImage.Malformed($"{name} has {values.Length} values; the image has {bands} samples per pixel.");
     }
 
     private static Georeference ReadGeoreference(TiffImage image, GeoKeys keys, int width, int height)
@@ -336,11 +512,13 @@ public static class GeoTiffReader
             RasterType: rasterType);
     }
 
-    private static (double Scale, double Offset, double Metres) ReadValueTransform(TiffImage image, GeoKeys keys)
+    private static (double Scale, double Offset, double Metres, string? Description) ReadValueTransform(TiffImage image, GeoKeys keys, int sampleIndex)
     {
         double scale = 1;
         double offset = 0;
         string? unitType = null;
+        string? description = null;
+        string sampleText = sampleIndex.ToString(CultureInfo.InvariantCulture);
         if (image.Ascii(GdalMetadata) is { Length: > 0 } xml)
         {
             XElement root;
@@ -355,8 +533,9 @@ public static class GeoTiffReader
 
             foreach (var item in root.Elements("Item"))
             {
-                var band = (string?)item.Attribute("sample");
-                if (band is not null && band != "0")
+                // GDAL numbers the samples from 0; an item without one is the dataset's.
+                var band = ((string?)item.Attribute("sample"))?.Trim();
+                if (band is not null && band != sampleText)
                 {
                     continue;
                 }
@@ -372,6 +551,9 @@ public static class GeoTiffReader
                         break;
                     case "unittype":
                         unitType = text;
+                        break;
+                    case "description":
+                        description = text.Length == 0 ? null : text;
                         break;
                 }
             }
@@ -399,7 +581,7 @@ public static class GeoTiffReader
             throw TiffImage.Malformed($"VerticalUnitsGeoKey and the GDAL unit type ('{unitType}') disagree.");
         }
 
-        return (scale, offset, fromKey ?? fromGdal ?? 1);
+        return (scale, offset, fromKey ?? fromGdal ?? 1, description);
     }
 
     private static double? ReadNoData(TiffImage image)
@@ -449,7 +631,9 @@ public static class GeoTiffReader
             throw TiffImage.Malformed($"The {kind} size is {blockWidth} x {blockHeight}.");
         }
 
-        long rowBytes = (long)blockWidth * sample.Bytes;
+        // Chunky data holds every band's samples in each block; planar data has
+        // one set of blocks per band, the first band's first (TIFF 6.0 §8).
+        long rowBytes = (long)blockWidth * sample.PixelBytes;
         long blockBytes = rowBytes * blockHeight;
         if (blockBytes > MaxBlockBytes)
         {
@@ -459,14 +643,18 @@ public static class GeoTiffReader
         int across = (int)((width + (long)blockWidth - 1) / blockWidth);
         int down = (int)((height + (long)blockHeight - 1) / blockHeight);
         long blocks = (long)across * down;
-        if (offsets is null || offsets.Length < blocks)
+        long planes = sample.Interleaved ? 1 : sample.Bands;
+        long needed = blocks * planes;
+        long first = sample.Interleaved ? 0 : blocks * (sample.Band - 1);
+        int stride = sample.Interleaved ? sample.Bands : 1;
+        if (offsets is null || offsets.Length < needed)
         {
-            throw TiffImage.Malformed($"The TIFF needs {blocks} {kind} offsets and has {offsets?.Length ?? 0}.");
+            throw TiffImage.Malformed($"The TIFF needs {needed} {kind} offsets and has {offsets?.Length ?? 0}.");
         }
 
-        if (counts is not null && counts.Length < blocks)
+        if (counts is not null && counts.Length < needed)
         {
-            throw TiffImage.Malformed($"The TIFF needs {blocks} {kind} byte counts and has {counts.Length}.");
+            throw TiffImage.Malformed($"The TIFF needs {needed} {kind} byte counts and has {counts.Length}.");
         }
 
         if (counts is null && sample.Compression != TiffCodecs.None)
@@ -489,15 +677,16 @@ public static class GeoTiffReader
             // A strip at the bottom holds only the rows left; a tile is always whole.
             int rows = tiled ? blockHeight : Math.Min(blockHeight, height - top);
             var output = decoded.AsSpan(0, (int)(rowBytes * rows));
-            string name = $"{(tiled ? "Tile" : "Strip")} {block}";
+            long stored = first + block;
+            string name = $"{(tiled ? "Tile" : "Strip")} {stored}";
 
-            long count = counts?[block] ?? output.Length;
+            long count = counts?[stored] ?? output.Length;
             if (count < 0 || count > image.Length || count > int.MaxValue)
             {
                 throw TiffImage.Malformed($"{name}'s byte count ({count}) is larger than the file.");
             }
 
-            if (offsets[block] == 0 && count == 0)
+            if (offsets[stored] == 0 && count == 0)
             {
                 // A sparse block (GDAL SPARSE_OK): no data.
                 output.Clear();
@@ -511,18 +700,18 @@ public static class GeoTiffReader
             }
 
             var input = compressed.AsSpan(0, (int)count);
-            image.ReadAt(offsets[block], input, name);
+            image.ReadAt(offsets[stored], input, name);
             TiffCodecs.Decompress(sample.Compression, input, output, name);
             for (int r = 0; r < rows; r++)
             {
                 var row = output.Slice((int)(r * rowBytes), (int)rowBytes);
                 if (sample.Predictor == 2)
                 {
-                    TiffCodecs.UndoHorizontalPredictor(row, sample.Bytes, image.BigEndian);
+                    TiffCodecs.UndoHorizontalPredictor(row, sample.Bytes, stride, image.BigEndian);
                 }
                 else if (sample.Predictor == 3)
                 {
-                    TiffCodecs.UndoFloatingPointPredictor(row, sample.Bytes, scratch);
+                    TiffCodecs.UndoFloatingPointPredictor(row, sample.Bytes, stride, scratch);
                 }
             }
 
@@ -537,7 +726,7 @@ public static class GeoTiffReader
                     var row = pixels.Slice((int)(r * rowBytes), (int)rowBytes);
                     for (int x = 0; x < blockWidth && left + x < width; x++)
                     {
-                        store(target, left + x, order is { } be ? Sample(row[(x * sample.Bytes)..], sample, be) : double.NaN);
+                        store(target, left + x, order is { } be ? Sample(row[((x * sample.PixelBytes) + sample.SampleOffset)..], sample, be) : double.NaN);
                     }
                 }
             }
@@ -605,7 +794,19 @@ public static class GeoTiffReader
 
     private static string Text(double value) => value.ToString("G", CultureInfo.InvariantCulture);
 
-    private readonly record struct SampleLayout(string Name, int Format, int Bytes, long Compression, int Predictor);
+    /// <summary>The chosen band's sample type and where its samples are in a block.</summary>
+    /// <param name="Name">The sample type, such as <c>float32</c>.</param>
+    /// <param name="Format">The band's SampleFormat: 1 unsigned, 2 signed, 3 floating point.</param>
+    /// <param name="Bytes">The band's bytes per sample.</param>
+    /// <param name="Compression">The TIFF compression code.</param>
+    /// <param name="Predictor">The TIFF predictor: 1, 2 or 3.</param>
+    /// <param name="Band">The band, from 1.</param>
+    /// <param name="Bands">The samples per pixel.</param>
+    /// <param name="Interleaved">Whether each block holds every band's samples (chunky, with more than one band).</param>
+    /// <param name="PixelBytes">The bytes from one pixel to the next in a block's row.</param>
+    /// <param name="SampleOffset">The band's byte offset within a pixel.</param>
+    private readonly record struct SampleLayout(
+        string Name, int Format, int Bytes, long Compression, int Predictor, int Band, int Bands, bool Interleaved, int PixelBytes, int SampleOffset);
 
     private readonly record struct Georeference(
         double OriginX, double OriginY, double SpacingX, double SpacingY, bool FlipRows, GeoTiffRasterType RasterType);

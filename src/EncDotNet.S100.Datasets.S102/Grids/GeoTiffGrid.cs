@@ -1,7 +1,7 @@
 namespace EncDotNet.S100.Datasets.S102.Grids;
 
 /// <summary>
-/// A single-band GeoTIFF read by <see cref="GeoTiffReader"/>: the depth grid
+/// One band of a GeoTIFF read by <see cref="GeoTiffReader"/>: the depth grid
 /// and what the file states about it.
 /// </summary>
 public sealed class GeoTiffGrid
@@ -18,7 +18,20 @@ public sealed class GeoTiffGrid
     /// <summary>The file's raster type, which placed the origin.</summary>
     public required GeoTiffRasterType RasterType { get; init; }
 
-    /// <summary>The sample type, such as <c>float32</c> or <c>int16</c>.</summary>
+    /// <summary>The band read, numbered from 1 as GDAL numbers them.</summary>
+    public int Band { get; init; } = 1;
+
+    /// <summary>The file's bands (samples per pixel).</summary>
+    public int BandCount { get; init; } = 1;
+
+    /// <summary>
+    /// The band's description in <c>GDAL_METADATA</c> (an item with the role
+    /// <c>description</c>), such as <c>elevation</c>, or <c>null</c> when the
+    /// file has none.
+    /// </summary>
+    public string? BandDescription { get; init; }
+
+    /// <summary>The band's sample type, such as <c>float32</c> or <c>int16</c>.</summary>
     public required string SampleType { get; init; }
 
     /// <summary>The compression, such as <c>none</c>, <c>LZW</c> or <c>Deflate</c>.</summary>

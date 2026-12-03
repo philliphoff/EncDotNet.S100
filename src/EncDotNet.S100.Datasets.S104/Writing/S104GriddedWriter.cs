@@ -31,6 +31,23 @@ namespace EncDotNet.S100.Datasets.S104.Writing;
 /// it), <c>numPointsLatitudinal</c> rows by <c>numPointsLongitudinal</c>
 /// columns, south row first.
 /// </para>
+/// <para>
+/// The values sit at the grid points, the origin being the south-western
+/// point, and each point is the sample point of a neighbourhood extending
+/// half a cell each way: the convention S-104 Ed 2.0.0 §7.9.1 says grids
+/// should generally use (after S-100 Part 8 §8-5.2.8). The root and instance
+/// bounding boxes are therefore the outer cell edges, half a spacing outside
+/// the outer grid points, rounded outward to single precision; this is the
+/// extent <see cref="S104DatasetReader"/> reads back. The <c>WaterLevel</c>
+/// container has no <c>dataOffsetCode</c>: §7.9.1 says it should not be
+/// encoded under this convention, and Table 12-2 row 14 makes it optional
+/// for data at the grid points. Code 5 (barycentre of cell) is for sample
+/// points at the centres of the cells between grid points, so the
+/// <c>values</c> array has one row and one column fewer than the grid points
+/// (§10.2.2.7, Note). This writer's values are at the grid points, so
+/// writing code 5 with a full <c>values</c> array would contradict that
+/// rule.
+/// </para>
 /// </remarks>
 public static class S104GriddedWriter
 {
@@ -85,12 +102,13 @@ public static class S104GriddedWriter
         var coverages = dataset.Coverages;
         var grid = coverages[0];
         bool withUncertainty = coverages.Any(coverage => coverage.Uncertainties is not null);
-        double northLatitude = grid.OriginLatitude + ((grid.NumPointsLatitudinal - 1) * grid.SpacingLatitudinal);
-        double eastLongitude = grid.OriginLongitude + ((grid.NumPointsLongitudinal - 1) * grid.SpacingLongitudinal);
-        float west = S104Encoding.Down(grid.OriginLongitude);
-        float south = S104Encoding.Down(grid.OriginLatitude);
-        float east = S104Encoding.Up(eastLongitude);
-        float north = S104Encoding.Up(northLatitude);
+        var (west, south, east, north) = S104Encoding.CellBounds(
+            grid.OriginLatitude,
+            grid.OriginLongitude,
+            grid.SpacingLatitudinal,
+            grid.SpacingLongitudinal,
+            grid.NumPointsLatitudinal,
+            grid.NumPointsLongitudinal);
 
         var root = new Hdf5WriteGroup()
             .SetAttribute("productSpecification", dataset.DeclaredProductSpecification ?? ProductSpecification)
