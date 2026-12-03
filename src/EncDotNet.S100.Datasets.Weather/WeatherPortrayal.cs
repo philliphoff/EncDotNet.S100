@@ -206,20 +206,15 @@ public static class WeatherPortrayal
         };
     }
 
-    // The WGS-84 extent of the grid's nodes at full resolution.
+    // The WGS-84 extent of the grid's cells at full resolution, half a cell
+    // beyond the outer nodes (WeatherGrid.Extent), as the fills draw them.
     private static GeographicBounds GridBounds(WeatherCoverageSource source)
     {
-        var grid = source.GridSet.Grid;
-        double east = grid.OriginLongitude + (grid.Columns - 1) * grid.SpacingLongitudinal;
-        double north = grid.OriginLatitude + (grid.Rows - 1) * grid.SpacingLatitudinal;
-        return new GeographicBounds(
-            Math.Min(grid.OriginLongitude, east),
-            Math.Min(grid.OriginLatitude, north),
-            Math.Max(grid.OriginLongitude, east),
-            Math.Max(grid.OriginLatitude, north));
+        var extent = source.GridSet.Grid.Extent;
+        return new GeographicBounds(extent.WestLongitude, extent.SouthLatitude, extent.EastLongitude, extent.NorthLatitude);
     }
 
-    // The EPSG:3857 extent of the grid's nodes.
+    // The EPSG:3857 extent of the grid's cells.
     private static MercatorBounds MercatorExtent(GeographicBounds bounds)
     {
         static (double X, double Y) ToMercator(double longitude, double latitude)

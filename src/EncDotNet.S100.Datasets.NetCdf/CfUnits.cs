@@ -67,7 +67,7 @@ internal static class CfUnits
             WeatherUnit.MetresPerSecond => key switch
             {
                 "m s-1" or "m/s" or "ms-1" or "m.s-1" or "m sec-1" or "meter second-1" or "meters second-1" or
-                "metre second-1" or "metres second-1" or "meter/second" or "meters/second" or "metres/second" or
+                "metre second-1" or "metres second-1" or "meter s-1" or "meters s-1" or "metre s-1" or "metres s-1" or "meter/second" or "meters/second" or "metres/second" or
                 "metres per second" or "meters per second" => 1,
                 "cm s-1" or "cm/s" or "cms-1" or "cm.s-1" or "centimeter second-1" or "centimeters second-1" or
                 "centimetre second-1" or "centimetres second-1" or "centimeters per second" or "centimetres per second" => 0.01,

@@ -8,6 +8,7 @@ namespace EncDotNet.S100.Datasets.S111.Writing;
 internal enum S111DataCodingFormat : byte
 {
     RegularGrid = 2,
+    UngeorectifiedGrid = 3,
     StationwiseFixed = 8,
 }
 

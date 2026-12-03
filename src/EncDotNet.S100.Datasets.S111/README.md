@@ -153,13 +153,51 @@ linear along `longitude,latitude`, and `minDatasetCurrentSpeed` and
 PureHDF's writer needs runtime code generation, so writing works in a
 trimmed application but not under NativeAOT. Reading works under both.
 
+## Write an ungeorectified grid
+
+`S111UngeorectifiedGridWriter.Encode` turns an `S111StationSeriesDataset`
+with `DataCodingFormat` 3 into an S-111 Edition 2.0.0 file in data coding
+format 3 (ungeorectified grid): the points of a curvilinear grid or an
+unstructured mesh, at the model's own positions. S-111 defines an
+ungeorectified grid as one whose node positions can't be calculated from
+other nodes, curvilinear and triangular grids among them (clause 3,
+Table 10-1). `NetCdfCurrentConverter` builds the dataset from ROMS, FVCOM and
+UGRID model output, and `s100 s111 convert` calls it.
+
+The file has:
+
+- `SurfaceCurrent.01/Positioning/geometryValues`: one compound
+  (`longitude`, `latitude`) per node, in the order of `Stations`
+  (§10.2.2.6, Table 10-4; S-100 Part 10c Table 10c-16).
+- One `Group_NNN` per time, each with its `timePoint` and a 1-D `values`
+  array of (`surfaceCurrentSpeed`, `surfaceCurrentDirection`), one per node
+  (§10.2.2.5, Table 10-5: numROWS = numberOfNodes, numCOLS = 1).
+- `numberOfNodes` on the instance (Table 12-3), and `timeRecordInterval`
+  only when the times are evenly spaced, whole seconds and at most 65,535 s;
+  the attribute is optional, and each group's `timePoint` gives its time.
+- `commonPointRule` 3 (high) and `interpolationType` 10 (discrete), as
+  Table 12-2 gives them for format 3. The root, depth and `Group_F` are as for
+  the gridded writer.
+
+The reader reads it back as an `S111StationSeriesDataset` with one station
+per node (`SurfaceCurrent.01:Node_NNN`), the processor validates it with the
+station rules, and the portrayal draws an arrow at each node, thinned point by
+point (§9.3.3).
+
+The writer refuses, with an `ArgumentException`, a data coding format other
+than 3, a CRS other than EPSG:4326, missing metadata as for the gridded
+writer, no nodes, nodes that don't share the same times (UTC, whole seconds,
+increasing), invalid positions, and speeds or directions out of range. A node
+with both values missing (NaN) at a time is written as the fill value.
+
 ## Main types
 
 - **`S111Dataset`**: a gridded dataset, with its horizontal CRS, depth, data
   coding format and one coverage per time step.
-- **`S111GriddedWriter`** and **`S111StationSeriesWriter`** (namespace
-  `EncDotNet.S100.Datasets.S111.Writing`): write data coding formats 2 and
-  8.
+- **`S111GriddedWriter`**, **`S111UngeorectifiedGridWriter`** and
+  **`S111StationSeriesWriter`** (namespace
+  `EncDotNet.S100.Datasets.S111.Writing`): write data coding formats 2, 3
+  and 8.
 - **`S111DatasetReader`**: reads data coding formats 1, 2, 3 and 8. It reads
   `dataDynamicity`, `depthTypeIndex` and `verticalDatum` as the file gives
   them, Edition 1 codes included. For
@@ -176,6 +214,14 @@ trimmed application but not under NativeAOT. Reading works under both.
 - **`S111CoverageSource`**: the `ICoverageSource` for the coverage pipeline.
   `AtTime` returns a copy at another time step without moving this one, so
   a pick at one time can run beside a render at another.
+  `Metadata.NativeExtent` is the area the grid's cells cover. Values are at
+  the grid points and the origin is the south-western point (S-111 Ed 2.0.0
+  §4.5.2), and each point stands for a neighbourhood half a cell in each
+  direction (§7.9). So the extent runs from `origin − spacing / 2` to
+  `origin + (numPoints − 0.5) × spacing` on each axis
+  (`GridMetadata.CellExtent`). `S111DatasetReader.ReadMetadata`, the processor's
+  metadata and the catalog's dataset bounds report the same box, and a pick
+  or `sample` finds the nearest grid point anywhere inside it.
 - **`S111PortrayalCatalogue`**: the arrow portrayal. See
   [Portrayal](#portrayal).
 - **`S111SpeedBandReader`**: reads the nine speed bands and three scale

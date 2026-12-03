@@ -460,23 +460,29 @@ Errors:
 
 Grids the reader can't handle (curvilinear, unstructured, projected, several
 levels) fail earlier, in `NetCdfWaterLevelGrid`, with
-`UnsupportedGridException` or `NotSupportedException`.
+`UnsupportedGridException` or `NotSupportedException`. S-104 Edition 2.0.0
+allows only data coding format 2, a regular grid (Table 10-1, Table 12-2), so
+a curvilinear grid or mesh would need regridding, which isn't supported.
 
 The time selection, cropping and issue-time rules are shared, internally,
 with `NetCdfCurrentConverter`.
 
 ## Convert NetCDF currents to S-111
 
-`NetCdfCurrentConverter` (namespace `.Conversion`) turns surface currents on
-a regular latitude/longitude grid, read by `NetCdfCurrentGrid`, into an S-111
-Edition 2.0.0 regular-grid dataset (data coding format 2), ready for
-`S111GriddedWriter`. `s100 s111 convert` is a thin caller of it
+`NetCdfCurrentConverter` (namespace `.Conversion`) turns surface currents
+read by `NetCdfCurrentGrid` into an S-111 Edition 2.0.0 dataset: a regular
+latitude/longitude grid into data coding format 2 (regular grid), for
+`S111GriddedWriter`; a curvilinear grid or an unstructured mesh into data
+coding format 3 (ungeorectified grid) at the model's own points, for
+`S111UngeorectifiedGridWriter`. S-111 defines format 3 for ungeorectified
+grids, curvilinear and triangular grids among them, and point sets (clause
+3, Table 10-1), so nothing is interpolated. `s100 s111 convert` is a thin
+caller of it
 ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 
 ```csharp
 using EncDotNet.S100.Datasets.NetCdf;
 using EncDotNet.S100.Datasets.Pipelines.Conversion;
-using EncDotNet.S100.Datasets.S111.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
 using EncDotNet.S100.Pipelines;
 
@@ -489,8 +495,9 @@ var result = NetCdfCurrentConverter.Convert(grid, new S111ConversionOptions
     SourceName = "uv.nc",
 });
 
-PureHdfWriter.Write(S111GriddedWriter.Encode(result.Dataset), "111ZZ00UV.h5");
-Console.WriteLine($"{result.Times.Count} steps at {result.Depth} m, issued {result.IssueTime:u} ({result.IssueTimeSource})");
+// Encode picks the writer for the data coding format: 2 for a regular grid, 3 for points.
+PureHdfWriter.Write(result.Encode(), "111ZZ00UV.h5");
+Console.WriteLine($"Format {result.DataCodingFormat}, {result.NodeCount} nodes, {result.Times.Count} steps at {result.Depth} m, issued {result.IssueTime:u} ({result.IssueTimeSource})");
 ```
 
 - **Values.** Speeds in knots, rounded to 0.01 kn, and directions in degrees
@@ -504,7 +511,17 @@ Console.WriteLine($"{result.Times.Count} steps at {result.Depth} m, issued {resu
   (Table 12-1, Table 12-11). S-111 has no vertical datum for the values
   themselves; this one says where the depth is measured from.
 - **Times and area.** As for S-104: `From`, `To`, `Step` and `Bounds`, with
-  the same rules and the same 65,535-second limit.
+  the same rules and the same 65,535-second limit. On a curvilinear grid or
+  mesh, `Bounds` keeps the points inside the box (edges included); a box with
+  none throws `GridConversionException` with `NoNodeInBounds`, giving the
+  points' extent.
+- **Points.** In format 3, each point kept is a node of
+  `Positioning/geometryValues`, in the reader's order, and every node has a
+  value at every time kept (S-111 §10.2.2.5, §10.2.2.6, Table 10-5). A point
+  missing at every time kept, such as land, is left out; a set of points
+  wider than 180° of longitude throws `UnsupportedGridException`. The
+  `methodCurrentsProduct` says the points weren't interpolated, and whether
+  u and v were averaged from staggered points and turned by the grid angle.
 - **Metadata.** `DataDynamicity` defaults to 5 (hydrodynamic forecast) and
   can be 1 to 10; S-111 keeps 4 (hindcast). The issue time comes from the
   same places as for S-104. `methodCurrentsProduct` starts with
@@ -512,9 +529,11 @@ Console.WriteLine($"{result.Times.Count} steps at {result.Depth} m, issued {resu
   standard names, the level and `ConvertedBy`, and says the dataset isn't an
   official product and isn't for navigation.
 
-`S111ConversionResult` carries the dataset, the issue time and its source,
-the times kept and their `Step`, the `Grid` of the nodes kept and the
-`Depth`. Option errors throw `ArgumentException`; selection errors throw
+`S111ConversionResult` carries the dataset (`S111DatasetData`: a
+`GriddedCoverage` or a `StationSeries`), its `DataCodingFormat` and the
+file's `Geometry`, `Encode()`, the issue time and its source, the times kept
+and their `Step`, the `Grid` of the nodes kept (null for format 3), the
+`NodeCount`, the `Depth` and the `SurfaceCurrentDepth` written. Option errors throw `ArgumentException`; selection errors throw
 `GridConversionException` as above, plus `UnknownDepth`. Grids, variables
 and levels the reader can't handle fail earlier, in `NetCdfCurrentGrid`.
 
@@ -579,7 +598,8 @@ Each processor calculates the value once:
   so later renders don't walk every coordinate again.
 - HDF5 processors (S-102, S-104, S-111) take the extent and CRS from the
   georeferencing the coverage source has already read, without reading the
-  values again. S-104 and S-111 station series (format 8) use the union of
+  values again. A grid's extent is its cells, half a spacing past the outer
+  grid points (`GridMetadata.CellExtent`), as for weather grids. S-104 and S-111 station series (format 8) use the union of
   their station positions.
 
 The default interface implementation carries only `Spec`, so a processor that

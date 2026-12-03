@@ -3,14 +3,18 @@ using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.NetCdf;
 using EncDotNet.S100.Datasets.S111;
 using EncDotNet.S100.Datasets.S111.Writing;
+using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Pipelines.Coverage;
 
 namespace EncDotNet.S100.Datasets.Pipelines.Conversion;
 
 /// <summary>
-/// Converts surface currents on a regular latitude/longitude grid in a
-/// NetCDF-CF model file (<see cref="NetCdfCurrentGrid"/>) to an S-111
-/// Edition 2.0.0 regular-grid dataset (data coding format 2) for
-/// <see cref="S111GriddedWriter"/>.
+/// Converts surface currents in a NetCDF-CF model file
+/// (<see cref="NetCdfCurrentGrid"/>) to an S-111 Edition 2.0.0 dataset: data
+/// coding format 2 (regular grid) for <see cref="S111GriddedWriter"/> from a
+/// regular latitude/longitude grid, and data coding format 3 (ungeorectified
+/// grid) for <see cref="S111UngeorectifiedGridWriter"/> from the points of a
+/// curvilinear grid or an unstructured mesh.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -20,6 +24,17 @@ namespace EncDotNet.S100.Datasets.Pipelines.Conversion;
 /// Ed 2.0.0 Annex A: the maximum resolutions), as
 /// <see cref="NetCdfCurrentGrid.ReadCurrents"/> gives them. A node missing in
 /// the file is written as the fill value.
+/// </para>
+/// <para>
+/// <b>Coding format.</b> A regular grid keeps its grid: the bounding box
+/// crops it to the rows and columns inside. A curvilinear grid or a mesh is
+/// written at the model's own points, never interpolated: S-111 Ed 2.0.0
+/// Table 10-1 and Table 4-1 type (c) cover "ungeorectified gridded data or
+/// point set data", each node with its position in
+/// <c>Positioning/geometryValues</c> (§10.2.2.6). The bounding box keeps the
+/// points inside it, and a point missing at every time kept (land) is left
+/// out. A point set wider than 180° of longitude is refused, since its
+/// bounds can't be told from an antimeridian crossing.
 /// </para>
 /// <para>
 /// The depth is the level the grid read: <c>depthTypeIndex</c> 1 (height or
@@ -33,10 +48,10 @@ namespace EncDotNet.S100.Datasets.Pipelines.Conversion;
 /// The metadata: the issue time from the options, else the file's
 /// <c>forecast_reference_time</c>, <c>date_issued</c> or <c>date_created</c>,
 /// else now (<see cref="S111ConversionResult.IssueTimeSource"/> says which);
-/// <c>methodCurrentsProduct</c> naming the model, source, variables, level
-/// and <see cref="S111ConversionOptions.ConvertedBy"/>, starting with
-/// <see cref="MethodPrefix"/> and saying the output is not an official
-/// product and not for navigation; EPSG:4326.
+/// <c>methodCurrentsProduct</c> naming the model, source, variables, level,
+/// the points written and <see cref="S111ConversionOptions.ConvertedBy"/>,
+/// starting with <see cref="MethodPrefix"/> and saying the output is not an
+/// official product and not for navigation; EPSG:4326.
 /// </para>
 /// </remarks>
 public static class NetCdfCurrentConverter
@@ -63,6 +78,7 @@ public static class NetCdfCurrentConverter
     /// step can't be kept, every current chosen is missing, or the depth of
     /// the currents is unknown.
     /// </exception>
+    /// <exception cref="UnsupportedGridException">The points kept span more than 180° of longitude.</exception>
     public static S111ConversionResult Convert(
         NetCdfCurrentGrid grid,
         S111ConversionOptions options,
@@ -82,17 +98,49 @@ public static class NetCdfCurrentConverter
         var from = options.From is { } f ? GridConversion.AsUtc(f) : (DateTime?)null;
         var to = options.To is { } t ? GridConversion.AsUtc(t) : (DateTime?)null;
         var indices = GridConversion.SelectTimes(grid.Times, from, to, options.Step, Product);
-        var window = GridConversion.WindowFor(grid.Grid, options.Bounds);
-        var kept = window.Of(grid.Grid);
+        var times = indices.Select(index => DateTime.SpecifyKind(grid.Times[index], DateTimeKind.Utc)).ToList();
+        var (issued, issueSource) = GridConversion.ResolveIssueTime(
+            options.IssueTime, grid.ReferenceTime, grid.DateIssued, grid.DateCreated, options.TimeProvider);
+        var issueDate = issued.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        var issueTime = issued.ToString("HHmmss'Z'", CultureInfo.InvariantCulture);
+
+        // An upward axis from the sea surface: a depth below it is negative (S-111 Annex E-6.1).
+        float surfaceCurrentDepth = depth == 0 ? 0f : (float)-depth;
+        var method = MethodText(grid, depth, options);
+
+        if (grid.Grid is not { } regular)
+        {
+            var stations = ConvertPoints(grid, indices, times, options.Bounds, cancellationToken);
+            var pointSet = new S111StationSeriesDataset
+            {
+                HorizontalCRS = 4326,
+                IssueDate = issueDate,
+                IssueTime = issueTime,
+                DataCodingFormat = 3,
+                DataDynamicity = options.DataDynamicity,
+                DepthTypeIndex = 1,
+                SurfaceCurrentDepth = surfaceCurrentDepth,
+                VerticalDatum = (int)VerticalDatum.SeaSurface,
+                MethodCurrentsProduct = method,
+                Stations = stations,
+                MinTime = times[0],
+                MaxTime = times[^1],
+            };
+            return new S111ConversionResult(
+                new S111DatasetData.StationSeries(pointSet), issued, issueSource, times, grid.Geometry, null, stations.Count, depth);
+        }
+
+        var window = GridConversion.WindowFor(regular, options.Bounds);
+        var kept = window.Of(regular);
 
         var coverages = new List<SurfaceCurrentCoverage>(indices.Count);
         bool anyCurrent = false;
-        foreach (int index in indices)
+        for (int i = 0; i < indices.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var step = grid.ReadCurrents(index, cancellationToken);
-            var speeds = GridConversion.Crop(step.Speeds.ToArray(), grid.Grid, window);
-            var directions = GridConversion.Crop(step.Directions.ToArray(), grid.Grid, window);
+            var step = grid.ReadCurrents(indices[i], cancellationToken);
+            var speeds = GridConversion.Crop(step.Speeds.ToArray(), regular, window);
+            var directions = GridConversion.Crop(step.Directions.ToArray(), regular, window);
 
             var values = new SurfaceCurrentValue[speeds.Length];
             for (int node = 0; node < values.Length; node++)
@@ -109,41 +157,133 @@ public static class NetCdfCurrentConverter
                 SpacingLongitudinal = kept.SpacingLongitudinal,
                 NumPointsLatitudinal = kept.NumRows,
                 NumPointsLongitudinal = kept.NumColumns,
-                TimePoint = DateTime.SpecifyKind(grid.Times[index], DateTimeKind.Utc),
+                TimePoint = times[i],
                 Values = values,
             });
         }
 
         if (!anyCurrent)
         {
-            var message = $"Variables '{grid.VariableNames[0]}' and '{grid.VariableNames[1]}' have no current in the selected times and area: every value is missing (land or fill values).";
-            throw new GridConversionException(GridConversionError.NoValues, message, message);
+            throw NoValues(grid);
         }
 
-        var (issued, issueSource) = GridConversion.ResolveIssueTime(
-            options.IssueTime, grid.ReferenceTime, grid.DateIssued, grid.DateCreated, options.TimeProvider);
         var dataset = new S111Dataset
         {
             HorizontalCRS = 4326,
-            IssueDate = issued.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
-            IssueTime = issued.ToString("HHmmss'Z'", CultureInfo.InvariantCulture),
+            IssueDate = issueDate,
+            IssueTime = issueTime,
             DataCodingFormat = 2,
             DataDynamicity = options.DataDynamicity,
             DepthTypeIndex = 1,
-            // An upward axis from the sea surface: a depth below it is negative (S-111 Annex E-6.1).
-            SurfaceCurrentDepth = depth == 0 ? 0f : (float)-depth,
+            SurfaceCurrentDepth = surfaceCurrentDepth,
             VerticalDatum = (int)VerticalDatum.SeaSurface,
-            MethodCurrentsProduct = MethodText(grid, depth, options),
+            MethodCurrentsProduct = method,
             Coverages = coverages,
         };
 
         return new S111ConversionResult(
-            dataset,
-            issued,
-            issueSource,
-            coverages.Select(c => c.TimePoint).ToList(),
-            kept,
-            depth);
+            new S111DatasetData.GriddedCoverage(dataset), issued, issueSource, times, grid.Geometry, kept, kept.NumRows * kept.NumColumns, depth);
+    }
+
+    // The points of a curvilinear grid or a mesh, each a node of data coding
+    // format 3 with its own position and the currents of the times kept. A
+    // point outside the box, or missing at every time kept (land), is left out.
+    private static List<SurfaceCurrentStation> ConvertPoints(
+        NetCdfCurrentGrid grid,
+        IReadOnlyList<int> indices,
+        IReadOnlyList<DateTime> times,
+        BoundingBox? bounds,
+        CancellationToken cancellationToken)
+    {
+        var points = grid.Points;
+        var inside = new List<int>();
+        for (int point = 0; point < points.Count; point++)
+        {
+            var (latitude, longitude) = points[point];
+            if (bounds is null ||
+                (latitude >= bounds.SouthLatitude && latitude <= bounds.NorthLatitude &&
+                    longitude >= bounds.WestLongitude && longitude <= bounds.EastLongitude))
+            {
+                inside.Add(point);
+            }
+        }
+
+        if (inside.Count == 0 && bounds is not null)
+        {
+            var detail = string.Create(CultureInfo.InvariantCulture,
+                $"the file's {points.Count} points span {points.Min(p => p.Longitude):0.######},{points.Min(p => p.Latitude):0.######},{points.Max(p => p.Longitude):0.######},{points.Max(p => p.Latitude):0.######} (west,south,east,north).");
+            throw new GridConversionException(
+                GridConversionError.NoNodeInBounds,
+                $"The bounding box {GridConversion.FormatBox(bounds)} holds no point; {detail}",
+                detail,
+                bounds: bounds);
+        }
+
+        var speeds = new float[inside.Count][];
+        var directions = new float[inside.Count][];
+        for (int node = 0; node < inside.Count; node++)
+        {
+            speeds[node] = new float[indices.Count];
+            directions[node] = new float[indices.Count];
+        }
+
+        for (int time = 0; time < indices.Count; time++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var step = grid.ReadCurrents(indices[time], cancellationToken);
+            for (int node = 0; node < inside.Count; node++)
+            {
+                var value = Rounded(step.Speeds[inside[node]], step.Directions[inside[node]]);
+                speeds[node][time] = value.Speed;
+                directions[node][time] = value.Direction;
+            }
+        }
+
+        var interval = times.Count > 1 ? times[1] - times[0] : TimeSpan.Zero;
+        var stations = new List<SurfaceCurrentStation>(inside.Count);
+        for (int node = 0; node < inside.Count; node++)
+        {
+            if (speeds[node].All(float.IsNaN))
+            {
+                continue;
+            }
+
+            var (latitude, longitude) = points[inside[node]];
+            stations.Add(new SurfaceCurrentStation
+            {
+                Identifier = string.Create(CultureInfo.InvariantCulture, $"Node_{stations.Count + 1:D3}"),
+                Latitude = latitude,
+                Longitude = longitude,
+                StartTime = times[0],
+                EndTime = times[^1],
+                TimeRecordInterval = interval,
+                SampleTimes = times,
+                NumberOfTimes = times.Count,
+                SpeedsKnots = speeds[node],
+                DirectionsDegreesTrue = directions[node],
+            });
+        }
+
+        if (stations.Count == 0)
+        {
+            throw NoValues(grid);
+        }
+
+        // The bounds of a point set are its westmost and eastmost points; a set
+        // wider than half the globe may cross the antimeridian, where they'd be wrong.
+        if (stations.Max(s => s.Longitude) - stations.Min(s => s.Longitude) > 180)
+        {
+            throw new UnsupportedGridException(
+                "The points span more than 180° of longitude, so they may cross the antimeridian, which isn't supported for point sets; keep a part of them with a bounding box.");
+        }
+
+        return stations;
+    }
+
+    private static GridConversionException NoValues(NetCdfCurrentGrid grid)
+    {
+        var message = $"Variables '{grid.VariableNames[0]}' and '{grid.VariableNames[1]}' have no current in the selected times and area: every value is missing (land or fill values).";
+        return new GridConversionException(GridConversionError.NoValues, message, message);
     }
 
     // S-111 Ed 2.0.0 Annex A: speed to 0.01 kn, direction to 0.1°, which
@@ -181,10 +321,18 @@ public static class NetCdfCurrentConverter
         var standardNames = grid.StandardNames.All(name => name is not null)
             ? $" ({string.Join(", ", grid.StandardNames)})"
             : string.Empty;
-        var from = grid.Components == NetCdfCurrentComponents.Velocity ? "eastward and northward velocity" : "speed and direction";
+        var from = grid.Components == NetCdfCurrentComponents.Velocity
+            ? grid.RotatedToEastAndNorth ? "velocity along the grid's axes, turned to east and north by the grid angle," : "eastward and northward velocity"
+            : "speed and direction";
+        var points = grid.Geometry switch
+        {
+            NetCdfGridGeometry.Curvilinear => $"at the curvilinear grid's own points ({string.Join(", ", grid.CoordinateNames)}{(grid.AveragedFromStaggeredPoints ? "; u and v averaged from their staggered points" : string.Empty)}), not interpolated, ",
+            NetCdfGridGeometry.Unstructured => $"at the mesh's own points ({string.Join(", ", grid.CoordinateNames)}), not interpolated, ",
+            _ => string.Empty,
+        };
         return $"{MethodPrefix}{(model is null ? string.Empty : $" ({model})")}: {source}variables {string.Join(", ", grid.VariableNames)}{standardNames}, " +
             string.Create(CultureInfo.InvariantCulture, $"level {depth:0.###} m below the sea surface, ") +
-            $"from {from} to speed in knots and the direction the current flows toward ({options.ConvertedBy}). " +
+            $"{points}from {from} to speed in knots and the direction the current flows toward ({options.ConvertedBy}). " +
             "Not an official product; not for navigation.";
     }
 }

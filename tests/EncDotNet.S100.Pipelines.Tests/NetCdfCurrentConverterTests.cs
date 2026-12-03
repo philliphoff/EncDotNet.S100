@@ -46,7 +46,7 @@ public sealed class NetCdfCurrentConverterTests : IDisposable
 
         var result = NetCdfCurrentConverter.Convert(grid, new S111ConversionOptions { SourceName = "uv.nc" }, Ct);
 
-        var dataset = result.Dataset;
+        var dataset = result.Gridded();
         Assert.Equal(2, dataset.DataCodingFormat);
         Assert.Equal(4326, dataset.HorizontalCRS);
         Assert.Equal(S111ConversionOptions.DefaultDataDynamicity, dataset.DataDynamicity);
@@ -63,7 +63,7 @@ public sealed class NetCdfCurrentConverterTests : IDisposable
         Assert.Equal(CurrentGrid.Times, result.Times);
         Assert.Equal(TimeSpan.FromHours(1), result.Step);
         Assert.Equal(0.0, result.Depth);
-        Assert.Equal((4, 6), (result.Grid.NumRows, result.Grid.NumColumns));
+        Assert.Equal((4, 6), (result.Grid?.NumRows ?? 0, result.Grid?.NumColumns ?? 0));
         Assert.Equal(7, dataset.Coverages.Count);
         var value = dataset.Coverages[4].Values[(2 * 6) + 3];
         Assert.Equal(Math.Round(Knots(2, 3, 4), 2), value.Speed, 4);
@@ -91,11 +91,11 @@ public sealed class NetCdfCurrentConverterTests : IDisposable
         var result = NetCdfCurrentConverter.Convert(grid, new S111ConversionOptions { ConvertedBy = "SoundCharts for ArcGIS" }, Ct);
 
         Assert.Equal(10.0, result.Depth);
-        Assert.Equal(-10f, result.Dataset.SurfaceCurrentDepth);
-        Assert.Equal(Knots(0, 0, 0, depthIndex: 2), result.Dataset.Coverages[0].Values[0].Speed, 0.0051);
-        Assert.Contains("level 10 m below the sea surface", result.Dataset.MethodCurrentsProduct);
-        Assert.EndsWith("(SoundCharts for ArcGIS). Not an official product; not for navigation.", result.Dataset.MethodCurrentsProduct);
-        Assert.Empty(S111SurfaceCurrentRules.Default.Run(RoundTrip(result.Dataset)).Findings);
+        Assert.Equal(-10f, result.Gridded().SurfaceCurrentDepth);
+        Assert.Equal(Knots(0, 0, 0, depthIndex: 2), result.Gridded().Coverages[0].Values[0].Speed, 0.0051);
+        Assert.Contains("level 10 m below the sea surface", result.Gridded().MethodCurrentsProduct);
+        Assert.EndsWith("(SoundCharts for ArcGIS). Not an official product; not for navigation.", result.Gridded().MethodCurrentsProduct);
+        Assert.Empty(S111SurfaceCurrentRules.Default.Run(RoundTrip(result.Gridded())).Findings);
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public sealed class NetCdfCurrentConverterTests : IDisposable
         });
         using var grid = NetCdfCurrentGrid.Open(path, new NetCdfCurrentGridOptions { Depth = 0 });
 
-        var value = NetCdfCurrentConverter.Convert(grid, new S111ConversionOptions(), Ct).Dataset.Coverages[0].Values[0];
+        var value = NetCdfCurrentConverter.Convert(grid, new S111ConversionOptions(), Ct).Gridded().Coverages[0].Values[0];
 
         Assert.Equal(0.97f, value.Speed);
         Assert.Equal(0f, value.Direction);
@@ -133,10 +133,10 @@ public sealed class NetCdfCurrentConverterTests : IDisposable
 
         var result = NetCdfCurrentConverter.Convert(grid, new S111ConversionOptions(), Ct);
 
-        var value = result.Dataset.Coverages[0].Values[(1 * 6) + 1];
+        var value = result.Gridded().Coverages[0].Values[(1 * 6) + 1];
         Assert.Equal(Math.Round(Knots(1, 1, 0), 2), value.Speed, 4);
         Assert.Equal((Current(1, 1).ToDirection + 180) % 360, value.Direction, 4);
-        Assert.Contains("from speed and direction to speed in knots", result.Dataset.MethodCurrentsProduct);
+        Assert.Contains("from speed and direction to speed in knots", result.Gridded().MethodCurrentsProduct);
     }
 
     [Fact]
@@ -155,10 +155,10 @@ public sealed class NetCdfCurrentConverterTests : IDisposable
 
         Assert.Equal([Start.AddHours(1), Start.AddHours(3), Start.AddHours(5)], result.Times);
         Assert.Equal(TimeSpan.FromHours(2), result.Step);
-        Assert.Equal((2, 3), (result.Grid.NumRows, result.Grid.NumColumns));
-        Assert.Equal(50.1, result.Grid.OriginLatitude, 5);
-        Assert.Equal(-1.3, result.Grid.OriginLongitude, 5);
-        var dataset = result.Dataset;
+        Assert.Equal((2, 3), (result.Grid?.NumRows ?? 0, result.Grid?.NumColumns ?? 0));
+        Assert.Equal(50.1, result.Grid?.OriginLatitude ?? double.NaN, 5);
+        Assert.Equal(-1.3, result.Grid?.OriginLongitude ?? double.NaN, 5);
+        var dataset = result.Gridded();
         Assert.Equal(4, dataset.DataDynamicity);
         Assert.All(dataset.Coverages, c => Assert.Equal((50.1, -1.3, 2, 3), (Math.Round(c.OriginLatitude, 5), Math.Round(c.OriginLongitude, 5), c.NumPointsLatitudinal, c.NumPointsLongitudinal)));
         Assert.Equal(Math.Round(Knots(1, 2, 3), 2), dataset.Coverages[1].Values[0].Speed, 4);
@@ -280,4 +280,11 @@ public sealed class NetCdfCurrentConverterTests : IDisposable
     {
         public override DateTimeOffset GetUtcNow() => now;
     }
+}
+
+/// <summary>The regular-grid dataset of an <see cref="S111ConversionResult"/>.</summary>
+internal static class S111ConversionResultExtensions
+{
+    public static S111Dataset Gridded(this S111ConversionResult result) =>
+        Assert.IsType<S111DatasetData.GriddedCoverage>(result.Dataset).Dataset;
 }

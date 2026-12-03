@@ -29,7 +29,52 @@ month. For package versions and release assets, see
   expected findings with the clause. `s100 s101 convert --to s57` and
   `s100 nis convert` print the S-58 results and add them to `--report`
   ([#1824](https://github.com/philliphoff/EncDotNet.S100/issues/1824)).
-
+- **S-104, S-111 and weather grid extents match the cells.** An S-104 or
+  S-111 grid's extent, and a weather grid's coverage extent, used to run from
+  the origin to one spacing past the last grid point, which left out half a
+  cell on the south and west and reached half a cell too far on the north and
+  east; the catalog's S-104 and S-111 bounds stopped at the grid points. Each grid point stands for the cell around it (S-104 Ed
+  2.0.0 §7.9.1, S-111 Ed 2.0.0 §7.9; GRIB2 and CF values are at the grid
+  points), so the coverage source's native extent, `ReadMetadata`, the
+  catalog's dataset bounds and the S-111 frame used by the S-98 rule that
+  hides model current arrows now run half a spacing outside the outer grid
+  points, as S-102's do. Picks, the MCP `sample` tool and route checks'
+  S-104 and S-111 lookups now find the nearest grid point anywhere in that
+  box; before, `sample` and route checks found nothing in the outer half
+  cells. A weather grid's isolines are framed on the same box as its fills.
+  The new `GridMetadata.CellExtent` and `GridMetadata.GetCellExtent` give the
+  extent for any regular grid, and `CoverageExtent.ToWgs84Bounds` is removed:
+  use `CoverageMetadata.GetGeographicExtent`
+  ([#1849](https://github.com/philliphoff/EncDotNet.S100/issues/1849)).
+- **Curvilinear grids and meshes to S-111.** `s100 s111 convert` also reads
+  currents on a curvilinear grid (2-D latitude and longitude, as ROMS writes)
+  or an unstructured mesh (FVCOM nodes or element centres, or a UGRID
+  `mesh_topology`), and writes them in S-111 data coding format 3
+  (ungeorectified grid) at the model's own points, without interpolation.
+  ROMS `u` and `v` on their staggered points are averaged to the rho points,
+  and velocity along the grid's axes is turned to east and north by the grid
+  `angle`. Terrain-following levels are read only at s = 0, the sea surface,
+  so ROMS `s_rho` and FVCOM `siglay` are still refused. `--bbox` keeps the
+  points inside the box, and the summary says which data coding format was
+  written and why. S-104 Edition 2.0.0 allows only regular grids, so
+  `s100 s104 convert` still refuses curvilinear grids and meshes, and now says
+  why. In the library, `S111UngeorectifiedGridWriter` writes format 3,
+  `NetCdfCurrentGrid` has `Geometry` and `Points`, and
+  `S111ConversionResult.Dataset` is an `S111DatasetData` with an `Encode()`
+  method
+  ([#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
+- **GeoTIFF to S-102.** `s100 s102 convert` reads a single-band GeoTIFF of
+  depths or elevations, with a managed reader and no new dependency: classic
+  TIFF and BigTIFF, strips or tiles, no compression, LZW, Deflate or
+  PackBits, predictors 1 to 3, and float or integer samples with
+  `GDAL_NODATA`. The grid origin is the south-west pixel's centre for both
+  `PixelIsArea` and `PixelIsPoint`. `--positive` is required; the CRS comes
+  from the GeoKeys and is checked against S-102 Table 5-1, and the vertical
+  datum comes from `VerticalCSTypeGeoKey` when it names one S-102 datum, else
+  `--vertical-datum`. JPEG compression, more than one band and rotated grids
+  exit `4`. In the library, `EncDotNet.S100.Datasets.S102.Grids.GeoTiffReader`
+  returns a `GeoTiffGrid`
+  ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
 - **S-102 extents no longer shifted half a cell.** S-102 grid points are
   cell centres, but the reader computed a grid's extent from the origin to
   one spacing past the last point, which put it half a cell north and east

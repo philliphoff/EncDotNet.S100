@@ -61,7 +61,13 @@ description: |
   (`Open`, `OpenFolder`) groups fields, picks levels/runs, records
   `IgnoredFields`. Managed JPEG 2000 under `Internal/Jpeg2000`.
 - **NetCDF** (`Datasets.NetCdf`): `NetCdfFile` (3 and 4) → `CfWeatherReader`
-  → `NetCdfWeatherDataset`.
+  → `NetCdfWeatherDataset`. Model output for S-104/S-111:
+  `NetCdfWaterLevelGrid` (regular grids only) and `NetCdfCurrentGrid`, which
+  finds positions per variable (`CfPoints`: UGRID `mesh`/`location`, else CF
+  `coordinates`, else lat/lon on the variable's dimensions) and reads
+  regular grids, curvilinear grids (ROMS, `angle`, staggered u/v averaged to
+  rho points, `mask_rho`) and meshes (FVCOM nodes or `lonc`/`latc` element
+  centres, UGRID) as `NetCdfGridGeometry` + `Points`.
 - **Vector weather**: `CapReader` → `CapWarningSet` (zones from
   `MarineZoneLayer.Default`, bundled NWS GeoJSON) → `CapStyle`;
   `NhcAdvisoryReader` → `TropicalCycloneAdvisory` (`StormAt`) →
@@ -96,6 +102,10 @@ description: |
    `s100 info`/`identify`).
 
 ## Known pitfalls
+- **Extent:** values are at grid points; `WeatherGrid.Extent` is the cells,
+  half a spacing past the outer points, clamped to ±90° (CF §7.1). Metadata,
+  `NativeExtent`, catalog bounds and portrayal extents all use it, matching
+  the drawn fills and `FindNode` (#1849).
 - **Directions:** wind and waves are "from", currents are "to" (as S-111),
   clockwise from true north. `wind.from_direction = atan2(−u, −v)`,
   `current.to_direction = atan2(u, v)`. Wave arrow adds 180°; barbs mirror
@@ -107,7 +117,14 @@ description: |
   the previous step (differencing), with `Interval` on each step. Template
   4.8 `ValidTime` is the interval **end**.
 - **Grids:** regional grids across the antimeridian are rejected (open
-  question §10.3); curvilinear, Lambert, polar, Gaussian also rejected.
+  question §10.3); curvilinear, Lambert, polar, Gaussian also rejected for
+  weather. Currents (`NetCdfCurrentGrid`) do read curvilinear grids and
+  meshes at their own points, for S-111 DCF 3.
+- **Terrain-following levels:** CF Appendix D puts s = 0 at the free
+  surface; ROMS `s_rho`/FVCOM `siglay` are layer centres below it. Only a
+  level at s = 0 is read (as 0 m); the rest are refused.
+- **FVCOM time:** `time` is float MJD days, which loses minutes near 60000
+  days; real files also carry `Itime`/`Itime2` (integers), not read yet.
 - **CF:** time only in s/min/h/days since, standard/gregorian calendars;
   NetCDF-4 groups, CDF-5, multi-level variables unsupported.
 - **Time is UTC** (GRIB, CF, S-412 `FixedDateRange`, TC `ValidTime`). Except:

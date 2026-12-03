@@ -166,7 +166,10 @@ public sealed class SkillOutputTests
         Assert.Contains("toward which the current\nflows", section.ReplaceLineEndings("\n"));
         Assert.Contains("--u-variable", section);
         Assert.Contains("--depth", section);
-        Assert.Contains("| Convert surface currents on a regular grid in a NetCDF-CF model file to S-111", document);
+        Assert.Contains("| Convert surface currents in a NetCDF-CF model file to S-111", document);
+        Assert.Contains("format 3 (ungeorectified grid) at the model's own points", section.ReplaceLineEndings(" "));
+        Assert.Contains("Nothing is interpolated.", section);
+        Assert.Contains("s = 0", section);
     }
 
     [Fact]
@@ -191,7 +194,7 @@ public sealed class SkillOutputTests
         Assert.Contains("--statistic", section);
         Assert.Contains("The command never guesses a sign, datum or CRS.", section);
         Assert.Contains("nothing is interpolated", section);
-        Assert.Contains("| Convert gridded bathymetry (a single-resolution BAG, an ESRI ASCII grid or XYZ points", document);
+        Assert.Contains("| Convert gridded bathymetry (a single-resolution BAG, a GeoTIFF, an ESRI ASCII grid or XYZ points", document);
     }
 
     private static IEnumerable<(string Path, ICommandInfo Command)> WalkCommands(
