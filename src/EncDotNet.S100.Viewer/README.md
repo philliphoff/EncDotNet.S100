@@ -1010,6 +1010,12 @@ Turn on **Pick Mode** (the cross-hair button on the map toolbar, **View** >
   decimal minutes. The copy button copies it as signed decimal degrees.
 - A hit list of every feature at the point. Select a row to show its details.
 - The selected feature's class, identifier, source dataset and type name.
+  For S-101, the caption under the name ends with the catalogue edition that
+  drew it ("drawn with 2.1.0"), and **Copy identity** includes it. When
+  conversion gave the feature another type, a line says what the chart
+  encodes: "This 2.0.0 chart encodes it as Swept Area." A value the chart's
+  edition has but the drawing edition doesn't is shown muted and in italics,
+  "Value Dredging Area from 2.0.0 isn't in 2.1.0", not left out.
 - Its attributes, decoded. Feature catalogue codes such as `CATPLE` are shown
   by name ("Category of pile"), and enumerated values by their labels. You can
   collapse complex attributes.

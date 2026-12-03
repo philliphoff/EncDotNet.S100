@@ -88,9 +88,19 @@
                                 BorderThickness="1"
                                 Background="{Binding Attribute, Converter={x:Static conv:AttributeColourSwatchConverter.Instance}}"
                                 IsVisible="{Binding Attribute, Converter={x:Static conv:AttributeColourSwatchConverter.Instance}, ConverterParameter=visible}" />
+                        <!-- A value the edition that drew the chart lacks: muted, in italics, not dropped (D10). -->
+                        <TextBlock Grid.Column="1"
+                                   IsVisible="{Binding IsNotInEdition}"
+                                   Text="{Binding ValueText}"
+                                   AutomationProperties.AutomationId="PickReport.Attribute.NotInEdition"
+                                   FontSize="12"
+                                   FontStyle="Italic"
+                                   Opacity="0.6"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap" />
                         <!-- A listed value is a term; a list of them ("red, white") is one term each. -->
                         <views:ReferenceTerm Grid.Column="1"
-                                             IsVisible="{Binding !HasValueList}"
+                                             IsVisible="{Binding ShowsValueTerm}"
                                              Text="{Binding ValueText}"
                                              Key="{Binding ValueKey}"
                                              Value="{Binding ValueCode}"
@@ -1212,6 +1222,13 @@
                                          FontFamily="{StaticResource MonoFontFamily}"
                                          Opacity="0.6"
                                          TextWrapping="Wrap" />
+                    <!-- Conversion to the edition that drew the chart gave the feature another type (D10). -->
+                    <TextBlock Text="{Binding ConvertedTypeNote}"
+                               IsVisible="{Binding HasConvertedTypeNote}"
+                               AutomationProperties.AutomationId="PickReport.ConvertedType"
+                               FontSize="11"
+                               Opacity="0.6"
+                               TextWrapping="Wrap" />
                     <!-- The product defines no portrayal, so these symbols are ours (issue #937). -->
                     <TextBlock Text="{Binding PortrayalNote}"
                                IsVisible="{Binding HasPortrayalNote}"

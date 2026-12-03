@@ -11158,4 +11158,16 @@
     <value>Converted from {0} when it loaded.</value>
     <comment>Dataset inspector, under Drawn with; {0} = chart edition</comment>
   </data>
+  <data name="Pick_DrawnWithCaptionFormat" xml:space="preserve">
+    <value>drawn with {0}</value>
+    <comment>Identity caption segment. {0} is the catalogue edition that drew the feature, e.g. "2.1.0".</comment>
+  </data>
+  <data name="Pick_ConvertedTypeFormat" xml:space="preserve">
+    <value>This {0} chart encodes it as {1}.</value>
+    <comment>{0} is the edition the chart was made for, {1} the feature type's name in that edition, e.g. "Swept Area".</comment>
+  </data>
+  <data name="Pick_ValueNotInEditionFormat" xml:space="preserve">
+    <value>Value {0} from {1} isn't in {2}</value>
+    <comment>{0} is the value as the chart's edition names it, {1} that edition, {2} the edition that drew the chart.</comment>
+  </data>
 </root>
