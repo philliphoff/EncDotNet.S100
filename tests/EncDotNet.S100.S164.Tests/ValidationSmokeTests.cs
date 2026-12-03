@@ -21,7 +21,8 @@ public sealed class ValidationSmokeTests
     /// LockBasin holes in the skin of the earth (101_0001, 101_0002), hazards
     /// with both a sounding and a default clearance depth (101_1229), wrecks
     /// with both a sounding and a category (101_1251), equipment in open
-    /// water (101_1318), display scales outside S-101 Table 3-1 (101_1024),
+    /// water (101_1318), a one-way RecommendedTrack drawn against its
+    /// orientationValue (101_1286), display scales outside S-101 Table 3-1 (101_1024),
     /// spatial records no feature uses (100_0030), and attributes that are
     /// unbound or have unlisted values (100_0004, 100_0005).
     /// The table guards against changes in the checks; a set or rule not
@@ -41,6 +42,7 @@ public sealed class ValidationSmokeTests
         [("Chart1", "S158-101-101_1205")] = 1,
         [("Chart1", "S158-101-101_1229")] = 7,
         [("Chart1", "S158-101-101_1251")] = 1,
+        [("Chart1", "S158-101-101_1286")] = 1,
         [("Chart1", "S158-101-101_1318")] = 6,
         [("Chart1", "S158-101-101_1408")] = 300,
         [("DisplayBase", "S158-100-100_0030")] = 6,

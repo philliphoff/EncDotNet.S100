@@ -104,7 +104,8 @@ public static partial class S101DatasetRules
     /// checks of <see cref="S158Part100Rules.Default"/>, <c>S101-PROJ-PARSE</c>,
     /// the <c>S158-101-*</c> Critical checks in check-id order, then the
     /// <c>S158-101-*</c> Error checks on depths and hazards (S-101 DCEG §11,
-    /// §13) in check-id order.
+    /// §13) and on tracks and routeing measures (DCEG §15), each in check-id
+    /// order.
     /// </summary>
     /// <remarks>
     /// Built on first use: the rules are declared across the partial files of
@@ -118,6 +119,7 @@ public static partial class S101DatasetRules
         ParserDiagnosticPlaceholder,
         .. S158Part101Rules,
         .. S158Part101DepthErrorRules,
+        .. S158Part101RouteErrorRules,
     ]));
 
     /// <summary>

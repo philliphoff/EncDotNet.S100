@@ -2403,8 +2403,8 @@ A GeoTIFF is read with the library's own reader, without GDAL:
 - NaN and the `GDAL_NODATA` value become the fill value. A GDAL scale and
   offset are applied, and values in feet or US survey feet
   (`VerticalUnitsGeoKey` 9002 or 9003) are converted to metres. The issue
-  date is `--issue-date`, else today (UTC), and the uncertainty is the fill
-  value.
+  date is `--issue-date`, else today (UTC). The uncertainty is the fill
+  value unless `--uncertainty-band` names a band of uncertainties.
 
 The reader takes classic TIFF and BigTIFF in either byte order, strips or
 tiles, no compression, LZW, Deflate or PackBits, predictors 1 to 3, and
@@ -2430,6 +2430,29 @@ scale, offset, unit type and description are used; `GDAL_NODATA` applies to
 every band. For a file with more than one band, the summary's `Source:` line
 names the band, such as `band 2 of 3 (depth)`.
 
+`--uncertainty-band` names a second band whose values are written as the
+S-102 uncertainty of each cell, in metres (S-102 Edition 3.0.0 §4.4.2.1,
+Table 10-3), such as the uncertainty band of a GeoTIFF exported from a BAG:
+
+- The band has its own GDAL scale, offset and unit type, and values in feet
+  or US survey feet are converted to metres as depths are.
+- `--positive` doesn't apply: an uncertainty isn't negated.
+- NaN and the `GDAL_NODATA` value have no uncertainty and become the fill
+  value, as does every cell without a depth.
+- S-102 uncertainties are positive. A negative uncertainty in a cell that
+  would be written stops the command with exit code `2` before anything is
+  written, naming the band, the number of cells and the first one. Check that
+  the option names the uncertainty band and that its scale and offset are
+  right.
+- A band the file doesn't have, or the band of depths (`--band`, or band 1
+  of a single-band file), stops the command with exit code `2`. On a file
+  with more than one band, `--band` is still required (exit code `4`).
+
+Both bands are read in one pass when the bands are interleaved; for a
+planar file each band's strips or tiles are read in turn. The summary's
+`Uncertainty:` line names the band, its description, its sample type and
+any unit conversion, and counts the cells with an uncertainty.
+
 | Option | Default | Description |
 |---|---|---|
 | `-o`, `--output <path>` | required | The S-102 HDF5 file to write. |
@@ -2441,6 +2464,7 @@ names the band, such as `band 2 of 3 (depth)`.
 | `--cell-size <size>` | grid as it is | Bins XYZ points into square cells this size, in the CRS's units. Required when the points aren't on a grid. Refused for a BAG, a GeoTIFF or an ESRI ASCII grid. |
 | `--statistic <name>` | `shoalest` | The depth of a binned cell: `shoalest`, `mean` or `deepest`. Needs `--cell-size`. |
 | `--band <n>` | the only band | The GeoTIFF band to read, numbered from 1 as GDAL numbers them. Required for a GeoTIFF with more than one band. Refused for a BAG, an ESRI ASCII grid or an XYZ file. |
+| `--uncertainty-band <n>` | none | The GeoTIFF band of uncertainties, numbered from 1, written as the S-102 uncertainty in metres. Not the `--band`; not negated by `--positive`; a negative value is refused. Refused for a BAG, an ESRI ASCII grid or an XYZ file. |
 | `--debug` | off | Prints a full stack trace on error. |
 
 ```bash
@@ -2450,6 +2474,7 @@ s100 s102 convert --horizontal-crs 32618 --bbox -75.6,38.9,-75.5,39.0 -o 102US00
 s100 s102 convert --positive up --vertical-datum 12 --horizontal-crs 32618 -o 102US00GRID.h5 grid.asc
 s100 s102 convert --positive up --vertical-datum MLLW -o 102US00GRID.h5 survey.tif
 s100 s102 convert --positive up --vertical-datum MLLW --band 1 -o 102US00GRID.h5 elevation-uncertainty.tif
+s100 s102 convert --positive up --vertical-datum MLLW --band 1 --uncertainty-band 2 -o 102US00GRID.h5 elevation-uncertainty.tif
 s100 s102 convert --positive down --vertical-datum MLLW --horizontal-crs 32618 --cell-size 4 -o 102US00SNDG.h5 soundings.xyz
 s100 s102 convert --positive down --vertical-datum MLLW --horizontal-crs 4326 --cell-size 0.0001 --statistic mean -o 102US00SNDG.h5 soundings.xyz
 ```
@@ -2480,8 +2505,10 @@ The command exits `2` for a missing CRS or datum, a CRS that S-102 doesn't
 allow, a box outside the grid or an S-102 file as input, and for a missing or
 refused `--positive` or `--cell-size`, scattered points without
 `--cell-size`, or a cell size that gives too many cells, a
-`--positive` that contradicts a GeoTIFF's vertical CRS, or a `--band` the
-GeoTIFF doesn't have or given for another format; `4` for an
+`--positive` that contradicts a GeoTIFF's vertical CRS, a `--band` or
+`--uncertainty-band` the GeoTIFF doesn't have or given for another format,
+an `--uncertainty-band` that is the band of depths, or a negative
+uncertainty; `4` for an
 unsupported format, a variable-resolution BAG, a GeoTIFF with more than one
 band and no `--band`, or a GeoTIFF feature the reader doesn't support; and `5` for a BAG whose metadata or layers are
 missing or don't agree, or a malformed ESRI ASCII grid, XYZ file or GeoTIFF. Check the output with `validate` and look
