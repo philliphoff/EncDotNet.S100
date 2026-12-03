@@ -218,43 +218,6 @@ other extension writes PNG, unless you set `--format`.
 
 ### Render options
 
-A GeoTIFF is read with the library's own reader, without GDAL:
-
-- `--positive up` or `--positive down` is required: the command doesn't
-  take the sign from the file. If `VerticalCSTypeGeoKey` is an EPSG depth
-  CRS (axis down) or height CRS (axis up) that contradicts `--positive`, the
-  command stops with exit code `2`.
-- The horizontal CRS comes from `ProjectedCSTypeGeoKey` or
-  `GeographicTypeGeoKey`. Otherwise, or for a user-defined CRS,
-  `--horizontal-crs` is required.
-- The vertical datum comes from `VerticalCSTypeGeoKey` when it is an EPSG
-  tidal-datum CRS naming one S-102 datum: 5714 and 5715 (MSL), 5861 (LAT),
-  5862 (LLWLT), 5863 (ISLW), 5864 (MLLWS), 5865 (MLWS), 5866 (MLLW), 5867
-  (MLW), 5868 (MHW), 5869 (MHHW), 5870 (MHWS), 5871 (HHWLT) or 5872 (HAT).
-  Otherwise `--vertical-datum` is required. The option overrides the file.
-- The grid origin is the south-west pixel's centre. With
-  `GTRasterTypeGeoKey` `PixelIsArea` (the default), the tie point is a pixel's
-  outer corner, so the centre is half a pixel in; with `PixelIsPoint`, the
-  tie point is the centre. For 2 m pixels, 3 rows and a tie point at (0, 0)
-  → (500000, 4500000), the origin is (500001, 4499995) for `PixelIsArea` and
-  (500000, 4499996) for `PixelIsPoint`. The summary prints the raster type
-  and the origin.
-- NaN and the `GDAL_NODATA` value become the fill value. A GDAL scale and
-  offset are applied, and values in feet or US survey feet
-  (`VerticalUnitsGeoKey` 9002 or 9003) are converted to metres. The issue
-  date is `--issue-date`, else today (UTC), and the uncertainty is the fill
-  value.
-
-The reader takes classic TIFF and BigTIFF in either byte order, strips or
-tiles, no compression, LZW, Deflate or PackBits, predictors 1 to 3, and
-float16, float32, float64 or 8-, 16- or 32-bit integer samples. It reads one
-strip or tile at a time, so memory is the grid plus one block. It stops with
-exit code `4` for JPEG and other compressions, more than one band, a
-ModelTransformation that rotates or shears the grid, ground control points
-or a geocentric CRS, and with exit code `5` for a corrupt TIFF or one
-without georeferencing. Convert those with GDAL first, for example
-`gdal_translate -b 1 -co COMPRESS=DEFLATE` or `gdalwarp`.
-
 | Option | Default | Description |
 |---|---|---|
 | `--layer <path>` | none | Adds a dataset as a composite layer. Repeat it for each dataset. |
@@ -2322,7 +2285,7 @@ s100 s102 convert -o <output.h5> <source> [options]
 
 `s102 convert` reads bathymetry and writes it as an S-102 Edition 3.0.0
 dataset with one bathymetry coverage. It reads a single-resolution BAG
-(Bathymetric Attributed Grid), a single-band GeoTIFF, an ESRI ASCII grid or
+(Bathymetric Attributed Grid), one band of a GeoTIFF, an ESRI ASCII grid or
 an XYZ file of gridded or scattered points. It recognises the format by its
 content: a BAG is an HDF5 file with a `/BAG_root` group, a GeoTIFF starts
 with the TIFF or BigTIFF magic bytes, an ESRI ASCII grid starts with a header
@@ -2399,6 +2362,57 @@ that would make more than 268,435,456 cells is refused. The command reads
 the file twice and keeps only the grid in memory, so a file of millions of
 points needs no more memory than its grid.
 
+A GeoTIFF is read with the library's own reader, without GDAL:
+
+- `--positive up` or `--positive down` is required: the command doesn't
+  take the sign from the file. If `VerticalCSTypeGeoKey` is an EPSG depth
+  CRS (axis down) or height CRS (axis up) that contradicts `--positive`, the
+  command stops with exit code `2`.
+- The horizontal CRS comes from `ProjectedCSTypeGeoKey` or
+  `GeographicTypeGeoKey`. Otherwise, or for a user-defined CRS,
+  `--horizontal-crs` is required.
+- The vertical datum comes from `VerticalCSTypeGeoKey` when it is an EPSG
+  tidal-datum CRS naming one S-102 datum: 5714 and 5715 (MSL), 5861 (LAT),
+  5862 (LLWLT), 5863 (ISLW), 5864 (MLLWS), 5865 (MLWS), 5866 (MLLW), 5867
+  (MLW), 5868 (MHW), 5869 (MHHW), 5870 (MHWS), 5871 (HHWLT) or 5872 (HAT).
+  Otherwise `--vertical-datum` is required. The option overrides the file.
+- The grid origin is the south-west pixel's centre. With
+  `GTRasterTypeGeoKey` `PixelIsArea` (the default), the tie point is a pixel's
+  outer corner, so the centre is half a pixel in; with `PixelIsPoint`, the
+  tie point is the centre. For 2 m pixels, 3 rows and a tie point at (0, 0)
+  → (500000, 4500000), the origin is (500001, 4499995) for `PixelIsArea` and
+  (500000, 4499996) for `PixelIsPoint`. The summary prints the raster type
+  and the origin.
+- NaN and the `GDAL_NODATA` value become the fill value. A GDAL scale and
+  offset are applied, and values in feet or US survey feet
+  (`VerticalUnitsGeoKey` 9002 or 9003) are converted to metres. The issue
+  date is `--issue-date`, else today (UTC), and the uncertainty is the fill
+  value.
+
+The reader takes classic TIFF and BigTIFF in either byte order, strips or
+tiles, no compression, LZW, Deflate or PackBits, predictors 1 to 3, and
+float16, float32, float64 or 8-, 16- or 32-bit integer samples. It reads one
+strip or tile at a time, so memory is the grid plus one block. It stops with
+exit code `4` for JPEG and other compressions, a ModelTransformation that
+rotates or shears the grid, ground control points or a geocentric CRS, and
+with exit code `5` for a corrupt TIFF or one without georeferencing. Convert
+those with GDAL first, for example `gdal_translate -co COMPRESS=DEFLATE` or
+`gdalwarp`.
+
+A GeoTIFF with more than one band (samples per pixel) needs `--band`, which
+numbers the bands from 1 as GDAL does: `--band 2` reads the band that
+`gdal_translate -b 2` would extract. Without it the command stops with exit
+code `4` and says how many bands the file has; a band the file doesn't have
+stops it with exit code `2`. The bands can be interleaved in each pixel
+(`PlanarConfiguration` 1) or stored one plane per band (2), with any of the
+compressions and predictors above. Only the chosen band's sample type has to
+be one of those listed, so an 8-bit alpha band (`ExtraSamples`) next to a
+float32 depth band is fine; interleaved bands must each be a whole number of
+bytes, and the same size when a predictor is used. The chosen band's GDAL
+scale, offset, unit type and description are used; `GDAL_NODATA` applies to
+every band. For a file with more than one band, the summary's `Source:` line
+names the band, such as `band 2 of 3 (depth)`.
+
 | Option | Default | Description |
 |---|---|---|
 | `-o`, `--output <path>` | required | The S-102 HDF5 file to write. |
@@ -2409,6 +2423,7 @@ points needs no more memory than its grid.
 | `--positive <up\|down>` | required for GeoTIFF, ASCII and XYZ | Whether the values are elevations (`up`, negated to a depth) or depths (`down`). Refused for a BAG. |
 | `--cell-size <size>` | grid as it is | Bins XYZ points into square cells this size, in the CRS's units. Required when the points aren't on a grid. Refused for a BAG, a GeoTIFF or an ESRI ASCII grid. |
 | `--statistic <name>` | `shoalest` | The depth of a binned cell: `shoalest`, `mean` or `deepest`. Needs `--cell-size`. |
+| `--band <n>` | the only band | The GeoTIFF band to read, numbered from 1 as GDAL numbers them. Required for a GeoTIFF with more than one band. Refused for a BAG, an ESRI ASCII grid or an XYZ file. |
 | `--debug` | off | Prints a full stack trace on error. |
 
 ```bash
@@ -2417,6 +2432,7 @@ s100 s102 convert --vertical-datum 12 -o 102US00SURVEY.h5 survey.bag
 s100 s102 convert --horizontal-crs 32618 --bbox -75.6,38.9,-75.5,39.0 -o 102US00SURVEY.h5 survey.bag
 s100 s102 convert --positive up --vertical-datum 12 --horizontal-crs 32618 -o 102US00GRID.h5 grid.asc
 s100 s102 convert --positive up --vertical-datum MLLW -o 102US00GRID.h5 survey.tif
+s100 s102 convert --positive up --vertical-datum MLLW --band 1 -o 102US00GRID.h5 elevation-uncertainty.tif
 s100 s102 convert --positive down --vertical-datum MLLW --horizontal-crs 32618 --cell-size 4 -o 102US00SNDG.h5 soundings.xyz
 s100 s102 convert --positive down --vertical-datum MLLW --horizontal-crs 4326 --cell-size 0.0001 --statistic mean -o 102US00SNDG.h5 soundings.xyz
 ```
@@ -2446,10 +2462,11 @@ before relabelling it.
 The command exits `2` for a missing CRS or datum, a CRS that S-102 doesn't
 allow, a box outside the grid or an S-102 file as input, and for a missing or
 refused `--positive` or `--cell-size`, scattered points without
-`--cell-size`, or a cell size that gives too many cells, or a
-`--positive` that contradicts a GeoTIFF's vertical CRS; `4` for an
-unsupported format, a variable-resolution BAG or a GeoTIFF feature the
-reader doesn't support; and `5` for a BAG whose metadata or layers are
+`--cell-size`, or a cell size that gives too many cells, a
+`--positive` that contradicts a GeoTIFF's vertical CRS, or a `--band` the
+GeoTIFF doesn't have or given for another format; `4` for an
+unsupported format, a variable-resolution BAG, a GeoTIFF with more than one
+band and no `--band`, or a GeoTIFF feature the reader doesn't support; and `5` for a BAG whose metadata or layers are
 missing or don't agree, or a malformed ESRI ASCII grid, XYZ file or GeoTIFF. Check the output with `validate` and look
 at it with `render`.
 

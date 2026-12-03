@@ -8,8 +8,9 @@ namespace EncDotNet.S100.TestSupport;
 /// Writes small synthetic GeoTIFFs for the GeoTIFF reader and
 /// <c>s100 s102 convert</c> tests: classic TIFF or BigTIFF, either byte
 /// order, strips or tiles, no compression, LZW, Deflate or PackBits,
-/// predictors 1 to 3, integer or floating-point samples, and the GeoTIFF
-/// tags and GeoKeys the reader uses.
+/// predictors 1 to 3, integer or floating-point samples, one or more bands
+/// interleaved (chunky) or planar, and the GeoTIFF tags and GeoKeys the
+/// reader uses.
 /// </summary>
 public static class TiffFixtures
 {
@@ -57,6 +58,24 @@ public static class TiffFixtures
 
         public int SamplesPerPixel { get; init; } = 1;
 
+        /// <summary>
+        /// Each band's values, Width × Height each, for a file of
+        /// <see cref="SamplesPerPixel"/> bands; null writes <see cref="Values"/> in every band.
+        /// </summary>
+        public double[][]? Bands { get; init; }
+
+        /// <summary>Each band's sample type; null writes <see cref="Type"/> in every band.</summary>
+        public SampleType[]? BandTypes { get; init; }
+
+        /// <summary>PlanarConfiguration: 1 interleaves the bands in each pixel (chunky), 2 stores one plane per band.</summary>
+        public int PlanarConfiguration { get; init; } = 1;
+
+        /// <summary>SampleFormat values written in place of the band types' own, for refusal tests.</summary>
+        public int[]? SampleFormats { get; init; }
+
+        /// <summary>ExtraSamples values (tag 338), such as [2] for one unassociated alpha band; null leaves it out.</summary>
+        public int[]? ExtraSamples { get; init; }
+
         public double[]? PixelScale { get; init; } = [2, 2, 0];
 
         public double[]? Tiepoint { get; init; } = [0, 0, 0, 500_000, 4_500_000, 0];
@@ -102,53 +121,64 @@ public static class TiffFixtures
     /// <summary>Encodes <paramref name="tiff"/>.</summary>
     internal static byte[] Write(GeoTiff tiff)
     {
-        int bytes = Size(tiff.Type);
         bool tiled = tiff.TileWidth is not null;
         int blockWidth = tiff.TileWidth ?? tiff.Width;
         int blockHeight = tiled ? tiff.TileHeight ?? tiff.TileWidth ?? 16 : tiff.RowsPerStrip;
         int across = (tiff.Width + blockWidth - 1) / blockWidth;
         int down = (tiff.Height + blockHeight - 1) / blockHeight;
         int spp = tiff.SamplesPerPixel;
+        var types = tiff.BandTypes ?? Enumerable.Repeat(tiff.Type, spp).ToArray();
+        bool planar = tiff.PlanarConfiguration == 2;
 
+        // Planar data has one set of blocks per band, the first band's first.
         var blocks = new List<byte[]>();
-        for (int by = 0; by < down; by++)
+        for (int plane = 0; plane < (planar ? spp : 1); plane++)
         {
-            for (int bx = 0; bx < across; bx++)
+            int[] bands = planar ? [plane] : [.. Enumerable.Range(0, spp)];
+            int pixelBytes = bands.Sum(b => Size(types[b]));
+            for (int by = 0; by < down; by++)
             {
-                int rows = tiled ? blockHeight : Math.Min(blockHeight, tiff.Height - (by * blockHeight));
-                int rowBytes = blockWidth * bytes * spp;
-                var raw = new byte[rows * rowBytes];
-                for (int r = 0; r < rows; r++)
+                for (int bx = 0; bx < across; bx++)
                 {
-                    var row = raw.AsSpan(r * rowBytes, rowBytes);
-                    for (int c = 0; c < blockWidth; c++)
+                    int rows = tiled ? blockHeight : Math.Min(blockHeight, tiff.Height - (by * blockHeight));
+                    int rowBytes = blockWidth * pixelBytes;
+                    var raw = new byte[rows * rowBytes];
+                    for (int r = 0; r < rows; r++)
                     {
-                        int y = (by * blockHeight) + r;
-                        int x = (bx * blockWidth) + c;
-                        double value = y < tiff.Height && x < tiff.Width ? tiff.Values[(y * tiff.Width) + x] : 0;
-                        for (int s = 0; s < spp; s++)
+                        var row = raw.AsSpan(r * rowBytes, rowBytes);
+                        for (int c = 0; c < blockWidth; c++)
                         {
-                            WriteSample(row[(((c * spp) + s) * bytes)..], tiff.Type, value, tiff.Predictor == 3 || tiff.BigEndian);
+                            int y = (by * blockHeight) + r;
+                            int x = (bx * blockWidth) + c;
+                            int offset = c * pixelBytes;
+                            foreach (int band in bands)
+                            {
+                                var source = tiff.Bands?[band] ?? tiff.Values;
+                                double value = y < tiff.Height && x < tiff.Width ? source[(y * tiff.Width) + x] : 0;
+                                WriteSample(row[offset..], types[band], value, tiff.Predictor == 3 || tiff.BigEndian);
+                                offset += Size(types[band]);
+                            }
+                        }
+
+                        // In chunky data a sample is differenced against the same sample of the pixel before.
+                        if (tiff.Predictor == 2)
+                        {
+                            ApplyHorizontalPredictor(row, Size(types[bands[0]]), bands.Length, tiff.BigEndian);
+                        }
+                        else if (tiff.Predictor == 3)
+                        {
+                            ApplyFloatingPointPredictor(row, Size(types[bands[0]]), bands.Length);
                         }
                     }
 
-                    if (tiff.Predictor == 2)
+                    blocks.Add(tiff.Compression switch
                     {
-                        ApplyHorizontalPredictor(row, bytes, tiff.BigEndian);
-                    }
-                    else if (tiff.Predictor == 3)
-                    {
-                        ApplyFloatingPointPredictor(row, bytes);
-                    }
+                        5 => Lzw(raw),
+                        8 or 32946 => Deflate(raw),
+                        32773 => PackBits(raw),
+                        _ => raw,
+                    });
                 }
-
-                blocks.Add(tiff.Compression switch
-                {
-                    5 => Lzw(raw),
-                    8 or 32946 => Deflate(raw),
-                    32773 => PackBits(raw),
-                    _ => raw,
-                });
             }
         }
 
@@ -167,17 +197,22 @@ public static class TiffFixtures
 
         Long(256, tiff.DeclaredWidth ?? tiff.Width);
         Long(257, tiff.DeclaredHeight ?? tiff.Height);
-        Short(258, Enumerable.Repeat(bytes * 8, spp).ToArray());
+        Short(258, types.Select(t => Size(t) * 8).ToArray());
         Short(259, tiff.Compression);
         Short(262, 1);
         Short(277, spp);
-        Short(284, 1);
+        Short(284, tiff.PlanarConfiguration);
         if (tiff.Predictor != 1)
         {
             Short(317, tiff.Predictor);
         }
 
-        Short(339, Enumerable.Repeat(Format(tiff.Type), spp).ToArray());
+        if (tiff.ExtraSamples is { } extra)
+        {
+            Short(338, extra);
+        }
+
+        Short(339, tiff.SampleFormats ?? types.Select(Format).ToArray());
 
         // Offsets are filled in once the layout is known; reserve the fields now.
         var placeholder = new long[blocks.Count];
@@ -478,32 +513,36 @@ public static class TiffFixtures
         return [.. output];
     }
 
-    private static void ApplyHorizontalPredictor(Span<byte> row, int bytes, bool bigEndian)
+    // TIFF 6.0 §14; stride is the samples per pixel in the row.
+    private static void ApplyHorizontalPredictor(Span<byte> row, int bytes, int stride, bool bigEndian)
     {
         int samples = row.Length / bytes;
         var e = new Encoder(bigEndian);
-        for (int i = samples - 1; i > 0; i--)
+        for (int i = samples - 1; i >= stride; i--)
         {
+            int j = i - stride;
             switch (bytes)
             {
                 case 1:
-                    row[i] -= row[i - 1];
+                    row[i] -= row[j];
                     break;
                 case 2:
-                    e.Put16(row[(i * 2)..], (ushort)(e.Get16(row[(i * 2)..]) - e.Get16(row[((i - 1) * 2)..])));
+                    e.Put16(row[(i * 2)..], (ushort)(e.Get16(row[(i * 2)..]) - e.Get16(row[(j * 2)..])));
                     break;
                 case 4:
-                    e.Put32(row[(i * 4)..], (uint)(e.Get32(row[(i * 4)..]) - e.Get32(row[((i - 1) * 4)..])));
+                    e.Put32(row[(i * 4)..], (uint)(e.Get32(row[(i * 4)..]) - e.Get32(row[(j * 4)..])));
                     break;
                 default:
-                    e.Put64(row[(i * 8)..], (long)(e.Get64(row[(i * 8)..]) - e.Get64(row[((i - 1) * 8)..])));
+                    e.Put64(row[(i * 8)..], (long)(e.Get64(row[(i * 8)..]) - e.Get64(row[(j * 8)..])));
                     break;
             }
         }
     }
 
-    // Samples arrive big-endian; split into byte planes, most significant first, then difference.
-    private static void ApplyFloatingPointPredictor(Span<byte> row, int bytes)
+    // TIFF Technical Note 3, as libtiff's fpDiff: samples arrive big-endian; split
+    // the row's samples into byte planes, most significant first, then difference
+    // each byte against the one stride (samples per pixel) bytes before it.
+    private static void ApplyFloatingPointPredictor(Span<byte> row, int bytes, int stride)
     {
         int samples = row.Length / bytes;
         var copy = row.ToArray();
@@ -515,9 +554,9 @@ public static class TiffFixtures
             }
         }
 
-        for (int i = row.Length - 1; i > 0; i--)
+        for (int i = row.Length - 1; i >= stride; i--)
         {
-            row[i] -= row[i - 1];
+            row[i] -= row[i - stride];
         }
     }
 

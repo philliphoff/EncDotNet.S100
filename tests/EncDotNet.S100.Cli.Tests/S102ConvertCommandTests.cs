@@ -207,6 +207,18 @@ public sealed class S102ConvertCommandTests : IDisposable
     }
 
     [Fact]
+    public void Bag_RefusesBand()
+    {
+        var output = Output();
+
+        var (exit, stdout) = Run(["s102", "convert", "--band", "1", "-o", output, WriteBag(new BagFixtures.Bag { HorizontalCode = BagFixtures.Wgs84Utm18Wkt })]);
+
+        Assert.Equal(2, exit);
+        Assert.Contains("--band applies only to a GeoTIFF; the source is a BAG.", stdout);
+        Assert.False(File.Exists(output));
+    }
+
+    [Fact]
     public void UnknownVerticalDatum_NeedsTheOption()
     {
         var source = WriteBag(new BagFixtures.Bag

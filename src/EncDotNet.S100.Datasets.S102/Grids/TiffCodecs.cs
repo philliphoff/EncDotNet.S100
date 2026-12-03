@@ -69,25 +69,33 @@ internal static class TiffCodecs
     /// <summary>
     /// Undoes horizontal differencing (predictor 2) on one row in place:
     /// each sample, as an unsigned integer in the file's byte order, is the
-    /// difference from the one before (TIFF 6.0 §14). libtiff applies it to
-    /// the bits of any 8-, 16-, 32- or 64-bit sample, floating point too.
+    /// difference from the same sample of the pixel before (TIFF 6.0 §14).
+    /// libtiff applies it to the bits of any 8-, 16-, 32- or 64-bit sample,
+    /// floating point too.
     /// </summary>
-    public static void UndoHorizontalPredictor(Span<byte> row, int bytesPerSample, bool bigEndian)
+    /// <param name="row">One row of one block.</param>
+    /// <param name="bytesPerSample">1, 2, 4 or 8.</param>
+    /// <param name="stride">
+    /// The samples per pixel in the row: <c>SamplesPerPixel</c> for chunky
+    /// data (PlanarConfiguration 1), 1 for one plane of planar data (2).
+    /// </param>
+    /// <param name="bigEndian">Whether the file is big-endian.</param>
+    public static void UndoHorizontalPredictor(Span<byte> row, int bytesPerSample, int stride, bool bigEndian)
     {
         int samples = row.Length / bytesPerSample;
         switch (bytesPerSample)
         {
             case 1:
-                for (int i = 1; i < samples; i++)
+                for (int i = stride; i < samples; i++)
                 {
-                    row[i] += row[i - 1];
+                    row[i] += row[i - stride];
                 }
 
                 break;
             case 2:
-                for (int i = 1; i < samples; i++)
+                for (int i = stride; i < samples; i++)
                 {
-                    ushort value = (ushort)(TiffImage.U16(row[(i * 2)..], bigEndian) + TiffImage.U16(row[((i - 1) * 2)..], bigEndian));
+                    ushort value = (ushort)(TiffImage.U16(row[(i * 2)..], bigEndian) + TiffImage.U16(row[((i - stride) * 2)..], bigEndian));
                     if (bigEndian)
                     {
                         BinaryPrimitives.WriteUInt16BigEndian(row[(i * 2)..], value);
@@ -100,9 +108,9 @@ internal static class TiffCodecs
 
                 break;
             case 4:
-                for (int i = 1; i < samples; i++)
+                for (int i = stride; i < samples; i++)
                 {
-                    uint value = TiffImage.U32(row[(i * 4)..], bigEndian) + TiffImage.U32(row[((i - 1) * 4)..], bigEndian);
+                    uint value = TiffImage.U32(row[(i * 4)..], bigEndian) + TiffImage.U32(row[((i - stride) * 4)..], bigEndian);
                     if (bigEndian)
                     {
                         BinaryPrimitives.WriteUInt32BigEndian(row[(i * 4)..], value);
@@ -115,9 +123,9 @@ internal static class TiffCodecs
 
                 break;
             case 8:
-                for (int i = 1; i < samples; i++)
+                for (int i = stride; i < samples; i++)
                 {
-                    ulong value = TiffImage.U64(row[(i * 8)..], bigEndian) + TiffImage.U64(row[((i - 1) * 8)..], bigEndian);
+                    ulong value = TiffImage.U64(row[(i * 8)..], bigEndian) + TiffImage.U64(row[((i - stride) * 8)..], bigEndian);
                     if (bigEndian)
                     {
                         BinaryPrimitives.WriteUInt64BigEndian(row[(i * 8)..], value);
@@ -136,19 +144,27 @@ internal static class TiffCodecs
 
     /// <summary>
     /// Undoes the floating-point predictor (predictor 3, Adobe Photoshop TIFF
-    /// Technical Note 3) on one row in place. The row holds each sample's
-    /// most significant bytes first, then the next bytes, and so on, with
-    /// each byte the difference from the one before. Afterwards every sample
-    /// is big-endian, whatever the file's byte order.
+    /// Technical Note 3) on one row in place. The row's samples, in pixel
+    /// order (every sample of a chunky pixel in turn), are split into byte
+    /// planes: each sample's most significant byte first, then the next
+    /// bytes, and so on. Each byte is the difference from the byte
+    /// <paramref name="stride"/> places before it, so in chunky data a byte
+    /// is differenced against the same sample of the previous pixel, as
+    /// libtiff's <c>fpAcc</c> does. Afterwards every sample is big-endian,
+    /// whatever the file's byte order.
     /// </summary>
     /// <param name="row">One row of one block.</param>
     /// <param name="bytesPerSample">2, 4 or 8.</param>
+    /// <param name="stride">
+    /// The samples per pixel in the row: <c>SamplesPerPixel</c> for chunky
+    /// data (PlanarConfiguration 1), 1 for one plane of planar data (2).
+    /// </param>
     /// <param name="scratch">A buffer at least as long as <paramref name="row"/>.</param>
-    public static void UndoFloatingPointPredictor(Span<byte> row, int bytesPerSample, Span<byte> scratch)
+    public static void UndoFloatingPointPredictor(Span<byte> row, int bytesPerSample, int stride, Span<byte> scratch)
     {
-        for (int i = 1; i < row.Length; i++)
+        for (int i = stride; i < row.Length; i++)
         {
-            row[i] += row[i - 1];
+            row[i] += row[i - stride];
         }
 
         int samples = row.Length / bytesPerSample;
