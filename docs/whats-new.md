@@ -12,6 +12,13 @@ month. For package versions and release assets, see
   its own HDF5 code, then applies producer quirks such as a missing vertical
   datum to the encoded file
   ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
+- **`Hdf5WriteGroup.RemoveGroup` and `RenameGroup`.** An HDF5 tree being
+  built can now drop a child group and rename one in place. The test
+  scenario generator now writes its S-104 and S-111 grids and station series
+  with the public `S104GriddedWriter`, `S104StationSeriesWriter`,
+  `S111GriddedWriter` and `S111StationSeriesWriter`, then takes the steps in
+  a record gap out of the encoded S-104 grid and renumbers the rest
+  ([#1846](https://github.com/philliphoff/EncDotNet.S100/issues/1846)).
 - **S-158:101 update, exchange-set and encoding checks.** 17 more
   S-158:101 Critical checks (69 of 71 now): an update against its base cell
   (limits, update number, reference date), a base cell against its exchange
