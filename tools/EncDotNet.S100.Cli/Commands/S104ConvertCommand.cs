@@ -9,7 +9,7 @@ using Spectre.Console.Cli;
 namespace EncDotNet.S100.Cli.Commands;
 
 /// <summary>
-/// <c>s100 s104 convert &lt;file.nc&gt; -o &lt;out.h5&gt; --vertical-datum &lt;code&gt;</c>:
+/// <c>s100 s104 convert &lt;file.nc&gt; -o &lt;out.h5&gt; --vertical-datum &lt;code&gt; [--datum-offset &lt;metres&gt;]</c>:
 /// converts water level on a regular latitude/longitude grid in a NetCDF-CF
 /// model file to an S-104 Edition 2.0.0 regular-grid dataset (data coding
 /// format 2). With <c>--regrid --cell-size</c>, water level on a curvilinear
@@ -21,12 +21,16 @@ namespace EncDotNet.S100.Cli.Commands;
 /// <see cref="NetCdfWaterLevelConverter"/> picks the times and nodes, the
 /// issue time and the metadata and derives the trends, and
 /// <see cref="S104GriddedWriter"/> encodes the result. The command names its
-/// own options in the converter's errors. The heights are written as the file gives them, in metres; the
-/// vertical datum is the user's statement of what they're relative to.
+/// own options in the converter's errors. The heights are written in metres as
+/// the file gives them, plus <c>--datum-offset</c> when given (the height of the
+/// file's datum above <c>--vertical-datum</c>); the vertical datum is the user's
+/// statement of what the written heights are relative to.
 /// </para>
 /// <para>
 /// Exit codes: 0 written; 2 bad input (not NetCDF, no water level variable,
-/// uneven times, nothing selected, <c>--regrid</c> without <c>--cell-size</c>,
+/// uneven times, nothing selected, a <c>--datum-offset</c> that isn't a finite
+/// number of metres or is over
+/// <see cref="S104ConversionOptions.MaxDatumOffset"/> either way, <c>--regrid</c> without <c>--cell-size</c>,
 /// <c>--cell-size</c> without <c>--regrid</c>, <c>--regrid</c> on a regular
 /// grid or a cell size too small for the area); 4 a grid or variable this
 /// reader doesn't support (curvilinear or unstructured without
@@ -46,6 +50,22 @@ internal sealed class S104ConvertCommand : Command<S104ConvertCommandSettings>
             return Fail("Error", "--regrid needs --cell-size <DEGREES>, the size of the regular grid's cells in degrees (for example --regrid --cell-size 0.01).", 2);
         }
 
+        double datumOffset = 0;
+        if (settings.DatumOffset is { } offsetText)
+        {
+            if (!S104ConvertCommandSettings.TryParseDatumOffset(offsetText, out datumOffset) || !double.IsFinite(datumOffset))
+            {
+                return Fail("Error", $"--datum-offset '{offsetText}' isn't a finite number of metres, such as 1.2 or -0.35.", 2);
+            }
+
+            if (Math.Abs(datumOffset) > S104ConversionOptions.MaxDatumOffset)
+            {
+                return Fail("Error", string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"--datum-offset {offsetText} is over {S104ConversionOptions.MaxDatumOffset:0} m either way. It's in metres: the height of the file's datum above --vertical-datum, a few metres at most at sea. Check the units (not centimetres or feet) and the sign."), 2);
+            }
+        }
+
         try
         {
             using var grid = NetCdfWaterLevelGrid.Open(settings.InputPath, new NetCdfWaterLevelGridOptions
@@ -62,6 +82,7 @@ internal sealed class S104ConvertCommand : Command<S104ConvertCommandSettings>
             var options = new S104ConversionOptions
             {
                 VerticalDatum = settings.VerticalDatumCode,
+                DatumOffset = datumOffset,
                 DataDynamicity = settings.DataDynamicity,
                 TrendThreshold = settings.TrendThreshold,
                 From = settings.FromUtc,
@@ -99,8 +120,7 @@ internal sealed class S104ConvertCommand : Command<S104ConvertCommandSettings>
                     $"Regridded linearly from the model's {(grid.Geometry == NetCdfGridGeometry.Curvilinear ? "curvilinear grid (bilinear within its cells)" : "mesh (barycentric within its triangles)")} to {settings.CellSizeDegrees:0.#########}° cells; {regridder.CoveredNodeCount} of {result.Grid.NumRows * result.Grid.NumColumns} nodes lie inside the model, the rest are fill values."));
             }
 
-            Console.Error.WriteLine(
-                $"Heights in metres ({Describe(grid)}), written as relative to vertical datum {settings.VerticalDatumCode} ({VerticalDatums.GetLabel(settings.VerticalDatumCode)}) as given; not shifted.");
+            Console.Error.WriteLine(DescribeDatum(grid, settings.VerticalDatumCode, datumOffset));
             Console.Error.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"Issue time {result.IssueTime:yyyy-MM-dd'T'HH:mm:ss'Z'} ({Describe(result.IssueTimeSource)}); dataDynamicity {settings.DataDynamicity}; trends from consecutive heights, threshold {settings.TrendThreshold:0.###} m/h."));
@@ -162,6 +182,24 @@ internal sealed class S104ConvertCommand : Command<S104ConvertCommandSettings>
         IssueTimeSource.DateCreated => "the file's date_created",
         _ => "now: the file has no forecast_reference_time, date_issued or date_created",
     };
+
+    /// <summary>
+    /// The summary line on the heights' datum: as given, or moved by the
+    /// datum offset, with the sign convention spelled out.
+    /// </summary>
+    private static string DescribeDatum(NetCdfWaterLevelGrid grid, int verticalDatum, double datumOffset)
+    {
+        var datum = $"vertical datum {verticalDatum} ({VerticalDatums.GetLabel(verticalDatum)})";
+        if (datumOffset == 0)
+        {
+            return $"Heights in metres ({Describe(grid)}), written as relative to {datum} as given; not shifted.";
+        }
+
+        var magnitude = Math.Abs(datumOffset);
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"Heights in metres ({Describe(grid)}), moved to {datum} by --datum-offset {datumOffset:+0.###;-0.###} m: written height = file height {(datumOffset > 0 ? '+' : '-')} {magnitude:0.###} m (the file's datum lies {magnitude:0.###} m {(datumOffset > 0 ? "above" : "below")} it).");
+    }
 
     private static string Describe(NetCdfWaterLevelGrid grid)
     {

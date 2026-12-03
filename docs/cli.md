@@ -2578,12 +2578,27 @@ per group. It prints a summary on standard error: the grid, the times, the
 variable and its units, the vertical datum and where the issue time came
 from.
 
-`--vertical-datum` is required, and the command doesn't guess it. It must say
-what the file's heights are measured from. Model output is usually relative to
-mean sea level or a geoid, not to a chart datum. The heights are written as
-the file gives them, converted to metres, and aren't shifted to another datum.
-A wrong datum gives a file that validates but reports wrong water levels, and
-moves depths by the wrong amount wherever S-104 adjusts a chart.
+`--vertical-datum` is required, and the command doesn't guess it. It names
+the datum the written heights are relative to. Model output is usually
+relative to mean sea level or a geoid, not to a chart datum. Without
+`--datum-offset`, `--vertical-datum` must say what the file's heights are
+measured from, and the heights are written as the file gives them, converted
+to metres. A wrong datum gives a file that validates but reports wrong water
+levels, and moves depths by the wrong amount wherever S-104 adjusts a chart.
+
+`--datum-offset <metres>` moves the heights to `--vertical-datum` by a
+constant offset: the height of the file's own datum above `--vertical-datum`,
+negative when it lies below. Each height written is the file's height plus the
+offset. For example, model heights above mean sea level, where mean sea level
+lies 1.2 m above LAT, become heights above LAT with
+`--vertical-datum LAT --datum-offset 1.2`. Missing heights stay the fill
+value, and trends don't change. An offset that isn't a finite number of
+metres, or is over 20 m either way, is refused: offsets between mean sea level
+and chart datums are a few metres, so a larger one is almost certainly in the
+wrong units or of the wrong sign. The offset and the sign convention are
+printed in the summary and recorded in `methodWaterLevelProduct` (S-104
+Edition 2.0.0 Table 12-2), as S-104 has no attribute for it. An offset that
+varies over the grid isn't supported yet.
 
 The water level variable is found by its CF `standard_name`:
 `sea_surface_height_above_geoid`, `sea_surface_height_above_mean_sea_level`,
@@ -2609,7 +2624,8 @@ navigation.
 | Option | Default | Description |
 |---|---|---|
 | `-o`, `--output <path>` | required | The S-104 file to write. |
-| `--vertical-datum <datum>` | required | The S-100 vertical datum the heights are relative to: a code, such as `3` (mean sea level), `12` (MLLW) or `23` (LAT), or an abbreviation (`MSL`, `MLLW`, `LAT`, …). |
+| `--vertical-datum <datum>` | required | The S-100 vertical datum the written heights are relative to: a code, such as `3` (mean sea level), `12` (MLLW) or `23` (LAT), or an abbreviation (`MSL`, `MLLW`, `LAT`, …). |
+| `--datum-offset <metres>` | `0` | The height of the file's datum above `--vertical-datum`, negative when it lies below; written height = file height + offset. At most 20 m either way. |
 | `--data-dynamicity <code>` | `5` | The S-104 `dataDynamicity`: `1` observation, `2` astronomical prediction, `3` analysis or hybrid, `5` hydrodynamic forecast. `4` (hindcast) was dropped in Edition 2.0.0 and is refused. |
 | `--variable <name>` | by standard name | The variable to read. |
 | `--bbox <W,S,E,N>` | whole grid | Keeps the grid nodes in a longitude/latitude box. With `--regrid`, regrids only this box. |
@@ -2626,10 +2642,12 @@ s100 s104 convert zos.nc -o 104ZZ00ZOS.h5 --vertical-datum MSL
 s100 s104 convert model.nc -o out.h5 --vertical-datum 3 --variable zeta --bbox -1.5,50.0,-1.0,50.5
 s100 s104 convert model.nc -o out.h5 --vertical-datum MSL --from 2026-11-13T00:00Z --to 2026-11-14T00:00Z --step 1h
 s100 s104 convert roms_his.nc -o out.h5 --vertical-datum MSL --variable zeta --regrid --cell-size 0.005
+s100 s104 convert zos.nc -o 104ZZ00ZOS.h5 --vertical-datum LAT --datum-offset 1.2
 ```
 
-The command exits with `2` when the file can't be converted as asked: it isn't
-NetCDF, has no water level variable or units, its times are uneven, nothing
+The command exits with `2` when the file can't be converted as asked:
+`--datum-offset` isn't a finite number of metres or is over 20 m either way,
+the file isn't NetCDF, has no water level variable or units, its times are uneven, nothing
 is left after `--bbox`, `--from` and `--to`, `--regrid` is given without
 `--cell-size` or for a regular grid, `--cell-size` is given without
 `--regrid`, or the cell size makes more than 4096 × 4096 grid points. It
@@ -3074,7 +3092,7 @@ in its light description. Lua-CSharp lists them as reference Lua does.
 |---|---|
 | `0` | Success. |
 | `1` | Unexpected error. Run again with `--debug` for a stack trace. For `feed export`, some datasets couldn't be written. For `health`, the server didn't answer `200 OK`. |
-| `2` | The product specification couldn't be detected, or no datasets could be resolved or loaded from the inputs. An HDF5 file is detected only from its root `productSpecification` attribute, which S-100 requires; when that's missing, names a product the CLI doesn't read, or the file can't be read as HDF5 (for example an encrypted S-100 dataset outside its exchange set), the message says so. For `tiles export`, also: the datasets have no geometry, or the tile set is over 100,000 tiles without `--yes`. For `tiles serve`: the path isn't a raster tile set it can read, or, as for `tiles export`, the datasets can't be read or have no geometry. For `route check`: the route file can't be read. For `tides stations` and `tides predict`: there's no station catalogue, no station matches, or the station can't be predicted on the datum. For `s104 convert` and `s111 convert`: the input can't be converted as asked, including `s104 convert --regrid` for a regular grid, `--regrid` without `--cell-size`, or `--cell-size` without `--regrid`. For `s102 convert`: the CRS, vertical datum, `--positive` or, for scattered XYZ points, `--cell-size` is missing, or the input can't be converted as asked. |
+| `2` | The product specification couldn't be detected, or no datasets could be resolved or loaded from the inputs. An HDF5 file is detected only from its root `productSpecification` attribute, which S-100 requires; when that's missing, names a product the CLI doesn't read, or the file can't be read as HDF5 (for example an encrypted S-100 dataset outside its exchange set), the message says so. For `tiles export`, also: the datasets have no geometry, or the tile set is over 100,000 tiles without `--yes`. For `tiles serve`: the path isn't a raster tile set it can read, or, as for `tiles export`, the datasets can't be read or have no geometry. For `route check`: the route file can't be read. For `tides stations` and `tides predict`: there's no station catalogue, no station matches, or the station can't be predicted on the datum. For `s104 convert` and `s111 convert`: the input can't be converted as asked, including an `s104 convert --datum-offset` that isn't a finite number of metres or is over 20 m either way, `s104 convert --regrid` for a regular grid, `--regrid` without `--cell-size`, or `--cell-size` without `--regrid`. For `s102 convert`: the CRS, vertical datum, `--positive` or, for scattered XYZ points, `--cell-size` is missing, or the input can't be converted as asked. |
 | `3` | The product specification doesn't support headless rendering or display-list output. |
 | `4` | The dataset is recognised, but its structure or encoding isn't supported, such as an unsupported data coding format, or for `s104 convert` a grid that isn't a regular latitude/longitude grid (a curvilinear grid or mesh without `--regrid`, or a mesh without connectivity), or for `s111 convert` a grid it can't read point by point or levels that aren't z-levels or a terrain-following level at s = 0. |
 | `5` | The dataset is recognised but doesn't conform: a required attribute, dataset or group is missing or malformed. For `s102 convert`, also a malformed ESRI ASCII grid or XYZ file. |

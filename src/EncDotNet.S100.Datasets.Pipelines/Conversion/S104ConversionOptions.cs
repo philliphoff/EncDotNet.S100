@@ -8,8 +8,10 @@ namespace EncDotNet.S100.Datasets.Pipelines.Conversion;
 /// </summary>
 /// <remarks>
 /// The vertical datum is required and never guessed: it states what the
-/// heights in the file are already relative to. The converter writes it as
-/// given and doesn't shift the heights.
+/// heights written are relative to. Without a <see cref="DatumOffset"/> the
+/// heights in the file must already be relative to it, and the converter
+/// writes them as given; with one, it adds the offset to every height it
+/// writes.
 /// </remarks>
 public sealed class S104ConversionOptions
 {
@@ -20,11 +22,47 @@ public sealed class S104ConversionOptions
     public const double DefaultTrendThreshold = 0.2;
 
     /// <summary>
+    /// The largest <see cref="DatumOffset"/> accepted either way, in metres.
+    /// </summary>
+    /// <remarks>
+    /// Mean sea level lies at most about 9 m above the lowest chart datums
+    /// (Lowest Astronomical Tide in the Bay of Fundy, the largest tidal range
+    /// charted), and a geoid or model mean sea level differs from local mean
+    /// sea level by no more than about 2 m. An offset over 20 m is almost
+    /// certainly a units mistake (centimetres or feet given as metres) or a
+    /// datum this conversion isn't meant for (an ellipsoid), and is refused.
+    /// </remarks>
+    public const double MaxDatumOffset = 20.0;
+
+    /// <summary>
     /// The S-100 vertical datum code (S-100 Part 17 vertical datum register,
-    /// <see cref="DataModel.VerticalDatums"/>) the file's heights are
-    /// relative to, written as the dataset's <c>verticalDatum</c>.
+    /// <see cref="DataModel.VerticalDatums"/>) the heights written are
+    /// relative to, written as the dataset's <c>verticalDatum</c> (S-104
+    /// Edition 2.0.0 Table 12-1, row 33, with <c>verticalDatumReference</c>
+    /// 1). Without a <see cref="DatumOffset"/> it's the datum the file's
+    /// heights are already relative to.
     /// </summary>
     public required int VerticalDatum { get; init; }
+
+    /// <summary>
+    /// A constant offset, in metres, from the file's own vertical datum to
+    /// <see cref="VerticalDatum"/>: the height of the file's datum above the
+    /// target datum (negative when it lies below), so that
+    /// <c>written height = file height + DatumOffset</c>. For example, model
+    /// heights above mean sea level, where mean sea level lies 1.2 m above
+    /// LAT, become heights above LAT (<see cref="VerticalDatum"/> 23) with
+    /// an offset of 1.2. The default, 0, writes the heights as the file gives
+    /// them.
+    /// </summary>
+    /// <remarks>
+    /// The offset applies to every height written, and not to missing
+    /// heights (fill values). Trends are rates and uncertainty is a spread,
+    /// so neither changes. It must be finite and at most
+    /// <see cref="MaxDatumOffset"/> either way. A non-zero offset is recorded
+    /// in <c>methodWaterLevelProduct</c> (S-104 Edition 2.0.0 Table 12-2,
+    /// row 8), as S-104 has no attribute for it.
+    /// </remarks>
+    public double DatumOffset { get; init; }
 
     /// <summary>
     /// The S-104 <c>dataDynamicity</c> (S-104 Edition 2.0.0 Table 12-10):
