@@ -1667,21 +1667,17 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     // pick report; null when the cell isn't converted or that edition isn't bundled.
     private FeatureCatalogueDecoder? ChartEditionDecoder()
     {
-        if (!CatalogueEdition.IsConverted || CatalogueEdition.Declared is not { } declared
-            || !CatalogueEditions.VersionedProducts.Contains(_catalogueSpec))
+        if (!CatalogueEdition.IsConverted
+            || CatalogueEditions.ValidationFeatureCatalogue(_catalogueSpec, CatalogueEdition.Declared).Edition == default)
         {
             return null;
         }
 
-        var versions = CatalogueEditions.GetBundledVersions(_catalogueSpec);
-        var bundled = versions.LastOrDefault(v => v.Major == declared.Major && v.Minor == declared.Minor);
-        if (bundled == default || bundled == versions[^1])
-            return null;
         try
         {
-            return _featureCatalogueManager.GetDecoder(new SpecRef(_catalogueSpec, bundled));
+            return CatalogueEditions.ValidationDecoder(_featureCatalogueManager, _catalogueSpec, CatalogueEdition.Declared);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException or ArgumentException)
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or ArgumentException or System.Xml.XmlException)
         {
             return null;
         }
