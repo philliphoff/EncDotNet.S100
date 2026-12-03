@@ -186,6 +186,10 @@ public sealed class S104ConvertCommandTests : IDisposable
 
         Assert.Equal(4, exit);
         Assert.StartsWith("Not supported:", stderr);
+        if (kind != "levels")
+        {
+            Assert.Contains("S-104 Edition 2.0.0 allows only data coding format 2", stderr);
+        }
     }
 
     [Fact]

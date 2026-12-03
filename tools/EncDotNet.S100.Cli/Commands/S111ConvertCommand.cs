@@ -1,7 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Datasets.NetCdf;
 using EncDotNet.S100.Datasets.Pipelines.Conversion;
-using EncDotNet.S100.Datasets.S111.Writing;
 using EncDotNet.S100.Hdf5.PureHdf;
 using Spectre.Console.Cli;
 
@@ -9,22 +8,24 @@ namespace EncDotNet.S100.Cli.Commands;
 
 /// <summary>
 /// <c>s100 s111 convert &lt;file.nc&gt; -o &lt;out.h5&gt;</c>: converts
-/// surface currents on a regular latitude/longitude grid in a NetCDF-CF
-/// model file to an S-111 Edition 2.0.0 regular-grid dataset (data coding
-/// format 2).
+/// surface currents in a NetCDF-CF model file to an S-111 Edition 2.0.0
+/// dataset: data coding format 2 from a regular latitude/longitude grid, or
+/// data coding format 3 (ungeorectified grid) at the model's own points from
+/// a curvilinear grid or an unstructured mesh.
 /// </summary>
 /// <remarks>
 /// <para>
 /// A thin driver: <see cref="NetCdfCurrentGrid"/> reads the grid and the
 /// level, <see cref="NetCdfCurrentConverter"/> picks the times and nodes, the
-/// issue time and the metadata, and <see cref="S111GriddedWriter"/> encodes
-/// the result. The command names its own options in the converter's errors.
+/// issue time and the metadata, and <see cref="S111ConversionResult.Encode"/>
+/// encodes the result with the writer for its coding format. The command
+/// names its own options in the converter's errors.
 /// </para>
 /// <para>
 /// Exit codes: 0 written; 2 bad input (not NetCDF, no current variables,
 /// unknown depth, uneven times, nothing selected); 4 a grid or level this
-/// reader doesn't support (curvilinear, unstructured, terrain-following
-/// levels); 1 any other error.
+/// reader doesn't support (projected grids, staggered points it can't
+/// average, terrain-following levels); 1 any other error.
 /// </para>
 /// </remarks>
 internal sealed class S111ConvertCommand : Command<S111ConvertCommandSettings>
@@ -56,7 +57,7 @@ internal sealed class S111ConvertCommand : Command<S111ConvertCommandSettings>
                 ConvertedBy = ConvertedBy,
             };
             var result = NetCdfCurrentConverter.Convert(grid, options, cancellationToken);
-            var encoded = S111GriddedWriter.Encode(result.Dataset);
+            var encoded = result.Encode();
 
             var path = Path.GetFullPath(settings.OutputPath);
             if (Path.GetDirectoryName(path) is { } directory)
@@ -72,14 +73,18 @@ internal sealed class S111ConvertCommand : Command<S111ConvertCommandSettings>
                 ? string.Create(CultureInfo.InvariantCulture, $" every {(last - result.Times[^2]).TotalMinutes:0.##} min.")
                 : ".";
             var variables = string.Join("' and '", grid.VariableNames);
+            var where = result.Grid is { } kept
+                ? string.Create(CultureInfo.InvariantCulture, $"on a {kept.NumRows} × {kept.NumColumns} grid")
+                : string.Create(CultureInfo.InvariantCulture, $"at {result.NodeCount} points");
             Console.Error.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
-                $"Wrote {path}: {result.Times.Count} time step(s) of '{variables}' on a {result.Grid.NumRows} × {result.Grid.NumColumns} grid, {first:yyyy-MM-dd'T'HH:mm'Z'} to {last:yyyy-MM-dd'T'HH:mm'Z'}{every}"));
+                $"Wrote {path}: {result.Times.Count} time step(s) of '{variables}' {where}, {first:yyyy-MM-dd'T'HH:mm'Z'} to {last:yyyy-MM-dd'T'HH:mm'Z'}{every}"));
+            Console.Error.WriteLine(DescribeFormat(grid, result));
             Console.Error.WriteLine(
                 $"Speeds in knots ({Describe(grid)}); directions in degrees true, toward which the current flows.");
             Console.Error.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
-                $"Level {result.Depth:0.###} m below the sea surface ({DescribeLevel(grid, settings.Depth)}), written as surfaceCurrentDepth {result.Dataset.SurfaceCurrentDepth:0.###} relative to the sea surface."));
+                $"Level {result.Depth:0.###} m below the sea surface ({DescribeLevel(grid, settings.Depth)}), written as surfaceCurrentDepth {result.SurfaceCurrentDepth:0.###} relative to the sea surface."));
             Console.Error.WriteLine(string.Create(
                 CultureInfo.InvariantCulture,
                 $"Issue time {result.IssueTime:yyyy-MM-dd'T'HH:mm:ss'Z'} ({Describe(result.IssueTimeSource)}); dataDynamicity {settings.DataDynamicity}."));
@@ -108,8 +113,37 @@ internal sealed class S111ConvertCommand : Command<S111ConvertCommandSettings>
     internal static string Describe(GridConversionException error) => error.Error switch
     {
         GridConversionError.UnknownDepth => $"{error.Detail.TrimEnd('.')} with --depth.",
+        GridConversionError.NoNodeInBounds when error.Bounds is { } box && error.Detail.Contains(" points span ", StringComparison.Ordinal) =>
+            string.Create(CultureInfo.InvariantCulture, $"--bbox {box.WestLongitude},{box.SouthLatitude},{box.EastLongitude},{box.NorthLatitude} holds no point; {error.Detail}"),
         _ => S104ConvertCommand.Describe(error),
     };
+
+    /// <summary>The coding format written and why, for the summary.</summary>
+    internal static string DescribeFormat(NetCdfCurrentGrid grid, S111ConversionResult result)
+    {
+        var coordinates = string.Join(", ", grid.CoordinateNames);
+        if (result.DataCodingFormat == 2)
+        {
+            return $"Data coding format 2 (regular grid): the file's grid is a regular latitude/longitude grid ({coordinates}).";
+        }
+
+        var kind = grid.Geometry == NetCdfGridGeometry.Curvilinear
+            ? $"a curvilinear grid (2-D {coordinates})"
+            : $"an unstructured mesh ({coordinates} along one dimension)";
+        var treatment = new List<string>();
+        if (grid.AveragedFromStaggeredPoints)
+        {
+            treatment.Add("u and v averaged from their staggered points to the rho points");
+        }
+
+        if (grid.RotatedToEastAndNorth)
+        {
+            treatment.Add("turned from the grid's axes to east and north by the grid angle");
+        }
+
+        var extra = treatment.Count > 0 ? $"; {string.Join(", ", treatment)}" : string.Empty;
+        return $"Data coding format 3 (ungeorectified grid): the file's currents are on {kind}, written at the model's own points without interpolation{extra}.";
+    }
 
     private static string Describe(IssueTimeSource source) => source switch
     {

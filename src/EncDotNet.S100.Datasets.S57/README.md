@@ -425,8 +425,9 @@ with `--report`. See [Bringing S-57 into the pipeline](../../docs/s57-to-s101.md
 
 `S57DatasetProcessor.Validate()` validates in two passes:
 
-1. **Before translation**, `S57PreTranslationRules.Default` checks the raw
-   `EncDotNet.S57.S57Document` for things that don't survive translation.
+1. **On the S-57 cell**, `S58Rules.Default` runs IHO S-58 Ed 8.0.0 *ENC
+   Validation Checks* on the raw `EncDotNet.S57.S57Document`, after its updates
+   are applied.
 2. **After translation**, the translated S-101 document is checked with
    `S101DatasetRules.Default`, the same pack that runs on native S-101 cells.
    Its rule IDs get the prefix `S101-as-S57/`, so you can tell whether a
@@ -440,13 +441,48 @@ feature identifiers in the source data. Findings about a feature or spatial
 record carry its location (a point, or the envelope of its geometry), so the
 viewer's validation overlay can mark them.
 
-The rules in `S57PreTranslationRules.Default`:
+### S-58 checks
+
+Each rule in `S58Rules` implements one S-58 Ed 8.0.0 check. Its ID is `S58-`
+plus the check number, its severity is the check's class (S-58 §1.2: C is
+`Critical`, E is `Error`, W is `Warning`), and its `SourceCheck` names the
+check and the clause it conforms to. The finding messages are written here;
+S-58's own text isn't reproduced. The check list and the check 2000 table are
+generated from the S-58 PDF by
+[`tools/s58-checks`](https://github.com/philliphoff/EncDotNet.S100/tree/main/tools/s58-checks).
 
 | Rule ID | Severity | Checks |
 |---------|----------|--------|
-| `S57-R-1.1` | Error | The `DSID` record is present, and the `DSPM` compilation scale (`CSCL`) is greater than 0. |
-| `S57-R-1.2` | Warning | The cell has at least one `M_COVR` meta object. |
-| `S57-PROJ-PARSE` | — | Reserved for future parser findings. It has no checks yet. |
+| `S58-540a` | Critical | The cell has its `DSID` and `DSPM` fields. |
+| `S58-505` | Critical | The cell has an `M_COVR`, an `M_NSYS` and an `M_QUAL` meta object. |
+| `S58-523` | Critical | `DSPM` `HDAT` is 2 (WGS 84). |
+| `S58-524`, `S58-525`, `S58-1513` | Critical | `DSPM` `DUNI`, `PUNI` and `HUNI` are 1 (metres). |
+| `S58-526` | Critical | `DSPM` `COUN` is 1 (latitude/longitude). |
+| `S58-539` | Critical | `DSID` `PROF` is 1 (EN) or 2 (ER). |
+| `S58-1504a`, `S58-1510a`, `S58-1549` | Critical | `DSPM` `VDAT`, `SDAT` and `CSCL` are populated. |
+| `S58-1504b` | Error | `DSPM` `VDAT` is a high water or local datum. |
+| `S58-1510b` | Error | `DSPM` `SDAT` is a low water or local datum. |
+| `S58-1522b` | Critical | An update cell leaves `DSID` `UADT` empty. |
+| `S58-1523b` | Critical | A base cell isn't issued (`ISDT`) before its `UADT`. |
+| `S58-2000` | Error | Every value of a list or enumerated attribute is one the check 2000 table allows on the object class. A `*` row (every Appendix A value) passes any value. |
+
+Check 2000 only checks the (attribute, object class) pairs its table lists,
+and only the rows with a list of values. A `*` row allows every value S-57
+Appendix A defines, including the values Supplement No. 3 added; the
+EncDotNet.S57 object catalogue doesn't have all of those (it stops `RESTRN` at
+15), so a `*` row passes any value. An
+attribute the class doesn't allow at all is check 547, and the mandatory
+markers `#` and `(#)` are checks 507 and 509; those come later, with the rest
+of S-58 ([design note](../../docs/design/enc-validation-checks.md)).
+
+To mark findings as expected, pass the ones you expect to `S58Rules.For`. The
+reverse translation fills an `S58ExpectedFindings` for you (see
+[Reverse translation](#reverse-translation-preview)):
+
+```csharp
+var report = S58Rules.For(diagnostics.ExpectedS58Findings).Run(s57);
+int expected = report.Counts.Expected;   // S-65 Annex C sanctioned check 2000 errors
+```
 
 The two reports are joined in
 [`EncDotNet.S100.Datasets.Pipelines`](../EncDotNet.S100.Datasets.Pipelines/README.md#validate-s-57-cells)
@@ -539,9 +575,8 @@ interface.
 `EncDotNet.S57.S57Document`, following S-65 Annex C (*S-101 to S-57 ENC
 Conversion Guidance*, Ed 1.0.0). Its main use today is as a round-trip check of
 the forward translation, not as a producer of S-57 cells for distribution:
-Annex C expects the producer to clean up the output by hand, and the output
-isn't checked against S-58. To convert a dataset from the command line, with
-`s100 s101 convert --to s57`, see
+Annex C expects the producer to clean up the output by hand. To convert a
+dataset from the command line, with `s100 s101 convert --to s57`, see
 [Converting S-101 to S-57](../../docs/s101-to-s57.md).
 
 ```csharp
@@ -619,6 +654,15 @@ What it covers:
   chain-node. `S57TopologyCheck` checks the result: every edge ends at
   connected nodes, every area closes, the skin of the earth has no gaps or
   overlaps, and `M_COVR` tiles its bounding box.
+- **S-58 check 2000.** A list or enumerated value the S-58 check 2000 table
+  doesn't allow on the S-57 object class is dropped
+  (`S101ToS57TranslationDiagnostics.Check2000Dropped`), unless the Annex C
+  clause for the source feature type tells producers to keep it and ignore the
+  check 2000 error, as §6.14 does for `status` on a Railway. Those values are
+  kept and listed in `ExpectedS58Findings`, so
+  `S58Rules.For(diagnostics.ExpectedS58Findings)` reports them as expected,
+  with `ExpectedBy` set to the clause. The clauses are generated from Annex C
+  (`S101ToS57AnnexCCheck2000`, `tools/annexc-clauses`).
 - **Feature identifiers (§2.5.6).** An object converted one to one keeps its
   S-101 FOID; further objects from the same feature take the next free
   subdivision.
@@ -641,7 +685,7 @@ counts the features read and written, and the features and attributes dropped
 by rule (with the clause). It also counts the values folded into `INFORM`, the
 values truncated to the first, the mandatory attributes written empty, and the
 classes and attributes with no rule, the values moved to `NATF`, and the
-text no lexical level can encode.
+text no lexical level can encode, and the values dropped for S-58 check 2000.
 
 Not covered: spatial-record attributes from Spatial Quality (`QUAPOS`, and
 `POSACC`/`SOUACC` on vector records, §24.5), because `S101Document` doesn't
@@ -656,7 +700,9 @@ unexplained or a reverse bug, in a JSON report. The report also lists the cells
 the writer rejected and any field that changed between writing and reading
 back. It compares areas as polygons as well as attributes, and runs
 `S57TopologyCheck` on both cells: a topology issue the result has and the
-source doesn't is counted as a reverse bug.
+source doesn't is counted as a reverse bug. It fails on an S-58 check 2000
+finding on the result that the source cell doesn't have and Annex C doesn't
+sanction.
 
 ### Annex C coverage
 

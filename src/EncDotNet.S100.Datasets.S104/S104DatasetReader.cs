@@ -3,6 +3,7 @@ using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Pipelines.Coverage;
 using EncDotNet.S100.Validation;
 using S100Diag = EncDotNet.S100.Datasets.S104.Diagnostics;
 
@@ -293,12 +294,14 @@ public static class S104DatasetReader
             int numLat = (int)instance.ReadRequiredInt64Attribute("numPointsLatitudinal", "S-104", null, instancePath, spec);
             int numLon = (int)instance.ReadRequiredInt64Attribute("numPointsLongitudinal", "S-104", null, instancePath, spec);
 
-            double latA = originLat, latB = originLat + spacingLat * numLat;
-            double lonA = originLon, lonB = originLon + spacingLon * numLon;
-            south = Math.Min(south, Math.Min(latA, latB));
-            north = Math.Max(north, Math.Max(latA, latB));
-            west = Math.Min(west, Math.Min(lonA, lonB));
-            east = Math.Max(east, Math.Max(lonA, lonB));
+            // Each grid point stands for the cell around it (S-104 Ed 2.0.0
+            // §7.9.1), so the footprint is the outer cell edges, half a spacing
+            // outside the outer points, as the coverage source reports it.
+            var cells = GridMetadata.GetCellExtent(originLat, originLon, spacingLat, spacingLon, numLat, numLon);
+            south = Math.Min(south, cells.SouthLatitude);
+            north = Math.Max(north, cells.NorthLatitude);
+            west = Math.Min(west, cells.WestLongitude);
+            east = Math.Max(east, cells.EastLongitude);
             anyBounds = true;
 
             foreach (var groupName in instance.GroupNames)

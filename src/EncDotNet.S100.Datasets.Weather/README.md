@@ -77,7 +77,7 @@ foreach (var source in WeatherCoverageSource.CreateForGroups(set))
 | `WeatherGridSet` | The model: `Origin` (model or centre, run time), the normalised `Grid`, and the `Parameters`. `ReadStep` decodes and normalises one step. |
 | `WeatherOrigin` | Model or centre name, and the run (reference) time. |
 | `WeatherNativeGrid` | A regular latitude/longitude grid as the file stores it: first point, signed increments, rows and columns. |
-| `WeatherGrid` | The normalised grid: south-west origin, rows running north, columns running east, longitudes in −180 to 180. |
+| `WeatherGrid` | The normalised grid: south-west origin, rows running north, columns running east, longitudes in −180 to 180. `Extent` is the area its cells cover, half a spacing past the outer grid points and stopping at the poles: GRIB2 and CF values are at the grid points, and the fills draw each cell centred on its point. The coverage source's `NativeExtent`, the processors' metadata, the catalog bounds and the portrayal's `CoverageExtent` all use it, and a pick finds the nearest point anywhere inside it. |
 | `WeatherGridLayout` | How the native grid maps onto the normalised one, and `Normalize`, which reorders a decoded step and turns missing values into `NaN`. |
 | `WeatherParameter` | One variable at one level: canonical id (or the reader's id for an unknown parameter), unit, level and time steps. |
 | `WeatherTimeStep` | A valid time, a `WeatherStepDecoder` callback, and for a statistic over time (an accumulation, a maximum gust) its `Interval`. `FromValues` wraps values already in memory. |

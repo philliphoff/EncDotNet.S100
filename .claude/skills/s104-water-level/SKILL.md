@@ -91,6 +91,15 @@ description: |
    (Datasets.Pipelines `Conversion`, errors as `GridConversionException`),
    called by `s100 s104 convert`: regular lat/lon grids only, the vertical
    datum is required and never guessed, heights are never shifted.
+10. S-104 Ed 2.0.0 gridded water level is **DCF 2 only** (Table 10-1 "only
+   one format (regularly-gridded data)"; Table 12-2 "only value 2"; Table
+   12-9 lists only regularGrid; §10.2.2.6 Positioning "not used in this
+   edition"). Annex D-2.1's "format 2, 3 or 7" and §11.2.3's dcf8 example
+   contradict the tables; follow the tables. So curvilinear/mesh model
+   water level can't be written at its own points (unlike S-111 DCF 3) and
+   stays refused with that reason (`NetCdfWaterLevelGrid.PointSetRefusal`);
+   it would need regridding. `S104StationSeriesWriter`'s DCF 8 is an
+   existing deviation from Table 12-2.
 
 ## Portrayal is SoundCharts' own, by design
 IHO publishes no S-104 Ed 2.0.0 portrayal: the spec treats water levels
@@ -114,6 +123,11 @@ portrayal (`S100Products.S104Portrayal`).
   and the `S104RenderingTests` baselines.
 
 ## Pitfalls
+- Grid points are sample points, each standing for the cell around it
+  (§4.5.2, §7.9.1): the extent is `GridMetadata.CellExtent`, origin −
+  spacing/2 … origin + (n − 0.5)·spacing, and a lookup is the nearest node
+  out to that edge (`PassageGrid.FindCell`), never origin … origin + n·spacing
+  nor the node box (#1849). `dataOffsetCode` 5 grids aren't read specially.
 - A file may hold several `WaterLevel.NN` instances; iterate.
 - `S104TimeSeriesSampler` works on DCF 2 in geographic coordinates
   without reprojecting.

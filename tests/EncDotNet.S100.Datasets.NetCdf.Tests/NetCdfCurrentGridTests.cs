@@ -1,4 +1,3 @@
-using EncDotNet.S100.Pipelines.Coverage;
 using static EncDotNet.S100.TestSupport.NetCdfFixtures;
 
 namespace EncDotNet.S100.Datasets.NetCdf.Tests;
@@ -37,8 +36,8 @@ public sealed class NetCdfCurrentGridTests : IDisposable
         Assert.Equal(["eastward_sea_water_velocity", "northward_sea_water_velocity"], grid.StandardNames);
         Assert.Equal(["m s-1", "m s-1"], grid.Units);
         Assert.Equal(G.Times, grid.Times);
-        Assert.Equal(4, grid.Grid.NumRows);
-        Assert.Equal(6, grid.Grid.NumColumns);
+        Assert.Equal(4, grid.Grid?.NumRows);
+        Assert.Equal(6, grid.Grid?.NumColumns);
         Assert.Equal(1, grid.LevelCount);
         Assert.Null(grid.Depth);
 
@@ -326,27 +325,8 @@ public sealed class NetCdfCurrentGridTests : IDisposable
 
         var error = Assert.Throws<NotSupportedException>(() => NetCdfCurrentGrid.Open(path));
 
-        Assert.Contains("Only z-levels are supported", error.Message);
-    }
-
-    [Fact]
-    public void A_curvilinear_grid_is_refused()
-    {
-        var path = WriteCurvilinearWaterLevelNetCdf4(PathFor("roms.nc"));
-
-        var error = Assert.Throws<UnsupportedGridException>(() => NetCdfCurrentGrid.Open(path));
-
-        Assert.Contains("curvilinear", error.Message);
-    }
-
-    [Fact]
-    public void An_unstructured_mesh_is_refused()
-    {
-        var path = WriteUnstructuredWaterLevelNetCdf4(PathFor("fvcom.nc"));
-
-        var error = Assert.Throws<UnsupportedGridException>(() => NetCdfCurrentGrid.Open(path));
-
-        Assert.Contains("unstructured mesh", error.Message);
+        Assert.Contains("Only z-levels", error.Message);
+        Assert.Contains("s = 0", error.Message);
     }
 
     [Fact]

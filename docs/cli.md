@@ -142,7 +142,7 @@ dotnet run --project tools/EncDotNet.S100.Cli -- list-specs
 | [`s102 convert`](#s102-convert) | Converts a single-resolution BAG, a GeoTIFF, an ESRI ASCII grid or XYZ points to an S-102 dataset. |
 | [`nis convert`](#nis-convert) | Converts one cell of an Esri ArcGIS Maritime S-57 NIS (a file geodatabase) to an S-57 cell or exchange set, or to S-101. |
 | [`s104 convert`](#s104-convert) | Converts water level on a regular grid in a NetCDF-CF model file to an S-104 dataset. |
-| [`s111 convert`](#s111-convert) | Converts surface currents on a regular grid in a NetCDF-CF model file to an S-111 dataset. |
+| [`s111 convert`](#s111-convert) | Converts surface currents on a regular grid, curvilinear grid or unstructured mesh in a NetCDF-CF model file to an S-111 dataset. |
 | [`mcp serve`](#mcp-serve) | Serves the S-100 MCP tools for a set of datasets, over standard input and output or HTTP. |
 | [`feed serve`](#feed-serve) | Serves a folder, exchange set or dataset as an S-100 feed over HTTP. |
 | [`feed export`](#feed-export) | Writes a folder, exchange set or dataset as a static S-100 feed. |
@@ -2285,8 +2285,11 @@ It warns when the dataset isn't S-101 Edition 2.0.0, the edition Annex C
 converts.
 
 The output is for testing and for tools that read only S-57, such as GDAL/OGR
-and OpenCPN. It isn't a production ENC: it isn't checked against S-58, and
-Annex C expects the producer to finish it by hand.
+and OpenCPN. It isn't a production ENC: Annex C expects the producer to finish
+it by hand. The command runs the S-58 checks the library implements on the
+cell and prints the results (with `--report`, as the `s58` object); see
+[Check the cell against S-58](s101-to-s57.md#check-the-cell-against-s-58).
+They don't change the exit code.
 
 | Option | Default | Description |
 |---|---|---|
@@ -2571,6 +2574,11 @@ doesn't read: curvilinear grids (2-D latitude and longitude, as ROMS writes),
 unstructured meshes (FVCOM, ADCIRC), projected grids, grids that cross 180°,
 and variables with several levels.
 
+S-104 Edition 2.0.0 allows only data coding format 2, a regular grid
+(Table 10-1), so a curvilinear grid or a mesh can't be written at the model's
+own points as `s111 convert` does. It would need regridding to a regular
+grid, which the command doesn't do.
+
 Check the result with `validate`, and look at it with `info` or `render`.
 
 ## s111 convert
@@ -2579,13 +2587,36 @@ Check the result with `validate`, and look at it with `info` or `render`.
 s100 s111 convert <input.nc> -o <output.h5> [options]
 ```
 
-`s111 convert` reads surface currents on a regular latitude/longitude grid
-from a NetCDF-CF model file (NetCDF-3 or NetCDF-4), such as a regional ocean
-model's `uo`/`vo`, HYCOM's `water_u`/`water_v` or an HF radar total-vector
-file, and writes them as an S-111 Edition 2.0.0 dataset in data coding
-format 2 (regular grid), one time step per group. It prints a summary on
-standard error: the grid, the times, the variables and their units, the level
+`s111 convert` reads surface currents from a NetCDF-CF model file (NetCDF-3
+or NetCDF-4), such as a regional ocean model's `uo`/`vo`, HYCOM's
+`water_u`/`water_v`, an HF radar total-vector file, ROMS `u`/`v` or FVCOM
+`u`/`v`, and writes them as an S-111 Edition 2.0.0 dataset, one time step per
+group. It prints a summary on standard error: the grid or points, the data
+coding format and why, the times, the variables and their units, the level
 and where the issue time came from.
+
+The data coding format follows the file's grid:
+
+| The file's grid | S-111 data coding format | Positions |
+|---|---|---|
+| Regular latitude/longitude grid (1-D latitude and longitude) | 2, regular grid | The grid's origin and spacing. |
+| Curvilinear grid (2-D latitude and longitude, as ROMS writes) | 3, ungeorectified grid | Each grid point in `Positioning/geometryValues`. |
+| Unstructured mesh (latitude and longitude along one node or element dimension, as FVCOM writes, or a UGRID `mesh_topology`) | 3, ungeorectified grid | Each node or element centre in `Positioning/geometryValues`. |
+
+S-111 Edition 2.0.0 defines format 3 for ungeorectified grids, which include
+curvilinear and triangular grids, and point sets (clause 3, Table 10-1), so
+the model's own points are written and nothing is interpolated. Points with no
+value at any time kept, such as land, are left out.
+
+On a curvilinear grid, velocity along the grid's axes (`standard_name`
+`sea_water_x_velocity` and `sea_water_y_velocity`) is turned to east and
+north by the grid's `angle` variable (in radians or degrees). ROMS `u` and
+`v` on their staggered points (`lat_u`/`lon_u` and `lat_v`/`lon_v`) are
+averaged to the inner rho points and turned the same way; the file must have
+`angle` on the rho grid, and a `mask_rho` of 0 leaves a point out. Variables
+on two different sets of points that aren't a ROMS staggered grid are
+refused, never mixed. FVCOM's `u` and `v` are read at the element centres
+(`lonc`, `latc`).
 
 The current is read from eastward and northward velocities, found by CF
 `standard_name` (`eastward_sea_water_velocity` and
@@ -2611,9 +2642,12 @@ When the file doesn't give the depth, the command stops and asks for
 `--depth`, in metres below the sea surface. A file with several z-levels
 (a vertical coordinate with a `positive` attribute or a depth or height
 `standard_name`, in units of length) is read at the shallowest level, or at
-the level `--depth` names. The depth is written as `depthTypeIndex` 1 with a
-`surfaceCurrentDepth` that is negative below the sea surface, from vertical
-datum 48 (sea surface).
+the level `--depth` names. Terrain-following levels (sigma or s-levels, such
+as ROMS `s_rho` and FVCOM `siglay`) are refused, because their top layer is
+below the surface. A terrain-following coordinate with a level at s = 0, which
+CF defines as the sea surface, is read at that level as 0 m. The depth is
+written as `depthTypeIndex` 1 with a `surfaceCurrentDepth` that is negative
+below the sea surface, from vertical datum 48 (sea surface).
 
 S-111 needs one even time step of whole seconds, at most 65,535 seconds
 (18 h 12 min). When the file's steps are uneven, the command stops and
@@ -2627,18 +2661,20 @@ for navigation.
 |---|---|---|
 | `-o`, `--output <path>` | required | The S-111 file to write. |
 | `--data-dynamicity <code>` | `5` | The S-111 `dataDynamicity`: `1` observation, `2` astronomical prediction, `3` analysis or hybrid, `4` hydrodynamic hindcast, `5` hydrodynamic forecast, `6` to `10` differences. |
-| `--u-variable <name>` | by standard name | The eastward velocity, with `--v-variable`. |
-| `--v-variable <name>` | by standard name | The northward velocity, with `--u-variable`. |
+| `--u-variable <name>` | by standard name | The eastward velocity, or the velocity along the grid's x axis, with `--v-variable`. |
+| `--v-variable <name>` | by standard name | The northward velocity, or the velocity along the grid's y axis, with `--u-variable`. |
 | `--speed-variable <name>` | by standard name | The speed, with `--direction-variable`, in place of the velocities. |
 | `--direction-variable <name>` | by standard name | The direction, with `--speed-variable`. |
 | `--depth <metres>` | from the file | The depth of the level to read, in metres below the sea surface. |
-| `--bbox <W,S,E,N>` | whole grid | Keeps the grid nodes in a longitude/latitude box. |
+| `--bbox <W,S,E,N>` | whole grid | Keeps the grid nodes, or the points of a curvilinear grid or mesh, in a longitude/latitude box. |
 | `--from <time>` | first time | The first time to keep: ISO 8601 or a date, UTC when it has no offset. |
 | `--to <time>` | last time | The last time to keep. |
 | `--step <step>` | every time | Keeps a time every step from the first: minutes, or with a unit (`30m`, `1h`). A multiple of the file's step. |
 | `--issue <time>` | from the file | The issue time. Without it: the file's `forecast_reference_time`, else its `date_issued` or `date_created` attribute, else now. |
 
 ```bash
+s100 s111 convert roms_his.nc -o out.h5 --depth 0
+s100 s111 convert mesh_surface.nc -o out.h5 --depth 0 --bbox -71.0,41.0,-70.0,42.0
 s100 s111 convert uv.nc -o 111ZZ00UV.h5
 s100 s111 convert model.nc -o out.h5 --u-variable water_u --v-variable water_v --depth 0 --bbox -1.5,50.0,-1.0,50.5
 s100 s111 convert radar.nc -o out.h5 --data-dynamicity 1 --from 2026-11-13T00:00Z --to 2026-11-14T00:00Z --step 1h
@@ -2646,12 +2682,14 @@ s100 s111 convert radar.nc -o out.h5 --data-dynamicity 1 --from 2026-11-13T00:00
 
 The command exits with `2` when the file can't be converted as asked: it isn't
 NetCDF, has no current variables, has missing or unconvertible units, doesn't
-give the depth of its only level, its times are uneven, or nothing is left
-after `--bbox`, `--from` and `--to`. It exits with `4` for grids and levels it
-doesn't read: curvilinear grids (ROMS), unstructured meshes (FVCOM, ADCIRC),
-projected grids, grids that cross 180°, terrain-following (sigma or s-)
-levels, and variables with more than one dimension besides time, latitude,
-longitude and level.
+give the depth of its only level, its times are uneven, a curvilinear grid's
+velocity doesn't say whether it's east/north or along the grid, or nothing is
+left after `--bbox`, `--from` and `--to`. It exits with `4` for grids and
+levels it doesn't read: staggered points that aren't a ROMS grid with
+`angle`, velocity along the grid with no grid angle, projected grids, grids
+and point sets that cross 180°, terrain-following (sigma or s-) levels with no
+level at s = 0, and variables with more than one dimension besides time,
+level and the horizontal ones.
 
 Check the result with `validate`, and look at it with `info` or `render`.
 
@@ -2947,7 +2985,7 @@ in its light description. Lua-CSharp lists them as reference Lua does.
 | `1` | Unexpected error. Run again with `--debug` for a stack trace. For `feed export`, some datasets couldn't be written. For `health`, the server didn't answer `200 OK`. |
 | `2` | The product specification couldn't be detected, or no datasets could be resolved or loaded from the inputs. An HDF5 file is detected only from its root `productSpecification` attribute, which S-100 requires; when that's missing, names a product the CLI doesn't read, or the file can't be read as HDF5 (for example an encrypted S-100 dataset outside its exchange set), the message says so. For `tiles export`, also: the datasets have no geometry, or the tile set is over 100,000 tiles without `--yes`. For `tiles serve`: the path isn't a raster tile set it can read, or, as for `tiles export`, the datasets can't be read or have no geometry. For `route check`: the route file can't be read. For `tides stations` and `tides predict`: there's no station catalogue, no station matches, or the station can't be predicted on the datum. For `s104 convert` and `s111 convert`: the input can't be converted as asked. For `s102 convert`: the CRS, vertical datum, `--positive` or, for scattered XYZ points, `--cell-size` is missing, or the input can't be converted as asked. |
 | `3` | The product specification doesn't support headless rendering or display-list output. |
-| `4` | The dataset is recognised, but its structure or encoding isn't supported, such as an unsupported data coding format, or for `s104 convert` and `s111 convert` a grid that isn't a regular latitude/longitude grid, or for `s111 convert` levels that aren't z-levels. |
+| `4` | The dataset is recognised, but its structure or encoding isn't supported, such as an unsupported data coding format, or for `s104 convert` a grid that isn't a regular latitude/longitude grid, or for `s111 convert` a grid it can't read point by point or levels that aren't z-levels or a terrain-following level at s = 0. |
 | `5` | The dataset is recognised but doesn't conform: a required attribute, dataset or group is missing or malformed. For `s102 convert`, also a malformed ESRI ASCII grid or XYZ file. |
 | `6` | `validate` only: failing findings, or failed signature or checksum checks. |
 | `7` | `route check` only: findings at or above `--fail-on`. |

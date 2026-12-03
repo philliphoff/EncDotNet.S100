@@ -18,5 +18,18 @@ python3 -I tools/annexc-clauses/extract_class_drops.py annexc.txt src/EncDotNet.
 python3 -I tools/annexc-clauses/generate_cs.py clauses.tsv notconv.tsv src/EncDotNet.S100.Datasets.S57/S101ToS57AnnexCClauses.cs classdrops.tsv
 ```
 
+`extract_check2000.py` writes
+`src/EncDotNet.S100.Datasets.S57/S101ToS57AnnexCCheck2000.cs`: the clauses
+that tell producers to ignore the S-58 check 2000 errors an S-101 attribute
+causes on the converted cell, as (clause, S-57 attribute) pairs. It reads the
+"The S-101 attribute(s) … include(s) allowable enumerate values that are not
+allowable in S-57 … Check 2000 … should ignore" bullets and maps the S-101
+attribute names to S-57 acronyms with a small table in the script; it reports
+any name it doesn't know.
+
+```bash
+python3 -I tools/annexc-clauses/extract_check2000.py annexc.txt src/EncDotNet.S100.Datasets.S57/S101ToS57AnnexCCheck2000.cs
+```
+
 `pdftotext` is part of Poppler. Don't commit the PDF or the text: they are IHO
 publications.

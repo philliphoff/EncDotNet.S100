@@ -16,11 +16,11 @@ namespace EncDotNet.S100.Cli.Commands;
 internal sealed class S111ConvertCommandSettings : CommandSettings
 {
     [CommandArgument(0, "<input>")]
-    [Description("The NetCDF-CF model file (.nc, NetCDF-3 or NetCDF-4) holding surface currents on a regular latitude/longitude grid.")]
+    [Description("The NetCDF-CF model file (.nc, NetCDF-3 or NetCDF-4) holding surface currents on a regular latitude/longitude grid, a curvilinear grid (ROMS) or an unstructured mesh (FVCOM, UGRID).")]
     public string InputPath { get; init; } = string.Empty;
 
     [CommandOption("-o|--output <FILE>")]
-    [Description("The S-111 HDF5 file to write (data coding format 2, regular grid).")]
+    [Description("The S-111 HDF5 file to write: data coding format 2 from a regular grid, or 3 (ungeorectified grid, the model's own points) from a curvilinear grid or a mesh.")]
     public string OutputPath { get; init; } = string.Empty;
 
     [CommandOption("--data-dynamicity <CODE>")]
@@ -29,11 +29,11 @@ internal sealed class S111ConvertCommandSettings : CommandSettings
     public int DataDynamicity { get; init; } = S111ConversionOptions.DefaultDataDynamicity;
 
     [CommandOption("--u-variable <NAME>")]
-    [Description("The eastward velocity variable, with --v-variable. Default: the variables whose CF standard_name is eastward_/northward_sea_water_velocity (or their surface_ forms), else sea_water_speed with sea_water_velocity_to_direction.")]
+    [Description("The eastward velocity variable, with --v-variable; on a curvilinear grid it may be the grid's x component (ROMS u), turned to east with the grid angle. Default: the variables whose CF standard_name is eastward_/northward_sea_water_velocity (or their surface_ forms), else sea_water_x/y_velocity, else sea_water_speed with sea_water_velocity_to_direction.")]
     public string? UVariable { get; init; }
 
     [CommandOption("--v-variable <NAME>")]
-    [Description("The northward velocity variable, with --u-variable.")]
+    [Description("The northward velocity variable, with --u-variable; on a curvilinear grid it may be the grid's y component (ROMS v).")]
     public string? VVariable { get; init; }
 
     [CommandOption("--speed-variable <NAME>")]
@@ -49,7 +49,7 @@ internal sealed class S111ConvertCommandSettings : CommandSettings
     public double? Depth { get; init; }
 
     [CommandOption("--bbox <BBOX>")]
-    [Description("Keep the grid nodes in a WGS-84 bounding box 'minLon,minLat,maxLon,maxLat' (e.g. --bbox -1.5,50.0,-1.0,50.5). Default: the whole grid.")]
+    [Description("Keep the grid nodes, or the points of a curvilinear grid or mesh, in a WGS-84 bounding box 'minLon,minLat,maxLon,maxLat' (e.g. --bbox -1.5,50.0,-1.0,50.5). Default: the whole grid.")]
     public string? Bbox { get; init; }
 
     [CommandOption("--from <TIME>")]

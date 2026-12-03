@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S57;
+using EncDotNet.S100.Validation;
 using EncDotNet.S57;
 using EncDotNet.S57.ExchangeSets;
 using Spectre.Console;
@@ -21,8 +22,11 @@ namespace EncDotNet.S100.Cli.Commands;
 /// The reverse of <see cref="S57ConvertCommand"/>, and like it a thin driver
 /// over the translation and encoding libraries: conversion semantics are owned
 /// by <see cref="S101ToS57Translator"/>. The output is for testing and for tools
-/// that read only S-57; it is not a production ENC (no S-58 validation, and
-/// Annex C expects producers to finish the cell by hand).
+/// that read only S-57; it is not a production ENC (Annex C expects producers
+/// to finish the cell by hand). The written cell is checked with
+/// <see cref="EncDotNet.S100.Datasets.S57.Validation.S58Rules"/>; check 2000
+/// findings S-65 Annex C tells producers to ignore are counted as expected.
+/// The S-58 results are reported, but don't change the exit code.
 /// </para>
 /// <para>
 /// Sibling update datasets (<c>.001</c>, <c>.002</c>, …) next to the base
@@ -80,10 +84,12 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
                 AnsiConsole.MarkupLineInterpolated($"[grey]Exchange set catalogue written to[/] {catalogPath}.");
 
             PrintDiagnosticsSummary(diagnostics);
+            var s58 = S58ConvertResults.Check(document, diagnostics.ExpectedS58Findings);
+            S58ConvertResults.Print(s58);
 
             if (!string.IsNullOrWhiteSpace(settings.ReportPath))
             {
-                WriteReport(settings.ReportPath, settings.SourcePath, cellPath, catalogPath, updates, options, diagnostics);
+                WriteReport(settings.ReportPath, settings.SourcePath, cellPath, catalogPath, updates, options, diagnostics, s58);
                 AnsiConsole.MarkupLineInterpolated($"[grey]Diagnostics report written to[/] {settings.ReportPath}.");
             }
 
@@ -134,6 +140,7 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
         AddCounts("Moved to national attributes", diagnostics.MovedToNational.Values);
         AddCounts("Lists cut to their first value", diagnostics.TruncatedToFirst.Values);
         AddCounts("Mandatory attributes left empty", diagnostics.MandatoryAttributesNulled.Values);
+        AddCounts("Values S-58 check 2000 disallows, dropped", diagnostics.Check2000Dropped.Values);
         if (diagnostics.InformOverLength > 0)
             table.AddRow("INFORM over the length limit", diagnostics.InformOverLength.ToString());
         if (diagnostics.NonBooleanValues > 0)
@@ -189,7 +196,8 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
         string? catalogPath,
         IReadOnlyList<string> updates,
         S101ToS57TranslationOptions options,
-        S101ToS57TranslationDiagnostics diagnostics)
+        S101ToS57TranslationDiagnostics diagnostics,
+        ValidationReport s58)
     {
         var report = new JsonObject
         {
@@ -246,6 +254,17 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
             ["datumsNotStated"] = new JsonArray(diagnostics.DatumsNotStated
                 .Select(d => (JsonNode?)new JsonObject { ["subfield"] = d.Subfield, ["clause"] = d.Clause })
                 .ToArray()),
+            ["check2000Dropped"] = new JsonArray(diagnostics.Check2000Dropped
+                .OrderByDescending(p => p.Value)
+                .Select(p => (JsonNode?)new JsonObject
+                {
+                    ["objectClass"] = p.Key.ObjectClass,
+                    ["attribute"] = p.Key.Attribute,
+                    ["value"] = p.Key.Value,
+                    ["count"] = p.Value,
+                })
+                .ToArray()),
+            ["s58"] = S58ConvertResults.ToJson(s58),
         };
 
         var json = report.ToJsonString(new JsonSerializerOptions { WriteIndented = true });

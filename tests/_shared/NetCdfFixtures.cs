@@ -798,6 +798,405 @@ internal static class NetCdfFixtures
     }
 
     // -----------------------------------------------------------------
+    // Curvilinear (ROMS) and unstructured (FVCOM, UGRID) currents
+    // -----------------------------------------------------------------
+
+    /// <summary>The velocity components of <see cref="CurvilinearCurrentFile"/> and their names.</summary>
+    public enum CurvilinearVelocity
+    {
+        /// <summary>ROMS <c>u</c> and <c>v</c> on staggered u and v points, along the grid (<c>sea_water_x_velocity_at_u_location</c>).</summary>
+        RomsStaggered,
+
+        /// <summary>ROMS <c>u</c> and <c>v</c> on staggered points without standard names.</summary>
+        RomsStaggeredUnnamed,
+
+        /// <summary><c>u</c> and <c>v</c> on rho points along the grid (<c>sea_water_x_velocity</c>, <c>sea_water_y_velocity</c>).</summary>
+        GridXy,
+
+        /// <summary><c>u_eastward</c> and <c>v_northward</c> on rho points (<c>eastward_sea_water_velocity</c>).</summary>
+        EastNorth,
+
+        /// <summary><c>u</c> and <c>v</c> on rho points without standard names.</summary>
+        Unnamed,
+    }
+
+    /// <summary>The vertical coordinate of <see cref="CurvilinearCurrentFile"/>.</summary>
+    public enum CurvilinearLevels
+    {
+        /// <summary>No vertical dimension.</summary>
+        None,
+
+        /// <summary>ROMS <c>s_rho</c>, <c>ocean_s_coordinate_g2</c>, at the layer centres −5/6, −1/2, −1/6.</summary>
+        SRho,
+
+        /// <summary>An <c>ocean_sigma_coordinate</c> at 0, −0.5, −1: the first level is the surface.</summary>
+        SigmaWithSurface,
+    }
+
+    /// <summary>How <see cref="CurvilinearCurrentFile"/> is laid out.</summary>
+    public sealed record CurvilinearLayout
+    {
+        /// <summary>The velocity components.</summary>
+        public CurvilinearVelocity Velocity { get; init; } = CurvilinearVelocity.RomsStaggered;
+
+        /// <summary>The vertical coordinate.</summary>
+        public CurvilinearLevels Levels { get; init; }
+
+        /// <summary>The angle from east to the grid's xi axis, counter-clockwise, in degrees.</summary>
+        public double AngleDegrees { get; init; } = 30;
+
+        /// <summary>Whether to write the <c>angle</c> variable (in radians).</summary>
+        public bool WithAngle { get; init; } = true;
+
+        /// <summary>Whether to write <c>mask_rho</c> with the rho point (2, 2) as land.</summary>
+        public bool WithMask { get; init; } = true;
+
+        /// <summary>Whether to give <c>v</c> one point too few along xi, so it isn't a ROMS staggered grid.</summary>
+        public bool BadStagger { get; init; }
+    }
+
+    /// <summary>The rho grid of <see cref="CurvilinearCurrentFile"/>: 5 (eta) × 6 (xi) points.</summary>
+    public const int RhoRows = 5;
+
+    /// <inheritdoc cref="RhoRows"/>
+    public const int RhoColumns = 6;
+
+    /// <summary>The rho point <see cref="CurvilinearLayout.WithMask"/> marks as land.</summary>
+    public static (int Row, int Column) LandRho => (2, 2);
+
+    /// <summary>The hours after <see cref="Run"/> of the curvilinear and mesh fixtures' 3 steps.</summary>
+    public static double[] PointHours { get; } = [0, 1, 2];
+
+    /// <summary>
+    /// The position of rho point (<paramref name="row"/>, <paramref name="column"/>)
+    /// of a grid turned <paramref name="angleDegrees"/> counter-clockwise from east,
+    /// 0.02° between points, from 50°N 1.5°W.
+    /// </summary>
+    public static (double Latitude, double Longitude) RhoPosition(double row, double column, double angleDegrees)
+    {
+        double a = angleDegrees * Math.PI / 180;
+        return (50 + 0.02 * (column * Math.Sin(a) + row * Math.Cos(a)), -1.5 + 0.02 * (column * Math.Cos(a) - row * Math.Sin(a)));
+    }
+
+    /// <summary>
+    /// The true current at rho point (<paramref name="row"/>, <paramref name="column"/>)
+    /// and step <paramref name="step"/>: eastward and northward m/s, linear in
+    /// the indices so averaging staggered points gives it back exactly.
+    /// </summary>
+    public static (double East, double North) RhoCurrent(double row, double column, int step) =>
+        (0.3 + 0.05 * column + 0.1 * step, 0.2 + 0.04 * row);
+
+    /// <summary>
+    /// A ROMS-style curvilinear current file: a rho grid of
+    /// <see cref="RhoRows"/> × <see cref="RhoColumns"/> points turned by
+    /// <see cref="CurvilinearLayout.AngleDegrees"/>, with <c>lat_rho</c>,
+    /// <c>lon_rho</c>, <c>angle</c> and <c>mask_rho</c>, and velocity as
+    /// <see cref="CurvilinearLayout.Velocity"/> says: on staggered u and v
+    /// points (with <c>lat_u</c>, <c>lon_u</c>, <c>lat_v</c>, <c>lon_v</c>) or
+    /// on rho points, along the grid or east and north. The current is
+    /// <see cref="RhoCurrent"/> everywhere.
+    /// </summary>
+    public static FixtureFile CurvilinearCurrentFile(CurvilinearLayout? layout = null)
+    {
+        layout ??= new CurvilinearLayout();
+        const int m = RhoRows, l = RhoColumns;
+        double angle = layout.AngleDegrees * Math.PI / 180;
+        double cos = Math.Cos(angle), sin = Math.Sin(angle);
+        int steps = PointHours.Length;
+        int levels = layout.Levels == CurvilinearLevels.None ? 1 : 3;
+        bool staggered = layout.Velocity is CurvilinearVelocity.RomsStaggered or CurvilinearVelocity.RomsStaggeredUnnamed;
+
+        (double U, double V) Grid(double row, double column, int step)
+        {
+            var (east, north) = RhoCurrent(row, column, step);
+            return (east * cos + north * sin, -east * sin + north * cos);
+        }
+
+        double[] Positions(int rows, int columns, double rowOffset, double columnOffset, bool latitude) =>
+            Enumerable.Range(0, rows * columns).Select(i =>
+            {
+                var (lat, lon) = RhoPosition(i / columns + rowOffset, i % columns + columnOffset, layout.AngleDegrees);
+                return latitude ? lat : lon;
+            }).ToArray();
+
+        // Every level holds the same current: only the level chosen matters.
+        double[] Field(int rows, int columns, Func<int, int, int, double> value)
+        {
+            var values = new double[steps * levels * rows * columns];
+            for (int t = 0; t < steps; t++)
+                for (int k = 0; k < levels; k++)
+                    for (int i = 0; i < rows * columns; i++)
+                        values[((t * levels + k) * rows * columns) + i] = value(i / columns, i % columns, t);
+            return values;
+        }
+
+        var dimensions = new List<FixtureDimension>
+        {
+            new("ocean_time", steps, Unlimited: true),
+            new("eta_rho", m),
+            new("xi_rho", l),
+        };
+        var variables = new List<FixtureVariable>
+        {
+            new("ocean_time", FixtureType.Double, ["ocean_time"], PointHours.Select(h => h * 3600).ToArray(),
+                new() { ["units"] = "seconds since 2026-10-25 00:00:00", ["standard_name"] = "time", ["calendar"] = "gregorian" }),
+            new("lat_rho", FixtureType.Double, ["eta_rho", "xi_rho"], Positions(m, l, 0, 0, true),
+                new() { ["units"] = "degree_north", ["standard_name"] = "latitude", ["long_name"] = "latitude of RHO-points" }),
+            new("lon_rho", FixtureType.Double, ["eta_rho", "xi_rho"], Positions(m, l, 0, 0, false),
+                new() { ["units"] = "degree_east", ["standard_name"] = "longitude", ["long_name"] = "longitude of RHO-points" }),
+        };
+        if (layout.WithAngle)
+        {
+            variables.Add(new("angle", FixtureType.Double, ["eta_rho", "xi_rho"], Enumerable.Repeat(angle, m * l).ToArray(),
+                new() { ["units"] = "radians", ["long_name"] = "angle between XI-axis and EAST", ["coordinates"] = "lon_rho lat_rho" }));
+        }
+
+        if (layout.WithMask)
+        {
+            variables.Add(new("mask_rho", FixtureType.Double, ["eta_rho", "xi_rho"],
+                Enumerable.Range(0, m * l).Select(i => (i / l, i % l) == LandRho ? 0.0 : 1.0).ToArray(),
+                new() { ["long_name"] = "mask on RHO-points", ["flag_values"] = new[] { 0.0, 1.0 }, ["coordinates"] = "lon_rho lat_rho" }));
+        }
+
+        string? levelName = layout.Levels switch
+        {
+            CurvilinearLevels.SRho => "s_rho",
+            CurvilinearLevels.SigmaWithSurface => "sigma",
+            _ => null,
+        };
+        if (levelName is not null)
+        {
+            dimensions.Add(new(levelName, levels));
+            double[] values = layout.Levels == CurvilinearLevels.SRho ? [-5.0 / 6, -0.5, -1.0 / 6] : [0, -0.5, -1];
+            variables.Add(new(levelName, FixtureType.Double, [levelName], values,
+                new()
+                {
+                    ["standard_name"] = layout.Levels == CurvilinearLevels.SRho ? "ocean_s_coordinate_g2" : "ocean_sigma_coordinate",
+                    ["positive"] = "up",
+                    ["long_name"] = "S-coordinate at RHO-points",
+                }));
+        }
+
+        string[] Dims(string eta, string xi) => levelName is null ? ["ocean_time", eta, xi] : ["ocean_time", levelName, eta, xi];
+        string Coordinates(string point) => $"lon_{point} lat_{point}{(levelName is null ? string.Empty : $" {levelName}")} ocean_time";
+        Dictionary<string, object> Attributes(string? standardName, string point)
+        {
+            var attributes = new Dictionary<string, object>
+            {
+                ["units"] = "meter second-1",
+                ["_FillValue"] = new[] { 1e37f },
+                ["coordinates"] = Coordinates(point),
+            };
+            if (standardName is not null)
+                attributes["standard_name"] = standardName;
+            return attributes;
+        }
+
+        if (staggered)
+        {
+            int vColumns = layout.BadStagger ? l - 1 : l;
+            dimensions.Add(new("eta_u", m));
+            dimensions.Add(new("xi_u", l - 1));
+            dimensions.Add(new("eta_v", m - 1));
+            dimensions.Add(new("xi_v", vColumns));
+            variables.Add(new("lat_u", FixtureType.Double, ["eta_u", "xi_u"], Positions(m, l - 1, 0, 0.5, true), new() { ["units"] = "degree_north", ["standard_name"] = "latitude" }));
+            variables.Add(new("lon_u", FixtureType.Double, ["eta_u", "xi_u"], Positions(m, l - 1, 0, 0.5, false), new() { ["units"] = "degree_east", ["standard_name"] = "longitude" }));
+            variables.Add(new("lat_v", FixtureType.Double, ["eta_v", "xi_v"], Positions(m - 1, vColumns, 0.5, 0, true), new() { ["units"] = "degree_north", ["standard_name"] = "latitude" }));
+            variables.Add(new("lon_v", FixtureType.Double, ["eta_v", "xi_v"], Positions(m - 1, vColumns, 0.5, 0, false), new() { ["units"] = "degree_east", ["standard_name"] = "longitude" }));
+            bool named = layout.Velocity == CurvilinearVelocity.RomsStaggered;
+            variables.Add(new("u", FixtureType.Float, Dims("eta_u", "xi_u"),
+                Field(m, l - 1, (row, column, t) => Grid(row, column + 0.5, t).U),
+                Attributes(named ? "sea_water_x_velocity_at_u_location" : null, "u")));
+            variables.Add(new("v", FixtureType.Float, Dims("eta_v", "xi_v"),
+                Field(m - 1, vColumns, (row, column, t) => Grid(row + 0.5, column, t).V),
+                Attributes(named ? "sea_water_y_velocity_at_v_location" : null, "v")));
+        }
+        else
+        {
+            bool eastNorth = layout.Velocity == CurvilinearVelocity.EastNorth;
+            var (uName, vName, uStandard, vStandard) = layout.Velocity switch
+            {
+                CurvilinearVelocity.EastNorth => ("u_eastward", "v_northward", "eastward_sea_water_velocity", "northward_sea_water_velocity"),
+                CurvilinearVelocity.GridXy => ("u", "v", "sea_water_x_velocity", "sea_water_y_velocity"),
+                _ => ("u", "v", (string?)null, (string?)null),
+            };
+            variables.Add(new(uName, FixtureType.Float, Dims("eta_rho", "xi_rho"),
+                Field(m, l, (row, column, t) => eastNorth ? RhoCurrent(row, column, t).East : Grid(row, column, t).U),
+                Attributes(uStandard, "rho")));
+            variables.Add(new(vName, FixtureType.Float, Dims("eta_rho", "xi_rho"),
+                Field(m, l, (row, column, t) => eastNorth ? RhoCurrent(row, column, t).North : Grid(row, column, t).V),
+                Attributes(vStandard, "rho")));
+        }
+
+        return new FixtureFile
+        {
+            Dimensions = dimensions,
+            GlobalAttributes = new Dictionary<string, object>
+            {
+                ["Conventions"] = "CF-1.4",
+                ["title"] = "ROMS-style currents (synthetic test data)",
+                ["type"] = "ROMS/TOMS history file",
+            },
+            Variables = variables,
+        };
+    }
+
+    /// <summary>Writes <see cref="CurvilinearCurrentFile"/> as NetCDF-4.</summary>
+    public static string WriteCurvilinearCurrentNetCdf4(string path, CurvilinearLayout? layout = null)
+    {
+        WriteNetCdf4(path, CurvilinearCurrentFile(layout));
+        return path;
+    }
+
+    /// <summary>Writes <see cref="CurvilinearCurrentFile"/> as NetCDF-3 classic.</summary>
+    public static string WriteCurvilinearCurrentNetCdf3(string path, CurvilinearLayout? layout = null)
+    {
+        WriteNetCdf3(path, CurvilinearCurrentFile(layout));
+        return path;
+    }
+
+    /// <summary>The element centres of the mesh fixtures: longitude and latitude.</summary>
+    public static (double Latitude, double Longitude)[] MeshElements { get; } =
+    [
+        (50.05, -1.45), (50.10, -1.30), (50.20, -1.20), (50.30, -1.40), (50.40, -1.10),
+    ];
+
+    /// <summary>The mesh element missing (fill values) at every step.</summary>
+    public const int DryElement = 3;
+
+    /// <summary>The current at mesh element <paramref name="element"/> and step <paramref name="step"/>, eastward and northward m/s.</summary>
+    public static (double East, double North) MeshCurrent(int element, int step) =>
+        (0.1 * (element + 1) + 0.05 * step, element % 2 == 0 ? -0.2 : 0.3);
+
+    /// <summary>
+    /// An FVCOM-style mesh current file: nodes (<c>lon</c>, <c>lat</c>) and
+    /// element centres (<c>lonc</c>, <c>latc</c> along <c>nele</c>), with
+    /// <c>u</c> and <c>v</c> (<c>eastward_/northward_sea_water_velocity</c>)
+    /// on (time, nele) and, when <paramref name="sigmaLayers"/>, on (time,
+    /// siglay, nele) with FVCOM's 2-D <c>siglay</c>. Times are modified Julian
+    /// days. Element <see cref="DryElement"/> is missing.
+    /// </summary>
+    public static FixtureFile FvcomCurrentFile(bool sigmaLayers = false)
+    {
+        int elements = MeshElements.Length, nodes = elements + 2, steps = PointHours.Length;
+        int layers = sigmaLayers ? 2 : 1;
+        double mjdRun = (Run - new DateTime(1858, 11, 17, 0, 0, 0, DateTimeKind.Utc)).TotalDays;
+        double[] Field(bool east)
+        {
+            var values = new double[steps * layers * elements];
+            for (int t = 0; t < steps; t++)
+                for (int k = 0; k < layers; k++)
+                    for (int e = 0; e < elements; e++)
+                    {
+                        var (u, v) = MeshCurrent(e, t);
+                        values[((t * layers) + k) * elements + e] = e == DryElement ? -999 : east ? u : v;
+                    }
+            return values;
+        }
+
+        string[] dims = sigmaLayers ? ["time", "siglay", "nele"] : ["time", "nele"];
+        var dimensions = new List<FixtureDimension> { new("time", steps, Unlimited: true), new("node", nodes), new("nele", elements) };
+        var variables = new List<FixtureVariable>
+        {
+            new("time", FixtureType.Double, ["time"], PointHours.Select(h => mjdRun + h / 24).ToArray(),
+                new() { ["units"] = "days since 1858-11-17 00:00:00", ["long_name"] = "time", ["format"] = "modified julian day (MJD)", ["time_zone"] = "UTC" }),
+            new("lon", FixtureType.Float, ["node"], Enumerable.Range(0, nodes).Select(n => -1.5 + 0.08 * n).ToArray(),
+                new() { ["units"] = "degrees_east", ["standard_name"] = "longitude", ["long_name"] = "nodal longitude" }),
+            new("lat", FixtureType.Float, ["node"], Enumerable.Range(0, nodes).Select(n => 50.0 + 0.07 * n).ToArray(),
+                new() { ["units"] = "degrees_north", ["standard_name"] = "latitude", ["long_name"] = "nodal latitude" }),
+            new("lonc", FixtureType.Float, ["nele"], MeshElements.Select(e => e.Longitude).ToArray(),
+                new() { ["units"] = "degrees_east", ["standard_name"] = "longitude", ["long_name"] = "zonal longitude" }),
+            new("latc", FixtureType.Float, ["nele"], MeshElements.Select(e => e.Latitude).ToArray(),
+                new() { ["units"] = "degrees_north", ["standard_name"] = "latitude", ["long_name"] = "zonal latitude" }),
+            new("zeta", FixtureType.Float, ["time", "node"], new double[steps * nodes],
+                new() { ["units"] = "meters", ["standard_name"] = "sea_surface_height_above_geoid" }),
+        };
+        if (sigmaLayers)
+        {
+            dimensions.Add(new("siglay", layers));
+            variables.Add(new("siglay", FixtureType.Float, ["siglay", "node"], Enumerable.Range(0, layers * nodes).Select(i => -(i / nodes + 0.5) / layers).ToArray(),
+                new() { ["standard_name"] = "ocean_sigma/general_coordinate", ["positive"] = "up", ["long_name"] = "Sigma Layers" }));
+        }
+
+        variables.Add(new("u", FixtureType.Float, dims, Field(east: true),
+            new() { ["units"] = "meters s-1", ["standard_name"] = "eastward_sea_water_velocity", ["_FillValue"] = new[] { -999f } }));
+        variables.Add(new("v", FixtureType.Float, dims, Field(east: false),
+            new() { ["units"] = "meters s-1", ["standard_name"] = "northward_sea_water_velocity", ["_FillValue"] = new[] { -999f } }));
+
+        return new FixtureFile
+        {
+            Dimensions = dimensions,
+            GlobalAttributes = new Dictionary<string, object>
+            {
+                ["Conventions"] = "CF-1.0",
+                ["title"] = "FVCOM-style currents (synthetic test data)",
+                ["source"] = "FVCOM_3.0",
+            },
+            Variables = variables,
+        };
+    }
+
+    /// <summary>
+    /// Writes <see cref="FvcomCurrentFile"/> as NetCDF-3 classic, as FVCOM
+    /// does; its 2-D <c>siglay</c> shares the name of a dimension, which
+    /// NetCDF-4 only allows for a coordinate variable.
+    /// </summary>
+    public static string WriteFvcomCurrentNetCdf3(string path, bool sigmaLayers = false)
+    {
+        WriteNetCdf3(path, FvcomCurrentFile(sigmaLayers));
+        return path;
+    }
+
+    /// <summary>Writes <see cref="FvcomCurrentFile"/> as NetCDF-4.</summary>
+    public static string WriteFvcomCurrentNetCdf4(string path, bool sigmaLayers = false)
+    {
+        WriteNetCdf4(path, FvcomCurrentFile(sigmaLayers));
+        return path;
+    }
+
+    /// <summary>
+    /// A UGRID 1.0 mesh current file (NetCDF-3): a <c>mesh</c> variable
+    /// (<c>cf_role</c> <c>mesh_topology</c>) naming <c>node_coordinates</c>
+    /// and <c>face_coordinates</c>, and <c>us</c> and <c>vs</c>
+    /// (<c>surface_eastward_/northward_sea_water_velocity</c>, cm/s) on the
+    /// faces with <c>mesh</c> and <c>location</c> attributes. The faces are
+    /// <see cref="MeshElements"/> with <see cref="MeshCurrent"/>; none is dry.
+    /// </summary>
+    public static string WriteUgridCurrentNetCdf3(string path)
+    {
+        int faces = MeshElements.Length, nodes = faces + 2, steps = PointHours.Length;
+        double[] Field(bool east) => Enumerable.Range(0, steps * faces)
+            .Select(i => { var (u, v) = MeshCurrent(i % faces, i / faces); return 100 * (east ? u : v); })
+            .ToArray();
+
+        WriteNetCdf3(path, new FixtureFile
+        {
+            Dimensions = [new("time", steps, Unlimited: true), new("nMesh_node", nodes), new("nMesh_face", faces)],
+            GlobalAttributes = new Dictionary<string, object> { ["Conventions"] = "CF-1.8 UGRID-1.0", ["title"] = "UGRID currents (synthetic test data)" },
+            Variables =
+            [
+                new("time", FixtureType.Double, ["time"], PointHours, new() { ["units"] = "hours since 2026-10-25 00:00:00", ["standard_name"] = "time" }),
+                new("mesh", FixtureType.Int, [], [0], new()
+                {
+                    ["cf_role"] = "mesh_topology",
+                    ["topology_dimension"] = new[] { 2 },
+                    ["node_coordinates"] = "mesh_node_lon mesh_node_lat",
+                    ["face_coordinates"] = "mesh_face_lon mesh_face_lat",
+                }),
+                new("mesh_node_lon", FixtureType.Double, ["nMesh_node"], Enumerable.Range(0, nodes).Select(n => -1.5 + 0.08 * n).ToArray(), new() { ["standard_name"] = "longitude", ["units"] = "degrees_east" }),
+                new("mesh_node_lat", FixtureType.Double, ["nMesh_node"], Enumerable.Range(0, nodes).Select(n => 50.0 + 0.07 * n).ToArray(), new() { ["standard_name"] = "latitude", ["units"] = "degrees_north" }),
+                new("mesh_face_lon", FixtureType.Double, ["nMesh_face"], MeshElements.Select(e => e.Longitude).ToArray(), new() { ["standard_name"] = "longitude", ["units"] = "degrees_east" }),
+                new("mesh_face_lat", FixtureType.Double, ["nMesh_face"], MeshElements.Select(e => e.Latitude).ToArray(), new() { ["standard_name"] = "latitude", ["units"] = "degrees_north" }),
+                new("us", FixtureType.Float, ["time", "nMesh_face"], Field(east: true),
+                    new() { ["standard_name"] = "surface_eastward_sea_water_velocity", ["units"] = "cm s-1", ["mesh"] = "mesh", ["location"] = "face" }),
+                new("vs", FixtureType.Float, ["time", "nMesh_face"], Field(east: false),
+                    new() { ["standard_name"] = "surface_northward_sea_water_velocity", ["units"] = "cm s-1", ["mesh"] = "mesh", ["location"] = "face" }),
+            ],
+        });
+        return path;
+    }
+
+    // -----------------------------------------------------------------
     // File models
     // -----------------------------------------------------------------
 
