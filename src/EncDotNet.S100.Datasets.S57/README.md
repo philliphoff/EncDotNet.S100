@@ -466,6 +466,31 @@ generated from the S-58 PDF by
 | `S58-1523b` | Critical | A base cell isn't issued (`ISDT`) before its `UADT`. |
 | `S58-2000` | Error | Every value of a list or enumerated attribute is one the check 2000 table allows on the object class. A `*` row (every Appendix A value) passes any value. |
 
+The §3.1 (S-57 data structure) Critical checks run on the parsed cell and its
+chain-node topology. Coordinates stay in the cell's integer units, so the
+spatial checks have the 1/COMF tolerance S-58 asks for.
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-3`, `S58-4`, `S58-5`, `S58-7`, `S58-8` | Record names are unique and valid (RCNM, RCID); feature identifiers (AGEN, FIDN, FIDS) are in range; a feature doesn't repeat an attribute. |
+| `S58-9a`–`9c`, `S58-10c`, `S58-88a`–`88c` | FSPT `ORNT`, `USAG` and `MASK` take the values allowed for points, lines and areas. |
+| `S58-12`, `S58-20a`, `S58-20b`, `S58-24`, `S58-82`, `S58-86` | Features have geometry of a primitive their class permits; no spatial record is orphaned; SOUNDG references SG3D; an edge is used once per feature; a point references one node. |
+| `S58-13a`–`13d` | Line and area edges follow on in sequence and in direction. Edges that would chain in another order are 13a or 13c; edges that don't meet are 13b or 13d. |
+| `S58-14`–`18c`, `S58-78`, `S58-80a`–`80c` | Area boundaries close, run clockwise (exterior) or counter-clockwise (interior), have one exterior referenced first, don't cross, and nest correctly. |
+| `S58-2`, `S58-21`, `S58-22`, `S58-25a`, `S58-25c`, `S58-31`, `S58-84a`, `S58-84b` | Edges reference their beginning then end node by VRPT, both connected nodes; only edges have VRPT; SG2D doesn't repeat a node; connected nodes are on edges and isolated nodes aren't. |
+| `S58-42`, `S58-54a`, `S58-74`, `S58-75`, `S58-77` | Skin-of-the-earth edges are shared in opposite directions; structures stand on a supporting object; floating depth contours fit their DEPARE or DRGARE; contours don't cross. |
+| `S58-89a`, `S58-89b` | A master references each slave once, and a slave has one master. |
+| `S58-99`, `S58-100`, `S58-101` | SG3D, SG2D and FSPT stay within their size limits. |
+
+The §3.1 checks that need the ISO 8211 encoding itself (23, 26a, 27, 28) or the
+update files apart from the base (29, 30, 32–36, 38) aren't implemented yet.
+
+`S58TestDatasetTests` runs the pack on the IHO S-58 Ed 8.0 test datasets and
+checks that each implemented check fires on the cell the IHO index names for
+it. The cells aren't committed: fetch them with
+`tools/s58-checks/fetch-test-datasets.sh`, or set `ENCDOTNET_S58_TESTDATA`. The
+test skips without them.
+
 Check 2000 only checks the (attribute, object class) pairs its table lists,
 and only the rows with a list of values. A `*` row allows every value S-57
 Appendix A defines, including the values Supplement No. 3 added; the

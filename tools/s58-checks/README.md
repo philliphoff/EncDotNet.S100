@@ -21,6 +21,19 @@ The types the tables use are in `S58CheckTypes.cs`, which is written by hand.
 `S58Rules.cs` holds the validation rules that use the tables; more come in
 later slices of #1823 (see `docs/design/enc-validation-checks.md`).
 
+## Test datasets
+
+`fetch-test-datasets.sh` downloads the IHO S-58 Ed 8.0 test datasets (34
+synthetic cells, their reports and `index/Index.xlsx`, which names a cell for
+each Critical check) into `~/.cache/encdotnet/s58`, where
+`S58TestDatasetTests` looks for them. It needs `gh` and `unzip`.
+
+```bash
+tools/s58-checks/fetch-test-datasets.sh
+```
+
+Don't commit the cells: they are IHO material.
+
 ## Regenerate
 
 The PDF is in

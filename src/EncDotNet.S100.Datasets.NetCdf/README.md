@@ -49,8 +49,8 @@ format layer underneath, if you need the raw variables and attributes.
 ## Read water level
 
 `NetCdfWaterLevelGrid` reads one water level (sea surface height) variable on
-a regular latitude/longitude grid, apart from the weather grid model, for
-writing S-104 (issue
+a regular latitude/longitude grid, or regrids one from a curvilinear grid or a
+mesh when asked, apart from the weather grid model, for writing S-104 (issue
 [#1845](https://github.com/philliphoff/EncDotNet.S100/issues/1845)).
 `NetCdfWaterLevelConverter` in `EncDotNet.S100.Datasets.Pipelines` converts
 it to an S-104 dataset, and `s100 s104 convert` calls that.
@@ -58,7 +58,8 @@ it to an S-104 dataset, and `s100 s104 convert` calls that.
 ```csharp
 using EncDotNet.S100.Datasets.NetCdf;
 
-// The variable is found by standard_name, or named: Open(path, "zeta").
+// The variable is found by standard_name, or named:
+// Open(path, new NetCdfWaterLevelGridOptions { VariableName = "zeta" }).
 using var grid = NetCdfWaterLevelGrid.Open("cmems_mod_glo_phy_anfc_zos.nc");
 
 Console.WriteLine($"{grid.VariableName} ({grid.StandardName}, {grid.Units}), {grid.Times.Count} steps");
@@ -87,16 +88,73 @@ float[] heights = grid.ReadHeights(timeIndex: 0);
   Uneven time steps are read as they are. `ReferenceTime` is the
   `forecast_reference_time`; `DateIssued` and `DateCreated` are the ACDD
   attributes.
-- **Refused.** 2-D latitude and longitude (curvilinear, such as ROMS),
-  latitude and longitude along one dimension or a UGRID `mesh` (unstructured,
-  such as FVCOM), projected grids, uneven spacing and a regional grid across
+- **Refused.** Projected grids, uneven spacing and a regional grid across
   the antimeridian throw `UnsupportedGridException`
   (`EncDotNet.S100.Pipelines.Coverage`), whose messages don't mention
-  weather. For a curvilinear grid or a mesh, the message adds that S-104
-  Edition 2.0.0 allows only data coding format 2, a regular grid (Table
-  10-1), so the model's points can't be written without regridding, which
-  isn't supported. A variable with several levels throws `NotSupportedException`;
-  length-1 dimensions are allowed.
+  weather. 2-D latitude and longitude (curvilinear, such as ROMS) and
+  latitude and longitude along one dimension or a UGRID `mesh`
+  (unstructured, such as FVCOM and ADCIRC) throw `RegridRequiredException`
+  (an `UnsupportedGridException`) unless the options ask for regridding
+  (below): S-104 Edition 2.0.0 allows only data coding format 2, a regular
+  grid (Table 10-1), so the model's own points can't be written. Its
+  `Reason` is the message without the suggestion to regrid, for a host that
+  names its own option. A variable with several levels throws
+  `NotSupportedException`; length-1 dimensions are allowed.
+
+### Regrid a curvilinear grid or a mesh
+
+Regridding is opt-in, because the heights written are then interpolated, not
+the model's (in the CLI, `s100 s104 convert --regrid --cell-size <DEGREES>`). Give a cell size in degrees, and optionally a box:
+
+```csharp
+using EncDotNet.S100.Datasets.NetCdf;
+using EncDotNet.S100.Pipelines;
+
+using var grid = NetCdfWaterLevelGrid.Open("roms_his.nc", new NetCdfWaterLevelGridOptions
+{
+    VariableName = "zeta",
+    RegridCellSize = 0.005,
+    RegridBounds = new BoundingBox(40.4, -74.1, 40.8, -73.7), // optional
+});
+
+Console.WriteLine($"{grid.Geometry}: {grid.Regridder?.CoveredNodeCount} of {grid.Grid.NumRows * grid.Grid.NumColumns} nodes inside the model");
+float[] heights = grid.ReadHeights(timeIndex: 0); // interpolated onto grid.Grid
+```
+
+- **Target grid.** A regular latitude/longitude grid (EPSG:4326, as the S-104
+  writer needs) whose nodes are the whole multiples of the cell size inside
+  the bounding box of the model's points (land points left out), or inside
+  `RegridBounds`. Each node is the sample point of the cell around it (S-104
+  Ed 2.0.0 §7.9.1), so grids of one cell size line up. More than
+  `LinearRegridder.MaxNodes` (4096 × 4096) nodes, no node in the box, or a
+  box that misses the model throws `ArgumentException`; so does a cell size
+  for a file that is already on a regular grid.
+- **Interpolation** (`LinearRegridder`). Bilinear in each curvilinear cell of
+  four neighbouring points (inverse bilinear, so any quadrilateral works),
+  barycentric in each mesh triangle. Both give a field linear in latitude and
+  longitude back exactly. No extrapolation: a node outside every cell or
+  triangle is missing, and so is one whose cell or triangle has a corner
+  without a position, on land (ROMS `mask_rho` 0) or, at that step, with a
+  missing height (fill value, or a dry node). A node on a shared edge takes
+  the first cell with no land corner.
+- **Mesh connectivity.** The file's own triangles: a UGRID mesh's
+  `face_node_connectivity` (water level on its nodes; 0-based unless
+  `start_index`), else a variable with `cf_role` `face_node_connectivity`,
+  FVCOM's `nv` (three × nele) or ADCIRC's `element` (nele × nvertex), 1-based
+  unless `start_index` or a 0 index says otherwise. Faces with more than three
+  nodes are split from their first node. A mesh without connectivity throws
+  `UnsupportedGridException`; nothing is triangulated here. Water level on
+  element centres (FVCOM `nele`) is refused, since the connectivity joins
+  nodes.
+- **Cost.** The target grid is the spatial index: each cell or triangle visits
+  only the nodes in its bounding box, so building the weights is linear in
+  the cells plus the nodes covered (about half a second for a million
+  triangles), and `ReadHeights` reuses them for every step.
+- **Antimeridian.** A cell or triangle spanning more than 180° of longitude
+  throws `UnsupportedGridException`.
+
+`LinearRegridder` takes plain arrays (`ForCurvilinearGrid`, `ForTriangles`,
+`CreateGrid`), so it isn't tied to NetCDF.
 
 ## Read surface currents
 
@@ -214,6 +272,10 @@ Console.WriteLine(grid.Geometry == NetCdfGridGeometry.Regular
 - **Not supported.** CDF-5 (`CDF\x05`), NetCDF-4 groups (only the root
   group is read), and compound, enum, opaque and variable-length types. Each
   fails with a message saying so.
+- **Text.** `NetCdfFile.ReadText` reads a character (`NC_CHAR`) variable as
+  one string per row of its last dimension, and a string (`NC_STRING`)
+  variable as one string per value. NetCDF-4 stores `NC_CHAR` as
+  one-byte HDF5 strings, which are reported as `NetCdfDataType.Char`.
 
 ## CF rules
 
@@ -224,7 +286,30 @@ Console.WriteLine(grid.Geometry == NetCdfGridGeometry.Regular
   longitudes are normalised by the weather model.
 - **Time.** Units of seconds, minutes, hours or days since a reference time,
   in the `standard`, `gregorian` or `proleptic_gregorian` calendar
-  (`CfTimeUnits`). Months, years and other calendars fail.
+  (`CfTimeUnits`), rounded to the nearest millisecond. Months, years and
+  other calendars fail.
+- **FVCOM time.** FVCOM writes `time` as float32 modified Julian days, which
+  near MJD 60000 resolve only 337.5 s, so hourly steps read from it are
+  minutes off the hour and uneven. Beside it FVCOM writes `Itime` (whole
+  days, in the same "days since" units), `Itime2` (`"msec since 00:00:00"`,
+  milliseconds into the day) and `Times` (`"2026-10-25T00:00:00.000000"`),
+  all UTC (FVCOM `src/mod_nctools.F`). Water level and currents
+  (`NetCdfWaterLevelGrid`, `NetCdfCurrentGrid`) read times in this order:
+  1. `Itime` + `Itime2`, when both are 1-D whole numbers along one of the
+     variable's dimensions, `Itime` counts days since a date, `Itime2`
+     counts milliseconds within one day, and neither holds a fill value or
+     names a time zone other than UTC. They're used even when `time`
+     disagrees with them.
+  2. `Times`, characters along `(time, DateStrLen)` or one string per time,
+     when every value is an ISO 8601 time and its `time_zone` is UTC (or
+     absent). It's tried only when the file has `Itime` or `Itime2` that
+     can't be read, or when the CF time coordinate is missing or its units
+     can't be parsed.
+  3. The CF time coordinate, as for any other file.
+
+  Idealised FVCOM runs (`"days since 0.0"`, `time_zone = "none"`) have no
+  calendar date and still fail. Weather grids read the CF time coordinate
+  only.
 - **Variables.** A data variable on the latitude × longitude grid is matched
   to the weather parameter table by its `standard_name` and converted to the
   table's units (feet, knots, km/h and hPa are converted, and degrees Celsius

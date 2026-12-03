@@ -110,18 +110,24 @@ public class S58RulesTests
         S57DataSetIdentification? dsid = null, S57DataSetParameters? dspm = null, IEnumerable<S57FeatureRecord>? features = null)
         => BuildDocument(dsid ?? Dsid(), dspm ?? Dspm(), features);
 
+    // The fixtures here are minimal cells (meta objects with no geometry),
+    // so these tests run every rule but the §3.1 structure checks, which
+    // S58StructureRulesTests covers on a cell with real topology.
+    private static readonly ValidationRuleSet<S57Document> DatasetRules = new(
+        S58Rules.Default.Rules.Where(r => S58Checks.ById[r.SourceCheck?.CheckId ?? string.Empty].Section != "3.1"));
+
     private static IReadOnlyList<ValidationFinding> Run(S57Document doc, string ruleId)
-        => [.. S58Rules.Default.Run(doc).Findings.Where(f => f.RuleId == ruleId)];
+        => [.. DatasetRules.Run(doc).Findings.Where(f => f.RuleId == ruleId)];
 
     // ── Whole pack ─────────────────────────────────────────────────────
 
     [Fact]
     public void Conformant_cell_has_no_findings()
     {
-        var report = S58Rules.Default.Run(Conformant());
+        var report = DatasetRules.Run(Conformant());
 
         Assert.Empty(report.Findings);
-        Assert.Equal(S58Rules.Default.Rules.Count, report.RulesEvaluated);
+        Assert.Equal(DatasetRules.Rules.Count, report.RulesEvaluated);
     }
 
     [Fact]
@@ -154,7 +160,7 @@ public class S58RulesTests
     [Fact]
     public void Check540a_reports_each_missing_record_and_skips_the_field_checks()
     {
-        var report = S58Rules.Default.Run(BuildDocument());
+        var report = DatasetRules.Run(BuildDocument());
 
         var findings = report.Findings.Where(f => f.RuleId == "S58-540a").ToList();
         Assert.Equal(2, findings.Count);
@@ -196,7 +202,7 @@ public class S58RulesTests
             _ => Dspm(huni: 2),
         });
 
-        var finding = Assert.Single(S58Rules.Default.Run(doc).Findings);
+        var finding = Assert.Single(DatasetRules.Run(doc).Findings);
         Assert.Equal(ruleId, finding.RuleId);
         Assert.Equal(ValidationSeverity.Critical, finding.Severity);
         Assert.Equal("TEST.000", finding.DatasetId);
@@ -205,11 +211,11 @@ public class S58RulesTests
     [Fact]
     public void Check1504_reports_an_empty_vertical_datum_as_critical_and_a_low_water_one_as_error()
     {
-        var empty = Assert.Single(S58Rules.Default.Run(Conformant(dspm: Dspm(vdat: 0))).Findings);
+        var empty = Assert.Single(DatasetRules.Run(Conformant(dspm: Dspm(vdat: 0))).Findings);
         Assert.Equal("S58-1504a", empty.RuleId);
         Assert.Equal(ValidationSeverity.Critical, empty.Severity);
 
-        var lowWater = Assert.Single(S58Rules.Default.Run(Conformant(dspm: Dspm(vdat: 23))).Findings);
+        var lowWater = Assert.Single(DatasetRules.Run(Conformant(dspm: Dspm(vdat: 23))).Findings);
         Assert.Equal("S58-1504b", lowWater.RuleId);
         Assert.Equal(ValidationSeverity.Error, lowWater.Severity);
     }
@@ -217,11 +223,11 @@ public class S58RulesTests
     [Fact]
     public void Check1510_reports_an_empty_sounding_datum_as_critical_and_a_high_water_one_as_error()
     {
-        var empty = Assert.Single(S58Rules.Default.Run(Conformant(dspm: Dspm(sdat: 0))).Findings);
+        var empty = Assert.Single(DatasetRules.Run(Conformant(dspm: Dspm(sdat: 0))).Findings);
         Assert.Equal("S58-1510a", empty.RuleId);
         Assert.Equal(ValidationSeverity.Critical, empty.Severity);
 
-        var highWater = Assert.Single(S58Rules.Default.Run(Conformant(dspm: Dspm(sdat: 16))).Findings);
+        var highWater = Assert.Single(DatasetRules.Run(Conformant(dspm: Dspm(sdat: 16))).Findings);
         Assert.Equal("S58-1510b", highWater.RuleId);
         Assert.Equal(ValidationSeverity.Error, highWater.Severity);
     }
@@ -229,7 +235,7 @@ public class S58RulesTests
     [Fact]
     public void Check1549_reports_an_empty_compilation_scale()
     {
-        var finding = Assert.Single(S58Rules.Default.Run(Conformant(dspm: Dspm(cscl: 0))).Findings);
+        var finding = Assert.Single(DatasetRules.Run(Conformant(dspm: Dspm(cscl: 0))).Findings);
 
         Assert.Equal("S58-1549", finding.RuleId);
         Assert.Equal(ValidationSeverity.Critical, finding.Severity);

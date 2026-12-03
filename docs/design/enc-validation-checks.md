@@ -1,9 +1,12 @@
 # ENC validation checks (S-58 and S-158:101) — Design Note
 
-> Status: **In progress.** Slices 0a–0c and 1 are implemented (`S58Rules`
-> with check 2000 and the §3.2 `DSID`/`DSPM` checks; Annex C expected
-> findings on converter output), and slice 4 (`S101DatasetRules` keyed to
-> S-158:101, with 52 of its 71 Critical checks). The S-57 side of §3 below describes the
+> Status: **In progress.** Slices 0a–0c, 1, 2 and 4 are implemented
+> (`S58Rules` with check 2000, the §3.2 `DSID`/`DSPM` checks and the §3.1
+> Critical checks on the parsed cell; Annex C expected findings on converter
+> output; the IHO test-cell harness; `S101DatasetRules` keyed to S-158:101,
+> with 52 of its 71 Critical checks). The §3.1 encoding and update-file checks
+> (23, 26a, 27, 28, 29, 30, 32–36, 38) and folding `S57TopologyCheck` in wait
+> for slice 3. The S-57 side of §3 below describes the
 > state before slice 1. This note scopes the
 > work to make the S-57 and S-101 validation rule packs follow the IHO's
 > published validation checks, and to check the cells the S-101 → S-57 and

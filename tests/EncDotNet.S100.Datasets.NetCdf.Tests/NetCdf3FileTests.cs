@@ -138,4 +138,20 @@ public sealed class NetCdf3FileTests : IDisposable
         Assert.Null(NetCdfFile.DetectFormat([(byte)'C', (byte)'D', (byte)'F', 5]));
         Assert.Null(NetCdfFile.DetectFormat("GRIB\0\0\0\u0002"u8));
     }
+
+    [Fact]
+    public void Reads_text_variables_one_string_per_row()
+    {
+        var path = WriteFvcomCurrentNetCdf3(Path.Combine(_dir, "fvcom.nc"), timeVariables: FvcomTimeVariables.Strings);
+
+        using var file = NetCdfFile.Open(path);
+        var times = file.FindVariable("Times")!;
+
+        Assert.Equal(NetCdfDataType.Char, times.DataType);
+        Assert.Equal(["time", "DateStrLen"], times.Dimensions.Select(d => d.Name));
+        Assert.Equal(
+            ["2026-10-25T00:00:00.000000", "2026-10-25T01:00:00.000000", "2026-10-25T02:00:00.000000"],
+            file.ReadText(times));
+        Assert.Throws<ArgumentException>(() => file.ReadText(file.FindVariable("time")!));
+    }
 }

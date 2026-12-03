@@ -28,6 +28,55 @@ public sealed class NetCdfWaterLevelConverterTests : IDisposable
     private static S104ConversionOptions Msl => new() { VerticalDatum = 3 };
 
     [Fact]
+    public void A_regridded_curvilinear_grid_converts_with_interpolated_heights_trends_and_method()
+    {
+        var path = WriteRegridCurvilinearNetCdf4(PathFor("roms.nc"));
+        using var grid = NetCdfWaterLevelGrid.Open(path, new NetCdfWaterLevelGridOptions { RegridCellSize = 0.01 });
+
+        var result = NetCdfWaterLevelConverter.Convert(grid, new S104ConversionOptions { VerticalDatum = 3, TrendThreshold = 0.05 }, Ct);
+
+        var dataset = result.Dataset;
+        Assert.Equal(2, dataset.DataCodingFormat);
+        Assert.Contains(
+            "converted to metres, interpolated linearly (bilinearly within the cells of the model's curvilinear grid, without extrapolation) to a regular grid of 0.01° cells and not moved to another datum",
+            dataset.MethodWaterLevelProduct);
+        Assert.Equal(grid.Grid.NumRows, result.Grid.NumRows);
+        Assert.Equal(grid.Grid.NumColumns, result.Grid.NumColumns);
+        Assert.Equal(3, dataset.Coverages.Count);
+
+        var expected = grid.ReadHeights(2, Ct);
+        var last = dataset.Coverages[2].Values;
+        int increasing = 0, unknownNearDry = 0;
+        for (int node = 0; node < last.Length; node++)
+        {
+            if (float.IsNaN(expected[node]))
+            {
+                Assert.True(float.IsNaN(last[node].Height));
+                continue;
+            }
+
+            Assert.Equal(expected[node], last[node].Height, 5);
+
+            // The level rises 0.1 m an hour, above the 0.05 m/h threshold; a
+            // node whose only neighbouring step is missing has no trend.
+            var firstValue = dataset.Coverages[0].Values[node];
+            if (firstValue.Trend == S104WaterLevelTrends.Unknown)
+            {
+                unknownNearDry++;
+            }
+            else
+            {
+                Assert.Equal(S104WaterLevelTrends.Increasing, firstValue.Trend);
+                increasing++;
+            }
+        }
+
+        Assert.True(increasing > 100);
+        Assert.True(unknownNearDry > 2, "Nodes next to the point dry at step 1 have no trend at step 0.");
+        Assert.True(S104DatasetRules.Default.Run(dataset).IsValid);
+    }
+
+    [Fact]
     public void Converts_every_time_and_node_with_the_metadata()
     {
         var path = WriteWaterLevelNetCdf4(PathFor("zos.nc"), new WaterLevelLayout
