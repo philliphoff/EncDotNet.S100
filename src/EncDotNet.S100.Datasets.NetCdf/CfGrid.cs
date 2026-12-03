@@ -189,11 +189,34 @@ internal static class CfGrid
     /// <paramref name="subject"/> names what the variable holds in messages,
     /// such as "the water levels".
     /// </summary>
+    /// <remarks>
+    /// FVCOM's integer <c>Itime</c> and <c>Itime2</c>, when well formed along
+    /// one of the variable's dimensions, give exact times and are preferred
+    /// over the float <c>time</c>, whatever it says (float32 modified Julian
+    /// days resolve only 337.5 s). A file with <c>Itime</c> or <c>Itime2</c>
+    /// that can't be read falls back to the <c>Times</c> strings, then to the
+    /// CF time coordinate; so does a file whose CF time coordinate is missing
+    /// or has units this reader can't parse. Other files are read from the CF
+    /// time coordinate alone (<see cref="FvcomTimes"/>).
+    /// </remarks>
     internal static (IReadOnlyList<DateTime> Times, int TimeIndex) ReadVariableTimes(NetCdfFile file, NetCdfVariable variable, string subject)
     {
-        var time = FindTime(file)
-            ?? throw new CfConventionsException(
+        if (FvcomTimes.ReadIntegerTimes(file, variable) is { } integerTimes)
+            return integerTimes;
+
+        var time = FindTime(file);
+        if ((FvcomTimes.HasIntegerTimes(file) || !HasReadableUnits(time)) &&
+            FvcomTimes.ReadTimeStrings(file, variable) is { } stringTimes)
+        {
+            return stringTimes;
+        }
+
+        if (time is null)
+        {
+            throw new CfConventionsException(
                 $"The file has no time coordinate this reader recognises (standard_name 'time', axis 'T', or units '<unit> since <time>'), so {subject} have no valid time. Variables found: {ListVariables(file)}.");
+        }
+
         var times = ReadTimes(file, time);
         if (times.Count == 0)
         {
@@ -294,6 +317,22 @@ internal static class CfGrid
         }
 
         return layout.Normalize(values);
+    }
+
+    private static bool HasReadableUnits(NetCdfVariable? time)
+    {
+        if (time?.GetText("units") is not { } units)
+            return false;
+
+        try
+        {
+            CfTimeUnits.Parse(units, time.GetText("calendar"));
+            return true;
+        }
+        catch (CfConventionsException)
+        {
+            return false;
+        }
     }
 
     internal static NetCdfVariable? FindTime(NetCdfFile file)

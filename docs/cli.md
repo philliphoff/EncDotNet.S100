@@ -2699,7 +2699,9 @@ below the sea surface, from vertical datum 48 (sea surface).
 
 S-111 needs one even time step of whole seconds, at most 65,535 seconds
 (18 h 12 min). When the file's steps are uneven, the command stops and
-suggests `--step`.
+suggests `--step`. FVCOM's float `time` loses minutes, so its exact integer
+`Itime` (days) and `Itime2` (milliseconds) are read instead when the file
+has them, then its `Times` strings.
 
 The result is model output, not an official product. Its
 `methodCurrentsProduct` names the file, variables and level and says it isn't

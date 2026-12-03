@@ -154,7 +154,7 @@ internal sealed partial class NetCdf4File : NetCdfFile
 
             var variable = new NetCdfVariable(
                 dataset.Name,
-                ToDataType(dataset.Type),
+                ToVariableDataType(dataset.Type),
                 variableDimensions,
                 ReadAttributes(dataset));
             variables.Add(variable);
@@ -212,6 +212,41 @@ internal sealed partial class NetCdf4File : NetCdfFile
         {
             throw new NetCdfFormatException($"Variable '{variable.Name}' can't be read: {Innermost(ex).Message}", ex);
         }
+    }
+
+    private protected override IReadOnlyList<string> ReadTextCore(NetCdfVariable variable)
+    {
+        var dataset = _datasets[variable];
+        string[] values;
+        try
+        {
+            values = dataset.Space.Rank == 0 ? [dataset.Read<string>()] : dataset.Read<string[]>();
+        }
+        catch (Exception ex) when (ex is not (OutOfMemoryException or OperationCanceledException))
+        {
+            throw new NetCdfFormatException($"Variable '{variable.Name}' can't be read as text: {Innermost(ex).Message}", ex);
+        }
+
+        if (variable.DataType != NetCdfDataType.Char)
+            return values.Select(TrimText).ToArray();
+
+        // NC_CHAR: one single-character string per element (empty for a NUL
+        // pad), the last dimension the string length.
+        int rank = variable.Dimensions.Count;
+        int length = rank == 0 ? 1 : (int)variable.Dimensions[^1].Length;
+        if (length == 0)
+            return [];
+
+        var result = new string[values.Length / length];
+        var characters = new char[length];
+        for (int i = 0; i < result.Length; i++)
+        {
+            for (int c = 0; c < length; c++)
+                characters[c] = values[i * length + c] is { Length: > 0 } one ? one[0] : '\0';
+            result[i] = TrimText(new string(characters));
+        }
+
+        return result;
     }
 
     private protected override void DisposeCore()
@@ -357,6 +392,12 @@ internal sealed partial class NetCdf4File : NetCdfFile
             return null;
         }
     }
+
+    // NetCDF-4 stores NC_CHAR as a fixed-length HDF5 string of one byte
+    // (NetCDF User Guide, "NetCDF-4 Format"); a variable of them is text
+    // along its last dimension, not one string per value.
+    private static NetCdfDataType ToVariableDataType(IH5DataType type) =>
+        type.Class == H5DataTypeClass.String && type.Size == 1 ? NetCdfDataType.Char : ToDataType(type);
 
     private static NetCdfDataType ToDataType(IH5DataType type)
     {
