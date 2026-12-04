@@ -346,6 +346,7 @@ public sealed class LocalSourceIndexer : ICollectionSourceIndexer
             CompilationScale = header?.CompilationScale,
             MinimumDisplayScale = metadata?.DisplayScale?.Minimum,
             MaximumDisplayScale = metadata?.DisplayScale?.Maximum,
+            OptimumDisplayScale = metadata?.DisplayScale?.Optimum,
             UsageBand = spec == "S-57" ? UsageBand.FromCellName(name) : null,
             Bounds = bounds,
             Location = new LocalItemLocation(

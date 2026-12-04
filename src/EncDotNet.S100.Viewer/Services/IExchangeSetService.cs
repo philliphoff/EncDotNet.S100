@@ -221,6 +221,7 @@ internal sealed record ExchangeSetSubsetRequest(
 /// <param name="NotForNavigation">Whether the source's catalogue marks the dataset not for navigation.</param>
 /// <param name="CompilationScale">The catalogue's compilation scale denominator, if known.</param>
 /// <param name="Coverage">The catalogue's coverage polygons, if known; used to defer covered coarse cells (#1265).</param>
+/// <param name="OptimumDisplayScale">The catalogue's optimum display scale denominator, if known.</param>
 internal sealed record ExchangeSetSubsetItem(
     string RelativePath,
     IReadOnlyList<string> UpdateRelativePaths,
@@ -231,4 +232,5 @@ internal sealed record ExchangeSetSubsetItem(
     int? MaximumDisplayScale = null,
     bool NotForNavigation = false,
     int? CompilationScale = null,
-    EncDotNet.S100.Collections.GeoCoverage? Coverage = null);
+    EncDotNet.S100.Collections.GeoCoverage? Coverage = null,
+    int? OptimumDisplayScale = null);

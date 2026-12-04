@@ -38,9 +38,10 @@ public static class DatasetMetadataSerializer
     /// reader derives change meaning: version 2 retires sidecars whose
     /// <see cref="DatasetMetadata.DisplayScale"/> was resolved without
     /// normalising inverted S-101 <c>DataCoverage</c> scale pairs
-    /// (<see cref="DisplayScaleRange.FromDeclared"/>).
+    /// (<see cref="DisplayScaleRange.FromDeclared"/>); version 3 adds
+    /// <see cref="DisplayScaleRange.Optimum"/>.
     /// </summary>
-    public const int FormatVersion = 2;
+    public const int FormatVersion = 3;
 
     /// <summary>Serializes <paramref name="metadata"/> into the binary frame.</summary>
     /// <param name="metadata">The metadata to persist.</param>
@@ -74,6 +75,7 @@ public static class DatasetMetadataSerializer
             {
                 WriteNullableInt(w, metadata.DisplayScale!.Value.Minimum);
                 WriteNullableInt(w, metadata.DisplayScale.Value.Maximum);
+                WriteNullableInt(w, metadata.DisplayScale.Value.Optimum);
             });
 
             WriteOptional(w, metadata.TimeCoverage is not null, () =>
@@ -126,7 +128,7 @@ public static class DatasetMetadataSerializer
 
             DisplayScaleRange? displayScale = null;
             if (r.ReadBoolean())
-                displayScale = new DisplayScaleRange(ReadNullableInt(r), ReadNullableInt(r));
+                displayScale = new DisplayScaleRange(ReadNullableInt(r), ReadNullableInt(r), ReadNullableInt(r));
 
             TimeCoverage? timeCoverage = null;
             if (r.ReadBoolean())

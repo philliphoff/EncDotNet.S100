@@ -145,6 +145,7 @@ internal static class ExchangeSetItemReader
             UpdateApplicationDate = ParseDate(dataset.UpdateApplicationDate),
             MinimumDisplayScale = dataset.ResolveMinimumDisplayScale(),
             MaximumDisplayScale = dataset.ResolveMaximumDisplayScale(),
+            OptimumDisplayScale = dataset.ResolveOptimumDisplayScale(),
             Status = CollectionItemStatus.Unknown,
             Bounds = bounds,
             Coverage = coverage,

@@ -189,8 +189,9 @@ public sealed class QuirkScenarioTests : IDisposable
         var harbour = S101Dataset.ReadMetadata(FilePath(scenario, QuirkScenarios.HarbourCell));
         var coastal = S101Dataset.ReadMetadata(FilePath(scenario, QuirkScenarios.CoastalCell));
 
-        Assert.Equal(new DisplayScaleRange(22000, 3000), harbour.DisplayScale);
-        Assert.Null(coastal.DisplayScale);
+        Assert.Equal(new DisplayScaleRange(22000, 3000, 12000), harbour.DisplayScale);
+        // No window bounds; only the optimum display scale, which ranks it.
+        Assert.Equal(new DisplayScaleRange(null, null, 90000), coastal.DisplayScale);
 
         // The harbour cell still wins where both cover the spit.
         Assert.Equal(QuirkScenarios.HarbourCell, SampleDepth(scenario, "spit-shoulder")!.DatasetId);

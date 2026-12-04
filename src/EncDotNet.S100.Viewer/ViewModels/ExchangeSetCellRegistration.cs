@@ -21,6 +21,7 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 /// <param name="NotForNavigation">Whether the catalogue marks the cell not for navigation.</param>
 /// <param name="CompilationScale">The catalogue's compilation scale denominator, if known.</param>
 /// <param name="CatalogueCoverage">The catalogue's coverage polygons (EPSG:4326, x = longitude), if known.</param>
+/// <param name="OptimumDisplayScale">The catalogue's optimum display scale denominator, if known.</param>
 internal sealed record ExchangeSetCellRegistration(
     IAssetSource Source,
     string RelativePath,
@@ -32,4 +33,5 @@ internal sealed record ExchangeSetCellRegistration(
     ExchangeSets.BoundingBox? GeographicBounds = null,
     bool NotForNavigation = false,
     int? CompilationScale = null,
-    NetTopologySuite.Geometries.Geometry? CatalogueCoverage = null);
+    NetTopologySuite.Geometries.Geometry? CatalogueCoverage = null,
+    int? OptimumDisplayScale = null);

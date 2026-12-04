@@ -828,7 +828,10 @@ It follows these S-100 Part 9 conventions:
   state and sub-layers. It applies them after the host's S-98 projection.
   Hidden, transparent, inactive and unloaded cells never suppress other cells.
   Cells are ranked by `MapsuiDatasetResult.CellCompilationScale` when it's set
-  (S-57 CSCL), otherwise by their zoom-out window. A finer cell's cutoff always
+  (S-57 CSCL), otherwise by their zoom-out window, otherwise by
+  `CellOptimumDisplayScale` (S-101 `DataCoverage.optimumDisplayScale`), the
+  only scale an S-101 cell converted from S-57 declares (S-65 Annex B §2.2.6).
+  `CellSceneStore` keeps that scale with a stored scene (format version 3). A finer cell's cutoff always
   follows its zoom-out window (`OverlapSuppressionCell.CutoffScaleDenominator`).
   The same ranking sets `SubLayerStackItem.SourceScaleDenominator` for paint
   order.

@@ -10,7 +10,7 @@ public class DatasetMetadataSerializerTests
         Spec = new SpecRef("S-104", new SpecVersion(2, 0, 0)),
         Extent = new BoundingBox(10.5, -20.25, 11.75, -19.0),
         HorizontalCrsEpsg = 32610,
-        DisplayScale = new DisplayScaleRange(45000, 12000),
+        DisplayScale = new DisplayScaleRange(45000, 12000, 22000),
         TimeCoverage = new TimeCoverage(
             new DateTime(2026, 7, 17, 0, 0, 0, DateTimeKind.Utc),
             new DateTime(2026, 7, 18, 12, 0, 0, DateTimeKind.Utc)),

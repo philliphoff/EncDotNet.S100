@@ -204,6 +204,18 @@ public sealed class VectorPortrayalResult
     public int? CellMaximumDisplayScale { get; init; }
 
     /// <summary>
+    /// The cell's optimum display scale denominator: the smallest
+    /// <c>DataCoverage.optimumDisplayScale</c> it declares (S-101 FC §3.1.1).
+    /// Consumers rank the cell by it only when it has neither a
+    /// <see cref="CellCompilationScale"/> nor a <see cref="CellMinimumDisplayScale"/>
+    /// (see <c>CellScaleRanking</c>): an S-101 cell converted from S-57 carries
+    /// its compilation scale here and no minimum display scale (S-65 Annex B
+    /// §2.2.6), so it ranks against overlapping cells as its S-57 original
+    /// does. Null when the cell declares none.
+    /// </summary>
+    public int? CellOptimumDisplayScale { get; init; }
+
+    /// <summary>
     /// The cell's declared data-coverage polygons in EPSG:4326 (lat/lon),
     /// resolved from its <c>DataCoverage</c> surface features (S-101 FC §3.1.1;
     /// the S-57 <c>M_COVR</c> meta-object translated to <c>DataCoverage</c>).

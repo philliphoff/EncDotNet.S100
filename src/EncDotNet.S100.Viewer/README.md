@@ -2536,6 +2536,11 @@ or are loading as visible cells. `CoveredCellGate` does the coverage test,
 ignoring slivers under a pixel wide. The covered cell still loads once the
 visible loads and tiles are done, and the queue is ranked again after each
 load, so a finer cell that doesn't draw at this scale promotes it back.
+Cells are ranked as overlap suppression ranks them (`CellScaleRanking`): by
+`DatasetEntry.CompilationScale`, then the catalogue's display scales, then
+`DatasetEntry.OptimumDisplayScale` (S-100 Part 17
+`S100_DataCoverage.optimumDisplayScale`, or the cell's own `DataCoverage` for a
+loose file), which is all an S-101 cell converted from S-57 declares.
 
 The S-57 catalogue descriptor cache is `Services/Caching/DiskS57CatalogCache`,
 stored under `caches/S57CatalogCache` and keyed by the `CATALOG.031` file's

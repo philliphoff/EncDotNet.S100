@@ -112,6 +112,8 @@ internal class StubProcessor :
 
     public int? CellCompilationScale { get; set; }
 
+    public int? CellOptimumDisplayScale { get; set; }
+
     public IReadOnlyList<CoverageArea> CoverageAreas { get; set; } = [];
 
     /// <summary>
@@ -277,6 +279,7 @@ internal class StubProcessor :
                 },
             CellMinimumDisplayScale = CellMinimumDisplayScale,
             CellCompilationScale = CellCompilationScale,
+            CellOptimumDisplayScale = CellOptimumDisplayScale,
             CoverageAreas = CoverageAreas,
             GeographicExtent = GeographicExtent,
             ContentScope = ContentScope,

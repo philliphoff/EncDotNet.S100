@@ -1128,6 +1128,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             OutOfBandMinDisplayScale = outOfBandMinDisplayScale,
             CellMinimumDisplayScale = cellMinimumDisplayScale,
             CellMaximumDisplayScale = ResolveCellMaximumDisplayScale(_featureIndex.Values),
+            CellOptimumDisplayScale = ResolveCellOptimumDisplayScale(_featureIndex.Values),
             CoverageAreas = coverageAreas,
             DrawnFeatures = new DrawnFeatureInfo(this, drawingPriorities, adjusted),
             PortrayalTimeIntervals = timeIntervals,

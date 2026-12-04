@@ -109,6 +109,10 @@ and the library's `PngS100DatasetRenderer` all go through it.
   chart cell hides an overlapping coarser one with the viewer's NTS coverage
   model: each cell's footprint is its coverage areas unioned and normalised,
   and a finer cell takes part only where its footprint meets the coarser one.
+  Cells are ranked with `CellScaleRanking` from the `VectorPortrayalResult`'s
+  compilation, minimum and maximum display scales, and, for a cell with no
+  compilation or minimum display scale (an S-101 cell converted from S-57),
+  its `CellOptimumDisplayScale`.
 - `ChartComposition.Render(viewport, deviceScale)` draws one view.
   `ChartCompositeOptions.DeviceScale` (or the `deviceScale` argument) makes a
   HiDPI image of the same device-independent view.

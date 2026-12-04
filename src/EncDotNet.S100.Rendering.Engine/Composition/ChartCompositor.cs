@@ -352,7 +352,8 @@ public sealed class ChartCompositor
     /// cells that overlap it, chosen by the engine's own rule
     /// (<see cref="OverlapSuppression.CollectFinerCoverages"/>): envelopes and
     /// then normalised NTS footprints must intersect. Cells are ranked by
-    /// compilation scale, falling back to the minimum display scale; a finer
+    /// compilation scale, falling back to the minimum display scale and then the
+    /// optimum display scale (an S-101 cell converted from S-57); a finer
     /// coverage hides the coarser cell only while the finer cell draws, up to
     /// its minimum display scale. Cells without a ranking scale or a usable
     /// coverage take no part.
@@ -365,7 +366,7 @@ public sealed class ChartCompositor
         {
             if (input.Vector is not { } vector
                 || !activeIds.Contains(vector.SourceDatasetId)
-                || CellScaleRanking.Rank(vector.CellCompilationScale, vector.CellMinimumDisplayScale, vector.CellMaximumDisplayScale) is not CellRank rank
+                || CellScaleRanking.Rank(vector.CellCompilationScale, vector.CellMinimumDisplayScale, vector.CellMaximumDisplayScale, vector.CellOptimumDisplayScale) is not CellRank rank
                 || CoverageFootprint.FromAreas(vector.CoverageAreas) is not { } footprint)
             {
                 continue;
@@ -424,7 +425,7 @@ public sealed class ChartCompositor
                     vector.SourceDatasetId,
                     sub.SourceFeatureType)
                 {
-                    SourceScaleDenominator = CellScaleRanking.Rank(vector.CellCompilationScale, vector.CellMinimumDisplayScale)?.Scale,
+                    SourceScaleDenominator = CellScaleRanking.Rank(vector.CellCompilationScale, vector.CellMinimumDisplayScale, optimumDisplayScale: vector.CellOptimumDisplayScale)?.Scale,
                 });
             }
 

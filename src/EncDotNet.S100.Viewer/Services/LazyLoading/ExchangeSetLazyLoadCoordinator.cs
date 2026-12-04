@@ -700,7 +700,7 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
     }
 
     private static DataModel.CellRank? Rank(DatasetEntry entry) =>
-        DataModel.CellScaleRanking.Rank(entry.CompilationScale, entry.MinimumDisplayScale, entry.MaximumDisplayScale);
+        DataModel.CellScaleRanking.Rank(entry.CompilationScale, entry.MinimumDisplayScale, entry.MaximumDisplayScale, entry.OptimumDisplayScale);
 
     /// <summary>
     /// Whether a loaded cell draws, fully opaque, at <paramref name="resolution"/>
