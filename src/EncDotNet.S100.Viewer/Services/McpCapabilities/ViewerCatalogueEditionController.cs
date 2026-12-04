@@ -65,7 +65,7 @@ internal sealed class ViewerCatalogueEditionController : ICatalogueEditionContro
                 await _redraw.LastRedraw.ConfigureAwait(true);
             inUse = [.. _entries()
                 .Where(e => SpecName.TryNormalize(e.ProductSpec, out var spec) && spec == name)
-                .Select(e => e.CatalogueEdition is { } choice ? new CatalogueEditionInUse(e.Id.Value, choice) : null)
+                .Select(e => e.CatalogueEdition is { } choice ? new CatalogueEditionInUse(e.Id.Value, choice, e.ValuesNotInEdition) : null)
                 .OfType<CatalogueEditionInUse>()];
         }).ConfigureAwait(false);
         return inUse;

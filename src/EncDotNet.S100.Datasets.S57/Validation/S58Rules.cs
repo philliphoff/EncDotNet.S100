@@ -221,6 +221,7 @@ public static partial class S58Rules
             IssueDateNotBeforeUpdateApplicationDate,
             CompilationScalePresent,
             .. StructureRules,
+            .. CellStructureRules,
             .. ContentRules,
             .. ProductSpecificationErrorRules,
             .. LogicalConsistencyErrorRules,

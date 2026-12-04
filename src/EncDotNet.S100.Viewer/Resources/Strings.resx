@@ -11152,6 +11152,22 @@
     <value>Made for {0} {1}. Converted to {2} when it loaded, so it draws like your other charts.</value>
     <comment>Dataset subtitle tooltip</comment>
   </data>
+  <data name="Datasets_Edition_TranslatedFormat" xml:space="preserve">
+    <value>{0} · drawn with {1} {2}</value>
+    <comment>Dataset row subtitle for an S-57 cell; {0} = S-57, {1} = product that draws it (S-101), {2} = its edition</comment>
+  </data>
+  <data name="Tooltip_Edition_TranslatedFormat" xml:space="preserve">
+    <value>Translated to {1} when it loaded and drawn with {1} {2}, the latest edition. The Edition setting in Catalogues doesn't change {0} charts.</value>
+    <comment>Dataset subtitle tooltip for an S-57 cell; {0} = S-57, {1} = S-101, {2} = edition</comment>
+  </data>
+  <data name="Tooltip_Edition_DroppedOne" xml:space="preserve">
+    <value>1 value that {0} no longer has is left out.</value>
+    <comment>After the converted-chart tooltip and the inspector's Converted from line; {0} = edition that draws</comment>
+  </data>
+  <data name="Tooltip_Edition_DroppedManyFormat" xml:space="preserve">
+    <value>{1} values that {0} no longer has are left out.</value>
+    <comment>After the converted-chart tooltip and the inspector's Converted from line; {0} = edition that draws, {1} = count</comment>
+  </data>
   <data name="Tooltip_Edition_OlderFormat" xml:space="preserve">
     <value>Made for {0} {1} but drawn with {2}, as set in Catalogues. Features new in {1} are drawn with the default symbol, and values new in {1} aren't shown.</value>
     <comment>Dataset subtitle tooltip</comment>

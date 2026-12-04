@@ -65,6 +65,14 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
         [Description("Required under-keel clearance in metres, for every leg; overrides the route's static UKC.")]
         public double? RequiredUkcMeters { get; init; }
 
+        [CommandOption("--air-draft <METERS>")]
+        [Description("Air draft in metres. With --air-gap it is the S-101 2.1.0 Safety Height: a bridge span whose charted vertical clearance is at or below their sum is a must-review route_check.overhead_on_route finding. Without it every span is listed to check.")]
+        public double? AirDraftMeters { get; init; }
+
+        [CommandOption("--air-gap <METERS>")]
+        [Description("Clearance to keep above the air draft, in metres. Default 0.")]
+        public double? AirGapMeters { get; init; }
+
         [CommandOption("--corridor <METERS>")]
         [Description("The corridor's half-width in metres: how far it reaches to port, and to starboard, of the track. Overrides every leg's cross-track limits. Without it each leg's XTDs are used, and an unset side is 50 m.")]
         public double? CorridorMeters { get; init; }
@@ -163,6 +171,8 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
                 ("--squat", SquatMeters, true),
                 ("--speed", SpeedKnots, false),
                 ("--required-ukc", RequiredUkcMeters, true),
+                ("--air-draft", AirDraftMeters, false),
+                ("--air-gap", AirGapMeters, true),
                 ("--corridor", CorridorMeters, true),
                 ("--safety-contour", SafetyContourMeters, true),
                 ("--safety-depth", SafetyDepthMeters, true),
@@ -337,6 +347,8 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
         departure)
     {
         VesselLimits = route.Plan.VesselLimits,
+        AirDraft = settings.AirDraftMeters is { } air ? Length.FromMetres(air) : route.Plan.AirDraft,
+        RequiredAirGap = settings.AirGapMeters is { } gap ? Length.FromMetres(gap) : route.Plan.RequiredAirGap,
     };
 
     private static bool TryResolveDatasets(
@@ -440,6 +452,8 @@ internal sealed class RouteCheckCommand : Command<RouteCheckCommand.Settings>
         Add("squatMeters", settings.SquatMeters);
         Add("speedKnots", settings.SpeedKnots);
         Add("requiredUkcMeters", settings.RequiredUkcMeters);
+        Add("airDraftMeters", settings.AirDraftMeters);
+        Add("requiredAirGapMeters", settings.AirGapMeters);
         Add("maxWindKnots", settings.MaxWindKnots);
         Add("maxWaveHeightMeters", settings.MaxWaveMeters);
         if (settings.CycloneRadiusKnots is { } cycloneRadius)
