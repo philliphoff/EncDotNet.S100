@@ -22,3 +22,11 @@ example `S-65 Annex C §4.8.10` on converter output) is one a standard says to
 expect: it's reported, counted under `counts.expected` instead of its
 severity, and never fails. `--suppress` removes matching rule IDs from both the
 report and exit-code calculation; use it only for explicitly accepted findings.
+
+When the caller can read files more easily than it can capture standard
+output, pass `--output <PATH>`: the report (text or JSON, including the JSON
+error payload) goes to that file, missing folders are created, an existing
+file is overwritten and standard output stays empty. The exit code is
+unchanged, and one `Wrote validation report to <PATH>` line goes to standard
+error. A file that can't be created exits `1` with the reason on standard
+error.

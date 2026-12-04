@@ -66,6 +66,13 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             "its Scheme Administrator publishes.")]
         public string[] TrustRoots { get; init; } = [];
 
+        [CommandOption("-o|--output <PATH>")]
+        [Description(
+            "Write the report to this file instead of standard output, in the selected --format " +
+            "(the error report too, so the file is written whenever the command runs). Missing parent " +
+            "folders are created and an existing file is overwritten; standard output stays empty.")]
+        public string? Output { get; init; }
+
         public override ValidationResult Validate()
         {
             if (string.IsNullOrWhiteSpace(DatasetPath))
@@ -90,6 +97,9 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                     return ValidationResult.Error($"Trust root not found: {trustRoot}");
             }
 
+            if (Output is not null && (string.IsNullOrWhiteSpace(Output) || Directory.Exists(Output)))
+                return ValidationResult.Error($"--output must name a file, not a folder: '{Output}'.");
+
             return ValidationResult.Success();
         }
     }
@@ -99,18 +109,41 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         using var diagnosticTrace = settings.Debug ? DiagnosticTraceScope.ToStandardError() : null;
         TryParseFormat(settings.Format, out var format);
 
+        ReportOutput output;
+        try
+        {
+            output = ReportOutput.Open(settings.Output);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        {
+            Console.Error.WriteLine($"Error: cannot write the report to '{settings.Output}': {ex.Message}");
+            return 1;
+        }
+
+        int exit;
+        using (output)
+            exit = Execute(settings, format, output);
+
+        // Standard output stays empty with --output; the confirmation goes to stderr.
+        if (settings.Output is not null)
+            Console.Error.WriteLine($"Wrote validation report to {settings.Output}");
+        return exit;
+    }
+
+    private static int Execute(Settings settings, OutputFormat format, ReportOutput output)
+    {
         // An exchange set (folder / CATALOG.XML / .zip) is integrity-verified
         // rather than run through a single-dataset rule pack.
         if (ExchangeSetInput.LooksLikeExchangeSet(settings.DatasetPath))
         {
-            return VerifyExchangeSet(settings, format);
+            return VerifyExchangeSet(settings, format, output);
         }
 
         // An S-57 / S-63 exchange set (CATALOG.031) is integrity-verified via the
         // S-57 verifier (CRC + signature), mapped onto the same result model.
         if (ExchangeSetInput.LooksLikeS57ExchangeSet(settings.DatasetPath))
         {
-            return VerifyS57ExchangeSet(settings, format);
+            return VerifyS57ExchangeSet(settings, format, output);
         }
 
         var (factory, catalogueManager) = ProcessorFactoryBuilder.Build(
@@ -121,16 +154,17 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             if (spec is null)
             {
                 if (format == OutputFormat.Json)
-                    EmitJsonError("spec-not-detected", UnrecognizedDatasetMessage.Describe(settings.DatasetPath));
+                    EmitJsonError(output, "spec-not-detected", UnrecognizedDatasetMessage.Describe(settings.DatasetPath));
                 else
-                    UnrecognizedDatasetMessage.Write(settings.DatasetPath);
+                    UnrecognizedDatasetMessage.Write(settings.DatasetPath, output.Console);
                 return 2;
             }
 
-            // JSON goes to stdout, so the S-101 update summary goes to stderr there.
+            // The JSON report must stay parseable, so the S-101 update summary
+            // goes to stderr there; text reports carry it.
             var updateConsole = format == OutputFormat.Json
                 ? CliConsoleWidth.Create(Console.Error)
-                : null;
+                : output.Console;
             var processor = DatasetProcessorLoader.Create(factory, spec, settings, updateConsole);
             // An S-101 cell's update, encoding and file-size checks read the
             // files it came from (S-158:101; S101DatasetFiles).
@@ -143,12 +177,12 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                 TryParseSuppressPatterns(settings.Suppress, out patterns);
 
             return format == OutputFormat.Json
-                ? EmitJson(processor.Spec, report, settings.Strict, patterns)
-                : EmitText(processor.Spec, report, settings.Strict, patterns);
+                ? EmitJson(output, processor.Spec, report, settings.Strict, patterns)
+                : EmitText(output.Console, processor.Spec, report, settings.Strict, patterns);
         }
         catch (NotSupportedException ex)
         {
-            ReportException("Not supported", ex, format, settings.Debug);
+            ReportException(output, "Not supported", ex, format, settings.Debug);
             return 4;
         }
         catch (S100DatasetNotSupportedException ex)
@@ -157,17 +191,17 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             // format 1). Does not derive from NotSupportedException, so it needs
             // its own catch to map to exit 4 rather than the generic exit-1 path.
             // See issue #253.
-            ReportException("Not supported", ex, format, settings.Debug);
+            ReportException(output, "Not supported", ex, format, settings.Debug);
             return 4;
         }
         catch (S100DatasetSchemaException ex)
         {
-            ReportException("Non-conforming dataset", ex, format, settings.Debug, warning: true);
+            ReportException(output, "Non-conforming dataset", ex, format, settings.Debug, warning: true);
             return 5;
         }
         catch (Exception ex)
         {
-            ReportException("Error", ex, format, settings.Debug);
+            ReportException(output, "Error", ex, format, settings.Debug);
             return 1;
         }
         finally
@@ -194,7 +228,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
     /// reporting the outcomes and mapping failures to the shared findings exit
     /// code. S-100 Edition 5.2.1 Part 15.
     /// </summary>
-    private static int VerifyExchangeSet(Settings settings, OutputFormat format)
+    private static int VerifyExchangeSet(Settings settings, OutputFormat format, ReportOutput output)
     {
         IAssetSource? source = null;
         var trustedRoots = new List<X509Certificate2>();
@@ -240,20 +274,20 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             if (format == OutputFormat.Json)
             {
                 if (report is null)
-                    return EmitVerifyJson(result, settings.Strict);
+                    return EmitVerifyJson(output, result, settings.Strict);
                 var validation = BuildValidatePayload(new SpecRef("S-101", default), report, patterns, out var counts);
-                return Math.Max(EmitVerifyJson(result, settings.Strict, validation: validation), ExitCodeFor(counts, settings.Strict));
+                return Math.Max(EmitVerifyJson(output, result, settings.Strict, validation: validation), ExitCodeFor(counts, settings.Strict));
             }
 
-            var exit = EmitVerifyText(result, kind, settings.Strict, trustRootsGiven: trustedRoots.Count > 0);
+            var exit = EmitVerifyText(output.Console, result, kind, settings.Strict, trustRootsGiven: trustedRoots.Count > 0);
             if (report is null)
                 return exit;
-            AnsiConsole.WriteLine();
-            return Math.Max(exit, EmitText(new SpecRef("S-101 cells", default), report, settings.Strict, patterns));
+            output.Console.WriteLine();
+            return Math.Max(exit, EmitText(output.Console, new SpecRef("S-101 cells", default), report, settings.Strict, patterns));
         }
         catch (Exception ex)
         {
-            ReportException("Error", ex, format, settings.Debug);
+            ReportException(output, "Error", ex, format, settings.Debug);
             return 1;
         }
         finally
@@ -271,7 +305,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
     /// exchange-set checks and the per-cell pack on every base cell with its
     /// updates applied (<see cref="S58Rules.ValidateExchangeSet(string, ValidationContext?)"/>).
     /// </summary>
-    private static int VerifyS57ExchangeSet(Settings settings, OutputFormat format)
+    private static int VerifyS57ExchangeSet(Settings settings, OutputFormat format, ReportOutput output)
     {
         try
         {
@@ -290,17 +324,17 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             if (format == OutputFormat.Json)
             {
                 var validation = BuildValidatePayload(new SpecRef("S-57", default), report, patterns, out var counts);
-                var verifyExit = EmitVerifyJson(result, settings.Strict, product: "S-57", validation);
+                var verifyExit = EmitVerifyJson(output, result, settings.Strict, product: "S-57", validation);
                 return Math.Max(verifyExit, ExitCodeFor(counts, settings.Strict));
             }
 
-            var exit = EmitVerifyText(result, "S-57 folder", settings.Strict);
-            AnsiConsole.WriteLine();
-            return Math.Max(exit, EmitText(new SpecRef("S-57 exchange set", default), report, settings.Strict, patterns));
+            var exit = EmitVerifyText(output.Console, result, "S-57 folder", settings.Strict);
+            output.Console.WriteLine();
+            return Math.Max(exit, EmitText(output.Console, new SpecRef("S-57 exchange set", default), report, settings.Strict, patterns));
         }
         catch (Exception ex)
         {
-            ReportException("Error", ex, format, settings.Debug);
+            ReportException(output, "Error", ex, format, settings.Debug);
             return 1;
         }
     }
@@ -338,11 +372,11 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         return signatureFailed || checksumFailed;
     }
 
-    private static int EmitVerifyText(ExchangeSetVerificationResult result, string kind, bool strict, bool trustRootsGiven = false)
+    private static int EmitVerifyText(IAnsiConsole console, ExchangeSetVerificationResult result, string kind, bool strict, bool trustRootsGiven = false)
     {
         if (result.FileResults.Count == 0)
         {
-            AnsiConsole.MarkupLine("[grey]Exchange set declares no files to verify.[/]");
+            console.MarkupLine("[grey]Exchange set declares no files to verify.[/]");
             return 0;
         }
 
@@ -363,40 +397,40 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                 Markup.Escape(file.Detail ?? string.Empty));
         }
 
-        AnsiConsole.Write(table);
+        console.Write(table);
 
         int failed = result.FileResults.Count(f => FileFailed(f, strict));
-        AnsiConsole.MarkupLineInterpolated(
+        console.MarkupLineInterpolated(
             $"[grey]{result.FileResults.Count} file(s) in {kind}; integrity {(result.IntegrityVerified ? "intact" : "compromised")}; signatures {SignatureSummary(result)}.[/]");
 
         if (failed == 0 && result.SignaturesNotChecked)
         {
-            AnsiConsole.MarkupLine(
+            console.MarkupLine(
                 "[green]Integrity verified[/] — signatures weren't checked: S-63 signature checking isn't supported yet.");
             return 0;
         }
 
         if (failed == 0 && result.HasUnverifiedSigners)
         {
-            AnsiConsole.MarkupLine(
+            console.MarkupLine(
                 "[yellow]Signer not verified[/] — signatures match the content, but no signer chains to a trusted Scheme Administrator.");
             if (!trustRootsGiven)
-                AnsiConsole.MarkupLine("[grey]Pass --trust-root with the Scheme Administrator's root certificate to verify signers.[/]");
+                console.MarkupLine("[grey]Pass --trust-root with the Scheme Administrator's root certificate to verify signers.[/]");
             return 0;
         }
 
         if (failed == 0)
         {
-            AnsiConsole.MarkupLine("[green]Verified[/] — no verification failures.");
+            console.MarkupLine("[green]Verified[/] — no verification failures.");
             return 0;
         }
 
-        AnsiConsole.MarkupLineInterpolated($"[red]{failed} file(s) failed verification.[/]");
+        console.MarkupLineInterpolated($"[red]{failed} file(s) failed verification.[/]");
         return FindingsExitCode;
     }
 
     private static int EmitVerifyJson(
-        ExchangeSetVerificationResult result, bool strict, string product = "S-100", ValidatePayload? validation = null)
+        ReportOutput output, ExchangeSetVerificationResult result, bool strict, string product = "S-100", ValidatePayload? validation = null)
     {
         int failed = result.FileResults.Count(f => FileFailed(f, strict));
 
@@ -431,7 +465,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                 .ToArray(),
             Validation: validation);
 
-        Console.Out.WriteLine(JsonSerializer.Serialize(payload, Json.VerifyPayload));
+        output.Json.WriteLine(JsonSerializer.Serialize(payload, Json.VerifyPayload));
         return failed == 0 ? 0 : FindingsExitCode;
     }
 
@@ -465,11 +499,11 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
         return $"[{colour}]{outcome}[/]";
     }
 
-    private static int EmitText(SpecRef spec, ValidationReport? report, bool strict, IReadOnlyList<string> suppressPatterns)
+    private static int EmitText(IAnsiConsole console, SpecRef spec, ValidationReport? report, bool strict, IReadOnlyList<string> suppressPatterns)
     {
         if (report is null)
         {
-            AnsiConsole.MarkupLineInterpolated(
+            console.MarkupLineInterpolated(
                 $"[grey]No validation rules are available for[/] {spec.Name}.");
             return 0;
         }
@@ -483,7 +517,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
                 : $" ([grey]{report.RulesEvaluated} rule(s) evaluated, no findings[/])";
             // suffix is markup, so build the line with MarkupLine; an
             // interpolated argument would be escaped and print literally (#762).
-            AnsiConsole.MarkupLine($"[green]Valid[/] — {Markup.Escape(spec.Name)}{suffix}");
+            console.MarkupLine($"[green]Valid[/] — {Markup.Escape(spec.Name)}{suffix}");
             return 0;
         }
 
@@ -512,25 +546,26 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             table.AddRow(cells.ToArray());
         }
 
-        AnsiConsole.Write(table);
+        console.Write(table);
 
         var counts = ValidationCounts.Count(kept);
         int rulesWithFindings = kept.Select(f => f.RuleId).Distinct().Count();
 
-        AnsiConsole.MarkupLineInterpolated(
+        console.MarkupLineInterpolated(
             $"[grey]{report.RulesEvaluated} rule(s) evaluated, {rulesWithFindings} with findings:[/] [maroon]{counts.Critical} critical[/], [red]{counts.Error} error(s)[/], [yellow]{counts.Warning} warning(s)[/], [blue]{counts.Info} info[/], [grey]{counts.Expected} expected[/].");
 
         if (suppressedCount > 0)
-            AnsiConsole.MarkupLineInterpolated(
+            console.MarkupLineInterpolated(
                 $"[grey]{suppressedCount} finding(s) suppressed via --suppress {Markup.Escape(string.Join(",", suppressPatterns))}.[/]");
 
         return ExitCodeFor(counts, strict);
     }
 
-    private static int EmitJson(SpecRef spec, ValidationReport? report, bool strict, IReadOnlyList<string> suppressPatterns)
+    private static int EmitJson(
+        ReportOutput output, SpecRef spec, ValidationReport? report, bool strict, IReadOnlyList<string> suppressPatterns)
     {
         var payload = BuildValidatePayload(spec, report, suppressPatterns, out var counts);
-        Console.Out.WriteLine(JsonSerializer.Serialize(payload, Json.ValidatePayload));
+        output.Json.WriteLine(JsonSerializer.Serialize(payload, Json.ValidatePayload));
         return report is null ? 0 : ExitCodeFor(counts, strict);
     }
 
@@ -624,22 +659,22 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
     }
 
     private static void ReportException(
-        string label, Exception ex, OutputFormat format, bool debug, bool warning = false)
+        ReportOutput output, string label, Exception ex, OutputFormat format, bool debug, bool warning = false)
     {
         if (format == OutputFormat.Json)
         {
-            EmitJsonError(label.ToLowerInvariant().Replace(' ', '-'), ex.Message);
+            EmitJsonError(output, label.ToLowerInvariant().Replace(' ', '-'), ex.Message);
             return;
         }
 
         var colour = warning ? "yellow" : "red";
-        AnsiConsole.MarkupLineInterpolated($"[{colour}]{label}:[/] {ex.Message}");
+        output.Console.MarkupLineInterpolated($"[{colour}]{label}:[/] {ex.Message}");
         if (debug)
-            AnsiConsole.WriteException(ex);
+            output.Console.WriteException(ex);
     }
 
-    private static void EmitJsonError(string error, string message) =>
-        Console.Out.WriteLine(JsonSerializer.Serialize(new ErrorPayload(error, message), Json.ErrorPayload));
+    private static void EmitJsonError(ReportOutput output, string error, string message) =>
+        output.Json.WriteLine(JsonSerializer.Serialize(new ErrorPayload(error, message), Json.ErrorPayload));
 
     // --format json output: indented, camelCase, nulls omitted, written through
     // source-generated metadata (issue #764).
@@ -710,6 +745,56 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
     [System.Text.Json.Serialization.JsonSerializable(typeof(ValidatePayload))]
     [System.Text.Json.Serialization.JsonSerializable(typeof(ErrorPayload))]
     private sealed partial class PayloadJsonContext : System.Text.Json.Serialization.JsonSerializerContext;
+
+    /// <summary>
+    /// Where the report goes: standard output by default, or the
+    /// <c>--output</c> file, in either format (issue #1910).
+    /// </summary>
+    private sealed class ReportOutput : IDisposable
+    {
+        private readonly StreamWriter? _file;
+
+        private ReportOutput(IAnsiConsole console, TextWriter json, StreamWriter? file)
+        {
+            Console = console;
+            Json = json;
+            _file = file;
+        }
+
+        /// <summary>The console a text report is written through.</summary>
+        public IAnsiConsole Console { get; }
+
+        /// <summary>The writer a JSON report is written to.</summary>
+        public TextWriter Json { get; }
+
+        /// <summary>
+        /// Opens the report destination: standard output when <paramref name="path"/>
+        /// is <see langword="null"/>, otherwise the file at <paramref name="path"/>,
+        /// created (with any missing parent folders) or overwritten. A file report
+        /// is UTF-8 plain text without ANSI colours.
+        /// </summary>
+        public static ReportOutput Open(string? path)
+        {
+            if (path is null)
+                return new ReportOutput(AnsiConsole.Console, System.Console.Out, file: null);
+
+            var fullPath = Path.GetFullPath(path);
+            if (Path.GetDirectoryName(fullPath) is { Length: > 0 } directory)
+                Directory.CreateDirectory(directory);
+
+            var file = new StreamWriter(fullPath, append: false, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            var console = AnsiConsole.Create(new AnsiConsoleSettings
+            {
+                Ansi = AnsiSupport.No,
+                ColorSystem = ColorSystemSupport.NoColors,
+                Interactive = InteractionSupport.No,
+                Out = new AnsiConsoleOutput(file),
+            });
+            return new ReportOutput(CliConsoleWidth.Ensure(console), file, file);
+        }
+
+        public void Dispose() => _file?.Dispose();
+    }
 
     private enum OutputFormat
     {
