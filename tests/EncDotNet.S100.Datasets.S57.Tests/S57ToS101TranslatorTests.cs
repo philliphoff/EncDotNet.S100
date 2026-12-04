@@ -6336,4 +6336,127 @@ public class S57ToS101TranslatorTests
                 $"Interior ring contains a cross-hole spike segment of {maxSegment:G4} degrees.");
         }
     }
+
+    // ── Masking (FSPT MASK / USAG 3 → S-101 MASK, S-101 PS §4.8.3) ─────
+
+    private const ushort ObjlLndare = 71;
+    private const ushort ObjlMcovr = 302;
+    private const ushort ObjlCoalne = 30;
+
+    // A square 0..1000 bounded by edges 10 (south), 11 (east), 12 (north)
+    // and 13 (west), and a hole 400..600 bounded by edges 20 and 21.
+    private static EncDotNet.S57.S57VectorRecord[] SquareWithHoleVectors() =>
+    [
+        Node(1, 0, 0), Node(2, 0, 1000), Node(3, 1000, 1000), Node(4, 1000, 0),
+        Edge(10, 1, 2), Edge(11, 2, 3), Edge(12, 3, 4), Edge(13, 4, 1),
+        Node(101, 400, 400), Node(102, 600, 600),
+        Edge(20, 101, 102, (400, 600)), Edge(21, 102, 101, (600, 400)),
+    ];
+
+    private static uint CurveOf(S101Document s101, S101FeatureRecord feature, int ringUsage, int component)
+    {
+        var surface = s101.Surfaces[Assert.Single(feature.SpatialAssociations).RecordId];
+        var ring = surface.RingAssociations.Single(r => r.Usage == ringUsage);
+        return s101.CompositeCurves[ring.RecordId].CurveComponents[component].RecordId;
+    }
+
+    [Fact]
+    public void Translate_AreaMasks_FollowUsageAndMask()
+    {
+        // South edge truncated by the data limit (USAG 3), east edge masked
+        // (MASK 1), north edge shown (MASK 2), west edge null (MASK 255); the
+        // hole's first edge is masked too.
+        var land = Feat(1, 3, ObjlLndare, spatialPointers:
+        [
+            Sp(RcnmEdge, 10, 1, 3, 255), Sp(RcnmEdge, 11, 1, 1, 1),
+            Sp(RcnmEdge, 12, 1, 1, 2), Sp(RcnmEdge, 13, 1, 1, 255),
+            Sp(RcnmEdge, 20, 1, 2, 1), Sp(RcnmEdge, 21, 1, 2, 255),
+        ]);
+        var s101 = new S57ToS101Translator().Translate(BuildDocument(SquareWithHoleVectors(), [land]));
+
+        var feature = Assert.Single(s101.Features);
+        var exterior = Enumerable.Range(0, 4).Select(i => CurveOf(s101, feature, 1, i)).ToList();
+        var interior = Enumerable.Range(0, 2).Select(i => CurveOf(s101, feature, 2, i)).ToList();
+        Assert.Equal(3, feature.Masks.Count);
+        Assert.All(feature.Masks, m =>
+        {
+            Assert.Equal(120, m.RecordName);
+            Assert.Equal(S101UpdateInstruction.Insert, m.UpdateInstruction);
+        });
+        var truncated = Assert.Single(feature.Masks, m => m.Indicator == S101MaskIndicator.TruncatedByDatasetLimit);
+        var suppressed = feature.Masks.Where(m => m.Indicator == S101MaskIndicator.SuppressPortrayal).Select(m => m.RecordId).ToList();
+        Assert.Contains(truncated.RecordId, exterior);
+        Assert.Equal(2, suppressed.Count);
+        Assert.Single(suppressed, exterior.Contains);
+        Assert.Single(suppressed, interior.Contains);
+
+        // The masks survive an ISO 8211 write and read.
+        var reread = S101Dataset.Open(new MemoryStream(S101DocumentWriter.Write(s101))).Document;
+        Assert.Equal(feature.Masks, Assert.Single(reread.Features).Masks);
+    }
+
+    [Fact]
+    public void Translate_EdgeBothTruncatedAndMasked_IsTruncated()
+    {
+        var land = Feat(1, 3, ObjlLndare, spatialPointers:
+        [
+            Sp(RcnmEdge, 10, 1, 3, 1), Sp(RcnmEdge, 11, 1, 1, 255),
+            Sp(RcnmEdge, 12, 1, 1, 255), Sp(RcnmEdge, 13, 1, 1, 255),
+        ]);
+        var s101 = new S57ToS101Translator().Translate(BuildDocument(SquareWithHoleVectors(), [land]));
+
+        var mask = Assert.Single(Assert.Single(s101.Features).Masks);
+        Assert.Equal(S101MaskIndicator.TruncatedByDatasetLimit, mask.Indicator);
+    }
+
+    [Fact]
+    public void Translate_LineMask_IsCarried()
+    {
+        var coastline = Feat(1, 2, ObjlCoalne, spatialPointers:
+        [
+            Sp(RcnmEdge, 10, 1, 255, 1), Sp(RcnmEdge, 11, 1, 255, 255),
+        ]);
+        var s101 = new S57ToS101Translator().Translate(BuildDocument(SquareWithHoleVectors(), [coastline]));
+
+        var feature = Assert.Single(s101.Features);
+        var mask = Assert.Single(feature.Masks);
+        Assert.Equal(S101MaskIndicator.SuppressPortrayal, mask.Indicator);
+        Assert.Equal(feature.SpatialAssociations[0].RecordId, mask.RecordId);
+    }
+
+    [Fact]
+    public void Translate_UnmaskedCell_HasNoMasks()
+    {
+        var s101 = new S57ToS101Translator().Translate(BuildTwoHoleArea());
+        Assert.All(s101.Features, f => Assert.Empty(f.Masks));
+    }
+
+    [Theory]
+    [InlineData(3, 0)]
+    [InlineData(1, 1)]
+    public void Translate_TruncatedEdges_SatisfyCheck0017(byte usage, int expected)
+    {
+        // A land area that fills the coverage: its edges lie on the data
+        // limit, so S-158:101 check 101_0017 wants them masked as truncated.
+        // The M_COVR's own edges aren't truncated (DataCoverage is left out).
+        var coverage = Feat(1, 3, ObjlMcovr, featureIdentificationNumber: 1, attributes: [Attr(18, "1")], spatialPointers:
+        [
+            Sp(RcnmEdge, 10, 1, 1, 255), Sp(RcnmEdge, 11, 1, 1, 255),
+            Sp(RcnmEdge, 12, 1, 1, 255), Sp(RcnmEdge, 13, 1, 1, 255),
+        ]);
+        var land = Feat(2, 3, ObjlLndare, featureIdentificationNumber: 2, spatialPointers:
+        [
+            Sp(RcnmEdge, 10, 1, usage, 255), Sp(RcnmEdge, 11, 1, usage, 255),
+            Sp(RcnmEdge, 12, 1, usage, 255), Sp(RcnmEdge, 13, 1, usage, 255),
+        ]);
+        var s101 = new S57ToS101Translator().Translate(BuildDocument(SquareWithHoleVectors(), [coverage, land]));
+        var view = EncDotNet.S100.Datasets.S101.Validation.S101DatasetView.From(s101, null);
+
+        var check0017 = EncDotNet.S100.Datasets.S101.Validation.S101DatasetRules.DataLimitCurvesMasked
+            .Evaluate(view, new EncDotNet.S100.Validation.ValidationContext()).ToList();
+        var check2002 = EncDotNet.S100.Datasets.S101.Validation.S101DatasetRules.SurfaceNotFullyMasked
+            .Evaluate(view, new EncDotNet.S100.Validation.ValidationContext()).ToList();
+        Assert.Equal(expected, check0017.Count);
+        Assert.Empty(check2002);
+    }
 }

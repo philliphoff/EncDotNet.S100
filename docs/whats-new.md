@@ -6,6 +6,14 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-57 masking carried into S-101.** `S57ToS101Translator` now fills the
+  S-101 feature record's `MASK` field from the S-57 `FSPT` pointers: an edge
+  truncated by the data limit (`USAG` 3) is masked `MIND` 1, and a masked edge
+  (`MASK` 1) is masked `MIND` 2, suppress portrayal (S-101 PS §4.8.3, S-65
+  Annex B §17). Translated NOAA cells drop from 357,181 S-158:101 `101_0017`
+  findings to 100. Portrayal doesn't honour masks yet
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+
 - **S-58 measured distance and IALA checks.** `S58Rules` adds 1684 (a
   measured distance mark, CATSPM 17, outside any C_AGGR) and 1729 (a
   lateral, cardinal, isolated danger or safe water beacon or buoy whose

@@ -1361,6 +1361,7 @@ public sealed partial class S57ToS101Translator
                     FeatureIdentificationSubdivision = (ushort)feat.RecordName.FeatureSubdivision,
                     Attributes = attributes,
                     SpatialAssociations = spatials,
+                    Masks = TranslateMasks(feat.SpatialPointers, spatials),
                     FeatureAssociations = featureAssociations,
                     InformationAssociations = infoAssociations,
                 });
@@ -1512,6 +1513,7 @@ public sealed partial class S57ToS101Translator
                     FeatureIdentificationSubdivision = (ushort)record.RecordName.FeatureSubdivision,
                     Attributes = attributes,
                     SpatialAssociations = spatials,
+                    Masks = TranslateMasks(record.SpatialPointers, spatials),
                     FeatureAssociations = [],
                     InformationAssociations = [],
                 });
@@ -1789,6 +1791,7 @@ public sealed partial class S57ToS101Translator
                     FeatureIdentificationSubdivision = (ushort)group.Aggregation.RecordName.FeatureSubdivision,
                     Attributes = attributes,
                     SpatialAssociations = group.Spatials,
+                    Masks = TranslateMasks(members.SelectMany(m => m.SpatialPointers), group.Spatials),
                     FeatureAssociations = associations,
                     InformationAssociations = infoAssociations,
                 });
@@ -1959,6 +1962,7 @@ public sealed partial class S57ToS101Translator
                     FeatureIdentificationSubdivision = f.FeatureIdentificationSubdivision,
                     Attributes = f.Attributes,
                     SpatialAssociations = f.SpatialAssociations,
+                    Masks = f.Masks,
                     FeatureAssociations = [.. f.FeatureAssociations, .. links],
                     InformationAssociations = f.InformationAssociations,
                     RecordVersion = f.RecordVersion,
@@ -2319,6 +2323,7 @@ public sealed partial class S57ToS101Translator
                     FeatureIdentificationSubdivision = head.FeatureIdentificationSubdivision,
                     Attributes = head.Attributes,
                     SpatialAssociations = head.SpatialAssociations,
+                    Masks = head.Masks,
                     FeatureAssociations =
                     [
                         .. head.FeatureAssociations,
@@ -2397,6 +2402,7 @@ public sealed partial class S57ToS101Translator
                 FeatureIdentificationSubdivision = (ushort)feat.RecordName.FeatureSubdivision,
                 Attributes = span.Attributes,
                 SpatialAssociations = spatials,
+                Masks = TranslateMasks(feat.SpatialPointers, spatials),
                 FeatureAssociations = [],
                 InformationAssociations = [],
             };
@@ -2807,6 +2813,7 @@ public sealed partial class S57ToS101Translator
                 FeatureIdentificationSubdivision = (ushort)feat.RecordName.FeatureSubdivision,
                 Attributes = attributes,
                 SpatialAssociations = spatials,
+                Masks = TranslateMasks(feat.SpatialPointers, spatials),
                 FeatureAssociations = [],
                 InformationAssociations = [],
             });
@@ -4926,6 +4933,84 @@ public sealed partial class S57ToS101Translator
             };
         }
 
+        // The S-101 MASK field of a feature from the FSPT pointers of its S-57
+        // object (S-101 PS §4.8.3 and Annex B B-5.1.33; S-65 Annex B §17 keeps
+        // the S-57 masking guidance, S-101 DCEG §2.5.10). S-57 says an edge is
+        // cut by the data limit with USAG 3 and that its portrayal is
+        // suppressed with MASK 1; S-101 says both with the mask indicator: MIND
+        // 1 truncated by the data coverage limit, MIND 2 suppress portrayal.
+        // Each edge became one curve (_edgeIdMap), so a mask names that curve;
+        // the composite curves of the feature's rings reference it, and only
+        // curves the feature's geometry still uses are kept (a merged bridge
+        // drops the edges its members share).
+        private IReadOnlyList<S101MaskedSpatialType> TranslateMasks(
+            IEnumerable<S57SpatialPointer> pointers,
+            IReadOnlyList<S101SpatialAssociation> spatials)
+        {
+            Dictionary<uint, S101MaskIndicator>? masks = null;
+            foreach (var ptr in pointers)
+            {
+                if (ptr.Name.RecordNameCode != S57RecordNameCodes.Edge) continue;
+                var indicator = ptr.Usage == S57UsageIndicator.ExteriorTruncated ? S101MaskIndicator.TruncatedByDatasetLimit
+                    : ptr.Mask == S57MaskingIndicator.Mask ? S101MaskIndicator.SuppressPortrayal
+                    : S101MaskIndicator.None;
+                if (indicator == S101MaskIndicator.None) continue;
+                if (!_edgeIdMap.TryGetValue(ptr.Name.RecordId, out var cid)) continue;
+
+                // An edge listed twice keeps the truncation, which says more.
+                masks ??= [];
+                if (!masks.TryGetValue(cid, out var existing) || existing == S101MaskIndicator.SuppressPortrayal)
+                    masks[cid] = indicator;
+            }
+            if (masks is null) return [];
+
+            var used = CurvesOf(spatials);
+            var result = new List<S101MaskedSpatialType>(masks.Count);
+            foreach (var (cid, indicator) in masks.OrderBy(m => m.Key))
+            {
+                if (used.Contains(cid))
+                    result.Add(new S101MaskedSpatialType(S101RcnmCurveSegment, cid, indicator, S101UpdateInstruction.Insert));
+            }
+            return result.Count == 0 ? [] : result;
+        }
+
+        // The curve segments a feature's spatial associations reach: curves
+        // directly, and through the composite curves of its surfaces' rings.
+        private HashSet<uint> CurvesOf(IReadOnlyList<S101SpatialAssociation> spatials)
+        {
+            var curves = new HashSet<uint>();
+            foreach (var spatial in spatials)
+            {
+                switch (spatial.RecordName)
+                {
+                    case S101RcnmCurveSegment:
+                        curves.Add(spatial.RecordId);
+                        break;
+                    case S101RcnmCompositeCurve:
+                        AddComposite(spatial.RecordId);
+                        break;
+                    case S101RcnmSurface when Surfaces.TryGetValue(spatial.RecordId, out var surface):
+                        foreach (var ring in surface.RingAssociations)
+                        {
+                            if (ring.RecordName == S101RcnmCompositeCurve) AddComposite(ring.RecordId);
+                            else if (ring.RecordName == S101RcnmCurveSegment) curves.Add(ring.RecordId);
+                        }
+                        break;
+                }
+            }
+            return curves;
+
+            void AddComposite(uint id)
+            {
+                if (!CompositeCurves.TryGetValue(id, out var composite)) return;
+                foreach (var component in composite.CurveComponents)
+                {
+                    if (component.RecordName == S101RcnmCurveSegment) curves.Add(component.RecordId);
+                    else if (component.RecordName == S101RcnmCompositeCurve && component.RecordId != id) AddComposite(component.RecordId);
+                }
+            }
+        }
+
         // Maps the S-57 wire primitive (1=Point, 2=Line, 3=Area, else None) to
         // the mapping layer's S57GeometryPrimitive, used to drive
         // geometry-conditional feature-class redirects (e.g. MORFAC).
@@ -5231,6 +5316,7 @@ public sealed partial class S57ToS101Translator
                     FeatureIdentificationSubdivision = fids,
                     Attributes = WithParentIndices(f.Attributes),
                     SpatialAssociations = f.SpatialAssociations,
+                    Masks = f.Masks,
                     FeatureAssociations = f.FeatureAssociations,
                     InformationAssociations = f.InformationAssociations,
                     RecordVersion = f.RecordVersion,
