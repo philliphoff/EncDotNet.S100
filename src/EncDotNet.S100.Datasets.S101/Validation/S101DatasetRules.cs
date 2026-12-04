@@ -148,6 +148,7 @@ public static partial class S101DatasetRules
         .. S158Part101SeabedWarningRules,
         .. S158Part101HazardWarningRules,
         .. S158Part101AidWarningRules,
+        .. S158Part101MaskWarningRules,
     ]));
 
     /// <summary>

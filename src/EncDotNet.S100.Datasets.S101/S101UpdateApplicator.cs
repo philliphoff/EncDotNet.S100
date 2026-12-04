@@ -378,6 +378,7 @@ public static class S101UpdateApplicator
             SpatialAssociations = MergeSpatialAssociations(existing.SpatialAssociations, update.SpatialAssociations),
             FeatureAssociations = MergeFeatureAssociations(existing.FeatureAssociations, update.FeatureAssociations),
             InformationAssociations = MergeInformationAssociations(existing.InformationAssociations, update.InformationAssociations),
+            Masks = MergeMasks(existing.Masks, update.Masks),
             RecordVersion = update.RecordVersion,
             UpdateInstruction = S101UpdateInstruction.None,
         };
@@ -496,6 +497,39 @@ public static class S101UpdateApplicator
         }
 
         return list.ToArray();
+    }
+
+    /// <summary>
+    /// Applies MASK update instructions (S-100 Part 10a): <c>MUIN</c> 1 inserts a masked
+    /// spatial type and 2 deletes the one with the same <c>RRNM</c> and <c>RRID</c>.
+    /// </summary>
+    private static IReadOnlyList<S101MaskedSpatialType> MergeMasks(
+        IReadOnlyList<S101MaskedSpatialType> existing,
+        IReadOnlyList<S101MaskedSpatialType> updates)
+    {
+        if (updates.Count == 0)
+            return existing;
+
+        var list = new List<S101MaskedSpatialType>(existing);
+
+        foreach (var u in updates)
+        {
+            var index = list.FindIndex(m => m.RecordName == u.RecordName && m.RecordId == u.RecordId);
+            switch (u.UpdateInstruction)
+            {
+                case S101UpdateInstruction.Delete:
+                    if (index >= 0) list.RemoveAt(index);
+                    break;
+
+                default:
+                    var replacement = u with { UpdateInstruction = S101UpdateInstruction.None };
+                    if (index >= 0) list[index] = replacement;
+                    else list.Add(replacement);
+                    break;
+            }
+        }
+
+        return list.Count == 0 ? [] : list.ToArray();
     }
 
     private static S101UpdateInstruction GetInstruction<T>(T record) where T : class => record switch

@@ -773,13 +773,9 @@ public static partial class S101DatasetRules
 
     /// <summary>
     /// The S-158:101 Ed 1.1.0 Critical checks this pack doesn't implement,
-    /// with why. Each needs data the reader doesn't keep, or a table the IHO
-    /// hasn't published.
+    /// with why. Empty: all 71 are implemented.
     /// </summary>
-    public static IReadOnlyDictionary<string, string> S158Part101Deferred { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["101_1005"] = "The conditions in DCEG Table 2-3 (S-101 DCEG §2.4.3) are prose about context, such as over navigable water or outside an aggregation, with no machine-readable form.",
-    };
+    public static IReadOnlyDictionary<string, string> S158Part101Deferred { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>The <c>S158-101-*</c> rules in check-id order.</summary>
     private static IValidationRule<S101DatasetView>[] S158Part101Rules =>
@@ -793,6 +789,7 @@ public static partial class S101DatasetRules
         CurvesAreLoxodromic,
         NoSpatialAssociationScales,
         OnePrimitivePerFeature,
+        ConditionalMandatoryAttributes,
         EquipmentStartsNotBeforeStructure,
         EquipmentEndsNotAfterStructure,
         EquipmentHasStructureFixedStart,

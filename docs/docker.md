@@ -339,6 +339,16 @@ docker run --rm -v s100-state:/state ghcr.io/philliphoff/s100 tides update
 docker run --rm -v s100-state:/state ghcr.io/philliphoff/s100 tides predict 9447130
 ```
 
+## Verify the image
+
+Release and nightly images have a build provenance attestation, stored with
+the image in the registry. To check that an image was built by this
+repository's CI, verify it with the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify oci://ghcr.io/philliphoff/s100:latest --repo philliphoff/EncDotNet.S100
+```
+
 ## Update the image
 
 The image doesn't check for new releases. Pull the tag again to update:

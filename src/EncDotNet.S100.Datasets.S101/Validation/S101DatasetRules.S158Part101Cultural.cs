@@ -74,7 +74,7 @@ public static partial class S101DatasetRules
             var bridges = view.OfType("Bridge").ToList();
             if (bridges.Count == 0) return [];
             var index = S101ValidationIndex.For(view);
-            var water = S101ValidationIndex.Interior(index.SurfaceUnion(WaterAreas));
+            var water = WaterInterior(index);
             var members = BridgeMembers(view);
             return bridges
                 .Where(b => !members.Contains(b.Raw.RecordId) && index.Geometry(b) is { IsEmpty: false } g && water.Intersects(g))
@@ -94,7 +94,7 @@ public static partial class S101DatasetRules
             var bridges = view.OfType("Bridge").Where(b => S101ValidationIndex.PrimitiveOf(b) == S101Primitive.None).ToList();
             if (bridges.Count == 0) return [];
             var index = S101ValidationIndex.For(view);
-            var water = S101ValidationIndex.Interior(index.SurfaceUnion(WaterAreas));
+            var water = WaterInterior(index);
             var parts = BridgeParts(index);
             return bridges
                 .Where(b => !parts.TryGetValue(b.Raw.RecordId, out var list)
@@ -197,7 +197,7 @@ public static partial class S101DatasetRules
             var landmarks = view.OfType("Landmark").Where(l => Values(l, "categoryOfLandmark").Overlaps(BridgeOrDamLandmarks)).ToList();
             if (landmarks.Count == 0) return [];
             var index = S101ValidationIndex.For(view);
-            var water = S101ValidationIndex.Interior(index.SurfaceUnion(WaterAreas));
+            var water = WaterInterior(index);
             var findings = new List<ValidationFinding>();
             foreach (var l in landmarks)
             {
