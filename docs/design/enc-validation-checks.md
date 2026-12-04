@@ -25,8 +25,10 @@
 > started: 21 of the 22 on the general encoding rules (PS §4.8, DCEG §2–§4;
 > `101_0017` needs the reader to keep `MASK`) and all 27 on natural
 > features, cultural features, landmarks and ports (DCEG §5–§8) and all 17
-> on water turbulence, depths and the seabed (DCEG §10–§12) and all 17 on
-> hazards, cables and pipelines (DCEG §13–§14), with `101_0005` 83 of 106.
+> on water turbulence, depths and the seabed (DCEG §10–§12), all 17 on
+> hazards, cables and pipelines (DCEG §13–§14) and all 21 of DCEG §15–§27:
+> with `101_0005`, 104 of the 106 Warnings. `101_0017` and `101_2002`
+> need the reader to keep the feature records' `MASK` field.
 > The S-57 update and encoding Criticals (29, 30, 32–36b, 38, 536, 540b) run
 > in `S58Rules.UpdateStepRules`, `UpdateFileRules` and `EncodingRules`
 > (S-58 Criticals 135 of 143).

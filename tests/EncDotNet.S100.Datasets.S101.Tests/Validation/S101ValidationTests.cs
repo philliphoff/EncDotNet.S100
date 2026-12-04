@@ -197,8 +197,8 @@ public partial class S101ValidationTests
         // Warning checks on the general encoding rules and 27 on natural
         // features, cultural features, landmarks and ports, and 17 on water
         // turbulence, depths and the seabed, and 17 on hazards, cables and
-        // pipelines.
-        Assert.Equal(367, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
+        // pipelines, and the last 21: 104 of the 106 Warning checks.
+        Assert.Equal(388, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
         Assert.Equal(rules.Count, rules.Select(r => r.RuleId).Distinct().Count());
     }
 

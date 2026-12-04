@@ -83,6 +83,15 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Warning checks on routeing, aids and lights.**
+  `S101DatasetRules` adds the 21 IHO S-158:101 Ed 1.1.0 Warning checks of
+  S-101 DCEG §15–§27, so 104 of the 106 Warnings are implemented: range
+  systems, route components, anchorages, caution areas, speed limits, aid
+  equipment and structures, IALA lateral colours, light signal groups,
+  ranges and sectors, floating aids, daymarks, small craft facilities,
+  construction dates and periodic features. `101_0017` and `101_2002`
+  wait for the reader to keep the `MASK` field
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-158:101 Warning checks on hazards, cables and pipelines.**
   `S101DatasetRules` adds the 17 IHO S-158:101 Ed 1.1.0 Warning checks on
   hazards, cables and pipelines (S-101 DCEG §13–§14): the linked-table

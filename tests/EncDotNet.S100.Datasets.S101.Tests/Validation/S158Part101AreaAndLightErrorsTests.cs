@@ -38,13 +38,17 @@ public sealed class S158Part101AreaAndLightErrorsTests
         f.Add("AnchorageArea", Pt(f.Point(0.3, 0.3)), ("categoryOfAnchorage", "15"));
         f.Add("DumpingGround", Surf(f.Square(0.1, 0.3, 0.2, 0.4)));
         f.Add("MarinePollutionRegulationsArea", [Surf(f.Square(0.1, 0.5, 0.2, 0.6))], Attr.Complex("information", ("text", "MARPOL Annex V")));
-        f.Add("LightAllAround", [Pt(f.Point(0.5, 0.5))], Rhythm("2", "(1)", "5", (1, 1), (4, 2)));
-        f.Add("LightAllAround", [Pt(f.Point(0.5, 0.6))], Attr.Complex("rhythmOfLight", ("lightCharacteristic", "1")));
-        f.Add("LightSectored", [Pt(f.Point(0.5, 0.7))],
+        var first = f.Point(0.5, 0.5);
+        var second = f.Point(0.5, 0.6);
+        var third = f.Point(0.5, 0.7);
+        OnPile(f, first, f.Add("LightAllAround", [Pt(first)], Rhythm("2", "(1)", "5", (1, 1), (4, 2))));
+        OnPile(f, second, f.Add("LightAllAround", [Pt(second)], Attr.Complex("rhythmOfLight", ("lightCharacteristic", "1"))));
+        var sectored = f.Add("LightSectored", [Pt(third)],
             Attr.Complex("sectorCharacteristics",
                 Attr.Simple("lightCharacteristic", "2"), Attr.Simple("signalGroup", "(1)"), Attr.Simple("signalPeriod", "3"),
                 LightSector(visibility: "1", lineLength: 2, range: 10, bearing: 90),
                 LightSector(visibility: "6", lineLength: 2, range: 10, bearing: 180)));
+        OnPile(f, third, sectored);
 
         var findings = S101DatasetRules.Default.Run(S101DatasetView.From(f.Build(), decoder: null)).Findings
             .Where(x => x.RuleId.StartsWith("S158-101-101_13", StringComparison.Ordinal))
@@ -324,4 +328,8 @@ public sealed class S158Part101AreaAndLightErrorsTests
         }
         return Attr.Complex("lightSector", [.. subs]);
     }
+
+    // Lights stand on a structure (S-101 DCEG §25.16, check 101_1378).
+    private static void OnPile(S101Fixture f, uint point, S101Fixture.Draft light)
+        => f.Associate(light, f.Add("Pile", Pt(point)), "StructureEquipment", "theStructure");
 }
