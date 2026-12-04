@@ -6,7 +6,7 @@
 > IHO test-cell harness; `S57DatasetProcessor.Validate()` runs S-58 only;
 > `S58Rules.ExchangeSetRules`, every live §3.3 check, on an `S58ExchangeSet`
 > and through `s100 validate CATALOG.031`;
-> `S101DatasetRules` keyed to S-158:101, with 70 of its 71 Critical checks,
+> `S101DatasetRules` keyed to S-158:101, with all 71 of its Critical checks,
 > the update, exchange-set and encoding ones reading `S101DatasetFiles` from
 > `ValidationContext.Services`;
 > `S158Part100Rules`, 64 S-158:100 Critical checks, replacing the `S101-R-*`

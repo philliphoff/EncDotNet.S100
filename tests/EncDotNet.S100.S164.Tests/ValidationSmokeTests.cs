@@ -108,6 +108,26 @@ public sealed class ValidationSmokeTests
         [("UpdateInformation", "S158-101-101_1318")] = 1,
         [("UpdatedCatalogueData", "S158-101-101_1229")] = 5,
         [("UpdatedCatalogueData", "S158-101-101_1251")] = 1,
+        // Conditional mandatory attributes (101_1005): mostly obstructions,
+        // marine farms and wrecks with neither height nor valueOfSounding.
+        [("Chart1", "S158-101-101_1005")] = 4,
+        [("DisplayBase", "S158-101-101_1005")] = 14,
+        [("DisplayOther", "S158-101-101_1005")] = 4,
+        [("DisplayOther_FC210", "S158-101-101_1005")] = 4,
+        [("DisplayStandard", "S158-101-101_1005")] = 9,
+        [("EnhancedSafetyContour", "S158-101-101_1005")] = 41,
+        [("GoodBaseCells", "S158-101-101_1005")] = 20,
+        [("InitialPowerUp", "S158-101-101_1005")] = 51,
+        [("NavigationalHazards", "S158-101-101_1005")] = 29,
+        [("NavigationalHazardsOverview", "S158-101-101_1005")] = 7,
+        [("OutOfCatalogueSequenceDataset", "S158-101-101_1005")] = 5,
+        [("PowerUp", "S158-101-101_1005")] = 76,
+        [("Settings", "S158-101-101_1005")] = 3,
+        [("SpecialConditions", "S158-101-101_1005")] = 1,
+        [("UpdateInformation", "S158-101-101_1005")] = 20,
+        [("UpdatedCatalogueData", "S158-101-101_1005")] = 5,
+        [("WLAOverlap", "S158-101-101_1005")] = 41,
+        [("WaterLevelAdjustment", "S158-101-101_1005")] = 41,
     };
 
     /// <summary>Exchange sets with no S-101 base cell to validate.</summary>
