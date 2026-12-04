@@ -186,7 +186,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         foreach (var a in rows)
         {
             Attributes.Add(a);
-            var row = new PickAttributeRowViewModel(a);
+            var row = new PickAttributeRowViewModel(a, _selectedHit?.Edition);
             if (_termIndex is not null)
                 row.Apply(_termIndex);
             AttributeRows.Add(row);
@@ -351,10 +351,26 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
                 segments.Add(ProductSpec!);
             if (!string.IsNullOrEmpty(DatasetFileName))
                 segments.Add(DatasetFileName!);
+            // A product bundled at several editions names the one that drew it (D10).
+            if (_selectedHit.Edition is { } edition)
+                segments.Add(string.Format(CultureInfo.CurrentCulture, Strings.Pick_DrawnWithCaptionFormat, edition.DrawnWith));
 
             return segments.Count > 0 ? string.Join(" · ", segments) : null;
         }
     }
+
+    /// <summary>
+    /// "This 2.0.0 chart encodes it as Swept Area." when converting the chart
+    /// to the edition that drew it gave the feature another type (D10);
+    /// <see langword="null"/> otherwise.
+    /// </summary>
+    public string? ConvertedTypeNote =>
+        _selectedHit?.Edition is { ConvertedFromType: { } type, ChartEdition: { } chart } edition
+            ? string.Format(CultureInfo.CurrentCulture, Strings.Pick_ConvertedTypeFormat, chart, edition.ConvertedFromTypeName ?? type)
+            : null;
+
+    /// <summary>Whether <see cref="ConvertedTypeNote"/> shows.</summary>
+    public bool HasConvertedTypeNote => ConvertedTypeNote is not null;
 
     /// <summary>
     /// "SoundCharts portrayal: S-104 Ed 2.0.0 defines no symbology" when the
@@ -1179,6 +1195,8 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         OnPropertyChanged(nameof(SecondaryLabelKey));
         OnPropertyChanged(nameof(Glyph));
         OnPropertyChanged(nameof(IdentityCaption));
+        OnPropertyChanged(nameof(ConvertedTypeNote));
+        OnPropertyChanged(nameof(HasConvertedTypeNote));
         OnPropertyChanged(nameof(PortrayalNote));
         OnPropertyChanged(nameof(HasPortrayalNote));
         OnPropertyChanged(nameof(Aml));

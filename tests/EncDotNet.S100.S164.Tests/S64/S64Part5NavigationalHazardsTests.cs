@@ -76,15 +76,17 @@ public sealed class S64Part5NavigationalHazardsTests
         // The hazard types S-164's version of the test finds on the route
         // (Part5NavigationalHazardsTests), less those the S-57 cell charts
         // differently: no virtual AIS aids, a dolphin charted as an area
-        // clear of the route, and the bridge drawn as a whole (Bridge) rather
-        // than as its span.
+        // clear of the route, and the bridge, which converts to a Bridge with no
+        // span. The S-101 PC 2.1.0 Bridge rule raises no alert; only SpanFixed
+        // and SpanOpening do, at or below the Safety Height (PC 2.0.0 alerted
+        // on every Bridge).
         string[] hazards =
         [
             "CardinalBuoy", "CardinalBeacon", "IsolatedDangerBuoy", "IsolatedDangerBeacon", "LateralBuoy",
             "LateralBeacon", "SafeWaterBuoy", "SafeWaterBeacon", "SpecialPurposeGeneralBuoy",
             "SpecialPurposeGeneralBeacon", "InstallationBuoy", "Daymark", "Pile", "MooringBuoy",
             "LightFloat", "LightVessel", "OffshorePlatform", "OilBarrier", "IceArea",
-            "Bridge", "CableOverhead", "PipelineOverhead", "Conveyor", "PylonBridgeSupport",
+            "CableOverhead", "PipelineOverhead", "Conveyor", "PylonBridgeSupport",
             "LogPond", "FishingFacility",
         ];
         var ct = TestContext.Current.CancellationToken;

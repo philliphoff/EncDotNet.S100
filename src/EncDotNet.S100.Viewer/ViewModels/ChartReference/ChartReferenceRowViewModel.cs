@@ -173,8 +173,19 @@ internal sealed partial class ChartReferenceRowViewModel : ChartReferenceListIte
             return SpaceAfterCommas(item.Name);
         }
 
-        return SentenceCase(SpaceAfterCommas(line));
+        return SentenceCase(SplitAttributeCodes(SpaceAfterCommas(line)));
     }
+
+    /// <summary>
+    /// Spells out the camelCase attribute codes some catalogue descriptions
+    /// use: "linestyle for inTheWater" reads "linestyle for in the water"
+    /// (S-101 PC 2.1.0 <c>CLIFFSUB2</c>). Feature type codes, which start with
+    /// a capital, are kept.
+    /// </summary>
+    /// <param name="text">The catalogue text.</param>
+    /// <returns>The text with its attribute codes as words.</returns>
+    internal static string SplitAttributeCodes(string text)
+        => AttributeCode().Replace(text, m => UpperCase().Replace(m.Value, " $0").ToLowerInvariant());
 
     /// <summary>
     /// Adds a space after each comma that is directly followed by a letter:
@@ -198,6 +209,12 @@ internal sealed partial class ChartReferenceRowViewModel : ChartReferenceListIte
 
     [GeneratedRegex(@",(?=\p{L})")]
     private static partial Regex CommaBeforeLetter();
+
+    [GeneratedRegex(@"\b[a-z]+(?:[A-Z][a-z]+)+\b")]
+    private static partial Regex AttributeCode();
+
+    [GeneratedRegex(@"[A-Z]")]
+    private static partial Regex UpperCase();
 
     // The first non-empty line, without a closing full stop.
     private static string? FirstLine(string? text)

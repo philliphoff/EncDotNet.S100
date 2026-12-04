@@ -159,6 +159,24 @@ public sealed partial class LiveAccessibleNameTests
         await AssertRealNamesAsync(host, minimumRows: 3);
     }
 
+    [AvaloniaFact]
+    public async Task Catalogues_details_with_the_edition_group_have_real_names()
+    {
+        // S-101 is bundled at several editions, so its details show the Edition
+        // group (catalogue-versions-ux.md D2), here pinned so Use latest shows.
+        var settings = new ViewerSettings { SettingsFilePath = Path.Combine(Path.GetTempPath(), $"settings-{Guid.NewGuid():N}.json") };
+        settings.CatalogueEditions["S-101"] = "2.0.0";
+        var registry = TestCatalogues.Registry(settings);
+        registry.Initialize(null, null);
+        var catalogues = TestCatalogues.ViewModel(registry, settings);
+        catalogues.ShowProduct("S-101");
+        using var host = ViewHost.Show(new CataloguesView { DataContext = catalogues }, width: 420, height: 2400);
+
+        Assert.True(host.IsShown("Catalogues.Details.Edition"));
+        Assert.True(host.IsShown("Catalogues.Details.UseLatest"));
+        await AssertRealNamesAsync(host, minimumRows: 3);
+    }
+
     /// <summary>
     /// Fails on any element whose name is a type name, and on any element a
     /// user acts on (a row, a button, a tree item) that has no name at all:
@@ -166,6 +184,17 @@ public sealed partial class LiveAccessibleNameTests
     /// visible text or tooltip instead, so a missing name is how a row named
     /// after its view model shows up there.
     /// </summary>
+    [AvaloniaFact]
+    public async Task Preferred_language_rows_have_real_names()
+    {
+        var settings = new ViewerSettingsService(new ViewerSettings { SettingsFilePath = Path.Combine(Path.GetTempPath(), $"languages-{Guid.NewGuid():N}.json") });
+        settings.PreferredLanguageCodes = ["fra", ViewerSettingsService.SystemLanguage, "eng"];
+        var page = new ChartSettingsPageViewModel(settings, new TideStationListViewModel(TideTestLists.Missing()));
+        using var host = ViewHost.Show(new Views.Settings.ChartSettingsPage { DataContext = page }, width: 700, height: 2600);
+
+        await AssertRealNamesAsync(host, minimumRows: 3);
+    }
+
     private static async Task AssertRealNamesAsync(ViewHost host, int minimumRows)
     {
         var automation = new ViewerUiAutomation(() => [host.Window]);

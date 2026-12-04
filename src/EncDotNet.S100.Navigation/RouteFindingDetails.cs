@@ -102,6 +102,19 @@ public sealed class HazardDetails : RouteFindingDetails
 
     /// <summary>How far it is from the track (zero on the track).</summary>
     public Length Offset { get; init; }
+
+    /// <summary>
+    /// A bridge span's charted vertical clearance, or <c>null</c> when it
+    /// charts none or isn't a span (<see cref="RouteChartFeature.VerticalClearanceMeters"/>).
+    /// </summary>
+    public Length? VerticalClearance { get; init; }
+
+    /// <summary>
+    /// The air draft plus air gap the span was judged against
+    /// (<see cref="PassagePlan.AirDraft"/>), or <c>null</c> when the plan has
+    /// no air draft and the span is listed to check (D18).
+    /// </summary>
+    public Length? SafetyHeight { get; init; }
 }
 
 /// <summary>

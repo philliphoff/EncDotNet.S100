@@ -137,7 +137,7 @@ internal sealed record MarinerStyle
             FullLightLines = FullLightLines ?? d.FullLightLines,
             IgnoreScaleMinimum = IgnoreScaleMinimum ?? d.IgnoreScaleMinimum,
             DepthUnit = DepthUnit ?? d.DepthUnit,
-            NationalLanguage = nationalLanguage ?? d.NationalLanguage,
+            PreferredLanguages = nationalLanguage is null ? d.PreferredLanguages : PreferredLanguages.Of(nationalLanguage),
         };
     }
 

@@ -263,6 +263,9 @@ internal sealed class RouteFindingsService : IDisposable
     /// <summary>Whether the checked route has a draft, so the clearance check ran.</summary>
     internal bool HasDraft => _check.HasDraft;
 
+    /// <summary>Whether the checked route has an air draft (D16), which judges bridge spans.</summary>
+    internal bool HasAirDraft => _check.Input?.AirDraft is not null;
+
     /// <summary>The loaded datasets.</summary>
     internal IReadOnlyList<LoadedDataset> Datasets => _catalog.Datasets;
 

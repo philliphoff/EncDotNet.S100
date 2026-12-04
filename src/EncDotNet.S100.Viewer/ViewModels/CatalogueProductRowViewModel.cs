@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Viewer.Diagnostics;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
@@ -21,19 +22,27 @@ internal sealed class CatalogueProductRowViewModel : ViewModelBase
     private CatalogueProductState _state;
     private int _loadedCount;
     private bool _canOpenInExaminer;
+    private IReadOnlyList<CatalogueEditionChoice> _editionsInUse;
 
     /// <summary>Creates the row for <paramref name="state"/>.</summary>
     /// <param name="state">The product's catalogues as in effect.</param>
     /// <param name="loadedCount">How many of its datasets are loaded.</param>
     /// <param name="canOpenInExaminer">Whether the eXaminer hosts the product's feature catalogue.</param>
-    public CatalogueProductRowViewModel(CatalogueProductState state, int loadedCount, bool canOpenInExaminer)
+    /// <param name="editionsInUse">The catalogue editions that drew its loaded datasets (catalogue-versions-ux.md D2).</param>
+    public CatalogueProductRowViewModel(
+        CatalogueProductState state,
+        int loadedCount,
+        bool canOpenInExaminer,
+        IReadOnlyList<CatalogueEditionChoice>? editionsInUse = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         _state = state;
         _loadedCount = loadedCount;
         _canOpenInExaminer = canOpenInExaminer;
+        _editionsInUse = editionsInUse ?? [];
         Feature = new CatalogueDetailsGroupViewModel(state.Feature);
         Portrayal = new CatalogueDetailsGroupViewModel(state.Portrayal);
+        Edition = CreateEdition();
     }
 
     /// <summary>The activity the row is in, for its menu's commands (a flyout can't reach the list's data context).</summary>
@@ -59,8 +68,15 @@ internal sealed class CatalogueProductRowViewModel : ViewModelBase
             var tags = new List<CatalogueTagViewModel>(4);
             if (HasOrigin(CatalogueOrigin.Custom))
                 tags.Add(new(Strings.Catalogues_Tag_Custom, CatalogueTagKind.Neutral));
-            if (HasOrigin(CatalogueOrigin.CommandLine))
+            if (HasOrigin(CatalogueOrigin.CommandLine) || _state.Edition is { FromCommandLine: true })
                 tags.Add(new(Strings.Catalogues_Tag_CommandLine, CatalogueTagKind.Neutral));
+            // The edition policy, when it isn't Latest (catalogue-versions-ux.md D4).
+            if (_state.Edition is { IsPinUnavailable: true })
+                tags.Add(new(Strings.Catalogues_Tag_PinUnavailable, CatalogueTagKind.Warning));
+            else if (_state.Edition?.Policy.Kind == CatalogueEditionPolicyKind.Pinned)
+                tags.Add(new(Strings.Catalogues_Tag_Pinned, CatalogueTagKind.Neutral));
+            else if (_state.Edition?.Policy.Kind == CatalogueEditionPolicyKind.MatchChart)
+                tags.Add(new(Strings.Catalogues_Tag_Matches, CatalogueTagKind.Neutral));
             if (!_state.IsBuiltInProduct)
                 tags.Add(new(Strings.Catalogues_Tag_NotBuiltIn, CatalogueTagKind.Neutral));
             var errors = ErrorCount;
@@ -80,8 +96,15 @@ internal sealed class CatalogueProductRowViewModel : ViewModelBase
     /// <summary>Whether <see cref="Tags"/> has any.</summary>
     public bool HasTags => Tags.Count > 0;
 
-    /// <summary>The second line: "Feature 2.0.0 · Portrayal 2.1.0-draft", or "Drawn by SoundCharts" for the portrayal of S-104.</summary>
-    public string CataloguesText => $"{Describe(_state.Feature)} · {Describe(_state.Portrayal)}";
+    /// <summary>
+    /// The second line: "Feature 2.0.0 · Portrayal 2.1.0-draft", "Drawn by
+    /// SoundCharts" for the portrayal of S-104, or "Matches each chart · 2.0.0,
+    /// 2.1.0" when charts of several editions are loaded under Match (D4).
+    /// </summary>
+    public string CataloguesText =>
+        _state.Edition?.Policy.Kind == CatalogueEditionPolicyKind.MatchChart && Edition is { EditionsInUse.Count: > 1 } edition
+            ? string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_Row_MatchFormat, string.Join(", ", edition.EditionsInUse))
+            : $"{Describe(_state.Feature)} · {Describe(_state.Portrayal)}";
 
     /// <summary>How many datasets of the product are loaded.</summary>
     public int LoadedCount => _loadedCount;
@@ -122,6 +145,15 @@ internal sealed class CatalogueProductRowViewModel : ViewModelBase
     /// <summary>The portrayal catalogue's fields.</summary>
     public CatalogueDetailsGroupViewModel Portrayal { get; private set; }
 
+    /// <summary>The Edition group; null for a product bundled at one edition (D3).</summary>
+    public CatalogueEditionGroupViewModel? Edition { get; private set; }
+
+    /// <summary>Whether the details show the Edition group.</summary>
+    public bool HasEdition => Edition is not null;
+
+    /// <summary>Whether Use latest shows: the product is pinned and the chooser isn't locked (D5).</summary>
+    public bool CanUseLatest => _state.Edition is { Policy.Kind: CatalogueEditionPolicyKind.Pinned, FromCommandLine: false };
+
     /// <summary>"3 datasets loaded · drawn with a custom catalogue".</summary>
     public string DetailsSummary
     {
@@ -137,6 +169,8 @@ internal sealed class CatalogueProductRowViewModel : ViewModelBase
                 return $"{loaded} · {Strings.Catalogues_Details_DrawnWithCommandLine}";
             if (HasOrigin(CatalogueOrigin.Custom))
                 return $"{loaded} · {Strings.Catalogues_Details_DrawnWithCustom}";
+            if (_state.Edition?.Policy.PinnedVersion is { } pinned)
+                return $"{loaded} · {string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_Details_PinnedFormat, pinned)}";
             return loaded;
         }
     }
@@ -174,7 +208,7 @@ internal sealed class CatalogueProductRowViewModel : ViewModelBase
     public bool HasPortrayalCatalogue => _state.Portrayal.Status != CatalogueStatus.NotRequired;
 
     /// <summary>Whether any action row button shows in the details pane.</summary>
-    public bool HasDetailsActions => CanReload || CanRevert || CanReveal || CanRemoveProduct || IsPortrayalMissing || IsFeatureMissing;
+    public bool HasDetailsActions => CanReload || CanRevert || CanReveal || CanRemoveProduct || IsPortrayalMissing || IsFeatureMissing || CanUseLatest;
 
     /// <summary>Whether a catalogue failed to load, so the details show the error with Show in Logs.</summary>
     public bool HasError => IsError;
@@ -197,18 +231,35 @@ internal sealed class CatalogueProductRowViewModel : ViewModelBase
     /// <param name="state">The product's catalogues as in effect.</param>
     /// <param name="loadedCount">How many of its datasets are loaded.</param>
     /// <param name="canOpenInExaminer">Whether the eXaminer hosts the product's feature catalogue.</param>
-    public void Update(CatalogueProductState state, int loadedCount, bool canOpenInExaminer)
+    /// <param name="editionsInUse">The catalogue editions that drew its loaded datasets.</param>
+    public void Update(
+        CatalogueProductState state,
+        int loadedCount,
+        bool canOpenInExaminer,
+        IReadOnlyList<CatalogueEditionChoice>? editionsInUse = null)
     {
         ArgumentNullException.ThrowIfNull(state);
-        if (Equals(state, _state) && loadedCount == _loadedCount && canOpenInExaminer == _canOpenInExaminer)
+        editionsInUse ??= [];
+        if (Equals(state, _state) && loadedCount == _loadedCount && canOpenInExaminer == _canOpenInExaminer
+            && editionsInUse.SequenceEqual(_editionsInUse))
             return;
         _state = state;
         _loadedCount = loadedCount;
         _canOpenInExaminer = canOpenInExaminer;
+        _editionsInUse = editionsInUse;
         Feature = new CatalogueDetailsGroupViewModel(state.Feature);
         Portrayal = new CatalogueDetailsGroupViewModel(state.Portrayal);
+        if (Edition is { } group && state.Edition is { } edition)
+            group.Update(state, edition, editionsInUse);
+        else
+            Edition = CreateEdition();
         OnPropertyChanged(string.Empty);
     }
+
+    private CatalogueEditionGroupViewModel? CreateEdition() =>
+        _state.Edition is { } edition
+            ? new CatalogueEditionGroupViewModel(_state, edition, _editionsInUse, policy => Owner?.RequestEdition(Spec, policy))
+            : null;
 
     /// <summary>Whether the row matches the filter text: its spec, name or declared name.</summary>
     /// <param name="filter">The filter text; empty matches every row.</param>

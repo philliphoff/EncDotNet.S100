@@ -115,6 +115,32 @@ public sealed class PassagePlan
     public WeatherLimits? VesselLimits { get; init; }
 
     /// <summary>
+    /// The vessel's air draft: the height of its highest point above the
+    /// waterline, or <c>null</c> when it isn't known. With
+    /// <see cref="RequiredAirGap"/> it is the Safety Height the chart check
+    /// portrays with (S-101 PC 2.1.0 <c>SafetyHeight</c>), so a bridge span
+    /// whose vertical clearance is at or below it must be reviewed (design
+    /// note <c>catalogue-versions-ux.md</c> D16, D17). Without it every span
+    /// is listed to check (D18).
+    /// </summary>
+    public Length? AirDraft { get; init; }
+
+    /// <summary>
+    /// The clearance to keep between the <see cref="AirDraft"/> and an
+    /// overhead feature, or <c>null</c> for none (0).
+    /// </summary>
+    public Length? RequiredAirGap { get; init; }
+
+    /// <summary>
+    /// <see cref="AirDraft"/> plus <see cref="RequiredAirGap"/> in metres:
+    /// the vertical clearance a span must exceed, or <c>null</c> without an
+    /// air draft.
+    /// </summary>
+    internal double? SafetyHeightMeters => AirDraft is { } air
+        ? air.TotalMetres + (RequiredAirGap?.TotalMetres ?? 0)
+        : null;
+
+    /// <summary>
     /// The departure the checks use: <see cref="Departure"/>, or
     /// <paramref name="settings"/>' <see cref="RouteCheckSettings.At"/> when
     /// the plan has none.
@@ -130,5 +156,6 @@ public sealed class PassagePlan
     /// <summary>A copy of the plan with a different departure.</summary>
     /// <param name="departure">The departure, or <c>null</c>.</param>
     /// <returns>The plan.</returns>
-    public PassagePlan WithDeparture(DateTimeOffset? departure) => new(Legs, departure) { VesselLimits = VesselLimits };
+    public PassagePlan WithDeparture(DateTimeOffset? departure) =>
+        new(Legs, departure) { VesselLimits = VesselLimits, AirDraft = AirDraft, RequiredAirGap = RequiredAirGap };
 }

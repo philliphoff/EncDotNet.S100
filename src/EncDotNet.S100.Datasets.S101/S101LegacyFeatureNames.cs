@@ -3,10 +3,11 @@ using System.Collections.Frozen;
 namespace EncDotNet.S100.Datasets.S101;
 
 /// <summary>
-/// Maps legacy (pre-2.0.0) S-101 feature class names to their S-101 Edition
-/// 2.0.0 equivalents so that datasets authored against an earlier edition of
-/// the S-101 Feature Catalogue can be portrayed with the bundled Edition 2.0.0
-/// Portrayal Catalogue.
+/// Maps S-101 feature class names from earlier Feature Catalogue editions to
+/// their equivalents in later editions, so that datasets authored against an
+/// earlier edition can be portrayed with a newer bundled Portrayal Catalogue:
+/// 1.x → 2.0.0 always, and 2.0.0 → 2.1.0 when the catalogue in use no longer
+/// defines the 2.0.0 name.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -107,6 +108,27 @@ public static class S101LegacyFeatureNames
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// S-101 2.0.0 feature class name → its S-101 2.1.0 replacement (S-101
+    /// Feature Catalogue 2.1.0 removes the 2.0.0 class and adds the
+    /// replacement with the same attribute bindings). Applied only when the
+    /// catalogue in use doesn't define the 2.0.0 name and does define the
+    /// replacement, so a 2.0.0 catalogue keeps the 2.0.0 name and nothing is
+    /// ever converted backward.
+    /// </summary>
+    private static readonly FrozenDictionary<string, string> Edition21Renames =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            // FC 2.1.0 HighConfidenceDepthArea: "An area that has been
+            // determined to a high degree of confidence to be clear of
+            // navigational dangers to a specified depth" (depthRangeMinimumValue,
+            // sweptDate), replacing SweptArea.
+            ["SweptArea"] = "HighConfidenceDepthArea",
+            // FC 2.1.0 CollisionRegulations replaces CollisionRegulationsLimit
+            // (and also permits surfaces).
+            ["CollisionRegulationsLimit"] = "CollisionRegulations",
+        }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Legacy <c>categoryOfMooringWarpingFacility</c> enumerant (stringified
     /// integer code) → S-101 2.0.0 feature class name. Categories without a
     /// clean 2.0.0 equivalent (tie-up wall = 4, chain/wire/cable = 6) are
@@ -124,9 +146,10 @@ public static class S101LegacyFeatureNames
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Returns the S-101 2.0.0 feature class name equivalent to
-    /// <paramref name="featureCode"/>, or <paramref name="featureCode"/>
-    /// unchanged when it is already a 2.0.0 name or has no clean mapping.
+    /// Returns the feature class name that <paramref name="featureCode"/>
+    /// became in later S-101 Feature Catalogue editions, or
+    /// <paramref name="featureCode"/> unchanged when it is current or has no
+    /// clean mapping.
     /// </summary>
     /// <param name="featureCode">
     /// The feature class code reported by the dataset (from its embedded
@@ -141,16 +164,38 @@ public static class S101LegacyFeatureNames
     /// returns <see langword="null"/> — <c>MooringWarpingFacility</c> is routed
     /// to the <c>Default</c> rule module so its <c>require</c> still resolves.
     /// </param>
-    /// <returns>The normalized feature class name (a 2.0.0 feature class name,
-    /// the input unchanged, or <c>Default</c> for a category-less
-    /// <c>MooringWarpingFacility</c>).</returns>
-    public static string Normalize(string featureCode, Func<string, string?>? categoryLookup = null)
+    /// <param name="isDefined">
+    /// Whether the Feature Catalogue in use defines a feature class name. A
+    /// 2.0.0 name replaced in 2.1.0 is mapped only when the catalogue doesn't
+    /// define it but defines its replacement. When <see langword="null"/>, the
+    /// latest edition is assumed and every mapping applies.
+    /// </param>
+    /// <returns>The normalized feature class name, the input unchanged, or
+    /// <c>Default</c> for a category-less <c>MooringWarpingFacility</c>.</returns>
+    public static string Normalize(
+        string featureCode,
+        Func<string, string?>? categoryLookup = null,
+        Func<string, bool>? isDefined = null)
     {
         if (string.IsNullOrEmpty(featureCode))
         {
             return featureCode;
         }
 
+        var name = NormalizeTo20(featureCode, categoryLookup);
+
+        if (Edition21Renames.TryGetValue(name, out var replacement)
+            && (isDefined is null || (!isDefined(name) && isDefined(replacement))))
+        {
+            return replacement;
+        }
+
+        return name;
+    }
+
+    /// <summary>The S-101 1.x → 2.0.0 step of <see cref="Normalize"/>.</summary>
+    private static string NormalizeTo20(string featureCode, Func<string, string?>? categoryLookup)
+    {
         if (SimpleRenames.TryGetValue(featureCode, out var renamed))
         {
             return renamed;

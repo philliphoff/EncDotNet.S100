@@ -146,6 +146,7 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
                     DepthIsDefault = depthIsDefault,
                     ShorelineConstructionCategory = alerted && ReadNumber(feature, ShorelineConstructionCategoryCodes) is { } category ? (int)category : null,
                     Condition = alerted && ReadNumber(feature, ConditionCodes) is { } condition ? (int)condition : null,
+                    VerticalClearanceMeters = alerted ? cell.VerticalClearance(feature) : null,
                     Alerts = featureAlerts,
                 });
             }
@@ -206,6 +207,9 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
     private static readonly string[] DefaultClearanceDepthCodes = ["defaultClearanceDepth"];
     private static readonly string[] ShorelineConstructionCategoryCodes = ["categoryOfShorelineConstruction", "CATSLC"];
     private static readonly string[] ConditionCodes = ["condition", "CONDTN"];
+
+    // A Safety Height above any charted bridge, for a check without an air draft.
+    private const double UnusableSafetyHeightMeters = 10_000;
 
     private static RouteChartFeatureKind? Classify(Feature feature) => feature.GeometryType switch
     {
@@ -279,6 +283,40 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
 
         public S101AlertPortrayal? Alerts { get; }
 
+        // A span's charted vertical clearance: the verticalClearanceValue of
+        // its verticalClearanceFixed (SpanFixed) or verticalClearanceClosed
+        // (SpanOpening) complex (S-101 FC 2.0.0 and 2.1.0); null for any
+        // other feature or a span that charts none.
+        public double? VerticalClearance(Feature feature)
+        {
+            if (feature.FeatureType is not ("SpanFixed" or "SpanOpening")
+                || !_records.Value.TryGetValue((uint)feature.Id, out var record))
+            {
+                return null;
+            }
+
+            var catalogue = _dataset.Document.AttributeTypeCatalogue;
+            string? Code(ushort numeric) => catalogue.TryGetValue(numeric, out var name) ? name : null;
+            var attributes = record.Attributes;
+            for (var i = 0; i < attributes.Count; i++)
+            {
+                var attribute = attributes[i];
+                if (Code(attribute.NumericCode) != "verticalClearanceValue"
+                    || attribute.ParentIndex is 0 || attribute.ParentIndex > attributes.Count
+                    || Code(attributes[attribute.ParentIndex - 1].NumericCode) is not ("verticalClearanceFixed" or "verticalClearanceClosed"))
+                {
+                    continue;
+                }
+
+                if (ChartedDepthResolver.TryReadMeters(attribute.Value, out var metres))
+                {
+                    return metres;
+                }
+            }
+
+            return null;
+        }
+
         // The alerts the features raise at the query's depths, by feature id;
         // empty without a portrayal. The portrayal is asynchronous only to
         // load the rules, which it does once per set of depths.
@@ -296,6 +334,9 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
             {
                 SafetyContour = query.SafetyContourMeters is { } contour ? Quantities.Depth.FromMetres(contour) : MarinerSettings.Default.SafetyContour,
                 SafetyDepth = query.SafetyDepthMeters is { } depth ? Quantities.Depth.FromMetres(depth) : MarinerSettings.Default.SafetyDepth,
+                // Without an air draft there is no usable Safety Height: one
+                // above any bridge makes every span raise NavHazard (D18).
+                SafetyHeight = Quantities.Length.FromMetres(query.SafetyHeightMeters ?? UnusableSafetyHeightMeters),
             };
             var raised = Alerts.AlertsAsync(ids, mariner).GetAwaiter().GetResult();
             return raised.ToDictionary(

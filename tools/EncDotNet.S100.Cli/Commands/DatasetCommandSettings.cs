@@ -24,10 +24,17 @@ internal class DatasetCommandSettings : CommandSettings
     [DefaultValue(false)]
     public bool NoUpdates { get; init; }
 
+    [CommandOption(Infrastructure.CatalogueVersionOption.Template)]
+    [Description(Infrastructure.CatalogueVersionOption.Description)]
+    [DefaultValue(Infrastructure.CatalogueVersionOption.Default)]
+    public string CatalogueVersion { get; init; } = Infrastructure.CatalogueVersionOption.Default;
+
     public override Spectre.Console.ValidationResult Validate()
     {
         if (string.IsNullOrWhiteSpace(DatasetPath))
             return Spectre.Console.ValidationResult.Error("A dataset path is required.");
+        if (Infrastructure.CatalogueVersionOption.Validate(CatalogueVersion) is { Successful: false } catalogueVersionError)
+            return catalogueVersionError;
 
         var original = ResolveNisCellPath();
         if (!File.Exists(DatasetPath))

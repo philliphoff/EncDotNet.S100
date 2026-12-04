@@ -476,7 +476,7 @@ internal static class DefaultRules
         yield return F(125, "SILTNK", "SiloTank");
         yield return F(130, "SPRING", "Spring");
         yield return F(133, "SUBTLN", "SubmarineTransitLane");
-        yield return F(134, "SWPARE", "SweptArea");
+        yield return F(134, "SWPARE", "HighConfidenceDepthArea"); // SweptArea before S-101 FC 2.1.0
         yield return F(135, "TESARE", "TerritorialSeaArea");
         yield return F(143, "TIDEWY", "Tideway");
         yield return F(146, "TSSBND", "TrafficSeparationSchemeBoundary");
@@ -659,8 +659,9 @@ internal static class DefaultRules
         //   per "value-band" pair) on RadarTransponderBeacon;
         //   CURVEL → speed (speedMaximum) on CurrentNonGravitational /
         //   TidalStreamFloodEbb;
-        //   MLTYLT → multiplicityOfFeatures (multiplicityKnown + numberOfFeatures)
-        //   on the light classes;
+        //   MLTYLT → numberOfFeatures on the light classes (S-101 FC 2.1.0; a
+        //   2.0.0 catalogue nests it in multiplicityOfFeatures with
+        //   multiplicityKnown);
         //   LITCHR/SIGGRP/SIGPER/SIGSEQ → rhythmOfLight (non-sectored lights);
         //   LITCHR/COLOUR/SECTR1/SECTR2/VALNMR/LITVIS/SIGGRP/SIGPER/SIGSEQ →
         //   sectorCharacteristics/lightSector/sectorLimit (sectored lights →

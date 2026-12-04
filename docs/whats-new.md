@@ -6,6 +6,44 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Air draft in route checks.** A `PassagePlan` has an `AirDraft` and a
+  `RequiredAirGap`. The chart check portrays with their sum as the S-101
+  Safety Height, and a bridge span whose charted clearance is at or below
+  it is a Must review `route_check.overhead_on_route` finding; the meta line
+  shows the clearance. Without an air draft every span is listed to check.
+  SoundCharts' Passage card has **Air draft** and **Required air gap** in
+  **Your check settings**, and the viewer's `set_passage` MCP tool takes
+  `airDraftMeters` and `requiredAirGapMeters`.
+
+- **Catalogue editions in Object information and the chart reference.** A
+  feature's caption names the edition that drew it ("drawn with 2.1.0"). A
+  feature whose type the conversion changed says what its chart encodes it
+  as, and a value the drawing edition doesn't define is shown muted rather
+  than dropped (`FeatureInfo.Edition`, `PickAttribute.IsNotInEdition`). The
+  Chart reference activity follows the edition policy.
+
+- **Safety Height and Preferred Languages in SoundCharts.** **Settings** >
+  **Chart display** > **Mariner Settings** has a **Safety Height**: with the
+  S-101 2.1.0 portrayal, a bridge span whose vertical clearance is missing or
+  at or below it raises a navigation hazard alert. **National Language** is
+  replaced by **Preferred Languages**, an ordered list sent to S-101 2.1.0 as
+  `PreferredLanguage`; S-101 2.0.0, S-401 and S-131 use its first language.
+  In the libraries, `MarinerSettings.NationalLanguage` is replaced by
+  `MarinerSettings.PreferredLanguages`, and ISO 639-2/B codes such as `fre`
+  are read as their /T forms, including by the CLI's `--national-language`.
+
+- **Choose the catalogue edition in SoundCharts.** For a product bundled at
+  more than one edition (S-101 2.1.0 and 2.0.0), the product's details in
+  **Catalogues** have an **Edition** chooser: **Latest** (the default, which
+  converts older charts), **Match each chart's edition**, or a pinned
+  version under **Always use**. A change redraws the product's datasets at
+  once, with **Undo**, and is kept after restart. Rows are tagged *Pinned*,
+  *Matches charts* or *Pin unavailable*. Datasets rows show the edition a
+  chart was made for and drawn with, and the inspector has an **Edition**
+  field. The viewer's `--catalogue-version` option sets it for one session, and
+  the viewer's MCP server has `set_catalogue_version`. Validation, in the
+  libraries and `s100 validate`, checks each chart against the feature
+  catalogue of its own edition, whichever edition draws it.
 - **`Hdf5WriteGroup.RemoveAttribute`.** An HDF5 tree being built can now
   drop an attribute, as well as replace one. The test scenario generator uses
   it to write S-102 surfaces with the public `S102DatasetWriter` in place of

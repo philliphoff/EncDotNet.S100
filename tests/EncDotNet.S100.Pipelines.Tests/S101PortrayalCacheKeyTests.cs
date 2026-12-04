@@ -38,7 +38,7 @@ public class S101PortrayalCacheKeyTests
     {
         var baseline = S101DatasetProcessor.BuildRuleOutputCacheKey(MarinerSettings.Default, displayModeId: null);
         var changed = S101DatasetProcessor.BuildRuleOutputCacheKey(
-            MarinerSettings.Default with { NationalLanguage = "fra" }, displayModeId: null);
+            MarinerSettings.Default with { PreferredLanguages = PreferredLanguages.Of("fra") }, displayModeId: null);
 
         Assert.NotEqual(baseline, changed);
     }

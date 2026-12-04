@@ -44,7 +44,11 @@ public sealed class FeatureCatalogueManager : IDisposable, ICatalogueProvider<Fe
     /// <summary>
     /// Initializes a new <see cref="FeatureCatalogueManager"/> with a string-based
     /// stream resolver. The resolver receives the product specification name
-    /// (e.g. "S-101"). The edition portion of <see cref="SpecRef"/> is ignored.
+    /// (e.g. "S-101") and answers only for the unversioned slot
+    /// (<c>SpecRef(name, default)</c>): a slot for a specific edition is read
+    /// from the source registered for it with
+    /// <see cref="SetSource(SpecRef, IAssetSource)"/>, so a name-only resolver
+    /// can't stand in for another edition's catalogue.
     /// </summary>
     /// <param name="resolver">
     /// A function that, given a product specification name, returns a readable
@@ -54,7 +58,7 @@ public sealed class FeatureCatalogueManager : IDisposable, ICatalogueProvider<Fe
     /// </param>
     public FeatureCatalogueManager(Func<string, Stream?>? resolver = null)
     {
-        _resolver = resolver is null ? (_ => null) : sr => resolver(sr.Name);
+        _resolver = resolver is null ? (_ => null) : sr => sr.Edition == default ? resolver(sr.Name) : null;
     }
 
     /// <summary>

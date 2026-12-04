@@ -155,6 +155,7 @@ the host, and you get only the tools whose capability you supply:
 | `IPresentationController` | `set_palette`, `set_display_category`, `set_display_mode` |
 | `ITimeController` | `set_time_step` |
 | `IViewportController` | `set_viewport` |
+| `ICatalogueEditionController` | `set_catalogue_version` |
 | `IImageRenderer` | `render_to_image` |
 
 Pass each capability, except the catalog, through an

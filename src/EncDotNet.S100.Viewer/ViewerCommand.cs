@@ -19,6 +19,10 @@ internal sealed class ViewerCommandSettings : CommandSettings
     [Description("Portrayal catalogue folder path. The product spec is detected automatically. May be specified multiple times.")]
     public string[]? PortrayalCatalogues { get; set; }
 
+    [CommandOption("--catalogue-version <VERSION>")]
+    [Description("Which bundled catalogue edition draws charts of a product bundled at several editions (S-101), for this run only: latest, match (the edition each chart was made for) or a bundled version such as 2.0.0. Locks the Edition setting on the Catalogues tab and isn't saved.")]
+    public string? CatalogueVersion { get; set; }
+
     // ── MCP server (agent automation) ────────────────────────────────
 
     [CommandOption("--mcp")]
@@ -232,7 +236,30 @@ internal sealed class ViewerCommandSettings : CommandSettings
         if (OwnShipSpeed is { } sog && (double.IsNaN(sog) || double.IsInfinity(sog) || sog < 0))
             return Spectre.Console.ValidationResult.Error("--own-ship-sog must be a non-negative number of metres per second.");
 
+        if (CatalogueVersion is not null && CatalogueVersionError(CatalogueVersion) is { } versionError)
+            return Spectre.Console.ValidationResult.Error(versionError);
+
         return Spectre.Console.ValidationResult.Success();
+    }
+
+    /// <summary>The <c>--catalogue-version</c> policy, or null when not given.</summary>
+    public EncDotNet.S100.Core.CatalogueEditionPolicy? CatalogueEdition =>
+        EncDotNet.S100.Core.CatalogueEditionPolicy.TryParse(CatalogueVersion, out var policy) ? policy : null;
+
+    // The same wording as the s100 CLI's --catalogue-version.
+    private static string? CatalogueVersionError(string value)
+    {
+        var bundled = EncDotNet.S100.Datasets.Pipelines.CatalogueEditions.VersionedProducts
+            .SelectMany(EncDotNet.S100.Datasets.Pipelines.CatalogueEditions.GetBundledVersions)
+            .Distinct()
+            .OrderDescending()
+            .ToList();
+        var accepted = $"Use latest, match or a bundled version: {string.Join(", ", bundled)}.";
+        if (!EncDotNet.S100.Core.CatalogueEditionPolicy.TryParse(value, out var policy))
+            return $"Invalid --catalogue-version value '{value}'. {accepted}";
+        return policy.PinnedVersion is { } version && !bundled.Contains(version)
+            ? $"Catalogue version {version} isn't bundled. {accepted}"
+            : null;
     }
 
     internal static bool TryParseLatLon(string? raw, out double latitude, out double longitude)

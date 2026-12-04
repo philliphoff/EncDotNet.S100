@@ -92,6 +92,8 @@ internal sealed partial class CheckSettingsStore
                     DraftMeters = entry.DraftMeters,
                     SquatMeters = entry.SquatMeters,
                     RequiredUkcMeters = entry.RequiredUkcMeters,
+                    AirDraftMeters = entry.AirDraftMeters,
+                    RequiredAirGapMeters = entry.RequiredAirGapMeters,
                     Departure = entry.Departure,
                 };
             }
@@ -119,6 +121,8 @@ internal sealed partial class CheckSettingsStore
                     DraftMeters = e.Value.DraftMeters,
                     SquatMeters = e.Value.SquatMeters,
                     RequiredUkcMeters = e.Value.RequiredUkcMeters,
+                    AirDraftMeters = e.Value.AirDraftMeters,
+                    RequiredAirGapMeters = e.Value.RequiredAirGapMeters,
                     Departure = e.Value.Departure,
                 })
                 .ToList(),
@@ -140,7 +144,8 @@ internal sealed partial class CheckSettingsStore
 
     private static bool Same(RouteCheckSettings a, RouteCheckSettings b)
         => a.DraftMeters == b.DraftMeters && a.SquatMeters == b.SquatMeters
-            && a.RequiredUkcMeters == b.RequiredUkcMeters && a.Departure == b.Departure;
+            && a.RequiredUkcMeters == b.RequiredUkcMeters && a.AirDraftMeters == b.AirDraftMeters
+            && a.RequiredAirGapMeters == b.RequiredAirGapMeters && a.Departure == b.Departure;
 
     [JsonSerializable(typeof(CheckSettingsDocument))]
     private sealed partial class CheckSettingsJsonContext : JsonSerializerContext;
@@ -176,6 +181,12 @@ internal sealed class CheckSettingsEntry
 
     /// <summary>Required static UKC, in metres.</summary>
     public double? RequiredUkcMeters { get; set; }
+
+    /// <summary>Air draft, in metres; absent in files written before it existed.</summary>
+    public double? AirDraftMeters { get; set; }
+
+    /// <summary>Required static air gap, in metres.</summary>
+    public double? RequiredAirGapMeters { get; set; }
 
     /// <summary>Planned departure.</summary>
     public DateTimeOffset? Departure { get; set; }

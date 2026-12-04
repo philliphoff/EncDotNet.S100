@@ -168,7 +168,7 @@ S-57 cells come as a base cell (`.000`) and update files (`.001`, `.002`, …).
 | `CURVEL` (current velocity) | Assembled into the `speed` complex on `CurrentNonGravitational` (`CURENT`) and `TidalStreamFloodEbb` (`TS_FEB`). The value feeds the mandatory `speedMaximum` [1..1] real sub-attribute verbatim; the optional `speedMinimum` has no S-57 source and is left unpopulated. `speed` is mandatory on both classes, so without CURVEL the complex is still written with `speedMaximum` empty (null). |
 | Primitives the S-101 class does not permit | S-65 Annex B (Ed 2.0.0). A point `DAMCON` becomes a `Landmark` with `categoryOfLandmark` 27 (dam) and, when `CONVIS` is absent, `visualProminence` 2, because `Dam` permits only curves and surfaces (§4.8.5); the dam-only attributes `Landmark` does not bind are dropped. A point `PIPSOL` becomes an `Obstruction` when a `DEPARE` or `DRGARE` covers it and a `Landmark` (with `categoryOfLandmark` empty (null), since Annex B names none, and `visualProminence` 2) when none does, because `PipelineSubmarineOnLand` permits only curves (§11.6.1); the pipeline attributes neither class binds are dropped. An area `RECTRC` is not converted, because `RecommendedTrack` permits only curves (§10.1.1); it is counted under `RuleDroppedObjectClasses`. A rule lists such primitives in `S57FeatureRule.DroppedPrimitives`. Before this, the S-101 rules drew both with the "?" default symbol. The NOAA base corpus has 1 point `DAMCON` and 96 area `RECTRC`. |
 | Underwater hazard depths (`surroundingDepth`, `defaultClearanceDepth`) | S-52 derived these at display time (DEPVAL02, OBSTRN07, WRECKS05). The S-101 portrayal catalogue reads them as attributes instead, so the translator adds them to every class that binds them (`Obstruction`, `UnderwaterAwashRock`, `Wreck`). `surroundingDepth` is the least `DRVAL1` of the `DEPARE` / `DRGARE` objects under the hazard: containing a point, or overlapping a curve or surface. It is left out when no depth area lies under the hazard. `defaultClearanceDepth` is added only when the hazard has no `VALSOU`, from the tables in S-101 DCEG clause 30.1. It is the surrounding depth for a hazard that is always under water (`WATLEV` 3) with a sounding within or deeper than the surrounding range (`EXPSOU` 1 or 3). Otherwise a wreck takes 20.1 if non-dangerous (`CATWRK` 1, or the surrounding depth less 66 if larger), -15 for any other category, and 0 uncategorised and always under water or awash (`WATLEV` 3 or 5); an obstruction or rock takes 0.1 for a foul area (`CATOBS` 6) or always under water, 0 awash. Anything else is -15. Without either value the S-101 rules raise an error and the hazard is drawn with the "?" default symbol. Without `surroundingDepth` they treat every hazard shallower than the safety contour as an isolated danger. |
-| `MLTYLT` (multiplicity of lights) | Assembled into the `multiplicityOfFeatures` complex on the light classes that bind it (`LightAllAround`, `LightSectored`, `LightAirObstruction`). The S-57 count feeds the optional `numberOfFeatures` integer verbatim and the mandatory `multiplicityKnown` boolean is set `true`. |
+| `MLTYLT` (multiplicity of lights) | `numberOfFeatures`, verbatim, on the light classes that bind it (`LightAllAround`, `LightSectored`, `LightAirObstruction`). S-101 FC 2.1.0 binds it directly; with a 2.0.0 catalogue it goes into the `multiplicityOfFeatures` complex with `multiplicityKnown` set `true`. |
 | `CONRAD` / `CATDIS` / `CATTRK` / `CATTSS` (Booleans in S-101) | S-101 models these S-57 enumerations as Boolean attributes, so each value is remapped to `true` or `false` (the S-100 Lua framework reads a Boolean as true only for `1` or `true`): **`CONRAD` 1, 3 → `radarConspicuous` = true, 2 → false**; **`CATDIS` 2, 3, 4 (pole, board, unknown shape) → `distanceMarkVisible` = true, 1 (not physically installed) → false**; **`CATTRK` 1 → `basedOnFixedMarks` = true, 2 → false**; **`CATTSS` 1 → `iMOAdopted` = true, 2 → false**. S-65 Annex C §27.146, §27.90, §27.1 and §27.112 give the inverses, so `CONRAD` 3 comes back as 1 and `CATDIS` 2 and 3 as 4. |
 | `CATBRG` (category of bridge) | S-101 has no `categoryOfBridge`; per S-65 Annex B (Ed 1.2.0) § 4.8.10 the S-57 list is split across the enumerations and Boolean that `Bridge` binds. Each listed value is mapped: **1 fixed → `openingBridge` = false**; **2 opening → `openingBridge` = true**; **3 swing / 4 lifting / 5 bascule / 7 draw → `categoryOfOpeningBridge`** (same codes); **6 pontoon → `bridgeConstruction` 3**, **8 transporter → `bridgeConstruction` 5**, **10 viaduct → `bridgeConstruction` 2**, **12 suspension → `bridgeConstruction` 4**; **9 footbridge → `bridgeFunction` 3 (pedestrian)**, **11 aqueduct → `bridgeFunction` 4**. S-65 does not rule on **13 bridge arch**, which is an IENC extension of the attribute (IENC Feature Catalogue Ed. 2.4); the IEHG *S-57 ENC to S-401 Conversion Guidance* (Ed 1.3.0 draft 2) clauses 3.7 and 3.144 map it to **`bridgeConstruction` 1 (arch)**, and that rule is applied for both targets because `bridgeConstruction` 1 is “Arch” in the S-101 and the S-401 catalogue alike. `openingBridge` is emitted once for the whole list: true if any value is 2 or an opening-bridge category (so `CATBRG = 2,6` is an opening pontoon bridge), otherwise false. `bridgeFunction` is multi-valued; `bridgeConstruction` and `categoryOfOpeningBridge` are [0..1], so only the first such value is kept and later ones are reported under `RuleDroppedAttributes`. Values outside the list are dropped and reported under `DroppedEnumValues`. The value table lives in the `BRIDGE` feature rule (`DefaultRules`); `S101FeatureAttributeBindings.IsSingleValued` supplies the multiplicity. |
 | `BRIDGE` → `Bridge` + `SpanFixed` / `SpanOpening` + `BridgeAggregation` | Follows S-65 Annex B (Ed 1.2.0) §4.8.10 and S-101 DCEG 6.6–6.8 / 25.4. A curve/surface `BRIDGE` becomes a `Bridge`. If it crosses navigable water it also gets a span component. That span is a **`SpanOpening`** when `CATBRG` contains 2, 3, 4, 5 or 7 (opening, swing, lifting, bascule, draw), otherwise a **`SpanFixed`**. The span shares the bridge's geometry and S-57 identity, and the `Bridge` links to it with a `BridgeAggregation` / `theComponent` feature association. The translator can't tell "navigable water" from one object, so it keys on the clearance the span class makes mandatory. A fixed span needs `VERCLR`, which feeds `verticalClearanceFixed` [1..1]. An opening span needs `VERCCL`, which feeds `verticalClearanceClosed` [1..1]. Presence is what counts: an S-57 empty (unknown) value still yields the span, with `verticalClearanceValue` populated as empty (null). A bridge without that clearance converts to a `Bridge` alone. The clearance attributes bind only on the spans, so they never appear on `Bridge`: `VERCLR`/`VERCCL`/`VERCOP` go to the `verticalClearanceValue` of `verticalClearanceFixed`/`Closed`/`Open`, and `HORCLR` goes to `horizontalClearanceFixed`. `HORACC` becomes that complex's `horizontalDistanceUncertainty` (§2.2.4.2). `VERACC` becomes the nested `verticalUncertainty`/`uncertaintyFixed` of each vertical clearance that has a known value (§2.2.4.3). `VERDAT` becomes the span's `verticalDatum` (§2.1.2). `SCAMIN` and `DATSTA`/`DATEND` are copied to the span so it displays and date-filters with its bridge. On an opening span, `verticalClearanceOpen` gets `verticalClearanceUnlimited = true` when `VERCOP` is absent, and `false` when `VERCOP` is present, even with an empty value. Clearance values with no home (e.g. `VERCLR` on an opening bridge, or any clearance on a bridge with no span) are recorded as rule-dropped. A **point** `BRIDGE` becomes a **`Landmark`**, because `Bridge` permits no point geometry. It gets `categoryOfLandmark = 26` (bridge) and, when `CONVIS` is absent, `visualProminence = 2` (not visually conspicuous). These are the defaults S-65 gives for the analogous point `DAMCON` → `Landmark` conversion (§4.8.5/§4.8.15). `CATBRG` and the vertical-clearance/datum attributes are dropped there. The `BridgeSpansEmitted` diagnostic counts spans. Across the 7,184-cell NOAA base corpus, the 20,413 `BRIDGE` objects (none of them points) yield 20,248 spans: 18,557 fixed and 1,691 opening. |
@@ -681,24 +681,25 @@ Coverage of S-58 Ed 8.0.0, implemented of live checks:
 
 | Section | Critical | Error | Warning |
 |---------|----------|-------|---------|
-| §3.1 Data structure | 51 / 63 | 40 / 42 | 0 / 26 |
-| §3.2 Product specification | 29 / 34 | 46 / 47 | 0 / 12 |
+| §3.1 Data structure | 60 / 63 | 40 / 42 | 0 / 26 |
+| §3.2 Product specification | 31 / 34 | 46 / 47 | 0 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
 | §3.4 Object catalogue | 30 / 32 | 202 / 204 | 0 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **124 / 143** | **291 / 296** | **2 / 113** |
+| **All** | **135 / 143** | **291 / 296** | **2 / 113** |
 
 The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
-[Exchange-set checks](#exchange-set-checks)); the rest count
+[Exchange-set checks](#exchange-set-checks)); 29, 30, 32–36b, 38, 536 and
+540b count the update and encoding packs (see
+[Update and encoding checks](#update-and-encoding-checks)); the rest count
 `S58Rules.Default`. There's no `s100 validate --list-checks` yet; this table
 is the coverage report.
 
 Not implemented yet:
 
-- §3.1 checks that need the ISO 8211 encoding itself (23, 26a, 27, 28: the
-  DSSI record counts aren't exposed) or the
-  update files apart from the base (29, 30, 32–36, 38), and §3.2 checks 536,
-  540b and 555a, for the same reason.
+- §3.1 checks that need the ISO 8211 subfield encoding (23, 26a, 27, 28: the
+  DSSI record counts aren't exposed), and §3.2 check 555a, which needs the
+  order of vector and feature records, which the reader keeps apart.
 - 547 (attributes the object class doesn't allow), which needs the object
   catalogue's attribute sets per class.
 - 548a (`M_COVR` matches the cell extent), which needs the extent from the
@@ -737,12 +738,31 @@ build an `S58ExchangeSet` from `S58ExchangeSetFile`s instead.
 | `S58-94`, `S58-502` | Error | An update's FSPC and FSPT fields change the pointers of the feature they modify (§3.1); no dataset file is over 5 MB (§3.2). |
 
 `S58Rules.ValidateExchangeSet` runs these checks, then `S58Rules.Default` on
-every base cell with its updates applied, and `S58Rules.UpdateFileRules` (531,
+every base cell with its updates applied, `S58Rules.UpdateFileRules` (531,
 533, 534, 539, 1522b and 555b, the checks about a file's own DSID and record
-order) on each update file.
+order, and 36a and 36b) on each update file, and the update and encoding
+packs below.
 Each finding's `DatasetId` is the file's catalogue path. A dataset file that's
 there but can't be read gets an `S58-READ` Error. `s100 validate` runs it on
 `CATALOG.031` after verifying the CRCs.
+
+### Update and encoding checks
+
+Some S-58 Critical checks can't be run on a parsed cell. Whether an update
+instruction is right depends on the cell it applies to, and the parsed
+`S57Document` keeps one value per field, so a repeated field is lost. Two
+more packs run on what they need:
+
+| Pack | Model | Checks | What they check |
+|------|-------|--------|-----------------|
+| `S58Rules.UpdateStepRules` | `S58UpdateStep`: an update file and the cell as the updates before it left it | 29, 30, 32, 33, 34, 35 | Each control (`FFPC`, `FSPC`, `VRPC`, `SGCC`) counts the entries its field holds and doesn't run past the record's array (29), at an index inside it (30); each update record names a feature (RCNM 100) or vector (110–130) record the cell holds, or for an insert doesn't (32); its attribute codes are in the catalogue (33); its pointers name records the updated cell holds (34); its `RVER` is 1 for an insert and one on from the cell's record otherwise (35). Several changes to one record in one update are followed in order. |
+| `S58Rules.UpdateFileRules` | `S57Document`, an update file read on its own | 36a, 36b | A delete record holds no further fields; an insert or modify record holds something to insert or change. `FOID` doesn't count, since it only identifies the record. |
+| `S58Rules.EncodingRules` | `S58EncodedFile`: the field tags of each ISO 8211 record | 38, 536, 540b | An update record doesn't repeat a control field (38); no record repeats a field (536); every record is a data set, vector or feature record with only the fields an ENC uses (540b). Arc and curve fields are left to check 23. |
+
+`ValidateExchangeSet` walks each cell's updates in order, running
+`UpdateStepRules` on each, and stops at the first update that can't be
+applied. It runs `EncodingRules` on every dataset file it can read. On the
+NOAA ENC corpus (7,184 base cells, 4,534 updates) these checks find nothing.
 
 `S58TestDatasetTests` runs the pack on the IHO S-58 Ed 8.0 test datasets and
 checks that each implemented check fires on the cell the IHO index names for
@@ -750,7 +770,10 @@ it. It reads the base cell and each update file on its own, so the checks on
 an update's own records (533, 534) are tested too. A second test opens every
 folder in the cell's tree that holds a catalogue or a dataset file as an
 `S58ExchangeSet` and checks the §3.3 checks the same way; all 14 index rows
-for §3.3 fire. The cells aren't committed:
+for §3.3 fire. A third reads each index cell's base and update files from
+its folder (AA400010's catalogue leaves its update out) and checks the update
+and encoding checks; all 9 index rows fire. AA400012, which the index names
+for 536 and 540b, has no test case for them. The cells aren't committed:
 fetch them with
 `tools/s58-checks/fetch-test-datasets.sh`, or set `ENCDOTNET_S58_TESTDATA`. The
 test skips without them.
@@ -887,8 +910,13 @@ What it covers:
   Placement are dropped. `featureName` becomes `OBJNAM`/`NOBJNM` by
   `nameUsage`. `fileReference` becomes `TXTDSC`/`NTXTDS` by language, and only
   the first `pictorialRepresentation` is kept as `PICREP`. Text from
-  `information`, Nautical Information and `multiplicityOfFeatures` folds into
-  `INFORM`/`NINFOM`.
+  `information`, Nautical Information and `multiplicityOfFeatures` (or, in
+  S-101 2.1.0, `numberOfFeatures`) folds into `INFORM`/`NINFOM`.
+- **S-101 editions.** Annex C is written against S-101 2.0.0. Cells of 2.0.0
+  and 2.1.0 both convert: the attribute structure is read with every bundled
+  feature catalogue edition, and the classes FC 2.1.0 renamed
+  (`HighConfidenceDepthArea`, `CollisionRegulations`) use the rules for their
+  2.0.0 names (`SweptArea`, `CollisionRegulationsLimit`).
 - **Meta features (§3).** Data Coverage becomes `M_COVR` with `CATCOV` 1, and
   `CATCOV` 2 objects fill the rest of the bounding box so that the `M_COVR`
   objects tile it without overlap. Adjoining coverages merge into one

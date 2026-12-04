@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
@@ -27,21 +28,25 @@ internal sealed class S100PipelineHost : IDisposable
     private readonly PortrayalCatalogueManager _portrayalManager;
     private readonly FeatureCatalogueManager _featureManager;
     private readonly DatasetPipelineFactory _factory;
+    private readonly CatalogueEditions _catalogueEditions;
     private bool _disposed;
 
     private S100PipelineHost(
         PortrayalCatalogueManager portrayalManager,
         FeatureCatalogueManager featureManager,
-        LuaEngineKind luaEngine)
+        LuaEngineKind luaEngine,
+        CatalogueEditions catalogueEditions)
     {
         _portrayalManager = portrayalManager;
         _featureManager = featureManager;
+        _catalogueEditions = catalogueEditions;
         _factory = new DatasetPipelineFactory(
             portrayalManager,
             LuaEngineFactory.Create(luaEngine),
             new ProjNetCrsTransformFactory(),
             featureManager,
-            new DisplayPlaneAuthorityProvider());
+            new DisplayPlaneAuthorityProvider(),
+            catalogueEditions: catalogueEditions);
     }
 
     /// <summary>
@@ -62,11 +67,17 @@ internal sealed class S100PipelineHost : IDisposable
     /// or <c>null</c> to use the bundled one.
     /// </param>
     /// <param name="luaEngine">The Lua engine that runs the portrayal rules.</param>
+    /// <param name="catalogueEdition">
+    /// Which bundled catalogue edition draws charts of every product that bundles
+    /// several (<see cref="CatalogueEditions.VersionedProducts"/>). An override
+    /// catalogue still draws for its kind.
+    /// </param>
     public static S100PipelineHost Create(
         string? overrideSpec = null,
         S100FeatureCatalogue? featureOverride = null,
         S100PortrayalCatalogue? portrayalOverride = null,
-        LuaEngineKind luaEngine = LuaEngineKinds.Default)
+        LuaEngineKind luaEngine = LuaEngineKinds.Default,
+        CatalogueEditionPolicy catalogueEdition = default)
     {
         var portrayalManager = new PortrayalCatalogueManager();
         foreach (var spec in Specification.AvailableSpecs)
@@ -91,7 +102,17 @@ internal sealed class S100PipelineHost : IDisposable
             return Specification.TryOpenFeatureCatalogue(spec);
         });
 
-        return new S100PipelineHost(portrayalManager, featureManager, luaEngine);
+        var editions = new CatalogueEditions(featureManager, portrayalManager);
+        editions.SetPolicy(catalogueEdition);
+        if (overrideSpec is not null)
+        {
+            editions.SetOverride(
+                overrideSpec,
+                featureCatalogue: featureOverride is not null,
+                portrayalCatalogue: portrayalOverride?.CustomSource is not null);
+        }
+
+        return new S100PipelineHost(portrayalManager, featureManager, luaEngine, editions);
     }
 
     /// <summary>Creates the dataset processor for the file at <paramref name="path"/>.</summary>
@@ -134,6 +155,19 @@ internal sealed class S100PipelineHost : IDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             return _factory;
+        }
+    }
+
+    /// <summary>
+    /// Which bundled catalogue edition draws each product's charts. Changing a
+    /// policy affects processors created afterwards.
+    /// </summary>
+    internal CatalogueEditions CatalogueEditions
+    {
+        get
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            return _catalogueEditions;
         }
     }
 
