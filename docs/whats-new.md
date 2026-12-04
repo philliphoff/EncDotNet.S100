@@ -121,6 +121,15 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Warning checks on features and ports.** `S101DatasetRules`
+  adds the 27 IHO S-158:101 Ed 1.1.0 Warning checks on natural features,
+  cultural features, landmarks and ports (S-101 DCEG §5–§8): coastlines
+  along shoreline constructions, marshes, glaciers and salt pans, rapids and
+  waterfalls, land regions, built-up areas, supported buildings, light
+  supports, opening bridges and spans over water, clearance decimals,
+  disused pipelines, dry surfaces off land, floating structures on the shore
+  and port areas that repeat a named sea area
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-158:101 Warning checks on the general encoding rules.**
   `S101DatasetRules` adds 21 of the 22 IHO S-158:101 Ed 1.1.0 Warning checks
   on the general encoding rules (S-101 PS §4.8, DCEG §2–§4): curves that
