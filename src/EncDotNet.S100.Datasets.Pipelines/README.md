@@ -722,6 +722,11 @@ var processor = factory.CreateProcessor("101AA00DS0001.000");
   feature and information record, and is 0 for a chart that isn't converted.
 - Without a `CatalogueEditions` every chart is drawn with the latest edition,
   as before.
+- S-57 cells don't follow the policy. The translation produces the latest
+  S-101 edition's feature types (`SWPARE` becomes `HighConfidenceDepthArea`),
+  so that edition always draws them; `S57DatasetProcessor.DrawnWithEdition`
+  names it, or is `null` for an inland cell drawn with S-401, which is bundled
+  at one edition.
 - Validation doesn't follow the policy. A chart is checked against the
   feature catalogue of its own edition, the bundled one with the same
   major.minor (`CatalogueEditions.ValidationFeatureCatalogue` and

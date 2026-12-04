@@ -35,6 +35,27 @@ public sealed class ChartCellEditionTests
         Assert.Equal(header.CompilationScale, cell.CompilationScale);
     }
 
+    [Fact]
+    public void An_s57_cell_is_drawn_with_the_latest_s101_edition()
+    {
+        // The translation produces S-101 FC 2.1.0 types (SWPARE becomes
+        // HighConfidenceDepthArea), so the latest edition draws it whatever the
+        // edition policy (catalogue-versions-ux.md, S-57 cells).
+        var path = FixturePath();
+        Assert.SkipUnless(File.Exists(path), $"Fixture not found: {path}");
+        var catalogues = new PortrayalCatalogueManager();
+        catalogues.SetSource("S-101", Specification.CreatePortrayalCatalogueSource("S-101"));
+        var processor = new S57DatasetProcessor(
+            path,
+            catalogues,
+            TestLuaEngine.Create(),
+            new FeatureCatalogueManager(spec => Specification.TryOpenFeatureCatalogue(spec)));
+
+        Assert.Equal("S-101", processor.PortrayalSpec.Name);
+        Assert.Equal(CatalogueEditions.GetBundledVersions("S-101").Max(), processor.DrawnWithEdition);
+        Assert.Equal(new EncDotNet.S100.Core.SpecVersion(2, 1, 0), processor.DrawnWithEdition);
+    }
+
     private static string FixturePath()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)

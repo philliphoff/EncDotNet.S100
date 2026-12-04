@@ -519,6 +519,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
                 (processor as ITimeAwareDatasetProcessor)?.DataDynamicity,
                 (processor as ITimeAwareDatasetProcessor)?.IssueTime);
             entry.SetPortrayalSpec(processor.PortrayalSpec.Name);
+            entry.SetTranslatedEdition((processor as S57DatasetProcessor)?.DrawnWithEdition);
             // AML rows, outlines and the MARKING pill follow the portrayal's
             // real drawn state (#1371), not a fixed "not drawn".
             entry.SetAml(processor is AmlDatasetProcessor aml

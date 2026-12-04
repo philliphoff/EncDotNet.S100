@@ -375,4 +375,23 @@ public sealed class CatalogueEditionTests : IDisposable
         Assert.Equal(0, entry.ValuesNotInEdition);
         Assert.Equal("Made for S-101 2.1.0 and drawn with 2.1.0.", entry.SubtitleTooltip);
     }
+
+    [Fact]
+    public void An_s57_cell_names_the_s101_edition_that_draws_it()
+    {
+        var entry = new DatasetEntry("/charts/US5MA1BO.000", "S-57");
+        entry.SetPortrayalSpec("S-101");
+        entry.SetTranslatedEdition(V210);
+
+        Assert.Equal("S-57 · drawn with S-101 2.1.0", entry.Subtitle);
+        Assert.Equal(
+            "Translated to S-101 when it loaded and drawn with S-101 2.1.0, the latest edition. The Edition setting in Catalogues doesn't change S-57 charts.",
+            entry.SubtitleTooltip);
+
+        // S-401, bundled at one edition, names none.
+        var inland = new DatasetEntry("/charts/1R5AA001.000", "S-57");
+        inland.SetPortrayalSpec("S-401");
+        inland.SetTranslatedEdition(null);
+        Assert.Equal("S-57", inland.Subtitle);
+    }
 }

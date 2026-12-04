@@ -89,6 +89,10 @@ internal static partial class Strings
 
     public static string Tooltip_Edition_ConvertedFormat => Get(nameof(Tooltip_Edition_ConvertedFormat));
 
+    public static string Datasets_Edition_TranslatedFormat => Get(nameof(Datasets_Edition_TranslatedFormat));
+
+    public static string Tooltip_Edition_TranslatedFormat => Get(nameof(Tooltip_Edition_TranslatedFormat));
+
     public static string Tooltip_Edition_DroppedOne => Get(nameof(Tooltip_Edition_DroppedOne));
 
     public static string Tooltip_Edition_DroppedManyFormat => Get(nameof(Tooltip_Edition_DroppedManyFormat));

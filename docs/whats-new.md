@@ -6,6 +6,11 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-57 cells name the S-101 edition that draws them.** Their Datasets row
+  reads "S-57 · drawn with S-101 2.1.0". S-57 cells are translated to the
+  latest S-101 edition's types, so the Edition setting in **Catalogues**
+  doesn't change them; the tooltip says so
+  (`S57DatasetProcessor.DrawnWithEdition`).
 - **How many values a converted chart leaves out.** When SoundCharts draws a
   2.0.0 chart with S-101 2.1.0, the Datasets row's tooltip and the inspector's
   *Converted from* line say how many of its values 2.1.0 no longer has, such
