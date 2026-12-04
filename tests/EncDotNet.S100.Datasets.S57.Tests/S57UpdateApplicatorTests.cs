@@ -118,6 +118,56 @@ public sealed class S57UpdateApplicatorTests
         Assert.True(report.Success, string.Join(" ", report.Messages.Select(m => m.Text)));
     }
 
+    [Fact]
+    public void Apply_ReportsAResultForEachUpdate()
+    {
+        var cell = Cell(1, 0, Feature(1, 1));
+
+        S57UpdateApplicator.Apply(cell, [Cell(1, 1, Feature(2, 1)), Cell(1, 2, Feature(3, 1))], out var report);
+
+        Assert.Equal([1, 2], report.Updates.Select(u => u.UpdateNumber ?? 0));
+        Assert.All(report.Updates, u => Assert.Equal((1, S57UpdateOutcome.Applied), (u.Edition ?? 0, u.Outcome)));
+        Assert.All(report.Updates, u => Assert.True(u.IsHeld));
+    }
+
+    [Fact]
+    public void Apply_MarksUpdatesAfterAStopAsNotReached()
+    {
+        var cell = Cell(1, 0, Feature(1, 1));
+
+        S57UpdateApplicator.Apply(
+            cell,
+            [Cell(1, 1, Feature(2, 1)), Cell(2, 2, Feature(3, 1)), Cell(1, 3, Feature(4, 1))],
+            out var report);
+
+        Assert.Equal(
+            [S57UpdateOutcome.Applied, S57UpdateOutcome.OtherEdition, S57UpdateOutcome.NotReached],
+            report.Updates.Select(u => u.Outcome));
+        Assert.Contains("update 2", report.Updates[2].Reason, StringComparison.Ordinal);
+        Assert.False(report.Updates[2].IsHeld);
+    }
+
+    [Fact]
+    public void Apply_ReportsAGapAndACancellationAsOutcomes()
+    {
+        S57UpdateApplicator.Apply(Cell(1, 0), [Cell(1, 2)], out var gap);
+        S57UpdateApplicator.Apply(Cell(1, 0), [Cell(0, 1), Cell(1, 2)], out var cancelled);
+
+        Assert.Equal(S57UpdateOutcome.Gap, Assert.Single(gap.Updates).Outcome);
+        Assert.Equal([S57UpdateOutcome.CancelsCell, S57UpdateOutcome.NotReached], cancelled.Updates.Select(u => u.Outcome));
+    }
+
+    [Fact]
+    public void Apply_ReportsAlreadyIncludedAndRecordOutcomes()
+    {
+        S57UpdateApplicator.Apply(Cell(1, 3, Feature(1, 1)), [Cell(1, 2)], out var reIssue);
+        S57UpdateApplicator.Apply(
+            Cell(1, 0, Feature(1, 1)), [Cell(1, 1, Feature(1, 1, S57UpdateInstruction.Insert))], out var outOfSequence);
+
+        Assert.Equal(S57UpdateOutcome.AlreadyIncluded, Assert.Single(reIssue.Updates).Outcome);
+        Assert.Equal(S57UpdateOutcome.RecordsOutOfSequence, Assert.Single(outOfSequence.Updates).Outcome);
+    }
+
     private static S57Document Cell(int edition, int update, params S57FeatureRecord[] features) => new()
     {
         DataSetIdentification = new S57DataSetIdentification
