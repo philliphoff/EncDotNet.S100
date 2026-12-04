@@ -54,7 +54,8 @@ and the S-98 rules read them across the whole area.
    the lease. Compositions are kept with the cells they hold
    (`PreparedCellCache.Share`) and dropped as soon as one of those cells
    closes, so a composition never keeps a closed cell alive. Cells are
-   portrayed two at a time, to limit what portrayal allocates while it runs.
+   portrayed one at a time. Portraying several at once ran the process out of
+   memory under a container limit, and one at a time took no longer.
 5. **Clear failure.** Suppose a block's cells weigh more than the whole
    budget, either known from an earlier load or measured after loading. The
    request then fails with `DatasetMemoryBudgetException`. Out-of-memory during
@@ -97,23 +98,28 @@ The peak RSS comes from `/usr/bin/time -l`. "Container" emulates the reported
 3.5 GiB Azure container: `DOTNET_GCHeapHardLimit` is 2.625 GiB (the 75% that
 .NET takes from a container limit) and `DOTNET_GCHeapCount=4` is set.
 
-| Corpus | Run | Ready | Peak RSS | Tiles |
+| Corpus | Run | Ready | Peak RSS | Tiles drawn |
 |---|---|---|---|---|
-| WA S-57 | before, no limit | 19.2 s | 11.4 GB | 20 drawn |
-| WA S-57 | after, no limit | 6.3 s | 6.8 GB | same 20, byte-identical |
+| WA S-57 | before, no limit | 19.2 s | 11.4 GB | 20 |
+| WA S-57 | after, no limit | 6.2 s | 5.3 GB | the same 20, byte-identical |
 | WA S-57 | before, container | dies while portraying | — | none |
-| WA S-57 | after, container | 7.7 s | 2.9 GB | 19 of 25 served, identical; 6 answered 503 |
-| WA S-57 | after, container, `--dataset-memory-mb 1300` | 6.3 s | 2.9 GB | 22 of 25 served, identical |
-| S-101 | before, no limit | 13.1 s | 7.0 GB | 10 drawn |
-| S-101 | after, no limit | 3.6 s | 4.3 GB | same 10, byte-identical |
+| WA S-57 | after, container (two runs) | 6.5–6.7 s | 2.7–2.8 GB | the same 20, byte-identical |
+| S-101 | before, no limit | 13.1 s | 7.0 GB | 10 |
+| S-101 | after, no limit | 3.5 s | 3.5 GB | the same 10, byte-identical |
 | S-101 | before, container | dies while portraying | — | none |
-| S-101 | after, container | 3.4 s | 3.0 GB | all served, byte-identical |
+| S-101 | after, container | 3.7 s | 1.8 GB | the same 10, byte-identical |
+
+The other 5 of the 25 tiles requested are below the minimum zoom and answer
+204 in every run. All "after" runs use the default `--dataset-memory-mb`.
 
 Without a memory limit the GC lets the heap grow ahead of what is live, so
 RSS stays above the budget. Under a limit it follows the budget. Portrayed
 S-57 cells weigh about 50–130 MB each, which includes the source and
 translated data, geometry and each cell's own Lua state. A 4×4 block at zoom
-12 on the Washington set reaches 9–11 cells, so it needs about 1 GB.
+12 on the Washington set reaches 9–11 cells, so it needs about 1 GB. With
+cells portrayed two at a time, the container runs hit out-of-memory errors at
+the default budget. After the first one the process mostly kept failing, so
+cells are now portrayed one at a time.
 
 ## Not covered
 

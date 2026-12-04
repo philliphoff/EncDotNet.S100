@@ -1298,8 +1298,8 @@ internal sealed class TileScene
     /// <summary>The widest coverage portrayal viewport per axis, in pixels.</summary>
     private const int MaxCoverageViewportPixels = 1 << 20;
 
-    /// <summary>How many chart cells are portrayed in parallel.</summary>
-    private const int CellsPortrayedAtOnce = 2;
+    /// <summary>How many chart cells are portrayed at once (each one's own rules still run in parallel jobs).</summary>
+    private const int CellsPortrayedAtOnce = 1;
 
     private readonly TileRenderSession _session;
     private readonly ChartCompositeInput?[] _inputs;
@@ -1433,8 +1433,10 @@ internal sealed class TileScene
     /// <summary>Portrays opened chart cells in this scene's style and prepares their scenes.</summary>
     private IReadOnlyList<VectorPortrayalResult> PortrayCells(IReadOnlyList<(int Index, IDatasetProcessor Processor)> cells)
     {
-        // A few at a time: what portraying a cell allocates while it runs is
+        // One at a time: what portraying a cell allocates while it runs is
         // several times what it keeps, and a block may need ten cells or more.
+        // Under a container's memory limit, portraying them together ran the
+        // process out of memory where one at a time didn't, and took no longer.
         var portrayed = new List<ChartCompositeInput>(cells.Count);
         foreach (var chunk in cells.Chunk(CellsPortrayedAtOnce))
         {
