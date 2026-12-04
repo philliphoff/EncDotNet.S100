@@ -6,6 +6,12 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-158:101 conditional mandatory attributes.** `101_1005`, the last
+  S-158:101 Critical check, checks the conditional mandatory attributes of
+  S-101 DCEG Table 2-3. Over navigable water means inside a DepthArea,
+  DredgedArea or UnsurveyedArea. Each condition and the one row it can't
+  decide, a TSS lane part that is a junction, are listed in the S-101 README.
+  S-158:101 Critical coverage is now 71 of 71.
 - **S-101 masked curves and the last S-158:101 Warnings.** The S-101 reader,
   writer and update applicator keep a feature's `MASK` field
   (`S101FeatureRecord.Masks`, S-100 Part 10a): its curves truncated by the
