@@ -102,6 +102,7 @@ internal sealed class S58TestCell
             EditionNumber = EditionNumber,
             UpdateNumber = "0",
             IssueDate = "20261201",
+            S57EditionNumber = "03.1",
             UpdateApplicationDate = UpdateApplicationDate,
             ApplicationProfile = 1,
             DataStructure = DataStructure,
