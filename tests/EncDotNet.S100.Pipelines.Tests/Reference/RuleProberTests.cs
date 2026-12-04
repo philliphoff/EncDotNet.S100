@@ -318,7 +318,7 @@ public sealed class RuleProberTests
     internal static string? StalenessMessage(RuleProbeSet committed, string? featureCatalogueHash, string? portrayalCatalogueHash) =>
         committed.Matches(featureCatalogueHash, portrayalCatalogueHash)
             ? null
-            : $"src/EncDotNet.S100.Specifications/content/S101/pc/{RuleProbeStore.FileName} was probed from other catalogues "
+            : $"src/EncDotNet.S100.Specifications/content/S101/{Specification.GetLatestCatalogueVersion("S-101")}/pc/{RuleProbeStore.FileName} was probed from other catalogues "
               + $"(feature catalogue {committed.FeatureCatalogueHash}, portrayal catalogue {committed.PortrayalCatalogueHash}; "
               + $"bundled: {featureCatalogueHash}, {portrayalCatalogueHash}). "
               + $"Re-run 's100 reference probe --spec {committed.Spec}' and commit the file.";

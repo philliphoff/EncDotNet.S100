@@ -49,7 +49,9 @@ another path. The provider disposes the source when you dispose it.
   for example `DRGARE01`). Pass it resolvers for the kinds of asset you use.
 - `PortrayalCatalogueManager` manages the portrayal catalogues for several
   product specifications. `SetPath` and `SetSource` set where a product's
-  catalogue comes from.
+  catalogue comes from. `SetSource(spec, () => source)` registers a catalogue
+  that is opened only when first requested, for catalogues that may never be
+  needed, such as older bundled editions.
   - It implements `ICatalogueProvider<PortrayalCatalogueProvider>`, including
     `GetCatalogueHashAsync(spec)`. That returns a lowercase hexadecimal
     SHA-256 over the catalogue XML and the bytes of every asset it declares:

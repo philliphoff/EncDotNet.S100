@@ -10,7 +10,8 @@ datasets without a GUI. It hosts:
   `list_specs`, `list_time_steps`); and
 - the mutating session tools (**mutable by default**): `open_dataset`,
   `close_dataset`, `close_all_datasets`, `set_palette`, `set_display_category`,
-  `set_display_mode`, `set_time_step`, and `render_to_image` (a headless PNG of
+  `set_display_mode`, `set_catalogue_version`, `set_time_step`, and
+  `render_to_image` (a headless PNG of
   the current state, returned as an MCP image block). These drive an in-process
   headless Skia session — no GUI. `open_dataset` accepts the same file,
   exchange-set and folder paths as the up-front form and adds them to the live
@@ -59,3 +60,10 @@ the source datasets.
 Known v1 gaps: the viewport auto-fits the loaded datasets (no `set_viewport`
 yet), and `set_display_category` updates session state but the headless composite
 render does not yet reflect ECDIS category / viewing-group selections.
+
+`set_catalogue_version` (`catalogueVersion`: `latest`, `match` or a bundled
+version such as `2.0.0`; `spec` defaults to `S-101`) chooses which bundled
+catalogue edition draws the product's charts and reopens them under the same
+ids; its result lists each chart's `drawnWith` edition and a `description`
+such as `S-101 2.0.0 (made for 2.1.0)`. `--catalogue-version` sets the value at
+startup, with the same values as `render`.

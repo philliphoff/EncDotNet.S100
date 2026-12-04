@@ -334,7 +334,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
         foreach (var view in views.All)
             AddView(view);
 
-        _catalogues.Initialize(options?.FeatureCatalogues, options?.PortrayalCatalogues);
+        _catalogues.Initialize(options?.FeatureCatalogues, options?.PortrayalCatalogues, options?.CatalogueEdition);
 
     }
 
@@ -510,6 +510,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
             ApplyPostRegistrationPolicies(entry, processor, spec, wasKnownBySession);
 
             entry.SetVersionAssessment(processor.VersionAssessment);
+            entry.SetCatalogueEdition((processor as S101DatasetProcessor)?.CatalogueEdition);
             entry.SetAxisOrder(processor.AxisOrder);
             entry.SetDataDynamicity(
                 (processor as ITimeAwareDatasetProcessor)?.DataDynamicity,

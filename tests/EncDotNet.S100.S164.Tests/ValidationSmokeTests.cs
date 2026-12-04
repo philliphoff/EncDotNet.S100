@@ -58,7 +58,8 @@ public sealed class ValidationSmokeTests
         [("DisplayOther", "S158-101-101_1219")] = 1,
         [("DisplayOther", "S158-101-101_1229")] = 8,
         [("DisplayOther", "S158-101-101_1251")] = 2,
-        [("DisplayOther_FC210", "S158-100-100_0004")] = 12,
+        // DisplayOther_FC210 declares S-101 2.1.0 and is checked against FC
+        // 2.1.0, which binds the attributes FC 2.0.0 lacked (no 100_0004).
         [("DisplayOther_FC210", "S158-100-100_0030")] = 1,
         [("DisplayOther_FC210", "S158-101-101_1024")] = 1,
         [("DisplayOther_FC210", "S158-101-101_1056")] = 1,

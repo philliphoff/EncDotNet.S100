@@ -5096,21 +5096,35 @@ public class S57ToS101TranslatorTests
 
     [Theory]
     [InlineData(85, "NavigationLine")]          // NAVLNE
-    [InlineData(36, "CurrentNonGravitational")] // CURENT
-    [InlineData(160, "TidalStreamFloodEbb")]    // TS_FEB
     public void Translate_OrientOnOrientationComplexClass_AssemblesOrientation(ushort objl, string s101Class)
     {
         var s101 = new S57ToS101Translator().Translate(
             LineFeatureWithS57Attributes(objl, Attr(AttlOrient, "123.5")));
 
         var feat = SingleOfClass(s101, s101Class);
-        // The streams also carry the mandatory speed complex, which ends the
-        // orientation instance.
-        var orientation = ComplexInstanceStrict(s101, feat.Attributes, "orientation", 1, "orientation", "speed").ToList();
+        var orientation = ComplexInstanceStrict(s101, feat.Attributes, "orientation", 1, "orientation").ToList();
         Assert.Equal(["orientation", "orientationValue"],
             orientation.Select(a => s101.AttributeTypeCatalogue[a.NumericCode]));
         Assert.Equal("123.5", orientation[1].Value);
         Assert.Equal(1, AttributeNames(s101, feat).Count(n => n == "orientationValue"));
+    }
+
+    // S-101 FC 2.1.0 binds orientationValue directly on the streams (2.0.0
+    // nested it in the orientation complex).
+    [Theory]
+    [InlineData(36, "CurrentNonGravitational")] // CURENT
+    [InlineData(160, "TidalStreamFloodEbb")]    // TS_FEB
+    public void Translate_OrientOnStream_IsOrientationValue(ushort objl, string s101Class)
+    {
+        var s101 = new S57ToS101Translator().Translate(
+            LineFeatureWithS57Attributes(objl, Attr(AttlOrient, "123.5")));
+
+        var feat = SingleOfClass(s101, s101Class);
+        var names = AttributeNames(s101, feat).ToList();
+        Assert.DoesNotContain("orientation", names);
+        var value = Assert.Single(feat.Attributes, a => s101.AttributeTypeCatalogue[a.NumericCode] == "orientationValue");
+        Assert.Equal("123.5", value.Value);
+        Assert.Equal(0, value.ParentIndex);
     }
 
     [Fact]
@@ -5319,7 +5333,7 @@ public class S57ToS101TranslatorTests
         Assert.Equal("20220407", attr.Value);
     }
 
-    // ── CURVEL → speed, MLTYLT → multiplicityOfFeatures ───────────────────
+    // ── CURVEL → speed, MLTYLT → numberOfFeatures ─────────────────────────
 
     [Fact]
     public void Translate_CurrentWithCurvel_AssemblesSpeedComplex()
@@ -5393,21 +5407,20 @@ public class S57ToS101TranslatorTests
     }
 
     [Fact]
-    public void Translate_LightWithMltylt_AssemblesMultiplicityOfFeatures()
+    public void Translate_LightWithMltylt_IsNumberOfFeatures()
     {
-        // LIGHTS (OBJL 75) → LightAllAround, which binds
-        // multiplicityOfFeatures. MLTYLT (ATTL 110) feeds numberOfFeatures with
-        // multiplicityKnown set true.
+        // LIGHTS (OBJL 75) → LightAllAround, which binds numberOfFeatures
+        // directly from S-101 FC 2.1.0. MLTYLT (ATTL 110) is carried verbatim.
         var s101 = new S57ToS101Translator().Translate(
             PointFeatureWithS57Attributes(75, Attr(110, "3")));
 
         var feat = Assert.Single(s101.Features);
         Assert.Equal("LightAllAround", s101.FeatureTypeCatalogue[feat.FeatureTypeCode]);
 
-        var instance = ComplexInstance(s101, feat.Attributes, "multiplicityOfFeatures", 1).ToList();
-        Assert.NotEmpty(instance);
-        Assert.Equal("true", GetSubAttribute(s101, instance, "multiplicityKnown"));
-        Assert.Equal("3", GetSubAttribute(s101, instance, "numberOfFeatures"));
+        Assert.Empty(ComplexInstance(s101, feat.Attributes, "multiplicityOfFeatures", 1).ToList());
+        var number = Assert.Single(feat.Attributes, a => s101.AttributeTypeCatalogue[a.NumericCode] == "numberOfFeatures");
+        Assert.Equal("3", number.Value);
+        Assert.Equal(0, number.ParentIndex);
     }
 
     [Fact]

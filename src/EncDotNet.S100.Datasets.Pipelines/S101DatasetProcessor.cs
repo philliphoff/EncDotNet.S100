@@ -212,6 +212,19 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// <inheritdoc/>
     public SpecRef Spec { get; }
 
+    /// <summary>
+    /// The bundled catalogue edition chosen to draw this chart, the edition it
+    /// declares, and why (the host's <see cref="CatalogueEditions"/> policy, or
+    /// the latest edition when it set none). A custom catalogue registered for
+    /// a kind draws instead of the chosen edition for that kind.
+    /// </summary>
+    public CatalogueEditionChoice CatalogueEdition { get; }
+
+    // The FeatureCatalogueManager / PortrayalCatalogueManager slots the chosen
+    // catalogues are read from (CatalogueEditions.Select).
+    private readonly SpecRef _featureCatalogueRef;
+    private readonly SpecRef _portrayalCatalogueRef;
+
     private DatasetMetadata? _metadata;
 
     /// <inheritdoc/>
@@ -236,7 +249,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     {
         ArgumentNullException.ThrowIfNull(traceEngine);
         ArgumentNullException.ThrowIfNull(mariner);
-        if (_featureCatalogueManager.GetCatalogue(_catalogueSpec) is not { } fc)
+        if (_featureCatalogueManager.GetCatalogue(_featureCatalogueRef) is not { } fc)
             return Task.FromResult<LuaFeatureTrace?>(null);
 
         // Its own executor and Lua state: the render path's state and caches
@@ -254,7 +267,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     {
         get
         {
-            if (_alertPortrayal is null && _featureCatalogueManager.GetCatalogue(_catalogueSpec) is { } fc)
+            if (_alertPortrayal is null && _featureCatalogueManager.GetCatalogue(_featureCatalogueRef) is { } fc)
             {
                 Interlocked.CompareExchange(ref _alertPortrayal, new S101AlertPortrayal(_luaEngine, _dataset, _catalogue, fc), null);
             }
@@ -294,6 +307,11 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// The product whose catalogues portray the cell: <c>"S-101"</c> (default)
     /// or <c>"S-401"</c> for inland ENC.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the cell; see
+    /// <see cref="CatalogueEdition"/>. <see langword="null"/> draws with the
+    /// latest bundled edition.
+    /// </param>
     /// <exception cref="ArgumentException"><paramref name="spec"/> is <see langword="null"/> or empty.</exception>
     public S101DatasetProcessor(
         string path,
@@ -301,8 +319,9 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         ILuaEngine luaEngine,
         FeatureCatalogueManager featureCatalogueManager,
         IPortrayalInstructionCache? sharedInstructionCache = null,
-        string spec = DefaultSpec)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, luaEngine, featureCatalogueManager, sharedInstructionCache, CreateFileSystemResolver(path), spec)
+        string spec = DefaultSpec,
+        CatalogueEditions? catalogueEditions = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, luaEngine, featureCatalogueManager, sharedInstructionCache, CreateFileSystemResolver(path), spec, catalogueEditions)
     {
     }
 
@@ -319,7 +338,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         FeatureCatalogueManager featureCatalogueManager,
         IPortrayalInstructionCache? sharedInstructionCache = null,
         IReadOnlyDictionary<string, string>? supportFiles = null,
-        string spec = DefaultSpec)
+        string spec = DefaultSpec,
+        CatalogueEditions? catalogueEditions = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
@@ -328,7 +348,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             featureCatalogueManager,
             sharedInstructionCache,
             new ExternalTextFileResolver(source, relativePath, supportFiles).AsDelegate(),
-            spec)
+            spec,
+            catalogueEditions)
     {
     }
 
@@ -349,7 +370,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         FeatureCatalogueManager featureCatalogueManager,
         IPortrayalInstructionCache? sharedInstructionCache = null,
         IReadOnlyDictionary<string, string>? supportFiles = null,
-        string spec = DefaultSpec)
+        string spec = DefaultSpec,
+        CatalogueEditions? catalogueEditions = null)
         : this(
             PrepareWithUpdates(source, baseRelativePath, updateRelativePaths),
             AssetSourceHelpers.GetFileName(baseRelativePath),
@@ -358,7 +380,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             featureCatalogueManager,
             sharedInstructionCache,
             new ExternalTextFileResolver(source, baseRelativePath, supportFiles).AsDelegate(),
-            spec)
+            spec,
+            catalogueEditions)
     {
     }
 
@@ -370,7 +393,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         FeatureCatalogueManager featureCatalogueManager,
         IPortrayalInstructionCache? sharedInstructionCache,
         Func<string, string?>? externalTextResolver = null,
-        string spec = DefaultSpec)
+        string spec = DefaultSpec,
+        CatalogueEditions? catalogueEditions = null)
         : this(
             PrepareFromStream(datasetStream),
             fileName,
@@ -379,7 +403,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             featureCatalogueManager,
             sharedInstructionCache,
             externalTextResolver,
-            spec)
+            spec,
+            catalogueEditions)
     {
     }
 
@@ -391,15 +416,14 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         FeatureCatalogueManager featureCatalogueManager,
         IPortrayalInstructionCache? sharedInstructionCache,
         Func<string, string?>? externalTextResolver = null,
-        string spec = DefaultSpec)
+        string spec = DefaultSpec,
+        CatalogueEditions? catalogueEditions = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(spec);
         _fileName = fileName;
         _luaEngine = luaEngine;
         _catalogueSpec = spec;
-        _provider = catalogueManager.GetProvider(_catalogueSpec);
         _catalogueManager = catalogueManager;
-        _catalogue = new S101PortrayalCatalogue(_provider, _luaEngine);
         _externalTextResolver = externalTextResolver;
 
         _dataset = prepared.Dataset;
@@ -413,6 +437,17 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             && SpecVersion.TryParse(declaredEdition, out var s101Edition)
             ? new SpecRef(_catalogueSpec, s101Edition)
             : new SpecRef(_catalogueSpec, default);
+
+        // The catalogue edition that draws this chart (Latest unless the host
+        // set a policy), and the manager slots holding its catalogues.
+        SpecVersion? declared = Spec.Edition == default ? null : Spec.Edition;
+        var selection = catalogueEditions?.Select(_catalogueSpec, declared)
+            ?? CatalogueEditions.SelectLatest(_catalogueSpec, declared);
+        CatalogueEdition = selection.Choice;
+        _featureCatalogueRef = selection.FeatureCatalogue;
+        _portrayalCatalogueRef = selection.PortrayalCatalogue;
+        _provider = catalogueManager.GetProvider(_portrayalCatalogueRef);
+        _catalogue = new S101PortrayalCatalogue(_provider, _luaEngine);
 
         // Content-addressed hash of the raw dataset bytes (including any applied
         // updates), used as the dataset scope prefix in the pattern-clip cache
@@ -677,9 +712,9 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         sb.Append("|dlfmt:").Append(DrawingInstructionSerializer.FormatVersion.ToString(c));
         sb.Append("|scope:").Append(_patternClipScope);
         sb.Append("|fc:").Append(
-            await _featureCatalogueManager.GetCatalogueHashAsync(Spec, cancellationToken).ConfigureAwait(false) ?? "none");
+            await _featureCatalogueManager.GetCatalogueHashAsync(_featureCatalogueRef, cancellationToken).ConfigureAwait(false) ?? "none");
         sb.Append("|pc:").Append(
-            await _catalogueManager.GetCatalogueHashAsync(Spec, cancellationToken).ConfigureAwait(false) ?? "none");
+            await _catalogueManager.GetCatalogueHashAsync(_portrayalCatalogueRef, cancellationToken).ConfigureAwait(false) ?? "none");
 
         sb.Append("|asm:");
         AppendModuleVersion(sb, typeof(PortrayalPipeline).Assembly);          // Core (pipeline)
@@ -778,7 +813,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         try
         {
             var mariner = context?.Mariner ?? MarinerSettings.Default;
-            var fc = _featureCatalogueManager.GetCatalogue(_catalogueSpec)
+            var fc = _featureCatalogueManager.GetCatalogue(_featureCatalogueRef)
                 ?? throw new InvalidOperationException(
                     $"{_catalogueSpec} feature catalogue is required to render the dataset but none was provided.");
 
@@ -828,7 +863,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     {
         var mariner = context?.Mariner ?? MarinerSettings.Default;
 
-        var fc = _featureCatalogueManager.GetCatalogue(_catalogueSpec)
+        var fc = _featureCatalogueManager.GetCatalogue(_featureCatalogueRef)
             ?? throw new InvalidOperationException(
                 $"{_catalogueSpec} feature catalogue is required to render the dataset but none was provided.");
 
@@ -1189,7 +1224,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         sb.Append(mariner.FullLightLines ? '1' : '0');
         sb.Append(mariner.RadarOverlay ? '1' : '0');
         sb.Append(mariner.IgnoreScaleMinimum ? '1' : '0');
-        sb.Append('|').Append(mariner.NationalLanguage);
+        sb.Append('|').Append(mariner.PreferredLanguages.ToString());
+        sb.Append('|').Append(mariner.SafetyHeight.TotalMetres.ToString(c));
     }
 
     /// <summary>
@@ -1425,8 +1461,33 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     {
         if (!_decoderLoaded)
         {
-            _decoder = _featureCatalogueManager.GetDecoder("S-101");
+            // Validation and feature info decode with S-101's catalogue; an
+            // S-101 chart uses the edition that draws it.
+            _decoder = _featureCatalogueManager.GetDecoder(
+                string.Equals(_catalogueSpec, DefaultSpec, StringComparison.Ordinal)
+                    ? _featureCatalogueRef
+                    : new SpecRef(DefaultSpec, default));
             _decoderLoaded = true;
+        }
+    }
+
+    // Validation checks the chart against the feature catalogue of its own
+    // edition (CatalogueEditions.ValidationFeatureCatalogue), not the one that
+    // draws it: a converted 2.0 chart keeps its 2.0 classes and values.
+    private FeatureCatalogueDecoder? ValidationDecoder()
+    {
+        EnsureDecoder();
+        if (!CatalogueEdition.IsConverted)
+            return _decoder;
+        if (CatalogueEditions.ValidationFeatureCatalogue(_catalogueSpec, CatalogueEdition.Declared) == _featureCatalogueRef)
+            return _decoder;
+        try
+        {
+            return CatalogueEditions.ValidationDecoder(_featureCatalogueManager, _catalogueSpec, CatalogueEdition.Declared) ?? _decoder;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or ArgumentException or System.Xml.XmlException)
+        {
+            return _decoder;
         }
     }
 
@@ -1482,15 +1543,11 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             return null;
 
         if (context is not null)
-        {
-            EnsureDecoder();
-            return S101DatasetRules.Default.Run(S101DatasetView.From(_dataset.Document, _decoder), context);
-        }
+            return S101DatasetRules.Default.Run(S101DatasetView.From(_dataset.Document, ValidationDecoder()), context);
 
         if (!_validationCached)
         {
-            EnsureDecoder();
-            var view = S101DatasetView.From(_dataset.Document, _decoder);
+            var view = S101DatasetView.From(_dataset.Document, ValidationDecoder());
             _validationReport = S101DatasetRules.Default.Run(view);
             _validationCached = true;
         }

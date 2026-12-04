@@ -943,18 +943,28 @@
                                           VerticalScrollBarVisibility="Auto">
                                 <StackPanel Spacing="12" Margin="8,8,8,8">
                                     <!-- Spec + per-step time label (read-only). -->
-                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto"
+                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
                                           RowSpacing="4" ColumnSpacing="12">
                                         <TextBlock Grid.Row="0" Grid.Column="0"
                                                    Text="{x:Static loc:Strings.Pane_DatasetField_Spec}"
                                                    Opacity="0.6" />
                                         <TextBlock Grid.Row="0" Grid.Column="1"
                                                    Text="{Binding SelectedEntry.ProductSpec}" />
+                                        <!-- The edition the dataset declares (catalogue-versions-ux.md D9). -->
                                         <TextBlock Grid.Row="1" Grid.Column="0"
+                                                   Text="{x:Static loc:Strings.Pane_DatasetField_Edition}"
+                                                   Opacity="0.6"
+                                                   IsVisible="{Binding SelectedEntry.Edition, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1"
+                                                   Text="{Binding SelectedEntry.Edition}"
+                                                   IsVisible="{Binding SelectedEntry.Edition, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+                                                   AutomationProperties.AutomationId="Datasets.Inspector.Edition"
+                                                   AutomationProperties.Name="{Binding SelectedEntry.Edition}" />
+                                        <TextBlock Grid.Row="2" Grid.Column="0"
                                                    Text="{x:Static loc:Strings.Pane_DatasetField_Time}"
                                                    Opacity="0.6"
                                                    IsVisible="{Binding SelectedEntry.HasTimeSteps, FallbackValue=False}" />
-                                        <TextBlock Grid.Row="1" Grid.Column="1"
+                                        <TextBlock Grid.Row="2" Grid.Column="1"
                                                    Text="{Binding SelectedEntry.CurrentTimeLabel}"
                                                    IsVisible="{Binding SelectedEntry.HasTimeSteps, FallbackValue=False}" />
                                     </Grid>
@@ -970,6 +980,14 @@
                                                        TextWrapping="Wrap"
                                                        AutomationProperties.AutomationId="Datasets.Inspector.DrawnWith"
                                                        AutomationProperties.Name="{Binding SelectedDrawnWith}" />
+                                            <!-- Converted forward when it loaded (catalogue-versions-ux.md D9). -->
+                                            <TextBlock Text="{Binding SelectedEntry.DrawnWithConversion}"
+                                                       FontSize="12"
+                                                       Opacity="0.6"
+                                                       TextWrapping="Wrap"
+                                                       IsVisible="{Binding SelectedEntry.HasDrawnWithConversion, FallbackValue=False}"
+                                                       AutomationProperties.AutomationId="Datasets.Inspector.DrawnWith.Conversion"
+                                                       AutomationProperties.Name="{Binding SelectedEntry.DrawnWithConversion}" />
                                             <Button Classes="Ghost"
                                                     Padding="0"
                                                     FontSize="12"

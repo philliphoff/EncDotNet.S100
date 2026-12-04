@@ -61,6 +61,11 @@ Console.WriteLine(decoder.ResolveFeatureTypeName("DepthArea"));
     clears that product's cached catalogue, decoder and content hash. It then
     raises `CataloguesChanged` with the product's `SpecRef`. A change the
     resolver makes on its own raises nothing, since the manager can't see it.
+  - A resolver that takes a product name (`Func<string, Stream?>`) answers
+    only for the unversioned slot, `SpecRef(name, default)`. A slot for a
+    specific edition, such as `SpecRef("S-101", 2.0.0)`, reads the source
+    registered for it with `SetSource`. Pass a `Func<SpecRef, Stream?>` to
+    resolve editions yourself.
   - `GetCatalogueHashAsync(spec)` (from `ICatalogueProvider<T>`) returns the
     lowercase hexadecimal SHA-256 of the catalogue XML that the resolver
     returns. Because it hashes the resolved bytes, it reflects any command-line

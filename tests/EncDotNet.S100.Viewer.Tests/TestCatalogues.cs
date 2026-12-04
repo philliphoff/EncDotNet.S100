@@ -22,7 +22,9 @@ internal static class TestCatalogues
         ExaminerLinks? examiner = null,
         IReadOnlyDictionary<string, int>? loaded = null,
         Action<string>? openInChartReference = null,
-        Action? showLogs = null) =>
+        Action? showLogs = null,
+        Func<string, IReadOnlyList<EncDotNet.S100.Core.CatalogueEditionChoice>>? editionsInUse = null,
+        TimeProvider? timeProvider = null) =>
         new(
             registry,
             settings,
@@ -31,7 +33,11 @@ internal static class TestCatalogues
             examiner ?? TestPickReport.Examiner(),
             spec => loaded is not null && loaded.TryGetValue(spec, out var n) ? n : 0,
             openInChartReference,
-            showLogs);
+            showLogs,
+            editionsInUse,
+            timeProvider,
+            // Debounced edition changes run where the clock is advanced.
+            dispatch: action => action());
 }
 
 /// <summary>Answers the catalogue picker from a queue and records the sheets and reveals.</summary>
