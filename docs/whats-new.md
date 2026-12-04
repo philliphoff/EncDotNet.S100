@@ -6,6 +6,13 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-58 measured distance and IALA checks.** `S58Rules` adds 1684 (a
+  measured distance mark, CATSPM 17, outside any C_AGGR) and 1729 (a
+  lateral, cardinal, isolated danger or safe water beacon or buoy whose
+  colours, topmark or light don't fit the IALA system of its MARSYS). Every
+  S-58 Error check is now implemented (296 of 296)
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+
 - **S-58 checks against the S-57 object catalogue's attribute sets.**
   `S58Rules` adds 547 (an attribute the object class doesn't allow) and 26b
   (a float or integer attribute that isn't one number of its type, or is

@@ -5,9 +5,7 @@ namespace EncDotNet.S100.Datasets.S57.Validation;
 
 // S-58 Ed 8.0.0 §3.4 Error checks on S-57 UOC §12 (aids to navigation) and
 // §15 (collections). The prohibited-attribute checks of §12 are in
-// ProhibitedAttributeRules. Left for later: 1729 (a beacon or buoy and its
-// parts conform to the IALA buoyage system of MARSYS), which needs the
-// rules of each system for shapes, colours, topmarks and lights.
+// ProhibitedAttributeRules. 1729 (IALA systems) is in S58Rules.AidSystems.cs.
 public static partial class S58Rules
 {
     // ── Tables ──────────────────────────────────────────────────────────
