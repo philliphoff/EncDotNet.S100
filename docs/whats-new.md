@@ -18,6 +18,14 @@ month. For package versions and release assets, see
   and Warning 113 of 113
   ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 
+- **S-101 masked curves and the last S-158:101 Warnings.** The S-101 reader,
+  writer and update applicator keep a feature's `MASK` field
+  (`S101FeatureRecord.Masks`, S-100 Part 10a): its curves truncated by the
+  dataset limit or with portrayal suppressed. A cell without masks is written
+  byte for byte as before. Two new Warning rules use them: `101_0017` (a
+  surface's curves on the data limit are masked as truncated) and `101_2002`
+  (a surface away from the limit doesn't mask its whole boundary). S-158:101
+  Warning coverage is now 106 of 106. Portrayal doesn't honour masks yet.
 - **S-58 object catalogue Warnings, UOC §6–§12.** `S58Rules` adds the last
   36 S-58 §3.4 Warning checks: attribute combinations on rocks, wrecks,
   obstructions and marine farms, seabed NATSUR and NATQUA, tracks and

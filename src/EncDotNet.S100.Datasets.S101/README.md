@@ -136,10 +136,13 @@ encoding. Then it writes:
 1. A `DSID` record: identification, structure information, and the feature,
    attribute, information and association code catalogues.
 2. The spatial records: `PRID`, `MRID`, `CRID`, `CCID` and `SRID`.
-3. The feature records: `FRID`, `FOID`, `ATTR`, `SPAS`, `FACS` and `INAS`.
+3. The feature records: `FRID`, `FOID`, `ATTR`, `SPAS`, `FACS`, `INAS` and
+   `MASK`.
 4. The information records: `IRID` and `ATTR`.
 
 A document read from a `.000` file and written back reads as the same document.
+The DDR defines `MASK` only when a feature has masks, so a cell without masks
+is written exactly as it was before the writer supported them.
 Feature-to-feature associations (`FACS`) are written too. The S-57 translator
 produces them for bridge and range-system aggregations.
 
@@ -272,7 +275,7 @@ to S-401 too. For the bundled S-401 catalogues, see
 | CRID | Curve | An ordered coordinate sequence, and its interpolation (`SEGH` `INTP`, in `S101CurveSegmentRecord.Interpolation`) |
 | CCID | Composite curve | References to curves |
 | SRID | Surface | Ring-based polygon geometry |
-| FRID | Feature | Feature type, attributes, spatial associations (with any `SMIN`/`SMAX`) |
+| FRID | Feature | Feature type, attributes, spatial associations (with any `SMIN`/`SMAX`), masked curves (`MASK`) |
 | IRID | Information type | Records that features refer to |
 
 Features and the spatial records (points, multipoints, curves, composite
@@ -288,10 +291,19 @@ datum of sounding depths (S-101 §5.3). Its `FeatureCatalogueCode` is the
 CSID record when the document has CRSs, and sets each `C3IL` `VCID` to the
 first vertical CRS.
 
+A feature's `MASK` field (S-100 Part 10a; S-101 PS §4.8.3) is kept in
+`S101FeatureRecord.Masks`: each `S101MaskedSpatialType` names a curve or
+composite curve of the feature's geometry and why it's masked
+(`S101MaskIndicator`: truncated by the dataset limit, or portrayal
+suppressed). A feature without masks shares one empty list, so the field
+costs one reference per feature. Portrayal doesn't apply masks yet: a masked
+curve is still drawn.
+
 Every record identifier field also carries `RVER` (record version) and `RUIN`
-(record update instruction). The association and attribute fields carry their
-per-element update instructions (`SAUI`, `FAUI`, `IUIN`, `ATIN`). The reader
-keeps all of these so updates can be applied.
+(record update instruction). The association, attribute and mask fields carry
+their per-element update instructions (`SAUI`, `FAUI`, `IUIN`, `ATIN`,
+`MUIN`). The reader keeps all of these so updates can be applied: a `MUIN`
+insert adds a mask, and a delete removes the one on the same curve record.
 
 ## Validation
 
@@ -326,14 +338,13 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 70 of the 71 Critical checks, all 214 Error checks
-and 104 of the 106 Warning checks (`101_0005`,
+and all 106 Warning checks (`101_0005`,
 [the general encoding rules](#warning-checks-on-the-general-encoding-rules),
 [features and ports](#warning-checks-on-features-and-ports),
 [depths and the seabed](#warning-checks-on-depths-and-the-seabed),
-[hazards, cables and pipelines](#warning-checks-on-hazards-cables-and-pipelines)
-and [routeing, aids and lights](#warning-checks-on-routeing-aids-and-lights)).
-`101_0017` and `101_2002` wait for the reader to keep the masking (`MASK`)
-field of feature records.
+[hazards, cables and pipelines](#warning-checks-on-hazards-cables-and-pipelines),
+[routeing, aids and lights](#warning-checks-on-routeing-aids-and-lights)
+and [masked curves](#warning-checks-on-masked-curves)).
 For the Error checks, see
 [depths and hazards](#error-checks-on-depths-and-hazards),
 [tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures),
@@ -644,9 +655,8 @@ zone of confidence, at the feature's `valueOfSounding` (0 m when unknown).
 #### Warning checks on the general encoding rules
 
 The first Warning batch is 21 of the 22 Warning checks on the general
-encoding rules (S-101 PS §4.8 and DCEG §2–§4). `101_0017` waits for the
-reader: it needs the masking (`MASK`) field of feature records, which
-`S101DocumentReader` doesn't keep. Two curve features share line work as
+encoding rules (S-101 PS §4.8 and DCEG §2–§4); `101_0017` is with
+[the checks on masked curves](#warning-checks-on-masked-curves). Two curve features share line work as
 they do for the Error checks: a common curve segment, or more than 20 units
 of one within one unit of the other.
 
@@ -759,6 +769,20 @@ Bollard, DistanceMark and Helipad.
 | `101_1355`, `101_1356` | A Daymark that isn't equipment stands on a supporting feature; a Daymark at another structure's position is its equipment. |
 | `101_1360` | A SmallCraftFacility surface lies on LandArea, ShorelineConstruction, Hulk or Pontoon features. |
 | `101_1382`, `101_1388` | A feature under construction or planned has a known `reportedDate`; a periodic feature (`status` 5) whose type allows it has a `periodicDateRange` with a known start and end (needs the catalogue decoder). |
+
+#### Warning checks on masked curves
+
+These two read the masked curves of each feature (`S101FeatureRecord.Masks`,
+the `MASK` field). The data limit is the boundary of the union of the
+DataCoverage surfaces, matched with the 1/CMF tolerance, so a curve on it
+counts whether or not the DataCoverage uses the same curve record. A masked
+composite curve masks each of its curves. DataCoverage itself is left out of
+both: its boundary is the data limit.
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_0017` | Every curve of a surface feature that lies on the data limit is masked as truncated by it (`MIND` 1, S-101 PS §4.8.3). One finding per feature, listing the curves. |
+| `101_2002` | A surface feature that has no curve on the data limit doesn't have every curve of its boundary masked (`MIND` 1 or 2, Annex B §5.1.33). |
 
 The `s100` CLI has no command that lists the checks;
 `S101DatasetRules.Default.Rules` does, with each rule's `SourceCheck`.

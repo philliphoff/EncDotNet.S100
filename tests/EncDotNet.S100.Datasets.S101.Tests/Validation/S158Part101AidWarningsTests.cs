@@ -18,18 +18,15 @@ public sealed class S158Part101AidWarningsTests
         "101_1378", "101_1382", "101_1388",
     ];
 
-    // The S-158:101 Warning checks the reader can't support yet: both need the
-    // MASK field of feature records.
-    private static readonly string[] Pending = ["101_0017", "101_2002"];
 
     [Fact]
-    public void EveryS158Part101WarningCheckIsImplementedOrPending()
+    public void EveryS158Part101WarningCheckIsImplemented()
     {
         var warnings = S158Part101Checks.All.Where(c => c.Classification == S158CheckClassification.Warning).Select(c => c.CheckId).ToHashSet();
         var rules = S101DatasetRules.Default.Rules.Select(r => r.SourceCheck?.CheckId).OfType<string>().Where(warnings.Contains).ToHashSet();
 
         Assert.Equal(106, warnings.Count);
-        Assert.Equal(warnings.Except(Pending).Order(), rules.Order());
+        Assert.Equal(warnings.Order(), rules.Order());
         Assert.Subset(warnings, Checks.ToHashSet());
         foreach (var check in Checks)
         {

@@ -13,17 +13,13 @@ public sealed class S158Part101GeneralWarningsTests
 {
     private static readonly string[] Checks =
     [
-        "101_0011", "101_0012", "101_0013", "101_1003", "101_1006", "101_1007", "101_1009", "101_1032", "101_1034",
+        "101_0011", "101_0012", "101_0013", "101_0017", "101_1003", "101_1006", "101_1007", "101_1009", "101_1032", "101_1034",
         "101_1035", "101_1041", "101_1044", "101_1045", "101_1053", "101_1068", "101_1070", "101_1074", "101_1078",
         "101_1080", "101_1100", "101_1107",
     ];
 
-    // Warning checks of PS §4.8 and DCEG §2–§4 that the reader can't support
-    // yet: 101_0017 needs the MASK field of feature records.
-    private static readonly string[] Pending = ["101_0017"];
-
     [Fact]
-    public void EveryGeneralWarningCheckIsImplementedOrPending()
+    public void EveryGeneralWarningCheckIsImplemented()
     {
         var rules = S101DatasetRules.Default.Rules.ToDictionary(r => r.RuleId);
         foreach (var check in Checks)
@@ -32,7 +28,6 @@ public sealed class S158Part101GeneralWarningsTests
             Assert.Equal(S158CheckClassification.Warning, S158Part101Checks.All.Single(c => c.CheckId == check).Classification);
             Assert.Equal(ValidationSeverity.Warning, rule.DefaultSeverity);
         }
-        Assert.All(Pending, check => Assert.False(rules.ContainsKey($"S158-101-{check}")));
     }
 
     [Fact]
