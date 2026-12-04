@@ -126,14 +126,16 @@ S-57 cells come as a base cell (`.000`) and update files (`.001`, `.002`, …).
   applies the update streams in order with `S57UpdateApplicator`. It refuses
   an update for another edition or one that doesn't follow on, skips updates
   a re-issue already holds, and reports an edition 0 update as cancelling the
-  cell. `S57Dataset.UpdateReport` says what was applied.
+  cell. `S57Dataset.UpdateReport` says what was applied, and its `Updates`
+  list gives each update's `S57UpdateOutcome` and reason, in the order passed.
 - In an exchange set, `S57DatasetProcessor` applies each base cell's updates
   from the same set the same way before translation, and exposes the report
   as `UpdateReport`.
 - `s100 s57 convert` finds update files next to a loose base cell and applies
   them. It then writes the product that the updated cell's
   `TranslationTarget` names (S-401 for an inland ENC, otherwise S-101), unless
-  `--target` overrides it.
+  `--target` overrides it. Its `--report` JSON carries each file's outcome,
+  and `--strict-updates` exits with code 10 when one isn't applied.
 
 ## Translation behaviour
 

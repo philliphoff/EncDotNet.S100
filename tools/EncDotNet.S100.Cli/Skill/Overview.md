@@ -87,3 +87,4 @@ and no network update check.
 | `7` | `route check` findings reached the `--fail-on` level. |
 | `8` | `tides update --check` found newer data (from NOAA or the mirror) than the catalogue. |
 | `9` | `tides publish` refused a catalogue that failed its publish check. |
+| `10` | `s57 convert --strict-updates` found an update file that wasn't applied, or a cancelled cell. |

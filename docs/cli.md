@@ -2315,13 +2315,22 @@ didn't.
 | `--target <target>` | `auto` | `auto` writes S-401 for an inland ENC and S-101 otherwise. `s101` or `s401` forces that product. |
 | `--report <path>` | off | Also writes the full translation diagnostics as JSON. |
 | `--no-updates` | off | Converts the base cell without its update files. |
+| `--strict-updates` | off | Exits with code `10` when an update file isn't applied or an update cancels the cell. The output and report are still written. |
 | `--debug` | off | Prints a full stack trace on error. |
 
 ```bash
 s100 s57 convert -o my-s101-dataset.000 my-s57-dataset.000
 s100 s57 convert -o my-s401-dataset.000 my-inland-s57-dataset.000
 s100 s57 convert --target s101 -o my-s101-dataset.000 my-inland-s57-dataset.000
+s100 s57 convert --strict-updates --report report.json -o my-s101-dataset.000 my-s57-dataset.000
 ```
+
+An update file can be found but not applied: it's for another edition, an
+update before it is missing, its records don't follow on, or an earlier one
+stopped the sequence. The command prints why and still exits `0`, unless you
+pass `--strict-updates`. The report's `updates` object says what happened to
+each file; see
+[What the report says about updates](s57-to-s101.md#what-the-report-says-about-updates).
 
 The output is an ordinary dataset: use `info`, `validate` and `render` on it.
 [Bringing S-57 into the pipeline](s57-to-s101.md) covers the summary, the
@@ -3234,6 +3243,7 @@ in its light description. Lua-CSharp lists them as reference Lua does.
 | `7` | `route check` only: findings at or above `--fail-on`. |
 | `8` | `tides update --check` only: NOAA or the mirror has newer data than the catalogue. |
 | `9` | `tides publish` only: the catalogue failed the publish check, and nothing was written. |
+| `10` | `s57 convert --strict-updates` only: an update file wasn't applied, or an update cancelled the cell. The output and any report are still written. |
 | other non-zero | Invalid arguments, such as a missing file or an unknown palette. |
 
 ## See also

@@ -189,7 +189,12 @@ start their own spans from `CliTelemetry.ActivitySource`; `s57 convert` and
 When you write a command:
 
 - Use the shared exit codes listed in
-  [Exit codes](../../docs/cli.md#exit-codes).
+  [Exit codes](../../docs/cli.md#exit-codes). An opt-in strict check gets
+  its own code, as `s57 convert --strict-updates` does with `10`; add it to
+  that table and to `Skill/Overview.md`.
+- Build a report from what the command did, not from its inputs. For
+  example, the `s57 convert --report` `updates` object comes from
+  `S57Dataset.UpdateReport`, not from the update files it found.
 - To let a command write its report to a file, add `-o|--output <PATH>`
   and keep standard output as the default, as `validate` does: write the
   report in the selected `--format`, error reports included, create missing
