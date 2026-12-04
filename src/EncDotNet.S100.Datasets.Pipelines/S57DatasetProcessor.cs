@@ -130,6 +130,17 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
     public SpecRef PortrayalSpec => new(_target.Spec, default);
 
     /// <summary>
+    /// The bundled edition of <see cref="PortrayalSpec"/> that draws this
+    /// cell, when that product is bundled at several editions (S-101): always
+    /// the latest, whatever the <see cref="CatalogueEditions"/> policy, because
+    /// the translation produces that edition's feature types (for example
+    /// <c>SWPARE</c> becomes <c>HighConfidenceDepthArea</c>, S-101 FC 2.1.0).
+    /// <see langword="null"/> for a product bundled at one edition (S-401).
+    /// </summary>
+    public SpecVersion? DrawnWithEdition =>
+        CatalogueEditions.GetBundledVersions(_target.Spec) is { Count: > 1 } versions ? versions.Max() : null;
+
+    /// <summary>
     /// The lightweight <see cref="DatasetMetadata"/> for this cell — canonical
     /// <c>S-57</c> specification, WGS-84 extent, and compilation-scale display
     /// window — derived from the already-parsed (update-folded) document without

@@ -704,12 +704,12 @@ Coverage of S-58 Ed 8.0.0, implemented of live checks:
 
 | Section | Critical | Error | Warning |
 |---------|----------|-------|---------|
-| §3.1 Data structure | 60 / 63 | 40 / 42 | 24 / 26 |
-| §3.2 Product specification | 31 / 34 | 46 / 47 | 12 / 12 |
+| §3.1 Data structure | 61 / 63 | 40 / 42 | 24 / 26 |
+| §3.2 Product specification | 33 / 34 | 46 / 47 | 12 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
 | §3.4 Object catalogue | 30 / 32 | 202 / 204 | 0 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **135 / 143** | **291 / 296** | **38 / 113** |
+| **All** | **138 / 143** | **291 / 296** | **38 / 113** |
 
 The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
 [Exchange-set checks](#exchange-set-checks)); 29, 30, 32–36b, 38, 536 and
@@ -720,15 +720,16 @@ is the coverage report.
 
 Not implemented yet:
 
-- §3.1 checks that need the ISO 8211 subfield encoding (23, 26a, 27, 28: the
-  DSSI record counts aren't exposed), and §3.2 check 555a, which needs the
-  order of vector and feature records, which the reader keeps apart.
+- §3.1 checks on the ISO 8211 subfield encoding: 26a (values in the
+  format's range) and 27 (subfield formatting) need the data descriptive
+  record's format controls applied to every subfield, and Error 28 needs the
+  DSSI record counts, which the reader doesn't expose.
 - 547 (attributes the object class doesn't allow), which needs the object
   catalogue's attribute sets per class.
-- 548a (`M_COVR` matches the cell extent), which needs the extent from the
-  exchange set catalogue.
 - 1518a and 1518b (the producing agency and file name against S-62), which
-  need the S-62 agency list.
+  need the S-62 agency list. The IHO doesn't publish it in a form we can
+  read: the S-62 page is gone and the registry's producer code register is
+  under maintenance.
 - §3.1 Error 26b (attribute values in their Appendix A range), which needs
   the value ranges the object catalogue doesn't carry, and §3.2 Error 520f
   (the lexical level of the field and unit terminators), which needs the ISO
@@ -783,7 +784,20 @@ more packs run on what they need:
 |------|-------|--------|-----------------|
 | `S58Rules.UpdateStepRules` | `S58UpdateStep`: an update file and the cell as the updates before it left it | 29, 30, 32, 33, 34, 35 | Each control (`FFPC`, `FSPC`, `VRPC`, `SGCC`) counts the entries its field holds and doesn't run past the record's array (29), at an index inside it (30); each update record names a feature (RCNM 100) or vector (110–130) record the cell holds, or for an insert doesn't (32); its attribute codes are in the catalogue (33); its pointers name records the updated cell holds (34); its `RVER` is 1 for an insert and one on from the cell's record otherwise (35). Several changes to one record in one update are followed in order. |
 | `S58Rules.UpdateFileRules` | `S57Document`, an update file read on its own | 36a, 36b | A delete record holds no further fields; an insert or modify record holds something to insert or change. `FOID` doesn't count, since it only identifies the record. |
-| `S58Rules.EncodingRules` | `S58EncodedFile`: the field tags of each ISO 8211 record | 38, 536, 540b | An update record doesn't repeat a control field (38); no record repeats a field (536); every record is a data set, vector or feature record with only the fields an ENC uses (540b). Arc and curve fields are left to check 23. |
+| `S58Rules.EncodingRules` | `S58EncodedFile`: the field tags of each ISO 8211 record | 38, 536, 540b, 555a | An update record doesn't repeat a control field (38); no record repeats a field (536); every record is a data set, vector or feature record with only the fields an ENC uses (540b); data set records come first, then vector records, then feature records (555a). Arc and curve fields are left to check 23. |
+
+Three Critical checks on the parsed cell sit in `S58Rules.Default`.
+`S58-23` reports a vector record that holds an arc or curve (`ARCC`), since
+ENC coordinates are `SG2D` or `SG3D` only. `S58-548a` reports a cell whose
+`M_COVR` objects (CATCOV 1 and 2 together) leave part of the cell's rectangle
+uncovered. A sliver one coordinate unit wide is allowed. `S58-555a` reports
+a node after an edge, or a meta or geo feature after a collection. These
+are the orders `S58-555b` doesn't cover. Like 555b, it runs on a cell with
+`UPDN` 0 and on each update file, where delete records don't count.
+`EncodingRules` adds the order of record kinds: data set, vector, feature.
+On the NOAA corpus none of the three fires. On the S-101 → S-57 converter's
+output for the 32 IHO S-101 test cells, 555a fires once: the cell from
+`101AA00DS0006` lists an `M_COVR` after a collection.
 
 `ValidateExchangeSet` walks each cell's updates in order, running
 `UpdateStepRules` on each, and stops at the first update that can't be

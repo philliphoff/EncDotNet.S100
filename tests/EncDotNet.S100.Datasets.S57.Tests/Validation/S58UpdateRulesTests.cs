@@ -239,7 +239,22 @@ public class S58UpdateRulesTests
 
     [Fact]
     public void A_conformant_encoding_passes()
-        => Assert.Empty(Encoding(true, ["0001", "FRID", "FOID", "FSPC", "FSPT"], ["0001", "VRID", "VRPC", "VRPT", "SGCC", "SG2D"]));
+        => Assert.Empty(Encoding(true, ["0001", "VRID", "VRPC", "VRPT", "SGCC", "SG2D"], ["0001", "FRID", "FOID", "FSPC", "FSPT"]));
+
+    [Fact]
+    public void Check_555a_fires_on_a_feature_record_before_a_vector_record()
+        => AssertFires("555a", Encoding(false, ["0001", "FRID", "FOID"], ["0001", "VRID", "SG2D"]));
+
+    [Fact]
+    public void Check_555a_fires_on_a_node_after_an_edge_in_an_update_but_not_on_deletes()
+    {
+        var edge = Edge(11, 1, 2) with { UpdateInstruction = S57UpdateInstruction.Modify, RecordVersion = 2, VectorPointers = [], Coordinates2D = [new S57Coordinate2D { X = 0, Y = 50 }], CoordinateControl = Control(S57UpdateInstruction.Insert, 1, 1) };
+        var node = Node(30, 40, 40, connected: false) with { UpdateInstruction = S57UpdateInstruction.Insert, RecordVersion = 1 };
+        var deleted = Node(21, 50, 50, connected: false) with { UpdateInstruction = S57UpdateInstruction.Delete, RecordVersion = 2, Coordinates2D = [] };
+
+        AssertFires("555a", S58Rules.UpdateFileRules.Run(Update(vectors: [edge, node])).Findings);
+        Assert.DoesNotContain(S58Rules.UpdateFileRules.Run(Update(vectors: [edge, deleted])).Findings, f => f.RuleId == "S58-555a");
+    }
 
     [Fact]
     public void Check_38_fires_on_a_repeated_control_field_in_an_update()

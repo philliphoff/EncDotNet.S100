@@ -17,6 +17,23 @@ month. For package versions and release assets, see
   DDR, which the reader doesn't keep. S-58 Warning coverage is now 38 of
   113 ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 
+- **S-57 cells name the S-101 edition that draws them.** Their Datasets row
+  reads "S-57 · drawn with S-101 2.1.0". S-57 cells are translated to the
+  latest S-101 edition's types, so the Edition setting in **Catalogues**
+  doesn't change them; the tooltip says so
+  (`S57DatasetProcessor.DrawnWithEdition`).
+- **How many values a converted chart leaves out.** When SoundCharts draws a
+  2.0.0 chart with S-101 2.1.0, the Datasets row's tooltip and the inspector's
+  *Converted from* line say how many of its values 2.1.0 no longer has, such
+  as a restricted area's *Dredging Area* category. The library exposes the
+  count as `S101DatasetProcessor.ValuesNotInEdition`, and
+  `set_catalogue_version` returns it per chart as `valuesNotInEdition`.
+- **Air draft in `s100 route check` and `check_route`.** `s100 route check`
+  takes `--air-draft` and `--air-gap`, and `check_route`'s `vessel` takes
+  `airDraftMeters` and `requiredAirGapMeters`, so bridge spans at or below air
+  draft + gap are Must review outside SoundCharts too. `check_route` on a
+  SoundCharts route uses the Passage card's air draft unless the request sets
+  one.
 - **Air draft in route checks.** A `PassagePlan` has an `AirDraft` and a
   `RequiredAirGap`. The chart check portrays with their sum as the S-101
   Safety Height, and a bridge span whose charted clearance is at or below

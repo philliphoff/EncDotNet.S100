@@ -1994,10 +1994,15 @@ is tagged *Command line*. A custom or command-line catalogue still draws
 instead of the bundled edition for its kind.
 
 A dataset's row shows its edition after the product: "S-101 · 2.1.0", or
-"S-101 · 2.0.0 chart, drawn with 2.1.0" when it was converted. The Dataset
+"S-101 · 2.0.0 chart, drawn with 2.1.0" when it was converted. An S-57 cell's
+row reads "S-57 · drawn with S-101 2.1.0": S-57 cells are translated to the
+latest S-101 edition's types, so the Edition setting doesn't change them. The Dataset
 tab of the inspector has an **Edition** field, the edition the dataset
 declares, and **Drawn with** names the edition that drew it, with a line when
-it was converted. Over MCP, `set_catalogue_version` does the same as the
+it was converted. That line and the row's tooltip say how many of the chart's
+values the newer edition doesn't have and leaves out ("3 values that 2.1.0 no
+longer has are left out."); the count is taken off the UI thread while the
+cell loads. Over MCP, `set_catalogue_version` does the same as the
 chooser. See the design note
 [Catalogue versions UX](../../docs/design/catalogue-versions-ux.md).
 
