@@ -287,6 +287,42 @@ public sealed class S158Part101BathymetricQualityErrorsTests
         Assert.Equal(expected, f.Run(rule).Count);
     }
 
+    // ── S-101 DCEG §24.5.1: spatial quality of bathymetric data (Critical) ──
+
+    private static Attr Zone(string start, string end)
+        => Attr.Complex("zoneOfConfidence", Attr.Simple("categoryOfZoneOfConfidenceInData", "2"),
+            Attr.Complex("fixedDateRange", ("dateStart", start), ("dateEnd", end)));
+
+    private static Attr Accuracy(string start, string end, string vertical)
+        => Attr.Complex("spatialAccuracy", Attr.Complex("fixedDateRange", ("dateStart", start), ("dateEnd", end)),
+            Attr.Complex("verticalUncertainty", ("uncertaintyFixed", vertical)));
+
+    [Theory]
+    [InlineData("matching", 0)]
+    [InlineData("one-accuracy", 0)]
+    [InlineData("extra-accuracy", 1)]
+    [InlineData("other-dates", 1)]
+    public void Check1376_SpatialAccuracyMatchesZones(string scenario, int expected)
+    {
+        var f = Clean();
+        var quality = f.Add("QualityOfBathymetricData", [Surf(Outside(f))], Attr.Simple("dataAssessment", "1"),
+            Zone("20200101", "20220101"), Zone("20220101", "20240101"));
+        Attr[] accuracy = scenario switch
+        {
+            "matching" => [Accuracy("20220101", "20240101", "1"), Accuracy("20200101", "20220101", "0.5")],
+            "one-accuracy" => [Accuracy("20200101", "20220101", "0.5")],
+            "extra-accuracy" => [Accuracy("20200101", "20220101", "0.5"), Accuracy("20220101", "20240101", "1"), Accuracy("20240101", "20260101", "2")],
+            _ => [Accuracy("20200101", "20210101", "0.5"), Accuracy("20210101", "20240101", "1")],
+        };
+        var spatial = f.Information("SpatialQuality", accuracy);
+        f.AssociateInformation(quality, spatial, "QualityOfBathymetricDataComposition", "theQualityInformation");
+
+        var findings = f.Run(S101DatasetRules.SpatialAccuracyMatchesZones);
+
+        Assert.Equal(expected, findings.Count);
+        Assert.All(findings, x => Assert.Equal(ValidationSeverity.Critical, x.Severity));
+    }
+
     /// <summary>A square north of the clean cell's coverage and its quality data.</summary>
     private static uint Outside(S101Fixture f) => f.Square(1.1, 0.1, 1.2, 0.2);
 

@@ -360,6 +360,28 @@ public static partial class S101DatasetRules
         (view, rule) => UncertaintyTwice(view, rule, "verticalUncertainty"));
 
     /// <summary>
+    /// <c>S158-101-101_1376</c> (Critical Error; S-101 DCEG §24.5.1): a
+    /// SpatialQuality with several <c>spatialAccuracy</c> instances,
+    /// associated with a QualityOfBathymetricData, has as many of them as the
+    /// feature has <c>zoneOfConfidence</c> instances, with the same fixed date
+    /// ranges (<c>dateStart</c>, <c>dateEnd</c>). The uncertainties may
+    /// differ: they degrade over time.
+    /// </summary>
+    public static IValidationRule<S101DatasetView> SpatialAccuracyMatchesZones { get; } = Check(
+        "101_1376", "A quality feature's spatial accuracy instances match its zones of confidence",
+        (view, rule) => view.OfType("QualityOfBathymetricData").SelectMany(f =>
+        {
+            var rows = QualityRows(view, f);
+            var zones = DateRanges(rows[0], "zoneOfConfidence");
+            return rows.Skip(1)
+                .Select(r => DateRanges(r, "spatialAccuracy"))
+                .Where(accuracy => accuracy.Count > 1 && !SameRanges(accuracy, zones))
+                .Select(accuracy => rule.Finding(view, f, accuracy.Count == zones.Count
+                    ? $"{Describe(f)} has an associated SpatialQuality whose spatialAccuracy date ranges ({Ranges(accuracy)}) aren't those of its zones of confidence ({Ranges(zones)})."
+                    : $"{Describe(f)} has {zones.Count} zoneOfConfidence instance(s) but an associated SpatialQuality has {accuracy.Count} spatialAccuracy instances."));
+        }));
+
+    /// <summary>
     /// The S-158:101 Error checks on local direction of buoyage and quality of
     /// bathymetric data (S-101 DCEG §3.7–§3.8) in check-id order.
     /// </summary>
@@ -400,6 +422,33 @@ public static partial class S101DatasetRules
                 && HasUnder(rows[0], "zoneOfConfidence", uncertainty)
                 && rows.Skip(1).Any(r => HasUnder(r, "spatialAccuracy", uncertainty)))
             .Select(f => rule.Finding(view, f, $"{Describe(f)} gives {uncertainty} in its zoneOfConfidence and on an associated SpatialQuality."));
+
+    /// <summary>
+    /// The fixed date range (<c>dateStart</c>, <c>dateEnd</c>, empty when
+    /// not given) of each top-level <paramref name="complex"/> instance.
+    /// </summary>
+    private static List<(string Start, string End)> DateRanges(IReadOnlyList<S101AttributeView> rows, string complex)
+    {
+        var ranges = new List<(string, string)>();
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (rows[i].ParentIndex != 0 || !string.Equals(rows[i].Acronym, complex, StringComparison.OrdinalIgnoreCase)) continue;
+            var instance = i + 1;
+            var range = Enumerable.Range(0, rows.Count)
+                .FirstOrDefault(j => rows[j].ParentIndex == instance && string.Equals(rows[j].Acronym, "fixedDateRange", StringComparison.OrdinalIgnoreCase), -1) + 1;
+            ranges.Add((Under(range, "dateStart"), Under(range, "dateEnd")));
+        }
+        return ranges;
+
+        string Under(int parent, string acronym)
+            => parent == 0 ? string.Empty : rows.FirstOrDefault(r => r.ParentIndex == parent && string.Equals(r.Acronym, acronym, StringComparison.OrdinalIgnoreCase))?.Value ?? string.Empty;
+    }
+
+    private static bool SameRanges(List<(string Start, string End)> a, List<(string Start, string End)> b)
+        => a.Count == b.Count && a.Order().SequenceEqual(b.Order());
+
+    private static string Ranges(List<(string Start, string End)> ranges)
+        => string.Join("; ", ranges.Select(r => $"{(r.Start.Length == 0 ? "…" : r.Start)}–{(r.End.Length == 0 ? "…" : r.End)}"));
 
     /// <summary>Whether a <paramref name="child"/> row sits directly under a <paramref name="parent"/> row.</summary>
     private static bool HasUnder(IReadOnlyList<S101AttributeView> rows, string parent, string child)
