@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using EncDotNet.S100.Datasets.S57.Validation;
+using EncDotNet.S100.Validation;
 using EncDotNet.S57;
 
 namespace EncDotNet.S100.Datasets.S57.Tests.Validation;
@@ -72,6 +73,76 @@ public partial class S58TestDatasetTests
 
         Assert.True(tested >= 14, $"Only {tested} index rows matched exchange-set checks.");
         Assert.Empty(misses);
+    }
+
+    // The index names AA400012 for 536 and 540b, but its report has no test
+    // case for either and its file has no repeated or prohibited field.
+    // AA500014 shows 536 as a secondary finding of 38.
+    private static readonly HashSet<(string, string)> NoTestCase = [("536", "AA400012"), ("540b", "AA400012")];
+
+    [Fact]
+    public void Each_update_and_encoding_check_fires_on_its_index_cell()
+    {
+        var root = FindRoot();
+        Assert.SkipWhen(root is null, $"S-58 test datasets not found; run tools/s58-checks/fetch-test-datasets.sh or set {DataVariable}.");
+
+        var index = ReadIndex(Path.Combine(root!, "index", "Index.xlsx"));
+        var implemented = S58Rules.UpdateStepRules.Rules.Select(r => r.SourceCheck?.CheckId)
+            .Concat(S58Rules.EncodingRules.Rules.Select(r => r.SourceCheck?.CheckId))
+            .Concat(S58Rules.UpdateFileRules.Rules.Select(r => r.SourceCheck?.CheckId))
+            .OfType<string>()
+            .Except(S58Rules.Default.Rules.Select(r => r.SourceCheck?.CheckId).OfType<string>())
+            .ToHashSet();
+        var fired = new Dictionary<string, HashSet<string>>();
+        var misses = new List<string>();
+        var tested = 0;
+
+        foreach (var (check, cell) in index)
+        {
+            if (!implemented.Contains(check) || NoTestCase.Contains((check, cell))) continue;
+            if (!fired.TryGetValue(cell, out var checks))
+                fired[cell] = checks = RunUpdates(root!, cell);
+            tested++;
+            if (!checks.Contains(check)) misses.Add($"{check} on {cell}");
+        }
+
+        Assert.True(tested >= 9, $"Only {tested} index rows matched update and encoding checks.");
+        Assert.Empty(misses);
+    }
+
+    // The base cell and its update files from the folder (some catalogues
+    // leave updates out): the encoding checks on each file, the update-file
+    // checks on each update and the update-step checks along the sequence.
+    private static HashSet<string> RunUpdates(string root, string cell)
+    {
+        var files = Directory.EnumerateFiles(Path.Combine(root, "datasets", cell), "*.*", SearchOption.AllDirectories)
+            .Where(f => UpdateExtension().IsMatch(Path.GetExtension(f))
+                && !string.Equals(Path.GetFileName(f), S58ExchangeSet.CatalogueFileName, StringComparison.OrdinalIgnoreCase))
+            .GroupBy(f => Path.GetDirectoryName(f))
+            .OrderBy(g => g.Key!.Length).ThenBy(g => g.Key, StringComparer.Ordinal)
+            .First()
+            .OrderBy(f => Path.GetExtension(f), StringComparer.Ordinal)
+            .ToList();
+        var findings = new List<ValidationFinding>();
+        S57Document? current = null;
+        foreach (var path in files)
+        {
+            var bytes = File.ReadAllBytes(path);
+            var isUpdate = !path.EndsWith(".000", StringComparison.Ordinal);
+            findings.AddRange(S58Rules.EncodingRules.Run(S58EncodedFile.Read(Path.GetFileName(path), isUpdate, bytes)).Findings);
+            var document = S57DocumentReader.Read(bytes);
+            if (!isUpdate)
+            {
+                current = document;
+                continue;
+            }
+            findings.AddRange(S58Rules.UpdateFileRules.Run(document).Findings);
+            if (current is null) continue;
+            findings.AddRange(S58Rules.UpdateStepRules.Run(new S58UpdateStep(current, document, Path.GetFileName(path))).Findings);
+            var next = S57UpdateApplicator.Apply(current, [document], out var report);
+            current = report.Success && report.AppliedThroughUpdateNumber > report.BaseUpdateNumber ? next : null;
+        }
+        return [.. findings.Select(f => f.RuleId["S58-".Length..])];
     }
 
     // Every folder in the cell's tree that holds a catalogue or a data set
