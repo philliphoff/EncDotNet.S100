@@ -195,8 +195,9 @@ public partial class S101ValidationTests
         // and quality of survey, 20 on local direction of buoyage and quality
         // of bathymetric data and the last 18: all 214 Error checks. Then 21
         // Warning checks on the general encoding rules and 27 on natural
-        // features, cultural features, landmarks and ports.
-        Assert.Equal(333, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
+        // features, cultural features, landmarks and ports, and 17 on water
+        // turbulence, depths and the seabed.
+        Assert.Equal(350, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
         Assert.Equal(rules.Count, rules.Select(r => r.RuleId).Distinct().Count());
     }
 

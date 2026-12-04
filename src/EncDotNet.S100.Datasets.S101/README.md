@@ -326,9 +326,10 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 70 of the 71 Critical checks, all 214 Error checks
-and 49 of the 106 Warning checks (`101_0005`,
-[the general encoding rules](#warning-checks-on-the-general-encoding-rules)
-and [features and ports](#warning-checks-on-features-and-ports)).
+and 66 of the 106 Warning checks (`101_0005`,
+[the general encoding rules](#warning-checks-on-the-general-encoding-rules),
+[features and ports](#warning-checks-on-features-and-ports) and
+[depths and the seabed](#warning-checks-on-depths-and-the-seabed)).
 For the Error checks, see
 [depths and hazards](#error-checks-on-depths-and-hazards),
 [tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures),
@@ -689,6 +690,29 @@ more than one unit of it does.
 | `101_1161` | A surface that is always dry (`waterLevelEffect` 2) lies on LandArea surfaces. |
 | `101_1173` | An edge of a Pontoon, Hulk or FloatingDock surface along a Coastline or ShorelineConstruction is also the edge of a LandArea surface. |
 | `101_1180`, `101_1191`, `101_1193` | A Canal, DockArea or LockBasin doesn't have the extent of a SeaAreaNamedWaterArea. |
+
+#### Warning checks on depths and the seabed
+
+The third Warning batch is the 17 Warning checks on water turbulence, depths
+and the seabed (S-101 DCEG §10–§12). Features that bound one another are
+found by the curve segments they share, as S-101 topology encodes them. An
+isolated shallow area is a DepthArea whose every neighbour on the skin of
+the earth is a deeper DepthArea or DredgedArea; an isolated deep area is
+the reverse.
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_1194` | A WaterTurbulence surface lies in DepthArea, DredgedArea or UnsurveyedArea surfaces. |
+| `101_1202`, `101_1215` | A DredgedArea, or a DepthArea that isn't an isolated shallow area, has a depth range rather than one depth. |
+| `101_1203` | A DredgedArea curve that a curve feature uses is also used by a Coastline, ShorelineConstruction, Lake, River, Canal, DockArea or LockBasin. |
+| `101_1208` | A curve between a drying area and water that never dries (or an UnsurveyedArea), along a SeabedArea that covers and uncovers, has a 0 m DepthContour unless a Dam, Gate, ShorelineConstruction or LandArea uses it. |
+| `101_1211`, `101_1214` | A DepthContour lies between two skin of the earth features, by shared curves or, failing that, shared line work (unless it is in an UnsurveyedArea or DredgedArea); a contour curve shared by two DepthAreas has the smaller of their maximum depths. |
+| `101_1212` | No curve feature lies along a DepthArea on the limit of the data coverage. |
+| `101_1213`, `101_1216` | A DepthArea's minimum depth is a contour value in the cell (or shallower than all), and its maximum is a contour value (or the cell's deepest). Isolated shallow and deep areas are left to `101_1217` and `101_1218`. |
+| `101_1217`, `101_1218` | An isolated shallow area's minimum, or an isolated deep area's maximum, is a contour value or its shallowest (deepest) sounding. For a shoal, the `valueOfSounding` of a rock, wreck or obstruction in it counts as a sounding. |
+| `101_1222`, `101_1223` | A curve SeabedArea doesn't run along a surface SeabedArea; a SeabedArea doesn't reach into a LandArea. |
+| `101_1224`, `101_1226` | Only the deepest `surfaceCharacteristics` layer is rock; each nature of surface and qualifying term pair is one the check's linked table lists. |
+| `101_1225` | A SeabedArea in drying DepthAreas has `waterLevelEffect` 4 (covers and uncovers). |
 
 The `s100` CLI has no command that lists the checks;
 `S101DatasetRules.Default.Rules` does, with each rule's `SourceCheck`.
