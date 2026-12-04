@@ -1332,16 +1332,50 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     }
 
     /// <summary>
+    /// Resolves the cell's optimum display scale as the smallest
+    /// <c>optimumDisplayScale</c> denominator across the <c>DataCoverage</c>
+    /// features (S-101 FC §3.1.1). A cell converted from S-57 carries its
+    /// compilation scale here (S-65 Annex B §2.2.6) and no minimum display
+    /// scale, so it is ranked by it (see <see cref="CellScaleRanking"/>); an
+    /// <c>M_CSCL</c> cut gives its pieces coarser values, so the smallest is the
+    /// cell's own.
+    /// </summary>
+    /// <param name="features">The dataset's vector features.</param>
+    /// <returns>
+    /// The smallest positive <c>optimumDisplayScale</c> denominator, or
+    /// <see langword="null"/> when no <c>DataCoverage</c> feature carries one.
+    /// </returns>
+    internal static int? ResolveCellOptimumDisplayScale(
+        IEnumerable<EncDotNet.S100.Pipelines.Vector.Feature> features)
+    {
+        ArgumentNullException.ThrowIfNull(features);
+
+        int? optimum = null;
+        foreach (var feature in features)
+        {
+            if (string.Equals(feature.FeatureType, "DataCoverage", StringComparison.Ordinal)
+                && ParseDenominator(feature, "optimumDisplayScale") is int denom)
+            {
+                optimum = optimum is null ? denom : Math.Min(optimum.Value, denom);
+            }
+        }
+
+        return optimum;
+    }
+
+    /// <summary>
     /// The cell's rank among overlapping cells (see <see cref="CellScaleRanking"/>):
     /// <paramref name="compilationScale"/> when known, otherwise the cell's
-    /// minimum display scale with its maximum display scale as the tie-break.
+    /// minimum display scale with its maximum display scale as the tie-break,
+    /// otherwise its optimum display scale (a cell converted from S-57).
     /// </summary>
     internal static CellRank? ResolveCellRank(
         IReadOnlyCollection<EncDotNet.S100.Pipelines.Vector.Feature> features, int? compilationScale = null) =>
         CellScaleRanking.Rank(
             compilationScale,
             ResolveOutOfBandMinDisplayScale(features),
-            ResolveCellMaximumDisplayScale(features));
+            ResolveCellMaximumDisplayScale(features),
+            ResolveCellOptimumDisplayScale(features));
 
     private static int? ParseDenominator(EncDotNet.S100.Pipelines.Vector.Feature feature, string attribute)
     {
