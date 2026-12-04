@@ -49,6 +49,21 @@ xattr -d com.apple.quarantine ./s100
 
 The Windows `s100.exe` is Authenticode-signed.
 
+### Verify a download
+
+Every release and nightly archive has a build provenance attestation: a
+signed record of the commit and workflow run that built it. To check that an
+archive was built by this repository's CI and hasn't changed since, verify it
+with the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify s100-<version>-<rid>.tar.gz --repo philliphoff/EncDotNet.S100
+```
+
+The same command works for the SoundCharts archives and DMG, and for the
+`.nupkg` files of the libraries. For the container image, see
+[Verify the image](docker.md#verify-the-image).
+
 On Linux, every command needs the ICU library for .NET globalization. Minimal
 and container images often leave it out, and without it `s100` stops at
 startup with a `Couldn't find a valid ICU package` error. On Ubuntu 24.04
