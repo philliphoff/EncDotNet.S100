@@ -234,6 +234,7 @@ public static partial class S58Rules
             .. StructureWarningRules,
             .. CatalogueWarningRules,
             .. FeatureWarningRules,
+            .. AppendixARules,
             ReferenceEquals(expected, S58ExpectedFindings.None) ? AllowedAttributeValues : Check2000(expected),
         ];
         return new ValidationRuleSet<S57Document>(rules);

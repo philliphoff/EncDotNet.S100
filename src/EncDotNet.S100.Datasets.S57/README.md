@@ -448,6 +448,9 @@ check and the clause it conforms to. The finding messages are written here;
 S-58's own text isn't reproduced. The check list and the check 2000 table are
 generated from the S-58 PDF by
 [`tools/s58-checks`](https://github.com/philliphoff/EncDotNet.S100/tree/main/tools/s58-checks).
+The attribute sets and value limits of S-57 Appendix A (`S57AppendixA`) are
+generated from the IHO Object Catalogue PDFs by
+[`tools/s57-appendix-a`](https://github.com/philliphoff/EncDotNet.S100/tree/main/tools/s57-appendix-a).
 
 | Rule ID | Severity | Checks |
 |---------|----------|--------|
@@ -491,7 +494,7 @@ these comparisons, because the §3.1 checks already report it.
 |----------|--------|
 | `S58-500`, `S58-544`, `S58-548b` | Features lie inside the data coverage (`M_COVR` CATCOV 1) and outside any area of no coverage (CATCOV 2); `M_COVR` objects don't overlap. |
 | `S58-518a`, `S58-518b`, `S58-519a`, `S58-519b`, `S58-553`, `S58-554` | Skin-of-the-earth areas are Group 1 and everything else Group 2; together they cover exactly the data coverage without overlapping; Group 1 has no DATSTA, DATEND, PERSTA or PEREND; an edge on the coverage limit belongs to one Group 1 object. |
-| `S58-504`, `S58-507`, `S58-511`, `S58-545`, `S58-546` | No prohibited object class (CANBNK, `$AREAS` …) or attribute (SCAMAX, RECDAT …); every object class and attribute code is in the object catalogue; the attributes S-58 marks mandatory are present. |
+| `S58-504`, `S58-507`, `S58-511`, `S58-545`, `S58-546`, `S58-547` | No prohibited object class (CANBNK, `$AREAS` …) or attribute (SCAMAX, RECDAT …); every object class and attribute code is in the object catalogue; each attribute is in its object class's attribute set (Appendix A Chapter 1 as Supplement No. 3 amends it); the attributes S-58 marks mandatory are present. |
 | `S58-551a`, `S58-1515a`, `S58-1679` | Attribute values have no C0 control characters; dates are CCYYMMDD, CCYYMM, CCYY, --MMDD or --MM; enumerated, float, integer and coded-string attributes have one value. |
 | `S58-560a`, `S58-560b`, `S58-566` | Features that share a FOID match in class, attributes and primitive, and aren't points; a NEWOBJ is one of the virtual AtoN encodings. |
 | `S58-531`, `S58-533`, `S58-534`, `S58-575`, `S58-1792` | The file name is `CCPXXXXX.EEE`; an update has no `UADT`; a cell cancellation (EDTN 0) holds only `DSID`; DSSI `DSTR` is 2 (chain-node); the cell doesn't cross 180°. |
@@ -499,6 +502,11 @@ these comparisons, because the §3.1 checks already report it.
 | `S58-1617`, `S58-1651`, `S58-1775`, `S58-1804` | An area DAMCON is on LNDARE; a SWPARE doesn't overlap dry areas; light, fog signal and other equipment in the water has a structure as master or stands on a supporting object; an OBSTRN, UWTROC or WRECKS point isn't on a depth area's edge. |
 | `S58-1681`, `S58-1683`, `S58-1694`, `S58-1696`, `S58-1789a`, `S58-1789b` | A one-way RECTRC, DWRTCL or RCRTCL runs within 5° of its ORIENT; a two-way one, or a NAVLNE, within 5° of ORIENT or its reciprocal; the RECTRC and NAVLNE of a `C_AGGR` agree within 3°. |
 | `S58-1723`, `S58-1726`, `S58-1727`, `S58-1795a`–`1795f` | The parts of an aid to navigation share a node; `M_NSYS` objects with MARSYS cover the data without overlapping; a slave's DATSTA, DATEND, PERSTA and PEREND agree with its master's. |
+
+Checks 547 and 26b skip cells of other product specifications (inland ENC,
+AML), whose catalogues extend the IHO attribute sets. On the NOAA corpus
+neither fires; on the IHO test cell AA400012 they report the same 24 and 2
+findings as the reference validator's log.
 
 Check 507 uses the `#` and `(#)` markers of the check 2000 table, so it covers
 the list and enumerated attributes S-58 marks mandatory. COLPAT is only
@@ -521,6 +529,7 @@ data set's text, and are reported as `Error`.
 | `S58-517a`, `S58-517b`, `S58-517c`, `S58-517e`, `S58-517f` | A collection object has no geometry and references at least two other features, each once, as peers. |
 | `S58-520a`, `S58-520b`, `S58-520d`, `S58-520e`, `S58-551b` | DSSI AALL is 0 or 1 and NALL 0, 1 or 2; ATTF text has no lexical level 2 characters, and ATTF and NATF text stays within AALL and NALL; the delete character is only used by an update's modify instruction. |
 | `S58-522`, `S58-572`, `S58-573`, `S58-574` | NOBJNM, NINFOM, NPLDST and NTXTDS come with OBJNAM, INFORM, PILDST and TXTDSC. |
+| `S58-26b` | A float or integer attribute holds one number of its type, within the minimum and maximum S-57 Appendix A Chapter 2 gives it (ORIENT 0–360, SCAMIN at least 1 …). The resolution of a float isn't checked. |
 
 Check 509 reports an attribute that is present with no value; a missing one is
 check 507. Where S-58 names alternatives (CTNARE: INFORM or TXTDSC; M_NSYS:
@@ -750,12 +759,12 @@ Coverage of S-58 Ed 8.0.0, implemented of live checks:
 
 | Section | Critical | Error | Warning |
 |---------|----------|-------|---------|
-| §3.1 Data structure | 63 / 63 | 41 / 42 | 26 / 26 |
-| §3.2 Product specification | 33 / 34 | 47 / 47 | 12 / 12 |
+| §3.1 Data structure | 63 / 63 | 42 / 42 | 26 / 26 |
+| §3.2 Product specification | 34 / 34 | 47 / 47 | 12 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
 | §3.4 Object catalogue | 30 / 32 | 202 / 204 | 73 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **140 / 143** | **293 / 296** | **113 / 113** |
+| **All** | **141 / 143** | **294 / 296** | **113 / 113** |
 
 The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
 [Exchange-set checks](#exchange-set-checks)); 26a, 27, 28, 29, 30, 32–36b,
@@ -766,14 +775,10 @@ is the coverage report.
 
 Not implemented yet:
 
-- 547 (attributes the object class doesn't allow), which needs the object
-  catalogue's attribute sets per class.
 - 1518a and 1518b (the producing agency and file name against S-62), which
   need the S-62 agency list. The IHO doesn't publish it in a form we can
   read: the S-62 page is gone and the registry's producer code register is
   under maintenance.
-- §3.1 Error 26b (attribute values in their Appendix A range), which needs
-  the value ranges the object catalogue doesn't carry.
 - §3.4 Errors 1684 (measured distances), which the cell doesn't mark, and
   1729 (aids conform to the IALA system of MARSYS), which needs each
   system's rules.

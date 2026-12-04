@@ -91,6 +91,7 @@ public class S58LogicalConsistencyRulesTests
         ["10a"] = c => c.Replace(S57ObjectCode.LNDMRK, [Ptr(21, Rcnm110, orientation: 1)]),
         ["10b"] = c => c.Replace(S57ObjectCode.LNDMRK, [Ptr(21, Rcnm110, orientation: 255, usage: 1)]),
         ["11"] = c => c.Area(S57ObjectCode.BUAARE, 2, AddSquare(c, 10, 10, 20, usage: 3)),
+        ["26b"] = c => LandmarkWith(c, Attr("HEIGHT", "-3")),
         ["46"] = c => LandmarkWith(c, Attr("DATSTA", "20200101"), Attr("DATEND", "20190101")),
         ["47a"] = c => Light(c, Attr("SECTR1", "10")),
         ["47b"] = c => Light(c, Attr("SECTR2", "90")),
