@@ -23,7 +23,9 @@
 > (DCEG §23–§24), all 23 on the general encoding rules (DCEG §2), all 14
 > on datums and quality of survey (DCEG §3.9–§3.11 and `101_1043`), all 23
 > on buoyage and quality of bathymetric data (DCEG §3.7–§3.8), and the
-> rest of §3.3, §4.8, §10, §20 and §22.
+> rest of §3.3, §4.8, §10, §20 and §22. The S-158:101 Warning checks have
+> started: 21 of the 22 on the general encoding rules (PS §4.8, DCEG §2–§4;
+> `101_0017` needs the reader to keep `MASK`), with `101_0005` 22 of 106.
 > The S-57 update and encoding Criticals (29, 30, 32–36b, 38, 536, 540b) run
 > in `S58Rules.UpdateStepRules`, `UpdateFileRules` and `EncodingRules`, and
 > 23, 548a and 555a in `S58Rules.Default` (S-58 Criticals 138 of 143).
