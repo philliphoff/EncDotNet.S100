@@ -202,5 +202,10 @@ When you write a command:
   report in the selected `--format`, error reports included, create missing
   parent folders, overwrite an existing file, and leave standard output
   empty.
-- In `mcp serve`, write every human-readable message to standard error,
-  because standard output carries the MCP protocol.
+- In the serve commands, write messages through `ServeOutput`. Over the
+  stdio MCP transport every human-readable message goes to standard error,
+  because standard output carries the MCP protocol. Over HTTP (`mcp serve
+  --transport http`, `feed serve`), information such as the startup banner
+  goes to standard output and only warnings and errors to standard error:
+  container platforms such as Azure Container Apps log standard error as
+  errors.

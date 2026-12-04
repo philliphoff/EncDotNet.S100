@@ -52,7 +52,10 @@ Configure it as an MCP server with `command: "s100"` and
 `args: ["mcp", "serve", "<dataset-or-exchange-set>"]`. Standard output carries
 the MCP protocol, so **do not** parse it as text; startup notices, load
 warnings, and errors go to standard error. The server runs until the client
-disconnects (stdin end-of-file) or it is interrupted. Session tools change only
+disconnects (stdin end-of-file) or it is interrupted. With `--transport http`
+standard output is free: the startup banner, endpoint, token notice and
+health-check URL go to standard output, and only warnings and errors go to
+standard error. Session tools change only
 in-memory state (palette, time step, presentation); the Library writes only to
 its data directory (and the `--collections` file), and the server never edits
 the source datasets.
