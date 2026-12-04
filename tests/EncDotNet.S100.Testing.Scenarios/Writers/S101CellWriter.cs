@@ -223,6 +223,13 @@ public static class S101CellWriter
         // its dredged areas, so the skin of the earth tiles the cell exactly.
         var pieces = Partition(extent, channels.Select(c => c.Area)).Select(depths.Within).ToList();
 
+        // Traced vertices closer than 0.3 mm at the optimum display scale to
+        // the one before (S-101 DCEG §2.3.1) are dropped from every line and
+        // ring, so the features that share them stay coincident.
+        var dense = DenseVertices(frame, depths, [-highWater, .. cell.DepthContours], 0.0003 * cell.OptimumDisplayScale,
+            [extent.West, extent.East, .. channels.SelectMany(c => new[] { c.Area.West, c.Area.East })],
+            [extent.South, extent.North, .. channels.SelectMany(c => new[] { c.Area.South, c.Area.North })]);
+
         var builder = new S101DocumentBuilder(ProducingAgency, cell.FoidSubdivision);
         var coverage = Rectangle(frame, extent);
         var (minimumScale, maximumScale) = quirks.DisplayScales(cell.MinimumDisplayScale, cell.MaximumDisplayScale);
@@ -245,7 +252,7 @@ public static class S101CellWriter
         {
             foreach (var land in Contouring.Regions(piece, double.NegativeInfinity, -highWater))
             {
-                builder.AddSurface("LandArea", land.Exterior, land.Holes, FeatureAttribute.FeatureName($"{world.Name} mainland (fictitious)"));
+                builder.AddSurface("LandArea", Without(land.Exterior, dense), [.. land.Holes.Select(h => Without(h, dense))], FeatureAttribute.FeatureName($"{world.Name} mainland (fictitious)"));
             }
         }
 
@@ -263,8 +270,8 @@ public static class S101CellWriter
                 {
                     builder.AddSurface(
                         "DepthArea",
-                        area.Exterior,
-                        area.Holes,
+                        Without(area.Exterior, dense),
+                        [.. area.Holes.Select(h => Without(h, dense))],
                         FeatureAttribute.Number("depthRangeMinimumValue", shallow),
                         FeatureAttribute.Number("depthRangeMaximumValue", deep));
                 }
@@ -284,14 +291,14 @@ public static class S101CellWriter
         // Coastline: water on the left, land on the right.
         foreach (var line in Contouring.Lines(depths, -highWater))
         {
-            builder.AddCurve("Coastline", line);
+            builder.AddCurve("Coastline", Without(line, dense));
         }
 
         foreach (var contour in cell.DepthContours)
         {
             foreach (var line in Contouring.Lines(depths, contour))
             {
-                foreach (var run in OutsideAreas(frame, line, channels))
+                foreach (var run in OutsideAreas(frame, Without(line, dense), channels))
                 {
                     builder.AddCurve("DepthContour", run, FeatureAttribute.Number("valueOfDepthContour", contour));
                 }
@@ -353,19 +360,23 @@ public static class S101CellWriter
             builder.AddSoundings(soundings);
         }
 
-        // Quality of bathymetric data over the whole cell (S-101 DCEG §3.8),
-        // added last so the other features keep their record ids.
-        builder.AddSurface(
-            "QualityOfBathymetricData",
-            coverage,
-            [],
-            new FeatureAttribute("dataAssessment", "1"),
-            new FeatureAttribute("zoneOfConfidence", "",
-            [
-                new FeatureAttribute("categoryOfZoneOfConfidenceInData", "2"),
-                new FeatureAttribute("horizontalPositionUncertainty", "", [new FeatureAttribute("uncertaintyFixed", "5")]),
-                new FeatureAttribute("verticalUncertainty", "", [new FeatureAttribute("uncertaintyFixed", "0.5")]),
-            ]));
+        // Quality of bathymetric data over the water of the cell (S-101 DCEG
+        // §3.8; not over land, 101_1068), added last so the other features
+        // keep their record ids.
+        foreach (var water in Contouring.Regions(depths, -highWater, double.PositiveInfinity))
+        {
+            builder.AddSurface(
+                "QualityOfBathymetricData",
+                Without(water.Exterior, dense),
+                [.. water.Holes.Select(h => Without(h, dense))],
+                new FeatureAttribute("dataAssessment", "1"),
+                new FeatureAttribute("zoneOfConfidence", "",
+                [
+                    new FeatureAttribute("categoryOfZoneOfConfidenceInData", "2"),
+                    new FeatureAttribute("horizontalPositionUncertainty", "", [new FeatureAttribute("uncertaintyFixed", "5")]),
+                    new FeatureAttribute("verticalUncertainty", "", [new FeatureAttribute("uncertaintyFixed", "0.5")]),
+                ]));
+        }
 
         return builder.Build(new S101DatasetIdentification
         {
@@ -441,6 +452,75 @@ public static class S101CellWriter
     }
 
     // Splits a line into the runs whose vertices lie outside every area.
+    /// <summary>
+    /// The vertices of the lines traced at <paramref name="levels"/> that lie
+    /// closer than <paramref name="spacing"/> metres to the vertex kept before
+    /// them. A line's ends, and vertices on the lattice lines at
+    /// <paramref name="edgesX"/> and <paramref name="edgesY"/> (where pieces
+    /// meet), are always kept.
+    /// </summary>
+    private static HashSet<GeoPosition> DenseVertices(
+        WorldFrame frame, SampleGrid grid, IReadOnlyList<double> levels, double spacing, IReadOnlyList<double> edgesX, IReadOnlyList<double> edgesY)
+    {
+        var dense = new HashSet<GeoPosition>();
+        foreach (var level in levels)
+        {
+            foreach (var line in Contouring.Lines(grid, level))
+            {
+                var local = line.Select(p => frame.ToLocal(p.Latitude, p.Longitude)).ToList();
+                bool Fixed(int i) => i == 0 || i == line.Count - 1
+                    || edgesX.Any(x => Math.Abs(local[i].X - x) < 1e-3) || edgesY.Any(y => Math.Abs(local[i].Y - y) < 1e-3);
+                double Distance(int a, int b) => Math.Sqrt(Math.Pow(local[a].X - local[b].X, 2) + Math.Pow(local[a].Y - local[b].Y, 2));
+
+                var last = 0;
+                for (var i = 1; i < line.Count; i++)
+                {
+                    if (!Fixed(i))
+                    {
+                        if (Distance(i, last) < spacing)
+                        {
+                            dense.Add(line[i]);
+                        }
+                        else
+                        {
+                            last = i;
+                        }
+
+                        continue;
+                    }
+
+                    // A fixed vertex too close to the one kept before it drops that one instead.
+                    if (last != 0 && !Fixed(last) && Distance(i, last) < spacing)
+                    {
+                        dense.Add(line[last]);
+                    }
+
+                    last = i;
+                }
+            }
+        }
+
+        return dense;
+    }
+
+    /// <summary>A line or closed ring without the <paramref name="dropped"/> vertices.</summary>
+    private static IReadOnlyList<GeoPosition> Without(IReadOnlyList<GeoPosition> line, HashSet<GeoPosition> dropped)
+    {
+        if (dropped.Count == 0 || !line.Any(dropped.Contains))
+        {
+            return line;
+        }
+
+        var closed = line.Count > 2 && line[0] == line[^1];
+        var kept = (closed ? line.Take(line.Count - 1) : line).Where(p => !dropped.Contains(p)).ToList();
+        if (closed && kept.Count > 0)
+        {
+            kept.Add(kept[0]);
+        }
+
+        return kept;
+    }
+
     private static IEnumerable<IReadOnlyList<GeoPosition>> OutsideAreas(WorldFrame frame, IReadOnlyList<GeoPosition> line, List<DredgedChannel> areas)
     {
         var run = new List<GeoPosition>();

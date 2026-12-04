@@ -131,6 +131,15 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Warning checks on the general encoding rules.**
+  `S101DatasetRules` adds 21 of the 22 IHO S-158:101 Ed 1.1.0 Warning checks
+  on the general encoding rules (S-101 PS §4.8, DCEG §2–§4): curves that
+  repeat other curves or surface boundaries, dense control points, optional
+  attributes encoded as unknown, repeated information texts, unneeded
+  NauticalInformation, scale minimum values, mean sea level datums on
+  intertidal areas, split data coverage, and quality of bathymetric data and
+  survey consistency
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **All S-158:101 Error checks.** `S101DatasetRules` adds the last 18 IHO
   S-158:101 Ed 1.1.0 Error checks, so all 214 are implemented: points in
   surfaces of the same type, zero-padded values, SpatialQuality on surfaces
