@@ -317,11 +317,15 @@ public static class S101CellWriter
                 continue;
             }
 
-            var attributes = new List<FeatureAttribute>();
-            if (hazard.ValueOfSounding is { } valueOfSounding)
+            // An unknown depth is encoded as valueOfSounding with an empty
+            // value (S-101 DCEG §2.4.4), as the S-158:101 101_1236/101_1247
+            // tables expect.
+            var attributes = new List<FeatureAttribute>
             {
-                attributes.Add(FeatureAttribute.Number("valueOfSounding", valueOfSounding));
-            }
+                hazard.ValueOfSounding is { } valueOfSounding
+                    ? FeatureAttribute.Number("valueOfSounding", valueOfSounding)
+                    : new FeatureAttribute("valueOfSounding", ""),
+            };
 
             attributes.Add(FeatureAttribute.Number("waterLevelEffect", hazard.WaterLevelEffect));
             attributes.Add(FeatureAttribute.FeatureName(hazard.Name));

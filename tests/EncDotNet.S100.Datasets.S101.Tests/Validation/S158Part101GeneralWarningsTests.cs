@@ -137,6 +137,15 @@ public sealed class S158Part101GeneralWarningsTests
         Assert.Empty(f.Run(S101DatasetRules.OptionalAttributesNotUnknown));
     }
 
+    [Fact]
+    public void Check1006_AnUnknownDepthOfADangerIsAllowed()
+    {
+        var f = Clean();
+        f.Add("Wreck", [Pt(f.Point(0.5, 0.5))], Attr.Simple("valueOfSounding", ""), Attr.Simple("waterLevelEffect", "3"));
+        f.Add("Obstruction", [Pt(f.Point(0.6, 0.6))], Attr.Simple("height", ""), Attr.Simple("waterLevelEffect", "7"));
+        Assert.Empty(f.Run(S101DatasetRules.OptionalAttributesNotUnknown, withCatalogue: true));
+    }
+
     [Theory]
     [InlineData("Keep clear", 1)]
     [InlineData("Private", 0)]

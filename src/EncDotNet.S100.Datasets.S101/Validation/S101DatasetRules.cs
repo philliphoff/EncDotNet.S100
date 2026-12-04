@@ -115,8 +115,9 @@ public static partial class S101DatasetRules
     /// §2.4.7, §3.3, §3.8.1, §4.8, §10, §13, §20, §22), then the Warning
     /// checks on the general encoding rules (S-101 PS §4.8, DCEG §2–§4) and
     /// on natural features, cultural features, landmarks and ports (DCEG
-    /// §5–§8) and on water turbulence, depths and the seabed (DCEG §10–§12),
-    /// each batch in check-id order.
+    /// §5–§8), on water turbulence, depths and the seabed (DCEG §10–§12) and
+    /// on hazards, cables and pipelines (DCEG §13–§14), each batch in
+    /// check-id order.
     /// </summary>
     /// <remarks>
     /// Built on first use: the rules are declared across the partial files of
@@ -144,6 +145,7 @@ public static partial class S101DatasetRules
         .. S158Part101GeneralWarningRules,
         .. S158Part101FeatureWarningRules,
         .. S158Part101SeabedWarningRules,
+        .. S158Part101HazardWarningRules,
     ]));
 
     /// <summary>

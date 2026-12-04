@@ -326,10 +326,11 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 70 of the 71 Critical checks, all 214 Error checks
-and 66 of the 106 Warning checks (`101_0005`,
+and 83 of the 106 Warning checks (`101_0005`,
 [the general encoding rules](#warning-checks-on-the-general-encoding-rules),
-[features and ports](#warning-checks-on-features-and-ports) and
-[depths and the seabed](#warning-checks-on-depths-and-the-seabed)).
+[features and ports](#warning-checks-on-features-and-ports),
+[depths and the seabed](#warning-checks-on-depths-and-the-seabed) and
+[hazards, cables and pipelines](#warning-checks-on-hazards-cables-and-pipelines)).
 For the Error checks, see
 [depths and hazards](#error-checks-on-depths-and-hazards),
 [tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures),
@@ -651,7 +652,7 @@ of one within one unit of the other.
 | `101_0011`, `101_0012` | A curve feature doesn't share line work with another curve feature of its type. Berths, cables, conveyors, route centrelines, ferry routes, marine farms, navigation lines, piles, pipelines on land and recommended tracks may, unless all their attribute values match. |
 | `101_0013` | A curve feature doesn't lie along the boundary of a surface feature of its type with the same attribute values (`reportedDate` and `scaleMinimum` aside). |
 | `101_1003` | No two consecutive distinct control points of a curve segment are closer than 0.3 mm at the `optimumDisplayScale` of the DataCoverage it lies in (the largest scale where it lies in several). |
-| `101_1006` | A feature has no optional attribute encoded as unknown (empty), and no optional complex attribute whose sub-attributes are all unknown. Needs the catalogue decoder for the multiplicities. |
+| `101_1006` | A feature has no optional attribute encoded as unknown (empty), and no optional complex attribute whose sub-attributes are all unknown. A danger's `valueOfSounding` and a floating Obstruction's `height` are left alone, since `101_1236`–`101_1272` and `101_1264` ask for them unknown. Needs the catalogue decoder for the multiplicities. |
 | `101_1007` | No two `information` instances of a feature have the same `text`. |
 | `101_1009` | A NauticalInformation used by one feature has an attribute that the feature's type can't carry; otherwise the feature could carry it. Needs the catalogue decoder. |
 | `101_1032`, `101_1034`, `101_1035` | Equipment has the `scaleMinimum` of its structure; the components of an AslAggregation or a BridgeAggregation have the same known `scaleMinimum`. |
@@ -713,6 +714,26 @@ the reverse.
 | `101_1222`, `101_1223` | A curve SeabedArea doesn't run along a surface SeabedArea; a SeabedArea doesn't reach into a LandArea. |
 | `101_1224`, `101_1226` | Only the deepest `surfaceCharacteristics` layer is rock; each nature of surface and qualifying term pair is one the check's linked table lists. |
 | `101_1225` | A SeabedArea in drying DepthAreas has `waterLevelEffect` 4 (covers and uncovers). |
+
+#### Warning checks on hazards, cables and pipelines
+
+The fourth Warning batch is the 17 Warning checks on hazards, cables and
+pipelines (S-101 DCEG §13–§14). The attribute combination checks read the
+check's linked table (`S158Part101LinkedTables`): a feature passes when its
+attributes match one row, and a multi-valued attribute matches when one of
+its values does.
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_1236`, `101_1247`, `101_1261`, `101_1272` | The sounding attributes of an UnderwaterAwashRock, Wreck, Obstruction or MarineFarmCulture (`valueOfSounding`, `waterLevelEffect`, quality and technique of vertical measurement, and for wrecks and obstructions `height` and `categoryOfWreck`) match a row of the linked table. |
+| `101_1237` | A rock shoaler than its surroundings (`expositionOfSounding` 2) is no deeper than the minimum depth of the DepthArea or DredgedArea it lies in. |
+| `101_1248` | A surface Wreck or Obstruction repeats the exposition, quality of vertical measurement, vertical uncertainty, sounding and water level effect of the shallowest point danger in it. |
+| `101_1249`, `101_1263`, `101_1264` | A Wreck with a `height` shows above water (`waterLevelEffect` 1 or 2); an Obstruction that shows above water has a `height`; a floating Obstruction (7) has `height` encoded as unknown (DCEG §13.6.1). |
+| `101_1253` | A mangrove Obstruction surface not along a Coastline has a SpatialQuality of approximate position (4). |
+| `101_1262` | An Obstruction with a `product` is a wellhead or diffuser (`categoryOfObstruction` 2 or 3). |
+| `101_1267` | A curve Obstruction doesn't run along a surface Obstruction. |
+| `101_1274`, `101_1276`, `101_1278` | A CableSubmarine, or a PipelineSubmarineOnLand with a `buriedDepth`, doesn't run onto a LandArea surface (touching its edge is allowed); a CableArea doesn't overlap one. |
+| `101_1275`, `101_1277` | A disused (`status` 4) CableSubmarine has no `categoryOfCable`; a disused pipeline or pipeline area has no `categoryOfPipelinePipe`. |
 
 The `s100` CLI has no command that lists the checks;
 `S101DatasetRules.Default.Rules` does, with each rule's `SourceCheck`.
