@@ -35,14 +35,13 @@ namespace EncDotNet.S100.Viewer.Services.Legends;
 internal sealed class LegendService : IDisposable
 {
     /// <summary>How long the viewport must be still before the in-view state follows it.</summary>
-    public static readonly TimeSpan PanSettleDelay = TimeSpan.FromMilliseconds(250);
+    public static readonly TimeSpan PanSettleDelay = DebouncedMapViewportNotifier.DefaultDelay;
 
     private readonly IDatasetLoaderService _loader;
     private readonly DatasetsViewModel _datasets;
-    private readonly IMapViewportNotifier? _viewport;
+    private readonly ISettledMapViewportNotifier? _viewport;
     private readonly IActiveMap _activeMap;
     private readonly Action<Action> _post;
-    private readonly ITimer _panSettle;
     private readonly HashSet<DatasetEntry> _subscribed = [];
     private readonly Dictionary<string, bool> _expanded = new(StringComparer.Ordinal);
     private readonly List<ILegendSectionSource> _sources = [];
@@ -55,27 +54,24 @@ internal sealed class LegendService : IDisposable
     /// <summary>Creates the service, subscribes to its inputs and builds the sections.</summary>
     /// <param name="loader">The drawn layer stack.</param>
     /// <param name="datasets">The loaded datasets: names, footprints and layer times.</param>
-    /// <param name="viewport">The map view; null in hosts without a map, where every section is in view.</param>
+    /// <param name="viewport">The settled map view; null in hosts without a map, where every section is in view.</param>
     /// <param name="activeMap">
     /// The map the user is working in: the sections list what it shows (split
     /// map step 2 §2.6), and are rebuilt when another map becomes active.
     /// </param>
     /// <param name="palette">The palette the map is drawn in now.</param>
-    /// <param name="clock">Times the pan-end wait.</param>
     /// <param name="post">Schedules a coalesced rebuild on the UI thread (the app passes <see cref="UiThread.PostBackground"/>).</param>
     public LegendService(
         IDatasetLoaderService loader,
         DatasetsViewModel datasets,
-        IMapViewportNotifier? viewport,
+        ISettledMapViewportNotifier? viewport,
         IActiveMap activeMap,
         PaletteType palette,
-        TimeProvider clock,
         Action<Action> post)
     {
         ArgumentNullException.ThrowIfNull(loader);
         ArgumentNullException.ThrowIfNull(datasets);
         ArgumentNullException.ThrowIfNull(activeMap);
-        ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(post);
         _loader = loader;
         _datasets = datasets;
@@ -84,7 +80,6 @@ internal sealed class LegendService : IDisposable
         _post = post;
         Palette = palette;
         _view = TimelineMapScope.ViewOf(_viewport?.Current);
-        _panSettle = clock.CreateTimer(_ => _post(OnPanEnded), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
         _loader.LayerStackChanged += Invalidate;
         _datasets.Entries.CollectionChanged += OnEntriesChanged;
@@ -845,7 +840,7 @@ internal sealed class LegendService : IDisposable
     private void OnViewportChanged(object? sender, MapViewportSnapshot snapshot)
     {
         if (!_disposed)
-            _panSettle.Change(PanSettleDelay, Timeout.InfiniteTimeSpan);
+            _post(OnPanEnded);
     }
 
     // Another map became active: list what it shows, in its view. The view
@@ -919,7 +914,6 @@ internal sealed class LegendService : IDisposable
         if (_disposed)
             return;
         _disposed = true;
-        _panSettle.Dispose();
         foreach (var source in _sources)
             source.Changed -= OnSourceChanged;
         _sources.Clear();

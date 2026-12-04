@@ -1442,9 +1442,9 @@ public partial class App : Application
         });
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.Sources.SourceDatasetService(
             sp.GetRequiredService<EncDotNet.S100.Datasets.Pipelines.SourceRegistry>(),
-            // Every map's viewport: a hosted source runs while any map is in
-            // its activation range (#1730).
-            sp.GetService<IMapViewportSet>(),
+            // Every map's settled viewport: a hosted source runs while any map is in
+            // its activation range (#1730), sharing one centralized settle timer.
+            sp.GetService<EncDotNet.S100.Viewer.Services.ISettledMapViewportSet>(),
             sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>(),
             sp.GetService<EncDotNet.S100.Viewer.Services.Secrets.ISecretStore>(),
             sp.GetServices<EncDotNet.S100.Viewer.Services.Sources.ISourceHostExtension>(),
@@ -1500,10 +1500,10 @@ public partial class App : Application
         {
             var datasets = sp.GetRequiredService<DatasetsViewModel>();
             var loader = sp.GetRequiredService<IDatasetLoaderService>();
-            // Every map's viewport, so a map the user isn't working in still
-            // gets its cells (#1730).
+            // Every map's settled viewport, so a map the user isn't working in
+            // still gets its cells (#1730) while sharing the central settle timer.
             var viewports = sp.GetRequiredService<
-                EncDotNet.S100.Viewer.Services.IMapViewportSet>();
+                EncDotNet.S100.Viewer.Services.ISettledMapViewportSet>();
             return new EncDotNet.S100.Viewer.Services.LazyLoading.ExchangeSetLazyLoadCoordinator(
                 viewports,
                 (entry, ct) => datasets.RequestLoadAsync(entry, ct),
@@ -1589,10 +1589,18 @@ public partial class App : Application
         // visibility: Legend, DEPTHS, AML counts, feedback (split map step 2 §2.6).
         services.AddSingleton<EncDotNet.S100.Viewer.Services.IActiveMap>(sp =>
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapViews>());
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.ISettledMapViewportSet>(sp =>
+            new EncDotNet.S100.Viewer.Services.DebouncedMapViewportSet(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.IMapViewportSet>(),
+                sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.ActiveMapViewportNotifier(
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapViews>()));
         services.AddSingleton<EncDotNet.S100.Viewer.Services.IMapViewportNotifier>(sp =>
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ActiveMapViewportNotifier>());
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.ISettledMapViewportNotifier>(sp =>
+            new EncDotNet.S100.Viewer.Services.DebouncedMapViewportNotifier(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.IMapViewportNotifier>(),
+                sp.GetRequiredService<TimeProvider>()));
 
         // Own-ship symbology: the code-defined VesselPortrayal, drawn through
         // the portrayal renderer under the "ownship" key the own-ship source
@@ -1967,7 +1975,7 @@ public partial class App : Application
         // container is built, since the presentation projection reads it.
         services.AddSingleton(sp => new AmlDisplayService(
             sp.GetRequiredService<EcdisDisplayState>(),
-            sp.GetRequiredService<IMapViewportNotifier>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ISettledMapViewportNotifier>(),
             sp.GetRequiredService<IActiveMap>(),
             UiThread.RunOrPost));
         services.AddSingleton<IAmlClbPresence>(sp => sp.GetRequiredService<AmlDisplayService>());
@@ -2009,7 +2017,7 @@ public partial class App : Application
         });
         services.AddSingleton<IForecastRunRefresher>(sp => new LibraryForecastRunRefresher(sp.GetRequiredService<EncDotNet.S100.Collections.Library.CollectionLibrary>()));
         services.AddSingleton<TimelineMapScope>(sp => new TimelineMapScope(
-            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.IMapViewportNotifier>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ISettledMapViewportNotifier>(),
             sp.GetRequiredService<DatasetsViewModel>()));
         services.AddSingleton<ITimelineMapScope>(sp => sp.GetRequiredService<TimelineMapScope>());
         // Depth basis indicator (#1191) and chart-wide water level adjustment
@@ -2150,10 +2158,9 @@ public partial class App : Application
             var legend = new EncDotNet.S100.Viewer.Services.Legends.LegendService(
                 sp.GetRequiredService<IDatasetLoaderService>(),
                 sp.GetRequiredService<DatasetsViewModel>(),
-                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.IMapViewportNotifier>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ISettledMapViewportNotifier>(),
                 sp.GetRequiredService<IActiveMap>(),
                 settings.SelectedPalette,
-                sp.GetRequiredService<TimeProvider>(),
                 UiThread.PostBackground);
             settings.PaletteChanged += legend.SetPalette;
             // #1408 (D5, D6): the route check's section goes on top while Check
@@ -2232,7 +2239,7 @@ public partial class App : Application
             timeline.AttachTidePredictions(
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Tides.TideStationListService>(),
                 tideStations,
-                sp.GetService<EncDotNet.S100.Viewer.Services.IMapViewportNotifier>());
+                sp.GetService<EncDotNet.S100.Viewer.Services.ISettledMapViewportNotifier>());
             _ = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Tides.TidePredictionTimeService>();
             return timeline;
         });

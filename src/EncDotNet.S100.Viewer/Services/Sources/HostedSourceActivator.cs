@@ -21,16 +21,15 @@ namespace EncDotNet.S100.Viewer.Services.Sources;
 /// </remarks>
 internal sealed class HostedSourceActivator : IDisposable
 {
-    /// <summary>How long the view must settle before the source is told the new area.</summary>
-    public static readonly TimeSpan DefaultDebounce = TimeSpan.FromMilliseconds(300);
+    /// <summary>How long the view must settle before the source is told the new area when given a live viewport set.</summary>
+    public static readonly TimeSpan DefaultDebounce = DebouncedMapViewportSet.DefaultDelay;
 
     private readonly IHostedDatasetProcessor _processor;
     private readonly SourceActivation _activation;
     private readonly IMapViewportSet? _viewports;
-    private readonly TimeSpan _debounce;
+    private readonly ViewportDebouncer<IReadOnlyList<MapViewViewport>>? _debouncer;
     private readonly ILogger _logger;
     private readonly object _lock = new();
-    private CancellationTokenSource? _debounceCts;
     private readonly Func<MapViewId?, bool> _isShownIn;
     private IReadOnlyList<(MapViewId View, GeographicBounds Bounds)> _views = [];
     private bool _started;
@@ -39,22 +38,28 @@ internal sealed class HostedSourceActivator : IDisposable
     /// <summary>Creates an activator and applies the current view at once.</summary>
     /// <param name="processor">The source's processor; the activator doesn't own it.</param>
     /// <param name="activation">When the source runs.</param>
-    /// <param name="viewports">Every map's view, or <see langword="null"/> when there's no map.</param>
+    /// <param name="viewports">Every map's view (settled in production), or <see langword="null"/> when there's no map.</param>
     /// <param name="isShownIn">
     /// Whether a map shows the dataset; asked with <see langword="null"/> when
     /// there's no map at all, meaning shown in any. It's read on the thread
     /// that applies a view, so it must be safe to call from any thread. Call
     /// <see cref="Refresh"/> when its answers change.
     /// </param>
-    /// <param name="debounce">How long the view must settle; <see cref="DefaultDebounce"/> when <see langword="null"/>.</param>
+    /// <param name="debounce">
+    /// How long the view must settle; when <see langword="null"/> and
+    /// <paramref name="viewports"/> is already an <see cref="ISettledMapViewportSet"/>,
+    /// no additional debounce is applied, otherwise <see cref="DefaultDebounce"/> is used.
+    /// </param>
     /// <param name="logger">The logger.</param>
+    /// <param name="timeProvider">Clock for any local debounce timer; defaults to <see cref="TimeProvider.System"/>.</param>
     public HostedSourceActivator(
         IHostedDatasetProcessor processor,
         SourceActivation activation,
         IMapViewportSet? viewports,
         Func<MapViewId?, bool> isShownIn,
         TimeSpan? debounce = null,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(processor);
         ArgumentNullException.ThrowIfNull(activation);
@@ -62,10 +67,18 @@ internal sealed class HostedSourceActivator : IDisposable
         _processor = processor;
         _activation = activation;
         _viewports = viewports;
-        _debounce = debounce ?? DefaultDebounce;
         _logger = logger ?? NullLogger.Instance;
         _isShownIn = isShownIn;
         _views = viewports is null ? [] : ToBounds(viewports.Current);
+
+        var effectiveDebounce = debounce ?? (viewports is ISettledMapViewportSet ? TimeSpan.Zero : DefaultDebounce);
+        if (viewports is not null && effectiveDebounce > TimeSpan.Zero)
+        {
+            _debouncer = new ViewportDebouncer<IReadOnlyList<MapViewViewport>>(
+                effectiveDebounce,
+                timeProvider ?? TimeProvider.System,
+                ApplyViewports);
+        }
 
         if (_viewports is not null)
             _viewports.ViewportsChanged += OnViewportsChanged;
@@ -90,36 +103,29 @@ internal sealed class HostedSourceActivator : IDisposable
 
     private void OnViewportsChanged(object? sender, IReadOnlyList<MapViewViewport> viewports)
     {
-        CancellationTokenSource cts;
         lock (_lock)
         {
             if (_disposed)
                 return;
-            _debounceCts?.Cancel();
-            _debounceCts?.Dispose();
-            _debounceCts = cts = new CancellationTokenSource();
         }
 
+        if (_debouncer is not null)
+            _debouncer.Submit(viewports);
+        else
+            ApplyViewports(viewports);
+    }
+
+    private void ApplyViewports(IReadOnlyList<MapViewViewport> viewports)
+    {
         var bounds = ToBounds(viewports);
-        _ = Task.Delay(_debounce, cts.Token).ContinueWith(
-            t =>
-            {
-                if (t.IsCanceled)
-                    return;
-                lock (_lock)
-                {
-                    // A newer change replaced this one: with no debounce its
-                    // delay had already ended when it was cancelled, and its
-                    // continuation can run after the newer one's.
-                    if (_disposed || !ReferenceEquals(_debounceCts, cts))
-                        return;
-                    _views = bounds;
-                }
-                Apply(updateArea: true);
-            },
-            CancellationToken.None,
-            TaskContinuationOptions.None,
-            TaskScheduler.Default);
+        lock (_lock)
+        {
+            if (_disposed)
+                return;
+            _views = bounds;
+        }
+
+        Apply(updateArea: true);
     }
 
     private void Apply(bool updateArea)
@@ -238,10 +244,8 @@ internal sealed class HostedSourceActivator : IDisposable
             if (_disposed)
                 return;
             _disposed = true;
-            _debounceCts?.Cancel();
-            _debounceCts?.Dispose();
-            _debounceCts = null;
         }
+        _debouncer?.Dispose();
         if (_viewports is not null)
             _viewports.ViewportsChanged -= OnViewportsChanged;
     }

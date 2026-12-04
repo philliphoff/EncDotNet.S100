@@ -83,7 +83,7 @@ internal sealed class LibraryCoverageOverlayController : IDisposable, ILegendSec
     private readonly Action<Action> _marshal;
     private readonly MemoryLayer _layer;
     private bool _disposed;
-    private bool _rebuildPosted;
+    private int _rebuildPosted;
     private MapTap? _lastTap;
 
     public LibraryCoverageOverlayController(
@@ -370,12 +370,11 @@ internal sealed class LibraryCoverageOverlayController : IDisposable, ILegendSec
 
     private void ScheduleRebuild()
     {
-        if (_rebuildPosted)
+        if (Interlocked.Exchange(ref _rebuildPosted, 1) != 0)
             return;
-        _rebuildPosted = true;
         _marshal(() =>
         {
-            _rebuildPosted = false;
+            Volatile.Write(ref _rebuildPosted, 0);
             Rebuild();
         });
     }
