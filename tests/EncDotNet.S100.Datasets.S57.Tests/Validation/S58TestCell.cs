@@ -80,7 +80,7 @@ internal sealed class S58TestCell
         var truncated = new[] { Ptr(11, usage: 3), Ptr(12, usage: 3), Ptr(13, usage: 3), Ptr(14, usage: 3) };
         cell.Area(S57ObjectCode.M_COVR, 2, square, (Catcov, "1"));
         cell.Area(S57ObjectCode.M_NSYS, 2, truncated, Attr("MARSYS", "1"));
-        cell.Area(S57ObjectCode.M_QUAL, 2, truncated, Attr("CATZOC", "2"));
+        cell.Area(S57ObjectCode.M_QUAL, 2, truncated, Attr("CATZOC", "6"));
         cell.Area(S57ObjectCode.LNDARE, 1, truncated);
         cell.Add(S57ObjectCode.COALNE, S57GeometricPrimitive.Line, 2, [Ptr(11)]);
         cell.Add(S57ObjectCode.LNDMRK, S57GeometricPrimitive.Point, 2, [Ptr(21, Rcnm110, orientation: 255)], [Attr("CATLMK", "17"), Attr("CONVIS", "1")]);
