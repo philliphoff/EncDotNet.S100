@@ -1129,6 +1129,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             CellMinimumDisplayScale = cellMinimumDisplayScale,
             CellMaximumDisplayScale = ResolveCellMaximumDisplayScale(_featureIndex.Values),
             CellOptimumDisplayScale = ResolveCellOptimumDisplayScale(_featureIndex.Values),
+            CellOverlapCutoffScale = ResolveCellOverlapCutoffScale(_featureIndex.Values),
             CoverageAreas = coverageAreas,
             DrawnFeatures = new DrawnFeatureInfo(this, drawingPriorities, adjusted),
             PortrayalTimeIntervals = timeIntervals,
@@ -1362,6 +1363,43 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         }
 
         return optimum;
+    }
+
+    /// <summary>
+    /// Resolves how far out a cell with no <c>minimumDisplayScale</c> keeps
+    /// hiding coarser overlapping cells: the larger of its optimum display
+    /// scale (<see cref="ResolveCellOptimumDisplayScale"/>) and its largest
+    /// feature <c>scaleMinimum</c> (S-101 FC §3.1.1). A cell converted from
+    /// S-57 carries the compilation scale as its optimum display scale and
+    /// <c>SCAMIN</c> as <c>scaleMinimum</c> (S-65 Annex B §2.2.6), so this is
+    /// the zoom-out window its S-57 original has (the larger of <c>CSCL</c> and
+    /// the largest <c>SCAMIN</c>); past it, the cell's own detail is gone and
+    /// the coarser cell shows in full.
+    /// </summary>
+    /// <param name="features">The dataset's vector features.</param>
+    /// <returns>
+    /// The cutoff denominator, or <see langword="null"/> when any
+    /// <c>DataCoverage</c> declares a <c>minimumDisplayScale</c> (that window
+    /// is the cutoff) or none declares an <c>optimumDisplayScale</c>.
+    /// </returns>
+    internal static int? ResolveCellOverlapCutoffScale(
+        IReadOnlyCollection<EncDotNet.S100.Pipelines.Vector.Feature> features)
+    {
+        ArgumentNullException.ThrowIfNull(features);
+
+        if (ResolveOutOfBandMinDisplayScale(features) is not null
+            || ResolveCellOptimumDisplayScale(features) is not int cutoff)
+        {
+            return null;
+        }
+
+        foreach (var feature in features)
+        {
+            if (ParseDenominator(feature, "scaleMinimum") is int scaleMinimum && scaleMinimum > cutoff)
+                cutoff = scaleMinimum;
+        }
+
+        return cutoff;
     }
 
     /// <summary>

@@ -75,6 +75,22 @@ public class ChartOverlapSuppressionTests
     }
 
     [Fact]
+    public void Converted_finer_cell_hides_out_to_its_overlap_cutoff()
+    {
+        // A converted cell has no window and keeps drawing, but stops hiding
+        // the coarser cell past its overlap cutoff (its S-57 original's window),
+        // not at its optimum display scale.
+        var harbour = Cell("US5SEAQJ.000", "#0000FF", FineCoverage, FineFill, rank: 12_000, converted: true, overlapCutoff: 50_000);
+        var overview = Cell("US1GLBDD.000", "#FF0000", World, World, rank: 3_500_000, converted: true);
+
+        using var hiding = Render([harbour, overview], ViewportAt(40_000), honorScaleVisibility: true);
+        using var showing = Render([harbour, overview], ViewportAt(80_000), honorScaleVisibility: true);
+
+        Assert.Equal(White, Pixel(hiding, -0.5, -0.25));
+        Assert.Equal(Red, Pixel(showing, -0.5, -0.25));
+    }
+
+    [Fact]
     public void Finer_cell_stops_hiding_once_it_stops_drawing()
     {
         // Past its 50 000 minimum display scale the fine cell draws nothing, so
@@ -277,7 +293,8 @@ public class ChartOverlapSuppressionTests
         (double Lon, double Lat)[]? hole = null,
         bool active = true,
         (double Lon, double Lat)[]? extraCoverage = null,
-        bool converted = false)
+        bool converted = false,
+        int? overlapCutoff = null)
     {
         const string token = "FILL";
         const string featureRef = "1";
@@ -305,6 +322,7 @@ public class ChartOverlapSuppressionTests
             // display scale.
             CellCompilationScale = converted ? null : rank,
             CellOptimumDisplayScale = converted ? rank : null,
+            CellOverlapCutoffScale = overlapCutoff,
             CellMinimumDisplayScale = minimumDisplayScale,
             CoverageAreas = extraCoverage is null
                 ? [new CoverageArea { ExteriorRing = Ring(coverage), InteriorRings = holes }]

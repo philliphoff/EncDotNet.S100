@@ -112,7 +112,9 @@ and the library's `PngS100DatasetRenderer` all go through it.
   Cells are ranked with `CellScaleRanking` from the `VectorPortrayalResult`'s
   compilation, minimum and maximum display scales, and, for a cell with no
   compilation or minimum display scale (an S-101 cell converted from S-57),
-  its `CellOptimumDisplayScale`.
+  its `CellOptimumDisplayScale`. A finer cell hides the coarser one out to its
+  minimum display scale, or, for a converted cell, out to its
+  `CellOverlapCutoffScale`.
 - `ChartComposition.Render(viewport, deviceScale)` draws one view.
   `ChartCompositeOptions.DeviceScale` (or the `deviceScale` argument) makes a
   HiDPI image of the same device-independent view.

@@ -831,7 +831,10 @@ It follows these S-100 Part 9 conventions:
   (S-57 CSCL), otherwise by their zoom-out window, otherwise by
   `CellOptimumDisplayScale` (S-101 `DataCoverage.optimumDisplayScale`), the
   only scale an S-101 cell converted from S-57 declares (S-65 Annex B §2.2.6).
-  `CellSceneStore` keeps that scale with a stored scene (format version 3). A finer cell's cutoff always
+  Such a cell has no zoom-out window, so its cutoff is
+  `CellOverlapCutoffScale`: the larger of its optimum display scale and its
+  largest feature `scaleMinimum`, the window its S-57 original has.
+  `CellSceneStore` keeps both scales with a stored scene (format version 3). A finer cell's cutoff always
   follows its zoom-out window (`OverlapSuppressionCell.CutoffScaleDenominator`).
   The same ranking sets `SubLayerStackItem.SourceScaleDenominator` for paint
   order.

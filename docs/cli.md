@@ -415,7 +415,9 @@ s100 tiles serve --layers-from charts.txt
   cell has none. Between cells of the same minimum display scale, the one with
   the finer maximum display scale ranks finer. A cell with neither, such as an
   S-101 cell converted from S-57 by `s100 s57 convert`, is ranked by its
-  optimum display scale. Cells of the same rank don't hide
+  optimum display scale, and it hides coarser cells as far out as its S-57
+  original would draw: the larger of that scale and its largest
+  `scaleMinimum`. Cells of the same rank don't hide
   each other.
 - **No S-101 updates.** The composite and exchange-set forms don't apply S-101
   update files. To render a cell with its updates, render it on its own.

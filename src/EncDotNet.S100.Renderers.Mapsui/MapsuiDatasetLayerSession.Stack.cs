@@ -106,7 +106,8 @@ public sealed partial class MapsuiDatasetLayerSession
         Entry Entry,
         MapsuiMapDatasetSnapshot Snapshot,
         CoverageLayoutCache CoverageLayout,
-        CellRank? Rank);
+        CellRank? Rank,
+        int? OverlapCutoffScale);
 
     /// <summary>Everything a compose reads, captured under <c>_sync</c>.</summary>
     private sealed record StackInput(
@@ -134,7 +135,7 @@ public sealed partial class MapsuiDatasetLayerSession
         foreach (var snapshot in snapshots)
         {
             var entry = _entries[snapshot.Dataset.Id];
-            entries[snapshot.Dataset.Id] = new StackEntryInfo(entry, snapshot, entry.CoverageLayout, Rank(entry));
+            entries[snapshot.Dataset.Id] = new StackEntryInfo(entry, snapshot, entry.CoverageLayout, Rank(entry), OverlapCutoffScale(entry));
         }
 
         return new StackInput(

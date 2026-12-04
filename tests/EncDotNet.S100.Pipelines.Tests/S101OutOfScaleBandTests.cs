@@ -200,6 +200,38 @@ public class S101OutOfScaleBandTests
         Assert.True(CellScaleRanking.IsFiner(harbour, overview));
     }
 
+    [Fact]
+    public void ResolveCellOverlapCutoffScale_IsTheWindowOfTheS57Original()
+    {
+        // A converted cell's S-57 original stays drawn out to the larger of
+        // CSCL and its largest SCAMIN; the converted cell (optimumDisplayScale
+        // and scaleMinimum, S-65 Annex B §2.2.6) keeps hiding coarser cells as far.
+        Assert.Equal(45000, S101DatasetProcessor.ResolveCellOverlapCutoffScale(
+        [
+            Feature("DataCoverage", 1, ("optimumDisplayScale", "12000")),
+            Feature("SoundingDatum", 2, ("scaleMinimum", "45000")),
+            Feature("Landmark", 3, ("scaleMinimum", "22000")),
+        ]));
+        Assert.Equal(12000, S101DatasetProcessor.ResolveCellOverlapCutoffScale(
+        [
+            Feature("DataCoverage", 1, ("optimumDisplayScale", "12000")),
+            Feature("Landmark", 2, ("scaleMinimum", "8000")),
+        ]));
+    }
+
+    [Fact]
+    public void ResolveCellOverlapCutoffScale_IsNullWithAMinimumDisplayScaleOrNoOptimum()
+    {
+        // A native cell's cutoff is its minimumDisplayScale window.
+        Assert.Null(S101DatasetProcessor.ResolveCellOverlapCutoffScale(
+        [
+            Feature("DataCoverage", 1, ("optimumDisplayScale", "12000"), ("minimumDisplayScale", "22000")),
+            Feature("Landmark", 2, ("scaleMinimum", "45000")),
+        ]));
+        Assert.Null(S101DatasetProcessor.ResolveCellOverlapCutoffScale(
+            [Feature("Landmark", 1, ("scaleMinimum", "45000"))]));
+    }
+
     private sealed class PointGeometry : IFeatureGeometryProvider
     {
         public FeatureGeometry? GetGeometry(string featureReference) => new()

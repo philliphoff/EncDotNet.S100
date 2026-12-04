@@ -1119,7 +1119,12 @@ public sealed class MapsuiDatasetLayerSessionTests
             new StubProcessor(overviewId.Value) { CellOptimumDisplayScale = 3_500_000, CoverageAreas = [coverage] }));
         Assert.True(owner.TryRegister(
             harbourId,
-            new StubProcessor(harbourId.Value) { CellOptimumDisplayScale = 12_000, CoverageAreas = [coverage] }));
+            new StubProcessor(harbourId.Value)
+            {
+                CellOptimumDisplayScale = 12_000,
+                CellOverlapCutoffScale = 45_000,
+                CoverageAreas = [coverage],
+            }));
         session.SetDataset(Dataset(overviewId));
         session.SetDataset(Dataset(harbourId));
         await session.RenderAsync(overviewId, MapPresentationState.Default, TestContext.Current.CancellationToken);
@@ -1127,7 +1132,10 @@ public sealed class MapsuiDatasetLayerSessionTests
 
         var overview = session.GetDataset(overviewId)!;
         var harbour = session.GetDataset(harbourId)!;
-        Assert.NotNull(CoverageClip.Get(Assert.Single(overview.Layers)));
+        // The harbour cell hides the overview out to its overlap cutoff (its
+        // S-57 original's window), not just to its optimum display scale.
+        var clip = Assert.Single(CoverageClip.Get(Assert.Single(overview.Layers))!);
+        Assert.Equal(OverlapSuppression.ContentCutoffResolution(45_000, clip.Coverage), clip.CutoffResolution);
         Assert.Null(CoverageClip.Get(Assert.Single(harbour.Layers)));
         Assert.Null(overview.MinimumDisplayScale);
         Assert.Equal(3_500_000, Assert.Single(overview.StackEntries!).SourceScaleDenominator);

@@ -378,6 +378,7 @@ public sealed class MapsuiDatasetRenderer
             CellCompilationScale = result.CellCompilationScale,
             CellMaximumDisplayScale = result.CellMaximumDisplayScale,
             CellOptimumDisplayScale = result.CellOptimumDisplayScale,
+            CellOverlapCutoffScale = result.CellOverlapCutoffScale,
             CoverageGeometry = ToMercatorCoverage(result.CoverageAreas),
             SceneLayers = sceneLayers is { Count: > 0 } && sceneLayers.Count == layers.Count ? sceneLayers : null,
             ReusedStoredLayers = reused,
@@ -504,6 +505,7 @@ public sealed class MapsuiDatasetRenderer
             CellCompilationScale = stored.CellCompilationScale,
             CellMaximumDisplayScale = stored.CellMaximumDisplayScale,
             CellOptimumDisplayScale = stored.CellOptimumDisplayScale,
+            CellOverlapCutoffScale = stored.CellOverlapCutoffScale,
             CoverageGeometry = stored.CoverageGeometry,
         };
     }

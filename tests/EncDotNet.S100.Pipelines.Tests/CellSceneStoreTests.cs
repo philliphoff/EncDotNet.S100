@@ -80,6 +80,7 @@ public sealed class CellSceneStoreTests
             CellCompilationScale = null,
             CellMaximumDisplayScale = 12000,
             CellOptimumDisplayScale = 22000,
+            CellOverlapCutoffScale = 45000,
             CoverageGeometry = new GeometryFactory().CreatePolygon(
                 [new Coordinate(0, 0), new Coordinate(0, 1), new Coordinate(1, 1), new Coordinate(0, 0)]),
             Layers =
@@ -113,6 +114,7 @@ public sealed class CellSceneStoreTests
         Assert.Null(read.CellCompilationScale);
         Assert.Equal(12000, read.CellMaximumDisplayScale);
         Assert.Equal(22000, read.CellOptimumDisplayScale);
+        Assert.Equal(45000, read.CellOverlapCutoffScale);
         Assert.True(stored.CoverageGeometry.EqualsExact(read.CoverageGeometry));
         var layer = Assert.Single(read.Layers);
         Assert.Equal(0.5, layer.Opacity);

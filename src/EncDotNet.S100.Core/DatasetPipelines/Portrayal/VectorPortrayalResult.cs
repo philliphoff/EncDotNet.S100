@@ -216,6 +216,19 @@ public sealed class VectorPortrayalResult
     public int? CellOptimumDisplayScale { get; init; }
 
     /// <summary>
+    /// The coarsest scale denominator at which the cell still hides coarser
+    /// overlapping cells, for a cell with no <see cref="CellMinimumDisplayScale"/>
+    /// (whose cutoff is that window). An S-101 cell converted from S-57 has no
+    /// window and keeps drawing at every scale, so it sets this to the larger
+    /// of its optimum display scale and its largest feature <c>scaleMinimum</c>:
+    /// the window its S-57 original has (S-65 Annex B §2.2.6). Past it the
+    /// cell's own detail is gone, and the coarser cell shows in full. Null
+    /// falls back to the cell's rank scale (see <c>OverlapSuppressionCell</c>).
+    /// It never hides the cell itself.
+    /// </summary>
+    public int? CellOverlapCutoffScale { get; init; }
+
+    /// <summary>
     /// The cell's declared data-coverage polygons in EPSG:4326 (lat/lon),
     /// resolved from its <c>DataCoverage</c> surface features (S-101 FC §3.1.1;
     /// the S-57 <c>M_COVR</c> meta-object translated to <c>DataCoverage</c>).

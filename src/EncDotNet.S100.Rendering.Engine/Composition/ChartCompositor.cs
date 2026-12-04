@@ -355,7 +355,9 @@ public sealed class ChartCompositor
     /// compilation scale, falling back to the minimum display scale and then the
     /// optimum display scale (an S-101 cell converted from S-57); a finer
     /// coverage hides the coarser cell only while the finer cell draws, up to
-    /// its minimum display scale. Cells without a ranking scale or a usable
+    /// its minimum display scale (for a converted cell, which has none, its
+    /// <see cref="VectorPortrayalResult.CellOverlapCutoffScale"/>). Cells
+    /// without a ranking scale or a usable
     /// coverage take no part.
     /// </summary>
     private static Dictionary<string, CellOverlap[]> CollectFinerCoverages(
@@ -375,7 +377,7 @@ public sealed class ChartCompositor
             cells.Add((
                 vector.SourceDatasetId,
                 new OverlapSuppressionCell { Layers = [], Coverage = footprint, Rank = rank },
-                vector.CellMinimumDisplayScale ?? rank.Scale));
+                vector.CellMinimumDisplayScale ?? vector.CellOverlapCutoffScale ?? rank.Scale));
         }
 
         var byCoverage = new Dictionary<Geometry, (OverlapSuppressionCell Cell, double Cutoff)>(ReferenceEqualityComparer.Instance);

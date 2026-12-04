@@ -12,7 +12,8 @@ month. For package versions and release assets, see
   display scale (S-65 Annex B §2.2.6), so it had no rank against overlapping
   cells. `CellScaleRanking` now falls back to the optimum display scale, so a
   converted harbour cell hides a converted overview under it in SoundCharts,
-  `s100 render` and `s100 tiles`, its land no longer masks the harbour's water
+  `s100 render` and `s100 tiles`, as far out as its S-57 original would draw
+  (the larger of that scale and its largest `scaleMinimum`), its land no longer masks the harbour's water
   in route checks and `sample`, and lazy loading defers the covered overview.
 
 - **S-57 masking carried into S-101.** `S57ToS101Translator` now fills the

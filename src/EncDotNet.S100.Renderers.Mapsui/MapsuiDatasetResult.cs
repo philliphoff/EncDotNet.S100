@@ -89,6 +89,13 @@ public sealed class MapsuiDatasetResult
     public int? CellOptimumDisplayScale { get; init; }
 
     /// <summary>
+    /// How far out (scale denominator) a cell with no
+    /// <see cref="CellMinimumDisplayScale"/> keeps hiding coarser overlapping
+    /// cells. Mirrors <c>VectorPortrayalResult.CellOverlapCutoffScale</c>.
+    /// </summary>
+    public int? CellOverlapCutoffScale { get; init; }
+
+    /// <summary>
     /// The rendered cell's declared data-coverage footprint in EPSG:3857
     /// (Web Mercator), projected from the processor's EPSG:4326
     /// <c>DataCoverage</c> polygons (S-101 FC §3.1.1; S-57 <c>M_COVR</c>). The

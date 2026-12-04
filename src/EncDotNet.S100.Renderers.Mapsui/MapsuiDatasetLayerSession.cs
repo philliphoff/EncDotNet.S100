@@ -1944,7 +1944,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
                 Layers = layers,
                 Coverage = drawing ? info.Snapshot.CoverageGeometry : null,
                 Rank = drawing ? info.Rank : null,
-                CutoffScaleDenominator = drawing ? info.Snapshot.MinimumDisplayScale : null,
+                CutoffScaleDenominator = drawing ? info.OverlapCutoffScale : null,
             });
         }
 
@@ -2673,6 +2673,12 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             entry.MaximumDisplayScale ?? entry.CellMaximumDisplayScale,
             entry.CellOptimumDisplayScale);
 
+    // How far out the cell keeps hiding coarser overlaps: its zoom-out window,
+    // otherwise (a cell converted from S-57, which has none) the window its
+    // S-57 original has; null falls back to the rank's scale.
+    private static int? OverlapCutoffScale(Entry entry) =>
+        EffectiveMinimumDisplayScale(entry) ?? entry.CellOverlapCutoffScale;
+
     private void OnAuthorityChanged()
     {
         lock (_sync)
@@ -2959,6 +2965,8 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
 
         public int? CellOptimumDisplayScale { get; set; }
 
+        public int? CellOverlapCutoffScale { get; set; }
+
         public int? MaximumDisplayScale { get; set; }
 
         public double? ContentMaxVisibleResolution { get; set; }
@@ -2993,6 +3001,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             CellCompilationScale = result.CellCompilationScale;
             CellMaximumDisplayScale = result.CellMaximumDisplayScale;
             CellOptimumDisplayScale = result.CellOptimumDisplayScale;
+            CellOverlapCutoffScale = result.CellOverlapCutoffScale;
             DrawnFeatures = result.DrawnFeatures;
         }
 
@@ -3022,6 +3031,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             CellCompilationScale = null;
             CellMaximumDisplayScale = null;
             CellOptimumDisplayScale = null;
+            CellOverlapCutoffScale = null;
             ContentMaxVisibleResolution = null;
             DrawnFeatures = null;
         }
@@ -3038,6 +3048,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             CellCompilationScale,
             CellMaximumDisplayScale,
             CellOptimumDisplayScale,
+            CellOverlapCutoffScale,
             ContentMaxVisibleResolution,
             DrawnFeatures,
             RenderedTime);
@@ -3055,6 +3066,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             CellCompilationScale = state.CellCompilationScale;
             CellMaximumDisplayScale = state.CellMaximumDisplayScale;
             CellOptimumDisplayScale = state.CellOptimumDisplayScale;
+            CellOverlapCutoffScale = state.CellOverlapCutoffScale;
             ContentMaxVisibleResolution = state.ContentMaxVisibleResolution;
             DrawnFeatures = state.DrawnFeatures;
             RenderedTime = state.RenderedTime;
@@ -3073,6 +3085,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         int? CellCompilationScale,
         int? CellMaximumDisplayScale,
         int? CellOptimumDisplayScale,
+        int? CellOverlapCutoffScale,
         double? ContentMaxVisibleResolution,
         IDrawnFeatureInfoSource? DrawnFeatures,
         DateTime? RenderedTime);
