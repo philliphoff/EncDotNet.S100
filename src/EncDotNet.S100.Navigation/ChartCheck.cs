@@ -79,7 +79,7 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
     private const double MinimumCrossingMeters = 1.0;
 
     private readonly object _gate = new();
-    private (RouteCheckSources Sources, ChartRun Run, IReadOnlyList<PassageLeg> Legs, RouteCheckSettings Settings, IReadOnlyList<RouteFinding> Findings, ChartCheckResult Result)? _last;
+    private (RouteCheckSources Sources, ChartRun Run, IReadOnlyList<PassageLeg> Legs, double? SafetyHeight, RouteCheckSettings Settings, IReadOnlyList<RouteFinding> Findings, ChartCheckResult Result)? _last;
 
     /// <inheritdoc/>
     public string Name => CheckName;
@@ -108,6 +108,7 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
                 && last.Settings.TrackClearance == settings.TrackClearance
                 && last.Settings.NearbyDistance == settings.NearbyDistance
                 && last.Settings.BerthRadius == settings.BerthRadius
+                && last.SafetyHeight == context.Plan.SafetyHeightMeters
                 && PassageLegs.Same(last.Legs, context.Plan.Legs))
             {
                 reuse = (last.Findings, last.Result);
@@ -119,7 +120,7 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
             swept = Sweep(run, context.Plan, settings, cancellationToken);
             lock (_gate)
             {
-                _last = (context.Sources, run, context.Plan.Legs.ToArray(), settings, swept.Findings, swept.Result);
+                _last = (context.Sources, run, context.Plan.Legs.ToArray(), context.Plan.SafetyHeightMeters, settings, swept.Findings, swept.Result);
             }
         }
 
@@ -162,7 +163,7 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
             var depths = settings is { SafetyContour: { } contour, SafetyDepth: { } safety }
                 ? new LegDepths(contour.TotalMetres, safety.TotalMetres, leg.KeelMetres)
                 : null;
-            var sweep = new LegSweep(run, i, leg, settings, depths, offset, findings, dangers, hazards, cancellationToken);
+            var sweep = new LegSweep(run, i, leg, settings, plan.SafetyHeightMeters, depths, offset, findings, dangers, hazards, cancellationToken);
             sweep.Run();
             corridors.Add(sweep.Corridor);
             offset = sweep.EndDistance;
@@ -212,6 +213,7 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
         private List<RouteChartCell> _cells = [];
         private Dictionary<RouteChartCell, int> _cellIndex = new(ReferenceEqualityComparer.Instance);
         private readonly RouteChartQuery _query;
+        private readonly double? _safetyHeight;
         private readonly HazardList _hazards;
         private readonly double _nearby;
         private readonly double _trackClearance;
@@ -219,8 +221,9 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
         private IReadOnlyList<int>?[] _portBands = [];
         private IReadOnlyList<int>?[] _starboardBands = [];
 
-        public LegSweep(ChartRun run, int legIndex, PassageLeg leg, RouteCheckSettings settings, LegDepths? depths, double offset, FindingList findings, DangerList dangers, HazardList hazards, CancellationToken cancellationToken)
+        public LegSweep(ChartRun run, int legIndex, PassageLeg leg, RouteCheckSettings settings, double? safetyHeight, LegDepths? depths, double offset, FindingList findings, DangerList dangers, HazardList hazards, CancellationToken cancellationToken)
         {
+            _safetyHeight = safetyHeight;
             _hazards = hazards;
             _nearby = settings.NearbyMeters(run.Options.DangerNearbyMeters);
             _trackClearance = settings.TrackClearanceMeters;
@@ -231,7 +234,7 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
             _findings = findings;
             _dangers = dangers;
             _cancellationToken = cancellationToken;
-            _query = new RouteChartQuery(settings.SafetyContour?.TotalMetres, settings.SafetyDepth?.TotalMetres);
+            _query = new RouteChartQuery(settings.SafetyContour?.TotalMetres, settings.SafetyDepth?.TotalMetres, safetyHeight);
             _port = settings.PortMeters(leg, run.DefaultHalfWidthMeters);
             _starboard = settings.StarboardMeters(leg, run.DefaultHalfWidthMeters);
             (_stations, _spacing) = BuildStations(leg, offset, run.Options);

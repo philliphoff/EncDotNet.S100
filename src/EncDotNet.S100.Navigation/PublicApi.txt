@@ -254,7 +254,9 @@ namespace EncDotNet.S100.Navigation
         public required EncDotNet.S100.Navigation.RouteHazardClass HazardClass { get; init; }
         public EncDotNet.S100.Quantities.Length Offset { get; init; }
         public required EncDotNet.S100.Navigation.RouteFindingPosition Position { get; init; }
+        public EncDotNet.S100.Quantities.Length? SafetyHeight { get; init; }
         public EncDotNet.S100.Navigation.RouteFindingSide Side { get; init; }
+        public EncDotNet.S100.Quantities.Length? VerticalClearance { get; init; }
     }
     public interface IChartedDepthSource
     {
@@ -568,8 +570,10 @@ namespace EncDotNet.S100.Navigation
     public sealed class PassagePlan
     {
         public PassagePlan(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.PassageLeg> legs, System.DateTimeOffset? departure = default) { }
+        public EncDotNet.S100.Quantities.Length? AirDraft { get; init; }
         public System.DateTimeOffset? Departure { get; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.PassageLeg> Legs { get; }
+        public EncDotNet.S100.Quantities.Length? RequiredAirGap { get; init; }
         public EncDotNet.S100.Navigation.WeatherLimits? VesselLimits { get; init; }
         public System.DateTimeOffset EffectiveDeparture(EncDotNet.S100.Navigation.RouteCheckSettings settings) { }
         public EncDotNet.S100.Navigation.PassagePlan WithDeparture(System.DateTimeOffset? departure) { }
@@ -775,6 +779,7 @@ namespace EncDotNet.S100.Navigation
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Points { get; init; }
         public int? ShorelineConstructionCategory { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces { get; init; }
+        public double? VerticalClearanceMeters { get; init; }
         public int? WaterLevelEffect { get; init; }
     }
     public enum RouteChartFeatureKind
@@ -790,9 +795,10 @@ namespace EncDotNet.S100.Navigation
     }
     public sealed class RouteChartQuery : System.IEquatable<EncDotNet.S100.Navigation.RouteChartQuery>
     {
-        public RouteChartQuery(double? SafetyContourMeters = default, double? SafetyDepthMeters = default) { }
+        public RouteChartQuery(double? SafetyContourMeters = default, double? SafetyDepthMeters = default, double? SafetyHeightMeters = default) { }
         public double? SafetyContourMeters { get; init; }
         public double? SafetyDepthMeters { get; init; }
+        public double? SafetyHeightMeters { get; init; }
         public static EncDotNet.S100.Navigation.RouteChartQuery Default { get; }
     }
     public sealed class RouteCheckContext
@@ -1204,6 +1210,7 @@ namespace EncDotNet.S100.Navigation
         protected virtual string NoCurrentCoverage { get; }
         protected virtual string NoDepthSource { get; }
         protected virtual string NoValue { get; }
+        protected virtual string NoVerticalClearance { get; }
         protected virtual string NoWaterLevelCoverage { get; }
         protected virtual string NoWeatherCoverageFormat { get; }
         protected virtual string NotAForecast { get; }
@@ -1240,6 +1247,7 @@ namespace EncDotNet.S100.Navigation
         protected virtual string ValidityOpen { get; }
         protected virtual string ValidityRangeFormat { get; }
         protected virtual string ValidityUntilFormat { get; }
+        protected virtual string VerticalClearanceFormat { get; }
         protected virtual string WarningCancelledFormat { get; }
         protected virtual string WarningCancelledStatus { get; }
         protected virtual string WarningCrossesLineFormat { get; }

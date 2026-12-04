@@ -439,7 +439,8 @@ public static partial class S58Rules
 
     /// <summary>
     /// The per-cell rules that are about one file's own DSID and so are run on
-    /// each update file on its own: 531, 533, 534, 539, 1522b and 555b.
+    /// each update file on its own: 531, 533, 534, 539, 1522b and 555b, and the
+    /// checks on its update records, 36a and 36b.
     /// </summary>
     public static ValidationRuleSet<S57Document> UpdateFileRules
         => LazyInitializer.EnsureInitialized(ref _updateFileRules, () => new ValidationRuleSet<S57Document>(
@@ -450,6 +451,8 @@ public static partial class S58Rules
             ApplicationProfile,
             UpdateApplicationDateOnUpdate,
             UpdateFileDataOrder,
+            DeleteHoldsNoFields,
+            InsertOrModifyHoldsFields,
         ]));
 
     private static ValidationRuleSet<S57Document>? _updateFileRules;
@@ -484,6 +487,21 @@ public static partial class S58Rules
             });
         }
 
+        foreach (var file in exchangeSet.Files.Where(f => f.UpdateNumber is not null && f.Document is not null))
+        {
+            if (file.ReadContent() is not { } content) continue;
+            S58EncodedFile encoded;
+            try
+            {
+                encoded = S58EncodedFile.Read(file.Name, file.UpdateNumber is not 0, content);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                continue;
+            }
+            Add(EncodingRules.Run(encoded, context), EncodingRules.Rules.Select(r => r.RuleId));
+        }
+
         foreach (var cell in exchangeSet.Cells)
         {
             foreach (var update in cell.Updates)
@@ -495,6 +513,7 @@ public static partial class S58Rules
                 }
             }
             if (cell.Base?.Document is not { } baseDocument) continue;
+            WalkUpdates(baseDocument, cell.Updates, context, Add);
             var updates = cell.Updates.Select(u => u.Document).OfType<S57Document>().ToArray();
             var applied = updates.Length == 0 ? baseDocument : S57UpdateApplicator.Apply(baseDocument, updates, out _);
             // The applied cell carries its last update's DSID; name the base file.
@@ -508,6 +527,23 @@ public static partial class S58Rules
         {
             findings.AddRange(report.Findings);
             rules.UnionWith(ruleIds);
+        }
+    }
+
+    // Runs UpdateStepRules on each update with the cell as the updates before
+    // it left it. The walk stops at the first update that can't be applied.
+    private static void WalkUpdates(
+        S57Document baseDocument, IReadOnlyList<S58ExchangeSetFile> updates, ValidationContext? context, Action<ValidationReport, IEnumerable<string>> add)
+    {
+        var cell = baseDocument;
+        foreach (var update in updates.OrderBy(u => u.UpdateNumber))
+        {
+            if (update.Document is not { } document) break;
+            var report = UpdateStepRules.Run(new S58UpdateStep(cell, document, update.Name), context);
+            add(report, UpdateStepRules.Rules.Select(r => r.RuleId));
+            var next = S57UpdateApplicator.Apply(cell, [document], out var applied);
+            if (applied.AppliedThroughUpdateNumber == applied.BaseUpdateNumber || !applied.Success) break;
+            cell = next;
         }
     }
 

@@ -328,7 +328,7 @@ leg's limits with one half-width.
 | `route_check.aid_to_navigation` | Check | An aid to navigation whose portrayal raises `NavHazard`, inside the limits (Info in the near band) |
 | `route_check.structure_on_track` | MustReview | A structure that raises `NavHazard` within `RouteCheckSettings.TrackClearance` (default 30 m) of the track line |
 | `route_check.structure_in_corridor` | Check | Such a structure elsewhere inside the limits (Info in the near band) |
-| `route_check.overhead_on_route` | Check | A bridge, span, overhead cable or pipeline, or conveyor inside the limits (Info in the near band) |
+| `route_check.overhead_on_route` | Check | A bridge, span, overhead cable or pipeline, or conveyor inside the limits (Info in the near band). MustReview for a span whose charted clearance (`HazardDetails.VerticalClearance`) is at or below `PassagePlan.AirDraft` + `RequiredAirGap` |
 | `route_check.crosses_safety_contour` | MustReview | The track crosses depth, dredged or drying areas shallower than the safety contour, or another feature that raises the `SafetyContour` alert |
 | `route_check.safety_contour_in_corridor` | Check | Such areas reach inside the limits, but the track doesn't cross them |
 | `route_check.berth_structures` | Info | Structures that raise `SafetyContour` (except a breakwater or other non-berth structure the track line cuts) within `RouteCheckSettings.BerthRadius` (default 100 m) of the departure or arrival, one finding per end |

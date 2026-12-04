@@ -148,6 +148,12 @@ internal sealed class RoutePassageDocument
     /// <inheritdoc cref="RoutePassage.RequiredUkcMeters"/>
     public double? RequiredUkcMeters { get; set; }
 
+    /// <inheritdoc cref="RoutePassage.AirDraftMeters"/>
+    public double? AirDraftMeters { get; set; }
+
+    /// <inheritdoc cref="RoutePassage.RequiredAirGapMeters"/>
+    public double? RequiredAirGapMeters { get; set; }
+
     /// <inheritdoc cref="RoutePassage.PortCrossTrackMeters"/>
     public double? PortCrossTrackMeters { get; set; }
 

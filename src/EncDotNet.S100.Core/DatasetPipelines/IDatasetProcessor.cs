@@ -333,6 +333,14 @@ public sealed class FeatureInfo
     public S100GeometryType Geometry { get; init; }
 
     /// <summary>
+    /// The catalogue edition that drew the feature, for a product bundled at
+    /// more than one edition, and what converting the chart to it changed;
+    /// <see langword="null"/> for any other product (design note
+    /// <c>catalogue-versions-ux.md</c> D10).
+    /// </summary>
+    public FeatureEditionInfo? Edition { get; init; }
+
+    /// <summary>
     /// xlink-style references this feature points to (e.g. S-125
     /// information bindings, S-421 route topology). Each reference's
     /// <see cref="FeatureReference.TargetRef"/> resolves against the
@@ -449,3 +457,28 @@ public sealed class FeatureReference
     /// </summary>
     public string TargetDisplayName => TargetName ?? TargetRef;
 }
+
+/// <summary>
+/// The catalogue edition that drew a picked feature, and what converting the
+/// chart to it changed (design note <c>catalogue-versions-ux.md</c> D10).
+/// </summary>
+/// <param name="DrawnWith">The edition of the catalogues that drew it, e.g. S-101 2.1.0.</param>
+/// <param name="ChartEdition">
+/// The edition the chart was made for when it differs from
+/// <paramref name="DrawnWith"/>, e.g. 2.0.0; <see langword="null"/> when they
+/// match or the chart declares none.
+/// </param>
+/// <param name="ConvertedFromType">
+/// The feature type code the chart encodes when conversion gave the feature
+/// another type, e.g. <c>SweptArea</c> drawn as <c>HighConfidenceDepthArea</c>
+/// (S-101 FC 2.1.0); <see langword="null"/> otherwise.
+/// </param>
+/// <param name="ConvertedFromTypeName">
+/// That type's name in the chart's edition, e.g. "Swept Area", or
+/// <see langword="null"/> when that edition's catalogue isn't bundled.
+/// </param>
+public sealed record FeatureEditionInfo(
+    SpecVersion DrawnWith,
+    SpecVersion? ChartEdition = null,
+    string? ConvertedFromType = null,
+    string? ConvertedFromTypeName = null);

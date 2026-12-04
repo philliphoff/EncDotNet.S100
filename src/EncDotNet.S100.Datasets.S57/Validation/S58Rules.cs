@@ -23,8 +23,12 @@ namespace EncDotNet.S100.Datasets.S57.Validation;
 /// <para>
 /// The pack covers check 2000 (§3.5), most §3.1, §3.2 and §3.4 Critical
 /// checks, most §3.1 and §3.2 Error checks and the §3.4 Error checks on
-/// S-57 UOC §2 to §15. The rest of S-58 comes in later
-/// slices; see <c>docs/design/enc-validation-checks.md</c>.
+/// S-57 UOC §2 to §15. The checks on update instructions and on the ISO
+/// 8211 encoding are in <see cref="UpdateStepRules"/>,
+/// <see cref="UpdateFileRules"/> and <see cref="EncodingRules"/>, and the
+/// §3.3 checks in <see cref="ExchangeSetRules"/>; <see cref="ValidateExchangeSet(S58ExchangeSet, ValidationContext?)"/>
+/// runs them all. The rest of S-58 comes in later slices; see
+/// <c>docs/design/enc-validation-checks.md</c>.
 /// </para>
 /// </remarks>
 public static partial class S58Rules
