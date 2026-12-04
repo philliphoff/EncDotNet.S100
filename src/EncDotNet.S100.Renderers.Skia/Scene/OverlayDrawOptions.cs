@@ -67,6 +67,15 @@ public sealed class OverlayDrawOptions
     public float DeviceScale { get; init; } = 1f;
 
     /// <summary>
+    /// Optional pixel-space rectangle restricting where solid and pattern area
+    /// fills are shaded (e.g. a tile's stored core+apron crop inside a larger
+    /// guttered raster). Strokes and outlines are not clipped to this box so
+    /// seam joins and caps remain identical to an unclipped guttered raster.
+    /// When <see langword="null"/>, fills span the canvas clip bounds.
+    /// </summary>
+    public SKRect? FillClipBounds { get; init; }
+
+    /// <summary>
     /// Whether point symbols may be drawn from the render-thread symbol-sprite
     /// atlas (a once-rasterised <see cref="SkiaSharp.SKImage"/> blit) instead of
     /// replaying their vector <see cref="SkiaSharp.SKPicture"/> every frame

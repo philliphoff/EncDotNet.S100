@@ -837,6 +837,10 @@ public static partial class S100VectorTileRenderer
         var gutterWorld = gutterPx * (maxX - minX) / corePx;
         var rasterPx = corePx + 2 * gutterPx;
 
+        var cropOffset = gutterPx - ApronPx;
+        var tilePx = TilePixelSize(deviceScale);
+        var fillClip = new SKRect(cropOffset, cropOffset, cropOffset + tilePx, cropOffset + tilePx);
+
         using var raster = new SKBitmap(rasterPx, rasterPx, SKColorType.Rgba8888, SKAlphaType.Premul);
         using (var canvas = new SKCanvas(raster))
         {
@@ -844,11 +848,12 @@ public static partial class S100VectorTileRenderer
             DrawPlan(
                 canvas, plan.Layers, plan.Clips, ChartClassDenominator(plan, key),
                 minX - gutterWorld, minY - gutterWorld, maxX + gutterWorld, maxY + gutterWorld,
-                rasterPx, rasterPx, gutterPx, TileGrid.ResolutionForBand(key.Band), adjacentWorlds: true);
+                rasterPx, rasterPx, gutterPx, TileGrid.ResolutionForBand(key.Band), adjacentWorlds: true,
+                fillClip);
             canvas.Flush();
         }
 
-        return CropStored(raster, gutterPx - ApronPx, gutterPx - ApronPx, TilePixelSize(deviceScale));
+        return CropStored(raster, cropOffset, cropOffset, tilePx);
     }
 
     private static bool TryRasterizeChartMetatile(
@@ -931,6 +936,11 @@ public static partial class S100VectorTileRenderer
         var clips = union.Values.Select(static v => v.Clips.ToArray()).ToArray();
 
         var rasterStart = Stopwatch.GetTimestamp();
+        var cropOffset = gutterPx - ApronPx;
+        var keptWidthPx = spanX * corePx + 2 * ApronPx;
+        var keptHeightPx = spanY * corePx + 2 * ApronPx;
+        var fillClip = new SKRect(cropOffset, cropOffset, cropOffset + keptWidthPx, cropOffset + keptHeightPx);
+
         using var raster = new SKBitmap(widthPx, heightPx, SKColorType.Rgba8888, SKAlphaType.Premul);
         using (var canvas = new SKCanvas(raster))
         {
@@ -938,15 +948,16 @@ public static partial class S100VectorTileRenderer
             DrawPlan(
                 canvas, layers, clips, denominator!.Value,
                 fullMinX, fullMinY, fullMaxX, fullMaxY,
-                widthPx, heightPx, gutterPx, TileGrid.ResolutionForBand(band), adjacentWorlds: false);
+                widthPx, heightPx, gutterPx, TileGrid.ResolutionForBand(band), adjacentWorlds: false,
+                fillClip);
             canvas.Flush();
         }
 
         S100Diag.Telemetry.MetatileRasterizeDuration.Record(Stopwatch.GetElapsedTime(rasterStart).TotalMilliseconds);
         foreach (var key in keys)
         {
-            var left = gutterPx - ApronPx + (key.X - xMin) * corePx;
-            var top = gutterPx - ApronPx + (key.Y - yMin) * corePx;
+            var left = cropOffset + (key.X - xMin) * corePx;
+            var top = cropOffset + (key.Y - yMin) * corePx;
             using var bitmap = CropStored(raster, left, top, tilePx);
             result.Add(key, SKImage.FromBitmap(bitmap));
         }
@@ -967,7 +978,8 @@ public static partial class S100VectorTileRenderer
     private static void DrawPlan(
         SKCanvas canvas, IReadOnlyList<ChartLayerState> layers, IReadOnlyList<SlotClip[]> clips, double classDenominator,
         double fullMinX, double fullMinY, double fullMaxX, double fullMaxY,
-        int widthPx, int heightPx, int gutterPx, double bandResolution, bool adjacentWorlds)
+        int widthPx, int heightPx, int gutterPx, double bandResolution, bool adjacentWorlds,
+        SKRect? fillClipBounds = null)
     {
         var (minLon, minLat) = WebMercator.ToLonLat(fullMinX, fullMinY, clampLatitude: false);
         var (maxLon, maxLat) = WebMercator.ToLonLat(fullMaxX, fullMaxY, clampLatitude: false);
@@ -977,6 +989,9 @@ public static partial class S100VectorTileRenderer
             HonorScaleVisibility = true,
             EnableSeamWrap = false,
         };
+        var drawOptions = fillClipBounds is { } fillClip
+            ? new OverlayDrawOptions { FillClipBounds = fillClip }
+            : null;
 
         // World to raster pixels, for the clip paths.
         var clipView = new ViewState(
@@ -1029,7 +1044,10 @@ public static partial class S100VectorTileRenderer
 
                 if (ops.Count > 0)
                 {
-                    renderer.RenderOnto(canvas, new VectorScene(ops), viewport);
+                    if (drawOptions is not null)
+                        renderer.RenderOnto(canvas, new VectorScene(ops), viewport, drawOptions);
+                    else
+                        renderer.RenderOnto(canvas, new VectorScene(ops), viewport);
                 }
 
                 if (hasAdjacent)

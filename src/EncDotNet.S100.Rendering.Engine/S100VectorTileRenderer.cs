@@ -3945,19 +3945,27 @@ public static partial class S100VectorTileRenderer
             EnableSeamWrap = false,
         };
 
-        using var raster = renderer.Render(tileScene, viewport);
-        if (baseIndex is not null)
+        var cropOffset = gutterPx - ApronPx;
+        var fillClip = new SKRect(cropOffset, cropOffset, cropOffset + px, cropOffset + px);
+        var drawOptions = new OverlayDrawOptions { FillClipBounds = fillClip };
+
+        using var raster = new SKBitmap(rasterPx, rasterPx, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using (var canvas = new SKCanvas(raster))
         {
-            using var canvas = new SKCanvas(raster);
-            DrawAdjacentWorldOps(
-                renderer, canvas, rasterPx, baseIndex, viewport, gutterPx,
-                TileGrid.ResolutionForBand(key.Band), fullMinX, fullMinY, fullMaxX, fullMaxY);
+            canvas.Clear(SKColors.Transparent);
+            renderer.RenderOnto(canvas, tileScene, viewport, drawOptions);
+            if (baseIndex is not null)
+            {
+                DrawAdjacentWorldOps(
+                    renderer, canvas, rasterPx, baseIndex, viewport, gutterPx,
+                    TileGrid.ResolutionForBand(key.Band), fullMinX, fullMinY, fullMaxX, fullMaxY);
+            }
             canvas.Flush();
         }
 
         // Keep the core plus the apron: a plain crop, so every stored pixel is
         // the guttered raster's own.
-        return CropStored(raster, gutterPx - ApronPx, gutterPx - ApronPx, px);
+        return CropStored(raster, cropOffset, cropOffset, px);
     }
 
     /// <summary>
@@ -3974,7 +3982,9 @@ public static partial class S100VectorTileRenderer
                 $"Could not crop a {size} px tile at ({left}, {top}) from a {raster.Width}×{raster.Height} raster.");
         }
 
-        return subset.Copy();
+        var copied = subset.Copy();
+        copied.SetImmutable();
+        return copied;
     }
 
     /// <summary>
@@ -4223,7 +4233,20 @@ public static partial class S100VectorTileRenderer
         };
 
         var rasterStart = Stopwatch.GetTimestamp();
-        using var bitmap = renderer.Render(scopedScene, viewport);
+        var cropOffset = gutterPx - ApronPx;
+        var keptWidthPx = spanX * corePx + 2 * ApronPx;
+        var keptHeightPx = spanY * corePx + 2 * ApronPx;
+        var drawOptions = new OverlayDrawOptions
+        {
+            FillClipBounds = new SKRect(cropOffset, cropOffset, cropOffset + keptWidthPx, cropOffset + keptHeightPx),
+        };
+        using var bitmap = new SKBitmap(widthPx, heightPx, SKColorType.Rgba8888, SKAlphaType.Premul);
+        using (var canvas = new SKCanvas(bitmap))
+        {
+            canvas.Clear(SKColors.Transparent);
+            renderer.RenderOnto(canvas, scopedScene, viewport, drawOptions);
+            canvas.Flush();
+        }
 
         S100Diag.Telemetry.MetatileRasterizeDuration.Record(
             Stopwatch.GetElapsedTime(rasterStart).TotalMilliseconds);
@@ -4236,8 +4259,8 @@ public static partial class S100VectorTileRenderer
             {
                 // Each tile keeps its core plus the apron, cut from the block
                 // at the same pixels a single-tile raster would hold.
-                var left = gutterPx - ApronPx + (key.X - xMin) * corePx;
-                var top = gutterPx - ApronPx + (key.Y - yMin) * corePx;
+                var left = cropOffset + (key.X - xMin) * corePx;
+                var top = cropOffset + (key.Y - yMin) * corePx;
                 var subset = new SKBitmap();
                 if (!bitmap.ExtractSubset(
                         subset, SKRectI.Create(left, top, tilePx, tilePx)))
@@ -4250,6 +4273,7 @@ public static partial class S100VectorTileRenderer
                 using (subset)
                 using (var copy = subset.Copy())
                 {
+                    copy.SetImmutable();
                     result.Add(key, SKImage.FromBitmap(copy));
                 }
             }
