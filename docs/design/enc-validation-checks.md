@@ -21,7 +21,9 @@
 > (DCEG §23–§24), all 23 on the general encoding rules (DCEG §2), all 14
 > on datums and quality of survey (DCEG §3.9–§3.11 and `101_1043`), all 23
 > on buoyage and quality of bathymetric data (DCEG §3.7–§3.8), and the
-> rest of §3.3, §4.8, §10, §20 and §22.
+> rest of §3.3, §4.8, §10, §20 and §22. The S-158:101 Warning checks have
+> started: 21 of the 22 on the general encoding rules (PS §4.8, DCEG §2–§4;
+> `101_0017` needs the reader to keep `MASK`), with `101_0005` 22 of 106.
 > Still open on the S-57 side: the checks that need the ISO 8211 encoding or
 > update files apart from the base (23, 26a, 27, 28, 29, 30, 32–36, 38, 536,
 > 540b, 555a), 547 (attribute sets per class), 548a (cell extent), 1518a/b

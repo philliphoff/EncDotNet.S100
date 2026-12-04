@@ -15,6 +15,8 @@ public static partial class S101DatasetRules
     private static readonly (string CheckId, string Association)[] ScaleAggregations =
     [
         ("101_1033", "RangeSystemAggregation"),
+        ("101_1034", "AslAggregation"),
+        ("101_1035", "BridgeAggregation"),
         ("101_1036", "DeepWaterRouteAggregation"),
         ("101_1037", "FairwayAggregation"),
         ("101_1038", "TwoWayRouteAggregation"),

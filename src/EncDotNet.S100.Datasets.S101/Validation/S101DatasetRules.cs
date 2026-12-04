@@ -112,8 +112,9 @@ public static partial class S101DatasetRules
     /// encoding rules (DCEG §2), on sounding and vertical datums and quality
     /// of survey (DCEG §3.9–§3.11), on local direction of buoyage and quality
     /// of bathymetric data (DCEG §3.7–§3.8), and the remaining ones (DCEG
-    /// §2.4.7, §3.3, §3.8.1, §4.8, §10, §13, §20, §22), each batch in
-    /// check-id order.
+    /// §2.4.7, §3.3, §3.8.1, §4.8, §10, §13, §20, §22), then the Warning
+    /// checks on the general encoding rules (S-101 PS §4.8, DCEG §2–§4),
+    /// each batch in check-id order.
     /// </summary>
     /// <remarks>
     /// Built on first use: the rules are declared across the partial files of
@@ -138,6 +139,7 @@ public static partial class S101DatasetRules
         .. S158Part101DatumErrorRules,
         .. S158Part101BathymetricQualityErrorRules,
         .. S158Part101RemainingErrorRules,
+        .. S158Part101GeneralWarningRules,
     ]));
 
     /// <summary>
