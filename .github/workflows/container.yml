@@ -7,7 +7,9 @@ name: Container
 # to the GitHub Container Registry (ghcr.io/<owner>/s100).
 #
 # Called by CI (pushes and PRs build and test; v* tags also push X.Y.Z, X.Y
-# and `latest`) and by Nightly (which pushes `nightly`).
+# and `latest`) and by Nightly (which pushes `nightly`). A run that pushes
+# returns the image digest, and the caller attests it in a separate job so
+# that pull request runs never get attestation permissions (#1894).
 on:
   workflow_call:
     inputs:
@@ -30,6 +32,13 @@ on:
         required: false
         type: string
         default: ''
+    outputs:
+      image:
+        description: The image name without a tag, e.g. ghcr.io/philliphoff/s100.
+        value: ${{ jobs.image.outputs.image }}
+      digest:
+        description: The digest of the pushed multi-architecture image (sha256:...). Empty when nothing was pushed.
+        value: ${{ jobs.image.outputs.digest }}
 
 permissions:
   contents: read
@@ -40,6 +49,9 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+      digest: ${{ env.PUSH == 'true' && steps.build.outputs.digest || '' }}
     env:
       PUSH: ${{ inputs.release || inputs.tags != '' }}
 
@@ -177,7 +189,8 @@ jobs:
 
       - name: Build both architectures (and push)
         # Nothing in the final stage runs at build time, so arm64 builds here
-        # without emulation.
+        # without emulation. The callers attest the pushed digest (#1894).
+        id: build
         uses: docker/build-push-action@v7
         with:
           context: context

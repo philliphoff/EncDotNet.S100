@@ -446,6 +446,11 @@ see [docs/cli.md](docs/cli.md) for install instructions. The
 archives; [`tools/EncDotNet.S100.Cli/docker/build-local.sh`](https://github.com/philliphoff/EncDotNet.S100/blob/main/tools/EncDotNet.S100.Cli/docker/build-local.sh)
 builds it from a working tree.
 
+Every release archive, NuGet package and container image has a GitHub build
+provenance attestation. Check one with `gh attestation verify <file> --repo
+philliphoff/EncDotNet.S100`; see
+[Verify a download](docs/cli.md#verify-a-download).
+
 ## Observability
 
 The libraries are instrumented with `Microsoft.Extensions.Logging`,
