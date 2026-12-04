@@ -198,7 +198,7 @@ public partial class S101ValidationTests
         // features, cultural features, landmarks and ports, and 17 on water
         // turbulence, depths and the seabed, and 17 on hazards, cables and
         // pipelines, and the last 21: 104 of the 106 Warning checks.
-        Assert.Equal(388, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
+        Assert.Equal(390, rules.Count(r => r.RuleId.StartsWith("S158-101-", StringComparison.Ordinal)));
         Assert.Equal(rules.Count, rules.Select(r => r.RuleId).Distinct().Count());
     }
 
