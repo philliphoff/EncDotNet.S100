@@ -138,5 +138,7 @@
           href: design/serve-webapp-blazor-spike.md
         - name: tiles serve web page (design brief)
           href: design/serve-web/serve-web-brief.md
+        - name: Lazy chart cells for tiles serve
+          href: design/tiles-lazy-datasets.md
         - name: tiles serve web page (design handoff)
           href: design/serve-web/HANDOFF.md

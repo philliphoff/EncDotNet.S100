@@ -618,37 +618,7 @@ public sealed class WorkScheduler : IWorkScheduler, IDisposable
             }
 
             var started = Stopwatch.GetTimestamp();
-            var previousContext = SynchronizationContext.Current;
-            SynchronizationContext.SetSynchronizationContext(new WorkSynchronizationContext(this, job));
-            try
-            {
-                if (starting)
-                {
-                    var context = new WorkContext(this, job);
-                    _ = job.StartAsync(context);
-                }
-                else
-                {
-                    (SendOrPostCallback Callback, object? State) next;
-                    lock (_sync)
-                    {
-                        next = job.Continuations!.Dequeue();
-                    }
-
-                    next.Callback(next.State);
-                }
-            }
-            catch (Exception ex)
-            {
-                // A continuation callback throwing escapes the job's own
-                // exception handling; keep the worker alive.
-                Trace.TraceError($"Work scheduler job {job.Key} threw: {ex}");
-            }
-            finally
-            {
-                SynchronizationContext.SetSynchronizationContext(previousContext);
-            }
-
+            Run(job, starting);
             var elapsed = Stopwatch.GetTimestamp() - started;
             Interlocked.Add(ref _busyTicks, elapsed);
             _runs[cls].Record(Stopwatch.GetElapsedTime(started, started + elapsed).TotalMilliseconds);
@@ -656,13 +626,59 @@ public sealed class WorkScheduler : IWorkScheduler, IDisposable
             {
                 _busyWorkers--;
                 job.OnWorker = false;
-                if (job.IsDone)
-                    continue;
-                if (job.Runnable)
-                    EnqueueLocked(job);
-                else
-                    _suspended++;
+                if (!job.IsDone)
+                {
+                    if (job.Runnable)
+                        EnqueueLocked(job);
+                    else
+                        _suspended++;
+                }
             }
+
+            // The job is taken through an out argument, so its slot stays
+            // reported to the GC while the worker waits: clear it, or an idle
+            // worker keeps its last job, and all that job's closure holds, alive.
+            job = null!;
+        }
+    }
+
+    /// <summary>
+    /// Starts <paramref name="job"/> or runs its next continuation. Its own
+    /// method, not inlined, so nothing of the job outlives the call on the
+    /// worker's stack.
+    /// </summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private void Run(WorkJob job, bool starting)
+    {
+        var previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new WorkSynchronizationContext(this, job));
+        try
+        {
+            if (starting)
+            {
+                var context = new WorkContext(this, job);
+                _ = job.StartAsync(context);
+            }
+            else
+            {
+                (SendOrPostCallback Callback, object? State) next;
+                lock (_sync)
+                {
+                    next = job.Continuations!.Dequeue();
+                }
+
+                next.Callback(next.State);
+            }
+        }
+        catch (Exception ex)
+        {
+            // A continuation callback throwing escapes the job's own
+            // exception handling; keep the worker alive.
+            Trace.TraceError($"Work scheduler job {job.Key} threw: {ex}");
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previousContext);
         }
     }
 

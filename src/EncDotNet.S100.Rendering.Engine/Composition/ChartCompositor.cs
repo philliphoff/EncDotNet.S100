@@ -130,6 +130,14 @@ public sealed class ChartCompositeOptions
     /// in print.
     /// </summary>
     public SymbolSizeProfile SizeProfile { get; init; } = SymbolSizeProfile.Screen;
+
+    /// <summary>
+    /// WGS-84 boxes the composition's extent
+    /// (<see cref="ChartComposition.TryGetWorldBounds"/>) also takes in, for
+    /// datasets a host composes elsewhere: <c>s100 tiles</c> frames its area
+    /// with the extents of chart cells it portrays only per block. Defaults to none.
+    /// </summary>
+    public IReadOnlyList<(double West, double South, double East, double North)> ExtentBoxes { get; init; } = [];
 }
 
 /// <summary>
@@ -343,6 +351,9 @@ public sealed class ChartCompositor
             entries.Add(layer.Entry);
             layer.AddBounds(bounds);
         }
+
+        foreach (var (west, south, east, north) in options.ExtentBoxes)
+            bounds.AddLonLatBox(west, east, south, north);
 
         return new ChartComposition(entries, bounds, options);
     }

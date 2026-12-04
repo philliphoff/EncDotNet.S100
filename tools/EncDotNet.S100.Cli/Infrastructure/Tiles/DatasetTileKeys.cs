@@ -1,9 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
-using EncDotNet.S100.Datasets.Pipelines;
-using EncDotNet.S100.Datasets.Pipelines.Portrayal;
-using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Rendering.Engine;
 using EncDotNet.S100.Rendering.Scene;
 
@@ -48,11 +45,10 @@ internal sealed class DatasetTileKeys
         _settings = session.SettingsFingerprint() + "|" + layout.ReferenceLatitude.ToString("R", CultureInfo.InvariantCulture);
         _blockSize = blockSize;
         _area = layout.Area;
-        var crs = new EncDotNet.S100.Crs.ProjNet.ProjNetCrsTransformFactory();
-        _datasets = [.. session.Processors.Select((processor, i) => new Dataset(
-            TileRenderSession.DatasetFingerprint(session.Paths[i]),
-            Extent(processor, crs),
-            processor is not IVectorPortrayalSource))];
+        _datasets = [.. session.Datasets.Select((dataset, i) => new Dataset(
+            session.DatasetFingerprints[i],
+            dataset.WorldExtent,
+            !dataset.IsVector))];
     }
 
     /// <summary>The key of <paramref name="block"/>'s tiles.</summary>
@@ -128,33 +124,6 @@ internal sealed class DatasetTileKeys
         }
 
         return false;
-    }
-
-    /// <summary>A dataset's EPSG:3857 extent, or <see langword="null"/> when it may reach anywhere.</summary>
-    private static (double MinX, double MinY, double MaxX, double MaxY)? Extent(
-        IDatasetProcessor processor, ICrsTransformFactory crs)
-    {
-        BoundingBox? extent;
-        try
-        {
-            extent = processor.Metadata.GetGeographicExtent(crs);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            return null;
-        }
-
-        if (extent is null
-            || extent.WestLongitude > extent.EastLongitude
-            || extent.WestLongitude < -180 || extent.EastLongitude > 180
-            || double.IsNaN(extent.SouthLatitude) || double.IsNaN(extent.NorthLatitude))
-        {
-            return null;
-        }
-
-        var (minX, minY) = WebMercator.FromLonLat(extent.WestLongitude, extent.SouthLatitude);
-        var (maxX, maxY) = WebMercator.FromLonLat(extent.EastLongitude, extent.NorthLatitude);
-        return (minX, minY, maxX, maxY);
     }
 
     private sealed record Dataset(string Fingerprint, (double MinX, double MinY, double MaxX, double MaxY)? Extent, bool IsCoverage);

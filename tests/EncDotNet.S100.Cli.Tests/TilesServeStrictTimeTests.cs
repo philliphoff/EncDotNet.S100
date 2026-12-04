@@ -106,9 +106,11 @@ public sealed class TilesServeStrictTimeTests
             Assert.Equal("S-111", described.Spec);
             Assert.Null(described.Step);
 
-            // The S-111 is left out of the scene; the chart still draws.
+            // The S-111 is left out of the scene; the chart, a cell drawn per
+            // block (issue #1933), still draws.
             var scene = session.Prepare("day", outside.Time, outside.Steps);
-            Assert.Single(scene.VectorResults);
+            Assert.Equal([0], scene.Cells);
+            Assert.All(scene.Inputs, Assert.Null);
             Assert.NotNull(session.ResolveLayout(scene));
 
             // In range, the default scene serves.
