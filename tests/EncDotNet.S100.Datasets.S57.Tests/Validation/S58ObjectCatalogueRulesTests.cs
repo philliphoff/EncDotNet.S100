@@ -48,6 +48,13 @@ public class S58ObjectCatalogueRulesTests
     private static void Quality(S58TestCell cell, params (ushort, string)[] attributes)
         => cell.Replace(S57ObjectCode.M_QUAL, attributes: [Attr("CATZOC", "2"), .. attributes]);
 
+    // The conformant M_QUAL with CATZOC 2 (A2) in place of 6 (U).
+    private static S58TestCell QualityThen(S58TestCell cell)
+    {
+        Quality(cell);
+        return cell;
+    }
+
     private static S57FeatureRecord Point(S58TestCell cell, S57ObjectCode code, params (ushort, string)[] attributes)
         => cell.Add(code, S57GeometricPrimitive.Point, 2, [Isolated(21)], attributes);
 
@@ -103,27 +110,31 @@ public class S58ObjectCatalogueRulesTests
             Quality(c, Attr("TECSOU", "3"));
             LandmarkWith(c, Attr("TECSOU", "3"));
         },
-        ["1530"] = c => LandmarkWith(c, Attr("SOUACC", "1.0")),
+        ["1530"] = c =>
+        {
+            Quality(c);
+            LandmarkWith(c, Attr("SOUACC", "1.0"));
+        },
         ["1531"] = c => Quality(c, Attr("POSACC", "30")),
         ["1532"] = c =>
         {
             Quality(c, Attr("SURSTA", "20200101"));
             c.Area(S57ObjectCode.M_SREL, 2, Square(), Attr("SURSTA", "20190101"));
         },
-        ["1533"] = c => c.Area(S57ObjectCode.DRGARE, 2, AddSquare(c, 10, 10, 20), (Drval1, "10"), Attr("SOUACC", "2")),
-        ["1534"] = c => Point(c, S57ObjectCode.UWTROC, Attr("VALSOU", "5"), Attr("SOUACC", "2")),
+        ["1533"] = c => QualityThen(c).Area(S57ObjectCode.DRGARE, 2, AddSquare(c, 10, 10, 20), (Drval1, "10"), Attr("SOUACC", "2")),
+        ["1534"] = c => Point(QualityThen(c), S57ObjectCode.UWTROC, Attr("VALSOU", "5"), Attr("SOUACC", "2")),
         ["1535"] = c =>
         {
             Quality(c, Attr("SOUACC", "0.5"));
             Point(c, S57ObjectCode.UWTROC, Attr("VALSOU", "5"), Attr("SOUACC", "0.5"));
         },
-        ["1536"] = c => Point(c, S57ObjectCode.WRECKS, Attr("VALSOU", "5"), Attr("SOUACC", "2")),
+        ["1536"] = c => Point(QualityThen(c), S57ObjectCode.WRECKS, Attr("VALSOU", "5"), Attr("SOUACC", "2")),
         ["1537"] = c =>
         {
             Quality(c, Attr("SOUACC", "0.5"));
             Point(c, S57ObjectCode.WRECKS, Attr("VALSOU", "5"), Attr("SOUACC", "0.5"));
         },
-        ["1538"] = c => Point(c, S57ObjectCode.OBSTRN, Attr("VALSOU", "5"), Attr("SOUACC", "2")),
+        ["1538"] = c => Point(QualityThen(c), S57ObjectCode.OBSTRN, Attr("VALSOU", "5"), Attr("SOUACC", "2")),
         ["1539"] = c =>
         {
             Quality(c, Attr("SOUACC", "0.5"));

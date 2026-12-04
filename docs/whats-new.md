@@ -6,6 +6,37 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-58 object catalogue Warnings, UOC §6–§12.** `S58Rules` adds the last
+  36 S-58 §3.4 Warning checks: attribute combinations on rocks, wrecks,
+  obstructions and marine farms, seabed NATSUR and NATQUA, tracks and
+  navigation lines outside a C_AGGR, cables and pipes not in use, bridge
+  clearances, navigational aid master–slave relationships, light characters
+  and directional sectors, floating aids on land, and intertidal areas on
+  mean sea level. S-58 Warning coverage is now 111 of 113; 90b and 90c need
+  the DDR, which the reader doesn't keep
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+
+- **S-58 object catalogue Warnings, UOC §2–§5.** `S58Rules` adds 37 S-58
+  §3.4 Warning checks on meta objects, natural and cultural features and
+  depths: missing PERSTA, PEREND and SORDAT, repeated POSACC and coverage
+  meta objects, cable and seabed areas on land, inland waters that repeat a
+  SEAARE or lie off land, coastline categories along marsh, salt pan,
+  glacier and mangrove, tunnels over other features, empty depth ranges,
+  missing 0 m contours, deep soundings that aren't deep and contour values
+  between depth areas. S-58 Warning coverage is now 75 of 113
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+
+- **S-58 §3.1 and §3.2 Warnings.** `S58Rules` adds 36 S-58 Warning checks:
+  24 of the 26 in §3.1 and all 12 in §3.2. They flag lines that should be
+  chained or that share edges with their own class, depth area limits that
+  aren't contour values, floating contours, unsupported daymarks and
+  buildings, anchorages in prohibited areas, coincident lights with the same
+  character, masked and data-limit edges, padded attribute values,
+  coincident nodes, shared FOIDs, national text that repeats its twin,
+  tidal stream panel values and dense edge vertices. 90b and 90c need the
+  DDR, which the reader doesn't keep. S-58 Warning coverage is now 38 of
+  113 ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+
 - **S-57 cells name the S-101 edition that draws them.** Their Datasets row
   reads "S-57 · drawn with S-101 2.1.0". S-57 cells are translated to the
   latest S-101 edition's types, so the Edition setting in **Catalogues**
