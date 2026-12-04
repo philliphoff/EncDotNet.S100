@@ -117,6 +117,11 @@ and the library's `PngS100DatasetRenderer` all go through it.
   order they're written. Per-tile work such as encoding runs on the job, and the
   results reach the writer in order. A layer that one finer cell's coverage
   hides across a whole tile isn't drawn for that tile.
+- A host that composes only some of its datasets per block, as
+  `s100 tiles serve` does with chart cells, sets `ChartTileOptions.WorldCopies`
+  from the extent of all of them, so every block draws the same ±360° copies.
+  It passes the other datasets' extents in `ChartCompositeOptions.ExtentBoxes`,
+  so `ChartComposition.TryGetWorldBounds` frames them all.
 
 ```csharp
 var compositor = new ChartCompositor(

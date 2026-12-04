@@ -816,6 +816,13 @@ Mapsui layers. Instead they return renderer-neutral portrayal output:
   processor keeps the last four adjusted display lists, so maps at different
   water levels don't re-run the depth re-portrayal on each render, and its own
   `GetFeatureInfo` reports the charted feature, with no map's adjustment.
+- `IVectorCellSummary.CellSummary`, on the S-57 and S-101 (and S-401)
+  processors, gives a chart cell's portrayal-wide values without running the
+  portrayal rules: its minimum, maximum and compilation display scales and
+  its `DataCoverage` areas. The processor's own `VectorPortrayalResult` takes
+  `CellMinimumDisplayScale`, `CellMaximumDisplayScale`, `CellCompilationScale`
+  and `CoverageAreas` from it, so the two always agree. `s100 tiles serve`
+  indexes cells with it and portrays only those a tile needs.
 - `ICoveragePortrayalSource.BuildCoveragePortrayalAsync(...)` returns a
   `CoveragePortrayalResult`. It holds the `StyledCoverageLayer`s, the viewport
   and georeferencing, feature info, layer keys, and, for S-111, the arrow

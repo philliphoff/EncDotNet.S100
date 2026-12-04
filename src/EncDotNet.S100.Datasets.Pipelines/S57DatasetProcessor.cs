@@ -38,7 +38,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// translation. The raw S-57 document is retained so validation can run
 /// S-57 pre-translation rules against fields the translation drops.
 /// </remarks>
-public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSource, IHeadlessImageRenderer, ILoadedDatasetProjection, IChartDepthCell, IRuleTraceSource
+public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSource, IVectorCellSummary, IHeadlessImageRenderer, ILoadedDatasetProjection, IChartDepthCell, IRuleTraceSource
 {
     // Serialises render calls so the catalogue's mutable palette / ECDIS
     // state is not mutated mid-build by a concurrent render.
@@ -61,6 +61,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
     private readonly S57TranslationTarget _target;
     private Dictionary<long, EncDotNet.S100.Pipelines.Vector.Feature>? _featureIndex;
     private (CellRank? Rank, IReadOnlyList<CoverageArea> Coverage)? _cellExtent;
+    private VectorCellSummary? _cellSummary;
     private IReadOnlyList<SoundingDatumArea>? _soundingDatums;
     private EncDotNet.S100.Features.FeatureCatalogueDecoder? _decoder;
     private bool _decoderLoaded;
@@ -414,7 +415,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
 
         var sourceFeatures = new S101VectorSource(_translatedDataset).GetFeatures().ToList();
         var geometryProvider = new FeatureGeometryProvider<Feature>(sourceFeatures);
-        var coverageAreas = CoverageAreaResolver.Resolve(sourceFeatures);
+        var summary = CellSummary;
 
         var info = $"{_translatedDataset.DatasetName} (S-57 → {_target.Spec}) — " +
                    $"{_translatedDataset.FeatureCount} features, {prepared.Count} instructions";
@@ -438,8 +439,8 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
         // zoomed out, whereas the per-feature cap silently blanks every feature
         // with no placeholder. The mariner's IgnoreScaleMinimum override is
         // therefore applied by the viewer against the ungated whole-cell value.
-        var cellMinimumDisplayScale = Metadata.DisplayScale?.Minimum;
-        var cellCompilationScale = S57Dataset.ResolveCompilationScale(_rawS57Document);
+        var cellMinimumDisplayScale = summary.MinimumDisplayScale;
+        var cellCompilationScale = summary.CompilationScale;
 
         // S-98 plane split (Annex A §A-6.9.1; Main §9.2.1 layers 2 / 5 / 6):
         // the cell is translated to S-101 / S-401 and portrayed with that
@@ -499,7 +500,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
             OutOfBandMinDisplayScale = null,
             CellMinimumDisplayScale = cellMinimumDisplayScale,
             CellCompilationScale = cellCompilationScale,
-            CoverageAreas = coverageAreas,
+            CoverageAreas = summary.CoverageAreas,
         };
     }
 
@@ -648,6 +649,17 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
     /// the cell declares none.
     /// </summary>
     public CellRank? CellRank => CellExtent.Rank;
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The DSPM/M_CSCL display window's minimum (<see cref="Metadata"/>), the
+    /// DSPM CSCL compilation scale and the translated cell's <c>DataCoverage</c>.
+    /// </remarks>
+    public VectorCellSummary CellSummary => _cellSummary ??= new VectorCellSummary(
+        Metadata.DisplayScale?.Minimum,
+        MaximumDisplayScale: null,
+        S57Dataset.ResolveCompilationScale(_rawS57Document),
+        CoverageAreaResolver.Resolve(new S101VectorSource(_translatedDataset).GetFeatures().ToList()));
 
     /// <inheritdoc/>
     /// <remarks>DSID <c>EDTN</c>, <c>ISDT</c>, and the last update applied (<see cref="UpdateReport"/>) or else <c>UPDN</c>.</remarks>

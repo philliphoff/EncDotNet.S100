@@ -112,7 +112,10 @@ These types are in the `EncDotNet.S100.Renderers.Skia.Scene` namespace.
   `VectorCompositeLayer` can carry `FinerCoverages`, the data coverages of
   finer chart cells that hide it where they overlap and draw, and it draws
   only the part of its scene near the viewport, so drawing one tile of a large
-  composite doesn't walk every op.
+  composite doesn't walk every op. The spatial index behind that is built
+  once per `VectorScene` and shared by every layer drawing the scene, so a
+  host that composes the same scenes many times keeps one copy.
+  `BuildIndex()` builds it ahead of the first draw.
 - **`HeadlessCompositeRenderer`**: clears the background once, then draws an
   ordered list of `CompositeLayer`s against a shared viewport, at a device
   scale for HiDPI images if asked. It doesn't decide

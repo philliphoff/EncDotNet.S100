@@ -64,6 +64,10 @@ internal sealed class TilesServeCommand : AsyncCommand<TilesServeCommand.Setting
         [DefaultValue(1024)]
         public int CacheDirectoryMegabytes { get; init; } = 1024;
 
+        [CommandOption("--dataset-memory-mb <MEGABYTES>")]
+        [Description("When rendering datasets: the most memory the chart cells (S-57, S-101, S-401) open and portrayed at once take, in megabytes (default: a third of the memory available to the process, which follows a container's memory limit). Cells are opened and portrayed when a tile they reach is first drawn, and the least recently used are closed past this budget. A block of tiles whose cells need more fails with an error naming this option.")]
+        public int? DatasetMemoryMegabytes { get; init; }
+
         [CommandOption("--clear-cache")]
         [Description("Delete the tiles cached in --cache-dir before serving.")]
         public bool ClearCache { get; init; }
@@ -120,6 +124,8 @@ internal sealed class TilesServeCommand : AsyncCommand<TilesServeCommand.Setting
                 return ValidationResult.Error("--clear-cache needs --cache-dir.");
             if (RefreshSeconds < 0)
                 return ValidationResult.Error("--refresh must be zero or more seconds.");
+            if (DatasetMemoryMegabytes is < 1)
+                return ValidationResult.Error("--dataset-memory-mb must be at least 1.");
             if (CacheDirectoryMegabytes < 1)
                 return ValidationResult.Error("--cache-dir-mb must be at least 1.");
             if (CacheDirectory is not null && File.Exists(CacheDirectory))
@@ -284,13 +290,19 @@ internal sealed class TilesServeCommand : AsyncCommand<TilesServeCommand.Setting
         ManagedDatasetTiles? managed = null)
     {
         source = null;
-        int opened = TileRenderSession.TryOpen(settings, out var session, changes);
+        long? budget = settings.DatasetMemoryMegabytes is int megabytes ? megabytes * 1024L * 1024L : null;
+        int opened = TileRenderSession.TryOpen(settings, out var session, changes, budget);
         if (session is null)
             return opened;
 
         try
         {
-            AnsiConsole.MarkupLine($"[grey]Portraying {session.Specs.Count} dataset(s) ({Markup.Escape(string.Join(", ", session.Specs.Distinct()))})…[/]");
+            // Chart cells are indexed now and portrayed when a tile they reach
+            // is first drawn (issue #1933); other datasets are portrayed now.
+            int cells = session.Datasets.Count(d => d.IsCell);
+            int resident = session.Datasets.Count - cells;
+            AnsiConsole.MarkupLine(string.Create(System.Globalization.CultureInfo.CurrentCulture,
+                $"[grey]Indexed {session.Specs.Count} dataset(s) ({Markup.Escape(string.Join(", ", session.Specs.Distinct()))}): {cells} chart cell(s) portrayed on demand within {session.Cells.Budget / (1024.0 * 1024.0):N0} MB{(resident > 0 ? $", portraying {resident} other dataset(s)…" : ".")}[/]"));
             var scene = session.Prepare();
             if (session.ResolveLayout(scene, managed?.ReferenceLatitude) is not { } layout)
             {

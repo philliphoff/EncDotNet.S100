@@ -97,6 +97,15 @@ Rendering uses the `tiles export` display, zoom and area options, renders
 `--metatile`-square blocks around each requested tile, keeps up to `--cache-mb`
 of tiles in memory, and runs at most `--parallel` renders at once. The first
 request for a block, and for each palette, is slow; later ones are cached.
+
+Chart cells (S-57, S-101, S-401) are indexed at start-up and portrayed only
+when a block they reach (extent within one tile of it) draws them at its zoom,
+so the server is ready after indexing and memory follows `--dataset-memory-mb`
+(default: a third of the memory available to the process, which follows a
+container limit), not the number of cells. The least recently used cells are
+closed past the budget. A block whose cells need more than the whole budget
+answers `503` with a message naming `--dataset-memory-mb` (or a smaller
+`--metatile`). Other datasets are portrayed at start-up and stay resident.
 When rendering datasets, their files (paths, sizes, write times, update
 files, every file of an exchange set or folder, so a cell copied into or
 removed from a served folder counts) are re-checked every `--refresh` seconds

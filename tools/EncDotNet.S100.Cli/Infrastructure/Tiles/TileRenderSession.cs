@@ -5,6 +5,7 @@ using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Renderers.Skia.Scene;
 using EncDotNet.S100.Rendering.Engine;
 using EncDotNet.S100.Rendering.Scene;
 using EncDotNet.S100.Scripting;
@@ -37,6 +38,7 @@ internal sealed record TileLayout(TileArea Area, double ReferenceLatitude, int M
                     PixelRatio = pixelRatio,
                     ReferenceLatitude = TileOptions.ReferenceLatitude,
                     Background = TileOptions.Background,
+                    WorldCopies = TileOptions.WorldCopies,
                 },
             };
 
@@ -68,20 +70,19 @@ internal sealed class TileRenderSession : IDisposable
     private readonly DatasetChanges? _changes;
     private readonly IDisposable _catalogueManager;
     private readonly IDisposable? _resolution;
-    private readonly List<IDatasetProcessor> _processors;
+    private readonly DatasetPipelineFactory _factory;
+    private readonly TileDataset[] _datasets;
 
-    // Portrayal is serialised: the processors are shared by every palette's
-    // scene and every zoom level's coverage portrayal.
+    // Portrayal is serialised: the resident processors are shared by every
+    // palette's scene and every zoom level's coverage portrayal, and chart
+    // cells are opened and portrayed one batch at a time, so each batch's
+    // memory can be measured (PreparedCellCache).
     private readonly Lock _portrayGate = new();
 
-    // The portrayal of each dataset that doesn't vary with time, per palette:
+    // The portrayal of each resident dataset that doesn't vary with time, per palette:
     // reused by every time step's scene.
     // Keyed by the mariner settings too (MarinerStyle.Key), as they change the portrayal.
     private readonly Dictionary<(PaletteType Palette, string Mariner, int Index), VectorPortrayalResult> _timelessPortrayals = [];
-
-    // Each dataset's steps and time semantics, by input index; null for one
-    // that doesn't vary with time.
-    private readonly DatasetTiming?[] _timings;
 
     // The S-124 warnings, read on the first time asked for (issue #1499),
     // and the parts left out at the last instant asked for: a client asks
@@ -93,10 +94,9 @@ internal sealed class TileRenderSession : IDisposable
         TilesRenderSettings settings,
         IDisposable catalogueManager,
         IDisposable? resolution,
-        List<IDatasetProcessor> processors,
-        IReadOnlyList<string> specs,
-        IReadOnlyList<string>? names = null,
-        IReadOnlyList<string>? paths = null,
+        DatasetPipelineFactory factory,
+        TileDataset[] datasets,
+        long cellBudget,
         DatasetChanges? changes = null,
         IReadOnlyList<SkippedDataset>? skipped = null)
     {
@@ -105,22 +105,45 @@ internal sealed class TileRenderSession : IDisposable
         _changes = changes;
         _catalogueManager = catalogueManager;
         _resolution = resolution;
-        _processors = processors;
-        Specs = specs;
-        Names = names ?? specs;
-        Paths = paths ?? Names;
+        _factory = factory;
+        _datasets = datasets;
+        Specs = [.. datasets.Select(d => d.Spec)];
+        Names = [.. datasets.Select(d => d.Name)];
+        Paths = [.. datasets.Select(d => d.Path)];
         TryParseImage(settings, out var format);
         Format = format;
-        Times = processors
-            .OfType<ITimeAwareDatasetProcessor>()
-            .SelectMany(p => p.AvailableTimes)
-            .Select(AsUtc)
-            .Distinct()
-            .Order()
-            .ToArray();
-        _timings = [.. processors.Select(DatasetTiming.Of)];
+        Times = [.. datasets.Where(d => d.Timing is not null).SelectMany(d => d.Timing!.Steps).Distinct().Order()];
         _warnings = new Lazy<SessionWarnings?>(ReadWarnings);
         DatasetFingerprints = [.. Paths.Select(DatasetFingerprint)];
+        Cells = new PreparedCellCache(cellBudget, OpenCell, PreparedCellCache.MeasureHeap);
+
+        // The S-98 clip-to-water rules (R-101-104-B, R-101-WX-B) read the
+        // land of every S-101 cell composed, drawn or not, so with a coverage
+        // dataset served a cell past its minimum display scale still takes part.
+        CellsPastScaleTakePart = datasets.Any(d => d.Resident is not null && !d.IsVector)
+            && datasets.Any(d => d.IsCell && string.Equals(d.ProductSpec, "S-101", StringComparison.Ordinal));
+    }
+
+    /// <summary>The datasets, in input order: chart cells indexed and opened on demand, and the rest open (issue #1933).</summary>
+    public IReadOnlyList<TileDataset> Datasets => _datasets;
+
+    /// <summary>The chart cells open and portrayed, under the <c>--dataset-memory-mb</c> budget.</summary>
+    internal PreparedCellCache Cells { get; }
+
+    /// <summary>
+    /// Whether a chart cell past its minimum display scale is still composed
+    /// at a zoom level, because an S-98 rule reads it (see the constructor).
+    /// </summary>
+    internal bool CellsPastScaleTakePart { get; }
+
+    /// <summary>The lock portrayal runs under.</summary>
+    internal Lock PortrayGate => _portrayGate;
+
+    /// <summary>Opens the chart cell at <paramref name="index"/> again.</summary>
+    private IDatasetProcessor OpenCell(int index)
+    {
+        var dataset = _datasets[index];
+        return DatasetProcessorLoader.Create(_factory, dataset.Spec, dataset.Path, noUpdates: !dataset.ApplyUpdates);
     }
 
     /// <summary>
@@ -152,9 +175,6 @@ internal sealed class TileRenderSession : IDisposable
     /// <summary>The tile encoding.</summary>
     public TileImageFormat Format { get; }
 
-    /// <summary>The opened datasets, in input order, as <see cref="Names"/> and <see cref="Specs"/> list them.</summary>
-    public IReadOnlyList<IDatasetProcessor> Processors => _processors;
-
     /// <summary>
     /// Opens and checks the datasets <paramref name="settings"/> names. On
     /// failure, prints why and returns a non-zero exit code with
@@ -163,16 +183,23 @@ internal sealed class TileRenderSession : IDisposable
     /// <param name="settings">The command's settings.</param>
     /// <param name="session">The opened datasets, or <see langword="null"/> on failure.</param>
     /// <param name="changes">Datasets added to and removed from those <paramref name="settings"/> names while serving (issue #1494); <see langword="null"/> for none.</param>
-    public static int TryOpen(TilesRenderSettings settings, out TileRenderSession? session, DatasetChanges? changes = null)
+    /// <param name="cellBudget">
+    /// The most bytes the chart cells open at once may weigh (<c>--dataset-memory-mb</c>,
+    /// <see cref="PreparedCellCache"/>); <see langword="null"/> for <see cref="PreparedCellCache.DefaultBudget"/>.
+    /// </param>
+    /// <remarks>
+    /// Each dataset is opened in turn and indexed (<see cref="TileDataset.Index"/>);
+    /// a chart cell is closed again straight away, so only one is open at a
+    /// time while the datasets are indexed (issue #1933).
+    /// </remarks>
+    public static int TryOpen(TilesRenderSettings settings, out TileRenderSession? session, DatasetChanges? changes = null, long? cellBudget = null)
     {
         session = null;
         var (factory, catalogueManager) = ProcessorFactoryBuilder.Build(
             LuaEngineOption.Resolve(settings.LuaEngine), CatalogueVersionOption.Resolve(settings.CatalogueVersion));
         IDisposable? resolution = null;
-        var processors = new List<IDatasetProcessor>();
-        var specsOpened = new List<string>();
-        var namesOpened = new List<string>();
-        var pathsOpened = new List<string>();
+        var datasets = new List<TileDataset>();
+        var crs = new EncDotNet.S100.Crs.ProjNet.ProjNetCrsTransformFactory();
         var skipped = new List<SkippedDataset>();
         bool opened = false;
         try
@@ -287,27 +314,33 @@ internal sealed class TileRenderSession : IDisposable
                     return 3;
                 }
 
-                processors.Add(processor);
-                specsOpened.Add(spec);
-                namesOpened.Add(Path.GetFileName(path));
-                pathsOpened.Add(Path.GetFullPath(path));
+                TileDataset dataset;
+                try
+                {
+                    dataset = TileDataset.Index(processor, Path.GetFullPath(path), spec, applyInputUpdates, crs);
+                }
+                catch
+                {
+                    (processor as IDisposable)?.Dispose();
+                    throw;
+                }
+
+                if (dataset.IsCell)
+                    (processor as IDisposable)?.Dispose();
+                datasets.Add(dataset);
             }
 
             int outside = 0;
             if (box is not null)
             {
-                var filter = FilterBox(box, settings.MinZoom ?? LowestDefaultZoom(processors, box));
-                var crs = new EncDotNet.S100.Crs.ProjNet.ProjNetCrsTransformFactory();
-                for (int i = processors.Count - 1; i >= 0; i--)
+                var filter = FilterBox(box, settings.MinZoom ?? LowestDefaultZoom(datasets, box));
+                for (int i = datasets.Count - 1; i >= 0; i--)
                 {
-                    if (!IsOutside(processors[i], filter, crs))
+                    if (!IsOutside(datasets[i].Extent, filter))
                         continue;
 
-                    (processors[i] as IDisposable)?.Dispose();
-                    processors.RemoveAt(i);
-                    specsOpened.RemoveAt(i);
-                    namesOpened.RemoveAt(i);
-                    pathsOpened.RemoveAt(i);
+                    (datasets[i].Resident as IDisposable)?.Dispose();
+                    datasets.RemoveAt(i);
                     outside++;
                 }
             }
@@ -315,19 +348,20 @@ internal sealed class TileRenderSession : IDisposable
             if (outside > 0)
                 Console.Error.WriteLine($"Left out {outside} dataset(s) outside --bbox.");
 
-            if (processors.Count == 0 && outside > 0)
+            if (datasets.Count == 0 && outside > 0)
             {
                 AnsiConsole.MarkupLine("[red]No dataset covers --bbox.[/]");
                 return 2;
             }
 
-            if (processors.Count == 0)
+            if (datasets.Count == 0)
             {
                 AnsiConsole.MarkupLineInterpolated($"[red]No datasets that can be tiled were found in:[/] {folder ?? settings.ExchangeSetSource}");
                 return 2;
             }
 
-            session = new TileRenderSession(settings, catalogueManager, resolution, processors, specsOpened, namesOpened, pathsOpened, changes, skipped);
+            session = new TileRenderSession(
+                settings, catalogueManager, resolution, factory, [.. datasets], cellBudget ?? PreparedCellCache.DefaultBudget(), changes, skipped);
             opened = true;
             return 0;
         }
@@ -335,8 +369,8 @@ internal sealed class TileRenderSession : IDisposable
         {
             if (!opened)
             {
-                foreach (var processor in processors)
-                    (processor as IDisposable)?.Dispose();
+                foreach (var dataset in datasets)
+                    (dataset.Resident as IDisposable)?.Dispose();
                 resolution?.Dispose();
                 catalogueManager.Dispose();
             }
@@ -386,7 +420,7 @@ internal sealed class TileRenderSession : IDisposable
 
     /// <summary>
     /// The lowest zoom the default zoom range can start at for
-    /// <paramref name="processors"/> and <paramref name="box"/>: the zoom of
+    /// <paramref name="datasets"/> and <paramref name="box"/>: the zoom of
     /// the coarsest cell minimum display scale any of them declares, as
     /// <see cref="ResolveZoomRange"/> derives it once they're portrayed. Over
     /// every dataset, so it's no higher than the range of those left after
@@ -394,12 +428,12 @@ internal sealed class TileRenderSession : IDisposable
     /// dataset declares no scale (coverages, GML products), since its
     /// portrayal may still set one.
     /// </summary>
-    internal static int? LowestDefaultZoom(IReadOnlyList<IDatasetProcessor> processors, double[] box)
+    internal static int? LowestDefaultZoom(IReadOnlyList<TileDataset> datasets, double[] box)
     {
         int coarsest = 0;
-        foreach (var processor in processors)
+        foreach (var dataset in datasets)
         {
-            if (processor.Metadata.DisplayScale?.Minimum is not int scale || scale <= 0)
+            if (dataset.DeclaredMinimumScale is not int scale || scale <= 0)
                 return null;
             coarsest = Math.Max(coarsest, scale);
         }
@@ -415,23 +449,13 @@ internal sealed class TileRenderSession : IDisposable
     }
 
     /// <summary>
-    /// True when <paramref name="processor"/>'s extent is known and lies wholly
-    /// outside the WGS-84 box <c>west, south, east, north</c>. A box or an
-    /// extent that crosses the antimeridian, or reaches past ±180°, is never
-    /// outside, so nothing that might show is left out.
+    /// True when <paramref name="extent"/> is known and lies wholly outside
+    /// the WGS-84 box <c>west, south, east, north</c>. A box or an extent that
+    /// crosses the antimeridian, or reaches past ±180°, is never outside, so
+    /// nothing that might show is left out.
     /// </summary>
-    internal static bool IsOutside(IDatasetProcessor processor, double[] box, ICrsTransformFactory crs)
+    internal static bool IsOutside(BoundingBox? extent, double[] box)
     {
-        BoundingBox? extent;
-        try
-        {
-            extent = processor.Metadata.GetGeographicExtent(crs);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            return false;
-        }
-
         if (extent is null)
             return false;
 
@@ -512,15 +536,15 @@ internal sealed class TileRenderSession : IDisposable
     private TimeChoice ChooseStep(DateTime instant, bool strict, IReadOnlySet<int>? datasets)
     {
         instant = AsUtc(instant);
-        var steps = new DateTime?[_processors.Count];
+        var steps = new DateTime?[_datasets.Length];
         bool timed = false, continuous = false, drawsSomething = false;
         DateTime? latest = null;
-        for (int i = 0; i < _processors.Count; i++)
+        for (int i = 0; i < _datasets.Length; i++)
         {
             if (datasets is not null && !datasets.Contains(i))
                 continue;
 
-            if (_timings[i] is not { } timing)
+            if (_datasets[i].Timing is not { } timing)
             {
                 drawsSomething = true;
                 continue;
@@ -551,9 +575,9 @@ internal sealed class TileRenderSession : IDisposable
         // When every dataset draws its step nearest that time, the scene and
         // tiles are those of that time alone, as before issue #1676.
         bool differs = false;
-        for (int i = 0; i < _processors.Count; i++)
+        for (int i = 0; i < _datasets.Length; i++)
         {
-            if (_timings[i] is { } timing && (datasets is null || datasets.Contains(i)))
+            if (_datasets[i].Timing is { } timing && (datasets is null || datasets.Contains(i)))
                 differs |= steps[i] != RenderContextBuilder.Nearest(timing.Steps, at);
         }
 
@@ -587,7 +611,7 @@ internal sealed class TileRenderSession : IDisposable
     /// <param name="strict">Whether <c>--strict-time</c> applies.</param>
     internal DateTime? SelectStep(int index, DateTime instant, bool strict)
     {
-        if (_timings[index] is not { } timing)
+        if (_datasets[index].Timing is not { } timing)
             return null;
 
         var tolerance = strict ? timing.Tolerance : TimeSpan.MaxValue;
@@ -602,7 +626,7 @@ internal sealed class TileRenderSession : IDisposable
     /// </summary>
     /// <param name="index">The dataset's input index.</param>
     internal (TimeSemantics Semantics, DateTime Start, DateTime End)? TimingOf(int index) =>
-        _timings[index] is { } timing && TimeStepSelector.RangeOf(timing.Semantics, timing.Steps) is { } range
+        _datasets[index].Timing is { } timing && TimeStepSelector.RangeOf(timing.Semantics, timing.Steps) is { } range
             ? (timing.Semantics, range.Start, range.End)
             : null;
 
@@ -635,7 +659,7 @@ internal sealed class TileRenderSession : IDisposable
             return last.Hidden is null ? null : last;
 
         var at = new DateTimeOffset(AsUtc(instant));
-        var hidden = new IReadOnlySet<string>?[_processors.Count];
+        var hidden = new IReadOnlySet<string>?[_datasets.Length];
         var signature = new System.Text.StringBuilder();
         for (int i = 0; i < hidden.Length; i++)
         {
@@ -666,9 +690,9 @@ internal sealed class TileRenderSession : IDisposable
     {
         lock (_portrayGate)
         {
-            var parts = new IReadOnlyList<NavigationalWarningFeature>?[_processors.Count];
+            var parts = new IReadOnlyList<NavigationalWarningFeature>?[_datasets.Length];
             var messages = new List<NavigationalWarningInfo>();
-            for (int i = 0; i < _processors.Count; i++)
+            for (int i = 0; i < _datasets.Length; i++)
             {
                 if (!string.Equals(Specs[i], "S-124", StringComparison.OrdinalIgnoreCase))
                     continue;
@@ -676,8 +700,10 @@ internal sealed class TileRenderSession : IDisposable
                 NavigationalWarningInfo? message;
                 try
                 {
-                    parts[i] = _processors[i].GetNavigationalWarnings();
-                    message = _processors[i].GetNavigationalWarningMessage();
+                    if (_datasets[i].Resident is not { } processor)
+                        continue;
+                    parts[i] = processor.GetNavigationalWarnings();
+                    message = processor.GetNavigationalWarningMessage();
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
@@ -708,9 +734,9 @@ internal sealed class TileRenderSession : IDisposable
     /// <param name="datasets">The datasets of one WMTS layer, by input index; <see langword="null"/> for all.</param>
     public IEnumerable<(string Name, string Spec, DateTime? Step, TimeStepSelection Selection)> DescribeTime(TimeChoice choice, IReadOnlySet<int>? datasets = null)
     {
-        for (int i = 0; i < _processors.Count; i++)
+        for (int i = 0; i < _datasets.Length; i++)
         {
-            if (_timings[i] is not { } timing || (datasets is not null && !datasets.Contains(i)))
+            if (_datasets[i].Timing is not { } timing || (datasets is not null && !datasets.Contains(i)))
                 continue;
 
             var step = choice.Steps is { } steps
@@ -731,11 +757,8 @@ internal sealed class TileRenderSession : IDisposable
     /// (by input index), in UTC, ascending and without duplicates.
     /// </summary>
     public IReadOnlyList<DateTime> TimesOf(IReadOnlySet<int> datasets) =>
-        [.. datasets.Where(i => i >= 0 && i < _processors.Count)
-            .Select(i => _processors[i])
-            .OfType<ITimeAwareDatasetProcessor>()
-            .SelectMany(p => p.AvailableTimes)
-            .Select(AsUtc)
+        [.. datasets.Where(i => i >= 0 && i < _datasets.Length && _datasets[i].Timing is not null)
+            .SelectMany(i => _datasets[i].Timing!.Steps)
             .Distinct()
             .Order()];
 
@@ -749,9 +772,6 @@ internal sealed class TileRenderSession : IDisposable
         DateTimeKind.Local => time.ToUniversalTime(),
         _ => time,
     };
-
-    private static bool VariesWithTime(IDatasetProcessor processor) =>
-        processor is ITimeAwareDatasetProcessor timeAware && timeAware.AvailableTimes.Count > 0;
 
     private TileScene PrepareLocked(string? palette, DateTime? time, IReadOnlyList<DateTime?>? steps, MarinerStyle? marinerStyle, IReadOnlyList<IReadOnlySet<string>?>? hiddenWarnings, IReadOnlySet<int>? datasets)
     {
@@ -767,41 +787,40 @@ internal sealed class TileRenderSession : IDisposable
         var contextMariner = effectiveMariner.IsEmpty ? null : mariner;
         var ecdisDisplay = effectiveMariner.ToEcdisDisplay();
 
-        RenderContext ContextFor(IDatasetProcessor processor, Viewport? viewport)
+        RenderContext ContextFor(int index, IDatasetProcessor processor, Viewport? viewport)
         {
             var context = RenderContextBuilder.Build(
                 processor, parsedPalette, _settings.SymbolScale, _settings.TextScale, _settings.TimeStep, hidden,
                 displayModeId: displayModeId, viewport: viewport, instant: time,
                 nationalLanguage: nationalLanguage, mariner: contextMariner, ecdisDisplay: ecdisDisplay);
-            if (hiddenWarnings?[_processors.IndexOf(processor)] is { } hiddenParts)
+            if (hiddenWarnings?[index] is { } hiddenParts)
                 context = context with { HiddenFeatures = hiddenParts };
-            return steps is not null && VariesWithTime(processor)
-                ? context with { TimeStep = steps[_processors.IndexOf(processor)] }
+            return steps is not null && _datasets[index].Timing is not null
+                ? context with { TimeStep = steps[index] }
                 : context;
         }
 
         // Warnings left out at a time are portrayed for it, not cached.
-        bool Timeless(int index) => !VariesWithTime(_processors[index]) && hiddenWarnings?[index] is null;
+        bool Timeless(int index) => _datasets[index].Timing is null && hiddenWarnings?[index] is null;
 
         // With --strict-time, a time-varying dataset without a step at the
         // time asked for is left out; so is one outside the layer drawn.
         bool Drawn(int index) =>
             (datasets is null || datasets.Contains(index))
-            && (steps is null || !VariesWithTime(_processors[index]) || steps[index] is not null);
+            && (steps is null || _datasets[index].Timing is null || steps[index] is not null);
 
-        // Vector products portray once, independent of the viewport; coverage
-        // products portray here without a viewport (the full grid) to find the
-        // extent, and again for each zoom level (TileScene.RendererFor). The
-        // datasets still to portray run in parallel on the work scheduler.
-        var inputs = new ChartCompositeInput[_processors.Count];
+        // Resident vector products portray once, independent of the viewport;
+        // coverage products portray here without a viewport (the full grid) to
+        // find the extent, and again for each zoom level (TileScene.RendererFor).
+        // The datasets still to portray run in parallel on the work scheduler.
+        // Chart cells portray when a block they reach is drawn (TileScene).
+        var inputs = new ChartCompositeInput?[_datasets.Length];
         var pending = new List<(int Index, ChartPortrayalRequest Request)>();
-        bool hasCoverage = false;
-        for (int i = 0; i < _processors.Count; i++)
+        for (int i = 0; i < _datasets.Length; i++)
         {
-            if (!Drawn(i))
+            if (!Drawn(i) || _datasets[i].Resident is not { } processor)
                 continue;
 
-            var processor = _processors[i];
             if (processor is IVectorPortrayalSource
                 && Timeless(i)
                 && _timelessPortrayals.TryGetValue((parsedPalette, marinerKey, i), out var cached))
@@ -810,8 +829,7 @@ internal sealed class TileRenderSession : IDisposable
                 continue;
             }
 
-            hasCoverage |= processor is not IVectorPortrayalSource;
-            pending.Add((i, new ChartPortrayalRequest(processor, ContextFor(processor, null))));
+            pending.Add((i, new ChartPortrayalRequest(processor, ContextFor(i, processor, null))));
         }
 
         var portrayed = ChartRenderer.PortrayAsync([.. pending.Select(p => p.Request)]).GetAwaiter().GetResult();
@@ -823,13 +841,6 @@ internal sealed class TileRenderSession : IDisposable
                 _timelessPortrayals[(parsedPalette, marinerKey, i)] = vector;
         }
 
-        // Datasets left out by --strict-time or the layer are left out of the scene too.
-        var drawn = Enumerable.Range(0, _processors.Count).Where(Drawn).ToArray();
-        IReadOnlyList<IDatasetProcessor> sceneProcessors = drawn.Length == _processors.Count ? _processors : [.. drawn.Select(i => _processors[i])];
-        if (drawn.Length != _processors.Count)
-            inputs = [.. drawn.Select(i => inputs[i])];
-
-        var vectorResults = inputs.Select(input => input.Vector).OfType<VectorPortrayalResult>().ToList();
         var options = new ChartCompositeOptions
         {
             Background = Background(_settings),
@@ -841,7 +852,43 @@ internal sealed class TileRenderSession : IDisposable
             KeepAreaSymbolsInView = false,
         };
 
-        return new TileScene(sceneProcessors, inputs, vectorResults, hasCoverage, ChartCompositorFactory.Create(), options, ContextFor, _portrayGate);
+        int[] cells = [.. Enumerable.Range(0, _datasets.Length).Where(i => _datasets[i].IsCell && Drawn(i))];
+        return new TileScene(
+            this,
+            inputs,
+            cells,
+            parsedPalette + "|" + marinerKey,
+            ChartCompositorFactory.Create(),
+            options,
+            ContextFor,
+            mariner.IgnoreScaleMinimum);
+    }
+
+    /// <summary>
+    /// The chart cells among <paramref name="cells"/> that can draw in the
+    /// EPSG:3857 box at <paramref name="zoom"/> (issue #1933): those whose
+    /// extent comes within one tile of it (<see cref="TileDataset.Reaches"/>,
+    /// the rule <see cref="DatasetTileKeys"/> keys tiles by), less those past
+    /// their minimum display scale there unless an S-98 rule still reads them
+    /// (<see cref="CellsPastScaleTakePart"/>) or the mariner ignores it.
+    /// </summary>
+    internal List<int> CellsReaching(
+        IReadOnlyList<int> cells, int zoom, double referenceLatitude, (double MinX, double MinY, double MaxX, double MaxY) box, bool ignoreScaleMinimum)
+    {
+        double margin = XyzTileGrid.TileWorldSize(zoom);
+        double scale = XyzTileGrid.ScaleDenominator(zoom, referenceLatitude);
+        bool cull = !ignoreScaleMinimum && !CellsPastScaleTakePart;
+        var reaching = new List<int>();
+        foreach (int i in cells)
+        {
+            var dataset = _datasets[i];
+            if (cull && dataset.Cell?.MinimumDisplayScale is int minimum && scale > minimum)
+                continue;
+            if (dataset.Reaches(box.MinX - margin, box.MinY - margin, box.MaxX + margin, box.MaxY + margin))
+                reaching.Add(i);
+        }
+
+        return reaching;
     }
 
     /// <summary>
@@ -855,18 +902,34 @@ internal sealed class TileRenderSession : IDisposable
     /// for the middle of the area. <c>tiles serve --manage-datasets</c> keeps
     /// the first one, so adding a dataset doesn't change the others' tiles.
     /// </param>
+    /// <remarks>
+    /// The area takes in the resident datasets' drawn extent and the chart
+    /// cells' data extents (issue #1933); the zoom range their cell scales,
+    /// the same values their portrayals carry (<see cref="IVectorCellSummary"/>).
+    /// </remarks>
     public TileLayout? ResolveLayout(TileScene scene, double? referenceLatitude = null)
     {
-        if (!TryResolveArea(_settings, scene.Scene, out var area))
+        var bounds = scene.Bounds;
+        if (!TryResolveArea(_settings, bounds, out var area))
             return null;
 
         referenceLatitude ??= WebMercator.ToLonLat(0, (area.MinY + area.MaxY) / 2.0).Latitude;
-        var (minZoom, maxZoom) = ResolveZoomRange(_settings, scene.VectorResults, area, referenceLatitude.Value);
+        var minimumScales = scene.VectorResults.Select(r => r.CellMinimumDisplayScale)
+            .Concat(_datasets.Select(d => d.Cell?.MinimumDisplayScale));
+        var compilationScales = scene.VectorResults.Select(r => r.CellCompilationScale ?? r.CellMinimumDisplayScale)
+            .Concat(_datasets.Where(d => d.IsCell).Select(d => d.Cell!.CompilationScale ?? d.Cell.MinimumDisplayScale));
+        var (minZoom, maxZoom) = ResolveZoomRange(_settings, minimumScales, compilationScales, area, referenceLatitude.Value);
+
+        // Data kept in a 0…360° frame, or straddling the antimeridian, is also
+        // drawn one world east and west, decided over every dataset rather
+        // than per block.
+        bool worldCopies = bounds is { } b && (b.MinX < -XyzTileGrid.Extent || b.MaxX > XyzTileGrid.Extent);
         var tileOptions = new ChartTileOptions
         {
             PixelRatio = _settings.TileSize / XyzTileGrid.TileSize,
             ReferenceLatitude = referenceLatitude.Value,
             Background = Background(_settings),
+            WorldCopies = worldCopies,
         };
         return new TileLayout(area, referenceLatitude.Value, minZoom, maxZoom, tileOptions);
     }
@@ -1125,8 +1188,9 @@ internal sealed class TileRenderSession : IDisposable
 
     public void Dispose()
     {
-        foreach (var processor in _processors)
-            (processor as IDisposable)?.Dispose();
+        Cells.Dispose();
+        foreach (var dataset in _datasets)
+            (dataset.Resident as IDisposable)?.Dispose();
         _resolution?.Dispose();
         _catalogueManager.Dispose();
     }
@@ -1138,20 +1202,18 @@ internal sealed class TileRenderSession : IDisposable
     /// (fit in about one tile, then six levels deeper) for data without them.
     /// </summary>
     internal static (int Min, int Max) ResolveZoomRange(
-        TilesRenderSettings settings, IReadOnlyList<VectorPortrayalResult> vectorResults, TileArea area, double referenceLatitude)
+        TilesRenderSettings settings, IEnumerable<int?> cellMinimumScales, IEnumerable<int?> cellCompilationScales, TileArea area, double referenceLatitude)
     {
         double span = Math.Max(area.MaxX - area.MinX, area.MaxY - area.MinY);
         int extentZoom = span > 0
             ? Math.Clamp((int)Math.Floor(Math.Log2(2.0 * XyzTileGrid.Extent / span)), 0, XyzTileGrid.MaxZoom)
             : DefaultZoomCeiling;
 
-        var minimumScales = vectorResults
-            .Select(r => r.CellMinimumDisplayScale)
+        var minimumScales = cellMinimumScales
             .OfType<int>()
             .Where(s => s > 0)
             .ToList();
-        var compilationScales = vectorResults
-            .Select(r => r.CellCompilationScale ?? r.CellMinimumDisplayScale)
+        var compilationScales = cellCompilationScales
             .OfType<int>()
             .Where(s => s > 0)
             .ToList();
@@ -1168,7 +1230,7 @@ internal sealed class TileRenderSession : IDisposable
         return (min, Math.Max(min, max));
     }
 
-    private static bool TryResolveArea(TilesRenderSettings settings, ChartComposition scene, out TileArea area)
+    private static bool TryResolveArea(TilesRenderSettings settings, (double MinX, double MinY, double MaxX, double MaxY)? bounds, out TileArea area)
     {
         if (settings.BoundingBox is not null
             && CompositeViewportBuilder.TryParseDoubles(settings.BoundingBox, 4, out var bb))
@@ -1179,7 +1241,7 @@ internal sealed class TileRenderSession : IDisposable
             return true;
         }
 
-        if (scene.TryGetWorldBounds(out double sMinX, out double sMinY, out double sMaxX, out double sMaxY))
+        if (bounds is var (sMinX, sMinY, sMaxX, sMaxY))
         {
             area = new TileArea(
                 sMinX,
@@ -1213,66 +1275,110 @@ internal sealed class TileRenderSession : IDisposable
 }
 
 /// <summary>
-/// The datasets portrayed in one palette, prepared as a composite. Hands out a
-/// <see cref="ChartTileRenderer"/> per zoom level, portraying coverage
-/// products again for each so grid sampling and arrow density suit it.
+/// The datasets drawn in one style (a palette with mariner settings) at one
+/// time, prepared for tiling. Hands out a renderer per block of tiles
+/// (<see cref="RendererFor"/>) over the resident datasets and the chart
+/// cells that reach the block (issue #1933). Coverage products are portrayed
+/// again for each zoom level, so grid sampling and arrow density suit it.
 /// <see cref="RendererFor"/> may be called concurrently.
 /// </summary>
+/// <remarks>
+/// The resident datasets are portrayed when the scene is made; chart cells
+/// only when a block they reach is drawn, leased from the session's
+/// <see cref="PreparedCellCache"/> for as long as the block renders. Each
+/// block is composed from the datasets that can draw in it, in input order,
+/// so the S-98 order and rules, finer-cell suppression (#859) and label
+/// declutter see the same neighbours as a composite of everything would there.
+/// Recent compositions are kept with the cells they hold
+/// (<see cref="PreparedCellCache.Share{T}"/>), since neighbouring blocks
+/// usually reach the same cells, and dropped when one of them is closed.
+/// </remarks>
 internal sealed class TileScene
 {
     /// <summary>The widest coverage portrayal viewport per axis, in pixels.</summary>
     private const int MaxCoverageViewportPixels = 1 << 20;
 
-    private readonly IReadOnlyList<IDatasetProcessor> _processors;
-    private readonly ChartCompositeInput[] _inputs;
+    /// <summary>How many chart cells are portrayed at once (each one's own rules still run in parallel jobs).</summary>
+    private const int CellsPortrayedAtOnce = 1;
+
+    private readonly TileRenderSession _session;
+    private readonly ChartCompositeInput?[] _inputs;
+    private readonly int[] _cells;
+    private readonly string _style;
     private readonly bool _hasCoverage;
     private readonly ChartCompositor _compositor;
     private readonly ChartCompositeOptions _options;
-    private readonly Func<IDatasetProcessor, Viewport?, RenderContext> _contextFor;
-    private readonly Lock _portrayGate;
-    private readonly ConcurrentDictionary<int, Lazy<ChartComposition>> _zoomScenes = new();
-    private readonly ConcurrentDictionary<(int Zoom, int PixelRatio), Lazy<ChartTileRenderer>> _renderers = new();
+    private readonly Func<int, IDatasetProcessor, Viewport?, RenderContext> _contextFor;
+    private readonly bool _ignoreScaleMinimum;
+    private readonly ConcurrentDictionary<int, Lazy<ChartCompositeInput?[]>> _zoomInputs = new();
+    private readonly ConcurrentDictionary<int, Lazy<ChartComposition>> _residentCompositions = new();
 
     internal TileScene(
-        IReadOnlyList<IDatasetProcessor> processors,
-        ChartCompositeInput[] inputs,
-        IReadOnlyList<VectorPortrayalResult> vectorResults,
-        bool hasCoverage,
+        TileRenderSession session,
+        ChartCompositeInput?[] inputs,
+        int[] cells,
+        string style,
         ChartCompositor compositor,
         ChartCompositeOptions options,
-        Func<IDatasetProcessor, Viewport?, RenderContext> contextFor,
-        Lock portrayGate)
+        Func<int, IDatasetProcessor, Viewport?, RenderContext> contextFor,
+        bool ignoreScaleMinimum)
     {
-        _processors = processors;
+        _session = session;
         _inputs = inputs;
-        VectorResults = vectorResults;
-        _hasCoverage = hasCoverage;
+        _cells = cells;
+        _style = style;
+        _hasCoverage = inputs.Any(i => i?.Coverage is not null);
         _compositor = compositor;
         _options = options;
         _contextFor = contextFor;
-        _portrayGate = portrayGate;
-        Scene = compositor.PrepareAsync(inputs, options).GetAwaiter().GetResult();
+        _ignoreScaleMinimum = ignoreScaleMinimum;
+        VectorResults = [.. inputs.Select(i => i?.Vector).OfType<VectorPortrayalResult>()];
+
+        // The resident datasets' composite frames the area with the chart
+        // cells' extents; it is drawn only when no cell reaches a block.
+        var datasets = session.Datasets;
+        var extents = cells
+            .Select(i => datasets[i].Extent)
+            .OfType<BoundingBox>()
+            .Select(e => (e.WestLongitude, e.SouthLatitude, e.EastLongitude, e.NorthLatitude))
+            .ToList();
+        var resident = compositor.PrepareAsync([.. inputs.OfType<ChartCompositeInput>()], WithExtents(options, extents)).GetAwaiter().GetResult();
+        Bounds = resident.TryGetWorldBounds(out double minX, out double minY, out double maxX, out double maxY)
+            ? (minX, minY, maxX, maxY)
+            : null;
     }
 
-    /// <summary>The composite of the datasets' full-extent portrayal.</summary>
-    public ChartComposition Scene { get; }
+    /// <summary>
+    /// The EPSG:3857 extent of every dataset drawn: the resident datasets'
+    /// drawn extent and the chart cells' data extents; <see langword="null"/>
+    /// when there is none.
+    /// </summary>
+    public (double MinX, double MinY, double MaxX, double MaxY)? Bounds { get; }
 
-    /// <summary>The vector datasets' portrayal results (for their display scales).</summary>
+    /// <summary>The resident vector datasets' portrayal results (for their display scales).</summary>
     public IReadOnlyList<VectorPortrayalResult> VectorResults { get; }
 
-    /// <summary>Each dataset's full-extent portrayal, by input index; read for its legend rows (<see cref="TileLegend"/>).</summary>
+    /// <summary>
+    /// Each resident dataset's full-extent portrayal, by input index, <see langword="null"/>
+    /// for chart cells; read for legend rows (<see cref="TileLegend"/>). Chart
+    /// cells carry none (<see cref="IVectorCellSummary"/>).
+    /// </summary>
     public IReadOnlyList<ChartCompositeInput?> Inputs => _inputs;
 
+    /// <summary>The chart cells drawn, by input index.</summary>
+    public IReadOnlyList<int> Cells => _cells;
+
     /// <summary>
-    /// The declared data coverage (<c>DataCoverage</c>, or S-57 <c>M_COVR</c>)
-    /// of <paramref name="processor"/>'s portrayal in this scene; empty when it
+    /// The declared data coverage (<c>DataCoverage</c>) of the resident
+    /// <paramref name="processor"/>'s portrayal in this scene; empty when it
     /// declares none, isn't a vector dataset or isn't in the scene.
     /// </summary>
     public IReadOnlyList<EncDotNet.S100.DataModel.CoverageArea> CoverageOf(IDatasetProcessor processor)
     {
-        for (int i = 0; i < _processors.Count; i++)
+        var datasets = _session.Datasets;
+        for (int i = 0; i < datasets.Count; i++)
         {
-            if (ReferenceEquals(_processors[i], processor))
+            if (ReferenceEquals(datasets[i].Resident, processor))
                 return _inputs[i]?.Vector?.CoverageAreas ?? [];
         }
 
@@ -1280,30 +1386,114 @@ internal sealed class TileScene
     }
 
     /// <summary>
-    /// The renderer for <paramref name="zoom"/> at the pixel ratio of
-    /// <paramref name="layout"/>'s tile options, created once per zoom level
-    /// and pixel ratio. Coverage portrayal for the level runs on the work
-    /// scheduler, so call this from outside a scheduler job; it is shared by
-    /// the pixel ratios, as it depends on the zoom level alone.
+    /// A renderer for <paramref name="zoom"/> at the pixel ratio of
+    /// <paramref name="layout"/>'s tile options that draws the EPSG:3857
+    /// <paramref name="box"/> (a block of tiles, or a view), or every chart
+    /// cell when it is <see langword="null"/>. Dispose it once drawn, to
+    /// return its cells to the cache. Portrays what it needs on the work
+    /// scheduler, so call this from outside a scheduler job.
     /// </summary>
-    public ChartTileRenderer RendererFor(int zoom, TileLayout layout) =>
-        _renderers.GetOrAdd((zoom, layout.TileOptions.PixelRatio), _ => new Lazy<ChartTileRenderer>(() => new ChartTileRenderer(
-            SceneFor(zoom, layout),
-            layout.TileOptions))).Value;
+    /// <exception cref="DatasetMemoryBudgetException">The cells the box needs weigh more than <c>--dataset-memory-mb</c>.</exception>
+    public TileRendererLease RendererFor(int zoom, TileLayout layout, (double MinX, double MinY, double MaxX, double MaxY)? box)
+    {
+        var inputs = InputsFor(zoom, layout);
+        IReadOnlyList<int> cells = box is { } reach
+            ? _session.CellsReaching(_cells, zoom, layout.ReferenceLatitude, reach, _ignoreScaleMinimum)
+            : _cells;
+        CellLease? lease = null;
+        if (cells.Count > 0)
+        {
+            lock (_session.PortrayGate)
+            {
+                lease = _session.Cells.Acquire(
+                    cells,
+                    _style,
+                    PortrayCells,
+                    string.Create(System.Globalization.CultureInfo.InvariantCulture, $"a block at zoom {zoom}"));
+            }
+        }
 
-    /// <summary>The composite drawn at <paramref name="zoom"/>: coverage portrayed again for the level, or the full-extent scene.</summary>
-    private ChartComposition SceneFor(int zoom, TileLayout layout) =>
+        try
+        {
+            // Neighbouring blocks usually reach the same cells: their
+            // composition is kept with the cells, and dropped when one closes.
+            int key = _hasCoverage ? zoom : -1;
+            var composition = lease is null
+                ? _residentCompositions.GetOrAdd(key, _ => new Lazy<ChartComposition>(() => Compose([], [], inputs))).Value
+                : _session.Cells.Share(lease, (this, key, string.Join(',', cells)), () => Compose(cells, lease.Portrayals, inputs));
+            return new TileRendererLease(new ChartTileRenderer(composition, layout.TileOptions), lease);
+        }
+        catch
+        {
+            lease?.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Portrays opened chart cells in this scene's style and prepares their scenes.</summary>
+    private IReadOnlyList<VectorPortrayalResult> PortrayCells(IReadOnlyList<(int Index, IDatasetProcessor Processor)> cells)
+    {
+        // One at a time: what portraying a cell allocates while it runs is
+        // several times what it keeps, and a block may need ten cells or more.
+        // Under a container's memory limit, portraying them together ran the
+        // process out of memory where one at a time didn't, and took no longer.
+        var portrayed = new List<ChartCompositeInput>(cells.Count);
+        foreach (var chunk in cells.Chunk(CellsPortrayedAtOnce))
+        {
+            var requests = chunk
+                .Select(c => new ChartPortrayalRequest(c.Processor, _contextFor(c.Index, c.Processor, null)))
+                .ToArray();
+            portrayed.AddRange(ChartRenderer.PortrayAsync(requests).GetAwaiter().GetResult());
+        }
+
+        var results = portrayed.Select(p => p.Vector ?? throw new InvalidOperationException("A chart cell portrayed as a coverage.")).ToArray();
+
+        // Lower and index the cells now, so their scenes count towards their
+        // weight; compositions reuse both (ChartCompositor keeps the scenes
+        // with the result, VectorCompositeLayer the index with the scene).
+        var lowered = _compositor.PrepareAsync(portrayed, _options).GetAwaiter().GetResult();
+        foreach (var layer in lowered.Layers.OfType<VectorCompositeLayer>())
+            layer.BuildIndex();
+        return results;
+    }
+
+    /// <summary>The resident inputs drawn at <paramref name="zoom"/>: coverage portrayed again for the level.</summary>
+    private ChartCompositeInput?[] InputsFor(int zoom, TileLayout layout) =>
         !_hasCoverage
-            ? Scene
-            : _zoomScenes.GetOrAdd(zoom, z => new Lazy<ChartComposition>(() =>
-                _compositor.PrepareAsync(PortrayCoverageForZoom(layout, z), _options).GetAwaiter().GetResult())).Value;
+            ? _inputs
+            : _zoomInputs.GetOrAdd(zoom, z => new Lazy<ChartCompositeInput?[]>(() => PortrayCoverageForZoom(layout, z))).Value;
 
     /// <summary>
-    /// Re-portrays each coverage input for one zoom level, against a viewport
-    /// covering the whole tiled area at that zoom's resolution, so grid sampling
-    /// and arrow density match the tiles. Vector inputs are reused.
+    /// The composition of the resident <paramref name="inputs"/> and the
+    /// <paramref name="portrayals"/> of <paramref name="cells"/>, in input order.
     /// </summary>
-    private ChartCompositeInput[] PortrayCoverageForZoom(TileLayout layout, int zoom)
+    private ChartComposition Compose(IReadOnlyList<int> cells, IReadOnlyList<VectorPortrayalResult> portrayals, ChartCompositeInput?[] inputs)
+    {
+        var ordered = inputs.ToArray();
+        for (int c = 0; c < cells.Count; c++)
+            ordered[cells[c]] = ChartCompositeInput.ForVector(portrayals[c]);
+        return _compositor.PrepareAsync([.. ordered.OfType<ChartCompositeInput>()], _options).GetAwaiter().GetResult();
+    }
+
+    private static ChartCompositeOptions WithExtents(ChartCompositeOptions options, IReadOnlyList<(double, double, double, double)> extents) => new()
+    {
+        Background = options.Background,
+        Mariner = options.Mariner,
+        HiddenCategories = options.HiddenCategories,
+        Basemap = options.Basemap,
+        HonorScaleVisibility = options.HonorScaleVisibility,
+        EnableSeamWrap = options.EnableSeamWrap,
+        KeepAreaSymbolsInView = options.KeepAreaSymbolsInView,
+        SizeProfile = options.SizeProfile,
+        ExtentBoxes = extents,
+    };
+
+    /// <summary>
+    /// Re-portrays each resident coverage input for one zoom level, against a
+    /// viewport covering the whole tiled area at that zoom's resolution, so
+    /// grid sampling and arrow density match the tiles. Vector inputs are reused.
+    /// </summary>
+    private ChartCompositeInput?[] PortrayCoverageForZoom(TileLayout layout, int zoom)
     {
         var area = layout.Area;
         double resolution = XyzTileGrid.Resolution(zoom);
@@ -1321,13 +1511,14 @@ internal sealed class TileScene
         };
 
         var zoomInputs = _inputs.ToArray();
-        lock (_portrayGate)
+        var datasets = _session.Datasets;
+        lock (_session.PortrayGate)
         {
-            var coverage = Enumerable.Range(0, _processors.Count)
-                .Where(i => _processors[i] is ICoveragePortrayalSource)
+            var coverage = Enumerable.Range(0, _inputs.Length)
+                .Where(i => _inputs[i] is not null && datasets[i].Resident is ICoveragePortrayalSource)
                 .ToArray();
             var portrayed = ChartRenderer.PortrayAsync(
-                    [.. coverage.Select(i => new ChartPortrayalRequest(_processors[i], _contextFor(_processors[i], viewport)))])
+                    [.. coverage.Select(i => new ChartPortrayalRequest(datasets[i].Resident!, _contextFor(i, datasets[i].Resident!, viewport)))])
                 .GetAwaiter().GetResult();
             for (int c = 0; c < coverage.Length; c++)
                 zoomInputs[coverage[c]] = portrayed[c];
@@ -1335,6 +1526,21 @@ internal sealed class TileScene
 
         return zoomInputs;
     }
+}
+
+/// <summary>
+/// A <see cref="ChartTileRenderer"/> for one block or view, holding the chart
+/// cells it draws open until disposed.
+/// </summary>
+internal sealed class TileRendererLease(ChartTileRenderer renderer, CellLease? cells) : IDisposable
+{
+    /// <summary>The renderer.</summary>
+    public ChartTileRenderer Renderer { get; } = renderer;
+
+    /// <summary>The portrayals of the chart cells drawn, in input order.</summary>
+    public IReadOnlyList<VectorPortrayalResult> CellPortrayals => cells?.Portrayals ?? [];
+
+    public void Dispose() => cells?.Dispose();
 }
 
 /// <summary>

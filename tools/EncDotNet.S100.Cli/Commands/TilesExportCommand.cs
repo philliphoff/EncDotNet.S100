@@ -78,7 +78,9 @@ internal sealed class TilesExportCommand : Command<TilesExportCommand.Settings>
         using var diagnosticTrace = settings.Debug ? DiagnosticTraceScope.ToStandardError() : null;
         try
         {
-            int opened = TileRenderSession.TryOpen(settings, out var session);
+            // Every chart cell is drawn into each zoom level's composite, so the
+            // cells aren't held to a budget.
+            int opened = TileRenderSession.TryOpen(settings, out var session, cellBudget: long.MaxValue);
             if (session is null)
                 return opened;
 
@@ -163,13 +165,14 @@ internal sealed class TilesExportCommand : Command<TilesExportCommand.Settings>
 
         foreach (var (zoom, blocks) in plans)
         {
-            var renderer = scene.RendererFor(zoom, layout);
+            // Every chart cell, composed once per zoom level, as before issue #1933.
+            using var renderer = scene.RendererFor(zoom, layout, box: null);
             long zoomWritten = 0;
 
             // Each block renders and encodes as a Visible job on the work
             // scheduler, queued in the order the blocks are written.
             ChartRenderer.RenderTilesAsync(
-                renderer,
+                renderer.Renderer,
                 blocks,
                 tiles => tiles
                     .Select(tile => (tile.Zoom, tile.X, tile.Y, Data: settings.SkipEmpty && tile.IsEmpty ? null : session.Encode(tile)))

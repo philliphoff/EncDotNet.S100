@@ -45,7 +45,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// in-memory cache is used.
 /// </para>
 /// </remarks>
-public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustableProcessor, IVectorPortrayalSource, IHeadlessImageRenderer, ILoadedDatasetProjection, IChartDepthCell, IRuleTraceSource, IDateDependentDatasetProcessor
+public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustableProcessor, IVectorPortrayalSource, IVectorCellSummary, IHeadlessImageRenderer, ILoadedDatasetProjection, IChartDepthCell, IRuleTraceSource, IDateDependentDatasetProcessor
 {
     private readonly S101Dataset _dataset;
     private readonly S101UpdateReport? _updateReport;
@@ -79,6 +79,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
 
     private Dictionary<long, EncDotNet.S100.Pipelines.Vector.Feature>? _featureIndex;
     private (CellRank? Rank, IReadOnlyList<CoverageArea> Coverage)? _cellExtent;
+    private VectorCellSummary? _cellSummary;
     private IReadOnlyList<SoundingDatumArea>? _soundingDatums;
     private Dictionary<long, S101FeatureRecord>? _featureRecords;
     private FeatureCatalogueDecoder? _decoder;
@@ -1024,7 +1025,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         IFeatureGeometryProvider geometryProvider = new FeatureGeometryProvider<Feature>(sourceFeatures);
         if (adjusted is { Geometry.Count: > 0 })
             geometryProvider = new OverlayGeometryProvider(geometryProvider, adjusted.Geometry);
-        var coverageAreas = CoverageAreaResolver.Resolve(sourceFeatures);
+        var summary = CellSummary;
 
 
         // Mapsui-free pattern-clip cache identity: the per-dataset scope
@@ -1060,7 +1061,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         // Mapsui renderer multiplies into a maximum visible resolution and
         // clamps onto the line-work styles. Honour the mariner's
         // IgnoreScaleMinimum override (disables the cap, consistent with SCAMIN).
-        var cellMinimumDisplayScale = ResolveOutOfBandMinDisplayScale(_featureIndex.Values);
+        var cellMinimumDisplayScale = summary.MinimumDisplayScale;
         var outOfBandMinDisplayScale = mariner.IgnoreScaleMinimum
             ? (int?)null
             : cellMinimumDisplayScale;
@@ -1127,8 +1128,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             FeatureTags = featureTags,
             OutOfBandMinDisplayScale = outOfBandMinDisplayScale,
             CellMinimumDisplayScale = cellMinimumDisplayScale,
-            CellMaximumDisplayScale = ResolveCellMaximumDisplayScale(_featureIndex.Values),
-            CoverageAreas = coverageAreas,
+            CellMaximumDisplayScale = summary.MaximumDisplayScale,
+            CoverageAreas = summary.CoverageAreas,
             DrawnFeatures = new DrawnFeatureInfo(this, drawingPriorities, adjusted),
             PortrayalTimeIntervals = timeIntervals,
         };
@@ -1407,6 +1408,30 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// cell declares none.
     /// </summary>
     public CellRank? CellRank => CellExtent.Rank;
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The most permissive <c>DataCoverage.minimumDisplayScale</c> and finest
+    /// <c>maximumDisplayScale</c> (S-101 FC §3.1.1) and the <c>DataCoverage</c>
+    /// areas; S-101 declares no compilation scale.
+    /// </remarks>
+    public VectorCellSummary CellSummary
+    {
+        get
+        {
+            if (_cellSummary is { } summary)
+                return summary;
+
+            _featureIndex ??= BuildFeatureIndex();
+            summary = new VectorCellSummary(
+                ResolveOutOfBandMinDisplayScale(_featureIndex.Values),
+                ResolveCellMaximumDisplayScale(_featureIndex.Values),
+                CompilationScale: null,
+                CoverageAreaResolver.Resolve(new S101VectorSource(_dataset).GetFeatures().ToList()));
+            _cellSummary = summary;
+            return summary;
+        }
+    }
 
     /// <inheritdoc/>
     /// <remarks>

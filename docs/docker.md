@@ -117,9 +117,10 @@ volumes:
 docker compose up -d
 ```
 
-`docker compose ps` shows the service as `healthy` once it serves tiles. The
-first start portrays every dataset before it serves, so `start_period` allows
-for a large exchange set.
+`docker compose ps` shows the service as `healthy` once it serves tiles. Before
+it serves, the server opens every dataset once to index it, and portrays the
+datasets that aren't chart cells, so `start_period` allows for a large
+exchange set. Chart cells are portrayed later, when a tile first needs them.
 
 ## Limit memory
 
@@ -128,37 +129,33 @@ To cap a container's memory, pass `--memory` to `docker run`, or set
 which keeps the .NET heap within 75% of the container's limit and leaves the
 rest for the drawing library's own memory. It needs no settings of its own.
 
-Most of the memory `tiles serve` uses holds the portrayed datasets, so it
-grows with the number of datasets it renders. Serving the 186 Massachusetts
-cells in [Serve prebuilt tiles](#serve-prebuilt-tiles), for Boston Harbor:
+Most of the memory `tiles serve` uses holds portrayed chart cells (S-57,
+S-101 and S-401). The server portrays a cell the first time a tile it reaches
+is drawn. It keeps the portrayed cells within `--dataset-memory-mb`, a third of
+the memory .NET may use by default, and closes the least recently used ones
+past it. Memory therefore depends on the budget, not on the number of cells.
+Other datasets (coverages, GML products, weather) are portrayed when the
+server starts and stay in memory.
 
-| Memory limit | Healthy after | Peak memory |
-|---|---|---|
-| 4 GB | 21 s | 1.7 GB |
-| 2 GB | 23 s | 1.5 GB |
-| 1 GB | never | |
+A block of tiles whose cells don't fit the budget answers `503`. The server
+prints why, with the option to raise. To serve with less memory:
 
-Below what the datasets need, `tiles serve` doesn't stop with an error: it
-spends its time reclaiming memory and never answers. A health check with a
-`start_period`, as in [Run with Docker Compose](#run-with-docker-compose),
-shows this as `unhealthy`. To serve with less memory:
-
-- **Pass `--bbox`.** Datasets that can't draw in its tiles aren't portrayed.
-  Without it, the same server portrays all 186 cells and needs 3 GB.
+- **Lower `--metatile`.** Each block then reaches fewer cells.
+- **Raise `--dataset-memory-mb`** when the container has room to spare.
+- **Pass `--bbox`.** Datasets wholly outside it aren't opened.
 - **Pass `--only`** to serve only some product specifications from a folder.
 - **Lower `--cache-mb`**, the memory kept for rendered tiles (256 MB by
   default). Keep tiles on disk with `--cache-dir /cache` instead.
 - **Serve prebuilt tiles.** The server then needs only tens of megabytes,
   whatever the charts. See [Serve prebuilt tiles](#serve-prebuilt-tiles).
 
-`tiles export` portrays the same datasets, so it needs a similar limit, but
-only while it runs: the Boston Harbor export takes 23 s under 2 GB. It can run
-on another computer.
+`tiles export` composes every cell into each zoom level, so it needs memory
+for all of them, but only while it runs. It can run on another computer.
 
 ## Serve prebuilt tiles
 
-`tiles serve` over datasets portrays every dataset when it starts and renders
-each tile the first time it's asked for. On a small computer, such as a
+`tiles serve` over datasets portrays each chart cell the first time a tile
+needs it, and renders each tile the first time it's asked for. On a small computer, such as a
 Raspberry Pi, that takes minutes and gigabytes of memory. Instead, render the
 tiles once with [`tiles export`](cli.md#tiles-export) and serve the finished
 archive: the server then starts at once, uses little memory, and answers every

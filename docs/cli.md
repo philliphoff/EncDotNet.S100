@@ -836,8 +836,21 @@ When it renders datasets, `tiles serve` renders the block of `--metatile` ×
 memory, up to `--cache-mb`, so neighbouring tiles come back at once. At most
 `--parallel` blocks render at a time. With `--verbose`, it prints a line for
 each block it renders: the zoom and tiles, the time spent waiting for a render
-slot, preparing the zoom level, drawing and encoding, and how many requests
-waited on it.
+slot, preparing the zoom level, drawing and encoding, the chart cells drawn and
+held open, and how many requests waited on it.
+
+Chart cells (S-57, S-101 and S-401) aren't portrayed when the server starts.
+It opens each one to index its extent, display scales and data coverage, then
+closes it, and it is listening once the index is built. A block opens and
+portrays only the cells whose extent comes within a tile of it and that draw at
+its zoom. The server keeps portrayed cells within `--dataset-memory-mb` and
+closes the least recently used ones past it. By default that is a third of the
+memory available to the process, which follows a container's limit. A block
+whose cells take more than the whole budget answers `503`, and the server
+prints how much they need and which option to raise. Other datasets
+(coverages, GML products, weather) are portrayed when the server starts, as
+before. The design is in
+[`docs/design/tiles-lazy-datasets.md`](design/tiles-lazy-datasets.md).
 
 While it serves datasets, `tiles serve` checks their files every `--refresh`
 seconds (default 10) and reopens them when they change: when you copy in a new
@@ -974,6 +987,7 @@ area, the tile format and display settings apply too; the output options
 | `--no-viewer` | off | Doesn't serve the preview page. |
 | `--ready-json` | off | When the server is listening, also prints one line of JSON with the bound port and URLs. See [Run under a supervising process](#run-under-a-supervising-process). |
 | `--cache-mb <megabytes>` | `256` | When rendering datasets, the most memory rendered tiles are kept in. |
+| `--dataset-memory-mb <megabytes>` | a third of the memory available | When rendering datasets, the most memory the open, portrayed chart cells take. The least recently used are closed past it; a block that needs more answers `503`. |
 | `--refresh <seconds>` | `10` | When rendering datasets, how often their files are checked for changes. `0` never checks. |
 | `--strict-time` | off | When rendering datasets, a time outside a time-varying dataset's validity (its own, or else the median interval between its steps) draws nothing for it, instead of holding its step however far away. See [Time selection](#time-selection). |
 | `--manage-datasets` | off | When rendering datasets, accepts requests to add and remove datasets while serving. See [Add and remove datasets](#add-and-remove-datasets). |
