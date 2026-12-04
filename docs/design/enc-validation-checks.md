@@ -6,7 +6,7 @@
 > IHO test-cell harness; `S57DatasetProcessor.Validate()` runs S-58 only;
 > `S58Rules.ExchangeSetRules`, every live §3.3 check, on an `S58ExchangeSet`
 > and through `s100 validate CATALOG.031`;
-> `S101DatasetRules` keyed to S-158:101, with 70 of its 71 Critical checks,
+> `S101DatasetRules` keyed to S-158:101, with all 71 of its Critical checks,
 > the update, exchange-set and encoding ones reading `S101DatasetFiles` from
 > `ValidationContext.Services`;
 > `S158Part100Rules`, 64 S-158:100 Critical checks, replacing the `S101-R-*`
@@ -22,14 +22,13 @@
 > (DCEG §23–§24), all 23 on the general encoding rules (DCEG §2), all 14
 > on datums and quality of survey (DCEG §3.9–§3.11 and `101_1043`), all 23
 > on buoyage and quality of bathymetric data (DCEG §3.7–§3.8), and the
-> rest of §3.3, §4.8, §10, §20 and §22. The S-158:101 Warning checks have
-> started: 21 of the 22 on the general encoding rules (PS §4.8, DCEG §2–§4;
-> `101_0017` needs the reader to keep `MASK`) and all 27 on natural
-> features, cultural features, landmarks and ports (DCEG §5–§8) and all 17
-> on water turbulence, depths and the seabed (DCEG §10–§12), all 17 on
-> hazards, cables and pipelines (DCEG §13–§14) and all 21 of DCEG §15–§27:
-> with `101_0005`, 104 of the 106 Warnings. `101_0017` and `101_2002`
-> need the reader to keep the feature records' `MASK` field.
+> rest of §3.3, §4.8, §10, §20 and §22. All 106 S-158:101 Warning checks
+> run: `101_0005`, all 22 on the general encoding rules (PS §4.8,
+> DCEG §2–§4), all 27 on natural features, cultural features, landmarks
+> and ports (DCEG §5–§8), all 17 on water turbulence, depths and the seabed
+> (DCEG §10–§12), all 17 on hazards, cables and pipelines (DCEG §13–§14),
+> all 21 of DCEG §15–§27 and `101_2002` (Annex B §5.1.33). `101_0017` and
+> `101_2002` read the feature records' `MASK` field.
 > The S-57 update and encoding Criticals (26a, 27, 29, 30, 32–36b, 38, 536,
 > 540b) run in `S58Rules.UpdateStepRules`, `UpdateFileRules` and
 > `EncodingRules`, and 23, 548a and 555a in `S58Rules.Default` (S-58

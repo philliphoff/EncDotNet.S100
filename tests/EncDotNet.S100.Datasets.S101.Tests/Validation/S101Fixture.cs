@@ -59,7 +59,10 @@ internal sealed class S101Fixture
     public Draft DepthArea { get; private set; } = null!;
 
     /// <summary>
-    /// A conformant cell to add faults to. <paramref name="coverage"/>
+    /// A conformant cell to add faults to: one coverage curve bounds the
+    /// DataCoverage, NavigationalSystemOfMarks, DepthArea and
+    /// QualityOfBathymetricData surfaces, which mask it as the data limit.
+    /// <paramref name="coverage"/>
     /// replaces the DataCoverage's display scale attributes.
     /// </summary>
     public static S101Fixture Clean(params (string Code, string Value)[] coverage)
@@ -74,6 +77,13 @@ internal sealed class S101Fixture
         fixture.DepthArea = fixture.Add("DepthArea", Surf(fixture.CoverageSurface),
             ("depthRangeMinimumValue", "0"), ("depthRangeMaximumValue", "10"));
         fixture.Add("QualityOfBathymetricData", [Surf(fixture.CoverageSurface)], QualityOfBathymetry);
+
+        // Surfaces other than DataCoverage mask their curves on the data limit
+        // as truncated by it (S-101 PS §4.8.3, 101_0017).
+        foreach (var draft in fixture._features.Skip(1))
+        {
+            draft.Masks.Add(new S101MaskedSpatialType(120, fixture.CoverageCurve, S101MaskIndicator.TruncatedByDatasetLimit, S101UpdateInstruction.Insert));
+        }
         return fixture;
     }
 
@@ -172,6 +182,23 @@ internal sealed class S101Fixture
             : [(south, west), (south, east), (north, east), (north, west), (south, west)];
         return Surface(Curve(ring));
     }
+
+    /// <summary>A composite curve of curve segments, each forward; returns its RCID.</summary>
+    public uint Composite(params uint[] curves)
+    {
+        var id = _nextId++;
+        _composites[id] = new S101CompositeCurveRecord
+        {
+            RecordId = id,
+            CurveComponents = [.. curves.Select(c => new S101CurveUsage(120, c, 1))],
+            RecordVersion = 1,
+            UpdateInstruction = S101UpdateInstruction.Insert,
+        };
+        return id;
+    }
+
+    /// <summary>The features added so far.</summary>
+    public IReadOnlyList<Draft> Features => _features;
 
     /// <summary>A spatial association to a point.</summary>
     public static S101SpatialAssociation Pt(uint id) => new(110, id, 1);
@@ -363,6 +390,8 @@ internal sealed class S101Fixture
 
         public string Type { get; } = type;
 
+        public S101SpatialAssociation[] Spatial { get; } = spatial;
+
         public Attr[] Attributes { get; } = attributes;
 
         /// <summary>FOID FIDN; unique unless a test sets it.</summary>
@@ -390,6 +419,9 @@ internal sealed class S101Fixture
         /// <summary>Information associations to write with numeric codes as given.</summary>
         public List<S101InformationAssociation> RawInformationAssociations { get; } = [];
 
+        /// <summary>The feature's masked curves (MASK).</summary>
+        public List<S101MaskedSpatialType> Masks { get; } = [];
+
         /// <summary>The FOID key the view gives the feature.</summary>
         public string FoidKey => $"1:{Fidn}.1";
 
@@ -404,9 +436,10 @@ internal sealed class S101Fixture
                 FeatureIdentificationNumber = Fidn,
                 FeatureIdentificationSubdivision = 1,
                 Attributes = RawAttributes ?? (IReadOnlyList<S101Attribute>)Attr.Rows(Attributes, attributes),
-                SpatialAssociations = spatial,
+                SpatialAssociations = Spatial,
                 FeatureAssociations = [.. Associations.Select(a => new S101FeatureAssociation(associations[a.Association], a.Target, roles[a.Role], AssociationInstruction)), .. RawAssociations],
                 InformationAssociations = [.. InformationAssociations.Select(a => new S101InformationAssociation(informationAssociations[a.Association], a.Target, roles[a.Role], AssociationInstruction)), .. RawInformationAssociations],
+                Masks = [.. Masks],
                 RecordVersion = Version,
                 UpdateInstruction = Instruction,
             };
