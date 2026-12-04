@@ -53,6 +53,12 @@ internal sealed class PickHit
     public IReadOnlyList<PickAction> Actions { get; init; } = [];
 
     /// <summary>
+    /// The catalogue edition that drew the feature, for a product bundled at
+    /// several editions, and what converting its chart changed (D10).
+    /// </summary>
+    public FeatureEditionInfo? Edition { get; init; }
+
+    /// <summary>
     /// The warning message when the hit is part of a navigational warning
     /// (its <see cref="NavigationalWarningSection"/>); <c>null</c> for every
     /// other feature. When set, the pick panel shows a Warning card above the

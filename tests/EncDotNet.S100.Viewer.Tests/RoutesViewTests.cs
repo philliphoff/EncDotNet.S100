@@ -160,7 +160,11 @@ public sealed class RoutesViewTests
             Assert.Contains("success", chips[0].Classes);
             Assert.False(host.IsShown("Routes.Waypoint"));
 
-            host.Click(host.Find<TabItem>("Routes.Check.FindingsTab"));
+            // The Passage card's check settings push the tabs down: scroll them into view.
+            var findingsTab = host.Find<TabItem>("Routes.Check.FindingsTab");
+            findingsTab.BringIntoView();
+            host.Settle();
+            host.Click(findingsTab);
             Assert.True(host.IsShown("Routes.Check.Findings"));
             Assert.False(host.IsShown("Routes.Check.Leg"));
             host.Click(host.Find<TabItem>("Routes.Check.LegsTab"));
@@ -205,6 +209,8 @@ public sealed class RoutesViewTests
             Assert.Equal(2, findings.Findings.Count);
             Assert.False(host.IsShown("Routes.Check.Findings"));
 
+            tab.BringIntoView();
+            host.Settle();
             host.Click(tab);
             Assert.True(host.IsShown("Routes.Check.Findings"));
             Assert.False(host.IsShown("Routes.Check.Findings.Empty"));

@@ -71,13 +71,30 @@ public static class FeatureInfoBuilder
         return result;
     }
 
-    private static PickAttribute BuildLeaf(string code, string value, FeatureCatalogueDecoder? decoder)
+    private static PickAttribute BuildLeaf(
+        string code, string value, FeatureCatalogueDecoder? decoder, FeatureCatalogueDecoder? chartDecoder = null)
     {
         double? depthMetres = TryParseKnownDepthMetres(code, value);
         // A nested complex attribute's leaf is keyed by its path ("information.text",
         // S-124 Edition 2.0.0, #921): it is named segment by segment, and its last
         // segment is the attribute whose listed values apply.
         var leaf = code.LastIndexOf('.') is var dot and > 0 ? code[(dot + 1)..] : code;
+        if (chartDecoder is not null && decoder is not null && NotInEdition(leaf, value, decoder, chartDecoder) is { } label)
+        {
+            // The chart's edition defines the value and the drawing one doesn't:
+            // show it as the chart's edition names it (D10).
+            return new PickAttribute
+            {
+                Code = code,
+                Name = ResolveName(code, decoder) ?? ResolveName(code, chartDecoder),
+                RawValue = value,
+                DisplayValue = label,
+                DepthMetresValue = depthMetres,
+                IsNotInEdition = true,
+                Children = [],
+            };
+        }
+
         return new PickAttribute
         {
             Code = code,
@@ -87,6 +104,21 @@ public static class FeatureInfoBuilder
             DepthMetresValue = depthMetres,
             Children = [],
         };
+    }
+
+    // The chart edition's label for a listed value, or an attribute, that the
+    // drawing edition doesn't define; null when the drawing edition has it.
+    private static string? NotInEdition(string leaf, string value, FeatureCatalogueDecoder drawing, FeatureCatalogueDecoder chart)
+    {
+        if (drawing.ResolveListedValue(leaf, value) is not null)
+            return null;
+        var drawn = drawing.ResolveSimpleAttribute(leaf);
+        var charted = chart.ResolveSimpleAttribute(leaf);
+        if (charted is null)
+            return null;
+        if (drawn is null)
+            return chart.ResolveListedValue(leaf, value) ?? FormatValue(leaf, value, chart) ?? value;
+        return drawn.ListedValues.Count > 0 ? chart.ResolveListedValue(leaf, value) : null;
     }
 
     // Numbers without padding and with their unit, dates as DD-MMM-YYYY
@@ -215,10 +247,16 @@ public static class FeatureInfoBuilder
     /// </summary>
     /// <param name="rows">The record's attribute rows, in record order.</param>
     /// <param name="decoder">Decodes names and listed values, or <c>null</c>.</param>
+    /// <param name="chartDecoder">
+    /// The catalogue of the edition the chart was made for, when another
+    /// edition draws it: a value or attribute only it defines is kept, named
+    /// by it and marked <see cref="PickAttribute.IsNotInEdition"/>.
+    /// </param>
     /// <returns>The top-level rows, in record order.</returns>
     public static IReadOnlyList<PickAttribute> BuildTree(
         IReadOnlyList<AttributeRow> rows,
-        FeatureCatalogueDecoder? decoder)
+        FeatureCatalogueDecoder? decoder,
+        FeatureCatalogueDecoder? chartDecoder = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
 
@@ -251,14 +289,14 @@ public static class FeatureInfoBuilder
                     result.Add(new PickAttribute
                     {
                         Code = row.Code,
-                        Name = decoder?.ResolveAttributeName(row.Code),
+                        Name = decoder?.ResolveAttributeName(row.Code) ?? chartDecoder?.ResolveAttributeName(row.Code),
                         RawValue = string.Empty,
                         Children = nested,
                     });
                 }
                 else if (!string.IsNullOrWhiteSpace(row.Value))
                 {
-                    result.Add(BuildLeaf(row.Code, row.Value, decoder));
+                    result.Add(BuildLeaf(row.Code, row.Value, decoder, chartDecoder));
                 }
             }
 

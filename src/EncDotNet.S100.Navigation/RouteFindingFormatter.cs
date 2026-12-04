@@ -261,6 +261,12 @@ public class RouteFindingFormatter
     /// <summary>How far a danger is to port of the track, in metres ({0}).</summary>
     protected virtual string ToPortFormat => "{0:0} m to port";
 
+    /// <summary>A bridge span's charted vertical clearance ({0}, with its unit), in a hazard's meta line.</summary>
+    protected virtual string VerticalClearanceFormat => "clearance {0}";
+
+    /// <summary>A bridge span that charts no vertical clearance, in a hazard's meta line.</summary>
+    protected virtual string NoVerticalClearance => "no charted clearance";
+
     /// <summary>How far a danger is to starboard of the track, in metres ({0}).</summary>
     protected virtual string ToStarboardFormat => "{0:0} m to starboard";
 
@@ -395,6 +401,15 @@ public class RouteFindingFormatter
                 parts.Add(hazard.Side == RouteFindingSide.OnTrack
                     ? OnTrack
                     : Format(hazard.Side == RouteFindingSide.Port ? ToPortFormat : ToStarboardFormat, hazard.Offset.TotalMetres));
+                if (hazard.VerticalClearance is { } clearance)
+                {
+                    parts.Add(Format(VerticalClearanceFormat, FormatDepth(Depth.FromMetres(clearance.TotalMetres))));
+                }
+                else if (hazard.FeatureType is "SpanFixed" or "SpanOpening")
+                {
+                    parts.Add(NoVerticalClearance);
+                }
+
                 break;
             case DangerDetails danger:
                 parts.Add(danger.Side == RouteFindingSide.OnTrack

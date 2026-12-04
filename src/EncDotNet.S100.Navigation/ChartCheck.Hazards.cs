@@ -15,6 +15,10 @@ namespace EncDotNet.S100.Navigation;
 // 3. The group follows the class and position: a structure on the track
 //    must be reviewed; aids, structures elsewhere in the corridor and
 //    overhead features are worth checking; anything near is information.
+//    A bridge span whose charted clearance is at or below the plan's air
+//    draft plus air gap must be reviewed wherever it is in the corridor
+//    (catalogue-versions-ux.md D17); without an air draft, or a charted
+//    clearance, it stays to check (D18).
 // 4. Only the finest cell counts (#947), and a hazard near the turn between
 //    two legs is reported once, on the leg it's closest to.
 public sealed partial class ChartCheck
@@ -92,6 +96,13 @@ public sealed partial class ChartCheck
                     : offset <= limit ? RouteFindingPosition.InCorridor
                     : RouteFindingPosition.Near;
                 var (code, group) = Classify(hazardClass, where);
+                var clearance = feature.VerticalClearanceMeters;
+                if (hazardClass == RouteHazardClass.Overhead && where != RouteFindingPosition.Near
+                    && clearance is { } charted && _safetyHeight is { } height && charted <= height)
+                {
+                    group = RouteFindingGroup.MustReview;
+                }
+
                 var details = new HazardDetails
                 {
                     FeatureType = feature.FeatureType,
@@ -99,6 +110,8 @@ public sealed partial class ChartCheck
                     Position = where,
                     Side = offset < 0.5 ? RouteFindingSide.OnTrack : projection.Offset > 0 ? RouteFindingSide.Port : RouteFindingSide.Starboard,
                     Offset = Quantities.Length.FromMetres(offset),
+                    VerticalClearance = clearance is { } c ? Quantities.Length.FromMetres(c) : null,
+                    SafetyHeight = hazardClass == RouteHazardClass.Overhead && _safetyHeight is { } h ? Quantities.Length.FromMetres(h) : null,
                 };
                 _hazards.Offer(new HazardCandidate(feature, _legIndex, projection.Distance, projection.Offset, position, code, group, details));
             }

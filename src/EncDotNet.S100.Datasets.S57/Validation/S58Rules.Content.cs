@@ -10,8 +10,9 @@ using NetTopologySuite.Index.Strtree;
 namespace EncDotNet.S100.Datasets.S57.Validation;
 
 // S-58 Ed 8.0.0 Critical checks of §3.2 (ENC Product Specification) and §3.4
-// (Use of the Object Catalogue) that can be run on the parsed cell. Left for
-// later: 536, 540b and 555a need the ISO 8211 encoding itself; 547 needs the
+// (Use of the Object Catalogue) that can be run on the parsed cell. 536 and
+// 540b are in S58Rules.Updates.cs; 555a needs the order of vector and
+// feature records, which the reader keeps apart; 547 needs the
 // object catalogue's attribute sets per class; 548a needs the cell extent
 // from the exchange set catalogue; 1518a and 1518b need the S-62 agency list.
 public static partial class S58Rules

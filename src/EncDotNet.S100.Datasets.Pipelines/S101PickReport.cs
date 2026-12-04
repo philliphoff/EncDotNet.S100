@@ -20,9 +20,15 @@ internal static class S101PickReport
     /// <param name="document">The cell, for its attribute-code catalogue.</param>
     /// <param name="attributes">The feature or information record's attributes.</param>
     /// <param name="decoder">Decodes names and listed values, or <c>null</c>.</param>
+    /// <param name="chartDecoder">
+    /// The catalogue of the edition the cell was made for when another edition
+    /// draws it, which keeps the values only it defines
+    /// (<see cref="PickAttribute.IsNotInEdition"/>); <see langword="null"/> otherwise.
+    /// </param>
     /// <returns>The top-level rows, in record order.</returns>
     public static IReadOnlyList<PickAttribute> Attributes(
-        S101Document document, IReadOnlyList<S101Attribute> attributes, FeatureCatalogueDecoder? decoder)
+        S101Document document, IReadOnlyList<S101Attribute> attributes, FeatureCatalogueDecoder? decoder,
+        FeatureCatalogueDecoder? chartDecoder = null)
     {
         var rows = new FeatureInfoBuilder.AttributeRow[attributes.Count];
         for (var i = 0; i < attributes.Count; i++)
@@ -32,7 +38,7 @@ internal static class S101PickReport
                 AttributeCode(document, attribute.NumericCode), attribute.Value, attribute.ParentIndex);
         }
 
-        return FeatureInfoBuilder.BuildTree(rows, decoder);
+        return FeatureInfoBuilder.BuildTree(rows, decoder, chartDecoder);
     }
 
     /// <summary>
@@ -46,9 +52,11 @@ internal static class S101PickReport
     /// <param name="document">The cell.</param>
     /// <param name="feature">The feature record.</param>
     /// <param name="decoder">Decodes names and listed values, or <c>null</c>.</param>
+    /// <param name="chartDecoder">As for <see cref="Attributes"/>.</param>
     /// <returns>The information rows, in association order.</returns>
     public static IReadOnlyList<PickAttribute> InformationRows(
-        S101Document document, S101FeatureRecord feature, FeatureCatalogueDecoder? decoder)
+        S101Document document, S101FeatureRecord feature, FeatureCatalogueDecoder? decoder,
+        FeatureCatalogueDecoder? chartDecoder = null)
     {
         var result = new List<PickAttribute>();
         var seen = new HashSet<uint>();
@@ -60,7 +68,7 @@ internal static class S101PickReport
                 continue;
             }
 
-            var children = Attributes(document, information.Attributes, decoder);
+            var children = Attributes(document, information.Attributes, decoder, chartDecoder);
             if (children.Count == 0)
                 continue;
 
@@ -68,7 +76,7 @@ internal static class S101PickReport
             result.Add(new PickAttribute
             {
                 Code = code,
-                Name = decoder?.ResolveInformationTypeName(code),
+                Name = decoder?.ResolveInformationTypeName(code) ?? chartDecoder?.ResolveInformationTypeName(code),
                 RawValue = string.Empty,
                 Children = children,
             });
