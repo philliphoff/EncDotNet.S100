@@ -45,10 +45,10 @@ internal static class RenderContextBuilder
             EcdisDisplay = ecdisDisplay,
             // Only set when chosen, so processors keep their own defaults otherwise.
             Mariner = mariner is not null
-                ? (string.IsNullOrEmpty(nationalLanguage) ? mariner : mariner with { NationalLanguage = nationalLanguage })
+                ? (string.IsNullOrEmpty(nationalLanguage) ? mariner : mariner with { PreferredLanguages = PreferredLanguages.Of(nationalLanguage) })
                 : string.IsNullOrEmpty(nationalLanguage)
                     ? null
-                    : MarinerSettings.Default with { NationalLanguage = nationalLanguage },
+                    : MarinerSettings.Default with { PreferredLanguages = PreferredLanguages.Of(nationalLanguage) },
         };
     }
 

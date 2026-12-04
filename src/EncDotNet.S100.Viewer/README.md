@@ -964,6 +964,10 @@ dataset.
 - **Depth Unit**
 - **Safety Contour**, **Safety Depth**, **Shallow Contour** and **Deep
   Contour**
+- **Safety Height**: bridge spans whose vertical clearance is missing or at
+  or below this raise a navigation hazard alert (S-101 2.1.0 and later;
+  default 20 m). It's in metres, or in feet for any other depth unit. Route
+  checks use the route's own air draft instead.
 - **Four-shade depth scheme**
 - **Highlight shallow-water dangers**
 - **Plain boundaries**
@@ -971,8 +975,15 @@ dataset.
 - **Full light lines**
 - **Radar overlay mode**
 - **Ignore scale minimum**
-- **National Language**: the 3-letter ISO 639-2/B code for chart text, or
-  **(Catalogue default)**.
+- **Preferred Languages**: the languages for chart text, most preferred
+  first. A feature's text is in the first listed language it has, or the
+  chart's default. The list starts with the system language. Rows move with
+  their arrow buttons or Alt+Up and Alt+Down, and Delete removes one (the last
+  row stays). **Add a language…** takes a language name or an ISO 639-2 code;
+  a bibliographic code such as `fre` is stored as its terminology code, `fra`.
+  Charts drawn with S-101 2.0.0, and S-401 inland charts, use only the first
+  language. A single **National Language** saved by an earlier version becomes
+  a one-row list.
 
 **Weather on a route** sets the limits [Check route](#check-a-route) compares
 a loaded GRIB2 or NetCDF forecast with: **Wind limit (kn)** and **Wave height
@@ -1939,6 +1950,42 @@ Every change applies at once: the product's loaded datasets are redrawn and a
 notification says so, with **Undo**. Catalogues given with
 `--feature-catalogue` and `--portrayal-catalogue` show as *Command line, this
 session*; restart without the flag to stop using one.
+
+### Catalogue editions
+
+A product bundled at more than one edition (today S-101, at 2.1.0 and 2.0.0)
+has an **Edition** group at the top of its details. Its chooser decides which
+bundled edition draws the product's charts:
+
+- **Latest (2.1.0)**, the default: every chart is drawn with the newest
+  edition, and charts made for an older one are converted when they load.
+- **Match each chart's edition**: each chart is drawn with the edition it
+  was made for. A chart made for an edition the viewer doesn't include, or
+  that declares none, uses the latest. The row is tagged *Matches charts*.
+- Under **Always use**, a version: every chart is drawn with it. The row is
+  tagged *Pinned* and the details have **Use latest**. A chart made for a
+  newer edition is drawn as-is, so its row's second line stands out.
+
+Under the chooser, **Included** lists the bundled editions and **In use**
+says which of them draw the loaded datasets and how many were converted. A
+choice applies once the chooser has been still for 300 ms, so moving through
+its items with the arrow keys redraws once. It redraws the product's
+datasets and is kept after restart, with **Undo** in its notification. A pinned edition that a later
+version of the viewer no longer includes is kept, tagged *Pin unavailable*,
+and charts are drawn with the latest until you choose again.
+
+`--catalogue-version <VERSION>` (`latest`, `match` or a bundled version)
+sets the edition for this session only: the chooser is disabled and the row
+is tagged *Command line*. A custom or command-line catalogue still draws
+instead of the bundled edition for its kind.
+
+A dataset's row shows its edition after the product: "S-101 · 2.1.0", or
+"S-101 · 2.0.0 chart, drawn with 2.1.0" when it was converted. The Dataset
+tab of the inspector has an **Edition** field, the edition the dataset
+declares, and **Drawn with** names the edition that drew it, with a line when
+it was converted. Over MCP, `set_catalogue_version` does the same as the
+chooser. See the design note
+[Catalogue versions UX](../../docs/design/catalogue-versions-ux.md).
 
 ## Settings
 

@@ -127,11 +127,13 @@ code to value, which tests equality, or an array of
 
 These are in the `Mutable/` folder. Each takes a capability that the host
 supplies, such as `IPresentationController`, `ITimeController`,
-`IViewportController`, `IImageRenderer` or `IMutableDatasetCatalog`:
-`OpenDatasetTool`, `CloseDatasetTool`, `CloseAllDatasetsTool`,
-`SetPaletteTool`, `SetDisplayCategoryTool`, `SetDisplayModeTool`,
-`SetTimeStepTool`, `SetViewportTool` and `RenderToImageTool`.
-SoundCharts and `s100 mcp serve` both run them. To build them as MCP tools, use
+`IViewportController`, `IImageRenderer`, `ICatalogueEditionController` or
+`IMutableDatasetCatalog`: `OpenDatasetTool`, `CloseDatasetTool`,
+`CloseAllDatasetsTool`, `SetPaletteTool`, `SetDisplayCategoryTool`,
+`SetDisplayModeTool`, `SetCatalogueVersionTool`, `SetTimeStepTool`,
+`SetViewportTool` and `RenderToImageTool`. SoundCharts and `s100 mcp serve`
+both run them, except `SetCatalogueVersionTool`, which only `s100 mcp serve`
+backs until SoundCharts has an `ICatalogueEditionController`. To build them as MCP tools, use
 `S100MutableTools` in [`EncDotNet.S100.Mcp`](../EncDotNet.S100.Mcp/README.md#add-host-tools).
 
 ### Library tools

@@ -84,12 +84,25 @@ public sealed record MarinerSettings
     public bool IgnoreScaleMinimum { get; init; } = false;
 
     /// <summary>
-    /// Preferred 3-letter ISO 639-2/B language code for chart text (the
-    /// S-101 and S-131 PC parameter <c>NationalLanguage</c>). An empty string means "use
-    /// the catalogue's declared default" — no override is sent to the
-    /// portrayal engine.
+    /// The languages for chart text, most preferred first, as ISO 639-2/T
+    /// codes (S-100 Edition 5.2.1 specifies 639-2/T, e.g. <c>eng</c>,
+    /// <c>fra</c>, <c>deu</c>). The whole list is sent as the S-101 PC 2.1.0
+    /// parameter <c>PreferredLanguage</c>; the first is sent as the S-101 PC
+    /// 2.0.0, S-401 and S-131 parameter <c>NationalLanguage</c>, which takes
+    /// one language. <see cref="Pipelines.PreferredLanguages.Empty"/> means "use the
+    /// catalogue's declared default": no override is sent.
     /// </summary>
-    public string NationalLanguage { get; init; } = "";
+    public PreferredLanguages PreferredLanguages { get; init; } = PreferredLanguages.Empty;
+
+    /// <summary>
+    /// Safety height: a bridge span whose vertical clearance is missing or at
+    /// or below this raises the <c>NavHazard</c> alert (S-101 Portrayal
+    /// Catalogue 2.1.0 context parameter <c>SafetyHeight</c>, read by the
+    /// <c>SpanFixed</c> and <c>SpanOpening</c> rules). Defaults to the
+    /// catalogue's declared default, 20 m. Earlier catalogues don't declare
+    /// the parameter and ignore it.
+    /// </summary>
+    public Length SafetyHeight { get; init; } = Length.FromMetres(20.0);
 
     /// <summary>Default mariner settings (safety contour 30 m, etc.).</summary>
     public static MarinerSettings Default { get; } = new();

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Mcp.Tools.Mutable;
@@ -64,13 +65,19 @@ public static class S100MutableTools
     /// </param>
     /// <returns>The mutating tools in a stable order.</returns>
     /// <param name="liveSources">The host's live sources (data source design note D9); <see langword="null"/> leaves out list_data_sources and add_data_source.</param>
+    /// <param name="catalogueEditions">
+    /// Accessor for the catalogue edition controller, backing
+    /// <c>set_catalogue_version</c>. When <see langword="null"/>, that tool is
+    /// not created.
+    /// </param>
     public static IReadOnlyList<McpServerTool> Create(
         ICapabilityAccessor<IPresentationController>? presentation = null,
         ICapabilityAccessor<ITimeController>? time = null,
         ICapabilityAccessor<IImageRenderer>? renderer = null,
         IMutableDatasetCatalog? catalog = null,
         ICapabilityAccessor<IViewportController>? viewport = null,
-        ILiveSourceHost? liveSources = null)
+        ILiveSourceHost? liveSources = null,
+        ICapabilityAccessor<ICatalogueEditionController>? catalogueEditions = null)
     {
         var tools = new List<McpServerTool>();
 
@@ -93,6 +100,11 @@ public static class S100MutableTools
             tools.Add(McpToolsets.Assign(McpToolsets.Presentation, CreateSetPalette(new SetPaletteTool(presentation))));
             tools.Add(McpToolsets.Assign(McpToolsets.Presentation, CreateSetDisplayCategory(new SetDisplayCategoryTool(presentation))));
             tools.Add(McpToolsets.Assign(McpToolsets.Presentation, CreateSetDisplayMode(new SetDisplayModeTool(presentation))));
+        }
+
+        if (catalogueEditions is not null)
+        {
+            tools.Add(McpToolsets.Assign(McpToolsets.Presentation, CreateSetCatalogueVersion(new SetCatalogueVersionTool(catalogueEditions))));
         }
 
         if (time is not null)
@@ -130,6 +142,54 @@ public static class S100MutableTools
                 Description = SetPaletteDescription,
                 SerializerOptions = JsonOptions,
             });
+
+    private const string SetCatalogueVersionDescription =
+        "Sets which bundled catalogue edition draws a product's charts (S-101 is bundled at 2.0.0 and "
+        + "2.1.0): 'latest' (default; older charts are converted forward), 'match' (each chart's own "
+        + "major.minor when bundled, else latest) or a bundled version such as '2.0.0' (drawn as-is; a "
+        + "newer chart isn't converted back). The product's open charts are redrawn. Returns the value "
+        + "now applied, the previous one, the bundled versions newest first, and each open chart with "
+        + "the edition that draws it. MUTATING.";
+
+    private static McpServerTool CreateSetCatalogueVersion(SetCatalogueVersionTool inner) =>
+        McpServerTool.Create(
+            ([Description("'latest', 'match' or a bundled version such as '2.0.0' (case-insensitive).")] string catalogueVersion,
+             [Description("Product whose catalogue edition is set; defaults to 'S-101'. Accepts a string or the {\"name\",\"edition\"} spec object the tools return.")] JsonElement? spec = null,
+             CancellationToken ct = default) =>
+                DispatchAsync(
+                    () => inner.InvokeAsync(new SetCatalogueVersionRequest(catalogueVersion, SpecArgumentReader.ReadText(spec)), ct),
+                    v => new JsonObject
+                    {
+                        ["spec"] = v.Spec,
+                        ["catalogueVersion"] = v.CatalogueVersion,
+                        ["previous"] = v.Previous,
+                        ["bundled"] = new JsonArray([.. v.Bundled.Select(b => (JsonNode?)b)]),
+                        ["datasets"] = new JsonArray([.. v.Datasets.Select(d => (JsonNode?)DescribeEdition(v.Spec, d, v.CatalogueVersion))]),
+                    }),
+            new McpServerToolCreateOptions
+            {
+                Name = SetCatalogueVersionTool.Name,
+                Description = SetCatalogueVersionDescription,
+                SerializerOptions = JsonOptions,
+            });
+
+    // One open chart: the edition that draws it, the one it declares, why, and
+    // the shared report line (design note catalogue-versions-ux.md §6).
+    private static JsonObject DescribeEdition(string spec, CatalogueEditionInUse use, string catalogueVersion)
+    {
+        var choice = use.Choice;
+        _ = CatalogueEditionPolicy.TryParse(catalogueVersion, out var policy);
+        return new JsonObject
+        {
+            ["id"] = use.DatasetId,
+            ["drawnWith"] = choice.Edition?.ToString(),
+            ["declared"] = choice.Declared?.ToString(),
+            ["reason"] = JsonNamingPolicy.CamelCase.ConvertName(choice.Reason.ToString()),
+            ["converted"] = choice.IsConverted,
+            ["olderThanChart"] = choice.IsOlderThanChart,
+            ["description"] = choice.Describe(spec, policy),
+        };
+    }
 
     private const string SetDisplayCategoryDescription =
         "Sets the map-wide ECDIS display category (DisplayBase / Standard / OtherInformation / All). "

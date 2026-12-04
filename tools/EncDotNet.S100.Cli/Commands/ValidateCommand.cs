@@ -113,7 +113,8 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             return VerifyS57ExchangeSet(settings, format);
         }
 
-        var (factory, catalogueManager) = ProcessorFactoryBuilder.Build();
+        var (factory, catalogueManager) = ProcessorFactoryBuilder.Build(
+            catalogueEdition: CatalogueVersionOption.Resolve(settings.CatalogueVersion));
         try
         {
             var spec = DatasetPipelineFactory.DetectProductSpec(settings.DatasetPath);
@@ -229,7 +230,7 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
             if (cells.Count > 0)
             {
                 using var featureCatalogues = new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue);
-                report = S101ExchangeSetValidation.Validate(cells, featureCatalogues.GetDecoder("S-101"));
+                report = S101ExchangeSetValidation.Validate(cells, featureCatalogues);
             }
 
             string[] patterns = [];

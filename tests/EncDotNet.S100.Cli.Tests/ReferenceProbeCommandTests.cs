@@ -1,6 +1,7 @@
 using EncDotNet.S100.Cli.Commands;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
+using EncDotNet.S100.Specifications;
 
 namespace EncDotNet.S100.Cli.Tests;
 
@@ -56,11 +57,13 @@ public sealed class ReferenceProbeCommandTests : IDisposable
     public void The_default_output_is_next_to_the_bundled_portrayal_catalogue()
     {
         var output = ReferenceProbeCommand.DefaultOutput("S-101");
+        var latest = Specification.GetLatestCatalogueVersion("S-101");
+        Assert.NotNull(latest);
 
         // Tests run inside the repository.
         Assert.NotNull(output);
         Assert.EndsWith(
-            Path.Combine("src", "EncDotNet.S100.Specifications", "content", "S101", "pc", RuleProbeStore.FileName),
+            Path.Combine("src", "EncDotNet.S100.Specifications", "content", "S101", latest.Value.ToString(), "pc", RuleProbeStore.FileName),
             output,
             StringComparison.Ordinal);
     }

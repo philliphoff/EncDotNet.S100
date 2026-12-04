@@ -17,6 +17,28 @@ month. For package versions and release assets, see
   DDR, which the reader doesn't keep. S-58 Warning coverage is now 38 of
   113 ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 
+- **Safety Height and Preferred Languages in SoundCharts.** **Settings** >
+  **Chart display** > **Mariner Settings** has a **Safety Height**: with the
+  S-101 2.1.0 portrayal, a bridge span whose vertical clearance is missing or
+  at or below it raises a navigation hazard alert. **National Language** is
+  replaced by **Preferred Languages**, an ordered list sent to S-101 2.1.0 as
+  `PreferredLanguage`; S-101 2.0.0, S-401 and S-131 use its first language.
+  In the libraries, `MarinerSettings.NationalLanguage` is replaced by
+  `MarinerSettings.PreferredLanguages`, and ISO 639-2/B codes such as `fre`
+  are read as their /T forms, including by the CLI's `--national-language`.
+
+- **Choose the catalogue edition in SoundCharts.** For a product bundled at
+  more than one edition (S-101 2.1.0 and 2.0.0), the product's details in
+  **Catalogues** have an **Edition** chooser: **Latest** (the default, which
+  converts older charts), **Match each chart's edition**, or a pinned
+  version under **Always use**. A change redraws the product's datasets at
+  once, with **Undo**, and is kept after restart. Rows are tagged *Pinned*,
+  *Matches charts* or *Pin unavailable*. Datasets rows show the edition a
+  chart was made for and drawn with, and the inspector has an **Edition**
+  field. The viewer's `--catalogue-version` option sets it for one session, and
+  the viewer's MCP server has `set_catalogue_version`. Validation, in the
+  libraries and `s100 validate`, checks each chart against the feature
+  catalogue of its own edition, whichever edition draws it.
 - **`Hdf5WriteGroup.RemoveAttribute`.** An HDF5 tree being built can now
   drop an attribute, as well as replace one. The test scenario generator uses
   it to write S-102 surfaces with the public `S102DatasetWriter` in place of

@@ -9,7 +9,8 @@ namespace EncDotNet.S100.Viewer.McpTools.Groups;
 /// <summary>The shared, renderer-neutral mutating tools the viewer backs: presentation
 /// (<c>set_palette</c>, <c>set_display_category</c>, <c>set_display_mode</c>), time
 /// (<c>set_time_step</c>), <c>render_to_image</c>, and the dataset catalog
-/// (<c>open_dataset</c>, <c>close_dataset</c>, <c>close_all_datasets</c>), bound
+/// (<c>open_dataset</c>, <c>close_dataset</c>, <c>close_all_datasets</c>) and
+/// <c>set_catalogue_version</c>, bound
 /// to the viewer's services through capability adapters.</summary>
 internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
 {
@@ -19,6 +20,7 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
     private readonly ICapabilityAccessor<IImageRenderer> _imageRenderer;
     private readonly IDatasetLoadGateway _loadGateway;
     private readonly IDatasetCatalog _catalog;
+    private readonly EncDotNet.S100.Maps.ICatalogueEditionController? _catalogueEditions;
 
     public PresentationMcpToolGroup(
         IRenderStateControllerAccessor renderState,
@@ -26,7 +28,8 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
         MapTimes times,
         ICapabilityAccessor<IImageRenderer> imageRenderer,
         IDatasetLoadGateway loadGateway,
-        IDatasetCatalog catalog)
+        IDatasetCatalog catalog,
+        EncDotNet.S100.Maps.ICatalogueEditionController? catalogueEditions = null)
     {
         ArgumentNullException.ThrowIfNull(renderState);
         ArgumentNullException.ThrowIfNull(presentationProjection);
@@ -41,6 +44,7 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
         _imageRenderer = imageRenderer;
         _loadGateway = loadGateway;
         _catalog = catalog;
+        _catalogueEditions = catalogueEditions;
     }
 
     /// <inheritdoc />
@@ -65,6 +69,9 @@ internal sealed class PresentationMcpToolGroup : IViewerMcpToolGroup
         var catalog = new ViewerMutableDatasetCatalog(_catalog, _loadGateway);
 
         return EncDotNet.S100.Mcp.MutableTools.S100MutableTools.Create(
-            presentation: presentation, time: time, renderer: _imageRenderer, catalog: catalog);
+            presentation: presentation, time: time, renderer: _imageRenderer, catalog: catalog,
+            catalogueEditions: _catalogueEditions is { } editions
+                ? new StaticCapabilityAccessor<EncDotNet.S100.Maps.ICatalogueEditionController>(editions)
+                : null);
     }
 }

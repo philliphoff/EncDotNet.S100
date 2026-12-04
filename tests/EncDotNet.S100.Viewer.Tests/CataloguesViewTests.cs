@@ -69,6 +69,47 @@ public sealed class CataloguesViewTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Choosing_an_edition_pins_it_shows_use_latest_and_a_product_at_one_edition_has_no_chooser()
+    {
+        var registry = Registry();
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider();
+        var vm = TestCatalogues.ViewModel(registry, _settings, timeProvider: clock);
+        vm.ShowProduct("S-101");
+        using var host = Show(vm);
+
+        var chooser = host.Find<ComboBox>("Catalogues.Details.Edition");
+        Assert.True(chooser.IsEnabled);
+        Assert.Equal("Edition", Avalonia.Automation.AutomationProperties.GetName(chooser));
+        Assert.Equal("2.1.0, 2.0.0", host.Find<SelectableTextBlock>("Catalogues.Details.Edition.Included").Text);
+        Assert.False(host.IsShown("Catalogues.Details.UseLatest"));
+
+        chooser.SelectedItem = vm.SelectedRow?.Edition?.Items.Single(i => i.Text == "2.0.0");
+        host.Settle();
+        Assert.Equal(EncDotNet.S100.Core.CatalogueEditionPolicy.Latest, registry.Editions.GetPolicy("S-101"));
+
+        // The pick applies once the chooser settles (catalogue-versions-ux.md §4).
+        clock.Advance(CataloguesViewModel.EditionDebounce);
+        host.Settle();
+        Assert.Equal("Always 2.0.0", Assert.IsType<CatalogueEditionItemViewModel>(chooser.SelectedItem).ClosedText);
+
+        Assert.Equal(
+            EncDotNet.S100.Core.CatalogueEditionPolicy.Pin(new EncDotNet.S100.Core.SpecVersion(2, 0, 0)),
+            registry.Editions.GetPolicy("S-101"));
+        Assert.StartsWith("Every S-101 chart is drawn with 2.0.0", host.Find<SelectableTextBlock>("Catalogues.Details.Edition.Help").Text, StringComparison.Ordinal);
+        Assert.True(host.IsShown("Catalogues.Details.UseLatest"));
+
+        host.Click(host.Find<Button>("Catalogues.Details.UseLatest"));
+        host.Settle();
+
+        Assert.Equal(EncDotNet.S100.Core.CatalogueEditionPolicy.Latest, registry.Editions.GetPolicy("S-101"));
+        Assert.False(host.IsShown("Catalogues.Details.UseLatest"));
+
+        vm.ShowProduct("S-102");
+        host.Settle();
+        Assert.False(host.IsShown("Catalogues.Details.Edition"));
+    }
+
+    [AvaloniaFact]
     public void Typing_in_the_filter_narrows_the_list_and_updates_the_count()
     {
         var vm = TestCatalogues.ViewModel(Registry(), _settings);

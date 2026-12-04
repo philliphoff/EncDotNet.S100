@@ -66,6 +66,7 @@ internal static class ReferenceTargets
             "SafetyDepth" => Metres(m.SafetyDepth.TotalMetres),
             "ShallowContour" => Metres(m.ShallowContour.TotalMetres),
             "DeepContour" => Metres(m.DeepContour.TotalMetres),
+            "SafetyHeight" => Metres(m.SafetyHeight.TotalMetres),
             "FourShades" => OnOff(m.FourShades),
             "ShallowWaterDangers" => OnOff(m.ShallowWaterDangers),
             "PlainBoundaries" => OnOff(m.PlainBoundaries),
@@ -73,7 +74,9 @@ internal static class ReferenceTargets
             "FullLightLines" => OnOff(m.FullLightLines),
             "RadarOverlay" => OnOff(m.RadarOverlay),
             "IgnoreScaleMinimum" => OnOff(m.IgnoreScaleMinimum),
-            "NationalLanguage" => string.IsNullOrWhiteSpace(m.NationalLanguage) ? null : m.NationalLanguage,
+            // S-101 PC 2.0.0 NationalLanguage; PC 2.1.0 PreferredLanguage.
+            "NationalLanguage" => m.PreferredLanguages.First,
+            "PreferredLanguage" => m.PreferredLanguages.Count == 0 ? null : m.PreferredLanguages.ToString(),
             _ => null,
         };
     }
@@ -98,6 +101,7 @@ internal static class ReferenceTargets
             "SafetyDepth" => Number(m.SafetyDepth.TotalMetres),
             "ShallowContour" => Number(m.ShallowContour.TotalMetres),
             "DeepContour" => Number(m.DeepContour.TotalMetres),
+            "SafetyHeight" => Number(m.SafetyHeight.TotalMetres),
             "FourShades" => Bool(m.FourShades),
             "ShallowWaterDangers" => Bool(m.ShallowWaterDangers),
             "PlainBoundaries" => Bool(m.PlainBoundaries),
@@ -105,7 +109,9 @@ internal static class ReferenceTargets
             "FullLightLines" => Bool(m.FullLightLines),
             "RadarOverlay" => Bool(m.RadarOverlay),
             "IgnoreScaleMinimum" => Bool(m.IgnoreScaleMinimum),
-            "NationalLanguage" => string.IsNullOrWhiteSpace(m.NationalLanguage) ? null : m.NationalLanguage,
+            // S-101 PC 2.0.0 NationalLanguage; PC 2.1.0 PreferredLanguage.
+            "NationalLanguage" => m.PreferredLanguages.First,
+            "PreferredLanguage" => m.PreferredLanguages.Count == 0 ? null : m.PreferredLanguages.ToString(),
             _ => null,
         };
     }

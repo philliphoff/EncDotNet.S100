@@ -13,8 +13,8 @@ Regenerate the table when Annex C or the bundled Feature Catalogue changes:
 ```bash
 curl -L -o annexc.pdf "https://iho.int/uploads/user/pubs/standards/s-65/S-65%20Annex%20C_Ed%201.0.0_FINAL.pdf"
 pdftotext -layout annexc.pdf annexc.txt
-python3 -I tools/annexc-clauses/extract_clauses.py annexc.txt src/EncDotNet.S100.Specifications/content/S101/fc/FeatureCatalogue.xml notconv.tsv > clauses.tsv
-python3 -I tools/annexc-clauses/extract_class_drops.py annexc.txt src/EncDotNet.S100.Specifications/content/S101/fc/FeatureCatalogue.xml > classdrops.tsv
+python3 -I tools/annexc-clauses/extract_clauses.py annexc.txt src/EncDotNet.S100.Specifications/content/S101/2.0.0/fc/FeatureCatalogue.xml notconv.tsv > clauses.tsv
+python3 -I tools/annexc-clauses/extract_class_drops.py annexc.txt src/EncDotNet.S100.Specifications/content/S101/2.0.0/fc/FeatureCatalogue.xml > classdrops.tsv
 python3 -I tools/annexc-clauses/generate_cs.py clauses.tsv notconv.tsv src/EncDotNet.S100.Datasets.S57/S101ToS57AnnexCClauses.cs classdrops.tsv
 ```
 

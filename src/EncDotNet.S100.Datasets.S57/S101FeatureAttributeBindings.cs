@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Specifications;
 
@@ -43,6 +44,9 @@ public sealed class S101FeatureAttributeBindings
     private static readonly ConcurrentDictionary<string, Lazy<S101FeatureAttributeBindings>> BySpec =
         new(StringComparer.OrdinalIgnoreCase);
 
+    private static readonly ConcurrentDictionary<string, Lazy<S101FeatureAttributeBindings>> AllEditionsBySpec =
+        new(StringComparer.OrdinalIgnoreCase);
+
     private S101FeatureAttributeBindings(
         FrozenDictionary<string, FrozenSet<string>> featureCodesByAttribute,
         FrozenSet<(string Feature, string Attribute)> singleValuedBindings,
@@ -80,6 +84,30 @@ public sealed class S101FeatureAttributeBindings
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(catalogueSpec);
         return BySpec.GetOrAdd(catalogueSpec, static spec => new(() => Load(spec))).Value;
+    }
+
+    /// <summary>
+    /// The feature/attribute binding lookup merged across every edition of
+    /// <paramref name="catalogueSpec"/>'s Feature Catalogue bundled in
+    /// <see cref="Specification"/>: a class, attribute or binding is present
+    /// when any bundled edition declares it. A reader of datasets written
+    /// against any of those editions (such as the S-101 → S-57 conversion)
+    /// uses it to recognise, for example, the S-101 2.0.0
+    /// <c>multiplicityOfFeatures</c> complex that FC 2.1.0 removes.
+    /// </summary>
+    /// <param name="catalogueSpec">The product whose bundled Feature Catalogues to merge.</param>
+    /// <returns>The shared merged lookup; the same as <see cref="ForSpec"/> when one edition is bundled.</returns>
+    /// <exception cref="InvalidOperationException">No Feature Catalogue is bundled for <paramref name="catalogueSpec"/>.</exception>
+    public static S101FeatureAttributeBindings ForAllEditions(string catalogueSpec)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(catalogueSpec);
+        return AllEditionsBySpec.GetOrAdd(catalogueSpec, static spec => new(() =>
+        {
+            var versions = Specification.GetCatalogueVersions(spec);
+            return versions.Count <= 1
+                ? ForSpec(spec)
+                : Merge(versions.Select(v => FromFeatureCatalogue(ReadCatalogue(spec, v))));
+        })).Value;
     }
 
     /// <summary>
@@ -283,6 +311,37 @@ public sealed class S101FeatureAttributeBindings
         => !string.IsNullOrEmpty(featureCode)
             && !string.IsNullOrEmpty(otherFeatureCode)
             && _featureAssociationBindings.Contains((featureCode, associationCode, roleCode, otherFeatureCode));
+
+    private static S101FeatureAttributeBindings Merge(IEnumerable<S101FeatureAttributeBindings> editions)
+    {
+        var list = editions.ToList();
+        return new S101FeatureAttributeBindings(
+            list.SelectMany(e => e._featureCodesByAttribute)
+                .GroupBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase)
+                .ToFrozenDictionary(
+                    g => g.Key,
+                    g => g.SelectMany(kvp => kvp.Value).ToFrozenSet(StringComparer.Ordinal),
+                    StringComparer.OrdinalIgnoreCase),
+            list.SelectMany(e => e._singleValuedBindings).ToFrozenSet(),
+            list.SelectMany(e => e._featureTypeCodes).ToFrozenSet(StringComparer.Ordinal),
+            list.SelectMany(e => e._attributeCodes).ToFrozenSet(StringComparer.Ordinal),
+            list.SelectMany(e => e._informationBindings).ToFrozenSet(),
+            list.SelectMany(e => e._featureAssociationBindings).ToFrozenSet(),
+            list.SelectMany(e => e._subAttributesByComplex)
+                .GroupBy(kvp => kvp.Key, StringComparer.Ordinal)
+                .ToFrozenDictionary(
+                    g => g.Key,
+                    g => g.SelectMany(kvp => kvp.Value).ToFrozenSet(StringComparer.Ordinal),
+                    StringComparer.Ordinal));
+    }
+
+    private static FeatureCatalogue ReadCatalogue(string catalogueSpec, SpecVersion version)
+    {
+        using var stream = Specification.TryOpenFeatureCatalogue(catalogueSpec, version)
+            ?? throw new InvalidOperationException(
+                $"Bundled {catalogueSpec} {version} Feature Catalogue not found in EncDotNet.S100.Specifications.");
+        return FeatureCatalogueReader.Read(stream);
+    }
 
     private static S101FeatureAttributeBindings Load(string catalogueSpec)
     {

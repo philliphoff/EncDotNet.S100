@@ -322,7 +322,7 @@ internal sealed partial class DatasetEntry : ViewModelBase
     /// when <see cref="HasVersionWarning"/> is false.
     /// </summary>
     public string? VersionWarningTooltip =>
-        HasVersionWarning ? VersionAssessment?.BuildMessage() : null;
+        HasVersionWarning ? EditionNotIncludedWarning ?? VersionAssessment?.BuildMessage() : null;
 
     private SpecVersionAssessment? _versionAssessment;
     private SpecVersionAssessment? VersionAssessment =>
@@ -1607,7 +1607,7 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
     /// </summary>
     public string? SelectedDrawnWith =>
         _catalogueRegistry is { } registry && SelectedEntry is { } entry
-            ? CatalogueEntryPointText.DrawnWith(registry, entry.ProductSpec, entry.PortrayalSpec)
+            ? CatalogueEntryPointText.DrawnWith(registry, entry.ProductSpec, entry.PortrayalSpec, entry.CatalogueEdition?.Edition)
             : null;
 
     /// <summary>True when <see cref="SelectedDrawnWith"/> has a line to show.</summary>
@@ -1677,6 +1677,10 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
     {
         if (e.PropertyName == nameof(DatasetEntry.PortrayalSpec))
             EntryPortrayalSpecChanged?.Invoke(this, EventArgs.Empty);
+        // A redraw with another catalogue edition changes the selected
+        // dataset's Drawn with line (catalogue-versions-ux.md D9).
+        else if (e.PropertyName == nameof(DatasetEntry.CatalogueEdition) && ReferenceEquals(sender, SelectedEntry))
+            RaiseDrawnWithChanged();
     }
 
     public DatasetsViewModel(IDatasetLoaderService loader)

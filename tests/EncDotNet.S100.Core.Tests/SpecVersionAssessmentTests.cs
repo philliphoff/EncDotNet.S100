@@ -103,4 +103,17 @@ public class SpecVersionAssessmentTests
         Assert.NotNull(a);
         Assert.Equal(cat, a!.Catalogue);
     }
+
+    [Fact]
+    public void Create_Exact_WhenAnOlderMinorOfASupportedMajorIsAlsoSupported()
+    {
+        // S-101 bundles 2.0.0 and 2.1.0: a 2.0.0 chart matches its own edition.
+        var a = SpecVersionAssessment.TryCreate(
+            new SpecRef("S-101", new SpecVersion(2, 0, 0)),
+            [new SpecVersion(2, 0, 0), new SpecVersion(2, 1, 0)]);
+
+        Assert.NotNull(a);
+        Assert.Equal(SpecMatchKind.Exact, a.Kind);
+        Assert.Equal(new SpecVersion(2, 0, 0), a.Implemented);
+    }
 }

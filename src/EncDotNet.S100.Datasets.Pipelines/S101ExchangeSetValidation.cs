@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Xml.Linq;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S101.Validation;
 using EncDotNet.S100.ExchangeSets;
@@ -67,8 +68,12 @@ public static class S101ExchangeSetValidation
     /// file name; a finding on the cell as a whole names its base cell.
     /// </summary>
     /// <param name="cells">The cells, from <see cref="ReadAsync"/>.</param>
-    /// <param name="decoder">The S-101 feature catalogue, for the catalogue checks; <see langword="null"/> skips them.</param>
-    public static ValidationReport Validate(IReadOnlyList<S101DatasetFiles> cells, FeatureCatalogueDecoder? decoder)
+    /// <param name="featureCatalogues">
+    /// The feature catalogues, for the catalogue checks: each cell is checked
+    /// against its own edition's (<see cref="CatalogueEditions.ValidationFeatureCatalogue"/>).
+    /// <see langword="null"/> skips them.
+    /// </param>
+    public static ValidationReport Validate(IReadOnlyList<S101DatasetFiles> cells, FeatureCatalogueManager? featureCatalogues)
     {
         ArgumentNullException.ThrowIfNull(cells);
         var findings = new List<ValidationFinding>();
@@ -89,6 +94,7 @@ public static class S101ExchangeSetValidation
             var updates = cell.Updates.Select(u => u.Document).OfType<S101Document>().ToArray();
             var applied = updates.Length == 0 ? baseDocument : S101UpdateApplicator.Apply(baseDocument, updates, out _);
             var appliedName = applied.Identification.DatasetName;
+            var decoder = featureCatalogues is null ? null : CatalogueEditions.ValidationDecoder(featureCatalogues, "S-101", DeclaredEdition(applied));
             var report = S101DatasetRules.Default.Run(S101DatasetView.From(applied, decoder), new ValidationContext { Services = cell });
             findings.AddRange(report.Findings.Select(f =>
                 string.IsNullOrEmpty(f.DatasetId) || string.Equals(f.DatasetId, appliedName, StringComparison.OrdinalIgnoreCase)
@@ -180,4 +186,7 @@ public static class S101ExchangeSetValidation
         var slash = normalized.LastIndexOf('/');
         return slash < 0 ? normalized : normalized[(slash + 1)..];
     }
+
+    private static SpecVersion? DeclaredEdition(S101Document document) =>
+        SpecVersion.TryParse(document.Identification?.ProductSpecificationEdition, out var edition) ? edition : null;
 }

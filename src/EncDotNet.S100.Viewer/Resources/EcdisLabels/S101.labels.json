@@ -1,7 +1,7 @@
 {
   "$schema": "./labels.schema.json",
   "specCode": "S-101",
-  "_comment": "Curated viewer labels for S-101 viewing groups, grouped into readable subsections for the ECDIS display-controls panel. Source: PC viewingGroup names/descriptions in src/EncDotNet.S100.Specifications/content/S101/pc/portrayal_catalogue.xml. The raw PC name and description remain available in each row's tooltip; this file only supplies a clean display label and a section assignment. 'sections' is an ordered list; each group references a section id. Any group without a (known) section falls into a synthesized 'Other' section rendered last.",
+  "_comment": "Curated viewer labels for S-101 viewing groups, grouped into readable subsections for the ECDIS display-controls panel. Source: PC viewingGroup names/descriptions in src/EncDotNet.S100.Specifications/content/S101/<version>/pc/portrayal_catalogue.xml. The raw PC name and description remain available in each row's tooltip; this file only supplies a clean display label and a section assignment. 'sections' is an ordered list; each group references a section id. Any group without a (known) section falls into a synthesized 'Other' section rendered last.",
   "sections": [
     { "id": "chartDisplay", "label": "Chart display & cursor" },
     { "id": "land", "label": "Land & coastline" },

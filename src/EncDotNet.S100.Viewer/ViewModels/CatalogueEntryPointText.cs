@@ -33,7 +33,13 @@ internal static class CatalogueEntryPointText
     /// <param name="registry">The catalogues in effect.</param>
     /// <param name="productSpec">The dataset's product.</param>
     /// <param name="portrayalSpec">The product whose portrayal catalogue draws it.</param>
-    public static string? DrawnWith(CatalogueRegistry registry, string productSpec, string portrayalSpec)
+    /// <param name="edition">
+    /// The bundled edition that drew this dataset, for a product bundled at
+    /// several (catalogue-versions-ux.md D9); it names the built-in catalogues'
+    /// version, which under Match differs from chart to chart. Null for the
+    /// registry's.
+    /// </param>
+    public static string? DrawnWith(CatalogueRegistry registry, string productSpec, string portrayalSpec, SpecVersion? edition = null)
     {
         ArgumentNullException.ThrowIfNull(registry);
         var product = registry.Find(productSpec);
@@ -41,10 +47,10 @@ internal static class CatalogueEntryPointText
 
         var parts = new List<string>(2);
         if (product is not null)
-            parts.Add(Describe(product.Feature));
+            parts.Add(Describe(product.Feature, edition));
         if (portrayalProduct is not null)
         {
-            var portrayal = Describe(portrayalProduct.Portrayal);
+            var portrayal = Describe(portrayalProduct.Portrayal, edition);
             // An S-57 cell is drawn with S-101's portrayal: name it.
             parts.Add(ReferenceEquals(portrayalProduct, product)
                 ? portrayal
@@ -52,7 +58,7 @@ internal static class CatalogueEntryPointText
         }
         else if (product is not null)
         {
-            parts.Add(Describe(product.Portrayal));
+            parts.Add(Describe(product.Portrayal, edition));
         }
 
         return parts.Count == 0 ? null : string.Join(Strings.Catalogues_DrawnWith_Separator, parts);
@@ -64,7 +70,8 @@ internal static class CatalogueEntryPointText
     /// portrayal catalogue" or "Drawn by SoundCharts". Built-in isn't named.
     /// </summary>
     /// <param name="state">The catalogue as in effect.</param>
-    public static string Describe(CatalogueState state)
+    /// <param name="edition">The bundled edition that drew the dataset, named instead of a built-in catalogue's version; null for that version.</param>
+    public static string Describe(CatalogueState state, SpecVersion? edition = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         return state.Status switch
@@ -74,9 +81,9 @@ internal static class CatalogueEntryPointText
             CatalogueStatus.Error => string.Format(
                 CultureInfo.CurrentCulture,
                 Strings.Catalogues_DrawnWith_FailedFormat,
-                state.Drawing is { } drawing ? KindVersionOrigin(state.Kind, drawing) : Missing(state.Kind),
+                state.Drawing is { } drawing ? KindVersionOrigin(state.Kind, drawing, edition) : Missing(state.Kind),
                 CatalogueText.Lower(state.Source?.Origin ?? CatalogueOrigin.Custom)),
-            _ => state.Source is { } source ? KindVersionOrigin(state.Kind, source) : Missing(state.Kind),
+            _ => state.Source is { } source ? KindVersionOrigin(state.Kind, source, edition) : Missing(state.Kind),
         };
     }
 
@@ -102,12 +109,12 @@ internal static class CatalogueEntryPointText
         };
     }
 
-    private static string KindVersionOrigin(CatalogueKind kind, CatalogueSourceInfo source)
+    private static string KindVersionOrigin(CatalogueKind kind, CatalogueSourceInfo source, SpecVersion? edition)
     {
         var text = string.Format(
             CultureInfo.CurrentCulture,
             kind == CatalogueKind.Feature ? Strings.Catalogues_Row_FeatureFormat : Strings.Catalogues_Row_PortrayalFormat,
-            CatalogueText.Version(source));
+            source.Origin == CatalogueOrigin.BuiltIn && edition is { } bundled ? bundled.ToString() : CatalogueText.Version(source));
         return source.Origin == CatalogueOrigin.BuiltIn
             ? text
             : string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_DrawnWith_OriginFormat, text, CatalogueText.Lower(source.Origin));

@@ -70,10 +70,11 @@ public static class S100Products
         Spec = "S-101",
         CreateFromPath = (s, path) => new S101DatasetProcessor(
             path, s.CatalogueManager, s.LuaEngine, s.FeatureCatalogueManager,
-            s.SharedInstructionCache),
+            s.SharedInstructionCache, catalogueEditions: s.CatalogueEditions),
         CreateFromSource = (s, r) => new S101DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.LuaEngine,
-            s.FeatureCatalogueManager, s.SharedInstructionCache, r.SupportFiles),
+            s.FeatureCatalogueManager, s.SharedInstructionCache, r.SupportFiles,
+            catalogueEditions: s.CatalogueEditions),
         // S-101 declares itself in the ISO 8211 DSID/PRSP subfield
         // (INT.IHO.S-101.…), which is what tells it apart from S-401 — the other
         // S-100 product sharing the .000 extension.
@@ -94,11 +95,11 @@ public static class S100Products
         Spec = "S-401",
         CreateFromPath = (s, path) => new S101DatasetProcessor(
             path, s.CatalogueManager, s.LuaEngine, s.FeatureCatalogueManager,
-            s.SharedInstructionCache, "S-401"),
+            s.SharedInstructionCache, "S-401", s.CatalogueEditions),
         CreateFromSource = (s, r) => new S101DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.LuaEngine,
             s.FeatureCatalogueManager, s.SharedInstructionCache, r.SupportFiles,
-            "S-401"),
+            "S-401", s.CatalogueEditions),
         MatchIso8211 = static root => root.DeclaresProduct("S-401"),
         // Read by the same Part 10a reader and carries the same payload; the
         // catalog keeps its declared identity via the dataset's DSID product

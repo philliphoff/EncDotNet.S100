@@ -49,6 +49,7 @@ public sealed class McpServeCommandTests
         "render_to_image",
         "sample",
         "search_features",
+        "set_catalogue_version",
         "set_display_category",
         "set_display_mode",
         "set_library_source_options",

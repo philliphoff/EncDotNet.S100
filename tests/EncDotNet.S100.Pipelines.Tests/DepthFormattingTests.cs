@@ -99,7 +99,7 @@ public class MarinerSettingsDefaultsTests
     [Fact]
     public void Default_MatchesS101PortrayalCatalogueDefaults()
     {
-        // Source: src/EncDotNet.S100.Specifications/content/S101/pc/portrayal_catalogue.xml
+        // Source: src/EncDotNet.S100.Specifications/content/S101/2.0.0/pc/portrayal_catalogue.xml
         // Lines ~9681-9802 declare these context parameter defaults.
         var d = MarinerSettings.Default;
         Assert.Equal(30.0, d.SafetyContour.TotalMetres);
@@ -114,6 +114,6 @@ public class MarinerSettingsDefaultsTests
         Assert.False(d.RadarOverlay);
         Assert.False(d.IgnoreScaleMinimum);
         Assert.Equal(DepthUnit.Metres, d.DepthUnit);
-        Assert.Equal("", d.NationalLanguage);
+        Assert.Same(PreferredLanguages.Empty, d.PreferredLanguages);
     }
 }

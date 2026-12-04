@@ -51,6 +51,8 @@ internal sealed class CatalogueRegistry
     private readonly Dictionary<(string Spec, CatalogueKind Kind), string> _sessionCustom = [];
     private readonly Dictionary<(string Spec, CatalogueKind Kind), CatalogueState> _states = [];
     private readonly Dictionary<(string Spec, CatalogueKind Kind), string> _fingerprints = [];
+    private readonly CatalogueEditions _editions;
+    private CatalogueEditionPolicy? _commandLineEdition;
     private IReadOnlyList<CatalogueProductState>? _products;
     private string? _identity;
     private bool _initialized;
@@ -58,7 +60,9 @@ internal sealed class CatalogueRegistry
     /// <summary>
     /// Creates the registry and registers every bundled feature catalogue with
     /// <paramref name="features"/>, so feature catalogues are there from the
-    /// start. Custom, command-line and portrayal catalogues are applied by
+    /// start, and every older bundled edition of a product bundled at several
+    /// (<see cref="Editions"/>), with the saved edition policies. Custom,
+    /// command-line and portrayal catalogues are applied by
     /// <see cref="Initialize"/>.
     /// </summary>
     public CatalogueRegistry(
@@ -80,7 +84,23 @@ internal sealed class CatalogueRegistry
             if (Specifications.Specification.HasFeatureCatalogue(spec))
                 _features.SetSource(Ref(spec), Specifications.Specification.CreateFeatureCatalogueSource(spec));
         }
+
+        // Older bundled editions in their own manager slots, unopened, and the
+        // policy each product was left on (design note catalogue-versions-ux.md D1).
+        _editions = new CatalogueEditions(features, portrayals);
+        foreach (var (key, value) in settings.CatalogueEditions)
+        {
+            if (Normalized(key) is { } spec && CatalogueEditionPolicy.TryParse(value, out var policy))
+                _editions.SetPolicy(spec, policy);
+        }
     }
+
+    /// <summary>
+    /// Which bundled catalogue edition draws each product's charts. Pass it to
+    /// the <see cref="DatasetPipelineFactory"/>; change it only through
+    /// <see cref="SetEditionPolicy"/>.
+    /// </summary>
+    public CatalogueEditions Editions => _editions;
 
     /// <summary>The feature catalogue manager this registry configures.</summary>
     public FeatureCatalogueManager FeatureCatalogues => _features;
@@ -131,7 +151,13 @@ internal sealed class CatalogueRegistry
                     _fingerprints
                         .OrderBy(p => p.Key.Spec, StringComparer.Ordinal)
                         .ThenBy(p => p.Key.Kind)
-                        .Select(p => $"{p.Key.Spec}:{(p.Key.Kind == CatalogueKind.Feature ? "fc" : "pc")}={p.Value}"));
+                        .Select(p => $"{p.Key.Spec}:{(p.Key.Kind == CatalogueKind.Feature ? "fc" : "pc")}={p.Value}")
+                        // Only a policy other than Latest is named, so keys from
+                        // before editions could be chosen still match.
+                        .Concat(CatalogueEditions.VersionedProducts
+                            .Select(spec => (spec, Policy: _editions.GetPolicy(spec)))
+                            .Where(p => p.Policy.Kind != CatalogueEditionPolicyKind.Latest)
+                            .Select(p => $"{p.spec}:edition={p.Policy}")));
             }
         }
     }
@@ -148,7 +174,15 @@ internal sealed class CatalogueRegistry
     /// </summary>
     /// <param name="featureCatalogues">Feature catalogue files from <c>--feature-catalogue</c>.</param>
     /// <param name="portrayalCatalogues">Portrayal catalogue folders or packages from <c>--portrayal-catalogue</c>.</param>
-    public void Initialize(IEnumerable<string>? featureCatalogues, IEnumerable<string>? portrayalCatalogues)
+    /// <param name="catalogueEdition">
+    /// The edition policy from <c>--catalogue-version</c>, for every product
+    /// bundled at several editions, this session only; it locks the Edition
+    /// chooser (D6). Null leaves the saved policies.
+    /// </param>
+    public void Initialize(
+        IEnumerable<string>? featureCatalogues,
+        IEnumerable<string>? portrayalCatalogues,
+        CatalogueEditionPolicy? catalogueEdition = null)
     {
         List<string> applied;
         lock (_gate)
@@ -156,6 +190,13 @@ internal sealed class CatalogueRegistry
             if (_initialized)
                 return;
             _initialized = true;
+
+            if (catalogueEdition is { } edition)
+            {
+                _commandLineEdition = edition;
+                _editions.SetPolicy(edition);
+                _identity = null;
+            }
 
             foreach (var path in (featureCatalogues ?? []).Concat(portrayalCatalogues ?? []))
             {
@@ -264,6 +305,38 @@ internal sealed class CatalogueRegistry
         Raise(name);
     }
 
+    /// <summary>
+    /// Sets which bundled edition draws <paramref name="spec"/>'s charts, keeps
+    /// it after restart (Latest is kept by forgetting the choice) and applies it
+    /// live (D5). Does nothing for a product bundled at one edition, while
+    /// <c>--catalogue-version</c> locks the choice (D6), or when the policy is
+    /// already in effect.
+    /// </summary>
+    /// <param name="spec">The product, e.g. <c>"S-101"</c>.</param>
+    /// <param name="policy">The policy.</param>
+    /// <returns>True when the policy changed.</returns>
+    public bool SetEditionPolicy(string spec, CatalogueEditionPolicy policy)
+    {
+        if (!SpecName.TryNormalize(spec, out var name) || !CatalogueEditions.VersionedProducts.Contains(name))
+            return false;
+        lock (_gate)
+        {
+            if (_commandLineEdition is not null || _editions.GetPolicy(name) == policy)
+                return false;
+            RemovePersisted(_settings.CatalogueEditions, name);
+            if (policy.Kind != CatalogueEditionPolicyKind.Latest)
+                _settings.CatalogueEditions[name] = policy.ToString();
+            _settings.Save();
+            _editions.SetPolicy(name, policy);
+            RefreshBuiltInMetadata(name);
+            _identity = null;
+            _products = null;
+        }
+
+        Raise(name);
+        return true;
+    }
+
     private void Raise(string spec) =>
         CataloguesChanged?.Invoke(this, new CataloguesChangedEventArgs(Ref(spec)));
 
@@ -330,6 +403,32 @@ internal sealed class CatalogueRegistry
             overrides,
             error,
             configured?.Origin == CatalogueOrigin.Custom && !_sessionCustom.ContainsKey((spec, kind)));
+
+        // A custom or command-line catalogue draws instead of the edition the
+        // policy picks, for its kind (D6).
+        _editions.SetOverride(
+            spec,
+            featureCatalogue: StateOf(spec, CatalogueKind.Feature).Drawing?.Origin is CatalogueOrigin.Custom or CatalogueOrigin.CommandLine,
+            portrayalCatalogue: StateOf(spec, CatalogueKind.Portrayal).Drawing?.Origin is CatalogueOrigin.Custom or CatalogueOrigin.CommandLine);
+    }
+
+    // The built-in sources' metadata names the edition the policy pins, so the
+    // details show its version and date; must hold _gate.
+    private void RefreshBuiltInMetadata(string spec)
+    {
+        foreach (var kind in (CatalogueKind[])[CatalogueKind.Feature, CatalogueKind.Portrayal])
+        {
+            if (!_states.TryGetValue((spec, kind), out var state))
+                continue;
+            CatalogueSourceInfo? Refresh(CatalogueSourceInfo? info) =>
+                info is { Origin: CatalogueOrigin.BuiltIn } ? info with { Metadata = BuiltInMetadata(spec, kind) } : info;
+            _states[(spec, kind)] = state with
+            {
+                Source = Refresh(state.Source),
+                Drawing = Refresh(state.Drawing),
+                Overrides = Refresh(state.Overrides),
+            };
+        }
     }
 
     private string? ApplyBuiltIn(string spec, CatalogueKind kind)
@@ -465,8 +564,16 @@ internal sealed class CatalogueRegistry
             var feature = StateOf(spec, CatalogueKind.Feature);
             var portrayal = StateOf(spec, CatalogueKind.Portrayal);
             var name = feature.Source?.Metadata?.Name ?? BuiltInMetadata(spec, CatalogueKind.Feature)?.Name;
-            return new CatalogueProductState(spec, name, IsBundledProduct(spec), feature, portrayal);
+            return new CatalogueProductState(spec, name, IsBundledProduct(spec), feature, portrayal, EditionState(spec));
         })];
+
+    private CatalogueEditionState? EditionState(string spec) =>
+        CatalogueEditions.VersionedProducts.Contains(spec)
+            ? new CatalogueEditionState(
+                _editions.GetPolicy(spec),
+                [.. CatalogueEditions.GetBundledVersions(spec).OrderDescending()],
+                _commandLineEdition is not null)
+            : null;
 
     private IEnumerable<string> AllSpecs()
     {
@@ -489,10 +596,22 @@ internal sealed class CatalogueRegistry
             ? BuiltInMetadata(spec, kind)
             : source.Path is { } path ? CatalogueSpecDetection.Detect(path).Catalogue?.Metadata : null;
 
-    private static CatalogueMetadata? BuiltInMetadata(string spec, CatalogueKind kind) =>
-        kind == CatalogueKind.Feature
+    private CatalogueMetadata? BuiltInMetadata(string spec, CatalogueKind kind)
+    {
+        // A pin to an older bundled edition draws with it; anything else draws
+        // (or, under Match, starts from) the latest.
+        var bundled = CatalogueEditions.GetBundledVersions(spec);
+        if (_editions.GetPolicy(spec).PinnedVersion is { } pinned && bundled.Contains(pinned) && pinned != bundled[^1])
+        {
+            return kind == CatalogueKind.Feature
+                ? CatalogueSpecDetection.ReadBuiltInFeatureCatalogue(spec, pinned)
+                : CatalogueSpecDetection.ReadBuiltInPortrayalCatalogue(spec, pinned);
+        }
+
+        return kind == CatalogueKind.Feature
             ? CatalogueSpecDetection.ReadBuiltInFeatureCatalogue(spec)
             : CatalogueSpecDetection.ReadBuiltInPortrayalCatalogue(spec);
+    }
 
     private static bool IsBundledProduct(string spec) =>
         Specifications.Specification.AvailableSpecs.Contains(spec, StringComparer.OrdinalIgnoreCase);
@@ -618,22 +737,58 @@ internal sealed record CatalogueState(
 /// <param name="IsBuiltInProduct">False for a product the viewer doesn't bundle (D12).</param>
 /// <param name="Feature">The feature catalogue.</param>
 /// <param name="Portrayal">The portrayal catalogue.</param>
+/// <param name="Edition">
+/// Which bundled edition draws the product's charts; null for a product
+/// bundled at one edition, which shows no Edition group (catalogue-versions-ux.md D3).
+/// </param>
 internal sealed record CatalogueProductState(
     string Spec,
     string? DeclaredName,
     bool IsBuiltInProduct,
     CatalogueState Feature,
-    CatalogueState Portrayal)
+    CatalogueState Portrayal,
+    CatalogueEditionState? Edition = null)
 {
     /// <summary>The catalogue of <paramref name="kind"/>.</summary>
     public CatalogueState this[CatalogueKind kind] => kind == CatalogueKind.Feature ? Feature : Portrayal;
 
-    /// <summary>True when either catalogue is in error or missing.</summary>
-    public bool HasProblem => Feature.HasProblem || Portrayal.HasProblem;
+    /// <summary>True when either catalogue is in error or missing, or the pinned edition isn't bundled.</summary>
+    public bool HasProblem => Feature.HasProblem || Portrayal.HasProblem || Edition is { IsPinUnavailable: true };
 
-    /// <summary>True when anything isn't the default: a custom or command-line catalogue, or a product that isn't bundled.</summary>
+    /// <summary>
+    /// True when anything isn't the default: a custom or command-line catalogue,
+    /// a product that isn't bundled, or an edition policy other than Latest (D4).
+    /// </summary>
     public bool IsChanged =>
         !IsBuiltInProduct
         || Feature.Origin is CatalogueOrigin.Custom or CatalogueOrigin.CommandLine
-        || Portrayal.Origin is CatalogueOrigin.Custom or CatalogueOrigin.CommandLine;
+        || Portrayal.Origin is CatalogueOrigin.Custom or CatalogueOrigin.CommandLine
+        || Edition is { Policy.Kind: not CatalogueEditionPolicyKind.Latest } or { FromCommandLine: true };
+}
+
+/// <summary>
+/// Which bundled catalogue edition draws a product's charts (design note
+/// <c>catalogue-versions-ux.md</c>).
+/// </summary>
+/// <param name="Policy">Latest, Match or a pinned version.</param>
+/// <param name="Bundled">The bundled editions, newest first; at least two.</param>
+/// <param name="FromCommandLine">True when <c>--catalogue-version</c> set it for this session (D6).</param>
+internal sealed record CatalogueEditionState(
+    CatalogueEditionPolicy Policy,
+    IReadOnlyList<SpecVersion> Bundled,
+    bool FromCommandLine)
+{
+    /// <summary>The newest bundled edition.</summary>
+    public SpecVersion Latest => Bundled[0];
+
+    /// <summary>True when the policy pins a version this build doesn't bundle (§9.3).</summary>
+    public bool IsPinUnavailable => Policy.PinnedVersion is { } pinned && !Bundled.Contains(pinned);
+
+    /// <summary>The edition that draws every chart, or null under Match.</summary>
+    public SpecVersion? DrawsAll => Policy.Kind switch
+    {
+        CatalogueEditionPolicyKind.MatchChart => null,
+        CatalogueEditionPolicyKind.Pinned when !IsPinUnavailable => Policy.PinnedVersion,
+        _ => Latest,
+    };
 }

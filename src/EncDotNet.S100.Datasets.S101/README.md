@@ -70,8 +70,8 @@ detail.
   whole features. The viewer's depth pick report uses it.
 - **`S101UpdateApplicator`** and **`S101Document.ApplyChanges`**: sequential
   update support.
-- **`S101LegacyFeatureNames`**: maps feature class names from editions before
-  2.0.0. See [Feature names from earlier editions](#feature-names-from-earlier-editions).
+- **`S101LegacyFeatureNames`**: maps feature class names from earlier editions
+  to those of the feature catalogue in use. See [Feature names from earlier editions](#feature-names-from-earlier-editions).
 
 The `S101DatasetProcessor` that renders, picks and validates an S-101 cell is
 in [`EncDotNet.S100.Datasets.Pipelines`](../EncDotNet.S100.Datasets.Pipelines/README.md).
@@ -149,12 +149,21 @@ See [Bringing S-57 into the pipeline](../../docs/s57-to-s101.md).
 
 ## Portrayal
 
-The bundled portrayal catalogue is S-101 Edition 2.0.0. Its Lua rules run
-through `S101LuaRuleExecutor` and `S101LuaDataProvider`.
+The portrayal catalogues for S-101 Editions 2.0.0 and 2.1.0 are bundled, and
+2.1.0 is used unless a caller asks for another version (see
+[`content/S101`](../EncDotNet.S100.Specifications/content/S101/README.md)). Their
+Lua rules run through `S101LuaRuleExecutor` and `S101LuaDataProvider`.
+
+`S101LuaRuleExecutor` sets the context parameters the catalogue declares from
+`MarinerSettings`. `PreferredLanguages`, an ordered list of ISO 639-2/T
+codes, is sent as the 2.1.0 parameter `PreferredLanguage`, a comma-separated
+list, and its first language as the 2.0.0 parameter `NationalLanguage`. `SafetyHeight` (default 20 m) is
+the 2.1.0 parameter at or below which a bridge span's vertical clearance raises
+the `NavHazard` alert (S-101 PC 2.1.0 `SpanFixed` and `SpanOpening` rules).
 
 ### Patches to the bundled Lua rules
 
-The files in `content/S101/pc/` in `EncDotNet.S100.Specifications` are
+The files in `content/S101/<version>/pc/` in `EncDotNet.S100.Specifications` are
 byte-identical to the IHO S-101 portrayal catalogue. When an upstream rule has
 a defect that breaks real cells, `S101LuaDataProvider` patches the affected
 global function after loading, through its ordered `PostLoadScripts`, instead
@@ -166,8 +175,15 @@ of editing the catalogue. The current patches are:
   name when both `name` and `nameUsage` are present, but the S-101 feature
   catalogue declares `nameUsage` as optional (`0..1`). Cells that omit it are
   valid but render without names. The patch treats a missing `nameUsage` as the
-  default `1` and keeps the language matching, so area and point feature names
-  (built-up areas, named sea areas, churches, and so on) are drawn.
+  default `1`, so area and point feature names (built-up areas, named sea
+  areas, churches, and so on) are drawn. It matches languages in the order of
+  `PreferredLanguage` (2.1.0) or, for a 2.0.0 catalogue, `NationalLanguage`.
+- **`SpanFixed` and `SpanOpening`** (2.1.0): the rules read
+  `verticalClearanceFixed.verticalClearanceValue` (and the closed and open
+  clearances) without checking that the complex is present, so a span without
+  a clearance fails and gets the default symbol. The patch passes the rule an
+  empty complex in that case, and the span is drawn and raises `NavHazard` as
+  the rule intends for an unknown clearance.
 
 A patch is removed when upstream fixes the defect.
 
@@ -189,7 +205,7 @@ unchanged.
 
 ### Feature names from earlier editions
 
-The S-101 Edition 2.0.0 Lua rules use the 2.0.0 feature class names: for
+The Lua rules use the feature class names of their edition: for
 example, `LateralBuoy.lua` defines `function LateralBuoy`. `main.lua` runs a
 feature's rule with `require(feature.Code)` and then `_G[feature.Code](...)`.
 Cells made against an earlier S-101 feature catalogue use the older names
@@ -197,7 +213,7 @@ Cells made against an earlier S-101 feature catalogue use the older names
 matches them, so `require` fails and the feature is drawn with the default
 symbol (`QUESMRK1`).
 
-`S101LegacyFeatureNames.Normalize` maps the older class names to their 2.0.0
+`S101LegacyFeatureNames.Normalize` maps the older class names to their current
 equivalents so the right rule runs. It covers:
 
 - Buoy and beacon classes whose words were reordered: `BuoyLateral` →
@@ -206,9 +222,17 @@ equivalents so the right rule runs. It covers:
   `RestrictedAreaRegulatory` → `RestrictedArea`; `TrafficSeparationZone` and
   `TrafficSeparationLine` → `SeparationZoneOrLine`; `BuoyEmergencyWreckMarking`
   and `BuoyNewDangerMarking` → `EmergencyWreckMarkingBuoy`.
+- Classes S-101 FC 2.1.0 replaced: `SweptArea` → `HighConfidenceDepthArea` and
+  `CollisionRegulationsLimit` → `CollisionRegulations`. These map only when the
+  feature catalogue in use doesn't define the old name and defines the new
+  one, so a cell portrayed with the 2.0.0 catalogue keeps its 2.0.0 names.
 
-Simple attribute names didn't change between these editions, so only the
-feature class name is mapped. The mapping applies only where the portrayal
+Only the feature class name is mapped. FC 2.1.0 also moves some attributes out
+of complexes: `orientationValue` on `TidalStreamFloodEbb` and
+`CurrentNonGravitational`, and `numberOfFeatures`, which replaces the removed
+`multiplicityOfFeatures` complex. The data provider resolves a simple attribute
+at the top level of a feature even when the cell nests it in a complex, so a
+2.0.0 stream still draws its arrow at the encoded orientation. The mapping applies only where the portrayal
 asks for the feature code (`S101LuaDataProvider.HostFeatureGetCode`). The
 reader, vector source, validation and feature info keep the names as encoded.
 

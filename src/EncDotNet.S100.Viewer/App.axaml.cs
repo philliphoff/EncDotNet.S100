@@ -594,7 +594,12 @@ public partial class App : Application
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.MapTimes>(),
                 sp.GetRequiredService<ICapabilityAccessor<IImageRenderer>>(),
                 sp.GetRequiredService<IDatasetLoadGateway>(),
-                catalog),
+                catalog,
+                new EncDotNet.S100.Viewer.Services.McpCapabilities.ViewerCatalogueEditionController(
+                    sp.GetRequiredService<CatalogueRegistry>(),
+                    sp.GetRequiredService<CatalogueRedrawCoordinator>(),
+                    () => sp.GetRequiredService<DatasetsViewModel>().Entries,
+                    UiThread.InvokeAsync)),
             new McpTools.Groups.DisplaySettingsMcpToolGroup(
                 sp.GetRequiredService<EcdisDisplayPanelViewModel>(),
                 sp.GetRequiredService<ViewerSettingsService>(),
@@ -1153,7 +1158,8 @@ public partial class App : Application
                 new EncDotNet.S100.Crs.ProjNet.ProjNetCrsTransformFactory(),
                 sp.GetRequiredService<EncDotNet.S100.Features.FeatureCatalogueManager>(),
                 sp.GetRequiredService<EncDotNet.S100.Datasets.Pipelines.Interoperability.IDisplayPlaneAuthorityProvider>(),
-                sp.GetRequiredService<EncDotNet.S100.Pipelines.Vector.Caching.IPortrayalInstructionCache>()));
+                sp.GetRequiredService<EncDotNet.S100.Pipelines.Vector.Caching.IPortrayalInstructionCache>(),
+                catalogueEditions: sp.GetRequiredService<CatalogueRegistry>().Editions));
 
         // Background portrayal of load-as-you-pan cells into the portrayal cache
         // (#1266). Its own pipeline factory shares the catalogue managers and the
@@ -1172,7 +1178,8 @@ public partial class App : Application
                 new EncDotNet.S100.Crs.ProjNet.ProjNetCrsTransformFactory(),
                 sp.GetRequiredService<EncDotNet.S100.Features.FeatureCatalogueManager>(),
                 sp.GetRequiredService<EncDotNet.S100.Datasets.Pipelines.Interoperability.IDisplayPlaneAuthorityProvider>(),
-                recorder.InstructionCache);
+                recorder.InstructionCache,
+                catalogueEditions: sp.GetRequiredService<CatalogueRegistry>().Editions);
             var renderer = new EncDotNet.S100.Renderers.Mapsui.MapsuiDatasetRenderer(
                 new EncDotNet.S100.Crs.ProjNet.ProjNetCrsTransformFactory(),
                 recorder.PatternClipCache);
@@ -1780,7 +1787,9 @@ public partial class App : Application
                 {
                     sp.GetRequiredService<LogsViewModel>().SearchText = "area:Catalogues";
                     sp.GetRequiredService<ShellLayoutViewModel>().ShowLogsCommand.Execute(null);
-                });
+                },
+                // catalogue-versions-ux.md D2: which editions drew the loaded datasets.
+                editionsInUse: spec => [.. redraw.AffectedBy(spec).Select(e => e.CatalogueEdition).OfType<EncDotNet.S100.Core.CatalogueEditionChoice>()]);
             // The Loaded pill and the rows' loaded counts follow the datasets.
             var loader = sp.GetRequiredService<IDatasetLoaderService>();
             loader.DatasetLoaded += _ => UiThread.RunOrPost(catalogues.Refresh);
