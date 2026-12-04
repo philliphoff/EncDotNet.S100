@@ -834,6 +834,7 @@ internal static class S101DocumentReader
         }
 
         var informationAssociations = ReadInformationAssociations(record, ddr);
+        var masks = ReadMasks(record, ddr);
 
         return new S101FeatureRecord
         {
@@ -846,9 +847,42 @@ internal static class S101DocumentReader
             SpatialAssociations = spatials,
             FeatureAssociations = featureAssociations,
             InformationAssociations = informationAssociations,
+            Masks = masks,
             RecordVersion = rver,
             UpdateInstruction = ruin,
         };
+    }
+
+    /// <summary>
+    /// The MASK masked spatial types of a feature record (S-100 Part 10a). A record without
+    /// the field gets the shared empty array, so it costs one reference.
+    /// </summary>
+    private static IReadOnlyList<S101MaskedSpatialType> ReadMasks(Iso8211Record record, Iso8211DataDescriptiveRecord ddr)
+    {
+        // A cell whose DDR doesn't define MASK has none to find. Otherwise an indexed loop,
+        // since GetFieldsByTag allocates for every record.
+        if (ddr.GetFieldDefinition("MASK") is not { } maskDef) return [];
+        List<S101MaskedSpatialType>? masks = null;
+        var fields = record.Fields;
+        for (var i = 0; i < fields.Count; i++)
+        {
+            var maskField = fields[i];
+            if (!string.Equals(maskField.Tag, "MASK", StringComparison.Ordinal)) continue;
+            var maskReader = new Iso8211FieldReader(maskDef, maskField.Data);
+            var (rrnmAt, rridAt, mindAt, muinAt) =
+                (Ordinal(maskReader, "RRNM"), Ordinal(maskReader, "RRID"), Ordinal(maskReader, "MIND"), Ordinal(maskReader, "MUIN"));
+            for (int g = 0, count = Repetitions(maskReader); g < count; g++)
+            {
+                var rrnm = Required<byte>(maskReader, g, rrnmAt, "RRNM");
+                var rrid = Required<uint>(maskReader, g, rridAt, "RRID");
+                var mind = Optional<byte>(maskReader, g, mindAt, 0);
+                var muin = ReadUpdateInstruction(maskReader, g, muinAt);
+                var indicator = mind is 1 or 2 ? (S101MaskIndicator)mind : S101MaskIndicator.None;
+                (masks ??= []).Add(new S101MaskedSpatialType(rrnm, rrid, indicator, muin));
+            }
+        }
+
+        return masks is null ? [] : masks.ToArray();
     }
 
     private static S101InformationRecord? ParseInformationType(Iso8211Record record, Iso8211DataDescriptiveRecord ddr)

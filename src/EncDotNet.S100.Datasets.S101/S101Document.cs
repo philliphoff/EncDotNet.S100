@@ -519,6 +519,14 @@ public sealed class S101FeatureRecord
     /// <summary>Associations to information type records.</summary>
     public IReadOnlyList<S101InformationAssociation> InformationAssociations { get; init; } = [];
 
+    /// <summary>
+    /// The masked spatial types of the feature (the <c>MASK</c> field, S-100 Part 10a;
+    /// S-101 PS §4.8.3 and Annex B): curves of the feature's geometry that are
+    /// truncated by the dataset limit or whose portrayal is suppressed. Empty, and
+    /// shared, for a feature without masks.
+    /// </summary>
+    public IReadOnlyList<S101MaskedSpatialType> Masks { get; init; } = [];
+
     /// <summary>Record version (RVER); increments as the record is updated. S-100 Part 10a.</summary>
     public int RecordVersion { get; init; }
 
@@ -578,6 +586,33 @@ public readonly record struct S101SpatialAssociation(
     S101UpdateInstruction UpdateInstruction = S101UpdateInstruction.None,
     uint? ScaleMinimum = null,
     uint? ScaleMaximum = null);
+
+/// <summary>
+/// A masked spatial type from the feature record's <c>MASK</c> field (S-100 Part 10a):
+/// a curve or composite curve of the feature's geometry that is masked.
+/// </summary>
+/// <param name="RecordName">RCNM of the masked spatial record (<c>RRNM</c>): 120 curve or 125 composite curve.</param>
+/// <param name="RecordId">RCID of the masked spatial record (<c>RRID</c>).</param>
+/// <param name="Indicator">Why the record is masked (<c>MIND</c>).</param>
+/// <param name="UpdateInstruction">Per-mask update instruction (<c>MUIN</c>) used during update application; <see cref="S101UpdateInstruction.None"/> in base cells.</param>
+public readonly record struct S101MaskedSpatialType(
+    byte RecordName,
+    uint RecordId,
+    S101MaskIndicator Indicator,
+    S101UpdateInstruction UpdateInstruction = S101UpdateInstruction.None);
+
+/// <summary>The mask indicator (<c>MIND</c>) of a masked spatial type (S-100 Part 10a).</summary>
+public enum S101MaskIndicator : byte
+{
+    /// <summary>No or an unknown indicator.</summary>
+    None = 0,
+
+    /// <summary>The curve is truncated by the dataset limit (<c>MIND = 1</c>).</summary>
+    TruncatedByDatasetLimit = 1,
+
+    /// <summary>The curve's portrayal is suppressed (<c>MIND = 2</c>).</summary>
+    SuppressPortrayal = 2,
+}
 
 /// <summary>Feature association from the FACS field: links a feature to another feature.</summary>
 /// <param name="NumericCode">Numeric association code resolved against <see cref="S101Document.FeatureAssociationCatalogue"/>.</param>

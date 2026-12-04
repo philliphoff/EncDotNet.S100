@@ -113,7 +113,7 @@ public static class S101DocumentWriter
     private static Iso8211Document BuildDocument(S101Document doc)
     {
         var builder = new Iso8211DocumentBuilder();
-        var fieldDefs = BuildFieldDefinitions();
+        var fieldDefs = BuildFieldDefinitions(doc.Features.Any(f => f.Masks.Count > 0));
 
         // The DDR carries the full canonical field definition set, including definitions not emitted in this document.
         builder.AddRecord(Iso8211DataDescriptiveRecordWriter.BuildDdr(fieldDefs.Values, options: Options));
@@ -363,6 +363,14 @@ public static class S101DocumentWriter
 
         AddInformationAssociations(record, f.InformationAssociations, fieldDefs);
 
+        if (f.Masks.Count > 0)
+        {
+            var mask = Field("MASK", fieldDefs);
+            foreach (var m in f.Masks)
+                mask.AddSubfields((int)m.RecordName, m.RecordId, (int)m.Indicator, (int)m.UpdateInstruction);
+            record.AddField(mask);
+        }
+
         return record.Build();
     }
 
@@ -412,7 +420,11 @@ public static class S101DocumentWriter
     private static Iso8211SubfieldFormat F8 => new() { FormatType = Iso8211SubfieldFormatType.FloatingPoint, Width = 8 };
     private static Iso8211SubfieldFormat A => new() { FormatType = Iso8211SubfieldFormatType.CharacterData, Width = 0 };
 
-    private static IReadOnlyDictionary<string, Iso8211FieldDefinition> BuildFieldDefinitions()
+    /// <summary>
+    /// The canonical field definitions. <c>MASK</c> is defined only when a feature has
+    /// masks, so cells without masks are written exactly as before it was supported.
+    /// </summary>
+    private static IReadOnlyDictionary<string, Iso8211FieldDefinition> BuildFieldDefinitions(bool includeMasks)
     {
         var defs = new List<Iso8211FieldDefinition>
         {
@@ -486,6 +498,14 @@ public static class S101DocumentWriter
             Def("IRID", "Information Type Record Identifier", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.ImplicitPoint, -1,
                 ("RCNM", U1), ("RCID", U4), ("NITC", U2), ("RVER", U2), ("RUIN", U1)),
         };
+
+        if (includeMasks)
+        {
+            // S-100 Part 10a: MASK follows INAS among the feature record's fields.
+            defs.Insert(defs.FindIndex(d => d.Tag == "INAS") + 1,
+                Def("MASK", "Masked Spatial Type", Iso8211DataStructureCode.Array, Iso8211DataTypeCode.ImplicitPoint, 0,
+                    ("RRNM", U1), ("RRID", U4), ("MIND", U1), ("MUIN", U1)));
+        }
 
         return defs.ToDictionary(d => d.Tag, d => d);
     }
