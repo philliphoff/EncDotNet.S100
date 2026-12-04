@@ -750,26 +750,22 @@ Coverage of S-58 Ed 8.0.0, implemented of live checks:
 
 | Section | Critical | Error | Warning |
 |---------|----------|-------|---------|
-| §3.1 Data structure | 61 / 63 | 40 / 42 | 24 / 26 |
-| §3.2 Product specification | 33 / 34 | 46 / 47 | 12 / 12 |
+| §3.1 Data structure | 63 / 63 | 41 / 42 | 26 / 26 |
+| §3.2 Product specification | 33 / 34 | 47 / 47 | 12 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
 | §3.4 Object catalogue | 30 / 32 | 202 / 204 | 73 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **138 / 143** | **291 / 296** | **111 / 113** |
+| **All** | **140 / 143** | **293 / 296** | **113 / 113** |
 
 The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
-[Exchange-set checks](#exchange-set-checks)); 29, 30, 32–36b, 38, 536 and
-540b count the update and encoding packs (see
+[Exchange-set checks](#exchange-set-checks)); 26a, 27, 28, 29, 30, 32–36b,
+38, 90b, 90c, 520f, 536 and 540b count the update and encoding packs (see
 [Update and encoding checks](#update-and-encoding-checks)); the rest count
 `S58Rules.Default`. There's no `s100 validate --list-checks` yet; this table
 is the coverage report.
 
 Not implemented yet:
 
-- §3.1 checks on the ISO 8211 subfield encoding: 26a (values in the
-  format's range) and 27 (subfield formatting) need the data descriptive
-  record's format controls applied to every subfield, and Error 28 needs the
-  DSSI record counts, which the reader doesn't expose.
 - 547 (attributes the object class doesn't allow), which needs the object
   catalogue's attribute sets per class.
 - 1518a and 1518b (the producing agency and file name against S-62), which
@@ -777,14 +773,10 @@ Not implemented yet:
   read: the S-62 page is gone and the registry's producer code register is
   under maintenance.
 - §3.1 Error 26b (attribute values in their Appendix A range), which needs
-  the value ranges the object catalogue doesn't carry, and §3.2 Error 520f
-  (the lexical level of the field and unit terminators), which needs the ISO
-  8211 encoding.
+  the value ranges the object catalogue doesn't carry.
 - §3.4 Errors 1684 (measured distances), which the cell doesn't mark, and
   1729 (aids conform to the IALA system of MARSYS), which needs each
   system's rules.
-- §3.1 Warnings 90b and 90c (the DDR of an EN or ER file describes only
-  that file's structure), which need the DDR the reader doesn't keep.
 
 ### Exchange-set checks
 
@@ -829,7 +821,7 @@ more packs run on what they need:
 |------|-------|--------|-----------------|
 | `S58Rules.UpdateStepRules` | `S58UpdateStep`: an update file and the cell as the updates before it left it | 29, 30, 32, 33, 34, 35 | Each control (`FFPC`, `FSPC`, `VRPC`, `SGCC`) counts the entries its field holds and doesn't run past the record's array (29), at an index inside it (30); each update record names a feature (RCNM 100) or vector (110–130) record the cell holds, or for an insert doesn't (32); its attribute codes are in the catalogue (33); its pointers name records the updated cell holds (34); its `RVER` is 1 for an insert and one on from the cell's record otherwise (35). Several changes to one record in one update are followed in order. |
 | `S58Rules.UpdateFileRules` | `S57Document`, an update file read on its own | 36a, 36b | A delete record holds no further fields; an insert or modify record holds something to insert or change. `FOID` doesn't count, since it only identifies the record. |
-| `S58Rules.EncodingRules` | `S58EncodedFile`: the field tags of each ISO 8211 record | 38, 536, 540b, 555a | An update record doesn't repeat a control field (38); no record repeats a field (536); every record is a data set, vector or feature record with only the fields an ENC uses (540b); data set records come first, then vector records, then feature records (555a). Arc and curve fields are left to check 23. |
+| `S58Rules.EncodingRules` | `S58EncodedFile`: the field tags of each ISO 8211 record, the DDR's field descriptions, the DSSI record counts and the subfield problems found while reading | 26a, 27, 28, 38, 90b, 90c, 520f, 536, 540b, 555a | Coded subfields hold values S-57 Part 3 allows, and an ENC's DSSI declares no cartographic or face records (26a); the DDR describes each field with S-57's binary ENC formats, each field splits into those subfields, and character subfields are basic text, `YYYYMMDD` dates or real numbers (27); DSSI's record counts match the file (28); an update record doesn't repeat a control field (38); a base file's DDR describes no update control field, and neither describes a field an ENC doesn't use (90b, 90c); ATTF and NATF terminators are at the DSSI lexical level (520f); no record repeats a field (536); every record is a data set, vector or feature record with only the fields an ENC uses (540b); data set records come first, then vector records, then feature records (555a). Arc and curve fields are left to check 23. |
 
 Three Critical checks on the parsed cell sit in `S58Rules.Default`.
 `S58-23` reports a vector record that holds an arc or curve (`ARCC`), since
@@ -847,7 +839,21 @@ output for the 32 IHO S-101 test cells, 555a fires once: the cell from
 `ValidateExchangeSet` walks each cell's updates in order, running
 `UpdateStepRules` on each, and stops at the first update that can't be
 applied. It runs `EncodingRules` on every dataset file it can read. On the
-NOAA ENC corpus (7,184 base cells, 4,534 updates) these checks find nothing.
+NOAA ENC corpus (7,184 base cells, 4,775 updates) these checks find nothing.
+
+`S58EncodedFile.Read` is a second, validation-only pass over the file's ISO
+8211 encoding with `EncDotNet.Iso8211`; loading a cell doesn't run it, and
+the parsed `S57Document` keeps none of it. It keeps the DDR's field
+descriptions, the DSSI counts and the counts it makes, and checks each
+subfield as it walks the records, keeping only the problems it finds (the
+first 20 of each kind per subfield, then a count). Feature records are
+counted by their object class's category in the catalogue of the file's
+product specification (IHO, inland or AML), with `M_`, `C_` and `$`
+acronyms taken as meta, collection and cartographic. Fixed-width fields are
+checked at the offsets their DDR formats give; fields with variable-length
+subfields are split by `Iso8211FieldReader`. On a 4.8 MB NOAA cell the pass
+takes about 30 ms and allocates about 29 MB, the same as reading the field
+tags alone did, and keeps 6 MB instead of 10 MB (field tags are interned).
 
 `S58TestDatasetTests` runs the pack on the IHO S-58 Ed 8.0 test datasets and
 checks that each implemented check fires on the cell the IHO index names for

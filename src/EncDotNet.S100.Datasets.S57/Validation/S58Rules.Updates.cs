@@ -212,11 +212,20 @@ public static partial class S58Rules
 
     private static ValidationRuleSet<S58UpdateStep>? _updateStepRules;
 
-    /// <summary>The checks on a data set file's ISO 8211 encoding: 38, 536, 540b and 555a's record-kind order.</summary>
+    /// <summary>
+    /// The checks on a data set file's ISO 8211 encoding: 26a, 27, 28, 38,
+    /// 90b, 90c, 520f, 536, 540b and 555a's record-kind order.
+    /// </summary>
     public static ValidationRuleSet<S58EncodedFile> EncodingRules
         => LazyInitializer.EnsureInitialized(ref _encodingRules, () => new ValidationRuleSet<S58EncodedFile>(
         [
+            SubfieldValuesInRange,
+            SubfieldsFormatted,
+            RecordCountsMatch,
             UpdateControlNotRepeated,
+            BaseFileDescription,
+            UpdateFileDescription,
+            TerminatorLexicalLevel,
             FieldsNotRepeated,
             NoProhibitedFields,
             RecordKindOrder,

@@ -6,6 +6,18 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-58 checks on the ISO 8211 subfield encoding.** `S58Rules.EncodingRules`
+  adds six S-58 checks that read the file's encoding: coded subfields with
+  values S-57 Part 3 doesn't allow (26a), DDR formats that aren't S-57's,
+  fields that don't split into their subfields and character subfields
+  outside their domain (27), DSSI record counts that don't match the file
+  (28), a base or update file's DDR describing fields it doesn't hold (90b,
+  90c), and ATTF and NATF terminators at the wrong lexical level (520f).
+  They run in `S58Rules.ValidateExchangeSet` and `s100 validate`, not when a
+  cell is loaded. S-58 coverage is now Critical 140 of 143, Error 293 of 296
+  and Warning 113 of 113
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+
 - **S-58 object catalogue Warnings, UOC §6–§12.** `S58Rules` adds the last
   36 S-58 §3.4 Warning checks: attribute combinations on rocks, wrecks,
   obstructions and marine farms, seabed NATSUR and NATQUA, tracks and

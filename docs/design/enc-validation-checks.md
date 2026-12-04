@@ -10,9 +10,9 @@
 > the update, exchange-set and encoding ones reading `S101DatasetFiles` from
 > `ValidationContext.Services`;
 > `S158Part100Rules`, 64 S-158:100 Critical checks, replacing the `S101-R-*`
-> rules). Slice 5 has started: 40 of the 42 S-58 §3.1 Error checks, 46 of
-> the 47 §3.2 Error checks, the §3.4 Error checks but 1684 and 1729 (S-58 Errors 291 of 296),
-> the S-58 Warnings but 90b and 90c (111 of 113),
+> rules). Slice 5 has started: 41 of the 42 S-58 §3.1 Error checks, all 47
+> §3.2 Error checks, the §3.4 Error checks but 1684 and 1729 (S-58 Errors 293 of 296),
+> all 113 S-58 Warnings,
 > all 214 S-158:101 Error checks: all 34 on depths and hazards (DCEG §11 and
 > §13), all 15 on tracks and routeing measures (DCEG §15), all 18 on
 > regulated and restricted areas and lights (DCEG §16, §17, §19), all 23
@@ -30,11 +30,14 @@
 > hazards, cables and pipelines (DCEG §13–§14) and all 21 of DCEG §15–§27:
 > with `101_0005`, 104 of the 106 Warnings. `101_0017` and `101_2002`
 > need the reader to keep the feature records' `MASK` field.
-> The S-57 update and encoding Criticals (29, 30, 32–36b, 38, 536, 540b) run
-> in `S58Rules.UpdateStepRules`, `UpdateFileRules` and `EncodingRules`, and
-> 23, 548a and 555a in `S58Rules.Default` (S-58 Criticals 138 of 143).
-> Still open on the S-57 side: the checks on the ISO 8211 subfield encoding
-> (26a, 27, 28), 547 (attribute sets per class), 1518a/b
+> The S-57 update and encoding Criticals (26a, 27, 29, 30, 32–36b, 38, 536,
+> 540b) run in `S58Rules.UpdateStepRules`, `UpdateFileRules` and
+> `EncodingRules`, and 23, 548a and 555a in `S58Rules.Default` (S-58
+> Criticals 140 of 143). `EncodingRules` also holds 28, 90b, 90c and 520f;
+> it runs on `S58EncodedFile`, a validation-only pass over the ISO 8211
+> encoding that keeps the DDR, the DSSI counts and the subfield problems.
+> Still open on the S-57 side: 547 (attribute sets per class), 26b
+> (Appendix A ranges), 1684, 1729, 1518a/b
 > (S-62), the non-enumerated mandatory attributes of check 507, and retiring
 > `S57TopologyCheck` once the converters pass §3.1. The S-57 side of §3 below
 > describes the state before slice 1. This note scopes the
