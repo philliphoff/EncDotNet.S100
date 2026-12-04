@@ -2364,6 +2364,7 @@ They don't change the exit code.
 | `--cell-name <name>` | source file name | With `--exchange-set`, the cell's name without extension, such as `XX5CELL1`. |
 | `--report <path>` | off | Also writes the full translation diagnostics, with the Annex C clause of each drop, as JSON. |
 | `--no-updates` | off | Converts the base dataset without its update datasets. |
+| `--strict-updates` | off | Exits with code `10` when an update dataset isn't applied. The output and report are still written. |
 | `--no-optional-inform` | off | Skips the conversions to `INFORM` that Annex C marks optional. |
 | `--inform-separator <text>` | `;` | The separator between strings folded into one `INFORM` or `NINFOM`. |
 | `--max-inform-length <n>` | `300` | The recommended maximum length of `INFORM` and `NINFOM`. |
@@ -2376,7 +2377,15 @@ They don't change the exit code.
 s100 s101 convert --to s57 -o XX5CELL1.000 101XX00CELL1.000
 s100 s101 convert --to s57 -o XX5CELL1.000 101XX00CELL1.000 --report report.json
 s100 s101 convert --to s57 --exchange-set --cell-name XX5CELL1 -o s57set 101XX00CELL1.000
+s100 s101 convert --to s57 --strict-updates --report report.json -o XX5CELL1.000 101XX00CELL1.000
 ```
+
+An update dataset can be found but not applied: it can't be read, it isn't an
+update, it's for another edition, an update before it is missing, or an
+earlier one stopped the sequence. The command prints why and still exits `0`,
+unless you pass `--strict-updates`. The report's `updates` object says what
+happened to each file; see
+[What the report says about updates](s101-to-s57.md#what-the-report-says-about-updates).
 
 Read the cell back with `info`, and check an exchange set's catalogue with
 `validate`. [Converting S-101 to S-57](s101-to-s57.md) covers the summary,
@@ -3243,7 +3252,7 @@ in its light description. Lua-CSharp lists them as reference Lua does.
 | `7` | `route check` only: findings at or above `--fail-on`. |
 | `8` | `tides update --check` only: NOAA or the mirror has newer data than the catalogue. |
 | `9` | `tides publish` only: the catalogue failed the publish check, and nothing was written. |
-| `10` | `s57 convert --strict-updates` only: an update file wasn't applied, or an update cancelled the cell. The output and any report are still written. |
+| `10` | `s57 convert --strict-updates` and `s101 convert --strict-updates` only: an update file wasn't applied, or (S-57) an update cancelled the cell. The output and any report are still written. |
 | other non-zero | Invalid arguments, such as a missing file or an unknown palette. |
 
 ## See also

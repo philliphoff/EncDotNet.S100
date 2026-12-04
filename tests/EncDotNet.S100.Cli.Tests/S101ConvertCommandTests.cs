@@ -146,7 +146,7 @@ public sealed class S101ConvertCommandTests : IDisposable
         Assert.Equal("S-57", root.GetProperty("product").GetString());
         Assert.True(root.GetProperty("featuresRead").GetInt32() > 0);
         Assert.Equal(System.Text.Json.JsonValueKind.Array, root.GetProperty("droppedAttributes").ValueKind);
-        Assert.Equal(0, root.GetProperty("updatesApplied").GetArrayLength());
+        Assert.Equal(0, root.GetProperty("updates").GetProperty("discovered").GetInt32());
 
         var options = root.GetProperty("options");
         Assert.Equal(" | ", options.GetProperty("informSeparator").GetString());
