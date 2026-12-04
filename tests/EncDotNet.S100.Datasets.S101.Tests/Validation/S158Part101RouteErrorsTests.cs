@@ -32,8 +32,10 @@ public sealed class S158Part101RouteErrorsTests
     {
         var f = Clean();
         var leading = f.Curve((0.2, 0.2), (0.3, 0.3), (0.4, 0.4));
-        f.Add("NavigationLine", [Crv(leading)], Attr.Simple("categoryOfNavigationLine", "3"), Attr.Complex("orientation", ("orientationValue", "45")));
-        f.Add("RecommendedTrack", Crv(leading), ("basedOnFixedMarks", "1"), ("orientationValue", "225"));
+        var range = f.Add("RangeSystem", []);
+        f.Associate(f.Add("NavigationLine", [Crv(leading)], Attr.Simple("categoryOfNavigationLine", "3"), Attr.Complex("orientation", ("orientationValue", "45"))),
+            range, "RangeSystemAggregation", "theCollection");
+        f.Associate(f.Add("RecommendedTrack", Crv(leading), ("basedOnFixedMarks", "1"), ("orientationValue", "225")), range, "RangeSystemAggregation", "theCollection");
         var system = f.Add("FairwaySystem", [], Attr.Simple("maximumPermittedDraught", "8"));
         f.Associate(f.Add("Fairway", Surf(f.Square(0.6, 0.1, 0.7, 0.2))), system, "FairwayAggregation", "theCollection");
         f.Associate(f.Add("Fairway", Surf(f.Square(0.6, 0.3, 0.7, 0.4))), system, "FairwayAggregation", "theCollection");

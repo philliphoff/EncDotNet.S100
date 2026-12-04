@@ -326,11 +326,14 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 70 of the 71 Critical checks, all 214 Error checks
-and 83 of the 106 Warning checks (`101_0005`,
+and 104 of the 106 Warning checks (`101_0005`,
 [the general encoding rules](#warning-checks-on-the-general-encoding-rules),
 [features and ports](#warning-checks-on-features-and-ports),
-[depths and the seabed](#warning-checks-on-depths-and-the-seabed) and
-[hazards, cables and pipelines](#warning-checks-on-hazards-cables-and-pipelines)).
+[depths and the seabed](#warning-checks-on-depths-and-the-seabed),
+[hazards, cables and pipelines](#warning-checks-on-hazards-cables-and-pipelines)
+and [routeing, aids and lights](#warning-checks-on-routeing-aids-and-lights)).
+`101_0017` and `101_2002` wait for the reader to keep the masking (`MASK`)
+field of feature records.
 For the Error checks, see
 [depths and hazards](#error-checks-on-depths-and-hazards),
 [tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures),
@@ -734,6 +737,28 @@ its values does.
 | `101_1267` | A curve Obstruction doesn't run along a surface Obstruction. |
 | `101_1274`, `101_1276`, `101_1278` | A CableSubmarine, or a PipelineSubmarineOnLand with a `buriedDepth`, doesn't run onto a LandArea surface (touching its edge is allowed); a CableArea doesn't overlap one. |
 | `101_1275`, `101_1277` | A disused (`status` 4) CableSubmarine has no `categoryOfCable`; a disused pipeline or pipeline area has no `categoryOfPipelinePipe`. |
+
+#### Warning checks on routeing, aids and lights
+
+The last Warning batch is the 21 Warning checks of S-101 DCEG §15–§27.
+Navigational aid equipment is the feature types that bind the
+`theStructure` role of StructureEquipment in the feature catalogue, less
+Bollard, DistanceMark and Helipad.
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_1283`, `101_1284` | A NavigationLine, or a RecommendedTrack whose `basedOnFixedMarks` isn't false, is part of a RangeSystemAggregation; a NavigationLine along a RecommendedTrack is in the same one. |
+| `101_1297`, `101_1299` | A DeepWaterRoutePart or DeepWaterRouteCentreline in a DeepWaterRouteAggregation has no `featureName`; a PrecautionaryArea in a TrafficSeparationSchemeAggregation has no `iMOAdopted`. |
+| `101_1308`, `101_1311`, `101_1315` | An AnchorageArea doesn't overlap an area where anchoring is prohibited (`restriction` 1); a CautionArea's boundary doesn't run along a DepthContour; a speed restriction (`restriction` 27) has a `vesselSpeedLimit`. |
+| `101_1319`, `101_1378` | Aid equipment doesn't repeat its structure's name, and takes part in a StructureEquipment association. |
+| `101_1410` | A port or starboard lateral mark, its topmark and its lights have the colour of its IALA system (from the mark or the covering NavigationalSystemOfMarks): IALA A port red, starboard green; IALA B the reverse. Preferred channel marks aren't checked. |
+| `101_1324` | A light's `lightCharacteristic` and `signalGroup` go together, as the check's linked table lists. |
+| `101_1329` | A LightAllAround of 15 NM or more isn't `majorLight` false. |
+| `101_1331`, `101_1332`, `101_1337` | Sectors of a LightSectored with the same characteristic, period and group don't overlap (clockwise from `sectorLimitOne` to `sectorLimitTwo`); a directional sector is no wider than 10°; one without limits has a known orientation unless its structure's range system gives it. |
+| `101_1343` | A buoy, light vessel or light float isn't on a LandArea, or on an always-dry FloatingDock, Hulk, Pontoon or ShorelineConstruction. |
+| `101_1355`, `101_1356` | A Daymark that isn't equipment stands on a supporting feature; a Daymark at another structure's position is its equipment. |
+| `101_1360` | A SmallCraftFacility surface lies on LandArea, ShorelineConstruction, Hulk or Pontoon features. |
+| `101_1382`, `101_1388` | A feature under construction or planned has a known `reportedDate`; a periodic feature (`status` 5) whose type allows it has a `periodicDateRange` with a known start and end (needs the catalogue decoder). |
 
 The `s100` CLI has no command that lists the checks;
 `S101DatasetRules.Default.Rules` does, with each rule's `SourceCheck`.
