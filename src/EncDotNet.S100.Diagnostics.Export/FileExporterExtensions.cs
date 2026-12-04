@@ -57,35 +57,4 @@ public static class FileExporterExtensions
         return builder.AddReader(
             new PeriodicExportingMetricReader(new FileMetricsExporter(path), exportIntervalMilliseconds: 5000));
     }
-
-    /// <summary>
-    /// Conditionally adds the file trace exporter when the
-    /// <see cref="FileExportEnvVar"/> environment variable is set.
-    /// Returns the resolved path (or <c>null</c> if not set).
-    /// </summary>
-    public static TracerProviderBuilder AddFileExporterIfConfigured(
-        this TracerProviderBuilder builder, out string? resolvedPath)
-    {
-        resolvedPath = Environment.GetEnvironmentVariable(FileExportEnvVar);
-        if (!string.IsNullOrWhiteSpace(resolvedPath))
-        {
-            builder.AddFileExporter(resolvedPath);
-        }
-        return builder;
-    }
-
-    /// <summary>
-    /// Conditionally adds the file metrics exporter when the
-    /// <see cref="FileExportEnvVar"/> environment variable is set.
-    /// </summary>
-    public static MeterProviderBuilder AddFileExporterIfConfigured(
-        this MeterProviderBuilder builder)
-    {
-        var path = Environment.GetEnvironmentVariable(FileExportEnvVar);
-        if (!string.IsNullOrWhiteSpace(path))
-        {
-            builder.AddFileExporter(path);
-        }
-        return builder;
-    }
 }

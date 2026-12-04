@@ -14,11 +14,17 @@ internal static class CliApp
     public static CommandApp Build(
         string? applicationVersion = null,
         IAnsiConsole? console = null,
-        IHelpProvider? helpProvider = null)
+        IHelpProvider? helpProvider = null,
+        ICommandInterceptor? interceptor = null)
     {
         var app = new CommandApp();
         app.Configure(config =>
         {
+            if (interceptor is not null)
+            {
+                config.SetInterceptor(interceptor);
+            }
+
             config.SetApplicationName("s100");
             config.SetApplicationVersion(
                 applicationVersion ?? CliVersionInfo.FromAssembly(typeof(CliApp).Assembly).InformationalVersion);

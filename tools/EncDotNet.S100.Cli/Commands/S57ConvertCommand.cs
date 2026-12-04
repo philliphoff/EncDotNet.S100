@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S57;
@@ -37,13 +38,21 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
 {
     public override int Execute(CommandContext context, S57ConvertCommandSettings settings, CancellationToken cancellationToken)
     {
+        using var activity = CliTelemetry.ActivitySource.StartActivity("s100.cli.s57.convert");
+        activity?.SetTag("s100.cli.input", settings.SourcePath);
+        activity?.SetTag("s100.cli.output", settings.OutputPath);
         try
         {
             var updates = settings.NoUpdates
                 ? Array.Empty<string>()
                 : S101FilesystemUpdateDiscovery.FindSequentialUpdates(settings.SourcePath);
+            activity?.SetTag("s100.s57.update.count", updates.Count);
 
-            var dataset = OpenDataset(settings.SourcePath, updates);
+            S57Dataset dataset;
+            using (CliTelemetry.ActivitySource.StartActivity("s100.cli.s57.open"))
+            {
+                dataset = OpenDataset(settings.SourcePath, updates);
+            }
 
             if (dataset.UpdateReport is { } updateReport)
                 ReportUpdateOutcome(updateReport);
@@ -54,12 +63,17 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
             S57ConvertCommandSettings.TryParseTarget(settings.Target, out var forced);
             var target = forced ?? detected;
             WarnOnTargetOverride(target, detected);
+            activity?.SetTag("s100.cli.target", $"{target.Spec} {target.Edition}");
 
             var translator = S57ToS101Translator.ForTarget(target);
             var diagnostics = new S57TranslationDiagnostics();
             var document = translator.Translate(dataset, diagnostics);
 
-            S101DocumentWriter.WriteToFile(settings.OutputPath, document);
+            using (CliTelemetry.ActivitySource.StartActivity("s100.cli.s101.write"))
+            {
+                S101DocumentWriter.WriteToFile(settings.OutputPath, document);
+            }
+            activity?.SetTag("s100.s101.feature.count", document.Features.Count);
 
             AnsiConsole.MarkupLineInterpolated(
                 $"[green]Converted[/] {settings.SourcePath} [green]→[/] {settings.OutputPath} as {target.Spec} {target.Edition} ({document.Features.Count} features).");
@@ -76,6 +90,7 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
         }
         catch (NotSupportedException ex)
         {
+            CliTelemetry.RecordException(activity, ex);
             AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {ex.Message}");
             if (settings.Debug)
                 AnsiConsole.WriteException(ex);
@@ -83,6 +98,7 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
         }
         catch (Exception ex)
         {
+            CliTelemetry.RecordException(activity, ex);
             AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {ex.Message}");
             if (settings.Debug)
                 AnsiConsole.WriteException(ex);

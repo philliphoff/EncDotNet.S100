@@ -54,6 +54,10 @@ command offers it, and treat paths as local filesystem paths.
 - S-101 sibling sequential updates (`.001`, `.002`, and so on) are normally
   discovered beside a base `.000` cell. Read each command's guidance because
   composite rendering deliberately handles updates differently.
+- Telemetry is off unless `OTEL_EXPORTER_OTLP_ENDPOINT`, `ENC_DOTNET_OTEL_FILE`
+  or `ENC_DOTNET_OTEL_CONSOLE=1` is set. Set `TRACEPARENT` to make a command's
+  root span join a caller's trace. Telemetry doesn't change output or exit
+  codes, except that `ENC_DOTNET_OTEL_CONSOLE` writes to standard output.
 - Do not infer that exit code `0` from `validate` means rules were available.
   Its text or JSON result distinguishes “no rules available” from a conformant
   result.

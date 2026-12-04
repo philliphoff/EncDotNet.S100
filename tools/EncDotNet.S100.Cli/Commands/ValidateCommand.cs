@@ -106,6 +106,8 @@ internal sealed partial class ValidateCommand : Command<ValidateCommand.Settings
 
     public override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
+        using var activity = CliTelemetry.ActivitySource.StartActivity("s100.cli.validate");
+        activity?.SetTag("s100.cli.dataset", settings.DatasetPath);
         using var diagnosticTrace = settings.Debug ? DiagnosticTraceScope.ToStandardError() : null;
         TryParseFormat(settings.Format, out var format);
 
