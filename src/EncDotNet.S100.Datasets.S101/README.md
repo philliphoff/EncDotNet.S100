@@ -326,8 +326,9 @@ can't drift from it. The finding messages are written for this library; the
 IHO's check text isn't reproduced, so read the check list for it.
 
 The pack implements 69 of the 71 Critical checks, all 214 Error checks
-and 22 of the 106 Warning checks (`101_0005` and
-[the general encoding rules](#warning-checks-on-the-general-encoding-rules)).
+and 49 of the 106 Warning checks (`101_0005`,
+[the general encoding rules](#warning-checks-on-the-general-encoding-rules)
+and [features and ports](#warning-checks-on-features-and-ports)).
 For the Error checks, see
 [depths and hazards](#error-checks-on-depths-and-hazards),
 [tracks and routeing measures](#error-checks-on-tracks-and-routeing-measures),
@@ -662,6 +663,32 @@ of one within one unit of the other.
 | `101_1078`, `101_1080` | Quality data likely to change (`categoryOfTemporalVariation` 2 or 3) has a sequence of zones of confidence, and the sequence is open at both ends. |
 | `101_1100` | A QualityOfSurvey with a `measurementDistanceMaximum` of 0 has `fullSeafloorCoverageAchieved` true. |
 | `101_1107` | A LocalMagneticAnomaly is 3° or more either way. |
+
+#### Warning checks on features and ports
+
+The second Warning batch is the 27 Warning checks on natural features,
+cultural features, landmarks and ports (S-101 DCEG §5–§8, with `101_1191`
+and `101_1193`, which also cite §9.1.1). Navigable water is a DepthArea,
+DredgedArea or UnsurveyedArea surface; a line or surface lies over it when
+more than one unit of it does.
+
+| Checks | What they check |
+|--------|-----------------|
+| `101_1111`, `101_1112` | A Coastline doesn't run along a curve ShorelineConstruction, or along a surface one on land whose `waterLevelEffect` is 1, 2 or unknown. |
+| `101_1113`, `101_1115`, `101_1128` | A Coastline along a marsh is a marshy shore (8) with a SpatialQuality of approximate position (4); along a glacier IceArea, a glacier's seaward end (6); along a salt pan, a flat coast (2). |
+| `101_1114` | A cliff SlopeTopline doesn't run along a Coastline. |
+| `101_1123`, `101_1124`, `101_1126` | Rapids and waterfalls lie on a River or touch navigable water; rapids lie in LandArea or UnsurveyedArea surfaces; a Waterfall lies on a River. |
+| `101_1130`, `101_1131` | A LandRegion meets a LandArea, and doesn't repeat the name and language of the LandArea surface it lies in. |
+| `101_1138`, `101_1139` | A River, LockBasin, DockArea, Lake or Canal surface doesn't lie in or overlap a BuiltUpArea; two BuiltUpArea surfaces with the same attribute values don't share a boundary. |
+| `101_1141` | A Building or Crane stands on land or on a feature that can carry it (Bridge, Coastline, Dam, Dolphin, FloatingDock, HarbourFacility, LandArea, OffshorePlatform, Pile, Pontoon, PylonBridgeSupport, ShorelineConstruction), alone or together. |
+| `101_1142A`, `101_1142B` | A Building or Landmark that is the structure of a LightAllAround (not a flood or strip light) or a LightSectored has `function` 33 (light support). |
+| `101_1144`, `101_1145` | A Bridge with a SpanOpening in its BridgeAggregation has `openingBridge` true; one with only SpanFixed components has it false. |
+| `101_1148`, `101_1154` | A Bridge in a BridgeAggregation (placed by its components when it has no geometry), a SpanFixed and a SpanOpening lie over navigable water. |
+| `101_1152` | A `verticalClearanceValue` of 10 m or more has no decimals. |
+| `101_1158` | A disused PipelineOverhead (`status` 4) has no `categoryOfPipelinePipe` or `product`. |
+| `101_1161` | A surface that is always dry (`waterLevelEffect` 2) lies on LandArea surfaces. |
+| `101_1173` | An edge of a Pontoon, Hulk or FloatingDock surface along a Coastline or ShorelineConstruction is also the edge of a LandArea surface. |
+| `101_1180`, `101_1191`, `101_1193` | A Canal, DockArea or LockBasin doesn't have the extent of a SeaAreaNamedWaterArea. |
 
 The `s100` CLI has no command that lists the checks;
 `S101DatasetRules.Default.Rules` does, with each rule's `SourceCheck`.

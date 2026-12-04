@@ -23,7 +23,9 @@
 > on buoyage and quality of bathymetric data (DCEG §3.7–§3.8), and the
 > rest of §3.3, §4.8, §10, §20 and §22. The S-158:101 Warning checks have
 > started: 21 of the 22 on the general encoding rules (PS §4.8, DCEG §2–§4;
-> `101_0017` needs the reader to keep `MASK`), with `101_0005` 22 of 106.
+> `101_0017` needs the reader to keep `MASK`) and all 27 on natural
+> features, cultural features, landmarks and ports (DCEG §5–§8), with
+> `101_0005` 49 of 106.
 > The S-57 update and encoding Criticals (29, 30, 32–36b, 38, 536, 540b) run
 > in `S58Rules.UpdateStepRules`, `UpdateFileRules` and `EncodingRules`
 > (S-58 Criticals 135 of 143).
