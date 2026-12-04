@@ -63,6 +63,7 @@ public class S58RouteingRulesTests
     {
         ["1673a"] = c => c.Add(S57ObjectCode.SBDARE, S57GeometricPrimitive.Point, 2, [Isolated(21)], [Attr("NATSUR", "4 1")]),
         ["1677"] = c => c.Add(S57ObjectCode.MORFAC, S57GeometricPrimitive.Point, 2, [Isolated(21)], [Attr("CATMOR", "1"), Attr("BOYSHP", "1")]),
+        ["1684"] = c => c.Add(S57ObjectCode.BCNSPP, S57GeometricPrimitive.Point, 2, [Isolated(21)], [Attr("BCNSHP", "1"), Attr("CATSPM", "17")]),
         ["1685a"] = c => Line(c, S57ObjectCode.TSSBND),
         ["1685b"] = c =>
         {

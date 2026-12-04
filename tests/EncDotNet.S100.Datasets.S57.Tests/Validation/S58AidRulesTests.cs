@@ -68,6 +68,7 @@ public class S58AidRulesTests
             c.Area(S57ObjectCode.M_NSYS, 2, Square(), Attr("ORIENT", "0"));
             c.Area(S57ObjectCode.M_NSYS, 2, Square(), Attr("ORIENT", "10"));
         },
+        ["1729"] = c => At30(c, S57ObjectCode.BOYLAT, [Attr("BOYSHP", "2"), Attr("CATLAM", "1"), Attr("COLOUR", "4")]),
         ["1735a"] = c => At30(c, S57ObjectCode.BOYLAT, [.. Buoy, Attr("MARSYS", "1")]),
         ["1735b"] = c => Light(c, Attr("MARSYS", "1")),
         ["1750"] = c =>
@@ -158,5 +159,47 @@ public class S58AidRulesTests
         Light(cell, Attr("LITCHR", "2"), Attr("SIGGRP", "(1)"));
 
         Assert.DoesNotContain(S58Rules.Default.Run(cell.Build()).Findings, f => f.RuleId == "S58-1758");
+    }
+
+    // The conformant cell's M_NSYS gives MARSYS 1 (IALA A).
+    [Theory]
+    [InlineData("1", "3", null, false)] // port, red, IALA A
+    [InlineData("1", "3", "2", true)]   // port, red, IALA B
+    [InlineData("1", "4", "2", false)]  // port, green, IALA B
+    [InlineData("3", "3,4,3", null, false)] // preferred channel to starboard, mainly red, IALA A
+    [InlineData("4", "3,4,3", null, true)]
+    [InlineData("1", "4", "9", false)]  // no system
+    public void Check_1729_takes_the_lateral_colour_from_the_system(string catlam, string colour, string? marsys, bool fires)
+    {
+        var cell = S58TestCell.Conformant();
+        (ushort, string)[] attributes = [Attr("BOYSHP", "2"), Attr("CATLAM", catlam), Attr("COLOUR", colour), .. marsys is null ? Array.Empty<(ushort, string)>() : [Attr("MARSYS", marsys)]];
+        At30(cell, S57ObjectCode.BOYLAT, attributes);
+
+        Assert.Equal(fires, S58Rules.Default.Run(cell.Build()).Findings.Any(f => f.RuleId == "S58-1729"));
+    }
+
+    [Fact]
+    public void Check_1729_checks_the_topmark_and_light_on_the_mark()
+    {
+        var cell = S58TestCell.Conformant();
+        var topmark = At30(cell, S57ObjectCode.TOPMAR, [Attr("TOPSHP", "1"), Attr("COLOUR", "3")]);
+        var light = Light(cell, Attr("LITCHR", "2"));
+        At30(cell, S57ObjectCode.BOYLAT, Buoy, Pointer(topmark, S57RelationshipIndicator.Slave), Pointer(light, S57RelationshipIndicator.Slave));
+
+        var findings = S58Rules.Default.Run(cell.Build()).Findings.Where(f => f.RuleId == "S58-1729").ToList();
+
+        Assert.Contains(findings, f => f.Message.Contains("cone point up", StringComparison.Ordinal));
+        Assert.Contains(findings, f => f.Message.Contains("light is white", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Check_1729_checks_a_cardinal_mark()
+    {
+        var cell = S58TestCell.Conformant();
+        var topmark = At30(cell, S57ObjectCode.TOPMAR, [Attr("TOPSHP", "14"), Attr("COLOUR", "2")]);
+        At30(cell, S57ObjectCode.BOYCAR, [Attr("BOYSHP", "4"), Attr("CATCAM", "1"), Attr("COLOUR", "2,6"), Attr("COLPAT", "1")], Pointer(topmark, S57RelationshipIndicator.Slave));
+
+        var finding = Assert.Single(S58Rules.Default.Run(cell.Build()).Findings, f => f.RuleId == "S58-1729");
+        Assert.Contains("TOPSHP 14", finding.Message, StringComparison.Ordinal);
     }
 }

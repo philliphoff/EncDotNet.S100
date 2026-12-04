@@ -649,6 +649,7 @@ routeing measures, cables, pipelines and offshore installations):
 | `S58-1675`, `S58-1678`, `S58-1691`, `S58-1695`, `S58-1697`–`1699`, `S58-1701`, `S58-1708`, `S58-1713`, `S58-1715`–`1718`, `S58-1720` | The object classes don't carry the attributes UOC §7–§11 rule out (VERACC, VERDAT, DRVAL2, CONDTN). They are in `S58Rules.ProhibitedAttributeRules`. |
 | `S58-1673a`, `S58-1677` | SBDARE NATSUR values are separated by commas or slashes only; a MORFAC with BOYSHP is a mooring buoy (CATMOR 7). |
 | `S58-1791a`, `S58-1791b` | A leading line bearing a recommended track (NAVLNE, CATNAV 3) and a RECTRC based on fixed marks (CATTRK 1) share geometry. |
+| `S58-1684` | A measured distance mark (CATSPM 17) is in a C_AGGR. S-58 also asks for that C_AGGR to sit in another one with the track to follow; read literally, its condition only fails when both are missing, so a mark in a C_AGGR passes. |
 | `S58-1685a`, `S58-1685b`, `S58-1686`–`1690`, `S58-1692` | A TSSBND is only the scheme's outer limit; TSELNE and TSEZNE separate the pairs of routeing parts UOC §10.2 names (a TSEZNE may surround one roundabout); a TSSCRS meets four or more lanes and, like a TSSRON, doesn't overlap a TSEZNE; a DWRTPT lies on DEPARE and DRGARE areas. |
 | `S58-1700`, `S58-1703`, `S58-1704`, `S58-1706`, `S58-1707` | TESARE doesn't overlap EXEZNE; CBLSUB isn't a transmission line and CBLARE isn't for transmission lines or mooring cables; a CBLOHD with VERDAT has VERCLR or VERCSA; cables and pipelines take CONDTN 1 or 5 only. |
 
@@ -672,9 +673,12 @@ The §3.4 Error checks on S-57 UOC §12 (aids to navigation) and §15
 | `S58-1728`, `S58-1735a`, `S58-1735b` | M_NSYS objects with ORIENT don't overlap; beacons, buoys and lights don't repeat the MARSYS of their M_NSYS. |
 | `S58-1750`–`1752`, `S58-1754`–`1758`, `S58-1790a`–`1790c` | A light on a buoy has no HEIGHT; ORIENT only on directional or moiré lights, never with sector limits, and not on a light (or a light whose structure is) aggregated with a track; a fixed light has no rhythm; VERDAT doesn't repeat the M_VDAT or DSPM VDAT; disposed lights have MLTYLT above 1; an emergency light shares its position with a primary light. |
 | `S58-1759`, `S58-1777` | An RDOSTA with ORIENT is a directional radiobeacon; every feature a collection references is in the cell. |
+| `S58-1729` | A lateral, cardinal, isolated danger or safe water beacon or buoy whose MARSYS (its own, or its M_NSYS's) is IALA A or B has that system's colours, and its topmark and light (slaves, or TOPMAR and LIGHTS on its node) fit: lateral main colour red or green by side and system, no starboard cone on a port-hand-type mark or can on a starboard-hand-type one; cardinal black and yellow with the CATCAM topmark; isolated danger black and red with two spheres; safe water red and white with a sphere; white lights on the last three. Special marks aren't checked, since many special-purpose aids aren't IALA special marks. |
 
 On the NOAA ENC corpus (7,184 cells) these checks report one finding: a
-light with both ORIENT and sector limits (1790a).
+light with both ORIENT and sector limits (1790a). 1684 reports 17 marks in
+no C_AGGR (10 cells) and 1729 reports 9 (6 cells: black port-hand buoys
+under IALA B, and lateral beacons with yellow or white lights).
 
 The §3.4 Error checks that cite logical consistency rather than a UOC
 clause:
@@ -762,9 +766,9 @@ Coverage of S-58 Ed 8.0.0, implemented of live checks:
 | §3.1 Data structure | 63 / 63 | 42 / 42 | 26 / 26 |
 | §3.2 Product specification | 34 / 34 | 47 / 47 | 12 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
-| §3.4 Object catalogue | 30 / 32 | 202 / 204 | 73 / 73 |
+| §3.4 Object catalogue | 30 / 32 | 204 / 204 | 73 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **141 / 143** | **294 / 296** | **113 / 113** |
+| **All** | **141 / 143** | **296 / 296** | **113 / 113** |
 
 The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
 [Exchange-set checks](#exchange-set-checks)); 26a, 27, 28, 29, 30, 32–36b,
@@ -779,9 +783,6 @@ Not implemented yet:
   need the S-62 agency list. The IHO doesn't publish it in a form we can
   read: the S-62 page is gone and the registry's producer code register is
   under maintenance.
-- §3.4 Errors 1684 (measured distances), which the cell doesn't mark, and
-  1729 (aids conform to the IALA system of MARSYS), which needs each
-  system's rules.
 
 ### Exchange-set checks
 
