@@ -86,6 +86,18 @@ public class S58ContentRulesTests
         ["533"] = c => c.ExchangePurpose = 2,
         ["534"] = c => c.EditionNumber = "0",
         ["544"] = c => c.Area(S57ObjectCode.M_COVR, 2, Square(), (Catcov, "2")),
+        // A CATCOV 2 square beside the cell: the coverage is an L in a 200 × 100 extent.
+        ["548a"] = c =>
+        {
+            c.Vectors.AddRange([Node(31, 100, 0), Node(32, 100, 50), Node(33, 200, 50), Node(34, 200, 0), Edge(41, 31, 32), Edge(42, 32, 33), Edge(43, 33, 34), Edge(44, 34, 31)]);
+            c.Area(S57ObjectCode.M_COVR, 2, [Ptr(41, usage: 1), Ptr(42, usage: 1), Ptr(43, usage: 1), Ptr(44, usage: 1)], (Catcov, "2"));
+        },
+        ["555a"] = c =>
+        {
+            var edge = c.Vectors.Single(v => v.RecordName.RecordNameCode == Rcnm130 && v.RecordName.RecordId == 11);
+            c.Vectors.Remove(edge);
+            c.Vectors.Insert(0, edge);
+        },
         ["545"] = c => c.Add((S57ObjectCode)999, S57GeometricPrimitive.Point, 2, [Isolated(21)]),
         ["546"] = c => c.Replace(S57ObjectCode.LNDMRK, attributes: [.. Landmark, (9999, "1")]),
         ["548b"] = c => c.Area(S57ObjectCode.M_COVR, 2, Square(), (Catcov, "1")),

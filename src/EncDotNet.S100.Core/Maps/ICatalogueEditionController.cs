@@ -42,4 +42,9 @@ public interface ICatalogueEditionController
 /// <summary>An open chart and the catalogue edition that draws it.</summary>
 /// <param name="DatasetId">The chart's dataset id, as <c>list_datasets</c> gives it.</param>
 /// <param name="Choice">The edition that draws it, and why.</param>
-public sealed record CatalogueEditionInUse(string DatasetId, CatalogueEditionChoice Choice);
+/// <param name="ValuesNotInEdition">
+/// For a chart converted forward, how many of its values the drawing edition
+/// doesn't have, so they are left out (design note
+/// <c>catalogue-versions-ux.md</c> D7, D9); otherwise 0.
+/// </param>
+public sealed record CatalogueEditionInUse(string DatasetId, CatalogueEditionChoice Choice, int ValuesNotInEdition = 0);

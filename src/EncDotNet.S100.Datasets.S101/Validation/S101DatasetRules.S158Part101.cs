@@ -778,8 +778,7 @@ public static partial class S101DatasetRules
     /// </summary>
     public static IReadOnlyDictionary<string, string> S158Part101Deferred { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["101_1005"] = "Conditional mandatory attributes are given as prose in the DCEG, with no machine-readable table.",
-        ["101_1376"] = "Doesn't say how the SpatialQuality records of a QualityOfBathymetricData correspond to its zoneOfConfidence instances (by count, order or values).",
+        ["101_1005"] = "The conditions in DCEG Table 2-3 (S-101 DCEG §2.4.3) are prose about context, such as over navigable water or outside an aggregation, with no machine-readable form.",
     };
 
     /// <summary>The <c>S158-101-*</c> rules in check-id order.</summary>
@@ -835,6 +834,7 @@ public static partial class S101DatasetRules
         AidPartsSharePoint,
         EquipmentSupported,
         NoChart1Features,
+        SpatialAccuracyMatchesZones,
         SoundingsInWater,
         SoundingsAreThreeDimensional,
         CancellationHoldsOnlyDsid,

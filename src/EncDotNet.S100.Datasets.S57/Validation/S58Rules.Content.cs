@@ -11,10 +11,10 @@ namespace EncDotNet.S100.Datasets.S57.Validation;
 
 // S-58 Ed 8.0.0 Critical checks of §3.2 (ENC Product Specification) and §3.4
 // (Use of the Object Catalogue) that can be run on the parsed cell. 536 and
-// 540b are in S58Rules.Updates.cs; 555a needs the order of vector and
-// feature records, which the reader keeps apart; 547 needs the
-// object catalogue's attribute sets per class; 548a needs the cell extent
-// from the exchange set catalogue; 1518a and 1518b need the S-62 agency list.
+// 540b are in S58Rules.Updates.cs, 548a and 555a in
+// S58Rules.CellStructure.cs; 547 needs the
+// object catalogue's attribute sets per class; 1518a and 1518b need the S-62
+// agency list.
 public static partial class S58Rules
 {
     // The tables come first: the rule properties below are built from them
