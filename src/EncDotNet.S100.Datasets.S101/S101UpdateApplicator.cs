@@ -23,6 +23,61 @@ public readonly record struct S101UpdateMessage(
     int? UpdateNumber = null);
 
 /// <summary>
+/// What happened to one S-101 update dataset when the updates were applied
+/// (S-100 Part 10a, dataset updating; S-101 §4.6).
+/// </summary>
+public enum S101UpdateOutcome
+{
+    /// <summary>The update was applied.</summary>
+    Applied = 0,
+
+    /// <summary>
+    /// The dataset isn't an update (its DSID <c>PROF</c> isn't <c>2</c>), so it
+    /// was skipped. The updates after it were still tried.
+    /// </summary>
+    NotAnUpdate = 1,
+
+    /// <summary>The update is for another edition of the cell (DSID <c>DSED</c>) and was refused.</summary>
+    OtherEdition = 2,
+
+    /// <summary>
+    /// The update's number doesn't follow the last one applied: an update
+    /// before it is missing, or it repeats or precedes one already applied.
+    /// </summary>
+    Gap = 3,
+
+    /// <summary>Applying the update's records failed.</summary>
+    Failed = 4,
+
+    /// <summary>The update file couldn't be read.</summary>
+    Unreadable = 5,
+
+    /// <summary>An earlier update stopped the sequence, so this one wasn't tried.</summary>
+    NotReached = 6,
+}
+
+/// <summary>What happened to one update dataset passed in to be applied.</summary>
+/// <param name="UpdateNumber">The update's number, when known.</param>
+/// <param name="Edition">The edition the update is for (DSID <c>DSED</c>), when it states one.</param>
+/// <param name="Outcome">What happened to the update.</param>
+/// <param name="Reason">Why, for the user.</param>
+/// <param name="Path">
+/// The update file, when the update was read from one by
+/// <see cref="S101Dataset.OpenWithUpdates(string, IReadOnlyList{string})"/>;
+/// otherwise <see langword="null"/>.
+/// </param>
+public readonly record struct S101UpdateResult(
+    int? UpdateNumber,
+    int? Edition,
+    S101UpdateOutcome Outcome,
+    string Reason,
+    string? Path = null)
+{
+    /// <summary><see langword="true"/> when the update's changes are in the cell.</summary>
+    public bool IsApplied => Outcome == S101UpdateOutcome.Applied;
+}
+
+/// <summary>
 /// Structured outcome of applying one or more S-101 sequential updates onto a base
 /// cell. Application is <b>best-effort</b>: a failed or invalid update is recorded
 /// here and never prevents the (partially) updated document from being used.
@@ -47,6 +102,12 @@ public sealed class S101UpdateReport
     /// <summary>Diagnostics gathered during application.</summary>
     public IReadOnlyList<S101UpdateMessage> Messages { get; init; } = [];
 
+    /// <summary>
+    /// One result per update passed in, in the same order, including those not
+    /// tried because an earlier one stopped the sequence.
+    /// </summary>
+    public IReadOnlyList<S101UpdateResult> Updates { get; init; } = [];
+
     /// <summary><see langword="true"/> when no <see cref="S101UpdateSeverity.Error"/> or warning was recorded.</summary>
     public bool Success => !Messages.Any(m => m.Severity >= S101UpdateSeverity.Warning);
 }
@@ -65,6 +126,8 @@ public sealed class S101UpdateReport
 /// no inline element instructions, so <c>Modify</c> replaces the record wholesale.
 /// An update whose edition (DSID/DSED) differs from the base cell's is rejected,
 /// and application stops there; S-100 Part 10a, S-98 20.4.3.
+/// <see cref="S101UpdateReport.Updates"/> holds one result per update passed
+/// in, in the same order, so a caller can tell which of its updates applied.
 /// </remarks>
 public static class S101UpdateApplicator
 {
@@ -99,43 +162,47 @@ public static class S101UpdateApplicator
         var current = baseDocument;
         var appliedThrough = baseUpdateNumber;
         var expectedNext = baseUpdateNumber + 1;
+        var results = new List<S101UpdateResult>(orderedUpdates.Count);
+        int? stoppedBy = null;
 
         foreach (var update in orderedUpdates)
         {
             var updateNumber = update.Identification.UpdateNumber;
+            var updateEdition = update.Identification.EditionNumber;
+
+            if (stoppedBy is { } stopper)
+            {
+                results.Add(new S101UpdateResult(
+                    updateNumber, updateEdition, S101UpdateOutcome.NotReached, $"Not tried: update {stopper} stopped the sequence."));
+                continue;
+            }
 
             if (!update.Identification.IsUpdate)
             {
-                messages.Add(new S101UpdateMessage(
-                    S101UpdateSeverity.Warning,
-                    $"Skipped '{update.Identification.DatasetName}': not an update dataset (application profile is '{update.Identification.ApplicationProfile}').",
-                    updateNumber));
+                Record(S101UpdateOutcome.NotAnUpdate, S101UpdateSeverity.Warning,
+                    $"Skipped '{update.Identification.DatasetName}': not an update dataset (application profile is '{update.Identification.ApplicationProfile}').");
                 continue;
             }
 
             // An update belongs to one edition of the cell. Producers don't all
             // fill in DSED, so the check is skipped when either side has none.
             if (baseEdition is { } cellEdition &&
-                update.Identification.EditionNumber is { } updateEdition &&
-                updateEdition != cellEdition)
+                updateEdition is { } forEdition &&
+                forEdition != cellEdition)
             {
-                messages.Add(new S101UpdateMessage(
-                    S101UpdateSeverity.Error,
-                    updateEdition < cellEdition
-                        ? $"Rejected update {updateNumber}: it's for edition {updateEdition}, but the cell is edition {cellEdition}. Updates for an older edition don't apply."
-                        : $"Rejected update {updateNumber}: it's for edition {updateEdition}, but the cell is edition {cellEdition}. Load edition {updateEdition} of the cell first.",
-                    updateNumber));
-                break;
+                Stop(S101UpdateOutcome.OtherEdition, S101UpdateSeverity.Error,
+                    forEdition < cellEdition
+                        ? $"Rejected update {updateNumber}: it's for edition {forEdition}, but the cell is edition {cellEdition}. Updates for an older edition don't apply."
+                        : $"Rejected update {updateNumber}: it's for edition {forEdition}, but the cell is edition {cellEdition}. Load edition {forEdition} of the cell first.");
+                continue;
             }
 
             if (updateNumber != expectedNext)
             {
                 // Gap or out-of-order break the chain; stop best-effort here.
-                messages.Add(new S101UpdateMessage(
-                    S101UpdateSeverity.Warning,
-                    $"Stopped at update {updateNumber}: expected update {expectedNext} (non-contiguous sequence). Earlier updates were applied.",
-                    updateNumber));
-                break;
+                Stop(S101UpdateOutcome.Gap, S101UpdateSeverity.Warning,
+                    $"Stopped at update {updateNumber}: expected update {expectedNext} (non-contiguous sequence). Earlier updates were applied.");
+                continue;
             }
 
             try
@@ -143,16 +210,24 @@ public static class S101UpdateApplicator
                 current = ApplySingle(current, update, messages, counts);
                 appliedThrough = updateNumber;
                 expectedNext = updateNumber + 1;
-                messages.Add(new S101UpdateMessage(
-                    S101UpdateSeverity.Info, $"Applied update {updateNumber}.", updateNumber));
+                Record(S101UpdateOutcome.Applied, S101UpdateSeverity.Info, $"Applied update {updateNumber}.");
             }
             catch (Exception ex)
             {
-                messages.Add(new S101UpdateMessage(
-                    S101UpdateSeverity.Error,
-                    $"Failed to apply update {updateNumber}: {ex.Message}. Earlier updates were applied.",
-                    updateNumber));
-                break;
+                Stop(S101UpdateOutcome.Failed, S101UpdateSeverity.Error,
+                    $"Failed to apply update {updateNumber}: {ex.Message}. Earlier updates were applied.");
+            }
+
+            void Record(S101UpdateOutcome outcome, S101UpdateSeverity severity, string text)
+            {
+                messages.Add(new S101UpdateMessage(severity, text, updateNumber));
+                results.Add(new S101UpdateResult(updateNumber, updateEdition, outcome, text));
+            }
+
+            void Stop(S101UpdateOutcome outcome, S101UpdateSeverity severity, string text)
+            {
+                Record(outcome, severity, text);
+                stoppedBy = updateNumber;
             }
         }
 
@@ -164,6 +239,7 @@ public static class S101UpdateApplicator
             Deleted = counts.Deleted,
             Modified = counts.Modified,
             Messages = messages.ToArray(),
+            Updates = results.ToArray(),
         };
 
         return current;
