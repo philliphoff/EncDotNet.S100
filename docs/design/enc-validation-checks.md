@@ -28,10 +28,10 @@
 > on water turbulence, depths and the seabed (DCEG §10–§12), with
 > `101_0005` 66 of 106.
 > The S-57 update and encoding Criticals (29, 30, 32–36b, 38, 536, 540b) run
-> in `S58Rules.UpdateStepRules`, `UpdateFileRules` and `EncodingRules`
-> (S-58 Criticals 135 of 143).
-> Still open on the S-57 side: the checks that need the ISO 8211 subfield
-> encoding or record interleaving (23, 26a, 27, 28, 555a), 547 (attribute sets per class), 548a (cell extent), 1518a/b
+> in `S58Rules.UpdateStepRules`, `UpdateFileRules` and `EncodingRules`, and
+> 23, 548a and 555a in `S58Rules.Default` (S-58 Criticals 138 of 143).
+> Still open on the S-57 side: the checks on the ISO 8211 subfield encoding
+> (26a, 27, 28), 547 (attribute sets per class), 1518a/b
 > (S-62), the non-enumerated mandatory attributes of check 507, and retiring
 > `S57TopologyCheck` once the converters pass §3.1. The S-57 side of §3 below
 > describes the state before slice 1. This note scopes the

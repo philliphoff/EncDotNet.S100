@@ -439,8 +439,8 @@ public static partial class S58Rules
 
     /// <summary>
     /// The per-cell rules that are about one file's own DSID and so are run on
-    /// each update file on its own: 531, 533, 534, 539, 1522b and 555b, and the
-    /// checks on its update records, 36a and 36b.
+    /// each update file on its own: 531, 533, 534, 539, 1522b, 555a and 555b,
+    /// and the checks on its update records, 36a and 36b.
     /// </summary>
     public static ValidationRuleSet<S57Document> UpdateFileRules
         => LazyInitializer.EnsureInitialized(ref _updateFileRules, () => new ValidationRuleSet<S57Document>(
@@ -451,6 +451,7 @@ public static partial class S58Rules
             ApplicationProfile,
             UpdateApplicationDateOnUpdate,
             UpdateFileDataOrder,
+            UpdateFileRecordOrder,
             DeleteHoldsNoFields,
             InsertOrModifyHoldsFields,
         ]));
