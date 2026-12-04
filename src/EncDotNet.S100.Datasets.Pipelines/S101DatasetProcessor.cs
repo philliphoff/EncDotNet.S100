@@ -220,6 +220,30 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// </summary>
     public CatalogueEditionChoice CatalogueEdition { get; }
 
+    /// <summary>
+    /// How many attribute values the chart's own edition defines and the
+    /// edition that draws it doesn't, for a chart converted forward
+    /// (<see cref="CatalogueEditionChoice.IsConverted"/>): values such as
+    /// <c>categoryOfRestrictedArea</c> 21, which S-101 FC 2.1.0 removed, that
+    /// the portrayal leaves out (design note <c>catalogue-versions-ux.md</c>
+    /// D7, D9). 0 when the chart isn't converted or its edition's catalogue
+    /// isn't bundled. Counted on first read, over every feature and
+    /// information record; the pick report marks each such value
+    /// <see cref="PickAttribute.IsNotInEdition"/>.
+    /// </summary>
+    public int ValuesNotInEdition =>
+        LazyInitializer.EnsureInitialized(ref _valuesNotInEdition, () => new Lazy<int>(CountValuesNotInEdition)).Value;
+
+    private Lazy<int>? _valuesNotInEdition;
+
+    private int CountValuesNotInEdition()
+    {
+        EnsureDecoder();
+        return _decoder is { } decoder && ChartEditionDecoder() is { } chart
+            ? S101PickReport.CountNotInEdition(_dataset.Document, decoder, chart)
+            : 0;
+    }
+
     // The FeatureCatalogueManager / PortrayalCatalogueManager slots the chosen
     // catalogues are read from (CatalogueEditions.Select).
     private readonly SpecRef _featureCatalogueRef;

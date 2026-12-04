@@ -8,6 +8,8 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 internal sealed partial class DatasetEntry
 {
     private CatalogueEditionChoice? _catalogueEdition;
+    private int _valuesNotInEdition;
+    private SpecVersion? _translatedEdition;
 
     /// <summary>
     /// Which bundled catalogue edition draws the dataset and why, for a product
@@ -16,15 +18,26 @@ internal sealed partial class DatasetEntry
     /// </summary>
     public CatalogueEditionChoice? CatalogueEdition => _catalogueEdition;
 
+    /// <summary>
+    /// How many values the chart's edition has that the edition drawing it
+    /// doesn't, so they are left out (D7, D9); 0 unless it was converted.
+    /// </summary>
+    public int ValuesNotInEdition => _valuesNotInEdition;
+
     /// <summary>Records which catalogue edition drew the dataset, from its processor.</summary>
     /// <param name="choice">The choice, or null for a product bundled at one edition.</param>
-    public void SetCatalogueEdition(CatalogueEditionChoice? choice)
+    /// <param name="valuesNotInEdition">How many of the chart's values the drawing edition doesn't have.</param>
+    public void SetCatalogueEdition(CatalogueEditionChoice? choice, int valuesNotInEdition = 0)
     {
         if (choice is { Edition: null })
             choice = null;
-        if (Equals(_catalogueEdition, choice))
+        if (choice is not { IsConverted: true })
+            valuesNotInEdition = 0;
+        if (Equals(_catalogueEdition, choice) && _valuesNotInEdition == valuesNotInEdition)
             return;
         _catalogueEdition = choice;
+        _valuesNotInEdition = valuesNotInEdition;
+        OnPropertyChanged(nameof(ValuesNotInEdition));
         OnPropertyChanged(nameof(CatalogueEdition));
         OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(SubtitleTooltip));
@@ -34,6 +47,25 @@ internal sealed partial class DatasetEntry
         OnPropertyChanged(nameof(Edition));
         OnPropertyChanged(nameof(DrawnWithConversion));
         OnPropertyChanged(nameof(HasDrawnWithConversion));
+    }
+
+    /// <summary>
+    /// The edition of <see cref="PortrayalSpec"/> that draws a translated
+    /// S-57 cell, when that product is bundled at several editions: always the
+    /// latest, whatever the Edition setting. Null for any other dataset.
+    /// </summary>
+    public SpecVersion? TranslatedEdition => _translatedEdition;
+
+    /// <summary>Records which edition draws a translated S-57 cell, from its processor.</summary>
+    /// <param name="edition">The edition, or null when its portrayal product is bundled at one edition.</param>
+    public void SetTranslatedEdition(SpecVersion? edition)
+    {
+        if (_translatedEdition == edition)
+            return;
+        _translatedEdition = edition;
+        OnPropertyChanged(nameof(TranslatedEdition));
+        OnPropertyChanged(nameof(Subtitle));
+        OnPropertyChanged(nameof(SubtitleTooltip));
     }
 
     /// <summary>
@@ -48,39 +80,56 @@ internal sealed partial class DatasetEntry
     /// </summary>
     public string? DrawnWithConversion =>
         _catalogueEdition is { IsConverted: true, Declared: { } declared }
-            ? string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_DrawnWith_ConvertedFormat, declared)
+            ? Join(string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_DrawnWith_ConvertedFormat, declared), DroppedValues)
             : null;
+
+    // "N values that 2.1.0 no longer has are left out." after a converted
+    // chart's tooltip and inspector line (D7, D9); null when none are.
+    private string? DroppedValues => (_catalogueEdition, _valuesNotInEdition) switch
+    {
+        ({ IsConverted: true, Edition: not null }, 1) =>
+            string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_DroppedOne, _catalogueEdition.Edition),
+        ({ IsConverted: true, Edition: { } edition }, > 1) =>
+            string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_DroppedManyFormat, edition, _valuesNotInEdition),
+        _ => null,
+    };
+
+    private static string Join(string text, string? more) => more is null ? text : text + " " + more;
 
     /// <summary>True when <see cref="DrawnWithConversion"/> has a line.</summary>
     public bool HasDrawnWithConversion => DrawnWithConversion is not null;
 
     // The row's second line with the edition (D7), or null when the product
     // isn't bundled at several editions.
-    private string? EditionSubtitle => _catalogueEdition switch
-    {
-        { Edition: not { } } => null,
-        { Edition: { } edition, Declared: null } =>
-            string.Format(CultureInfo.CurrentCulture, Strings.Datasets_Edition_UnknownFormat, ProductSpec, edition),
-        { Edition: { } edition } choice when !choice.IsConverted && !choice.IsOlderThanChart =>
-            string.Format(CultureInfo.CurrentCulture, Strings.Datasets_Edition_SameFormat, ProductSpec, edition),
-        { Edition: { } edition, Declared: { } declared } =>
-            string.Format(CultureInfo.CurrentCulture, Strings.Datasets_Edition_DifferentFormat, ProductSpec, declared, edition),
-        null => null,
-    };
+    private string? EditionSubtitle => _translatedEdition is { } translated
+        ? string.Format(CultureInfo.CurrentCulture, Strings.Datasets_Edition_TranslatedFormat, ProductSpec, PortrayalSpec, translated)
+        : _catalogueEdition switch
+        {
+            { Edition: not { } } => null,
+            { Edition: { } edition, Declared: null } =>
+                string.Format(CultureInfo.CurrentCulture, Strings.Datasets_Edition_UnknownFormat, ProductSpec, edition),
+            { Edition: { } edition } choice when !choice.IsConverted && !choice.IsOlderThanChart =>
+                string.Format(CultureInfo.CurrentCulture, Strings.Datasets_Edition_SameFormat, ProductSpec, edition),
+            { Edition: { } edition, Declared: { } declared } =>
+                string.Format(CultureInfo.CurrentCulture, Strings.Datasets_Edition_DifferentFormat, ProductSpec, declared, edition),
+            null => null,
+        };
 
     // The subtitle's tooltip, saying why that edition draws it (D7).
-    private string? EditionTooltip => _catalogueEdition switch
-    {
-        { Edition: not { } } or null => null,
-        { Edition: { } edition, Declared: null } =>
-            string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_UnknownFormat, ProductSpec, edition),
-        { IsConverted: true, Edition: { } edition, Declared: { } declared } =>
-            string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_ConvertedFormat, ProductSpec, declared, edition),
-        { IsOlderThanChart: true, Edition: { } edition, Declared: { } declared } =>
-            string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_OlderFormat, ProductSpec, declared, edition),
-        { Edition: { } edition } =>
-            string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_MatchedFormat, ProductSpec, edition),
-    };
+    private string? EditionTooltip => _translatedEdition is { } translated
+        ? string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_TranslatedFormat, ProductSpec, PortrayalSpec, translated)
+        : _catalogueEdition switch
+        {
+            { Edition: not { } } or null => null,
+            { Edition: { } edition, Declared: null } =>
+                string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_UnknownFormat, ProductSpec, edition),
+            { IsConverted: true, Edition: { } edition, Declared: { } declared } =>
+                Join(string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_ConvertedFormat, ProductSpec, declared, edition), DroppedValues),
+            { IsOlderThanChart: true, Edition: { } edition, Declared: { } declared } =>
+                string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_OlderFormat, ProductSpec, declared, edition),
+            { Edition: { } edition } =>
+                string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_MatchedFormat, ProductSpec, edition),
+        };
 
     // True when the chart is drawn with an older catalogue than it was made
     // for: it is drawn as-is, so the subtitle stands out (D7, §9.2).

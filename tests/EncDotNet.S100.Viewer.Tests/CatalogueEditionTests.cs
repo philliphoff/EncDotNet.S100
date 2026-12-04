@@ -352,4 +352,46 @@ public sealed class CatalogueEditionTests : IDisposable
         Assert.Null(bathymetry.CatalogueEdition);
         Assert.False(bathymetry.HasDrawnWithConversion);
     }
+
+    [Theory]
+    [InlineData(1, "1 value that 2.1.0 no longer has is left out.")]
+    [InlineData(3, "3 values that 2.1.0 no longer has are left out.")]
+    public void A_converted_dataset_counts_the_values_its_drawing_edition_leaves_out(int count, string dropped)
+    {
+        var entry = new DatasetEntry("/charts/101AA00DS0001.000", "S-101");
+        entry.SetCatalogueEdition(new(V210, V200, CatalogueEditionReason.Latest), count);
+
+        Assert.Equal(count, entry.ValuesNotInEdition);
+        Assert.Equal("Converted from 2.0.0 when it loaded. " + dropped, entry.DrawnWithConversion);
+        Assert.Equal("Made for S-101 2.0.0. Converted to 2.1.0 when it loaded, so it draws like your other charts. " + dropped, entry.SubtitleTooltip);
+    }
+
+    [Fact]
+    public void A_dataset_drawn_with_its_own_edition_counts_no_values_left_out()
+    {
+        var entry = new DatasetEntry("/charts/101AA00DS0001.000", "S-101");
+        entry.SetCatalogueEdition(new(V210, V210, CatalogueEditionReason.Latest), 2);
+
+        Assert.Equal(0, entry.ValuesNotInEdition);
+        Assert.Equal("Made for S-101 2.1.0 and drawn with 2.1.0.", entry.SubtitleTooltip);
+    }
+
+    [Fact]
+    public void An_s57_cell_names_the_s101_edition_that_draws_it()
+    {
+        var entry = new DatasetEntry("/charts/US5MA1BO.000", "S-57");
+        entry.SetPortrayalSpec("S-101");
+        entry.SetTranslatedEdition(V210);
+
+        Assert.Equal("S-57 · drawn with S-101 2.1.0", entry.Subtitle);
+        Assert.Equal(
+            "Translated to S-101 when it loaded and drawn with S-101 2.1.0, the latest edition. The Edition setting in Catalogues doesn't change S-57 charts.",
+            entry.SubtitleTooltip);
+
+        // S-401, bundled at one edition, names none.
+        var inland = new DatasetEntry("/charts/1R5AA001.000", "S-57");
+        inland.SetPortrayalSpec("S-401");
+        inland.SetTranslatedEdition(null);
+        Assert.Equal("S-57", inland.Subtitle);
+    }
 }

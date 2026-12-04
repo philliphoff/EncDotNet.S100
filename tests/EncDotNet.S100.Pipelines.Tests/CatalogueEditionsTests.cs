@@ -231,6 +231,18 @@ public sealed class CatalogueEditionsTests : IDisposable
         Assert.True(row.IsNotInEdition);
         Assert.Equal("Dredging Area", row.DisplayValue);
         Assert.DoesNotContain(info.Attributes, a => a.Code != "categoryOfRestrictedArea" && a.IsNotInEdition);
+        Assert.Equal(1, processor.ValuesNotInEdition);
+    }
+
+    [Fact]
+    public void A_chart_drawn_with_its_own_edition_counts_no_values_not_in_edition()
+    {
+        // Only a converted chart is counted: 2.1.0 drawing a 2.1.0 chart drops
+        // nothing, even a value that edition doesn't list.
+        var editions = new CatalogueEditions(_features, _portrayals);
+        var matched = Open("2.1.0", "RestrictedArea", editions, [new FeatureAttribute("categoryOfRestrictedArea", "21")]);
+
+        Assert.Equal(0, matched.ValuesNotInEdition);
     }
 
     [Fact]

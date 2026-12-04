@@ -230,10 +230,36 @@ public class S100MutableToolsTests
         Assert.Equal("2.1.0", chart.GetProperty("declared").GetString());
         Assert.Equal("pinned", chart.GetProperty("reason").GetString());
         Assert.True(chart.GetProperty("olderThanChart").GetBoolean());
+        Assert.Equal(0, chart.GetProperty("valuesNotInEdition").GetInt32());
         Assert.Equal("S-101 2.0.0 (made for 2.1.0)", chart.GetProperty("description").GetString());
     }
 
-    private sealed class FakeEditions : ICatalogueEditionController
+    [Fact]
+    public async Task SetCatalogueVersion_ReportsTheValuesAConvertedChartLeavesOut()
+    {
+        var host = new FakeEditions(declared: new(2, 0, 0), valuesNotInEdition: 4);
+        await using var server = new S100McpServer(McpTestHelpers.NewCatalog(), new S100McpServerOptions
+        {
+            BindAddress = IPAddress.Loopback,
+            Port = 0,
+            AdditionalTools = S100MutableTools.Create(
+                catalogueEditions: new StaticCapabilityAccessor<ICatalogueEditionController>(host)),
+        });
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        await using var client = await McpTestClient.ConnectAsync(server, TestContext.Current.CancellationToken);
+
+        var result = await client.CallToolAsync(
+            "set_catalogue_version",
+            new Dictionary<string, object?> { ["catalogueVersion"] = "latest" },
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.False(result.IsError);
+        var chart = Assert.Single(JsonDocument.Parse(GetText(result)).RootElement.GetProperty("datasets").EnumerateArray());
+        Assert.True(chart.GetProperty("converted").GetBoolean());
+        Assert.Equal(4, chart.GetProperty("valuesNotInEdition").GetInt32());
+    }
+
+    private sealed class FakeEditions(EncDotNet.S100.Core.SpecVersion? declared = null, int valuesNotInEdition = 0) : ICatalogueEditionController
     {
         private static readonly EncDotNet.S100.Core.SpecVersion[] Bundled = [new(2, 0, 0), new(2, 1, 0)];
         private EncDotNet.S100.Core.CatalogueEditionPolicy _policy;
@@ -248,8 +274,8 @@ public class S100MutableToolsTests
             string product, EncDotNet.S100.Core.CatalogueEditionPolicy policy, CancellationToken cancellationToken = default)
         {
             _policy = policy;
-            var choice = EncDotNet.S100.Core.CatalogueEditionChoice.Resolve(policy, Bundled, new(2, 1, 0));
-            return Task.FromResult<IReadOnlyList<CatalogueEditionInUse>>([new CatalogueEditionInUse("chart", choice)]);
+            var choice = EncDotNet.S100.Core.CatalogueEditionChoice.Resolve(policy, Bundled, declared ?? new(2, 1, 0));
+            return Task.FromResult<IReadOnlyList<CatalogueEditionInUse>>([new CatalogueEditionInUse("chart", choice, choice.IsConverted ? valuesNotInEdition : 0)]);
         }
     }
 
