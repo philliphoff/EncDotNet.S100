@@ -34,9 +34,9 @@ public sealed class S158Part101DepthErrorsTests
     {
         var f = Clean();
         f.Add("Sounding", Multi(f.MultiPoint((0.5, 0.5, 4.2), (0.6, 0.6, 7))));
-        f.Add("Wreck", Pt(f.Point(0.3, 0.3)), ("valueOfSounding", "6"), ("expositionOfSounding", "1"));
-        f.Add("Obstruction", Pt(f.Point(0.3, 0.4)), ("valueOfSounding", "12"), ("expositionOfSounding", "3"));
-        f.Add("UnderwaterAwashRock", Pt(f.Point(0.3, 0.5)), ("valueOfSounding", "2"));
+        f.Add("Wreck", Pt(f.Point(0.3, 0.3)), ("valueOfSounding", "6"), ("expositionOfSounding", "1"), ("waterLevelEffect", "3"));
+        f.Add("Obstruction", Pt(f.Point(0.3, 0.4)), ("valueOfSounding", "12"), ("expositionOfSounding", "3"), ("waterLevelEffect", "3"));
+        f.Add("UnderwaterAwashRock", Pt(f.Point(0.3, 0.5)), ("valueOfSounding", "2"), ("waterLevelEffect", "3"));
         f.Add("FoulGround", Pt(f.Point(0.3, 0.6)));
         var findings = S101DatasetRules.Default.Run(S101DatasetView.From(f.Build(), decoder: null)).Findings;
         Assert.True(findings.Count == 0, string.Join("\n", findings.Select(x => $"{x.RuleId}: {x.Message}")));

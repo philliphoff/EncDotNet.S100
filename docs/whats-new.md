@@ -83,6 +83,14 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Warning checks on hazards, cables and pipelines.**
+  `S101DatasetRules` adds the 17 IHO S-158:101 Ed 1.1.0 Warning checks on
+  hazards, cables and pipelines (S-101 DCEG §13–§14): the linked-table
+  attribute combinations of rocks, wrecks, obstructions and marine farms,
+  shoal rocks against their depth area, danger areas against their shoalest
+  danger, heights of wrecks and obstructions, mangroves, wellhead products,
+  and cables and pipelines on land or out of use
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-158:101 Warning checks on depths and the seabed.** `S101DatasetRules`
   adds the 17 IHO S-158:101 Ed 1.1.0 Warning checks on water turbulence,
   depths and the seabed (S-101 DCEG §10–§12): dredged area ranges and

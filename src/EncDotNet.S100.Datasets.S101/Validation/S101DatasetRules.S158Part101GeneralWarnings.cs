@@ -39,6 +39,16 @@ public static partial class S101DatasetRules
     private static readonly string[] BathymetricFeatureTypes =
         ["DepthContour", "DepthNoBottomFound", "FoulGround", "MarineFarmCulture", "Obstruction", "Sounding", "UnderwaterAwashRock", "Wreck"];
 
+    // Optional attributes S-101 asks to encode as unknown, which check
+    // 101_1006 leaves alone: the depth of a danger whose depth isn't known
+    // (the 101_1236, 101_1247, 101_1261 and 101_1272 tables) and the height
+    // of a floating Obstruction (DCEG §13.6.1, 101_1264).
+    private static readonly (string Type, string Attribute)[] UnknownAllowed =
+    [
+        ("UnderwaterAwashRock", "valueOfSounding"), ("Wreck", "valueOfSounding"), ("Obstruction", "valueOfSounding"),
+        ("MarineFarmCulture", "valueOfSounding"), ("Obstruction", "height"),
+    ];
+
     // Control points closer than this, in millimetres at the optimum display
     // scale, are too dense (S-101 DCEG §2.3.1, 101_1003).
     private const double ControlPointSpacingMm = 0.3;
@@ -134,7 +144,10 @@ public static partial class S101DatasetRules
     /// <c>S158-101-101_1006</c> (Warning; S-101 DCEG §2.4.4): a feature
     /// doesn't encode an optional attribute as unknown (an empty value), nor
     /// an optional complex attribute whose sub-attributes are all unknown.
-    /// Mandatory attributes may be unknown. Needs the feature catalogue.
+    /// Mandatory attributes may be unknown, and so may a danger's
+    /// <c>valueOfSounding</c> and a floating Obstruction's <c>height</c>,
+    /// which other checks ask to be encoded as unknown. Needs the feature
+    /// catalogue.
     /// </summary>
     public static IValidationRule<S101DatasetView> OptionalAttributesNotUnknown { get; } = Check(
         "101_1006", "Optional attributes aren't encoded as unknown",
@@ -162,6 +175,7 @@ public static partial class S101DatasetRules
                         : row.ParentIndex <= rows.Count && rows[row.ParentIndex - 1].Acronym is { } parent
                             && subBindings.TryGetValue(parent, out var subs) && subs.TryGetValue(acronym, out var l) ? l : null;
                     if (lower is not 0 || Populated(rows, i + 1)) continue;
+                    if (row.ParentIndex == 0 && UnknownAllowed.Contains((type, acronym))) continue;
                     var what = catalogue.SubAttributes.ContainsKey(acronym) ? "optional complex attribute" : "optional attribute";
                     findings.Add(rule.Finding(view, f, $"{Describe(f)} has the {what} {acronym} with no known value."));
                     break;
