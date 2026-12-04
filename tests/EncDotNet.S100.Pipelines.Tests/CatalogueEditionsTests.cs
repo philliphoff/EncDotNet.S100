@@ -201,6 +201,53 @@ public sealed class CatalogueEditionsTests : IDisposable
         Assert.Equal(new SpecRef("S-401", default), selection.PortrayalCatalogue);
     }
 
+    [Fact]
+    public void A_picked_feature_of_a_converted_chart_says_what_drew_it_and_what_the_chart_encodes()
+    {
+        // D10: drawn with 2.1.0, the 2.0.0 type kept as the chart's edition names it.
+        var editions = new CatalogueEditions(_features, _portrayals);
+        var processor = Open("2.0.0", "SweptArea", editions);
+
+        var info = processor.GetFeatureInfo(FeatureRef(processor));
+
+        Assert.NotNull(info);
+        Assert.Equal("SweptArea", info.FeatureType);
+        Assert.Equal("High Confidence Depth Area", info.FeatureTypeName);
+        Assert.Equal(new FeatureEditionInfo(V210, V200, "SweptArea", "Swept Area"), info.Edition);
+    }
+
+    [Fact]
+    public void A_listed_value_the_drawing_edition_removed_is_kept_and_marked()
+    {
+        // categoryOfRestrictedArea 21 (Dredging Area) is in FC 2.0.0, not 2.1.0.
+        var editions = new CatalogueEditions(_features, _portrayals);
+        var processor = Open("2.0.0", "RestrictedArea", editions, [new FeatureAttribute("categoryOfRestrictedArea", "21")]);
+
+        var info = processor.GetFeatureInfo(FeatureRef(processor));
+
+        Assert.NotNull(info);
+        Assert.Equal(new FeatureEditionInfo(V210, V200), info.Edition);
+        var row = Assert.Single(info.Attributes, a => a.Code == "categoryOfRestrictedArea");
+        Assert.True(row.IsNotInEdition);
+        Assert.Equal("Dredging Area", row.DisplayValue);
+        Assert.DoesNotContain(info.Attributes, a => a.Code != "categoryOfRestrictedArea" && a.IsNotInEdition);
+    }
+
+    [Fact]
+    public void A_chart_drawn_with_its_own_edition_has_no_conversion_facts()
+    {
+        var editions = new CatalogueEditions(_features, _portrayals);
+        var processor = Open("2.1.0", "HighConfidenceDepthArea", editions);
+
+        var info = processor.GetFeatureInfo(FeatureRef(processor));
+
+        Assert.Equal(new FeatureEditionInfo(V210), info?.Edition);
+        Assert.DoesNotContain(info?.Attributes ?? [], a => a.IsNotInEdition);
+    }
+
+    private static string FeatureRef(S101DatasetProcessor processor) =>
+        processor.HitTestFeatures(50.05, 0.05, 100).First().FeatureRef;
+
     private static async Task<IReadOnlyList<string?>> SymbolsAsync(S101DatasetProcessor processor, CancellationToken ct)
     {
         var result = await processor.BuildVectorPortrayalAsync(new RenderContext(), ct);
@@ -208,15 +255,15 @@ public sealed class CatalogueEditionsTests : IDisposable
     }
 
     // A cell declaring productEdition with one surface feature of featureType.
-    private S101DatasetProcessor Open(string productEdition, string featureType, CatalogueEditions? editions)
+    private S101DatasetProcessor Open(
+        string productEdition, string featureType, CatalogueEditions? editions, FeatureAttribute[]? attributes = null)
     {
         var builder = new S101DocumentBuilder(agency: 550, subdivision: 1);
         builder.AddSurface(
             featureType,
             [new GeoPosition(50.0, 0.0), new GeoPosition(50.1, 0.0), new GeoPosition(50.1, 0.1), new GeoPosition(50.0, 0.1), new GeoPosition(50.0, 0.0)],
             [],
-            FeatureAttribute.Number("depthRangeMinimumValue", 10),
-            FeatureAttribute.Number("depthRangeMaximumValue", 20));
+            attributes ?? [FeatureAttribute.Number("depthRangeMinimumValue", 10), FeatureAttribute.Number("depthRangeMaximumValue", 20)]);
         var name = $"101AA00E{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}.000";
         var document = builder.Build(new S101DatasetIdentification
         {

@@ -6,6 +6,22 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Air draft in route checks.** A `PassagePlan` has an `AirDraft` and a
+  `RequiredAirGap`. The chart check portrays with their sum as the S-101
+  Safety Height, and a bridge span whose charted clearance is at or below
+  it is a Must review `route_check.overhead_on_route` finding; the meta line
+  shows the clearance. Without an air draft every span is listed to check.
+  SoundCharts' Passage card has **Air draft** and **Required air gap** in
+  **Your check settings**, and the viewer's `set_passage` MCP tool takes
+  `airDraftMeters` and `requiredAirGapMeters`.
+
+- **Catalogue editions in Object information and the chart reference.** A
+  feature's caption names the edition that drew it ("drawn with 2.1.0"). A
+  feature whose type the conversion changed says what its chart encodes it
+  as, and a value the drawing edition doesn't define is shown muted rather
+  than dropped (`FeatureInfo.Edition`, `PickAttribute.IsNotInEdition`). The
+  Chart reference activity follows the edition policy.
+
 - **Safety Height and Preferred Languages in SoundCharts.** **Settings** >
   **Chart display** > **Mariner Settings** has a **Safety Height**: with the
   S-101 2.1.0 portrayal, a bridge span whose vertical clearance is missing or

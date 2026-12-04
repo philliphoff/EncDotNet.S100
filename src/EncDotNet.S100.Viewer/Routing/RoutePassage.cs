@@ -42,6 +42,8 @@ namespace EncDotNet.S100.Viewer.Routing;
 /// | SpeedKnots (SOG)         | PlannedSpeedKnots                       | RouteScheduleElement routeScheduleElementPlanSOG | scheduleElement/@speed of the leg's end waypoint           |
 /// | Departure                | (none; route-level)                     | first RouteScheduleElement routeScheduleElementETD | first waypoint's scheduleElement/@etd                    |
 /// | RequiredUkcMeters        | StaticUnderKeelClearanceMeters          | routeWaypointLegStaticUKC                        | leg/@staticUKC                                             |
+/// | AirDraftMeters           | (none; route-level)                     | (none)                                           | (none)                                                     |
+/// | RequiredAirGapMeters     | (none; route-level)                     | (none)                                           | (none)                                                     |
 /// | PortCrossTrackMeters     | PortCrossTrackDistanceLimitMeters       | routeWaypointLegPortXTDL                         | leg/@portsideXTD (NM in RTZ)                               |
 /// | StarboardCrossTrackMeters| StarboardCrossTrackDistanceLimitMeters  | routeWaypointLegStarboardXTDL                    | leg/@starboardXTD (NM in RTZ)                              |
 /// | (RouteInfo.Vessel)       | (none)                                  | routeInfoVessel*                                 | routeInfo/@vesselName, @vesselMMSI, @vesselIMO             |
@@ -88,6 +90,16 @@ public sealed class RoutePassage
     /// <summary>Required static under-keel clearance, in metres.</summary>
     public double? RequiredUkcMeters { get; internal set; }
 
+    /// <summary>
+    /// Air draft, in metres: the vessel's height above the waterline. The
+    /// route check compares charted bridge clearances with it plus
+    /// <see cref="RequiredAirGapMeters"/>.
+    /// </summary>
+    public double? AirDraftMeters { get; internal set; }
+
+    /// <summary>Required static air gap above <see cref="AirDraftMeters"/>, in metres.</summary>
+    public double? RequiredAirGapMeters { get; internal set; }
+
     /// <summary>Port cross-track distance limit, in metres.</summary>
     public double? PortCrossTrackMeters { get; internal set; }
 
@@ -97,7 +109,8 @@ public sealed class RoutePassage
     /// <summary>Whether no passage value is set.</summary>
     public bool IsEmpty =>
         DraftMeters is null && SquatMeters is null && SpeedKnots is null && Departure is null
-        && RequiredUkcMeters is null && PortCrossTrackMeters is null && StarboardCrossTrackMeters is null;
+        && RequiredUkcMeters is null && AirDraftMeters is null && RequiredAirGapMeters is null
+        && PortCrossTrackMeters is null && StarboardCrossTrackMeters is null;
 
     /// <summary>Returns the passage value of <paramref name="field"/>.</summary>
     /// <param name="field">The passage field to read.</param>
@@ -108,6 +121,8 @@ public sealed class RoutePassage
         RoutePassageField.Squat => SquatMeters,
         RoutePassageField.Speed => SpeedKnots,
         RoutePassageField.RequiredUkc => RequiredUkcMeters,
+        RoutePassageField.AirDraft => AirDraftMeters,
+        RoutePassageField.RequiredAirGap => RequiredAirGapMeters,
         RoutePassageField.PortCrossTrack => PortCrossTrackMeters,
         RoutePassageField.StarboardCrossTrack => StarboardCrossTrackMeters,
         _ => throw new ArgumentOutOfRangeException(nameof(field)),
@@ -124,6 +139,8 @@ public sealed class RoutePassage
         SpeedKnots = other.SpeedKnots;
         Departure = other.Departure;
         RequiredUkcMeters = other.RequiredUkcMeters;
+        AirDraftMeters = other.AirDraftMeters;
+        RequiredAirGapMeters = other.RequiredAirGapMeters;
         PortCrossTrackMeters = other.PortCrossTrackMeters;
         StarboardCrossTrackMeters = other.StarboardCrossTrackMeters;
     }
@@ -136,6 +153,8 @@ public sealed class RoutePassage
             case RoutePassageField.Squat: SquatMeters = value; break;
             case RoutePassageField.Speed: SpeedKnots = value; break;
             case RoutePassageField.RequiredUkc: RequiredUkcMeters = value; break;
+            case RoutePassageField.AirDraft: AirDraftMeters = value; break;
+            case RoutePassageField.RequiredAirGap: RequiredAirGapMeters = value; break;
             case RoutePassageField.PortCrossTrack: PortCrossTrackMeters = value; break;
             case RoutePassageField.StarboardCrossTrack: StarboardCrossTrackMeters = value; break;
             default: throw new ArgumentOutOfRangeException(nameof(field));
@@ -144,7 +163,8 @@ public sealed class RoutePassage
 }
 
 /// <summary>
-/// A numeric passage value. Every field except <see cref="Squat"/> can be
+/// A numeric passage value. Every field except <see cref="Squat"/>,
+/// <see cref="AirDraft"/> and <see cref="RequiredAirGap"/> can be
 /// overridden per leg (see <see cref="RoutePassageFields.IsLegOverridable"/>).
 /// </summary>
 public enum RoutePassageField
@@ -166,6 +186,12 @@ public enum RoutePassageField
 
     /// <summary>Starboard cross-track limit, in metres (<see cref="RouteLeg.StarboardCrossTrackDistanceLimitMeters"/>).</summary>
     StarboardCrossTrack,
+
+    /// <summary>Air draft, in metres. Route-level only (design note <c>catalogue-versions-ux.md</c> D16).</summary>
+    AirDraft,
+
+    /// <summary>Required static air gap above the air draft, in metres. Route-level only (D16).</summary>
+    RequiredAirGap,
 }
 
 /// <summary>Helpers for <see cref="RoutePassageField"/>.</summary>
@@ -182,7 +208,8 @@ public static class RoutePassageFields
     ];
 
     /// <summary>Whether a leg can carry an override for <paramref name="field"/>.</summary>
-    public static bool IsLegOverridable(RoutePassageField field) => field != RoutePassageField.Squat;
+    public static bool IsLegOverridable(RoutePassageField field)
+        => field is not (RoutePassageField.Squat or RoutePassageField.AirDraft or RoutePassageField.RequiredAirGap);
 
     /// <summary>
     /// The numeric check settings (decision 16): the mariner's values for
@@ -194,9 +221,12 @@ public static class RoutePassageFields
         RoutePassageField.Draft,
         RoutePassageField.Squat,
         RoutePassageField.RequiredUkc,
+        RoutePassageField.AirDraft,
+        RoutePassageField.RequiredAirGap,
     ];
 
     /// <summary>Whether <paramref name="field"/> is a check setting rather than a route value.</summary>
     public static bool IsCheckSetting(RoutePassageField field)
-        => field is RoutePassageField.Draft or RoutePassageField.Squat or RoutePassageField.RequiredUkc;
+        => field is RoutePassageField.Draft or RoutePassageField.Squat or RoutePassageField.RequiredUkc
+            or RoutePassageField.AirDraft or RoutePassageField.RequiredAirGap;
 }

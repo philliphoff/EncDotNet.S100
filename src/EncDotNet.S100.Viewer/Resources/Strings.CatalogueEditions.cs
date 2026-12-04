@@ -100,4 +100,10 @@ internal static partial class Strings
     public static string Pane_DatasetField_Edition => Get(nameof(Pane_DatasetField_Edition));
 
     public static string Catalogues_DrawnWith_ConvertedFormat => Get(nameof(Catalogues_DrawnWith_ConvertedFormat));
+
+    public static string Pick_DrawnWithCaptionFormat => Get(nameof(Pick_DrawnWithCaptionFormat));
+
+    public static string Pick_ConvertedTypeFormat => Get(nameof(Pick_ConvertedTypeFormat));
+
+    public static string Pick_ValueNotInEditionFormat => Get(nameof(Pick_ValueNotInEditionFormat));
 }

@@ -1596,9 +1596,10 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         // follow its information and feature associations (#1157).
         var record = FeatureRecord(feature.Id);
         var document = _dataset.Document;
+        var chartDecoder = ChartEditionDecoder();
         IReadOnlyList<PickAttribute> attributes = record is not null
-            ? [.. S101PickReport.Attributes(document, record.Attributes, _decoder),
-               .. S101PickReport.InformationRows(document, record, _decoder)]
+            ? [.. S101PickReport.Attributes(document, record.Attributes, _decoder, chartDecoder),
+               .. S101PickReport.InformationRows(document, record, _decoder, chartDecoder)]
             : FeatureInfoBuilder.BuildFlat(
                 feature.Attributes.Select(kv =>
                     new KeyValuePair<string, string?>(kv.Key, kv.Value?.ToString())),
@@ -1620,16 +1621,66 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             attributes = [.. attributes, .. AdjustmentRows(adjustment, feature)];
 
         var featureRef = feature.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var edition = EditionInfo(feature.FeatureType, chartDecoder);
         return new FeatureInfo
         {
             FeatureRef = featureRef,
             FeatureType = feature.FeatureType,
-            FeatureTypeName = _decoder?.ResolveFeatureTypeName(feature.FeatureType),
+            FeatureTypeName = _decoder?.ResolveFeatureTypeName(edition?.ConvertedFromType is not null
+                ? DrawnFeatureType(feature.FeatureType)
+                : feature.FeatureType),
+            Edition = edition,
             Attributes = attributes,
             References = references,
             DrawingPriority = drawingPriorities is not null && drawingPriorities.TryGetValue(featureRef, out var priority) ? priority : null,
             Geometry = ((IS100Feature)feature).GeometryType,
         };
+    }
+
+    // The edition that drew the cell, for a product bundled at several
+    // editions, and what converting it changed (catalogue-versions-ux.md D10).
+    private FeatureEditionInfo? EditionInfo(string featureType, FeatureCatalogueDecoder? chartDecoder)
+    {
+        if (!CatalogueEditions.VersionedProducts.Contains(_catalogueSpec) || CatalogueEdition.Edition is not { } drawnWith)
+            return null;
+
+        var chartEdition = CatalogueEdition.Declared is { } declared && declared != drawnWith ? declared : (SpecVersion?)null;
+        var drawnType = DrawnFeatureType(featureType);
+        return string.Equals(drawnType, featureType, StringComparison.Ordinal)
+            ? new FeatureEditionInfo(drawnWith, chartEdition)
+            : new FeatureEditionInfo(drawnWith, chartEdition, featureType, chartDecoder?.ResolveFeatureTypeName(featureType));
+    }
+
+    // The type the drawing catalogue portrays a feature as: a type an earlier
+    // edition named differently becomes the one that replaced it, as the Lua
+    // data provider presents it (S101LegacyFeatureNames).
+    private string DrawnFeatureType(string featureType)
+    {
+        if (_decoder is not { } decoder || decoder.ResolveFeatureTypeName(featureType) is not null)
+            return featureType;
+        var drawn = S101LegacyFeatureNames.Normalize(featureType, isDefined: code => decoder.ResolveFeatureTypeName(code) is not null);
+        return decoder.ResolveFeatureTypeName(drawn) is not null ? drawn : featureType;
+    }
+
+    // The bundled catalogue of the edition the cell was made for when an
+    // edition after it draws the cell, so values only it defines stay in the
+    // pick report; null when the cell isn't converted or that edition isn't bundled.
+    private FeatureCatalogueDecoder? ChartEditionDecoder()
+    {
+        if (!CatalogueEdition.IsConverted
+            || CatalogueEditions.ValidationFeatureCatalogue(_catalogueSpec, CatalogueEdition.Declared).Edition == default)
+        {
+            return null;
+        }
+
+        try
+        {
+            return CatalogueEditions.ValidationDecoder(_featureCatalogueManager, _catalogueSpec, CatalogueEdition.Declared);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or ArgumentException or System.Xml.XmlException)
+        {
+            return null;
+        }
     }
 
     private static IEnumerable<PickAttribute> AdjustmentRows(S101DepthAdjustmentPortrayal.Result drawn, EncDotNet.S100.Pipelines.Vector.Feature feature)

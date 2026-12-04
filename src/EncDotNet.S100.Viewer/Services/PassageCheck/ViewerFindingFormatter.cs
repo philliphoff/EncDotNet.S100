@@ -57,6 +57,8 @@ internal sealed class ViewerFindingFormatter : RouteFindingFormatter
     protected override string S102ShoalInCorridor => Strings.RouteCheck_S102ShoalInCorridor;
     protected override string ToPortFormat => Strings.RouteCheck_ToPortFormat;
     protected override string ToStarboardFormat => Strings.RouteCheck_ToStarboardFormat;
+    protected override string VerticalClearanceFormat => Strings.RouteCheck_VerticalClearanceFormat;
+    protected override string NoVerticalClearance => Strings.RouteCheck_NoVerticalClearance;
     protected override string OnTrack => Strings.RouteCheck_OnTrack;
     protected override string LeastDepthFormat => Strings.RouteCheck_LeastDepthFormat;
     protected override string SoundingCountFormat => Strings.RouteCheck_SoundingCountFormat;
