@@ -63,6 +63,8 @@ public sealed class S101Dataset
     /// ordered by update number, and applied in sequence. A file that fails to
     /// read, or a non-contiguous / invalid update, is recorded in
     /// <see cref="UpdateReport"/> and never prevents the dataset from opening.
+    /// <see cref="S101UpdateReport.Updates"/> has one result per path, in the
+    /// order given, with <see cref="S101UpdateResult.Path"/> set.
     /// </param>
     /// <returns>
     /// The dataset reflecting the base plus every successfully applied update,
@@ -75,40 +77,57 @@ public sealed class S101Dataset
 
         var baseDoc = S101DocumentReader.ReadFromFile(basePath);
 
+        // Each update keeps its position in updatePaths so the report's
+        // Updates line up with the paths passed in.
+        var results = new S101UpdateResult[updatePaths.Count];
         var readMessages = new List<S101UpdateMessage>();
-        var updates = new List<S101Document>(updatePaths.Count);
-        foreach (var path in updatePaths)
+        var read = new List<(int Index, string Path, S101Document Document)>(updatePaths.Count);
+        for (var i = 0; i < updatePaths.Count; i++)
         {
+            var path = updatePaths[i];
             try
             {
-                updates.Add(S101DocumentReader.ReadFromFile(path));
+                read.Add((i, path, S101DocumentReader.ReadFromFile(path)));
             }
             catch (Exception ex)
             {
-                readMessages.Add(new S101UpdateMessage(
-                    S101UpdateSeverity.Error,
-                    $"Failed to read update '{System.IO.Path.GetFileName(path)}': {ex.Message}."));
+                var text = $"Failed to read update '{System.IO.Path.GetFileName(path)}': {ex.Message}.";
+                var number = UpdateNumberFromExtension(path);
+                readMessages.Add(new S101UpdateMessage(S101UpdateSeverity.Error, text, number));
+                results[i] = new S101UpdateResult(number, null, S101UpdateOutcome.Unreadable, text, path);
             }
         }
 
-        updates.Sort((a, b) => a.Identification.UpdateNumber.CompareTo(b.Identification.UpdateNumber));
+        var ordered = read.OrderBy(u => u.Document.Identification.UpdateNumber).ToArray();
+        var merged = S101UpdateApplicator.Apply(baseDoc, ordered.Select(u => u.Document).ToArray(), out var report);
 
-        var merged = S101UpdateApplicator.Apply(baseDoc, updates, out var report);
+        for (var i = 0; i < ordered.Length; i++)
+            results[ordered[i].Index] = report.Updates[i] with { Path = ordered[i].Path };
 
-        if (readMessages.Count > 0)
+        report = new S101UpdateReport
         {
-            report = new S101UpdateReport
-            {
-                BaseUpdateNumber = report.BaseUpdateNumber,
-                AppliedThroughUpdateNumber = report.AppliedThroughUpdateNumber,
-                Inserted = report.Inserted,
-                Deleted = report.Deleted,
-                Modified = report.Modified,
-                Messages = readMessages.Concat(report.Messages).ToArray(),
-            };
-        }
+            BaseUpdateNumber = report.BaseUpdateNumber,
+            AppliedThroughUpdateNumber = report.AppliedThroughUpdateNumber,
+            Inserted = report.Inserted,
+            Deleted = report.Deleted,
+            Modified = report.Modified,
+            Messages = readMessages.Concat(report.Messages).ToArray(),
+            Updates = results,
+        };
 
         return new S101Dataset(merged, report);
+    }
+
+    // An update file's extension is its update number (….001 is update 1);
+    // used only for a file that can't be read.
+    private static int? UpdateNumberFromExtension(string path)
+    {
+        var extension = System.IO.Path.GetExtension(path);
+        return extension.Length == 4 &&
+            int.TryParse(extension.AsSpan(1), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var number)
+            ? number
+            : null;
     }
 
     /// <summary>
