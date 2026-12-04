@@ -25,8 +25,9 @@
 > rest of §3.3, §4.8, §10, §20 and §22. The S-158:101 Warning checks have
 > started: 21 of the 22 on the general encoding rules (PS §4.8, DCEG §2–§4;
 > `101_0017` needs the reader to keep `MASK`) and all 27 on natural
-> features, cultural features, landmarks and ports (DCEG §5–§8), with
-> `101_0005` 49 of 106.
+> features, cultural features, landmarks and ports (DCEG §5–§8) and all 17
+> on water turbulence, depths and the seabed (DCEG §10–§12), with
+> `101_0005` 66 of 106.
 > The S-57 update and encoding Criticals (29, 30, 32–36b, 38, 536, 540b) run
 > in `S58Rules.UpdateStepRules`, `UpdateFileRules` and `EncodingRules`, and
 > 23, 548a and 555a in `S58Rules.Default` (S-58 Criticals 138 of 143).

@@ -131,6 +131,13 @@ month. For package versions and release assets, see
   `S101DocumentWriter` now writes information records before spatial records,
   as S-101 Annex B-1 orders them
   ([#1827](https://github.com/philliphoff/EncDotNet.S100/issues/1827)).
+- **S-158:101 Warning checks on depths and the seabed.** `S101DatasetRules`
+  adds the 17 IHO S-158:101 Ed 1.1.0 Warning checks on water turbulence,
+  depths and the seabed (S-101 DCEG §10–§12): dredged area ranges and
+  edges, 0 m contours at drying lines, contours between depth areas, depth
+  ranges against the cell's contours (including isolated shoals and holes),
+  seabed curves, layers and qualifying terms, and intertidal seabed areas
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
 - **S-158:101 Warning checks on features and ports.** `S101DatasetRules`
   adds the 27 IHO S-158:101 Ed 1.1.0 Warning checks on natural features,
   cultural features, landmarks and ports (S-101 DCEG §5–§8): coastlines
