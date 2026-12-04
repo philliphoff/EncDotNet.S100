@@ -700,6 +700,26 @@ and its intensified twin, or seasonal lights with different periods) and
 findings between them, and 51a, 51b, 54b, 54c, 58–60, 62, 73a, 73b, 83,
 515, 521a–521d, 543b, 543e, 543f, 548c and 562 report none.
 
+The §3.4 Warning checks on S-57 UOC §2 to §5, and 1500a and 1500b:
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1516`, `S58-1524`, `S58-1542`, `S58-1548`, `S58-1551b`, `S58-1589`, `S58-1765a`, `S58-1765b` | A periodic feature (STATUS 5) has PERSTA or PEREND; an M_QUAL with DRVAL1 lies on a SWPARE; a node or edge doesn't repeat the POSACC of its M_ACCY; SORIND comes with SORDAT, and CONDTN 1, 3 or 5 with SORDAT; M_CSCL doesn't cover exactly the data coverage; M_QUAL and M_ACCY together cover it and don't overlap. |
+| `S58-1500a`, `S58-1500b`, `S58-1563`, `S58-1590`, `S58-1599a`, `S58-1599b`, `S58-1630`, `S58-1805`, `S58-1808` | A CBLARE or SBDARE doesn't lie on land; inland water that reaches no DEPARE or DRGARE lies on LNDARE or UNSARE; an LNDRGN touches a LNDARE; RAPIDS and WATFAL lie on a RIVERS and on LNDARE or UNSARE; inland water areas don't overlap a BUAARE; an area SMCFAC doesn't overlap DEPARE, DRGARE or UNSARE; land doesn't overlap an M_QUAL whose CATZOC isn't 6. |
+| `S58-1577`, `S58-1581`, `S58-1602`, `S58-1609` | A DOCARE, LOKBSN, LAKARE or CANALS doesn't have the geometry of a SEAARE. |
+| `S58-1592`, `S58-1595`, `S58-1604`, `S58-1606`, `S58-1607a`, `S58-1607b` | A COALNE along a marsh, salt pan, glacier or mangrove area has the matching CATCOA (marsh edges also QUAPOS 4); a cliff SLOTOP doesn't run along a COALNE; a mangrove VEGATN's nodes and edges are QUAPOS 4. |
+| `S58-1614`, `S58-1625` | A TUNNEL covers only DEPARE, DEPCNT, DRGARE and LNDARE; an AIRARE or RUNWAY isn't in a C_AGGR. |
+| `S58-1644`, `S58-1646`, `S58-1767`, `S58-1770a`–`S58-1770c`, `S58-1771`, `S58-1779` | A DEPARE edge on the data limit carries no line feature; DRGARE and DEPARE (not isolated shallow) depth ranges aren't empty; a drying area's boundary has a 0 m DEPCNT; a SOUNDG with EXPSOU 3 is deeper than its area's DRVAL2 (DRVAL1 for a DRGARE without DRVAL2); a DEPCNT between two DEPAREs has the smaller DRVAL2. |
+
+1563 treats inland water that reaches a DEPARE or DRGARE as navigable and
+doesn't check it. 1516 asks for PERSTA or PEREND on every Group 2 feature
+with STATUS 5.
+On the NOAA ENC corpus (7,184 cells) these checks report about 11,500
+findings: 1607b 4,089 (mangrove VEGATN edges without QUAPOS 4, 324 cells),
+1767 3,752 (in 30 cells), 1516 3,438 (mostly periodic lights without a
+period, 546 cells), 1771 141, 1524 35 and 1614 30; the other checks report
+33 between them.
+
 Coverage of S-58 Ed 8.0.0, implemented of live checks:
 
 | Section | Critical | Error | Warning |
@@ -707,9 +727,9 @@ Coverage of S-58 Ed 8.0.0, implemented of live checks:
 | §3.1 Data structure | 61 / 63 | 40 / 42 | 24 / 26 |
 | §3.2 Product specification | 33 / 34 | 46 / 47 | 12 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
-| §3.4 Object catalogue | 30 / 32 | 202 / 204 | 0 / 73 |
+| §3.4 Object catalogue | 30 / 32 | 202 / 204 | 37 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **138 / 143** | **291 / 296** | **38 / 113** |
+| **All** | **138 / 143** | **291 / 296** | **75 / 113** |
 
 The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
 [Exchange-set checks](#exchange-set-checks)); 29, 30, 32–36b, 38, 536 and
@@ -739,7 +759,8 @@ Not implemented yet:
   system's rules.
 - §3.1 Warnings 90b and 90c (the DDR of an EN or ER file describes only
   that file's structure), which need the DDR the reader doesn't keep.
-- The §3.4 Warnings, which come in later batches of #1826.
+- The §3.4 Warnings on UOC §6 to §12 and logical consistency, which come
+  in a later batch of #1826.
 
 ### Exchange-set checks
 

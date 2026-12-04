@@ -6,6 +6,16 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-58 object catalogue Warnings, UOC §2–§5.** `S58Rules` adds 37 S-58
+  §3.4 Warning checks on meta objects, natural and cultural features and
+  depths: missing PERSTA, PEREND and SORDAT, repeated POSACC and coverage
+  meta objects, cable and seabed areas on land, inland waters that repeat a
+  SEAARE or lie off land, coastline categories along marsh, salt pan,
+  glacier and mangrove, tunnels over other features, empty depth ranges,
+  missing 0 m contours, deep soundings that aren't deep and contour values
+  between depth areas. S-58 Warning coverage is now 75 of 113
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+
 - **S-58 §3.1 and §3.2 Warnings.** `S58Rules` adds 36 S-58 Warning checks:
   24 of the 26 in §3.1 and all 12 in §3.2. They flag lines that should be
   chained or that share edges with their own class, depth area limits that
