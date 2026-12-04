@@ -720,6 +720,25 @@ findings: 1607b 4,089 (mangrove VEGATN edges without QUAPOS 4, 324 cells),
 period, 546 cells), 1771 141, 1524 35 and 1614 30; the other checks report
 33 between them.
 
+The §3.4 Warning checks on S-57 UOC §6 to §12 and logical consistency:
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1657`, `S58-1663`, `S58-1669`, `S58-1719` | An UWTROC, WRECKS, OBSTRN or MARCUL has a combination of VALSOU, WATLEV, QUASOU and the other table attributes that S-58 lists. "Unknown" and "not present" in the tables both mean no value, and a list value fits when every value is allowed. |
+| `S58-1668`, `S58-1670`, `S58-1671`, `S58-1773`, `S58-1786` | An OBSTRN with PRODCT is a wellhead or diffuser; an area WRECKS or OBSTRN has the EXPSOU, QUASOU, SOUACC, VALSOU and WATLEV of the shallowest point danger in it; a line doesn't run along an area of its class with the same attributes; an UWTROC with EXPSOU 2 isn't deeper than its area's DRVAL1; an always-dry area lies on land. |
+| `S58-1673b`–`S58-1673e`, `S58-1674`, `S58-1780` | An SBDARE's NATSUR has no leading, trailing or doubled separators, as many separators as a given NATQUA, and no rock over another layer; NATQUA values fit their NATSUR; an SBDARE on drying DEPAREs covers and uncovers. |
+| `S58-1682`, `S58-1693`, `S58-1788` | A NAVLNE, or a RECTRC based on fixed marks, is in a C_AGGR, with any RECTRC it shares an edge with; a DWRTPT or DWRTCL in a collection has no OBJNAM. |
+| `S58-1702`, `S58-1709`, `S58-1712`, `S58-1799`, `S58-1800` | A cable or pipe not in use has no CATCBL, CATPIP or PRODCT; VERCCL and VERCOP only on opening bridges, VERCLR only on fixed ones. |
+| `S58-1722a`, `S58-1722b`, `S58-1724`, `S58-1725`, `S58-1781`, `S58-1803` | Equipment is a slave of a structure or other equipment (a daymark that is a master is the structure), a daymark at a structure's node is its slave, equipment doesn't repeat its structure's OBJNAM, an all-equipment group with a DAYMAR or LIGHTS has one of them as master, a BUISGL or LNDMRK carrying a light has FUNCTN 33, and masters and slaves don't differ in SCAMIN. |
+| `S58-1776`, `S58-1778a`, `S58-1778b`, `S58-1807` | SIGGRP fits LITCHR; a directional or moiré light has a sector of 10° or less and has sector limits or ORIENT unless aggregated with a track; floating aids don't lie on land or solid structures. |
+| `S58-1784`, `S58-1806`, `S58-1809b` | No node or edge has an empty HORDAT, POSACC or QUAPOS; a CTNARE doesn't share an edge with a DEPCNT; a drying DEPARE isn't on two mean sea level datums. |
+
+1673d skips an SBDARE without NATQUA, which is optional.
+On the NOAA ENC corpus (7,184 cells) these checks report about 5,300
+findings: 1670 3,625 (area dangers that differ from their shallowest
+point, 874 cells), 1780 827, 1682 244, 1806 170, 1722a 148, 1788 74, 1809b
+69 (in 2 cells), 1773 61, and 91 from the other checks.
+
 Coverage of S-58 Ed 8.0.0, implemented of live checks:
 
 | Section | Critical | Error | Warning |
@@ -727,9 +746,9 @@ Coverage of S-58 Ed 8.0.0, implemented of live checks:
 | §3.1 Data structure | 51 / 63 | 40 / 42 | 24 / 26 |
 | §3.2 Product specification | 29 / 34 | 46 / 47 | 12 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
-| §3.4 Object catalogue | 30 / 32 | 202 / 204 | 37 / 73 |
+| §3.4 Object catalogue | 30 / 32 | 202 / 204 | 73 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **124 / 143** | **291 / 296** | **75 / 113** |
+| **All** | **124 / 143** | **291 / 296** | **111 / 113** |
 
 The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
 [Exchange-set checks](#exchange-set-checks)); the rest count
@@ -757,8 +776,6 @@ Not implemented yet:
   system's rules.
 - §3.1 Warnings 90b and 90c (the DDR of an EN or ER file describes only
   that file's structure), which need the DDR the reader doesn't keep.
-- The §3.4 Warnings on UOC §6 to §12 and logical consistency, which come
-  in a later batch of #1826.
 
 ### Exchange-set checks
 

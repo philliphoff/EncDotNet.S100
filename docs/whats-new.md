@@ -6,6 +6,16 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-58 object catalogue Warnings, UOC §6–§12.** `S58Rules` adds the last
+  36 S-58 §3.4 Warning checks: attribute combinations on rocks, wrecks,
+  obstructions and marine farms, seabed NATSUR and NATQUA, tracks and
+  navigation lines outside a C_AGGR, cables and pipes not in use, bridge
+  clearances, navigational aid master–slave relationships, light characters
+  and directional sectors, floating aids on land, and intertidal areas on
+  mean sea level. S-58 Warning coverage is now 111 of 113; 90b and 90c need
+  the DDR, which the reader doesn't keep
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+
 - **S-58 object catalogue Warnings, UOC §2–§5.** `S58Rules` adds 37 S-58
   §3.4 Warning checks on meta objects, natural and cultural features and
   depths: missing PERSTA, PEREND and SORDAT, repeated POSACC and coverage
