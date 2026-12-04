@@ -1,6 +1,7 @@
 # Catalogue versions — UX proposal
 
-> Status: **Proposed**, open questions decided (2026-12-02).
+> Status: **Implemented** (#1897, #1904, #1918); open questions decided
+> 2026-12-02, with the additions in §10.
 > Mock: `catalogue-versions-mock.html` (PNG renders `catalogue-versions-mock-1-…`
 > to `-8-…` alongside it). Builds on the Catalogues activity
 > ([Catalogue panels](catalogue-panels.md), which left "more than one edition
@@ -63,7 +64,7 @@ Non-goals:
 | D15 | **Chart reference follows the policy**: the pinned version when pinned, otherwise Latest (Match uses Latest too). Its product header names that edition as today. No separate edition picker. |
 | D16 | **Air draft and Required air gap** are route check settings, added to the Passage card's **Your check settings** grid on the row under *Draft · squat* and *Required UKC*, with *Departure* moving down a row (frame 8). Same field boxes, units (`PassageQuantity.Depth`: metres, or feet when Depth Unit isn't metres), parsing (`PassageFormatting.TryParse`) and revert-on-invalid as Draft. Like Required UKC, an unset air gap checks against 0 and shows the *static* suffix once set. Route-level only for now; legs don't override it. They're local check settings, not route content, like Draft, so they aren't exported (unless the route file carries them, shown with *from file* like Draft). |
 | D17 | The route check portrays with **Safety Height = air draft + air gap**, so with a 2.1.0 catalogue only SpanFixed and SpanOpening at or below it (or with no charted clearance) raise NavHazard and become `route_check.overhead_on_route` findings. They use the existing finding row, title ("Span fixed over the track") and *Route check* tag; the meta line adds the clearance. A span **below** air draft + gap goes under **MUST REVIEW** (octagon, like a depth below the UKC setting); a span with **no charted clearance** stays under **CHECK**. |
-| D18 | **No air draft set**: the check portrays without a usable Safety Height, every span raises NavHazard (as every Bridge does under 2.0.0), and all are CHECK findings with their clearance in the meta line. A muted prompt above the findings, "Add an air draft to check bridge spans", mirrors the existing *Add a draft to check clearance*. Under a 2.0.0 pin the same applies: 2.0.0 has no SafetyHeight, so spans are listed to check, with the clearance shown, and the air draft isn't compared. |
+| D18 | **No air draft set**: the check portrays without a usable Safety Height, every span raises NavHazard (as every Bridge does under 2.0.0), and all are CHECK findings with their clearance in the meta line. A muted prompt above the findings, "Add an air draft to check bridge spans", mirrors the existing *Add a draft to check clearance*. Under a 2.0.0 pin the same applies: 2.0.0 has no SafetyHeight, so spans are listed to check, with the clearance shown, and the air draft isn't compared. *As built, the check compares the charted clearance itself, so this pin sentence doesn't hold: see §10.2.* |
 
 ## 3. States
 
@@ -344,3 +345,24 @@ The product owner decided the open questions on 2026-12-02.
 8. *(Merged into 6.)*
 9. **Map hint for mixed editions under Match.** None; the help line and the
    In use field cover it.
+
+## 10. Decided during implementation
+
+The product owner accepted these on 2026-12-04, after #1918.
+
+1. **S-57 cells don't follow the policy.** The S-57 → S-101 translation
+   produces the latest edition's feature types (`SWPARE` becomes
+   `HighConfidenceDepthArea`, S-101 FC 2.1.0), so a 2.0.0 pin couldn't draw
+   them correctly. S-57 cells are always drawn with the latest S-101 edition.
+   Their Datasets row says so ("S-57 · drawn with S-101 2.1.0") and the tooltip
+   says the Edition setting doesn't change them
+   (`S57DatasetProcessor.DrawnWithEdition`). Inland cells drawn with S-401,
+   bundled at one edition, show no edition.
+2. **The air draft is compared under either edition.** D18 said that under a
+   2.0.0 pin the air draft isn't compared. The route check reads each span's
+   charted clearance (`verticalClearanceValue`) and compares it with air
+   draft + air gap itself, so a span inside the cross-track limits at or below
+   it is Must review whichever edition draws the chart; spans near the route
+   stay Info. Under 2.0.0 every span still raises NavHazard, so spans above
+   the air draft are listed to check, as without an air draft
+   (`docs/route-checks.md`, *Bridge spans and air draft*).
