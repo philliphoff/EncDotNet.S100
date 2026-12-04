@@ -100,6 +100,7 @@ public class S58ContentRulesTests
         },
         ["545"] = c => c.Add((S57ObjectCode)999, S57GeometricPrimitive.Point, 2, [Isolated(21)]),
         ["546"] = c => c.Replace(S57ObjectCode.LNDMRK, attributes: [.. Landmark, (9999, "1")]),
+        ["547"] = c => c.Replace(S57ObjectCode.LNDMRK, attributes: [.. Landmark, Attr("DRVAL1", "5")]),
         ["548b"] = c => c.Area(S57ObjectCode.M_COVR, 2, Square(), (Catcov, "1")),
         ["551a"] = c => c.Replace(S57ObjectCode.LNDMRK, attributes: [.. Landmark, Attr("OBJNAM", "Tower\u0001")]),
         ["553"] = c => c.Replace(S57ObjectCode.LNDARE, attributes: [Attr("DATSTA", "20200101")]),

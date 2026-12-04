@@ -6,6 +6,15 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-58 checks against the S-57 object catalogue's attribute sets.**
+  `S58Rules` adds 547 (an attribute the object class doesn't allow) and 26b
+  (a float or integer attribute that isn't one number of its type, or is
+  outside its Appendix A minimum or maximum). The attribute sets and limits
+  are generated from S-57 Appendix A and Supplement No. 3 by
+  `tools/s57-appendix-a`. S-58 coverage is now Critical 141 of 143 and Error
+  294 of 296
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+
 - **S-58 checks on the ISO 8211 subfield encoding.** `S58Rules.EncodingRules`
   adds six S-58 checks that read the file's encoding: coded subfields with
   values S-57 Part 3 doesn't allow (26a), DDR formats that aren't S-57's,
