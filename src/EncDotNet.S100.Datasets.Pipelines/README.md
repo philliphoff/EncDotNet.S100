@@ -714,6 +714,12 @@ var processor = factory.CreateProcessor("101AA00DS0001.000");
   (`CatalogueEditionReason`), and whether it was converted forward
   (`IsConverted`) or is drawn with an older edition than it was made for
   (`IsOlderThanChart`).
+- `S101DatasetProcessor.ValuesNotInEdition` counts, for a converted chart,
+  the attribute values its own edition defines and the drawing edition
+  doesn't, such as `categoryOfRestrictedArea` 21, which FC 2.1.0 removed. The
+  portrayal leaves them out; the pick report keeps each as a row marked
+  `PickAttribute.IsNotInEdition`. It is counted on first read, over every
+  feature and information record, and is 0 for a chart that isn't converted.
 - Without a `CatalogueEditions` every chart is drawn with the latest edition,
   as before.
 - Validation doesn't follow the policy. A chart is checked against the

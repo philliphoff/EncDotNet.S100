@@ -8,6 +8,7 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 internal sealed partial class DatasetEntry
 {
     private CatalogueEditionChoice? _catalogueEdition;
+    private int _valuesNotInEdition;
 
     /// <summary>
     /// Which bundled catalogue edition draws the dataset and why, for a product
@@ -16,15 +17,26 @@ internal sealed partial class DatasetEntry
     /// </summary>
     public CatalogueEditionChoice? CatalogueEdition => _catalogueEdition;
 
+    /// <summary>
+    /// How many values the chart's edition has that the edition drawing it
+    /// doesn't, so they are left out (D7, D9); 0 unless it was converted.
+    /// </summary>
+    public int ValuesNotInEdition => _valuesNotInEdition;
+
     /// <summary>Records which catalogue edition drew the dataset, from its processor.</summary>
     /// <param name="choice">The choice, or null for a product bundled at one edition.</param>
-    public void SetCatalogueEdition(CatalogueEditionChoice? choice)
+    /// <param name="valuesNotInEdition">How many of the chart's values the drawing edition doesn't have.</param>
+    public void SetCatalogueEdition(CatalogueEditionChoice? choice, int valuesNotInEdition = 0)
     {
         if (choice is { Edition: null })
             choice = null;
-        if (Equals(_catalogueEdition, choice))
+        if (choice is not { IsConverted: true })
+            valuesNotInEdition = 0;
+        if (Equals(_catalogueEdition, choice) && _valuesNotInEdition == valuesNotInEdition)
             return;
         _catalogueEdition = choice;
+        _valuesNotInEdition = valuesNotInEdition;
+        OnPropertyChanged(nameof(ValuesNotInEdition));
         OnPropertyChanged(nameof(CatalogueEdition));
         OnPropertyChanged(nameof(Subtitle));
         OnPropertyChanged(nameof(SubtitleTooltip));
@@ -48,8 +60,21 @@ internal sealed partial class DatasetEntry
     /// </summary>
     public string? DrawnWithConversion =>
         _catalogueEdition is { IsConverted: true, Declared: { } declared }
-            ? string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_DrawnWith_ConvertedFormat, declared)
+            ? Join(string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_DrawnWith_ConvertedFormat, declared), DroppedValues)
             : null;
+
+    // "N values that 2.1.0 no longer has are left out." after a converted
+    // chart's tooltip and inspector line (D7, D9); null when none are.
+    private string? DroppedValues => (_catalogueEdition, _valuesNotInEdition) switch
+    {
+        ({ IsConverted: true, Edition: not null }, 1) =>
+            string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_DroppedOne, _catalogueEdition.Edition),
+        ({ IsConverted: true, Edition: { } edition }, > 1) =>
+            string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_DroppedManyFormat, edition, _valuesNotInEdition),
+        _ => null,
+    };
+
+    private static string Join(string text, string? more) => more is null ? text : text + " " + more;
 
     /// <summary>True when <see cref="DrawnWithConversion"/> has a line.</summary>
     public bool HasDrawnWithConversion => DrawnWithConversion is not null;
@@ -75,7 +100,7 @@ internal sealed partial class DatasetEntry
         { Edition: { } edition, Declared: null } =>
             string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_UnknownFormat, ProductSpec, edition),
         { IsConverted: true, Edition: { } edition, Declared: { } declared } =>
-            string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_ConvertedFormat, ProductSpec, declared, edition),
+            Join(string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_ConvertedFormat, ProductSpec, declared, edition), DroppedValues),
         { IsOlderThanChart: true, Edition: { } edition, Declared: { } declared } =>
             string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_Edition_OlderFormat, ProductSpec, declared, edition),
         { Edition: { } edition } =>

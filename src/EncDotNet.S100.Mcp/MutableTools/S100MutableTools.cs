@@ -187,6 +187,7 @@ public static class S100MutableTools
             ["reason"] = JsonNamingPolicy.CamelCase.ConvertName(choice.Reason.ToString()),
             ["converted"] = choice.IsConverted,
             ["olderThanChart"] = choice.IsOlderThanChart,
+            ["valuesNotInEdition"] = use.ValuesNotInEdition,
             ["description"] = choice.Describe(spec, policy),
         };
     }

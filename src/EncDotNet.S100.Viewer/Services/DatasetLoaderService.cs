@@ -510,7 +510,10 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
             ApplyPostRegistrationPolicies(entry, processor, spec, wasKnownBySession);
 
             entry.SetVersionAssessment(processor.VersionAssessment);
-            entry.SetCatalogueEdition((processor as S101DatasetProcessor)?.CatalogueEdition);
+            // ValuesNotInEdition was counted on the worker (CreateProcessorAsync).
+            entry.SetCatalogueEdition(
+                (processor as S101DatasetProcessor)?.CatalogueEdition,
+                (processor as S101DatasetProcessor)?.ValuesNotInEdition ?? 0);
             entry.SetAxisOrder(processor.AxisOrder);
             entry.SetDataDynamicity(
                 (processor as ITimeAwareDatasetProcessor)?.DataDynamicity,
@@ -1125,13 +1128,17 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
 
         // On the work scheduler, at the priority of the load that asked for
         // it (a lazy load's tier), else as visible work (map rendering slice 5).
-        return WorkScheduler.Shared.RunAsync(WorkStage.Parse, _ =>
+        return WorkScheduler.Shared.RunAsync(WorkStage.Parse, ct =>
         {
-            if (!fromExchangeSet)
-                return _pipelineFactory.CreateProcessorWithFilesystemUpdates(filePath);
+            var processor = !fromExchangeSet
+                ? _pipelineFactory.CreateProcessorWithFilesystemUpdates(filePath)
+                : CreateExchangeSetCellProcessor(_pipelineFactory, source!, relativePath!, updates, spec);
 
-            return CreateExchangeSetCellProcessor(
-                _pipelineFactory, source!, relativePath!, updates, spec);
+            // Count a converted chart's dropped values here, off the UI
+            // thread, for its Datasets row and inspector (D7, D9).
+            if (processor is S101DatasetProcessor { CatalogueEdition.IsConverted: true } s101)
+                _ = s101.ValuesNotInEdition;
+            return processor;
         }, token);
     }
 

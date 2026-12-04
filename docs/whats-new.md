@@ -6,6 +6,12 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **How many values a converted chart leaves out.** When SoundCharts draws a
+  2.0.0 chart with S-101 2.1.0, the Datasets row's tooltip and the inspector's
+  *Converted from* line say how many of its values 2.1.0 no longer has, such
+  as a restricted area's *Dredging Area* category. The library exposes the
+  count as `S101DatasetProcessor.ValuesNotInEdition`, and
+  `set_catalogue_version` returns it per chart as `valuesNotInEdition`.
 - **Air draft in `s100 route check` and `check_route`.** `s100 route check`
   takes `--air-draft` and `--air-gap`, and `check_route`'s `vessel` takes
   `airDraftMeters` and `requiredAirGapMeters`, so bridge spans at or below air
