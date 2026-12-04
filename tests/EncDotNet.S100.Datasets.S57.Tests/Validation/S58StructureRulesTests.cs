@@ -105,6 +105,7 @@ public class S58StructureRulesTests
             Attributes = [],
         }),
         ["22"] = c => c.Set(EdgeWith(12, [Vp(3, S57TopologyIndicator.End), Vp(2, S57TopologyIndicator.Beginning)])),
+        ["23"] = c => c.Set(Edge(11, 1, 2) with { ArcCurves = [new S57ArcCurve { Type = (S57ArcCurveType)1 }] }),
         ["24"] = c => c.Replace(S57ObjectCode.SOUNDG, [Ptr(21, Rcnm110, orientation: 255)]),
         ["25a"] = c => c.Set(EdgeWith(12, [Vp(21, S57TopologyIndicator.Beginning, Rcnm110), Vp(3, S57TopologyIndicator.End)])),
         ["25c"] = c => c.Set(EdgeWith(12, [])),

@@ -140,6 +140,8 @@ public sealed class CheckRouteTool
         string? routeId = null;
         string? routeName = null;
         WeatherLimits? vesselLimits = null;
+        double? airDraft = null;
+        double? airGap = null;
         var legs = new List<PassageLeg>();
         DateTimeOffset? departure;
         if (request.Polyline is { } polyline)
@@ -197,10 +199,21 @@ public sealed class CheckRouteTool
             routeId = route.RouteId;
             routeName = route.Name;
             vesselLimits = route.VesselLimits;
+            airDraft = route.AirDraftMeters;
+            airGap = route.RequiredAirGapMeters;
             departure = request.Departure ?? route.DefaultDeparture;
         }
 
-        var plan = new PassagePlan(legs, departure) { VesselLimits = vesselLimits };
+        // The request's air draft and gap replace the route's, like its
+        // vessel values replace the legs'.
+        airDraft = request.Vessel?.AirDraftMeters ?? airDraft;
+        airGap = request.Vessel?.RequiredAirGapMeters ?? airGap;
+        var plan = new PassagePlan(legs, departure)
+        {
+            VesselLimits = vesselLimits,
+            AirDraft = airDraft is { } air ? Length.FromMetres(air) : null,
+            RequiredAirGap = airGap is { } gap ? Length.FromMetres(gap) : null,
+        };
         var settings = BuildSettings(request, departure ?? _time.GetUtcNow());
 
         var options = request.Samples?.SpacingMeters is { } spacing

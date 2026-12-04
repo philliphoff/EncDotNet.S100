@@ -110,6 +110,19 @@ public partial class S58TestDatasetTests
         Assert.Empty(misses);
     }
 
+    // The index names the cells for 548a and 555a as "548" and "555".
+    [Theory]
+    [InlineData("548a", "AA400003")]
+    [InlineData("555a", "AA500008")]
+    public void Lettered_check_fires_on_the_cell_the_index_names_without_its_letter(string check, string cell)
+    {
+        var root = FindRoot();
+        Assert.SkipWhen(root is null, $"S-58 test datasets not found; run tools/s58-checks/fetch-test-datasets.sh or set {DataVariable}.");
+
+        Assert.Contains((check[..^1], cell), ReadIndex(Path.Combine(root!, "index", "Index.xlsx")));
+        Assert.Contains(check, Run(root!, cell).Union(RunUpdates(root!, cell)));
+    }
+
     // The base cell and its update files from the folder (some catalogues
     // leave updates out): the encoding checks on each file, the update-file
     // checks on each update and the update-step checks along the sequence.

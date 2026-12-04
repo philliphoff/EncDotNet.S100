@@ -14,6 +14,29 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 internal static class S101PickReport
 {
     /// <summary>
+    /// How many attribute values in the cell the chart's edition defines and
+    /// the drawing edition doesn't: the values a forward conversion leaves out
+    /// of the portrayal (design note <c>catalogue-versions-ux.md</c> D7, D9).
+    /// Each is a pick-report row marked <see cref="PickAttribute.IsNotInEdition"/>.
+    /// </summary>
+    /// <param name="document">The cell.</param>
+    /// <param name="decoder">The drawing edition's catalogue.</param>
+    /// <param name="chartDecoder">The catalogue of the edition the chart was made for.</param>
+    /// <returns>The count, over every feature and information record.</returns>
+    public static int CountNotInEdition(S101Document document, FeatureCatalogueDecoder decoder, FeatureCatalogueDecoder chartDecoder)
+    {
+        var count = 0;
+        foreach (var feature in document.Features)
+            count += Count(Attributes(document, feature.Attributes, decoder, chartDecoder));
+        foreach (var information in document.InformationTypes.Values)
+            count += Count(Attributes(document, information.Attributes, decoder, chartDecoder));
+        return count;
+
+        static int Count(IReadOnlyList<PickAttribute> rows) =>
+            rows.Sum(r => (r.IsNotInEdition ? 1 : 0) + Count(r.Children));
+    }
+
+    /// <summary>
     /// The pick-report rows of a record's attributes (ATTR with ATIX/PAIX,
     /// S-100 Part 10a), codes resolved through the cell's attribute catalogue.
     /// </summary>
