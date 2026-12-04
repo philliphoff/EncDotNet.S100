@@ -40,6 +40,10 @@ internal sealed class S101ConvertCommandSettings : CommandSettings
     [Description("Do not auto-discover and fold sibling update files (.001, .002, …) before converting.")]
     public bool NoUpdates { get; init; }
 
+    [CommandOption("--strict-updates")]
+    [Description("Exit with code 10 when a discovered update file isn't applied (unreadable, not an update, another edition, a gap, or failed to apply). The output and report are still written.")]
+    public bool StrictUpdates { get; init; }
+
     [CommandOption("--no-optional-inform")]
     [Description("Skip the conversions to INFORM that S-65 Annex C marks optional (such as multiplicityOfFeatures).")]
     public bool NoOptionalInform { get; init; }

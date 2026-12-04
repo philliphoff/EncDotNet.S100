@@ -96,10 +96,13 @@ level (S-100 Part 10a). You apply them in order to get the up-to-date cell.
 
 - **`S101Dataset.OpenWithUpdates(basePath, updatePaths)`** opens a base cell,
   applies its update files, and reports the outcome in
-  `S101Dataset.UpdateReport`.
+  `S101Dataset.UpdateReport`. Its `Updates` list has one `S101UpdateResult`
+  per path, in the order given: the `Path`, `UpdateNumber`, `Edition`,
+  `S101UpdateOutcome` (such as `Applied`, `Unreadable`, `OtherEdition`, `Gap`
+  or `NotReached`) and `Reason`.
 - **`S101UpdateApplicator.Apply(baseDocument, orderedUpdates, out report)`**
   applies an ordered list of update documents to a base document and returns
-  an `S101UpdateReport`.
+  an `S101UpdateReport`, with one result per update in `Updates`.
 - **`S101Document.ApplyChanges(update)`** applies one update and returns a new
   document. It mirrors `EncDotNet.S57.S57Document.ApplyChanges`.
 
