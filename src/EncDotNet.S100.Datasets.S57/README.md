@@ -724,24 +724,25 @@ Coverage of S-58 Ed 8.0.0, implemented of live checks:
 
 | Section | Critical | Error | Warning |
 |---------|----------|-------|---------|
-| §3.1 Data structure | 51 / 63 | 40 / 42 | 24 / 26 |
-| §3.2 Product specification | 29 / 34 | 46 / 47 | 12 / 12 |
+| §3.1 Data structure | 60 / 63 | 40 / 42 | 24 / 26 |
+| §3.2 Product specification | 31 / 34 | 46 / 47 | 12 / 12 |
 | §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
 | §3.4 Object catalogue | 30 / 32 | 202 / 204 | 37 / 73 |
 | §3.5 Attribute values | — | 1 / 1 | — |
-| **All** | **124 / 143** | **291 / 296** | **75 / 113** |
+| **All** | **135 / 143** | **291 / 296** | **75 / 113** |
 
 The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
-[Exchange-set checks](#exchange-set-checks)); the rest count
+[Exchange-set checks](#exchange-set-checks)); 29, 30, 32–36b, 38, 536 and
+540b count the update and encoding packs (see
+[Update and encoding checks](#update-and-encoding-checks)); the rest count
 `S58Rules.Default`. There's no `s100 validate --list-checks` yet; this table
 is the coverage report.
 
 Not implemented yet:
 
-- §3.1 checks that need the ISO 8211 encoding itself (23, 26a, 27, 28: the
-  DSSI record counts aren't exposed) or the
-  update files apart from the base (29, 30, 32–36, 38), and §3.2 checks 536,
-  540b and 555a, for the same reason.
+- §3.1 checks that need the ISO 8211 subfield encoding (23, 26a, 27, 28: the
+  DSSI record counts aren't exposed), and §3.2 check 555a, which needs the
+  order of vector and feature records, which the reader keeps apart.
 - 547 (attributes the object class doesn't allow), which needs the object
   catalogue's attribute sets per class.
 - 548a (`M_COVR` matches the cell extent), which needs the extent from the
@@ -784,12 +785,31 @@ build an `S58ExchangeSet` from `S58ExchangeSetFile`s instead.
 | `S58-94`, `S58-502` | Error | An update's FSPC and FSPT fields change the pointers of the feature they modify (§3.1); no dataset file is over 5 MB (§3.2). |
 
 `S58Rules.ValidateExchangeSet` runs these checks, then `S58Rules.Default` on
-every base cell with its updates applied, and `S58Rules.UpdateFileRules` (531,
+every base cell with its updates applied, `S58Rules.UpdateFileRules` (531,
 533, 534, 539, 1522b and 555b, the checks about a file's own DSID and record
-order) on each update file.
+order, and 36a and 36b) on each update file, and the update and encoding
+packs below.
 Each finding's `DatasetId` is the file's catalogue path. A dataset file that's
 there but can't be read gets an `S58-READ` Error. `s100 validate` runs it on
 `CATALOG.031` after verifying the CRCs.
+
+### Update and encoding checks
+
+Some S-58 Critical checks can't be run on a parsed cell. Whether an update
+instruction is right depends on the cell it applies to, and the parsed
+`S57Document` keeps one value per field, so a repeated field is lost. Two
+more packs run on what they need:
+
+| Pack | Model | Checks | What they check |
+|------|-------|--------|-----------------|
+| `S58Rules.UpdateStepRules` | `S58UpdateStep`: an update file and the cell as the updates before it left it | 29, 30, 32, 33, 34, 35 | Each control (`FFPC`, `FSPC`, `VRPC`, `SGCC`) counts the entries its field holds and doesn't run past the record's array (29), at an index inside it (30); each update record names a feature (RCNM 100) or vector (110–130) record the cell holds, or for an insert doesn't (32); its attribute codes are in the catalogue (33); its pointers name records the updated cell holds (34); its `RVER` is 1 for an insert and one on from the cell's record otherwise (35). Several changes to one record in one update are followed in order. |
+| `S58Rules.UpdateFileRules` | `S57Document`, an update file read on its own | 36a, 36b | A delete record holds no further fields; an insert or modify record holds something to insert or change. `FOID` doesn't count, since it only identifies the record. |
+| `S58Rules.EncodingRules` | `S58EncodedFile`: the field tags of each ISO 8211 record | 38, 536, 540b | An update record doesn't repeat a control field (38); no record repeats a field (536); every record is a data set, vector or feature record with only the fields an ENC uses (540b). Arc and curve fields are left to check 23. |
+
+`ValidateExchangeSet` walks each cell's updates in order, running
+`UpdateStepRules` on each, and stops at the first update that can't be
+applied. It runs `EncodingRules` on every dataset file it can read. On the
+NOAA ENC corpus (7,184 base cells, 4,534 updates) these checks find nothing.
 
 `S58TestDatasetTests` runs the pack on the IHO S-58 Ed 8.0 test datasets and
 checks that each implemented check fires on the cell the IHO index names for
@@ -797,7 +817,10 @@ it. It reads the base cell and each update file on its own, so the checks on
 an update's own records (533, 534) are tested too. A second test opens every
 folder in the cell's tree that holds a catalogue or a dataset file as an
 `S58ExchangeSet` and checks the §3.3 checks the same way; all 14 index rows
-for §3.3 fire. The cells aren't committed:
+for §3.3 fire. A third reads each index cell's base and update files from
+its folder (AA400010's catalogue leaves its update out) and checks the update
+and encoding checks; all 9 index rows fire. AA400012, which the index names
+for 536 and 540b, has no test case for them. The cells aren't committed:
 fetch them with
 `tools/s58-checks/fetch-test-datasets.sh`, or set `ENCDOTNET_S58_TESTDATA`. The
 test skips without them.

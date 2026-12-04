@@ -24,9 +24,11 @@
 > on datums and quality of survey (DCEG §3.9–§3.11 and `101_1043`), all 23
 > on buoyage and quality of bathymetric data (DCEG §3.7–§3.8), and the
 > rest of §3.3, §4.8, §10, §20 and §22.
-> Still open on the S-57 side: the checks that need the ISO 8211 encoding or
-> update files apart from the base (23, 26a, 27, 28, 29, 30, 32–36, 38, 536,
-> 540b, 555a), 547 (attribute sets per class), 548a (cell extent), 1518a/b
+> The S-57 update and encoding Criticals (29, 30, 32–36b, 38, 536, 540b) run
+> in `S58Rules.UpdateStepRules`, `UpdateFileRules` and `EncodingRules`
+> (S-58 Criticals 135 of 143).
+> Still open on the S-57 side: the checks that need the ISO 8211 subfield
+> encoding or record interleaving (23, 26a, 27, 28, 555a), 547 (attribute sets per class), 548a (cell extent), 1518a/b
 > (S-62), the non-enumerated mandatory attributes of check 507, and retiring
 > `S57TopologyCheck` once the converters pass §3.1. The S-57 side of §3 below
 > describes the state before slice 1. This note scopes the

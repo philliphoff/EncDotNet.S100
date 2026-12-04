@@ -1040,6 +1040,14 @@ For the design, see [S-98 interoperability](../../docs/design/s98-interoperabili
   development `icesod`, form of ice `iceflz`), the thinner fourth and fifth
   ice classes outside the oval (Cd/Ce, Sd/Se, Fd/Fe), and snow depth as a
   caption.
+- `FeatureInfo.Edition` (`FeatureEditionInfo`): for a product bundled at
+  more than one catalogue edition (S-101), the edition that drew a picked
+  feature, the edition its chart was made for when they differ, and, when
+  conversion gave it another type, the type the chart encodes with its name in
+  that edition. `S101DatasetProcessor` sets it, names the feature by the type
+  it's drawn as, and keeps an attribute value that only the chart's edition
+  defines as a row marked `PickAttribute.IsNotInEdition`, named by that
+  edition's catalogue (`FeatureInfoBuilder.BuildTree`'s `chartDecoder`).
 - `PickSection`, `IPickContributor` and `PickContributorRegistry`: pick
   report content that isn't attribute rows, such as the ice egg code.
   `FeatureInfo.Sections` holds a feature's sections, at most one per kind.

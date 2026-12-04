@@ -184,7 +184,7 @@ track. These checks need no depth settings.
 | `route_check.aid_to_navigation` | Check or Info | An aid to navigation (a buoy, beacon, daymark, light float or vessel, or AIS aid) inside the cross-track limits; Info within 0.1 NM beyond them. |
 | `route_check.structure_on_track` | Must review | A structure, such as a pile, dolphin, platform or fishing facility, within the track clearance (30 m) of the track line. |
 | `route_check.structure_in_corridor` | Check or Info | A structure elsewhere inside the limits; Info within 0.1 NM beyond them. |
-| `route_check.overhead_on_route` | Check or Info | A bridge, span, overhead cable or pipeline, or conveyor inside the limits; Info within 0.1 NM beyond them. |
+| `route_check.overhead_on_route` | Check, Must review or Info | A bridge, span, overhead cable or pipeline, or conveyor inside the limits; Info within 0.1 NM beyond them. A bridge span whose charted vertical clearance is at or below the air draft plus the required air gap is Must review. |
 
 The route check runs the S-101 portrayal rules on the features in each leg's
 corridor, at the check's safety contour, and keeps the alerts they raise, so a
@@ -193,7 +193,27 @@ obstructions and rocks are the dangers above. A feature type the check
 doesn't know is treated as a structure. The track clearance and the 0.1 NM
 near band are settings (`--track-clearance` and `--nearby` in
 `s100 route check`, `limits.trackClearanceMeters` and `limits.nearbyDistanceMeters` in
-`check_route`). Overhead features aren't judged against an air draft yet.
+`check_route`).
+
+### Bridge spans and air draft
+
+A plan's `PassagePlan.AirDraft` and `PassagePlan.RequiredAirGap` (0 m when
+unset) give the route's Safety Height: air draft + air gap. The check
+portrays with it, so under the S-101 2.1.0 catalogue a `SpanFixed` or
+`SpanOpening` raises `NavHazard` when its vertical clearance
+(`verticalClearanceFixed` or `verticalClearanceClosed`) is missing or at or
+below it. The finding's meta line shows the clearance, or *no charted
+clearance*.
+
+- A span inside the limits whose clearance is at or below the Safety Height
+  is **Must review**. The check compares the charted clearance itself, so
+  this holds under a 2.0.0 catalogue too.
+- A span with no charted clearance stays **Check**.
+- Without an air draft, every span is listed as **Check**, with its
+  clearance. SoundCharts shows *Add an air draft to check bridge spans*
+  above the findings.
+
+Bridges, cables and pipelines without a span keep their own rules.
 
 ## Regulated and protected areas
 

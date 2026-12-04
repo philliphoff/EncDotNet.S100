@@ -176,6 +176,11 @@ The vessel's values are per leg. A leg's keel is its
 - **Clearance.** The clearance check runs only when every leg has a draft.
   It compares each sample's UKC with that leg's required UKC, or 0 m when
   none is set. See [Under-keel clearance](route-checks.md#under-keel-clearance).
+- **Bridge spans.** The air draft is route-level:
+  `PassagePlan.AirDraft + RequiredAirGap` is the Safety Height the chart
+  check portrays with, and a span at or below it is Must review. Without an
+  air draft every span is listed to check. See
+  [Bridge spans and air draft](route-checks.md#bridge-spans-and-air-draft).
 
 `RouteCheckSettings.CorridorOverride` replaces every leg's `PortLimit` and
 `StarboardLimit`. A side without a limit uses `RouteCheckOptions.DefaultLimit`

@@ -967,7 +967,10 @@ dataset.
 - **Safety Height**: bridge spans whose vertical clearance is missing or at
   or below this raise a navigation hazard alert (S-101 2.1.0 and later;
   default 20 m). It's in metres, or in feet for any other depth unit. Route
-  checks use the route's own air draft instead.
+  checks use the route's own **Air draft** plus **Required air gap** from
+  the Passage card instead: a span at or below it is under **Must review**,
+  and without an air draft every span is listed to check, with *Add an air
+  draft to check bridge spans* above the findings.
 - **Four-shade depth scheme**
 - **Highlight shallow-water dangers**
 - **Plain boundaries**
@@ -1010,6 +1013,12 @@ Turn on **Pick Mode** (the cross-hair button on the map toolbar, **View** >
   decimal minutes. The copy button copies it as signed decimal degrees.
 - A hit list of every feature at the point. Select a row to show its details.
 - The selected feature's class, identifier, source dataset and type name.
+  For S-101, the caption under the name ends with the catalogue edition that
+  drew it ("drawn with 2.1.0"), and **Copy identity** includes it. When
+  conversion gave the feature another type, a line says what the chart
+  encodes: "This 2.0.0 chart encodes it as Swept Area." A value the chart's
+  edition has but the drawing edition doesn't is shown muted and in italics,
+  "Value Dredging Area from 2.0.0 isn't in 2.1.0", not left out.
 - Its attributes, decoded. Feature catalogue codes such as `CATPLE` are shown
   by name ("Category of pile"), and enumerated values by their labels. You can
   collapse complex attributes.
@@ -1484,11 +1493,11 @@ decimal degrees work too. A waypoint's menu has **Insert waypoint after** and
 A route needs only waypoints. The **Passage** card under the route's name holds
 optional values for the whole route: **Draft · squat**, **Speed** (over ground,
 in knots), **Departure** (empty uses the view time), **Required UKC** (static),
-**Vessel** (name, MMSI, IMO, call sign, length and beam) and **Cross-track**
+**Air draft** and **Required air gap** (static), **Vessel** (name, MMSI, IMO, call sign, length and beam) and **Cross-track**
 (one value for both sides, or `port / stbd`, in metres). A set field has a
 solid border; an empty one is dashed and reads **+ Add**. Type a value and
-press Enter, or clear a field to unset it. Draft, squat and UKC use the depth
-unit from Mariner Settings (feet for any unit other than metres). On a new
+press Enter, or clear a field to unset it. Draft, squat, UKC, air draft and
+air gap use the depth unit from Mariner Settings (feet for any unit other than metres). On a new
 route the card is one line; click it to open it.
 
 Every leg inherits the passage values. Click a leg to open its detail and give
@@ -1663,7 +1672,8 @@ opens as a **received** route:
 - An S-421 route can be drawn with its own S-421 portrayal (**Native**) or
   with the route tools (**Planning**). An RTZ route has no portrayal of its
   own, so it's drawn in Planning mode. **Check route** always draws Planning.
-- **Your check settings** (draft, squat, required UKC and departure) can
+- **Your check settings** (draft, squat, required UKC, air draft, air gap
+  and departure) can
   change. They're kept on this computer for the route, not written into it.
   Speed and cross-track limits stay as the file gives them.
 - Opening the same route again selects it; a newer edition replaces it. An
@@ -1973,6 +1983,10 @@ its items with the arrow keys redraws once. It redraws the product's
 datasets and is kept after restart, with **Undo** in its notification. A pinned edition that a later
 version of the viewer no longer includes is kept, tagged *Pin unavailable*,
 and charts are drawn with the latest until you choose again.
+
+The **Chart reference** follows the chooser: it describes the pinned
+edition when one is pinned, and the latest otherwise, including under
+**Match each chart's edition**. It has no edition picker of its own.
 
 `--catalogue-version <VERSION>` (`latest`, `match` or a bundled version)
 sets the edition for this session only: the chooser is disabled and the row

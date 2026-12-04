@@ -89,7 +89,13 @@ public sealed record RouteChartAlert(RouteFindingAlert Alert, int? AreaKind = nu
 /// </summary>
 /// <param name="SafetyContourMeters">The safety contour, or <c>null</c> for the portrayal's default.</param>
 /// <param name="SafetyDepthMeters">The safety depth, or <c>null</c> for the portrayal's default.</param>
-public sealed record RouteChartQuery(double? SafetyContourMeters = null, double? SafetyDepthMeters = null)
+/// <param name="SafetyHeightMeters">
+/// The Safety Height (S-101 PC 2.1.0 <c>SafetyHeight</c>), the plan's air
+/// draft plus air gap, or <c>null</c> to portray without a usable one, so
+/// every bridge span raises <c>NavHazard</c> (design note
+/// <c>catalogue-versions-ux.md</c> D17, D18).
+/// </param>
+public sealed record RouteChartQuery(double? SafetyContourMeters = null, double? SafetyDepthMeters = null, double? SafetyHeightMeters = null)
 {
     /// <summary>The portrayal's defaults.</summary>
     public static RouteChartQuery Default { get; } = new();
@@ -184,6 +190,15 @@ public sealed record RouteChartFeature(
     /// such as 2 ruined, or <c>null</c> when it isn't given.
     /// </summary>
     public int? Condition { get; init; }
+
+    /// <summary>
+    /// The charted vertical clearance of a bridge span in metres: S-101
+    /// <c>verticalClearanceFixed</c> of a <c>SpanFixed</c>, or
+    /// <c>verticalClearanceClosed</c> of a <c>SpanOpening</c>
+    /// (<c>verticalClearanceValue</c>); <c>null</c> when it charts none or the
+    /// feature isn't a span.
+    /// </summary>
+    public double? VerticalClearanceMeters { get; init; }
 
     /// <summary>
     /// The alerts the feature's portrayal raises at the query's depths

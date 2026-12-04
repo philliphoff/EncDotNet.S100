@@ -2054,7 +2054,9 @@ public partial class App : Application
                 // others are probed in the background on LuaCSharp, whichever
                 // engine draws the map, and cached here.
                 probeCacheDirectory: sp.GetRequiredService<ViewerDataPaths>().RuleProbeCacheDirectory,
-                traceEngine: () => ViewerLuaEngine.Create(EncDotNet.S100.Scripting.LuaEngineKind.LuaCSharp));
+                traceEngine: () => ViewerLuaEngine.Create(EncDotNet.S100.Scripting.LuaEngineKind.LuaCSharp),
+                // It describes the edition the policy draws with (D15).
+                editions: sp.GetRequiredService<CatalogueRegistry>().Editions);
         });
         // Chart reference glyphs (#1636, R3): drawn once per entry, palette and
         // size, and drawn again after a palette change.
