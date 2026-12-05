@@ -6,6 +6,18 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-101 portrayal hides masked curves.** A curve a feature masks (the
+  `MASK` field, S-101 PS §4.8.3) is no longer stroked, as S-100 Part 9a
+  §9a-11.2.1 requires: neither the cut edges where two cells meet (`MIND` 1,
+  truncated by the data limit), which drew false coastline, contour and area
+  boundary lines along cell joins, nor the outlines a producer suppressed
+  (`MIND` 2). Fills, symbols, text and picking are unchanged, and S-57 cells
+  translated to S-101 get the same, since they carry masks now.
+  `FeatureGeometry.StrokeParts` and `Feature.StrokeCurves` carry the line work
+  left, and `ISpatialReferenceResolver.ResolveCurve` takes the referencing
+  feature and returns the runs left to draw
+  ([#1826](https://github.com/philliphoff/EncDotNet.S100/issues/1826)).
+
 - **S-57 masking carried into S-101.** `S57ToS101Translator` now fills the
   S-101 feature record's `MASK` field from the S-57 `FSPT` pointers: an edge
   truncated by the data limit (`USAG` 3) is masked `MIND` 1, and a masked edge

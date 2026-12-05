@@ -43,6 +43,9 @@ public sealed class FeatureGeometryProvider<TFeature> : IFeatureGeometryProvider
 
     private static FeatureGeometry? BuildGeometry(TFeature feature)
     {
+        // The vector pipeline's Feature carries its surfaces and masked-curve
+        // line work directly.
+        var vectorFeature = feature as Feature;
         if (feature.ExteriorRing.Count > 0)
         {
             var holes = feature.InteriorRings.Count == 0
@@ -51,7 +54,7 @@ public sealed class FeatureGeometryProvider<TFeature> : IFeatureGeometryProvider
 
             // Feature carries its surfaces directly; reading them through
             // IS100Feature.Surfaces would allocate one per single-surface feature.
-            var surfaces = feature is Feature vectorFeature ? vectorFeature.SurfaceParts : feature.Surfaces;
+            var surfaces = vectorFeature is not null ? vectorFeature.SurfaceParts : feature.Surfaces;
             return new FeatureGeometry
             {
                 Type = GeometryType.Surface,
@@ -59,6 +62,7 @@ public sealed class FeatureGeometryProvider<TFeature> : IFeatureGeometryProvider
                 InteriorRings = holes,
                 Parts = surfaces.Count > 1 ? surfaces.Select(s => s.ExteriorRing).ToArray() : [],
                 PartInteriorRings = surfaces.Count > 1 ? surfaces.Select(s => s.InteriorRings).ToArray() : [],
+                StrokeParts = vectorFeature?.StrokeCurves,
             };
         }
 
@@ -73,6 +77,7 @@ public sealed class FeatureGeometryProvider<TFeature> : IFeatureGeometryProvider
                 Type = GeometryType.Curve,
                 Coordinates = coords,
                 Parts = parts.Count > 1 ? parts : [],
+                StrokeParts = vectorFeature?.StrokeCurves,
             };
         }
 

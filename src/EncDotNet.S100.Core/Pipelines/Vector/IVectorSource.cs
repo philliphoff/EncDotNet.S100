@@ -98,6 +98,17 @@ public sealed class Feature : IS100Feature
     /// </summary>
     public IReadOnlyList<SurfacePart> SurfaceParts { get; init; } = [];
 
+    /// <summary>
+    /// The polylines a line instruction strokes along the feature, when some
+    /// of its curves are masked (S-100 Part 9a §9a-11.2.1; S-101 PS §4.8.3):
+    /// the curves of its geometry that aren't masked, joined where they meet.
+    /// Empty when every curve is masked. <see langword="null"/> when nothing
+    /// is masked, so lines stroke <see cref="Coordinates"/> as usual. For a
+    /// surface these follow the exterior rings, like the outline drawn from
+    /// <see cref="Coordinates"/>. Only line work uses them.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<GeoPosition>>? StrokeCurves { get; init; }
+
     /// <summary>Feature attribute values keyed by attribute code.</summary>
     public required IReadOnlyDictionary<string, object?> Attributes { get; init; }
 

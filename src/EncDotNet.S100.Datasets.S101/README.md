@@ -167,6 +167,31 @@ list, and its first language as the 2.0.0 parameter `NationalLanguage`. `SafetyH
 the 2.1.0 parameter at or below which a bridge span's vertical clearance raises
 the `NavHazard` alert (S-101 PC 2.1.0 `SpanFixed` and `SpanOpening` rules).
 
+### Masked curves
+
+A curve a feature masks (its `MASK` field, S-101 PS §4.8.3) isn't stroked: S-100
+Part 9a §9a-11.2.1 has the host suppress masked spatial elements when it runs a
+`LineInstruction` or `LineInstructionUnsuppressed`. Both mask indicators hide
+the line: a curve truncated by the dataset limit (`MIND` 1), such as the cut
+edge of an area where two cells meet, and a curve whose portrayal the producer
+suppressed (`MIND` 2), such as the outline of a SeabedArea inside a larger one.
+The bundled Lua rules don't read masks; the host applies them.
+
+- `S101VectorSource` gives a feature with masks `Feature.StrokeCurves`: the
+  runs of its unmasked curves, following its surfaces' exterior rings or its
+  curves, joined where they meet. `FeatureGeometryProvider` passes them on as
+  `FeatureGeometry.StrokeParts`, and the scene strokes them in place of the
+  outline. Fills, symbols, text and picking still use the whole geometry.
+- A curve named by a `SpatialReference` drawing command (the safety contour,
+  depth contours) is left out when the feature that names it masks it. A
+  composite curve with one masked component draws the rest.
+- A masked composite curve masks each of its curves. A mask with any other
+  indicator is ignored.
+
+A feature without masks costs nothing more: `StrokeCurves` stays
+`null`, and nothing is built for it. A feature with masks looks each curve up
+in its own masks: a short list is scanned, a long one is put in a set once.
+
 ### Patches to the bundled Lua rules
 
 The files in `content/S101/<version>/pc/` in `EncDotNet.S100.Specifications` are
@@ -299,8 +324,8 @@ A feature's `MASK` field (S-100 Part 10a; S-101 PS §4.8.3) is kept in
 composite curve of the feature's geometry and why it's masked
 (`S101MaskIndicator`: truncated by the dataset limit, or portrayal
 suppressed). A feature without masks shares one empty list, so the field
-costs one reference per feature. Portrayal doesn't apply masks yet: a masked
-curve is still drawn.
+costs one reference per feature. Portrayal doesn't stroke masked curves (see
+[Masked curves](#masked-curves)).
 
 Every record identifier field also carries `RVER` (record version) and `RUIN`
 (record update instruction). The association, attribute and mask fields carry
