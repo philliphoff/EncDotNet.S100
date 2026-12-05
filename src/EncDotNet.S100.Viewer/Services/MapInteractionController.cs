@@ -59,10 +59,17 @@ internal sealed class MapInteractionController
     private readonly IDynamicSourcePickService? _dynamicPickService;
 
     /// <summary>
-    /// The depth basis indicator's service (#1191), told about each viewport
+    /// The depth basis indicator's service (#1191), told about each settled viewport
     /// change next to the overscale indication; null in hosts without one.
     /// </summary>
     public Depth.DepthBasisService? DepthBasis { get; init; }
+
+    /// <summary>
+    /// The map's debounced viewport notifier for non-HUD status updates
+    /// (overscale evaluation and depth-basis invalidation) that should wait
+    /// until pan/zoom motion settles rather than running on every frame.
+    /// </summary>
+    public ISettledMapViewportNotifier? SettledViewport { get; init; }
 
     /// <summary>
     /// The map's viewport, for the zoom buttons: animating through it reports
@@ -140,6 +147,9 @@ internal sealed class MapInteractionController
     private KeyModifiers _lastPressedModifiers = KeyModifiers.None;
 
     private Point? _lastMouseScreenPos;
+    private int _scaleBarPosted;
+    private int _mouseLatLonPosted;
+    private int _settledStatusPosted;
 
     /// <summary>
     /// Active map-tool registry. Pointer / double-tap events are offered to
@@ -246,13 +256,19 @@ internal sealed class MapInteractionController
         compassRose.RotationRequested += OnCompassRotationRequested;
         compassRose.RotationResetRequested += OnCompassRotationReset;
 
-        // Keep the scale-bar and mouse lat/lon readouts synced with the
-        // viewport.
+        // Keep the live HUD readouts (scale-bar, compass, scale text, mouse lat/lon)
+        // synced with the viewport, while deferring heavier status work (overscale
+        // evaluation and depth-basis refresh) until pan/zoom settles.
         if (mapControl.Map?.Navigator is { } nav)
         {
-            nav.ViewportChanged += (_, _) => HandleViewportChangedForScaleBar(scaleBar, compassRose);
-            nav.ViewportChanged += (_, _) => HandleViewportChangedForMouseLatLon();
-            UpdateScaleBar(scaleBar, compassRose, nav.Viewport);
+            nav.ViewportChanged += (_, _) => HandleViewportChangedForHud(scaleBar, compassRose);
+            UpdateLiveHud(scaleBar, compassRose, nav.Viewport);
+            UpdateSettledStatus(nav.Viewport);
+        }
+
+        if (SettledViewport is { } settled)
+        {
+            settled.ViewportChanged += (_, _) => HandleSettledViewportChanged();
         }
     }
 
@@ -295,23 +311,36 @@ internal sealed class MapInteractionController
         navigation.ZoomToExtent(extent, durationMilliseconds: 250);
     }
 
-    private void HandleViewportChangedForScaleBar(ScaleBarView scaleBar, CompassRoseView compassRose)
+    private void HandleViewportChangedForHud(ScaleBarView scaleBar, CompassRoseView compassRose)
     {
         if (_mapControl?.Map?.Navigator is not { } nav)
             return;
 
-        var viewport = nav.Viewport;
         if (Dispatcher.UIThread.CheckAccess())
         {
-            UpdateScaleBar(scaleBar, compassRose, viewport);
+            var viewport = nav.Viewport;
+            UpdateLiveHud(scaleBar, compassRose, viewport);
+            if (SettledViewport is null)
+                UpdateSettledStatus(viewport);
         }
-        else
+        else if (Interlocked.Exchange(ref _scaleBarPosted, 1) == 0)
         {
-            Dispatcher.UIThread.Post(() => UpdateScaleBar(scaleBar, compassRose, viewport));
+            Dispatcher.UIThread.Post(() =>
+            {
+                Volatile.Write(ref _scaleBarPosted, 0);
+                if (_mapControl?.Map?.Navigator is not { } currentNav)
+                    return;
+                var viewport = currentNav.Viewport;
+                UpdateLiveHud(scaleBar, compassRose, viewport);
+                if (SettledViewport is null)
+                    UpdateSettledStatus(viewport);
+            });
         }
+
+        HandleViewportChangedForMouseLatLon();
     }
 
-    private void UpdateScaleBar(ScaleBarView scaleBar, CompassRoseView compassRose, Viewport viewport)
+    private void UpdateLiveHud(ScaleBarView scaleBar, CompassRoseView compassRose, Viewport viewport)
     {
         scaleBar.UpdateForViewport(viewport.Resolution, viewport.CenterY);
         compassRose.UpdateForViewport(viewport.Rotation);
@@ -332,6 +361,23 @@ internal sealed class MapInteractionController
     private void UpdateStatusReadouts(Viewport viewport)
     {
         _viewModel.StatusBar.MapScaleText = MapScaleFormatter.Format(viewport.Resolution, viewport.CenterY);
+    }
+
+    private void HandleSettledViewportChanged()
+    {
+        if (Interlocked.Exchange(ref _settledStatusPosted, 1) != 0)
+            return;
+
+        UiThread.RunOrPost(() =>
+        {
+            Volatile.Write(ref _settledStatusPosted, 0);
+            if (_mapControl?.Map?.Navigator is { } nav)
+                UpdateSettledStatus(nav.Viewport);
+        });
+    }
+
+    private void UpdateSettledStatus(Viewport viewport)
+    {
         UpdateOverscale(viewport);
         DepthBasis?.Invalidate();
     }
@@ -696,11 +742,20 @@ internal sealed class MapInteractionController
     {
         // Pan/zoom can move the world under a stationary cursor (common with
         // trackpad gestures), so refresh the readout whenever the viewport
-        // changes — but only if the cursor is currently over the map.
-        if (_lastMouseScreenPos is not { } pos)
+        // changes — but only if the cursor is currently over the map. Coalesce
+        // rapid ticks so we never queue redundant posts within one UI frame.
+        if (_lastMouseScreenPos is null)
             return;
 
-        Dispatcher.UIThread.Post(() => UpdateMouseLatLonFromScreen(pos));
+        if (Interlocked.Exchange(ref _mouseLatLonPosted, 1) != 0)
+            return;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            Volatile.Write(ref _mouseLatLonPosted, 0);
+            if (_lastMouseScreenPos is { } pos)
+                UpdateMouseLatLonFromScreen(pos);
+        });
     }
 
     private void UpdateMouseLatLon(PointerEventArgs e)

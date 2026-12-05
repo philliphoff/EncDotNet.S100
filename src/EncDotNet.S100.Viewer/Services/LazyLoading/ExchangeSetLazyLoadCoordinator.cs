@@ -165,7 +165,7 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
     private readonly Dictionary<DatasetEntry, RunningLoad> _running = new();
     private readonly LruEvictionPolicy<DatasetEntry> _loaded = new();
 
-    private CancellationTokenSource? _debounceCts;
+    private readonly ViewportDebouncer<(IReadOnlyList<MapViewViewport> Snapshot, long Change, SynchronizationContext? UiContext)>? _debouncer;
     // Each map's last viewport (for the direction it moved) and the frames of
     // the last evaluation, one per map (split map, #1730). Under _lock.
     private Dictionary<MapViewId, MapViewportSnapshot> _lastSnapshots = new();
@@ -266,6 +266,21 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
         _hasVisibleTileWork = hasVisibleTileWork;
         _planners = planners;
 
+        // When backed by the centralized ISettledMapViewportSet with default
+        // options, pan/zoom events are already debounced at 200 ms by the
+        // shared settle proxy; only create a local debouncer when given a live
+        // viewport set or explicit custom debounce options.
+        var useLocalDebounce = options is not null
+            ? _options.ViewportDebounce > TimeSpan.Zero
+            : viewports is not ISettledMapViewportSet && _options.ViewportDebounce > TimeSpan.Zero;
+        if (useLocalDebounce)
+        {
+            _debouncer = new ViewportDebouncer<(IReadOnlyList<MapViewViewport> Snapshot, long Change, SynchronizationContext? UiContext)>(
+                _options.ViewportDebounce,
+                TimeProvider.System,
+                OnDebouncedViewport);
+        }
+
         _viewports.ViewportsChanged += OnViewportsChanged;
         if (_planners is not null)
             _planners.DestinationChanged += OnDestinationChanged;
@@ -353,54 +368,33 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
             change = ++_viewportChanges;
         }
 
-        if (_options.ViewportDebounce <= TimeSpan.Zero)
+        if (_debouncer is not null)
         {
-            Evaluate(snapshot, change);
+            // Capture the UI synchronization context when called on the UI thread
+            // so the debounced Evaluate() — which mutates Mapsui layers, the loader,
+            // and DatasetEntry properties — marshals back when _marshal isn't supplied.
+            _debouncer.Submit((snapshot, change, SynchronizationContext.Current));
             return;
         }
 
-        // The viewport notifier fires on the UI thread; capture its
-        // synchronisation context so the debounced Evaluate() — which mutates
-        // Mapsui layers, the loader, and DatasetEntry properties (all
-        // UI-thread-affine) — is marshalled back to the UI thread rather than
-        // running on the thread-pool continuation. See issue #458.
-        var uiContext = SynchronizationContext.Current;
+        // Settled events from a shared timer arrive on a thread-pool thread,
+        // so marshal onto the UI thread when a marshaller is configured.
+        if (_marshal is not null)
+            _marshal(() => { if (!_disposed) Evaluate(snapshot, change); });
+        else
+            Evaluate(snapshot, change);
+    }
 
-        CancellationTokenSource newCts;
-        lock (_lock)
-        {
-            if (_disposed) return;
-            _debounceCts?.Cancel();
-            _debounceCts?.Dispose();
-            newCts = new CancellationTokenSource();
-            _debounceCts = newCts;
-        }
+    private void OnDebouncedViewport((IReadOnlyList<MapViewViewport> Snapshot, long Change, SynchronizationContext? UiContext) item)
+    {
+        if (_disposed) return;
 
-        _ = Task.Delay(_options.ViewportDebounce, newCts.Token).ContinueWith(t =>
-        {
-            // Only the most-recent debounce may fire. If a newer viewport
-            // change superseded this one, OnViewportChanged already replaced
-            // (and disposed) _debounceCts, so this stale continuation must
-            // no-op — including when Task.Delay completed before the newer
-            // change could cancel it. When still current, dispose the
-            // completed CTS here so it does not leak (nothing else will).
-            lock (_lock)
-            {
-                if (!ReferenceEquals(_debounceCts, newCts))
-                    return;
-                _debounceCts = null;
-                newCts.Dispose();
-            }
-
-            if (t.IsCanceled || _disposed) return;
-
-            if (_marshal is not null)
-                _marshal(() => { if (!_disposed) Evaluate(snapshot, change); });
-            else if (uiContext is not null)
-                uiContext.Post(_ => { if (!_disposed) Evaluate(snapshot, change); }, null);
-            else
-                Evaluate(snapshot, change);
-        }, TaskScheduler.Default);
+        if (_marshal is not null)
+            _marshal(() => { if (!_disposed) Evaluate(item.Snapshot, item.Change); });
+        else if (item.UiContext is not null)
+            item.UiContext.Post(_ => { if (!_disposed) Evaluate(item.Snapshot, item.Change); }, null);
+        else
+            Evaluate(item.Snapshot, item.Change);
     }
 
     /// <summary>
@@ -1167,7 +1161,8 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
             }
 
             return new LazyLoadVisibleWork(
-                EvaluationPending: _evaluatedChanges < _viewportChanges,
+                EvaluationPending: _evaluatedChanges < _viewportChanges
+                    || (_viewports is ISettledMapViewportSet settled && settled.HasPending),
                 QueuedVisible: queuedVisible,
                 RunningVisible: runningVisible,
                 QueuedOther: queuedOther,
@@ -1192,9 +1187,7 @@ internal sealed class ExchangeSetLazyLoadCoordinator : IDisposable
                 foreach (var planner in _planners.Planners)
                     planner.Arrivals.Clear();
             }
-            _debounceCts?.Cancel();
-            _debounceCts?.Dispose();
-            _debounceCts = null;
+            _debouncer?.Dispose();
             foreach (var running in _running.Values)
                 running.Cancellation.Cancel();
             _deferred.Clear();
