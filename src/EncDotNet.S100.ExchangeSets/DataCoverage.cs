@@ -40,6 +40,14 @@ public sealed class DataCoverage
     public int? MinimumDisplayScale { get; init; }
 
     /// <summary>
+    /// The <c>optimumDisplayScale</c> denominator: the scale at which the
+    /// coverage's data is optimally displayed (S-100 Part 17
+    /// <c>S100_DataCoverage</c>). <see langword="null"/> when absent or not an
+    /// integer.
+    /// </summary>
+    public int? OptimumDisplayScale { get; init; }
+
+    /// <summary>
     /// The <c>approximateGridResolution</c> of a gridded (coverage) dataset,
     /// in metres (e.g. <c>4.0</c> for an S-102 port tile); <see langword="null"/>
     /// when absent or not a number.

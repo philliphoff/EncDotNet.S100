@@ -6,6 +6,16 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Converted S-101 cells rank by their optimum display scale.** An S-101
+  cell converted from S-57 (for example by `s100 s57 convert`) carries its
+  compilation scale as `DataCoverage.optimumDisplayScale` and no minimum
+  display scale (S-65 Annex B §2.2.6), so it had no rank against overlapping
+  cells. `CellScaleRanking` now falls back to the optimum display scale, so a
+  converted harbour cell hides a converted overview under it in SoundCharts,
+  `s100 render` and `s100 tiles`, as far out as its S-57 original would draw
+  (the larger of that scale and its largest `scaleMinimum`), its land no longer masks the harbour's water
+  in route checks and `sample`, and lazy loading defers the covered overview.
+
 - **S-57 masking carried into S-101.** `S57ToS101Translator` now fills the
   S-101 feature record's `MASK` field from the S-57 `FSPT` pointers: an edge
   truncated by the data limit (`USAG` 3) is masked `MIND` 1, and a masked edge

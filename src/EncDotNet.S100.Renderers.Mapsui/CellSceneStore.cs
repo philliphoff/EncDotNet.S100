@@ -85,6 +85,12 @@ public sealed class StoredCellScene
     /// <summary>The cell's maximum display scale denominator, or null.</summary>
     public int? CellMaximumDisplayScale { get; init; }
 
+    /// <summary>The cell's optimum display scale denominator, or null.</summary>
+    public int? CellOptimumDisplayScale { get; init; }
+
+    /// <summary>How far out the cell hides coarser overlapping cells, or null.</summary>
+    public int? CellOverlapCutoffScale { get; init; }
+
     /// <summary>The cell's data coverage in EPSG:3857, or null.</summary>
     public NetTopologySuite.Geometries.Geometry? CoverageGeometry { get; init; }
 
@@ -118,6 +124,8 @@ public sealed class StoredCellScene
             CellMinimumDisplayScale = result.CellMinimumDisplayScale,
             CellCompilationScale = result.CellCompilationScale,
             CellMaximumDisplayScale = result.CellMaximumDisplayScale,
+            CellOptimumDisplayScale = result.CellOptimumDisplayScale,
+            CellOverlapCutoffScale = result.CellOverlapCutoffScale,
             CoverageGeometry = result.CoverageGeometry,
             Layers = layers,
         };
@@ -142,8 +150,9 @@ public sealed class CellSceneStore
     /// <summary>The kind name hosts open for this store (also its folder name).</summary>
     public const string KindName = "scenes";
 
-    /// <summary>The envelope format version. Bump when the layout below changes.</summary>
-    public const int FormatVersion = 2;
+    /// <summary>The envelope format version. Bump when the layout below changes
+    /// (version 3 adds the cell's optimum display scale and overlap cutoff).</summary>
+    public const int FormatVersion = 3;
 
     /// <summary>The options hosts open this store's kind with.</summary>
     public static ContentKindOptions KindOptions { get; } = new()
@@ -249,6 +258,8 @@ public sealed class CellSceneStore
             WriteNullable(w, scene.CellMinimumDisplayScale);
             WriteNullable(w, scene.CellCompilationScale);
             WriteNullable(w, scene.CellMaximumDisplayScale);
+            WriteNullable(w, scene.CellOptimumDisplayScale);
+            WriteNullable(w, scene.CellOverlapCutoffScale);
             var coverage = scene.CoverageGeometry is { } geometry ? new WKBWriter().Write(geometry) : [];
             w.Write7BitEncodedInt(coverage.Length);
             w.Write(coverage);
@@ -309,6 +320,8 @@ public sealed class CellSceneStore
             var minimum = ReadNullableInt(r);
             var compilation = ReadNullableInt(r);
             var maximum = ReadNullableInt(r);
+            var optimum = ReadNullableInt(r);
+            var overlapCutoff = ReadNullableInt(r);
             var coverageBytes = r.ReadBytes(r.Read7BitEncodedInt());
             var coverage = coverageBytes.Length == 0 ? null : new WKBReader().Read(coverageBytes);
 
@@ -342,6 +355,8 @@ public sealed class CellSceneStore
                 CellMinimumDisplayScale = minimum,
                 CellCompilationScale = compilation,
                 CellMaximumDisplayScale = maximum,
+                CellOptimumDisplayScale = optimum,
+                CellOverlapCutoffScale = overlapCutoff,
                 CoverageGeometry = coverage,
                 Layers = layers,
             };

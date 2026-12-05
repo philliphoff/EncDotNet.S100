@@ -218,7 +218,8 @@ public sealed class S101Dataset
     /// across all coverages, matching the exchange-set catalogue's
     /// <c>DatasetDiscoveryMetadata</c> resolution. Each coverage's pair is
     /// normalised first, so an inverted declaration still yields the intended
-    /// band (see <see cref="DisplayScaleRange.FromDeclared"/>).
+    /// band (see <see cref="DisplayScaleRange.FromDeclared"/>). The smallest
+    /// <c>optimumDisplayScale</c> rides along as <see cref="DisplayScaleRange.Optimum"/>.
     /// </summary>
     private static DisplayScaleRange? ResolveDisplayScale(S101Document document)
     {
@@ -228,11 +229,13 @@ public sealed class S101Dataset
 
         ushort? minCode = ResolveCode(document.AttributeTypeCatalogue, "minimumDisplayScale");
         ushort? maxCode = ResolveCode(document.AttributeTypeCatalogue, "maximumDisplayScale");
-        if (minCode is null && maxCode is null)
+        ushort? optimumCode = ResolveCode(document.AttributeTypeCatalogue, "optimumDisplayScale");
+        if (minCode is null && maxCode is null && optimumCode is null)
             return null;
 
         int? coarsest = null; // largest minimumDisplayScale denominator
         int? finest = null;   // smallest maximumDisplayScale denominator
+        int? optimum = null;  // smallest optimumDisplayScale denominator
 
         foreach (var feature in document.Features)
         {
@@ -253,6 +256,11 @@ public sealed class S101Dataset
                 {
                     declaredMax = maxDenom;
                 }
+                else if (optimumCode is not null && attr.NumericCode == optimumCode.Value
+                    && TryParseDenominator(attr.Value, out int optimumDenom))
+                {
+                    optimum = optimum is null ? optimumDenom : Math.Min(optimum.Value, optimumDenom);
+                }
             }
 
             var window = DisplayScaleRange.FromDeclared(declaredMin, declaredMax);
@@ -262,10 +270,10 @@ public sealed class S101Dataset
                 finest = finest is null ? fine : Math.Min(finest.Value, fine);
         }
 
-        if (coarsest is null && finest is null)
+        if (coarsest is null && finest is null && optimum is null)
             return null;
 
-        return new DisplayScaleRange(coarsest, finest);
+        return new DisplayScaleRange(coarsest, finest, optimum);
     }
 
     private static ushort? ResolveCode(IReadOnlyDictionary<ushort, string> catalogue, string name)

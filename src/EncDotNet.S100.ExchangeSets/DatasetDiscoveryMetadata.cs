@@ -296,6 +296,31 @@ public sealed class DatasetDiscoveryMetadata
     }
 
     /// <summary>
+    /// The finest optimum display-scale denominator across all
+    /// <see cref="DataCoverages"/> — the <em>smallest</em> positive
+    /// <see cref="DataCoverage.OptimumDisplayScale"/> present — or
+    /// <see langword="null"/> when no coverage declares one.
+    /// </summary>
+    /// <remarks>
+    /// S-100 Part 17 <c>S100_DataCoverage.optimumDisplayScale</c>. Ranks a cell
+    /// against overlapping cells when it declares neither a compilation scale
+    /// nor a minimum display scale (see <see cref="EncDotNet.S100.DataModel.CellScaleRanking"/>),
+    /// as an S-101 cell converted from S-57 does (S-65 Annex B §2.2.6).
+    /// </remarks>
+    public int? ResolveOptimumDisplayScale()
+    {
+        int? result = null;
+        foreach (var coverage in DataCoverages)
+        {
+            if (coverage.OptimumDisplayScale is not int value || value <= 0)
+                continue;
+            result = result is null ? value : Math.Min(result.Value, value);
+        }
+
+        return result;
+    }
+
+    /// <summary>
     /// The <c>codeListValue</c> of the <c>lan:LanguageCode</c> under the record's
     /// <c>defaultLocale</c>, or <see langword="null"/> when absent.
     /// </summary>

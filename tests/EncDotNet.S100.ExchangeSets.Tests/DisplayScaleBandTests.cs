@@ -68,6 +68,19 @@ public class DisplayScaleBandTests
     }
 
     [Fact]
+    public void ResolveOptimum_TakesTheFinestPositiveValue()
+    {
+        var metadata = Metadata(
+            new DataCoverage { OptimumDisplayScale = 3_500_000 },
+            new DataCoverage { OptimumDisplayScale = 0 },
+            new DataCoverage { OptimumDisplayScale = 12_000 },
+            new DataCoverage());
+
+        Assert.Equal(12_000, metadata.ResolveOptimumDisplayScale());
+        Assert.Null(Metadata(new DataCoverage()).ResolveOptimumDisplayScale());
+    }
+
+    [Fact]
     public void ResolveMinimum_InvertedCoveragePair_IsNormalised()
     {
         // A coverage that declares its minimum finer than its maximum (as

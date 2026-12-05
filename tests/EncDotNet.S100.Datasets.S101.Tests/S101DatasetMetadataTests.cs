@@ -14,6 +14,7 @@ public sealed class S101DatasetMetadataTests
     private const ushort DataCoverageCode = 1;
     private const ushort MinScaleCode = 100;
     private const ushort MaxScaleCode = 101;
+    private const ushort OptimumScaleCode = 102;
 
     [Fact]
     public void ReadMetadata_SurfacesSpecExtentAndDisplayScale()
@@ -41,6 +42,19 @@ public sealed class S101DatasetMetadataTests
         Assert.Equal(45000, meta.DisplayScale.Value.Maximum);  // finest = min maximumDisplayScale
 
         Assert.Null(meta.TimeCoverage);
+    }
+
+    [Fact]
+    public void ReadMetadata_ConvertedCell_SurfacesItsOptimumDisplayScale()
+    {
+        // A cell converted from S-57 declares optimumDisplayScale (the S-57
+        // compilation scale) and maximumDisplayScale, but no minimum
+        // (S-65 Annex B §2.2.6).
+        var dataset = S101Dataset.FromDocument(BuildDocument(converted: true));
+
+        var meta = dataset.ReadMetadata();
+
+        Assert.Equal(new DisplayScaleRange(null, 6000, 12000), meta.DisplayScale);
     }
 
     [Fact]
@@ -114,7 +128,8 @@ public sealed class S101DatasetMetadataTests
         int? extraCoverageMin = null,
         int? extraCoverageMax = null,
         bool includeCurveGeometry = true,
-        IReadOnlyList<S101PointRecord>? points = null)
+        IReadOnlyList<S101PointRecord>? points = null,
+        bool converted = false)
     {
         IReadOnlyDictionary<uint, S101CurveSegmentRecord> curveSegments = includeCurveGeometry
             ? new[]
@@ -134,11 +149,17 @@ public sealed class S101DatasetMetadataTests
             {
                 RecordId = 1,
                 FeatureTypeCode = DataCoverageCode,
-                Attributes =
-                [
-                    new S101Attribute(MinScaleCode, 1, "90000"),
-                    new S101Attribute(MaxScaleCode, 1, "45000"),
-                ],
+                Attributes = converted
+                    ?
+                    [
+                        new S101Attribute(OptimumScaleCode, 1, "12000"),
+                        new S101Attribute(MaxScaleCode, 1, "6000"),
+                    ]
+                    :
+                    [
+                        new S101Attribute(MinScaleCode, 1, "90000"),
+                        new S101Attribute(MaxScaleCode, 1, "45000"),
+                    ],
             });
 
             if (extraCoverageMin is not null || extraCoverageMax is not null)
@@ -174,6 +195,7 @@ public sealed class S101DatasetMetadataTests
             {
                 [MinScaleCode] = "minimumDisplayScale",
                 [MaxScaleCode] = "maximumDisplayScale",
+                [OptimumScaleCode] = "optimumDisplayScale",
             },
             Points = points is null
                 ? ReadOnlyDictionary<uint, S101PointRecord>.Empty

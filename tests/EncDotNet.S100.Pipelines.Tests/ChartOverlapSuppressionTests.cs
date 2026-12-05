@@ -58,6 +58,39 @@ public class ChartOverlapSuppressionTests
     }
 
     [Fact]
+    public void Converted_cells_rank_by_their_optimum_display_scale()
+    {
+        // S-101 cells converted from S-57 declare no compilation or minimum
+        // display scale, only DataCoverage.optimumDisplayScale (S-65 Annex B
+        // §2.2.6): a converted 1:12k harbour cell still hides the converted
+        // 1:3.5M overview under it, as US5SEAQJ over US1GLBDD.
+        var harbour = Cell("US5SEAQJ.000", "#0000FF", FineCoverage, FineFill, rank: 12_000, converted: true);
+        var overview = Cell("US1GLBDD.000", "#FF0000", World, World, rank: 3_500_000, converted: true);
+
+        using var bitmap = Render([harbour, overview], ViewportAt(5_000));
+
+        Assert.Equal(White, Pixel(bitmap, -0.5, -0.25));
+        Assert.Equal(Blue, Pixel(bitmap, -0.5, -0.75));
+        Assert.Equal(Red, Pixel(bitmap, 1, 1));
+    }
+
+    [Fact]
+    public void Converted_finer_cell_hides_out_to_its_overlap_cutoff()
+    {
+        // A converted cell has no window and keeps drawing, but stops hiding
+        // the coarser cell past its overlap cutoff (its S-57 original's window),
+        // not at its optimum display scale.
+        var harbour = Cell("US5SEAQJ.000", "#0000FF", FineCoverage, FineFill, rank: 12_000, converted: true, overlapCutoff: 50_000);
+        var overview = Cell("US1GLBDD.000", "#FF0000", World, World, rank: 3_500_000, converted: true);
+
+        using var hiding = Render([harbour, overview], ViewportAt(40_000), honorScaleVisibility: true);
+        using var showing = Render([harbour, overview], ViewportAt(80_000), honorScaleVisibility: true);
+
+        Assert.Equal(White, Pixel(hiding, -0.5, -0.25));
+        Assert.Equal(Red, Pixel(showing, -0.5, -0.25));
+    }
+
+    [Fact]
     public void Finer_cell_stops_hiding_once_it_stops_drawing()
     {
         // Past its 50 000 minimum display scale the fine cell draws nothing, so
@@ -247,7 +280,8 @@ public class ChartOverlapSuppressionTests
 
     /// <summary>
     /// A chart cell with one area fill and a declared data coverage, which may
-    /// differ, both sharing <paramref name="hole"/> when one is given.
+    /// differ, both sharing <paramref name="hole"/> when one is given. A
+    /// <paramref name="converted"/> cell is ranked by its optimum display scale.
     /// </summary>
     private static ChartCompositeInput Cell(
         string datasetId,
@@ -258,7 +292,9 @@ public class ChartOverlapSuppressionTests
         int? minimumDisplayScale = null,
         (double Lon, double Lat)[]? hole = null,
         bool active = true,
-        (double Lon, double Lat)[]? extraCoverage = null)
+        (double Lon, double Lat)[]? extraCoverage = null,
+        bool converted = false,
+        int? overlapCutoff = null)
     {
         const string token = "FILL";
         const string featureRef = "1";
@@ -282,7 +318,11 @@ public class ChartOverlapSuppressionTests
             Spec = new SpecRef("S-101", default),
             SourceDatasetId = datasetId,
             Info = "test",
-            CellCompilationScale = rank,
+            // A cell converted from S-57 carries its rank only as the optimum
+            // display scale.
+            CellCompilationScale = converted ? null : rank,
+            CellOptimumDisplayScale = converted ? rank : null,
+            CellOverlapCutoffScale = overlapCutoff,
             CellMinimumDisplayScale = minimumDisplayScale,
             CoverageAreas = extraCoverage is null
                 ? [new CoverageArea { ExteriorRing = Ring(coverage), InteriorRings = holes }]

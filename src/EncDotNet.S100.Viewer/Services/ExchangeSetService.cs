@@ -1103,7 +1103,8 @@ internal sealed class ExchangeSetService : IExchangeSetService, IDisposable
                 item.GeographicBounds,
                 item.NotForNavigation,
                 item.CompilationScale,
-                LazyLoading.CoveredCellGate.FromCatalogueCoverage(item.Coverage))));
+                LazyLoading.CoveredCellGate.FromCatalogueCoverage(item.Coverage),
+                item.OptimumDisplayScale)));
         }
 
         if (registrations.Count > 0)

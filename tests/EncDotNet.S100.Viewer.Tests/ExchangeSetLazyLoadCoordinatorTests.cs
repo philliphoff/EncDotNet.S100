@@ -740,11 +740,13 @@ public sealed class ExchangeSetLazyLoadCoordinatorTests
 
     // A cell with catalogue coverage (its whole bounding box) and a
     // compilation scale, as the NOAA product catalogue supplies (#1265).
+    // A converted S-101 cell (S-65 Annex B §2.2.6) carries its scale only as
+    // the catalogue's optimumDisplayScale.
     private static DatasetEntry RankedCell(
-        string name, int compilationScale, double south, double west, double north, double east, bool withCoverage = true)
+        string name, int compilationScale, double south, double west, double north, double east, bool withCoverage = true, bool converted = false)
         => new(
             filePath: name + ".000",
-            productSpec: "S-57",
+            productSpec: converted ? "S-101" : "S-57",
             source: null,
             relativePath: name + ".000",
             displayName: name,
@@ -755,7 +757,8 @@ public sealed class ExchangeSetLazyLoadCoordinatorTests
                 SouthBoundLatitude = south,
                 NorthBoundLatitude = north,
             },
-            compilationScale: compilationScale,
+            compilationScale: converted ? null : compilationScale,
+            optimumDisplayScale: converted ? compilationScale : null,
             catalogueCoverage: withCoverage
                 ? CoveredCellGate.FromCatalogueCoverage(new Collections.GeoCoverage(
                 [
@@ -771,10 +774,10 @@ public sealed class ExchangeSetLazyLoadCoordinatorTests
 
     // Two finer cells that cover the 40..41 N, 75..74 W view between them, and
     // a coarse cell under them that reaches well beyond it.
-    private static (DatasetEntry West, DatasetEntry East, DatasetEntry Coarse) CoveredView(bool finerCoverage = true) =>
-        (RankedCell("US5WEST", 20_000, 39.5, -75.5, 41.5, -74.5, finerCoverage),
-         RankedCell("US5EAST", 20_000, 39.5, -74.5, 41.5, -73.5, finerCoverage),
-         RankedCell("US3COARSE", 80_000, 35, -80, 45, -70));
+    private static (DatasetEntry West, DatasetEntry East, DatasetEntry Coarse) CoveredView(bool finerCoverage = true, bool converted = false) =>
+        (RankedCell("US5WEST", 20_000, 39.5, -75.5, 41.5, -74.5, finerCoverage, converted),
+         RankedCell("US5EAST", 20_000, 39.5, -74.5, 41.5, -73.5, finerCoverage, converted),
+         RankedCell("US3COARSE", 80_000, 35, -80, 45, -70, converted: converted));
 
     private static ExchangeSetLazyLoadCoordinator CreateLoading(
         FakeViewportSet notifier,
@@ -802,15 +805,17 @@ public sealed class ExchangeSetLazyLoadCoordinatorTests
             unloadMany: null,
             planners: null);
 
-    [Fact]
-    public async Task CoarseCellCoveredByFinerCells_WaitsForThem()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CoarseCellCoveredByFinerCells_WaitsForThem(bool converted)
     {
         var notifier = new FakeViewportSet();
         var order = new ConcurrentQueue<DatasetEntry>();
         var tilesBusy = true;
         using var coordinator = CreateLoading(notifier, order, () => Volatile.Read(ref tilesBusy));
 
-        var (west, east, coarse) = CoveredView();
+        var (west, east, coarse) = CoveredView(converted: converted);
         coordinator.Register(new[] { coarse, west, east });
         notifier.Publish(Viewport(40, -75, 41, -74));
 

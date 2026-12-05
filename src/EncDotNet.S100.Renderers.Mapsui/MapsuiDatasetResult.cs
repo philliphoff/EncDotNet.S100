@@ -80,6 +80,22 @@ public sealed class MapsuiDatasetResult
     public int? CellMaximumDisplayScale { get; init; }
 
     /// <summary>
+    /// The rendered cell's optimum display scale denominator (S-101
+    /// <c>DataCoverage.optimumDisplayScale</c>, FC §3.1.1), which ranks a cell
+    /// that has neither a compilation scale nor a minimum display scale, such
+    /// as an S-101 cell converted from S-57 (S-65 Annex B §2.2.6). Mirrors
+    /// <c>VectorPortrayalResult.CellOptimumDisplayScale</c>.
+    /// </summary>
+    public int? CellOptimumDisplayScale { get; init; }
+
+    /// <summary>
+    /// How far out (scale denominator) a cell with no
+    /// <see cref="CellMinimumDisplayScale"/> keeps hiding coarser overlapping
+    /// cells. Mirrors <c>VectorPortrayalResult.CellOverlapCutoffScale</c>.
+    /// </summary>
+    public int? CellOverlapCutoffScale { get; init; }
+
+    /// <summary>
     /// The rendered cell's declared data-coverage footprint in EPSG:3857
     /// (Web Mercator), projected from the processor's EPSG:4326
     /// <c>DataCoverage</c> polygons (S-101 FC §3.1.1; S-57 <c>M_COVR</c>). The

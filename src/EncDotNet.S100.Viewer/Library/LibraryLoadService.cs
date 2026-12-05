@@ -238,7 +238,8 @@ internal sealed class LibraryLoadService : ILibraryLoader, IDisposable
                 item.Properties.TryGetValue("notForNavigation", out var nfn)
                     && string.Equals(nfn, "true", StringComparison.OrdinalIgnoreCase),
                 item.CompilationScale,
-                item.Coverage);
+                item.Coverage,
+                item.OptimumDisplayScale);
         }
 
         private void OnEntryChanged(object? sender, PropertyChangedEventArgs e)

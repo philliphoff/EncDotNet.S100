@@ -72,6 +72,8 @@ internal sealed class SharedPortrayalCache
         Append(key, Format(result.CellMinimumDisplayScale));
         Append(key, Format(result.CellCompilationScale));
         Append(key, Format(result.CellMaximumDisplayScale));
+        Append(key, Format(result.CellOptimumDisplayScale));
+        Append(key, Format(result.CellOverlapCutoffScale));
         Append(key, result.LayerNames is null ? null : string.Join('\u001e', result.LayerNames));
         for (var i = 0; i < result.SubLayers.Count; i++)
         {

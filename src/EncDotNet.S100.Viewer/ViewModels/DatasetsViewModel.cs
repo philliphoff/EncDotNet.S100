@@ -193,6 +193,16 @@ internal sealed partial class DatasetEntry : ViewModelBase
     public NetTopologySuite.Geometries.Geometry? CatalogueCoverage { get; }
 
     /// <summary>
+    /// The cell's optimum display scale denominator from its catalogue (S-100
+    /// Part 17 <c>S100_DataCoverage.optimumDisplayScale</c>), known before the
+    /// cell is parsed; <see langword="null"/> when the catalogue doesn't give
+    /// one. Ranks a cell with no <see cref="CompilationScale"/> or
+    /// <see cref="MinimumDisplayScale"/>, such as an S-101 cell converted from
+    /// S-57, for lazy-load deferral (<see cref="DataModel.CellScaleRanking"/>).
+    /// </summary>
+    public int? OptimumDisplayScale { get; }
+
+    /// <summary>
     /// The ENC navigational-purpose band (1&#160;Overview .. 6&#160;Berthing)
     /// parsed from an S-57 cell name (S-57 Ed 3.1 App&#160;B.1), or
     /// <see langword="null"/> for other products or unrecognised names.
@@ -1038,8 +1048,10 @@ internal sealed partial class DatasetEntry : ViewModelBase
         bool notForNavigation = false,
         int? compilationScale = null,
         NetTopologySuite.Geometries.Geometry? catalogueCoverage = null,
-        MapDatasetId? id = null)
+        MapDatasetId? id = null,
+        int? optimumDisplayScale = null)
     {
+        OptimumDisplayScale = optimumDisplayScale;
         FilePath = filePath;
         CompilationScale = compilationScale;
         CatalogueCoverage = catalogueCoverage;
@@ -1885,7 +1897,8 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
                 geographicBounds: reg.GeographicBounds,
                 notForNavigation: reg.NotForNavigation,
                 compilationScale: reg.CompilationScale,
-                catalogueCoverage: reg.CatalogueCoverage);
+                catalogueCoverage: reg.CatalogueCoverage,
+                optimumDisplayScale: reg.OptimumDisplayScale);
 
             // Mark the entry deferred *before* it is inserted (and therefore
             // before the extent-overlay / grouping subscribers attach to it).

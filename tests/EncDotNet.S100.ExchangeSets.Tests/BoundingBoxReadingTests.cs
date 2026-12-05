@@ -87,6 +87,21 @@ public class BoundingBoxReadingTests
         AssertBox(dataset.ResolveBoundingBox(), -1.7, -0.655, 50.4, 50.83);
     }
 
+    [Fact]
+    public void Reads_the_optimum_display_scale_of_a_data_coverage()
+    {
+        // S-100 Part 17 S100_DataCoverage.optimumDisplayScale, the only
+        // ranking scale an S-101 cell converted from S-57 declares.
+        var dataset = ReadDataset($"""
+            <S100XC:dataCoverage>{GexBox("-1.7", "-1.2", "50.4", "50.6")}<S100XC:optimumDisplayScale>12000</S100XC:optimumDisplayScale><S100XC:maximumDisplayScale>6000</S100XC:maximumDisplayScale></S100XC:dataCoverage>
+            """);
+
+        var coverage = Assert.Single(dataset.DataCoverages);
+        Assert.Equal(12000, coverage.OptimumDisplayScale);
+        Assert.Null(coverage.MinimumDisplayScale);
+        Assert.Equal(12000, dataset.ResolveOptimumDisplayScale());
+    }
+
     [Theory]
     [InlineData("385232.0", "389432.0", "3723280.9", "3726808.9")] // projected metres
     [InlineData("2", "3", "", "51")]                                 // missing bound

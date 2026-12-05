@@ -145,8 +145,14 @@ public sealed record DatasetMetadata
 /// </summary>
 /// <param name="Minimum">Coarsest display-scale denominator (largest value), or <c>null</c>.</param>
 /// <param name="Maximum">Finest display-scale denominator (smallest value), or <c>null</c>.</param>
-[Description("Display-scale window as coarsest/finest scale denominators.")]
-public readonly record struct DisplayScaleRange(int? Minimum, int? Maximum)
+/// <param name="Optimum">
+/// The finest declared <c>optimumDisplayScale</c> denominator (S-101 FC §3.1.1
+/// <c>DataCoverage</c>; S-100 Part 17 <c>S100_DataCoverage</c>), or <c>null</c>.
+/// Not a window bound: it ranks a cell that declares no minimum display scale,
+/// such as an S-101 cell converted from S-57 (S-65 Annex B §2.2.6).
+/// </param>
+[Description("Display-scale window as coarsest/finest scale denominators, plus the optimum display scale.")]
+public readonly record struct DisplayScaleRange(int? Minimum, int? Maximum, int? Optimum = null)
 {
     /// <summary>
     /// Builds the window one coverage declares from its raw

@@ -1092,6 +1092,57 @@ public sealed class MapsuiDatasetLayerSessionTests
     }
 
     [Fact]
+    public async Task OverlapRanksConvertedCellsByOptimumDisplayScale()
+    {
+        // S-101 cells converted from S-57 carry the compilation scale as
+        // DataCoverage.optimumDisplayScale and no minimumDisplayScale (S-65
+        // Annex B §2.2.6). A 1:12k harbour cell must still suppress the
+        // 1:3.5M overview under it, as US5SEAQJ over US1GLBDD does.
+        using var map = new Map();
+        using var owner = new DatasetProcessorOwner();
+        using var session = CreateSession(map, owner);
+        var overviewId = new MapDatasetId("US1GLBDD");
+        var harbourId = new MapDatasetId("US5SEAQJ");
+        var coverage = new CoverageArea
+        {
+            ExteriorRing =
+            [
+                new GeoPosition(0, 0),
+                new GeoPosition(0, 2),
+                new GeoPosition(2, 2),
+                new GeoPosition(2, 0),
+                new GeoPosition(0, 0),
+            ],
+        };
+        Assert.True(owner.TryRegister(
+            overviewId,
+            new StubProcessor(overviewId.Value) { CellOptimumDisplayScale = 3_500_000, CoverageAreas = [coverage] }));
+        Assert.True(owner.TryRegister(
+            harbourId,
+            new StubProcessor(harbourId.Value)
+            {
+                CellOptimumDisplayScale = 12_000,
+                CellOverlapCutoffScale = 45_000,
+                CoverageAreas = [coverage],
+            }));
+        session.SetDataset(Dataset(overviewId));
+        session.SetDataset(Dataset(harbourId));
+        await session.RenderAsync(overviewId, MapPresentationState.Default, TestContext.Current.CancellationToken);
+        await session.RenderAsync(harbourId, MapPresentationState.Default, TestContext.Current.CancellationToken);
+
+        var overview = session.GetDataset(overviewId)!;
+        var harbour = session.GetDataset(harbourId)!;
+        // The harbour cell hides the overview out to its overlap cutoff (its
+        // S-57 original's window), not just to its optimum display scale.
+        var clip = Assert.Single(CoverageClip.Get(Assert.Single(overview.Layers))!);
+        Assert.Equal(OverlapSuppression.ContentCutoffResolution(45_000, clip.Coverage), clip.CutoffResolution);
+        Assert.Null(CoverageClip.Get(Assert.Single(harbour.Layers)));
+        Assert.Null(overview.MinimumDisplayScale);
+        Assert.Equal(3_500_000, Assert.Single(overview.StackEntries!).SourceScaleDenominator);
+        Assert.Equal(12_000, Assert.Single(harbour.StackEntries!).SourceScaleDenominator);
+    }
+
+    [Fact]
     public void A_timed_dataset_carries_its_issue_time()
     {
         using var map = new Map();

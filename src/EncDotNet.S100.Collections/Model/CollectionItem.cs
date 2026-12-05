@@ -60,6 +60,14 @@ public sealed record CollectionItem
     /// <summary>The finest scale denominator at which the dataset is intended to display.</summary>
     public int? MaximumDisplayScale { get; init; }
 
+    /// <summary>
+    /// The finest scale denominator at which the dataset is optimally displayed
+    /// (S-100 Part 17 <c>S100_DataCoverage.optimumDisplayScale</c>), if known.
+    /// Ranks a cell that has no compilation or minimum display scale, such as
+    /// an S-101 cell converted from S-57.
+    /// </summary>
+    public int? OptimumDisplayScale { get; init; }
+
     /// <summary>The ENC usage band 1–6 (from the S-57 cell name), if applicable.</summary>
     public int? UsageBand { get; init; }
 
