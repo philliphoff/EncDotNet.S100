@@ -40,6 +40,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
 
     private readonly IServiceProvider _services;
     private readonly MapViewportNotifier _viewport = new();
+    private readonly DebouncedMapViewportNotifier _settledViewport;
     private readonly List<IDisposable> _dynamicSourceRegistrations = new();
 
     private MainViewModel? _viewModel;
@@ -123,6 +124,9 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             _linkViewportChanged = (_, _) => ViewChanged?.Invoke(this, EventArgs.Empty);
             navigator.ViewportChanged += _linkViewportChanged;
         }
+        _settledViewport = new DebouncedMapViewportNotifier(
+            _viewport,
+            services.GetService<TimeProvider>() ?? TimeProvider.System);
     }
 
     /// <summary>The view's stable id.</summary>
@@ -336,6 +340,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         {
             Map = Id,
             DepthBasis = services.GetService<DepthBasisService>(),
+            SettledViewport = _settledViewport,
             Viewport = Host,
             IsStatusMap = () => split.StatusFocus.IsCurrent(this),
             PointerOverMap = over =>
@@ -483,7 +488,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             Host,
             services.GetRequiredService<LibraryPanelViewModel>(),
             viewModel.Layout,
-            _viewport,
+            _settledViewport,
             appearance,
             () => services.GetRequiredService<MapCapabilityAccessor<IMapViewportController>>().Current,
             UiThread.RunOrPost);
@@ -516,7 +521,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         _overscaleCurtainController = new OverscaleCurtainController(
             Host,
             DatasetSession,
-            _viewport,
+            _settledViewport,
             viewerSettingsService,
             UiThread.RunOrPost,
             UiThread.Post);
@@ -873,6 +878,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         _overscaleCurtainController?.Dispose();
         _overscaleCurtainController = null;
 
+        _settledViewport.Dispose();
         _viewport.Dispose();
         Host.Dispose();
     }

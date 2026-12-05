@@ -26,17 +26,13 @@ namespace EncDotNet.S100.Viewer.Services;
 /// </remarks>
 internal sealed class PresentationRevealCoordinator : IDisposable
 {
-    private static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(200);
-
-    private readonly IMapViewportSet _viewports;
+    private readonly ISettledMapViewportSet _viewports;
     private readonly IUiDispatcher _uiDispatcher;
     private readonly DatasetLoaderService _loader;
-    private readonly object _sync = new();
-    private CancellationTokenSource? _debounceCts;
     private bool _disposed;
 
     public PresentationRevealCoordinator(
-        IMapViewportSet viewports,
+        ISettledMapViewportSet viewports,
         IUiDispatcher uiDispatcher,
         DatasetLoaderService loader)
     {
@@ -56,65 +52,34 @@ internal sealed class PresentationRevealCoordinator : IDisposable
             return;
         _disposed = true;
         _viewports.ViewportsChanged -= OnViewportsChanged;
-        lock (_sync)
-        {
-            _debounceCts?.Cancel();
-            _debounceCts?.Dispose();
-            _debounceCts = null;
-        }
     }
 
     private void OnViewportsChanged(object? sender, IReadOnlyList<MapViewViewport> viewports)
     {
+        if (_disposed || viewports.Count == 0)
+            return;
+
         // Each session reveals against its own map's viewport; the first is
         // the fallback for a map not laid out yet.
-        if (viewports.Count == 0)
-            return;
         var snapshot = viewports[0].Snapshot;
-        CancellationTokenSource cts;
-        lock (_sync)
-        {
-            if (_disposed)
-                return;
-            _debounceCts?.Cancel();
-            _debounceCts?.Dispose();
-            cts = _debounceCts = new CancellationTokenSource();
-        }
 
-        _ = RevealAfterDebounceAsync(snapshot, cts.Token);
-    }
-
-    private async Task RevealAfterDebounceAsync(
-        MapViewportSnapshot snapshot,
-        CancellationToken cancellationToken)
-    {
-        try
+        // The reveal pass composes the map layer stack, so run it on the UI
+        // thread regardless of which thread published the settled viewport.
+        if (_uiDispatcher.IsOnUiThread)
         {
-            await Task.Delay(Debounce, cancellationToken).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-
-            // The reveal pass composes the map layer stack, so run it on the UI
-            // thread regardless of which thread published the viewport change.
-            if (_uiDispatcher.IsOnUiThread)
-            {
-                await _loader.RefreshRevealedAsync(snapshot).ConfigureAwait(true);
-            }
-            else
-            {
-                _uiDispatcher.Post(() => _ = RevealOnUiThreadAsync(snapshot));
-            }
+            _ = RevealOnUiThreadAsync(snapshot);
         }
-        catch (OperationCanceledException)
+        else
         {
-        }
-        catch (Exception exception)
-        {
-            Console.Error.WriteLine($"Reveal refresh failed:\n{exception}");
+            _uiDispatcher.Post(() => _ = RevealOnUiThreadAsync(snapshot));
         }
     }
 
     private async Task RevealOnUiThreadAsync(MapViewportSnapshot snapshot)
     {
+        if (_disposed)
+            return;
+
         try
         {
             await _loader.RefreshRevealedAsync(snapshot).ConfigureAwait(true);
