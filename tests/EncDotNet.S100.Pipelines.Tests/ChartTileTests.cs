@@ -86,6 +86,76 @@ public sealed class ChartTileTests
     }
 
     [Fact]
+    public void PlanMemo_ReusesPlansAcrossSmoothZoomWithinCutoffInterval_AndRebuildsOnCrossing()
+    {
+        var baseView = MakeView();
+        var baseRes = baseView.Resolution;
+        var finerCutoff = baseRes * 1.15;
+
+        var coarse = BindSource([Square(Blue, 0.5, "coarse")]);
+        var fine = BindSource([Square(Green, 0.2, "fine")]);
+        var fineCoverage = Box(baseView, 0.2);
+
+        var chart = new object();
+        var session = new ChartSession(new ChartSessionOptions
+        {
+            TileDiskCacheEnabled = false,
+            TilePredictionEnabled = false,
+            TileCrossBandPrewarmEnabled = false,
+        });
+        session.Publish(
+            chart,
+            new ChartStack(
+                1,
+                [
+                    new ChartStackEntry(coarse)
+                    {
+                        MinVisibleResolution = baseRes * 0.5,
+                        MaxVisibleResolution = baseRes * 4.0,
+                        Finer = [new FinerCoverage(fineCoverage, finerCutoff)],
+                    },
+                    new ChartStackEntry(fine)
+                    {
+                        MinVisibleResolution = baseRes * 0.5,
+                        MaxVisibleResolution = finerCutoff,
+                    },
+                ]));
+
+        // Prime at the coarsest resolution inside (baseRes * 0.5, finerCutoff) so
+        // zooming in keeps the visible slot set a subset of the primed slots.
+        var resStart = baseRes * 1.10;
+        using (var initial = RenderSettled(chart, baseView with { Resolution = resStart }))
+        {
+            Assert.Equal(Green, PixelAt(initial, ViewportDip / 2, ViewportDip / 2));
+        }
+
+        var buildsAfterPrime = S100VectorTileRenderer.PlanBuildCountForTest(chart);
+        Assert.True(buildsAfterPrime > 0);
+
+        // Smooth zoom in across 10 distinct resolutions strictly inside the same
+        // cutoff interval (and same band) must reuse every memoized slot plan.
+        for (var i = 1; i <= 10; i++)
+        {
+            var r = baseRes * (1.10 - i * 0.015);
+            Assert.True(r > baseRes * 0.5 && r < finerCutoff);
+            using (RenderFrame(chart, baseView with { Resolution = r }))
+            {
+            }
+        }
+
+        Assert.Equal(buildsAfterPrime, S100VectorTileRenderer.PlanBuildCountForTest(chart));
+
+        // Crossing above finerCutoff invalidates the interval, rebuilds plans,
+        // and drops the finer layer/clip so the centre now shows the coarse blue.
+        var resOutside = finerCutoff * 1.05;
+        using (var zoomedOut = RenderSettled(chart, baseView with { Resolution = resOutside }))
+        {
+            Assert.True(S100VectorTileRenderer.PlanBuildCountForTest(chart) > buildsAfterPrime);
+            Assert.Equal(Blue, PixelAt(zoomedOut, ViewportDip / 2, ViewportDip / 2));
+        }
+    }
+
+    [Fact]
     public void ChangedSlot_KeepsItsOldTileUntilTheNewOneLands()
     {
         var view = MakeView();
