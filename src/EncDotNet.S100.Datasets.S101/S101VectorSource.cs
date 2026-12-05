@@ -17,10 +17,10 @@ public sealed class S101VectorSource : IVectorSource, IVectorSourceWithIndex
 {
     private const byte RcnmPoint = 110;
     private const byte RcnmMultiPoint = 115;
-    private const byte RcnmCurveSegment = 120;
-    private const byte RcnmCompositeCurve = 125;
+    internal const byte RcnmCurveSegment = 120;
+    internal const byte RcnmCompositeCurve = 125;
     private const byte RcnmSurface = 130;
-    private const byte OrientationReverse = 2;
+    internal const byte OrientationReverse = 2;
     private const byte UsageExterior = 1;
 
     private const string ProductTag = "S-101";
@@ -156,6 +156,7 @@ public sealed class S101VectorSource : IVectorSource, IVectorSourceWithIndex
             var surfaceParts = geomType == GeometryType.Surface && feat.SpatialAssociations.Count > 1
                 ? ResolveSurfaceParts(feat, doc)
                 : [];
+            var strokeCurves = feat.Masks.Count > 0 ? ResolveStrokeCurves(feat, doc, geomType, coords) : null;
 
             features.Add(new Feature
             {
@@ -166,6 +167,7 @@ public sealed class S101VectorSource : IVectorSource, IVectorSourceWithIndex
                 InteriorRings = interiorRings,
                 Curves = curves,
                 SurfaceParts = surfaceParts,
+                StrokeCurves = strokeCurves,
                 Attributes = ExtractAttributes(feat, doc),
             });
         }
@@ -369,6 +371,46 @@ public sealed class S101VectorSource : IVectorSource, IVectorSourceWithIndex
         return rings ?? (IReadOnlyList<IReadOnlyList<GeoPosition>>)[];
     }
 
+    // The line work of a feature that masks some of its curves (S-101 PS
+    // §4.8.3; S-100 Part 9a §9a-11.2.1): the unmasked runs of its curves, or of
+    // its surfaces' exterior rings (the outline Coordinates draws), as views of
+    // coordinates (which those curves were resolved into, in this order). Null
+    // when no mask hides anything, so the feature strokes its geometry as usual.
+    private static IReadOnlyList<IReadOnlyList<GeoPosition>>? ResolveStrokeCurves(
+        S101FeatureRecord feature, S101Document doc, GeometryType geometryType, IReadOnlyList<GeoPosition> coordinates)
+    {
+        if (geometryType is not (GeometryType.Surface or GeometryType.Curve))
+            return null;
+        var masks = S101CurveMasks.For(feature);
+        if (masks.IsEmpty)
+            return null;
+
+        var runs = new S101StrokeRuns(doc, masks, coordinates);
+        foreach (var spa in feature.SpatialAssociations)
+        {
+            if (geometryType == GeometryType.Curve)
+            {
+                if (spa.RecordName is RcnmCurveSegment or RcnmCompositeCurve)
+                    runs.Add(spa.RecordName, spa.RecordId, spa.Orientation);
+                continue;
+            }
+
+            if (spa.RecordName != RcnmSurface || !doc.Surfaces.TryGetValue(spa.RecordId, out var surface))
+                continue;
+            runs.BeginRing();
+            foreach (var ring in surface.RingAssociations)
+            {
+                if (ring.Usage == UsageExterior)
+                    runs.Add(ring.RecordName, ring.RecordId, ring.Orientation);
+            }
+            runs.EndRing();
+        }
+
+        if (runs.Invalid)
+            return null;
+        return runs.Runs.Count > 0 ? runs.Runs : [];
+    }
+
     /// <summary>
     /// Resolves a curve by the spatial id the Lua host gives it
     /// (<c>RCNM:RCID</c>, a curve segment or composite curve) in its own
@@ -376,21 +418,30 @@ public sealed class S101VectorSource : IVectorSource, IVectorSourceWithIndex
     /// </summary>
     internal static IReadOnlyList<GeoPosition>? ResolveSpatialCurve(S101Document doc, string spatialId)
     {
-        var colon = spatialId.IndexOf(':');
-        if (colon <= 0
-            || !byte.TryParse(spatialId.AsSpan(0, colon), NumberStyles.None, CultureInfo.InvariantCulture, out var rcnm)
-            || !uint.TryParse(spatialId.AsSpan(colon + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var rcid)
-            || rcnm is not (RcnmCurveSegment or RcnmCompositeCurve))
-        {
+        if (!TryParseCurveId(spatialId, out var rcnm, out var rcid))
             return null;
-        }
 
         var coords = new List<GeoPosition>();
         ResolveCurveCoords(rcnm, rcid, orientation: 1, doc, coords);
         return coords.Count >= 2 ? coords : null;
     }
 
-    private static void ResolveCurveCoords(
+    /// <summary>
+    /// Parses a curve's spatial id as the Lua host gives it (<c>RCNM:RCID</c>,
+    /// a curve segment or composite curve).
+    /// </summary>
+    internal static bool TryParseCurveId(string spatialId, out byte rcnm, out uint rcid)
+    {
+        rcnm = 0;
+        rcid = 0;
+        var colon = spatialId.IndexOf(':');
+        return colon > 0
+            && byte.TryParse(spatialId.AsSpan(0, colon), NumberStyles.None, CultureInfo.InvariantCulture, out rcnm)
+            && uint.TryParse(spatialId.AsSpan(colon + 1), NumberStyles.None, CultureInfo.InvariantCulture, out rcid)
+            && rcnm is RcnmCurveSegment or RcnmCompositeCurve;
+    }
+
+    internal static void ResolveCurveCoords(
         byte rcnm, uint rcid, byte orientation, S101Document doc, List<GeoPosition> coords)
     {
         double cmfx = doc.StructureInfo.CoordinateMultiplicationFactorX;
@@ -431,20 +482,16 @@ public sealed class S101VectorSource : IVectorSource, IVectorSourceWithIndex
         }
         else if (rcnm == RcnmCompositeCurve && doc.CompositeCurves.TryGetValue(rcid, out var composite))
         {
-            foreach (var component in composite.CurveComponents)
+            // A reversed composite runs its components backwards, each reversed.
+            var reversed = orientation == OrientationReverse;
+            var components = composite.CurveComponents;
+            for (int i = 0; i < components.Count; i++)
             {
-                var effectiveOrientation = orientation == OrientationReverse
+                var component = components[reversed ? components.Count - 1 - i : i];
+                var effectiveOrientation = reversed
                     ? (component.Orientation == OrientationReverse ? (byte)1 : OrientationReverse)
                     : component.Orientation;
                 ResolveCurveCoords(component.RecordName, component.RecordId, effectiveOrientation, doc, coords);
-            }
-
-            if (orientation == OrientationReverse)
-            {
-                // Components were added in forward order; we need to reverse the whole composite
-                // Actually, each component was already reversed individually, so this is not needed.
-                // But the order of components should be reversed.
-                // Let's handle this more carefully:
             }
         }
     }

@@ -55,7 +55,10 @@ can take the line instructions as data instead of a scene. `LineEdges.Resolve`
 returns each run a line instruction strokes, in geographic coordinates and
 Part 9 draw order, with S-100 Part 9 line suppression already applied: a curve
 shared by several features, such as a dashed boundary between two areas, is
-handed out once, by the instruction drawn last there.
+handed out once, by the instruction drawn last there. A geometry with
+`FeatureGeometry.StrokeParts` (an S-101 feature that masks some of its curves,
+S-100 Part 9a §9a-11.2.1) is stroked along those parts only, here and in the
+scene; its fill is unchanged.
 
 ```csharp
 foreach (var edge in LineEdges.Resolve(instructions, geometryProvider))
