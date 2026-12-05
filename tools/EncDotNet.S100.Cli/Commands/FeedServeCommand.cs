@@ -20,7 +20,8 @@ namespace EncDotNet.S100.Cli.Commands;
 /// appear. Nothing is written. By default the server listens on localhost
 /// only; with <c>--host</c> set to another address a random access token is
 /// generated (unless <c>--token</c> or <c>--no-token</c> is given) and becomes
-/// part of every URL.
+/// part of every URL. The banner and request log go to standard output;
+/// problems found while indexing go to standard error.
 /// </remarks>
 internal sealed class FeedServeCommand : AsyncCommand<FeedServeCommand.Settings>
 {
@@ -78,11 +79,14 @@ internal sealed class FeedServeCommand : AsyncCommand<FeedServeCommand.Settings>
         AnsiConsole.MarkupLine($"Indexing [bold]{Markup.Escape(publisher.Path)}[/]…");
         var feed = await publisher.GetAsync(force: true).ConfigureAwait(false);
         // Files that could not be read are left out; show a few rather than flood the console.
+        // They are warnings, so they go to standard error; the banner and request log
+        // stay on standard output (#1942).
+        var output = ServeOutput.ForHttp();
         var problems = publisher.Diagnostics.Where(d => d.Severity != Collections.IndexDiagnosticSeverity.Info).ToArray();
         foreach (var diagnostic in problems.Take(MaxShownProblems))
-            AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(diagnostic.Message)}[/] [grey]{Markup.Escape(diagnostic.Path ?? string.Empty)}[/]");
+            output.Problem(diagnostic.Path is null ? diagnostic.Message : $"{diagnostic.Message} {diagnostic.Path}");
         if (problems.Length > MaxShownProblems)
-            AnsiConsole.MarkupLine(string.Create(CultureInfo.CurrentCulture, $"[yellow]…and {problems.Length - MaxShownProblems:N0} more problem(s).[/]"));
+            output.Problem(string.Create(CultureInfo.CurrentCulture, $"…and {problems.Length - MaxShownProblems:N0} more problem(s)."));
 
         await using var server = await FeedServer.StartAsync(
             publisher, address, settings.Port, token,

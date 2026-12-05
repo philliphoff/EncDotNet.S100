@@ -3048,6 +3048,12 @@ Sources you add with `--collection` are in the Library either way.
 `/healthz` answers `200 OK` without a token, so `s100 health --port 8300`
 checks the server. See [`health`](#health).
 
+Over HTTP, standard output is free, so the startup messages, the endpoint
+URLs, the token notice and the health-check URL go to standard output. Only
+warnings and errors go to standard error, so a container platform that logs
+standard error as errors, such as Azure Container Apps, shows a healthy start
+as information.
+
 ## feed serve
 
 ```text
@@ -3062,7 +3068,8 @@ computer can browse and download it. A folder is scanned recursively.
 The path is indexed in place; nothing is loaded or copied. `feed serve`
 checks it again at most every `--refresh` seconds, so datasets you add or
 change while it runs appear in the feed. Files that can't be read are reported
-at startup and left out.
+on standard error at startup and left out. The feed URLs and the request log
+go to standard output.
 
 The server has these routes:
 
