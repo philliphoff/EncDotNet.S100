@@ -224,6 +224,20 @@ public sealed class DepthBasisTextTests
     }
 
     [Fact]
+    public void An_adjusted_chart_still_redrawing_for_a_newer_water_level_says_updating()
+    {
+        // #1836: the time named is the one drawn so far.
+        var updating = Adjusted(wholeView: false) with { Updating = true };
+
+        Assert.Equal(
+            "+ water level 14:20 UTC · part of view · updating",
+            DepthBasisText.Display(updating, TimeFormat.Utc));
+        Assert.Equal("Part adjusted 14:20 UTC", DepthBasisText.Pill(updating, TimeFormat.Utc).Short);
+        Assert.True(McpTools.GetDepthBasisTool.ToDto(updating).Updating);
+        Assert.False(McpTools.GetDepthBasisTool.ToDto(Adjusted()).Updating);
+    }
+
+    [Fact]
     public void Unavailable_states_are_charted_with_a_caution()
     {
         var unavailable = NotApplied() with

@@ -136,6 +136,59 @@ public class ViewerPresentationCoordinatorTests
     }
 
     [Fact]
+    public void A_map_redraws_one_water_level_at_a_time_and_then_its_latest_request()
+    {
+        // #1836: a re-draw takes seconds, and the map's time moves meanwhile.
+        // Cancelling it for each new time meant none landed.
+        var settings = new ViewerSettings
+        {
+            SettingsFilePath = Path.Combine(
+                Path.GetTempPath(), $"settings-{Guid.NewGuid():N}.json"),
+        };
+        var settingsViewModel = new ViewerSettingsService(settings);
+        var ecdis = new EcdisDisplayState();
+        var mariner = new StubMarinerSettingsProvider();
+        var clb = new FakeAmlClbPresence();
+        var projection = new MapPresentationStateProjection(settingsViewModel, ecdis, mariner, TimeProvider.System, clb);
+        var controller = new RecordingPresentationController { HoldDepthAdjustments = true };
+        var requests = new FakeRequests();
+        var a = new MapViewId("a");
+        var b = new MapViewId("b");
+        requests.Open(a, b);
+        using var coordinator = new ViewerPresentationCoordinator(
+            settingsViewModel, ecdis, mariner, projection, controller, requests, clb);
+
+        var first = new FakeDepthAdjustment();
+        var second = new FakeDepthAdjustment();
+        var third = new FakeDepthAdjustment();
+        var other = new FakeDepthAdjustment();
+        requests.Request(a, first);
+        requests.Request(a, second);
+        requests.Request(a, third);
+        requests.Request(b, other);
+
+        // Map a draws its first request; the two after it wait. Map b isn't held up.
+        Assert.Collection(
+            controller.DepthAdjustments,
+            d => { Assert.Equal(a, d.Map); Assert.Same(first, d.Presentation.DepthAdjustment); },
+            d => { Assert.Equal(b, d.Map); Assert.Same(other, d.Presentation.DepthAdjustment); });
+
+        // It lands and is applied, then only the latest request is drawn.
+        controller.Complete(0);
+        Assert.Same(first, requests.Applied[a]);
+        Assert.Equal(3, controller.DepthAdjustments.Count);
+        Assert.Equal(a, controller.DepthAdjustments[2].Map);
+        Assert.Same(third, controller.DepthAdjustments[2].Presentation.DepthAdjustment);
+
+        controller.Complete(2);
+        Assert.Same(third, requests.Applied[a]);
+        Assert.Equal(3, controller.DepthAdjustments.Count);
+
+        controller.Complete(1);
+        Assert.Same(other, requests.Applied[b]);
+    }
+
+    [Fact]
     public void Drawing_AML_CLB_gives_the_safety_contour_a_halo_on_the_depth_layers_only()
     {
         var settings = new ViewerSettings
@@ -216,14 +269,26 @@ public class ViewerPresentationCoordinatorTests
 
         public List<(MapViewId? Map, MapPresentationState Presentation)> DepthAdjustments { get; } = [];
 
+        // When set, each depth re-draw waits for Complete(index).
+        public bool HoldDepthAdjustments { get; init; }
+
+        private readonly List<TaskCompletionSource<bool>> _held = [];
+
         public Task<bool> SetDepthAdjustmentAsync(
             MapViewId? map,
             MapPresentationState presentation,
             CancellationToken cancellationToken = default)
         {
             DepthAdjustments.Add((map, presentation));
-            return Task.FromResult(true);
+            if (!HoldDepthAdjustments)
+                return Task.FromResult(true);
+            var held = new TaskCompletionSource<bool>();
+            _held.Add(held);
+            return held.Task;
         }
+
+        // Continuations run inline, so the coordinator has moved on when this returns.
+        public void Complete(int index) => _held[index].SetResult(true);
 
         public Task SetPresentationAsync(
             MapPresentationState presentation,

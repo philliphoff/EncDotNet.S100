@@ -34,7 +34,16 @@ internal interface IWaterLevelAdjustmentState
     /// <returns>The applied state.</returns>
     ChartAdjustmentState? CurrentIn(MapViewId? map);
 
-    /// <summary>Raised when the setting, a map's applied result or the active map changes.</summary>
+    /// <summary>
+    /// Whether <paramref name="map"/> is still re-drawing its depths for its
+    /// latest water level (#1836): <see cref="CurrentIn"/> then describes an
+    /// earlier time, until the re-draw lands.
+    /// </summary>
+    /// <param name="map">The map; <see langword="null"/> for the active map.</param>
+    /// <returns><see langword="true"/> while a re-draw is outstanding.</returns>
+    bool IsUpdatingIn(MapViewId? map);
+
+    /// <summary>Raised when the setting, a map's request or applied result, or the active map changes.</summary>
     event EventHandler? Changed;
 }
 
@@ -113,6 +122,9 @@ internal sealed class NoWaterLevelAdjustment : IWaterLevelAdjustmentState
 
     /// <inheritdoc />
     public ChartAdjustmentState? CurrentIn(MapViewId? map) => null;
+
+    /// <inheritdoc />
+    public bool IsUpdatingIn(MapViewId? map) => false;
 
     /// <inheritdoc />
     public event EventHandler? Changed { add { } remove { } }

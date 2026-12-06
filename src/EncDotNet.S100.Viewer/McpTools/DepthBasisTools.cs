@@ -39,7 +39,8 @@ internal sealed record DepthBasisDto(
     [property: Description("How much of the adjusted water level is a tide prediction (tide predictions design D9): 'none', 'part' (S-104 covers the rest) or 'all'.")] string Predicted = "none",
     [property: Description("While tide predictions are in use: the stations in reach of the view, as 'Seattle 9447130', nearest the centre first.")] IReadOnlyList<string>? PredictedStations = null,
     [property: Description("True when the DEPTHS flyout offers 'Use tide predictions': they're off, no S-104 meets the view and a station is in reach.")] bool OffersPredictions = false,
-    [property: Description("True when predictions are in use and NOAA has newer data than the station list (the flyout's stale notice).")] bool PredictionsStale = false);
+    [property: Description("True when predictions are in use and NOAA has newer data than the station list (the flyout's stale notice).")] bool PredictionsStale = false,
+    [property: Description("True while the map is still re-drawing its depths for a newer water level: waterLevelStepTime is the time drawn so far, and display ends with ' · updating'.")] bool Updating = false);
 
 /// <summary>Reads the depth basis indicator (MCP <c>get_depth_basis</c>).</summary>
 internal sealed class GetDepthBasisTool
@@ -115,7 +116,8 @@ internal sealed class GetDepthBasisTool
             },
             basis.PredictedStations,
             basis.OffersPredictions,
-            basis.PredictionsStale);
+            basis.PredictionsStale,
+            basis.Updating);
     }
 
     internal static string Kind(DepthBasisKind kind) => kind switch

@@ -731,7 +731,10 @@ and safety contour on the chart are relative to:
   (see [Water level adjustment](#water-level-adjustment)). It says **· part of
   view** when the adjusted area doesn't cover every depth in view, and
   **· datum unconfirmed** when a vertical datum isn't declared and the water
-  level is applied anyway.
+  level is applied anyway. It ends with **· updating** while the map is still
+  re-drawing its depths for a newer time: the time shown is the one drawn so
+  far. A map re-draws one water level at a time; if its time moves during a
+  re-draw, it draws the latest time when that one finishes.
 - **Charted · no water level at 14:20** or **Charted · datum mismatch**:
   adjustment is on, but no water level applies in view at that time, or every
   depth source in view is on another datum. The pill has a caution icon.
