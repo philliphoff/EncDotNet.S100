@@ -171,6 +171,44 @@ public sealed class PlanRouteToolTests
         Assert.Equal(parameter, Assert.IsType<InvalidArgument>(error).Parameter);
     }
 
+    [Fact]
+    public async Task Traffic_separation_lanes_in_S101_cell_direct_the_planned_route()
+    {
+        var tool = ToolWithLanes("TrafficSeparationSchemeLanePart");
+
+        // Start/end aligned with the southbound west lane (0.017°): going north must
+        // swing east into the northbound east lane (lon >= 0.025).
+        var northbound = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(new GeoPoint(0.005, 0.017), new GeoPoint(0.045, 0.017), Vessel: Vessel),
+            TestContext.Current.CancellationToken));
+        Assert.NotNull(northbound.Check);
+        Assert.Equal(0, northbound.Check!.MustReviewAwayFromStops);
+        Assert.Contains(northbound.Waypoints, w => w.Lat > 0.010 && w.Lat < 0.040 && w.Lon >= 0.025);
+        Assert.DoesNotContain(northbound.Waypoints, w => w.Lat > 0.015 && w.Lat < 0.035 && w.Lon < 0.024);
+
+        // Start/end aligned with the northbound east lane (0.033°): going south must
+        // swing west into the southbound west lane (lon <= 0.025).
+        var southbound = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(new GeoPoint(0.045, 0.033), new GeoPoint(0.005, 0.033), Vessel: Vessel),
+            TestContext.Current.CancellationToken));
+        Assert.NotNull(southbound.Check);
+        Assert.Equal(0, southbound.Check!.MustReviewAwayFromStops);
+        Assert.Contains(southbound.Waypoints, w => w.Lat > 0.010 && w.Lat < 0.040 && w.Lon <= 0.025);
+        Assert.DoesNotContain(southbound.Waypoints, w => w.Lat > 0.015 && w.Lat < 0.035 && w.Lon > 0.026);
+    }
+
+    [Fact]
+    public async Task Recommended_traffic_lanes_in_S101_cell_direct_the_planned_route()
+    {
+        var tool = ToolWithLanes("RecommendedTrafficLanePart");
+
+        var northbound = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(new GeoPoint(0.005, 0.017), new GeoPoint(0.045, 0.017), Vessel: Vessel, Check: false),
+            TestContext.Current.CancellationToken));
+        Assert.Contains(northbound.Waypoints, w => w.Lat > 0.010 && w.Lat < 0.040 && w.Lon >= 0.025);
+        Assert.DoesNotContain(northbound.Waypoints, w => w.Lat > 0.015 && w.Lat < 0.035 && w.Lon < 0.024);
+    }
+
     private static PlanRouteResult Ok(ToolResult<PlanRouteResult> result)
     {
         Assert.True(result.TryGetValue(out var value), result.TryGetError(out var e) ? e.Message : "");
@@ -200,6 +238,33 @@ public sealed class PlanRouteToolTests
             LoadedDatasetFactory.Box(0, 0, 0.05, 0.05)));
         var sources = new RouteCheckSourceCache(new ProjNetCrsTransformFactory());
         return new PlanRouteTool(catalog, sources, new CheckRouteTool(catalog, null, sources, TimeProvider.System), writer);
+    }
+
+    private static PlanRouteTool ToolWithLanes(string laneFeatureType)
+    {
+        // Channel flanked by land on west (< 0.010) and east (> 0.040), split into
+        // a southbound west lane (180°) and a northbound east lane (0°).
+        var catalog = new FakeDatasetCatalog();
+        catalog.Add(LoadedDatasetFactory.S101(
+            "101TSS",
+            S101AreaSynth.Cell(
+            [
+                S101AreaSynth.DataCoverage(22_000, S101AreaSynth.Box(0, 0, 0.05, 0.05)),
+                new S101AreaSynth.AreaFeature("LandArea", S101AreaSynth.Box(0, 0, 0.05, 0.010), new Dictionary<string, string>()),
+                S101AreaSynth.DepthArea(10, S101AreaSynth.Box(0, 0.010, 0.05, 0.040)),
+                new S101AreaSynth.AreaFeature("LandArea", S101AreaSynth.Box(0, 0.040, 0.05, 0.050), new Dictionary<string, string>()),
+                new S101AreaSynth.AreaFeature(
+                    laneFeatureType,
+                    S101AreaSynth.Box(0.010, 0.010, 0.040, 0.025),
+                    new Dictionary<string, string> { ["orientationValue"] = "180" }),
+                new S101AreaSynth.AreaFeature(
+                    laneFeatureType,
+                    S101AreaSynth.Box(0.010, 0.025, 0.040, 0.040),
+                    new Dictionary<string, string> { ["orientationValue"] = "0" }),
+            ]),
+            LoadedDatasetFactory.Box(0, 0, 0.05, 0.05)));
+        var sources = new RouteCheckSourceCache(new ProjNetCrsTransformFactory());
+        return new PlanRouteTool(catalog, sources, new CheckRouteTool(catalog, null, sources, TimeProvider.System), null);
     }
 
     private sealed class FakeWriter : IPassageRouteWriter

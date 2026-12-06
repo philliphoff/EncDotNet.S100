@@ -673,7 +673,12 @@ consecutive legs share tiles, and finer when a narrow channel closes). Within
 Set `SafetyHeightMeters` (air draft plus required air gap) to block overhead
 bridge spans whose charted vertical clearance is at or below it.
 `PreferredAreas` and `PreferredLines` (such as fairways and recommended
-tracks) cost less. The result is the `RoutePlan`, or a `RoutePlanFailure`
+tracks) cost less. `DirectedLanes` (`RouteDirectedLane`: a surface and its
+`OrientationDegrees`) respects one-way traffic separation and recommended
+traffic lanes (COLREGs Rule 10): steps against traffic are forbidden outside
+the berth radius, near-perpendicular crossings are allowed, aligned steps are
+mildly preferred, and line-of-sight simplification preserves lane flow around
+bends. The result is the `RoutePlan`, or a `RoutePlanFailure`
 saying which stop or leg failed. A plan isn't checked: run it through
 `RouteChecker`.
 

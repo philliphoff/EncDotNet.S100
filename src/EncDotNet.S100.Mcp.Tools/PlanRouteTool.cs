@@ -144,7 +144,7 @@ public sealed class PlanRouteTool
         "A suggestion from the charted depths (S-102, else the finest S-101/S-57 cell) with no water level applied, kept to water at least " +
         "minimumDepthMeters deep away from the stops. Check it, look at it on the chart, and plan it yourself before using it. Not for navigation.";
 
-    private static readonly ConditionalWeakTable<S101Dataset, PreferredFeatures> Preferred = new();
+    private static readonly ConditionalWeakTable<S101Dataset, ChartRoutingFeatures> RoutingFeatures = new();
 
     private readonly IDatasetCatalog _catalog;
     private readonly RouteCheckSourceCache _sources;
@@ -191,7 +191,7 @@ public sealed class PlanRouteTool
 
         var datasets = _catalog.Datasets;
         var sources = _sources.Get(datasets);
-        var (areas, lines) = PreferredWater(datasets, request.Prefer ?? [], positions);
+        var (areas, lines, directedLanes) = ChartWater(datasets, request.Prefer ?? [], positions);
         var limits = request.Limits ?? new PlanRouteLimits();
         var planRequest = new RoutePlanRequest(positions, minimum)
         {
@@ -204,6 +204,7 @@ public sealed class PlanRouteTool
             CellMeters = limits.CellMeters,
             PreferredAreas = areas,
             PreferredLines = lines,
+            DirectedLanes = directedLanes,
         };
 
         var planned = await Task.Run(() => RoutePlanner.Plan(sources, planRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
@@ -350,17 +351,16 @@ public sealed class PlanRouteTool
             _ => null,
         };
 
-    // The preferred areas and lines of the loaded S-101 (and translated S-57) cells round the stops.
-    private static (IReadOnlyList<SurfacePart> Areas, IReadOnlyList<IReadOnlyList<GeoPosition>> Lines) PreferredWater(
+    // The preferred areas/lines and directed traffic lanes of the loaded S-101 (and translated S-57) cells round the stops.
+    private static (
+        IReadOnlyList<SurfacePart> Areas,
+        IReadOnlyList<IReadOnlyList<GeoPosition>> Lines,
+        IReadOnlyList<RouteDirectedLane> DirectedLanes) ChartWater(
         IReadOnlyList<LoadedDataset> datasets,
         IReadOnlyList<string> prefer,
         IReadOnlyList<GeoPosition> stops)
     {
         var types = prefer.Select(PreferredType).OfType<string>().ToHashSet(StringComparer.Ordinal);
-        if (types.Count == 0)
-        {
-            return ([], []);
-        }
 
         // The stops' box, padded as far as the planner may look.
         var pad = 0.5;
@@ -371,6 +371,7 @@ public sealed class PlanRouteTool
             stops.Max(p => p.Longitude) + pad);
         var areas = new List<SurfacePart>();
         var lines = new List<IReadOnlyList<GeoPosition>>();
+        var directedLanes = new List<RouteDirectedLane>();
         foreach (var dataset in datasets)
         {
             if (dataset.Data is not S101DatasetData s101 || !Overlaps(dataset.Bounds, box))
@@ -378,18 +379,23 @@ public sealed class PlanRouteTool
                 continue;
             }
 
-            var features = Preferred.GetValue(s101.Dataset, d => new PreferredFeatures(d));
-            foreach (var (type, surfaces, curves) in features.Items)
+            var features = RoutingFeatures.GetValue(s101.Dataset, d => new ChartRoutingFeatures(d));
+            if (types.Count > 0)
             {
-                if (types.Contains(type))
+                foreach (var (type, surfaces, curves) in features.Preferred)
                 {
-                    areas.AddRange(surfaces);
-                    lines.AddRange(curves);
+                    if (types.Contains(type))
+                    {
+                        areas.AddRange(surfaces);
+                        lines.AddRange(curves);
+                    }
                 }
             }
+
+            directedLanes.AddRange(features.DirectedLanes);
         }
 
-        return (areas, lines);
+        return (areas, lines, directedLanes);
     }
 
     private static bool Overlaps(BoundingBox a, BoundingBox b) =>
@@ -504,25 +510,75 @@ public sealed class PlanRouteTool
 
     private static double Nm(double meters) => Math.Round(meters / 1852, 2);
 
-    // A cell's Fairway, DredgedArea and RecommendedTrack geometry, read once.
-    private sealed class PreferredFeatures(S101Dataset dataset)
+    // A cell's Fairway, DredgedArea, RecommendedTrack and directed traffic lane geometry, read once.
+    // S-101 Ed 2.0.0/2.1.0 TrafficSeparationSchemeLanePart (S-57 TSSLPT) and
+    // RecommendedTrafficLanePart (S-57 RCTLPT) carry traffic flow in orientationValue (S-57 ORIENT).
+    private sealed class ChartRoutingFeatures(S101Dataset dataset)
     {
-        private readonly Lazy<List<(string Type, IReadOnlyList<SurfacePart> Surfaces, IReadOnlyList<IReadOnlyList<GeoPosition>> Curves)>> _items = new(() =>
+        private readonly Lazy<(
+            List<(string Type, IReadOnlyList<SurfacePart> Surfaces, IReadOnlyList<IReadOnlyList<GeoPosition>> Curves)> Preferred,
+            List<RouteDirectedLane> DirectedLanes)> _items = new(() =>
         {
-            var items = new List<(string, IReadOnlyList<SurfacePart>, IReadOnlyList<IReadOnlyList<GeoPosition>>)>();
+            var preferred = new List<(string, IReadOnlyList<SurfacePart>, IReadOnlyList<IReadOnlyList<GeoPosition>>)>();
+            var lanes = new List<RouteDirectedLane>();
             foreach (var feature in new S101VectorSource(dataset).GetFeatures())
             {
-                if (feature.FeatureType is not ("Fairway" or "DredgedArea" or "RecommendedTrack") || feature is not IS100Feature s100)
+                if (feature is not IS100Feature s100)
                 {
                     continue;
                 }
 
-                items.Add((feature.FeatureType, s100.Surfaces, s100.Curves));
+                if (feature.FeatureType is "Fairway" or "DredgedArea" or "RecommendedTrack")
+                {
+                    preferred.Add((feature.FeatureType, s100.Surfaces, s100.Curves));
+                }
+                else if (feature.FeatureType is "TrafficSeparationSchemeLanePart" or "RecommendedTrafficLanePart" or "TSSLPT" or "RCTLPT"
+                    && TryReadOrientation(feature.Attributes, out var orientation))
+                {
+                    foreach (var surface in s100.Surfaces)
+                    {
+                        lanes.Add(new RouteDirectedLane(surface, orientation));
+                    }
+                }
             }
 
-            return items;
+            return (preferred, lanes);
         });
 
-        public List<(string Type, IReadOnlyList<SurfacePart> Surfaces, IReadOnlyList<IReadOnlyList<GeoPosition>> Curves)> Items => _items.Value;
+        public List<(string Type, IReadOnlyList<SurfacePart> Surfaces, IReadOnlyList<IReadOnlyList<GeoPosition>> Curves)> Preferred => _items.Value.Preferred;
+
+        public List<RouteDirectedLane> DirectedLanes => _items.Value.DirectedLanes;
+
+        private static bool TryReadOrientation(IReadOnlyDictionary<string, object?> attributes, out double degrees)
+        {
+            if ((attributes.TryGetValue("orientationValue", out var raw) || attributes.TryGetValue("ORIENT", out raw))
+                && raw is not null)
+            {
+                switch (raw)
+                {
+                    case double d when double.IsFinite(d):
+                        degrees = d;
+                        return true;
+                    case float f when float.IsFinite(f):
+                        degrees = f;
+                        return true;
+                    case string s when double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) && double.IsFinite(parsed):
+                        degrees = parsed;
+                        return true;
+                    case IConvertible c:
+                        var converted = c.ToDouble(CultureInfo.InvariantCulture);
+                        if (double.IsFinite(converted))
+                        {
+                            degrees = converted;
+                            return true;
+                        }
+
+                        break;
+                }
+            }
+
+            degrees = 0;
+            return false;
+        }
     }
 }
