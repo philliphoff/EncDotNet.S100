@@ -1092,6 +1092,42 @@ public sealed class MapsuiDatasetLayerSessionTests
     }
 
     [Fact]
+    public async Task EffectiveCompilationScale_FallsBackFromCatalogueToTheCell()
+    {
+        // Issue #694: S-57 catalogues carry no compilation scale and a loose
+        // cell has none at all, so overscale is measured against the cell's own
+        // scale: S-57 DSPM CSCL, or the S-101 DataCoverage.maximumDisplayScale.
+        using var map = new Map();
+        using var owner = new DatasetProcessorOwner();
+        using var session = CreateSession(map, owner);
+        var s57Id = new MapDatasetId("s57");
+        var s101Id = new MapDatasetId("s101");
+        var cataloguedId = new MapDatasetId("catalogued");
+        Assert.True(owner.TryRegister(s57Id, new StubProcessor(s57Id.Value) { CellCompilationScale = 22_000 }));
+        Assert.True(owner.TryRegister(s101Id, new StubProcessor(s101Id.Value) { CellMaximumDisplayScale = 12_000 }));
+        Assert.True(owner.TryRegister(
+            cataloguedId,
+            new StubProcessor(cataloguedId.Value) { CellMaximumDisplayScale = 12_000 }));
+        session.SetDataset(Dataset(s57Id));
+        session.SetDataset(Dataset(s101Id));
+        session.SetDataset(Dataset(cataloguedId), maximumDisplayScale: 8_000);
+
+        // The cell's own scale is known only once it has rendered.
+        Assert.Null(session.GetDataset(s57Id)!.EffectiveCompilationScale);
+
+        foreach (var id in new[] { s57Id, s101Id, cataloguedId })
+            await session.RenderAsync(id, MapPresentationState.Default, TestContext.Current.CancellationToken);
+
+        var s57 = session.GetDataset(s57Id)!;
+        Assert.Null(s57.MaximumDisplayScale);
+        Assert.Equal(22_000, s57.EffectiveCompilationScale);
+        Assert.Equal(12_000, session.GetDataset(s101Id)!.EffectiveCompilationScale);
+        var catalogued = session.GetDataset(cataloguedId)!;
+        Assert.Equal(8_000, catalogued.MaximumDisplayScale);
+        Assert.Equal(8_000, catalogued.EffectiveCompilationScale);
+    }
+
+    [Fact]
     public void A_timed_dataset_carries_its_issue_time()
     {
         using var map = new Map();
