@@ -119,7 +119,7 @@ public static class NavigableSnap
 
             // The radius, plus the clearance so a cell at the edge sees what's round it.
             var half = radius + request.ClearanceMeters + (2 * cell);
-            var grid = NavigabilityGrid.Build(
+            var grid = NavigabilityGrid.BuildTiled(
                 sources,
                 new NavigabilityGridRequest(Box(position, half), cell, request.MinimumDepthMeters, request.HazardDepthMeters),
                 cancellationToken);

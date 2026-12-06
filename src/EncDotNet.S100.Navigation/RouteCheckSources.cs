@@ -23,6 +23,8 @@ namespace EncDotNet.S100.Navigation;
 /// </remarks>
 public sealed class RouteCheckSources
 {
+    private NavigabilityTileCache? _tileCache;
+
     /// <summary>A bundle with no sources.</summary>
     public static RouteCheckSources Empty { get; } = new();
 
@@ -75,6 +77,18 @@ public sealed class RouteCheckSources
     /// <c>null</c> when there are none.
     /// </summary>
     public IRouteCurrentSource? Currents { get; init; }
+
+    internal NavigabilityTileCache TileCache =>
+        Volatile.Read(ref _tileCache) ?? CreateTileCache();
+
+    internal void SetTileCache(NavigabilityTileCache cache) =>
+        Volatile.Write(ref _tileCache, cache);
+
+    private NavigabilityTileCache CreateTileCache()
+    {
+        var created = new NavigabilityTileCache();
+        return Interlocked.CompareExchange(ref _tileCache, created, null) ?? created;
+    }
 }
 
 /// <summary>

@@ -664,12 +664,20 @@ depth: each stop moved to navigable water as `NavigableSnap` moves a point
 least-cost way through the grid's navigable cells, costing distance and
 closeness to anything that isn't navigable, and cut to few waypoints by line
 of sight. Round each stop it searches 5 m cells; in between, 20 m cells
-(coarser on a long leg, finer when a narrow channel closes). Within
+(coarser on a long leg, snapped up to power-of-two tiers from 5 m so
+consecutive legs share tiles, and finer when a narrow channel closes). Within
 `BerthRadiusMeters` of a stop, water down to `BerthDepthMeters` is allowed.
 `PreferredAreas` and `PreferredLines` (such as fairways and recommended
 tracks) cost less. The result is the `RoutePlan`, or a `RoutePlanFailure`
 saying which stop or leg failed. A plan isn't checked: run it through
 `RouteChecker`.
+
+`RouteCheckSources` keeps a thread-safe, LRU-bounded (64 MB) cache of
+depth-independent water-mask and charted-depth tiles (and per-depth hazard
+overlays) shared across `NavigableSnap` and `RoutePlanner` calls on the same
+sources bundle, so repeated plans, overlapping legs, and depth changes reuse
+rasterized tiles; `RoutePlanner.Plan` also builds each stop's 5 m approach
+once and reuses it across adjacent legs.
 
 ```csharp
 var result = RoutePlanner.Plan(sources, new RoutePlanRequest(

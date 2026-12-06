@@ -405,22 +405,7 @@ public sealed class NavigabilityGrid
     /// <exception cref="ArgumentException">The request is out of range: no cell size, no box, or more than <see cref="NavigabilityGridRequest.MaxCells"/> cells.</exception>
     public static NavigabilityGrid Build(RouteCheckSources sources, NavigabilityGridRequest request, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(sources);
-        ArgumentNullException.ThrowIfNull(request);
-        if (!(request.CellMeters > 0) || !double.IsFinite(request.CellMeters))
-        {
-            throw new ArgumentException("The cell size must be a positive number of metres.", nameof(request));
-        }
-
-        if (!(request.Extent.NorthLatitude > request.Extent.SouthLatitude))
-        {
-            throw new ArgumentException("The box's north latitude must be greater than its south latitude.", nameof(request));
-        }
-
-        if (request.CellCount() > NavigabilityGridRequest.MaxCells)
-        {
-            throw new ArgumentException($"The grid would have more than {NavigabilityGridRequest.MaxCells} cells.", nameof(request));
-        }
+        ValidateRequest(sources, request);
 
         var (rows, columns) = request.Size();
         var (latStep, lonStep, _) = request.Steps();
@@ -482,21 +467,366 @@ public sealed class NavigabilityGrid
         var classes = new NavigabilityCellClass[count];
         for (var i = 0; i < count; i++)
         {
-            classes[i] = water[i] switch
-            {
-                WaterMaskClass.Uncharted => NavigabilityCellClass.Uncharted,
-                WaterMaskClass.Land => NavigabilityCellClass.Land,
-                _ when hazards[i] => NavigabilityCellClass.Hazard,
-                _ when float.IsNaN(depths[i]) => NavigabilityCellClass.NoDepth,
-                _ when depths[i] < minimum => NavigabilityCellClass.Shoal,
-                _ => NavigabilityCellClass.Navigable,
-            };
+            classes[i] = ClassifyCell(water[i], hazards[i], depths[i], minimum);
         }
 
         return new NavigabilityGrid(request, centres, classes, depths, hazards, [.. hazardDatasets]);
     }
 
+    /// <summary>
+    /// Builds a grid snapped outward to the shared geographic tile lattice on
+    /// <see cref="RouteCheckSources.TileCache"/>, reusing cached depth-independent
+    /// water/depth base tiles and per-depth hazard tiles across calls.
+    /// </summary>
+    internal static NavigabilityGrid BuildTiled(RouteCheckSources sources, NavigabilityGridRequest request, CancellationToken cancellationToken = default)
+    {
+        ValidateRequest(sources, request);
+
+        var lonSpan = request.Extent.EastLongitude - request.Extent.WestLongitude;
+        if (lonSpan < 0)
+        {
+            lonSpan += 360.0;
+        }
+
+        if (lonSpan >= 180.0 || !NavigabilityTileCache.TileLattice.TryCreate(request.Extent, request.CellMeters, out var lattice))
+        {
+            return Build(sources, request, cancellationToken);
+        }
+
+        var rowStart = (long)Math.Floor(request.Extent.SouthLatitude / lattice.LatStep);
+        var rowEnd = Math.Max(rowStart + 1, (long)Math.Ceiling(request.Extent.NorthLatitude / lattice.LatStep));
+        var westOffset = Wrap(request.Extent.WestLongitude) + 180.0;
+        var colStart = (long)Math.Floor(westOffset / lattice.LonStep);
+        var colEnd = Math.Max(colStart + 1, (long)Math.Ceiling((westOffset + lonSpan) / lattice.LonStep));
+        var rowsLong = rowEnd - rowStart;
+        var colsLong = colEnd - colStart;
+        if (rowsLong > int.MaxValue || colsLong > int.MaxValue || rowsLong * colsLong > NavigabilityGridRequest.MaxCells)
+        {
+            return Build(sources, request, cancellationToken);
+        }
+
+        var rows = (int)rowsLong;
+        var columns = (int)colsLong;
+        var count = rows * columns;
+        var centres = new WaterMaskGrid(
+            (rowStart + 0.5) * lattice.LatStep,
+            Wrap(-180.0 + ((colStart + 0.5) * lattice.LonStep)),
+            lattice.LatStep,
+            lattice.LonStep,
+            rows,
+            columns);
+
+        // Fast path when no source is configured (e.g. RouteCheckSources.Empty):
+        // avoid polluting any cache instance.
+        if (sources.WaterMask is null && sources.Depth is null && (!request.IncludeHazards || sources.Charts is null))
+        {
+            var emptyClasses = new NavigabilityCellClass[count];
+            var emptyDepths = new float[count];
+            Array.Fill(emptyDepths, float.NaN);
+            return new NavigabilityGrid(request, centres, emptyClasses, emptyDepths, new bool[count], []);
+        }
+
+        var cache = sources.TileCache;
+        var water = new byte[count];
+        var depths = new float[count];
+        var hazards = new bool[count];
+        var hazardDatasets = new SortedSet<string>(StringComparer.Ordinal);
+
+        const int tileSize = NavigabilityTileCache.TileSize;
+        var tileRowStart = NavigabilityTileCache.FloorDiv(rowStart, tileSize);
+        var tileRowEnd = NavigabilityTileCache.FloorDiv(rowEnd - 1, tileSize);
+        var tileColStart = NavigabilityTileCache.FloorDiv(colStart, tileSize);
+        var tileColEnd = NavigabilityTileCache.FloorDiv(colEnd - 1, tileSize);
+
+        var includeHazards = request.IncludeHazards && sources.Charts is not null;
+        var effectiveHazardDepth = request.HazardDepthMeters ?? request.MinimumDepthMeters;
+        var minDepthBits = NavigabilityTileCache.DoubleBits(request.MinimumDepthMeters);
+        var hazardDepthBits = NavigabilityTileCache.DoubleBits(effectiveHazardDepth);
+
+        for (var tileRow = tileRowStart; tileRow <= tileRowEnd; tileRow++)
+        {
+            var globalRowMin = Math.Max(rowStart, tileRow * tileSize);
+            var globalRowMax = Math.Min(rowEnd - 1, ((tileRow + 1) * tileSize) - 1);
+            var localRowStart = (int)(globalRowMin - (tileRow * tileSize));
+            var copyRows = (int)(globalRowMax - globalRowMin + 1);
+            var destRowStart = (int)(globalRowMin - rowStart);
+
+            for (var rawTileCol = tileColStart; rawTileCol <= tileColEnd; rawTileCol++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var globalColMin = Math.Max(colStart, rawTileCol * tileSize);
+                var globalColMax = Math.Min(colEnd - 1, ((rawTileCol + 1) * tileSize) - 1);
+                var localColStart = (int)(globalColMin - (rawTileCol * tileSize));
+                var copyCols = (int)(globalColMax - globalColMin + 1);
+                var destColStart = (int)(globalColMin - colStart);
+
+                var wrappedTileCol = NavigabilityTileCache.FloorMod(rawTileCol, lattice.TotalTilesLon);
+                var key = new NavigabilityTileCache.TileKey(lattice.CellMetersBits, lattice.LatBand, tileRow, wrappedTileCol);
+                var capturedTileRow = tileRow;
+                var capturedTileCol = wrappedTileCol;
+                var baseTile = cache.GetOrAddBaseTile(key, () => BuildBaseTile(sources, lattice, capturedTileRow, capturedTileCol));
+
+                for (var r = 0; r < copyRows; r++)
+                {
+                    var srcOffset = ((localRowStart + r) * tileSize) + localColStart;
+                    var dstOffset = ((destRowStart + r) * columns) + destColStart;
+                    baseTile.Water.AsSpan(srcOffset, copyCols).CopyTo(water.AsSpan(dstOffset, copyCols));
+                    baseTile.LeastDepths.AsSpan(srcOffset, copyCols).CopyTo(depths.AsSpan(dstOffset, copyCols));
+                }
+
+                if (includeHazards && sources.Charts is { } charts)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var hazardKey = new NavigabilityTileCache.HazardTileKey(key, minDepthBits, hazardDepthBits);
+                    var hazardTile = cache.GetOrAddHazardTile(
+                        hazardKey,
+                        () => BuildHazardTile(charts, lattice, capturedTileRow, capturedTileCol, request.MinimumDepthMeters, effectiveHazardDepth));
+
+                    var localRowEnd = localRowStart + copyRows - 1;
+                    var localColEnd = localColStart + copyCols - 1;
+                    foreach (var entry in hazardTile.Entries)
+                    {
+                        var anyInSlice = false;
+                        foreach (var idx in entry.Cells)
+                        {
+                            var lr = idx / tileSize;
+                            var lc = idx % tileSize;
+                            if (lr >= localRowStart && lr <= localRowEnd && lc >= localColStart && lc <= localColEnd)
+                            {
+                                var dstRow = destRowStart + (lr - localRowStart);
+                                var dstCol = destColStart + (lc - localColStart);
+                                hazards[(dstRow * columns) + dstCol] = true;
+                                anyInSlice = true;
+                            }
+                        }
+
+                        if (anyInSlice)
+                        {
+                            hazardDatasets.Add(entry.DatasetId);
+                        }
+                    }
+                }
+            }
+        }
+
+        var minimum = request.MinimumDepthMeters;
+        var classes = new NavigabilityCellClass[count];
+        for (var i = 0; i < count; i++)
+        {
+            classes[i] = ClassifyCell((WaterMaskClass)water[i], hazards[i], depths[i], minimum);
+        }
+
+        return new NavigabilityGrid(request, centres, classes, depths, hazards, [.. hazardDatasets]);
+    }
+
+    private static void ValidateRequest(RouteCheckSources sources, NavigabilityGridRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(sources);
+        ArgumentNullException.ThrowIfNull(request);
+        if (!(request.CellMeters > 0) || !double.IsFinite(request.CellMeters))
+        {
+            throw new ArgumentException("The cell size must be a positive number of metres.", nameof(request));
+        }
+
+        if (!(request.Extent.NorthLatitude > request.Extent.SouthLatitude))
+        {
+            throw new ArgumentException("The box's north latitude must be greater than its south latitude.", nameof(request));
+        }
+
+        if (request.CellCount() > NavigabilityGridRequest.MaxCells)
+        {
+            throw new ArgumentException($"The grid would have more than {NavigabilityGridRequest.MaxCells} cells.", nameof(request));
+        }
+    }
+
+    private static NavigabilityCellClass ClassifyCell(WaterMaskClass water, bool hazard, float depth, double minimum) =>
+        water switch
+        {
+            WaterMaskClass.Uncharted => NavigabilityCellClass.Uncharted,
+            WaterMaskClass.Land => NavigabilityCellClass.Land,
+            _ when hazard => NavigabilityCellClass.Hazard,
+            _ when float.IsNaN(depth) => NavigabilityCellClass.NoDepth,
+            _ when depth < minimum => NavigabilityCellClass.Shoal,
+            _ => NavigabilityCellClass.Navigable,
+        };
+
+    private static NavigabilityTileCache.BaseTile BuildBaseTile(
+        RouteCheckSources sources,
+        NavigabilityTileCache.TileLattice lattice,
+        long tileRow,
+        long tileCol)
+    {
+        const int size = NavigabilityTileCache.TileSize;
+        const int count = NavigabilityTileCache.TileCells;
+        var centres = lattice.CentresFor(tileRow, tileCol);
+
+        var waterBytes = new byte[count];
+        if (sources.WaterMask is { } mask)
+        {
+            var water = new WaterMaskClass[count];
+            mask.Classify(centres, water);
+            for (var i = 0; i < count; i++)
+            {
+                waterBytes[i] = (byte)water[i];
+            }
+        }
+        else
+        {
+            Array.Fill(waterBytes, (byte)WaterMaskClass.Uncharted);
+        }
+
+        var depths = new float[count];
+        Array.Fill(depths, float.NaN);
+        if (sources.Depth is { } depthSource)
+        {
+            depthSource.Sample(centres, depths);
+            if (lattice.IsAntimeridianEastTile(tileCol))
+            {
+                // Avoid corners.East == 180° wrapping to -180° inside depth sources:
+                // sample columns 0..size-1 in [tileWest, 180 - lonStep] and the east
+                // edge separately just west of +180°.
+                var mainCorners = new WaterMaskGrid(
+                    lattice.TileSouth(tileRow),
+                    lattice.TileWest(tileCol),
+                    lattice.LatStep,
+                    lattice.LonStep,
+                    size + 1,
+                    size);
+                var mainCornerDepths = new float[mainCorners.Count];
+                depthSource.Sample(mainCorners, mainCornerDepths);
+
+                var eastCorners = new WaterMaskGrid(
+                    lattice.TileSouth(tileRow),
+                    180.0 - 1e-9,
+                    lattice.LatStep,
+                    lattice.LonStep,
+                    size + 1,
+                    1);
+                var eastCornerDepths = new float[eastCorners.Count];
+                depthSource.Sample(eastCorners, eastCornerDepths);
+
+                for (var row = 0; row < size; row++)
+                {
+                    for (var col = 0; col < size; col++)
+                    {
+                        var i = (row * size) + col;
+                        var sw = mainCornerDepths[(row * size) + col];
+                        var nw = mainCornerDepths[((row + 1) * size) + col];
+                        var se = col + 1 < size ? mainCornerDepths[(row * size) + col + 1] : eastCornerDepths[row];
+                        var ne = col + 1 < size ? mainCornerDepths[((row + 1) * size) + col + 1] : eastCornerDepths[row + 1];
+                        var least = depths[i];
+                        least = Shoaler(least, sw);
+                        least = Shoaler(least, se);
+                        least = Shoaler(least, nw);
+                        least = Shoaler(least, ne);
+                        depths[i] = least;
+                    }
+                }
+            }
+            else
+            {
+                var corners = lattice.CornersFor(tileRow, tileCol);
+                var cornerDepths = new float[corners.Count];
+                depthSource.Sample(corners, cornerDepths);
+                const int stride = size + 1;
+                for (var row = 0; row < size; row++)
+                {
+                    for (var col = 0; col < size; col++)
+                    {
+                        var i = (row * size) + col;
+                        var c = (row * stride) + col;
+                        var least = depths[i];
+                        least = Shoaler(least, cornerDepths[c]);
+                        least = Shoaler(least, cornerDepths[c + 1]);
+                        least = Shoaler(least, cornerDepths[c + stride]);
+                        least = Shoaler(least, cornerDepths[c + stride + 1]);
+                        depths[i] = least;
+                    }
+                }
+            }
+        }
+
+        return new NavigabilityTileCache.BaseTile(waterBytes, depths);
+    }
+
+    private static NavigabilityTileCache.HazardTile BuildHazardTile(
+        IRouteChartSource charts,
+        NavigabilityTileCache.TileLattice lattice,
+        long tileRow,
+        long tileCol,
+        double minimumDepthMeters,
+        double hazardDepthMeters)
+    {
+        var bounds = lattice.BoundsFor(tileRow, tileCol);
+        var centres = lattice.CentresFor(tileRow, tileCol);
+        var ring = new[]
+        {
+            new GeoPosition(bounds.SouthLatitude, bounds.WestLongitude),
+            new GeoPosition(bounds.SouthLatitude, bounds.EastLongitude),
+            new GeoPosition(bounds.NorthLatitude, bounds.EastLongitude),
+            new GeoPosition(bounds.NorthLatitude, bounds.WestLongitude),
+            new GeoPosition(bounds.SouthLatitude, bounds.WestLongitude),
+        };
+        var cells = charts.CellsNear(bounds);
+        var features = charts.FeaturesInCorridor(ring, bounds, new RouteChartQuery(minimumDepthMeters, minimumDepthMeters));
+        Dictionary<string, HashSet<ushort>>? byDataset = null;
+        foreach (var feature in features)
+        {
+            if (!IsBlockingFeature(feature, hazardDepthMeters))
+            {
+                continue;
+            }
+
+            HashSet<ushort>? markedCells = null;
+            MarkFeature(feature, cells, centres, index =>
+            {
+                if (markedCells is null)
+                {
+                    byDataset ??= new Dictionary<string, HashSet<ushort>>(StringComparer.Ordinal);
+                    if (!byDataset.TryGetValue(feature.Cell.DatasetId, out markedCells))
+                    {
+                        markedCells = [];
+                        byDataset[feature.Cell.DatasetId] = markedCells;
+                    }
+                }
+
+                markedCells.Add((ushort)index);
+            });
+        }
+
+        if (byDataset is null || byDataset.Count == 0)
+        {
+            return NavigabilityTileCache.HazardTile.Empty;
+        }
+
+        var entries = new NavigabilityTileCache.HazardDatasetEntry[byDataset.Count];
+        var k = 0;
+        foreach (var (datasetId, set) in byDataset)
+        {
+            entries[k++] = new NavigabilityTileCache.HazardDatasetEntry(datasetId, [.. set]);
+        }
+
+        return new NavigabilityTileCache.HazardTile(entries);
+    }
+
     private static float Shoaler(float a, float b) => float.IsNaN(a) ? b : float.IsNaN(b) ? a : Math.Min(a, b);
+
+    private static bool IsBlockingFeature(RouteChartFeature feature, double threshold)
+    {
+        // Dangers at or shallower than the hazard depth, and what stands
+        // in the water and raises the SafetyContour alert as the chart
+        // check sees it (breakwaters, piers, pontoons, hulks: #1560), so
+        // a way through the grid doesn't cut a structure check_route flags.
+        var danger = feature.Kind == RouteChartFeatureKind.Danger && !(feature.DepthMeters is { } depth && depth > threshold);
+        // So does a structure the hazards check flags on the track, such
+        // as a pile or platform (NavHazard; not an aid or a bridge).
+        var structure = feature.Kind == RouteChartFeatureKind.Alerted
+            && (feature.Alerts.Any(a => a.Alert == RouteFindingAlert.SafetyContour)
+                || (feature.Alerts.Any(a => a.Alert == RouteFindingAlert.NavHazard)
+                    && RouteHazardClasses.Of(feature.FeatureType) == RouteHazardClass.Structure));
+        return danger || structure;
+    }
 
     // Marks the cells a danger shallower than the hazard depth (or of unknown
     // depth) touches. Only dangers from the finest cells charting their
@@ -525,50 +855,50 @@ public sealed class NavigabilityGrid
         foreach (var feature in features)
         {
             cancellationToken.ThrowIfCancellationRequested();
-
-            // Dangers at or shallower than the hazard depth, and what stands
-            // in the water and raises the SafetyContour alert as the chart
-            // check sees it (breakwaters, piers, pontoons, hulks: #1560), so
-            // a way through the grid doesn't cut a structure check_route flags.
-            var danger = feature.Kind == RouteChartFeatureKind.Danger && !(feature.DepthMeters is { } depth && depth > threshold);
-            // So does a structure the hazards check flags on the track, such
-            // as a pile or platform (NavHazard; not an aid or a bridge).
-            var structure = feature.Kind == RouteChartFeatureKind.Alerted
-                && (feature.Alerts.Any(a => a.Alert == RouteFindingAlert.SafetyContour)
-                    || (feature.Alerts.Any(a => a.Alert == RouteFindingAlert.NavHazard)
-                        && RouteHazardClasses.Of(feature.FeatureType) == RouteHazardClass.Structure));
-            if (!danger && !structure)
+            if (!IsBlockingFeature(feature, threshold))
             {
                 continue;
             }
 
             var marked = false;
-            foreach (var position in Positions(feature, centres))
+            MarkFeature(feature, cells, centres, index =>
             {
-                if (!IsFinestAt(feature.Cell, cells, position))
-                {
-                    continue;
-                }
-
-                var row = (int)Math.Floor(((position.Latitude - centres.South) / centres.LatitudeStep) + 0.5);
-                var dLon = (((position.Longitude - centres.West) + 540) % 360) - 180;
-                var col = (int)Math.Floor((dLon / centres.LongitudeStep) + 0.5);
-                if (row >= 0 && col >= 0 && row < centres.Rows && col < centres.Columns)
-                {
-                    hazards[(row * centres.Columns) + col] = true;
-                    marked = true;
-                }
-            }
-
-            foreach (var surface in feature.Surfaces)
-            {
-                MarkSurface(feature, surface, cells, centres, hazards, ref marked);
-            }
+                hazards[index] = true;
+                marked = true;
+            });
 
             if (marked)
             {
                 datasets.Add(feature.Cell.DatasetId);
             }
+        }
+    }
+
+    private static void MarkFeature(
+        RouteChartFeature feature,
+        IReadOnlyList<RouteChartCell> cells,
+        WaterMaskGrid centres,
+        Action<int> mark)
+    {
+        foreach (var position in Positions(feature, centres))
+        {
+            if (!IsFinestAt(feature.Cell, cells, position))
+            {
+                continue;
+            }
+
+            var row = (int)Math.Floor(((position.Latitude - centres.South) / centres.LatitudeStep) + 0.5);
+            var dLon = (((position.Longitude - centres.West) + 540) % 360) - 180;
+            var col = (int)Math.Floor((dLon / centres.LongitudeStep) + 0.5);
+            if (row >= 0 && col >= 0 && row < centres.Rows && col < centres.Columns)
+            {
+                mark((row * centres.Columns) + col);
+            }
+        }
+
+        foreach (var surface in feature.Surfaces)
+        {
+            MarkSurface(feature, surface, cells, centres, mark);
         }
     }
 
@@ -627,8 +957,7 @@ public sealed class NavigabilityGrid
         SurfacePart surface,
         IReadOnlyList<RouteChartCell> cells,
         WaterMaskGrid centres,
-        bool[] hazards,
-        ref bool marked)
+        Action<int> mark)
     {
         var ring = surface.ExteriorRing;
         if (ring.Count < 3)
@@ -657,8 +986,7 @@ public sealed class NavigabilityGrid
                 var centre = centres.PositionAt(row, col);
                 if (PlanarGeometry.Contains([surface], centre) && IsFinestAt(feature.Cell, cells, centre))
                 {
-                    hazards[(row * centres.Columns) + col] = true;
-                    marked = true;
+                    mark((row * centres.Columns) + col);
                 }
             }
         }
@@ -679,7 +1007,7 @@ public sealed class NavigabilityGrid
         return true;
     }
 
-    private static double Wrap(double lon) => ((lon + 540) % 360) - 180;
+    private static double Wrap(double lon) => (((lon % 360) + 540) % 360) - 180;
 
     private int Index(int row, int column)
     {
