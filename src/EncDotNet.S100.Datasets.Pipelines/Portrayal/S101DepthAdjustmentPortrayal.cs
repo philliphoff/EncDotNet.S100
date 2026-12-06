@@ -142,7 +142,7 @@ internal static class S101DepthAdjustmentPortrayal
             var ids = heights.Keys.Select(k => k.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 .Concat(soundings.Select(s => s.ToString(System.Globalization.CultureInfo.InvariantCulture)))
                 .ToList();
-            adjusted = session.Portray(ids);
+            adjusted = session.Portray(ids, cancellationToken);
         }
 
         var replaced = new HashSet<long>(heights.Keys.Select(k => (long)k).Concat(soundings));

@@ -8114,6 +8114,9 @@
   <data name="Status_DepthBasis_DatumUnconfirmedSuffix" xml:space="preserve">
     <value> · datum unconfirmed</value>
   </data>
+  <data name="Status_DepthBasis_UpdatingSuffix" xml:space="preserve">
+    <value> · updating</value>
+  </data>
   <data name="Status_DepthBasis_NoWaterLevelAtFormat" xml:space="preserve">
     <value>Charted · no water level at {0}</value>
   </data>
