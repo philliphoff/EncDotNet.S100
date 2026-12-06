@@ -13,6 +13,39 @@ namespace EncDotNet.S100.Navigation;
 /// <param name="OrientationDegrees">The traffic flow direction in degrees clockwise from true north (S-101 <c>orientationValue</c>).</param>
 public sealed record RouteDirectedLane(SurfacePart Surface, double OrientationDegrees);
 
+/// <summary>
+/// Regulated areas and navigational warnings that <see cref="RoutePlanner"/>
+/// penalises so the route steers around them where a navigable detour exists.
+/// </summary>
+[Flags]
+public enum RoutePlanAvoidance
+{
+    /// <summary>
+    /// No additional soft avoidance; in-force S-101 entry-prohibited areas,
+    /// areas to be avoided and traffic separation zones are still blocked
+    /// unless turned off in <see cref="RoutePlanRequest.AreaKindsOff"/>.
+    /// </summary>
+    None = 0,
+
+    /// <summary>Active S-124 navigational warning surfaces and curves (on by default).</summary>
+    Warnings = 1,
+
+    /// <summary>S-101 caution areas (<see cref="RouteAreaKind.CautionArea"/>).</summary>
+    CautionAreas = 2,
+
+    /// <summary>
+    /// Other S-101 restricted, military practice, offshore production, seaplane
+    /// landing and marine farm areas that aren't already hard-blocked.
+    /// </summary>
+    RestrictedAreas = 4,
+
+    /// <summary>S-101 anchorage and mooring areas (<see cref="RouteAreaKind.AnchorageArea"/>).</summary>
+    Anchorages = 8,
+
+    /// <summary>S-122 marine protected and restricted areas (<see cref="RouteAreaProduct.S122"/>).</summary>
+    ProtectedAreas = 16,
+}
+
 /// <summary>What a <see cref="RoutePlanner"/> plans.</summary>
 /// <param name="Stops">The stops in order: the departure, any via points, and the arrival. At least two.</param>
 /// <param name="MinimumDepthMeters">The least charted depth the route keeps to away from the stops: the larger of the draft (plus margin) and the safety contour.</param>
@@ -50,8 +83,9 @@ public sealed record RoutePlanRequest(IReadOnlyList<GeoPosition> Stops, double M
 
     /// <summary>
     /// Within this distance of a stop, shallower water down to
-    /// <see cref="BerthDepthMeters"/> is allowed and the clearance isn't
-    /// required, so a route can reach a berth or anchorage; in metres.
+    /// <see cref="BerthDepthMeters"/> is allowed, clearance isn't required,
+    /// and blocked regulated areas are downgraded to a high penalty so a route
+    /// can reach a berth or anchorage; in metres.
     /// </summary>
     public double BerthRadiusMeters { get; init; } = DefaultBerthRadiusMeters;
 
@@ -81,6 +115,31 @@ public sealed record RoutePlanRequest(IReadOnlyList<GeoPosition> Stops, double M
     /// S-101 <c>TrafficSeparationSchemeLanePart</c> and <c>RecommendedTrafficLanePart</c>.
     /// </summary>
     public IReadOnlyList<RouteDirectedLane> DirectedLanes { get; init; } = [];
+
+    /// <summary>
+    /// The time at which regulated areas' date ranges and seasons and S-124
+    /// navigational warnings' validity and cancellations are judged;
+    /// <c>null</c> uses <see cref="DateTimeOffset.UtcNow"/>.
+    /// </summary>
+    public DateTimeOffset? At { get; init; }
+
+    /// <summary>
+    /// The kinds of prohibited area and area with special conditions to ignore
+    /// (<see cref="RouteAreaKinds"/>; S-164 UserSelectionProhibited Areas),
+    /// matching <see cref="RouteCheckSettings.AreaKindsOff"/>. Empty by
+    /// default: every kind is on.
+    /// </summary>
+    public IReadOnlyCollection<int> AreaKindsOff { get; init; } = [];
+
+    /// <summary>
+    /// Regulated areas and active S-124 navigational warnings to penalise so
+    /// the route detours around them where a navigable way exists. Defaults to
+    /// <see cref="RoutePlanAvoidance.Warnings"/>. In-force S-101
+    /// entry-prohibited areas, areas to be avoided and traffic separation zones
+    /// are always blocked away from the stops unless turned off in
+    /// <see cref="AreaKindsOff"/>.
+    /// </summary>
+    public RoutePlanAvoidance Avoid { get; init; } = RoutePlanAvoidance.Warnings;
 }
 
 /// <summary>A stop of a <see cref="RoutePlan"/>: where it was asked for and where the route goes.</summary>
@@ -148,9 +207,10 @@ public sealed record RoutePlanResult(RoutePlan? Plan, RoutePlanFailure? Failure)
 
 /// <summary>
 /// Suggests a route through a list of stops (#1560): a least-cost way through
-/// the navigable cells of a <see cref="NavigabilityGrid"/>, costing distance
-/// and closeness to anything that isn't navigable, then cut to few waypoints
-/// by line of sight.
+/// the navigable cells of a <see cref="NavigabilityGrid"/>, avoiding in-force
+/// prohibited areas, areas to be avoided, traffic separation zones and active
+/// S-124 navigational warnings (#1964), costing distance and closeness to
+/// anything that isn't navigable, then cut to few waypoints by line of sight.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -159,18 +219,34 @@ public sealed record RoutePlanResult(RoutePlan? Plan, RoutePlanFailure? Failure)
 /// leg is then searched on its own grid over the two stops' box, padded so
 /// the way can go round an island, and padded further when it can't.
 /// Within <see cref="RoutePlanRequest.BerthRadiusMeters"/> of a stop, water
-/// down to the berth depth is passable and the clearance isn't required.
+/// down to the berth depth is passable, clearance isn't required, and blocked
+/// regulated areas are downgraded to a high penalty so the stop remains
+/// reachable.
+/// </para>
+/// <para>
+/// When <see cref="RouteCheckSources.Areas"/> is present, in-force S-101
+/// entry-prohibited areas (<c>restriction</c> 7), areas to be avoided
+/// (<c>restriction</c> 14) and traffic separation zones block their cells away
+/// from the stops, respecting <see cref="RoutePlanRequest.AreaKindsOff"/>,
+/// polygon holes and S-101 finest-cell precedence (<see cref="CellScaleRanking"/>).
+/// Active S-124 warning surfaces and curves from
+/// <see cref="RouteCheckSources.Warnings"/> are heavily penalised by default
+/// (<see cref="RoutePlanAvoidance.Warnings"/>) so routes detour around them
+/// wherever a navigable way exists without stranding a stop inside a broad
+/// advisory; other area kinds can be softly avoided through
+/// <see cref="RoutePlanRequest.Avoid"/>.
 /// </para>
 /// <para>
 /// The search (A*, eight neighbours, no cutting a blocked corner) costs each
 /// step its length, more within <see cref="RoutePlanRequest.ComfortMeters"/>
-/// of the nearest cell that isn't navigable, and less in a preferred area.
-/// In <see cref="RoutePlanRequest.DirectedLanes"/>, steps opposing the lane's
-/// flow are forbidden (outside the berth radius), near-perpendicular crossings
-/// are allowed (COLREGs Rule 10(c)), and aligned steps receive a mild
-/// preference discount. The waypoints keep only the turns a straight line
-/// can't skip: a shortcut must stay in passable cells, respect directed lane
-/// flow, and keep at least the room of the way it replaces.
+/// of the nearest cell that isn't navigable, more inside penalised areas or
+/// warnings, and less in a preferred area. In
+/// <see cref="RoutePlanRequest.DirectedLanes"/>, steps opposing the lane's flow
+/// are forbidden (outside the berth radius), near-perpendicular crossings are
+/// allowed (COLREGs Rule 10(c)), and aligned steps receive a mild preference
+/// discount. The waypoints keep only the turns a straight line can't skip: a
+/// shortcut must stay in passable cells, respect directed lane flow, keep at
+/// least the room of the way it replaces, and not enter higher-penalty cells.
 /// </para>
 /// <para>
 /// The grid is the chart check's reading of the charts, so a planned route
@@ -197,12 +273,21 @@ public static class RoutePlanner
     private const double LaneAlignedCostFactor = 0.85;
     private const double LaneCrossingCostFactor = 1.15;
 
+    // Cost multipliers for soft-avoided areas, active S-124 warnings (with a
+    // soft margin wider than the 50 m default route-check corridor), and
+    // hard-blocked areas downgraded inside a stop's berth radius.
+    private const float SoftAvoidPenalty = 10f;
+    private const float WarningBufferPenalty = 4f;
+    private const double WarningBufferMeters = 60;
+    private const float WarningPenalty = 50f;
+    private const float BerthBlockedPenalty = 100f;
+
     // How many shortcuts in a row may fail before the simplifier stops looking further along.
     private const int LookAhead = 256;
 
     /// <summary>Plans a route through the stops.</summary>
-    /// <param name="sources">The route-check sources: water mask, charted depth and charts.</param>
-    /// <param name="request">The stops, depths and preferences.</param>
+    /// <param name="sources">The route-check sources: water mask, charted depth, charts, regulated areas and warnings.</param>
+    /// <param name="request">The stops, depths, timing and preferences.</param>
     /// <param name="cancellationToken">Cancels the planning.</param>
     /// <returns>The plan, or why there's none.</returns>
     /// <exception cref="ArgumentException">Fewer than two stops, or a value out of range.</exception>
@@ -214,6 +299,7 @@ public static class RoutePlanner
 
         var berthDepth = Math.Min(request.BerthDepthMeters ?? request.MinimumDepthMeters, request.MinimumDepthMeters);
         var hazardDepth = request.HazardDepthMeters ?? request.MinimumDepthMeters;
+        var at = request.At ?? DateTimeOffset.UtcNow;
 
         var stops = new List<RoutePlanStop>(request.Stops.Count);
         for (var i = 0; i < request.Stops.Count; i++)
@@ -255,7 +341,7 @@ public static class RoutePlanner
             var key = (stop, reverse && hasDirectedLanes);
             if (!approaches.TryGetValue(key, out var built))
             {
-                built = BuildApproach(sources, request, stop, stopPositions, berthDepth, hazardDepth, fineCell, approachHalf, key.Item2, cancellationToken);
+                built = BuildApproach(sources, request, stop, stopPositions, berthDepth, hazardDepth, fineCell, approachHalf, key.Item2, at, cancellationToken);
                 approaches[key] = built;
             }
 
@@ -266,7 +352,7 @@ public static class RoutePlanner
         for (var i = 0; i + 1 < stops.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (PlanLeg(sources, request, stops[i], stops[i + 1], berthDepth, hazardDepth, fineCell, approachHalf, GetApproach, cancellationToken) is not { } leg)
+            if (PlanLeg(sources, request, stops[i], stops[i + 1], berthDepth, hazardDepth, fineCell, approachHalf, GetApproach, at, cancellationToken) is not { } leg)
             {
                 return Fail(new RoutePlanFailure(
                     "no_navigable_way",
@@ -343,7 +429,6 @@ public static class RoutePlanner
         }
     }
 
-
     // The cell size round a stop, where berths and marina entrances are.
     private const double ApproachCellMeters = 5;
 
@@ -384,31 +469,37 @@ public static class RoutePlanner
         double fineCell,
         double approach,
         Func<GeoPosition, bool, Approach?> getApproach,
+        DateTimeOffset at,
         CancellationToken cancellationToken)
     {
         GeoPosition a = from.Position, b = to.Position;
         GeoPosition[] ends = [a, b];
         var length = PassageGeodesy.GreatCircleDistanceMeters(a, b);
 
+        RoutePlanLeg? fallback = null;
         var single = new NavigabilityGridRequest(Pad(a, b, approach), fineCell, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters);
         if (single.CellCount() <= SingleGridCells)
         {
-            var field = new Field(NavigabilityGrid.BuildTiled(sources, single, cancellationToken), request, ends, berthDepth);
+            var field = new Field(NavigabilityGrid.BuildTiled(sources, single, cancellationToken), sources, request, ends, berthDepth, at, cancellationToken);
             if (field.CellOf(a) is { } s && field.CellOf(b) is { } t
                 && field.Search([(s, 0)], i => i == t ? 0 : double.PositiveInfinity, t, cancellationToken) is { } path)
             {
-                return Leg(from, to, field.Points(field.Simplify(path), a, b), [(field, path)]);
-            }
+                var leg = Leg(from, to, field.Points(field.Simplify(path), a, b), [(field, path)]);
+                if (!field.EntersPenaltyAwayFromBerth(path))
+                {
+                    return leg;
+                }
 
-            if (length < approach)
-            {
-                return null;
+                // A short grid may have cut through a warning or avoided area
+                // whose detour lies outside the approach box; keep it as a
+                // fallback and see whether a wider box goes cleanly round.
+                fallback = leg;
             }
         }
 
         if (getApproach(a, false) is not { } fineA || getApproach(b, true) is not { } fineB)
         {
-            return null;
+            return fallback;
         }
 
         // First the usual cells over a box with room to round an island; then,
@@ -439,7 +530,7 @@ public static class RoutePlanner
                 continue;
             }
 
-            var coarse = new Field(NavigabilityGrid.BuildTiled(sources, gridRequest with { CellMeters = cell }, cancellationToken), request, ends, berthDepth);
+            var coarse = new Field(NavigabilityGrid.BuildTiled(sources, gridRequest with { CellMeters = cell }, cancellationToken), sources, request, ends, berthDepth, at, cancellationToken);
 
             // The coarse cells the fine grids reach from (and to) the stops, at the fine cost.
             var seeds = fineA.Reached(coarse);
@@ -455,6 +546,11 @@ public static class RoutePlanner
                 continue;
             }
 
+            if (fallback is not null && coarse.EntersPenaltyAwayFromBerth(middle))
+            {
+                return fallback;
+            }
+
             var outbound = fineA.PathTo(coarse.Centre(middle[0]));
             var inbound = fineB.PathTo(coarse.Centre(middle[^1]));
             inbound.Reverse();
@@ -467,7 +563,7 @@ public static class RoutePlanner
             return Leg(from, to, Smooth(points, fields), fields);
         }
 
-        return null;
+        return fallback;
     }
 
     // The fine grid round a stop, flooded from (or, when reverse is true, toward) it.
@@ -481,13 +577,14 @@ public static class RoutePlanner
         double cell,
         double half,
         bool reverse,
+        DateTimeOffset at,
         CancellationToken cancellationToken)
     {
         var grid = NavigabilityGrid.BuildTiled(
             sources,
             new NavigabilityGridRequest(NavigableSnap.Box(stop, half), cell, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters),
             cancellationToken);
-        var field = new Field(grid, request, stops, berthDepth);
+        var field = new Field(grid, sources, request, stops, berthDepth, at, cancellationToken);
         if (field.CellOf(stop) is not { } start)
         {
             return null;
@@ -510,7 +607,7 @@ public static class RoutePlanner
                 if (field.CellOf(result[k - 1]) is { } p && field.CellOf(result[k + 1]) is { } q)
                 {
                     held = true;
-                    clear &= field.Visible(p, q, field.LeastRoom(path));
+                    clear &= field.Visible(p, q, field.LeastRoom(path), Math.Min(field.Penalty(p), field.Penalty(q)));
                 }
             }
 
@@ -581,6 +678,13 @@ public static class RoutePlanner
 
     private static double Wrap(double longitude) => ((longitude + 540) % 360) - 180;
 
+    private enum AreaAction
+    {
+        None,
+        SoftAvoid,
+        HardBlock,
+    }
+
     // A fine grid round a stop, with every cell's cost from the stop.
     private sealed class Approach(Field field, double[] cost, int[] parent, GeoPosition stop, double half)
     {
@@ -644,8 +748,16 @@ public static class RoutePlanner
         private float[]? _laneEast;
         private float[]? _laneNorth;
         private readonly bool _anyLane;
+        private float[]? _penalty;
 
-        public Field(NavigabilityGrid grid, RoutePlanRequest request, IReadOnlyList<GeoPosition> stops, double berthDepth)
+        public Field(
+            NavigabilityGrid grid,
+            RouteCheckSources sources,
+            RoutePlanRequest request,
+            IReadOnlyList<GeoPosition> stops,
+            double berthDepth,
+            DateTimeOffset at,
+            CancellationToken cancellationToken)
         {
             _grid = grid;
             _request = request;
@@ -687,6 +799,9 @@ public static class RoutePlanner
                 }
             }
 
+            ApplyAreas(sources.Areas, at, cancellationToken);
+            ApplyWarnings(sources.Warnings, at, cancellationToken);
+
             // A stop's own cell is always passable: the stop was moved to water at the berth depth on a finer grid.
             foreach (var s in stopCells)
             {
@@ -709,7 +824,27 @@ public static class RoutePlanner
 
         public double Clearance(int i) => _clearance[i];
 
+        public float Penalty(int i) => _penalty is null ? 1f : _penalty[i];
+
         public double? Depth(int i) => _grid.LeastDepthAt(i / _cols, i % _cols);
+
+        public bool EntersPenaltyAwayFromBerth(List<int> path)
+        {
+            if (_penalty is null)
+            {
+                return false;
+            }
+
+            foreach (var i in path)
+            {
+                if (!_berth[i] && _penalty[i] > 1f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         public IEnumerable<int> Around(int centre, int span)
         {
@@ -843,7 +978,8 @@ public static class RoutePlanner
                     }
 
                     var close = _berth[j] ? 0 : Math.Max(0, 1 - (_clearance[j] / _comfort));
-                    var next = cost[i] + (w * (1 + (ClosePenalty * close)) * (_preferred[j] ? _request.PreferredCostFactor : 1) * laneFactor);
+                    var factor = (_penalty is null ? 1.0 : _penalty[j]) * (_preferred[j] ? _request.PreferredCostFactor : 1) * laneFactor;
+                    var next = cost[i] + (w * (1 + (ClosePenalty * close)) * factor);
                     if (next < cost[j])
                     {
                         cost[j] = next;
@@ -870,11 +1006,19 @@ public static class RoutePlanner
             {
                 var best = i + 1;
                 var least = Room(path[i]);
+                var startPenalty = Penalty(path[i]);
+                var leastPenalty = startPenalty;
                 var fails = 0;
                 for (var j = i + 1; j < path.Count && fails < LookAhead; j++)
                 {
                     least = Math.Min(least, Room(path[j]));
-                    if (Visible(path[i], path[j], least))
+                    leastPenalty = Math.Min(leastPenalty, Penalty(path[j]));
+                    if (startPenalty > leastPenalty)
+                    {
+                        break;
+                    }
+
+                    if (Visible(path[i], path[j], least, leastPenalty))
                     {
                         best = j;
                         fails = 0;
@@ -923,9 +1067,10 @@ public static class RoutePlanner
         private float Room(int i) => _berth[i] ? float.MaxValue : Math.Min(_clearance[i], (float)(_comfort / 2));
 
         // Whether a straight line between two cells stays in passable cells
-        // with at least the given room (berth cells excepted), doesn't leave
+        // with at least the given room (berth cells excepted), doesn't enter
+        // cells with a higher penalty than maxPenalty, doesn't leave
         // preferred water it starts or ends in, and respects directed lanes.
-        public bool Visible(int a, int b, float room)
+        public bool Visible(int a, int b, float room, float maxPenalty)
         {
             int ar = a / _cols, ac = a % _cols, br = b / _cols, bc = b % _cols;
             var n = (int)Math.Ceiling(Math.Max(Math.Abs(br - ar), Math.Abs(bc - ac)) * 3.0);
@@ -948,13 +1093,17 @@ public static class RoutePlanner
                 keepLane = HasLane(laneEast, laneNorth, a) && HasLane(laneEast, laneNorth, b);
             }
 
+            var penalty = _penalty;
             for (var k = 0; k <= n; k++)
             {
                 var t = n == 0 ? 0 : (double)k / n;
                 var r = (int)Math.Round(ar + ((br - ar) * t));
                 var c = (int)Math.Round(ac + ((bc - ac) * t));
                 var i = (r * _cols) + c;
-                if (!_passable[i] || (!_berth[i] && _clearance[i] < room) || (keepPreferred && !_preferred[i] && !_berth[i]))
+                if (!_passable[i]
+                    || (!_berth[i] && _clearance[i] < room)
+                    || (penalty is not null && penalty[i] > maxPenalty)
+                    || (keepPreferred && !_preferred[i] && !_berth[i]))
                 {
                     return false;
                 }
@@ -978,6 +1127,431 @@ public static class RoutePlanner
             }
 
             return true;
+        }
+
+        private void ApplyAreas(IRouteAreaSource? source, DateTimeOffset at, CancellationToken cancellationToken)
+        {
+            if (source is null)
+            {
+                return;
+            }
+
+            var raw = source.AreasNear(_grid.Request.Extent);
+            if (raw.Count == 0)
+            {
+                return;
+            }
+
+            var kindsOff = _request.AreaKindsOff is { Count: > 0 } off ? new HashSet<int>(off) : null;
+            var kept = new List<(RouteArea Area, AreaAction Action)>();
+            var anyCell = false;
+            foreach (var area in raw)
+            {
+                if (area.Surfaces.Count == 0)
+                {
+                    continue;
+                }
+
+                if (kindsOff is not null && EffectiveAreaKind(area) is { } areaKind && kindsOff.Contains(areaKind))
+                {
+                    continue;
+                }
+
+                var action = ClassifyArea(area, _request.Avoid);
+                if (action == AreaAction.None || !AreaCheck.InForceOver(area, at, at))
+                {
+                    continue;
+                }
+
+                kept.Add((area, action));
+                anyCell |= area.Cell is not null;
+            }
+
+            if (kept.Count == 0)
+            {
+                return;
+            }
+
+            List<RouteChartCell>? allCells = null;
+            if (anyCell)
+            {
+                var near = source.CellsNear(_grid.Request.Extent);
+                allCells = new List<RouteChartCell>(near);
+                var known = new HashSet<RouteChartCell>(near, ReferenceEqualityComparer.Instance);
+                foreach (var (area, _) in kept)
+                {
+                    if (area.Cell is { } cell && known.Add(cell))
+                    {
+                        allCells.Add(cell);
+                    }
+                }
+            }
+
+            foreach (var (area, action) in kept)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                RouteChartCell[]? finerCells = area.Cell is { } areaCell && allCells is not null
+                    ? [.. allCells.Where(other => !ReferenceEquals(other, areaCell) && CellScaleRanking.IsFiner(other.Rank, areaCell.Rank))]
+                    : null;
+
+                foreach (var surface in area.Surfaces)
+                {
+                    if (surface.ExteriorRing.Count < 3)
+                    {
+                        continue;
+                    }
+
+                    MarkSurfaceInterior(surface, area.Cell, finerCells, action, null);
+                    WalkClipped(surface.ExteriorRing, closed: true, (row, col) =>
+                    {
+                        if (!IsSuperseded(area.Cell, finerCells, _grid.Centres.PositionAt(row, col)))
+                        {
+                            ApplyAreaCell((row * _cols) + col, action);
+                        }
+                    });
+                }
+            }
+        }
+
+        private void ApplyWarnings(IRouteWarningSource? source, DateTimeOffset at, CancellationToken cancellationToken)
+        {
+            if (source is null || !_request.Avoid.HasFlag(RoutePlanAvoidance.Warnings))
+            {
+                return;
+            }
+
+            var raw = source.WarningsNear(_grid.Request.Extent);
+            if (raw.Count == 0)
+            {
+                return;
+            }
+
+            Queue<(int Cell, int Dist)>? warningSeeds = null;
+            foreach (var warning in raw)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (WarningCheck.StatusOver(warning.Info, source.Set, at, at).Status != RouteWarningStatus.InForce)
+                {
+                    continue;
+                }
+
+                foreach (var shape in warning.Shapes)
+                {
+                    if (shape.ExteriorRing.Count >= 3)
+                    {
+                        var surface = new SurfacePart(shape.ExteriorRing, shape.InteriorRings);
+                        MarkSurfaceInterior(surface, null, null, AreaAction.None, WarningPenalty);
+                        warningSeeds ??= new Queue<(int, int)>();
+                        WalkClipped(surface.ExteriorRing, closed: true, (row, col) =>
+                        {
+                            var idx = (row * _cols) + col;
+                            SetPenalty(idx, WarningPenalty);
+                            warningSeeds.Enqueue((idx, 0));
+                        });
+                    }
+
+                    foreach (var curve in shape.Curves)
+                    {
+                        if (curve.Count < 2)
+                        {
+                            continue;
+                        }
+
+                        warningSeeds ??= new Queue<(int, int)>();
+                        WalkClipped(curve, closed: false, (row, col) =>
+                        {
+                            for (var dr = -1; dr <= 1; dr++)
+                            {
+                                for (var dc = -1; dc <= 1; dc++)
+                                {
+                                    int nr = row + dr, nc = col + dc;
+                                    if (nr >= 0 && nc >= 0 && nr < _rows && nc < _cols)
+                                    {
+                                        var idx = (nr * _cols) + nc;
+                                        SetPenalty(idx, WarningPenalty);
+                                        warningSeeds.Enqueue((idx, 0));
+                                    }
+                                }
+                            }
+                        });
+                    }
+                }
+            }
+
+            if (warningSeeds is { Count: > 0 })
+            {
+                SpreadWarningBuffer(warningSeeds);
+            }
+        }
+
+        // Soft buffer outside active warning boundaries so routes stay clear of
+        // the route check's default 50 m corridor wherever open water allows.
+        private void SpreadWarningBuffer(Queue<(int Cell, int Dist)> seeds)
+        {
+            var maxSteps = Math.Clamp((int)Math.Ceiling(WarningBufferMeters / _grid.CellMeters), 1, 12);
+            var visited = new HashSet<int>();
+            ReadOnlySpan<(int Dr, int Dc)> dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+            while (seeds.TryDequeue(out var item))
+            {
+                var (cell, dist) = item;
+                if (dist >= maxSteps)
+                {
+                    continue;
+                }
+
+                int r = cell / _cols, c = cell % _cols;
+                foreach (var (dr, dc) in dirs)
+                {
+                    int nr = r + dr, nc = c + dc;
+                    if (nr < 0 || nc < 0 || nr >= _rows || nc >= _cols)
+                    {
+                        continue;
+                    }
+
+                    var next = (nr * _cols) + nc;
+                    if (Penalty(next) >= WarningPenalty || !visited.Add(next))
+                    {
+                        continue;
+                    }
+
+                    SetPenalty(next, WarningBufferPenalty);
+                    if (dist + 1 < maxSteps)
+                    {
+                        seeds.Enqueue((next, dist + 1));
+                    }
+                }
+            }
+        }
+
+        private void ApplyAreaCell(int index, AreaAction action)
+        {
+            if (action == AreaAction.HardBlock)
+            {
+                if (_berth[index])
+                {
+                    SetPenalty(index, BerthBlockedPenalty);
+                }
+                else
+                {
+                    _passable[index] = false;
+                }
+            }
+            else if (action == AreaAction.SoftAvoid)
+            {
+                SetPenalty(index, SoftAvoidPenalty);
+            }
+        }
+
+        private void SetPenalty(int index, float value)
+        {
+            if (_penalty is null)
+            {
+                _penalty = new float[_rows * _cols];
+                Array.Fill(_penalty, 1f);
+            }
+
+            if (value > _penalty[index])
+            {
+                _penalty[index] = value;
+            }
+        }
+
+        private void MarkSurfaceInterior(
+            SurfacePart surface,
+            RouteChartCell? cell,
+            RouteChartCell[]? finerCells,
+            AreaAction action,
+            float? fixedPenalty)
+        {
+            var ring = surface.ExteriorRing;
+            var centres = _grid.Centres;
+            double south = double.MaxValue, north = double.MinValue, west = double.MaxValue, east = double.MinValue;
+            foreach (var p in ring)
+            {
+                south = Math.Min(south, p.Latitude);
+                north = Math.Max(north, p.Latitude);
+                var lon = centres.West + ((((p.Longitude - centres.West) + 540) % 360) - 180);
+                west = Math.Min(west, lon);
+                east = Math.Max(east, lon);
+            }
+
+            var r0 = Math.Max(0, (int)Math.Ceiling(((south - centres.South) / centres.LatitudeStep) - 1e-9));
+            var r1 = Math.Min(_rows - 1, (int)Math.Floor(((north - centres.South) / centres.LatitudeStep) + 1e-9));
+            var c0 = Math.Max(0, (int)Math.Ceiling(((west - centres.West) / centres.LongitudeStep) - 1e-9));
+            var c1 = Math.Min(_cols - 1, (int)Math.Floor(((east - centres.West) / centres.LongitudeStep) + 1e-9));
+            for (var r = r0; r <= r1; r++)
+            {
+                for (var c = c0; c <= c1; c++)
+                {
+                    var centre = centres.PositionAt(r, c);
+                    if (!PlanarGeometry.Contains([surface], centre) || IsSuperseded(cell, finerCells, centre))
+                    {
+                        continue;
+                    }
+
+                    var index = (r * _cols) + c;
+                    if (fixedPenalty is { } penalty)
+                    {
+                        SetPenalty(index, penalty);
+                    }
+                    else
+                    {
+                        ApplyAreaCell(index, action);
+                    }
+                }
+            }
+        }
+
+        // Walks each segment of a ring or curve clipped to the grid's bounds,
+        // visiting every cell it passes through at a third of a cell step.
+        private void WalkClipped(IReadOnlyList<GeoPosition> line, bool closed, Action<int, int> visit)
+        {
+            var centres = _grid.Centres;
+            var minLat = centres.South - centres.LatitudeStep;
+            var maxLat = centres.South + (_rows * centres.LatitudeStep);
+            var minLon = -centres.LongitudeStep;
+            var maxLon = _cols * centres.LongitudeStep;
+            var latStep3 = centres.LatitudeStep / 3;
+            var lonStep3 = centres.LongitudeStep / 3;
+            int lastRow = -1, lastCol = -1;
+
+            var segments = closed && line.Count >= 3 && !line[0].Equals(line[^1]) ? line.Count : line.Count - 1;
+            for (var k = 0; k < segments; k++)
+            {
+                var a = line[k];
+                var b = line[(k + 1) % line.Count];
+                var aLon = (((a.Longitude - centres.West) + 540) % 360) - 180;
+                var dLon = (((b.Longitude - a.Longitude) + 540) % 360) - 180;
+                var dLat = b.Latitude - a.Latitude;
+
+                var t0 = 0.0;
+                var t1 = 1.0;
+                if (!ClipAxis(a.Latitude, dLat, minLat, maxLat, ref t0, ref t1)
+                    || !ClipAxis(aLon, dLon, minLon, maxLon, ref t0, ref t1))
+                {
+                    continue;
+                }
+
+                var span = t1 - t0;
+                var n = Math.Max(1, (int)Math.Ceiling(Math.Max(Math.Abs(dLat) * span / latStep3, Math.Abs(dLon) * span / lonStep3)));
+                for (var s = 0; s <= n; s++)
+                {
+                    var t = t0 + (span * s / n);
+                    var lat = a.Latitude + (dLat * t);
+                    var lon = aLon + (dLon * t);
+                    var row = (int)Math.Floor(((lat - centres.South) / centres.LatitudeStep) + 0.5);
+                    var col = (int)Math.Floor((lon / centres.LongitudeStep) + 0.5);
+                    if (row >= 0 && col >= 0 && row < _rows && col < _cols && (row != lastRow || col != lastCol))
+                    {
+                        lastRow = row;
+                        lastCol = col;
+                        visit(row, col);
+                    }
+                }
+            }
+        }
+
+        private static bool ClipAxis(double origin, double delta, double min, double max, ref double t0, ref double t1)
+        {
+            if (delta == 0)
+            {
+                return origin >= min && origin <= max;
+            }
+
+            var ta = (min - origin) / delta;
+            var tb = (max - origin) / delta;
+            if (ta > tb)
+            {
+                (ta, tb) = (tb, ta);
+            }
+
+            t0 = Math.Max(t0, ta);
+            t1 = Math.Min(t1, tb);
+            return t0 <= t1;
+        }
+
+        private static bool IsSuperseded(RouteChartCell? cell, RouteChartCell[]? finerCells, GeoPosition position)
+        {
+            if (cell is null || finerCells is null || finerCells.Length == 0)
+            {
+                return false;
+            }
+
+            foreach (var finer in finerCells)
+            {
+                if (finer.Covers(position))
+                {
+                    return cell.Covers(position);
+                }
+            }
+
+            return false;
+        }
+
+        private static AreaAction ClassifyArea(RouteArea area, RoutePlanAvoidance avoid)
+        {
+            // S-101 MustReview areas (#1127, #1964): entry prohibited (7),
+            // area to be avoided (14), and traffic separation zones.
+            if (area.Product == RouteAreaProduct.S101
+                && (area.Restrictions.Contains(7)
+                    || area.Restrictions.Contains(14)
+                    || area.Kind == RouteAreaKind.SeparationZone
+                    || area.AreaKind is RouteAreaKinds.TrafficSeparationZone or RouteAreaKinds.AreaToBeAvoided))
+            {
+                return AreaAction.HardBlock;
+            }
+
+            if (area.Product == RouteAreaProduct.S122 || area.Kind == RouteAreaKind.MarineProtectedArea)
+            {
+                return avoid.HasFlag(RoutePlanAvoidance.ProtectedAreas) ? AreaAction.SoftAvoid : AreaAction.None;
+            }
+
+            if (area.Kind == RouteAreaKind.CautionArea || area.AreaKind == RouteAreaKinds.CautionArea)
+            {
+                return avoid.HasFlag(RoutePlanAvoidance.CautionAreas) ? AreaAction.SoftAvoid : AreaAction.None;
+            }
+
+            if (area.Kind == RouteAreaKind.AnchorageArea || area.AreaKind == RouteAreaKinds.AnchorageArea)
+            {
+                return avoid.HasFlag(RoutePlanAvoidance.Anchorages) ? AreaAction.SoftAvoid : AreaAction.None;
+            }
+
+            if (area.Kind is RouteAreaKind.RestrictedArea or RouteAreaKind.MilitaryPracticeArea
+                or RouteAreaKind.OffshoreProductionArea or RouteAreaKind.SeaplaneLandingArea
+                or RouteAreaKind.MarineFarm or RouteAreaKind.Other)
+            {
+                return avoid.HasFlag(RoutePlanAvoidance.RestrictedAreas) ? AreaAction.SoftAvoid : AreaAction.None;
+            }
+
+            return AreaAction.None;
+        }
+
+        private static int? EffectiveAreaKind(RouteArea area)
+        {
+            if (area.AreaKind is { } kind)
+            {
+                return kind;
+            }
+
+            if (area.Product != RouteAreaProduct.S101)
+            {
+                return null;
+            }
+
+            return RouteAreaKinds.Of(area.FeatureType, area.Restrictions, area.Categories) ?? area.Kind switch
+            {
+                RouteAreaKind.SeparationZone => RouteAreaKinds.TrafficSeparationZone,
+                RouteAreaKind.InshoreTrafficZone => RouteAreaKinds.InshoreTrafficZone,
+                RouteAreaKind.RestrictedArea => area.Restrictions.Contains(14) ? RouteAreaKinds.AreaToBeAvoided : area.Categories.Contains(28) ? RouteAreaKinds.ParticularlySensitiveSeaArea : RouteAreaKinds.RestrictedArea,
+                RouteAreaKind.CautionArea => RouteAreaKinds.CautionArea,
+                RouteAreaKind.OffshoreProductionArea => RouteAreaKinds.OffshoreProductionArea,
+                RouteAreaKind.MilitaryPracticeArea => RouteAreaKinds.MilitaryPracticeArea,
+                RouteAreaKind.SeaplaneLandingArea => RouteAreaKinds.SeaplaneLandingArea,
+                RouteAreaKind.SubmarineTransitLane => RouteAreaKinds.SubmarineTransitLane,
+                RouteAreaKind.AnchorageArea => RouteAreaKinds.AnchorageArea,
+                RouteAreaKind.MarineFarm => RouteAreaKinds.MarineFarm,
+                _ => null,
+            };
         }
 
         private bool MarkPreferred()

@@ -1,4 +1,5 @@
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Features;
 
 namespace EncDotNet.S100.Navigation.Tests;
@@ -421,14 +422,355 @@ public sealed class RoutePlannerTests
         }
     }
 
-    private static RoutePlan Plan(RouteCheckSources sources, GeoPosition from, GeoPosition to, GeoPosition[]? via = null, double clearance = 0)
+    [Fact]
+    public void Prohibited_area_is_detoured_around()
+    {
+        var box = Box(0.008, 0.008, 0.012, 0.012);
+        var area = Area(RouteAreaKind.RestrictedArea, box, restrictions: [7], areaKind: RouteAreaKinds.RestrictedArea);
+        var sources = OpenWater(areas: [area]);
+
+        var plan = Plan(sources, new(0.01, 0.002), new(0.01, 0.018), at: ReferenceTime);
+
+        Assert.True(plan.Waypoints.Count >= 3);
+        AssertOutside(plan.Waypoints, box);
+        AssertAreaCheckHasNoMustReview(plan, sources, ReferenceTime);
+    }
+
+    [Fact]
+    public void Area_to_be_avoided_is_detoured_around()
+    {
+        var box = Box(0.008, 0.008, 0.012, 0.012);
+        var area = Area(RouteAreaKind.RestrictedArea, box, restrictions: [14], areaKind: RouteAreaKinds.AreaToBeAvoided);
+        var sources = OpenWater(areas: [area]);
+
+        var plan = Plan(sources, new(0.01, 0.002), new(0.01, 0.018), at: ReferenceTime);
+
+        Assert.True(plan.Waypoints.Count >= 3);
+        AssertOutside(plan.Waypoints, box);
+        AssertAreaCheckHasNoMustReview(plan, sources, ReferenceTime);
+    }
+
+    [Fact]
+    public void Traffic_separation_zone_is_detoured_around()
+    {
+        var box = Box(0.008, 0.008, 0.012, 0.012);
+        var area = Area(RouteAreaKind.SeparationZone, box, areaKind: RouteAreaKinds.TrafficSeparationZone);
+        var sources = OpenWater(areas: [area]);
+
+        var plan = Plan(sources, new(0.01, 0.002), new(0.01, 0.018), at: ReferenceTime);
+
+        Assert.True(plan.Waypoints.Count >= 3);
+        AssertOutside(plan.Waypoints, box);
+        AssertAreaCheckHasNoMustReview(plan, sources, ReferenceTime);
+    }
+
+    [Fact]
+    public void Polygon_hole_allows_passage_inside_prohibited_area()
+    {
+        // Prohibited area surrounds a navigable interior hole; both stops lie in the hole.
+        var hole = Ring(0.005, 0.002, 0.015, 0.018);
+        var surface = new SurfacePart(Ring(0.0, -0.002, 0.02, 0.022), [hole]);
+        var area = Area(RouteAreaKind.RestrictedArea, surface, restrictions: [7], areaKind: RouteAreaKinds.RestrictedArea);
+        var sources = OpenWater(areas: [area]);
+
+        var plan = Plan(sources, new(0.01, 0.004), new(0.01, 0.016), at: ReferenceTime);
+
+        Assert.Equal(2, plan.Waypoints.Count);
+        AssertAreaCheckHasNoMustReview(plan, sources, ReferenceTime);
+    }
+
+    [Fact]
+    public void Finest_cell_overrides_coarse_cell_prohibited_area()
+    {
+        var coarse = new TestCell("coarse", 90_000, _ => true);
+        var fine = new TestCell("fine", 22_000, p => p.Latitude is >= 0.005 and <= 0.015 && p.Longitude is >= 0.005 and <= 0.015);
+        var box = Box(0.008, 0.008, 0.012, 0.012);
+        var area = Area(RouteAreaKind.RestrictedArea, box, restrictions: [7], areaKind: RouteAreaKinds.RestrictedArea) with { Cell = coarse };
+        var sources = OpenWater(areas: [area], cells: [coarse, fine]);
+
+        var plan = Plan(sources, new(0.01, 0.002), new(0.01, 0.018), at: ReferenceTime);
+
+        Assert.Equal(2, plan.Waypoints.Count);
+    }
+
+    [Fact]
+    public void Expired_and_out_of_season_areas_are_ignored_until_in_force()
+    {
+        var box = Box(0.008, 0.008, 0.012, 0.012);
+        var expired = Area(RouteAreaKind.RestrictedArea, box, restrictions: [7], areaKind: RouteAreaKinds.RestrictedArea) with
+        {
+            FixedDateRange = new RouteAreaDateRange("2025-01-01", "2025-12-31"),
+        };
+        var seasonal = Area(RouteAreaKind.RestrictedArea, box, restrictions: [7], areaKind: RouteAreaKinds.RestrictedArea) with
+        {
+            PeriodicDateRanges = [new RouteAreaDateRange("--06-01", "--08-31")],
+        };
+
+        var expiredPlan = Plan(OpenWater(areas: [expired]), new(0.01, 0.002), new(0.01, 0.018), at: ReferenceTime);
+        Assert.Equal(2, expiredPlan.Waypoints.Count);
+
+        // ReferenceTime is March 1 (out of summer season) -> straight through.
+        var offSeason = Plan(OpenWater(areas: [seasonal]), new(0.01, 0.002), new(0.01, 0.018), at: ReferenceTime);
+        Assert.Equal(2, offSeason.Waypoints.Count);
+
+        // July 15 (in summer season) -> detours around the seasonal prohibited area.
+        var inSeason = Plan(OpenWater(areas: [seasonal]), new(0.01, 0.002), new(0.01, 0.018), at: new DateTimeOffset(2026, 7, 15, 12, 0, 0, TimeSpan.Zero));
+        Assert.True(inSeason.Waypoints.Count >= 3);
+        AssertOutside(inSeason.Waypoints, box);
+    }
+
+    [Fact]
+    public void AreaKindsOff_allows_routing_through_turned_off_area_kind()
+    {
+        var box = Box(0.008, 0.008, 0.012, 0.012);
+        var tss = Area(RouteAreaKind.SeparationZone, box, areaKind: RouteAreaKinds.TrafficSeparationZone);
+        var sources = OpenWater(areas: [tss]);
+
+        var request = new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2)
+        {
+            CellMeters = 20,
+            At = ReferenceTime,
+            AreaKindsOff = [RouteAreaKinds.TrafficSeparationZone],
+        };
+        var plan = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken).Plan!;
+
+        Assert.Equal(2, plan.Waypoints.Count);
+    }
+
+    [Fact]
+    public void Stop_inside_prohibited_area_within_berth_radius_remains_reachable()
+    {
+        // Prohibited area west of 0.005°; stop 0 is 110 m inside it (within default 300 m berth radius).
+        var box = Box(0.0, 0.0, 0.02, 0.005);
+        var area = Area(RouteAreaKind.RestrictedArea, box, restrictions: [7], areaKind: RouteAreaKinds.RestrictedArea);
+        var sources = OpenWater(areas: [area]);
+
+        var request = new RoutePlanRequest([new(0.01, 0.004), new(0.01, 0.018)], 2)
+        {
+            CellMeters = 20,
+            BerthRadiusMeters = 300,
+            At = ReferenceTime,
+        };
+        var result = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result.Plan);
+        Assert.False(result.Plan!.Stops[0].Moved);
+    }
+
+    [Fact]
+    public void Active_s124_warning_surface_is_detoured_around_and_checks_clean()
+    {
+        var box = Box(0.008, 0.008, 0.012, 0.012);
+        var warning = Warning(WarningInfo(1, ReferenceTime.AddHours(-1), ReferenceTime.AddHours(6)), WarningBox(0.008, 0.008, 0.012, 0.012));
+        var sources = OpenWater(warnings: [warning]);
+
+        var plan = Plan(sources, new(0.01, 0.002), new(0.01, 0.018), at: ReferenceTime);
+
+        Assert.True(plan.Waypoints.Count >= 3);
+        AssertOutside(plan.Waypoints, box);
+        var check = Checks.Warnings(sources.Warnings!, new PassagePlan([Fixture.Leg(plan.Waypoints)], ReferenceTime), Fixture.Settings(ReferenceTime));
+        Assert.DoesNotContain(check.Findings, f => f.Group == RouteFindingGroup.MustReview);
+    }
+
+    [Fact]
+    public void Active_s124_warning_curve_is_detoured_around()
+    {
+        var curve = new S100FeatureGeometry
+        {
+            Primitive = S100GeometryType.Curve,
+            Curves = [[new(0.008, 0.01), new(0.012, 0.01)]],
+        };
+        var warning = Warning(WarningInfo(2), curve);
+        var sources = OpenWater(warnings: [warning]);
+
+        var plan = Plan(sources, new(0.01, 0.002), new(0.01, 0.018), at: ReferenceTime);
+
+        Assert.True(plan.Waypoints.Count >= 3);
+        var check = Checks.Warnings(sources.Warnings!, new PassagePlan([Fixture.Leg(plan.Waypoints)], ReferenceTime), Fixture.Settings(ReferenceTime));
+        Assert.DoesNotContain(check.Findings, f => f.Group == RouteFindingGroup.MustReview);
+    }
+
+    [Fact]
+    public void Cancelled_and_expired_s124_warnings_are_ignored()
+    {
+        var active = WarningInfo(10);
+        var canceller = new NavigationalWarningInfo
+        {
+            Series = "TEST",
+            Number = "011/26",
+            Reference = new NavigationalWarningReference("TEST", 11, 2026),
+            PublicationTime = ReferenceTime.AddMinutes(-30),
+            Cancels = [active.Reference!],
+        };
+        var cancelledWarning = Warning(active, WarningBox(0.008, 0.008, 0.012, 0.012));
+        var expiredWarning = Warning(
+            WarningInfo(12, ReferenceTime.AddDays(-5), ReferenceTime.AddDays(-1)),
+            WarningBox(0.008, 0.008, 0.012, 0.012));
+        var sources = OpenWater(
+            warnings: [cancelledWarning, expiredWarning],
+            warningSet: new NavigationalWarningSet([active, canceller, expiredWarning.Info]));
+
+        var plan = Plan(sources, new(0.01, 0.002), new(0.01, 0.018), at: ReferenceTime);
+
+        Assert.Equal(2, plan.Waypoints.Count);
+    }
+
+    [Fact]
+    public void Stop_inside_broad_s124_warning_is_not_stranded()
+    {
+        // Broad harbour/NAVAREA warning covering both stops and the whole surrounding water.
+        var warning = Warning(WarningInfo(20), WarningBox(-0.5, -0.5, 0.5, 0.5));
+        var sources = OpenWater(warnings: [warning]);
+
+        var plan = Plan(sources, new(0.01, 0.002), new(0.01, 0.018), at: ReferenceTime);
+
+        Assert.Equal(2, plan.Waypoints.Count);
+    }
+
+    [Fact]
+    public void Avoid_none_disables_s124_warning_avoidance()
+    {
+        var warning = Warning(WarningInfo(30), WarningBox(0.008, 0.008, 0.012, 0.012));
+        var sources = OpenWater(warnings: [warning]);
+        var request = new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2)
+        {
+            CellMeters = 20,
+            At = ReferenceTime,
+            Avoid = RoutePlanAvoidance.None,
+        };
+
+        var plan = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken).Plan!;
+
+        Assert.Equal(2, plan.Waypoints.Count);
+    }
+
+    [Theory]
+    [InlineData(RouteAreaProduct.S101, RouteAreaKind.CautionArea, RoutePlanAvoidance.CautionAreas)]
+    [InlineData(RouteAreaProduct.S101, RouteAreaKind.RestrictedArea, RoutePlanAvoidance.RestrictedAreas)]
+    [InlineData(RouteAreaProduct.S101, RouteAreaKind.AnchorageArea, RoutePlanAvoidance.Anchorages)]
+    [InlineData(RouteAreaProduct.S122, RouteAreaKind.MarineProtectedArea, RoutePlanAvoidance.ProtectedAreas)]
+    public void Soft_avoid_options_steer_around_selected_area_kinds_only_when_enabled(
+        RouteAreaProduct product,
+        RouteAreaKind kind,
+        RoutePlanAvoidance avoidance)
+    {
+        var box = Box(0.008, 0.008, 0.012, 0.012);
+        var area = Area(kind, box, restrictions: kind == RouteAreaKind.RestrictedArea ? [8] : [], product: product);
+        var sources = OpenWater(areas: [area]);
+
+        // Default Avoid (Warnings only) does not detour around these Check-level areas.
+        var straight = Plan(sources, new(0.01, 0.002), new(0.01, 0.018), at: ReferenceTime);
+        Assert.Equal(2, straight.Waypoints.Count);
+
+        // Opting in via Avoid steers cleanly around them.
+        var request = new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2)
+        {
+            CellMeters = 20,
+            At = ReferenceTime,
+            Avoid = RoutePlanAvoidance.Warnings | avoidance,
+        };
+        var detoured = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken).Plan!;
+        Assert.True(detoured.Waypoints.Count >= 3);
+        AssertOutside(detoured.Waypoints, box);
+    }
+
+    [Fact]
+    public void Multi_grid_coarse_leg_avoids_prohibited_area_and_warning_without_shortcutting()
+    {
+        // A ~6.6 km leg exercises BuildApproach + coarse grid + Smooth.
+        var prohibited = Box(0.005, 0.02, 0.015, 0.03);
+        var warningBox = Box(0.005, 0.04, 0.015, 0.05);
+        var area = Area(RouteAreaKind.RestrictedArea, prohibited, restrictions: [7], areaKind: RouteAreaKinds.RestrictedArea);
+        var warning = Warning(WarningInfo(40), WarningBox(0.005, 0.04, 0.015, 0.05));
+        var sources = OpenWater(areas: [area], warnings: [warning]);
+
+        var plan = Plan(sources, new(0.01, 0.0), new(0.01, 0.06), at: ReferenceTime);
+
+        AssertOutside(plan.Waypoints, prohibited);
+        AssertOutside(plan.Waypoints, warningBox);
+        AssertAreaCheckHasNoMustReview(plan, sources, ReferenceTime);
+        var warnCheck = Checks.Warnings(sources.Warnings!, new PassagePlan([Fixture.Leg(plan.Waypoints)], ReferenceTime), Fixture.Settings(ReferenceTime));
+        Assert.DoesNotContain(warnCheck.Findings, f => f.Group == RouteFindingGroup.MustReview);
+    }
+
+    private static readonly DateTimeOffset ReferenceTime = new(2026, 3, 1, 6, 0, 0, TimeSpan.Zero);
+
+    private static RoutePlan Plan(RouteCheckSources sources, GeoPosition from, GeoPosition to, GeoPosition[]? via = null, double clearance = 0, DateTimeOffset? at = null)
     {
         var stops = new List<GeoPosition> { from };
         stops.AddRange(via ?? []);
         stops.Add(to);
-        var result = RoutePlanner.Plan(sources, new RoutePlanRequest(stops, 2) { CellMeters = 20, ClearanceMeters = clearance }, TestContext.Current.CancellationToken);
+        var result = RoutePlanner.Plan(sources, new RoutePlanRequest(stops, 2) { CellMeters = 20, ClearanceMeters = clearance, At = at }, TestContext.Current.CancellationToken);
         Assert.True(result.Plan is not null, result.Failure?.Message);
         return result.Plan!;
+    }
+
+    private static IReadOnlyList<GeoPosition> Ring(double south, double west, double north, double east) =>
+        [new(south, west), new(south, east), new(north, east), new(north, west), new(south, west)];
+
+    private static SurfacePart Box(double south, double west, double north, double east) =>
+        new(Ring(south, west, north, east), []);
+
+    private static RouteArea Area(
+        RouteAreaKind kind,
+        SurfacePart surface,
+        IReadOnlyList<int>? restrictions = null,
+        RouteAreaProduct product = RouteAreaProduct.S101,
+        int? areaKind = null) =>
+        new(product, kind, kind.ToString(), [surface], new RouteFindingFeature("101TEST", kind.ToString()))
+        {
+            Restrictions = restrictions ?? [],
+            AreaKind = areaKind,
+        };
+
+    private static NavigationalWarningInfo WarningInfo(int number, DateTimeOffset? from = null, DateTimeOffset? to = null) => new()
+    {
+        Series = "TEST",
+        Number = $"{number:000}/26",
+        Reference = new NavigationalWarningReference("TEST", number, 2026),
+        Validity = from is null && to is null ? [] : [new NavigationalWarningValidity(from, to)],
+    };
+
+    private static S100FeatureGeometry WarningBox(double south, double west, double north, double east) => new()
+    {
+        Primitive = S100GeometryType.Surface,
+        ExteriorRing = Ring(south, west, north, east),
+    };
+
+    private static RouteWarning Warning(NavigationalWarningInfo info, params S100FeatureGeometry[] shapes) =>
+        new(info, shapes, new RouteFindingFeature("124TEST", $"part.{info.Reference!.Number}"));
+
+    private static RouteCheckSources OpenWater(
+        IReadOnlyList<RouteArea>? areas = null,
+        IReadOnlyList<RouteChartCell>? cells = null,
+        IReadOnlyList<RouteWarning>? warnings = null,
+        NavigationalWarningSet? warningSet = null) => new()
+        {
+            WaterMask = new FakeMask(_ => WaterMaskClass.Water),
+            Depth = new FakeDepth((_, _) => FakeDepth.DepthArea(10)),
+            Areas = areas is null ? null : new FakeAreas(areas, cells),
+            Warnings = warnings is null ? null : new FakeWarnings(warnings, warningSet),
+        };
+
+    // Every leg, walked at 10 m, stays outside the surface.
+    private static void AssertOutside(IReadOnlyList<GeoPosition> points, SurfacePart surface)
+    {
+        for (var k = 1; k < points.Count; k++)
+        {
+            var length = PassageGeodesy.RhumbDistanceMeters(points[k - 1], points[k]);
+            var n = Math.Max(1, (int)Math.Ceiling(length / 10));
+            for (var i = 0; i <= n; i++)
+            {
+                var p = PassageGeodesy.RhumbInterpolate(points[k - 1], points[k], (double)i / n);
+                Assert.False(PlanarGeometry.Contains([surface], p), $"Route entered forbidden surface at ({p.Latitude:0.#####}, {p.Longitude:0.#####}).");
+            }
+        }
+    }
+
+    private static void AssertAreaCheckHasNoMustReview(RoutePlan plan, RouteCheckSources sources, DateTimeOffset at)
+    {
+        var outcome = Checks.Areas(sources.Areas!, new PassagePlan([Fixture.Leg(plan.Waypoints)], at), Fixture.Settings(at));
+        Assert.DoesNotContain(outcome.Findings, f => f.Group == RouteFindingGroup.MustReview);
     }
 
     // Every leg, walked at 10 m, stays in water.
@@ -455,5 +797,12 @@ public sealed class RoutePlannerTests
     private sealed class FakeMask(Func<GeoPosition, WaterMaskClass> classify) : IWaterMask
     {
         public WaterMaskClass Classify(GeoPosition position) => classify(position);
+    }
+
+    private sealed class TestCell(string id, int scale, Func<GeoPosition, bool> covers) : RouteChartCell(id)
+    {
+        public override CellRank? Rank { get; } = new CellRank(scale, null);
+
+        public override bool Covers(GeoPosition position) => covers(position);
     }
 }
