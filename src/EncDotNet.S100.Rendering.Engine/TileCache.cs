@@ -29,6 +29,7 @@ internal sealed class TileCache : IDisposable
     private readonly TileMemoryPool _pool;
     private readonly object _sync;
     private readonly Dictionary<TileKey, LinkedListNode<Entry>> _map = new();
+    private readonly Dictionary<int, Dictionary<(int X, int Y), SlotBucket>> _byBand = new();
     private readonly HashSet<TileKey> _protected = new();
     private readonly WeakReference? _owner;
     private readonly bool _deferDisposal;
@@ -37,6 +38,17 @@ internal sealed class TileCache : IDisposable
     private long _residentBytes;
     private bool _disposed;
     private object? _shareScope;
+
+    /// <summary>
+    /// Resident keys occupying one <c>(Band, X, Y)</c> slot. The common single-key
+    /// case stores <see cref="First"/> inline with zero extra allocation; extra keys
+    /// (distinct scale classes or chart stack slices) spill into <see cref="Extra"/>.
+    /// </summary>
+    private struct SlotBucket
+    {
+        public TileKey First;
+        public List<TileKey>? Extra;
+    }
 
     /// <summary>
     /// One rasterised tile image. Caches of one <see cref="ShareScope"/> can
@@ -203,6 +215,70 @@ internal sealed class TileCache : IDisposable
     }
 
     /// <summary>
+    /// Returns the resident <see cref="Tile"/> for <paramref name="key"/> (marking
+    /// it most-recently-used) and increments its <see cref="Tile.Readers"/> count so
+    /// concurrent eviction, replacement, or <see cref="Clear"/> cannot dispose the
+    /// underlying <see cref="SKImage"/> while the caller reads or blits it outside
+    /// any renderer lock. Every non-null return must be paired with
+    /// <see cref="ReleasePin(Tile)"/>.
+    /// </summary>
+    internal Tile? TryPin(TileKey key)
+    {
+        lock (_sync)
+        {
+            if (_disposed)
+            {
+                return null;
+            }
+
+            if (_map.TryGetValue(key, out var node))
+            {
+                _pool.Touch(node);
+                node.Value.Tile.Readers++;
+                return node.Value.Tile;
+            }
+
+            if (Adopt(key, pixelSize: null) is { } adopted)
+            {
+                adopted.Tile.Readers++;
+                return adopted.Tile;
+            }
+
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Releases a read pin acquired via <see cref="TryPin(TileKey)"/>, retiring or
+    /// disposing the underlying <see cref="SKImage"/> if the tile was evicted while
+    /// pinned and this was its last reader.
+    /// </summary>
+    internal void ReleasePin(Tile tile)
+    {
+        bool disposeInline = false;
+        lock (_sync)
+        {
+            tile.Readers--;
+            if (tile.Retired && tile.Readers == 0)
+            {
+                if (_deferDisposal)
+                {
+                    _pool.Retire(tile.Shared ? null : this, tile.Image);
+                }
+                else
+                {
+                    disposeInline = true;
+                }
+            }
+        }
+
+        if (disposeInline)
+        {
+            tile.Image.Dispose();
+        }
+    }
+
+    /// <summary>
     /// Copies the resident tile for <paramref name="key"/> into an independent
     /// raster snapshot (for a deferred disk write), or returns
     /// <see langword="null"/> when the cache has been cleared since
@@ -360,6 +436,7 @@ internal sealed class TileCache : IDisposable
                 var entry = new Entry(this, key, tile);
                 var node = _pool.AddFirst(entry);
                 _map[key] = node;
+                IndexSlot(key);
                 _residentBytes += entry.Bytes;
 
                 // Evict least-recently-used tiles to fit the budget, but never a
@@ -407,6 +484,7 @@ internal sealed class TileCache : IDisposable
 
         var entry = new Entry(this, key, tile);
         _map[key] = _pool.AddFirst(entry);
+        IndexSlot(key);
         _residentBytes += entry.Bytes;
         return entry;
     }
@@ -430,6 +508,7 @@ internal sealed class TileCache : IDisposable
             return;
         }
 
+        UnindexSlot(entry.Key);
         _pool.Remove(node);
         _residentBytes -= entry.Bytes;
         RetireImage(entry, ref inline);
@@ -449,6 +528,7 @@ internal sealed class TileCache : IDisposable
         }
 
         _map.Clear();
+        _byBand.Clear();
         _protected.Clear();
         _residentBytes = 0;
     }
@@ -516,6 +596,131 @@ internal sealed class TileCache : IDisposable
         lock (_sync)
         {
             return new List<TileKey>(_map.Keys);
+        }
+    }
+
+    /// <summary>
+    /// Appends every resident key at <paramref name="band"/> whose slot falls inside
+    /// <paramref name="range"/> into <paramref name="destination"/> (no LRU reorder,
+    /// no full-cache scan). Chooses between direct slot probes and scanning the band's
+    /// resident slots based on whichever is smaller.
+    /// </summary>
+    public void CollectBandRange(int band, TileRange range, List<TileKey> destination)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        if (range.IsEmpty)
+        {
+            return;
+        }
+
+        lock (_sync)
+        {
+            if (_disposed || !_byBand.TryGetValue(band, out var slots) || slots.Count == 0)
+            {
+                return;
+            }
+
+            var rangeCount = (long)(range.XEnd - range.XStart + 1) * (range.YEnd - range.YStart + 1);
+            if (slots.Count <= rangeCount)
+            {
+                foreach (var ((x, y), bucket) in slots)
+                {
+                    if (x < range.XStart || x > range.XEnd || y < range.YStart || y > range.YEnd)
+                    {
+                        continue;
+                    }
+
+                    destination.Add(bucket.First);
+                    if (bucket.Extra is { } extra)
+                    {
+                        destination.AddRange(extra);
+                    }
+                }
+            }
+            else
+            {
+                for (var y = range.YStart; y <= range.YEnd; y++)
+                {
+                    for (var x = range.XStart; x <= range.XEnd; x++)
+                    {
+                        if (!slots.TryGetValue((x, y), out var bucket))
+                        {
+                            continue;
+                        }
+
+                        destination.Add(bucket.First);
+                        if (bucket.Extra is { } extra)
+                        {
+                            destination.AddRange(extra);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private void IndexSlot(TileKey key)
+    {
+        if (!_byBand.TryGetValue(key.Band, out var slots))
+        {
+            slots = new Dictionary<(int X, int Y), SlotBucket>();
+            _byBand[key.Band] = slots;
+        }
+
+        var pos = (key.X, key.Y);
+        if (!slots.TryGetValue(pos, out var bucket))
+        {
+            slots[pos] = new SlotBucket { First = key };
+            return;
+        }
+
+        (bucket.Extra ??= new List<TileKey>(2)).Add(key);
+        slots[pos] = bucket;
+    }
+
+    private void UnindexSlot(TileKey key)
+    {
+        if (!_byBand.TryGetValue(key.Band, out var slots))
+        {
+            return;
+        }
+
+        var pos = (key.X, key.Y);
+        if (!slots.TryGetValue(pos, out var bucket))
+        {
+            return;
+        }
+
+        if (bucket.First == key)
+        {
+            if (bucket.Extra is { Count: > 0 } extra)
+            {
+                var last = extra.Count - 1;
+                bucket.First = extra[last];
+                extra.RemoveAt(last);
+                if (extra.Count == 0)
+                {
+                    bucket.Extra = null;
+                }
+
+                slots[pos] = bucket;
+            }
+            else
+            {
+                slots.Remove(pos);
+                if (slots.Count == 0)
+                {
+                    _byBand.Remove(key.Band);
+                }
+            }
+
+            return;
+        }
+
+        if (bucket.Extra is { } extraList && extraList.Remove(key) && extraList.Count == 0)
+        {
+            bucket.Extra = null;
+            slots[pos] = bucket;
         }
     }
 

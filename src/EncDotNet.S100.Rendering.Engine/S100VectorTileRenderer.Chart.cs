@@ -322,8 +322,11 @@ public static partial class S100VectorTileRenderer
             return null;
         }
 
-        // The answer changes with the live resolution and, through the
-        // layers' out-of-band caps, with the live scale at the view centre.
+        // The answer changes with the live resolution only when a discrete
+        // cutoff is crossed (layer.MinResolution, layer.MaxResolution, or a
+        // finer coverage's CutoffResolution), and through the layers'
+        // out-of-band caps with the live scale at the view centre.
+        var canMemo = content.Layers.Length <= 64;
         ulong capSignature = 0;
         for (var i = 0; i < content.Layers.Length && i < 64; i++)
         {
@@ -333,20 +336,27 @@ public static partial class S100VectorTileRenderer
             }
         }
 
-        if (state.PlanMemo.TryGetValue(slot, out var memo)
-            && memo.Resolution.Equals(resolution)
-            && memo.CapSignature == capSignature)
+        if (canMemo
+            && state.PlanMemo.TryGetValue(slot, out var memo)
+            && memo.CapSignature == capSignature
+            && (memo.Resolution.Equals(resolution)
+                || (resolution > memo.ValidMinRes && resolution < memo.ValidMaxRes)))
         {
             return memo.Plan;
         }
 
-        var plan = BuildPlan(chart, content, band, x, y, resolution, liveDenominator);
-        if (state.PlanMemo.Count >= SlotMemoCapacity)
+        state.PlanBuildCount++;
+        var plan = BuildPlan(chart, content, band, x, y, resolution, liveDenominator, out var validMinRes, out var validMaxRes);
+        if (canMemo)
         {
-            state.PlanMemo.Clear();
+            if (state.PlanMemo.Count >= SlotMemoCapacity)
+            {
+                state.PlanMemo.Clear();
+            }
+
+            state.PlanMemo[slot] = new PlanMemoEntry(resolution, validMinRes, validMaxRes, capSignature, plan);
         }
 
-        state.PlanMemo[slot] = new PlanMemoEntry(resolution, capSignature, plan);
         return plan;
     }
 
@@ -393,9 +403,43 @@ public static partial class S100VectorTileRenderer
         return content;
     }
 
-    private static SlotPlan? BuildPlan(
-        ResolvedChartStack chart, SlotContent content, int band, int x, int y, double resolution, double liveDenominator)
+    private static void TightenInterval(double resolution, double cutoff, ref double validMinRes, ref double validMaxRes)
     {
+        if (double.IsNaN(cutoff))
+        {
+            return;
+        }
+
+        if (cutoff < resolution)
+        {
+            if (cutoff > validMinRes)
+            {
+                validMinRes = cutoff;
+            }
+        }
+        else if (cutoff > resolution)
+        {
+            if (cutoff < validMaxRes)
+            {
+                validMaxRes = cutoff;
+            }
+        }
+        else
+        {
+            // Sitting on an exact cutoff: collapse the open interval so only an
+            // exact resolution match reuses this entry; either neighbour rebuilds.
+            validMinRes = cutoff;
+            validMaxRes = cutoff;
+        }
+    }
+
+    private static SlotPlan? BuildPlan(
+        ResolvedChartStack chart, SlotContent content, int band, int x, int y, double resolution, double liveDenominator,
+        out double validMinRes, out double validMaxRes)
+    {
+        validMinRes = double.NegativeInfinity;
+        validMaxRes = double.PositiveInfinity;
+
         var key = new TileKey(band, x, y);
         var (minX, minY, maxX, maxY) = TileGrid.TileWorldBounds(key);
         var bandResolution = TileGrid.ResolutionForBand(band);
@@ -408,6 +452,8 @@ public static partial class S100VectorTileRenderer
         for (var i = 0; i < content.Layers.Length; i++)
         {
             var layer = chart.Layers[content.Layers[i]];
+            TightenInterval(resolution, layer.MinResolution, ref validMinRes, ref validMaxRes);
+            TightenInterval(resolution, layer.MaxResolution, ref validMinRes, ref validMaxRes);
             if (resolution < layer.MinResolution || resolution > layer.MaxResolution)
             {
                 continue;
@@ -416,6 +462,17 @@ public static partial class S100VectorTileRenderer
             if (layer.Cap is double cap && liveDenominator > cap)
             {
                 continue;
+            }
+
+            // Tighten against every non-empty finer coverage's cutoff before
+            // evaluating hidden/clip predicates so the cached interval stays
+            // exact whether the layer ends up hidden, clipped, or unclipped.
+            foreach (var finer in layer.Finer)
+            {
+                if (!finer.Coverage.IsEmpty)
+                {
+                    TightenInterval(resolution, finer.CutoffResolution, ref validMinRes, ref validMaxRes);
+                }
             }
 
             // One finer coverage hides the slot: the layer adds nothing here.
@@ -1171,5 +1228,24 @@ public static partial class S100VectorTileRenderer
     /// <summary>The stack layers with ops in a slot (plus gutter), with their ops' scale limits there.</summary>
     internal sealed record SlotContent(int[] Layers, double[][] Thresholds);
 
-    internal readonly record struct PlanMemoEntry(double Resolution, ulong CapSignature, SlotPlan? Plan);
+    internal readonly record struct PlanMemoEntry(
+        double Resolution,
+        double ValidMinRes,
+        double ValidMaxRes,
+        ulong CapSignature,
+        SlotPlan? Plan);
+
+    /// <summary>Test-only seam: total <see cref="BuildPlan"/> executions on <paramref name="layer"/>.</summary>
+    internal static long PlanBuildCountForTest(object layer)
+    {
+        if (!States.TryGetValue(layer, out var state))
+        {
+            return 0;
+        }
+
+        lock (state.Sync)
+        {
+            return state.PlanBuildCount;
+        }
+    }
 }

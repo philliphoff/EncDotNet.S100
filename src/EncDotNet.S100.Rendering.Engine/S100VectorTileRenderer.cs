@@ -989,23 +989,36 @@ public static partial class S100VectorTileRenderer
         List<(string Namespace, long Generation, TileKey Key)>? predictionHitsToPersist = null;
         var compositeStart = Stopwatch.GetTimestamp();
         var compositeLockAcquired = compositeStart;
+        var compositeLockedEnd = compositeStart;
         var compositePaintStart = compositeStart;
         var compositeGpuEnd = compositeStart;
         var compositeClipEnd = compositeStart;
         var compositeBaseEnd = compositeStart;
         var compositeOverlayEnd = compositeStart;
+
+        ResolvedChartStack? chart;
+        VectorScene? scene;
+        OverlaySource? overlay;
+        long generation;
+        double liveDenominator;
+        IReadOnlyList<TileKey> visible;
+        PreparedComposite prepared;
         lock (state.Sync)
         {
             compositeLockAcquired = Stopwatch.GetTimestamp();
-            var chart = state.Chart;
-            if (state.Scene is null && chart is null)
+            chart = state.Chart;
+            scene = state.Scene;
+            if (scene is null && chart is null)
             {
                 return;
             }
 
+            overlay = state.Overlay;
+            generation = state.Generation;
+
             // A chart layer's slots are planned against the live scale at the
             // view centre, where each layer's out-of-band cap is applied (#761).
-            var liveDenominator = chart is null
+            liveDenominator = chart is null
                 ? 0.0
                 : S100VectorSceneRenderer.ScaleDenominatorFor(centerX, centerY, resolution);
 
@@ -1029,7 +1042,7 @@ public static partial class S100VectorTileRenderer
                 var grid = TileGrid.VisibleTiles(centerX - copies[i], centerY, coverWidth, coverHeight, resolution, band);
                 var tiles = chart is not null
                     ? ChartTiles(state, chart, grid, bandRatio, resolution, liveDenominator)
-                    : WithScaleClasses(state.Scene!, WithContent(state, grid, hidden), bandRatio);
+                    : WithScaleClasses(scene!, WithContent(state, grid, hidden), bandRatio);
                 copyTiles[i] = new CopyTiles(
                     copies[i],
                     copies.Count > 1 && layerExtent is { } dataExtent
@@ -1037,7 +1050,7 @@ public static partial class S100VectorTileRenderer
                         : tiles);
             }
 
-            var visible = UnionTiles(copyTiles);
+            visible = UnionTiles(copyTiles);
 
             // An off-screen render (BeginOffscreenRender: a capture or print
             // through the live layers, typically at another device scale) only
@@ -1307,20 +1320,31 @@ public static partial class S100VectorTileRenderer
                 planner = state.Planner;
             }
 
-            // Phase 5 GPU residency (render thread only): first dispose any
-            // GPU-texture caches whose owning layer has been torn down (under
-            // the live context), then reconcile this layer's cache with the
-            // current context + scene generation before compositing, so stale
-            // textures are never blitted.
-            //
-            // Guard the whole paint block: a throw here would escape the frame
-            // and drop its telemetry and repaint requests. A dropped frame is
-            // always recoverable.
-            compositePaintStart = Stopwatch.GetTimestamp();
-            compositeGpuEnd = compositePaintStart;
-            compositeClipEnd = compositePaintStart;
-            compositeBaseEnd = compositePaintStart;
-            compositeOverlayEnd = compositePaintStart;
+            // Snapshot target/stand-in/fallback tile keys and protect them in
+            // the raster cache before releasing state.Sync, so background
+            // raster workers can start and publish tiles without blocking on
+            // Skia compositing, GPU texture uploads, or live overlay drawing.
+            prepared = PrepareComposite(
+                state, chart, band, copyTiles, visible,
+                centerX, centerY, widthDip, heightDip, coverWidth, coverHeight, resolution,
+                pinVisible: !offscreen);
+            compositeLockedEnd = Stopwatch.GetTimestamp();
+        }
+
+        // Phase 5 GPU residency + Skia paint (outside state.Sync so worker
+        // threads never contend with compositing or overlay drawing; serialized
+        // per layer via PaintSync only against concurrent offscreen captures).
+        //
+        // Guard the whole paint block: a throw here would escape the frame
+        // and drop its telemetry and repaint requests. A dropped frame is
+        // always recoverable.
+        compositePaintStart = Stopwatch.GetTimestamp();
+        compositeGpuEnd = compositePaintStart;
+        compositeClipEnd = compositePaintStart;
+        compositeBaseEnd = compositePaintStart;
+        compositeOverlayEnd = compositePaintStart;
+        lock (state.PaintSync)
+        {
             try
             {
                 if (grContext is not null)
@@ -1330,7 +1354,7 @@ public static partial class S100VectorTileRenderer
 
                 if (!offscreen)
                 {
-                    ManageGpuResidency(state, grContext, layer);
+                    ManageGpuResidency(state, grContext, layer, generation, chart is not null);
                 }
 
                 compositeGpuEnd = Stopwatch.GetTimestamp();
@@ -1357,11 +1381,17 @@ public static partial class S100VectorTileRenderer
                             canvas.ClipPath(clipPath, SKClipOperation.Difference, antialias: true);
                     }
 
-                    var outcome = Composite(canvas, state, band, copyTiles, visible, centerX, centerY, widthDip, heightDip, coverWidth, coverHeight, resolution, rotationDeg, grContext, pinVisible: !offscreen);
+                    PaintComposite(
+                        canvas, state, scene, band, prepared,
+                        centerX, centerY, widthDip, heightDip, coverWidth, coverHeight, resolution, rotationDeg,
+                        grContext, pinVisible: !offscreen);
                     compositeBaseEnd = Stopwatch.GetTimestamp();
                     if (!offscreen && _settleTracking)
                     {
-                        RecordSettleComposite(state, viewport, resolution, visible, outcome.TargetExact, tilePx);
+                        lock (state.Sync)
+                        {
+                            RecordSettleComposite(state, viewport, resolution, visible, prepared.Outcome.TargetExact, tilePx);
+                        }
                     }
 
                     // Draw point symbols + soundings live, on top of the composited
@@ -1373,14 +1403,14 @@ public static partial class S100VectorTileRenderer
                     if (chart is not null)
                     {
                         DrawChartOverlay(
-                            canvas, chart, offscreen ? null : outcome.Unrevealed, viewport, copies,
+                            canvas, chart, offscreen ? null : prepared.Outcome.Unrevealed, viewport, copies,
                             centerX, centerY, widthDip, heightDip, resolution, rotationDeg, deviceScale, liveDenominator);
                     }
-                    else if (offscreen || outcome.ShowsBase)
+                    else if (offscreen || prepared.Outcome.ShowsBase)
                     {
                         foreach (var offset in copies)
                         {
-                            DrawOverlay(canvas, state.Overlay, centerX - offset, centerY, widthDip, heightDip, resolution, rotationDeg, deviceScale);
+                            DrawOverlay(canvas, overlay, centerX - offset, centerY, widthDip, heightDip, resolution, rotationDeg, deviceScale);
                         }
                     }
 
@@ -1426,7 +1456,7 @@ public static partial class S100VectorTileRenderer
                 "s100.render.tile.composite.locked_ms",
                 Stopwatch.GetElapsedTime(
                     compositeLockAcquired,
-                    compositeEnd).TotalMilliseconds);
+                    compositeLockedEnd).TotalMilliseconds);
             activity?.SetTag(
                 "s100.render.tile.composite.setup_ms",
                 Stopwatch.GetElapsedTime(
@@ -2110,93 +2140,38 @@ public static partial class S100VectorTileRenderer
     }
 
     /// <summary>
-    /// Draws the best-available tiles for the frame, holding <c>state.Sync</c>
-    /// so the worker cannot evict/dispose an image mid-blit. When the exact
-    /// target band does not yet cover the viewport, the single nearest cached
-    /// band within <see cref="MaxFallbackBandDistance"/> is drawn first as a
-    /// gap-filling backdrop (one scale only, so different-sized symbols never
-    /// stack and ghost); once the target band is complete the backdrop is
-    /// skipped entirely. Exact target-band tiles are drawn on top, each
-    /// hard-clipped to its core. A rotated viewport is handled by rotating the
-    /// whole composite about the screen centre (<paramref name="rotationDeg"/>);
-    /// tile <i>selection</i> uses the enlarged <paramref name="coverWidth"/> ×
-    /// <paramref name="coverHeight"/> so rotated corners stay covered, while the
-    /// <i>projection</i> keeps the real <paramref name="widthDip"/> ×
-    /// <paramref name="heightDip"/>. An off-screen frame passes
-    /// <paramref name="pinVisible"/> <see langword="false"/> so it does not
-    /// replace the live view's eviction pins with its own viewport's tiles.
-    /// Each entry of <paramref name="copies"/> is one world copy: its tiles are
-    /// blitted against the centre shifted by the copy's offset, and
-    /// <paramref name="target"/> is the union of their tiles.
+    /// Snapshot of what the frame will composite, prepared under <c>state.Sync</c>
+    /// and painted lock-free under <c>state.PaintSync</c>.
     /// </summary>
-    private static CompositeOutcome Composite(
-        SKCanvas canvas, TileState state, int band, IReadOnlyList<CopyTiles> copies, IReadOnlyList<TileKey> target,
+    private readonly record struct PreparedComposite(
+        CopyBlits[] Blits,
+        IReadOnlyCollection<TileKey>? Pinned,
+        CompositeOutcome Outcome);
+
+    /// <summary>
+    /// Resolves the frame's target/stand-in and fallback tiles under
+    /// <c>state.Sync</c>, pins them in the raster cache against LRU eviction,
+    /// and computes the reveal/settle bookkeeping so the actual Skia blit and
+    /// overlay paint can run without holding <c>state.Sync</c>.
+    /// </summary>
+    private static PreparedComposite PrepareComposite(
+        TileState state, ResolvedChartStack? chart, int band, IReadOnlyList<CopyTiles> copies, IReadOnlyList<TileKey> target,
         double centerX, double centerY, double widthDip, double heightDip,
-        double coverWidth, double coverHeight, double resolution, double rotationDeg,
-        GRContext? grContext, bool pinVisible = true)
+        double coverWidth, double coverHeight, double resolution,
+        bool pinVisible = true)
     {
-        var gpuCache = grContext is not null ? state.GpuTextures : null;
-
-        // Free GPU textures retired by prior frames before recording any draw
-        // this frame: SKCanvas.DrawImage is deferred and flushes after Render
-        // returns, so a texture must outlive the frame that drew it. Draining
-        // here (frame start, pre-draw) frees only already-flushed images.
-        gpuCache?.DrainPendingDisposals();
-
-        // Free the previous frame's rotated off-screen composite. DrawImage is
-        // deferred and flushes only after Render returns, so the surface/image
-        // that backed the last rotated blit had to outlive that frame; by now it
-        // has flushed and can be released (mirrors the GPU tile cache's
-        // DrainPendingDisposals discipline). Harmless on north-up frames. The
-        // GPU-registry mirror is cleared in lockstep so it never references a
-        // disposed surface (see GpuRegistryEntry).
-        state.RotationImage?.Dispose();
-        state.RotationImage = null;
-        state.RotationSurface?.Dispose();
-        state.RotationSurface = null;
-        if (state.GpuEntry is { } entryAtStart)
-        {
-            entryAtStart.RotationImage = null;
-            entryAtStart.RotationSurface = null;
-        }
-
-        // The target-band visible tiles (with content and not hidden, as
-        // scheduled this frame).
-        //
-        // Pin the visible set so neither the hot nor the GPU cache can evict a
-        // tile that is on screen this frame, no matter how small the budget is:
-        // a tile in active use must never be evicted by speculative/predicted
-        // inserts, or it would flicker between rendered and blank.
         // A tile whose SCAMIN scale class has just changed (issue #774) shows
         // its cached sibling class until its own raster lands: same band and
         // pixels but for the ops whose limit was crossed, so no gap opens. A
         // chart tile whose slot content changed shows the slot's last tile
         // instead (stale-while-revalidate).
-        var chart = state.Chart is not null;
+        var isChart = chart is not null;
         var copyTargets = new IReadOnlyList<TileKey>[copies.Count];
         for (var i = 0; i < copies.Count; i++)
         {
-            copyTargets[i] = chart
+            copyTargets[i] = isChart
                 ? WithStandIns(state, copies[i].Tiles)
                 : WithCachedScaleClasses(state, copies[i].Tiles);
-        }
-
-        if (pinVisible)
-        {
-            IReadOnlyCollection<TileKey> pinned = target;
-            if (chart)
-            {
-                var withStandIns = new HashSet<TileKey>(target);
-                foreach (var keys in copyTargets)
-                {
-                    withStandIns.UnionWith(keys);
-                }
-
-                pinned = withStandIns;
-            }
-
-            state.Cache.Protect(pinned);
-            gpuCache?.Protect(pinned);
         }
 
         // Whether the band fully covers the viewport (every visible tile
@@ -2237,36 +2212,190 @@ public static partial class S100VectorTileRenderer
 
         if (!targetComplete)
         {
-            var nearestDist = int.MaxValue;
-            foreach (var key in state.Cache.SnapshotKeys())
+            PopulateFallbackTiles(
+                state.Cache, band, blits,
+                centerY, widthDip, heightDip, coverWidth, coverHeight, resolution);
+        }
+
+        IReadOnlyCollection<TileKey>? pinned = null;
+        if (pinVisible)
+        {
+            HashSet<TileKey>? extraPinned = null;
+            if (isChart)
             {
-                var dist = Math.Abs(key.Band - band);
-                if (dist == 0 || dist > MaxFallbackBandDistance || dist > nearestDist)
+                foreach (var keys in copyTargets)
+                {
+                    if (!ReferenceEquals(keys, target))
+                    {
+                        (extraPinned ??= new HashSet<TileKey>(target)).UnionWith(keys);
+                    }
+                }
+            }
+
+            if (!targetComplete)
+            {
+                foreach (var blit in blits)
+                {
+                    if (blit.Fallback.Count > 0)
+                    {
+                        (extraPinned ??= new HashSet<TileKey>(target)).UnionWith(blit.Fallback);
+                    }
+                }
+            }
+
+            pinned = extraPinned ?? (IReadOnlyCollection<TileKey>)target;
+            state.Cache.Protect(pinned);
+        }
+
+        var anyBackdrop = false;
+        foreach (var blit in blits)
+        {
+            anyBackdrop |= blit.Fallback.Count > 0;
+        }
+
+        if (pinVisible && _settleTracking && state.Owner.TryGetTarget(out var owner))
+        {
+            // Slots are per map (#1728); a chart layer's map is its planner.
+            for (var i = 0; i < copies.Count; i++)
+            {
+                var targets = copies[i].Tiles;
+                for (var j = 0; j < targets.Count; j++)
+                {
+                    var shown = copyTargets[i][j];
+                    RevealTrace.Report(state.Planner ?? owner, owner, targets[j].Slot, state.Cache.Contains(shown) ? shown : null);
+                }
+            }
+        }
+
+        HashSet<ChartLayerState>? unrevealed = null;
+        if (isChart)
+        {
+            unrevealed = UnrevealedLayers(state, copies, copyTargets, anyBackdrop);
+            if (pinVisible)
+            {
+                RecordShown(state, copies);
+            }
+        }
+
+        // The target shows exactly when every visible tile is its own cached
+        // tile: none stood in for by another SCAMIN scale class or, for a chart
+        // tile, by the slot's previous tile (WithCachedScaleClasses and
+        // WithStandIns return their input unchanged when they replaced
+        // nothing). Fallback tiles only draw when the target is incomplete, so
+        // they are ruled out too.
+        var targetExact = targetComplete;
+        for (var i = 0; targetExact && i < copies.Count; i++)
+        {
+            targetExact = ReferenceEquals(copyTargets[i], copies[i].Tiles);
+        }
+
+        var outcome = new CompositeOutcome(
+            ShowsBase: !anyTarget || anyShown || anyBackdrop,
+            TargetExact: targetExact,
+            Unrevealed: unrevealed);
+        return new PreparedComposite(blits, pinned, outcome);
+    }
+
+    /// <summary>
+    /// Finds nearest-band fallback tiles intersecting each world copy's cover
+    /// box using <see cref="TileCache.CollectBandRange"/> instead of scanning
+    /// every key in the cache.
+    /// </summary>
+    private static void PopulateFallbackTiles(
+        TileCache cache, int band, CopyBlits[] blits,
+        double centerY, double widthDip, double heightDip,
+        double coverWidth, double coverHeight, double resolution)
+    {
+        // TileCoreScreenRect centres on (widthDip/2, heightDip/2); for rotated
+        // frames where coverWidth > widthDip, the box [0, coverWidth] extends
+        // to (coverWidth - widthDip/2) on the positive side, so widen the
+        // symmetric VisibleTileRange accordingly and filter precisely below.
+        var rangeWidth = Math.Max(coverWidth, 2.0 * coverWidth - widthDip);
+        var rangeHeight = Math.Max(coverHeight, 2.0 * coverHeight - heightDip);
+
+        List<TileKey>? candidates = null;
+        for (var dist = 1; dist <= MaxFallbackBandDistance; dist++)
+        {
+            var foundAtDist = false;
+            for (var sign = -1; sign <= 1; sign += 2)
+            {
+                var candidateBand = band + sign * dist;
+                if (candidateBand < TileGrid.MinBand || candidateBand > TileGrid.MaxBand)
                 {
                     continue;
                 }
 
                 foreach (var blit in blits)
                 {
-                    var core = TileGrid.TileCoreScreenRect(key, blit.CenterX, centerY, widthDip, heightDip, resolution);
-                    if (!core.IntersectsViewport(coverWidth, coverHeight))
+                    var range = TileGrid.VisibleTileRange(
+                        blit.CenterX, centerY, rangeWidth, rangeHeight, resolution, candidateBand);
+                    candidates ??= new List<TileKey>();
+                    candidates.Clear();
+                    cache.CollectBandRange(candidateBand, range, candidates);
+                    foreach (var key in candidates)
                     {
-                        continue;
-                    }
-
-                    if (dist < nearestDist)
-                    {
-                        nearestDist = dist;
-                        foreach (var other in blits)
+                        var core = TileGrid.TileCoreScreenRect(key, blit.CenterX, centerY, widthDip, heightDip, resolution);
+                        if (!core.IntersectsViewport(coverWidth, coverHeight))
                         {
-                            other.Fallback.Clear();
+                            continue;
                         }
-                    }
 
-                    blit.Fallback.Add(key);
+                        blit.Fallback.Add(key);
+                        foundAtDist = true;
+                    }
                 }
             }
+
+            if (foundAtDist)
+            {
+                return;
+            }
         }
+    }
+
+    /// <summary>
+    /// Paints the tiles prepared by <see cref="PrepareComposite"/> outside
+    /// <c>state.Sync</c> (under <c>state.PaintSync</c>). Each tile image is
+    /// read-pinned via <see cref="TileCache.TryPin"/> during blit/upload so
+    /// concurrent worker eviction or replacement cannot dispose it mid-draw.
+    /// </summary>
+    private static void PaintComposite(
+        SKCanvas canvas, TileState state, VectorScene? scene, int band, PreparedComposite prepared,
+        double centerX, double centerY, double widthDip, double heightDip,
+        double coverWidth, double coverHeight, double resolution, double rotationDeg,
+        GRContext? grContext, bool pinVisible = true)
+    {
+        var gpuCache = grContext is not null ? state.GpuTextures : null;
+
+        // Free GPU textures retired by prior frames before recording any draw
+        // this frame: SKCanvas.DrawImage is deferred and flushes after Render
+        // returns, so a texture must outlive the frame that drew it. Draining
+        // here (frame start, pre-draw) frees only already-flushed images.
+        gpuCache?.DrainPendingDisposals();
+
+        if (pinVisible && gpuCache is not null && prepared.Pinned is not null)
+        {
+            gpuCache.Protect(prepared.Pinned);
+        }
+
+        // Free the previous frame's rotated off-screen composite. DrawImage is
+        // deferred and flushes only after Render returns, so the surface/image
+        // that backed the last rotated blit had to outlive that frame; by now it
+        // has flushed and can be released (mirrors the GPU tile cache's
+        // DrainPendingDisposals discipline). Harmless on north-up frames. The
+        // GPU-registry mirror is cleared in lockstep so it never references a
+        // disposed surface (see GpuRegistryEntry).
+        state.RotationImage?.Dispose();
+        state.RotationImage = null;
+        state.RotationSurface?.Dispose();
+        state.RotationSurface = null;
+        if (state.GpuEntry is { } entryAtStart)
+        {
+            entryAtStart.RotationImage = null;
+            entryAtStart.RotationSurface = null;
+        }
+
+        var blits = prepared.Blits;
 
         // A rotated viewport is composited north-up into an off-screen surface and
         // then rotated as a SINGLE image about the screen centre, rather than
@@ -2298,55 +2427,8 @@ public static partial class S100VectorTileRenderer
                 fallback.AddRange(blit.Fallback);
             }
 
-            DiagComposite(state, band, centerX, centerY, coverWidth, coverHeight, resolution, fallback, offscreen: !pinVisible);
+            DiagComposite(state, scene, band, centerX, centerY, coverWidth, coverHeight, resolution, fallback, offscreen: !pinVisible);
         }
-
-        var anyBackdrop = false;
-        foreach (var blit in blits)
-        {
-            anyBackdrop |= blit.Fallback.Count > 0;
-        }
-
-        if (pinVisible && _settleTracking && state.Owner.TryGetTarget(out var owner))
-        {
-            // Slots are per map (#1728); a chart layer's map is its planner.
-            for (var i = 0; i < copies.Count; i++)
-            {
-                var targets = copies[i].Tiles;
-                for (var j = 0; j < targets.Count; j++)
-                {
-                    var shown = copyTargets[i][j];
-                    RevealTrace.Report(state.Planner ?? owner, owner, targets[j].Slot, state.Cache.Contains(shown) ? shown : null);
-                }
-            }
-        }
-
-        HashSet<ChartLayerState>? unrevealed = null;
-        if (chart)
-        {
-            unrevealed = UnrevealedLayers(state, copies, copyTargets, anyBackdrop);
-            if (pinVisible)
-            {
-                RecordShown(state, copies);
-            }
-        }
-
-        // The target shows exactly when every visible tile is its own cached
-        // tile: none stood in for by another SCAMIN scale class or, for a chart
-        // tile, by the slot's previous tile (WithCachedScaleClasses and
-        // WithStandIns return their input unchanged when they replaced
-        // nothing). Fallback tiles only draw when the target is incomplete, so
-        // they are ruled out too.
-        var targetExact = targetComplete;
-        for (var i = 0; targetExact && i < copies.Count; i++)
-        {
-            targetExact = ReferenceEquals(copyTargets[i], copies[i].Tiles);
-        }
-
-        return new CompositeOutcome(
-            ShowsBase: !anyTarget || anyShown || anyBackdrop,
-            TargetExact: targetExact,
-            Unrevealed: unrevealed);
     }
 
     /// <summary>What a composite drew.</summary>
@@ -2543,7 +2625,7 @@ public static partial class S100VectorTileRenderer
     /// scale.
     /// </summary>
     private static void DiagComposite(
-        TileState state, int band,
+        TileState state, VectorScene? scene, int band,
         double centerX, double centerY, double widthDip, double heightDip, double resolution,
         List<TileKey> fallback, bool offscreen)
     {
@@ -2572,7 +2654,7 @@ public static partial class S100VectorTileRenderer
         var bandRatio = resolution / TileGrid.ResolutionForBand(band);
         foreach (var gridKey in TileGrid.VisibleTiles(centerX, centerY, widthDip, heightDip, resolution, band))
         {
-            var key = state.Scene is { } scene ? WithScaleClass(scene, gridKey, bandRatio) : gridKey;
+            var key = scene is not null ? WithScaleClass(scene, gridKey, bandRatio) : gridKey;
             targetTotal++;
             if (present.Contains(key))
             {
@@ -2618,7 +2700,8 @@ public static partial class S100VectorTileRenderer
     /// tiles are re-promoted.</item>
     /// </list>
     /// </summary>
-    private static void ManageGpuResidency(TileState state, GRContext? grContext, object layer)
+    private static void ManageGpuResidency(
+        TileState state, GRContext? grContext, object layer, long generation, bool isChart)
     {
         if (grContext is null)
         {
@@ -2647,18 +2730,18 @@ public static partial class S100VectorTileRenderer
             state.GpuShareScope = null;
             state.GpuEntry = RegisterGpuCache(layer, state.GpuTextures, grContext);
             state.GpuContext = grContext;
-            state.GpuGeneration = state.Generation;
+            state.GpuGeneration = generation;
         }
-        else if (state.GpuGeneration != state.Generation)
+        else if (state.GpuGeneration != generation)
         {
             state.GpuTextures!.Clear();
-            state.GpuGeneration = state.Generation;
+            state.GpuGeneration = generation;
         }
 
         // A chart layer's textures are uploads of content-addressed raster
         // tiles, so every map's chart layer drawing through this context
         // shares them (a texture belongs to the context that made it).
-        var scope = state.Chart is not null ? grContext : null;
+        var scope = isChart ? grContext : null;
         if (!ReferenceEquals(state.GpuShareScope, scope))
         {
             state.GpuTextures!.ShareScope = scope;
@@ -2935,67 +3018,75 @@ public static partial class S100VectorTileRenderer
         GRContext? grContext, TileCache? gpuCache)
     {
         var textureKey = key;
-        var image = state.Cache.TryGet(key);
-        if (image is null)
+        var pinnedTile = state.Cache.TryPin(key);
+        if (pinnedTile is null)
         {
             return;
         }
 
-        var toDraw = image;
-        if (grContext is not null && gpuCache is not null)
+        try
         {
-            var gpu = gpuCache.TryGet(textureKey);
-
-            // The raster tile can be replaced in place at another device scale;
-            // a texture twin of the old size is stale, so re-upload it.
-            if (gpu is not null && (gpu.Width != image.Width || gpu.Height != image.Height))
+            var image = pinnedTile.Image;
+            var toDraw = image;
+            if (grContext is not null && gpuCache is not null)
             {
-                gpu = null;
-            }
+                var gpu = gpuCache.TryGet(textureKey);
 
-            if (gpu is null)
-            {
-                try
-                {
-                    gpu = image.ToTextureImage(grContext);
-                }
-                catch
+                // The raster tile can be replaced in place at another device scale;
+                // a texture twin of the old size is stale, so re-upload it.
+                if (gpu is not null && (gpu.Width != image.Width || gpu.Height != image.Height))
                 {
                     gpu = null;
                 }
 
+                if (gpu is null)
+                {
+                    try
+                    {
+                        gpu = image.ToTextureImage(grContext);
+                    }
+                    catch
+                    {
+                        gpu = null;
+                    }
+
+                    if (gpu is not null)
+                    {
+                        gpuCache.Put(textureKey, gpu);
+                        S100Diag.Telemetry.TileGpuUploads.Add(1);
+                    }
+                }
+                else
+                {
+                    S100Diag.Telemetry.TileGpuHits.Add(1);
+                }
+
                 if (gpu is not null)
                 {
-                    gpuCache.Put(textureKey, gpu);
-                    S100Diag.Telemetry.TileGpuUploads.Add(1);
+                    toDraw = gpu;
                 }
             }
-            else
-            {
-                S100Diag.Telemetry.TileGpuHits.Add(1);
-            }
 
-            if (gpu is not null)
-            {
-                toDraw = gpu;
-            }
+            var (minX, minY, maxX, maxY) = TileGrid.TileWorldBounds(key);
+            var apronWorld = ApronWorld(image.Width, maxX - minX);
+
+            var core = TileGrid.WorldToScreenRect(minX, minY, maxX, maxY, centerX, centerY, widthDip, heightDip, resolution);
+            var full = TileGrid.WorldToScreenRect(
+                minX - apronWorld, minY - apronWorld, maxX + apronWorld, maxY + apronWorld,
+                centerX, centerY, widthDip, heightDip, resolution);
+
+            var coreRect = new SKRect((float)core.Left, (float)core.Top, (float)core.Right, (float)core.Bottom);
+            var fullRect = new SKRect((float)full.Left, (float)full.Top, (float)full.Right, (float)full.Bottom);
+
+            canvas.Save();
+            canvas.ClipRect(coreRect, SKClipOperation.Intersect, antialias: false);
+            canvas.DrawImage(toDraw, fullRect, Sampling);
+            canvas.Restore();
         }
-
-        var (minX, minY, maxX, maxY) = TileGrid.TileWorldBounds(key);
-        var apronWorld = ApronWorld(image.Width, maxX - minX);
-
-        var core = TileGrid.WorldToScreenRect(minX, minY, maxX, maxY, centerX, centerY, widthDip, heightDip, resolution);
-        var full = TileGrid.WorldToScreenRect(
-            minX - apronWorld, minY - apronWorld, maxX + apronWorld, maxY + apronWorld,
-            centerX, centerY, widthDip, heightDip, resolution);
-
-        var coreRect = new SKRect((float)core.Left, (float)core.Top, (float)core.Right, (float)core.Bottom);
-        var fullRect = new SKRect((float)full.Left, (float)full.Top, (float)full.Right, (float)full.Bottom);
-
-        canvas.Save();
-        canvas.ClipRect(coreRect, SKClipOperation.Intersect, antialias: false);
-        canvas.DrawImage(toDraw, fullRect, Sampling);
-        canvas.Restore();
+        finally
+        {
+            state.Cache.ReleasePin(pinnedTile);
+        }
     }
 
     /// <summary>
@@ -4434,6 +4525,15 @@ public static partial class S100VectorTileRenderer
         public readonly WeakReference<object> Owner;
 
         public readonly object Sync = new();
+
+        /// <summary>
+        /// Serializes render-only GPU/rotation resources on this layer without
+        /// ever contending with background tile workers (which only take <see cref="Sync"/>).
+        /// </summary>
+        public readonly object PaintSync = new();
+
+        /// <summary>Total <c>BuildPlan</c> executions on this layer (under <see cref="Sync"/>).</summary>
+        public long PlanBuildCount;
 
         /// <summary>The share scope last given <see cref="GpuTextures"/>: the context, for a chart layer. Render thread only.</summary>
         public object? GpuShareScope;
