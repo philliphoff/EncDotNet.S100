@@ -209,11 +209,27 @@ public static class RoutePlanner
                 snap.DepthMeters));
         }
 
+        var stopPositions = stops.Select(s => s.Position).ToArray();
+        var fineCell = Math.Min(request.CellMeters ?? ApproachCellMeters, ApproachCellMeters);
+        var approachHalf = request.BerthRadiusMeters + ApproachMarginMeters;
+        var approaches = new Dictionary<GeoPosition, Approach?>();
+
+        Approach? GetApproach(GeoPosition stop)
+        {
+            if (!approaches.TryGetValue(stop, out var built))
+            {
+                built = BuildApproach(sources, request, stop, stopPositions, berthDepth, hazardDepth, fineCell, approachHalf, cancellationToken);
+                approaches[stop] = built;
+            }
+
+            return built;
+        }
+
         var legs = new List<RoutePlanLeg>(stops.Count - 1);
         for (var i = 0; i + 1 < stops.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (PlanLeg(sources, request, stops[i], stops[i + 1], berthDepth, hazardDepth, cancellationToken) is not { } leg)
+            if (PlanLeg(sources, request, stops[i], stops[i + 1], berthDepth, hazardDepth, fineCell, approachHalf, GetApproach, cancellationToken) is not { } leg)
             {
                 return Fail(new RoutePlanFailure(
                     "no_navigable_way",
@@ -279,6 +295,25 @@ public static class RoutePlanner
     // The most cells a leg searched on one fine grid may have.
     private const int SingleGridCells = 1_500_000;
 
+    // Snaps an adaptive cell size up to the next power-of-two tier from 5 m
+    // (5, 10, 20, 40, 80, 160, ...) so consecutive legs of different lengths
+    // share the same cached tile lattice.
+    internal static double SnapToCanonicalCellMeters(double meters)
+    {
+        if (!double.IsFinite(meters) || meters <= ApproachCellMeters)
+        {
+            return ApproachCellMeters;
+        }
+
+        var tier = ApproachCellMeters;
+        while (tier < meters)
+        {
+            tier *= 2;
+        }
+
+        return tier;
+    }
+
     // One leg: on one fine grid when it's short, else a fine grid round each
     // stop joined across a coarse grid that widens until a way is found.
     private static RoutePlanLeg? PlanLeg(
@@ -288,18 +323,19 @@ public static class RoutePlanner
         RoutePlanStop to,
         double berthDepth,
         double hazardDepth,
+        double fineCell,
+        double approach,
+        Func<GeoPosition, Approach?> getApproach,
         CancellationToken cancellationToken)
     {
         GeoPosition a = from.Position, b = to.Position;
         GeoPosition[] ends = [a, b];
         var length = PassageGeodesy.GreatCircleDistanceMeters(a, b);
-        var fineCell = Math.Min(request.CellMeters ?? ApproachCellMeters, ApproachCellMeters);
-        var approach = request.BerthRadiusMeters + ApproachMarginMeters;
 
         var single = new NavigabilityGridRequest(Pad(a, b, approach), fineCell, request.MinimumDepthMeters, hazardDepth);
         if (single.CellCount() <= SingleGridCells)
         {
-            var field = new Field(NavigabilityGrid.Build(sources, single, cancellationToken), request, ends, berthDepth);
+            var field = new Field(NavigabilityGrid.BuildTiled(sources, single, cancellationToken), request, ends, berthDepth);
             if (field.CellOf(a) is { } s && field.CellOf(b) is { } t
                 && field.Search([(s, 0)], i => i == t ? 0 : double.PositiveInfinity, t, cancellationToken) is { } path)
             {
@@ -312,9 +348,7 @@ public static class RoutePlanner
             }
         }
 
-        var fineA = BuildApproach(sources, request, a, ends, berthDepth, hazardDepth, fineCell, approach, cancellationToken);
-        var fineB = BuildApproach(sources, request, b, ends, berthDepth, hazardDepth, fineCell, approach, cancellationToken);
-        if (fineA is null || fineB is null)
+        if (getApproach(a) is not { } fineA || getApproach(b) is not { } fineB)
         {
             return null;
         }
@@ -340,13 +374,14 @@ public static class RoutePlanner
 
             var box = Pad(a, b, attemptPad);
             var gridRequest = new NavigabilityGridRequest(box, 1, request.MinimumDepthMeters, hazardDepth);
-            var cell = Math.Max(wantedCell, Math.Ceiling(gridRequest.CellMetersFor(Math.Min(request.MaxCellsPerLeg, NavigabilityGridRequest.MaxCells))));
+            var needed = Math.Ceiling(gridRequest.CellMetersFor(Math.Min(request.MaxCellsPerLeg, NavigabilityGridRequest.MaxCells)));
+            var cell = needed > wantedCell ? SnapToCanonicalCellMeters(needed) : wantedCell;
             if (!tried.Add((attemptPad, cell)))
             {
                 continue;
             }
 
-            var coarse = new Field(NavigabilityGrid.Build(sources, gridRequest with { CellMeters = cell }, cancellationToken), request, ends, berthDepth);
+            var coarse = new Field(NavigabilityGrid.BuildTiled(sources, gridRequest with { CellMeters = cell }, cancellationToken), request, ends, berthDepth);
 
             // The coarse cells the fine grids reach from (and to) the stops, at the fine cost.
             var seeds = fineA.Reached(coarse);
@@ -382,18 +417,18 @@ public static class RoutePlanner
         RouteCheckSources sources,
         RoutePlanRequest request,
         GeoPosition stop,
-        GeoPosition[] ends,
+        GeoPosition[] stops,
         double berthDepth,
         double hazardDepth,
         double cell,
         double half,
         CancellationToken cancellationToken)
     {
-        var grid = NavigabilityGrid.Build(
+        var grid = NavigabilityGrid.BuildTiled(
             sources,
             new NavigabilityGridRequest(NavigableSnap.Box(stop, half), cell, request.MinimumDepthMeters, hazardDepth),
             cancellationToken);
-        var field = new Field(grid, request, ends, berthDepth);
+        var field = new Field(grid, request, stops, berthDepth);
         if (field.CellOf(stop) is not { } start)
         {
             return null;
