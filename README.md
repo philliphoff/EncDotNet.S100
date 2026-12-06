@@ -87,47 +87,71 @@ fixture — `dotnet run` it with no setup. The
 checks a passage against synthetic charts, depths, water levels, areas and
 warnings with `RouteChecker`.
 
+For non-visual C# services and QA pipelines, start with
+[Validating datasets in C#](docs/validation.md) and
+[Headless feature inspection and spatial queries](docs/headless-api.md).
+
+## Choosing an entry point
+
+| Entry point | Packages | Best for | Catalogue caching & lifetime |
+|---|---|---|---|
+| **`S100Dataset` facade** (`S100Dataset.Open`, `S100FeatureCatalogue.Bundled`, `S100ExchangeSet.OpenAsync`) | `EncDotNet.S100` | Single-dataset scripts, quick inspection, zero-wiring PNG rendering, S-100 `CATALOG.XML` exchange sets. | Each `S100Dataset` lazily creates its own private pipeline host (`FeatureCatalogueManager` + `PortrayalCatalogueManager`) on first use and disposes it in `Dispose()`. Dispose datasets before disposing a borrowed `IAssetSource` or `S100ExchangeSet`. |
+| **`BundledDatasetProcessorFactory` / `IDatasetProcessor`** (or custom `DatasetPipelineFactory`) | `EncDotNet.S100` + `EncDotNet.S100.Datasets.Pipelines` | Multi-chart batch processing, loose files with sequential updates (`CreateProcessorWithFilesystemUpdates`), S-98 compositing, spatial picking (`HitTestFeatures`, `IdentifyFeaturesService`, `SampleCoverageService`), and shared catalogue caching. | One `BundledDatasetProcessorFactory` owns one shared `FeatureCatalogueManager` (`ConcurrentDictionary<SpecRef, Lazy<...>>`) and `PortrayalCatalogueManager` — concurrent charts parse each `(spec, edition)` feature catalogue XML at most once. Dispose every processor via `(processor as IDisposable)?.Dispose()` (or `DatasetProcessorOwner`) **before** disposing the factory. |
+| **Product-native readers** (`S101Dataset`, `S102DatasetReader`, `S104DatasetReader`, `S124Dataset` + `S124NavigationalWarning`, `S57Dataset`) | Individual `EncDotNet.S100.Datasets.*` + `EncDotNet.S100.Core` (+ `Hdf5.PureHdf`, `Features`, `Specifications` as needed) | Zero-Skia headless services, strongly typed `DataModel` projections (GML products), custom validation rule packs, dataset writers, and S-57 translation / diagnostics. | Caller owns any `FeatureCatalogueManager` or `PureHdfFile` explicitly; no SkiaSharp or native graphics dependencies. |
+
+See [Disposal ordering and shared catalogue caching](docs/loading-datasets.md#disposal-ordering-and-shared-catalogue-caching)
+and [Headless feature inspection and spatial queries](docs/headless-api.md) for
+concurrency limits and zero-Skia vs. Linux ARM64 packaging details.
+
 ## Supported standards
 
-Every supported product ships a reader and a portrayal pipeline, and
-every product with a ✅ below ships a normative validation rule pack.
+Every supported S-100 product ships a managed reader and a portrayal pipeline,
+and every product with a ✅ below ships a normative validation rule pack.
 
-| Standard | Subject | Encoding | Portrayal | Validation pack |
-|---|---|---|---|---|
-| **S-101** | Electronic Navigational Charts | ISO 8211 | Lua (Part 9A) | ✅ |
-| **S-102** | Bathymetric Surfaces | HDF5 | Coverage (Lua) | ✅ |
-| **S-104** | Water Level Information | HDF5 | Coverage | ✅ |
-| **S-111** | Surface Currents | HDF5 | Arrow symbology | ✅ |
-| **S-122** | Marine Protected Areas | GML | XSLT | ✅ |
-| **S-124** | Navigational Warnings | GML | XSLT | ✅ |
-| **S-125** | Marine Aids to Navigation | GML | XSLT | ✅ |
-| **S-127** | Marine Resources & Services | GML | XSLT | ✅ |
-| **S-128** | Catalogue of Nautical Products | GML | XSLT | ✅ |
-| **S-129** | Under Keel Clearance Management | GML | XSLT | ✅ |
-| **S-131** | Marine Harbour Infrastructure | GML | Lua (Part 9A) | ✅ |
-| **S-201** | Aids to Navigation Information (IALA) | GML | XSLT | ✅ |
-| **S-411** | Sea Ice Information | GML | XSLT | ✅ |
-| **S-412** *(draft)* | Marine Weather Warnings | GML | XSLT | ✅ |
-| **S-421** | Route Plans | GML | XSLT | ✅ |
-| **S-401** *(IEHG)* | Inland ENC | ISO 8211 | Lua (Part 9A) | — |
-| **S-57** *(legacy)* | Electronic Navigational Charts (Ed 3.1) | ISO 8211 | via S-101 pipeline | ✅ (delegated) |
+| Standard | Subject | Reader / Encoding | Feature catalogue & portrayal | Validation pack | S-57 translation / derivation |
+|---|---|---|---|---|---|
+| **S-101** | Electronic Navigational Charts | ISO 8211 | Bundled FC & PC (Ed 2.0.0, 2.1.0); Lua (Part 9A) | ✅ (S-158:100 & S-158:101) | S-57 → S-101 & S-101 → S-57 (S-65 Annex B/C) |
+| **S-102** | Bathymetric Surfaces | HDF5 | Bundled FC & PC; Coverage (Lua) | ✅ | — |
+| **S-104** | Water Level Information | HDF5 | Bundled FC; SoundCharts portrayal (Ed 2.0.0 defines no PC) | ✅ (gridded & stations) | — |
+| **S-111** | Surface Currents | HDF5 | Bundled FC & PC; Arrow symbology | ✅ (gridded & stations) | — |
+| **S-122** | Marine Protected Areas | GML | Bundled FC & PC; XSLT | ✅ | — |
+| **S-124** | Navigational Warnings | GML | Bundled FC & PC; XSLT | ✅ | — |
+| **S-125** | Marine Aids to Navigation | GML | Bundled FC & PC (XSLT status flags) + S-101 Lua AtoN projection | ✅ | AtoN portrayal projection onto S-101 Lua rules |
+| **S-127** | Marine Resources & Services | GML | Bundled FC & PC; XSLT | ✅ | — |
+| **S-128** | Catalogue of Nautical Products | GML | Bundled FC & PC; XSLT | ✅ | — |
+| **S-129** | Under Keel Clearance Management | GML | Bundled FC & PC; XSLT | ✅ | — |
+| **S-131** | Marine Harbour Infrastructure | GML | Bundled FC & PC; Lua (Part 9A; no headless PNG) | ✅ | — |
+| **S-201** | Aids to Navigation Information (IALA) | GML | Bundled FC & PC; XSLT | ✅ | — |
+| **S-401** *(IEHG)* | Inland ENC | ISO 8211 (`S101Dataset`) | Bundled IEHG FC & draft PC (Ed 1.3.0); Lua (Part 9A) | — (`null`) | Target of S-57 IENC (`PRSP` = 10) translation |
+| **S-411** | Sea Ice Information | GML | Bundled FC & PC; XSLT | ✅ | — |
+| **S-412** *(draft)* | Marine Weather Warnings | GML | Bundled FC & PC; XSLT | ✅ | — |
+| **S-421** | Route Plans | GML | Bundled FC & PC; XSLT | ✅ | — |
+| **S-57** *(legacy)* | Electronic Navigational Charts (Ed 3.1) | S-57 ISO 8211 | Portrayed via S-101 (maritime) or S-401 (IENC) Lua pipeline (not S-52) | ✅ (native S-58 Ed 8.0.0) | Translates to S-101 or S-401 (`S57ToS101Translator`) |
+| **AML** *(NATO, non-S-100)* | Additional Military Layers | S-57 ISO 8211 (`PRSP` 51–57) | SoundCharts overlay portrayal (RAL, CLB, MFF, ESB, NCD/LND; no headless PNG; not for navigation) | — (`null`) | Read directly via `EncDotNet.S57`; never translated to S-101 |
 
 S-401 (IEHG inland ENC) shares the S-100 Part 10a ISO 8211 encoding and
 the Part 9A Lua portrayal model with S-101, so it is read and portrayed
 through the S-101 pipeline with the bundled IEHG Feature and Portrayal
-Catalogues (see `EncDotNet.S100.Specifications/content/S401/README.md`
+Catalogues (see `src/EncDotNet.S100.Specifications/content/S401/README.md`
 for their provenance). S-401 cells are told apart from S-101 and S-57
 cells by the product identifier each declares in its ISO 8211 `DSID`
 record. Edition 1.3.0 of the S-401 Portrayal Catalogue is still a draft
-and no validation rule pack ships yet.
+and `Validate()` returns `null` until IEHG S-158:401 leaves draft.
 
 S-57 cells are translated to the in-memory S-101 model and rendered
 through the S-101 portrayal pipeline — or, for an inland ENC (a cell
 declaring `DSID`/`PRSP` = 10), through the same pipeline with the S-401
-catalogues; validation runs the IHO S-58 checks on the S-57 cell
-itself. This is a
-best-effort path for viewing legacy chart collections; it is **not**
-an S-52 implementation.
+catalogues. Validation runs the native IHO S-58 Ed 8.0.0 checks
+(`S58Rules`) directly on the S-57 cell itself rather than on the
+translated output; see [Bringing S-57 into the pipeline](docs/s57-to-s101.md).
+This is a best-effort path for viewing legacy chart collections; it is
+**not** an S-52 implementation.
+
+NATO AML cells (`DSID`/`PRSP` 51–57) are read directly with
+`EncDotNet.S57` and drawn with SoundCharts' own overlay portrayal on
+the *Additional military layers* plane (`S98DisplayPlane.AdditionalMilitaryLayers`).
+They are never translated to S-101, never used for depths or route
+checks, and aren't for navigation.
 
 ### Weather data (not S-100)
 
@@ -350,7 +374,7 @@ split into focused packages.
 
 | Package | Description |
 |---|---|
-| **EncDotNet.S100.Datasets.S101** | S-101 ENC reader (incl. sequential updates), Lua portrayal pipeline, validation pack (`S101DatasetView` façade + 10 rules). |
+| **EncDotNet.S100.Datasets.S101** | S-101 ENC reader & writer (incl. sequential updates and S-401 inland ENCs), Lua portrayal pipeline, IHO S-158:100 & S-158:101 validation pack (`S101DatasetRules`). |
 | **EncDotNet.S100.Datasets.S102** | S-102 bathymetry reader, coverage pipeline, validation pack. |
 | **EncDotNet.S100.Datasets.S104** | S-104 water level reader, station-series writer (including tide predictions), coverage pipeline, validation pack. |
 | **EncDotNet.S100.Datasets.S111** | S-111 surface currents reader, coverage pipeline (per-feature arrow symbology), validation pack. |
@@ -365,14 +389,14 @@ split into focused packages.
 | **EncDotNet.S100.Datasets.S411** | S-411 sea ice reader, XSLT portrayal pipeline, validation pack. |
 | **EncDotNet.S100.Datasets.S412** | S-412 marine weather warnings reader (draft specification), typed warnings model, XSLT portrayal, validation pack. |
 | **EncDotNet.S100.Datasets.S421** | S-421 route plan reader, XSLT portrayal pipeline, validation pack. |
-| **EncDotNet.S100.Datasets.S57** | Legacy S-57 ENC reader that translates to the in-memory S-101 model; pre-translation rules + delegation to the S-101 validation pack. |
+| **EncDotNet.S100.Datasets.S57** | Legacy S-57 ENC reader, S-65 Annex B/C forward (S-57 → S-101/S-401) and reverse (S-101 → S-57) translators with diagnostics, native IHO S-58 Ed 8.0.0 validation pack (`S58Rules`), and `CATALOG.031` exchange-set verification. |
 | **EncDotNet.S100.Datasets.Grib** | Managed GRIB2 decoder for wind and wave grids: regular latitude/longitude grids, analysis, forecast and time-interval products, and simple, complex, spatially differenced, JPEG 2000 and PNG packing with bitmaps. Indexes fields on open, decodes on demand, and reads a whole file (or appended files) into a weather grid set. Drawn by `GribDatasetProcessor` in Datasets.Pipelines. No native dependencies. Not for navigation. |
 | **EncDotNet.S100.Datasets.NetCdf** | Managed NetCDF-CF reader for wind and wave grids: NetCDF-3 (classic, 64-bit offset) and NetCDF-4 (on PureHDF, deflate and shuffle), with the CF interpretation that builds a weather grid set. Drawn by `NetCdfDatasetProcessor` in Datasets.Pipelines. Not for navigation. |
 | **EncDotNet.S100.Datasets.Weather** | Shared in-memory model for GRIB2 and NetCDF-CF weather grids: the canonical parameter table, normalisation to the coverage grid order, an `ICoverageSource` with lazily decoded time steps, overview levels and speed and direction derived from U and V, and the code-defined weather styles (fills, barbs, arrows, isobars and isotherms). Also holds the WPC coded surface bulletin (`CODSUS`) reader and surface analysis model, and the styles for surface analyses and tropical cyclones. Not for navigation. |
 | **EncDotNet.S100.Datasets.Cap** | CAP 1.2 marine weather warnings: one CAP alert, an Atom feed of them, or the NWS GeoJSON from `api.weather.gov/alerts`. Polygons, circles and NWS marine zone codes (resolved against a bundled, simplified NWS marine zone layer) become outlines, drawn while in force with hatching and outlines by severity. Drawn by `CapDatasetProcessor` in Datasets.Pipelines. Not for navigation. |
 | **EncDotNet.S100.Datasets.TropicalCyclones** | Tropical cyclone advisories from NHC's GIS shapefile zips: the storm, the advisory, every forecast point with its intensity and 34/50/64 kt radii by quadrant, the cone (split at 72 hours) and the past track. Loaded by `TropicalCycloneDatasetProcessor` in Datasets.Pipelines under the format name `TC`. Not for navigation. |
-| **EncDotNet.S100.Datasets.Aml** | SoundCharts' own portrayal of NATO Additional Military Layers (AML) cells read with EncDotNet.S57: dash-dot lines on a halo, unfilled ticked areas, framed point symbols and italic labels in four colour families (air, operational, seabed, environmental), on the *Additional military layers* display plane. Draws the RAL air and operational classes so far. Not the official AML portrayal; never used for depths or route checks. Not for navigation. |
-| **EncDotNet.S100.Datasets.Pipelines** | Per-spec `IDatasetProcessor` implementations, the S-98 interoperability authority, the validation runner, the `ConcatReports` rebadge helper used by S-57, and the passage-check data sources (S-102, S-101, S-104) over loaded datasets. Also registers the weather formats (`WeatherProducts`: GRIB2, NetCDF, CAP, `CODSUS` surface analyses and `TC` tropical cyclones) with their processors. |
+| **EncDotNet.S100.Datasets.Aml** | SoundCharts' own portrayal of NATO Additional Military Layers (AML) cells read with EncDotNet.S57: dash-dot lines on a halo, unfilled ticked areas, framed point symbols and italic labels across RAL, CLB, MFF, ESB, and AML 3.0 NCD/LND classes, on the *Additional military layers* display plane. Not the official AML portrayal; never used for depths or route checks. Not for navigation. |
+| **EncDotNet.S100.Datasets.Pipelines** | Per-spec `IDatasetProcessor` implementations, `DatasetPipelineFactory`, `ExchangeSetLoader`, `S101ExchangeSetValidation`, headless pick and coverage query services (`FileDatasetCatalog`, `IdentifyFeaturesService`, `SampleCoverageService`, `DescribeFeatureService`), the S-98 interoperability authority, and passage-check data sources over loaded datasets. Also registers AML and the weather formats (`WeatherProducts`: GRIB2, NetCDF, CAP, `CODSUS` surface analyses and `TC` tropical cyclones) with their processors. |
 
 ### Navigation
 

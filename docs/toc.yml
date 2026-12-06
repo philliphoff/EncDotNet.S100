@@ -10,8 +10,12 @@
       href: loading-datasets.md
     - name: Reading product data
       href: reading-product-data.md
+    - name: Headless feature inspection and spatial queries
+      href: headless-api.md
     - name: Reading protected exchange sets
       href: protected-exchange-sets.md
+    - name: Validating datasets in C#
+      href: validation.md
     - name: Custom catalogues and validation
       href: catalogues-and-validation.md
     - name: Bringing S-57 into the pipeline
