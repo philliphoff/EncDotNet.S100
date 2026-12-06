@@ -66,6 +66,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
     private ITimeFormatProvider? _routeTimeFormat;
     private float _routeCheckLegendReserve;
     private MapInteractionController? _interaction;
+    private IDatasetLoaderService? _layerStackLoader;
     private MapToolContext? _toolContext;
     private ToolOverlayController? _toolOverlay;
     private SplitMapOverlayController? _splitOverlay;
@@ -363,6 +364,11 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             Pane.ScaleBar,
             Pane.CompassRose);
         interactionController.PlainTapped += (_, tap) => _libraryCoverageController?.HandleTap(tap);
+
+        // A load, removal or hide changes which cells are overscaled, and an
+        // S-57 cell's compilation scale is known only once it renders (#694).
+        _layerStackLoader = loader;
+        loader.LayerStackChanged += OnLayerStackChanged;
 
         // Wire the map-tool controller to the map: tools are registered with
         // the view-model's controller and pointer events are forwarded by
@@ -800,6 +806,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         return new Point(screen.X, screen.Y);
     }
 
+    private void OnLayerStackChanged() => _interaction?.RefreshOverscale();
+
     /// <summary>
     /// Detaches the probes, overlays, dynamic sources and subscriptions this
     /// view made, then disposes the map host.
@@ -818,6 +826,10 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
 
         _validationOverlay?.Dispose();
         _validationOverlay = null;
+
+        if (_layerStackLoader is not null)
+            _layerStackLoader.LayerStackChanged -= OnLayerStackChanged;
+        _layerStackLoader = null;
 
         // Detach this map's render-activity wiring; the window clears its
         // probes with the last map (MapViewProbes).

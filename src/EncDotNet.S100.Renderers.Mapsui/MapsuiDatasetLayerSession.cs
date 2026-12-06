@@ -2252,6 +2252,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             CoverageGeometry = entry.CoverageGeometry,
             MinimumDisplayScale = EffectiveMinimumDisplayScale(entry),
             MaximumDisplayScale = entry.MaximumDisplayScale,
+            EffectiveCompilationScale = EffectiveCompilationScale(entry),
             ContentMaxVisibleResolution = entry.ContentMaxVisibleResolution,
             IsDrawing = isDrawing,
         };
@@ -2660,6 +2661,11 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
 
     private static int? EffectiveMinimumDisplayScale(Entry entry) =>
         entry.CatalogueMinimumDisplayScale ?? entry.CellMinimumDisplayScale;
+
+    // The scale overscale is measured against: the catalogue's compilation
+    // scale, else the cell's own (S-101 maximumDisplayScale, S-57 CSCL).
+    private static int? EffectiveCompilationScale(Entry entry) =>
+        entry.MaximumDisplayScale ?? entry.CellMaximumDisplayScale ?? entry.CellCompilationScale;
 
     // Overlap ranking prefers the cell's compilation scale (S-57 CSCL) over its
     // zoom-out window, which for S-57 extends to the largest SCAMIN. Cells of

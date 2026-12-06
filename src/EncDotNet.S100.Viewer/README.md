@@ -714,7 +714,9 @@ minimum** is on, because datasets then never drop out.
 
 When you zoom in past a chart's finest compilation scale, the status bar shows
 **OVERSCALE** with the overscale factor. Select it to see each overscaled cell
-in view. With **Settings** > **Chart display** > **Overscale indication** on,
+in view. A cell counts only where it is drawn: a coarser cell wholly under finer
+cells in view isn't listed. S-57 cells use their own compilation scale (`CSCL`),
+since an S-57 exchange set's catalogue has none. With **Settings** > **Chart display** > **Overscale indication** on,
 the overscaled area also has the S-52 vertical-line pattern as a caution.
 
 ### Depth basis indication
