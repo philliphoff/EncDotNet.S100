@@ -236,12 +236,13 @@ public static partial class S100VectorTileRenderer
     }
 
     /// <summary>
-    /// Records a composited live frame. Call under <c>state.Sync</c>. The frame
-    /// is exact when the composite drew only target tiles and every visible
-    /// tile is resident at the frame's pixel size with none queued.
+    /// Captures the frame's settle counts against the same cache/queue snapshot
+    /// as <see cref="PrepareComposite"/>. Call under <c>state.Sync</c> before
+    /// releasing the lock for <see cref="PaintComposite"/>, so tiles published
+    /// by background workers mid-paint cannot overwrite what this frame showed.
     /// </summary>
-    private static void RecordSettleComposite(
-        TileState state, ViewState viewport, double resolution, IReadOnlyList<TileKey> visible, bool targetExact, int tilePx)
+    private static (bool Exact, int MissingTiles) SnapshotSettleComposite(
+        TileState state, IReadOnlyList<TileKey> visible, bool targetExact, int tilePx)
     {
         var missing = 0;
         foreach (var key in visible)
@@ -252,6 +253,18 @@ public static partial class S100VectorTileRenderer
             }
         }
 
+        return (targetExact && missing == 0 && state.PendingVisible.Count == 0, missing);
+    }
+
+    /// <summary>
+    /// Records a composited live frame using the counts captured by
+    /// <see cref="SnapshotSettleComposite"/>. Call under <c>state.Sync</c> once
+    /// <see cref="PaintComposite"/> finishes so the stamp carries the post-paint
+    /// timestamp while reflecting what the frame actually drew.
+    /// </summary>
+    private static void RecordSettleComposite(
+        TileState state, ViewState viewport, double resolution, bool exact, int missingTiles)
+    {
         state.Settle = new SettleStamp(
             Stopwatch.GetTimestamp(),
             viewport.CenterX,
@@ -259,8 +272,8 @@ public static partial class S100VectorTileRenderer
             viewport.Width,
             viewport.Height,
             resolution,
-            Exact: targetExact && missing == 0 && state.PendingVisible.Count == 0,
-            MissingTiles: missing);
+            Exact: exact,
+            MissingTiles: missingTiles);
     }
 
     /// <summary>What one live frame of a layer showed, and at which view.</summary>
