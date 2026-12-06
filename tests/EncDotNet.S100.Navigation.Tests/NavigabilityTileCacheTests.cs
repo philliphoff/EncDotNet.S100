@@ -1,0 +1,510 @@
+using System.Collections.Concurrent;
+using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Pipelines;
+
+namespace EncDotNet.S100.Navigation.Tests;
+
+/// <summary>
+/// Tiled base-layer caching on <see cref="RouteCheckSources"/> and shared
+/// intermediate stop approaches in <see cref="RoutePlanner"/> (#1968).
+/// </summary>
+public sealed class NavigabilityTileCacheTests
+{
+    [Fact]
+    public void Repeat_route_plan_calls_reuse_cached_tiles_with_zero_redundant_rasterization()
+    {
+        var mask = new CountingWaterMask(p => Math.Abs(p.Longitude - 0.01) < 0.0011 && p.Latitude > 0.004 ? WaterMaskClass.Land : WaterMaskClass.Water);
+        var depth = new CountingDepthSource((lat, lon) => mask.Classify(new GeoPosition(lat, lon)) == WaterMaskClass.Land ? float.NaN : 10f);
+        var cell = new TestChartCell("101AA", new CellRank(12000));
+        var danger = new RouteChartFeature(RouteChartFeatureKind.Danger, cell, "w1", "Wreck", [], [])
+        {
+            Points = [new GeoPosition(0.003, 0.01)],
+            DepthMeters = 1.0,
+        };
+        var charts = new CountingChartSource([cell], [danger]);
+        var sources = new RouteCheckSources { WaterMask = mask, Depth = depth, Charts = charts };
+        var request = new RoutePlanRequest([new(0.012, 0.004), new(0.012, 0.016)], 2) { CellMeters = 20 };
+
+        var first = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken);
+        Assert.NotNull(first.Plan);
+        var maskAfterFirst = mask.GridCalls;
+        var depthAfterFirst = depth.GridCalls;
+        var chartsAfterFirst = charts.CorridorCalls;
+        Assert.True(maskAfterFirst > 0);
+        Assert.True(depthAfterFirst > 0);
+        Assert.True(chartsAfterFirst > 0);
+
+        var second = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken);
+        Assert.NotNull(second.Plan);
+        Assert.Equal(first.Plan!.Waypoints, second.Plan!.Waypoints);
+        Assert.Equal(first.Plan.DistanceMeters, second.Plan.DistanceMeters);
+
+        // Zero additional mask, depth or chart-hazard queries on the repeat call.
+        Assert.Equal(maskAfterFirst, mask.GridCalls);
+        Assert.Equal(depthAfterFirst, depth.GridCalls);
+        Assert.Equal(chartsAfterFirst, charts.CorridorCalls);
+    }
+
+    [Fact]
+    public void Different_minimum_depths_reuse_depth_independent_base_tiles()
+    {
+        // Deep 10 m everywhere except a 4 m shoal north of 0.006°.
+        var mask = new CountingWaterMask(_ => WaterMaskClass.Water);
+        var depth = new CountingDepthSource((lat, _) => lat > 0.006 ? 4f : 10f);
+        var sources = new RouteCheckSources { WaterMask = mask, Depth = depth };
+        var box = new BoundingBox(0.0, 0.0, 0.01, 0.01);
+
+        var shallow = NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(box, 20, MinimumDepthMeters: 2), TestContext.Current.CancellationToken);
+        var maskAfterShallow = mask.GridCalls;
+        var depthAfterShallow = depth.GridCalls;
+        Assert.True(maskAfterShallow > 0);
+        Assert.True(depthAfterShallow > 0);
+
+        var deep = NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(box, 20, MinimumDepthMeters: 6), TestContext.Current.CancellationToken);
+
+        // Same base tiles reused; zero extra rasterization.
+        Assert.Equal(maskAfterShallow, mask.GridCalls);
+        Assert.Equal(depthAfterShallow, depth.GridCalls);
+
+        // Classification reflects the new minimum depth.
+        var shoalCell = shallow.CellAt(new GeoPosition(0.008, 0.005))!.Value;
+        Assert.Equal(NavigabilityCellClass.Navigable, shallow.ClassAt(shoalCell.Row, shoalCell.Column));
+        Assert.Equal(NavigabilityCellClass.Shoal, deep.ClassAt(shoalCell.Row, shoalCell.Column));
+
+        // Same holds across RoutePlanner.Plan calls with different MinimumDepthMeters.
+        var planSources = new RouteCheckSources { WaterMask = new CountingWaterMask(_ => WaterMaskClass.Water), Depth = new CountingDepthSource((_, lon) => lon > 0.008 && lon < 0.012 ? 4f : 10f) };
+        var planMask = (CountingWaterMask)planSources.WaterMask!;
+        var planDepth = (CountingDepthSource)planSources.Depth!;
+
+        var p1 = RoutePlanner.Plan(planSources, new RoutePlanRequest([new(0.005, 0.002), new(0.005, 0.018)], MinimumDepthMeters: 2) { CellMeters = 20 }, TestContext.Current.CancellationToken);
+        Assert.NotNull(p1.Plan);
+        var planMaskAfter1 = planMask.GridCalls;
+        var planDepthAfter1 = planDepth.GridCalls;
+
+        var p2 = RoutePlanner.Plan(planSources, new RoutePlanRequest([new(0.005, 0.002), new(0.005, 0.018)], MinimumDepthMeters: 3) { CellMeters = 20 }, TestContext.Current.CancellationToken);
+        Assert.NotNull(p2.Plan);
+        Assert.Equal(planMaskAfter1, planMask.GridCalls);
+        Assert.Equal(planDepthAfter1, planDepth.GridCalls);
+    }
+
+    [Fact]
+    public void Different_hazard_thresholds_reuse_base_tiles_while_applying_the_new_threshold()
+    {
+        var mask = new CountingWaterMask(_ => WaterMaskClass.Water);
+        var depth = new CountingDepthSource((_, _) => 20f);
+        var cell = new TestChartCell("101AA", new CellRank(12000));
+        var wreck = new RouteChartFeature(RouteChartFeatureKind.Danger, cell, "w1", "Wreck", [], [])
+        {
+            Points = [new GeoPosition(0.005, 0.005)],
+            DepthMeters = 4.0,
+        };
+        var charts = new CountingChartSource([cell], [wreck]);
+        var sources = new RouteCheckSources { WaterMask = mask, Depth = depth, Charts = charts };
+        var box = new BoundingBox(0.0, 0.0, 0.01, 0.01);
+
+        var safe = NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(box, 20, MinimumDepthMeters: 2, HazardDepthMeters: 3), TestContext.Current.CancellationToken);
+        var maskAfterSafe = mask.GridCalls;
+        var depthAfterSafe = depth.GridCalls;
+        var wreckCell = safe.CellAt(new GeoPosition(0.005, 0.005))!.Value;
+        Assert.Equal(NavigabilityCellClass.Navigable, safe.ClassAt(wreckCell.Row, wreckCell.Column));
+        Assert.Empty(safe.HazardDatasets);
+
+        var blocked = NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(box, 20, MinimumDepthMeters: 2, HazardDepthMeters: 5), TestContext.Current.CancellationToken);
+        Assert.Equal(maskAfterSafe, mask.GridCalls);
+        Assert.Equal(depthAfterSafe, depth.GridCalls);
+        Assert.Equal(NavigabilityCellClass.Hazard, blocked.ClassAt(wreckCell.Row, wreckCell.Column));
+        Assert.Equal(["101AA"], blocked.HazardDatasets);
+    }
+
+    [Fact]
+    public void Multi_stop_itinerary_builds_intermediate_stop_approach_once_and_shares_tiles_between_legs()
+    {
+        // Two diagonal ~7.8 km legs (0.05° × 0.05° each): each leg's single fine
+        // grid exceeds SingleGridCells (1,500,000), so RoutePlanner uses the
+        // two-level Approach + coarse grid path for both legs.
+        GeoPosition a = new(0.0, 0.0);
+        GeoPosition b = new(0.05, 0.05);
+        GeoPosition c = new(0.10, 0.0);
+
+        // First disable the tile cache (maxBytes = 0) to isolate Win A: verify
+        // stop B's 5 m approach is built once on A -> B -> C, matching the
+        // exact 5 m tile count near B on the single-leg route A -> B.
+        var oneLegMask = new CountingWaterMask(_ => WaterMaskClass.Water);
+        var oneLegSources = new RouteCheckSources { WaterMask = oneLegMask, Depth = new CountingDepthSource((_, _) => 10f) };
+        oneLegSources.SetTileCache(new NavigabilityTileCache(maxBytes: 0));
+        var oneLegPlan = RoutePlanner.Plan(
+            oneLegSources,
+            new RoutePlanRequest([a, b], 2) { CellMeters = 50 },
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(oneLegPlan.Plan);
+
+        var uncachedMask = new CountingWaterMask(_ => WaterMaskClass.Water);
+        var uncachedDepth = new CountingDepthSource((_, _) => 10f);
+        var uncachedSources = new RouteCheckSources { WaterMask = uncachedMask, Depth = uncachedDepth };
+        uncachedSources.SetTileCache(new NavigabilityTileCache(maxBytes: 0));
+
+        var uncachedPlan = RoutePlanner.Plan(
+            uncachedSources,
+            new RoutePlanRequest([a, b, c], 2) { CellMeters = 50 },
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(uncachedPlan.Plan);
+        Assert.Equal(2, uncachedPlan.Plan!.Legs.Count);
+
+        // Stop B is an endpoint of both legs (A->B and B->C), yet its 5 m
+        // approach is built and flooded only once — identical 5 m tile count
+        // near B as the single-leg route A->B.
+        var fineTilesNearBOneLeg = oneLegMask.FineTileCallsNear(b, maxDistanceMeters: 1_500);
+        var fineTilesNearBTwoLegs = uncachedMask.FineTileCallsNear(b, maxDistanceMeters: 1_500);
+        Assert.True(fineTilesNearBOneLeg > 0);
+        Assert.Equal(fineTilesNearBOneLeg, fineTilesNearBTwoLegs);
+
+        // Now run with the tile cache enabled on the same 3-stop itinerary:
+        // stop snaps warm the 5 m tiles for approaches AND legs share overlapping
+        // coarse tiles, so total mask calls are strictly lower than uncached.
+        var cachedMask = new CountingWaterMask(_ => WaterMaskClass.Water);
+        var cachedDepth = new CountingDepthSource((_, _) => 10f);
+        var cachedSources = new RouteCheckSources { WaterMask = cachedMask, Depth = cachedDepth };
+
+        var cachedPlan = RoutePlanner.Plan(
+            cachedSources,
+            new RoutePlanRequest([a, b, c], 2) { CellMeters = 50 },
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(cachedPlan.Plan);
+        Assert.Equal(2, cachedPlan.Plan!.Legs.Count);
+        Assert.True(cachedMask.GridCalls < uncachedMask.GridCalls, $"Expected cached calls ({cachedMask.GridCalls}) < uncached ({uncachedMask.GridCalls}).");
+
+        // Planning the reverse leg C -> B -> A hits the exact same cached tiles.
+        var callsBeforeReverse = cachedMask.GridCalls;
+        var reversePlan = RoutePlanner.Plan(
+            cachedSources,
+            new RoutePlanRequest([c, b, a], 2) { CellMeters = 50 },
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(reversePlan.Plan);
+        Assert.Equal(callsBeforeReverse, cachedMask.GridCalls);
+    }
+
+    [Fact]
+    public void Cached_results_match_uncached_results_including_antimeridian_boxes()
+    {
+        // Antimeridian-crossing box in the southern hemisphere: land east of
+        // +179.99° / west of -179.99° north of -9.995°, shoal south of -10.005°,
+        // plus a wreck on the -179.98° side.
+        WaterMaskClass MaskFn(GeoPosition p) =>
+            p.Latitude > -9.995 && (p.Longitude > 179.99 || p.Longitude < -179.99)
+                ? WaterMaskClass.Land
+                : WaterMaskClass.Water;
+
+        float DepthFn(double lat, double lon) =>
+            MaskFn(new GeoPosition(lat, lon)) == WaterMaskClass.Land ? float.NaN : lat < -10.005 ? 2f : 12f;
+
+        var cell = new TestChartCell("101ANTI", new CellRank(12000));
+        var wreck = new RouteChartFeature(RouteChartFeatureKind.Danger, cell, "w1", "Wreck", [], [])
+        {
+            Points = [new GeoPosition(-10.0, -179.98)],
+            DepthMeters = 1.0,
+        };
+        var charts = new CountingChartSource([cell], [wreck]);
+        var sources = new RouteCheckSources
+        {
+            WaterMask = new CountingWaterMask(MaskFn),
+            Depth = new CountingDepthSource(DepthFn),
+            Charts = charts,
+        };
+
+        var box = new BoundingBox(-10.015, 179.97, -9.985, -179.97);
+        var request = new NavigabilityGridRequest(box, 50, MinimumDepthMeters: 5);
+        var tiled = NavigabilityGrid.BuildTiled(sources, request, TestContext.Current.CancellationToken);
+        var exact = NavigabilityGrid.Build(sources, request, TestContext.Current.CancellationToken);
+
+        // Both sides of the antimeridian map to valid cells and agree on class and depth.
+        GeoPosition[] probes =
+        [
+            new(-10.0, 179.98),    // deep water, west of 180°
+            new(-10.0, -179.975),  // deep water, east of 180°
+            new(-9.99, 179.995),   // land, west of 180°
+            new(-9.99, -179.995),  // land, east of 180°
+            new(-10.01, 179.985),  // shoal, west of 180°
+            new(-10.01, -179.985), // shoal, east of 180°
+            new(-10.0, -179.98),   // wreck, east of 180°
+        ];
+        foreach (var probe in probes)
+        {
+            var tiledCell = tiled.CellAt(probe);
+            var exactCell = exact.CellAt(probe);
+            Assert.NotNull(tiledCell);
+            Assert.NotNull(exactCell);
+            Assert.Equal(
+                exact.ClassAt(exactCell!.Value.Row, exactCell.Value.Column),
+                tiled.ClassAt(tiledCell!.Value.Row, tiledCell.Value.Column));
+        }
+
+        Assert.Equal(["101ANTI"], tiled.HazardDatasets);
+
+        // A route crossing the antimeridian succeeds and produces the same plan cached vs uncached.
+        var routeReq = new RoutePlanRequest([new(-10.0, 179.985), new(-10.0, -179.975)], 5) { CellMeters = 50 };
+        var cachedRoute = RoutePlanner.Plan(sources, routeReq, TestContext.Current.CancellationToken);
+        Assert.NotNull(cachedRoute.Plan);
+
+        var uncachedSources = new RouteCheckSources
+        {
+            WaterMask = new CountingWaterMask(MaskFn),
+            Depth = new CountingDepthSource(DepthFn),
+            Charts = new CountingChartSource([cell], [wreck]),
+        };
+        uncachedSources.SetTileCache(new NavigabilityTileCache(maxBytes: 0));
+        var uncachedRoute = RoutePlanner.Plan(uncachedSources, routeReq, TestContext.Current.CancellationToken);
+        Assert.NotNull(uncachedRoute.Plan);
+        Assert.Equal(uncachedRoute.Plan!.Waypoints, cachedRoute.Plan!.Waypoints);
+        Assert.Equal(uncachedRoute.Plan.DistanceMeters, cachedRoute.Plan.DistanceMeters);
+    }
+
+    [Theory]
+    [InlineData(1, 5)]
+    [InlineData(5, 5)]
+    [InlineData(6, 10)]
+    [InlineData(10, 10)]
+    [InlineData(11, 20)]
+    [InlineData(20, 20)]
+    [InlineData(23, 40)]
+    [InlineData(40, 40)]
+    [InlineData(65, 80)]
+    [InlineData(120, 160)]
+    public void Adaptive_cell_sizes_snap_up_to_canonical_tiers(double rawMeters, double expectedTier) =>
+        Assert.Equal(expectedTier, RoutePlanner.SnapToCanonicalCellMeters(rawMeters));
+
+    [Fact]
+    public void Consecutive_legs_of_different_lengths_snap_to_a_shared_canonical_tier()
+    {
+        // Two diagonal legs of different lengths (0.05° × 0.05° and 0.06° × 0.07°)
+        // whose adaptive cell sizes (with a tight MaxCellsPerLeg) both fall in
+        // (20, 40] -> both snap to 40 m and share cached 40 m tiles.
+        var mask = new CountingWaterMask(_ => WaterMaskClass.Water);
+        var depth = new CountingDepthSource((_, _) => 10f);
+        var sources = new RouteCheckSources { WaterMask = mask, Depth = depth };
+        var request = new RoutePlanRequest(
+            [new(0.0, 0.0), new(0.05, 0.05), new(0.11, 0.12)],
+            2)
+        {
+            MaxCellsPerLeg = 150_000,
+        };
+
+        var result = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken);
+        Assert.NotNull(result.Plan);
+        Assert.Equal(2, result.Plan!.Legs.Count);
+        Assert.Equal(40, result.Plan.Legs[0].CellMeters);
+        Assert.Equal(40, result.Plan.Legs[1].CellMeters);
+    }
+
+    [Fact]
+    public void Lru_eviction_bounds_memory_and_keeps_recently_used_tiles()
+    {
+        var singleTileBytes = new NavigabilityTileCache.BaseTile(
+            new byte[NavigabilityTileCache.TileCells],
+            new float[NavigabilityTileCache.TileCells]).EstimatedBytes;
+
+        // Budget allows exactly 2 base tiles.
+        var cache = new NavigabilityTileCache(maxBytes: singleTileBytes * 2);
+        var mask = new CountingWaterMask(_ => WaterMaskClass.Water);
+        var depth = new CountingDepthSource((_, _) => 10f);
+        var sources = new RouteCheckSources { WaterMask = mask, Depth = depth };
+        sources.SetTileCache(cache);
+
+        // Three disjoint 1-tile regions at 20 m (tile width ~0.023°).
+        var boxA = new BoundingBox(0.001, 0.001, 0.002, 0.002);
+        var boxB = new BoundingBox(0.001, 0.101, 0.002, 0.102);
+        var boxC = new BoundingBox(0.001, 0.201, 0.002, 0.202);
+
+        NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(boxA, 20, 2), TestContext.Current.CancellationToken);
+        NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(boxB, 20, 2), TestContext.Current.CancellationToken);
+        Assert.Equal(2, cache.BaseTileCount);
+        Assert.True(cache.TotalBytes <= cache.MaxBytes);
+
+        // Touch A so B becomes the least-recently-used tile.
+        var callsBeforeTouch = mask.GridCalls;
+        NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(boxA, 20, 2), TestContext.Current.CancellationToken);
+        Assert.Equal(callsBeforeTouch, mask.GridCalls);
+
+        // Loading C must evict B (oldest), keeping A and C within budget.
+        NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(boxC, 20, 2), TestContext.Current.CancellationToken);
+        Assert.Equal(2, cache.BaseTileCount);
+        Assert.True(cache.TotalBytes <= cache.MaxBytes);
+
+        // A is still cached (0 extra calls); B was evicted (> 0 extra calls).
+        var callsBeforeA = mask.GridCalls;
+        NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(boxA, 20, 2), TestContext.Current.CancellationToken);
+        Assert.Equal(callsBeforeA, mask.GridCalls);
+
+        var callsBeforeB = mask.GridCalls;
+        NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(boxB, 20, 2), TestContext.Current.CancellationToken);
+        Assert.True(mask.GridCalls > callsBeforeB);
+        Assert.True(cache.TotalBytes <= cache.MaxBytes);
+    }
+
+    [Fact]
+    public async Task Concurrent_builds_deduplicate_same_tile_and_stay_within_lru_budget()
+    {
+        // Part 1: single-flight deduplication across 16 concurrent threads on the same box.
+        var singleFlightMask = new CountingWaterMask(_ => WaterMaskClass.Water, delayMs: 15);
+        var singleFlightDepth = new CountingDepthSource((_, _) => 10f);
+        var singleFlightSources = new RouteCheckSources { WaterMask = singleFlightMask, Depth = singleFlightDepth };
+        var sharedBox = new BoundingBox(0.001, 0.001, 0.002, 0.002);
+
+        using var gate = new ManualResetEventSlim(false);
+        var tasks = Enumerable.Range(0, 16)
+            .Select(_ => Task.Run(
+                () =>
+                {
+                    gate.Wait(TestContext.Current.CancellationToken);
+                    return NavigabilityGrid.BuildTiled(
+                        singleFlightSources,
+                        new NavigabilityGridRequest(sharedBox, 20, 2),
+                        TestContext.Current.CancellationToken);
+                },
+                TestContext.Current.CancellationToken))
+            .ToArray();
+        gate.Set();
+        var grids = await Task.WhenAll(tasks);
+
+        Assert.All(grids, g => Assert.Equal(NavigabilityCellClass.Navigable, g.ClassAt(0, 0)));
+        Assert.Equal(1, singleFlightSources.TileCache.BaseTileCount);
+        Assert.Equal(1, singleFlightMask.GridCalls);
+
+        // Part 2: concurrent builds + LRU evictions under a tight budget (3 tiles).
+        var tileBytes = new NavigabilityTileCache.BaseTile(
+            new byte[NavigabilityTileCache.TileCells],
+            new float[NavigabilityTileCache.TileCells]).EstimatedBytes;
+        var tightCache = new NavigabilityTileCache(maxBytes: tileBytes * 3);
+        var stressSources = new RouteCheckSources
+        {
+            WaterMask = new CountingWaterMask(_ => WaterMaskClass.Water),
+            Depth = new CountingDepthSource((_, _) => 10f),
+        };
+        stressSources.SetTileCache(tightCache);
+
+        var stressTasks = Enumerable.Range(0, 16)
+            .Select(worker => Task.Run(
+                () =>
+                {
+                    for (var step = 0; step < 12; step++)
+                    {
+                        var offset = ((worker + step) % 8) * 0.1;
+                        var box = new BoundingBox(0.001, 0.001 + offset, 0.002, 0.002 + offset);
+                        var grid = NavigabilityGrid.BuildTiled(
+                            stressSources,
+                            new NavigabilityGridRequest(box, 20, 2),
+                            TestContext.Current.CancellationToken);
+                        Assert.Equal(NavigabilityCellClass.Navigable, grid.ClassAt(0, 0));
+                    }
+                },
+                TestContext.Current.CancellationToken))
+            .ToArray();
+        await Task.WhenAll(stressTasks);
+
+        Assert.True(tightCache.TotalBytes <= tightCache.MaxBytes);
+        Assert.True(tightCache.BaseTileCount <= 3);
+    }
+
+    private sealed class CountingWaterMask(Func<GeoPosition, WaterMaskClass> classify, int delayMs = 0) : IWaterMask
+    {
+        private int _gridCalls;
+        private readonly ConcurrentBag<WaterMaskGrid> _grids = [];
+
+        public int GridCalls => Volatile.Read(ref _gridCalls);
+
+        public WaterMaskClass Classify(GeoPosition position) => classify(position);
+
+        public void Classify(WaterMaskGrid grid, Span<WaterMaskClass> result)
+        {
+            if (delayMs > 0)
+            {
+                Thread.Sleep(delayMs);
+            }
+
+            Interlocked.Increment(ref _gridCalls);
+            _grids.Add(grid);
+            for (var row = 0; row < grid.Rows; row++)
+            {
+                var lat = grid.South + (row * grid.LatitudeStep);
+                for (var col = 0; col < grid.Columns; col++)
+                {
+                    var lon = (((grid.West + (col * grid.LongitudeStep)) + 540) % 360) - 180;
+                    result[(row * grid.Columns) + col] = classify(new GeoPosition(lat, lon));
+                }
+            }
+        }
+
+        public int FineTileCallsNear(GeoPosition target, double maxDistanceMeters)
+        {
+            var fineStep = 6.0 / PassageGeodesy.MetersPerDegreeLatitude;
+            var count = 0;
+            foreach (var grid in _grids)
+            {
+                if (grid.LatitudeStep > fineStep)
+                {
+                    continue;
+                }
+
+                var mid = grid.PositionAt(grid.Rows / 2, grid.Columns / 2);
+                if (PassageGeodesy.GreatCircleDistanceMeters(target, mid) <= maxDistanceMeters)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+    }
+
+    private sealed class CountingDepthSource(Func<double, double, float> depthAt) : IChartedDepthSource
+    {
+        private int _gridCalls;
+
+        public int GridCalls => Volatile.Read(ref _gridCalls);
+
+        public double? FinestGridSpacingMeters(BoundingBox extent) => null;
+
+        public ChartedDepth? Sample(GeoPosition position)
+        {
+            var d = depthAt(position.Latitude, position.Longitude);
+            return float.IsNaN(d) ? null : new ChartedDepth(d, ChartedDepthKind.DepthArea);
+        }
+
+        public ChartedDepth? SampleBathymetry(GeoPosition position) => null;
+
+        public void Sample(WaterMaskGrid grid, Span<float> depthMeters)
+        {
+            Interlocked.Increment(ref _gridCalls);
+            for (var row = 0; row < grid.Rows; row++)
+            {
+                var lat = grid.South + (row * grid.LatitudeStep);
+                for (var col = 0; col < grid.Columns; col++)
+                {
+                    var lon = (((grid.West + (col * grid.LongitudeStep)) + 540) % 360) - 180;
+                    depthMeters[(row * grid.Columns) + col] = depthAt(lat, lon);
+                }
+            }
+        }
+    }
+
+    private sealed class CountingChartSource(IReadOnlyList<RouteChartCell> cells, IReadOnlyList<RouteChartFeature> features) : IRouteChartSource
+    {
+        private int _corridorCalls;
+
+        public int CorridorCalls => Volatile.Read(ref _corridorCalls);
+
+        public IReadOnlyList<RouteChartCell> CellsNear(BoundingBox extent) => cells;
+
+        public IReadOnlyList<RouteChartFeature> FeaturesInCorridor(IReadOnlyList<GeoPosition> corridor, BoundingBox extent, RouteChartQuery query)
+        {
+            Interlocked.Increment(ref _corridorCalls);
+            return features;
+        }
+    }
+
+    private sealed class TestChartCell(string id, CellRank rank) : RouteChartCell(id)
+    {
+        public override CellRank? Rank => rank;
+
+        public override bool Covers(GeoPosition position) => true;
+    }
+}

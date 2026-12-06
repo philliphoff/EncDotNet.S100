@@ -1001,8 +1001,9 @@ public static partial class S100VectorTileRenderer
         OverlaySource? overlay;
         long generation;
         double liveDenominator;
-        IReadOnlyList<TileKey> visible;
         PreparedComposite prepared;
+        var trackSettle = false;
+        (bool Exact, int MissingTiles) settleSnapshot = default;
         lock (state.Sync)
         {
             compositeLockAcquired = Stopwatch.GetTimestamp();
@@ -1050,7 +1051,7 @@ public static partial class S100VectorTileRenderer
                         : tiles);
             }
 
-            visible = UnionTiles(copyTiles);
+            var visible = UnionTiles(copyTiles);
 
             // An off-screen render (BeginOffscreenRender: a capture or print
             // through the live layers, typically at another device scale) only
@@ -1328,6 +1329,12 @@ public static partial class S100VectorTileRenderer
                 state, chart, band, copyTiles, visible,
                 centerX, centerY, widthDip, heightDip, coverWidth, coverHeight, resolution,
                 pinVisible: !offscreen);
+            if (!offscreen && _settleTracking)
+            {
+                trackSettle = true;
+                settleSnapshot = SnapshotSettleComposite(state, visible, prepared.Outcome.TargetExact, tilePx);
+            }
+
             compositeLockedEnd = Stopwatch.GetTimestamp();
         }
 
@@ -1386,11 +1393,11 @@ public static partial class S100VectorTileRenderer
                         centerX, centerY, widthDip, heightDip, coverWidth, coverHeight, resolution, rotationDeg,
                         grContext, pinVisible: !offscreen);
                     compositeBaseEnd = Stopwatch.GetTimestamp();
-                    if (!offscreen && _settleTracking)
+                    if (trackSettle)
                     {
                         lock (state.Sync)
                         {
-                            RecordSettleComposite(state, viewport, resolution, visible, prepared.Outcome.TargetExact, tilePx);
+                            RecordSettleComposite(state, viewport, resolution, settleSnapshot.Exact, settleSnapshot.MissingTiles);
                         }
                     }
 
@@ -2204,10 +2211,40 @@ public static partial class S100VectorTileRenderer
         // is complete (its opaque fills fully occlude any backdrop anyway). The
         // band is chosen across every world copy, then each copy keeps the
         // tiles that land in view at its own centre.
+        // Snapshot only target keys already resident in state.Cache so
+        // PaintComposite (which runs outside state.Sync) draws the exact set
+        // of tiles that Outcome.ShowsBase, Outcome.TargetExact,
+        // Outcome.Unrevealed, and RevealTrace were computed from. Without this
+        // filter, a background worker publishing a tile after state.Sync is
+        // released could blit a base tile whose overlay was held back.
         var blits = new CopyBlits[copies.Count];
         for (var i = 0; i < copies.Count; i++)
         {
-            blits[i] = new CopyBlits(centerX - copies[i].OffsetX, new List<TileKey>(), copyTargets[i]);
+            IReadOnlyList<TileKey> residentTarget;
+            if (targetComplete)
+            {
+                residentTarget = copyTargets[i];
+            }
+            else if (!anyShown)
+            {
+                residentTarget = Array.Empty<TileKey>();
+            }
+            else
+            {
+                var keys = copyTargets[i];
+                List<TileKey>? resident = null;
+                foreach (var key in keys)
+                {
+                    if (state.Cache.Contains(key))
+                    {
+                        (resident ??= new List<TileKey>(keys.Count)).Add(key);
+                    }
+                }
+
+                residentTarget = (IReadOnlyList<TileKey>?)resident ?? Array.Empty<TileKey>();
+            }
+
+            blits[i] = new CopyBlits(centerX - copies[i].OffsetX, new List<TileKey>(), residentTarget);
         }
 
         if (!targetComplete)
