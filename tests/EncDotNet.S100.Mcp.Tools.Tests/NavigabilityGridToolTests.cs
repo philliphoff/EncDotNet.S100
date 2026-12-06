@@ -123,6 +123,7 @@ public sealed class NavigabilityGridToolTests : IDisposable
     [InlineData("format")]
     [InlineData("connect")]
     [InlineData("cellMeters")]
+    [InlineData("safetyHeightMeters")]
     public async Task Bad_arguments_are_refused(string parameter)
     {
         var request = parameter switch
@@ -131,6 +132,7 @@ public sealed class NavigabilityGridToolTests : IDisposable
             "north" => Request() with { North = -1 },
             "format" => Request() with { Format = "tiff" },
             "connect" => Request() with { Connect = [new GeoPoint(0, 0)] },
+            "safetyHeightMeters" => Request() with { SafetyHeightMeters = 0 },
             _ => Request() with { CellMeters = 0 },
         };
 

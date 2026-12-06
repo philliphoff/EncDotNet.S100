@@ -1014,8 +1014,10 @@ once, for planning a route or explaining one. Give the box (`south`, `west`,
   unknown depth; or with a structure standing in the water that `check_route`
   flags when a track cuts or passes it: one that raises the SafetyContour
   alert, such as a breakwater, pier, pontoon or hulk, or a pile, platform or
-  other structure (not an aid to navigation or a bridge). `includeHazards:
-  false` leaves dangers and structures out.
+  other structure (not an aid to navigation); or, when `safetyHeightMeters`
+  is set, an overhead bridge span whose charted vertical clearance is at or
+  below it. `includeHazards: false` leaves dangers, structures and overhead
+  clearances out.
 - **land**, **uncharted** (no loaded chart covers it), or **no_depth**
   (charted water without a charted depth).
 
@@ -1072,12 +1074,15 @@ second once the cells are loaded.
 `get_navigability_grid`, so a plan, the grid and `check_route` read the
 charts the same way.
 
-- **Depths.** `vessel` is the object `check_route` takes. Between the stops
+- **Depths and clearances.** `vessel` is the object `check_route` takes. Between the stops
   the route keeps to charted water at least the larger of draft + squat +
   required UKC and the safety contour deep, with no danger or structure in
   the cell. Within `limits.berthRadiusMeters` (default 300 m) of a stop it
   may use water down to draft + squat, so it can reach a berth or anchorage.
-  Give a draft, a safety contour or both.
+  When `vessel.airDraftMeters` is set, bridge spans whose charted vertical
+  clearance is at or below `airDraftMeters` + `requiredAirGapMeters` (default
+  0) block their cells too, matching `check_route`'s `must_review` rule for
+  overhead clearances. Give a draft, a safety contour or both.
 - **Stops.** A stop on land, in water too shallow, or on a structure moves to
   the nearest navigable water within `limits.snapRadiusMeters` (default
   5 km), as `sample`'s `nearestNavigable` finds it. `stops` gives where each

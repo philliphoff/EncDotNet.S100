@@ -102,6 +102,81 @@ public sealed class RoutePlannerTests
     }
 
     [Fact]
+    public void A_low_bridge_blocks_a_tall_vessel_and_forces_a_detour_while_a_low_vessel_passes_underneath()
+    {
+        // Open water 10 m deep, with a 15 m vertical-clearance bridge span running
+        // north from 0.004° along 0.01° east; open water continues south of 0.004°.
+        var cell = new FakeCell("101BRIDGE", 12_000);
+        var span = new RouteChartFeature(
+            RouteChartFeatureKind.Alerted,
+            cell,
+            "1",
+            "SpanFixed",
+            [],
+            [[new GeoPosition(0.004, 0.01), new GeoPosition(0.025, 0.01)]])
+        {
+            VerticalClearanceMeters = 15,
+            Alerts = [new RouteChartAlert(RouteFindingAlert.NavHazard)],
+        };
+        var sources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(_ => WaterMaskClass.Water),
+            Depth = new FakeDepth((_, _) => FakeDepth.DepthArea(10)),
+            Charts = new FakeCharts([cell], [span]),
+        };
+
+        // Tall vessel (safety height 20 m > 15 m) detours south around the bridge.
+        var tall = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.012, 0.004), new(0.012, 0.016)], 2) { CellMeters = 20, SafetyHeightMeters = 20 },
+            TestContext.Current.CancellationToken).Plan!;
+        Assert.InRange(tall.Waypoints.Count, 3, 5);
+        Assert.All(tall.Waypoints.Skip(1).SkipLast(1), w => Assert.True(w.Latitude < 0.004));
+        Assert.True(tall.DistanceMeters > 1_400);
+
+        // Low vessel (safety height 10 m < 15 m) goes straight underneath.
+        var low = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.012, 0.004), new(0.012, 0.016)], 2) { CellMeters = 20, SafetyHeightMeters = 10 },
+            TestContext.Current.CancellationToken).Plan!;
+        Assert.Equal(2, low.Waypoints.Count);
+        Assert.InRange(low.DistanceMeters, 1_300, 1_360);
+
+        // Without a safety height, the vessel passes straight underneath.
+        var unset = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.012, 0.004), new(0.012, 0.016)], 2) { CellMeters = 20 },
+            TestContext.Current.CancellationToken).Plan!;
+        Assert.Equal(2, unset.Waypoints.Count);
+        Assert.InRange(unset.DistanceMeters, 1_300, 1_360);
+
+        // A stop requested right under the low bridge snaps clear for a tall vessel.
+        var snapped = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.012, 0.01), new(0.012, 0.016)], 2) { CellMeters = 20, SafetyHeightMeters = 20 },
+            TestContext.Current.CancellationToken).Plan!;
+        Assert.True(snapped.Stops[0].Moved);
+        Assert.Equal("hazard", snapped.Stops[0].Reason);
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(-1.0)]
+    [InlineData(double.NaN)]
+    public void Invalid_safety_height_is_refused(double safetyHeight)
+    {
+        Assert.Throws<ArgumentException>(() => RoutePlanner.Plan(
+            Wall,
+            new RoutePlanRequest([new(0.012, 0.004), new(0.012, 0.016)], 2) { SafetyHeightMeters = safetyHeight },
+            TestContext.Current.CancellationToken));
+        Assert.Throws<ArgumentOutOfRangeException>(() => NavigableSnap.Snap(
+            Wall,
+            new(0.012, 0.004),
+            new NavigableSnapRequest(2, SafetyHeightMeters: safetyHeight),
+            TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public void Fewer_than_two_stops_are_refused() =>
         Assert.Throws<ArgumentException>(() => RoutePlanner.Plan(Wall, new RoutePlanRequest([new(0, 0)], 2), TestContext.Current.CancellationToken));
 

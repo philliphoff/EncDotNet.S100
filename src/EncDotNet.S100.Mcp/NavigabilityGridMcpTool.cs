@@ -22,7 +22,8 @@ internal static class NavigabilityGridMcpTool
         "Water, land and charted depth over a box on a regular grid, with overlapping chart cells resolved as check_route resolves them " +
         "(S-102 first, else the finest S-101/S-57 cell): each cell is navigable (charted depth at least the larger of draftMeters and " +
         "safetyContourMeters, least of its centre and corners), shoal, hazard (a wreck, obstruction or rock at or shallower than " +
-        "hazardDepthMeters, or of unknown depth, or a structure standing in the water such as a breakwater, pier or pontoon), land, uncharted or no_depth. The reply is a summary: grid geometry, cell counts, " +
+        "hazardDepthMeters, or of unknown depth, a structure standing in the water such as a breakwater, pier or pontoon, or with " +
+        "safetyHeightMeters an overhead bridge span at or below that clearance), land, uncharted or no_depth. The reply is a summary: grid geometry, cell counts, " +
         "the shoalest navigable cell, the largest connected navigable area and its most open cell, and with connect whether two " +
         "positions join through navigable cells and where the widest way between them is narrowest. The grid itself is written to a " +
         "file on the server (format npy or raw; 'file' gives its path, resource uri and layout) for code to read: by path on the same " +
@@ -50,8 +51,9 @@ internal static class NavigabilityGridMcpTool
                    [Description("Two positions to test, [[lat,lon],[lat,lon]]: whether a navigable way joins them, and its narrowest place.")] JsonElement? connect = null,
                    [Description("The grid file: \"npy\" (default; NumPy structured array depth_dm int16 + class uint8), \"raw\" (int16 depths then class bytes) or \"none\".")] string format = NavigabilityGridTool.FormatNpy,
                    [Description("Add a PNG of the grid, north up, at most 1024 px a side.")] bool includeImage = false,
+                   [Description("Safety height in metres (air draft plus required air gap): bridge spans with charted vertical clearance at or below this mark their cells hazard.")] double? safetyHeightMeters = null,
                    CancellationToken ct = default) =>
-            InvokeAsync(inner, south, west, north, east, draftMeters, safetyContourMeters, cellMeters, hazardDepthMeters, includeHazards, connect, format, includeImage, ct);
+            InvokeAsync(inner, south, west, north, east, draftMeters, safetyContourMeters, cellMeters, hazardDepthMeters, includeHazards, connect, format, includeImage, safetyHeightMeters, ct);
 
         return McpServerTool.Create(del, new McpServerToolCreateOptions
         {
@@ -77,6 +79,7 @@ internal static class NavigabilityGridMcpTool
         JsonElement? connect,
         string format,
         bool includeImage,
+        double? safetyHeightMeters,
         CancellationToken ct)
     {
         try
@@ -87,7 +90,7 @@ internal static class NavigabilityGridMcpTool
             }
 
             var (result, png) = await inner.InvokeAsync(
-                new NavigabilityGridToolRequest(south, west, north, east, cellMeters, draftMeters, safetyContourMeters, hazardDepthMeters, includeHazards, points, format, includeImage),
+                new NavigabilityGridToolRequest(south, west, north, east, cellMeters, draftMeters, safetyContourMeters, hazardDepthMeters, includeHazards, points, format, includeImage, safetyHeightMeters),
                 ct).ConfigureAwait(false);
             if (!result.TryGetValue(out var value))
             {

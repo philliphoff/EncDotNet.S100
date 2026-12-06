@@ -17,12 +17,14 @@ namespace EncDotNet.S100.Navigation;
 /// </param>
 /// <param name="HazardDepthMeters">Dangers at or shallower than this mark their cells; <c>null</c> uses the minimum depth.</param>
 /// <param name="CellMeters">The grid's cell size in metres for every step; <c>null</c> picks one per step from its radius (<see cref="NavigableSnap.CellMetersFor"/>).</param>
+/// <param name="SafetyHeightMeters">The vessel's Safety Height (air draft plus required air gap), in metres; overhead features at or below this block their cells. <c>null</c> does not block overhead features.</param>
 public sealed record NavigableSnapRequest(
     double MinimumDepthMeters,
     double ClearanceMeters = 0,
     double SearchRadiusMeters = NavigableSnap.DefaultSearchRadiusMeters,
     double? HazardDepthMeters = null,
-    double? CellMeters = null);
+    double? CellMeters = null,
+    double? SafetyHeightMeters = null);
 
 /// <summary>What a <see cref="NavigableSnap"/> found.</summary>
 public enum NavigableSnapStatus
@@ -91,7 +93,7 @@ public static class NavigableSnap
     /// <param name="request">The depth, clearance and radius.</param>
     /// <param name="cancellationToken">Cancels the grid build.</param>
     /// <returns>The result.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">The radius isn't positive or exceeds <see cref="MaxSearchRadiusMeters"/>, or the clearance is negative.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The radius isn't positive or exceeds <see cref="MaxSearchRadiusMeters"/>, the clearance is negative, or the safety height isn't positive.</exception>
     public static NavigableSnapResult Snap(
         RouteCheckSources sources,
         GeoPosition position,
@@ -110,6 +112,11 @@ public static class NavigableSnap
             throw new ArgumentOutOfRangeException(nameof(request), request.ClearanceMeters, "The clearance must be zero or more.");
         }
 
+        if (request.SafetyHeightMeters is { } safetyHeight && (!(safetyHeight > 0) || !double.IsFinite(safetyHeight)))
+        {
+            throw new ArgumentOutOfRangeException(nameof(request), safetyHeight, "The safety height must be a positive number of metres.");
+        }
+
         // Look near on a fine grid first, then farther on coarser ones, so a
         // point by a marina moves metres and a point well inland still finds water.
         NavigableSnapResult? result = null;
@@ -121,7 +128,7 @@ public static class NavigableSnap
             var half = radius + request.ClearanceMeters + (2 * cell);
             var grid = NavigabilityGrid.BuildTiled(
                 sources,
-                new NavigabilityGridRequest(Box(position, half), cell, request.MinimumDepthMeters, request.HazardDepthMeters),
+                new NavigabilityGridRequest(Box(position, half), cell, request.MinimumDepthMeters, request.HazardDepthMeters, SafetyHeightMeters: request.SafetyHeightMeters),
                 cancellationToken);
             var here = Snap(grid, position, request.ClearanceMeters, radius);
             result = result is null ? here : here with { Reason = result.Reason, PointDepthMeters = result.PointDepthMeters };

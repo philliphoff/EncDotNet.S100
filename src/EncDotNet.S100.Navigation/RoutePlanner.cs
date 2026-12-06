@@ -32,6 +32,14 @@ public sealed record RoutePlanRequest(IReadOnlyList<GeoPosition> Stops, double M
     public double? HazardDepthMeters { get; init; }
 
     /// <summary>
+    /// The vessel's Safety Height (air draft plus required air gap), in metres:
+    /// overhead features whose portrayal raises <see cref="RouteFindingAlert.NavHazard"/>
+    /// and whose charted vertical clearance is at or below this block their
+    /// cells; <c>null</c> does not block overhead features.
+    /// </summary>
+    public double? SafetyHeightMeters { get; init; }
+
+    /// <summary>
     /// Within this distance of a stop, shallower water down to
     /// <see cref="BerthDepthMeters"/> is allowed and the clearance isn't
     /// required, so a route can reach a berth or anchorage; in metres.
@@ -187,7 +195,7 @@ public static class RoutePlanner
             var snap = NavigableSnap.Snap(
                 sources,
                 requested,
-                new NavigableSnapRequest(berthDepth, 0, request.SnapRadiusMeters, hazardDepth),
+                new NavigableSnapRequest(berthDepth, 0, request.SnapRadiusMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters),
                 cancellationToken);
             if (snap.Position is not { } used)
             {
@@ -235,7 +243,7 @@ public static class RoutePlanner
                     "no_navigable_way",
                     null,
                     i,
-                    FormattableString.Invariant($"No way through water at least {request.MinimumDepthMeters:0.##} m deep{(request.ClearanceMeters > 0 ? FormattableString.Invariant($" with {request.ClearanceMeters:0} m of room") : string.Empty)} joins stop {i} and stop {i + 1} on the loaded charts. Check the charts cover the way between them, add a via point, or lower the depth or clearance.")));
+                    FormattableString.Invariant($"No way through water at least {request.MinimumDepthMeters:0.##} m deep{(request.ClearanceMeters > 0 ? FormattableString.Invariant($" with {request.ClearanceMeters:0} m of room") : string.Empty)}{(request.SafetyHeightMeters is { } height ? FormattableString.Invariant($" and more than {height:0.##} m of vertical clearance") : string.Empty)} joins stop {i} and stop {i + 1} on the loaded charts. Check the charts cover the way between them, add a via point, or lower the depth or clearance.")));
             }
 
             legs.Add(leg);
@@ -267,6 +275,11 @@ public static class RoutePlanner
         if (!(request.ClearanceMeters >= 0) || !(request.ComfortMeters >= 0) || !(request.BerthRadiusMeters >= 0))
         {
             throw new ArgumentException("The clearance, comfort and berth radius must be zero or more.", nameof(request));
+        }
+
+        if (request.SafetyHeightMeters is { } safetyHeight && (!(safetyHeight > 0) || !double.IsFinite(safetyHeight)))
+        {
+            throw new ArgumentException("The safety height must be a positive number of metres.", nameof(request));
         }
 
         if (!(request.SnapRadiusMeters > 0) || request.SnapRadiusMeters > NavigableSnap.MaxSearchRadiusMeters)
@@ -332,7 +345,7 @@ public static class RoutePlanner
         GeoPosition[] ends = [a, b];
         var length = PassageGeodesy.GreatCircleDistanceMeters(a, b);
 
-        var single = new NavigabilityGridRequest(Pad(a, b, approach), fineCell, request.MinimumDepthMeters, hazardDepth);
+        var single = new NavigabilityGridRequest(Pad(a, b, approach), fineCell, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters);
         if (single.CellCount() <= SingleGridCells)
         {
             var field = new Field(NavigabilityGrid.BuildTiled(sources, single, cancellationToken), request, ends, berthDepth);
@@ -373,7 +386,7 @@ public static class RoutePlanner
             }
 
             var box = Pad(a, b, attemptPad);
-            var gridRequest = new NavigabilityGridRequest(box, 1, request.MinimumDepthMeters, hazardDepth);
+            var gridRequest = new NavigabilityGridRequest(box, 1, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters);
             var needed = Math.Ceiling(gridRequest.CellMetersFor(Math.Min(request.MaxCellsPerLeg, NavigabilityGridRequest.MaxCells)));
             var cell = needed > wantedCell ? SnapToCanonicalCellMeters(needed) : wantedCell;
             if (!tried.Add((attemptPad, cell)))
@@ -426,7 +439,7 @@ public static class RoutePlanner
     {
         var grid = NavigabilityGrid.BuildTiled(
             sources,
-            new NavigabilityGridRequest(NavigableSnap.Box(stop, half), cell, request.MinimumDepthMeters, hazardDepth),
+            new NavigabilityGridRequest(NavigableSnap.Box(stop, half), cell, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters),
             cancellationToken);
         var field = new Field(grid, request, stops, berthDepth);
         if (field.CellOf(stop) is not { } start)

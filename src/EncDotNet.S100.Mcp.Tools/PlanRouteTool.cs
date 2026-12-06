@@ -29,7 +29,7 @@ public sealed record PlanRouteRequest(
     [property: Description("The departure, {\"latitude\":…,\"longitude\":…}. Moved to navigable water when it isn't (the result says how far).")] GeoPoint From,
     [property: Description("The arrival, {\"latitude\":…,\"longitude\":…}.")] GeoPoint To,
     [property: Description("Stops in between, in order. With them the route runs through every stop: a whole itinerary in one call, with each leg's distance.")] IReadOnlyList<GeoPoint>? Via = null,
-    [property: Description("The vessel and its safety settings, the same object check_route takes. The route keeps to water at least the larger of draft + squat + required UKC and the safety contour deep; near the stops, down to draft + squat. Give a draft, a safety contour, or both; speedKnots adds running times.")] VesselArguments? Vessel = null,
+    [property: Description("The vessel and its safety settings, the same object check_route takes. The route keeps to water at least the larger of draft + squat + required UKC and the safety contour deep; near the stops, down to draft + squat. Give a draft, a safety contour, or both; airDraftMeters (+ requiredAirGapMeters) blocks low bridge spans; speedKnots adds running times.")] VesselArguments? Vessel = null,
     [property: Description("The least room in metres the route keeps from land, shoal water, dangers, structures and uncharted water, away from the stops (default 0: any navigable water; the route still prefers open water).")] double? ClearanceMeters = null,
     [property: Description("Charted water to prefer where it goes the right way: \"fairways\", \"dredged_areas\" and \"recommended_tracks\" (S-101 Fairway, DredgedArea and RecommendedTrack). Default: none.")] IReadOnlyList<string>? Prefer = null,
     [property: Description("Check the planned route with check_route (same vessel and departure) and return a short summary: the verdict, counts by group, the must-review findings away from the stops and the worst findings. Default true. Run check_route on 'polyline' for the full report.")] bool Check = true,
@@ -183,6 +183,7 @@ public sealed class PlanRouteTool
         var keel = (vessel.DraftMeters ?? 0) + (vessel.SquatMeters ?? 0);
         var minimum = Math.Max(keel + (vessel.RequiredUkcMeters ?? 0), vessel.SafetyContourMeters ?? double.NegativeInfinity);
         var berthDepth = vessel.DraftMeters is null ? minimum : Math.Min(minimum, keel);
+        double? safetyHeight = vessel.AirDraftMeters is { } air ? air + (vessel.RequiredAirGapMeters ?? 0) : null;
         var stops = new List<GeoPoint> { request.From };
         stops.AddRange(request.Via ?? []);
         stops.Add(request.To);
@@ -198,6 +199,7 @@ public sealed class PlanRouteTool
             ComfortMeters = limits.ComfortMeters ?? RoutePlanRequest.DefaultComfortMeters,
             BerthRadiusMeters = limits.BerthRadiusMeters ?? RoutePlanRequest.DefaultBerthRadiusMeters,
             BerthDepthMeters = berthDepth,
+            SafetyHeightMeters = safetyHeight,
             SnapRadiusMeters = limits.SnapRadiusMeters ?? NavigableSnap.DefaultSearchRadiusMeters,
             CellMeters = limits.CellMeters,
             PreferredAreas = areas,

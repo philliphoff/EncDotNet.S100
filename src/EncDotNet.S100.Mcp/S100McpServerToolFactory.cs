@@ -644,8 +644,8 @@ internal static class S100McpServerToolFactory
             "Suggests a route between stops for a vessel (from, to, optional via for a whole itinerary in one call) and checks it. " +
             "Stops that are on land or in water too shallow move to the nearest navigable water (stops[].moved, reason, movedMeters); near a stop " +
             "(limits.berthRadiusMeters, default 300 m) water down to draft + squat is allowed so the route can reach a berth. Between the stops the " +
-            "route keeps to charted water at least the larger of draft + squat + requiredUkc and the safety contour deep, with no danger or structure " +
-            "(breakwater, pier, pontoon) in it, at least clearanceMeters from anything that isn't, and prefers open water and, with prefer, charted " +
+            "route keeps to charted water at least the larger of draft + squat + requiredUkc and the safety contour deep, with no danger, structure " +
+            "(breakwater, pier, pontoon) or (with vessel.airDraftMeters) bridge span at or below airDraftMeters + requiredAirGapMeters in it, at least clearanceMeters from anything that isn't, and prefers open water and, with prefer, charted " +
             "fairways, dredged areas or recommended tracks. It searches the same grid as get_navigability_grid, then keeps few waypoints. Returns the " +
             "legs (distanceNm, runningMinutes at vessel.speedKnots, least depth and clearance), 'waypoints' in the shape append_waypoint takes, " +
             "'polyline' to pass to check_route, and with check (default true) a short check_route summary: verdict, counts, mustReviewAwayFromStops " +

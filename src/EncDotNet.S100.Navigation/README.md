@@ -632,14 +632,17 @@ adjusted-area edge to be clipped to as well.
 
 `NavigabilityGrid.Build` lays a regular grid over a box and classes each
 cell from the route-check sources: navigable, shoal (shallower than the
-minimum depth), hazard (a charted danger or a structure in it), land, uncharted, or water
+minimum depth), hazard (a charted danger, a structure in it, or—when
+`SafetyHeightMeters` is set—an overhead feature whose charted vertical
+clearance is at or below it), land, uncharted, or water
 with no depth. A cell's depth is the least at its centre and corners, with
 the finest chart cell winning where cells overlap. The grid gives each
 navigable cell's clearance to the nearest cell that isn't, its connected
 area, and whether two positions are joined by water.
 
 `NavigableSnap.Snap` answers "is this spot navigable, and if not, where is
-the nearest that is?" for a minimum depth and a clearance. It builds a grid
+the nearest that is?" for a minimum depth, clearance and optional safety
+height. It builds a grid
 round the point, or uses one you pass, and returns why the point fails
 (`land`, `uncharted`, `shoal`, `hazard`, `no_depth` or `too_close`) and the
 nearest qualifying cell's centre, depth, clearance, distance and bearing.
@@ -667,17 +670,19 @@ of sight. Round each stop it searches 5 m cells; in between, 20 m cells
 (coarser on a long leg, snapped up to power-of-two tiers from 5 m so
 consecutive legs share tiles, and finer when a narrow channel closes). Within
 `BerthRadiusMeters` of a stop, water down to `BerthDepthMeters` is allowed.
+Set `SafetyHeightMeters` (air draft plus required air gap) to block overhead
+bridge spans whose charted vertical clearance is at or below it.
 `PreferredAreas` and `PreferredLines` (such as fairways and recommended
 tracks) cost less. The result is the `RoutePlan`, or a `RoutePlanFailure`
 saying which stop or leg failed. A plan isn't checked: run it through
 `RouteChecker`.
 
 `RouteCheckSources` keeps a thread-safe, LRU-bounded (64 MB) cache of
-depth-independent water-mask and charted-depth tiles (and per-depth hazard
-overlays) shared across `NavigableSnap` and `RoutePlanner` calls on the same
-sources bundle, so repeated plans, overlapping legs, and depth changes reuse
-rasterized tiles; `RoutePlanner.Plan` also builds each stop's 5 m approach
-once and reuses it across adjacent legs.
+depth-independent water-mask and charted-depth tiles (and per-depth and
+safety-height hazard overlays) shared across `NavigableSnap` and `RoutePlanner`
+calls on the same sources bundle, so repeated plans, overlapping legs, and
+depth or safety-height changes reuse rasterized tiles; `RoutePlanner.Plan` also
+builds each stop's 5 m approach once and reuses it across adjacent legs.
 
 ```csharp
 var result = RoutePlanner.Plan(sources, new RoutePlanRequest(
