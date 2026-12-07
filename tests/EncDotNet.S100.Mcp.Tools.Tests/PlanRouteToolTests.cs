@@ -409,6 +409,161 @@ public sealed class PlanRouteToolTests
         Assert.Equal(0, result.Check.MustReviewAwayFromStops);
     }
 
+    [Fact]
+    public async Task AvoidZones_polygon_and_circle_hard_and_soft_deflect_route_in_one_call()
+    {
+        var tool = Tool();
+        var from = new GeoPoint(0.005, 0.012);
+        var to = new GeoPoint(0.045, 0.012);
+
+        // Baseline without avoidZones is straight.
+        var straight = Ok(await tool.InvokeAsync(new PlanRouteRequest(from, to, Vessel: Vessel, Check: false), TestContext.Current.CancellationToken));
+        Assert.Equal(2, straight.Waypoints.Count);
+
+        // Hard polygon deflects the route around [0.020..0.030, 0.009..0.015].
+        var polyHard = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(
+                from,
+                to,
+                Vessel: Vessel,
+                Check: false,
+                AvoidZones:
+                [
+                    new PlanRouteAvoidZone(Vertices:
+                    [
+                        new GeoPoint(0.020, 0.009),
+                        new GeoPoint(0.020, 0.015),
+                        new GeoPoint(0.030, 0.015),
+                        new GeoPoint(0.030, 0.009),
+                    ]),
+                ]),
+            TestContext.Current.CancellationToken));
+        Assert.True(polyHard.Waypoints.Count >= 3);
+        Assert.Contains(polyHard.Waypoints, w => w.Lon < 0.009 || w.Lon > 0.015);
+
+        // Soft circle deflects around (0.025, 0.012) radius 350 m.
+        var circleSoft = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(
+                from,
+                to,
+                Vessel: Vessel,
+                Check: false,
+                AvoidZones: [new PlanRouteAvoidZone(Center: new GeoPoint(0.025, 0.012), RadiusMeters: 350, Mode: "soft")]),
+            TestContext.Current.CancellationToken));
+        Assert.True(circleSoft.Waypoints.Count >= 3);
+        Assert.Contains(circleSoft.Waypoints, w => w.Lon < 0.009 || w.Lon > 0.015);
+
+        // Hard circle also deflects cleanly.
+        var circleHard = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(
+                from,
+                to,
+                Vessel: Vessel,
+                Check: false,
+                AvoidZones: [new PlanRouteAvoidZone(Center: new GeoPoint(0.025, 0.012), RadiusMeters: 350, Mode: "hard")]),
+            TestContext.Current.CancellationToken));
+        Assert.True(circleHard.Waypoints.Count >= 3);
+        Assert.Contains(circleHard.Waypoints, w => w.Lon < 0.009 || w.Lon > 0.015);
+    }
+
+    [Theory]
+    [InlineData("empty", "avoidZones[0]")]
+    [InlineData("both", "avoidZones[0]")]
+    [InlineData("few_vertices", "avoidZones[0].vertices")]
+    [InlineData("bad_vertex", "avoidZones[0].vertices")]
+    [InlineData("missing_center", "avoidZones[0].center")]
+    [InlineData("bad_radius", "avoidZones[0].radiusMeters")]
+    [InlineData("bad_mode", "avoidZones[0].mode")]
+    public async Task Invalid_avoid_zones_are_refused(string kind, string expectedParam)
+    {
+        var zone = kind switch
+        {
+            "empty" => new PlanRouteAvoidZone(),
+            "both" => new PlanRouteAvoidZone(
+                Vertices: [new GeoPoint(0.01, 0.01), new GeoPoint(0.01, 0.02), new GeoPoint(0.02, 0.02)],
+                Center: new GeoPoint(0.015, 0.015),
+                RadiusMeters: 200),
+            "few_vertices" => new PlanRouteAvoidZone(Vertices: [new GeoPoint(0.01, 0.01), new GeoPoint(0.02, 0.02)]),
+            "bad_vertex" => new PlanRouteAvoidZone(Vertices: [new GeoPoint(99, 0.01), new GeoPoint(0.01, 0.02), new GeoPoint(0.02, 0.02)]),
+            "missing_center" => new PlanRouteAvoidZone(RadiusMeters: 200),
+            "bad_radius" => new PlanRouteAvoidZone(Center: new GeoPoint(0.015, 0.015), RadiusMeters: -10),
+            _ => new PlanRouteAvoidZone(Center: new GeoPoint(0.015, 0.015), RadiusMeters: 200, Mode: "forbidden"),
+        };
+
+        var request = new PlanRouteRequest(new GeoPoint(0.005, 0.005), new GeoPoint(0.045, 0.02), Vessel: Vessel, AvoidZones: [zone]);
+        var result = await Tool().InvokeAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.True(result.TryGetError(out var error));
+        Assert.Equal(expectedParam, Assert.IsType<InvalidArgument>(error).Parameter);
+    }
+
+    [Fact]
+    public async Task NoRoutePlanned_carries_structured_blockage_when_a_leg_fails()
+    {
+        // A hard avoid zone sealing the entire deep half (0..0.025° lon) across lat 0.020..0.030° blocks the leg.
+        var wall = new PlanRouteAvoidZone(
+            Vertices:
+            [
+                new GeoPoint(0.020, 0.000),
+                new GeoPoint(0.020, 0.026),
+                new GeoPoint(0.030, 0.026),
+                new GeoPoint(0.030, 0.000),
+            ],
+            Mode: "hard");
+        var request = new PlanRouteRequest(
+            new GeoPoint(0.005, 0.012),
+            new GeoPoint(0.045, 0.012),
+            Vessel: Vessel,
+            Check: false,
+            Limits: new PlanRouteLimits(CellMeters: 20),
+            AvoidZones: [wall]);
+
+        var result = await Tool().InvokeAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.True(result.TryGetError(out var error));
+        var none = Assert.IsType<NoRoutePlanned>(error);
+        Assert.Equal("no_navigable_way", none.Reason);
+        Assert.Equal(0, none.LegIndex);
+        Assert.NotNull(none.Blockage);
+        var blockage = none.Blockage!;
+        Assert.Equal("avoid_zone", blockage.Kind);
+        Assert.InRange(blockage.Location.Latitude, 0.019, 0.031);
+        Assert.NotNull(blockage.ClosestFrom);
+        Assert.NotNull(blockage.ClosestTo);
+    }
+
+    [Fact]
+    public async Task NoRoutePlanned_reports_shoal_bar_with_controlling_depth()
+    {
+        // Synthetic S-101 cell with 10 m basins south (< 0.020) and north (> 0.030) separated by a 1.5 m shoal bar.
+        var catalog = new FakeDatasetCatalog();
+        catalog.Add(LoadedDatasetFactory.S101(
+            "101BAR",
+            S101AreaSynth.Cell(
+            [
+                S101AreaSynth.DataCoverage(22_000, S101AreaSynth.Box(0, 0, 0.05, 0.05)),
+                S101AreaSynth.DepthArea(10, S101AreaSynth.Box(0, 0, 0.020, 0.05)),
+                S101AreaSynth.DepthArea(1.5, S101AreaSynth.Box(0.020, 0, 0.030, 0.05)),
+                S101AreaSynth.DepthArea(10, S101AreaSynth.Box(0.030, 0, 0.05, 0.05)),
+            ]),
+            LoadedDatasetFactory.Box(0, 0, 0.05, 0.05)));
+        var sources = new RouteCheckSourceCache(new ProjNetCrsTransformFactory());
+        var tool = new PlanRouteTool(catalog, sources, new CheckRouteTool(catalog, null, sources, TimeProvider.System), null);
+
+        var result = await tool.InvokeAsync(
+            new PlanRouteRequest(new GeoPoint(0.010, 0.025), new GeoPoint(0.040, 0.025), Vessel: Vessel, Check: false, Limits: new PlanRouteLimits(CellMeters: 20)),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.TryGetError(out var error));
+        var none = Assert.IsType<NoRoutePlanned>(error);
+        Assert.Equal("no_navigable_way", none.Reason);
+        Assert.NotNull(none.Blockage);
+        var blockage = none.Blockage!;
+        Assert.Equal("shoal_bar", blockage.Kind);
+        Assert.Equal(1.5, blockage.ControllingDepthMeters);
+        Assert.InRange(blockage.Location.Latitude, 0.019, 0.031);
+    }
+
     private static PlanRouteResult Ok(ToolResult<PlanRouteResult> result)
     {
         Assert.True(result.TryGetValue(out var value), result.TryGetError(out var e) ? e.Message : "");

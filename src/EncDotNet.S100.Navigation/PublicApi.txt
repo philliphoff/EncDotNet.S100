@@ -754,6 +754,21 @@ namespace EncDotNet.S100.Navigation
         InCorridor = 1,
         Off = 2,
     }
+    public sealed class RouteAvoidZone : System.IEquatable<EncDotNet.S100.Navigation.RouteAvoidZone>
+    {
+        public RouteAvoidZone() { }
+        public EncDotNet.S100.DataModel.GeoPosition? Center { get; init; }
+        public EncDotNet.S100.Navigation.RouteAvoidZoneMode Mode { get; init; }
+        public double? RadiusMeters { get; init; }
+        public EncDotNet.S100.Features.SurfacePart? Surface { get; init; }
+        public static EncDotNet.S100.Navigation.RouteAvoidZone FromCircle(EncDotNet.S100.DataModel.GeoPosition center, double radiusMeters, EncDotNet.S100.Navigation.RouteAvoidZoneMode mode = 0) { }
+        public static EncDotNet.S100.Navigation.RouteAvoidZone FromSurface(EncDotNet.S100.Features.SurfacePart surface, EncDotNet.S100.Navigation.RouteAvoidZoneMode mode = 0) { }
+    }
+    public enum RouteAvoidZoneMode
+    {
+        Hard = 0,
+        Soft = 1,
+    }
     public sealed class RouteChartAlert : System.IEquatable<EncDotNet.S100.Navigation.RouteChartAlert>
     {
         public RouteChartAlert(EncDotNet.S100.Navigation.RouteFindingAlert Alert, int? AreaKind = default, EncDotNet.S100.DataModel.GeoPosition? Position = default) { }
@@ -1383,9 +1398,20 @@ namespace EncDotNet.S100.Navigation
         Anchorages = 8,
         ProtectedAreas = 16,
     }
+    public sealed class RoutePlanBlockage : System.IEquatable<EncDotNet.S100.Navigation.RoutePlanBlockage>
+    {
+        public RoutePlanBlockage(string Kind, EncDotNet.S100.DataModel.GeoPosition Location, EncDotNet.S100.DataModel.GeoPosition? ClosestFrom = default, EncDotNet.S100.DataModel.GeoPosition? ClosestTo = default, double? ControllingDepthMeters = default, EncDotNet.S100.Pipelines.BoundingBox? GapExtent = null) { }
+        public EncDotNet.S100.DataModel.GeoPosition? ClosestFrom { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition? ClosestTo { get; init; }
+        public double? ControllingDepthMeters { get; init; }
+        public EncDotNet.S100.Pipelines.BoundingBox? GapExtent { get; init; }
+        public string Kind { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition Location { get; init; }
+    }
     public sealed class RoutePlanFailure : System.IEquatable<EncDotNet.S100.Navigation.RoutePlanFailure>
     {
-        public RoutePlanFailure(string Reason, int? StopIndex, int? LegIndex, string Message) { }
+        public RoutePlanFailure(string Reason, int? StopIndex, int? LegIndex, string Message, EncDotNet.S100.Navigation.RoutePlanBlockage? Blockage = null) { }
+        public EncDotNet.S100.Navigation.RoutePlanBlockage? Blockage { get; init; }
         public int? LegIndex { get; init; }
         public string Message { get; init; }
         public string Reason { get; init; }
@@ -1410,6 +1436,7 @@ namespace EncDotNet.S100.Navigation
         public System.Collections.Generic.IReadOnlyCollection<int> AreaKindsOff { get; init; }
         public System.DateTimeOffset? At { get; init; }
         public EncDotNet.S100.Navigation.RoutePlanAvoidance Avoid { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteAvoidZone> AvoidZones { get; init; }
         public double? BerthDepthMeters { get; init; }
         public double BerthRadiusMeters { get; init; }
         public double? CellMeters { get; init; }
