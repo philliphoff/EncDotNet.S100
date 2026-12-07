@@ -733,6 +733,17 @@ base tiles (water level is applied as a post-assembly overlay);
 `RoutePlanner.Plan` also builds each stop's 5 m approach once and reuses it
 across adjacent legs.
 
+Set `RoutePlanRequest.Alternatives` (in `1..RoutePlanRequest.MaxAlternatives`,
+default `1`, max `3`) to request topologically distinct alternative corridors
+in `RoutePlanResult.Alternatives` while keeping the optimal route in
+`RoutePlanResult.Plan`. Each candidate reuses the same built grids with
+inflated step costs along prior candidates' interior corridors (excluding stop
+approaches), keeping only candidates with less than 60 % interior overlap and
+within the detour cap (`1.85×` primary length, or `+2 km` on short legs). For
+multi-stop itineraries, per-leg alternatives are combined into distinct
+full-itinerary plans ordered by total distance; when no distinct alternate
+passage exists, `Alternatives` is empty.
+
 ```csharp
 var result = RoutePlanner.Plan(sources, new RoutePlanRequest(
     [new GeoPosition(48.5119, -122.6052), new GeoPosition(48.5393, -123.0135)],
@@ -742,10 +753,11 @@ var result = RoutePlanner.Plan(sources, new RoutePlanRequest(
     At = DateTimeOffset.UtcNow,
     Avoid = RoutePlanAvoidance.Warnings | RoutePlanAvoidance.CautionAreas,
     WaterLevel = sources.WaterLevel is { } wl ? new WaterLevelSnapshot(wl, DateTime.UtcNow) : null,
+    Alternatives = 2,
 });
 if (result.Plan is { } plan)
 {
-    Console.WriteLine($"{plan.DistanceMeters / 1852:0.0} NM, {plan.Waypoints.Count} waypoints");
+    Console.WriteLine($"{plan.DistanceMeters / 1852:0.0} NM, {plan.Waypoints.Count} waypoints, {result.Alternatives.Count} alternatives");
 }
 ```
 

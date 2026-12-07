@@ -1158,8 +1158,18 @@ from every stop: the ones the plan answers for), the five worst findings and
 any check that didn't fully run. Run `check_route` on `polyline` for the full
 report.
 
-In SoundCharts, `routeName` creates the route, makes it active and returns
-its `routeId`. Elsewhere it returns `invalid_argument`.
+- **Alternatives.** Pass `alternatives` (`1`–`3`, default `1`) to return
+  topologically distinct alternate corridors alongside the primary route
+  (for example, opposite sides of an island). Top-level fields always
+  describe the primary route; when `alternatives > 1` and distinct passages
+  exist, `alternatives` lists each ranked candidate (`rank`: `2`, `3`) with
+  its `distanceNm`, `deltaDistanceNm` relative to the primary, `legs`,
+  `waypoints`, `polyline`, and (when `check` is true) its `check` summary
+  against the same vessel and `departure`. When `alternatives` is `1` or no
+  distinct passage exists within the detour cap, `alternatives` is omitted.
+
+In SoundCharts, `routeName` creates the primary route, makes it active and
+returns its `routeId`. Elsewhere it returns `invalid_argument`.
 
 When there's no route it returns `no_route_planned` with `reason`
 `stop_not_navigable` (and `stopIndex`) or `no_navigable_way` (and `legIndex`,
