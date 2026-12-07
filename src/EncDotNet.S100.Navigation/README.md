@@ -669,16 +669,30 @@ closeness to anything that isn't navigable, and cut to few waypoints by line
 of sight. Round each stop it searches 5 m cells; in between, 20 m cells
 (coarser on a long leg, snapped up to power-of-two tiers from 5 m so
 consecutive legs share tiles, and finer when a narrow channel closes). Within
-`BerthRadiusMeters` of a stop, water down to `BerthDepthMeters` is allowed.
-Set `SafetyHeightMeters` (air draft plus required air gap) to block overhead
-bridge spans whose charted vertical clearance is at or below it.
-`PreferredAreas` and `PreferredLines` (such as fairways and recommended
-tracks) cost less. `DirectedLanes` (`RouteDirectedLane`: a surface and its
-`OrientationDegrees`) respects one-way traffic separation and recommended
-traffic lanes (COLREGs Rule 10): steps against traffic are forbidden outside
-the berth radius, near-perpendicular crossings are allowed, aligned steps are
-mildly preferred, and line-of-sight simplification preserves lane flow around
-bends. The result is the `RoutePlan`, or a `RoutePlanFailure`
+`BerthRadiusMeters` of a stop, water down to `BerthDepthMeters` is allowed
+and blocked regulated areas are downgraded to a high penalty so a stop stays
+reachable. Set `SafetyHeightMeters` (air draft plus required air gap) to block
+overhead bridge spans whose charted vertical clearance is at or below it.
+
+When `sources.Areas` is present, in-force S-101 entry-prohibited areas
+(`restriction` 7), areas to be avoided (`restriction` 14) and traffic
+separation zones (`RouteAreaKind.SeparationZone`) block their cells away from
+the stops, respecting `AreaKindsOff`, polygon holes and S-101 finest-cell
+precedence (`CellScaleRanking`). Active S-124 navigational warning surfaces
+and curves from `sources.Warnings` are heavily penalised by default
+(`RoutePlanAvoidance.Warnings`) so routes detour around them whenever a
+navigable way exists without stranding a stop inside a broad advisory;
+`RoutePlanRequest.Avoid` can also softly avoid `CautionAreas`,
+`RestrictedAreas`, `Anchorages` and S-122 `ProtectedAreas` (or set `None` to
+turn warning avoidance off). Date ranges, seasons and S-124 validity and
+cancellations are judged at `RoutePlanRequest.At` (`DateTimeOffset.UtcNow`
+when omitted). `PreferredAreas` and `PreferredLines` (such as fairways and
+recommended tracks) cost less. `DirectedLanes` (`RouteDirectedLane`: a surface
+and its `OrientationDegrees`) respects one-way traffic separation and
+recommended traffic lanes (COLREGs Rule 10): steps against traffic are
+forbidden outside the berth radius, near-perpendicular crossings are allowed,
+aligned steps are mildly preferred, and line-of-sight simplification preserves
+lane flow around bends. The result is the `RoutePlan`, or a `RoutePlanFailure`
 saying which stop or leg failed. A plan isn't checked: run it through
 `RouteChecker`.
 
@@ -692,7 +706,12 @@ builds each stop's 5 m approach once and reuses it across adjacent legs.
 ```csharp
 var result = RoutePlanner.Plan(sources, new RoutePlanRequest(
     [new GeoPosition(48.5119, -122.6052), new GeoPosition(48.5393, -123.0135)],
-    MinimumDepthMeters: 1.5) { BerthDepthMeters = 1.1 });
+    MinimumDepthMeters: 1.5)
+{
+    BerthDepthMeters = 1.1,
+    At = DateTimeOffset.UtcNow,
+    Avoid = RoutePlanAvoidance.Warnings | RoutePlanAvoidance.CautionAreas,
+});
 if (result.Plan is { } plan)
 {
     Console.WriteLine($"{plan.DistanceMeters / 1852:0.0} NM, {plan.Waypoints.Count} waypoints");

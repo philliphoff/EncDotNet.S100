@@ -95,7 +95,7 @@ public static class S100McpTools
             new ListSpecsTool(catalog, EncDotNet.S100.Datasets.Pipelines.ProductRegistry.Default),
             new ListTimeStepsTool(catalog),
             checkRoute,
-            new PlanRouteTool(catalog, routeCheckSources, checkRoute, passageRoutes as IPassageRouteWriter))
+            new PlanRouteTool(catalog, routeCheckSources, checkRoute, passageRoutes as IPassageRouteWriter, TimeProvider.System))
             .Append(McpToolsets.Assign(McpToolsets.Routes, NavigabilityGridMcpTool.Create(new NavigabilityGridTool(catalog, routeCheckSources, NavigabilityGrids))))
             .ToList();
     }

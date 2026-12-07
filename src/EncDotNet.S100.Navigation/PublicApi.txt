@@ -1371,6 +1371,16 @@ namespace EncDotNet.S100.Navigation
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RoutePlanStop> Stops { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Waypoints { get; init; }
     }
+    [System.Flags]
+    public enum RoutePlanAvoidance
+    {
+        None = 0,
+        Warnings = 1,
+        CautionAreas = 2,
+        RestrictedAreas = 4,
+        Anchorages = 8,
+        ProtectedAreas = 16,
+    }
     public sealed class RoutePlanFailure : System.IEquatable<EncDotNet.S100.Navigation.RoutePlanFailure>
     {
         public RoutePlanFailure(string Reason, int? StopIndex, int? LegIndex, string Message) { }
@@ -1395,6 +1405,9 @@ namespace EncDotNet.S100.Navigation
         public const double DefaultBerthRadiusMeters = 300D;
         public const double DefaultComfortMeters = 200D;
         public RoutePlanRequest(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Stops, double MinimumDepthMeters) { }
+        public System.Collections.Generic.IReadOnlyCollection<int> AreaKindsOff { get; init; }
+        public System.DateTimeOffset? At { get; init; }
+        public EncDotNet.S100.Navigation.RoutePlanAvoidance Avoid { get; init; }
         public double? BerthDepthMeters { get; init; }
         public double BerthRadiusMeters { get; init; }
         public double? CellMeters { get; init; }

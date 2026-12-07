@@ -56,6 +56,23 @@ public class PlanRouteArgumentsTests
         var schema = S100McpServerToolFactory.PlanRouteInputSchema;
         Assert.Equal(["from", "to", "vessel"], schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
         Assert.True(schema.GetProperty("properties").TryGetProperty("via", out _));
+        Assert.True(schema.GetProperty("properties").TryGetProperty("avoid", out _));
         Assert.True(schema.GetProperty("properties").TryGetProperty("limits", out _));
+    }
+
+    [Fact]
+    public void Avoid_and_area_kinds_off_are_read()
+    {
+        var request = S100McpServerToolFactory.ReadPlanRouteRequest(new Dictionary<string, object?>
+        {
+            ["from"] = JsonSerializer.SerializeToElement(new[] { 48.5, -122.6 }),
+            ["to"] = JsonSerializer.SerializeToElement(new[] { 48.54, -123.01 }),
+            ["vessel"] = JsonSerializer.SerializeToElement(new { draftMeters = 1.5 }),
+            ["avoid"] = JsonSerializer.SerializeToElement(new[] { "warnings", "caution_areas" }),
+            ["limits"] = JsonSerializer.SerializeToElement(new { areaKindsOff = new[] { "traffic_separation_zone" } }),
+        });
+
+        Assert.Equal(["warnings", "caution_areas"], request.Avoid);
+        Assert.Equal(["traffic_separation_zone"], request.Limits!.AreaKindsOff);
     }
 }

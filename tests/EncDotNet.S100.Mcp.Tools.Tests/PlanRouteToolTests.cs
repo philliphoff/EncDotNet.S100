@@ -149,10 +149,89 @@ public sealed class PlanRouteToolTests
         Assert.Equal(0, unset.Check!.MustReview);
     }
 
+    [Fact]
+    public async Task Prohibited_area_is_detoured_and_checks_clean()
+    {
+        var prohibited = new S101AreaSynth.AreaFeature(
+            "RestrictedArea",
+            S101AreaSynth.Box(0.02, 0.008, 0.03, 0.017),
+            new Dictionary<string, string> { ["restriction"] = "7" });
+        var request = new PlanRouteRequest(new GeoPoint(0.005, 0.012), new GeoPoint(0.045, 0.012), Vessel: Vessel);
+
+        var result = Ok(await Tool(extraAreas: [prohibited]).InvokeAsync(request, TestContext.Current.CancellationToken));
+
+        Assert.True(result.Waypoints.Count >= 3);
+        Assert.NotNull(result.Check);
+        Assert.Equal(0, result.Check!.MustReviewAwayFromStops);
+    }
+
+    [Fact]
+    public async Task AreaKindsOff_disables_area_avoidance_and_forwards_to_check()
+    {
+        var prohibited = new S101AreaSynth.AreaFeature(
+            "RestrictedArea",
+            S101AreaSynth.Box(0.02, 0.008, 0.03, 0.017),
+            new Dictionary<string, string> { ["restriction"] = "7" });
+        var request = new PlanRouteRequest(
+            new GeoPoint(0.005, 0.012),
+            new GeoPoint(0.045, 0.012),
+            Vessel: Vessel,
+            Limits: new PlanRouteLimits(AreaKindsOff: ["restricted_area"]));
+
+        var result = Ok(await Tool(extraAreas: [prohibited]).InvokeAsync(request, TestContext.Current.CancellationToken));
+
+        Assert.Equal(2, result.Waypoints.Count);
+        Assert.NotNull(result.Check);
+        Assert.Equal(0, result.Check!.MustReviewAwayFromStops);
+    }
+
+    [Fact]
+    public async Task Avoid_caution_areas_detours_only_when_requested()
+    {
+        var caution = new S101AreaSynth.AreaFeature(
+            "CautionArea",
+            S101AreaSynth.Box(0.02, 0.008, 0.03, 0.017),
+            new Dictionary<string, string>());
+        var tool = Tool(extraAreas: [caution]);
+        var baseRequest = new PlanRouteRequest(new GeoPoint(0.005, 0.012), new GeoPoint(0.045, 0.012), Vessel: Vessel, Check: false);
+
+        var straight = Ok(await tool.InvokeAsync(baseRequest, TestContext.Current.CancellationToken));
+        Assert.Equal(2, straight.Waypoints.Count);
+
+        var detoured = Ok(await tool.InvokeAsync(baseRequest with { Avoid = ["caution_areas"] }, TestContext.Current.CancellationToken));
+        Assert.True(detoured.Waypoints.Count >= 3);
+    }
+
+    [Fact]
+    public async Task Active_s124_warning_is_detoured_at_departure_and_ignored_when_expired_or_avoid_empty()
+    {
+        var warning = S124Warning(
+            "2026-03-01",
+            "2026-03-02",
+            S101AreaSynth.Box(0.02, 0.008, 0.03, 0.017));
+        var tool = Tool(s124: warning);
+        var inForceTime = new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero);
+        var expiredTime = new DateTimeOffset(2026, 3, 5, 12, 0, 0, TimeSpan.Zero);
+        var baseRequest = new PlanRouteRequest(new GeoPoint(0.005, 0.012), new GeoPoint(0.045, 0.012), Vessel: Vessel);
+
+        var detoured = Ok(await tool.InvokeAsync(baseRequest with { Departure = inForceTime }, TestContext.Current.CancellationToken));
+        Assert.True(detoured.Waypoints.Count >= 3);
+        Assert.NotNull(detoured.Check);
+        Assert.Equal(0, detoured.Check!.MustReviewAwayFromStops);
+
+        var expired = Ok(await tool.InvokeAsync(baseRequest with { Departure = expiredTime, Check = false }, TestContext.Current.CancellationToken));
+        Assert.Equal(2, expired.Waypoints.Count);
+
+        var avoidOff = Ok(await tool.InvokeAsync(baseRequest with { Departure = inForceTime, Avoid = [], Check = false }, TestContext.Current.CancellationToken));
+        Assert.Equal(2, avoidOff.Waypoints.Count);
+    }
+
     [Theory]
     [InlineData("vessel")]
     [InlineData("prefer")]
+    [InlineData("avoid")]
     [InlineData("limits.snapRadiusMeters")]
+    [InlineData("limits.areaKindsOff")]
     [InlineData("vessel.speedKnots")]
     public async Task Bad_arguments_are_refused(string parameter)
     {
@@ -161,7 +240,9 @@ public sealed class PlanRouteToolTests
         {
             "vessel" => request with { Vessel = new VesselArguments(SpeedKnots: 6) },
             "prefer" => request with { Prefer = ["anchorages"] },
+            "avoid" => request with { Avoid = ["fairways"] },
             "limits.snapRadiusMeters" => request with { Limits = new PlanRouteLimits(SnapRadiusMeters: 50_000) },
+            "limits.areaKindsOff" => request with { Limits = new PlanRouteLimits(AreaKindsOff: ["not_a_kind"]) },
             _ => request with { Vessel = Vessel with { SpeedKnots = -1 } },
         };
 
@@ -224,20 +305,73 @@ public sealed class PlanRouteToolTests
         return new S101AlertPortrayal(lua, dataset, new S101PortrayalCatalogue(provider, lua), features);
     }
 
-    private static PlanRouteTool Tool(IPassageRouteWriter? writer = null)
+    private static PlanRouteTool Tool(
+        IPassageRouteWriter? writer = null,
+        IReadOnlyList<S101AreaSynth.AreaFeature>? extraAreas = null,
+        EncDotNet.S100.Datasets.S124.S124Dataset? s124 = null)
     {
         var catalog = new FakeDatasetCatalog();
+        var features = new List<S101AreaSynth.AreaFeature>
+        {
+            S101AreaSynth.DataCoverage(22_000, S101AreaSynth.Box(0, 0, 0.05, 0.05)),
+            S101AreaSynth.DepthArea(10, S101AreaSynth.Box(0, 0, 0.05, 0.025)),
+            S101AreaSynth.DepthArea(1, S101AreaSynth.Box(0, 0.025, 0.05, 0.05)),
+        };
+        if (extraAreas is not null)
+        {
+            features.AddRange(extraAreas);
+        }
+
         catalog.Add(LoadedDatasetFactory.S101(
             "101PLAN",
-            S101AreaSynth.Cell(
-            [
-                S101AreaSynth.DataCoverage(22_000, S101AreaSynth.Box(0, 0, 0.05, 0.05)),
-                S101AreaSynth.DepthArea(10, S101AreaSynth.Box(0, 0, 0.05, 0.025)),
-                S101AreaSynth.DepthArea(1, S101AreaSynth.Box(0, 0.025, 0.05, 0.05)),
-            ]),
+            S101AreaSynth.Cell(features),
             LoadedDatasetFactory.Box(0, 0, 0.05, 0.05)));
+        if (s124 is not null)
+        {
+            catalog.Add(LoadedDatasetFactory.S124("124PLAN", s124, LoadedDatasetFactory.Box(0, 0, 0.05, 0.05)));
+        }
+
         var sources = new RouteCheckSourceCache(new ProjNetCrsTransformFactory());
-        return new PlanRouteTool(catalog, sources, new CheckRouteTool(catalog, null, sources, TimeProvider.System), writer);
+        return new PlanRouteTool(catalog, sources, new CheckRouteTool(catalog, null, sources, TimeProvider.System), writer, TimeProvider.System);
+    }
+
+    private static EncDotNet.S100.Datasets.S124.S124Dataset S124Warning(string dateStart, string dateEnd, (double Lat, double Lon)[] ring)
+    {
+        var preamble = new EncDotNet.S100.Datasets.S124.S124InformationType
+        {
+            Id = "pre.1",
+            TypeCode = "NavwarnPreamble",
+            Attributes = new Dictionary<string, string> { ["publicationTime"] = $"{dateStart}T00:00:00Z" },
+            ComplexAttributes =
+            [
+                S124Synth.Complex("messageSeriesIdentifier", new Dictionary<string, string>
+                {
+                    ["agencyResponsibleForProduction"] = "TEST",
+                    ["warningIdentifier"] = "TEST 001/26",
+                    ["warningNumber"] = "1",
+                    ["year"] = "2026",
+                }),
+            ],
+        };
+        var part = new EncDotNet.S100.Datasets.S124.S124Feature
+        {
+            Id = "part.1",
+            FeatureType = "NavwarnPart",
+            GeometryType = EncDotNet.S100.Features.S100GeometryType.Surface,
+            ExteriorRing = [.. ring.Select(p => new EncDotNet.S100.DataModel.GeoPosition(p.Lat, p.Lon))],
+            InteriorRings = [],
+            Attributes = new Dictionary<string, string>(),
+            ComplexAttributes =
+            [
+                S124Synth.Complex("fixedDateRange", new Dictionary<string, string>
+                {
+                    ["dateStart"] = dateStart,
+                    ["dateEnd"] = dateEnd,
+                }),
+            ],
+            References = [S124Synth.Ref("header", "#pre.1")],
+        };
+        return S124Synth.Dataset([part], [preamble]);
     }
 
     private static PlanRouteTool ToolWithLanes(string laneFeatureType)

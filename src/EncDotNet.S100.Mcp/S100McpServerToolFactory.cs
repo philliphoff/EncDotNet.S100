@@ -643,14 +643,18 @@ internal static class S100McpServerToolFactory
         var description =
             "Suggests a route between stops for a vessel (from, to, optional via for a whole itinerary in one call) and checks it. " +
             "Stops that are on land or in water too shallow move to the nearest navigable water (stops[].moved, reason, movedMeters); near a stop " +
-            "(limits.berthRadiusMeters, default 300 m) water down to draft + squat is allowed so the route can reach a berth. Between the stops the " +
-            "route keeps to charted water at least the larger of draft + squat + requiredUkc and the safety contour deep, with no danger, structure " +
-            "(breakwater, pier, pontoon) or (with vessel.airDraftMeters) bridge span at or below airDraftMeters + requiredAirGapMeters in it, at least clearanceMeters from anything that isn't, and prefers open water and, with prefer, charted " +
-            "fairways, dredged areas or recommended tracks. It searches the same grid as get_navigability_grid, then keeps few waypoints. Returns the " +
-            "legs (distanceNm, runningMinutes at vessel.speedKnots, least depth and clearance), 'waypoints' in the shape append_waypoint takes, " +
-            "'polyline' to pass to check_route, and with check (default true) a short check_route summary: verdict, counts, mustReviewAwayFromStops " +
-            "and the worst findings. In SoundCharts, routeName creates the route and returns its routeId. No tide gates or currents. " +
-            "Errors: no_route_planned (stop_not_navigable or no_navigable_way). Not for navigation.";
+            "(limits.berthRadiusMeters, default 300 m) water down to draft + squat is allowed and blocked regulated areas are downgraded to a penalty " +
+            "so the route can reach a berth. Between the stops the route keeps to charted water at least the larger of draft + squat + requiredUkc " +
+            "and the safety contour deep, with no danger, structure (breakwater, pier, pontoon) or (with vessel.airDraftMeters) bridge span at or below " +
+            "airDraftMeters + requiredAirGapMeters in it, at least clearanceMeters from anything that isn't, stays out of in-force S-101 " +
+            "entry-prohibited areas, areas to be avoided and traffic separation zones (unless turned off in limits.areaKindsOff), detours around " +
+            "active S-124 navigational warnings by default (and any soft areas named in avoid: warnings, caution_areas, restricted_areas, anchorages, " +
+            "protected_areas), respects charted traffic lanes, and prefers open water and, with prefer, charted fairways, dredged areas or " +
+            "recommended tracks. Regulated-area dates/seasons and S-124 warning validity are judged at departure (default now). It searches the same " +
+            "grid as get_navigability_grid, then keeps few waypoints. Returns the legs (distanceNm, runningMinutes at vessel.speedKnots, least depth " +
+            "and clearance), 'waypoints' in the shape append_waypoint takes, 'polyline' to pass to check_route, and with check (default true) a short " +
+            "check_route summary: verdict, counts, mustReviewAwayFromStops and the worst findings. In SoundCharts, routeName creates the route and " +
+            "returns its routeId. No tide gates or currents. Errors: no_route_planned (stop_not_navigable or no_navigable_way). Not for navigation.";
 
         return McpServerTool.Create(new PlanRouteFunction(inner), new McpServerToolCreateOptions
         {

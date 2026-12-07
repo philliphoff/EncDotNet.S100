@@ -21,10 +21,11 @@ namespace EncDotNet.S100.Mcp.Tools;
 /// <param name="Vessel">The vessel and its safety settings, as <c>check_route</c> takes them.</param>
 /// <param name="ClearanceMeters">The least room the route keeps from land, shoal water, dangers and structures away from the stops.</param>
 /// <param name="Prefer">Charted water to prefer: <c>fairways</c>, <c>dredged_areas</c>, <c>recommended_tracks</c>.</param>
+/// <param name="Avoid">Regulated areas and warnings to steer around: <c>warnings</c>, <c>caution_areas</c>, <c>restricted_areas</c>, <c>anchorages</c>, <c>protected_areas</c>. Defaults to <c>["warnings"]</c>.</param>
 /// <param name="Check">Whether to check the planned route and summarise the check.</param>
 /// <param name="RouteName">In SoundCharts, create a route of this name from the plan.</param>
-/// <param name="Departure">The departure time the check judges at, and the ETAs count from.</param>
-/// <param name="Limits">The planner's distances and grid.</param>
+/// <param name="Departure">The departure time regulated areas, S-124 warnings and the check judge at, and the ETAs count from.</param>
+/// <param name="Limits">The planner's distances, grid and area-kind settings.</param>
 public sealed record PlanRouteRequest(
     [property: Description("The departure, {\"latitude\":…,\"longitude\":…}. Moved to navigable water when it isn't (the result says how far).")] GeoPoint From,
     [property: Description("The arrival, {\"latitude\":…,\"longitude\":…}.")] GeoPoint To,
@@ -32,21 +33,24 @@ public sealed record PlanRouteRequest(
     [property: Description("The vessel and its safety settings, the same object check_route takes. The route keeps to water at least the larger of draft + squat + required UKC and the safety contour deep; near the stops, down to draft + squat. Give a draft, a safety contour, or both; airDraftMeters (+ requiredAirGapMeters) blocks low bridge spans; speedKnots adds running times.")] VesselArguments? Vessel = null,
     [property: Description("The least room in metres the route keeps from land, shoal water, dangers, structures and uncharted water, away from the stops (default 0: any navigable water; the route still prefers open water).")] double? ClearanceMeters = null,
     [property: Description("Charted water to prefer where it goes the right way: \"fairways\", \"dredged_areas\" and \"recommended_tracks\" (S-101 Fairway, DredgedArea and RecommendedTrack). Default: none.")] IReadOnlyList<string>? Prefer = null,
-    [property: Description("Check the planned route with check_route (same vessel and departure) and return a short summary: the verdict, counts by group, the must-review findings away from the stops and the worst findings. Default true. Run check_route on 'polyline' for the full report.")] bool Check = true,
+    [property: Description("Regulated areas and warnings to detour around when a navigable way exists: \"warnings\" (active S-124 navigational warnings), \"caution_areas\", \"restricted_areas\", \"anchorages\" and \"protected_areas\" (S-122). Default: [\"warnings\"] (pass [] to turn warning avoidance off). In-force S-101 entry-prohibited areas, areas to be avoided and traffic separation zones are always blocked away from the stops unless turned off in limits.areaKindsOff.")] IReadOnlyList<string>? Avoid = null,
+    [property: Description("Check the planned route with check_route (same vessel, departure and areaKindsOff) and return a short summary: the verdict, counts by group, the must-review findings away from the stops and the worst findings. Default true. Run check_route on 'polyline' for the full report.")] bool Check = true,
     [property: Description("SoundCharts only: create a route of this name from the plan, make it active, and return its routeId. Without it, 'waypoints' are in the shape append_waypoint takes.")] string? RouteName = null,
-    [property: Description("ISO 8601 departure: the check's ETAs count from it. Default now.")] DateTimeOffset? Departure = null,
-    [property: Description("The planner's distances and grid.")] PlanRouteLimits? Limits = null);
+    [property: Description("ISO 8601 departure: regulated areas' date ranges and seasons, active S-124 warnings and the check's ETAs are judged from it. Default now.")] DateTimeOffset? Departure = null,
+    [property: Description("The planner's distances, grid and area-kind settings.")] PlanRouteLimits? Limits = null);
 
-/// <summary>The planner's distances and grid in a <see cref="PlanRouteRequest"/>.</summary>
-/// <param name="BerthRadiusMeters">Within this of a stop, water down to draft + squat is allowed.</param>
+/// <summary>The planner's distances, grid and area-kind settings in a <see cref="PlanRouteRequest"/>.</summary>
+/// <param name="BerthRadiusMeters">Within this of a stop, water down to draft + squat is allowed and blocked regulated areas are downgraded to a penalty.</param>
 /// <param name="SnapRadiusMeters">How far a stop may move to navigable water.</param>
 /// <param name="ComfortMeters">Closer than this to anything not navigable costs more.</param>
 /// <param name="CellMeters">The grid's cell size.</param>
+/// <param name="AreaKindsOff">Kinds of prohibited area and area with special conditions to ignore, by name, matching <see cref="RouteCheckLimits.AreaKindsOff"/>.</param>
 public sealed record PlanRouteLimits(
-    [property: Description("Within this many metres of a stop, water down to draft + squat is allowed and the clearance isn't required, so the route can reach a berth or anchorage (default 300).")] double? BerthRadiusMeters = null,
+    [property: Description("Within this many metres of a stop, water down to draft + squat is allowed, clearance isn't required, and blocked regulated areas are downgraded to a penalty so the route can reach a berth or anchorage (default 300).")] double? BerthRadiusMeters = null,
     [property: Description("How far in metres a stop that isn't navigable may move to navigable water (default 5000, at most 20000).")] double? SnapRadiusMeters = null,
     [property: Description("Closer than this many metres to anything not navigable costs more, so the route keeps to open water where there's room (default 200).")] double? ComfortMeters = null,
-    [property: Description("The grid's cell size in metres (default 20, coarser for a long leg so its grid stays under 3,000,000 cells).")] double? CellMeters = null);
+    [property: Description("The grid's cell size in metres (default 20, coarser for a long leg so its grid stays under 3,000,000 cells).")] double? CellMeters = null,
+    [property: Description("Kinds of prohibited area and area with special conditions to turn off during planning and the trailing check (S-101 alert catalogue ProhAre kinds, same names as check_route's limits.areaKindsOff): traffic_separation_zone, inshore_traffic_zone, restricted_area, area_to_be_avoided, particularly_sensitive_sea_area, caution_area, offshore_production_area, user_area_to_be_avoided, military_practice_area, seaplane_landing_area, submarine_transit_lane, anchorage_area, marine_farm. Default: every kind on.")] IReadOnlyList<string>? AreaKindsOff = null);
 
 /// <summary>A stop of a <see cref="PlanRouteResult"/>.</summary>
 public sealed record PlanRouteStop(
@@ -150,13 +154,15 @@ public sealed class PlanRouteTool
     private readonly RouteCheckSourceCache _sources;
     private readonly CheckRouteTool _check;
     private readonly IPassageRouteWriter? _writer;
+    private readonly TimeProvider _time;
 
     /// <summary>Creates the tool.</summary>
     /// <param name="catalog">The loaded datasets.</param>
     /// <param name="sources">The route-check sources, shared with <c>check_route</c>.</param>
     /// <param name="check">The route check, for the summary.</param>
     /// <param name="writer">Creates routes in the host, or <c>null</c> when the host has none.</param>
-    public PlanRouteTool(IDatasetCatalog catalog, RouteCheckSourceCache sources, CheckRouteTool check, IPassageRouteWriter? writer)
+    /// <param name="time">The clock for "now" when <see cref="PlanRouteRequest.Departure"/> is omitted; <c>null</c> uses <see cref="TimeProvider.System"/>.</param>
+    public PlanRouteTool(IDatasetCatalog catalog, RouteCheckSourceCache sources, CheckRouteTool check, IPassageRouteWriter? writer, TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(sources);
@@ -165,6 +171,7 @@ public sealed class PlanRouteTool
         _sources = sources;
         _check = check;
         _writer = writer;
+        _time = time ?? TimeProvider.System;
     }
 
     /// <summary>Plans, checks and optionally creates the route.</summary>
@@ -193,6 +200,11 @@ public sealed class PlanRouteTool
         var sources = _sources.Get(datasets);
         var (areas, lines, directedLanes) = ChartWater(datasets, request.Prefer ?? [], positions);
         var limits = request.Limits ?? new PlanRouteLimits();
+        var at = request.Departure ?? _time.GetUtcNow();
+        var avoid = request.Avoid is null ? RoutePlanAvoidance.Warnings : ParseAvoid(request.Avoid);
+        var areaKindsOff = limits.AreaKindsOff is { } off
+            ? off.Select(name => RouteAreaKinds.Parse(name)!.Value).ToList()
+            : [];
         var planRequest = new RoutePlanRequest(positions, minimum)
         {
             ClearanceMeters = request.ClearanceMeters ?? 0,
@@ -205,6 +217,9 @@ public sealed class PlanRouteTool
             PreferredAreas = areas,
             PreferredLines = lines,
             DirectedLanes = directedLanes,
+            At = at,
+            Avoid = avoid,
+            AreaKindsOff = areaKindsOff,
         };
 
         var planned = await Task.Run(() => RoutePlanner.Plan(sources, planRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
@@ -223,7 +238,8 @@ public sealed class PlanRouteTool
                 new CheckRouteRequest(
                     Polyline: new GeoPolyline([.. plan.Waypoints.Select(p => new GeoPoint(p.Latitude, p.Longitude))]),
                     Departure: request.Departure,
-                    Vessel: vessel),
+                    Vessel: vessel,
+                    Limits: limits.AreaKindsOff is { Count: > 0 } ? new RouteCheckLimits(AreaKindsOff: limits.AreaKindsOff) : null),
                 cancellationToken).ConfigureAwait(false);
             if (report.TryGetValue(out var value))
             {
@@ -297,9 +313,17 @@ public sealed class PlanRouteTool
 
         foreach (var prefer in request.Prefer ?? [])
         {
-            if (PreferredType(prefer) is null)
+            if (prefer is null || PreferredType(prefer) is null)
             {
                 return new InvalidArgument("prefer", $"'{prefer}' isn't one of fairways, dredged_areas or recommended_tracks");
+            }
+        }
+
+        foreach (var avoid in request.Avoid ?? [])
+        {
+            if (avoid is null || AvoidKind(avoid) is null)
+            {
+                return new InvalidArgument("avoid", $"'{avoid}' isn't one of warnings, caution_areas, restricted_areas, anchorages or protected_areas");
             }
         }
 
@@ -323,6 +347,17 @@ public sealed class PlanRouteTool
             if (limits.CellMeters is { } cell && !(cell >= 1 && double.IsFinite(cell)))
             {
                 return new InvalidArgument("limits.cellMeters", "must be at least 1 m");
+            }
+
+            if (limits.AreaKindsOff is { } kindsOff)
+            {
+                foreach (var kind in kindsOff)
+                {
+                    if (kind is null || RouteAreaKinds.Parse(kind) is null)
+                    {
+                        return new InvalidArgument("limits.areaKindsOff", $"'{kind}' isn't a kind: {string.Join(", ", RouteAreaKinds.Names.Values)}");
+                    }
+                }
             }
         }
 
@@ -350,6 +385,31 @@ public sealed class PlanRouteTool
             "recommended_tracks" or "recommended_track" => "RecommendedTrack",
             _ => null,
         };
+
+    private static RoutePlanAvoidance? AvoidKind(string value) =>
+        value.Trim().Replace("-", "_", StringComparison.Ordinal).Replace(" ", "_", StringComparison.Ordinal).ToLowerInvariant() switch
+        {
+            "warnings" or "warning" => RoutePlanAvoidance.Warnings,
+            "caution_areas" or "caution_area" => RoutePlanAvoidance.CautionAreas,
+            "restricted_areas" or "restricted_area" => RoutePlanAvoidance.RestrictedAreas,
+            "anchorages" or "anchorage" or "anchorage_areas" or "anchorage_area" => RoutePlanAvoidance.Anchorages,
+            "protected_areas" or "protected_area" => RoutePlanAvoidance.ProtectedAreas,
+            _ => null,
+        };
+
+    private static RoutePlanAvoidance ParseAvoid(IReadOnlyList<string> values)
+    {
+        var result = RoutePlanAvoidance.None;
+        foreach (var value in values)
+        {
+            if (AvoidKind(value) is { } flag)
+            {
+                result |= flag;
+            }
+        }
+
+        return result;
+    }
 
     // The preferred areas/lines and directed traffic lanes of the loaded S-101 (and translated S-57) cells round the stops.
     private static (

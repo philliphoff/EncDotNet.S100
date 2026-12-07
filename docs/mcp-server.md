@@ -1078,8 +1078,9 @@ charts the same way.
   the route keeps to charted water at least the larger of draft + squat +
   required UKC and the safety contour deep, with no danger or structure in
   the cell. Within `limits.berthRadiusMeters` (default 300 m) of a stop it
-  may use water down to draft + squat, so it can reach a berth or anchorage.
-  When `vessel.airDraftMeters` is set, bridge spans whose charted vertical
+  may use water down to draft + squat and blocked regulated areas are
+  downgraded to a penalty, so it can reach a berth or anchorage. When
+  `vessel.airDraftMeters` is set, bridge spans whose charted vertical
   clearance is at or below `airDraftMeters` + `requiredAirGapMeters` (default
   0) block their cells too, matching `check_route`'s `must_review` rule for
   overhead clearances. Give a draft, a safety contour or both.
@@ -1088,6 +1089,19 @@ charts the same way.
   5 km), as `sample`'s `nearestNavigable` finds it. `stops` gives where each
   stop was asked for, where the route uses it, and for one that `moved`, the
   `reason`, `movedMeters` and `bearingDegrees`.
+- **Areas and warnings.** Away from the stops, in-force S-101 entry-prohibited
+  areas (`restriction` 7), areas to be avoided (`restriction` 14) and traffic
+  separation zones are hard-blocked (respecting polygon holes and S-101
+  finest-cell precedence) unless their kind is turned off in
+  `limits.areaKindsOff` (the same S-101 `ProhAre` kind names `check_route`
+  takes, and forwarded to the trailing check). Active S-124 navigational
+  warning surfaces and curves are heavily penalised by default so routes
+  detour around them wherever a navigable way exists without stranding a stop
+  inside a broad harbour or NAVAREA advisory. `avoid` sets which soft kinds
+  to steer around: `warnings`, `caution_areas`, `restricted_areas`,
+  `anchorages` and `protected_areas` (S-122); it defaults to `["warnings"]`
+  (pass `[]` to turn warning avoidance off). Date ranges, seasons and S-124
+  validity and cancellations are judged at `departure` (default now).
 - **The way.** A least-cost search through the grid: each step costs its
   length, more within `limits.comfortMeters` (default 200 m) of anything
   that isn't navigable, so the route keeps to open water where there's room.
@@ -1103,8 +1117,9 @@ charts the same way.
   entrances; in between, 20 m cells (coarser on a long leg), and 5 m again
   where a channel is too narrow for those.
 - **Waypoints.** The way is cut to the turns a straight line can't skip. A
-  shortcut stays in navigable cells, respects directed lane flow, and keeps
-  the room of the stretch it replaces (up to half the comfort distance).
+  shortcut stays in navigable cells, respects directed lane flow, keeps the
+  room of the stretch it replaces (up to half the comfort distance), and does
+  not cut into blocked or higher-penalty areas or warnings.
 
 The result has `distanceNm`, the `legs` (each with its stops, `distanceNm`,
 `runningMinutes` at `vessel.speedKnots` with no current, the range of its
@@ -1112,11 +1127,11 @@ waypoints, and its least depth and clearance away from the stops),
 `waypoints` in the shape `append_waypoint` takes (stops named `from`,
 `via 1`, … `to`), and `polyline`, the route as `check_route`'s `polyline`
 argument. With `check` (default true) it runs `check_route` with the same
-vessel and `departure` and adds a summary: the `verdict`, counts by group,
-`mustReviewAwayFromStops` (must-review findings farther than the berth
-radius from every stop: the ones the plan answers for), the five worst
-findings and any check that didn't fully run. Run `check_route` on
-`polyline` for the full report.
+vessel, `departure` and `limits.areaKindsOff`, and adds a summary: the
+`verdict`, counts by group, `mustReviewAwayFromStops` (must-review findings
+farther than the berth radius from every stop: the ones the plan answers
+for), the five worst findings and any check that didn't fully run. Run
+`check_route` on `polyline` for the full report.
 
 In SoundCharts, `routeName` creates the route, makes it active and returns
 its `routeId`. Elsewhere it returns `invalid_argument`.
