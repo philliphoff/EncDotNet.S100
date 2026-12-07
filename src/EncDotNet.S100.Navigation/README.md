@@ -746,6 +746,15 @@ multi-stop itineraries, per-leg alternatives are combined into distinct
 full-itinerary plans ordered by total distance; when no distinct alternate
 passage exists, `Alternatives` is empty.
 
+Set `RoutePlanRequest.Weather` (`RoutePlanWeather`: `MaxWindKnots`,
+`MaxWaveHeightMeters`, `Cyclones`, `ForecastEnd`) to avoid forecast wind/wave
+exceedances in `RouteCheckSources.Weather` and tropical cyclone wind radii and
+cones in `RouteCheckSources.Cyclones` over `[At, ForecastEnd]`: forecast wind
+and wave exceedances, cyclone cones and weaker tested cyclone radii apply soft
+routing penalties, while radii at or above `EffectiveMustReviewInside`
+hard-block cells away from stops (reporting `weather_or_cyclone` in
+`RoutePlanFailure.Blockage` when no detour exists).
+
 ```csharp
 var result = RoutePlanner.Plan(sources, new RoutePlanRequest(
     [new GeoPosition(48.5119, -122.6052), new GeoPosition(48.5393, -123.0135)],

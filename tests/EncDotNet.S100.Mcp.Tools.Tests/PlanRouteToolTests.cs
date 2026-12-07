@@ -1,4 +1,5 @@
 using EncDotNet.S100.Crs.ProjNet;
+using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Geometry;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
 using EncDotNet.S100.Datasets.Pipelines.Query;
@@ -6,6 +7,7 @@ using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S104;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Mcp.Tools.Tests.Fakes;
+using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
 using EncDotNet.S100.TestSupport;
@@ -896,6 +898,28 @@ public sealed class PlanRouteToolTests
         Assert.Equal(expectedParam, invalid.Parameter);
     }
 
+    [Theory]
+    [InlineData(0.0, null, null, null, "weather.maxWindKnots")]
+    [InlineData(-5.0, null, null, null, "weather.maxWindKnots")]
+    [InlineData(null, 0.0, null, null, "weather.maxWaveHeightMeters")]
+    [InlineData(null, null, 45, null, "weather.cyclones.checkAgainstKnots")]
+    [InlineData(null, null, null, "99", "weather.cyclones.mustReviewInside")]
+    public async Task Rejects_invalid_weather_arguments(double? wind, double? wave, int? against, string? inside, string expectedParam)
+    {
+        var weather = new WeatherCheckArguments(
+            MaxWindKnots: wind,
+            MaxWaveHeightMeters: wave,
+            Cyclones: against is not null || inside is not null ? new CycloneCheckArguments(CheckAgainstKnots: against, MustReviewInside: inside) : null);
+
+        var result = await Tool().InvokeAsync(
+            new PlanRouteRequest(new GeoPoint(0.01, 0.01), new GeoPoint(0.04, 0.01), Vessel: Vessel, Weather: weather),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.TryGetError(out var error));
+        var invalid = Assert.IsType<InvalidArgument>(error);
+        Assert.Equal(expectedParam, invalid.Parameter);
+    }
+
     [Fact]
     public void SummariseWindow_intersects_multiple_sweeps_and_selects_best_departure_by_priority()
     {
@@ -987,6 +1011,47 @@ public sealed class PlanRouteToolTests
 
         // 5) No sweeps produced returns null.
         Assert.Null(PlanRouteTool.SummariseWindow(SyntheticReport(null, null, null), reqWindow, t0));
+    }
+
+    [Fact]
+    public async Task Weather_argument_forwards_to_trailing_check_route_summary()
+    {
+        // Load the GFS-Wave crop covering 35.75°N, -74.75°W (about 20 kn wind and 2.54 m waves at f003)
+        // plus an S-101 water cell covering the same area so plan_route can plan and check weather.
+        var (lat, lon) = EncDotNet.S100.TestSupport.GribFixtures.CropPoint(566);
+        var runTime = new DateTimeOffset(EncDotNet.S100.TestSupport.GribFixtures.Run);
+        var catalog = new FakeDatasetCatalog();
+        catalog.Add(LoadedDatasetFactory.S101(
+            "101WX",
+            S101AreaSynth.Cell(
+            [
+                S101AreaSynth.DataCoverage(22_000, S101AreaSynth.Box(lat - 0.05, lon - 0.05, lat + 0.05, lon + 0.15)),
+                S101AreaSynth.DepthArea(20, S101AreaSynth.Box(lat - 0.05, lon - 0.05, lat + 0.05, lon + 0.15)),
+            ]),
+            LoadedDatasetFactory.Box(lat - 0.05, lon - 0.05, lat + 0.05, lon + 0.15)));
+        using (var stream = File.OpenRead(EncDotNet.S100.TestSupport.GribFixtures.Fixture(EncDotNet.S100.TestSupport.GribFixtures.WaveFilter)))
+        {
+            catalog.Add(LoadedDatasetProjector.Project(new DatasetId("gfswave"), "GRIB2", stream)!);
+        }
+
+        var sources = new RouteCheckSourceCache(new ProjNetCrsTransformFactory());
+        var tool = new PlanRouteTool(catalog, sources, new CheckRouteTool(catalog, null, sources, TimeProvider.System), null);
+
+        var result = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(
+                new GeoPoint(lat, lon),
+                new GeoPoint(lat, lon + 0.03),
+                Vessel: new VesselArguments(DraftMeters: 2, SpeedKnots: 6),
+                Departure: runTime.AddHours(3),
+                Limits: new PlanRouteLimits(CellMeters: 50),
+                Window: new DepartureWindowArguments(From: runTime, To: runTime.AddHours(6), StepMinutes: 60),
+                Weather: new WeatherCheckArguments(MaxWindKnots: 15, MaxWaveHeightMeters: 2.0)),
+            TestContext.Current.CancellationToken));
+
+        Assert.NotNull(result.Check);
+        Assert.Contains(result.Check!.Worst, f => f.Code == RouteFindingCodes.WindAboveLimit.Value || f.Code == RouteFindingCodes.WavesAboveLimit.Value);
+        Assert.NotNull(result.Check.Window);
+        Assert.NotNull(result.Check.Window!.WeatherWindows);
     }
 
     private static PlanRouteResult Ok(ToolResult<PlanRouteResult> result)

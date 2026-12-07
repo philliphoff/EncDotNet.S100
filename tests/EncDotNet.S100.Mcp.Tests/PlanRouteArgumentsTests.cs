@@ -310,4 +310,30 @@ public class PlanRouteArgumentsTests
         Assert.Equal(summary.CombinedWindows, rtWindow.CombinedWindows);
         Assert.Equal(summary.BestDeparture, rtWindow.BestDeparture);
     }
+
+    [Fact]
+    public void Weather_argument_binds_and_appears_in_input_schema()
+    {
+        var schema = S100McpServerToolFactory.PlanRouteInputSchema;
+        Assert.True(schema.GetProperty("properties").TryGetProperty("weather", out _));
+
+        var request = S100McpServerToolFactory.ReadPlanRouteRequest(new Dictionary<string, object?>
+        {
+            ["from"] = JsonSerializer.SerializeToElement(new[] { 48.5, -122.6 }),
+            ["to"] = JsonSerializer.SerializeToElement(new[] { 48.54, -123.01 }),
+            ["vessel"] = JsonSerializer.SerializeToElement(new { draftMeters = 2.0, speedKnots = 8.0 }),
+            ["weather"] = JsonSerializer.SerializeToElement(new
+            {
+                maxWindKnots = 25.0,
+                maxWaveHeightMeters = 3.0,
+                cyclones = new { checkAgainstKnots = 34, mustReviewInside = "50" },
+            }),
+        });
+
+        Assert.NotNull(request.Weather);
+        Assert.Equal(25.0, request.Weather!.MaxWindKnots);
+        Assert.Equal(3.0, request.Weather.MaxWaveHeightMeters);
+        Assert.Equal(34, request.Weather.Cyclones!.CheckAgainstKnots);
+        Assert.Equal("50", request.Weather.Cyclones.MustReviewInside);
+    }
 }

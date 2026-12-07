@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
 
@@ -174,6 +175,54 @@ public sealed record RoutePlanRequest(IReadOnlyList<GeoPosition> Stops, double M
     /// in <c>[1, <see cref="MaxAlternatives"/>]</c>. Default 1.
     /// </summary>
     public int Alternatives { get; init; } = 1;
+
+    /// <summary>
+    /// Optional forecast wind/wave limits and tropical cyclone avoidance settings
+    /// applied against <see cref="RouteCheckSources.Weather"/> and
+    /// <see cref="RouteCheckSources.Cyclones"/> (#1983); <c>null</c> ignores weather
+    /// and cyclones during planning.
+    /// </summary>
+    public RoutePlanWeather? Weather { get; init; }
+}
+
+/// <summary>
+/// Forecast wind/wave limits and tropical cyclone avoidance settings for
+/// <see cref="RoutePlanner"/> (#1983).
+/// </summary>
+public sealed record RoutePlanWeather
+{
+    /// <summary>
+    /// Wind speed limit at 10 m, in knots. Cells where a loaded forecast in
+    /// <see cref="RouteCheckSources.Weather"/> exceeds this limit over the
+    /// planning window carry a soft routing penalty so the route detours around
+    /// high winds when a navigable way exists; <c>null</c> does not penalise wind.
+    /// </summary>
+    public double? MaxWindKnots { get; init; }
+
+    /// <summary>
+    /// Significant wave height limit, in metres. Cells where a loaded forecast in
+    /// <see cref="RouteCheckSources.Weather"/> exceeds this limit over the
+    /// planning window carry a soft routing penalty; <c>null</c> does not penalise waves.
+    /// </summary>
+    public double? MaxWaveHeightMeters { get; init; }
+
+    /// <summary>
+    /// Tropical cyclone avoidance settings applied to loaded advisories in
+    /// <see cref="RouteCheckSources.Cyclones"/>. Radii at or above
+    /// <see cref="TropicalCycloneCheckSettings.EffectiveMustReviewInside"/> are
+    /// hard-blocked away from the stops (downgraded to a high penalty within
+    /// <see cref="RoutePlanRequest.BerthRadiusMeters"/>); weaker tested radii and
+    /// the forecast cone carry soft routing penalties. <c>null</c> uses
+    /// <see cref="TropicalCycloneCheckSettings.Default"/> when cyclones are loaded.
+    /// </summary>
+    public TropicalCycloneCheckSettings? Cyclones { get; init; }
+
+    /// <summary>
+    /// End of the forecast window evaluated from <see cref="RoutePlanRequest.At"/>
+    /// (inclusive). When <c>null</c> or earlier than <see cref="RoutePlanRequest.At"/>,
+    /// weather and cyclones are evaluated at <see cref="RoutePlanRequest.At"/> alone.
+    /// </summary>
+    public DateTimeOffset? ForecastEnd { get; init; }
 }
 
 /// <summary>How <see cref="RoutePlanner"/> treats a caller-supplied <see cref="RouteAvoidZone"/>.</summary>
@@ -286,8 +335,8 @@ public sealed record RoutePlan(
 /// <param name="Kind">
 /// What blocks the crossing: <c>land_barrier</c>, <c>shoal_bar</c>,
 /// <c>uncharted_gap</c>, <c>hazard_or_structure</c>, <c>bridge_clearance</c>,
-/// <c>prohibited_area</c>, <c>avoid_zone</c>, <c>clearance_too_wide</c>,
-/// or <c>mixed</c>.
+/// <c>prohibited_area</c>, <c>avoid_zone</c>, <c>weather_or_cyclone</c>,
+/// <c>clearance_too_wide</c>, or <c>mixed</c>.
 /// </param>
 /// <param name="Location">A representative position on the blocking barrier between the two reachable sides.</param>
 /// <param name="ClosestFrom">The closest reachable navigable position on the departure side of the failed leg, or <c>null</c>.</param>
@@ -438,11 +487,14 @@ public static class RoutePlanner
     private const double LaneCrossingCostFactor = 1.15;
 
     // Cost multipliers for soft-avoided areas, caller soft avoid zones,
-    // active S-124 warnings (with a soft margin wider than the 50 m default
-    // route-check corridor), and hard-blocked areas/zones downgraded inside a
-    // stop's berth radius.
+    // forecast weather and tropical cyclone zones, active S-124 warnings (with a
+    // soft margin wider than the 50 m default route-check corridor), and
+    // hard-blocked areas/zones/cyclones downgraded inside a stop's berth radius.
     private const float SoftAvoidPenalty = 10f;
+    private const float WeatherPenalty = 15f;
+    private const float CycloneConePenalty = 15f;
     private const float SoftAvoidZonePenalty = 20f;
+    private const float CycloneSoftRadiusPenalty = 35f;
     private const float WarningBufferPenalty = 4f;
     private const double WarningBufferMeters = 60;
     private const float WarningPenalty = 50f;
@@ -754,6 +806,8 @@ public static class RoutePlanner
                 $" Blocked by a prohibited or traffic-separation area near {loc}. Turn off the area kind in areaKindsOff if appropriate, or choose another route.",
             "avoid_zone" =>
                 $" Blocked by a caller avoid zone near {loc}. Relax the avoid zone or switch it to soft mode.",
+            "weather_or_cyclone" =>
+                $" Blocked by a tropical cyclone wind radius near {loc}. Delay departure, adjust cyclone settings, or choose another route.",
             "clearance_too_wide" =>
                 FormattableString.Invariant($" Blocked by a narrow channel near {loc} with less than {request.ClearanceMeters:0.##} m of clearance. Lower clearanceMeters to pass through."),
             _ =>
@@ -882,6 +936,19 @@ public static class RoutePlanner
         if (request.Alternatives < 1 || request.Alternatives > RoutePlanRequest.MaxAlternatives)
         {
             throw new ArgumentException($"The number of alternatives must be between 1 and {RoutePlanRequest.MaxAlternatives}.", nameof(request));
+        }
+
+        if (request.Weather is { } weather)
+        {
+            if (weather.MaxWindKnots is { } maxWind && (!(maxWind > 0) || !double.IsFinite(maxWind)))
+            {
+                throw new ArgumentException("The maximum wind speed must be a positive number of knots.", nameof(request));
+            }
+
+            if (weather.MaxWaveHeightMeters is { } maxWave && (!(maxWave > 0) || !double.IsFinite(maxWave)))
+            {
+                throw new ArgumentException("The maximum wave height must be a positive number of metres.", nameof(request));
+            }
         }
 
         static bool IsValidPosition(GeoPosition p) =>
@@ -2265,6 +2332,7 @@ public static class RoutePlanner
             None = 0,
             ProhibitedArea = 1,
             AvoidZone = 2,
+            WeatherOrCyclone = 4,
         }
 
         private readonly NavigabilityGrid _grid;
@@ -2335,6 +2403,7 @@ public static class RoutePlanner
             ApplyAreas(sources.Areas, at, cancellationToken);
             ApplyWarnings(sources.Warnings, at, cancellationToken);
             ApplyAvoidZones(cancellationToken);
+            ApplyWeather(sources.Weather, sources.Cyclones, at, cancellationToken);
 
             // A stop's own cell is always passable: the stop was moved to water at the berth depth on a finer grid.
             foreach (var s in stopCells)
@@ -3282,6 +3351,399 @@ public static class RoutePlanner
             }
         }
 
+        private void ApplyWeather(
+            IRouteWeatherSource? weatherSource,
+            IReadOnlyList<IRouteCyclone>? cyclones,
+            DateTimeOffset at,
+            CancellationToken cancellationToken)
+        {
+            if (_request.Weather is not { } weather)
+            {
+                return;
+            }
+
+            var end = weather.ForecastEnd is { } fe && fe > at ? fe : at;
+            var sampleTimes = BuildWeatherSampleTimes(at, end);
+
+            if (weatherSource is not null)
+            {
+                ApplyWeatherGrids(weatherSource, weather, sampleTimes, cancellationToken);
+            }
+
+            if (cyclones is { Count: > 0 })
+            {
+                ApplyCyclones(cyclones, weather, sampleTimes, cancellationToken);
+            }
+        }
+
+        private void ApplyWeatherGrids(
+            IRouteWeatherSource weatherSource,
+            RoutePlanWeather weather,
+            DateTimeOffset[] sampleTimes,
+            CancellationToken cancellationToken)
+        {
+            double? maxWindMps = weather.MaxWindKnots is { } wk && weatherSource.Carries(WeatherQuantity.WindSpeed)
+                ? Speed.FromKnots(wk).TotalMetresPerSecond
+                : null;
+            double? maxWaveM = weather.MaxWaveHeightMeters is { } wh && weatherSource.Carries(WeatherQuantity.SignificantWaveHeight)
+                ? wh
+                : null;
+            if (maxWindMps is null && maxWaveM is null)
+            {
+                return;
+            }
+
+            var stride = WeatherBlockStride();
+            var centres = _grid.Centres;
+            for (var r0 = 0; r0 < _rows; r0 += stride)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var r1 = Math.Min(_rows - 1, r0 + stride - 1);
+                var rMid = (r0 + r1) / 2;
+                for (var c0 = 0; c0 < _cols; c0 += stride)
+                {
+                    var c1 = Math.Min(_cols - 1, c0 + stride - 1);
+                    if (!BlockHasPassableCell(r0, r1, c0, c1))
+                    {
+                        continue;
+                    }
+
+                    var pos = centres.PositionAt(rMid, (c0 + c1) / 2);
+                    var exceeds = (maxWindMps is { } windLimit
+                        && ExceedsWeatherLimit(weatherSource.Locate(pos, WeatherQuantity.WindSpeed), windLimit, sampleTimes))
+                        || (maxWaveM is { } waveLimit
+                            && ExceedsWeatherLimit(weatherSource.Locate(pos, WeatherQuantity.SignificantWaveHeight), waveLimit, sampleTimes));
+                    if (!exceeds)
+                    {
+                        continue;
+                    }
+
+                    for (var r = r0; r <= r1; r++)
+                    {
+                        var rowBase = r * _cols;
+                        for (var c = c0; c <= c1; c++)
+                        {
+                            var idx = rowBase + c;
+                            if (_passable[idx])
+                            {
+                                SetPenalty(idx, WeatherPenalty);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private void ApplyCyclones(
+            IReadOnlyList<IRouteCyclone> cyclones,
+            RoutePlanWeather weather,
+            DateTimeOffset[] sampleTimes,
+            CancellationToken cancellationToken)
+        {
+            var tc = weather.Cyclones ?? TropicalCycloneCheckSettings.Default;
+            var testedRadii = tc.TestedRadii;
+            var mustReviewInside = tc.EffectiveMustReviewInside;
+            var centres = _grid.Centres;
+            var gridMid = centres.PositionAt(_rows / 2, _cols / 2);
+            var gridHalfDiag = Math.Sqrt(((double)_rows * _rows) + ((double)_cols * _cols)) * 0.5 * _grid.CellMeters;
+            var nearbyThreshold = gridHalfDiag + WeatherCheckOptions.Default.CycloneNearbyMeters;
+
+            foreach (var cyclone in cyclones)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (cyclone.Track.Count > 0)
+                {
+                    var nearby = false;
+                    foreach (var p in cyclone.Track)
+                    {
+                        if (PassageGeodesy.GreatCircleDistanceMeters(gridMid, p) <= nearbyThreshold)
+                        {
+                            nearby = true;
+                            break;
+                        }
+                    }
+
+                    if (!nearby)
+                    {
+                        continue;
+                    }
+                }
+
+                var snapshots = new List<RouteCycloneAt>(sampleTimes.Length);
+                var anyInForecast = false;
+                foreach (var t in sampleTimes)
+                {
+                    if (cyclone.At(t) is { } snap)
+                    {
+                        snapshots.Add(snap);
+                        if (t >= cyclone.ForecastStart && t <= cyclone.ForecastEnd)
+                        {
+                            anyInForecast = true;
+                        }
+                    }
+                }
+
+                if (snapshots.Count == 0)
+                {
+                    continue;
+                }
+
+                foreach (var snap in snapshots)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    foreach (var radius in testedRadii)
+                    {
+                        if (snap.RadiiOf(radius) is not { } extent || !(extent.MaximumNauticalMiles > 0))
+                        {
+                            continue;
+                        }
+
+                        var hardBlock = mustReviewInside is { } m && radius >= m;
+                        MarkCycloneRadii(snap.Centre, extent, hardBlock, cancellationToken);
+                    }
+                }
+
+                if (anyInForecast)
+                {
+                    var stride = WeatherBlockStride();
+                    for (var r0 = 0; r0 < _rows; r0 += stride)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        var r1 = Math.Min(_rows - 1, r0 + stride - 1);
+                        var rMid = (r0 + r1) / 2;
+                        for (var c0 = 0; c0 < _cols; c0 += stride)
+                        {
+                            var c1 = Math.Min(_cols - 1, c0 + stride - 1);
+                            if (!BlockHasPassableCell(r0, r1, c0, c1))
+                            {
+                                continue;
+                            }
+
+                            if (!cyclone.InCone(centres.PositionAt(rMid, (c0 + c1) / 2)))
+                            {
+                                continue;
+                            }
+
+                            for (var r = r0; r <= r1; r++)
+                            {
+                                var rowBase = r * _cols;
+                                for (var c = c0; c <= c1; c++)
+                                {
+                                    var idx = rowBase + c;
+                                    if (_passable[idx])
+                                    {
+                                        SetPenalty(idx, CycloneConePenalty);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private void MarkCycloneRadii(
+            GeoPosition centre,
+            RouteCycloneRadii extent,
+            bool hardBlock,
+            CancellationToken cancellationToken)
+        {
+            var centres = _grid.Centres;
+            var halfCell = _grid.CellMeters * 0.5;
+            var maxMeters = (extent.MaximumNauticalMiles * PassageGeodesy.MetersPerNauticalMile) + halfCell;
+            var minMeters = Math.Min(
+                Math.Min(extent.NortheastNauticalMiles, extent.SoutheastNauticalMiles),
+                Math.Min(extent.SouthwestNauticalMiles, extent.NorthwestNauticalMiles)) * PassageGeodesy.MetersPerNauticalMile;
+
+            var dLat = maxMeters / PassageGeodesy.MetersPerDegreeLatitude;
+            var maxAbsLat = Math.Min(89.9, Math.Max(Math.Abs(centre.Latitude - dLat), Math.Abs(centre.Latitude + dLat)));
+            var dLon = dLat / Math.Max(0.01, Math.Cos(maxAbsLat * Math.PI / 180));
+
+            var r0 = Math.Max(0, (int)Math.Floor((centre.Latitude - dLat - centres.South) / centres.LatitudeStep));
+            var r1 = Math.Min(_rows - 1, (int)Math.Ceiling((centre.Latitude + dLat - centres.South) / centres.LatitudeStep));
+            if (r0 > r1)
+            {
+                return;
+            }
+
+            int c0, c1;
+            if (dLon >= 180)
+            {
+                c0 = 0;
+                c1 = _cols - 1;
+            }
+            else
+            {
+                var lonOffset = (((centre.Longitude - centres.West) + 540) % 360) - 180;
+                if (lonOffset + dLon < 0)
+                {
+                    lonOffset += 360;
+                }
+
+                c0 = Math.Max(0, (int)Math.Floor((lonOffset - dLon) / centres.LongitudeStep));
+                c1 = Math.Min(_cols - 1, (int)Math.Ceiling((lonOffset + dLon) / centres.LongitudeStep));
+            }
+
+            if (c0 > c1)
+            {
+                return;
+            }
+
+            const int block = 16;
+            for (var br0 = r0; br0 <= r1; br0 += block)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var br1 = Math.Min(r1, br0 + block - 1);
+                var brMid = (br0 + br1) / 2;
+                for (var bc0 = c0; bc0 <= c1; bc0 += block)
+                {
+                    var bc1 = Math.Min(c1, bc0 + block - 1);
+                    var blockRows = br1 - br0 + 1;
+                    var blockCols = bc1 - bc0 + 1;
+                    var blockHalfDiag = Math.Sqrt(((double)blockRows * blockRows) + ((double)blockCols * blockCols)) * 0.5 * _grid.CellMeters;
+                    var dMid = Wgs84Geodesy.GeodesicDistanceMetres(centre, centres.PositionAt(brMid, (bc0 + bc1) / 2));
+                    if (dMid > maxMeters + blockHalfDiag + _grid.CellMeters)
+                    {
+                        continue;
+                    }
+
+                    if (minMeters > 0 && dMid + blockHalfDiag < minMeters)
+                    {
+                        for (var r = br0; r <= br1; r++)
+                        {
+                            var rowBase = r * _cols;
+                            for (var c = bc0; c <= bc1; c++)
+                            {
+                                ApplyCycloneCell(rowBase + c, hardBlock);
+                            }
+                        }
+
+                        continue;
+                    }
+
+                    for (var r = br0; r <= br1; r++)
+                    {
+                        var rowBase = r * _cols;
+                        for (var c = bc0; c <= bc1; c++)
+                        {
+                            var pos = centres.PositionAt(r, c);
+                            var dist = Wgs84Geodesy.GeodesicDistanceMetres(centre, pos);
+                            var inside = dist > 0
+                                ? dist <= (extent.ExtentToward(Wgs84Geodesy.GeodesicInitialBearingDegrees(centre, pos)) * PassageGeodesy.MetersPerNauticalMile) + halfCell
+                                : extent.MaximumNauticalMiles > 0;
+                            if (inside)
+                            {
+                                ApplyCycloneCell(rowBase + c, hardBlock);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private void ApplyCycloneCell(int index, bool hardBlock)
+        {
+            if (hardBlock)
+            {
+                if (_berth[index])
+                {
+                    SetPenalty(index, BerthBlockedPenalty);
+                }
+                else
+                {
+                    if (_grid.Classes[index] == NavigabilityCellClass.Navigable)
+                    {
+                        SetBlockFlag(index, BlockFlags.WeatherOrCyclone);
+                    }
+
+                    _passable[index] = false;
+                }
+            }
+            else if (_passable[index])
+            {
+                SetPenalty(index, CycloneSoftRadiusPenalty);
+            }
+        }
+
+        private int WeatherBlockStride()
+        {
+            const double targetStepMeters = 1_000;
+            const double maxBlocks = 1_600;
+            var byMeters = Math.Max(1, (int)Math.Round(targetStepMeters / _grid.CellMeters));
+            var byGrid = Math.Max(1, Math.Min(_rows, _cols) / 8);
+            var stride = Math.Min(byMeters, byGrid);
+            var minForCap = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(((double)_rows * _cols) / maxBlocks)));
+            return Math.Max(stride, minForCap);
+        }
+
+        private bool BlockHasPassableCell(int r0, int r1, int c0, int c1)
+        {
+            for (var r = r0; r <= r1; r++)
+            {
+                var rowBase = r * _cols;
+                for (var c = c0; c <= c1; c++)
+                {
+                    if (_passable[rowBase + c])
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private static DateTimeOffset[] BuildWeatherSampleTimes(DateTimeOffset start, DateTimeOffset end)
+        {
+            if (end <= start)
+            {
+                return [start];
+            }
+
+            const int maxSteps = 24;
+            var span = end - start;
+            var step = TimeSpan.FromTicks(Math.Max(TimeSpan.FromHours(1).Ticks, (span.Ticks + maxSteps - 1) / maxSteps));
+            var times = new List<DateTimeOffset>();
+            for (var t = start; t < end; t += step)
+            {
+                times.Add(t);
+            }
+
+            times.Add(end);
+            return [.. times];
+        }
+
+        private static bool ExceedsWeatherLimit(IReadOnlyList<IRouteWeatherSeries> series, double limitSi, DateTimeOffset[] times)
+        {
+            if (series.Count == 0)
+            {
+                return false;
+            }
+
+            foreach (var time in times)
+            {
+                foreach (var s in series)
+                {
+                    if (WeatherCheck.Nearest(s, time) is not { } index)
+                    {
+                        continue;
+                    }
+
+                    if (s.ValueAt(index) is { } value && double.IsFinite(value))
+                    {
+                        if (value > limitSi)
+                        {
+                            return true;
+                        }
+
+                        break;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         private void ApplyAreaCell(int index, AreaAction action)
         {
             if (action == AreaAction.HardBlock)
@@ -3705,6 +4167,7 @@ public static class RoutePlanner
             BridgeClearance,
             ProhibitedArea,
             AvoidZone,
+            WeatherOrCyclone,
             ClearanceTooWide,
         }
 
@@ -4086,6 +4549,11 @@ public static class RoutePlanner
                         result.Add(BlockCause.AvoidZone);
                     }
 
+                    if (flags.HasFlag(BlockFlags.WeatherOrCyclone))
+                    {
+                        result.Add(BlockCause.WeatherOrCyclone);
+                    }
+
                     if (result.Count == 0)
                     {
                         result.Add(BlockCause.ClearanceTooWide);
@@ -4106,6 +4574,7 @@ public static class RoutePlanner
             BlockCause.BridgeClearance => "bridge_clearance",
             BlockCause.ProhibitedArea => "prohibited_area",
             BlockCause.AvoidZone => "avoid_zone",
+            BlockCause.WeatherOrCyclone => "weather_or_cyclone",
             BlockCause.ClearanceTooWide => "clearance_too_wide",
             _ => "mixed",
         };

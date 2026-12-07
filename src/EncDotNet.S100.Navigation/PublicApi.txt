@@ -1456,6 +1456,7 @@ namespace EncDotNet.S100.Navigation
         public double SnapRadiusMeters { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Stops { get; init; }
         public EncDotNet.S100.Navigation.IWaterLevelField? WaterLevel { get; init; }
+        public EncDotNet.S100.Navigation.RoutePlanWeather? Weather { get; init; }
     }
     public sealed class RoutePlanResult : System.IEquatable<EncDotNet.S100.Navigation.RoutePlanResult>
     {
@@ -1475,6 +1476,14 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
         public string? Reason { get; init; }
         public EncDotNet.S100.DataModel.GeoPosition Requested { get; init; }
+    }
+    public sealed class RoutePlanWeather : System.IEquatable<EncDotNet.S100.Navigation.RoutePlanWeather>
+    {
+        public RoutePlanWeather() { }
+        public EncDotNet.S100.Navigation.TropicalCycloneCheckSettings? Cyclones { get; init; }
+        public System.DateTimeOffset? ForecastEnd { get; init; }
+        public double? MaxWaveHeightMeters { get; init; }
+        public double? MaxWindKnots { get; init; }
     }
     public static class RoutePlanner
     {

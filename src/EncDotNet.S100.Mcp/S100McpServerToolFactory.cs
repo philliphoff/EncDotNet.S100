@@ -658,7 +658,9 @@ internal static class S100McpServerToolFactory
             "check_route, and with check (default true) a short check_route summary: verdict, counts, mustReviewAwayFromStops and the worst findings. " +
             "With window (requires check: true; same from/to/stepMinutes/constraints object as check_route, {} sweeps the S-104 range), sweeps departures " +
             "across the primary route and every alternative and adds check.window (clearanceWindows, timingWindows, weatherWindows, combinedWindows and " +
-            "bestDeparture). With alternatives (1..3, default 1), also returns topologically distinct alternative routes in 'alternatives' (rank, distanceNm, " +
+            "bestDeparture). With weather (same maxWindKnots/maxWaveHeightMeters/cyclones object as check_route), steers around forecast wind/wave " +
+            "exceedances, cyclone cones and weaker tested cyclone radii, hard-blocks must-review cyclone wind radii away from stops, and forwards weather " +
+            "into the trailing check. With alternatives (1..3, default 1), also returns topologically distinct alternative routes in 'alternatives' (rank, distanceNm, " +
             "deltaDistanceNm, legs, waypoints, polyline, check). In SoundCharts, routeName creates the primary route and returns its routeId. Routing " +
             "itself does not optimise around currents or tidal gates (use window.constraints to evaluate them on the planned corridors). Errors: " +
             "no_route_planned (stop_not_navigable or no_navigable_way, with structured 'blockage' diagnostics). Not for navigation.";
