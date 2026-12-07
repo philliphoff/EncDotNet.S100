@@ -1496,6 +1496,297 @@ public sealed class RoutePlannerTests
         Assert.Contains(alt.Waypoints, w => w.Latitude < 0.004);
     }
 
+    [Fact]
+    public void Repair_clean_multi_leg_route_returns_unchanged_and_builds_zero_grids()
+    {
+        var maskCalls = 0;
+        var depthCalls = 0;
+        var chartCell = new TestCell("101CLEAN", 22_000, _ => true);
+        var depthArea = new RouteChartFeature(RouteChartFeatureKind.DepthArea, chartCell, "dep-1", "DepthArea", [Box(-0.1, -0.1, 0.1, 0.1)], [])
+        {
+            DepthMeters = 10,
+        };
+        var sources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(_ =>
+            {
+                Interlocked.Increment(ref maskCalls);
+                return WaterMaskClass.Water;
+            }),
+            Depth = new FakeDepth((_, _) =>
+            {
+                Interlocked.Increment(ref depthCalls);
+                return FakeDepth.DepthArea(10);
+            }),
+            Charts = new FakeCharts([chartCell], [depthArea]),
+            Areas = new FakeAreas([], [chartCell]),
+        };
+
+        GeoPosition[] waypoints =
+        [
+            new(0.0101234, 0.0021234),
+            new(0.0123456, 0.0123456),
+            new(0.0145678, 0.0225678),
+            new(0.0111111, 0.0321111),
+        ];
+
+        var result = RoutePlanner.Repair(
+            sources,
+            new RouteRepairRequest(waypoints, 2) { At = ReferenceTime },
+            TestContext.Current.CancellationToken);
+
+        Assert.False(result.Changed);
+        Assert.Equal(0, result.InitialFindingCount);
+        Assert.Equal(0, result.RemainingFindingCount);
+        Assert.Equal(waypoints, result.Waypoints);
+        Assert.Equal(3, result.Legs.Count);
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.Equal(i, result.Legs[i].Index);
+            Assert.False(result.Legs[i].Changed);
+            Assert.Equal(0, result.Legs[i].InitialFindings);
+            Assert.Equal(0, result.Legs[i].RemainingFindings);
+            Assert.Equal([waypoints[i], waypoints[i + 1]], result.Legs[i].Points);
+        }
+
+        Assert.Equal(0, maskCalls);
+        Assert.Equal(0, depthCalls);
+    }
+
+    [Fact]
+    public void Repair_multi_leg_route_fixes_only_middle_leg_clipping_land_shoal_or_prohibited_area()
+    {
+        // Three-leg route: leg 0 (lon 0.002..0.012), leg 1 (lon 0.012..0.028), leg 2 (lon 0.028..0.038).
+        // Leg 1 clips a land island + shoal collar + prohibited area around lon 0.019..0.021, lat 0.0085..0.0115.
+        var island = Box(0.009, 0.019, 0.011, 0.021);
+        var prohibited = Box(0.0085, 0.0185, 0.0115, 0.0215);
+        var chartCell = new TestCell("101MID", 12_000, _ => true);
+        var landFeature = new RouteChartFeature(RouteChartFeatureKind.Land, chartCell, "land-1", "LandArea", [island], []);
+        var depthFeature = new RouteChartFeature(RouteChartFeatureKind.DepthArea, chartCell, "dep-1", "DepthArea", [Box(-0.1, -0.1, 0.1, 0.1)], [])
+        {
+            DepthMeters = 10,
+        };
+        var area = Area(RouteAreaKind.RestrictedArea, prohibited, restrictions: [7], areaKind: RouteAreaKinds.RestrictedArea);
+        var sources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(p => PlanarGeometry.Contains([island], p) ? WaterMaskClass.Land : WaterMaskClass.Water),
+            Depth = new FakeDepth((lat, lon) => PlanarGeometry.Contains([island], new GeoPosition(lat, lon)) ? null : FakeDepth.DepthArea(10)),
+            Charts = new FakeCharts([chartCell], [landFeature, depthFeature]),
+            Areas = new FakeAreas([area], [chartCell]),
+        };
+
+        // High-precision coordinates (7 decimals) to verify untouched legs are bit-for-bit preserved.
+        GeoPosition[] waypoints =
+        [
+            new(0.0101234, 0.0021234),
+            new(0.0102345, 0.0123456),
+            new(0.0103456, 0.0284567),
+            new(0.0104567, 0.0385678),
+        ];
+
+        var result = RoutePlanner.Repair(
+            sources,
+            new RouteRepairRequest(waypoints, 2) { At = ReferenceTime, CellMeters = 20 },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.Changed);
+        Assert.True(result.InitialFindingCount >= 2);
+        Assert.Equal(0, result.RemainingFindingCount);
+        Assert.Equal(3, result.Legs.Count);
+
+        // Leg 0 and Leg 2 are bit-for-bit untouched.
+        Assert.False(result.Legs[0].Changed);
+        Assert.Equal(0, result.Legs[0].InitialFindings);
+        Assert.Equal(0, result.Legs[0].RemainingFindings);
+        Assert.Equal([waypoints[0], waypoints[1]], result.Legs[0].Points);
+
+        Assert.False(result.Legs[2].Changed);
+        Assert.Equal(0, result.Legs[2].InitialFindings);
+        Assert.Equal(0, result.Legs[2].RemainingFindings);
+        Assert.Equal([waypoints[2], waypoints[3]], result.Legs[2].Points);
+
+        // Leg 1 was repaired cleanly around both the island and the prohibited area.
+        Assert.True(result.Legs[1].Changed);
+        Assert.True(result.Legs[1].InitialFindings >= 2);
+        Assert.Equal(0, result.Legs[1].RemainingFindings);
+        Assert.True(result.Legs[1].Points.Count >= 3);
+        Assert.Equal(waypoints[1], result.Legs[1].Points[0]);
+        Assert.Equal(waypoints[2], result.Legs[1].Points[^1]);
+        AssertOutside(result.Waypoints, island);
+        AssertOutside(result.Waypoints, prohibited);
+
+        // Waypoints is the exact concatenation of Legs without duplicate joining points.
+        var concatenated = new List<GeoPosition>();
+        foreach (var leg in result.Legs)
+        {
+            concatenated.AddRange(concatenated.Count == 0 ? leg.Points : leg.Points.Skip(1));
+        }
+
+        Assert.Equal(concatenated, result.Waypoints);
+        Assert.Equal(Math.Round(result.Legs.Sum(l => l.DistanceMeters), 1), result.DistanceMeters);
+    }
+
+    [Fact]
+    public void Repair_bridges_across_an_intermediate_waypoint_inside_a_prohibited_area()
+    {
+        var prohibited = Box(0.0085, 0.013, 0.0115, 0.017);
+        var area = Area(RouteAreaKind.RestrictedArea, prohibited, restrictions: [7], areaKind: RouteAreaKinds.RestrictedArea);
+        var sources = OpenWater(areas: [area]);
+
+        // Waypoint 1 sits right in the middle of the prohibited area (0.01, 0.015), away from route ends.
+        GeoPosition[] waypoints =
+        [
+            new(0.01, 0.002),
+            new(0.01, 0.015),
+            new(0.01, 0.028),
+            new(0.01, 0.040),
+        ];
+
+        var result = RoutePlanner.Repair(
+            sources,
+            new RouteRepairRequest(waypoints, 2) { At = ReferenceTime, CellMeters = 20 },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.Changed);
+        Assert.Equal(1, result.InitialFindingCount);
+        Assert.Equal(0, result.RemainingFindingCount);
+        AssertOutside(result.Waypoints, prohibited);
+
+        // Leg 2 (0.028 -> 0.040) stays untouched.
+        Assert.False(result.Legs[2].Changed);
+        Assert.Equal([waypoints[2], waypoints[3]], result.Legs[2].Points);
+
+        // Waypoints equals exact concatenation of Legs without duplicate joining points.
+        var concatenated = new List<GeoPosition>();
+        foreach (var leg in result.Legs)
+        {
+            Assert.True(leg.Points.Count >= 2);
+            concatenated.AddRange(concatenated.Count == 0 ? leg.Points : leg.Points.Skip(1));
+        }
+
+        Assert.Equal(concatenated, result.Waypoints);
+    }
+
+    [Fact]
+    public void Repair_detours_around_active_s124_warning_and_ignores_when_warnings_off()
+    {
+        var warningBox = Box(0.0085, 0.016, 0.0115, 0.020);
+        var warning = Warning(
+            WarningInfo(101, ReferenceTime.AddHours(-1), ReferenceTime.AddHours(6)),
+            WarningBox(0.0085, 0.016, 0.0115, 0.020));
+        var sources = OpenWater(warnings: [warning]);
+
+        GeoPosition[] waypoints =
+        [
+            new(0.01, 0.002),
+            new(0.01, 0.010),
+            new(0.01, 0.026),
+            new(0.01, 0.036),
+        ];
+
+        var repaired = RoutePlanner.Repair(
+            sources,
+            new RouteRepairRequest(waypoints, 2) { At = ReferenceTime, CellMeters = 20 },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(repaired.Changed);
+        Assert.Equal(1, repaired.InitialFindingCount);
+        Assert.Equal(0, repaired.RemainingFindingCount);
+        Assert.False(repaired.Legs[0].Changed);
+        Assert.True(repaired.Legs[1].Changed);
+        Assert.False(repaired.Legs[2].Changed);
+        AssertOutside(repaired.Waypoints, warningBox);
+
+        var check = Checks.Warnings(sources.Warnings!, new PassagePlan([Fixture.Leg(repaired.Waypoints)], ReferenceTime), Fixture.Settings(ReferenceTime));
+        Assert.DoesNotContain(check.Findings, f => f.Code == RouteFindingCodes.WarningOnRoute);
+
+        // With Warnings avoidance disabled, the route is left untouched.
+        var ignored = RoutePlanner.Repair(
+            sources,
+            new RouteRepairRequest(waypoints, 2) { At = ReferenceTime, Avoid = RoutePlanAvoidance.None },
+            TestContext.Current.CancellationToken);
+
+        Assert.False(ignored.Changed);
+        Assert.Equal(0, ignored.InitialFindingCount);
+        Assert.Equal(waypoints, ignored.Waypoints);
+    }
+
+    [Theory]
+    [InlineData(true, RouteAvoidZoneMode.Hard)]
+    [InlineData(true, RouteAvoidZoneMode.Soft)]
+    [InlineData(false, RouteAvoidZoneMode.Hard)]
+    [InlineData(false, RouteAvoidZoneMode.Soft)]
+    public void Repair_detours_around_caller_avoid_zone_polygon_and_circle_hard_and_soft(bool polygon, RouteAvoidZoneMode mode)
+    {
+        var sources = OpenWater();
+        var box = Box(0.0085, 0.016, 0.0115, 0.020);
+        var center = new GeoPosition(0.01, 0.018);
+        const double radiusMeters = 250;
+        var zone = polygon
+            ? RouteAvoidZone.FromSurface(box, mode)
+            : RouteAvoidZone.FromCircle(center, radiusMeters, mode);
+
+        GeoPosition[] waypoints =
+        [
+            new(0.01, 0.002),
+            new(0.01, 0.010),
+            new(0.01, 0.026),
+            new(0.01, 0.036),
+        ];
+
+        var result = RoutePlanner.Repair(
+            sources,
+            new RouteRepairRequest(waypoints, 2) { At = ReferenceTime, CellMeters = 20, AvoidZones = [zone] },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.Changed);
+        Assert.Equal(1, result.InitialFindingCount);
+        Assert.Equal(0, result.RemainingFindingCount);
+        Assert.False(result.Legs[0].Changed);
+        Assert.Equal([waypoints[0], waypoints[1]], result.Legs[0].Points);
+        Assert.True(result.Legs[1].Changed);
+        Assert.False(result.Legs[2].Changed);
+        Assert.Equal([waypoints[2], waypoints[3]], result.Legs[2].Points);
+
+        if (polygon)
+        {
+            AssertOutside(result.Waypoints, box);
+        }
+        else
+        {
+            for (var k = 1; k < result.Waypoints.Count; k++)
+            {
+                var segLen = PassageGeodesy.RhumbDistanceMeters(result.Waypoints[k - 1], result.Waypoints[k]);
+                var n = Math.Max(1, (int)Math.Ceiling(segLen / 10));
+                for (var s = 0; s <= n; s++)
+                {
+                    var p = PassageGeodesy.RhumbInterpolate(result.Waypoints[k - 1], result.Waypoints[k], (double)s / n);
+                    Assert.True(PassageGeodesy.GreatCircleDistanceMeters(center, p) > radiusMeters - 1);
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void Repair_validates_request_parameters()
+    {
+        var sources = OpenWater();
+        var ct = TestContext.Current.CancellationToken;
+        GeoPosition[] validWaypoints = [new(0.01, 0.002), new(0.01, 0.018)];
+
+        Assert.Throws<ArgumentException>(() => RoutePlanner.Repair(sources, new RouteRepairRequest([new(0.01, 0.002)], 2), ct));
+        Assert.Throws<ArgumentException>(() => RoutePlanner.Repair(sources, new RouteRepairRequest([new(95, 0), new(0.01, 0.018)], 2), ct));
+        Assert.Throws<ArgumentException>(() => RoutePlanner.Repair(sources, new RouteRepairRequest(validWaypoints, double.NaN), ct));
+        Assert.Throws<ArgumentException>(() => RoutePlanner.Repair(sources, new RouteRepairRequest(validWaypoints, 2) { MaxIterations = 0 }, ct));
+        Assert.Throws<ArgumentException>(() => RoutePlanner.Repair(sources, new RouteRepairRequest(validWaypoints, 2) { MaxIterations = 6 }, ct));
+        Assert.Throws<ArgumentException>(() => RoutePlanner.Repair(sources, new RouteRepairRequest(validWaypoints, 2) { SafetyHeightMeters = 0 }, ct));
+        Assert.Throws<ArgumentException>(() => RoutePlanner.Repair(sources, new RouteRepairRequest(validWaypoints, 2) { SafetyHeightMeters = -5 }, ct));
+        Assert.Throws<ArgumentException>(() => RoutePlanner.Repair(sources, new RouteRepairRequest(validWaypoints, 2) { CellMeters = 0.5 }, ct));
+        Assert.Throws<ArgumentException>(() => RoutePlanner.Repair(sources, new RouteRepairRequest(validWaypoints, 2) { PreferredCostFactor = 0 }, ct));
+        Assert.Throws<ArgumentException>(() => RoutePlanner.Repair(sources, new RouteRepairRequest(validWaypoints, 2) { AvoidZones = [null!] }, ct));
+        Assert.Throws<ArgumentException>(() => RoutePlanner.Repair(sources, new RouteRepairRequest(validWaypoints, 2) { AvoidZones = [RouteAvoidZone.FromCircle(new(0.01, 0.01), -10)] }, ct));
+    }
+
     private static RoutePlan Plan(RouteCheckSources sources, GeoPosition from, GeoPosition to, GeoPosition[]? via = null, double clearance = 0, DateTimeOffset? at = null)
     {
         var stops = new List<GeoPosition> { from };

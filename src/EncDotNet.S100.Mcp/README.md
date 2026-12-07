@@ -107,7 +107,7 @@ error. Don't write to `Console.Out` from your own code while it runs.
 `list_datasets`, `describe_feature`, `describe_feature_type`, `sample`,
 `identify_features`, `nearest_features`, `query_features`,
 `search_features`, `list_specs`, `list_time_steps`, `check_route`,
-`plan_route` and `get_navigability_grid`.
+`plan_route`, `repair_route` and `get_navigability_grid`.
 
 `S100McpTools.CreateResources(tools)` returns the resources to serve beside
 them: the `s100://grids/{id}` template that `get_navigability_grid`'s

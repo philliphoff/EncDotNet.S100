@@ -136,6 +136,10 @@ public static class McpJson
 [JsonSerializable(typeof(PlanRouteBlockage))]
 [JsonSerializable(typeof(PlanRouteAlternative))]
 [JsonSerializable(typeof(PlanRouteWindowSummary))]
+// repair_route (#1984).
+[JsonSerializable(typeof(RepairRouteRequest))]
+[JsonSerializable(typeof(RepairRouteResult))]
+[JsonSerializable(typeof(RepairRouteLegResult))]
 // Errors, written by their concrete type.
 [JsonSerializable(typeof(InvalidArgument))]
 [JsonSerializable(typeof(DatasetNotFound))]
