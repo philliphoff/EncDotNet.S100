@@ -1420,6 +1420,7 @@ namespace EncDotNet.S100.Navigation
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> PreferredAreas { get; init; }
         public double PreferredCostFactor { get; init; }
         public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>> PreferredLines { get; init; }
+        public bool RepairFindings { get; init; }
         public double? SafetyHeightMeters { get; init; }
         public double SnapRadiusMeters { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Stops { get; init; }

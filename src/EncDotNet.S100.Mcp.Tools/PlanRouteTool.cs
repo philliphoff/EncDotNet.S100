@@ -220,6 +220,7 @@ public sealed class PlanRouteTool
             At = at,
             Avoid = avoid,
             AreaKindsOff = areaKindsOff,
+            RepairFindings = true,
         };
 
         var planned = await Task.Run(() => RoutePlanner.Plan(sources, planRequest, cancellationToken), cancellationToken).ConfigureAwait(false);

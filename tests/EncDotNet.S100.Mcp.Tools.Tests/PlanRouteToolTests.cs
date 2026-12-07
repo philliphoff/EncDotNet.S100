@@ -290,6 +290,47 @@ public sealed class PlanRouteToolTests
         Assert.DoesNotContain(northbound.Waypoints, w => w.Lat > 0.015 && w.Lat < 0.035 && w.Lon < 0.024);
     }
 
+    [Fact]
+    public async Task Coarse_grid_sub_cell_land_spit_is_repaired_to_zero_must_review_away_from_stops()
+    {
+        // A ~11 km diagonal leg across 0..0.08 exceeds SingleGridCells at 5 m,
+        // forcing the coarse 80 m grid. A 16 m thick LandArea spit lies between
+        // 80 m cell centres and corners so the coarse raster misses it, while
+        // the post-simplification vector repair pass catches CrossesLand and
+        // detours cleanly around the spit on a local 5 m patch grid (#1967).
+        const double cell = 80;
+        var stepLat = cell / EncDotNet.S100.Navigation.PassageGeodesy.MetersPerDegreeLatitude;
+        var stripMidLat = 50.25 * stepLat;
+        var halfLat = 8.0 / EncDotNet.S100.Navigation.PassageGeodesy.MetersPerDegreeLatitude;
+        var spit = S101AreaSynth.Box(stripMidLat - halfLat, 0.032, stripMidLat + halfLat, 0.044);
+
+        var catalog = new FakeDatasetCatalog();
+        catalog.Add(LoadedDatasetFactory.S101(
+            "101SPIT",
+            S101AreaSynth.Cell(
+            [
+                S101AreaSynth.DataCoverage(22_000, S101AreaSynth.Box(0, 0, 0.08, 0.08)),
+                S101AreaSynth.DepthArea(10, S101AreaSynth.Box(0, 0, 0.08, 0.08), hole: spit),
+                new S101AreaSynth.AreaFeature("LandArea", spit, new Dictionary<string, string>()),
+            ]),
+            LoadedDatasetFactory.Box(0, 0, 0.08, 0.08)));
+        var sources = new RouteCheckSourceCache(new ProjNetCrsTransformFactory());
+        var tool = new PlanRouteTool(catalog, sources, new CheckRouteTool(catalog, null, sources, TimeProvider.System), null, TimeProvider.System);
+
+        var result = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(
+                new GeoPoint(0.005, 0.005),
+                new GeoPoint(0.075, 0.075),
+                Vessel: Vessel,
+                Limits: new PlanRouteLimits(CellMeters: cell)),
+            TestContext.Current.CancellationToken));
+
+        Assert.True(result.Waypoints.Count >= 3);
+        Assert.NotNull(result.Check);
+        Assert.Equal(0, result.Check!.MustReview);
+        Assert.Equal(0, result.Check.MustReviewAwayFromStops);
+    }
+
     private static PlanRouteResult Ok(ToolResult<PlanRouteResult> result)
     {
         Assert.True(result.TryGetValue(out var value), result.TryGetError(out var e) ? e.Message : "");

@@ -692,9 +692,15 @@ and its `OrientationDegrees`) respects one-way traffic separation and
 recommended traffic lanes (COLREGs Rule 10): steps against traffic are
 forbidden outside the berth radius, near-perpendicular crossings are allowed,
 aligned steps are mildly preferred, and line-of-sight simplification preserves
-lane flow around bends. The result is the `RoutePlan`, or a `RoutePlanFailure`
-saying which stop or leg failed. A plan isn't checked: run it through
-`RouteChecker`.
+lane flow around bends. With `RoutePlanRequest.RepairFindings` (on by default),
+when `sources.Charts` or `sources.Areas` is present, each simplified leg is
+checked with `ChartCheck` and `AreaCheck`; any `MustReview` finding farther
+than `BerthRadiusMeters` from the stops triggers up to two local repair passes
+on a 5 m patch grid with an exclusion buffer around each finding, keeping only
+strict improvements (clean legs return immediately with no extra grids built).
+The result is the `RoutePlan`, or a `RoutePlanFailure` saying which stop or leg
+failed. Run the full plan through `RouteChecker` for UKC, warnings, weather and
+timing checks.
 
 `RouteCheckSources` keeps a thread-safe, LRU-bounded (64 MB) cache of
 depth-independent water-mask and charted-depth tiles (and per-depth and
