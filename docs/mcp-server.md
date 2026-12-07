@@ -1165,7 +1165,7 @@ report.
   exist, `alternatives` lists each ranked candidate (`rank`: `2`, `3`) with
   its `distanceNm`, `deltaDistanceNm` relative to the primary, `legs`,
   `waypoints`, `polyline`, and (when `check` is true) its `check` summary
-  against the same vessel, `departure` and `window`. When `alternatives` is `1`
+  against the same vessel, `departure`, `weather` and `window`. When `alternatives` is `1`
   or no distinct passage exists within the detour cap, `alternatives` is
   omitted.
 - **Departure window.** Pass `window` (the same `{from, to, stepMinutes, constraints}`
@@ -1182,6 +1182,18 @@ report.
   else `nearestClearDeparture` inside `combinedWindows`, else the start of the
   combined window closest to `departure` or the earliest combined window).
   Omitted when `window` is not supplied or no sweep produced window data.
+- **Weather and tropical cyclones.** Pass `weather` (the same
+  `maxWindKnots`, `maxWaveHeightMeters` and `cyclones` object `check_route`
+  takes) to steer around loaded GRIB2/NetCDF wind and wave exceedances and
+  NHC tropical cyclone advisories during planning and include weather in the
+  trailing `check` summary (and `check.window.weatherWindows` when `window`
+  is set). Forecast wind/wave exceedances, cyclone cones and weaker tested
+  cyclone wind radii carry soft routing penalties so the route detours around
+  them where water exists; must-review cyclone wind radii
+  (`mustReviewInside`, default 50 kt) are hard-blocked away from the stops
+  (downgraded to a high penalty inside the berth radius). With
+  `vessel.speedKnots`, weather and cyclones are judged over the estimated
+  passage window from `departure`; without a speed, at `departure` alone.
 
 In SoundCharts, `routeName` creates the primary route, makes it active and
 returns its `routeId`. Elsewhere it returns `invalid_argument`.
@@ -1190,7 +1202,7 @@ When there's no route it returns `no_route_planned` with `reason`
 `stop_not_navigable` (and `stopIndex`) or `no_navigable_way` (and `legIndex`,
 plus a structured `blockage` object naming `kind` — `land_barrier`,
 `shoal_bar`, `uncharted_gap`, `hazard_or_structure`, `bridge_clearance`,
-`prohibited_area`, `avoid_zone`, `clearance_too_wide`, or `mixed` — its
+`prohibited_area`, `avoid_zone`, `weather_or_cyclone`, `clearance_too_wide`, or `mixed` — its
 `location`, `closestFrom` and `closestTo` reachable positions, and
 `controllingDepthMeters` for a shoal bar or `gapExtent` for an uncharted gap).
 Routing itself doesn't optimise around tidal gates or currents (even when
