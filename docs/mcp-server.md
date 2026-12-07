@@ -1112,6 +1112,13 @@ charts the same way.
   `anchorages` and `protected_areas` (S-122); it defaults to `["warnings"]`
   (pass `[]` to turn warning avoidance off). Date ranges, seasons and S-124
   validity and cancellations are judged at `departure` (default now).
+- **Caller avoid zones.** `avoidZones` lets callers add their own exclusion
+  polygons (`vertices`: at least 3 positions as `[lat, lon]` or
+  `{"latitude":…,"longitude":…}`) or circles (`center` and `radiusMeters`) in
+  a single call, each with `mode: "hard"` (default: impassable away from the
+  stops, downgraded to a penalty within `limits.berthRadiusMeters` so stops
+  stay reachable) or `mode: "soft"` (high penalty: detoured around whenever a
+  navigable way exists).
 - **The way.** A least-cost search through the grid: each step costs its
   length, more within `limits.comfortMeters` (default 200 m) of anything
   that isn't navigable, so the route keeps to open water where there's room.
@@ -1155,8 +1162,13 @@ In SoundCharts, `routeName` creates the route, makes it active and returns
 its `routeId`. Elsewhere it returns `invalid_argument`.
 
 When there's no route it returns `no_route_planned` with `reason`
-`stop_not_navigable` (and `stopIndex`) or `no_navigable_way` (and
-`legIndex`). The route doesn't account for tidal gates or currents (even when
+`stop_not_navigable` (and `stopIndex`) or `no_navigable_way` (and `legIndex`,
+plus a structured `blockage` object naming `kind` — `land_barrier`,
+`shoal_bar`, `uncharted_gap`, `hazard_or_structure`, `bridge_clearance`,
+`prohibited_area`, `avoid_zone`, `clearance_too_wide`, or `mixed` — its
+`location`, `closestFrom` and `closestTo` reachable positions, and
+`controllingDepthMeters` for a shoal bar or `gapExtent` for an uncharted gap).
+The route doesn't account for tidal gates or currents (even when
 `useWaterLevel: true` adjusts depths for a static snapshot or window
 minimum): check timing with `check_route`'s `window.constraints`.
 

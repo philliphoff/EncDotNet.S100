@@ -27,6 +27,7 @@ namespace EncDotNet.S100.Mcp.Tools;
 /// <param name="Departure">The departure time regulated areas, S-124 warnings, optional water-level planning and the check judge at, and the ETAs count from.</param>
 /// <param name="Limits">The planner's distances, grid and area-kind settings.</param>
 /// <param name="UseWaterLevel">Whether to apply loaded water-level data (S-104 or tide predictions) to charted depths when planning.</param>
+/// <param name="AvoidZones">Caller-supplied polygons and circles to avoid (hard block or soft penalty).</param>
 public sealed record PlanRouteRequest(
     [property: Description("The departure, {\"latitude\":…,\"longitude\":…}. Moved to navigable water when it isn't (the result says how far).")] GeoPoint From,
     [property: Description("The arrival, {\"latitude\":…,\"longitude\":…}.")] GeoPoint To,
@@ -39,7 +40,19 @@ public sealed record PlanRouteRequest(
     [property: Description("SoundCharts only: create a route of this name from the plan, make it active, and return its routeId. Without it, 'waypoints' are in the shape append_waypoint takes.")] string? RouteName = null,
     [property: Description("ISO 8601 departure: regulated areas' date ranges and seasons, active S-124 warnings, optional water-level planning and the check's ETAs are judged from it. Default now.")] DateTimeOffset? Departure = null,
     [property: Description("The planner's distances, grid and area-kind settings.")] PlanRouteLimits? Limits = null,
-    [property: Description("Apply loaded water-level data (S-104 or tide predictions) to charted depths when planning. With vessel.speedKnots, uses the lowest water level over the estimated passage window from departure; without a speed, uses the water level at departure. Dangers and structures remain at static chart datum. Default false (plan on static charted depths).")] bool UseWaterLevel = false);
+    [property: Description("Apply loaded water-level data (S-104 or tide predictions) to charted depths when planning. With vessel.speedKnots, uses the lowest water level over the estimated passage window from departure; without a speed, uses the water level at departure. Dangers and structures remain at static chart datum. Default false (plan on static charted depths).")] bool UseWaterLevel = false,
+    [property: Description("Caller-supplied polygons (vertices) or circles (center + radiusMeters) to avoid. Each has mode \"hard\" (default: blocked away from stops) or \"soft\" (high penalty).")] IReadOnlyList<PlanRouteAvoidZone>? AvoidZones = null);
+
+/// <summary>A caller-supplied area to avoid in a <see cref="PlanRouteRequest"/>: either a polygon (<see cref="Vertices"/>) or a circle (<see cref="Center"/> and <see cref="RadiusMeters"/>).</summary>
+/// <param name="Vertices">Polygon ring vertices (at least 3 positions, each <c>{"latitude":…,"longitude":…}</c> or <c>[lat, lon]</c>); omit for a circular zone.</param>
+/// <param name="Center">Centre of a circular zone (<c>{"latitude":…,"longitude":…}</c> or <c>[lat, lon]</c>); give with <paramref name="RadiusMeters"/>, omit for a polygon zone.</param>
+/// <param name="RadiusMeters">Radius of a circular zone in metres (positive); give with <paramref name="Center"/>, omit for a polygon zone.</param>
+/// <param name="Mode"><c>"hard"</c> (default: impassable away from stops) or <c>"soft"</c> (high penalty: detoured around where a navigable way exists).</param>
+public sealed record PlanRouteAvoidZone(
+    [property: Description("Polygon exterior ring: at least 3 positions, each {\"latitude\":…,\"longitude\":…} or [lat, lon]. Give either vertices or center + radiusMeters, not both.")] IReadOnlyList<GeoPoint>? Vertices = null,
+    [property: Description("Centre of a circular avoid zone, {\"latitude\":…,\"longitude\":…} or [lat, lon]. Give with radiusMeters instead of vertices.")] GeoPoint? Center = null,
+    [property: Description("Radius of a circular avoid zone in metres (positive). Give with center instead of vertices.")] double? RadiusMeters = null,
+    [property: Description("How to treat the zone: \"hard\" (default: blocked away from stops; downgraded to a penalty inside berth radius) or \"soft\" (high penalty: detoured around when a navigable way exists).")] string? Mode = null);
 
 /// <summary>The planner's distances, grid and area-kind settings in a <see cref="PlanRouteRequest"/>.</summary>
 /// <param name="BerthRadiusMeters">Within this of a stop, water down to draft + squat is allowed and blocked regulated areas are downgraded to a penalty.</param>
@@ -125,13 +138,29 @@ public sealed record PlanRouteResult(
     [property: Description("What the plan is and isn't.")] string Caveat,
     [property: Description("The water-level field applied during planning when useWaterLevel is true and water-level data is loaded; null otherwise.")] PlanRouteWaterLevel? WaterLevel = null);
 
+/// <summary>Structured bottleneck diagnostic on <see cref="NoRoutePlanned"/> when <c>reason</c> is <c>no_navigable_way</c>.</summary>
+/// <param name="Kind">What blocks the crossing: <c>land_barrier</c>, <c>shoal_bar</c>, <c>uncharted_gap</c>, <c>hazard_or_structure</c>, <c>bridge_clearance</c>, <c>prohibited_area</c>, <c>avoid_zone</c>, <c>clearance_too_wide</c> or <c>mixed</c>.</param>
+/// <param name="Location">Representative position on the blocking barrier between the two reachable sides.</param>
+/// <param name="ClosestFrom">Closest reachable navigable position on the departure side of the failed leg, or <c>null</c>.</param>
+/// <param name="ClosestTo">Closest reachable navigable position on the arrival side of the failed leg, or <c>null</c>.</param>
+/// <param name="ControllingDepthMeters">For <c>shoal_bar</c> (or a <c>mixed</c> blockage involving a shoal), the controlling charted depth across the shoal barrier in metres.</param>
+/// <param name="GapExtent">For <c>uncharted_gap</c> (or a <c>mixed</c> blockage involving uncharted water), the bounding box of the uncharted cells blocking the crossing.</param>
+public sealed record PlanRouteBlockage(
+    [property: Description("What blocks the crossing: land_barrier, shoal_bar, uncharted_gap, hazard_or_structure, bridge_clearance, prohibited_area, avoid_zone, clearance_too_wide or mixed.")] string Kind,
+    [property: Description("Representative position on the blocking barrier between the two reachable sides.")] GeoPoint Location,
+    [property: Description("Closest reachable navigable position on the departure side of the failed leg, or null.")] GeoPoint? ClosestFrom = null,
+    [property: Description("Closest reachable navigable position on the arrival side of the failed leg, or null.")] GeoPoint? ClosestTo = null,
+    [property: Description("For shoal_bar (or a mixed blockage involving a shoal), the controlling charted depth across the shoal barrier in metres.")] double? ControllingDepthMeters = null,
+    [property: Description("For uncharted_gap (or a mixed blockage involving uncharted water), the bounding box of the uncharted cells blocking the crossing.")] BoundingBox? GapExtent = null);
+
 /// <summary>No route could be planned.</summary>
 [Description("Raised when plan_route can't plan: a stop has no navigable water near it (stop_not_navigable), or no way through navigable water joins two stops (no_navigable_way).")]
 public sealed record NoRoutePlanned(
     [property: Description("stop_not_navigable or no_navigable_way.")] string Reason,
     [property: Description("The stop, for stop_not_navigable.")] int? StopIndex,
     [property: Description("The leg, for no_navigable_way.")] int? LegIndex,
-    [property: Description("What to try.")] string Detail) : ToolError("no_route_planned", Detail);
+    [property: Description("What to try.")] string Detail,
+    [property: Description("Structured bottleneck diagnostic when reason is no_navigable_way: kind, location, closest reachable positions, and shoal controlling depth or uncharted gap extent.")] PlanRouteBlockage? Blockage = null) : ToolError("no_route_planned", Detail);
 
 /// <summary>Creates a route in the host, for <c>plan_route</c>'s <c>routeName</c>.</summary>
 public interface IPassageRouteWriter
@@ -233,6 +262,7 @@ public sealed class PlanRouteTool
         var areaKindsOff = limits.AreaKindsOff is { } off
             ? off.Select(name => RouteAreaKinds.Parse(name)!.Value).ToList()
             : [];
+        var avoidZones = ToAvoidZones(request.AvoidZones);
         var planRequest = new RoutePlanRequest(positions, minimum)
         {
             ClearanceMeters = request.ClearanceMeters ?? 0,
@@ -250,13 +280,19 @@ public sealed class PlanRouteTool
             AreaKindsOff = areaKindsOff,
             RepairFindings = true,
             WaterLevel = waterLevelField,
+            AvoidZones = avoidZones,
         };
 
         var planned = await Task.Run(() => RoutePlanner.Plan(sources, planRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
         if (planned.Plan is not { } plan)
         {
             var failure = planned.Failure!;
-            return ToolResult<PlanRouteResult>.Err(new NoRoutePlanned(failure.Reason, failure.StopIndex, failure.LegIndex, failure.Message));
+            return ToolResult<PlanRouteResult>.Err(new NoRoutePlanned(
+                failure.Reason,
+                failure.StopIndex,
+                failure.LegIndex,
+                failure.Message,
+                ToBlockage(failure.Blockage)));
         }
 
         var waypoints = Waypoints(plan);
@@ -413,6 +449,59 @@ public sealed class PlanRouteTool
             }
         }
 
+        if (request.AvoidZones is { } avoidZones)
+        {
+            for (var i = 0; i < avoidZones.Count; i++)
+            {
+                var zone = avoidZones[i];
+                if (zone is null)
+                {
+                    return new InvalidArgument($"avoidZones[{i}]", "give either vertices (polygon) or center + radiusMeters (circle)");
+                }
+
+                var hasVertices = zone.Vertices is not null;
+                var hasCircle = zone.Center is not null || zone.RadiusMeters is not null;
+                if (hasVertices == hasCircle)
+                {
+                    return new InvalidArgument($"avoidZones[{i}]", hasVertices
+                        ? "give either vertices or center + radiusMeters, not both"
+                        : "give either vertices (at least 3 positions) or center + radiusMeters");
+                }
+
+                if (hasVertices)
+                {
+                    var verts = zone.Vertices!;
+                    var uniqueCount = verts.Count > 1 && verts[0] == verts[^1] ? verts.Count - 1 : verts.Count;
+                    if (uniqueCount < 3)
+                    {
+                        return new InvalidArgument($"avoidZones[{i}].vertices", "give at least 3 positions");
+                    }
+
+                    if (verts.Any(Bad))
+                    {
+                        return new InvalidArgument($"avoidZones[{i}].vertices", "each vertex must be {\"latitude\":…,\"longitude\":…} or [lat, lon] in WGS-84 range");
+                    }
+                }
+                else
+                {
+                    if (Bad(zone.Center))
+                    {
+                        return new InvalidArgument($"avoidZones[{i}].center", "give {\"latitude\":…,\"longitude\":…} or [lat, lon] in WGS-84 range");
+                    }
+
+                    if (zone.RadiusMeters is not { } radius || !double.IsFinite(radius) || !(radius > 0))
+                    {
+                        return new InvalidArgument($"avoidZones[{i}].radiusMeters", "must be a positive number of metres");
+                    }
+                }
+
+                if (zone.Mode is not null && ParseAvoidZoneMode(zone.Mode) is null)
+                {
+                    return new InvalidArgument($"avoidZones[{i}].mode", $"'{zone.Mode}' isn't one of hard or soft");
+                }
+            }
+        }
+
         if (request.Limits is { } limits)
         {
             if (Arguments.Negative(limits.BerthRadiusMeters))
@@ -495,6 +584,69 @@ public sealed class PlanRouteTool
         }
 
         return result;
+    }
+
+    private static RouteAvoidZoneMode? ParseAvoidZoneMode(string? value) =>
+        value is null ? RouteAvoidZoneMode.Hard
+        : value.Trim().ToLowerInvariant() switch
+        {
+            "" or "hard" => RouteAvoidZoneMode.Hard,
+            "soft" => RouteAvoidZoneMode.Soft,
+            _ => null,
+        };
+
+    private static IReadOnlyList<RouteAvoidZone> ToAvoidZones(IReadOnlyList<PlanRouteAvoidZone>? zones)
+    {
+        if (zones is not { Count: > 0 })
+        {
+            return [];
+        }
+
+        var result = new List<RouteAvoidZone>(zones.Count);
+        foreach (var zone in zones)
+        {
+            var mode = ParseAvoidZoneMode(zone.Mode) ?? RouteAvoidZoneMode.Hard;
+            if (zone.Vertices is { } verts)
+            {
+                var ring = verts.Select(p => new GeoPosition(p.Latitude, p.Longitude)).ToList();
+                if (!ring[0].Equals(ring[^1]))
+                {
+                    ring.Add(ring[0]);
+                }
+
+                result.Add(RouteAvoidZone.FromSurface(new SurfacePart(ring, []), mode));
+            }
+            else if (zone.Center is { } center && zone.RadiusMeters is { } radius)
+            {
+                result.Add(RouteAvoidZone.FromCircle(new GeoPosition(center.Latitude, center.Longitude), radius, mode));
+            }
+        }
+
+        return result;
+    }
+
+    private static PlanRouteBlockage? ToBlockage(RoutePlanBlockage? blockage)
+    {
+        if (blockage is null)
+        {
+            return null;
+        }
+
+        static GeoPoint Round(GeoPosition p) => new(Math.Round(p.Latitude, 6), Math.Round(p.Longitude, 6));
+
+        return new PlanRouteBlockage(
+            blockage.Kind,
+            Round(blockage.Location),
+            blockage.ClosestFrom is { } from ? Round(from) : null,
+            blockage.ClosestTo is { } to ? Round(to) : null,
+            blockage.ControllingDepthMeters,
+            blockage.GapExtent is { } gap
+                ? new BoundingBox(
+                    Math.Round(gap.SouthLatitude, 6),
+                    Math.Round(gap.WestLongitude, 6),
+                    Math.Round(gap.NorthLatitude, 6),
+                    Math.Round(gap.EastLongitude, 6))
+                : null);
     }
 
     // The preferred areas/lines and directed traffic lanes of the loaded S-101 (and translated S-57) cells round the stops.

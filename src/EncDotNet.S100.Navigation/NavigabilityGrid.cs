@@ -1333,7 +1333,79 @@ public sealed class NavigabilityGrid
 
     private static float Shoaler(float a, float b) => float.IsNaN(a) ? b : float.IsNaN(b) ? a : Math.Min(a, b);
 
-    private static bool IsBlockingFeature(RouteChartFeature feature, double threshold, double? safetyHeightMeters)
+    internal (HashSet<int> OverheadCells, HashSet<int> NonOverheadCells) ClassifyHazardCells(
+        IRouteChartSource charts,
+        IReadOnlyCollection<int> targetCells,
+        CancellationToken cancellationToken)
+    {
+        var overhead = new HashSet<int>();
+        var nonOverhead = new HashSet<int>();
+        if (targetCells.Count == 0 || Request.SafetyHeightMeters is not { } safetyHeight)
+        {
+            return (overhead, nonOverhead);
+        }
+
+        var targetSet = targetCells as HashSet<int> ?? [.. targetCells];
+        int minRow = Rows, maxRow = -1, minCol = Columns, maxCol = -1;
+        foreach (var idx in targetSet)
+        {
+            var r = idx / Columns;
+            var c = idx % Columns;
+            minRow = Math.Min(minRow, r);
+            maxRow = Math.Max(maxRow, r);
+            minCol = Math.Min(minCol, c);
+            maxCol = Math.Max(maxCol, c);
+        }
+
+        var south = Math.Max(-90, Centres.South + ((minRow - 1.5) * Centres.LatitudeStep));
+        var north = Math.Min(90, Centres.South + ((maxRow + 1.5) * Centres.LatitudeStep));
+        var west = Wrap(Centres.West + ((minCol - 1.5) * Centres.LongitudeStep));
+        var east = Wrap(Centres.West + ((maxCol + 1.5) * Centres.LongitudeStep));
+        var extent = new BoundingBox(south, west, north, east);
+        var ring = new[]
+        {
+            new GeoPosition(south, west),
+            new GeoPosition(south, east),
+            new GeoPosition(north, east),
+            new GeoPosition(north, west),
+            new GeoPosition(south, west),
+        };
+        var threshold = Request.HazardDepthMeters ?? Request.MinimumDepthMeters;
+        var cells = charts.CellsNear(extent);
+        var features = charts.FeaturesInCorridor(ring, extent, new RouteChartQuery(Request.MinimumDepthMeters, Request.MinimumDepthMeters, safetyHeight));
+        foreach (var feature in features)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var isOverhead = IsOverheadBlockingFeature(feature, safetyHeight);
+            var isNonOverhead = IsNonOverheadBlockingFeature(feature, threshold);
+            if (!isOverhead && !isNonOverhead)
+            {
+                continue;
+            }
+
+            MarkFeature(feature, cells, Centres, index =>
+            {
+                if (!targetSet.Contains(index))
+                {
+                    return;
+                }
+
+                if (isOverhead)
+                {
+                    overhead.Add(index);
+                }
+
+                if (isNonOverhead)
+                {
+                    nonOverhead.Add(index);
+                }
+            });
+        }
+
+        return (overhead, nonOverhead);
+    }
+
+    private static bool IsNonOverheadBlockingFeature(RouteChartFeature feature, double threshold)
     {
         // Dangers at or shallower than the hazard depth, and what stands
         // in the water and raises the SafetyContour alert as the chart
@@ -1341,19 +1413,26 @@ public sealed class NavigabilityGrid
         // a way through the grid doesn't cut a structure check_route flags.
         var danger = feature.Kind == RouteChartFeatureKind.Danger && !(feature.DepthMeters is { } depth && depth > threshold);
         // So does a structure the hazards check flags on the track, such
-        // as a pile or platform (NavHazard; not an aid), and an overhead
-        // feature whose charted vertical clearance is at or below the
-        // vessel's safety height (matching ChartCheck.Hazards MustReview: #1965).
+        // as a pile or platform (NavHazard; not an aid).
         var structure = feature.Kind == RouteChartFeatureKind.Alerted
             && (feature.Alerts.Any(a => a.Alert == RouteFindingAlert.SafetyContour)
                 || (feature.Alerts.Any(a => a.Alert == RouteFindingAlert.NavHazard)
-                    && (RouteHazardClasses.Of(feature.FeatureType) == RouteHazardClass.Structure
-                        || (safetyHeightMeters is { } safetyHeight
-                            && RouteHazardClasses.Of(feature.FeatureType) == RouteHazardClass.Overhead
-                            && feature.VerticalClearanceMeters is { } clearance
-                            && clearance <= safetyHeight))));
+                    && RouteHazardClasses.Of(feature.FeatureType) == RouteHazardClass.Structure));
         return danger || structure;
     }
+
+    private static bool IsOverheadBlockingFeature(RouteChartFeature feature, double? safetyHeightMeters) =>
+        // An overhead feature whose charted vertical clearance is at or below
+        // the vessel's safety height (matching ChartCheck.Hazards MustReview: #1965).
+        safetyHeightMeters is { } safetyHeight
+        && feature.Kind == RouteChartFeatureKind.Alerted
+        && feature.Alerts.Any(a => a.Alert == RouteFindingAlert.NavHazard)
+        && RouteHazardClasses.Of(feature.FeatureType) == RouteHazardClass.Overhead
+        && feature.VerticalClearanceMeters is { } clearance
+        && clearance <= safetyHeight;
+
+    private static bool IsBlockingFeature(RouteChartFeature feature, double threshold, double? safetyHeightMeters) =>
+        IsNonOverheadBlockingFeature(feature, threshold) || IsOverheadBlockingFeature(feature, safetyHeightMeters);
 
     // Marks the cells a danger shallower than the hazard depth (or of unknown
     // depth) touches. Only dangers from the finest cells charting their

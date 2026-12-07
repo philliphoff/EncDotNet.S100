@@ -92,4 +92,74 @@ public class PlanRouteArgumentsTests
         Assert.Equal(["warnings", "caution_areas"], request.Avoid);
         Assert.Equal(["traffic_separation_zone"], request.Limits!.AreaKindsOff);
     }
+
+    [Fact]
+    public void Avoid_zones_accept_lat_lon_pairs_and_objects_and_appear_in_schema()
+    {
+        var schema = S100McpServerToolFactory.PlanRouteInputSchema;
+        Assert.True(schema.GetProperty("properties").TryGetProperty("avoidZones", out _));
+
+        var request = S100McpServerToolFactory.ReadPlanRouteRequest(new Dictionary<string, object?>
+        {
+            ["from"] = JsonSerializer.SerializeToElement(new[] { 48.5, -122.6 }),
+            ["to"] = JsonSerializer.SerializeToElement(new[] { 48.54, -123.01 }),
+            ["vessel"] = JsonSerializer.SerializeToElement(new { draftMeters = 1.5 }),
+            ["avoidZones"] = JsonSerializer.SerializeToElement(new object[]
+            {
+                new
+                {
+                    vertices = new[] { new[] { 48.51, -122.8 }, new[] { 48.51, -122.7 }, new[] { 48.52, -122.75 } },
+                    mode = "hard",
+                },
+                new
+                {
+                    center = new[] { 48.52, -122.9 },
+                    radiusMeters = 400.0,
+                    mode = "soft",
+                },
+                new
+                {
+                    center = new { latitude = 48.53, longitude = -122.95 },
+                    radiusMeters = 250.0,
+                },
+            }),
+        });
+
+        Assert.NotNull(request.AvoidZones);
+        Assert.Equal(3, request.AvoidZones!.Count);
+        Assert.Equal(3, request.AvoidZones[0].Vertices!.Count);
+        Assert.Equal(48.51, request.AvoidZones[0].Vertices![0].Latitude);
+        Assert.Equal(-122.8, request.AvoidZones[0].Vertices![0].Longitude);
+        Assert.Equal("hard", request.AvoidZones[0].Mode);
+        Assert.Equal(48.52, request.AvoidZones[1].Center!.Latitude);
+        Assert.Equal(-122.9, request.AvoidZones[1].Center!.Longitude);
+        Assert.Equal(400.0, request.AvoidZones[1].RadiusMeters);
+        Assert.Equal("soft", request.AvoidZones[1].Mode);
+        Assert.Equal(48.53, request.AvoidZones[2].Center!.Latitude);
+        Assert.Equal(250.0, request.AvoidZones[2].RadiusMeters);
+        Assert.Null(request.AvoidZones[2].Mode);
+    }
+
+    [Fact]
+    public void No_route_planned_with_blockage_serializes_with_mcp_json()
+    {
+        var error = new NoRoutePlanned(
+            "no_navigable_way",
+            null,
+            0,
+            "Blocked by shoal bar",
+            new PlanRouteBlockage(
+                "shoal_bar",
+                new EncDotNet.S100.Datasets.Pipelines.Geometry.GeoPoint(48.52, -122.8),
+                new EncDotNet.S100.Datasets.Pipelines.Geometry.GeoPoint(48.51, -122.8),
+                new EncDotNet.S100.Datasets.Pipelines.Geometry.GeoPoint(48.53, -122.8),
+                ControllingDepthMeters: 1.6));
+
+        var json = McpJson.SerializeByRuntimeType(error, McpJson.Options);
+        using var doc = JsonDocument.Parse(json);
+        var blockage = doc.RootElement.GetProperty("blockage");
+        Assert.Equal("shoal_bar", blockage.GetProperty("kind").GetString());
+        Assert.Equal(1.6, blockage.GetProperty("controllingDepthMeters").GetDouble());
+        Assert.Equal(48.52, blockage.GetProperty("location").GetProperty("latitude").GetDouble());
+    }
 }

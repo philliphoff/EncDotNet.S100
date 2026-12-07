@@ -930,6 +930,374 @@ public sealed class RoutePlannerTests
         Assert.InRange(chartQueries, 1, 20);
     }
 
+    [Fact]
+    public void Avoid_zone_polygon_hard_and_soft_detour_around_zone_and_soft_crosses_when_walled_off()
+    {
+        var box = Box(0.008, 0.008, 0.012, 0.012);
+        var sources = OpenWater();
+
+        // Hard polygon avoids the box completely.
+        var hard = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2)
+            {
+                CellMeters = 20,
+                AvoidZones = [RouteAvoidZone.FromSurface(box, RouteAvoidZoneMode.Hard)],
+            },
+            TestContext.Current.CancellationToken).Plan!;
+        Assert.True(hard.Waypoints.Count >= 3);
+        AssertOutside(hard.Waypoints, box);
+
+        // Soft polygon also detours when open water exists.
+        var softDetour = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2)
+            {
+                CellMeters = 20,
+                AvoidZones = [RouteAvoidZone.FromSurface(box, RouteAvoidZoneMode.Soft)],
+            },
+            TestContext.Current.CancellationToken).Plan!;
+        Assert.True(softDetour.Waypoints.Count >= 3);
+        AssertOutside(softDetour.Waypoints, box);
+
+        // In a channel walled off by a soft polygon, the route still crosses it rather than failing.
+        var channel = Sources(p => p.Latitude < 0.005 || p.Latitude > 0.015 ? WaterMaskClass.Land : WaterMaskClass.Water, (_, _) => 10);
+        var wall = Box(0.004, 0.008, 0.016, 0.012);
+        var softCross = RoutePlanner.Plan(
+            channel,
+            new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2)
+            {
+                CellMeters = 20,
+                AvoidZones = [RouteAvoidZone.FromSurface(wall, RouteAvoidZoneMode.Soft)],
+            },
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(softCross.Plan);
+    }
+
+    [Fact]
+    public void Avoid_zone_circle_hard_and_soft_detour_around_circle_and_soft_crosses_when_walled_off()
+    {
+        var center = new GeoPosition(0.01, 0.01);
+        const double radiusMeters = 300;
+        var sources = OpenWater();
+
+        // Hard circle forces a detour outside the radius.
+        var hard = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2)
+            {
+                CellMeters = 20,
+                AvoidZones = [RouteAvoidZone.FromCircle(center, radiusMeters, RouteAvoidZoneMode.Hard)],
+            },
+            TestContext.Current.CancellationToken).Plan!;
+        Assert.True(hard.Waypoints.Count >= 3);
+        AssertOutsideCircle(hard.Waypoints, center, radiusMeters);
+
+        // Soft circle also detours in open water.
+        var softDetour = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2)
+            {
+                CellMeters = 20,
+                AvoidZones = [RouteAvoidZone.FromCircle(center, radiusMeters, RouteAvoidZoneMode.Soft)],
+            },
+            TestContext.Current.CancellationToken).Plan!;
+        Assert.True(softDetour.Waypoints.Count >= 3);
+        AssertOutsideCircle(softDetour.Waypoints, center, radiusMeters);
+
+        // In a narrow channel completely spanned by a soft circle, the route crosses through.
+        var channel = Sources(p => p.Latitude < 0.008 || p.Latitude > 0.012 ? WaterMaskClass.Land : WaterMaskClass.Water, (_, _) => 10);
+        var softCross = RoutePlanner.Plan(
+            channel,
+            new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2)
+            {
+                CellMeters = 20,
+                AvoidZones = [RouteAvoidZone.FromCircle(center, 400, RouteAvoidZoneMode.Soft)],
+            },
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(softCross.Plan);
+    }
+
+    [Fact]
+    public void Stop_inside_hard_avoid_zone_within_berth_radius_is_not_stranded()
+    {
+        var sources = OpenWater();
+        var zone = RouteAvoidZone.FromCircle(new GeoPosition(0.01, 0.003), 200, RouteAvoidZoneMode.Hard);
+        var request = new RoutePlanRequest([new(0.01, 0.004), new(0.01, 0.018)], 2)
+        {
+            CellMeters = 20,
+            BerthRadiusMeters = 300,
+            AvoidZones = [zone],
+        };
+
+        var result = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result.Plan);
+        Assert.False(result.Plan!.Stops[0].Moved);
+    }
+
+    [Fact]
+    public void Invalid_avoid_zones_are_refused()
+    {
+        var sources = OpenWater();
+        RouteAvoidZone[] badZones =
+        [
+            new(),
+            new() { Surface = Box(0, 0, 0.01, 0.01), Center = new GeoPosition(0.005, 0.005), RadiusMeters = 100 },
+            new() { Surface = new SurfacePart([new(0, 0), new(0, 0.01)], []) },
+            new() { Center = new GeoPosition(0.01, 0.01) },
+            new() { RadiusMeters = 100 },
+            RouteAvoidZone.FromCircle(new GeoPosition(0.01, 0.01), 0),
+            RouteAvoidZone.FromCircle(new GeoPosition(0.01, 0.01), -50),
+            RouteAvoidZone.FromCircle(new GeoPosition(0.01, 0.01), double.NaN),
+            RouteAvoidZone.FromCircle(new GeoPosition(95, 0), 100),
+            RouteAvoidZone.FromCircle(new GeoPosition(0.01, 0.01), 100, (RouteAvoidZoneMode)99),
+        ];
+
+        foreach (var zone in badZones)
+        {
+            var request = new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2) { AvoidZones = [zone] };
+            Assert.Throws<ArgumentException>(() => RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken));
+        }
+
+        var withNull = new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2) { AvoidZones = [null!] };
+        Assert.Throws<ArgumentException>(() => RoutePlanner.Plan(sources, withNull, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void Failure_diagnostic_identifies_shoal_bar_and_controlling_depth_saddle()
+    {
+        // Channel between 0.004° and 0.016° lat, blocked by a shoal bar at 0.009..0.011° lon:
+        // 0.8 m on the north/south flanks and a 1.6 m controlling saddle in the middle (0.009..0.011° lat).
+        var sources = Sources(
+            p => p.Latitude < 0.004 || p.Latitude > 0.016 ? WaterMaskClass.Land : WaterMaskClass.Water,
+            (lat, lon) => lon is >= 0.009 and <= 0.011
+                ? (lat is >= 0.009 and <= 0.011 ? 1.6 : 0.8)
+                : 10);
+
+        var result = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2.0) { CellMeters = 20 },
+            TestContext.Current.CancellationToken);
+
+        Assert.Null(result.Plan);
+        Assert.Equal("no_navigable_way", result.Failure!.Reason);
+        Assert.Equal(0, result.Failure.LegIndex);
+        Assert.NotNull(result.Failure.Blockage);
+        var blockage = result.Failure.Blockage!;
+        Assert.Equal("shoal_bar", blockage.Kind);
+        Assert.Equal(1.6, blockage.ControllingDepthMeters);
+        Assert.InRange(blockage.Location.Longitude, 0.0085, 0.0115);
+        Assert.InRange(blockage.Location.Latitude, 0.0085, 0.0115);
+        Assert.NotNull(blockage.ClosestFrom);
+        Assert.NotNull(blockage.ClosestTo);
+        Assert.True(blockage.ClosestFrom!.Value.Longitude < blockage.Location.Longitude);
+        Assert.True(blockage.ClosestTo!.Value.Longitude > blockage.Location.Longitude);
+        Assert.Null(blockage.GapExtent);
+        Assert.Contains("1.6 m", result.Failure.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Failure_diagnostic_identifies_uncharted_gap_and_extent()
+    {
+        // Two charted water boxes [0.004..0.016, 0.0..0.008] and [0.004..0.016, 0.012..0.020]
+        // separated by an uncharted gap at 0.008..0.012° lon.
+        var sources = Sources(
+            p => p.Latitude is >= 0.004 and <= 0.016 && (p.Longitude is >= 0.0 and <= 0.008 || p.Longitude is >= 0.012 and <= 0.020)
+                ? WaterMaskClass.Water
+                : WaterMaskClass.Uncharted,
+            (_, _) => 10);
+
+        var result = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2) { CellMeters = 20 },
+            TestContext.Current.CancellationToken);
+
+        Assert.Null(result.Plan);
+        Assert.NotNull(result.Failure!.Blockage);
+        var blockage = result.Failure.Blockage!;
+        Assert.Equal("uncharted_gap", blockage.Kind);
+        Assert.InRange(blockage.Location.Longitude, 0.008, 0.012);
+        Assert.NotNull(blockage.GapExtent);
+        var gap = blockage.GapExtent!;
+        Assert.InRange(gap.WestLongitude, 0.0075, 0.0085);
+        Assert.InRange(gap.EastLongitude, 0.0115, 0.0125);
+        Assert.InRange(gap.SouthLatitude, 0.0035, 0.0045);
+        Assert.InRange(gap.NorthLatitude, 0.0155, 0.0165);
+        Assert.Null(blockage.ControllingDepthMeters);
+    }
+
+    [Fact]
+    public void Failure_diagnostic_identifies_prohibited_area_wall()
+    {
+        var channel = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(p => p.Latitude < 0.005 || p.Latitude > 0.015 ? WaterMaskClass.Land : WaterMaskClass.Water),
+            Depth = new FakeDepth((_, _) => FakeDepth.DepthArea(10)),
+            Areas = new FakeAreas([Area(RouteAreaKind.RestrictedArea, Box(0.004, 0.009, 0.016, 0.011), restrictions: [7], areaKind: RouteAreaKinds.RestrictedArea)]),
+        };
+
+        var result = RoutePlanner.Plan(
+            channel,
+            new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2) { CellMeters = 20, At = ReferenceTime },
+            TestContext.Current.CancellationToken);
+
+        Assert.Null(result.Plan);
+        Assert.NotNull(result.Failure!.Blockage);
+        var blockage = result.Failure.Blockage!;
+        Assert.Equal("prohibited_area", blockage.Kind);
+        Assert.InRange(blockage.Location.Longitude, 0.0085, 0.0115);
+    }
+
+    [Fact]
+    public void Failure_diagnostic_identifies_avoid_zone_wall()
+    {
+        var channel = Sources(p => p.Latitude < 0.005 || p.Latitude > 0.015 ? WaterMaskClass.Land : WaterMaskClass.Water, (_, _) => 10);
+        var wall = RouteAvoidZone.FromSurface(Box(0.004, 0.009, 0.016, 0.011), RouteAvoidZoneMode.Hard);
+
+        var result = RoutePlanner.Plan(
+            channel,
+            new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2) { CellMeters = 20, AvoidZones = [wall] },
+            TestContext.Current.CancellationToken);
+
+        Assert.Null(result.Plan);
+        Assert.NotNull(result.Failure!.Blockage);
+        var blockage = result.Failure.Blockage!;
+        Assert.Equal("avoid_zone", blockage.Kind);
+        Assert.InRange(blockage.Location.Longitude, 0.0085, 0.0115);
+    }
+
+    [Fact]
+    public void Failure_diagnostic_identifies_clearance_too_wide_in_tight_channel()
+    {
+        // Wide open basins west (< 0.008°) and east (> 0.012°) connected by a ~220 m wide channel (0.009..0.011° lat).
+        var sources = Sources(
+            p => p.Longitude is >= 0.008 and <= 0.012 && (p.Latitude < 0.009 || p.Latitude > 0.011) ? WaterMaskClass.Land : WaterMaskClass.Water,
+            (_, _) => 10);
+
+        var result = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2) { CellMeters = 20, ClearanceMeters = 160 },
+            TestContext.Current.CancellationToken);
+
+        Assert.Null(result.Plan);
+        Assert.NotNull(result.Failure!.Blockage);
+        var blockage = result.Failure.Blockage!;
+        Assert.Equal("clearance_too_wide", blockage.Kind);
+        Assert.InRange(blockage.Location.Longitude, 0.0075, 0.0125);
+        Assert.InRange(blockage.Location.Latitude, 0.0085, 0.0115);
+    }
+
+    [Fact]
+    public void Failure_diagnostic_identifies_land_barrier()
+    {
+        var sources = Sources(p => p.Longitude is >= 0.009 and <= 0.011 ? WaterMaskClass.Land : WaterMaskClass.Water, (_, _) => 10);
+
+        var result = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2) { CellMeters = 20 },
+            TestContext.Current.CancellationToken);
+
+        Assert.Null(result.Plan);
+        Assert.NotNull(result.Failure!.Blockage);
+        var blockage = result.Failure.Blockage!;
+        Assert.Equal("land_barrier", blockage.Kind);
+        Assert.InRange(blockage.Location.Longitude, 0.0085, 0.0115);
+    }
+
+    [Fact]
+    public void Failure_diagnostic_distinguishes_bridge_clearance_from_hazard_or_structure()
+    {
+        var cell = new FakeCell("101DIAG", 12_000);
+        var bridge = new RouteChartFeature(
+            RouteChartFeatureKind.Alerted,
+            cell,
+            "1",
+            "SpanFixed",
+            [],
+            [[new GeoPosition(0.004, 0.01), new GeoPosition(0.016, 0.01)]])
+        {
+            VerticalClearanceMeters = 15,
+            Alerts = [new RouteChartAlert(RouteFindingAlert.NavHazard)],
+        };
+        var bridgeSources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(p => p.Latitude < 0.005 || p.Latitude > 0.015 ? WaterMaskClass.Land : WaterMaskClass.Water),
+            Depth = new FakeDepth((_, _) => FakeDepth.DepthArea(10)),
+            Charts = new FakeCharts([cell], [bridge]),
+        };
+
+        var bridgeResult = RoutePlanner.Plan(
+            bridgeSources,
+            new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2) { CellMeters = 20, SafetyHeightMeters = 20 },
+            TestContext.Current.CancellationToken);
+        Assert.Null(bridgeResult.Plan);
+        Assert.NotNull(bridgeResult.Failure!.Blockage);
+        Assert.Equal("bridge_clearance", bridgeResult.Failure.Blockage!.Kind);
+
+        var breakwater = new RouteChartFeature(
+            RouteChartFeatureKind.Alerted,
+            cell,
+            "2",
+            "ShorelineConstruction",
+            [],
+            [[new GeoPosition(0.004, 0.01), new GeoPosition(0.016, 0.01)]])
+        {
+            Alerts = [new RouteChartAlert(RouteFindingAlert.SafetyContour)],
+        };
+        var structureSources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(p => p.Latitude < 0.005 || p.Latitude > 0.015 ? WaterMaskClass.Land : WaterMaskClass.Water),
+            Depth = new FakeDepth((_, _) => FakeDepth.DepthArea(10)),
+            Charts = new FakeCharts([cell], [breakwater]),
+        };
+
+        var structureResult = RoutePlanner.Plan(
+            structureSources,
+            new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2) { CellMeters = 20, SafetyHeightMeters = 20 },
+            TestContext.Current.CancellationToken);
+        Assert.Null(structureResult.Plan);
+        Assert.NotNull(structureResult.Failure!.Blockage);
+        Assert.Equal("hazard_or_structure", structureResult.Failure.Blockage!.Kind);
+    }
+
+    [Fact]
+    public void Failure_diagnostic_identifies_mixed_when_multiple_causes_block_crossing()
+    {
+        // Channel sealed by a prohibited area adjacent to a hard caller avoid zone in series.
+        var sources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(p => p.Latitude < 0.005 || p.Latitude > 0.015 ? WaterMaskClass.Land : WaterMaskClass.Water),
+            Depth = new FakeDepth((_, _) => FakeDepth.DepthArea(10)),
+            Areas = new FakeAreas([Area(RouteAreaKind.RestrictedArea, Box(0.004, 0.008, 0.016, 0.010), restrictions: [7], areaKind: RouteAreaKinds.RestrictedArea)]),
+        };
+        var avoidWall = RouteAvoidZone.FromSurface(Box(0.004, 0.010, 0.016, 0.012), RouteAvoidZoneMode.Hard);
+
+        var result = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2) { CellMeters = 20, At = ReferenceTime, AvoidZones = [avoidWall] },
+            TestContext.Current.CancellationToken);
+
+        Assert.Null(result.Plan);
+        Assert.NotNull(result.Failure!.Blockage);
+        Assert.Equal("mixed", result.Failure.Blockage!.Kind);
+    }
+
+    private static void AssertOutsideCircle(IReadOnlyList<GeoPosition> points, GeoPosition center, double radiusMeters)
+    {
+        for (var k = 1; k < points.Count; k++)
+        {
+            var length = PassageGeodesy.RhumbDistanceMeters(points[k - 1], points[k]);
+            var n = Math.Max(1, (int)Math.Ceiling(length / 10));
+            for (var i = 0; i <= n; i++)
+            {
+                var p = PassageGeodesy.RhumbInterpolate(points[k - 1], points[k], (double)i / n);
+                var d = PassageGeodesy.GreatCircleDistanceMeters(center, p);
+                Assert.True(d >= radiusMeters - 5, $"Route entered forbidden circle ({d:0.0} m < {radiusMeters:0} m) at ({p.Latitude:0.#####}, {p.Longitude:0.#####}).");
+            }
+        }
+    }
+
     private static readonly DateTimeOffset ReferenceTime = new(2026, 3, 1, 6, 0, 0, TimeSpan.Zero);
 
     private static RoutePlan Plan(RouteCheckSources sources, GeoPosition from, GeoPosition to, GeoPosition[]? via = null, double clearance = 0, DateTimeOffset? at = null)

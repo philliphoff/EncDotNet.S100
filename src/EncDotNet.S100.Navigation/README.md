@@ -696,7 +696,12 @@ and curves from `sources.Warnings` are heavily penalised by default
 navigable way exists without stranding a stop inside a broad advisory;
 `RoutePlanRequest.Avoid` can also softly avoid `CautionAreas`,
 `RestrictedAreas`, `Anchorages` and S-122 `ProtectedAreas` (or set `None` to
-turn warning avoidance off). Date ranges, seasons and S-124 validity and
+turn warning avoidance off). Caller-supplied polygons and circles in
+`RoutePlanRequest.AvoidZones` (`RouteAvoidZone.FromSurface` /
+`RouteAvoidZone.FromCircle`) apply either as hard blocks
+(`RouteAvoidZoneMode.Hard`, downgraded to a high penalty inside the berth
+radius so stops stay reachable) or as high soft penalties
+(`RouteAvoidZoneMode.Soft`). Date ranges, seasons and S-124 validity and
 cancellations are judged at `RoutePlanRequest.At` (`DateTimeOffset.UtcNow`
 when omitted). `PreferredAreas` and `PreferredLines` (such as fairways and
 recommended tracks) cost less. `DirectedLanes` (`RouteDirectedLane`: a surface
@@ -711,8 +716,13 @@ than `BerthRadiusMeters` from the stops triggers up to two local repair passes
 on a 5 m patch grid with an exclusion buffer around each finding, keeping only
 strict improvements (clean legs return immediately with no extra grids built).
 The result is the `RoutePlan`, or a `RoutePlanFailure` saying which stop or leg
-failed. Run the full plan through `RouteChecker` for UKC, warnings, weather and
-timing checks.
+failed; on `no_navigable_way`, `Failure.Blockage` (`RoutePlanBlockage`) reports
+the bottleneck `Kind` (`land_barrier`, `shoal_bar`, `uncharted_gap`,
+`hazard_or_structure`, `bridge_clearance`, `prohibited_area`, `avoid_zone`,
+`clearance_too_wide`, or `mixed`), its `Location`, the closest reachable
+positions (`ClosestFrom`, `ClosestTo`), and the shoal bar's
+`ControllingDepthMeters` or uncharted `GapExtent`. Run the full plan through
+`RouteChecker` for UKC, warnings, weather and timing checks.
 
 `RouteCheckSources` keeps a thread-safe, LRU-bounded (64 MB) cache of
 depth-independent water-mask and charted-depth tiles (and per-depth and
