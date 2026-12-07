@@ -1119,7 +1119,13 @@ charts the same way.
 - **Waypoints.** The way is cut to the turns a straight line can't skip. A
   shortcut stays in navigable cells, respects directed lane flow, keeps the
   room of the stretch it replaces (up to half the comfort distance), and does
-  not cut into blocked or higher-penalty areas or warnings.
+  not cut into blocked or higher-penalty areas or warnings. After
+  simplification, each leg is checked against the vector chart and regulated
+  areas: if a coarse cell or shortcut still clips a sub-cell rock, land spit,
+  structure or prohibited area farther than `limits.berthRadiusMeters` from the
+  stops, only the affected sub-segment is locally re-routed on a 5 m patch grid
+  with an exclusion buffer around the finding (capped at two passes per leg,
+  keeping only improvements).
 
 The result has `distanceNm`, the `legs` (each with its stops, `distanceNm`,
 `runningMinutes` at `vessel.speedKnots` with no current, the range of its

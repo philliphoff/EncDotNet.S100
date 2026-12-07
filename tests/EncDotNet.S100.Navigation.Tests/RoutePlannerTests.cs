@@ -1,6 +1,8 @@
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Quantities;
 
 namespace EncDotNet.S100.Navigation.Tests;
 
@@ -693,6 +695,178 @@ public sealed class RoutePlannerTests
         Assert.DoesNotContain(warnCheck.Findings, f => f.Group == RouteFindingGroup.MustReview);
     }
 
+    [Fact]
+    public void Repair_pass_fixes_sub_cell_land_spit_missed_on_coarse_grid()
+    {
+        // A ~11 km diagonal leg exceeds SingleGridCells at 5 m, forcing the
+        // coarse 80 m grid. A 16 m thick LandArea spit sits at 12..28 m inside
+        // an 80 m cell row, missing both the 80 m cell corners (0/80 m) and
+        // centre (40 m) so the initial coarse plan cuts straight across it.
+        const double cell = 80;
+        var stepLat = cell / PassageGeodesy.MetersPerDegreeLatitude;
+        var stripMidLat = 50.25 * stepLat;
+        var halfLat = 8.0 / PassageGeodesy.MetersPerDegreeLatitude;
+        var spit = Box(stripMidLat - halfLat, 0.032, stripMidLat + halfLat, 0.044);
+
+        var chartCell = new TestCell("101SPIT", 22_000, _ => true);
+        var landFeature = new RouteChartFeature(RouteChartFeatureKind.Land, chartCell, "spit-1", "LandArea", [spit], []);
+        var depthFeature = new RouteChartFeature(RouteChartFeatureKind.DepthArea, chartCell, "dep-1", "DepthArea", [Box(-0.1, -0.1, 0.2, 0.2)], [])
+        {
+            DepthMeters = 10,
+        };
+        var sources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(p => PlanarGeometry.Contains([spit], p) ? WaterMaskClass.Land : WaterMaskClass.Water),
+            Depth = new FakeDepth((lat, lon) => PlanarGeometry.Contains([spit], new GeoPosition(lat, lon)) ? null : FakeDepth.DepthArea(10)),
+            Charts = new FakeCharts([chartCell], [landFeature, depthFeature]),
+        };
+
+        var from = new GeoPosition(0.005, 0.005);
+        var to = new GeoPosition(0.075, 0.075);
+        var baseRequest = new RoutePlanRequest([from, to], 2) { CellMeters = cell, At = ReferenceTime };
+
+        // Without vector repair, the coarse raster path cuts across the sub-cell spit.
+        var unrepaired = RoutePlanner.Plan(sources, baseRequest with { RepairFindings = false }, TestContext.Current.CancellationToken).Plan!;
+        var unrepairedFindings = ChartMustReviewAwayFromStops(sources, unrepaired, baseRequest, ReferenceTime);
+        Assert.Contains(unrepairedFindings, f => f.Code == RouteFindingCodes.CrossesLand);
+
+        // With vector repair (the default), the 5 m patch grid detects and detours cleanly around the spit.
+        var repaired = RoutePlanner.Plan(sources, baseRequest, TestContext.Current.CancellationToken).Plan!;
+        Assert.True(repaired.Waypoints.Count >= 3);
+        AssertOutside(repaired.Waypoints, spit);
+        Assert.Empty(ChartMustReviewAwayFromStops(sources, repaired, baseRequest, ReferenceTime));
+    }
+
+    [Fact]
+    public void Repair_pass_fixes_sub_corridor_danger_rock_missed_by_grid_clearance()
+    {
+        // A 1 m rock sits 30 m north of the straight line between two stops in
+        // 10 m water. With ClearanceMeters = 0 and ComfortMeters = 0, the grid
+        // passes straight by within 30 m (inside ChartCheck's 50 m corridor),
+        // triggering DangerInCorridor. RepairFindings shifts the leg > 50 m clear.
+        var rockPos = new GeoPosition(0.01 + (30.0 / PassageGeodesy.MetersPerDegreeLatitude), 0.01);
+        var chartCell = new TestCell("101ROCK", 12_000, _ => true);
+        var rock = new RouteChartFeature(RouteChartFeatureKind.Danger, chartCell, "rock-1", "UnderwaterAwashRock", [], [])
+        {
+            Points = [rockPos],
+            DepthMeters = 1,
+        };
+        var sources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(_ => WaterMaskClass.Water),
+            Depth = new FakeDepth((_, _) => FakeDepth.DepthArea(10)),
+            Charts = new FakeCharts([chartCell], [rock]),
+        };
+
+        var request = new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2)
+        {
+            CellMeters = 20,
+            ComfortMeters = 0,
+            At = ReferenceTime,
+        };
+
+        var unrepaired = RoutePlanner.Plan(sources, request with { RepairFindings = false }, TestContext.Current.CancellationToken).Plan!;
+        var unrepairedFindings = ChartMustReviewAwayFromStops(sources, unrepaired, request, ReferenceTime);
+        Assert.Contains(unrepairedFindings, f => f.Code == RouteFindingCodes.DangerInCorridor);
+
+        var repaired = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken).Plan!;
+        Assert.True(repaired.Waypoints.Count >= 3);
+        Assert.Empty(ChartMustReviewAwayFromStops(sources, repaired, request, ReferenceTime));
+    }
+
+    [Fact]
+    public void Clean_leg_returns_unchanged_with_no_extra_grid_builds()
+    {
+        var chartCell = new TestCell("101OPEN", 22_000, _ => true);
+        var depthFeature = new RouteChartFeature(RouteChartFeatureKind.DepthArea, chartCell, "dep-1", "DepthArea", [Box(-0.1, -0.1, 0.1, 0.1)], [])
+        {
+            DepthMeters = 10,
+        };
+
+        var callsOff = 0;
+        var sourcesOff = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(_ =>
+            {
+                Interlocked.Increment(ref callsOff);
+                return WaterMaskClass.Water;
+            }),
+            Depth = new FakeDepth((_, _) => FakeDepth.DepthArea(10)),
+            Charts = new FakeCharts([chartCell], [depthFeature]),
+        };
+
+        var callsOn = 0;
+        var sourcesOn = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(_ =>
+            {
+                Interlocked.Increment(ref callsOn);
+                return WaterMaskClass.Water;
+            }),
+            Depth = new FakeDepth((_, _) => FakeDepth.DepthArea(10)),
+            Charts = new FakeCharts([chartCell], [depthFeature]),
+        };
+
+        var request = new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2)
+        {
+            CellMeters = 20,
+            At = ReferenceTime,
+        };
+
+        var withoutRepair = RoutePlanner.Plan(sourcesOff, request with { RepairFindings = false }, TestContext.Current.CancellationToken).Plan!;
+        var withRepair = RoutePlanner.Plan(sourcesOn, request with { RepairFindings = true }, TestContext.Current.CancellationToken).Plan!;
+
+        Assert.Equal(withoutRepair.Waypoints, withRepair.Waypoints);
+        Assert.Equal(withoutRepair.DistanceMeters, withRepair.DistanceMeters);
+        Assert.Equal(callsOff, callsOn);
+    }
+
+    [Fact]
+    public void Repair_pass_terminates_bounded_without_regression_when_channel_is_blocked()
+    {
+        // A narrow 90 m channel flanked by land to north and south, with a
+        // coastline barrier charted across the full width (not in WaterMask) so
+        // every route through the channel hits CrossesLand. Repair must cap at
+        // 2 iterations, return cleanly, and never regress the MustReview count.
+        var halfChannel = 45.0 / PassageGeodesy.MetersPerDegreeLatitude;
+        var chartCell = new TestCell("101BLOCKED", 12_000, _ => true);
+        var barrier = new RouteChartFeature(
+            RouteChartFeatureKind.Coastline,
+            chartCell,
+            "bar-1",
+            "Coastline",
+            [],
+            [[new GeoPosition(0.01 - (halfChannel * 2), 0.01), new GeoPosition(0.01 + (halfChannel * 2), 0.01)]]);
+
+        var chartQueries = 0;
+        var countingCharts = new CountingCharts(new FakeCharts([chartCell], [barrier]), () => Interlocked.Increment(ref chartQueries));
+        var sources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(p => Math.Abs(p.Latitude - 0.01) > halfChannel ? WaterMaskClass.Land : WaterMaskClass.Water),
+            Depth = new FakeDepth((lat, _) => Math.Abs(lat - 0.01) > halfChannel ? null : FakeDepth.DepthArea(10)),
+            Charts = countingCharts,
+        };
+
+        var request = new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], 2)
+        {
+            CellMeters = 20,
+            ComfortMeters = 0,
+            At = ReferenceTime,
+        };
+
+        var unrepaired = RoutePlanner.Plan(sources, request with { RepairFindings = false }, TestContext.Current.CancellationToken).Plan!;
+        var unrepairedCount = ChartMustReviewAwayFromStops(sources, unrepaired, request, ReferenceTime).Count;
+        Assert.True(unrepairedCount >= 1);
+
+        chartQueries = 0;
+        var repairedResult = RoutePlanner.Plan(sources, request with { RepairFindings = true }, TestContext.Current.CancellationToken);
+        Assert.NotNull(repairedResult.Plan);
+        var repairedCount = ChartMustReviewAwayFromStops(sources, repairedResult.Plan!, request, ReferenceTime).Count;
+        Assert.True(repairedCount <= unrepairedCount);
+        // At most initial check + 2 repair iterations (plus patch grid hazard queries).
+        Assert.InRange(chartQueries, 1, 20);
+    }
+
     private static readonly DateTimeOffset ReferenceTime = new(2026, 3, 1, 6, 0, 0, TimeSpan.Zero);
 
     private static RoutePlan Plan(RouteCheckSources sources, GeoPosition from, GeoPosition to, GeoPosition[]? via = null, double clearance = 0, DateTimeOffset? at = null)
@@ -794,9 +968,47 @@ public sealed class RoutePlannerTests
         Depth = new FakeDepth((lat, lon) => mask(new GeoPosition(lat, lon)) == WaterMaskClass.Land ? null : depth(lat, lon) is { } d ? FakeDepth.DepthArea(d) : null),
     };
 
+    private static IReadOnlyList<RouteFinding> ChartMustReviewAwayFromStops(RouteCheckSources sources, RoutePlan plan, RoutePlanRequest request, DateTimeOffset at)
+    {
+        var legs = new PassageLeg[plan.Waypoints.Count - 1];
+        for (var k = 1; k < plan.Waypoints.Count; k++)
+        {
+            legs[k - 1] = new PassageLeg { Points = [plan.Waypoints[k - 1], plan.Waypoints[k]] };
+        }
+
+        var settings = new RouteCheckSettings
+        {
+            At = at,
+            SafetyContour = Depth.FromMetres(request.MinimumDepthMeters),
+            SafetyDepth = Depth.FromMetres(request.MinimumDepthMeters),
+            BerthRadius = Length.FromMetres(request.BerthRadiusMeters),
+            AreaKindsOff = request.AreaKindsOff,
+        };
+        var outcome = new ChartCheck().Run(new RouteCheckContext(new PassagePlan(legs, at), settings, sources), TestContext.Current.CancellationToken);
+        var berth = request.BerthRadiusMeters;
+        var total = plan.DistanceMeters;
+        return outcome.Findings
+            .Where(f => f.Group == RouteFindingGroup.MustReview
+                && (f.Location is { } loc
+                    ? loc.StartDistanceMeters > berth && loc.EndDistanceMeters < total - berth
+                    : f.Distance is not { } d || (d.TotalMetres > berth && d.TotalMetres < total - berth)))
+            .ToList();
+    }
+
     private sealed class FakeMask(Func<GeoPosition, WaterMaskClass> classify) : IWaterMask
     {
         public WaterMaskClass Classify(GeoPosition position) => classify(position);
+    }
+
+    private sealed class CountingCharts(IRouteChartSource inner, Action onQuery) : IRouteChartSource
+    {
+        public IReadOnlyList<RouteChartCell> CellsNear(BoundingBox extent) => inner.CellsNear(extent);
+
+        public IReadOnlyList<RouteChartFeature> FeaturesInCorridor(IReadOnlyList<GeoPosition> corridor, BoundingBox extent, RouteChartQuery query)
+        {
+            onQuery();
+            return inner.FeaturesInCorridor(corridor, extent, query);
+        }
     }
 
     private sealed class TestCell(string id, int scale, Func<GeoPosition, bool> covers) : RouteChartCell(id)
