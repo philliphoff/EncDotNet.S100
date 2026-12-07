@@ -180,6 +180,69 @@ public sealed class RoutePlannerTests
     }
 
     [Fact]
+    public void Tidal_bar_opens_with_positive_water_level_and_stays_closed_on_datum_mismatch()
+    {
+        // Deep 10 m west and east, separated by a 1.5 m tidal bar across 0.008..0.012° (LAT datum).
+        var barSources = Sources(
+            _ => WaterMaskClass.Water,
+            (_, lon) => lon is >= 0.008 and <= 0.012 ? 1.5 : 10.0);
+        var baseRequest = new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], MinimumDepthMeters: 2.0) { CellMeters = 20 };
+
+        // At static chart datum, the 1.5 m bar blocks the 2.0 m route.
+        var staticResult = RoutePlanner.Plan(barSources, baseRequest, TestContext.Current.CancellationToken);
+        Assert.Null(staticResult.Plan);
+        Assert.Equal("no_navigable_way", staticResult.Failure!.Reason);
+
+        // With +1.0 m water level on matching datum (LAT), the bar becomes 2.5 m and the route succeeds.
+        var highTide = new WaterLevelSnapshot(FakeWater.Constant(1.0, Fixture.Lat), Fixture.Departure.UtcDateTime);
+        var openedResult = RoutePlanner.Plan(barSources, baseRequest with { WaterLevel = highTide }, TestContext.Current.CancellationToken);
+        Assert.NotNull(openedResult.Plan);
+        Assert.Equal(2, openedResult.Plan!.Waypoints.Count);
+        Assert.True(openedResult.Plan.Legs[0].LeastDepthMeters >= 2.5);
+
+        // With +1.0 m water level on a mismatched datum (MLLW != LAT), the bar stays closed conservatively.
+        var mismatchedTide = new WaterLevelSnapshot(FakeWater.Constant(1.0, Fixture.Mllw), Fixture.Departure.UtcDateTime);
+        var mismatchedResult = RoutePlanner.Plan(barSources, baseRequest with { WaterLevel = mismatchedTide }, TestContext.Current.CancellationToken);
+        Assert.Null(mismatchedResult.Plan);
+        Assert.Equal("no_navigable_way", mismatchedResult.Failure!.Reason);
+    }
+
+    [Fact]
+    public void Marginal_channel_closes_under_negative_tide()
+    {
+        // 2.2 m bar across 0.008..0.012°: passable at 2.0 m static chart datum, blocked at -0.5 m tide (1.7 m).
+        var sources = Sources(
+            _ => WaterMaskClass.Water,
+            (_, lon) => lon is >= 0.008 and <= 0.012 ? 2.2 : 10.0);
+        var request = new RoutePlanRequest([new(0.01, 0.002), new(0.01, 0.018)], MinimumDepthMeters: 2.0) { CellMeters = 20 };
+
+        var staticResult = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken);
+        Assert.NotNull(staticResult.Plan);
+
+        var lowTide = new WaterLevelSnapshot(FakeWater.Constant(-0.5, Fixture.Lat), Fixture.Departure.UtcDateTime);
+        var closedResult = RoutePlanner.Plan(sources, request with { WaterLevel = lowTide }, TestContext.Current.CancellationToken);
+        Assert.Null(closedResult.Plan);
+        Assert.Equal("no_navigable_way", closedResult.Failure!.Reason);
+    }
+
+    [Fact]
+    public void NavigableSnap_respects_water_level_when_judging_a_stop()
+    {
+        // Uniform 1.5 m water on LAT; minimum depth 2.0 m.
+        var sources = Sources(_ => WaterMaskClass.Water, (_, _) => 1.5);
+        var point = new GeoPosition(0.01, 0.01);
+
+        var atDatum = NavigableSnap.Snap(sources, point, new NavigableSnapRequest(2.0, SearchRadiusMeters: 500), TestContext.Current.CancellationToken);
+        Assert.Equal(NavigableSnapStatus.NotFound, atDatum.Status);
+        Assert.Equal("shoal", atDatum.Reason);
+
+        var highTide = new WaterLevelSnapshot(FakeWater.Constant(1.0, Fixture.Lat), Fixture.Departure.UtcDateTime);
+        var withTide = NavigableSnap.Snap(sources, point, new NavigableSnapRequest(2.0, SearchRadiusMeters: 500, WaterLevel: highTide), TestContext.Current.CancellationToken);
+        Assert.Equal(NavigableSnapStatus.Navigable, withTide.Status);
+        Assert.Equal(2.5, withTide.DepthMeters);
+    }
+
+    [Fact]
     public void Fewer_than_two_stops_are_refused() =>
         Assert.Throws<ArgumentException>(() => RoutePlanner.Plan(Wall, new RoutePlanRequest([new(0, 0)], 2), TestContext.Current.CancellationToken));
 

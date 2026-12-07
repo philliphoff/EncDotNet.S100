@@ -650,11 +650,13 @@ internal static class S100McpServerToolFactory
             "entry-prohibited areas, areas to be avoided and traffic separation zones (unless turned off in limits.areaKindsOff), detours around " +
             "active S-124 navigational warnings by default (and any soft areas named in avoid: warnings, caution_areas, restricted_areas, anchorages, " +
             "protected_areas), respects charted traffic lanes, and prefers open water and, with prefer, charted fairways, dredged areas or " +
-            "recommended tracks. Regulated-area dates/seasons and S-124 warning validity are judged at departure (default now). It searches the same " +
-            "grid as get_navigability_grid, then keeps few waypoints. Returns the legs (distanceNm, runningMinutes at vessel.speedKnots, least depth " +
-            "and clearance), 'waypoints' in the shape append_waypoint takes, 'polyline' to pass to check_route, and with check (default true) a short " +
-            "check_route summary: verdict, counts, mustReviewAwayFromStops and the worst findings. In SoundCharts, routeName creates the route and " +
-            "returns its routeId. No tide gates or currents. Errors: no_route_planned (stop_not_navigable or no_navigable_way). Not for navigation.";
+            "recommended tracks. Regulated-area dates/seasons and S-124 warning validity are judged at departure (default now). Set useWaterLevel: true " +
+            "to apply loaded S-104 or tide-prediction water levels to charted depths (lowest over the estimated passage window when vessel.speedKnots " +
+            "is set, else at departure; dangers and structures stay at static chart datum). It searches the same grid as get_navigability_grid, then " +
+            "keeps few waypoints. Returns the legs (distanceNm, runningMinutes at vessel.speedKnots, least depth and clearance), 'waypoints' in the " +
+            "shape append_waypoint takes, 'polyline' to pass to check_route, and with check (default true) a short check_route summary: verdict, counts, " +
+            "mustReviewAwayFromStops and the worst findings. In SoundCharts, routeName creates the route and returns its routeId. No tide gates or " +
+            "currents. Errors: no_route_planned (stop_not_navigable or no_navigable_way). Not for navigation.";
 
         return McpServerTool.Create(new PlanRouteFunction(inner), new McpServerToolCreateOptions
         {

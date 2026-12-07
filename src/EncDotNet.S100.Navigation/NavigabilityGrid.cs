@@ -53,13 +53,24 @@ public enum NavigabilityCellClass : byte
 /// <see cref="NavigabilityCellClass.Hazard"/>; <c>null</c> does not block
 /// overhead features.
 /// </param>
+/// <param name="WaterLevel">
+/// Optional water-level field applied to charted depths before classifying cells as
+/// <see cref="NavigabilityCellClass.Navigable"/> or <see cref="NavigabilityCellClass.Shoal"/>
+/// (effective depth = charted depth + applied height; both positive and negative tides apply).
+/// Where coverage is missing, <see cref="WaterLevelStatus.NoData"/>, or the vertical datum
+/// differs from the charted depth's (<see cref="WaterLevelStatus.DatumMismatch"/>), the cell
+/// falls back conservatively to static charted depth (0 m adjustment). Charted dangers and
+/// structures remain judged conservatively at static chart datum (matching <see cref="ChartCheck"/>).
+/// <c>null</c> uses static charted depths.
+/// </param>
 public sealed record NavigabilityGridRequest(
     BoundingBox Extent,
     double CellMeters,
     double MinimumDepthMeters,
     double? HazardDepthMeters = null,
     bool IncludeHazards = true,
-    double? SafetyHeightMeters = null)
+    double? SafetyHeightMeters = null,
+    IWaterLevelField? WaterLevel = null)
 {
     /// <summary>The most cells a grid may have.</summary>
     public const int MaxCells = 6_000_000;
@@ -165,7 +176,13 @@ public sealed record NavigabilityConnection(
 /// shoalest charted depth (<see cref="IChartedDepthSource"/>: S-102, else
 /// the finest S-101 cell's dredged or depth area) at its centre and its four
 /// corners, so a depth contour through the cell counts its shoaler side.
-/// Depths aren't reduced to a common vertical datum, as in the chart check.
+/// When <see cref="NavigabilityGridRequest.WaterLevel"/> is supplied, the
+/// water-level height is sampled on a coarse sub-grid (with vertical datum
+/// validation matching <see cref="ClearanceCheck"/>) and applied as an overlay
+/// before thresholding navigable vs shoal cells; missing coverage, NoData, or
+/// a datum mismatch falls back conservatively to static charted depth (0 m).
+/// Charted dangers and structures always remain judged conservatively at
+/// static chart datum, matching <see cref="ChartCheck"/>.
 /// </para>
 /// <para>
 /// The grid is the base the route planning tools search over: the nearest
@@ -176,6 +193,8 @@ public sealed record NavigabilityConnection(
 /// </remarks>
 public sealed class NavigabilityGrid
 {
+    private const double WaterLevelSampleStepMeters = 250.0;
+
     private readonly NavigabilityCellClass[] _classes;
     private readonly float[] _depths;
     private readonly bool[] _hazards;
@@ -224,7 +243,7 @@ public sealed class NavigabilityGrid
     /// <summary>Every cell's class, row by row from the south-west.</summary>
     public ReadOnlySpan<NavigabilityCellClass> Classes => _classes;
 
-    /// <summary>Every cell's least charted depth in metres (positive down), row by row from the south-west; NaN where there's none.</summary>
+    /// <summary>Every cell's least depth in metres (positive down; adjusted by <see cref="NavigabilityGridRequest.WaterLevel"/> where applied), row by row from the south-west; NaN where there's none.</summary>
     public ReadOnlySpan<float> LeastDepths => _depths;
 
     /// <summary>Whether each cell has a danger in it, row by row from the south-west.</summary>
@@ -236,7 +255,7 @@ public sealed class NavigabilityGrid
     /// <returns>The class.</returns>
     public NavigabilityCellClass ClassAt(int row, int column) => _classes[Index(row, column)];
 
-    /// <summary>The least charted depth of a cell in metres, or <c>null</c>.</summary>
+    /// <summary>The least depth of a cell in metres (adjusted by <see cref="NavigabilityGridRequest.WaterLevel"/> where applied), or <c>null</c>.</summary>
     /// <param name="row">The row.</param>
     /// <param name="column">The column.</param>
     /// <returns>The depth, or <c>null</c>.</returns>
@@ -473,6 +492,11 @@ public sealed class NavigabilityGrid
             MarkDangers(charts, request, centres, hazards, hazardDatasets, cancellationToken);
         }
 
+        if (request.WaterLevel is { } waterLevel && sources.Depth is { } waterDepthSource)
+        {
+            ApplyWaterLevel(centres, new WaterView(water), depths, waterDepthSource, waterLevel, request.CellMeters, cancellationToken);
+        }
+
         var minimum = request.MinimumDepthMeters;
         var classes = new NavigabilityCellClass[count];
         for (var i = 0; i < count; i++)
@@ -621,6 +645,13 @@ public sealed class NavigabilityGrid
             }
         }
 
+        // Apply water level as a post-assembly overlay so cached base tiles stay
+        // depth- and time-independent across snapshots.
+        if (request.WaterLevel is { } waterLevel && sources.Depth is { } waterDepthSource)
+        {
+            ApplyWaterLevel(centres, new WaterView(water), depths, waterDepthSource, waterLevel, request.CellMeters, cancellationToken);
+        }
+
         var minimum = request.MinimumDepthMeters;
         var classes = new NavigabilityCellClass[count];
         for (var i = 0; i < count; i++)
@@ -629,6 +660,479 @@ public sealed class NavigabilityGrid
         }
 
         return new NavigabilityGrid(request, centres, classes, depths, hazards, [.. hazardDatasets]);
+    }
+
+    // Samples the water-level field on a coarse sub-grid (at ~max(250 m, cellMeters))
+    // with vertical-datum checking matching ClearanceCheck, then bilinearly
+    // interpolates across each coarse quad. Quads crossing a datum/coverage
+    // boundary or containing narrow channels between land corners are refined
+    // adaptively so mismatched datums are never added and narrow channels still
+    // receive their water level.
+    private static void ApplyWaterLevel(
+        WaterMaskGrid centres,
+        WaterView water,
+        float[] depths,
+        IChartedDepthSource depthSource,
+        IWaterLevelField waterLevel,
+        double cellMeters,
+        CancellationToken cancellationToken)
+    {
+        var rows = centres.Rows;
+        var columns = centres.Columns;
+        var stride = Math.Max(1, (int)Math.Floor(WaterLevelSampleStepMeters / cellMeters));
+        var sampleRows = BuildSampleIndices(rows, stride);
+        var sampleCols = BuildSampleIndices(columns, stride);
+        var sRows = sampleRows.Length;
+        var sCols = sampleCols.Length;
+        var coarse = new WaterLevelNode[sRows * sCols];
+
+        for (var sr = 0; sr < sRows; sr++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var r = sampleRows[sr];
+            for (var sc = 0; sc < sCols; sc++)
+            {
+                coarse[(sr * sCols) + sc] = SampleWaterLevelNode(centres, water, depths, depthSource, waterLevel, r, sampleCols[sc]);
+            }
+        }
+
+        Dictionary<(int Row, int Col), WaterLevelNode>? extraSamples = null;
+        var quadRows = Math.Max(1, sRows - 1);
+        var quadCols = Math.Max(1, sCols - 1);
+        for (var qr = 0; qr < quadRows; qr++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var r0 = sampleRows[qr];
+            var r1 = sRows > 1 ? sampleRows[qr + 1] : r0;
+            var rEnd = qr == quadRows - 1 ? r1 : r1 - 1;
+            var nr = sRows > 1 ? qr + 1 : qr;
+
+            for (var qc = 0; qc < quadCols; qc++)
+            {
+                var c0 = sampleCols[qc];
+                var c1 = sCols > 1 ? sampleCols[qc + 1] : c0;
+                var cEnd = qc == quadCols - 1 ? c1 : c1 - 1;
+                var nc = sCols > 1 ? qc + 1 : qc;
+
+                var sw = coarse[(qr * sCols) + qc];
+                var se = coarse[(qr * sCols) + nc];
+                var nw = coarse[(nr * sCols) + qc];
+                var ne = coarse[(nr * sCols) + nc];
+
+                if (sw.Kind == WaterLevelNodeKind.Applied
+                    && se.Kind == WaterLevelNodeKind.Applied
+                    && nw.Kind == WaterLevelNodeKind.Applied
+                    && ne.Kind == WaterLevelNodeKind.Applied)
+                {
+                    InterpolateAllApplied(water, depths, columns, r0, r1, c0, c1, r0, rEnd, c0, cEnd, sw.Height, se.Height, nw.Height, ne.Height);
+                    continue;
+                }
+
+                if (sw.Kind == WaterLevelNodeKind.NotApplied
+                    && se.Kind == WaterLevelNodeKind.NotApplied
+                    && nw.Kind == WaterLevelNodeKind.NotApplied
+                    && ne.Kind == WaterLevelNodeKind.NotApplied)
+                {
+                    continue;
+                }
+
+                var anyApplied = sw.Kind == WaterLevelNodeKind.Applied
+                    || se.Kind == WaterLevelNodeKind.Applied
+                    || nw.Kind == WaterLevelNodeKind.Applied
+                    || ne.Kind == WaterLevelNodeKind.Applied;
+                var anyNotApplied = sw.Kind == WaterLevelNodeKind.NotApplied
+                    || se.Kind == WaterLevelNodeKind.NotApplied
+                    || nw.Kind == WaterLevelNodeKind.NotApplied
+                    || ne.Kind == WaterLevelNodeKind.NotApplied;
+
+                if (anyApplied && !anyNotApplied)
+                {
+                    InterpolateAppliedCorners(water, depths, columns, r0, r1, c0, c1, r0, rEnd, c0, cEnd, sw, se, nw, ne);
+                    continue;
+                }
+
+                if (!HasWater(water, depths, columns, r0, rEnd, c0, cEnd))
+                {
+                    continue;
+                }
+
+                extraSamples ??= new Dictionary<(int Row, int Col), WaterLevelNode>();
+                extraSamples[(r0, c0)] = sw;
+                extraSamples[(r0, c1)] = se;
+                extraSamples[(r1, c0)] = nw;
+                extraSamples[(r1, c1)] = ne;
+
+                ApplyBoundarySubQuad(
+                    centres,
+                    water,
+                    depths,
+                    depthSource,
+                    waterLevel,
+                    extraSamples,
+                    r0,
+                    rEnd,
+                    c0,
+                    cEnd,
+                    cancellationToken);
+            }
+        }
+    }
+
+    private static void ApplyBoundarySubQuad(
+        WaterMaskGrid centres,
+        WaterView water,
+        float[] depths,
+        IChartedDepthSource depthSource,
+        IWaterLevelField waterLevel,
+        Dictionary<(int Row, int Col), WaterLevelNode> cache,
+        int rStart,
+        int rEnd,
+        int cStart,
+        int cEnd,
+        CancellationToken cancellationToken)
+    {
+        if (!HasWater(water, depths, centres.Columns, rStart, rEnd, cStart, cEnd))
+        {
+            return;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var sw = GetOrSample(centres, water, depths, depthSource, waterLevel, cache, rStart, cStart);
+        var se = GetOrSample(centres, water, depths, depthSource, waterLevel, cache, rStart, cEnd);
+        var nw = GetOrSample(centres, water, depths, depthSource, waterLevel, cache, rEnd, cStart);
+        var ne = GetOrSample(centres, water, depths, depthSource, waterLevel, cache, rEnd, cEnd);
+
+        if (sw.Kind == WaterLevelNodeKind.Applied
+            && se.Kind == WaterLevelNodeKind.Applied
+            && nw.Kind == WaterLevelNodeKind.Applied
+            && ne.Kind == WaterLevelNodeKind.Applied)
+        {
+            InterpolateAllApplied(water, depths, centres.Columns, rStart, rEnd, cStart, cEnd, rStart, rEnd, cStart, cEnd, sw.Height, se.Height, nw.Height, ne.Height);
+            return;
+        }
+
+        if (sw.Kind == WaterLevelNodeKind.NotApplied
+            && se.Kind == WaterLevelNodeKind.NotApplied
+            && nw.Kind == WaterLevelNodeKind.NotApplied
+            && ne.Kind == WaterLevelNodeKind.NotApplied)
+        {
+            return;
+        }
+
+        var anyApplied = sw.Kind == WaterLevelNodeKind.Applied
+            || se.Kind == WaterLevelNodeKind.Applied
+            || nw.Kind == WaterLevelNodeKind.Applied
+            || ne.Kind == WaterLevelNodeKind.Applied;
+        var anyNotApplied = sw.Kind == WaterLevelNodeKind.NotApplied
+            || se.Kind == WaterLevelNodeKind.NotApplied
+            || nw.Kind == WaterLevelNodeKind.NotApplied
+            || ne.Kind == WaterLevelNodeKind.NotApplied;
+
+        if (anyApplied && !anyNotApplied)
+        {
+            InterpolateAppliedCorners(water, depths, centres.Columns, rStart, rEnd, cStart, cEnd, rStart, rEnd, cStart, cEnd, sw, se, nw, ne);
+            return;
+        }
+
+        if (rEnd - rStart <= 1 && cEnd - cStart <= 1)
+        {
+            for (var r = rStart; r <= rEnd; r++)
+            {
+                for (var c = cStart; c <= cEnd; c++)
+                {
+                    var node = GetOrSample(centres, water, depths, depthSource, waterLevel, cache, r, c);
+                    if (node.Kind == WaterLevelNodeKind.Applied)
+                    {
+                        depths[(r * centres.Columns) + c] += node.Height;
+                    }
+                }
+            }
+
+            return;
+        }
+
+        var splitRows = rEnd > rStart;
+        var splitCols = cEnd > cStart;
+        var rm = (rStart + rEnd) / 2;
+        var cm = (cStart + cEnd) / 2;
+        if (splitRows && splitCols)
+        {
+            ApplyBoundarySubQuad(centres, water, depths, depthSource, waterLevel, cache, rStart, rm, cStart, cm, cancellationToken);
+            ApplyBoundarySubQuad(centres, water, depths, depthSource, waterLevel, cache, rStart, rm, cm + 1, cEnd, cancellationToken);
+            ApplyBoundarySubQuad(centres, water, depths, depthSource, waterLevel, cache, rm + 1, rEnd, cStart, cm, cancellationToken);
+            ApplyBoundarySubQuad(centres, water, depths, depthSource, waterLevel, cache, rm + 1, rEnd, cm + 1, cEnd, cancellationToken);
+        }
+        else if (splitRows)
+        {
+            ApplyBoundarySubQuad(centres, water, depths, depthSource, waterLevel, cache, rStart, rm, cStart, cEnd, cancellationToken);
+            ApplyBoundarySubQuad(centres, water, depths, depthSource, waterLevel, cache, rm + 1, rEnd, cStart, cEnd, cancellationToken);
+        }
+        else
+        {
+            ApplyBoundarySubQuad(centres, water, depths, depthSource, waterLevel, cache, rStart, rEnd, cStart, cm, cancellationToken);
+            ApplyBoundarySubQuad(centres, water, depths, depthSource, waterLevel, cache, rStart, rEnd, cm + 1, cEnd, cancellationToken);
+        }
+    }
+
+    private static WaterLevelNode GetOrSample(
+        WaterMaskGrid centres,
+        WaterView water,
+        float[] depths,
+        IChartedDepthSource depthSource,
+        IWaterLevelField waterLevel,
+        Dictionary<(int Row, int Col), WaterLevelNode> cache,
+        int row,
+        int col)
+    {
+        var key = (row, col);
+        if (!cache.TryGetValue(key, out var node))
+        {
+            node = SampleWaterLevelNode(centres, water, depths, depthSource, waterLevel, row, col);
+            cache[key] = node;
+        }
+
+        return node;
+    }
+
+    private static WaterLevelNode SampleWaterLevelNode(
+        WaterMaskGrid centres,
+        WaterView water,
+        float[] depths,
+        IChartedDepthSource depthSource,
+        IWaterLevelField waterLevel,
+        int row,
+        int col)
+    {
+        var idx = (row * centres.Columns) + col;
+        if (!water.IsWater(idx) || float.IsNaN(depths[idx]))
+        {
+            return WaterLevelNode.NoWater;
+        }
+
+        var pos = centres.PositionAt(row, col);
+        var depthDatum = depthSource.Sample(pos)?.VerticalDatum;
+        var resolved = waterLevel.Resolve(pos, depthDatum);
+        if (resolved is { Status: WaterLevelStatus.Applied, Sample: { } sample }
+            && resolved.Datum != DatumAgreement.Different
+            && double.IsFinite(sample.HeightMeters))
+        {
+            return WaterLevelNode.Applied((float)sample.HeightMeters);
+        }
+
+        return WaterLevelNode.NotApplied;
+    }
+
+    private static int[] BuildSampleIndices(int length, int stride)
+    {
+        if (length <= 1)
+        {
+            return [0];
+        }
+
+        var count = ((length - 1) / stride) + 1;
+        var hasTail = ((count - 1) * stride) < length - 1;
+        var indices = new int[hasTail ? count + 1 : count];
+        for (var i = 0; i < count; i++)
+        {
+            indices[i] = i * stride;
+        }
+
+        if (hasTail)
+        {
+            indices[^1] = length - 1;
+        }
+
+        return indices;
+    }
+
+    private static bool HasWater(WaterView water, float[] depths, int columns, int rStart, int rEnd, int cStart, int cEnd)
+    {
+        for (var r = rStart; r <= rEnd; r++)
+        {
+            var rowOffset = r * columns;
+            for (var c = cStart; c <= cEnd; c++)
+            {
+                var idx = rowOffset + c;
+                if (water.IsWater(idx) && !float.IsNaN(depths[idx]))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static void InterpolateAllApplied(
+        WaterView water,
+        float[] depths,
+        int columns,
+        int r0,
+        int r1,
+        int c0,
+        int c1,
+        int rStart,
+        int rEnd,
+        int cStart,
+        int cEnd,
+        float hSW,
+        float hSE,
+        float hNW,
+        float hNE)
+    {
+        var rSpan = r1 - r0;
+        var cSpan = c1 - c0;
+        for (var r = rStart; r <= rEnd; r++)
+        {
+            var v = rSpan > 0 ? (double)(r - r0) / rSpan : 0.0;
+            var oneMinusV = 1.0 - v;
+            var rowOffset = r * columns;
+            for (var c = cStart; c <= cEnd; c++)
+            {
+                var idx = rowOffset + c;
+                if (!water.IsWater(idx) || float.IsNaN(depths[idx]))
+                {
+                    continue;
+                }
+
+                var u = cSpan > 0 ? (double)(c - c0) / cSpan : 0.0;
+                var oneMinusU = 1.0 - u;
+                var height = (oneMinusU * oneMinusV * hSW)
+                    + (u * oneMinusV * hSE)
+                    + (oneMinusU * v * hNW)
+                    + (u * v * hNE);
+                depths[idx] = (float)(depths[idx] + height);
+            }
+        }
+    }
+
+    private static void InterpolateAppliedCorners(
+        WaterView water,
+        float[] depths,
+        int columns,
+        int r0,
+        int r1,
+        int c0,
+        int c1,
+        int rStart,
+        int rEnd,
+        int cStart,
+        int cEnd,
+        WaterLevelNode sw,
+        WaterLevelNode se,
+        WaterLevelNode nw,
+        WaterLevelNode ne)
+    {
+        var meanHeight = 0.0;
+        var appliedCount = 0;
+        if (sw.Kind == WaterLevelNodeKind.Applied)
+        {
+            meanHeight += sw.Height;
+            appliedCount++;
+        }
+
+        if (se.Kind == WaterLevelNodeKind.Applied)
+        {
+            meanHeight += se.Height;
+            appliedCount++;
+        }
+
+        if (nw.Kind == WaterLevelNodeKind.Applied)
+        {
+            meanHeight += nw.Height;
+            appliedCount++;
+        }
+
+        if (ne.Kind == WaterLevelNodeKind.Applied)
+        {
+            meanHeight += ne.Height;
+            appliedCount++;
+        }
+
+        meanHeight /= appliedCount;
+
+        var rSpan = r1 - r0;
+        var cSpan = c1 - c0;
+        for (var r = rStart; r <= rEnd; r++)
+        {
+            var v = rSpan > 0 ? (double)(r - r0) / rSpan : 0.0;
+            var oneMinusV = 1.0 - v;
+            var rowOffset = r * columns;
+            for (var c = cStart; c <= cEnd; c++)
+            {
+                var idx = rowOffset + c;
+                if (!water.IsWater(idx) || float.IsNaN(depths[idx]))
+                {
+                    continue;
+                }
+
+                var u = cSpan > 0 ? (double)(c - c0) / cSpan : 0.0;
+                var oneMinusU = 1.0 - u;
+                var sumWeight = 0.0;
+                var sumHeight = 0.0;
+                if (sw.Kind == WaterLevelNodeKind.Applied)
+                {
+                    var w = oneMinusU * oneMinusV;
+                    sumWeight += w;
+                    sumHeight += w * sw.Height;
+                }
+
+                if (se.Kind == WaterLevelNodeKind.Applied)
+                {
+                    var w = u * oneMinusV;
+                    sumWeight += w;
+                    sumHeight += w * se.Height;
+                }
+
+                if (nw.Kind == WaterLevelNodeKind.Applied)
+                {
+                    var w = oneMinusU * v;
+                    sumWeight += w;
+                    sumHeight += w * nw.Height;
+                }
+
+                if (ne.Kind == WaterLevelNodeKind.Applied)
+                {
+                    var w = u * v;
+                    sumWeight += w;
+                    sumHeight += w * ne.Height;
+                }
+
+                var height = sumWeight > 1e-12 ? sumHeight / sumWeight : meanHeight;
+                depths[idx] = (float)(depths[idx] + height);
+            }
+        }
+    }
+
+    private enum WaterLevelNodeKind : byte
+    {
+        NoWater = 0,
+        NotApplied = 1,
+        Applied = 2,
+    }
+
+    private readonly record struct WaterLevelNode(WaterLevelNodeKind Kind, float Height)
+    {
+        public static WaterLevelNode NoWater => new(WaterLevelNodeKind.NoWater, 0f);
+
+        public static WaterLevelNode NotApplied => new(WaterLevelNodeKind.NotApplied, 0f);
+
+        public static WaterLevelNode Applied(float height) => new(WaterLevelNodeKind.Applied, height);
+    }
+
+    private readonly ref struct WaterView
+    {
+        private readonly ReadOnlySpan<WaterMaskClass> _classes;
+        private readonly ReadOnlySpan<byte> _bytes;
+
+        public WaterView(ReadOnlySpan<WaterMaskClass> classes) => _classes = classes;
+
+        public WaterView(ReadOnlySpan<byte> bytes) => _bytes = bytes;
+
+        public bool IsWater(int index) => _bytes.IsEmpty
+            ? _classes[index] == WaterMaskClass.Water
+            : (WaterMaskClass)_bytes[index] == WaterMaskClass.Water;
     }
 
     private static void ValidateRequest(RouteCheckSources sources, NavigabilityGridRequest request)

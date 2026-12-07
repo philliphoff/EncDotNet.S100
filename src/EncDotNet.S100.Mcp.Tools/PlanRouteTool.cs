@@ -24,8 +24,9 @@ namespace EncDotNet.S100.Mcp.Tools;
 /// <param name="Avoid">Regulated areas and warnings to steer around: <c>warnings</c>, <c>caution_areas</c>, <c>restricted_areas</c>, <c>anchorages</c>, <c>protected_areas</c>. Defaults to <c>["warnings"]</c>.</param>
 /// <param name="Check">Whether to check the planned route and summarise the check.</param>
 /// <param name="RouteName">In SoundCharts, create a route of this name from the plan.</param>
-/// <param name="Departure">The departure time regulated areas, S-124 warnings and the check judge at, and the ETAs count from.</param>
+/// <param name="Departure">The departure time regulated areas, S-124 warnings, optional water-level planning and the check judge at, and the ETAs count from.</param>
 /// <param name="Limits">The planner's distances, grid and area-kind settings.</param>
+/// <param name="UseWaterLevel">Whether to apply loaded water-level data (S-104 or tide predictions) to charted depths when planning.</param>
 public sealed record PlanRouteRequest(
     [property: Description("The departure, {\"latitude\":…,\"longitude\":…}. Moved to navigable water when it isn't (the result says how far).")] GeoPoint From,
     [property: Description("The arrival, {\"latitude\":…,\"longitude\":…}.")] GeoPoint To,
@@ -36,8 +37,9 @@ public sealed record PlanRouteRequest(
     [property: Description("Regulated areas and warnings to detour around when a navigable way exists: \"warnings\" (active S-124 navigational warnings), \"caution_areas\", \"restricted_areas\", \"anchorages\" and \"protected_areas\" (S-122). Default: [\"warnings\"] (pass [] to turn warning avoidance off). In-force S-101 entry-prohibited areas, areas to be avoided and traffic separation zones are always blocked away from the stops unless turned off in limits.areaKindsOff.")] IReadOnlyList<string>? Avoid = null,
     [property: Description("Check the planned route with check_route (same vessel, departure and areaKindsOff) and return a short summary: the verdict, counts by group, the must-review findings away from the stops and the worst findings. Default true. Run check_route on 'polyline' for the full report.")] bool Check = true,
     [property: Description("SoundCharts only: create a route of this name from the plan, make it active, and return its routeId. Without it, 'waypoints' are in the shape append_waypoint takes.")] string? RouteName = null,
-    [property: Description("ISO 8601 departure: regulated areas' date ranges and seasons, active S-124 warnings and the check's ETAs are judged from it. Default now.")] DateTimeOffset? Departure = null,
-    [property: Description("The planner's distances, grid and area-kind settings.")] PlanRouteLimits? Limits = null);
+    [property: Description("ISO 8601 departure: regulated areas' date ranges and seasons, active S-124 warnings, optional water-level planning and the check's ETAs are judged from it. Default now.")] DateTimeOffset? Departure = null,
+    [property: Description("The planner's distances, grid and area-kind settings.")] PlanRouteLimits? Limits = null,
+    [property: Description("Apply loaded water-level data (S-104 or tide predictions) to charted depths when planning. With vessel.speedKnots, uses the lowest water level over the estimated passage window from departure; without a speed, uses the water level at departure. Dangers and structures remain at static chart datum. Default false (plan on static charted depths).")] bool UseWaterLevel = false);
 
 /// <summary>The planner's distances, grid and area-kind settings in a <see cref="PlanRouteRequest"/>.</summary>
 /// <param name="BerthRadiusMeters">Within this of a stop, water down to draft + squat is allowed and blocked regulated areas are downgraded to a penalty.</param>
@@ -63,7 +65,7 @@ public sealed record PlanRouteStop(
     [property: Description("Why it moved: land, uncharted, shoal, hazard, no_depth or too_close; null when it didn't.")] string? Reason = null,
     [property: Description("How far it moved, in metres.")] double? MovedMeters = null,
     [property: Description("The bearing it moved on, degrees true.")] double? BearingDegrees = null,
-    [property: Description("The least charted depth round the position used, in metres.")] double? DepthMeters = null);
+    [property: Description("The least depth round the position used, in metres (water-level-adjusted when waterLevel is present).")] double? DepthMeters = null);
 
 /// <summary>A leg of a <see cref="PlanRouteResult"/>.</summary>
 public sealed record PlanRouteLegResult(
@@ -73,7 +75,7 @@ public sealed record PlanRouteLegResult(
     [property: Description("Its running time in minutes at vessel.speedKnots, with no current; null without a speed.")] double? RunningMinutes,
     [property: Description("Index of its first waypoint in 'waypoints'.")] int FirstWaypoint,
     [property: Description("Index of its last waypoint in 'waypoints'.")] int LastWaypoint,
-    [property: Description("The least charted depth along it away from the stops, in metres.")] double? LeastDepthMeters,
+    [property: Description("The least depth along it away from the stops, in metres (water-level-adjusted when waterLevel is present).")] double? LeastDepthMeters,
     [property: Description("The least room along it away from the stops, in metres.")] double? LeastClearanceMeters,
     [property: Description("The grid cell size it was planned on, in metres.")] double CellMeters);
 
@@ -102,18 +104,26 @@ public sealed record PlanRouteCheck(
     [property: Description("Up to 5 findings, worst first (must_review away from the stops first).")] IReadOnlyList<PlanRouteFinding> Worst,
     [property: Description("Checks that didn't fully run, as name: reason.")] IReadOnlyList<string> Partial);
 
+/// <summary>The water-level field applied when planning a route with <see cref="PlanRouteRequest.UseWaterLevel"/>.</summary>
+public sealed record PlanRouteWaterLevel(
+    [property: Description("\"at_time\" (snapshot at departure, when no vessel speed is set) or \"lowest_over_period\" (minimum over the estimated passage window, S-98 Appendix D-2.5).")] string Basis,
+    [property: Description("Start of the water-level window (UTC), or the snapshot instant.")] DateTimeOffset From,
+    [property: Description("End of the water-level window (UTC), or the snapshot instant again.")] DateTimeOffset To,
+    [property: Description("S-104 datasets and/or tide prediction sources available to the water-level field.")] IReadOnlyList<CheckRouteWaterLevelSource> Sources);
+
 /// <summary>A <c>plan_route</c> result.</summary>
 public sealed record PlanRouteResult(
     [property: Description("The route's length in nautical miles.")] double DistanceNm,
-    [property: Description("The least charted depth the route keeps to away from the stops, in metres.")] double MinimumDepthMeters,
-    [property: Description("The least charted depth allowed near the stops, in metres.")] double BerthDepthMeters,
+    [property: Description("The least depth the route keeps to away from the stops, in metres.")] double MinimumDepthMeters,
+    [property: Description("The least depth allowed near the stops, in metres.")] double BerthDepthMeters,
     [property: Description("The stops, and where the route uses them.")] IReadOnlyList<PlanRouteStop> Stops,
     [property: Description("The legs between consecutive stops.")] IReadOnlyList<PlanRouteLegResult> Legs,
     [property: Description("The route's waypoints in order, in the shape append_waypoint takes.")] IReadOnlyList<PlanRouteWaypoint> Waypoints,
     [property: Description("The route as check_route's polyline argument: JSON text {\"vertices\":[[lat,lon],...]}.")] string Polyline,
     [property: Description("The check's summary; null with check: false.")] PlanRouteCheck? Check,
     [property: Description("With routeName, the id of the route created in SoundCharts.")] string? RouteId,
-    [property: Description("What the plan is and isn't.")] string Caveat);
+    [property: Description("What the plan is and isn't.")] string Caveat,
+    [property: Description("The water-level field applied during planning when useWaterLevel is true and water-level data is loaded; null otherwise.")] PlanRouteWaterLevel? WaterLevel = null);
 
 /// <summary>No route could be planned.</summary>
 [Description("Raised when plan_route can't plan: a stop has no navigable water near it (stop_not_navigable), or no way through navigable water joins two stops (no_navigable_way).")]
@@ -144,9 +154,19 @@ public sealed class PlanRouteTool
     /// <summary>The tool's name.</summary>
     public const string Name = "plan_route";
 
+    // Conservative coastal detour factor and upper cap when estimating passage
+    // duration for WaterLevelPeriodMinimum before the route has been planned.
+    private const double CoastalDurationFactor = 1.3;
+    private const double MaxEstimatedPassageHours = 168.0;
+
     private const string Caveat =
         "A suggestion from the charted depths (S-102, else the finest S-101/S-57 cell) with no water level applied, kept to water at least " +
         "minimumDepthMeters deep away from the stops. Check it, look at it on the chart, and plan it yourself before using it. Not for navigation.";
+
+    private const string WaterLevelCaveat =
+        "A suggestion from the charted depths (S-102, else the finest S-101/S-57 cell) adjusted by the applied water level " +
+        "(charted dangers and structures remain at static chart datum; cells without water-level coverage or with a mismatched vertical datum stay at chart datum), " +
+        "kept to water at least minimumDepthMeters deep away from the stops. Check it, look at it on the chart, and plan it yourself before using it. Not for navigation.";
 
     private static readonly ConditionalWeakTable<S101Dataset, ChartRoutingFeatures> RoutingFeatures = new();
 
@@ -198,9 +218,17 @@ public sealed class PlanRouteTool
 
         var datasets = _catalog.Datasets;
         var sources = _sources.Get(datasets);
+        var at = request.Departure ?? _time.GetUtcNow();
+        DateTimeOffset? resolvedDeparture = request.Departure;
+        IWaterLevelField? waterLevelField = null;
+        if (request.UseWaterLevel && sources.WaterLevel is { } waterLevelSource)
+        {
+            resolvedDeparture = at;
+            waterLevelField = BuildWaterLevelField(waterLevelSource, positions, vessel.SpeedKnots, at);
+        }
+
         var (areas, lines, directedLanes) = ChartWater(datasets, request.Prefer ?? [], positions);
         var limits = request.Limits ?? new PlanRouteLimits();
-        var at = request.Departure ?? _time.GetUtcNow();
         var avoid = request.Avoid is null ? RoutePlanAvoidance.Warnings : ParseAvoid(request.Avoid);
         var areaKindsOff = limits.AreaKindsOff is { } off
             ? off.Select(name => RouteAreaKinds.Parse(name)!.Value).ToList()
@@ -221,6 +249,7 @@ public sealed class PlanRouteTool
             Avoid = avoid,
             AreaKindsOff = areaKindsOff,
             RepairFindings = true,
+            WaterLevel = waterLevelField,
         };
 
         var planned = await Task.Run(() => RoutePlanner.Plan(sources, planRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
@@ -238,7 +267,7 @@ public sealed class PlanRouteTool
             var report = await _check.InvokeAsync(
                 new CheckRouteRequest(
                     Polyline: new GeoPolyline([.. plan.Waypoints.Select(p => new GeoPoint(p.Latitude, p.Longitude))]),
-                    Departure: request.Departure,
+                    Departure: resolvedDeparture,
                     Vessel: vessel,
                     Limits: limits.AreaKindsOff is { Count: > 0 } ? new RouteCheckLimits(AreaKindsOff: limits.AreaKindsOff) : null),
                 cancellationToken).ConfigureAwait(false);
@@ -259,6 +288,13 @@ public sealed class PlanRouteTool
             }
         }
 
+        var waterLevelSummary = waterLevelField is null ? null : DescribeWaterLevel(waterLevelField);
+        var caveat = waterLevelField is null
+            ? Caveat
+            : waterLevelField.Basis.Sources.Any(s => s.IsPredicted)
+                ? $"{WaterLevelCaveat} {CheckRouteResult.PredictionCaveat}"
+                : WaterLevelCaveat;
+
         return ToolResult<PlanRouteResult>.Ok(new PlanRouteResult(
             Nm(plan.DistanceMeters),
             Math.Round(minimum, 2),
@@ -269,7 +305,56 @@ public sealed class PlanRouteTool
             polyline,
             check,
             routeId,
-            Caveat));
+            caveat,
+            waterLevelSummary));
+    }
+
+    private static IWaterLevelField BuildWaterLevelField(
+        IWaterLevelSource waterLevelSource,
+        IReadOnlyList<GeoPosition> positions,
+        double? speedKnots,
+        DateTimeOffset departure)
+    {
+        if (speedKnots is { } knots and > 0)
+        {
+            var straightMeters = 0.0;
+            for (var i = 1; i < positions.Count; i++)
+            {
+                straightMeters += PassageGeodesy.RhumbDistanceMeters(positions[i - 1], positions[i]);
+            }
+
+            var estimatedHours = (straightMeters * CoastalDurationFactor) / PassageGeodesy.MetersPerNauticalMile / knots;
+            var estimatedDuration = TimeSpan.FromHours(Math.Clamp(estimatedHours, 0, MaxEstimatedPassageHours));
+            return new WaterLevelPeriodMinimum(
+                waterLevelSource,
+                departure.UtcDateTime,
+                (departure + estimatedDuration).UtcDateTime);
+        }
+
+        return new WaterLevelSnapshot(waterLevelSource, departure.UtcDateTime);
+    }
+
+    private static PlanRouteWaterLevel DescribeWaterLevel(IWaterLevelField field)
+    {
+        var basis = field.Basis;
+        var kind = basis.Kind == WaterLevelBasisKind.LowestOverPeriod ? "lowest_over_period" : "at_time";
+        var sources = basis.Sources.Select(w => new CheckRouteWaterLevelSource(
+            w.DatasetId,
+            w.Kind switch
+            {
+                WaterLevelSourceKind.Grid => "grid",
+                WaterLevelSourceKind.Prediction => "prediction",
+                _ => "station",
+            },
+            w.StationId,
+            w.StationName,
+            w.ReferenceStationId,
+            w.IsPredicted ? CheckRouteResult.PredictionCaveat : null)).ToList();
+        return new PlanRouteWaterLevel(
+            kind,
+            new DateTimeOffset(basis.Start, TimeSpan.Zero),
+            new DateTimeOffset(basis.End, TimeSpan.Zero),
+            sources);
     }
 
     private ToolError? Validate(PlanRouteRequest request)

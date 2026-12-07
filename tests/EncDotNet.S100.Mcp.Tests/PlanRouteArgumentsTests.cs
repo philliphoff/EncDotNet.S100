@@ -43,6 +43,23 @@ public class PlanRouteArgumentsTests
         Assert.Equal(2, request.Vessel!.DraftMeters);
         Assert.Equal("[day 1]", request.RouteName);
         Assert.True(request.Check);
+        Assert.False(request.UseWaterLevel);
+    }
+
+    [Fact]
+    public void UseWaterLevel_binds_and_appears_in_input_schema()
+    {
+        var request = S100McpServerToolFactory.ReadPlanRouteRequest(new Dictionary<string, object?>
+        {
+            ["from"] = JsonSerializer.SerializeToElement(new[] { 48.5, -122.6 }),
+            ["to"] = JsonSerializer.SerializeToElement(new[] { 48.54, -123.01 }),
+            ["vessel"] = JsonSerializer.SerializeToElement(new { draftMeters = 1.5 }),
+            ["useWaterLevel"] = JsonSerializer.SerializeToElement(true),
+        });
+
+        Assert.True(request.UseWaterLevel);
+        var schema = S100McpServerToolFactory.PlanRouteInputSchema;
+        Assert.True(schema.GetProperty("properties").TryGetProperty("useWaterLevel", out _));
     }
 
     [Fact]

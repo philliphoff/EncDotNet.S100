@@ -636,13 +636,21 @@ minimum depth), hazard (a charted danger, a structure in it, or—when
 `SafetyHeightMeters` is set—an overhead feature whose charted vertical
 clearance is at or below it), land, uncharted, or water
 with no depth. A cell's depth is the least at its centre and corners, with
-the finest chart cell winning where cells overlap. The grid gives each
-navigable cell's clearance to the nearest cell that isn't, its connected
+the finest chart cell winning where cells overlap. Passing an optional
+`IWaterLevelField` on `NavigabilityGridRequest.WaterLevel` adjusts charted
+depths by the water-level height (sampled on a coarse sub-grid with vertical
+datum validation matching `ClearanceCheck`, then bilinearly interpolated)
+before classifying navigable vs shoal cells: positive tides can open a shoal
+bar and negative tides can close marginal water, while missing coverage,
+`NoData` or a vertical datum mismatch falls back conservatively to static
+charted depth (0 m). Charted dangers and structures always remain judged
+conservatively at static chart datum (matching `ChartCheck`). The grid gives
+each navigable cell's clearance to the nearest cell that isn't, its connected
 area, and whether two positions are joined by water.
 
 `NavigableSnap.Snap` answers "is this spot navigable, and if not, where is
-the nearest that is?" for a minimum depth, clearance and optional safety
-height. It builds a grid
+the nearest that is?" for a minimum depth, clearance, optional safety height
+and optional `NavigableSnapRequest.WaterLevel`. It builds a grid
 round the point, or uses one you pass, and returns why the point fails
 (`land`, `uncharted`, `shoal`, `hazard`, `no_depth` or `too_close`) and the
 nearest qualifying cell's centre, depth, clearance, distance and bearing.
@@ -673,6 +681,10 @@ consecutive legs share tiles, and finer when a narrow channel closes). Within
 and blocked regulated areas are downgraded to a high penalty so a stop stays
 reachable. Set `SafetyHeightMeters` (air draft plus required air gap) to block
 overhead bridge spans whose charted vertical clearance is at or below it.
+Setting `RoutePlanRequest.WaterLevel` forwards an `IWaterLevelField` (such as
+`WaterLevelSnapshot` or `WaterLevelPeriodMinimum`) to stop snapping and every
+navigability grid while keeping charted dangers and structures at static chart
+datum.
 
 When `sources.Areas` is present, in-force S-101 entry-prohibited areas
 (`restriction` 7), areas to be avoided (`restriction` 14) and traffic
@@ -705,9 +717,11 @@ timing checks.
 `RouteCheckSources` keeps a thread-safe, LRU-bounded (64 MB) cache of
 depth-independent water-mask and charted-depth tiles (and per-depth and
 safety-height hazard overlays) shared across `NavigableSnap` and `RoutePlanner`
-calls on the same sources bundle, so repeated plans, overlapping legs, and
-depth or safety-height changes reuse rasterized tiles; `RoutePlanner.Plan` also
-builds each stop's 5 m approach once and reuses it across adjacent legs.
+calls on the same sources bundle, so repeated plans, overlapping legs, depth
+or safety-height changes and different water-level snapshots reuse rasterized
+base tiles (water level is applied as a post-assembly overlay);
+`RoutePlanner.Plan` also builds each stop's 5 m approach once and reuses it
+across adjacent legs.
 
 ```csharp
 var result = RoutePlanner.Plan(sources, new RoutePlanRequest(
@@ -717,6 +731,7 @@ var result = RoutePlanner.Plan(sources, new RoutePlanRequest(
     BerthDepthMeters = 1.1,
     At = DateTimeOffset.UtcNow,
     Avoid = RoutePlanAvoidance.Warnings | RoutePlanAvoidance.CautionAreas,
+    WaterLevel = sources.WaterLevel is { } wl ? new WaterLevelSnapshot(wl, DateTime.UtcNow) : null,
 });
 if (result.Plan is { } plan)
 {

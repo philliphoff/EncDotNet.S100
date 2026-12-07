@@ -128,9 +128,10 @@ public static class McpJson
 [JsonSerializable(typeof(SurfaceCurrentSample))]
 [JsonSerializable(typeof(SurfaceCurrentStationSample))]
 [JsonSerializable(typeof(CoverageFieldsSample))]
-// plan_route (#1560).
+// plan_route (#1560, #1970).
 [JsonSerializable(typeof(PlanRouteRequest))]
 [JsonSerializable(typeof(PlanRouteResult))]
+[JsonSerializable(typeof(PlanRouteWaterLevel))]
 // Errors, written by their concrete type.
 [JsonSerializable(typeof(InvalidArgument))]
 [JsonSerializable(typeof(DatasetNotFound))]
