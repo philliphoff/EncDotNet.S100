@@ -117,6 +117,98 @@ public sealed class NavigabilityTileCacheTests
     }
 
     [Fact]
+    public void Different_safety_heights_reuse_base_tiles_without_cross_contaminating_bridge_hazards()
+    {
+        var mask = new CountingWaterMask(_ => WaterMaskClass.Water);
+        var depth = new CountingDepthSource((_, _) => 20f);
+        var cell = new TestChartCell("101BR", new CellRank(12000));
+        var span = new RouteChartFeature(RouteChartFeatureKind.Alerted, cell, "b1", "SpanFixed", [], [])
+        {
+            Points = [new GeoPosition(0.005, 0.005)],
+            VerticalClearanceMeters = 15.0,
+            Alerts = [new RouteChartAlert(RouteFindingAlert.NavHazard)],
+        };
+        var charts = new CountingChartSource([cell], [span]);
+        var sources = new RouteCheckSources { WaterMask = mask, Depth = depth, Charts = charts };
+        var box = new BoundingBox(0.0, 0.0, 0.01, 0.01);
+
+        var unset = NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(box, 20, MinimumDepthMeters: 2, SafetyHeightMeters: null), TestContext.Current.CancellationToken);
+        var maskAfterFirst = mask.GridCalls;
+        var depthAfterFirst = depth.GridCalls;
+        Assert.True(maskAfterFirst > 0);
+        Assert.True(depthAfterFirst > 0);
+        Assert.Null(charts.LastQuery?.SafetyHeightMeters);
+        var spanCell = unset.CellAt(new GeoPosition(0.005, 0.005))!.Value;
+        Assert.Equal(NavigabilityCellClass.Navigable, unset.ClassAt(spanCell.Row, spanCell.Column));
+        Assert.Empty(unset.HazardDatasets);
+
+        var low = NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(box, 20, MinimumDepthMeters: 2, SafetyHeightMeters: 10), TestContext.Current.CancellationToken);
+        Assert.Equal(maskAfterFirst, mask.GridCalls);
+        Assert.Equal(depthAfterFirst, depth.GridCalls);
+        Assert.Equal(10, charts.LastQuery?.SafetyHeightMeters);
+        Assert.Equal(NavigabilityCellClass.Navigable, low.ClassAt(spanCell.Row, spanCell.Column));
+        Assert.Empty(low.HazardDatasets);
+
+        var tall = NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(box, 20, MinimumDepthMeters: 2, SafetyHeightMeters: 25), TestContext.Current.CancellationToken);
+        Assert.Equal(maskAfterFirst, mask.GridCalls);
+        Assert.Equal(depthAfterFirst, depth.GridCalls);
+        Assert.Equal(25, charts.LastQuery?.SafetyHeightMeters);
+        Assert.Equal(NavigabilityCellClass.Hazard, tall.ClassAt(spanCell.Row, spanCell.Column));
+        Assert.Equal(["101BR"], tall.HazardDatasets);
+
+        // Repeating previous safety heights hits both base and hazard caches without cross-contamination.
+        var chartsBeforeRepeats = charts.CorridorCalls;
+        var repeatUnset = NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(box, 20, MinimumDepthMeters: 2, SafetyHeightMeters: null), TestContext.Current.CancellationToken);
+        var repeatTall = NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(box, 20, MinimumDepthMeters: 2, SafetyHeightMeters: 25), TestContext.Current.CancellationToken);
+        Assert.Equal(maskAfterFirst, mask.GridCalls);
+        Assert.Equal(depthAfterFirst, depth.GridCalls);
+        Assert.Equal(chartsBeforeRepeats, charts.CorridorCalls);
+        Assert.Equal(NavigabilityCellClass.Navigable, repeatUnset.ClassAt(spanCell.Row, spanCell.Column));
+        Assert.Equal(NavigabilityCellClass.Hazard, repeatTall.ClassAt(spanCell.Row, spanCell.Column));
+
+        // Same holds across RoutePlanner.Plan calls on one RouteCheckSources instance.
+        var planMask = new CountingWaterMask(_ => WaterMaskClass.Water);
+        var planDepth = new CountingDepthSource((_, _) => 10f);
+        var bridgeSpan = new RouteChartFeature(
+            RouteChartFeatureKind.Alerted,
+            cell,
+            "b2",
+            "SpanFixed",
+            [],
+            [[new GeoPosition(0.004, 0.01), new GeoPosition(0.025, 0.01)]])
+        {
+            VerticalClearanceMeters = 15.0,
+            Alerts = [new RouteChartAlert(RouteFindingAlert.NavHazard)],
+        };
+        var planCharts = new CountingChartSource([cell], [bridgeSpan]);
+        var planSources = new RouteCheckSources { WaterMask = planMask, Depth = planDepth, Charts = planCharts };
+        GeoPosition[] stops = [new(0.012, 0.004), new(0.012, 0.016)];
+
+        var planUnset = RoutePlanner.Plan(planSources, new RoutePlanRequest(stops, 2) { CellMeters = 20 }, TestContext.Current.CancellationToken).Plan!;
+        var planMaskAfter1 = planMask.GridCalls;
+        var planDepthAfter1 = planDepth.GridCalls;
+        Assert.Equal(2, planUnset.Waypoints.Count);
+
+        var planLow = RoutePlanner.Plan(planSources, new RoutePlanRequest(stops, 2) { CellMeters = 20, SafetyHeightMeters = 10 }, TestContext.Current.CancellationToken).Plan!;
+        Assert.Equal(planMaskAfter1, planMask.GridCalls);
+        Assert.Equal(planDepthAfter1, planDepth.GridCalls);
+        Assert.Equal(2, planLow.Waypoints.Count);
+
+        var planTall = RoutePlanner.Plan(planSources, new RoutePlanRequest(stops, 2) { CellMeters = 20, SafetyHeightMeters = 25 }, TestContext.Current.CancellationToken).Plan!;
+        Assert.Equal(planMaskAfter1, planMask.GridCalls);
+        Assert.Equal(planDepthAfter1, planDepth.GridCalls);
+        Assert.InRange(planTall.Waypoints.Count, 3, 5);
+        Assert.All(planTall.Waypoints.Skip(1).SkipLast(1), w => Assert.True(w.Latitude < 0.004));
+
+        var planChartsBeforeRepeat = planCharts.CorridorCalls;
+        var planTallRepeat = RoutePlanner.Plan(planSources, new RoutePlanRequest(stops, 2) { CellMeters = 20, SafetyHeightMeters = 25 }, TestContext.Current.CancellationToken).Plan!;
+        Assert.Equal(planMaskAfter1, planMask.GridCalls);
+        Assert.Equal(planDepthAfter1, planDepth.GridCalls);
+        Assert.Equal(planChartsBeforeRepeat, planCharts.CorridorCalls);
+        Assert.Equal(planTall.Waypoints, planTallRepeat.Waypoints);
+    }
+
+    [Fact]
     public void Multi_stop_itinerary_builds_intermediate_stop_approach_once_and_shares_tiles_between_legs()
     {
         // Two diagonal ~7.8 km legs (0.05° × 0.05° each): each leg's single fine
@@ -489,13 +581,17 @@ public sealed class NavigabilityTileCacheTests
     private sealed class CountingChartSource(IReadOnlyList<RouteChartCell> cells, IReadOnlyList<RouteChartFeature> features) : IRouteChartSource
     {
         private int _corridorCalls;
+        private RouteChartQuery? _lastQuery;
 
         public int CorridorCalls => Volatile.Read(ref _corridorCalls);
+
+        public RouteChartQuery? LastQuery => Volatile.Read(ref _lastQuery);
 
         public IReadOnlyList<RouteChartCell> CellsNear(BoundingBox extent) => cells;
 
         public IReadOnlyList<RouteChartFeature> FeaturesInCorridor(IReadOnlyList<GeoPosition> corridor, BoundingBox extent, RouteChartQuery query)
         {
+            Volatile.Write(ref _lastQuery, query);
             Interlocked.Increment(ref _corridorCalls);
             return features;
         }

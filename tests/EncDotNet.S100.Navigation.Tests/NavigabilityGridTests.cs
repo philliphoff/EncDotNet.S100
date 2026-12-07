@@ -151,6 +151,86 @@ public sealed class NavigabilityGridTests
     }
 
     [Fact]
+    public void Overhead_spans_at_or_below_safety_height_mark_their_cells_as_hazard()
+    {
+        var cell = new FakeCell("101AA", new CellRank(12000));
+        RouteChartFeature Span(string id, double lat, double lon, double? clearance) =>
+            new(RouteChartFeatureKind.Alerted, cell, id, "SpanFixed", [], [])
+            {
+                Points = [new GeoPosition(lat, lon)],
+                VerticalClearanceMeters = clearance,
+                Alerts = [new RouteChartAlert(RouteFindingAlert.NavHazard)],
+            };
+        var charts = new CountingCharts(new FakeCharts(
+            [cell],
+            [
+                Span("low", 0.002, 0.002, 15),
+                Span("equal", 0.004, 0.004, 20),
+                Span("high", 0.006, 0.006, 25),
+                Span("unknown", 0.008, 0.008, null),
+            ]));
+        var sources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(_ => WaterMaskClass.Water),
+            Depth = new FakeDepth((_, _) => FakeDepth.DepthArea(20)),
+            Charts = charts,
+        };
+
+        var withHeight = NavigabilityGrid.Build(
+            sources,
+            new NavigabilityGridRequest(Box, 100, 5, SafetyHeightMeters: 20),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(20, charts.LastQuery?.SafetyHeightMeters);
+        Assert.Equal(NavigabilityCellClass.Hazard, Class(withHeight, 0.002, 0.002));
+        Assert.Equal(NavigabilityCellClass.Hazard, Class(withHeight, 0.004, 0.004));
+        Assert.Equal(NavigabilityCellClass.Navigable, Class(withHeight, 0.006, 0.006));
+        Assert.Equal(NavigabilityCellClass.Navigable, Class(withHeight, 0.008, 0.008));
+
+        var withoutHeight = NavigabilityGrid.Build(
+            sources,
+            new NavigabilityGridRequest(Box, 100, 5),
+            TestContext.Current.CancellationToken);
+
+        Assert.Null(charts.LastQuery?.SafetyHeightMeters);
+        Assert.Equal(NavigabilityCellClass.Navigable, Class(withoutHeight, 0.002, 0.002));
+        Assert.Equal(NavigabilityCellClass.Navigable, Class(withoutHeight, 0.004, 0.004));
+        Assert.Equal(NavigabilityCellClass.Navigable, Class(withoutHeight, 0.006, 0.006));
+        Assert.Equal(NavigabilityCellClass.Navigable, Class(withoutHeight, 0.008, 0.008));
+    }
+
+    [Fact]
+    public void A_low_span_in_a_coarser_cell_does_not_count_where_a_finer_cell_charts()
+    {
+        var fine = new FakeCell("101FINE", new CellRank(12000));
+        var coarse = new FakeCell("101COARSE", new CellRank(90000));
+        var lowSpan = new RouteChartFeature(RouteChartFeatureKind.Alerted, coarse, "9", "SpanFixed", [], [])
+        {
+            Points = [new GeoPosition(0.005, 0.005)],
+            VerticalClearanceMeters = 10,
+            Alerts = [new RouteChartAlert(RouteFindingAlert.NavHazard)],
+        };
+
+        var grid = NavigabilityGrid.Build(
+            new RouteCheckSources { WaterMask = new FakeMask(_ => WaterMaskClass.Water), Depth = new FakeDepth((_, _) => FakeDepth.DepthArea(20)), Charts = new FakeCharts([fine, coarse], [lowSpan]) },
+            new NavigabilityGridRequest(Box, 100, 5, SafetyHeightMeters: 20),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(NavigabilityCellClass.Navigable, Class(grid, 0.005, 0.005));
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(-5.0)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void Non_positive_or_non_finite_safety_height_is_refused(double safetyHeight) =>
+        Assert.Throws<ArgumentException>(() => NavigabilityGrid.Build(
+            RouteCheckSources.Empty,
+            new NavigabilityGridRequest(Box, 100, 5, SafetyHeightMeters: safetyHeight),
+            TestContext.Current.CancellationToken));
+
+    [Fact]
     public void The_cell_cap_rejects_big_grids_and_suggests_a_size_that_fits()
     {
         var request = new NavigabilityGridRequest(new BoundingBox(48, -124, 49, -122), 10, 2);

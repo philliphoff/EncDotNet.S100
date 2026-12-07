@@ -5,10 +5,10 @@ namespace EncDotNet.S100.Navigation;
 
 /// <summary>
 /// Thread-safe, LRU-bounded cache of fixed-size geographic base tiles
-/// (water mask + least charted depth, depth-independent) and per-depth hazard
-/// overlays, attached to one <see cref="RouteCheckSources"/> instance so
-/// <see cref="NavigableSnap"/> and <see cref="RoutePlanner"/> share rasterized
-/// tiles across snaps, approaches, legs and repeated plans.
+/// (water mask + least charted depth, depth-independent) and per-depth /
+/// safety-height hazard overlays, attached to one <see cref="RouteCheckSources"/>
+/// instance so <see cref="NavigableSnap"/> and <see cref="RoutePlanner"/> share
+/// rasterized tiles across snaps, approaches, legs and repeated plans.
 /// </summary>
 internal sealed class NavigabilityTileCache
 {
@@ -66,6 +66,9 @@ internal sealed class NavigabilityTileCache
 
     internal static long DoubleBits(double value) =>
         BitConverter.DoubleToInt64Bits(value == 0 ? 0.0 : value);
+
+    internal static long NullableDoubleBits(double? value) =>
+        value is { } v ? DoubleBits(v) : BitConverter.DoubleToInt64Bits(double.NaN);
 
     internal static long FloorDiv(long value, int divisor) =>
         value >= 0 ? value / divisor : -((-value + divisor - 1) / divisor);
@@ -162,7 +165,7 @@ internal sealed class NavigabilityTileCache
 
     internal readonly record struct TileKey(long CellMetersBits, int LatBand, long TileRow, long TileCol);
 
-    internal readonly record struct HazardTileKey(TileKey Tile, long MinimumDepthBits, long HazardDepthBits);
+    internal readonly record struct HazardTileKey(TileKey Tile, long MinimumDepthBits, long HazardDepthBits, long SafetyHeightBits);
 
     internal readonly record struct HazardDatasetEntry(string DatasetId, ushort[] Cells);
 

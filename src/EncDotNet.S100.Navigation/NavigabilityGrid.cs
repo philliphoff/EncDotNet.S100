@@ -21,9 +21,11 @@ public enum NavigabilityCellClass : byte
 
     /// <summary>
     /// Charted water with a danger (wreck, obstruction or rock) in the cell at
-    /// or shallower than the hazard depth, or a structure standing in it: one
-    /// that raises the SafetyContour alert (a breakwater, pier, pontoon or
-    /// hulk), or a pile, platform or other structure the hazards check flags.
+    /// or shallower than the hazard depth, a structure standing in it (one
+    /// that raises the SafetyContour alert such as a breakwater, pier, pontoon
+    /// or hulk, or a pile, platform or other structure the hazards check flags),
+    /// or an overhead feature whose charted vertical clearance is at or below
+    /// <see cref="NavigabilityGridRequest.SafetyHeightMeters"/>.
     /// </summary>
     Hazard = 4,
 
@@ -44,12 +46,20 @@ public enum NavigabilityCellClass : byte
 /// <c>null</c> uses <paramref name="MinimumDepthMeters"/>.
 /// </param>
 /// <param name="IncludeHazards">Whether to read the charted dangers at all.</param>
+/// <param name="SafetyHeightMeters">
+/// The vessel's Safety Height (air draft plus required air gap), in metres:
+/// overhead features whose portrayal raises <see cref="RouteFindingAlert.NavHazard"/>
+/// and whose charted vertical clearance is at or below this mark their cells
+/// <see cref="NavigabilityCellClass.Hazard"/>; <c>null</c> does not block
+/// overhead features.
+/// </param>
 public sealed record NavigabilityGridRequest(
     BoundingBox Extent,
     double CellMeters,
     double MinimumDepthMeters,
     double? HazardDepthMeters = null,
-    bool IncludeHazards = true)
+    bool IncludeHazards = true,
+    double? SafetyHeightMeters = null)
 {
     /// <summary>The most cells a grid may have.</summary>
     public const int MaxCells = 6_000_000;
@@ -476,7 +486,7 @@ public sealed class NavigabilityGrid
     /// <summary>
     /// Builds a grid snapped outward to the shared geographic tile lattice on
     /// <see cref="RouteCheckSources.TileCache"/>, reusing cached depth-independent
-    /// water/depth base tiles and per-depth hazard tiles across calls.
+    /// water/depth base tiles and per-depth / safety-height hazard tiles across calls.
     /// </summary>
     internal static NavigabilityGrid BuildTiled(RouteCheckSources sources, NavigabilityGridRequest request, CancellationToken cancellationToken = default)
     {
@@ -542,6 +552,7 @@ public sealed class NavigabilityGrid
         var effectiveHazardDepth = request.HazardDepthMeters ?? request.MinimumDepthMeters;
         var minDepthBits = NavigabilityTileCache.DoubleBits(request.MinimumDepthMeters);
         var hazardDepthBits = NavigabilityTileCache.DoubleBits(effectiveHazardDepth);
+        var safetyHeightBits = NavigabilityTileCache.NullableDoubleBits(request.SafetyHeightMeters);
 
         for (var tileRow = tileRowStart; tileRow <= tileRowEnd; tileRow++)
         {
@@ -578,10 +589,10 @@ public sealed class NavigabilityGrid
                 if (includeHazards && sources.Charts is { } charts)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    var hazardKey = new NavigabilityTileCache.HazardTileKey(key, minDepthBits, hazardDepthBits);
+                    var hazardKey = new NavigabilityTileCache.HazardTileKey(key, minDepthBits, hazardDepthBits, safetyHeightBits);
                     var hazardTile = cache.GetOrAddHazardTile(
                         hazardKey,
-                        () => BuildHazardTile(charts, lattice, capturedTileRow, capturedTileCol, request.MinimumDepthMeters, effectiveHazardDepth));
+                        () => BuildHazardTile(charts, lattice, capturedTileRow, capturedTileCol, request.MinimumDepthMeters, effectiveHazardDepth, request.SafetyHeightMeters));
 
                     var localRowEnd = localRowStart + copyRows - 1;
                     var localColEnd = localColStart + copyCols - 1;
@@ -637,6 +648,11 @@ public sealed class NavigabilityGrid
         if (request.CellCount() > NavigabilityGridRequest.MaxCells)
         {
             throw new ArgumentException($"The grid would have more than {NavigabilityGridRequest.MaxCells} cells.", nameof(request));
+        }
+
+        if (request.SafetyHeightMeters is { } safetyHeight && (!(safetyHeight > 0) || !double.IsFinite(safetyHeight)))
+        {
+            throw new ArgumentException("The safety height must be a positive number of metres.", nameof(request));
         }
     }
 
@@ -756,7 +772,8 @@ public sealed class NavigabilityGrid
         long tileRow,
         long tileCol,
         double minimumDepthMeters,
-        double hazardDepthMeters)
+        double hazardDepthMeters,
+        double? safetyHeightMeters)
     {
         var bounds = lattice.BoundsFor(tileRow, tileCol);
         var centres = lattice.CentresFor(tileRow, tileCol);
@@ -769,11 +786,11 @@ public sealed class NavigabilityGrid
             new GeoPosition(bounds.SouthLatitude, bounds.WestLongitude),
         };
         var cells = charts.CellsNear(bounds);
-        var features = charts.FeaturesInCorridor(ring, bounds, new RouteChartQuery(minimumDepthMeters, minimumDepthMeters));
+        var features = charts.FeaturesInCorridor(ring, bounds, new RouteChartQuery(minimumDepthMeters, minimumDepthMeters, safetyHeightMeters));
         Dictionary<string, HashSet<ushort>>? byDataset = null;
         foreach (var feature in features)
         {
-            if (!IsBlockingFeature(feature, hazardDepthMeters))
+            if (!IsBlockingFeature(feature, hazardDepthMeters, safetyHeightMeters))
             {
                 continue;
             }
@@ -812,7 +829,7 @@ public sealed class NavigabilityGrid
 
     private static float Shoaler(float a, float b) => float.IsNaN(a) ? b : float.IsNaN(b) ? a : Math.Min(a, b);
 
-    private static bool IsBlockingFeature(RouteChartFeature feature, double threshold)
+    private static bool IsBlockingFeature(RouteChartFeature feature, double threshold, double? safetyHeightMeters)
     {
         // Dangers at or shallower than the hazard depth, and what stands
         // in the water and raises the SafetyContour alert as the chart
@@ -820,11 +837,17 @@ public sealed class NavigabilityGrid
         // a way through the grid doesn't cut a structure check_route flags.
         var danger = feature.Kind == RouteChartFeatureKind.Danger && !(feature.DepthMeters is { } depth && depth > threshold);
         // So does a structure the hazards check flags on the track, such
-        // as a pile or platform (NavHazard; not an aid or a bridge).
+        // as a pile or platform (NavHazard; not an aid), and an overhead
+        // feature whose charted vertical clearance is at or below the
+        // vessel's safety height (matching ChartCheck.Hazards MustReview: #1965).
         var structure = feature.Kind == RouteChartFeatureKind.Alerted
             && (feature.Alerts.Any(a => a.Alert == RouteFindingAlert.SafetyContour)
                 || (feature.Alerts.Any(a => a.Alert == RouteFindingAlert.NavHazard)
-                    && RouteHazardClasses.Of(feature.FeatureType) == RouteHazardClass.Structure));
+                    && (RouteHazardClasses.Of(feature.FeatureType) == RouteHazardClass.Structure
+                        || (safetyHeightMeters is { } safetyHeight
+                            && RouteHazardClasses.Of(feature.FeatureType) == RouteHazardClass.Overhead
+                            && feature.VerticalClearanceMeters is { } clearance
+                            && clearance <= safetyHeight))));
         return danger || structure;
     }
 
@@ -851,11 +874,11 @@ public sealed class NavigabilityGrid
         };
         var threshold = request.HazardDepthMeters ?? request.MinimumDepthMeters;
         var cells = charts.CellsNear(extent);
-        var features = charts.FeaturesInCorridor(ring, extent, new RouteChartQuery(request.MinimumDepthMeters, request.MinimumDepthMeters));
+        var features = charts.FeaturesInCorridor(ring, extent, new RouteChartQuery(request.MinimumDepthMeters, request.MinimumDepthMeters, request.SafetyHeightMeters));
         foreach (var feature in features)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!IsBlockingFeature(feature, threshold))
+            if (!IsBlockingFeature(feature, threshold, request.SafetyHeightMeters))
             {
                 continue;
             }

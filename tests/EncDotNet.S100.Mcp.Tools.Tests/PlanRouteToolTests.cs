@@ -2,7 +2,12 @@ using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines.Geometry;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.Datasets.S101;
+using EncDotNet.S100.Features;
 using EncDotNet.S100.Mcp.Tools.Tests.Fakes;
+using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Specifications;
+using EncDotNet.S100.TestSupport;
 
 namespace EncDotNet.S100.Mcp.Tools.Tests;
 
@@ -89,6 +94,61 @@ public sealed class PlanRouteToolTests
         Assert.Equal("routeName", Assert.IsType<InvalidArgument>(error).Parameter);
     }
 
+    [Fact]
+    public async Task Air_draft_plus_air_gap_routes_around_a_low_bridge_and_avoids_must_review_overhead_findings()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var dataset = S101AreaSynth.Cell(
+            [
+                S101AreaSynth.DataCoverage(22_000, S101AreaSynth.Box(0, 0, 0.05, 0.05)),
+                S101AreaSynth.DepthArea(10, S101AreaSynth.Box(0, 0, 0.05, 0.05)),
+            ],
+            identification: new S101DatasetIdentification
+            {
+                DatasetName = "101BRIDGE",
+                ProductSpecification = "INT.IHO.S-101.2.0",
+                ProductSpecificationEdition = "2.1.0",
+            },
+            spans: [S101AreaSynth.SpanFixed([(0.015, 0.025), (0.05, 0.025)], 15)]);
+        using var alerts = await CreateAlertPortrayalAsync(dataset, ct);
+        var catalog = new FakeDatasetCatalog();
+        catalog.Add(LoadedDatasetFactory.S101("101BRIDGE", dataset, LoadedDatasetFactory.Box(0, 0, 0.05, 0.05), alerts: alerts));
+        var sources = new RouteCheckSourceCache(new ProjNetCrsTransformFactory());
+        var tool = new PlanRouteTool(catalog, sources, new CheckRouteTool(catalog, null, sources, TimeProvider.System), null);
+
+        var from = new GeoPoint(0.03, 0.015);
+        var to = new GeoPoint(0.03, 0.035);
+        var limits = new PlanRouteLimits(CellMeters: 20);
+
+        // Air draft 14 m + air gap 2 m = 16 m > 15 m clearance: detours south around the span and checks clean.
+        var tall = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(from, to, Vessel: Vessel with { AirDraftMeters = 14, RequiredAirGapMeters = 2 }, Limits: limits),
+            ct));
+        Assert.True(tall.Waypoints.Count >= 3);
+        Assert.Contains(tall.Waypoints.Skip(1).SkipLast(1), w => w.Lat < 0.015);
+        Assert.NotNull(tall.Check);
+        Assert.Equal(0, tall.Check!.MustReview);
+        Assert.Equal(0, tall.Check.MustReviewAwayFromStops);
+        Assert.DoesNotContain(tall.Check.Worst, f => f.Code == "route_check.overhead_on_route" && f.Group == "must_review");
+
+        // Air draft 10 m < 15 m clearance: passes straight underneath with no overhead finding.
+        var low = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(from, to, Vessel: Vessel with { AirDraftMeters = 10 }, Limits: limits),
+            ct));
+        Assert.Equal(2, low.Waypoints.Count);
+        Assert.NotNull(low.Check);
+        Assert.Equal(0, low.Check!.MustReview);
+        Assert.DoesNotContain(low.Check.Worst, f => f.Code == "route_check.overhead_on_route");
+
+        // Without an air draft, passes straight underneath (span listed to check, not must_review).
+        var unset = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(from, to, Vessel: Vessel, Limits: limits),
+            ct));
+        Assert.Equal(2, unset.Waypoints.Count);
+        Assert.NotNull(unset.Check);
+        Assert.Equal(0, unset.Check!.MustReview);
+    }
+
     [Theory]
     [InlineData("vessel")]
     [InlineData("prefer")]
@@ -115,6 +175,15 @@ public sealed class PlanRouteToolTests
     {
         Assert.True(result.TryGetValue(out var value), result.TryGetError(out var e) ? e.Message : "");
         return value!;
+    }
+
+    private static async Task<S101AlertPortrayal> CreateAlertPortrayalAsync(S101Dataset dataset, CancellationToken cancellationToken)
+    {
+        using var stream = Specification.TryOpenFeatureCatalogue("S-101")!;
+        var features = FeatureCatalogueReader.Read(stream);
+        var provider = await PortrayalCatalogueProvider.OpenAsync(Specification.CreatePortrayalCatalogueSource("S-101"), cancellationToken: cancellationToken);
+        var lua = TestLuaEngine.Create();
+        return new S101AlertPortrayal(lua, dataset, new S101PortrayalCatalogue(provider, lua), features);
     }
 
     private static PlanRouteTool Tool(IPassageRouteWriter? writer = null)
