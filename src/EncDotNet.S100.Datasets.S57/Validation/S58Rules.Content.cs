@@ -64,6 +64,21 @@ public static partial class S58Rules
         .GroupBy(r => r.ObjectClassCode)
         .ToDictionary(g => g.Key, g => g.ToArray());
 
+    // Object classes that need one of two attributes, not both (S-57 ENC PS
+    // §3.5.2). The check 2000 table marks each enumerated one on its own. The
+    // pairs are the ones the IHO report for check 507's test cell (AA400002)
+    // lists as "A or B"; the UOC clause shows when one of them is left out.
+    private static readonly Dictionary<string, (string First, string Second)> MandatoryAlternatives = new()
+    {
+        ["LIGHTS"] = ("CATLIT", "LITCHR"), // UOC §12.8.1; see AppliesToLight
+        ["LNDRGN"] = ("CATLND", "OBJNAM"), // UOC §4.7.1
+        ["M_NSYS"] = ("MARSYS", "ORIENT"), // UOC §12.2
+        ["RESARE"] = ("CATREA", "RESTRN"), // UOC §11.1; S-58 check 509
+        ["SBDARE"] = ("NATSUR", "NATQUA"), // UOC §7.1
+        ["SEAARE"] = ("CATSEA", "OBJNAM"), // UOC §8
+        ["WRECKS"] = ("CATWRK", "VALSOU"), // UOC §6.2.1
+    };
+
     // S-57 Appendix B.1 Annex A §12.14.1.1: the virtual AtoN encodings.
     private const string VirtualAtonText = "TX('V-AIS',3,2,2,'15110',2,0,CHMGD,11)";
 
@@ -200,17 +215,21 @@ public static partial class S58Rules
     /// 2000 table) (S-57 ENC PS §3.5.2).
     /// </summary>
     /// <remarks>
-    /// COLPAT is only required when COLOUR has more than one value, as in the
-    /// IHO test cell for this check. The mandatory attributes of S-57
-    /// Supplement No. 3 that aren't list or enumerated attributes (such as
-    /// VALSOU on WRECKS) aren't in the check 2000 table and aren't checked yet.
+    /// Some markers are conditional. LNDRGN, M_NSYS, RESARE, SBDARE, SEAARE
+    /// and WRECKS need one of two attributes. An air obstruction or fog
+    /// detector light needs CATLIT, and any other light COLOUR and LITCHR
+    /// (S-57 UOC §12.8.1). CATBRG is only required on a BRIDGE over a DEPARE
+    /// or DRGARE (S-57 UOC §4.8.10), and COLPAT when COLOUR has more than one
+    /// value (S-57 UOC §2.4). An attribute encoded with no value is present.
+    /// The mandatory attributes that aren't list or enumerated attributes (such
+    /// as VALSOU on OBSTRN) aren't in the check 2000 table and aren't checked yet.
     /// </remarks>
     public static IValidationRule<S57Document> MandatoryAttributes { get; } = Rule("507", (doc, rule) =>
-        doc.FeatureRecords.SelectMany(f =>
-            MandatoryByClass.TryGetValue((int)f.ObjectCode, out var rows)
-                ? rows.Where(r => !f.Attributes.Any(a => a.AttributeCode == r.AttributeCode) && Applies(r, f))
-                    .Select(r => rule.Finding(doc, $"{Describe(f)} has no {r.Attribute}, which is mandatory on {r.ObjectClass}.", FeatureId(f)))
-                : []));
+    {
+        var cell = S58Cell.For(doc);
+        return doc.FeatureRecords.SelectMany(f => MissingMandatory(cell, f)
+            .Select(missing => rule.Finding(doc, $"{Describe(f)} has {missing}.", FeatureId(f))));
+    });
 
     /// <summary>
     /// <c>S58-511</c> (C): no feature has DUNITS, HUNITS, PUNITS, RECDAT,
@@ -626,10 +645,59 @@ public static partial class S58Rules
         => doc.FeatureRecords.Where(f => f.ObjectCode == S57ObjectCode.M_NSYS && f.Primitive == S57GeometricPrimitive.Area
             && S58Cell.Attribute(f, "MARSYS") is not null);
 
-    // COLPAT describes how several colours are arranged (S-57 UOC §4.6.3), so
-    // it is only needed when COLOUR has more than one value.
-    private static bool Applies(S58AllowedValues row, S57FeatureRecord f)
-        => row.Attribute != "COLPAT" || (S58Cell.Attribute(f, "COLOUR") is { } colour && colour.Contains(','));
+    // What check 507 reports for a feature, as the end of "<feature> has …".
+    private static IEnumerable<string> MissingMandatory(S58Cell cell, S57FeatureRecord f)
+    {
+        if (!MandatoryByClass.TryGetValue((int)f.ObjectCode, out var rows)) yield break;
+        var objectClass = rows[0].ObjectClass;
+        if (MandatoryAlternatives.TryGetValue(objectClass, out var pair) && !HasAttribute(f, pair.First) && !HasAttribute(f, pair.Second))
+            yield return $"neither {pair.First} nor {pair.Second}; one of them is mandatory on {objectClass}";
+        foreach (var row in rows)
+        {
+            if (!f.Attributes.Any(a => a.AttributeCode == row.AttributeCode) && Applies(row, cell, f))
+                yield return $"no {row.Attribute}, which is mandatory on {DescribeCondition(row)}";
+        }
+    }
+
+    // Whether the row's attribute is mandatory by itself on this feature.
+    private static bool Applies(S58AllowedValues row, S58Cell cell, S57FeatureRecord f) => row switch
+    {
+        // COLPAT describes how several colours are arranged (S-57 UOC §2.4).
+        { Attribute: "COLPAT" } => S58Cell.Attribute(f, "COLOUR") is { } colour && colour.Contains(','),
+        { ObjectClass: "LIGHTS" } => AppliesToLight(row.Attribute, f),
+        { ObjectClass: "BRIDGE", Attribute: "CATBRG" } => CrossesDepthArea(cell, f),
+        _ => !MandatoryAlternatives.TryGetValue(row.ObjectClass, out var pair) || (row.Attribute != pair.First && row.Attribute != pair.Second),
+    };
+
+    private static string DescribeCondition(S58AllowedValues row) => row switch
+    {
+        { Attribute: "COLPAT" } => $"a {row.ObjectClass} with several colours",
+        { ObjectClass: "LIGHTS" } => "LIGHTS other than air obstruction and fog detector lights",
+        { ObjectClass: "BRIDGE" } => "a BRIDGE over navigable water",
+        _ => row.ObjectClass,
+    };
+
+    // S-57 UOC §12.8.1: air obstruction (CATLIT 6) and fog detector (7) lights
+    // need CATLIT but not COLOUR or LITCHR; other lights need both of those
+    // but not CATLIT. A light with neither CATLIT nor LITCHR could be either,
+    // so MandatoryAlternatives covers it and LITCHR isn't reported again.
+    private static bool AppliesToLight(string attribute, S57FeatureRecord f) => attribute switch
+    {
+        "CATLIT" => false,
+        "LITCHR" when !HasAttribute(f, "CATLIT") => false,
+        _ => !Values(f, "CATLIT").Any(v => v is "6" or "7"),
+    };
+
+    // S-57 UOC §4.8.10: a BRIDGE only has mandatory attributes over navigable
+    // water, which has DEPARE or DRGARE under it. UNSARE is used for both
+    // navigable and other water, so it doesn't decide.
+    private static bool CrossesDepthArea(S58Cell cell, S57FeatureRecord f)
+    {
+        if (cell.ValidGeometry(f) is not { } g) return false;
+        var depths = cell.Memo("depth-areas", () => Index(cell, cell.Document.FeatureRecords
+            .Where(d => d.ObjectCode is S57ObjectCode.DEPARE or S57ObjectCode.DRGARE && d.Primitive == S57GeometricPrimitive.Area)));
+        return depths.Query(g.EnvelopeInternal).Any(d => Interior(cell, d.Feature, d.Geometry)?.Intersects(g) == true);
+    }
 
     private static bool HasAttribute(S57FeatureRecord f, string acronym)
         => S57ObjectCatalogue.Iho.GetAttribute(acronym) is { } d && f.Attributes.Any(a => a.AttributeCode == d.Code);
