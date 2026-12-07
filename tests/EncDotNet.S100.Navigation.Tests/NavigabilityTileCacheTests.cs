@@ -209,6 +209,49 @@ public sealed class NavigabilityTileCacheTests
     }
 
     [Fact]
+    public void Different_water_level_snapshots_reuse_cached_base_tiles_with_zero_redundant_rasterization()
+    {
+        // 1.5 m tidal bar across the whole box; 2.0 m minimum depth.
+        var mask = new CountingWaterMask(_ => WaterMaskClass.Water);
+        var depth = new CountingDepthSource((_, _) => 1.5f);
+        var sources = new RouteCheckSources { WaterMask = mask, Depth = depth };
+        var box = new BoundingBox(0.0, 0.0, 0.01, 0.01);
+        var probe = new GeoPosition(0.005, 0.005);
+
+        // First call populates base tiles at static chart datum.
+        var staticGrid = NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(box, 20, MinimumDepthMeters: 2.0), TestContext.Current.CancellationToken);
+        var maskAfterFirst = mask.GridCalls;
+        var depthAfterFirst = depth.GridCalls;
+        Assert.True(maskAfterFirst > 0);
+        Assert.True(depthAfterFirst > 0);
+        var cell = staticGrid.CellAt(probe)!.Value;
+        Assert.Equal(NavigabilityCellClass.Shoal, staticGrid.ClassAt(cell.Row, cell.Column));
+        Assert.Equal(1.5, staticGrid.LeastDepthAt(cell.Row, cell.Column)!.Value, 3);
+
+        // High tide (+1.0 m) reuses base tiles and opens the bar without mutating cached charted depths.
+        var highTide = new WaterLevelSnapshot(FakeWater.Constant(1.0, Fixture.Lat), Fixture.Departure.UtcDateTime);
+        var highGrid = NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(box, 20, MinimumDepthMeters: 2.0, WaterLevel: highTide), TestContext.Current.CancellationToken);
+        Assert.Equal(maskAfterFirst, mask.GridCalls);
+        Assert.Equal(depthAfterFirst, depth.GridCalls);
+        Assert.Equal(NavigabilityCellClass.Navigable, highGrid.ClassAt(cell.Row, cell.Column));
+        Assert.Equal(2.5, highGrid.LeastDepthAt(cell.Row, cell.Column)!.Value, 3);
+
+        // Low tide (-0.5 m) reuses the exact same base tiles and drops effective depth to 1.0 m.
+        var lowTide = new WaterLevelSnapshot(FakeWater.Constant(-0.5, Fixture.Lat), Fixture.Departure.UtcDateTime);
+        var lowGrid = NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(box, 20, MinimumDepthMeters: 2.0, WaterLevel: lowTide), TestContext.Current.CancellationToken);
+        Assert.Equal(maskAfterFirst, mask.GridCalls);
+        Assert.Equal(depthAfterFirst, depth.GridCalls);
+        Assert.Equal(NavigabilityCellClass.Shoal, lowGrid.ClassAt(cell.Row, cell.Column));
+        Assert.Equal(1.0, lowGrid.LeastDepthAt(cell.Row, cell.Column)!.Value, 3);
+
+        // Subsequent static call still sees the original unmutated 1.5 m charted depth from the cache.
+        var staticAgain = NavigabilityGrid.BuildTiled(sources, new NavigabilityGridRequest(box, 20, MinimumDepthMeters: 2.0), TestContext.Current.CancellationToken);
+        Assert.Equal(maskAfterFirst, mask.GridCalls);
+        Assert.Equal(depthAfterFirst, depth.GridCalls);
+        Assert.Equal(1.5, staticAgain.LeastDepthAt(cell.Row, cell.Column)!.Value, 3);
+    }
+
+    [Fact]
     public void Multi_stop_itinerary_builds_intermediate_stop_approach_once_and_shares_tiles_between_legs()
     {
         // Two diagonal ~7.8 km legs (0.05° × 0.05° each): each leg's single fine

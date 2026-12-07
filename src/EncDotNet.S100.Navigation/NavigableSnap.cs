@@ -18,13 +18,18 @@ namespace EncDotNet.S100.Navigation;
 /// <param name="HazardDepthMeters">Dangers at or shallower than this mark their cells; <c>null</c> uses the minimum depth.</param>
 /// <param name="CellMeters">The grid's cell size in metres for every step; <c>null</c> picks one per step from its radius (<see cref="NavigableSnap.CellMetersFor"/>).</param>
 /// <param name="SafetyHeightMeters">The vessel's Safety Height (air draft plus required air gap), in metres; overhead features at or below this block their cells. <c>null</c> does not block overhead features.</param>
+/// <param name="WaterLevel">
+/// Optional water-level field applied to charted depths when building the snap grids;
+/// <c>null</c> snaps on static charted depths.
+/// </param>
 public sealed record NavigableSnapRequest(
     double MinimumDepthMeters,
     double ClearanceMeters = 0,
     double SearchRadiusMeters = NavigableSnap.DefaultSearchRadiusMeters,
     double? HazardDepthMeters = null,
     double? CellMeters = null,
-    double? SafetyHeightMeters = null);
+    double? SafetyHeightMeters = null,
+    IWaterLevelField? WaterLevel = null);
 
 /// <summary>What a <see cref="NavigableSnap"/> found.</summary>
 public enum NavigableSnapStatus
@@ -128,7 +133,7 @@ public static class NavigableSnap
             var half = radius + request.ClearanceMeters + (2 * cell);
             var grid = NavigabilityGrid.BuildTiled(
                 sources,
-                new NavigabilityGridRequest(Box(position, half), cell, request.MinimumDepthMeters, request.HazardDepthMeters, SafetyHeightMeters: request.SafetyHeightMeters),
+                new NavigabilityGridRequest(Box(position, half), cell, request.MinimumDepthMeters, request.HazardDepthMeters, SafetyHeightMeters: request.SafetyHeightMeters, WaterLevel: request.WaterLevel),
                 cancellationToken);
             var here = Snap(grid, position, request.ClearanceMeters, radius);
             result = result is null ? here : here with { Reason = result.Reason, PointDepthMeters = result.PointDepthMeters };

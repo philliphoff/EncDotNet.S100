@@ -3,6 +3,7 @@ using EncDotNet.S100.Datasets.Pipelines.Geometry;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Datasets.S101;
+using EncDotNet.S100.Datasets.S104;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Mcp.Tools.Tests.Fakes;
 using EncDotNet.S100.Portrayals;
@@ -37,6 +38,8 @@ public sealed class PlanRouteToolTests
         Assert.NotNull(result.Check);
         Assert.Equal(0, result.Check!.MustReviewAwayFromStops);
         Assert.Null(result.RouteId);
+        Assert.Null(result.WaterLevel);
+        Assert.Contains("no water level applied", result.Caveat, StringComparison.Ordinal);
         Assert.Contains("Not for navigation", result.Caveat, StringComparison.Ordinal);
     }
 
@@ -224,6 +227,81 @@ public sealed class PlanRouteToolTests
 
         var avoidOff = Ok(await tool.InvokeAsync(baseRequest with { Departure = inForceTime, Avoid = [], Check = false }, TestContext.Current.CancellationToken));
         Assert.Equal(2, avoidOff.Waypoints.Count);
+    }
+
+    [Fact]
+    public async Task UseWaterLevel_opens_a_tidal_bar_and_reports_metadata_and_caveat()
+    {
+        const int latDatum = 23;
+        var departure = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var catalog = new FakeDatasetCatalog();
+        catalog.Add(LoadedDatasetFactory.S101(
+            "101BAR",
+            S101AreaSynth.Cell(
+            [
+                S101AreaSynth.DataCoverage(22_000, S101AreaSynth.Box(0, 0, 0.05, 0.05)),
+                S101AreaSynth.SoundingDatum(latDatum, S101AreaSynth.Box(0, 0, 0.05, 0.05)),
+                S101AreaSynth.DepthArea(10, S101AreaSynth.Box(0, 0, 0.05, 0.02)),
+                S101AreaSynth.DepthArea(1.5, S101AreaSynth.Box(0, 0.02, 0.05, 0.03)),
+                S101AreaSynth.DepthArea(10, S101AreaSynth.Box(0, 0.03, 0.05, 0.05)),
+            ]),
+            LoadedDatasetFactory.Box(0, 0, 0.05, 0.05)));
+        var s104 = S104Synth.Dataset(
+            originLat: 0,
+            originLon: 0,
+            spacingLat: 0.01,
+            spacingLon: 0.01,
+            numRows: 6,
+            numCols: 6,
+            height: 1.0f);
+        catalog.Add(LoadedDatasetFactory.S104(
+            "104BAR",
+            source: new S104CoverageSource(new S104Dataset
+            {
+                HorizontalCRS = 4326,
+                DataCodingFormat = 2,
+                VerticalDatum = latDatum,
+                Coverages = s104.Coverages,
+            })));
+
+        var sources = new RouteCheckSourceCache(new ProjNetCrsTransformFactory());
+        var tool = new PlanRouteTool(catalog, sources, new CheckRouteTool(catalog, null, sources, TimeProvider.System), null, TimeProvider.System);
+        var from = new GeoPoint(0.025, 0.005);
+        var to = new GeoPoint(0.025, 0.045);
+
+        // Static chart datum (useWaterLevel: false) fails across the 1.5 m bar for a 2.0 m minimum depth.
+        var staticResult = await tool.InvokeAsync(
+            new PlanRouteRequest(from, to, Vessel: Vessel, Check: false, Departure: departure, UseWaterLevel: false),
+            TestContext.Current.CancellationToken);
+        Assert.True(staticResult.TryGetError(out var staticError));
+        var noRoute = Assert.IsType<NoRoutePlanned>(staticError);
+        Assert.Equal("no_navigable_way", noRoute.Reason);
+
+        // With useWaterLevel: true and speedKnots set, lowest_over_period opens the bar (+1.0 m -> 2.5 m).
+        var periodResult = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(from, to, Vessel: Vessel, Check: false, Departure: departure, UseWaterLevel: true),
+            TestContext.Current.CancellationToken));
+        Assert.NotNull(periodResult.WaterLevel);
+        Assert.Equal("lowest_over_period", periodResult.WaterLevel!.Basis);
+        Assert.Equal(departure, periodResult.WaterLevel.From);
+        Assert.True(periodResult.WaterLevel.To > periodResult.WaterLevel.From);
+        var wlSource = Assert.Single(periodResult.WaterLevel.Sources);
+        Assert.Equal("104BAR", wlSource.Dataset);
+        Assert.Equal("grid", wlSource.Kind);
+        Assert.True(periodResult.Legs[0].LeastDepthMeters >= 2.5);
+        Assert.Contains("adjusted by the applied water level", periodResult.Caveat, StringComparison.Ordinal);
+        Assert.DoesNotContain("no water level applied", periodResult.Caveat, StringComparison.Ordinal);
+        Assert.Contains("Not for navigation", periodResult.Caveat, StringComparison.Ordinal);
+
+        // Without vessel.speedKnots, useWaterLevel: true uses an at_time snapshot at departure.
+        var snapshotVessel = Vessel with { SpeedKnots = null };
+        var snapshotResult = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(from, to, Vessel: snapshotVessel, Check: false, Departure: departure, UseWaterLevel: true),
+            TestContext.Current.CancellationToken));
+        Assert.NotNull(snapshotResult.WaterLevel);
+        Assert.Equal("at_time", snapshotResult.WaterLevel!.Basis);
+        Assert.Equal(departure, snapshotResult.WaterLevel.From);
+        Assert.Equal(departure, snapshotResult.WaterLevel.To);
     }
 
     [Theory]

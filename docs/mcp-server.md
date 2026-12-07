@@ -1074,16 +1074,26 @@ second once the cells are loaded.
 `get_navigability_grid`, so a plan, the grid and `check_route` read the
 charts the same way.
 
-- **Depths and clearances.** `vessel` is the object `check_route` takes. Between the stops
-  the route keeps to charted water at least the larger of draft + squat +
-  required UKC and the safety contour deep, with no danger or structure in
-  the cell. Within `limits.berthRadiusMeters` (default 300 m) of a stop it
-  may use water down to draft + squat and blocked regulated areas are
+- **Depths, clearances and water level.** `vessel` is the object `check_route`
+  takes. Between the stops the route keeps to water at least the larger of
+  draft + squat + required UKC and the safety contour deep, with no danger or
+  structure in the cell. Within `limits.berthRadiusMeters` (default 300 m) of a
+  stop it may use water down to draft + squat and blocked regulated areas are
   downgraded to a penalty, so it can reach a berth or anchorage. When
   `vessel.airDraftMeters` is set, bridge spans whose charted vertical
   clearance is at or below `airDraftMeters` + `requiredAirGapMeters` (default
   0) block their cells too, matching `check_route`'s `must_review` rule for
-  overhead clearances. Give a draft, a safety contour or both.
+  overhead clearances. Give a draft, a safety contour or both. By default
+  (`useWaterLevel: false`) planning uses static charted depths. Set
+  `useWaterLevel: true` to adjust charted depths by loaded S-104 or
+  tide-prediction water levels: when `vessel.speedKnots` is set, the planner
+  applies the lowest water level over the estimated passage window from
+  `departure` (`basis: "lowest_over_period"`, S-98 Appendix D-2.5); without a
+  speed, it applies the water level at `departure` (`basis: "at_time"`).
+  Cells with missing coverage, `NoData`, or a mismatched vertical datum fall
+  back conservatively to static chart datum, and charted dangers and
+  structures always remain judged at static chart datum (matching
+  `check_route`).
 - **Stops.** A stop on land, in water too shallow, or on a structure moves to
   the nearest navigable water within `limits.snapRadiusMeters` (default
   5 km), as `sample`'s `nearestNavigable` finds it. `stops` gives where each
@@ -1131,21 +1141,24 @@ The result has `distanceNm`, the `legs` (each with its stops, `distanceNm`,
 `runningMinutes` at `vessel.speedKnots` with no current, the range of its
 waypoints, and its least depth and clearance away from the stops),
 `waypoints` in the shape `append_waypoint` takes (stops named `from`,
-`via 1`, … `to`), and `polyline`, the route as `check_route`'s `polyline`
-argument. With `check` (default true) it runs `check_route` with the same
-vessel, `departure` and `limits.areaKindsOff`, and adds a summary: the
-`verdict`, counts by group, `mustReviewAwayFromStops` (must-review findings
-farther than the berth radius from every stop: the ones the plan answers
-for), the five worst findings and any check that didn't fully run. Run
-`check_route` on `polyline` for the full report.
+`via 1`, … `to`), `polyline`, the route as `check_route`'s `polyline`
+argument, and when `useWaterLevel: true` applied water-level data,
+`waterLevel` (`basis`, `from`, `to`, and `sources`). With `check` (default
+true) it runs `check_route` with the same vessel, `departure` and
+`limits.areaKindsOff`, and adds a summary: the `verdict`, counts by group,
+`mustReviewAwayFromStops` (must-review findings farther than the berth radius
+from every stop: the ones the plan answers for), the five worst findings and
+any check that didn't fully run. Run `check_route` on `polyline` for the full
+report.
 
 In SoundCharts, `routeName` creates the route, makes it active and returns
 its `routeId`. Elsewhere it returns `invalid_argument`.
 
 When there's no route it returns `no_route_planned` with `reason`
 `stop_not_navigable` (and `stopIndex`) or `no_navigable_way` (and
-`legIndex`). The route doesn't account for tides, tidal gates or currents:
-check timing with `check_route`'s `window.constraints`.
+`legIndex`). The route doesn't account for tidal gates or currents (even when
+`useWaterLevel: true` adjusts depths for a static snapshot or window
+minimum): check timing with `check_route`'s `window.constraints`.
 
 On the 45 NOAA cells of the San Juan Islands, planning the seven-day loop
 from Cap Sante (1.1 m draft, 1.5 m safety contour) as one itinerary takes

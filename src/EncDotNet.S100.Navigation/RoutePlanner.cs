@@ -151,6 +151,13 @@ public sealed record RoutePlanRequest(IReadOnlyList<GeoPosition> Stops, double M
     /// <see cref="BerthRadiusMeters"/> from the stops (#1967). Defaults to <c>true</c>.
     /// </summary>
     public bool RepairFindings { get; init; } = true;
+
+    /// <summary>
+    /// Optional water-level field applied to charted depths when snapping stops
+    /// and building navigability grids; <c>null</c> plans on static charted depths.
+    /// Charted dangers and structures remain judged conservatively at static chart datum.
+    /// </summary>
+    public IWaterLevelField? WaterLevel { get; init; }
 }
 
 /// <summary>A stop of a <see cref="RoutePlan"/>: where it was asked for and where the route goes.</summary>
@@ -327,7 +334,7 @@ public static class RoutePlanner
             var snap = NavigableSnap.Snap(
                 sources,
                 requested,
-                new NavigableSnapRequest(berthDepth, 0, request.SnapRadiusMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters),
+                new NavigableSnapRequest(berthDepth, 0, request.SnapRadiusMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters, WaterLevel: request.WaterLevel),
                 cancellationToken);
             if (snap.Position is not { } used)
             {
@@ -550,7 +557,7 @@ public static class RoutePlanner
         var length = PassageGeodesy.GreatCircleDistanceMeters(a, b);
 
         RoutePlanLeg? fallback = null;
-        var single = new NavigabilityGridRequest(Pad(a, b, approach), fineCell, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters);
+        var single = new NavigabilityGridRequest(Pad(a, b, approach), fineCell, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters, WaterLevel: request.WaterLevel);
         if (single.CellCount() <= SingleGridCells)
         {
             var field = new Field(NavigabilityGrid.BuildTiled(sources, single, cancellationToken), sources, request, ends, berthDepth, at, cancellationToken);
@@ -595,7 +602,7 @@ public static class RoutePlanner
             }
 
             var box = Pad(a, b, attemptPad);
-            var gridRequest = new NavigabilityGridRequest(box, 1, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters);
+            var gridRequest = new NavigabilityGridRequest(box, 1, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters, WaterLevel: request.WaterLevel);
             var needed = Math.Ceiling(gridRequest.CellMetersFor(Math.Min(request.MaxCellsPerLeg, NavigabilityGridRequest.MaxCells)));
             var cell = needed > wantedCell ? SnapToCanonicalCellMeters(needed) : wantedCell;
             if (!tried.Add((attemptPad, cell)))
@@ -963,7 +970,7 @@ public static class RoutePlanner
         }
 
         var box = Pad(boxPoints, patchPad);
-        var gridRequest = new NavigabilityGridRequest(box, ApproachCellMeters, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters);
+        var gridRequest = new NavigabilityGridRequest(box, ApproachCellMeters, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters, WaterLevel: request.WaterLevel);
         if (gridRequest.CellCount() > SingleGridCells)
         {
             var cell = SnapToCanonicalCellMeters(gridRequest.CellMetersFor(SingleGridCells));
@@ -1204,7 +1211,7 @@ public static class RoutePlanner
     {
         var grid = NavigabilityGrid.BuildTiled(
             sources,
-            new NavigabilityGridRequest(NavigableSnap.Box(stop, half), cell, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters),
+            new NavigabilityGridRequest(NavigableSnap.Box(stop, half), cell, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters, WaterLevel: request.WaterLevel),
             cancellationToken);
         var field = new Field(grid, sources, request, stops, berthDepth, at, cancellationToken);
         if (field.CellOf(stop) is not { } start)
