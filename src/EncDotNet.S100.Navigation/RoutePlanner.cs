@@ -58,6 +58,9 @@ public sealed record RoutePlanRequest(IReadOnlyList<GeoPosition> Stops, double M
     /// <summary>The default comfort distance: 200 m.</summary>
     public const double DefaultComfortMeters = 200;
 
+    /// <summary>The most routes (primary plus alternatives) that can be requested: 3.</summary>
+    public const int MaxAlternatives = 3;
+
     /// <summary>
     /// The least room the route keeps from anything that isn't navigable
     /// (land, shoal water, dangers, structures, uncharted water), in metres,
@@ -164,6 +167,12 @@ public sealed record RoutePlanRequest(IReadOnlyList<GeoPosition> Stops, double M
     /// blocks away from the stops or as high soft penalties.
     /// </summary>
     public IReadOnlyList<RouteAvoidZone> AvoidZones { get; init; } = [];
+
+    /// <summary>
+    /// How many topologically distinct routes to plan (including the primary),
+    /// in <c>[1, <see cref="MaxAlternatives"/>]</c>. Default 1.
+    /// </summary>
+    public int Alternatives { get; init; } = 1;
 }
 
 /// <summary>How <see cref="RoutePlanner"/> treats a caller-supplied <see cref="RouteAvoidZone"/>.</summary>
@@ -314,9 +323,17 @@ public sealed record RoutePlanFailure(
     RoutePlanBlockage? Blockage = null);
 
 /// <summary>A <see cref="RoutePlan"/>, or why there's none.</summary>
-/// <param name="Plan">The plan, or <c>null</c>.</param>
+/// <param name="Plan">The primary plan, or <c>null</c>.</param>
 /// <param name="Failure">Why there's no plan, or <c>null</c>.</param>
-public sealed record RoutePlanResult(RoutePlan? Plan, RoutePlanFailure? Failure);
+public sealed record RoutePlanResult(RoutePlan? Plan, RoutePlanFailure? Failure)
+{
+    /// <summary>
+    /// Additional topologically distinct routes when <see cref="RoutePlanRequest.Alternatives"/>
+    /// is greater than 1; empty when only one route was requested, no distinct alternative
+    /// exists, or planning failed.
+    /// </summary>
+    public IReadOnlyList<RoutePlan> Alternatives { get; init; } = [];
+}
 
 /// <summary>
 /// Suggests a route through a list of stops (#1560): a least-cost way through
@@ -376,8 +393,21 @@ public sealed record RoutePlanResult(RoutePlan? Plan, RoutePlanFailure? Failure)
 /// <see cref="RoutePlanRequest.BerthRadiusMeters"/> from the stops triggers a
 /// local re-route on a 5 m patch grid with an exclusion buffer around the
 /// finding (at most two passes per leg, keeping only strict improvements)
-/// (#1967). Run the full plan through <see cref="RouteChecker"/> for UKC,
-/// warnings, weather and timing checks. Not for navigation.
+/// (#1967).
+/// </para>
+/// <para>
+/// When <see cref="RoutePlanRequest.Alternatives"/> is greater than 1 (#1969),
+/// additional topologically distinct passages are searched on the same built
+/// grids by inflating step costs in a corridor band along each previously
+/// accepted candidate's interior (away from stop approaches). A candidate is
+/// kept only when its interior has less than 60% spatial overlap with every
+/// prior candidate and its distance stays within the detour cap. For multi-stop
+/// itineraries, per-leg alternatives are combined into distinct full-itinerary
+/// plans ordered by total distance.
+/// </para>
+/// <para>
+/// Run the full plan through <see cref="RouteChecker"/> for UKC, warnings,
+/// weather and timing checks. Not for navigation.
 /// </para>
 /// </remarks>
 public static class RoutePlanner
@@ -414,11 +444,29 @@ public static class RoutePlanner
     // How many shortcuts in a row may fail before the simplifier stops looking further along.
     private const int LookAhead = 256;
 
-    /// <summary>Plans a route through the stops.</summary>
+    // Step-cost multiplier applied inside a previously accepted candidate's interior corridor.
+    private const double CorridorPenalty = 8;
+
+    // Minimum half-width of the penalized corridor band around a prior candidate, in metres.
+    private const double MinCorridorHalfWidthMeters = 250;
+
+    // Maximum allowed interior spatial overlap with any prior candidate.
+    private const double MaxAlternativeOverlap = 0.6;
+
+    // Minimum distance tolerance for counting two interior route samples as overlapping, in metres.
+    private const double MinOverlapToleranceMeters = 150;
+
+    // Maximum alternative leg length relative to the primary leg.
+    private const double MaxDetourRatio = 1.85;
+
+    // Additive detour allowance for very short legs, in metres.
+    private const double ShortLegDetourAllowanceMeters = 2_000;
+
+    /// <summary>Plans a route (and optional topologically distinct alternatives) through the stops.</summary>
     /// <param name="sources">The route-check sources: water mask, charted depth, charts, regulated areas and warnings.</param>
     /// <param name="request">The stops, depths, timing and preferences.</param>
     /// <param name="cancellationToken">Cancels the planning.</param>
-    /// <returns>The plan, or why there's none.</returns>
+    /// <returns>The primary plan (and any distinct alternatives), or why there's none.</returns>
     /// <exception cref="ArgumentException">Fewer than two stops, or a value out of range.</exception>
     public static RoutePlanResult Plan(RouteCheckSources sources, RoutePlanRequest request, CancellationToken cancellationToken = default)
     {
@@ -477,12 +525,12 @@ public static class RoutePlanner
             return built;
         }
 
-        var legs = new List<RoutePlanLeg>(stops.Count - 1);
+        var legOptions = new List<List<RoutePlanLeg>>(stops.Count - 1);
         for (var i = 0; i + 1 < stops.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var (leg, blockage) = PlanLeg(sources, request, stops[i], stops[i + 1], berthDepth, hazardDepth, fineCell, approachHalf, GetApproach, at, cancellationToken);
-            if (leg is null)
+            var (candidates, blockage) = PlanLegAlternatives(sources, request, stops[i], stops[i + 1], berthDepth, hazardDepth, fineCell, approachHalf, GetApproach, at, cancellationToken);
+            if (candidates.Count == 0)
             {
                 return Fail(new RoutePlanFailure(
                     "no_navigable_way",
@@ -492,16 +540,11 @@ public static class RoutePlanner
                     blockage));
             }
 
-            legs.Add(leg);
+            legOptions.Add(candidates);
         }
 
-        var waypoints = new List<GeoPosition>();
-        foreach (var leg in legs)
-        {
-            waypoints.AddRange(waypoints.Count == 0 ? leg.Points : leg.Points.Skip(1));
-        }
-
-        return new RoutePlanResult(new RoutePlan(stops, legs, waypoints, legs.Sum(l => l.DistanceMeters)), null);
+        var (primary, alternatives) = ComposeItineraries(stops, legOptions, request.Alternatives);
+        return new RoutePlanResult(primary, null) { Alternatives = alternatives };
 
         static RoutePlanResult Fail(RoutePlanFailure failure) => new(null, failure);
     }
@@ -661,10 +704,139 @@ public static class RoutePlanner
             }
         }
 
+        if (request.Alternatives < 1 || request.Alternatives > RoutePlanRequest.MaxAlternatives)
+        {
+            throw new ArgumentException($"The number of alternatives must be between 1 and {RoutePlanRequest.MaxAlternatives}.", nameof(request));
+        }
+
         static bool IsValidPosition(GeoPosition p) =>
             double.IsFinite(p.Latitude) && double.IsFinite(p.Longitude)
             && p.Latitude >= -90 && p.Latitude <= 90
             && p.Longitude >= -180 && p.Longitude <= 180;
+    }
+
+    // Composes the primary itinerary (optimal leg on every segment) plus up to
+    // maxPlans - 1 distinct full-itinerary alternatives ordered by total distance.
+    // For multi-stop itineraries, considers single-leg substitutions and pairwise
+    // combinations of the top legs with alternatives so the shortest total detours win.
+    private static (RoutePlan Primary, IReadOnlyList<RoutePlan> Alternatives) ComposeItineraries(
+        IReadOnlyList<RoutePlanStop> stops,
+        List<List<RoutePlanLeg>> legOptions,
+        int maxPlans)
+    {
+        var legCount = legOptions.Count;
+        var primaryLegs = new RoutePlanLeg[legCount];
+        for (var i = 0; i < legCount; i++)
+        {
+            primaryLegs[i] = legOptions[i][0];
+        }
+
+        var primary = BuildPlan(stops, primaryLegs);
+        if (maxPlans <= 1)
+        {
+            return (primary, []);
+        }
+
+        var candidates = new List<(int[] Indices, double DistanceMeters)>();
+        var bestLegDeltas = new List<(int LegIndex, double DeltaMeters)>();
+
+        for (var i = 0; i < legCount; i++)
+        {
+            var options = legOptions[i];
+            if (options.Count <= 1)
+            {
+                continue;
+            }
+
+            var bestDelta = double.PositiveInfinity;
+            for (var alt = 1; alt < options.Count; alt++)
+            {
+                var indices = new int[legCount];
+                indices[i] = alt;
+                var delta = options[alt].DistanceMeters - options[0].DistanceMeters;
+                if (delta < bestDelta)
+                {
+                    bestDelta = delta;
+                }
+
+                candidates.Add((indices, primary.DistanceMeters + delta));
+            }
+
+            bestLegDeltas.Add((i, bestDelta));
+        }
+
+        if (candidates.Count == 0)
+        {
+            return (primary, []);
+        }
+
+        if (maxPlans > 2 && bestLegDeltas.Count >= 2)
+        {
+            bestLegDeltas.Sort((x, y) => x.DeltaMeters.CompareTo(y.DeltaMeters));
+            var topCount = Math.Min(bestLegDeltas.Count, maxPlans);
+            for (var a = 0; a < topCount; a++)
+            {
+                for (var b = a + 1; b < topCount; b++)
+                {
+                    var legA = bestLegDeltas[a].LegIndex;
+                    var legB = bestLegDeltas[b].LegIndex;
+                    var indices = new int[legCount];
+                    indices[legA] = 1;
+                    indices[legB] = 1;
+                    var distance = primary.DistanceMeters
+                        + (legOptions[legA][1].DistanceMeters - legOptions[legA][0].DistanceMeters)
+                        + (legOptions[legB][1].DistanceMeters - legOptions[legB][0].DistanceMeters);
+                    candidates.Add((indices, distance));
+                }
+            }
+        }
+
+        candidates.Sort((x, y) =>
+        {
+            var cmp = x.DistanceMeters.CompareTo(y.DistanceMeters);
+            if (cmp != 0)
+            {
+                return cmp;
+            }
+
+            for (var k = 0; k < legCount; k++)
+            {
+                cmp = x.Indices[k].CompareTo(y.Indices[k]);
+                if (cmp != 0)
+                {
+                    return cmp;
+                }
+            }
+
+            return 0;
+        });
+
+        var altCount = Math.Min(maxPlans - 1, candidates.Count);
+        var alternatives = new List<RoutePlan>(altCount);
+        for (var c = 0; c < altCount; c++)
+        {
+            var indices = candidates[c].Indices;
+            var legs = new RoutePlanLeg[legCount];
+            for (var i = 0; i < legCount; i++)
+            {
+                legs[i] = legOptions[i][indices[i]];
+            }
+
+            alternatives.Add(BuildPlan(stops, legs));
+        }
+
+        return (primary, alternatives);
+    }
+
+    private static RoutePlan BuildPlan(IReadOnlyList<RoutePlanStop> stops, IReadOnlyList<RoutePlanLeg> legs)
+    {
+        var waypoints = new List<GeoPosition>();
+        foreach (var leg in legs)
+        {
+            waypoints.AddRange(waypoints.Count == 0 ? leg.Points : leg.Points.Skip(1));
+        }
+
+        return new RoutePlan(stops, legs, waypoints, legs.Sum(l => l.DistanceMeters));
     }
 
     // The cell size round a stop, where berths and marina entrances are.
@@ -722,10 +894,23 @@ public static class RoutePlanner
         Field Field,
         List<int> Path);
 
-    // One leg: on one fine grid when it's short, else a fine grid round each
-    // stop joined across a coarse grid that widens until a way is found,
+    private sealed record AcceptedLeg(RoutePlanLeg Leg, List<(double X, double Y)> InteriorSamples);
+
+    private enum CandidateOutcome
+    {
+        Accepted,
+        NotDistinct,
+        TooLong,
+    }
+
+    // Maximum penalized-search retries per requested alternative when a candidate
+    // bows into open water on the same side of an obstacle rather than taking a
+    // distinct passage.
+    private const int MaxAlternativeRetries = 4;
+
+    // Plans one leg (and up to request.Alternatives - 1 distinct alternatives),
     // followed by an optional vector check-and-repair pass (#1967).
-    private static (RoutePlanLeg? Leg, RoutePlanBlockage? Blockage) PlanLeg(
+    private static (List<RoutePlanLeg> Legs, RoutePlanBlockage? Blockage) PlanLegAlternatives(
         RouteCheckSources sources,
         RoutePlanRequest request,
         RoutePlanStop from,
@@ -738,21 +923,23 @@ public static class RoutePlanner
         DateTimeOffset at,
         CancellationToken cancellationToken)
     {
-        var (leg, blockage) = PlanLegRaw(sources, request, from, to, berthDepth, hazardDepth, fineCell, approach, getApproach, at, cancellationToken);
-        if (leg is null)
+        var (legs, blockage) = PlanLegAlternativesRaw(sources, request, from, to, berthDepth, hazardDepth, fineCell, approach, getApproach, at, cancellationToken);
+        if (legs.Count == 0 || !request.RepairFindings || (sources.Charts is null && sources.Areas is null))
         {
-            return (null, blockage);
+            return (legs, blockage);
         }
 
-        if (!request.RepairFindings || (sources.Charts is null && sources.Areas is null))
+        for (var i = 0; i < legs.Count; i++)
         {
-            return (leg, null);
+            legs[i] = RepairLeg(sources, request, from, to, legs[i], berthDepth, hazardDepth, at, cancellationToken);
         }
 
-        return (RepairLeg(sources, request, from, to, leg, berthDepth, hazardDepth, at, cancellationToken), null);
+        return (legs, null);
     }
 
-    private static (RoutePlanLeg? Leg, RoutePlanBlockage? Blockage) PlanLegRaw(
+    // Plans one leg and, when request.Alternatives > 1, up to request.Alternatives - 1
+    // topologically distinct alternative passages on the same built fields.
+    private static (List<RoutePlanLeg> Legs, RoutePlanBlockage? Blockage) PlanLegAlternativesRaw(
         RouteCheckSources sources,
         RoutePlanRequest request,
         RoutePlanStop from,
@@ -768,6 +955,138 @@ public static class RoutePlanner
         GeoPosition a = from.Position, b = to.Position;
         GeoPosition[] ends = [a, b];
         var length = PassageGeodesy.GreatCircleDistanceMeters(a, b);
+        var wantedCount = request.Alternatives;
+        var stopExclusion = Math.Min(approach, length * 0.2);
+        var stopExclusion2 = stopExclusion * stopExclusion;
+        var midLat = (a.Latitude + b.Latitude) / 2;
+        var metersPerDegLon = PassageGeodesy.MetersPerDegreeLatitude * Math.Max(0.01, Math.Cos(midLat * Math.PI / 180));
+        var sampleStep = Math.Max(15.0, Math.Min(50.0, Math.Max(length, 1.0) / 200.0));
+        var (bx, by) = Project(b);
+        var accepted = new List<AcceptedLeg>(wantedCount);
+
+        (double X, double Y) Project(GeoPosition p) => (
+            ((((p.Longitude - a.Longitude) + 540) % 360) - 180) * metersPerDegLon,
+            (p.Latitude - a.Latitude) * PassageGeodesy.MetersPerDegreeLatitude);
+
+        List<(double X, double Y)> SampleInterior(IReadOnlyList<GeoPosition> points)
+        {
+            var samples = new List<(double, double)>();
+            for (var k = 1; k < points.Count; k++)
+            {
+                var p0 = points[k - 1];
+                var p1 = points[k];
+                var segLen = PassageGeodesy.RhumbDistanceMeters(p0, p1);
+                var steps = Math.Max(1, (int)Math.Ceiling(segLen / sampleStep));
+                for (var s = k == 1 ? 0 : 1; s <= steps; s++)
+                {
+                    var pos = PassageGeodesy.RhumbInterpolate(p0, p1, (double)s / steps);
+                    var (x, y) = Project(pos);
+                    if ((x * x) + (y * y) > stopExclusion2
+                        && ((x - bx) * (x - bx)) + ((y - by) * (y - by)) > stopExclusion2)
+                    {
+                        samples.Add((x, y));
+                    }
+                }
+            }
+
+            return samples;
+        }
+
+        CandidateOutcome TryAccept(RoutePlanLeg candidate, Field field)
+        {
+            if (accepted.Count == 0)
+            {
+                accepted.Add(new AcceptedLeg(candidate, wantedCount > 1 ? SampleInterior(candidate.Points) : []));
+                return CandidateOutcome.Accepted;
+            }
+
+            var primary = accepted[0].Leg;
+            var maxDistance = Math.Max(primary.DistanceMeters * MaxDetourRatio, primary.DistanceMeters + ShortLegDetourAllowanceMeters);
+            if (candidate.DistanceMeters > maxDistance)
+            {
+                return CandidateOutcome.TooLong;
+            }
+
+            var samples = SampleInterior(candidate.Points);
+            if (samples.Count == 0)
+            {
+                return CandidateOutcome.NotDistinct;
+            }
+
+            var overlapRadius = Math.Min(
+                Math.Max(MinOverlapToleranceMeters, 3.0 * candidate.CellMeters),
+                Math.Max(3.0 * candidate.CellMeters, length * 0.10));
+            var overlapRadius2 = overlapRadius * overlapRadius;
+
+            foreach (var prior in accepted)
+            {
+                if (OverlapFraction(samples, prior.InteriorSamples, overlapRadius2) >= MaxAlternativeOverlap
+                    || OverlapFraction(prior.InteriorSamples, samples, overlapRadius2) >= MaxAlternativeOverlap
+                    || !field.SeparatedByObstacle(prior.Leg.Points, candidate.Points))
+                {
+                    return CandidateOutcome.NotDistinct;
+                }
+            }
+
+            accepted.Add(new AcceptedLeg(candidate, samples));
+            return CandidateOutcome.Accepted;
+        }
+
+        void SearchAlternativesOnField(Field field, Func<bool[], (List<int> RawPath, RoutePlanLeg Leg)?> runSearch)
+        {
+            var acceptedMask = field.CreatePenaltyMask();
+            var baseBand = CorridorHalfWidth(field.CellMeters, length);
+            foreach (var existing in accepted)
+            {
+                field.MarkCorridor(acceptedMask, existing.Leg.Points, a, b, stopExclusion, baseBand);
+            }
+
+            while (accepted.Count < wantedCount)
+            {
+                var searchMask = acceptedMask;
+                var foundNew = false;
+                for (var retry = 0; retry < MaxAlternativeRetries; retry++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (runSearch(searchMask) is not var (rawPath, altLeg))
+                    {
+                        break;
+                    }
+
+                    var outcome = TryAccept(altLeg, field);
+                    if (outcome == CandidateOutcome.Accepted)
+                    {
+                        if (accepted.Count < wantedCount)
+                        {
+                            field.MarkCorridor(acceptedMask, altLeg.Points, a, b, stopExclusion, baseBand);
+                        }
+
+                        foundNew = true;
+                        break;
+                    }
+
+                    if (outcome == CandidateOutcome.TooLong || retry + 1 >= MaxAlternativeRetries)
+                    {
+                        break;
+                    }
+
+                    // The search bowed into open water on the same side of an obstacle rather
+                    // than taking a different passage: widen the penalty over the rejected bow
+                    // on a working copy of the mask and retry on the same field.
+                    if (ReferenceEquals(searchMask, acceptedMask))
+                    {
+                        searchMask = (bool[])acceptedMask.Clone();
+                    }
+
+                    field.MarkCorridorCells(searchMask, rawPath, a, b, stopExclusion, baseBand * (retry + 2));
+                }
+
+                if (!foundNew)
+                {
+                    break;
+                }
+            }
+        }
 
         RoutePlanLeg? fallback = null;
         Field? finestFailed = null;
@@ -780,30 +1099,63 @@ public static class RoutePlanner
             {
                 if (field.Search([(s, 0)], i => i == t ? 0 : double.PositiveInfinity, t, cancellationToken) is { } path)
                 {
-                    var leg = Leg(from, to, field.Points(field.Simplify(path), a, b), [(field, path)]);
-                    if (!field.EntersPenaltyAwayFromBerth(path))
+                    var primaryLeg = Leg(from, to, field.Points(field.Simplify(path), a, b), [(field, path)]);
+                    if (field.EntersPenaltyAwayFromBerth(path))
                     {
-                        return (leg, null);
+                        // A short grid may have cut through a warning or avoided area
+                        // whose detour lies outside the approach box; keep it as a
+                        // fallback and see whether a wider box goes cleanly round.
+                        fallback = primaryLeg;
                     }
+                    else
+                    {
+                        TryAccept(primaryLeg, field);
+                        if (wantedCount == 1 || !field.HasObstacles)
+                        {
+                            return ([primaryLeg], null);
+                        }
 
-                    // A short grid may have cut through a warning or avoided area
-                    // whose detour lies outside the approach box; keep it as a
-                    // fallback and see whether a wider box goes cleanly round.
-                    fallback = leg;
+                        SearchAlternativesOnField(field, mask =>
+                        {
+                            var altPath = field.Search([(s, 0)], i => i == t ? 0 : double.PositiveInfinity, t, cancellationToken, mask);
+                            if (altPath is null)
+                            {
+                                return null;
+                            }
+
+                            var altLeg = Leg(from, to, field.Points(field.Simplify(altPath, preserveHomotopy: true), a, b), [(field, altPath)]);
+                            return (altPath, altLeg);
+                        });
+
+                        if (accepted.Count >= wantedCount || length < approach)
+                        {
+                            return (OrderLegCandidates(accepted), null);
+                        }
+                    }
                 }
                 else
                 {
                     finestFailed = field;
                     widestFailed = field;
+                    if (length < approach)
+                    {
+                        return ([], DiagnoseBest(finestFailed, widestFailed, a, b, sources, cancellationToken));
+                    }
                 }
+            }
+            else if (length < approach)
+            {
+                return ([], DiagnoseBest(finestFailed, widestFailed, a, b, sources, cancellationToken));
             }
         }
 
         if (getApproach(a, false) is not { } fineA || getApproach(b, true) is not { } fineB)
         {
-            return fallback is not null
-                ? (fallback, null)
-                : (null, DiagnoseBest(finestFailed, widestFailed, a, b, sources, cancellationToken));
+            return accepted.Count > 0
+                ? (OrderLegCandidates(accepted), null)
+                : fallback is not null
+                    ? ([fallback], null)
+                    : ([], DiagnoseBest(finestFailed, widestFailed, a, b, sources, cancellationToken));
         }
 
         // First the usual cells over a box with room to round an island; then,
@@ -818,6 +1170,7 @@ public static class RoutePlanner
             (pad * 6, request.CellMeters ?? DefaultCellMeters),
         ];
         var tried = new HashSet<(double, double)>();
+        var searchingAlternativesOnly = accepted.Count > 0;
         foreach (var (attemptPad, wanted) in attempts)
         {
             if (wanted is not { } wantedCell)
@@ -849,35 +1202,71 @@ public static class RoutePlanner
             var goals = fineB.Reached(coarse).ToDictionary(g => g.Cell, g => g.Cost);
             if (seeds.Count == 0 || goals.Count == 0 || coarse.CellOf(b) is not { } target)
             {
+                if (searchingAlternativesOnly)
+                {
+                    break;
+                }
+
                 continue;
             }
 
-            var middle = coarse.Search(seeds, i => goals.TryGetValue(i, out var c) ? c : double.PositiveInfinity, target, cancellationToken);
-            if (middle is null)
+            RoutePlanLeg BuildCoarseLeg(List<int> middle, bool preserveHomotopy)
             {
-                continue;
+                var outbound = fineA.PathTo(coarse.Centre(middle[0]));
+                var inbound = fineB.PathTo(coarse.Centre(middle[^1]));
+                inbound.Reverse();
+
+                var points = new List<GeoPosition>();
+                points.AddRange(fineA.Field.Points(fineA.Field.Simplify(outbound, preserveHomotopy), a, coarse.Centre(middle[0])));
+                points.AddRange(coarse.Points(coarse.Simplify(middle, preserveHomotopy), coarse.Centre(middle[0]), coarse.Centre(middle[^1])).Skip(1));
+                points.AddRange(fineB.Field.Points(fineB.Field.Simplify(inbound, preserveHomotopy), coarse.Centre(middle[^1]), b).Skip(1));
+                var fields = new[] { (fineA.Field, outbound), (coarse, middle), (fineB.Field, inbound) };
+                return Leg(from, to, Smooth(points, fields, preserveHomotopy), fields);
             }
 
-            if (fallback is not null && coarse.EntersPenaltyAwayFromBerth(middle))
+            if (!searchingAlternativesOnly)
             {
-                return (fallback, null);
+                var middle = coarse.Search(seeds, i => goals.TryGetValue(i, out var c) ? c : double.PositiveInfinity, target, cancellationToken);
+                if (middle is null)
+                {
+                    continue;
+                }
+
+                var primaryLeg = fallback is not null && coarse.EntersPenaltyAwayFromBerth(middle)
+                    ? fallback
+                    : BuildCoarseLeg(middle, preserveHomotopy: false);
+                TryAccept(primaryLeg, coarse);
+                if (wantedCount == 1 || !coarse.HasObstacles)
+                {
+                    return ([primaryLeg], null);
+                }
             }
 
-            var outbound = fineA.PathTo(coarse.Centre(middle[0]));
-            var inbound = fineB.PathTo(coarse.Centre(middle[^1]));
-            inbound.Reverse();
+            SearchAlternativesOnField(coarse, mask =>
+            {
+                var penalizedSeeds = PenalizeSeeds(seeds, mask);
+                var altMiddle = coarse.Search(
+                    penalizedSeeds,
+                    i => goals.TryGetValue(i, out var c) ? (mask[i] ? c * CorridorPenalty : c) : double.PositiveInfinity,
+                    target,
+                    cancellationToken,
+                    mask);
+                if (altMiddle is null)
+                {
+                    return null;
+                }
 
-            var points = new List<GeoPosition>();
-            points.AddRange(fineA.Field.Points(fineA.Field.Simplify(outbound), a, coarse.Centre(middle[0])));
-            points.AddRange(coarse.Points(coarse.Simplify(middle), coarse.Centre(middle[0]), coarse.Centre(middle[^1])).Skip(1));
-            points.AddRange(fineB.Field.Points(fineB.Field.Simplify(inbound), coarse.Centre(middle[^1]), b).Skip(1));
-            var fields = new[] { (fineA.Field, outbound), (coarse, middle), (fineB.Field, inbound) };
-            return (Leg(from, to, Smooth(points, fields), fields), null);
+                return (altMiddle, BuildCoarseLeg(altMiddle, preserveHomotopy: true));
+            });
+
+            return (OrderLegCandidates(accepted), null);
         }
 
-        return fallback is not null
-            ? (fallback, null)
-            : (null, DiagnoseBest(finestFailed, widestFailed, a, b, sources, cancellationToken));
+        return accepted.Count > 0
+            ? (OrderLegCandidates(accepted), null)
+            : fallback is not null
+                ? ([fallback], null)
+                : ([], DiagnoseBest(finestFailed, widestFailed, a, b, sources, cancellationToken));
     }
 
     private static RoutePlanBlockage? DiagnoseBest(
@@ -1452,6 +1841,59 @@ public static class RoutePlanner
         return cumDist.Length - 1;
     }
 
+    private static double CorridorHalfWidth(double cellMeters, double legLengthMeters) =>
+        Math.Min(Math.Max(MinCorridorHalfWidthMeters, 4.0 * cellMeters), Math.Max(3.0 * cellMeters, legLengthMeters * 0.15));
+
+    private static List<(int Cell, double Cost)> PenalizeSeeds(List<(int Cell, double Cost)> seeds, bool[] penalized)
+    {
+        var result = new List<(int Cell, double Cost)>(seeds.Count);
+        foreach (var (cell, cost) in seeds)
+        {
+            result.Add((cell, penalized[cell] ? cost * CorridorPenalty : cost));
+        }
+
+        return result;
+    }
+
+    // Keeps candidate #1 (the primary optimal route) at index 0 and orders any
+    // additional distinct alternatives by ascending distance.
+    private static List<RoutePlanLeg> OrderLegCandidates(List<AcceptedLeg> accepted)
+    {
+        if (accepted.Count <= 2)
+        {
+            return [.. accepted.Select(x => x.Leg)];
+        }
+
+        var result = new List<RoutePlanLeg>(accepted.Count) { accepted[0].Leg };
+        result.AddRange(accepted.Skip(1).Select(x => x.Leg).OrderBy(l => l.DistanceMeters));
+        return result;
+    }
+
+    private static double OverlapFraction(List<(double X, double Y)> from, List<(double X, double Y)> to, double radius2)
+    {
+        if (from.Count == 0 || to.Count == 0)
+        {
+            return 1;
+        }
+
+        var near = 0;
+        foreach (var (fx, fy) in from)
+        {
+            foreach (var (tx, ty) in to)
+            {
+                var dx = fx - tx;
+                var dy = fy - ty;
+                if ((dx * dx) + (dy * dy) <= radius2)
+                {
+                    near++;
+                    break;
+                }
+            }
+        }
+
+        return (double)near / from.Count;
+    }
+
     // The fine grid round a stop, flooded from (or, when reverse is true, toward) it.
     private static Approach? BuildApproach(
         RouteCheckSources sources,
@@ -1481,7 +1923,7 @@ public static class RoutePlanner
     }
 
     // Drops a joining point the straight line past it doesn't need, on every grid that holds the line.
-    private static List<GeoPosition> Smooth(List<GeoPosition> points, (Field Field, List<int> Path)[] fields)
+    private static List<GeoPosition> Smooth(List<GeoPosition> points, (Field Field, List<int> Path)[] fields, bool preserveHomotopy = false)
     {
         var result = new List<GeoPosition>(points);
         for (var k = 1; k < result.Count - 1;)
@@ -1494,6 +1936,10 @@ public static class RoutePlanner
                 {
                     held = true;
                     clear &= field.Visible(p, q, field.LeastRoom(path), Math.Min(field.Penalty(p), field.Penalty(q)));
+                    if (preserveHomotopy && clear && field.CellOf(result[k]) is { } mid)
+                    {
+                        clear &= field.HomotopicShortcut(p, mid, q);
+                    }
                 }
             }
 
@@ -1721,9 +2167,22 @@ public static class RoutePlanner
                 _passable[(s.Row * _cols) + s.Column] = true;
             }
 
+            var hasObstacles = false;
+            for (var i = 0; i < count; i++)
+            {
+                if (!_passable[i])
+                {
+                    hasObstacles = true;
+                    break;
+                }
+            }
+
+            HasObstacles = hasObstacles;
             _anyPreferred = MarkPreferred();
             _anyLane = MarkDirectedLanes();
         }
+
+        public bool HasObstacles { get; }
 
         public double CellMeters => _grid.CellMeters;
 
@@ -1839,6 +2298,193 @@ public static class RoutePlanner
             }
         }
 
+        public bool[] CreatePenaltyMask() => new bool[_rows * _cols];
+
+        // Marks a Euclidean corridor band around the interior of a polyline (excluding cells
+        // within stopExclusionMeters of either stop) using multi-source BFS.
+        public void MarkCorridor(
+            bool[] penalized,
+            IReadOnlyList<GeoPosition> points,
+            GeoPosition from,
+            GeoPosition to,
+            double stopExclusionMeters,
+            double halfWidthMeters)
+        {
+            var (seed, queue, nearStop) = PrepareCorridor(from, to, stopExclusionMeters);
+            var step = Math.Min(_grid.Centres.LatitudeStep, _grid.Centres.LongitudeStep) / 2;
+            for (var k = 0; k + 1 < points.Count; k++)
+            {
+                var p = points[k];
+                var q = points[k + 1];
+                var dLat = q.Latitude - p.Latitude;
+                var dLon = (((q.Longitude - p.Longitude) + 540) % 360) - 180;
+                var n = Math.Max(1, (int)Math.Ceiling(Math.Max(Math.Abs(dLat), Math.Abs(dLon)) / step));
+                for (var s = 0; s <= n; s++)
+                {
+                    var u = (double)s / n;
+                    var at = new GeoPosition(p.Latitude + (dLat * u), Wrap(p.Longitude + (dLon * u)));
+                    if (_grid.CellAt(at) is not { } cell || nearStop(cell.Row, cell.Column))
+                    {
+                        continue;
+                    }
+
+                    var idx = (cell.Row * _cols) + cell.Column;
+                    if (seed[idx] == -1)
+                    {
+                        seed[idx] = idx;
+                        penalized[idx] = true;
+                        queue.Enqueue(idx);
+                    }
+                }
+            }
+
+            ExpandCorridor(penalized, seed, queue, nearStop, halfWidthMeters);
+        }
+
+        // Marks a Euclidean corridor band around a raw cell path (excluding cells
+        // within stopExclusionMeters of either stop) using multi-source BFS.
+        public void MarkCorridorCells(
+            bool[] penalized,
+            IReadOnlyList<int> pathCells,
+            GeoPosition from,
+            GeoPosition to,
+            double stopExclusionMeters,
+            double halfWidthMeters)
+        {
+            var (seed, queue, nearStop) = PrepareCorridor(from, to, stopExclusionMeters);
+            foreach (var idx in pathCells)
+            {
+                int r = idx / _cols, c = idx % _cols;
+                if (nearStop(r, c) || seed[idx] != -1)
+                {
+                    continue;
+                }
+
+                seed[idx] = idx;
+                penalized[idx] = true;
+                queue.Enqueue(idx);
+            }
+
+            ExpandCorridor(penalized, seed, queue, nearStop, halfWidthMeters);
+        }
+
+        // Whether two routes between the same endpoints pass on opposite sides of an impassable
+        // obstacle (an island, shoal or hazard), rather than merely bowing into open water.
+        public bool SeparatedByObstacle(IReadOnlyList<GeoPosition> first, IReadOnlyList<GeoPosition> second)
+        {
+            const int checks = 17;
+            for (var k = 1; k < checks - 1; k++)
+            {
+                var t = (double)k / (checks - 1);
+                var p = InterpolatePolyline(first, t);
+                var q = InterpolatePolyline(second, t);
+                if (_grid.CellAt(p) is { } a && _grid.CellAt(q) is { } b && !PassableLine(a.Row, a.Column, b.Row, b.Column))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static GeoPosition InterpolatePolyline(IReadOnlyList<GeoPosition> points, double fraction)
+        {
+            if (points.Count == 1)
+            {
+                return points[0];
+            }
+
+            var total = 0.0;
+            for (var k = 1; k < points.Count; k++)
+            {
+                total += PassageGeodesy.RhumbDistanceMeters(points[k - 1], points[k]);
+            }
+
+            if (total <= 0)
+            {
+                return points[0];
+            }
+
+            var target = total * fraction;
+            var acc = 0.0;
+            for (var k = 1; k < points.Count; k++)
+            {
+                var seg = PassageGeodesy.RhumbDistanceMeters(points[k - 1], points[k]);
+                if (acc + seg >= target && seg > 0)
+                {
+                    return PassageGeodesy.RhumbInterpolate(points[k - 1], points[k], (target - acc) / seg);
+                }
+
+                acc += seg;
+            }
+
+            return points[^1];
+        }
+
+        private (int[] Seed, Queue<int> Queue, Func<int, int, bool> NearStop) PrepareCorridor(
+            GeoPosition from,
+            GeoPosition to,
+            double stopExclusionMeters)
+        {
+            var exclCells = stopExclusionMeters / CellMeters;
+            var excl2 = exclCells * exclCells;
+            var fromCell = _grid.CellAt(from);
+            var toCell = _grid.CellAt(to);
+
+            bool NearStop(int r, int c) =>
+                (fromCell is { } f && Sq(r - f.Row) + Sq(c - f.Column) <= excl2)
+                || (toCell is { } t && Sq(r - t.Row) + Sq(c - t.Column) <= excl2);
+
+            var seed = new int[_rows * _cols];
+            Array.Fill(seed, -1);
+            return (seed, new Queue<int>(), NearStop);
+        }
+
+        private void ExpandCorridor(
+            bool[] penalized,
+            int[] seed,
+            Queue<int> queue,
+            Func<int, int, bool> nearStop,
+            double halfWidthMeters)
+        {
+            var bandCells = (int)Math.Ceiling(halfWidthMeters / CellMeters);
+            var bandCells2 = (long)bandCells * bandCells;
+            ReadOnlySpan<(int Dr, int Dc)> dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+            while (queue.TryDequeue(out var i))
+            {
+                int r = i / _cols, c = i % _cols;
+                int src = seed[i], sr = src / _cols, sc = src % _cols;
+                foreach (var (dr, dc) in dirs)
+                {
+                    int nr = r + dr, nc = c + dc;
+                    if (nr < 0 || nc < 0 || nr >= _rows || nc >= _cols)
+                    {
+                        continue;
+                    }
+
+                    var j = (nr * _cols) + nc;
+                    if (seed[j] != -1)
+                    {
+                        continue;
+                    }
+
+                    long d2 = ((long)(nr - sr) * (nr - sr)) + ((long)(nc - sc) * (nc - sc));
+                    if (d2 > bandCells2)
+                    {
+                        continue;
+                    }
+
+                    seed[j] = src;
+                    if (!nearStop(nr, nc))
+                    {
+                        penalized[j] = true;
+                    }
+
+                    queue.Enqueue(j);
+                }
+            }
+        }
+
         // Every cell's least cost from (or, when reverse is true, to) a cell (Dijkstra), and the way back.
         public (double[] Cost, int[] From) Flood(int start, bool reverse, CancellationToken cancellationToken)
         {
@@ -1846,18 +2492,23 @@ public static class RoutePlanner
             Array.Fill(cost, double.PositiveInfinity);
             var from = new int[cost.Length];
             Array.Fill(from, -1);
-            Run([(start, 0)], cost, from, _ => double.PositiveInfinity, -1, reverse, cancellationToken);
+            Run([(start, 0)], cost, from, _ => double.PositiveInfinity, -1, reverse, null, cancellationToken);
             return (cost, from);
         }
 
         // A* from the seeds to the cheapest goal (a goal's cost is added on arrival).
-        public List<int>? Search(IReadOnlyList<(int Cell, double Cost)> seeds, Func<int, double> goal, int target, CancellationToken cancellationToken)
+        public List<int>? Search(
+            IReadOnlyList<(int Cell, double Cost)> seeds,
+            Func<int, double> goal,
+            int target,
+            CancellationToken cancellationToken,
+            bool[]? penalized = null)
         {
             var cost = new double[_rows * _cols];
             Array.Fill(cost, double.PositiveInfinity);
             var from = new int[cost.Length];
             Array.Fill(from, -1);
-            var end = Run(seeds, cost, from, goal, target, reverse: false, cancellationToken);
+            var end = Run(seeds, cost, from, goal, target, reverse: false, penalized, cancellationToken);
             if (end < 0)
             {
                 return null;
@@ -1873,7 +2524,15 @@ public static class RoutePlanner
             return path;
         }
 
-        private int Run(IReadOnlyList<(int Cell, double Cost)> seeds, double[] cost, int[] from, Func<int, double> goal, int target, bool reverse, CancellationToken cancellationToken)
+        private int Run(
+            IReadOnlyList<(int Cell, double Cost)> seeds,
+            double[] cost,
+            int[] from,
+            Func<int, double> goal,
+            int target,
+            bool reverse,
+            bool[]? penalized,
+            CancellationToken cancellationToken)
         {
             var frontier = new PriorityQueue<int, double>();
             var minFactor = (_anyPreferred ? _request.PreferredCostFactor : 1)
@@ -1960,7 +2619,13 @@ public static class RoutePlanner
 
                     var close = _berth[j] ? 0 : Math.Max(0, 1 - (_clearance[j] / _comfort));
                     var factor = (_penalty is null ? 1.0 : _penalty[j]) * (_preferred[j] ? _request.PreferredCostFactor : 1) * laneFactor;
-                    var next = cost[i] + (w * (1 + (ClosePenalty * close)) * factor);
+                    var stepCost = w * (1 + (ClosePenalty * close)) * factor;
+                    if (penalized is not null && penalized[j])
+                    {
+                        stepCost *= CorridorPenalty;
+                    }
+
+                    var next = cost[i] + stepCost;
                     if (next < cost[j])
                     {
                         cost[j] = next;
@@ -1973,8 +2638,9 @@ public static class RoutePlanner
             return best;
         }
 
-        // Keeps the turns a straight line can't skip.
-        public List<int> Simplify(List<int> path)
+        // Keeps the turns a straight line can't skip. When preserveHomotopy is true,
+        // shortcuts cannot jump across an obstacle to the opposite side of an island.
+        public List<int> Simplify(List<int> path, bool preserveHomotopy = false)
         {
             if (path.Count <= 2)
             {
@@ -1983,6 +2649,7 @@ public static class RoutePlanner
 
             var kept = new List<int> { path[0] };
             var i = 0;
+            var maxFails = preserveHomotopy ? 2 : LookAhead;
             while (i < path.Count - 1)
             {
                 var best = i + 1;
@@ -1990,7 +2657,8 @@ public static class RoutePlanner
                 var startPenalty = Penalty(path[i]);
                 var leastPenalty = startPenalty;
                 var fails = 0;
-                for (var j = i + 1; j < path.Count && fails < LookAhead; j++)
+                var lastFail = -1;
+                for (var j = i + 1; j < path.Count && fails < maxFails; j++)
                 {
                     least = Math.Min(least, Room(path[j]));
                     leastPenalty = Math.Min(leastPenalty, Penalty(path[j]));
@@ -1999,14 +2667,17 @@ public static class RoutePlanner
                         break;
                     }
 
-                    if (Visible(path[i], path[j], least, leastPenalty))
+                    if (Visible(path[i], path[j], least, leastPenalty)
+                        && (!preserveHomotopy || lastFail < 0 || HomotopicShortcut(path[i], path[lastFail], path[j])))
                     {
                         best = j;
                         fails = 0;
+                        lastFail = -1;
                     }
                     else
                     {
                         fails++;
+                        lastFail = j;
                     }
                 }
 
@@ -2676,6 +3347,44 @@ public static class RoutePlanner
                 RouteAreaKind.MarineFarm => RouteAreaKinds.MarineFarm,
                 _ => null,
             };
+        }
+
+        // Checks that replacing a -> mid -> b with a -> b does not cross an impassable
+        // obstacle enclosed inside the triangle (a, mid, b).
+        public bool HomotopicShortcut(int a, int mid, int b)
+        {
+            int ar = a / _cols, ac = a % _cols;
+            int br = b / _cols, bc = b % _cols;
+            int mr = mid / _cols, mc = mid % _cols;
+            ReadOnlySpan<double> samples = [0.25, 0.5, 0.75];
+            foreach (var t in samples)
+            {
+                var tr = (int)Math.Round(ar + ((br - ar) * t));
+                var tc = (int)Math.Round(ac + ((bc - ac) * t));
+                if (!PassableLine(mr, mc, tr, tc))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private bool PassableLine(int ar, int ac, int br, int bc)
+        {
+            var n = (int)Math.Ceiling(Math.Max(Math.Abs(br - ar), Math.Abs(bc - ac)) * 2.0);
+            for (var k = 0; k <= n; k++)
+            {
+                var t = n == 0 ? 0 : (double)k / n;
+                var r = (int)Math.Round(ar + ((br - ar) * t));
+                var c = (int)Math.Round(ac + ((bc - ac) * t));
+                if (!_passable[(r * _cols) + c])
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private bool MarkPreferred()

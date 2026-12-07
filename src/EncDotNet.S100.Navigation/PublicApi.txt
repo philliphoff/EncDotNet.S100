@@ -1432,7 +1432,9 @@ namespace EncDotNet.S100.Navigation
     {
         public const double DefaultBerthRadiusMeters = 300D;
         public const double DefaultComfortMeters = 200D;
+        public const int MaxAlternatives = 3;
         public RoutePlanRequest(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Stops, double MinimumDepthMeters) { }
+        public int Alternatives { get; init; }
         public System.Collections.Generic.IReadOnlyCollection<int> AreaKindsOff { get; init; }
         public System.DateTimeOffset? At { get; init; }
         public EncDotNet.S100.Navigation.RoutePlanAvoidance Avoid { get; init; }
@@ -1458,6 +1460,7 @@ namespace EncDotNet.S100.Navigation
     public sealed class RoutePlanResult : System.IEquatable<EncDotNet.S100.Navigation.RoutePlanResult>
     {
         public RoutePlanResult(EncDotNet.S100.Navigation.RoutePlan? Plan, EncDotNet.S100.Navigation.RoutePlanFailure? Failure) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RoutePlan> Alternatives { get; init; }
         public EncDotNet.S100.Navigation.RoutePlanFailure? Failure { get; init; }
         public EncDotNet.S100.Navigation.RoutePlan? Plan { get; init; }
     }

@@ -28,6 +28,7 @@ namespace EncDotNet.S100.Mcp.Tools;
 /// <param name="Limits">The planner's distances, grid and area-kind settings.</param>
 /// <param name="UseWaterLevel">Whether to apply loaded water-level data (S-104 or tide predictions) to charted depths when planning.</param>
 /// <param name="AvoidZones">Caller-supplied polygons and circles to avoid (hard block or soft penalty).</param>
+/// <param name="Alternatives">How many topologically distinct routes to plan, in 1..3 (default 1).</param>
 public sealed record PlanRouteRequest(
     [property: Description("The departure, {\"latitude\":…,\"longitude\":…}. Moved to navigable water when it isn't (the result says how far).")] GeoPoint From,
     [property: Description("The arrival, {\"latitude\":…,\"longitude\":…}.")] GeoPoint To,
@@ -41,7 +42,8 @@ public sealed record PlanRouteRequest(
     [property: Description("ISO 8601 departure: regulated areas' date ranges and seasons, active S-124 warnings, optional water-level planning and the check's ETAs are judged from it. Default now.")] DateTimeOffset? Departure = null,
     [property: Description("The planner's distances, grid and area-kind settings.")] PlanRouteLimits? Limits = null,
     [property: Description("Apply loaded water-level data (S-104 or tide predictions) to charted depths when planning. With vessel.speedKnots, uses the lowest water level over the estimated passage window from departure; without a speed, uses the water level at departure. Dangers and structures remain at static chart datum. Default false (plan on static charted depths).")] bool UseWaterLevel = false,
-    [property: Description("Caller-supplied polygons (vertices) or circles (center + radiusMeters) to avoid. Each has mode \"hard\" (default: blocked away from stops) or \"soft\" (high penalty).")] IReadOnlyList<PlanRouteAvoidZone>? AvoidZones = null);
+    [property: Description("Caller-supplied polygons (vertices) or circles (center + radiusMeters) to avoid. Each has mode \"hard\" (default: blocked away from stops) or \"soft\" (high penalty).")] IReadOnlyList<PlanRouteAvoidZone>? AvoidZones = null,
+    [property: Description("How many topologically distinct routes to plan, 1..3 (default 1). When greater than 1, distinct alternatives (ranked 2, 3) are returned in 'alternatives' with distance deltas and check summaries; fewer may be returned when no distinct passage exists.")] int Alternatives = 1);
 
 /// <summary>A caller-supplied area to avoid in a <see cref="PlanRouteRequest"/>: either a polygon (<see cref="Vertices"/>) or a circle (<see cref="Center"/> and <see cref="RadiusMeters"/>).</summary>
 /// <param name="Vertices">Polygon ring vertices (at least 3 positions, each <c>{"latitude":…,"longitude":…}</c> or <c>[lat, lon]</c>); omit for a circular zone.</param>
@@ -124,6 +126,16 @@ public sealed record PlanRouteWaterLevel(
     [property: Description("End of the water-level window (UTC), or the snapshot instant again.")] DateTimeOffset To,
     [property: Description("S-104 datasets and/or tide prediction sources available to the water-level field.")] IReadOnlyList<CheckRouteWaterLevelSource> Sources);
 
+/// <summary>A topologically distinct alternative route in a <see cref="PlanRouteResult"/>.</summary>
+public sealed record PlanRouteAlternative(
+    [property: Description("The alternative's rank among returned routes (2, 3, …).")] int Rank,
+    [property: Description("The alternative route's length in nautical miles.")] double DistanceNm,
+    [property: Description("Difference in nautical miles relative to the primary route (positive when longer).")] double DeltaDistanceNm,
+    [property: Description("The legs between consecutive stops.")] IReadOnlyList<PlanRouteLegResult> Legs,
+    [property: Description("The route's waypoints in order, in the shape append_waypoint takes.")] IReadOnlyList<PlanRouteWaypoint> Waypoints,
+    [property: Description("The route as check_route's polyline argument: JSON text {\"vertices\":[[lat,lon],...]}.")] string Polyline,
+    [property: Description("The check's summary; null with check: false.")] PlanRouteCheck? Check);
+
 /// <summary>A <c>plan_route</c> result.</summary>
 public sealed record PlanRouteResult(
     [property: Description("The route's length in nautical miles.")] double DistanceNm,
@@ -136,7 +148,8 @@ public sealed record PlanRouteResult(
     [property: Description("The check's summary; null with check: false.")] PlanRouteCheck? Check,
     [property: Description("With routeName, the id of the route created in SoundCharts.")] string? RouteId,
     [property: Description("What the plan is and isn't.")] string Caveat,
-    [property: Description("The water-level field applied during planning when useWaterLevel is true and water-level data is loaded; null otherwise.")] PlanRouteWaterLevel? WaterLevel = null);
+    [property: Description("The water-level field applied during planning when useWaterLevel is true and water-level data is loaded; null otherwise.")] PlanRouteWaterLevel? WaterLevel = null,
+    [property: Description("Topologically distinct alternative routes when alternatives > 1; omitted when only one route was requested or no distinct alternative exists.")] IReadOnlyList<PlanRouteAlternative>? Alternatives = null);
 
 /// <summary>Structured bottleneck diagnostic on <see cref="NoRoutePlanned"/> when <c>reason</c> is <c>no_navigable_way</c>.</summary>
 /// <param name="Kind">What blocks the crossing: <c>land_barrier</c>, <c>shoal_bar</c>, <c>uncharted_gap</c>, <c>hazard_or_structure</c>, <c>bridge_clearance</c>, <c>prohibited_area</c>, <c>avoid_zone</c>, <c>clearance_too_wide</c> or <c>mixed</c>.</param>
@@ -281,6 +294,7 @@ public sealed class PlanRouteTool
             RepairFindings = true,
             WaterLevel = waterLevelField,
             AvoidZones = avoidZones,
+            Alternatives = request.Alternatives,
         };
 
         var planned = await Task.Run(() => RoutePlanner.Plan(sources, planRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
@@ -295,22 +309,36 @@ public sealed class PlanRouteTool
                 ToBlockage(failure.Blockage)));
         }
 
+        var primaryNm = Nm(plan.DistanceMeters);
         var waypoints = Waypoints(plan);
         var polyline = PolylineJson(plan.Waypoints);
-        PlanRouteCheck? check = null;
-        if (request.Check)
+        var checkLimits = limits.AreaKindsOff is { Count: > 0 } ? new RouteCheckLimits(AreaKindsOff: limits.AreaKindsOff) : null;
+        var check = request.Check
+            ? await CheckPlanAsync(plan, vessel, resolvedDeparture, planRequest.BerthRadiusMeters, checkLimits, cancellationToken).ConfigureAwait(false)
+            : null;
+
+        IReadOnlyList<PlanRouteAlternative>? alternatives = null;
+        if (request.Alternatives > 1 && planned.Alternatives.Count > 0)
         {
-            var report = await _check.InvokeAsync(
-                new CheckRouteRequest(
-                    Polyline: new GeoPolyline([.. plan.Waypoints.Select(p => new GeoPoint(p.Latitude, p.Longitude))]),
-                    Departure: resolvedDeparture,
-                    Vessel: vessel,
-                    Limits: limits.AreaKindsOff is { Count: > 0 } ? new RouteCheckLimits(AreaKindsOff: limits.AreaKindsOff) : null),
-                cancellationToken).ConfigureAwait(false);
-            if (report.TryGetValue(out var value))
+            var built = new List<PlanRouteAlternative>(planned.Alternatives.Count);
+            for (var i = 0; i < planned.Alternatives.Count; i++)
             {
-                check = Summarise(value!, plan, planRequest.BerthRadiusMeters);
+                var alt = planned.Alternatives[i];
+                var altNm = Nm(alt.DistanceMeters);
+                var altCheck = request.Check
+                    ? await CheckPlanAsync(alt, vessel, resolvedDeparture, planRequest.BerthRadiusMeters, checkLimits, cancellationToken).ConfigureAwait(false)
+                    : null;
+                built.Add(new PlanRouteAlternative(
+                    i + 2,
+                    altNm,
+                    Math.Round(altNm - primaryNm, 2),
+                    Legs(alt, vessel.SpeedKnots),
+                    Waypoints(alt),
+                    PolylineJson(alt.Waypoints),
+                    altCheck));
             }
+
+            alternatives = built;
         }
 
         string? routeId = null;
@@ -332,7 +360,7 @@ public sealed class PlanRouteTool
                 : WaterLevelCaveat;
 
         return ToolResult<PlanRouteResult>.Ok(new PlanRouteResult(
-            Nm(plan.DistanceMeters),
+            primaryNm,
             Math.Round(minimum, 2),
             Math.Round(berthDepth, 2),
             [.. plan.Stops.Select(s => Stop(s, plan.Stops.Count))],
@@ -342,7 +370,8 @@ public sealed class PlanRouteTool
             check,
             routeId,
             caveat,
-            waterLevelSummary));
+            waterLevelSummary,
+            alternatives));
     }
 
     private static IWaterLevelField BuildWaterLevelField(
@@ -391,6 +420,26 @@ public sealed class PlanRouteTool
             new DateTimeOffset(basis.Start, TimeSpan.Zero),
             new DateTimeOffset(basis.End, TimeSpan.Zero),
             sources);
+    }
+
+    private async Task<PlanRouteCheck?> CheckPlanAsync(
+        RoutePlan plan,
+        VesselArguments vessel,
+        DateTimeOffset? departure,
+        double berthRadiusMeters,
+        RouteCheckLimits? checkLimits,
+        CancellationToken cancellationToken)
+    {
+        var report = await _check.InvokeAsync(
+            new CheckRouteRequest(
+                Polyline: new GeoPolyline([.. plan.Waypoints.Select(p => new GeoPoint(p.Latitude, p.Longitude))]),
+                Departure: departure,
+                Vessel: vessel,
+                Limits: checkLimits),
+            cancellationToken).ConfigureAwait(false);
+        return report.TryGetValue(out var value) && value is not null
+            ? Summarise(value, plan, berthRadiusMeters)
+            : null;
     }
 
     private ToolError? Validate(PlanRouteRequest request)
@@ -534,6 +583,11 @@ public sealed class PlanRouteTool
                     }
                 }
             }
+        }
+
+        if (request.Alternatives < 1 || request.Alternatives > RoutePlanRequest.MaxAlternatives)
+        {
+            return new InvalidArgument("alternatives", $"must be between 1 and {RoutePlanRequest.MaxAlternatives}");
         }
 
         if (request.RouteName is not null)

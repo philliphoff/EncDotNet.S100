@@ -1300,6 +1300,202 @@ public sealed class RoutePlannerTests
 
     private static readonly DateTimeOffset ReferenceTime = new(2026, 3, 1, 6, 0, 0, TimeSpan.Zero);
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(4)]
+    public void Out_of_range_alternatives_are_refused(int alternatives) =>
+        Assert.Throws<ArgumentException>(() => RoutePlanner.Plan(
+            Wall,
+            new RoutePlanRequest([new(0.01, 0.0), new(0.01, 0.02)], 2) { Alternatives = alternatives },
+            TestContext.Current.CancellationToken));
+
+    [Fact]
+    public void Island_with_north_and_south_passages_returns_both_distinct_routes()
+    {
+        // Island slightly south of lat 0.010 so the north passage is shorter than the south passage.
+        var sources = Sources(
+            p => p.Longitude is >= 0.008 and <= 0.016 && p.Latitude is >= 0.0065 and <= 0.0115
+                ? WaterMaskClass.Land
+                : WaterMaskClass.Water,
+            (_, _) => 10);
+
+        var request = new RoutePlanRequest([new(0.010, 0.002), new(0.010, 0.022)], 2)
+        {
+            CellMeters = 20,
+            Alternatives = 2,
+        };
+
+        var result = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result.Plan);
+        var primary = result.Plan!;
+        var alt = Assert.Single(result.Alternatives);
+
+        AssertNoLand(primary.Waypoints, sources.WaterMask!);
+        AssertNoLand(alt.Waypoints, sources.WaterMask!);
+
+        // Primary takes the shorter north passage; alternative takes the south passage.
+        Assert.True(primary.DistanceMeters < alt.DistanceMeters);
+        Assert.Contains(primary.Waypoints, w => w.Latitude > 0.0115);
+        Assert.DoesNotContain(primary.Waypoints, w => w.Latitude < 0.0065);
+        Assert.Contains(alt.Waypoints, w => w.Latitude < 0.0065);
+        Assert.DoesNotContain(alt.Waypoints, w => w.Latitude > 0.0115);
+    }
+
+    [Fact]
+    public void Offset_island_still_yields_distinct_alternative_on_far_side()
+    {
+        // Island sits entirely north of the straight line lat = 0.010 (south passage is straight).
+        var sources = Sources(
+            p => p.Longitude is >= 0.008 and <= 0.016 && p.Latitude is >= 0.011 and <= 0.0145
+                ? WaterMaskClass.Land
+                : WaterMaskClass.Water,
+            (_, _) => 10);
+
+        var request = new RoutePlanRequest([new(0.010, 0.002), new(0.010, 0.022)], 2)
+        {
+            CellMeters = 20,
+            Alternatives = 2,
+        };
+
+        var result = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result.Plan);
+        var alt = Assert.Single(result.Alternatives);
+        AssertNoLand(result.Plan!.Waypoints, sources.WaterMask!);
+        AssertNoLand(alt.Waypoints, sources.WaterMask!);
+        Assert.All(result.Plan.Waypoints, w => Assert.True(w.Latitude < 0.011));
+        Assert.Contains(alt.Waypoints, w => w.Latitude > 0.0145);
+    }
+
+    [Fact]
+    public void Three_channel_two_island_geometry_returns_three_distinct_passages()
+    {
+        // Two islands create North (> 0.015), Middle (0.0085..0.0115) and South (< 0.005) channels.
+        var sources = Sources(
+            p => p.Longitude is >= 0.008 and <= 0.016
+                 && (p.Latitude is >= 0.0115 and <= 0.015 || p.Latitude is >= 0.005 and <= 0.0085)
+                ? WaterMaskClass.Land
+                : WaterMaskClass.Water,
+            (_, _) => 10);
+
+        var request = new RoutePlanRequest([new(0.010, 0.002), new(0.010, 0.022)], 2)
+        {
+            CellMeters = 20,
+            Alternatives = 3,
+        };
+
+        var result = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result.Plan);
+        Assert.Equal(2, result.Alternatives.Count);
+
+        var all = new[] { result.Plan! }.Concat(result.Alternatives).ToList();
+        foreach (var plan in all)
+        {
+            AssertNoLand(plan.Waypoints, sources.WaterMask!);
+        }
+
+        // Primary takes the middle channel; the two alternatives take north and south.
+        Assert.All(result.Plan!.Waypoints, w => Assert.InRange(w.Latitude, 0.0085, 0.0115));
+        Assert.Contains(result.Alternatives, a => a.Waypoints.Any(w => w.Latitude > 0.015));
+        Assert.Contains(result.Alternatives, a => a.Waypoints.Any(w => w.Latitude < 0.005));
+    }
+
+    [Fact]
+    public void Single_channel_and_open_water_return_no_duplicate_alternatives()
+    {
+        // Narrow single channel between land north of 0.012° and south of 0.008°.
+        var channel = Sources(
+            p => p.Latitude > 0.012 || p.Latitude < 0.008 ? WaterMaskClass.Land : WaterMaskClass.Water,
+            (_, _) => 10);
+
+        var channelResult = RoutePlanner.Plan(
+            channel,
+            new RoutePlanRequest([new(0.010, 0.002), new(0.010, 0.022)], 2) { CellMeters = 20, Alternatives = 3 },
+            TestContext.Current.CancellationToken);
+
+        Assert.NotNull(channelResult.Plan);
+        Assert.Empty(channelResult.Alternatives);
+
+        // Open water with no obstacles also produces no fake parallel detours.
+        var openWater = Sources(_ => WaterMaskClass.Water, (_, _) => 10);
+        var openResult = RoutePlanner.Plan(
+            openWater,
+            new RoutePlanRequest([new(0.010, 0.002), new(0.010, 0.022)], 2) { CellMeters = 20, Alternatives = 3 },
+            TestContext.Current.CancellationToken);
+
+        Assert.NotNull(openResult.Plan);
+        Assert.Empty(openResult.Alternatives);
+    }
+
+    [Fact]
+    public void Three_stop_itinerary_composes_distinct_multi_leg_alternatives()
+    {
+        // Leg 0 (lon 0.002 -> 0.022): island with north (shorter) and south passages.
+        // Leg 1 (lon 0.022 -> 0.042): island with south (shorter) and north passages.
+        var sources = Sources(
+            p => (p.Longitude is >= 0.008 and <= 0.016 && p.Latitude is >= 0.0065 and <= 0.0115)
+                 || (p.Longitude is >= 0.028 and <= 0.036 && p.Latitude is >= 0.0085 and <= 0.014)
+                ? WaterMaskClass.Land
+                : WaterMaskClass.Water,
+            (_, _) => 10);
+
+        var request = new RoutePlanRequest([new(0.010, 0.002), new(0.010, 0.022), new(0.010, 0.042)], 2)
+        {
+            CellMeters = 20,
+            Alternatives = 3,
+        };
+
+        var result = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result.Plan);
+        Assert.Equal(2, result.Alternatives.Count);
+        Assert.True(result.Alternatives[0].DistanceMeters <= result.Alternatives[1].DistanceMeters);
+
+        foreach (var plan in new[] { result.Plan! }.Concat(result.Alternatives))
+        {
+            Assert.Equal(2, plan.Legs.Count);
+            Assert.Equal(3, plan.Stops.Count);
+            Assert.Equal(plan.Legs[0].Points[^1], plan.Legs[1].Points[0]);
+            Assert.Equal(plan.Legs.Sum(l => l.DistanceMeters), plan.DistanceMeters, 3);
+            AssertNoLand(plan.Waypoints, sources.WaterMask!);
+        }
+
+        // Primary takes north on leg 0 and south on leg 1; alternatives each switch a leg to the opposite side.
+        Assert.Contains(result.Plan!.Legs[0].Points, w => w.Latitude > 0.0115);
+        Assert.Contains(result.Plan.Legs[1].Points, w => w.Latitude < 0.0085);
+        Assert.Contains(result.Alternatives, a => a.Legs[0].Points.Any(w => w.Latitude < 0.0065));
+        Assert.Contains(result.Alternatives, a => a.Legs[1].Points.Any(w => w.Latitude > 0.014));
+    }
+
+    [Fact]
+    public void Longer_leg_on_coarse_grid_returns_both_sides_of_island()
+    {
+        // 6.7 km leg forces the approach + coarse grid path; island sits in the middle.
+        var sources = Sources(
+            p => p.Longitude is >= 0.022 and <= 0.038 && p.Latitude is >= 0.004 and <= 0.013
+                ? WaterMaskClass.Land
+                : WaterMaskClass.Water,
+            (_, _) => 10);
+
+        var request = new RoutePlanRequest([new(0.010, 0.000), new(0.010, 0.060)], 2)
+        {
+            CellMeters = 40,
+            Alternatives = 2,
+        };
+
+        var result = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result.Plan);
+        var alt = Assert.Single(result.Alternatives);
+        AssertNoLand(result.Plan!.Waypoints, sources.WaterMask!);
+        AssertNoLand(alt.Waypoints, sources.WaterMask!);
+        Assert.Contains(result.Plan.Waypoints, w => w.Latitude > 0.013);
+        Assert.Contains(alt.Waypoints, w => w.Latitude < 0.004);
+    }
+
     private static RoutePlan Plan(RouteCheckSources sources, GeoPosition from, GeoPosition to, GeoPosition[]? via = null, double clearance = 0, DateTimeOffset? at = null)
     {
         var stops = new List<GeoPosition> { from };

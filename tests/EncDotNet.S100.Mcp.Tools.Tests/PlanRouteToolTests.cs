@@ -39,6 +39,7 @@ public sealed class PlanRouteToolTests
         Assert.Equal(0, result.Check!.MustReviewAwayFromStops);
         Assert.Null(result.RouteId);
         Assert.Null(result.WaterLevel);
+        Assert.Null(result.Alternatives);
         Assert.Contains("no water level applied", result.Caveat, StringComparison.Ordinal);
         Assert.Contains("Not for navigation", result.Caveat, StringComparison.Ordinal);
     }
@@ -304,6 +305,53 @@ public sealed class PlanRouteToolTests
         Assert.Equal(departure, snapshotResult.WaterLevel.To);
     }
 
+    [Fact]
+    public async Task Two_channel_cell_returns_checked_alternative_with_distance_delta()
+    {
+        // Deep water (10 m) across 0..0.05° with an island off-center at lat 0.017..0.023, lon 0.015..0.025:
+        // north of the island is shorter than south of it from (0.021, 0.006) to (0.021, 0.034).
+        var island = S101AreaSynth.Box(0.017, 0.015, 0.023, 0.025);
+        var catalog = new FakeDatasetCatalog();
+        catalog.Add(LoadedDatasetFactory.S101(
+            "101ISLAND",
+            S101AreaSynth.Cell(
+            [
+                S101AreaSynth.DataCoverage(22_000, S101AreaSynth.Box(0, 0, 0.05, 0.05)),
+                S101AreaSynth.DepthArea(10, S101AreaSynth.Box(0, 0, 0.05, 0.05), hole: island),
+                new S101AreaSynth.AreaFeature("LandArea", island, new Dictionary<string, string>()),
+            ]),
+            LoadedDatasetFactory.Box(0, 0, 0.05, 0.05)));
+        var sources = new RouteCheckSourceCache(new ProjNetCrsTransformFactory());
+        var tool = new PlanRouteTool(catalog, sources, new CheckRouteTool(catalog, null, sources, TimeProvider.System), null);
+
+        var single = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(new GeoPoint(0.021, 0.006), new GeoPoint(0.021, 0.034), Vessel: Vessel),
+            TestContext.Current.CancellationToken));
+        Assert.Null(single.Alternatives);
+
+        var result = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(new GeoPoint(0.021, 0.006), new GeoPoint(0.021, 0.034), Vessel: Vessel, Alternatives: 2),
+            TestContext.Current.CancellationToken));
+
+        Assert.Equal(single.DistanceNm, result.DistanceNm);
+        Assert.NotNull(result.Alternatives);
+        var alt = Assert.Single(result.Alternatives!);
+        Assert.Equal(2, alt.Rank);
+        Assert.True(alt.DistanceNm > result.DistanceNm);
+        Assert.Equal(Math.Round(alt.DistanceNm - result.DistanceNm, 2), alt.DeltaDistanceNm);
+        Assert.True(alt.DeltaDistanceNm > 0);
+        Assert.Single(alt.Legs);
+        Assert.Equal("from", alt.Waypoints[0].Name);
+        Assert.Equal("to", alt.Waypoints[^1].Name);
+        Assert.StartsWith("{\"vertices\":[[0.021,0.006]", alt.Polyline, StringComparison.Ordinal);
+        Assert.NotNull(alt.Check);
+        Assert.Equal(0, alt.Check!.MustReviewAwayFromStops);
+
+        // Primary passes north of the island; alternative passes south.
+        Assert.Contains(result.Waypoints, w => w.Lat > 0.023);
+        Assert.Contains(alt.Waypoints, w => w.Lat < 0.017);
+    }
+
     [Theory]
     [InlineData("vessel")]
     [InlineData("prefer")]
@@ -311,9 +359,13 @@ public sealed class PlanRouteToolTests
     [InlineData("limits.snapRadiusMeters")]
     [InlineData("limits.areaKindsOff")]
     [InlineData("vessel.speedKnots")]
+    [InlineData("alternatives:0")]
+    [InlineData("alternatives:-1")]
+    [InlineData("alternatives:4")]
     public async Task Bad_arguments_are_refused(string parameter)
     {
         var request = new PlanRouteRequest(new GeoPoint(0.005, 0.005), new GeoPoint(0.045, 0.02), Vessel: Vessel);
+        var expectedParam = parameter;
         request = parameter switch
         {
             "vessel" => request with { Vessel = new VesselArguments(SpeedKnots: 6) },
@@ -321,13 +373,20 @@ public sealed class PlanRouteToolTests
             "avoid" => request with { Avoid = ["fairways"] },
             "limits.snapRadiusMeters" => request with { Limits = new PlanRouteLimits(SnapRadiusMeters: 50_000) },
             "limits.areaKindsOff" => request with { Limits = new PlanRouteLimits(AreaKindsOff: ["not_a_kind"]) },
+            "alternatives:0" => request with { Alternatives = 0 },
+            "alternatives:-1" => request with { Alternatives = -1 },
+            "alternatives:4" => request with { Alternatives = 4 },
             _ => request with { Vessel = Vessel with { SpeedKnots = -1 } },
         };
+        if (parameter.StartsWith("alternatives:", StringComparison.Ordinal))
+        {
+            expectedParam = "alternatives";
+        }
 
         var result = await Tool().InvokeAsync(request, TestContext.Current.CancellationToken);
 
         Assert.True(result.TryGetError(out var error));
-        Assert.Equal(parameter, Assert.IsType<InvalidArgument>(error).Parameter);
+        Assert.Equal(expectedParam, Assert.IsType<InvalidArgument>(error).Parameter);
     }
 
     [Fact]

@@ -44,6 +44,7 @@ public class PlanRouteArgumentsTests
         Assert.Equal("[day 1]", request.RouteName);
         Assert.True(request.Check);
         Assert.False(request.UseWaterLevel);
+        Assert.Equal(1, request.Alternatives);
     }
 
     [Fact]
@@ -63,6 +64,41 @@ public class PlanRouteArgumentsTests
     }
 
     [Fact]
+    public void Alternatives_argument_binds_and_is_in_schema_and_json_context()
+    {
+        var request = S100McpServerToolFactory.ReadPlanRouteRequest(new Dictionary<string, object?>
+        {
+            ["from"] = JsonSerializer.SerializeToElement(new[] { 48.5, -122.6 }),
+            ["to"] = JsonSerializer.SerializeToElement(new[] { 48.54, -123.01 }),
+            ["vessel"] = JsonSerializer.SerializeToElement(new { draftMeters = 2 }),
+            ["alternatives"] = JsonSerializer.SerializeToElement(3),
+        });
+
+        Assert.Equal(3, request.Alternatives);
+
+        var schema = S100McpServerToolFactory.PlanRouteInputSchema;
+        Assert.True(schema.GetProperty("properties").TryGetProperty("alternatives", out _));
+
+        var withoutAlts = new PlanRouteResult(1.2, 2, 1.1, [], [], [], "{\"vertices\":[]}", null, null, "Not for navigation.");
+        var jsonWithout = JsonSerializer.Serialize(withoutAlts, McpJson.Options);
+        Assert.DoesNotContain("\"alternatives\"", jsonWithout, StringComparison.Ordinal);
+
+        var withAlts = withoutAlts with
+        {
+            Alternatives =
+            [
+                new PlanRouteAlternative(2, 1.5, 0.3, [], [], "{\"vertices\":[]}", null),
+            ],
+        };
+        var jsonWith = JsonSerializer.Serialize(withAlts, McpJson.Options);
+        using var doc = JsonDocument.Parse(jsonWith);
+        var alt = Assert.Single(doc.RootElement.GetProperty("alternatives").EnumerateArray());
+        Assert.Equal(2, alt.GetProperty("rank").GetInt32());
+        Assert.Equal(1.5, alt.GetProperty("distanceNm").GetDouble());
+        Assert.Equal(0.3, alt.GetProperty("deltaDistanceNm").GetDouble());
+    }
+
+    [Fact]
     public void From_and_to_are_required()
     {
         Assert.Throws<ArgumentException>(() => S100McpServerToolFactory.ReadPlanRouteRequest(new Dictionary<string, object?>
@@ -75,6 +111,7 @@ public class PlanRouteArgumentsTests
         Assert.True(schema.GetProperty("properties").TryGetProperty("via", out _));
         Assert.True(schema.GetProperty("properties").TryGetProperty("avoid", out _));
         Assert.True(schema.GetProperty("properties").TryGetProperty("limits", out _));
+        Assert.True(schema.GetProperty("properties").TryGetProperty("alternatives", out _));
     }
 
     [Fact]
