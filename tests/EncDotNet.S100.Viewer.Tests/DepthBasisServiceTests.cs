@@ -249,6 +249,8 @@ public sealed class DepthBasisServiceTests : IDisposable
             return null;
         }
 
+        public bool IsUpdatingIn(MapViewId? map) => false;
+
         public event EventHandler? Changed { add { } remove { } }
     }
 

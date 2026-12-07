@@ -43,6 +43,13 @@ internal sealed class PassageCheckFixture
             action();
     }
 
+    /// <summary>
+    /// Runs a test's own edit under the <see cref="SerialPost"/> gate, so a
+    /// result landing meanwhile waits for it rather than editing the same view
+    /// model collections at once.
+    /// </summary>
+    public static void Serially(Action edit) => SerialPost(edit);
+
     public PassageCheckFixture(
         DateTime? waterEnd = null,
         int? depthDatum = Lat,
@@ -116,7 +123,10 @@ internal sealed class PassageCheckFixture
     /// <summary>Turns check mode on and waits for the result.</summary>
     public async Task<PassageCheckSnapshot> CheckAsync()
     {
-        Routes.IsCheckModeActive = true;
+        // Under the post gate: with no debounce the first result can land on a
+        // pool thread while this thread still runs the other check-mode
+        // handlers, and both refresh the same view model rows.
+        Serially(() => Routes.IsCheckModeActive = true);
         await Check.WhenIdle();
         return Assert.IsType<PassageCheckSnapshot>(Check.Current);
     }

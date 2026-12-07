@@ -49,7 +49,11 @@ internal interface IDepthAdjustmentRequests
     /// </summary>
     event EventHandler<MapViewId?>? RequestChanged;
 
-    /// <summary>Records that <paramref name="map"/> has drawn <paramref name="adjustment"/>.</summary>
+    /// <summary>
+    /// Records that <paramref name="map"/> has drawn <paramref name="adjustment"/>,
+    /// one of the requests it was given. A request older than the latest still
+    /// counts while it is newer than what the map last drew.
+    /// </summary>
     /// <param name="map">The map; <see langword="null"/> for the active map.</param>
     /// <param name="adjustment">The adjustment drawn.</param>
     void MarkApplied(MapViewId? map, IDepthAdjustment? adjustment);
@@ -148,6 +152,14 @@ internal sealed class ViewerWaterLevelCatalog : IWaterLevelCatalog, IDisposable
 /// drawn layers are for (<c>docs/design/chart-wide-water-level-adjustment.md</c> §5).
 /// </para>
 /// <para>
+/// A map's re-draw can take many seconds, and its time may move again
+/// meanwhile (#1836). Each request is numbered per map; a drawn request is
+/// applied when it is newer than the one applied, even if a newer one is
+/// already waiting, so the indicator moves forward with every re-draw that
+/// lands and never back. <see cref="IsUpdatingIn"/> says whether the latest
+/// request is still to be drawn.
+/// </para>
+/// <para>
 /// It follows <see cref="MapTimes.Views"/> as <see cref="MapTimes"/> does: a
 /// map that opens copies the active map's request and applied state (its
 /// time is a copy too), a map that closes is dropped, and while no map is
@@ -207,6 +219,13 @@ internal sealed class ChartWaterLevelAdjustmentService : IWaterLevelAdjustmentSt
     public ChartAdjustmentState? CurrentIn(MapViewId? map) => Resolve(map).Current;
 
     /// <inheritdoc />
+    public bool IsUpdatingIn(MapViewId? map)
+    {
+        var state = Resolve(map);
+        return IsEnabled && state.Requested is not null && state.AppliedGeneration < state.RequestGeneration;
+    }
+
+    /// <inheritdoc />
     public IReadOnlyList<MapViewId> Maps => [.. _maps.Keys];
 
     /// <summary>
@@ -226,31 +245,55 @@ internal sealed class ChartWaterLevelAdjustmentService : IWaterLevelAdjustmentSt
 
     /// <summary>
     /// Records that <paramref name="map"/> has drawn <paramref name="adjustment"/>.
-    /// Ignored unless it is still that map's latest request, so a superseded
-    /// re-draw never reports its time.
+    /// Applied when it is one of that map's requests and newer than the one it
+    /// last drew, so a re-draw that lands after the map's time moved on still
+    /// moves the indicator forward, and an older one landing late never moves
+    /// it back. Ignored otherwise.
     /// </summary>
     /// <param name="map">The map; <see langword="null"/> for the active map.</param>
-    /// <param name="adjustment">The adjustment the map drew (the <see cref="Requested"/> it was given).</param>
+    /// <param name="adjustment">The adjustment the map drew (a <see cref="Requested"/> it was given).</param>
     public void MarkApplied(MapViewId? map, IDepthAdjustment? adjustment)
     {
         var state = Resolve(map);
-        if (_disposed || !ReferenceEquals(adjustment, state.Requested))
+        if (_disposed)
             return;
 
-        var applied = !IsEnabled
-            ? null
-            : new ChartAdjustmentState(
-                _settings.WaterLevelAdjustment,
-                state.Requested?.Field.Basis.Start,
-                state.Sources,
-                state.Footprint,
-                _settings.WaterLevelApplyUndeclaredDatum)
-            {
-                PredictedFootprint = state.PredictedFootprint,
-            };
-        if (applied == state.Current)
-            return;
+        ChartAdjustmentState? applied;
+        if (adjustment is null)
+        {
+            // Charted depths: only while they're still what the map should draw.
+            if (state.Requested is not null)
+                return;
+            state.AppliedGeneration = state.RequestGeneration;
+            applied = !IsEnabled
+                ? null
+                : new ChartAdjustmentState(_settings.WaterLevelAdjustment, null, [], [], _settings.WaterLevelApplyUndeclaredDatum);
+        }
+        else
+        {
+            var index = state.Issued.FindIndex(issued => ReferenceEquals(issued.Adjustment, adjustment));
+            if (index < 0)
+                return;
+            var issued = state.Issued[index];
+            if (issued.Generation <= state.AppliedGeneration)
+                return;
 
+            state.AppliedGeneration = issued.Generation;
+            state.Issued.RemoveRange(0, index + 1);
+            applied = !IsEnabled
+                ? null
+                : new ChartAdjustmentState(
+                    _settings.WaterLevelAdjustment,
+                    issued.Adjustment.Field.Basis.Start,
+                    issued.Sources,
+                    issued.Footprint,
+                    _settings.WaterLevelApplyUndeclaredDatum)
+                {
+                    PredictedFootprint = issued.PredictedFootprint,
+                };
+        }
+
+        // Raised even when the state is equal: IsUpdatingIn may have changed.
         state.Current = applied;
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -383,8 +426,18 @@ internal sealed class ChartWaterLevelAdjustmentService : IWaterLevelAdjustmentSt
             return;
 
         state.Requested = next;
+        state.RequestGeneration++;
+        if (next is null)
+            state.Issued.Clear();
+        else
+            state.Issued.Add(new IssuedRequest(next, state.RequestGeneration, state.Sources, state.Footprint, state.PredictedFootprint));
+
         if (raise)
+        {
             RequestChanged?.Invoke(this, map);
+            // DEPTHS shows "updating" until the map has drawn it.
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     // One map's request and what it has drawn.
@@ -400,6 +453,15 @@ internal sealed class ChartWaterLevelAdjustmentService : IWaterLevelAdjustmentSt
 
         public ChartAdjustmentState? Current { get; set; }
 
+        // Numbers each request; the applied one is the newest drawn.
+        public long RequestGeneration { get; set; }
+
+        public long AppliedGeneration { get; set; }
+
+        // The requests not drawn yet, oldest first, with what each was built
+        // from. Drawing one drops it and every older one.
+        public List<IssuedRequest> Issued { get; private init; } = [];
+
         public MapState Copy() => new()
         {
             Requested = Requested,
@@ -407,6 +469,16 @@ internal sealed class ChartWaterLevelAdjustmentService : IWaterLevelAdjustmentSt
             Footprint = Footprint,
             PredictedFootprint = PredictedFootprint,
             Current = Current,
+            RequestGeneration = RequestGeneration,
+            AppliedGeneration = AppliedGeneration,
+            Issued = [.. Issued],
         };
     }
+
+    private sealed record IssuedRequest(
+        WaterLevelDepthAdjustment Adjustment,
+        long Generation,
+        IReadOnlyList<WaterLevelSourceInfo> Sources,
+        IReadOnlyList<DataModel.CoverageArea> Footprint,
+        IReadOnlyList<DataModel.CoverageArea> PredictedFootprint);
 }

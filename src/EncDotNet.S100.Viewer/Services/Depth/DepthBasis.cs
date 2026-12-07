@@ -111,6 +111,13 @@ internal sealed record DepthBasis(
     /// <summary>Whether predictions are in use and NOAA has newer data than the station list (D15, D21).</summary>
     public bool PredictionsStale { get; init; }
 
+    /// <summary>
+    /// Whether the map is still re-drawing its depths for a newer water level
+    /// than <see cref="DepthBasis.WaterLevelStepTime"/> (#1836): the indicator
+    /// says so until the re-draw lands.
+    /// </summary>
+    public bool Updating { get; init; }
+
     /// <summary>The station list's date, for the stale notice.</summary>
     public DateTimeOffset? StationListDate { get; init; }
 

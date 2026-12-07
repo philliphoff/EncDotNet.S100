@@ -326,6 +326,10 @@ public sealed class DepthBasisEvaluatorTests
 
         public ChartAdjustmentState? CurrentIn(MapViewId? map) => state;
 
+        public bool Updating { get; set; }
+
+        public bool IsUpdatingIn(MapViewId? map) => Updating;
+
         public event EventHandler? Changed;
 
         public void Raise() => Changed?.Invoke(this, EventArgs.Empty);

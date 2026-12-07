@@ -86,7 +86,8 @@ internal static class DepthBasisText
     {
         var time = Clock(basis, format);
         var c = CultureInfo.CurrentCulture;
-        var unconfirmed = basis.Datum == DatumAgreement.Unknown ? Strings.Status_DepthBasis_DatumUnconfirmedSuffix : string.Empty;
+        var unconfirmed = (basis.Datum == DatumAgreement.Unknown ? Strings.Status_DepthBasis_DatumUnconfirmedSuffix : string.Empty)
+            + (basis.Updating ? Strings.Status_DepthBasis_UpdatingSuffix : string.Empty);
         string F(string pattern) => string.Format(c, pattern, time);
 
         // Predicted water level keeps the adjusted state; the words say so (D9).
