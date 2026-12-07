@@ -656,9 +656,12 @@ internal static class S100McpServerToolFactory
             "static chart datum). It searches the same grid as get_navigability_grid, then keeps few waypoints. Returns the legs (distanceNm, " +
             "runningMinutes at vessel.speedKnots, least depth and clearance), 'waypoints' in the shape append_waypoint takes, 'polyline' to pass to " +
             "check_route, and with check (default true) a short check_route summary: verdict, counts, mustReviewAwayFromStops and the worst findings. " +
-            "With alternatives (1..3, default 1), also returns topologically distinct alternative routes in 'alternatives' (rank, distanceNm, " +
-            "deltaDistanceNm, legs, waypoints, polyline, check). In SoundCharts, routeName creates the primary route and returns its routeId. No tide " +
-            "gates or currents. Errors: no_route_planned (stop_not_navigable or no_navigable_way, with structured 'blockage' diagnostics). Not for navigation.";
+            "With window (requires check: true; same from/to/stepMinutes/constraints object as check_route, {} sweeps the S-104 range), sweeps departures " +
+            "across the primary route and every alternative and adds check.window (clearanceWindows, timingWindows, weatherWindows, combinedWindows and " +
+            "bestDeparture). With alternatives (1..3, default 1), also returns topologically distinct alternative routes in 'alternatives' (rank, distanceNm, " +
+            "deltaDistanceNm, legs, waypoints, polyline, check). In SoundCharts, routeName creates the primary route and returns its routeId. Routing " +
+            "itself does not optimise around currents or tidal gates (use window.constraints to evaluate them on the planned corridors). Errors: " +
+            "no_route_planned (stop_not_navigable or no_navigable_way, with structured 'blockage' diagnostics). Not for navigation.";
 
         return McpServerTool.Create(new PlanRouteFunction(inner), new McpServerToolCreateOptions
         {

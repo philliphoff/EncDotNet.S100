@@ -1165,8 +1165,23 @@ report.
   exist, `alternatives` lists each ranked candidate (`rank`: `2`, `3`) with
   its `distanceNm`, `deltaDistanceNm` relative to the primary, `legs`,
   `waypoints`, `polyline`, and (when `check` is true) its `check` summary
-  against the same vessel and `departure`. When `alternatives` is `1` or no
-  distinct passage exists within the detour cap, `alternatives` is omitted.
+  against the same vessel, `departure` and `window`. When `alternatives` is `1`
+  or no distinct passage exists within the detour cap, `alternatives` is
+  omitted.
+- **Departure window.** Pass `window` (the same `{from, to, stepMinutes, constraints}`
+  object `check_route` takes; `{}` sweeps the S-104 water-level range over the
+  route; requires `check: true`) to run an integrated departure sweep on the
+  primary route and every alternative in one call. When at least one sweep
+  (clearance, timing or weather) produces window data, `check.window` (and each
+  `alternatives[].check.window`) reports a compact `PlanRouteWindowSummary`:
+  `from`, `to`, `stepMinutes`, `clearanceWindows`, `nearestClearDeparture`,
+  `clearanceConfidence`, `timingWindows`, `currentsApplied`,
+  `plannedRunningMinutes`, `weatherWindows`, `combinedWindows` (exact
+  time-range intersection of every sweep that ran), and `bestDeparture`
+  (preferring the fastest `timingWindows[].best` inside `combinedWindows`,
+  else `nearestClearDeparture` inside `combinedWindows`, else the start of the
+  combined window closest to `departure` or the earliest combined window).
+  Omitted when `window` is not supplied or no sweep produced window data.
 
 In SoundCharts, `routeName` creates the primary route, makes it active and
 returns its `routeId`. Elsewhere it returns `invalid_argument`.
@@ -1178,9 +1193,11 @@ plus a structured `blockage` object naming `kind` — `land_barrier`,
 `prohibited_area`, `avoid_zone`, `clearance_too_wide`, or `mixed` — its
 `location`, `closestFrom` and `closestTo` reachable positions, and
 `controllingDepthMeters` for a shoal bar or `gapExtent` for an uncharted gap).
-The route doesn't account for tidal gates or currents (even when
+Routing itself doesn't optimise around tidal gates or currents (even when
 `useWaterLevel: true` adjusts depths for a static snapshot or window
-minimum): check timing with `check_route`'s `window.constraints`.
+minimum): pass `window.constraints` to evaluate tidal gates, opposing-current
+limits and arrival constraints across the planned primary and alternative
+corridors, or run `check_route` on `polyline` for the full per-departure table.
 
 On the 45 NOAA cells of the San Juan Islands, planning the seven-day loop
 from Cap Sante (1.1 m draft, 1.5 m safety contour) as one itinerary takes

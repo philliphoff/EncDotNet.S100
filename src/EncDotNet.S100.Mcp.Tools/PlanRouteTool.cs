@@ -29,6 +29,7 @@ namespace EncDotNet.S100.Mcp.Tools;
 /// <param name="UseWaterLevel">Whether to apply loaded water-level data (S-104 or tide predictions) to charted depths when planning.</param>
 /// <param name="AvoidZones">Caller-supplied polygons and circles to avoid (hard block or soft penalty).</param>
 /// <param name="Alternatives">How many topologically distinct routes to plan, in 1..3 (default 1).</param>
+/// <param name="Window">With a value (requires <paramref name="Check"/> to be <c>true</c>), sweep departures on the primary route and every alternative, summarising clearance, timing and weather windows in <c>check.window</c>.</param>
 public sealed record PlanRouteRequest(
     [property: Description("The departure, {\"latitude\":…,\"longitude\":…}. Moved to navigable water when it isn't (the result says how far).")] GeoPoint From,
     [property: Description("The arrival, {\"latitude\":…,\"longitude\":…}.")] GeoPoint To,
@@ -43,7 +44,8 @@ public sealed record PlanRouteRequest(
     [property: Description("The planner's distances, grid and area-kind settings.")] PlanRouteLimits? Limits = null,
     [property: Description("Apply loaded water-level data (S-104 or tide predictions) to charted depths when planning. With vessel.speedKnots, uses the lowest water level over the estimated passage window from departure; without a speed, uses the water level at departure. Dangers and structures remain at static chart datum. Default false (plan on static charted depths).")] bool UseWaterLevel = false,
     [property: Description("Caller-supplied polygons (vertices) or circles (center + radiusMeters) to avoid. Each has mode \"hard\" (default: blocked away from stops) or \"soft\" (high penalty).")] IReadOnlyList<PlanRouteAvoidZone>? AvoidZones = null,
-    [property: Description("How many topologically distinct routes to plan, 1..3 (default 1). When greater than 1, distinct alternatives (ranked 2, 3) are returned in 'alternatives' with distance deltas and check summaries; fewer may be returned when no distinct passage exists.")] int Alternatives = 1);
+    [property: Description("How many topologically distinct routes to plan, 1..3 (default 1). When greater than 1, distinct alternatives (ranked 2, 3) are returned in 'alternatives' with distance deltas and check summaries; fewer may be returned when no distinct passage exists.")] int Alternatives = 1,
+    [property: Description("Sweep departures on the planned route and every alternative using check_route's departure window (from, to, stepMinutes, constraints); {} sweeps the S-104 range over the route. Requires check: true. Summarised in check.window (and alternatives[].check.window).")] DepartureWindowArguments? Window = null);
 
 /// <summary>A caller-supplied area to avoid in a <see cref="PlanRouteRequest"/>: either a polygon (<see cref="Vertices"/>) or a circle (<see cref="Center"/> and <see cref="RadiusMeters"/>).</summary>
 /// <param name="Vertices">Polygon ring vertices (at least 3 positions, each <c>{"latitude":…,"longitude":…}</c> or <c>[lat, lon]</c>); omit for a circular zone.</param>
@@ -117,7 +119,35 @@ public sealed record PlanRouteCheck(
     [property: Description("Number of check findings.")] int Check,
     [property: Description("Number of info findings.")] int Info,
     [property: Description("Up to 5 findings, worst first (must_review away from the stops first).")] IReadOnlyList<PlanRouteFinding> Worst,
-    [property: Description("Checks that didn't fully run, as name: reason.")] IReadOnlyList<string> Partial);
+    [property: Description("Checks that didn't fully run, as name: reason.")] IReadOnlyList<string> Partial,
+    [property: Description("Compact summary of the departure-window sweep when window was requested and at least one sweep (clearance, timing or weather) ran; omitted otherwise.")] PlanRouteWindowSummary? Window = null);
+
+/// <summary>Compact summary of the departure-window sweep (<c>window</c>) on a planned route (#1982).</summary>
+/// <param name="From">First swept departure, UTC, from whichever sweep ran.</param>
+/// <param name="To">Last swept departure, UTC, from whichever sweep ran.</param>
+/// <param name="StepMinutes">Minutes between swept departures.</param>
+/// <param name="ClearanceWindows">Runs of departures meeting UKC clearance settings, or <c>null</c> when no clearance sweep ran.</param>
+/// <param name="NearestClearDeparture">The clearance-meeting departure nearest the requested departure, or <c>null</c>.</param>
+/// <param name="ClearanceConfidence">Lower-confidence reasons among clearance-meeting departures, or <c>null</c> when no clearance sweep ran.</param>
+/// <param name="TimingWindows">Runs of departures meeting all timing constraints, each with its best departure and running time, or <c>null</c> when no timing sweep ran.</param>
+/// <param name="CurrentsApplied">Whether currents were applied to timing ETAs, or <c>null</c> when no timing sweep ran.</param>
+/// <param name="PlannedRunningMinutes">Planned departure running time in minutes from the timing check, or <c>null</c> when no timing sweep ran.</param>
+/// <param name="WeatherWindows">Runs of departures within all weather limits, or <c>null</c> when no weather sweep ran.</param>
+/// <param name="CombinedWindows">Exact time-range intersection of all departure sweeps that ran; empty when no sweep ran or no departure satisfies all of them.</param>
+/// <param name="BestDeparture">Recommended departure inside <paramref name="CombinedWindows"/>, or <c>null</c> when <paramref name="CombinedWindows"/> is empty.</param>
+public sealed record PlanRouteWindowSummary(
+    [property: Description("First swept departure, UTC, from whichever sweep ran (clearance, timing or weather).")] DateTimeOffset? From,
+    [property: Description("Last swept departure, UTC, from whichever sweep ran (clearance, timing or weather).")] DateTimeOffset? To,
+    [property: Description("Minutes between swept departures.")] double? StepMinutes,
+    [property: Description("Runs of departures that meet UKC clearance settings (clearance.window.windows); null when no clearance sweep ran.")] IReadOnlyList<CheckRouteWindowRange>? ClearanceWindows,
+    [property: Description("The clearance-meeting departure nearest the requested departure (clearance.window.nearestMeetingDeparture); null when none meets or no clearance sweep ran.")] DateTimeOffset? NearestClearDeparture,
+    [property: Description("Lower-confidence reasons among the clearance-meeting departures (clearance.window.windowConfidence); null when no clearance sweep ran.")] IReadOnlyList<string>? ClearanceConfidence,
+    [property: Description("Runs of departures that meet every timing constraint (timing.windows), each with its best departure and running time; null when no timing sweep ran.")] IReadOnlyList<CheckRouteTimingWindow>? TimingWindows,
+    [property: Description("Whether currents were applied to the timing ETAs (timing.currentsApplied); null when no timing sweep ran.")] bool? CurrentsApplied,
+    [property: Description("Planned departure running time in minutes from the timing check (timing.planned.runningMinutes); null when no timing sweep ran.")] double? PlannedRunningMinutes,
+    [property: Description("Runs of departures within every weather limit (weather.window.windows); null when no weather sweep ran.")] IReadOnlyList<CheckRouteWindowRange>? WeatherWindows,
+    [property: Description("Exact time-range intersection of all departure sweeps that ran (clearance, timing, weather); empty when no sweep ran or no departure satisfies all of them.")] IReadOnlyList<CheckRouteWindowRange> CombinedWindows,
+    [property: Description("Recommended departure inside combinedWindows: prefers the fastest timing window's best departure inside combinedWindows (earliest on tie), else nearestClearDeparture inside combinedWindows, else the start of the combined window closest to the requested departure (or the earliest combined window's start); null when combinedWindows is empty.")] DateTimeOffset? BestDeparture);
 
 /// <summary>The water-level field applied when planning a route with <see cref="PlanRouteRequest.UseWaterLevel"/>.</summary>
 public sealed record PlanRouteWaterLevel(
@@ -313,9 +343,17 @@ public sealed class PlanRouteTool
         var waypoints = Waypoints(plan);
         var polyline = PolylineJson(plan.Waypoints);
         var checkLimits = limits.AreaKindsOff is { Count: > 0 } ? new RouteCheckLimits(AreaKindsOff: limits.AreaKindsOff) : null;
-        var check = request.Check
-            ? await CheckPlanAsync(plan, vessel, resolvedDeparture, planRequest.BerthRadiusMeters, checkLimits, cancellationToken).ConfigureAwait(false)
-            : null;
+        PlanRouteCheck? check = null;
+        if (request.Check)
+        {
+            var checkResult = await CheckPlanAsync(plan, vessel, resolvedDeparture, planRequest.BerthRadiusMeters, checkLimits, request.Window, cancellationToken).ConfigureAwait(false);
+            if (checkResult.TryGetError(out var checkError))
+            {
+                return ToolResult<PlanRouteResult>.Err(checkError);
+            }
+
+            checkResult.TryGetValue(out check);
+        }
 
         IReadOnlyList<PlanRouteAlternative>? alternatives = null;
         if (request.Alternatives > 1 && planned.Alternatives.Count > 0)
@@ -325,9 +363,18 @@ public sealed class PlanRouteTool
             {
                 var alt = planned.Alternatives[i];
                 var altNm = Nm(alt.DistanceMeters);
-                var altCheck = request.Check
-                    ? await CheckPlanAsync(alt, vessel, resolvedDeparture, planRequest.BerthRadiusMeters, checkLimits, cancellationToken).ConfigureAwait(false)
-                    : null;
+                PlanRouteCheck? altCheck = null;
+                if (request.Check)
+                {
+                    var altCheckResult = await CheckPlanAsync(alt, vessel, resolvedDeparture, planRequest.BerthRadiusMeters, checkLimits, request.Window, cancellationToken).ConfigureAwait(false);
+                    if (altCheckResult.TryGetError(out var altCheckError))
+                    {
+                        return ToolResult<PlanRouteResult>.Err(altCheckError);
+                    }
+
+                    altCheckResult.TryGetValue(out altCheck);
+                }
+
                 built.Add(new PlanRouteAlternative(
                     i + 2,
                     altNm,
@@ -422,12 +469,13 @@ public sealed class PlanRouteTool
             sources);
     }
 
-    private async Task<PlanRouteCheck?> CheckPlanAsync(
+    private async Task<ToolResult<PlanRouteCheck?>> CheckPlanAsync(
         RoutePlan plan,
         VesselArguments vessel,
         DateTimeOffset? departure,
         double berthRadiusMeters,
         RouteCheckLimits? checkLimits,
+        DepartureWindowArguments? window,
         CancellationToken cancellationToken)
     {
         var report = await _check.InvokeAsync(
@@ -435,11 +483,20 @@ public sealed class PlanRouteTool
                 Polyline: new GeoPolyline([.. plan.Waypoints.Select(p => new GeoPoint(p.Latitude, p.Longitude))]),
                 Departure: departure,
                 Vessel: vessel,
+                Window: window,
                 Limits: checkLimits),
             cancellationToken).ConfigureAwait(false);
-        return report.TryGetValue(out var value) && value is not null
-            ? Summarise(value, plan, berthRadiusMeters)
-            : null;
+        if (report.TryGetValue(out var value) && value is not null)
+        {
+            return ToolResult<PlanRouteCheck?>.Ok(Summarise(value, plan, berthRadiusMeters, window, departure));
+        }
+
+        if (window is not null && report.TryGetError(out var error) && error is InvalidArgument)
+        {
+            return ToolResult<PlanRouteCheck?>.Err(error);
+        }
+
+        return ToolResult<PlanRouteCheck?>.Ok(null);
     }
 
     private ToolError? Validate(PlanRouteRequest request)
@@ -588,6 +645,19 @@ public sealed class PlanRouteTool
         if (request.Alternatives < 1 || request.Alternatives > RoutePlanRequest.MaxAlternatives)
         {
             return new InvalidArgument("alternatives", $"must be between 1 and {RoutePlanRequest.MaxAlternatives}");
+        }
+
+        if (request.Window is { } window)
+        {
+            if (!request.Check)
+            {
+                return new InvalidArgument("window", "window requires check: true");
+            }
+
+            if (CheckRouteTool.ValidateWindow(window) is { } windowError)
+            {
+                return windowError;
+            }
         }
 
         if (request.RouteName is not null)
@@ -810,7 +880,12 @@ public sealed class PlanRouteTool
         return result;
     }
 
-    private static PlanRouteCheck Summarise(CheckRouteResult report, RoutePlan plan, double berthRadiusMeters)
+    private static PlanRouteCheck Summarise(
+        CheckRouteResult report,
+        RoutePlan plan,
+        double berthRadiusMeters,
+        DepartureWindowArguments? requestWindow,
+        DateTimeOffset? resolvedDeparture)
     {
         // Where each stop is along the route, in nautical miles.
         var at = new List<double> { 0 };
@@ -841,7 +916,196 @@ public sealed class PlanRouteTool
             report.Summary.Check,
             report.Summary.Info,
             worst,
-            [.. report.Checks.Where(c => c.State != "ran").Select(c => $"{c.Name}: {c.Reason ?? c.State}")]);
+            [.. report.Checks.Where(c => c.State != "ran").Select(c => $"{c.Name}: {c.Reason ?? c.State}")],
+            requestWindow is null ? null : SummariseWindow(report, requestWindow, resolvedDeparture));
+    }
+
+    internal static PlanRouteWindowSummary? SummariseWindow(
+        CheckRouteResult report,
+        DepartureWindowArguments requestWindow,
+        DateTimeOffset? resolvedDeparture)
+    {
+        var clearanceWindow = report.Clearance?.Window;
+        var timingSweep = report.Timing is { } timing && (timing.StepMinutes is not null || timing.Departures is { Count: > 0 })
+            ? timing
+            : null;
+        var weatherWindow = report.Weather?.Window;
+        if (clearanceWindow is null && timingSweep is null && weatherWindow is null)
+        {
+            return null;
+        }
+
+        var from = clearanceWindow?.From
+            ?? (timingSweep?.Departures is { Count: > 0 } tdStart ? tdStart[0].Departure : (DateTimeOffset?)null)
+            ?? (weatherWindow?.Departures is { Count: > 0 } wdStart ? wdStart[0].Departure : (DateTimeOffset?)null)
+            ?? requestWindow.From;
+        var to = clearanceWindow?.To
+            ?? (timingSweep?.Departures is { Count: > 0 } tdEnd ? tdEnd[^1].Departure : (DateTimeOffset?)null)
+            ?? (weatherWindow?.Departures is { Count: > 0 } wdEnd ? wdEnd[^1].Departure : (DateTimeOffset?)null)
+            ?? requestWindow.To;
+        double? stepMinutes = clearanceWindow is not null ? clearanceWindow.StepMinutes
+            : timingSweep?.StepMinutes is { } timingStep ? timingStep
+            : weatherWindow is not null ? weatherWindow.StepMinutes
+            : null;
+
+        var activeRanges = new List<IReadOnlyList<CheckRouteWindowRange>>(3);
+        if (clearanceWindow is not null)
+        {
+            activeRanges.Add(clearanceWindow.Windows);
+        }
+
+        if (timingSweep is not null)
+        {
+            activeRanges.Add([.. timingSweep.Windows.Select(w => new CheckRouteWindowRange(w.From, w.To))]);
+        }
+
+        if (weatherWindow is not null)
+        {
+            activeRanges.Add(weatherWindow.Windows);
+        }
+
+        var combined = IntersectAll(activeRanges);
+        var best = SelectBestDeparture(combined, timingSweep?.Windows, clearanceWindow?.NearestMeetingDeparture, resolvedDeparture);
+
+        return new PlanRouteWindowSummary(
+            from,
+            to,
+            stepMinutes,
+            clearanceWindow?.Windows,
+            clearanceWindow?.NearestMeetingDeparture,
+            clearanceWindow?.WindowConfidence,
+            timingSweep?.Windows,
+            timingSweep?.CurrentsApplied,
+            timingSweep?.Planned.RunningMinutes,
+            weatherWindow?.Windows,
+            combined,
+            best);
+    }
+
+    private static List<CheckRouteWindowRange> IntersectAll(IReadOnlyList<IReadOnlyList<CheckRouteWindowRange>> lists)
+    {
+        if (lists.Count == 0)
+        {
+            return [];
+        }
+
+        var current = NormalizeRanges(lists[0]);
+        for (var k = 1; k < lists.Count && current.Count > 0; k++)
+        {
+            current = IntersectRanges(current, NormalizeRanges(lists[k]));
+        }
+
+        return current;
+    }
+
+    private static List<CheckRouteWindowRange> NormalizeRanges(IReadOnlyList<CheckRouteWindowRange> ranges)
+    {
+        if (ranges.Count == 0)
+        {
+            return [];
+        }
+
+        var sorted = ranges
+            .Where(r => r.First <= r.Last)
+            .OrderBy(r => r.First)
+            .ThenBy(r => r.Last)
+            .ToList();
+        if (sorted.Count == 0)
+        {
+            return [];
+        }
+
+        var merged = new List<CheckRouteWindowRange>(sorted.Count) { sorted[0] };
+        for (var i = 1; i < sorted.Count; i++)
+        {
+            var next = sorted[i];
+            var prev = merged[^1];
+            if (next.First <= prev.Last)
+            {
+                if (next.Last > prev.Last)
+                {
+                    merged[^1] = new CheckRouteWindowRange(prev.First, next.Last);
+                }
+            }
+            else
+            {
+                merged.Add(next);
+            }
+        }
+
+        return merged;
+    }
+
+    private static List<CheckRouteWindowRange> IntersectRanges(
+        IReadOnlyList<CheckRouteWindowRange> left,
+        IReadOnlyList<CheckRouteWindowRange> right)
+    {
+        var result = new List<CheckRouteWindowRange>();
+        var i = 0;
+        var j = 0;
+        while (i < left.Count && j < right.Count)
+        {
+            var start = left[i].First > right[j].First ? left[i].First : right[j].First;
+            var end = left[i].Last < right[j].Last ? left[i].Last : right[j].Last;
+            if (start <= end)
+            {
+                result.Add(new CheckRouteWindowRange(start, end));
+            }
+
+            if (left[i].Last < right[j].Last)
+            {
+                i++;
+            }
+            else
+            {
+                j++;
+            }
+        }
+
+        return result;
+    }
+
+    private static DateTimeOffset? SelectBestDeparture(
+        IReadOnlyList<CheckRouteWindowRange> combined,
+        IReadOnlyList<CheckRouteTimingWindow>? timingWindows,
+        DateTimeOffset? nearestClearDeparture,
+        DateTimeOffset? resolvedDeparture)
+    {
+        if (combined.Count == 0)
+        {
+            return null;
+        }
+
+        bool InCombined(DateTimeOffset t) => combined.Any(w => t >= w.First && t <= w.Last);
+
+        if (timingWindows is { Count: > 0 })
+        {
+            var bestTiming = timingWindows
+                .Where(w => InCombined(w.Best))
+                .OrderBy(w => w.BestRunningMinutes)
+                .ThenBy(w => w.Best)
+                .FirstOrDefault();
+            if (bestTiming is not null)
+            {
+                return bestTiming.Best;
+            }
+        }
+
+        if (nearestClearDeparture is { } clear && InCombined(clear))
+        {
+            return clear;
+        }
+
+        if (resolvedDeparture is { } target)
+        {
+            var closest = combined
+                .OrderBy(w => target < w.First ? (w.First - target).Ticks : target > w.Last ? (target - w.Last).Ticks : 0L)
+                .ThenBy(w => w.First)
+                .First();
+            return closest.First;
+        }
+
+        return combined[0].First;
     }
 
     private static string PolylineJson(IReadOnlyList<GeoPosition> points)

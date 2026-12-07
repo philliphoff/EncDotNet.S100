@@ -9,6 +9,7 @@ using EncDotNet.S100.Mcp.Tools.Tests.Fakes;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
 using EncDotNet.S100.TestSupport;
+using EncDotNet.S100.Tides.Stations;
 
 namespace EncDotNet.S100.Mcp.Tools.Tests;
 
@@ -621,6 +622,371 @@ public sealed class PlanRouteToolTests
         Assert.Equal("shoal_bar", blockage.Kind);
         Assert.Equal(1.5, blockage.ControllingDepthMeters);
         Assert.InRange(blockage.Location.Latitude, 0.019, 0.031);
+    }
+
+    [Fact]
+    public async Task Window_clearance_sweep_on_tidal_bar_summarises_windows_and_best_departure()
+    {
+        const int latDatum = 23;
+        var t0 = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var departure = t0.AddHours(3);
+        var catalog = new FakeDatasetCatalog();
+        catalog.Add(LoadedDatasetFactory.S101(
+            "101BAR",
+            S101AreaSynth.Cell(
+            [
+                S101AreaSynth.DataCoverage(22_000, S101AreaSynth.Box(0, 0, 0.05, 0.05)),
+                S101AreaSynth.SoundingDatum(latDatum, S101AreaSynth.Box(0, 0, 0.05, 0.05)),
+                S101AreaSynth.DepthArea(10, S101AreaSynth.Box(0, 0, 0.05, 0.02)),
+                S101AreaSynth.DepthArea(1.5, S101AreaSynth.Box(0, 0.02, 0.05, 0.03)),
+                S101AreaSynth.DepthArea(10, S101AreaSynth.Box(0, 0.03, 0.05, 0.05)),
+            ]),
+            LoadedDatasetFactory.Box(0, 0, 0.05, 0.05)));
+
+        // Water level rises from 0.0 m (too shallow for 1.5 m bar + 1.5 m draft + 0.5 m UKC) to +1.5 m at 02:00..04:00, then drops back.
+        float[] heights = [0.0f, 0.0f, 1.5f, 1.5f, 1.5f, 0.0f];
+        var coverages = new List<WaterLevelCoverage>(heights.Length);
+        for (var h = 0; h < heights.Length; h++)
+        {
+            var values = Enumerable.Repeat(new WaterLevelValue(heights[h], 3), 36).ToArray();
+            coverages.Add(new WaterLevelCoverage
+            {
+                OriginLatitude = 0,
+                OriginLongitude = 0,
+                SpacingLatitudinal = 0.01,
+                SpacingLongitudinal = 0.01,
+                NumPointsLatitudinal = 6,
+                NumPointsLongitudinal = 6,
+                TimePoint = t0.AddHours(h).UtcDateTime,
+                Values = values,
+            });
+        }
+
+        catalog.Add(LoadedDatasetFactory.S104(
+            "104BAR",
+            source: new S104CoverageSource(new S104Dataset
+            {
+                HorizontalCRS = 4326,
+                DataCodingFormat = 2,
+                VerticalDatum = latDatum,
+                Coverages = coverages,
+            })));
+
+        var sources = new RouteCheckSourceCache(new ProjNetCrsTransformFactory());
+        var tool = new PlanRouteTool(catalog, sources, new CheckRouteTool(catalog, null, sources, TimeProvider.System), null, TimeProvider.System);
+        var vessel = new VesselArguments(DraftMeters: 1.5, RequiredUkcMeters: 0.5, SafetyContourMeters: 2, SafetyDepthMeters: 2, SpeedKnots: 6);
+        var from = new GeoPoint(0.025, 0.005);
+        var to = new GeoPoint(0.025, 0.045);
+
+        // Without window, check.window is null.
+        var noWindow = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(from, to, Vessel: vessel, Departure: departure, UseWaterLevel: true),
+            TestContext.Current.CancellationToken));
+        Assert.NotNull(noWindow.Check);
+        Assert.Null(noWindow.Check!.Window);
+
+        // Explicit window sweep finds the high-tide clearance window and excludes the low-tide start.
+        var explicitSweep = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(
+                from,
+                to,
+                Vessel: vessel,
+                Departure: departure,
+                UseWaterLevel: true,
+                Window: new DepartureWindowArguments(From: t0, To: t0.AddHours(4), StepMinutes: 30)),
+            TestContext.Current.CancellationToken));
+        var summary = explicitSweep.Check!.Window;
+        Assert.NotNull(summary);
+        Assert.Equal(t0, summary!.From);
+        Assert.Equal(t0.AddHours(4), summary.To);
+        Assert.Equal(30, summary.StepMinutes);
+        Assert.NotNull(summary.ClearanceWindows);
+        var clearRange = Assert.Single(summary.ClearanceWindows!);
+        Assert.True(clearRange.First > t0, "low tide at 00:00 should not meet UKC");
+        Assert.True(clearRange.First <= departure && departure <= clearRange.Last);
+        Assert.Equal(departure, summary.NearestClearDeparture);
+        Assert.NotNull(summary.ClearanceConfidence);
+        Assert.Contains("charted_depth_from_s101", summary.ClearanceConfidence!);
+        Assert.Null(summary.TimingWindows);
+        Assert.Null(summary.CurrentsApplied);
+        Assert.Null(summary.PlannedRunningMinutes);
+        Assert.Null(summary.WeatherWindows);
+        Assert.Equal(summary.ClearanceWindows, summary.CombinedWindows);
+        Assert.Equal(summary.NearestClearDeparture, summary.BestDeparture);
+
+        // Empty window {} sweeps the S-104 range automatically.
+        var autoSweep = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(
+                from,
+                to,
+                Vessel: vessel,
+                Departure: departure,
+                UseWaterLevel: true,
+                Window: new DepartureWindowArguments()),
+            TestContext.Current.CancellationToken));
+        Assert.NotNull(autoSweep.Check!.Window);
+        Assert.NotEmpty(autoSweep.Check.Window!.ClearanceWindows!);
+        Assert.NotEmpty(autoSweep.Check.Window.CombinedWindows);
+        Assert.NotNull(autoSweep.Check.Window.BestDeparture);
+
+        // Empty window {} on a catalog with no S-104/timing/weather omits check.window.
+        var noDataResult = Ok(await Tool().InvokeAsync(
+            new PlanRouteRequest(new GeoPoint(0.005, 0.005), new GeoPoint(0.045, 0.02), Vessel: Vessel, Window: new DepartureWindowArguments()),
+            TestContext.Current.CancellationToken));
+        Assert.NotNull(noDataResult.Check);
+        Assert.Null(noDataResult.Check!.Window);
+    }
+
+    [Fact]
+    public async Task Window_with_alternatives_populates_window_summary_on_primary_and_alternatives()
+    {
+        const int latDatum = 23;
+        var t0 = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var island = S101AreaSynth.Box(0.017, 0.015, 0.023, 0.025);
+        var catalog = new FakeDatasetCatalog();
+        catalog.Add(LoadedDatasetFactory.S101(
+            "101ISLAND",
+            S101AreaSynth.Cell(
+            [
+                S101AreaSynth.DataCoverage(22_000, S101AreaSynth.Box(0, 0, 0.05, 0.05)),
+                S101AreaSynth.SoundingDatum(latDatum, S101AreaSynth.Box(0, 0, 0.05, 0.05)),
+                S101AreaSynth.DepthArea(10, S101AreaSynth.Box(0, 0, 0.05, 0.05), hole: island),
+                new S101AreaSynth.AreaFeature("LandArea", island, new Dictionary<string, string>()),
+            ]),
+            LoadedDatasetFactory.Box(0, 0, 0.05, 0.05)));
+        var s104 = S104Synth.Dataset(
+            originLat: 0,
+            originLon: 0,
+            spacingLat: 0.01,
+            spacingLon: 0.01,
+            numRows: 6,
+            numCols: 6,
+            height: 1.0f);
+        catalog.Add(LoadedDatasetFactory.S104(
+            "104ISLAND",
+            source: new S104CoverageSource(new S104Dataset
+            {
+                HorizontalCRS = 4326,
+                DataCodingFormat = 2,
+                VerticalDatum = latDatum,
+                Coverages = s104.Coverages,
+            })));
+
+        var sources = new RouteCheckSourceCache(new ProjNetCrsTransformFactory());
+        var tool = new PlanRouteTool(catalog, sources, new CheckRouteTool(catalog, null, sources, TimeProvider.System), null);
+
+        var result = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(
+                new GeoPoint(0.021, 0.006),
+                new GeoPoint(0.021, 0.034),
+                Vessel: Vessel,
+                Departure: t0,
+                Alternatives: 2,
+                Window: new DepartureWindowArguments(From: t0, To: t0.AddHours(2), StepMinutes: 30)),
+            TestContext.Current.CancellationToken));
+
+        Assert.NotNull(result.Check?.Window);
+        Assert.NotEmpty(result.Check!.Window!.ClearanceWindows!);
+        Assert.NotEmpty(result.Check.Window.CombinedWindows);
+        Assert.NotNull(result.Check.Window.BestDeparture);
+
+        var alt = Assert.Single(result.Alternatives!);
+        Assert.NotNull(alt.Check?.Window);
+        Assert.NotEmpty(alt.Check!.Window!.ClearanceWindows!);
+        Assert.NotEmpty(alt.Check.Window.CombinedWindows);
+        Assert.NotNull(alt.Check.Window.BestDeparture);
+    }
+
+    [Fact]
+    public async Task Window_with_timing_constraints_populates_timing_windows_and_best_departure()
+    {
+        var catalogue = await TideStationCatalogueFile.LoadAsync(
+            Path.Combine(AppContext.BaseDirectory, "TestData", "Tides", "noaa-currents.json"),
+            TestContext.Current.CancellationToken);
+        var predictor = catalogue.TryCreateCurrentPrediction("PUG1701_33")!.Predictor;
+        var slackEvent = predictor.FindEvents(
+            new DateTime(2027, 7, 18, 12, 0, 0, DateTimeKind.Utc),
+            new DateTime(2027, 7, 19, 3, 0, 0, DateTimeKind.Utc)).First(e => e.IsSlack);
+        var slack = new DateTimeOffset(DateTime.SpecifyKind(slackEvent.Time, DateTimeKind.Utc));
+
+        var catalog = new FakeDatasetCatalog();
+        catalog.Add(LoadedDatasetFactory.S101(
+            "101PASS",
+            S101AreaSynth.Cell(
+            [
+                S101AreaSynth.DataCoverage(22_000, S101AreaSynth.Box(48.38, -122.72, 48.43, -122.62)),
+                S101AreaSynth.DepthArea(20, S101AreaSynth.Box(48.38, -122.72, 48.43, -122.62)),
+            ]),
+            LoadedDatasetFactory.Box(48.38, -122.72, 48.43, -122.62)));
+
+        var sources = new RouteCheckSourceCache(
+            new ProjNetCrsTransformFactory(),
+            new RouteCheckSourceOptions { TidePredictions = catalogue });
+        var tool = new PlanRouteTool(catalog, sources, new CheckRouteTool(catalog, null, sources, TimeProvider.System), null);
+
+        var constraints = new WindowConstraintsArguments(
+            ApplyCurrents: true,
+            Gates:
+            [
+                new GateArguments(
+                    Name: "Deception Pass",
+                    Latitude: 48.4065,
+                    Longitude: -122.644,
+                    Station: "Deception Pass",
+                    SlackWithinMinutes: 15),
+            ]);
+        var window = new DepartureWindowArguments(
+            From: slack.AddHours(-2),
+            To: slack,
+            StepMinutes: 5,
+            Constraints: constraints);
+
+        var result = Ok(await tool.InvokeAsync(
+            new PlanRouteRequest(
+                new GeoPoint(48.4065, -122.70),
+                new GeoPoint(48.4065, -122.644),
+                Vessel: new VesselArguments(DraftMeters: 2, SafetyContourMeters: 3, SafetyDepthMeters: 3, SpeedKnots: 8),
+                Departure: slack.AddMinutes(-30),
+                Window: window),
+            TestContext.Current.CancellationToken));
+
+        var summary = result.Check?.Window;
+        Assert.NotNull(summary);
+        Assert.Equal(slack.AddHours(-2), summary!.From);
+        Assert.Equal(slack, summary.To);
+        Assert.Equal(5, summary.StepMinutes);
+        Assert.True(summary.CurrentsApplied);
+        Assert.True(summary.PlannedRunningMinutes > 0);
+        var timingWindow = Assert.Single(summary.TimingWindows!);
+        var combined = Assert.Single(summary.CombinedWindows);
+        Assert.Equal(timingWindow.From, combined.First);
+        Assert.Equal(timingWindow.To, combined.Last);
+        Assert.Equal(timingWindow.Best, summary.BestDeparture);
+    }
+
+    [Theory]
+    [InlineData("check_false", "window")]
+    [InlineData("step_zero", "window.stepMinutes")]
+    [InlineData("from_after_to", "window.to")]
+    [InlineData("from_without_to", "window.to")]
+    [InlineData("bad_gate", "window.constraints.gates[0].waypoint")]
+    public async Task Window_validation_refuses_check_false_and_invalid_window_arguments(string kind, string expectedParam)
+    {
+        var t0 = new DateTimeOffset(2024, 1, 1, 6, 0, 0, TimeSpan.Zero);
+        var baseRequest = new PlanRouteRequest(new GeoPoint(0.005, 0.005), new GeoPoint(0.045, 0.02), Vessel: Vessel);
+        var request = kind switch
+        {
+            "check_false" => baseRequest with { Check = false, Window = new DepartureWindowArguments() },
+            "step_zero" => baseRequest with { Window = new DepartureWindowArguments(StepMinutes: 0) },
+            "from_after_to" => baseRequest with { Window = new DepartureWindowArguments(From: t0.AddHours(2), To: t0) },
+            "from_without_to" => baseRequest with { Window = new DepartureWindowArguments(From: t0) },
+            _ => baseRequest with
+            {
+                Window = new DepartureWindowArguments(
+                    From: t0,
+                    To: t0.AddHours(2),
+                    Constraints: new WindowConstraintsArguments(Gates: [new GateArguments(SlackWithinMinutes: 10)])),
+            },
+        };
+
+        var result = await Tool().InvokeAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.True(result.TryGetError(out var error));
+        var invalid = Assert.IsType<InvalidArgument>(error);
+        Assert.Equal(expectedParam, invalid.Parameter);
+    }
+
+    [Fact]
+    public void SummariseWindow_intersects_multiple_sweeps_and_selects_best_departure_by_priority()
+    {
+        var t0 = new DateTimeOffset(2026, 7, 1, 0, 0, 0, TimeSpan.Zero);
+        var reqWindow = new DepartureWindowArguments(From: t0, To: t0.AddHours(10), StepMinutes: 15);
+
+        static CheckRouteResult SyntheticReport(
+            CheckRouteWindow? clearanceWindow,
+            CheckRouteTiming? timing,
+            CheckRouteWeatherWindow? weatherWindow)
+        {
+            var clearance = clearanceWindow is null
+                ? null
+                : new CheckRouteClearance(
+                    clearanceWindow.From, null, "meets_settings", "Meets your settings", [], false, null, 0, 0, 1, [], [],
+                    new CheckRouteClearanceSources([], [], [], [], [], null), null, null, null, clearanceWindow, "test");
+            var weather = weatherWindow is null
+                ? null
+                : new CheckRouteWeather("within_limits", [], null, null, 1, 0, [], weatherWindow, "test");
+            return new CheckRouteResult(
+                null, null, 1.0,
+                new CheckRouteVerdict("clear", "No findings for your settings", null),
+                new CheckRouteSummary(0, 0, 0, 0, "No findings for your settings"),
+                [], [], [], clearance, [], "Not for navigation.", weather, timing);
+        }
+
+        static CheckRouteTiming SyntheticTiming(DateTimeOffset from, DateTimeOffset to, IReadOnlyList<CheckRouteTimingWindow> windows) =>
+            new(
+                CurrentsApplied: true,
+                CurrentSources: [],
+                Planned: new CheckRouteTimingDeparture(from, from.AddMinutes(45), 45, true, [], [], []),
+                Windows: windows,
+                StepMinutes: 15,
+                Departures:
+                [
+                    new CheckRouteTimingRow(from, from.AddMinutes(45), 45, true, []),
+                    new CheckRouteTimingRow(to, to.AddMinutes(45), 45, true, []),
+                ],
+                Caveat: CheckRouteTiming.CaveatText);
+
+        // 1) Three-way intersection + timing best selection (prefers shortest BestRunningMinutes inside combinedWindows, earliest on tie).
+        var clearWin = new CheckRouteWindow(
+            t0, t0.AddHours(10), 15,
+            [new CheckRouteWindowRange(t0.AddHours(1), t0.AddHours(4)), new CheckRouteWindowRange(t0.AddHours(6), t0.AddHours(9))],
+            [], t0.AddHours(2), null, []);
+        var timing = SyntheticTiming(t0, t0.AddHours(10),
+        [
+            new CheckRouteTimingWindow(t0.AddHours(1), t0.AddHours(3), t0.AddHours(2), 50.0),
+            new CheckRouteTimingWindow(t0.AddHours(6), t0.AddHours(8), t0.AddHours(7), 42.0),
+        ]);
+        var weatherWin = new CheckRouteWeatherWindow(
+            15,
+            [new CheckRouteWindowRange(t0.AddHours(1.5), t0.AddHours(7.5))],
+            []);
+        var allThree = PlanRouteTool.SummariseWindow(SyntheticReport(clearWin, timing, weatherWin), reqWindow, t0.AddHours(1));
+        Assert.NotNull(allThree);
+        Assert.Equal(
+            [new CheckRouteWindowRange(t0.AddHours(1.5), t0.AddHours(3)), new CheckRouteWindowRange(t0.AddHours(6), t0.AddHours(7.5))],
+            allThree!.CombinedWindows);
+        Assert.Equal(t0.AddHours(7), allThree.BestDeparture);
+
+        // 2) When timing.Best falls outside combinedWindows, fall back to NearestClearDeparture inside combinedWindows.
+        var timingBestOutside = SyntheticTiming(t0, t0.AddHours(10),
+        [
+            new CheckRouteTimingWindow(t0.AddHours(0.5), t0.AddHours(2.5), t0.AddHours(0.75), 35.0),
+        ]);
+        var clearFallback = PlanRouteTool.SummariseWindow(SyntheticReport(clearWin, timingBestOutside, null), reqWindow, t0);
+        Assert.NotNull(clearFallback);
+        Assert.Equal([new CheckRouteWindowRange(t0.AddHours(1), t0.AddHours(2.5))], clearFallback!.CombinedWindows);
+        Assert.Equal(t0.AddHours(2), clearFallback.BestDeparture);
+
+        // 3) When neither timing.Best nor NearestClearDeparture falls inside combinedWindows, use start of window closest to resolvedDeparture (or earliest when null).
+        var clearWithOutsideNearest = clearWin with { NearestMeetingDeparture = t0.AddHours(9) };
+        var weatherOnlyLate = new CheckRouteWeatherWindow(
+            15,
+            [new CheckRouteWindowRange(t0.AddHours(1), t0.AddHours(2)), new CheckRouteWindowRange(t0.AddHours(6), t0.AddHours(7))],
+            []);
+        var closestFallback = PlanRouteTool.SummariseWindow(SyntheticReport(clearWithOutsideNearest, null, weatherOnlyLate), reqWindow, t0.AddHours(5.5));
+        Assert.Equal(t0.AddHours(6), closestFallback!.BestDeparture);
+        var earliestFallback = PlanRouteTool.SummariseWindow(SyntheticReport(clearWithOutsideNearest, null, weatherOnlyLate), reqWindow, null);
+        Assert.Equal(t0.AddHours(1), earliestFallback!.BestDeparture);
+
+        // 4) Disjoint sweeps yield empty combinedWindows and null BestDeparture.
+        var disjointWeather = new CheckRouteWeatherWindow(15, [new CheckRouteWindowRange(t0.AddHours(4.5), t0.AddHours(5.5))], []);
+        var emptyCombined = PlanRouteTool.SummariseWindow(SyntheticReport(clearWin, null, disjointWeather), reqWindow, t0);
+        Assert.NotNull(emptyCombined);
+        Assert.Empty(emptyCombined!.CombinedWindows);
+        Assert.Null(emptyCombined.BestDeparture);
+
+        // 5) No sweeps produced returns null.
+        Assert.Null(PlanRouteTool.SummariseWindow(SyntheticReport(null, null, null), reqWindow, t0));
     }
 
     private static PlanRouteResult Ok(ToolResult<PlanRouteResult> result)
