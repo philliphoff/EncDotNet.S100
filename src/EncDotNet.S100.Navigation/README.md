@@ -772,6 +772,32 @@ if (result.Plan is { } plan)
 }
 ```
 
+## Repair a route
+
+`RoutePlanner.Repair` surgically repairs an existing route without replanning
+clean legs. It evaluates the route away from its overall departure
+(`Waypoints[0]`) and arrival (`Waypoints[^1]`) against `ChartCheck`
+(`MustReview` findings), `AreaCheck` (`MustReview` findings), active S-124
+`WarningCheck` crossings (when `RoutePlanAvoidance.Warnings` is enabled), and
+caller `AvoidZones`. Clean legs keep their exact original waypoints and build
+zero grids; only stretches with findings or avoid-zone intersections (including
+stretches spanning across an offending intermediate waypoint) are locally
+re-routed on a 5 m patch grid (or `RouteRepairRequest.CellMeters`) for up to
+`MaxIterations` passes (default 2, max 5), keeping only strict reductions in
+finding count. `RouteRepairResult` returns the repaired `Waypoints`, per-leg
+`Legs` (`Changed`, `InitialFindings`, `RemainingFindings`, `DistanceMeters`),
+and total before/after finding counts.
+
+```csharp
+var repaired = RoutePlanner.Repair(sources, new RouteRepairRequest(existingWaypoints, MinimumDepthMeters: 1.5)
+{
+    BerthDepthMeters = 1.1,
+    At = DateTimeOffset.UtcNow,
+    AvoidZones = [RouteAvoidZone.FromCircle(new GeoPosition(48.52, -122.8), 300)],
+});
+Console.WriteLine($"Changed={repaired.Changed}, findings {repaired.InitialFindingCount} -> {repaired.RemainingFindingCount}");
+```
+
 ## Water level across an area
 
 An `IWaterLevelField` is the water level to apply across an area for one time

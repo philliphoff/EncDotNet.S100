@@ -1216,6 +1216,41 @@ from Cap Sante (1.1 m draft, 1.5 m safety contour) as one itinerary takes
 about 50 seconds, within about 10 % of hand-checked routes' distances, with
 no must-review finding away from the stops.
 
+## Repair a route
+
+`repair_route` surgically repairs an existing route — either a `polyline`
+(`{"vertices":[[lat,lon],...]}`) or a SoundCharts host route (`routeId`, or
+omitted with no `polyline` for the active route) — without replanning clean
+legs.
+
+- **Targets.** Away from the route's overall departure and arrival
+  (`limits.berthRadiusMeters`, default 300 m — intermediate waypoints are not
+  treated as berth ends), it checks the route against charts (land, shoals,
+  dangers, structures, and low bridges with `vessel.airDraftMeters`), in-force
+  S-101 entry-prohibited areas / areas to be avoided / traffic separation zones
+  (unless turned off in `limits.areaKindsOff`), active S-124 navigational
+  warning crossings (on by default via `avoid: ["warnings"]`), and any
+  caller-supplied `avoidZones` (polygons or circles, mode `"hard"` or
+  `"soft"`).
+- **Surgical patching.** Clean legs keep their exact original waypoints and
+  build zero grids. Only stretches with findings or `avoidZones` intersections
+  (including stretches bridging across an offending intermediate waypoint) are
+  locally detoured on a fine 5 m patch grid (or `limits.cellMeters`) and
+  spliced back, respecting `clearanceMeters`, `prefer`, `avoid`, `avoidZones`,
+  directed traffic lanes and optional `useWaterLevel: true`.
+- **Host defaults and persistence.** When repairing a SoundCharts host route,
+  any omitted `vessel` draft, squat, required UKC, speed, air draft or air gap
+  falls back to the host route's values, and `departure` defaults to the route's
+  departure. Pass `routeName` in SoundCharts to create a new active route from
+  the repaired waypoints and return its `routeId`.
+- **Result.** Returns `changed`, `distanceNm`, `deltaDistanceNm`,
+  `initialFindingCount`, `remainingFindingCount`, `minimumDepthMeters`,
+  `berthDepthMeters`, per-leg `legs` (`index`, `distanceNm`, `runningMinutes`,
+  `firstWaypoint`, `lastWaypoint`, `changed`, `initialFindings`,
+  `remainingFindings`), `waypoints`, `polyline`, optional `waterLevel`, and
+  with `check` (default `true`) a short `check_route` summary. Not for
+  navigation.
+
 ## Times outside the data
 
 `sample` doesn't return a water level, current or weather value for a time

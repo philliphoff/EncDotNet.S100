@@ -51,7 +51,8 @@ internal static class S100McpServerToolFactory
         ListSpecsTool listSpecs,
         ListTimeStepsTool listTimeSteps,
         CheckRouteTool checkRoute,
-        PlanRouteTool planRoute)
+        PlanRouteTool planRoute,
+        RepairRouteTool repairRoute)
     {
         yield return McpToolsets.Assign(McpToolsets.Query, CreateListDatasetsTool(listDatasets));
         yield return McpToolsets.Assign(McpToolsets.Query, CreateDescribeFeatureTool(describeFeature));
@@ -65,6 +66,7 @@ internal static class S100McpServerToolFactory
         yield return McpToolsets.Assign(McpToolsets.Query, CreateListTimeStepsTool(listTimeSteps));
         yield return McpToolsets.Assign(McpToolsets.Routes, CreateCheckRouteTool(checkRoute));
         yield return McpToolsets.Assign(McpToolsets.Routes, CreatePlanRouteTool(planRoute));
+        yield return McpToolsets.Assign(McpToolsets.Routes, CreateRepairRouteTool(repairRoute));
     }
 
     private static McpServerTool CreateListDatasetsTool(ListDatasetsTool inner)
@@ -729,57 +731,68 @@ internal static class S100McpServerToolFactory
         // and each avoidZones[].center or avoidZones[].vertices[] element.
         static JsonNode? Point(string name, JsonNode? node)
         {
-            static JsonNode? One(JsonNode? n) => n is JsonArray { Count: 2 } pair && pair[0] is JsonValue && pair[1] is JsonValue
-                ? new JsonObject { ["latitude"] = pair[0]!.DeepClone(), ["longitude"] = pair[1]!.DeepClone() }
-                : n;
-
             if (string.Equals(name, "from", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "to", StringComparison.OrdinalIgnoreCase))
             {
-                return One(node);
+                return NormalizePointNode(node);
             }
 
             if (string.Equals(name, "via", StringComparison.OrdinalIgnoreCase) && node is JsonArray list)
             {
-                return new JsonArray([.. list.Select(item => One(item?.DeepClone()))]);
+                return new JsonArray([.. list.Select(item => NormalizePointNode(item?.DeepClone()))]);
             }
 
-            if (string.Equals(name, "avoidZones", StringComparison.OrdinalIgnoreCase) && node is JsonArray zones)
+            if (string.Equals(name, "avoidZones", StringComparison.OrdinalIgnoreCase))
             {
-                var normalized = new JsonArray();
-                foreach (var item in zones)
-                {
-                    if (item is JsonObject zoneObj)
-                    {
-                        var copy = new JsonObject();
-                        foreach (var (key, val) in zoneObj)
-                        {
-                            if (string.Equals(key, "center", StringComparison.OrdinalIgnoreCase))
-                            {
-                                copy[key] = One(val?.DeepClone());
-                            }
-                            else if (string.Equals(key, "vertices", StringComparison.OrdinalIgnoreCase) && val is JsonArray verts)
-                            {
-                                copy[key] = new JsonArray([.. verts.Select(v => One(v?.DeepClone()))]);
-                            }
-                            else
-                            {
-                                copy[key] = val?.DeepClone();
-                            }
-                        }
-
-                        normalized.Add((JsonNode)copy);
-                    }
-                    else
-                    {
-                        normalized.Add(item?.DeepClone());
-                    }
-                }
-
-                return normalized;
+                return NormalizeAvoidZonesNode(node);
             }
 
             return node;
         }
+    }
+
+    private static JsonNode? NormalizePointNode(JsonNode? n) =>
+        n is JsonArray { Count: 2 } pair && pair[0] is JsonValue && pair[1] is JsonValue
+            ? new JsonObject { ["latitude"] = pair[0]!.DeepClone(), ["longitude"] = pair[1]!.DeepClone() }
+            : n;
+
+    private static JsonNode? NormalizeAvoidZonesNode(JsonNode? node)
+    {
+        if (node is not JsonArray zones)
+        {
+            return node;
+        }
+
+        var normalized = new JsonArray();
+        foreach (var item in zones)
+        {
+            if (item is JsonObject zoneObj)
+            {
+                var copy = new JsonObject();
+                foreach (var (key, val) in zoneObj)
+                {
+                    if (string.Equals(key, "center", StringComparison.OrdinalIgnoreCase))
+                    {
+                        copy[key] = NormalizePointNode(val?.DeepClone());
+                    }
+                    else if (string.Equals(key, "vertices", StringComparison.OrdinalIgnoreCase) && val is JsonArray verts)
+                    {
+                        copy[key] = new JsonArray([.. verts.Select(v => NormalizePointNode(v?.DeepClone()))]);
+                    }
+                    else
+                    {
+                        copy[key] = val?.DeepClone();
+                    }
+                }
+
+                normalized.Add((JsonNode)copy);
+            }
+            else
+            {
+                normalized.Add(item?.DeepClone());
+            }
+        }
+
+        return normalized;
     }
 
     /// <summary><c>plan_route</c> as an <see cref="AIFunction"/> whose schema and binding are <see cref="PlanRouteRequest"/>'s.</summary>
@@ -793,6 +806,174 @@ internal static class S100McpServerToolFactory
 
         protected override async ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken) =>
             await DispatchAsync(() => inner.InvokeAsync(ReadPlanRouteRequest(arguments), cancellationToken)).ConfigureAwait(false);
+    }
+
+    private static McpServerTool CreateRepairRouteTool(RepairRouteTool inner)
+    {
+        var description =
+            "Surgically repairs an existing route (given as 'polyline' or a SoundCharts host route via 'routeId' / active route) without replanning clean legs. " +
+            "Checks the route away from its departure and arrival against charts (land, shoals, dangers, structures, low bridges with vessel.airDraftMeters), " +
+            "in-force S-101 prohibited areas / areas to be avoided / traffic separation zones (unless turned off in limits.areaKindsOff), " +
+            "active S-124 navigational warnings (on by default in avoid: [\"warnings\"]), and any caller-supplied avoidZones (polygons or circles, mode \"hard\" or \"soft\"). " +
+            "Clean legs keep their exact original waypoints with zero grids built; only stretches with findings or avoidZone intersections are locally detoured on a fine patch grid and spliced back. " +
+            "Set useWaterLevel: true to apply loaded S-104 or tide-prediction water levels on repair patch grids. " +
+            "Returns changed, distanceNm, deltaDistanceNm, initialFindingCount, remainingFindingCount, per-leg status, 'waypoints' in append_waypoint shape, 'polyline' for check_route, " +
+            "and with check (default true) a short check_route summary. In SoundCharts, routeName creates the repaired route and returns its routeId. Not for navigation.";
+
+        return McpServerTool.Create(new RepairRouteFunction(inner), new McpServerToolCreateOptions
+        {
+            Name = RepairRouteTool.Name,
+            Description = description,
+            SerializerOptions = JsonOptions,
+        });
+    }
+
+    /// <summary>The <c>repair_route</c> input schema: <see cref="RepairRouteRequest"/>'s properties and descriptions, with <c>polyline</c> as JSON text.</summary>
+    internal static JsonElement RepairRouteInputSchema { get; } = CreateRepairRouteInputSchema();
+
+    private static JsonElement CreateRepairRouteInputSchema()
+    {
+        var schema = AIJsonUtilities.CreateJsonSchema(
+            typeof(RepairRouteRequest),
+            serializerOptions: JsonOptions,
+            inferenceOptions: new AIJsonSchemaCreateOptions { IncludeSchemaKeyword = false });
+        var node = JsonNode.Parse(schema.GetRawText())!.AsObject();
+        var properties = node["properties"]!.AsObject();
+        properties[CheckRoutePolylineArgument] = new JsonObject
+        {
+            ["description"] =
+                "Polyline JSON: {\"vertices\":[[lat,lon],...],\"corridorWidthMeters\":w?}; each pair of consecutive vertices is a leg. " +
+                "WGS-84 decimal degrees. Takes precedence over routeId.",
+            ["type"] = "string",
+        };
+        node.Remove("required");
+        RemoveNullDefaults(node);
+        using var doc = JsonDocument.Parse(node.ToJsonString());
+        return doc.RootElement.Clone();
+    }
+
+    /// <summary>Reads a <see cref="RepairRouteRequest"/> from <c>repair_route</c>'s arguments.</summary>
+    /// <param name="arguments">The call's arguments, by name.</param>
+    /// <returns>The request.</returns>
+    /// <exception cref="ArgumentException">The polyline isn't a polyline.</exception>
+    /// <exception cref="JsonException">An argument has the wrong type.</exception>
+    internal static RepairRouteRequest ReadRepairRouteRequest(IEnumerable<KeyValuePair<string, object?>> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        var body = new JsonObject();
+        GeoPolyline? polyline = null;
+        foreach (var (name, value) in arguments)
+        {
+            var node = value switch
+            {
+                null => null,
+                JsonElement element => JsonNode.Parse(element.GetRawText()),
+                JsonNode n => n.DeepClone(),
+                _ => JsonSerializer.SerializeToNode(value, JsonOptions.GetTypeInfo(value.GetType())),
+            };
+
+            if (string.Equals(name, CheckRoutePolylineArgument, StringComparison.OrdinalIgnoreCase))
+            {
+                polyline = ParsePolylineNode(node);
+                continue;
+            }
+
+            if (node is JsonValue text && text.TryGetValue<string>(out var json) && json.TrimStart() is ['{' or '[', ..]
+                && !string.Equals(name, "routeName", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(name, "routeId", StringComparison.OrdinalIgnoreCase))
+            {
+                node = JsonNode.Parse(json);
+            }
+
+            if (string.Equals(name, "avoidZones", StringComparison.OrdinalIgnoreCase))
+            {
+                node = NormalizeAvoidZonesNode(node);
+            }
+
+            body[name] = node;
+        }
+
+        var request = body.Deserialize(JsonOptions.GetTypeInfo(typeof(RepairRouteRequest))) as RepairRouteRequest
+            ?? throw new JsonException("repair_route takes an object of arguments.");
+        return request with { Polyline = polyline };
+    }
+
+    private static GeoPolyline? ParsePolylineNode(JsonNode? node)
+    {
+        if (node is null)
+        {
+            return null;
+        }
+
+        if (node is JsonValue textVal && textVal.TryGetValue<string>(out var str))
+        {
+            if (string.IsNullOrWhiteSpace(str))
+            {
+                return null;
+            }
+
+            node = JsonNode.Parse(str);
+        }
+
+        if (node is JsonArray rawVertices)
+        {
+            node = new JsonObject { ["vertices"] = NormalizeVerticesToPairs(rawVertices) };
+        }
+        else if (node is JsonObject obj && obj["vertices"] is JsonArray verts)
+        {
+            var copy = obj.DeepClone().AsObject();
+            copy["vertices"] = NormalizeVerticesToPairs(verts);
+            node = copy;
+        }
+
+        return node is null ? null : ParsePolyline(node.ToJsonString());
+
+        static JsonArray NormalizeVerticesToPairs(JsonArray vertices)
+        {
+            var normalized = new JsonArray();
+            foreach (var v in vertices)
+            {
+                if (v is JsonObject pt)
+                {
+                    JsonNode? lat = null;
+                    JsonNode? lon = null;
+                    foreach (var (k, val) in pt)
+                    {
+                        if (string.Equals(k, "latitude", StringComparison.OrdinalIgnoreCase) || string.Equals(k, "lat", StringComparison.OrdinalIgnoreCase))
+                        {
+                            lat = val;
+                        }
+                        else if (string.Equals(k, "longitude", StringComparison.OrdinalIgnoreCase) || string.Equals(k, "lon", StringComparison.OrdinalIgnoreCase))
+                        {
+                            lon = val;
+                        }
+                    }
+
+                    if (lat is not null && lon is not null)
+                    {
+                        normalized.Add((JsonNode)new JsonArray(lat.DeepClone(), lon.DeepClone()));
+                        continue;
+                    }
+                }
+
+                normalized.Add(v?.DeepClone());
+            }
+
+            return normalized;
+        }
+    }
+
+    /// <summary><c>repair_route</c> as an <see cref="AIFunction"/> whose schema and binding are <see cref="RepairRouteRequest"/>'s.</summary>
+    private sealed class RepairRouteFunction(RepairRouteTool inner) : AIFunction
+    {
+        public override string Name => RepairRouteTool.Name;
+
+        public override JsonElement JsonSchema => RepairRouteInputSchema;
+
+        public override JsonSerializerOptions JsonSerializerOptions => JsonOptions;
+
+        protected override async ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken) =>
+            await DispatchAsync(() => inner.InvokeAsync(ReadRepairRouteRequest(arguments), cancellationToken)).ConfigureAwait(false);
     }
 
     private static McpServerTool CreateListSpecsTool(ListSpecsTool inner)

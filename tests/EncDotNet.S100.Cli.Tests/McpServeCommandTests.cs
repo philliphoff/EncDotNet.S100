@@ -47,6 +47,7 @@ public sealed class McpServeCommandTests
         "refresh_library_source",
         "remove_library_source",
         "render_to_image",
+        "repair_route",
         "sample",
         "search_features",
         "set_catalogue_version",

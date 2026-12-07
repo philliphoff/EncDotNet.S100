@@ -1,14 +1,10 @@
 using System.ComponentModel;
 using System.Globalization;
-using System.Runtime.CompilerServices;
-using System.Text;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Geometry;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
 using EncDotNet.S100.Datasets.Pipelines.Query;
-using EncDotNet.S100.Datasets.S101;
-using EncDotNet.S100.Features;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 
@@ -228,11 +224,6 @@ public sealed class PlanRouteTool
     /// <summary>The tool's name.</summary>
     public const string Name = "plan_route";
 
-    // Conservative coastal detour factor and upper cap when estimating passage
-    // duration for WaterLevelPeriodMinimum before the route has been planned.
-    private const double CoastalDurationFactor = 1.3;
-    private const double MaxEstimatedPassageHours = 168.0;
-
     private const string Caveat =
         "A suggestion from the charted depths (S-102, else the finest S-101/S-57 cell) with no water level applied, kept to water at least " +
         "minimumDepthMeters deep away from the stops. Check it, look at it on the chart, and plan it yourself before using it. Not for navigation.";
@@ -241,8 +232,6 @@ public sealed class PlanRouteTool
         "A suggestion from the charted depths (S-102, else the finest S-101/S-57 cell) adjusted by the applied water level " +
         "(charted dangers and structures remain at static chart datum; cells without water-level coverage or with a mismatched vertical datum stay at chart datum), " +
         "kept to water at least minimumDepthMeters deep away from the stops. Check it, look at it on the chart, and plan it yourself before using it. Not for navigation.";
-
-    private static readonly ConditionalWeakTable<S101Dataset, ChartRoutingFeatures> RoutingFeatures = new();
 
     private readonly IDatasetCatalog _catalog;
     private readonly RouteCheckSourceCache _sources;
@@ -298,23 +287,23 @@ public sealed class PlanRouteTool
         if (request.UseWaterLevel && sources.WaterLevel is { } waterLevelSource)
         {
             resolvedDeparture = at;
-            waterLevelField = BuildWaterLevelField(waterLevelSource, positions, vessel.SpeedKnots, at);
+            waterLevelField = RoutePlanningHelpers.BuildWaterLevelField(waterLevelSource, positions, vessel.SpeedKnots, at);
         }
 
         RoutePlanWeather? planWeather = null;
         if (request.Weather is { } weather)
         {
             resolvedDeparture = at;
-            planWeather = BuildWeatherPlan(weather, positions, vessel.SpeedKnots, at);
+            planWeather = RoutePlanningHelpers.BuildWeatherPlan(weather, positions, vessel.SpeedKnots, at);
         }
 
-        var (areas, lines, directedLanes) = ChartWater(datasets, request.Prefer ?? [], positions);
+        var (areas, lines, directedLanes) = RoutePlanningHelpers.ChartWater(datasets, request.Prefer ?? [], positions);
         var limits = request.Limits ?? new PlanRouteLimits();
-        var avoid = request.Avoid is null ? RoutePlanAvoidance.Warnings : ParseAvoid(request.Avoid);
+        var avoid = request.Avoid is null ? RoutePlanAvoidance.Warnings : RoutePlanningHelpers.ParseAvoid(request.Avoid);
         var areaKindsOff = limits.AreaKindsOff is { } off
             ? off.Select(name => RouteAreaKinds.Parse(name)!.Value).ToList()
             : [];
-        var avoidZones = ToAvoidZones(request.AvoidZones);
+        var avoidZones = RoutePlanningHelpers.ParseAvoidZones(request.AvoidZones);
         var planRequest = new RoutePlanRequest(positions, minimum)
         {
             ClearanceMeters = request.ClearanceMeters ?? 0,
@@ -349,9 +338,9 @@ public sealed class PlanRouteTool
                 ToBlockage(failure.Blockage)));
         }
 
-        var primaryNm = Nm(plan.DistanceMeters);
+        var primaryNm = RoutePlanningHelpers.Nm(plan.DistanceMeters);
         var waypoints = Waypoints(plan);
-        var polyline = PolylineJson(plan.Waypoints);
+        var polyline = RoutePlanningHelpers.PolylineJson(plan.Waypoints);
         var checkLimits = limits.AreaKindsOff is { Count: > 0 } ? new RouteCheckLimits(AreaKindsOff: limits.AreaKindsOff) : null;
         PlanRouteCheck? check = null;
         if (request.Check)
@@ -372,7 +361,7 @@ public sealed class PlanRouteTool
             for (var i = 0; i < planned.Alternatives.Count; i++)
             {
                 var alt = planned.Alternatives[i];
-                var altNm = Nm(alt.DistanceMeters);
+                var altNm = RoutePlanningHelpers.Nm(alt.DistanceMeters);
                 PlanRouteCheck? altCheck = null;
                 if (request.Check)
                 {
@@ -391,7 +380,7 @@ public sealed class PlanRouteTool
                     Math.Round(altNm - primaryNm, 2),
                     Legs(alt, vessel.SpeedKnots),
                     Waypoints(alt),
-                    PolylineJson(alt.Waypoints),
+                    RoutePlanningHelpers.PolylineJson(alt.Waypoints),
                     altCheck));
             }
 
@@ -409,7 +398,7 @@ public sealed class PlanRouteTool
             }
         }
 
-        var waterLevelSummary = waterLevelField is null ? null : DescribeWaterLevel(waterLevelField);
+        var waterLevelSummary = waterLevelField is null ? null : RoutePlanningHelpers.DescribeWaterLevel(waterLevelField);
         var caveat = waterLevelField is null
             ? Caveat
             : waterLevelField.Basis.Sources.Any(s => s.IsPredicted)
@@ -429,78 +418,6 @@ public sealed class PlanRouteTool
             caveat,
             waterLevelSummary,
             alternatives));
-    }
-
-    private static TimeSpan? EstimatePassageDuration(IReadOnlyList<GeoPosition> positions, double? speedKnots)
-    {
-        if (speedKnots is not { } knots || knots <= 0)
-        {
-            return null;
-        }
-
-        var straightMeters = 0.0;
-        for (var i = 1; i < positions.Count; i++)
-        {
-            straightMeters += PassageGeodesy.RhumbDistanceMeters(positions[i - 1], positions[i]);
-        }
-
-        var estimatedHours = (straightMeters * CoastalDurationFactor) / PassageGeodesy.MetersPerNauticalMile / knots;
-        return TimeSpan.FromHours(Math.Clamp(estimatedHours, 0, MaxEstimatedPassageHours));
-    }
-
-    private static IWaterLevelField BuildWaterLevelField(
-        IWaterLevelSource waterLevelSource,
-        IReadOnlyList<GeoPosition> positions,
-        double? speedKnots,
-        DateTimeOffset departure)
-    {
-        if (EstimatePassageDuration(positions, speedKnots) is { } estimatedDuration)
-        {
-            return new WaterLevelPeriodMinimum(
-                waterLevelSource,
-                departure.UtcDateTime,
-                (departure + estimatedDuration).UtcDateTime);
-        }
-
-        return new WaterLevelSnapshot(waterLevelSource, departure.UtcDateTime);
-    }
-
-    private static RoutePlanWeather BuildWeatherPlan(
-        WeatherCheckArguments weather,
-        IReadOnlyList<GeoPosition> positions,
-        double? speedKnots,
-        DateTimeOffset departure) =>
-        new()
-        {
-            MaxWindKnots = weather.MaxWindKnots,
-            MaxWaveHeightMeters = weather.MaxWaveHeightMeters,
-            Cyclones = CheckRouteTool.BuildCycloneSettings(weather.Cyclones),
-            ForecastEnd = EstimatePassageDuration(positions, speedKnots) is { } duration
-                ? departure + duration
-                : null,
-        };
-
-    private static PlanRouteWaterLevel DescribeWaterLevel(IWaterLevelField field)
-    {
-        var basis = field.Basis;
-        var kind = basis.Kind == WaterLevelBasisKind.LowestOverPeriod ? "lowest_over_period" : "at_time";
-        var sources = basis.Sources.Select(w => new CheckRouteWaterLevelSource(
-            w.DatasetId,
-            w.Kind switch
-            {
-                WaterLevelSourceKind.Grid => "grid",
-                WaterLevelSourceKind.Prediction => "prediction",
-                _ => "station",
-            },
-            w.StationId,
-            w.StationName,
-            w.ReferenceStationId,
-            w.IsPredicted ? CheckRouteResult.PredictionCaveat : null)).ToList();
-        return new PlanRouteWaterLevel(
-            kind,
-            new DateTimeOffset(basis.Start, TimeSpan.Zero),
-            new DateTimeOffset(basis.End, TimeSpan.Zero),
-            sources);
     }
 
     private async Task<ToolResult<PlanRouteCheck?>> CheckPlanAsync(
@@ -537,20 +454,17 @@ public sealed class PlanRouteTool
 
     private ToolError? Validate(PlanRouteRequest request)
     {
-        static bool Bad(GeoPoint? p) => p is null || !double.IsFinite(p.Latitude) || !double.IsFinite(p.Longitude)
-            || p.Latitude < -90 || p.Latitude > 90 || p.Longitude < -180 || p.Longitude > 180;
-
-        if (Bad(request.From))
+        if (RoutePlanningHelpers.IsBadPoint(request.From))
         {
             return new InvalidArgument("from", "give {\"latitude\":…,\"longitude\":…} in WGS-84 range");
         }
 
-        if (Bad(request.To))
+        if (RoutePlanningHelpers.IsBadPoint(request.To))
         {
             return new InvalidArgument("to", "give {\"latitude\":…,\"longitude\":…} in WGS-84 range");
         }
 
-        if (request.Via is { } via && via.Any(Bad))
+        if (request.Via is { } via && via.Any(RoutePlanningHelpers.IsBadPoint))
         {
             return new InvalidArgument("via", "each via point is {\"latitude\":…,\"longitude\":…} in WGS-84 range");
         }
@@ -575,107 +489,24 @@ public sealed class PlanRouteTool
             return new InvalidArgument("clearanceMeters", "must be zero or more metres");
         }
 
-        foreach (var prefer in request.Prefer ?? [])
+        if (RoutePlanningHelpers.ValidatePrefer(request.Prefer) is { } preferError)
         {
-            if (prefer is null || PreferredType(prefer) is null)
-            {
-                return new InvalidArgument("prefer", $"'{prefer}' isn't one of fairways, dredged_areas or recommended_tracks");
-            }
+            return preferError;
         }
 
-        foreach (var avoid in request.Avoid ?? [])
+        if (RoutePlanningHelpers.ValidateAvoid(request.Avoid) is { } avoidError)
         {
-            if (avoid is null || AvoidKind(avoid) is null)
-            {
-                return new InvalidArgument("avoid", $"'{avoid}' isn't one of warnings, caution_areas, restricted_areas, anchorages or protected_areas");
-            }
+            return avoidError;
         }
 
-        if (request.AvoidZones is { } avoidZones)
+        if (RoutePlanningHelpers.ValidateAvoidZones(request.AvoidZones) is { } avoidZonesError)
         {
-            for (var i = 0; i < avoidZones.Count; i++)
-            {
-                var zone = avoidZones[i];
-                if (zone is null)
-                {
-                    return new InvalidArgument($"avoidZones[{i}]", "give either vertices (polygon) or center + radiusMeters (circle)");
-                }
-
-                var hasVertices = zone.Vertices is not null;
-                var hasCircle = zone.Center is not null || zone.RadiusMeters is not null;
-                if (hasVertices == hasCircle)
-                {
-                    return new InvalidArgument($"avoidZones[{i}]", hasVertices
-                        ? "give either vertices or center + radiusMeters, not both"
-                        : "give either vertices (at least 3 positions) or center + radiusMeters");
-                }
-
-                if (hasVertices)
-                {
-                    var verts = zone.Vertices!;
-                    var uniqueCount = verts.Count > 1 && verts[0] == verts[^1] ? verts.Count - 1 : verts.Count;
-                    if (uniqueCount < 3)
-                    {
-                        return new InvalidArgument($"avoidZones[{i}].vertices", "give at least 3 positions");
-                    }
-
-                    if (verts.Any(Bad))
-                    {
-                        return new InvalidArgument($"avoidZones[{i}].vertices", "each vertex must be {\"latitude\":…,\"longitude\":…} or [lat, lon] in WGS-84 range");
-                    }
-                }
-                else
-                {
-                    if (Bad(zone.Center))
-                    {
-                        return new InvalidArgument($"avoidZones[{i}].center", "give {\"latitude\":…,\"longitude\":…} or [lat, lon] in WGS-84 range");
-                    }
-
-                    if (zone.RadiusMeters is not { } radius || !double.IsFinite(radius) || !(radius > 0))
-                    {
-                        return new InvalidArgument($"avoidZones[{i}].radiusMeters", "must be a positive number of metres");
-                    }
-                }
-
-                if (zone.Mode is not null && ParseAvoidZoneMode(zone.Mode) is null)
-                {
-                    return new InvalidArgument($"avoidZones[{i}].mode", $"'{zone.Mode}' isn't one of hard or soft");
-                }
-            }
+            return avoidZonesError;
         }
 
-        if (request.Limits is { } limits)
+        if (RoutePlanningHelpers.ValidateLimits(request.Limits) is { } limitsError)
         {
-            if (Arguments.Negative(limits.BerthRadiusMeters))
-            {
-                return new InvalidArgument("limits.berthRadiusMeters", "must be zero or more metres");
-            }
-
-            if (Arguments.NotPositive(limits.SnapRadiusMeters) || limits.SnapRadiusMeters > NavigableSnap.MaxSearchRadiusMeters)
-            {
-                return new InvalidArgument("limits.snapRadiusMeters", $"must be more than 0 and at most {NavigableSnap.MaxSearchRadiusMeters:0} m");
-            }
-
-            if (Arguments.Negative(limits.ComfortMeters))
-            {
-                return new InvalidArgument("limits.comfortMeters", "must be zero or more metres");
-            }
-
-            if (limits.CellMeters is { } cell && !(cell >= 1 && double.IsFinite(cell)))
-            {
-                return new InvalidArgument("limits.cellMeters", "must be at least 1 m");
-            }
-
-            if (limits.AreaKindsOff is { } kindsOff)
-            {
-                foreach (var kind in kindsOff)
-                {
-                    if (kind is null || RouteAreaKinds.Parse(kind) is null)
-                    {
-                        return new InvalidArgument("limits.areaKindsOff", $"'{kind}' isn't a kind: {string.Join(", ", RouteAreaKinds.Names.Values)}");
-                    }
-                }
-            }
+            return limitsError;
         }
 
         if (request.Alternatives < 1 || request.Alternatives > RoutePlanRequest.MaxAlternatives)
@@ -701,93 +532,7 @@ public sealed class PlanRouteTool
             return weatherProblem;
         }
 
-        if (request.RouteName is not null)
-        {
-            if (string.IsNullOrWhiteSpace(request.RouteName))
-            {
-                return new InvalidArgument("routeName", "give a name, or leave it out");
-            }
-
-            if (_writer is null)
-            {
-                return new InvalidArgument("routeName", "this host has no routes to create (SoundCharts only); pass 'polyline' to check_route, or the waypoints to create_route and append_waypoint");
-            }
-        }
-
-        return null;
-    }
-
-    private static string? PreferredType(string value) =>
-        value.Trim().Replace("-", "_", StringComparison.Ordinal).Replace(" ", "_", StringComparison.Ordinal).ToLowerInvariant() switch
-        {
-            "fairways" or "fairway" => "Fairway",
-            "dredged_areas" or "dredged_area" => "DredgedArea",
-            "recommended_tracks" or "recommended_track" => "RecommendedTrack",
-            _ => null,
-        };
-
-    private static RoutePlanAvoidance? AvoidKind(string value) =>
-        value.Trim().Replace("-", "_", StringComparison.Ordinal).Replace(" ", "_", StringComparison.Ordinal).ToLowerInvariant() switch
-        {
-            "warnings" or "warning" => RoutePlanAvoidance.Warnings,
-            "caution_areas" or "caution_area" => RoutePlanAvoidance.CautionAreas,
-            "restricted_areas" or "restricted_area" => RoutePlanAvoidance.RestrictedAreas,
-            "anchorages" or "anchorage" or "anchorage_areas" or "anchorage_area" => RoutePlanAvoidance.Anchorages,
-            "protected_areas" or "protected_area" => RoutePlanAvoidance.ProtectedAreas,
-            _ => null,
-        };
-
-    private static RoutePlanAvoidance ParseAvoid(IReadOnlyList<string> values)
-    {
-        var result = RoutePlanAvoidance.None;
-        foreach (var value in values)
-        {
-            if (AvoidKind(value) is { } flag)
-            {
-                result |= flag;
-            }
-        }
-
-        return result;
-    }
-
-    private static RouteAvoidZoneMode? ParseAvoidZoneMode(string? value) =>
-        value is null ? RouteAvoidZoneMode.Hard
-        : value.Trim().ToLowerInvariant() switch
-        {
-            "" or "hard" => RouteAvoidZoneMode.Hard,
-            "soft" => RouteAvoidZoneMode.Soft,
-            _ => null,
-        };
-
-    private static IReadOnlyList<RouteAvoidZone> ToAvoidZones(IReadOnlyList<PlanRouteAvoidZone>? zones)
-    {
-        if (zones is not { Count: > 0 })
-        {
-            return [];
-        }
-
-        var result = new List<RouteAvoidZone>(zones.Count);
-        foreach (var zone in zones)
-        {
-            var mode = ParseAvoidZoneMode(zone.Mode) ?? RouteAvoidZoneMode.Hard;
-            if (zone.Vertices is { } verts)
-            {
-                var ring = verts.Select(p => new GeoPosition(p.Latitude, p.Longitude)).ToList();
-                if (!ring[0].Equals(ring[^1]))
-                {
-                    ring.Add(ring[0]);
-                }
-
-                result.Add(RouteAvoidZone.FromSurface(new SurfacePart(ring, []), mode));
-            }
-            else if (zone.Center is { } center && zone.RadiusMeters is { } radius)
-            {
-                result.Add(RouteAvoidZone.FromCircle(new GeoPosition(center.Latitude, center.Longitude), radius, mode));
-            }
-        }
-
-        return result;
+        return RoutePlanningHelpers.ValidateRouteName(request.RouteName, _writer);
     }
 
     private static PlanRouteBlockage? ToBlockage(RoutePlanBlockage? blockage)
@@ -813,57 +558,6 @@ public sealed class PlanRouteTool
                     Math.Round(gap.EastLongitude, 6))
                 : null);
     }
-
-    // The preferred areas/lines and directed traffic lanes of the loaded S-101 (and translated S-57) cells round the stops.
-    private static (
-        IReadOnlyList<SurfacePart> Areas,
-        IReadOnlyList<IReadOnlyList<GeoPosition>> Lines,
-        IReadOnlyList<RouteDirectedLane> DirectedLanes) ChartWater(
-        IReadOnlyList<LoadedDataset> datasets,
-        IReadOnlyList<string> prefer,
-        IReadOnlyList<GeoPosition> stops)
-    {
-        var types = prefer.Select(PreferredType).OfType<string>().ToHashSet(StringComparer.Ordinal);
-
-        // The stops' box, padded as far as the planner may look.
-        var pad = 0.5;
-        var box = new BoundingBox(
-            stops.Min(p => p.Latitude) - pad,
-            stops.Min(p => p.Longitude) - pad,
-            stops.Max(p => p.Latitude) + pad,
-            stops.Max(p => p.Longitude) + pad);
-        var areas = new List<SurfacePart>();
-        var lines = new List<IReadOnlyList<GeoPosition>>();
-        var directedLanes = new List<RouteDirectedLane>();
-        foreach (var dataset in datasets)
-        {
-            if (dataset.Data is not S101DatasetData s101 || !Overlaps(dataset.Bounds, box))
-            {
-                continue;
-            }
-
-            var features = RoutingFeatures.GetValue(s101.Dataset, d => new ChartRoutingFeatures(d));
-            if (types.Count > 0)
-            {
-                foreach (var (type, surfaces, curves) in features.Preferred)
-                {
-                    if (types.Contains(type))
-                    {
-                        areas.AddRange(surfaces);
-                        lines.AddRange(curves);
-                    }
-                }
-            }
-
-            directedLanes.AddRange(features.DirectedLanes);
-        }
-
-        return (areas, lines, directedLanes);
-    }
-
-    private static bool Overlaps(BoundingBox a, BoundingBox b) =>
-        a.SouthLatitude <= b.NorthLatitude && a.NorthLatitude >= b.SouthLatitude
-        && a.WestLongitude <= b.EastLongitude && a.EastLongitude >= b.WestLongitude;
 
     private static PlanRouteStop Stop(RoutePlanStop stop, int count) => new(
         stop.Index,
@@ -904,7 +598,7 @@ public sealed class PlanRouteTool
         foreach (var leg in plan.Legs)
         {
             var last = first + leg.Points.Count - 1;
-            var nm = Nm(leg.DistanceMeters);
+            var nm = RoutePlanningHelpers.Nm(leg.DistanceMeters);
             result.Add(new PlanRouteLegResult(
                 leg.From,
                 leg.To,
@@ -935,30 +629,10 @@ public sealed class PlanRouteTool
             at.Add(at[^1] + (leg.DistanceMeters / 1852));
         }
 
-        var berthNm = berthRadiusMeters / 1852;
-        bool Away(CheckRouteFinding f) =>
-            f.Location is { } location
-                ? at.All(s => location.EndNm < s - berthNm || location.StartNm > s + berthNm)
-                : f.DistanceNm is not { } d || at.All(s => Math.Abs(d - s) > berthNm);
-
-        var must = report.Findings.Where(f => f.Group == "must_review").ToList();
-        var away = must.Where(Away).ToList();
-        var worst = away
-            .Concat(must.Except(away))
-            .Concat(report.Findings.Where(f => f.Group == "check"))
-            .Take(5)
-            .Select(f => new PlanRouteFinding(f.Code, f.Group, f.Title, f.Meta, f.DistanceNm))
-            .ToList();
-        return new PlanRouteCheck(
-            report.Verdict.Kind,
-            report.Verdict.Title,
-            report.Summary.MustReview,
-            away.Count,
-            report.Summary.Check,
-            report.Summary.Info,
-            worst,
-            [.. report.Checks.Where(c => c.State != "ran").Select(c => $"{c.Name}: {c.Reason ?? c.State}")],
-            requestWindow is null ? null : SummariseWindow(report, requestWindow, resolvedDeparture));
+        var summary = RoutePlanningHelpers.Summarise(report, at, berthRadiusMeters);
+        return requestWindow is null
+            ? summary
+            : summary with { Window = SummariseWindow(report, requestWindow, resolvedDeparture) };
     }
 
     internal static PlanRouteWindowSummary? SummariseWindow(
@@ -1147,95 +821,5 @@ public sealed class PlanRouteTool
         }
 
         return combined[0].First;
-    }
-
-    private static string PolylineJson(IReadOnlyList<GeoPosition> points)
-    {
-        var text = new StringBuilder("{\"vertices\":[");
-        for (var k = 0; k < points.Count; k++)
-        {
-            if (k > 0)
-            {
-                text.Append(',');
-            }
-
-            text.Append(CultureInfo.InvariantCulture, $"[{Math.Round(points[k].Latitude, 6)},{Math.Round(points[k].Longitude, 6)}]");
-        }
-
-        return text.Append("]}").ToString();
-    }
-
-    private static double Nm(double meters) => Math.Round(meters / 1852, 2);
-
-    // A cell's Fairway, DredgedArea, RecommendedTrack and directed traffic lane geometry, read once.
-    // S-101 Ed 2.0.0/2.1.0 TrafficSeparationSchemeLanePart (S-57 TSSLPT) and
-    // RecommendedTrafficLanePart (S-57 RCTLPT) carry traffic flow in orientationValue (S-57 ORIENT).
-    private sealed class ChartRoutingFeatures(S101Dataset dataset)
-    {
-        private readonly Lazy<(
-            List<(string Type, IReadOnlyList<SurfacePart> Surfaces, IReadOnlyList<IReadOnlyList<GeoPosition>> Curves)> Preferred,
-            List<RouteDirectedLane> DirectedLanes)> _items = new(() =>
-        {
-            var preferred = new List<(string, IReadOnlyList<SurfacePart>, IReadOnlyList<IReadOnlyList<GeoPosition>>)>();
-            var lanes = new List<RouteDirectedLane>();
-            foreach (var feature in new S101VectorSource(dataset).GetFeatures())
-            {
-                if (feature is not IS100Feature s100)
-                {
-                    continue;
-                }
-
-                if (feature.FeatureType is "Fairway" or "DredgedArea" or "RecommendedTrack")
-                {
-                    preferred.Add((feature.FeatureType, s100.Surfaces, s100.Curves));
-                }
-                else if (feature.FeatureType is "TrafficSeparationSchemeLanePart" or "RecommendedTrafficLanePart" or "TSSLPT" or "RCTLPT"
-                    && TryReadOrientation(feature.Attributes, out var orientation))
-                {
-                    foreach (var surface in s100.Surfaces)
-                    {
-                        lanes.Add(new RouteDirectedLane(surface, orientation));
-                    }
-                }
-            }
-
-            return (preferred, lanes);
-        });
-
-        public List<(string Type, IReadOnlyList<SurfacePart> Surfaces, IReadOnlyList<IReadOnlyList<GeoPosition>> Curves)> Preferred => _items.Value.Preferred;
-
-        public List<RouteDirectedLane> DirectedLanes => _items.Value.DirectedLanes;
-
-        private static bool TryReadOrientation(IReadOnlyDictionary<string, object?> attributes, out double degrees)
-        {
-            if ((attributes.TryGetValue("orientationValue", out var raw) || attributes.TryGetValue("ORIENT", out raw))
-                && raw is not null)
-            {
-                switch (raw)
-                {
-                    case double d when double.IsFinite(d):
-                        degrees = d;
-                        return true;
-                    case float f when float.IsFinite(f):
-                        degrees = f;
-                        return true;
-                    case string s when double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) && double.IsFinite(parsed):
-                        degrees = parsed;
-                        return true;
-                    case IConvertible c:
-                        var converted = c.ToDouble(CultureInfo.InvariantCulture);
-                        if (double.IsFinite(converted))
-                        {
-                            degrees = converted;
-                            return true;
-                        }
-
-                        break;
-                }
-            }
-
-            degrees = 0;
-            return false;
-        }
     }
 }
