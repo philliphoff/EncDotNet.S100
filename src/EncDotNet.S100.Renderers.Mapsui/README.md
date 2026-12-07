@@ -385,10 +385,18 @@ curtain.Show(regions);
 
 `OverscaleCurtain.ComputeRegions` works in EPSG:3857. It returns one region per
 overscaled cell: the cell's coverage minus every finer overlapping cell, so the
-curtain marks only area that's really overscaled. The style draws lines anchored
-to the map and clipped to each region every frame, so the pattern stays sharp at
-any zoom and on HiDPI displays and moves with the chart. `OverscaleCurtainStyle`
-sets the line spacing, width and colour.
+curtain marks only area that's really overscaled. `Show` puts every region in
+one feature, and regions that overlap are drawn once. The style draws lines
+anchored to the map and cut to the regions every frame, without a clip, so the
+pattern stays sharp at any zoom and on HiDPI displays and moves with the chart.
+`OverscaleCurtainStyle` sets the line spacing, width and colour.
+
+To redraw at every zoom step over the same cells, hold an
+`OverscaleCurtainRegionCache` and call its `ComputeRegions`: it keeps each
+cell's region and only works out which cells are overscaled at the new
+resolution. Its `Evaluate` gives the overscaled cells for a status display
+(`OverscaleReport`) from the same regions, so a cell hidden under finer cells
+in view isn't reported.
 
 ### Validation findings
 

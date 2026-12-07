@@ -150,6 +150,8 @@ internal sealed class MapInteractionController
     private int _scaleBarPosted;
     private int _mouseLatLonPosted;
     private int _settledStatusPosted;
+    private int _overscalePosted;
+    private readonly OverscaleCurtainRegionCache _overscaleRegions = new();
 
     /// <summary>
     /// Active map-tool registry. Pointer / double-tap events are offered to
@@ -363,6 +365,26 @@ internal sealed class MapInteractionController
         _viewModel.StatusBar.MapScaleText = MapScaleFormatter.Format(viewport.Resolution, viewport.CenterY);
     }
 
+    /// <summary>
+    /// Re-evaluates the status-bar overscale indication after the cells
+    /// changed rather than the viewport: a load, removal or hide, or a cell
+    /// whose own compilation scale (S-57 CSCL) became known when it rendered
+    /// (issue #694). Coalesced onto the UI thread; a map the status bar doesn't
+    /// describe leaves it alone.
+    /// </summary>
+    public void RefreshOverscale()
+    {
+        if (Interlocked.Exchange(ref _overscalePosted, 1) != 0)
+            return;
+
+        UiThread.Post(() =>
+        {
+            Volatile.Write(ref _overscalePosted, 0);
+            if (IsStatus && _mapControl?.Map?.Navigator is { } nav)
+                UpdateOverscale(nav.Viewport);
+        });
+    }
+
     private void HandleSettledViewportChanged()
     {
         if (Interlocked.Exchange(ref _settledStatusPosted, 1) != 0)
@@ -401,7 +423,7 @@ internal sealed class MapInteractionController
         var extent = viewport.ToExtent();
         var envelope = new NetTopologySuite.Geometries.Envelope(
             extent.MinX, extent.MaxX, extent.MinY, extent.MaxY);
-        var report = OverscaleEvaluator.Evaluate(cells, envelope, viewport.Resolution);
+        var report = _overscaleRegions.Evaluate(cells, envelope, viewport.Resolution);
         _viewModel.StatusBar.UpdateOverscale(report);
     }
 

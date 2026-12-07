@@ -46,6 +46,17 @@ public sealed class MapsuiMapDatasetSnapshot
     public int? MaximumDisplayScale { get; init; }
 
     /// <summary>
+    /// Gets the compilation-scale denominator to measure overscale against, or
+    /// <see langword="null"/>: <see cref="MaximumDisplayScale"/> when the
+    /// catalogue supplies one, otherwise the scale the processor read from the
+    /// cell itself — the S-101 <c>DataCoverage.maximumDisplayScale</c>
+    /// (S-101 FC §3.1.1) or the S-57 DSPM compilation scale (<c>CSCL</c>,
+    /// S-57 Appendix B.1 §7.3.1.1). The cell's own value is known only once it
+    /// has been rendered.
+    /// </summary>
+    public int? EffectiveCompilationScale { get; init; }
+
+    /// <summary>
     /// Gets the coarsest EPSG:3857 resolution at which dataset content draws, or
     /// <see langword="null"/> when no whole-cell scale window applies.
     /// </summary>

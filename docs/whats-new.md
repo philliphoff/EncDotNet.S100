@@ -6,6 +6,21 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Overscale indication for S-57 cells.** S-57 cells now get the overscale
+  pattern and the status bar's **OVERSCALE** indicator, measured against the
+  cell's DSPM compilation scale (`CSCL`); before, only cells with a catalogue
+  compilation scale had them. Loose S-101 cells use their
+  `DataCoverage.maximumDisplayScale`. The indicator now reports a cell only
+  where it is drawn, so a coarse cell wholly under finer cells in view no
+  longer sets the factor, and it agrees with the pattern.
+  `MapsuiMapDatasetSnapshot.EffectiveCompilationScale` gives the scale used,
+  `OverscaleCurtainRegionCache.Evaluate` gives the report, and
+  `S100OverscaleCurtainLayer` draws every region as one feature, and
+  `OverscaleCurtainRenderer` cuts its lines to the regions instead of
+  clipping, which took the pattern over 139 NOAA New York cells from 25–80 ms
+  a frame to about 1 ms
+  ([#694](https://github.com/philliphoff/EncDotNet.S100/issues/694)).
+
 - **S-101 portrayal hides masked curves.** A curve a feature masks (the
   `MASK` field, S-101 PS §4.8.3) is no longer stroked, as S-100 Part 9a
   §9a-11.2.1 requires: neither the cut edges where two cells meet (`MIND` 1,
