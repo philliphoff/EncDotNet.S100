@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
@@ -406,6 +407,12 @@ public sealed record RoutePlanResult(RoutePlan? Plan, RoutePlanFailure? Failure)
 /// plans ordered by total distance.
 /// </para>
 /// <para>
+/// For multi-stop itineraries, independent legs (and the fine stop approaches
+/// needed by coarse legs) are planned in parallel across cores using the
+/// thread-safe tile cache and single-flight approach deduplication, preserving
+/// deterministic leg order and earliest-leg failure reporting (#1981).
+/// </para>
+/// <para>
 /// Run the full plan through <see cref="RouteChecker"/> for UKC, warnings,
 /// weather and timing checks. Not for navigation.
 /// </para>
@@ -511,36 +518,204 @@ public static class RoutePlanner
         var fineCell = Math.Min(request.CellMeters ?? ApproachCellMeters, ApproachCellMeters);
         var approachHalf = request.BerthRadiusMeters + ApproachMarginMeters;
         var hasDirectedLanes = request.DirectedLanes is { Count: > 0 };
-        var approaches = new Dictionary<(GeoPosition Stop, bool Reverse), Approach?>();
+        var legCount = stops.Count - 1;
 
-        Approach? GetApproach(GeoPosition stop, bool reverse)
+        List<List<RoutePlanLeg>> legOptions;
+        if (legCount == 1)
         {
-            var key = (stop, reverse && hasDirectedLanes);
-            if (!approaches.TryGetValue(key, out var built))
+            var singleApproaches = new Dictionary<(GeoPosition Stop, bool Reverse), Approach?>();
+            Approach? GetSingleApproach(GeoPosition stop, bool reverse)
             {
-                built = BuildApproach(sources, request, stop, stopPositions, berthDepth, hazardDepth, fineCell, approachHalf, key.Item2, at, cancellationToken);
-                approaches[key] = built;
+                var key = (stop, reverse && hasDirectedLanes);
+                if (!singleApproaches.TryGetValue(key, out var built))
+                {
+                    built = BuildApproach(sources, request, stop, stopPositions, berthDepth, hazardDepth, fineCell, approachHalf, key.Item2, at, cancellationToken);
+                    singleApproaches[key] = built;
+                }
+
+                return built;
             }
 
-            return built;
-        }
-
-        var legOptions = new List<List<RoutePlanLeg>>(stops.Count - 1);
-        for (var i = 0; i + 1 < stops.Count; i++)
-        {
             cancellationToken.ThrowIfCancellationRequested();
-            var (candidates, blockage) = PlanLegAlternatives(sources, request, stops[i], stops[i + 1], berthDepth, hazardDepth, fineCell, approachHalf, GetApproach, at, cancellationToken);
+            var (candidates, blockage) = PlanLegAlternatives(sources, request, stops[0], stops[1], berthDepth, hazardDepth, fineCell, approachHalf, GetSingleApproach, at, cancellationToken);
             if (candidates.Count == 0)
             {
                 return Fail(new RoutePlanFailure(
                     "no_navigable_way",
                     null,
-                    i,
-                    FormatNoWayMessage(request, i, blockage),
+                    0,
+                    FormatNoWayMessage(request, 0, blockage),
                     blockage));
             }
 
-            legOptions.Add(candidates);
+            legOptions = [candidates];
+        }
+        else
+        {
+            var approaches = new ConcurrentDictionary<(GeoPosition Stop, bool Reverse), Lazy<Approach?>>();
+            var approachState = (
+                Sources: sources,
+                Request: request,
+                StopPositions: stopPositions,
+                BerthDepth: berthDepth,
+                HazardDepth: hazardDepth,
+                FineCell: fineCell,
+                ApproachHalf: approachHalf,
+                At: at,
+                CancellationToken: cancellationToken);
+
+            Approach? GetApproach(GeoPosition stop, bool reverse)
+            {
+                var key = (stop, reverse && hasDirectedLanes);
+                var lazy = approaches.GetOrAdd(
+                    key,
+                    static (k, state) => new Lazy<Approach?>(
+                        () => BuildApproach(
+                            state.Sources,
+                            state.Request,
+                            k.Stop,
+                            state.StopPositions,
+                            state.BerthDepth,
+                            state.HazardDepth,
+                            state.FineCell,
+                            state.ApproachHalf,
+                            k.Reverse,
+                            state.At,
+                            state.CancellationToken),
+                        LazyThreadSafetyMode.ExecutionAndPublication),
+                    approachState);
+                return lazy.Value;
+            }
+
+            // Prebuild unique fine approaches needed by coarse legs in parallel so
+            // multi-stop itineraries don't serialize on shared intermediate stops,
+            // without building unused approaches for short single-grid legs.
+            var approachKeys = new List<(GeoPosition Stop, bool Reverse)>();
+            var approachKeySet = new HashSet<(GeoPosition Stop, bool Reverse)>();
+            for (var i = 0; i < legCount; i++)
+            {
+                var a = stops[i].Position;
+                var b = stops[i + 1].Position;
+                var single = new NavigabilityGridRequest(Pad(a, b, approachHalf), fineCell, request.MinimumDepthMeters, hazardDepth, SafetyHeightMeters: request.SafetyHeightMeters, WaterLevel: request.WaterLevel);
+                if (single.CellCount() > SingleGridCells)
+                {
+                    if (approachKeySet.Add((a, false)))
+                    {
+                        approachKeys.Add((a, false));
+                    }
+
+                    if (approachKeySet.Add((b, hasDirectedLanes)))
+                    {
+                        approachKeys.Add((b, hasDirectedLanes));
+                    }
+                }
+            }
+
+            var maxParallelism = Math.Max(1, Environment.ProcessorCount);
+            if (approachKeys.Count > 1)
+            {
+                Parallel.ForEach(
+                    approachKeys,
+                    new ParallelOptions
+                    {
+                        MaxDegreeOfParallelism = Math.Min(approachKeys.Count, maxParallelism),
+                        CancellationToken = cancellationToken,
+                    },
+                    key => _ = GetApproach(key.Stop, key.Reverse));
+            }
+
+            // Plan legs in parallel. When leg i fails, cancel all later legs (> i)
+            // while letting earlier legs (< i) finish so the reported Failure.LegIndex
+            // is deterministically the earliest failing leg.
+            var legResults = new (List<RoutePlanLeg> Legs, RoutePlanBlockage? Blockage)[legCount];
+            var legCts = new CancellationTokenSource[legCount];
+            var minFailedLeg = int.MaxValue;
+            try
+            {
+                for (var i = 0; i < legCount; i++)
+                {
+                    legCts[i] = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                }
+
+                void RecordFailure(int failedIndex)
+                {
+                    while (true)
+                    {
+                        var current = Volatile.Read(ref minFailedLeg);
+                        if (failedIndex >= current)
+                        {
+                            return;
+                        }
+
+                        if (Interlocked.CompareExchange(ref minFailedLeg, failedIndex, current) == current)
+                        {
+                            var upper = Math.Min(current, legCount);
+                            for (var j = failedIndex + 1; j < upper; j++)
+                            {
+                                legCts[j].Cancel();
+                            }
+
+                            return;
+                        }
+                    }
+                }
+
+                Parallel.For(
+                    0,
+                    legCount,
+                    new ParallelOptions
+                    {
+                        MaxDegreeOfParallelism = Math.Min(legCount, maxParallelism),
+                        CancellationToken = cancellationToken,
+                    },
+                    i =>
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        var legToken = legCts[i].Token;
+                        if (i >= Volatile.Read(ref minFailedLeg) || legToken.IsCancellationRequested)
+                        {
+                            return;
+                        }
+
+                        try
+                        {
+                            var result = PlanLegAlternatives(sources, request, stops[i], stops[i + 1], berthDepth, hazardDepth, fineCell, approachHalf, GetApproach, at, legToken);
+                            legResults[i] = result;
+                            if (result.Legs.Count == 0)
+                            {
+                                RecordFailure(i);
+                            }
+                        }
+                        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                        {
+                            // Cancelled because an earlier leg failed; this leg's outcome is superseded.
+                        }
+                    });
+            }
+            finally
+            {
+                foreach (var cts in legCts)
+                {
+                    cts?.Dispose();
+                }
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (minFailedLeg < legCount)
+            {
+                return Fail(new RoutePlanFailure(
+                    "no_navigable_way",
+                    null,
+                    minFailedLeg,
+                    FormatNoWayMessage(request, minFailedLeg, legResults[minFailedLeg].Blockage),
+                    legResults[minFailedLeg].Blockage));
+            }
+
+            legOptions = new List<List<RoutePlanLeg>>(legCount);
+            for (var i = 0; i < legCount; i++)
+            {
+                legOptions.Add(legResults[i].Legs);
+            }
         }
 
         var (primary, alternatives) = ComposeItineraries(stops, legOptions, request.Alternatives);

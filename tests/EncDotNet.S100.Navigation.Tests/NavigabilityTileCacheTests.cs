@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
 
 namespace EncDotNet.S100.Navigation.Tests;
@@ -537,6 +538,257 @@ public sealed class NavigabilityTileCacheTests
 
         Assert.True(tightCache.TotalBytes <= tightCache.MaxBytes);
         Assert.True(tightCache.BaseTileCount <= 3);
+    }
+
+    [Fact]
+    public void Parallel_multi_stop_itinerary_matches_single_leg_plans_with_directed_lanes_and_alternatives()
+    {
+        // Four stops forming three ~7.8 km legs (each exceeding SingleGridCells at 5 m
+        // so both parallel approach prebuilding and parallel coarse leg planning run),
+        // with an island on each leg to produce distinct alternatives and a directed
+        // traffic lane spanning leg 1.
+        GeoPosition s0 = new(0.00, 0.00);
+        GeoPosition s1 = new(0.05, 0.05);
+        GeoPosition s2 = new(0.00, 0.10);
+        GeoPosition s3 = new(0.05, 0.15);
+
+        static bool InIsland(GeoPosition p, double lat, double lon) =>
+            Math.Abs(p.Latitude - lat) < 0.005 && Math.Abs(p.Longitude - lon) < 0.005;
+
+        WaterMaskClass MaskFn(GeoPosition p) =>
+            InIsland(p, 0.025, 0.025) || InIsland(p, 0.025, 0.075) || InIsland(p, 0.025, 0.125)
+                ? WaterMaskClass.Land
+                : WaterMaskClass.Water;
+
+        float DepthFn(double lat, double lon) =>
+            MaskFn(new GeoPosition(lat, lon)) == WaterMaskClass.Land ? float.NaN : 12f;
+
+        var directedLane = new RouteDirectedLane(
+            new SurfacePart(
+                [
+                    new GeoPosition(0.015, 0.060),
+                    new GeoPosition(0.035, 0.060),
+                    new GeoPosition(0.035, 0.090),
+                    new GeoPosition(0.015, 0.090),
+                    new GeoPosition(0.015, 0.060),
+                ],
+                []),
+            135);
+
+        // First verify deterministic match against single-leg planning (including alternatives and directed lanes).
+        var multiSources = new RouteCheckSources
+        {
+            WaterMask = new CountingWaterMask(MaskFn),
+            Depth = new CountingDepthSource(DepthFn),
+        };
+        var multiRequest = new RoutePlanRequest([s0, s1, s2, s3], 2)
+        {
+            CellMeters = 50,
+            DirectedLanes = [directedLane],
+            Alternatives = 3,
+        };
+        var multi = RoutePlanner.Plan(multiSources, multiRequest, TestContext.Current.CancellationToken);
+        Assert.NotNull(multi.Plan);
+        Assert.Equal(3, multi.Plan!.Legs.Count);
+        Assert.Equal(2, multi.Alternatives.Count);
+
+        GeoPosition[] stops = [s0, s1, s2, s3];
+        for (var i = 0; i < 3; i++)
+        {
+            var singleSources = new RouteCheckSources
+            {
+                WaterMask = new CountingWaterMask(MaskFn),
+                Depth = new CountingDepthSource(DepthFn),
+            };
+            var single = RoutePlanner.Plan(
+                singleSources,
+                new RoutePlanRequest([stops[i], stops[i + 1]], 2)
+                {
+                    CellMeters = 50,
+                    DirectedLanes = [directedLane],
+                    Alternatives = 3,
+                },
+                TestContext.Current.CancellationToken);
+            Assert.NotNull(single.Plan);
+            Assert.Equal(single.Plan!.Legs[0].Points, multi.Plan.Legs[i].Points);
+            Assert.Equal(single.Plan.Legs[0].DistanceMeters, multi.Plan.Legs[i].DistanceMeters);
+        }
+
+        // Repeating the parallel multi-stop plan reuses every cached tile with zero extra rasterization.
+        var multiMask = (CountingWaterMask)multiSources.WaterMask!;
+        var callsAfterFirst = multiMask.GridCalls;
+        var repeat = RoutePlanner.Plan(multiSources, multiRequest, TestContext.Current.CancellationToken);
+        Assert.NotNull(repeat.Plan);
+        Assert.Equal(multi.Plan.Waypoints, repeat.Plan!.Waypoints);
+        Assert.Equal(multi.Alternatives.Select(a => a.Waypoints), repeat.Alternatives.Select(a => a.Waypoints));
+        Assert.Equal(callsAfterFirst, multiMask.GridCalls);
+
+        // Without directed lanes and with tile caching disabled, each intermediate stop's
+        // 5 m approach is still built strictly once across concurrent leg threads.
+        var uncachedMask = new CountingWaterMask(MaskFn);
+        var uncachedSources = new RouteCheckSources
+        {
+            WaterMask = uncachedMask,
+            Depth = new CountingDepthSource(DepthFn),
+        };
+        uncachedSources.SetTileCache(new NavigabilityTileCache(maxBytes: 0));
+        var uncached = RoutePlanner.Plan(
+            uncachedSources,
+            new RoutePlanRequest([s0, s1, s2, s3], 2) { CellMeters = 50 },
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(uncached.Plan);
+
+        var singleLegMask = new CountingWaterMask(MaskFn);
+        var singleLegSources = new RouteCheckSources
+        {
+            WaterMask = singleLegMask,
+            Depth = new CountingDepthSource(DepthFn),
+        };
+        singleLegSources.SetTileCache(new NavigabilityTileCache(maxBytes: 0));
+        var singleLeg = RoutePlanner.Plan(
+            singleLegSources,
+            new RoutePlanRequest([s0, s1], 2) { CellMeters = 50 },
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(singleLeg.Plan);
+        Assert.Equal(
+            singleLegMask.FineTileCallsNear(s1, maxDistanceMeters: 1_500),
+            uncachedMask.FineTileCallsNear(s1, maxDistanceMeters: 1_500));
+    }
+
+    [Fact]
+    public void Parallel_multi_leg_failure_deterministically_reports_earliest_failing_leg()
+    {
+        // Four legs spread along longitude:
+        // - Leg 0 (0.00 -> 0.01): open water (passes)
+        // - Leg 1 (0.01 -> 0.02): blocked by a full north-south land wall around lon 0.015,
+        //   artificially slowed so leg 3 finishes failing first
+        // - Leg 2 (0.02 -> 0.03): open water (passes or cancelled)
+        // - Leg 3 (0.03 -> 0.04): blocked by a full north-south shoal bar around lon 0.035 (fails fast)
+        GeoPosition[] stops =
+        [
+            new(0.005, 0.002),
+            new(0.005, 0.012),
+            new(0.005, 0.022),
+            new(0.005, 0.032),
+            new(0.005, 0.042),
+        ];
+
+        WaterMaskClass MaskFn(GeoPosition p) =>
+            Math.Abs(p.Longitude - 0.017) < 0.001 ? WaterMaskClass.Land : WaterMaskClass.Water;
+
+        float DepthFn(double lat, double lon) =>
+            Math.Abs(lon - 0.017) < 0.001
+                ? float.NaN
+                : Math.Abs(lon - 0.037) < 0.001
+                    ? 0.5f
+                    : 10f;
+
+        for (var run = 0; run < 3; run++)
+        {
+            var mask = new DelayedZoneWaterMask(
+                MaskFn,
+                delayPredicate: grid =>
+                {
+                    var midLon = grid.West + (grid.Columns * 0.5 * grid.LongitudeStep);
+                    return midLon is > 0.010 and < 0.024;
+                },
+                delayMs: 35);
+            var sources = new RouteCheckSources
+            {
+                WaterMask = mask,
+                Depth = new CountingDepthSource(DepthFn),
+            };
+            sources.SetTileCache(new NavigabilityTileCache(maxBytes: 0));
+
+            var result = RoutePlanner.Plan(
+                sources,
+                new RoutePlanRequest(stops, MinimumDepthMeters: 5) { CellMeters = 40 },
+                TestContext.Current.CancellationToken);
+
+            Assert.Null(result.Plan);
+            Assert.NotNull(result.Failure);
+            Assert.Equal("no_navigable_way", result.Failure!.Reason);
+            Assert.Equal(1, result.Failure.LegIndex);
+            Assert.NotNull(result.Failure.Blockage);
+            Assert.Equal("land_barrier", result.Failure.Blockage!.Kind);
+        }
+    }
+
+    [Fact]
+    public void Parallel_multi_leg_planning_propagates_cancellation()
+    {
+        GeoPosition[] stops =
+        [
+            new(0.00, 0.00),
+            new(0.05, 0.05),
+            new(0.00, 0.10),
+            new(0.05, 0.15),
+        ];
+
+        var sources = new RouteCheckSources
+        {
+            WaterMask = new CountingWaterMask(_ => WaterMaskClass.Water),
+            Depth = new CountingDepthSource((_, _) => 10f),
+        };
+
+        using var preCancelled = new CancellationTokenSource();
+        preCancelled.Cancel();
+        Assert.ThrowsAny<OperationCanceledException>(() =>
+            RoutePlanner.Plan(sources, new RoutePlanRequest(stops, 2) { CellMeters = 50 }, preCancelled.Token));
+
+        using var midFlight = new CancellationTokenSource();
+        var cancelMask = new CancellingWaterMask(midFlight, cancelAfterCalls: 2);
+        var cancelSources = new RouteCheckSources
+        {
+            WaterMask = cancelMask,
+            Depth = new CountingDepthSource((_, _) => 10f),
+        };
+        cancelSources.SetTileCache(new NavigabilityTileCache(maxBytes: 0));
+        Assert.ThrowsAny<OperationCanceledException>(() =>
+            RoutePlanner.Plan(cancelSources, new RoutePlanRequest(stops, 2) { CellMeters = 50 }, midFlight.Token));
+    }
+
+    private sealed class DelayedZoneWaterMask(
+        Func<GeoPosition, WaterMaskClass> classify,
+        Func<WaterMaskGrid, bool> delayPredicate,
+        int delayMs) : IWaterMask
+    {
+        public WaterMaskClass Classify(GeoPosition position) => classify(position);
+
+        public void Classify(WaterMaskGrid grid, Span<WaterMaskClass> result)
+        {
+            if (delayPredicate(grid))
+            {
+                Thread.Sleep(delayMs);
+            }
+
+            for (var row = 0; row < grid.Rows; row++)
+            {
+                var lat = grid.South + (row * grid.LatitudeStep);
+                for (var col = 0; col < grid.Columns; col++)
+                {
+                    var lon = (((grid.West + (col * grid.LongitudeStep)) + 540) % 360) - 180;
+                    result[(row * grid.Columns) + col] = classify(new GeoPosition(lat, lon));
+                }
+            }
+        }
+    }
+
+    private sealed class CancellingWaterMask(CancellationTokenSource cts, int cancelAfterCalls) : IWaterMask
+    {
+        private int _calls;
+
+        public WaterMaskClass Classify(GeoPosition position) => WaterMaskClass.Water;
+
+        public void Classify(WaterMaskGrid grid, Span<WaterMaskClass> result)
+        {
+            if (Interlocked.Increment(ref _calls) >= cancelAfterCalls)
+            {
+                cts.Cancel();
+            }
+
+            result.Fill(WaterMaskClass.Water);
+        }
     }
 
     private sealed class CountingWaterMask(Func<GeoPosition, WaterMaskClass> classify, int delayMs = 0) : IWaterMask

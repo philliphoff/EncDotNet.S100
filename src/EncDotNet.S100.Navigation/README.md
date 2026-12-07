@@ -730,8 +730,10 @@ safety-height hazard overlays) shared across `NavigableSnap` and `RoutePlanner`
 calls on the same sources bundle, so repeated plans, overlapping legs, depth
 or safety-height changes and different water-level snapshots reuse rasterized
 base tiles (water level is applied as a post-assembly overlay);
-`RoutePlanner.Plan` also builds each stop's 5 m approach once and reuses it
-across adjacent legs.
+`RoutePlanner.Plan` also prebuilds unique 5 m stop approaches and plans
+multi-stop legs in parallel across cores, reusing each stop's approach across
+adjacent legs while preserving deterministic leg order and earliest-leg failure
+reporting.
 
 Set `RoutePlanRequest.Alternatives` (in `1..RoutePlanRequest.MaxAlternatives`,
 default `1`, max `3`) to request topologically distinct alternative corridors
