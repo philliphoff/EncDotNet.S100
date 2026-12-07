@@ -1435,11 +1435,15 @@ The timeline keys work when the map or the timeline has focus.
 Every product with validation rules in [Supported products](#supported-products)
 is checked against rules from its IHO product specification. The **VALIDATION**
 tab in the **Datasets** panel's inspector lists the selected dataset's
-findings. S-401 has no rules yet; the tab says "Validation rules not yet
-defined" for it.
+findings. When there are none to list, the tab says why: the dataset is clean,
+it isn't loaded yet, it's being checked, the check failed (the **Logs** tab has
+details), or its product has no rules, as for S-401.
 
-- Each finding shows the rule ID, the severity (**Error**, **Warning** or
-  **Info**), the message and the related feature: its feature object
+- A dataset's row shows its number of Critical findings or, when nothing is
+  Critical, its number of Error findings. Warnings, Info findings and findings
+  a standard says to expect don't show on the row. The dataset draws as normal.
+- Each finding shows the rule ID, the severity (**Critical**, **Error**,
+  **Warning** or **Info**), the message and the related feature: its feature object
   identifier (FOID) for vector features, or its HDF5 group path for coverage
   records.
 - Select a finding that has a position or bounding box to zoom the map to it.

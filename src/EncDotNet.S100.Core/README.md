@@ -248,15 +248,17 @@ for checking normative clauses against the typed data models:
 - `ValidationRuleSet<TModel>` runs a set of rules, collects every finding, and
   catches exceptions from individual rules.
 - `ValidationFinding` has the rule id, severity, message, an optional
-  `GeoPosition` or `BoundingBox`, a related feature id, and `ExpectedBy`: the
-  clause that says to expect the finding (for example S-65 Annex C §4.8.10),
+  `GeoPosition` or `BoundingBox`, a related feature id, the `FeatureType` and
+  `Attribute` it's about (for grouping repeats), and `ExpectedBy`: the clause
+  that says to expect the finding (for example S-65 Annex C §4.8.10),
   or `null`.
 - `ValidationSeverity` is ordered `Info < Warning < Error < Critical`; the top
   three are the S-58 / S-158 check classes.
 - `ValidationReport` holds the findings. Its `Counts` (`ValidationCounts`)
   counts them by severity with expected findings apart, and `Fails(strict)`
   is `true` for an unexpected `Critical` or `Error` finding (or `Warning`,
-  with `strict`).
+  with `strict`). Its `Rules` (`ValidationRuleInfo`: id, description and
+  source check) describe the rules that had findings, each once.
 - `ValidationContext` carries `ReferenceTime` and an optional
   `IServiceProvider` for rules that look across datasets.
 - `ValidationRuleBuilder` builds rules fluently:

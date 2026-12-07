@@ -13,6 +13,13 @@ public sealed record ValidationReport(
     int RulesWithFindings)
 {
     /// <summary>
+    /// The rules that emitted the findings, each once, in the order they first
+    /// did. A finding whose rule isn't here (one a reader wrote itself, for
+    /// example) has only its message.
+    /// </summary>
+    public IReadOnlyList<ValidationRuleInfo> Rules { get; init; } = [];
+
+    /// <summary>
     /// Finding counts by severity, with expected findings
     /// (<see cref="ValidationFinding.ExpectedBy"/>) counted apart.
     /// </summary>

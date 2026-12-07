@@ -417,7 +417,7 @@ public static partial class S58Rules
         var check = S58Checks.ById[checkId];
         var rule = new CheckRule($"S58-{checkId}", Severity(check.Class));
         return ValidationRuleBuilder.RuleFor<S58UpdateStep>(rule.RuleId)
-            .WithDescription($"S-58 Ed {Edition} check {checkId} ({check.Clause}).")
+            .WithDescription(S58RuleDescriptions.For(checkId))
             .WithSeverity(rule.Severity)
             .WithSourceCheck(new ValidationCheckReference(Standard, Edition, checkId, check.Clause))
             .Yield((step, _) => evaluate(step, rule))
@@ -430,7 +430,7 @@ public static partial class S58Rules
         var check = S58Checks.ById[checkId];
         var rule = new CheckRule($"S58-{checkId}", Severity(check.Class));
         return ValidationRuleBuilder.RuleFor<S58EncodedFile>(rule.RuleId)
-            .WithDescription($"S-58 Ed {Edition} check {checkId} ({check.Clause}).")
+            .WithDescription(S58RuleDescriptions.For(checkId))
             .WithSeverity(rule.Severity)
             .WithSourceCheck(new ValidationCheckReference(Standard, Edition, checkId, check.Clause))
             .Yield((file, _) => evaluate(file, rule))

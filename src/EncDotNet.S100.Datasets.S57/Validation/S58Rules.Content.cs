@@ -238,7 +238,7 @@ public static partial class S58Rules
     public static IValidationRule<S57Document> ProhibitedAttributes { get; } = Rule("511", (doc, rule) =>
         doc.FeatureRecords.SelectMany(f => f.Attributes
             .Where(a => ProhibitedAttributeCodes.Contains(a.AttributeCode))
-            .Select(a => rule.Finding(doc, $"{Describe(f)} has {AttributeName(a.AttributeCode)}, which an ENC must not use.", FeatureId(f)))));
+            .Select(a => rule.AttributeFinding(doc, f, AttributeName(a.AttributeCode), $"{Describe(f)} has {AttributeName(a.AttributeCode)}, which an ENC must not use."))));
 
     /// <summary>
     /// <c>S58-545</c> (C): every feature's object class is in the IHO object
@@ -255,7 +255,7 @@ public static partial class S58Rules
     public static IValidationRule<S57Document> KnownAttributes { get; } = Rule("546", (doc, rule) =>
         doc.FeatureRecords.SelectMany(f => f.Attributes.Concat(f.NationalAttributes)
             .Where(a => !S57ObjectCatalogue.Iho.TryGetAttribute(a.AttributeCode, out _))
-            .Select(a => rule.Finding(doc, $"{Describe(f)} has attribute code {a.AttributeCode}, which isn't in the object catalogue.", FeatureId(f)))));
+            .Select(a => rule.AttributeFinding(doc, f, AttributeName(a.AttributeCode), $"{Describe(f)} has attribute code {a.AttributeCode}, which isn't in the object catalogue."))));
 
     /// <summary><c>S58-551a</c> (C): no attribute value has a C0 control character (S-57 ENC PS §3.5.5; S-57 Part 3 Annex B).</summary>
     public static IValidationRule<S57Document> NoControlCharacters { get; } = Rule("551a", (doc, rule) =>

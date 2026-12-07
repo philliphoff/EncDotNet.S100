@@ -390,10 +390,22 @@
     <value>Validation</value>
   </data>
   <data name="Pane_Validation_NoFindings" xml:space="preserve">
-    <value>No findings.</value>
+    <value>No findings. {0} rules checked.</value>
+  </data>
+  <data name="Pane_Validation_NoFindings_One" xml:space="preserve">
+    <value>No findings. 1 rule checked.</value>
   </data>
   <data name="Pane_Validation_NoRulePack" xml:space="preserve">
-    <value>Validation rules not yet defined for {0}.</value>
+    <value>SoundCharts has no validation rules for {0}.</value>
+  </data>
+  <data name="Pane_Validation_NotLoaded" xml:space="preserve">
+    <value>Not checked yet. {0} is checked when it loads.</value>
+  </data>
+  <data name="Pane_Validation_Checking" xml:space="preserve">
+    <value>Checking {0}…</value>
+  </data>
+  <data name="Pane_Validation_Failed" xml:space="preserve">
+    <value>{0} couldn't be checked. See Logs for details.</value>
   </data>
   <data name="Pane_Validation_CountsSummaryFormat" xml:space="preserve">
     <value>{0} findings ({1} critical, {2} errors, {3} warnings, {4} info, {5} expected)</value>
@@ -422,8 +434,17 @@
   <data name="Tooltip_ValidationBadge" xml:space="preserve">
     <value>{0} validation findings ({1} critical, {2} errors, {3} warnings, {4} info, {5} expected)</value>
   </data>
-  <data name="Tooltip_ValidationCriticalBadge" xml:space="preserve">
-    <value>{0} critical validation findings</value>
+  <data name="Tooltip_ValidationRowBadge_Critical_One" xml:space="preserve">
+    <value>1 critical finding</value>
+  </data>
+  <data name="Tooltip_ValidationRowBadge_Critical" xml:space="preserve">
+    <value>{0} critical findings</value>
+  </data>
+  <data name="Tooltip_ValidationRowBadge_Error_One" xml:space="preserve">
+    <value>1 error finding</value>
+  </data>
+  <data name="Tooltip_ValidationRowBadge_Error" xml:space="preserve">
+    <value>{0} error findings</value>
   </data>
   <data name="Tooltip_FindingZoomTo" xml:space="preserve">
     <value>Zoom map to finding location.</value>

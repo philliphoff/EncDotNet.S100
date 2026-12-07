@@ -188,7 +188,7 @@ internal sealed record DatasetViewingGroupsDto(
 /// <summary>A dataset's validation findings, as its Validation tab shows them.</summary>
 [Description("A dataset's validation findings, as the inspector's Validation tab shows them.")]
 internal sealed record ValidationSummaryDto(
-    [property: Description("'ready' (the rule pack ran; the counts are its findings), 'no_rule_pack' (the spec has no rules yet) or 'not_loaded' (the dataset is still loading, deferred until it is in view, or failed to load; counts are 0).")] string State,
+    [property: Description("'ready' (the rule pack ran; the counts are its findings), 'no_rule_pack' (the spec has no rules yet), 'not_loaded' (the dataset is still loading, deferred until it is in view, or failed to load), 'checking' (it loaded and its check is still running) or 'failed' (the check itself failed; see the logs). Counts are 0 unless 'ready'.")] string State,
     [property: Description("Total findings, expected ones included.")] int Total,
     [property: Description("Critical findings (S-58 / S-158 Critical Error), not counting expected ones.")] int Criticals,
     [property: Description("Error findings, not counting expected ones.")] int Errors,
@@ -196,7 +196,7 @@ internal sealed record ValidationSummaryDto(
     [property: Description("Info findings, not counting expected ones.")] int Infos,
     [property: Description("Findings of any severity that a standard says to expect (for example S-58 Check 2000 errors that S-65 Annex C says to ignore in a converted cell); they don't count as failures.")] int Expected,
     [property: Description("Findings with a location: the markers the map's validation overlay draws for the selected dataset.")] int Located,
-    [property: Description("The Validation tab's heading as displayed: its counts summary, or its empty-state message ('No findings.', 'Validation rules not yet defined for S-102.'); null when not loaded.")] string? Message);
+    [property: Description("The Validation tab's heading as displayed: its counts summary, or its empty-state message ('No findings. 24 rules checked.', 'SoundCharts has no validation rules for S-401.'); null when not loaded.")] string? Message);
 
 /// <summary>Result of select_dataset.</summary>
 [Description("The dataset selected in the Datasets panel and its validation summary.")]
@@ -620,6 +620,8 @@ internal sealed class SelectDatasetTool(IViewerDatasetStateController datasets)
             {
                 DatasetValidationState.Ready => "ready",
                 DatasetValidationState.NoRulePack => "no_rule_pack",
+                DatasetValidationState.Checking => "checking",
+                DatasetValidationState.Failed => "failed",
                 _ => "not_loaded",
             },
             outcome.Criticals + outcome.Errors + outcome.Warnings + outcome.Infos + outcome.Expected,

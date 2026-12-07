@@ -646,9 +646,12 @@ public static partial class S58Rules
 
     private static string Describe(S57FeatureRecord f)
     {
-        var acronym = S57ObjectCatalogue.Iho.GetObjectClass((int)f.ObjectCode)?.Acronym ?? ((int)f.ObjectCode).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var acronym = ClassName(f);
         return f.LongName is { } name ? $"{acronym} {name}" : $"{acronym} (RCID {f.RecordName.RecordId})";
     }
+
+    private static string ClassName(S57FeatureRecord f)
+        => S57ObjectCatalogue.Iho.GetObjectClass((int)f.ObjectCode)?.Acronym ?? ((int)f.ObjectCode).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private static string? FeatureId(S57FeatureRecord f) => f.LongName?.ToString();
 

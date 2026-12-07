@@ -166,7 +166,7 @@ public static partial class S58Rules
             if (!KnownWhenPresentByClass.TryGetValue((int)f.ObjectCode, out var row)) return [];
             if (row.AnyOf && row.Attributes.Any(a => S58Cell.Attribute(f, a) is not null)) return [];
             return row.Attributes.Where(a => HasAttribute(f, a) && S58Cell.Attribute(f, a) is null)
-                .Select(a => rule.Finding(doc, $"{Describe(f)} has {a} with no value; the object needs it.", FeatureId(f)));
+                .Select(a => rule.AttributeFinding(doc, f, a, $"{Describe(f)} has {a} with no value; the object needs it."));
         }));
 
     /// <summary>

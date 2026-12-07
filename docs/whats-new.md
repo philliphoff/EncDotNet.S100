@@ -13,6 +13,16 @@ month. For package versions and release assets, see
   WRECKS, MARSYS or ORIENT on M_NSYS), asks for CATLIT, COLOUR and LITCHR by
   the kind of light, and asks for CATBRG only on a bridge over navigable
   water. On 25 NOAA cells its findings drop from 2,554 to 0.
+
+- **Clearer validation status in SoundCharts.** A dataset's row shows its
+  number of Error findings when nothing is Critical; before, only Critical
+  findings showed. The **Exchange sets** tab's dataset rows show the same
+  badge. The Validation tab no longer says a product has no rules when the
+  dataset isn't loaded, is being checked or couldn't be checked, and
+  `select_dataset` reports `checking` and `failed`. Findings have a
+  `FeatureType` and `Attribute`, and `ValidationReport.Rules` describes the
+  rules that had findings.
+
 - **Overscale indication for S-57 cells.** S-57 cells now get the overscale
   pattern and the status bar's **OVERSCALE** indicator, measured against the
   cell's DSPM compilation scale (`CSCL`); before, only cells with a catalogue

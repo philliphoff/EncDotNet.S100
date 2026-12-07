@@ -62,6 +62,26 @@ public class ValidationRuleSetTests
     }
 
     [Fact]
+    public void Run_ListsEachRuleWithFindingsOnce()
+    {
+        var passing = ValidationRuleBuilder.RuleFor<Model>("r.pass")
+            .WithDescription("Passes")
+            .Check(_ => true)
+            .Build();
+        var failing = ValidationRuleBuilder.RuleFor<Model>("r.fail")
+            .WithDescription("Value is positive")
+            .Check(m => m.Value > 0)
+            .Build();
+        var set = new ValidationRuleSet<Model>(passing, failing, failing);
+
+        Assert.Empty(set.Run(new Model(1)).Rules);
+
+        var report = set.Run(new Model(0));
+        Assert.Equal(2, report.Findings.Count);
+        Assert.Equal(new ValidationRuleInfo("r.fail", "Value is positive"), Assert.Single(report.Rules));
+    }
+
+    [Fact]
     public void Run_AllRulesEvaluatedEvenAfterFailure()
     {
         var r1 = ValidationRuleBuilder.RuleFor<Model>("r1")
