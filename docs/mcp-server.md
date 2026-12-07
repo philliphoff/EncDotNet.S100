@@ -1094,12 +1094,17 @@ charts the same way.
   `clearanceMeters` sets a hard minimum room away from the stops (default
   0). `prefer` (`fairways`, `dredged_areas`, `recommended_tracks`) makes
   charted Fairway, DredgedArea and RecommendedTrack water cheaper, as a
-  dredged channel needs. Round each stop the grid has 5 m cells, for marina
+  dredged channel needs. Charted directed traffic lanes (S-101
+  `TrafficSeparationSchemeLanePart` and `RecommendedTrafficLanePart` with
+  `orientationValue`, and translated S-57 `TSSLPT`/`RCTLPT` with `ORIENT`)
+  are respected automatically: the route follows traffic flow rather than
+  running against a lane, and crosses lanes near-perpendicularly (COLREGs
+  Rule 10). Round each stop the grid has 5 m cells, for marina
   entrances; in between, 20 m cells (coarser on a long leg), and 5 m again
   where a channel is too narrow for those.
 - **Waypoints.** The way is cut to the turns a straight line can't skip. A
-  shortcut stays in navigable cells and keeps the room of the stretch it
-  replaces (up to half the comfort distance).
+  shortcut stays in navigable cells, respects directed lane flow, and keeps
+  the room of the stretch it replaces (up to half the comfort distance).
 
 The result has `distanceNm`, the `legs` (each with its stops, `distanceNm`,
 `runningMinutes` at `vessel.speedKnots` with no current, the range of its

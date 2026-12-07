@@ -4,6 +4,15 @@ using EncDotNet.S100.Pipelines;
 
 namespace EncDotNet.S100.Navigation;
 
+/// <summary>
+/// A directed traffic lane, such as an S-101 <c>TrafficSeparationSchemeLanePart</c>
+/// (S-57 <c>TSSLPT</c>) or <c>RecommendedTrafficLanePart</c> (S-57 <c>RCTLPT</c>),
+/// where traffic flows along <paramref name="OrientationDegrees"/> (COLREGs Rule 10).
+/// </summary>
+/// <param name="Surface">The lane's surface, with any holes.</param>
+/// <param name="OrientationDegrees">The traffic flow direction in degrees clockwise from true north (S-101 <c>orientationValue</c>).</param>
+public sealed record RouteDirectedLane(SurfacePart Surface, double OrientationDegrees);
+
 /// <summary>What a <see cref="RoutePlanner"/> plans.</summary>
 /// <param name="Stops">The stops in order: the departure, any via points, and the arrival. At least two.</param>
 /// <param name="MinimumDepthMeters">The least charted depth the route keeps to away from the stops: the larger of the draft (plus margin) and the safety contour.</param>
@@ -66,6 +75,12 @@ public sealed record RoutePlanRequest(IReadOnlyList<GeoPosition> Stops, double M
 
     /// <summary>The cost of a preferred cell relative to an ordinary one, in (0, 1].</summary>
     public double PreferredCostFactor { get; init; } = 0.5;
+
+    /// <summary>
+    /// Directed traffic lanes whose flow direction the route respects, such as
+    /// S-101 <c>TrafficSeparationSchemeLanePart</c> and <c>RecommendedTrafficLanePart</c>.
+    /// </summary>
+    public IReadOnlyList<RouteDirectedLane> DirectedLanes { get; init; } = [];
 }
 
 /// <summary>A stop of a <see cref="RoutePlan"/>: where it was asked for and where the route goes.</summary>
@@ -150,9 +165,12 @@ public sealed record RoutePlanResult(RoutePlan? Plan, RoutePlanFailure? Failure)
 /// The search (A*, eight neighbours, no cutting a blocked corner) costs each
 /// step its length, more within <see cref="RoutePlanRequest.ComfortMeters"/>
 /// of the nearest cell that isn't navigable, and less in a preferred area.
-/// The waypoints keep only the turns a straight line can't skip: a shortcut
-/// must stay in passable cells and keep at least the room of the way it
-/// replaces.
+/// In <see cref="RoutePlanRequest.DirectedLanes"/>, steps opposing the lane's
+/// flow are forbidden (outside the berth radius), near-perpendicular crossings
+/// are allowed (COLREGs Rule 10(c)), and aligned steps receive a mild
+/// preference discount. The waypoints keep only the turns a straight line
+/// can't skip: a shortcut must stay in passable cells, respect directed lane
+/// flow, and keep at least the room of the way it replaces.
 /// </para>
 /// <para>
 /// The grid is the chart check's reading of the charts, so a planned route
@@ -169,6 +187,15 @@ public static class RoutePlanner
 
     // How much more a step right beside an obstacle costs than one in open water.
     private const double ClosePenalty = 3;
+
+    // Dot-product thresholds between a step and a directed lane's orientation:
+    // at or below LaneOpposingDot (~110.5° off) goes against traffic and is forbidden;
+    // at or above LaneAlignedDot (within ±60°) follows the lane with a mild discount;
+    // in between is a near-perpendicular crossing (COLREGs Rule 10(c)).
+    private const double LaneOpposingDot = -0.35;
+    private const double LaneAlignedDot = 0.5;
+    private const double LaneAlignedCostFactor = 0.85;
+    private const double LaneCrossingCostFactor = 1.15;
 
     // How many shortcuts in a row may fail before the simplifier stops looking further along.
     private const int LookAhead = 256;
@@ -220,14 +247,16 @@ public static class RoutePlanner
         var stopPositions = stops.Select(s => s.Position).ToArray();
         var fineCell = Math.Min(request.CellMeters ?? ApproachCellMeters, ApproachCellMeters);
         var approachHalf = request.BerthRadiusMeters + ApproachMarginMeters;
-        var approaches = new Dictionary<GeoPosition, Approach?>();
+        var hasDirectedLanes = request.DirectedLanes is { Count: > 0 };
+        var approaches = new Dictionary<(GeoPosition Stop, bool Reverse), Approach?>();
 
-        Approach? GetApproach(GeoPosition stop)
+        Approach? GetApproach(GeoPosition stop, bool reverse)
         {
-            if (!approaches.TryGetValue(stop, out var built))
+            var key = (stop, reverse && hasDirectedLanes);
+            if (!approaches.TryGetValue(key, out var built))
             {
-                built = BuildApproach(sources, request, stop, stopPositions, berthDepth, hazardDepth, fineCell, approachHalf, cancellationToken);
-                approaches[stop] = built;
+                built = BuildApproach(sources, request, stop, stopPositions, berthDepth, hazardDepth, fineCell, approachHalf, key.Item2, cancellationToken);
+                approaches[key] = built;
             }
 
             return built;
@@ -296,6 +325,22 @@ public static class RoutePlanner
         {
             throw new ArgumentException("The preferred cost factor must be in (0, 1].", nameof(request));
         }
+
+        if (request.DirectedLanes is { } lanes)
+        {
+            foreach (var lane in lanes)
+            {
+                if (lane is null || lane.Surface is null)
+                {
+                    throw new ArgumentException("Each directed lane must have a surface.", nameof(request));
+                }
+
+                if (!double.IsFinite(lane.OrientationDegrees))
+                {
+                    throw new ArgumentException("Each directed lane's orientation must be a finite number.", nameof(request));
+                }
+            }
+        }
     }
 
 
@@ -338,7 +383,7 @@ public static class RoutePlanner
         double hazardDepth,
         double fineCell,
         double approach,
-        Func<GeoPosition, Approach?> getApproach,
+        Func<GeoPosition, bool, Approach?> getApproach,
         CancellationToken cancellationToken)
     {
         GeoPosition a = from.Position, b = to.Position;
@@ -361,7 +406,7 @@ public static class RoutePlanner
             }
         }
 
-        if (getApproach(a) is not { } fineA || getApproach(b) is not { } fineB)
+        if (getApproach(a, false) is not { } fineA || getApproach(b, true) is not { } fineB)
         {
             return null;
         }
@@ -425,7 +470,7 @@ public static class RoutePlanner
         return null;
     }
 
-    // The fine grid round a stop, flooded from it.
+    // The fine grid round a stop, flooded from (or, when reverse is true, toward) it.
     private static Approach? BuildApproach(
         RouteCheckSources sources,
         RoutePlanRequest request,
@@ -435,6 +480,7 @@ public static class RoutePlanner
         double hazardDepth,
         double cell,
         double half,
+        bool reverse,
         CancellationToken cancellationToken)
     {
         var grid = NavigabilityGrid.BuildTiled(
@@ -447,7 +493,7 @@ public static class RoutePlanner
             return null;
         }
 
-        var (cost, parent) = field.Flood(start, cancellationToken);
+        var (cost, parent) = field.Flood(start, reverse, cancellationToken);
         return new Approach(field, cost, parent, stop, half);
     }
 
@@ -595,6 +641,9 @@ public static class RoutePlanner
         private readonly float[] _clearance;
         private readonly double _comfort;
         private readonly bool _anyPreferred;
+        private float[]? _laneEast;
+        private float[]? _laneNorth;
+        private readonly bool _anyLane;
 
         public Field(NavigabilityGrid grid, RoutePlanRequest request, IReadOnlyList<GeoPosition> stops, double berthDepth)
         {
@@ -645,6 +694,7 @@ public static class RoutePlanner
             }
 
             _anyPreferred = MarkPreferred();
+            _anyLane = MarkDirectedLanes();
         }
 
         public double CellMeters => _grid.CellMeters;
@@ -673,14 +723,14 @@ public static class RoutePlanner
             }
         }
 
-        // Every cell's least cost from a cell (Dijkstra), and the way back.
-        public (double[] Cost, int[] From) Flood(int start, CancellationToken cancellationToken)
+        // Every cell's least cost from (or, when reverse is true, to) a cell (Dijkstra), and the way back.
+        public (double[] Cost, int[] From) Flood(int start, bool reverse, CancellationToken cancellationToken)
         {
             var cost = new double[_rows * _cols];
             Array.Fill(cost, double.PositiveInfinity);
             var from = new int[cost.Length];
             Array.Fill(from, -1);
-            Run([(start, 0)], cost, from, _ => double.PositiveInfinity, -1, cancellationToken);
+            Run([(start, 0)], cost, from, _ => double.PositiveInfinity, -1, reverse, cancellationToken);
             return (cost, from);
         }
 
@@ -691,7 +741,7 @@ public static class RoutePlanner
             Array.Fill(cost, double.PositiveInfinity);
             var from = new int[cost.Length];
             Array.Fill(from, -1);
-            var end = Run(seeds, cost, from, goal, target, cancellationToken);
+            var end = Run(seeds, cost, from, goal, target, reverse: false, cancellationToken);
             if (end < 0)
             {
                 return null;
@@ -707,10 +757,12 @@ public static class RoutePlanner
             return path;
         }
 
-        private int Run(IReadOnlyList<(int Cell, double Cost)> seeds, double[] cost, int[] from, Func<int, double> goal, int target, CancellationToken cancellationToken)
+        private int Run(IReadOnlyList<(int Cell, double Cost)> seeds, double[] cost, int[] from, Func<int, double> goal, int target, bool reverse, CancellationToken cancellationToken)
         {
             var frontier = new PriorityQueue<int, double>();
-            var hScale = target < 0 ? 0 : _anyPreferred ? _request.PreferredCostFactor : 1;
+            var minFactor = (_anyPreferred ? _request.PreferredCostFactor : 1)
+                * (_anyLane || _request.DirectedLanes is { Count: > 0 } ? LaneAlignedCostFactor : 1);
+            var hScale = target < 0 ? 0 : minFactor;
             int tr = target < 0 ? 0 : target / _cols, tc = target < 0 ? 0 : target % _cols;
             double H(int i) => hScale == 0 ? 0 : hScale * Math.Sqrt(Sq((i / _cols) - tr) + Sq((i % _cols) - tc));
 
@@ -727,6 +779,9 @@ public static class RoutePlanner
             var best = -1;
             var bestCost = double.PositiveInfinity;
             var steps = 0;
+            var laneEast = _laneEast;
+            var laneNorth = _laneNorth;
+            var dirSign = reverse ? -1.0 : 1.0;
             ReadOnlySpan<(int Dr, int Dc, double W)> moves =
             [
                 (1, 0, 1), (-1, 0, 1), (0, 1, 1), (0, -1, 1),
@@ -770,8 +825,25 @@ public static class RoutePlanner
                         continue;
                     }
 
+                    var laneFactor = 1.0;
+                    if (laneEast is not null && laneNorth is not null && !_berth[j])
+                    {
+                        var le = laneEast[j];
+                        var ln = laneNorth[j];
+                        if (le != 0 || ln != 0)
+                        {
+                            var dot = ((dirSign * dc * le) + (dirSign * dr * ln)) / w;
+                            if (dot <= LaneOpposingDot)
+                            {
+                                continue;
+                            }
+
+                            laneFactor = dot >= LaneAlignedDot ? LaneAlignedCostFactor : LaneCrossingCostFactor;
+                        }
+                    }
+
                     var close = _berth[j] ? 0 : Math.Max(0, 1 - (_clearance[j] / _comfort));
-                    var next = cost[i] + (w * (1 + (ClosePenalty * close)) * (_preferred[j] ? _request.PreferredCostFactor : 1));
+                    var next = cost[i] + (w * (1 + (ClosePenalty * close)) * (_preferred[j] ? _request.PreferredCostFactor : 1) * laneFactor);
                     if (next < cost[j])
                     {
                         cost[j] = next;
@@ -851,13 +923,31 @@ public static class RoutePlanner
         private float Room(int i) => _berth[i] ? float.MaxValue : Math.Min(_clearance[i], (float)(_comfort / 2));
 
         // Whether a straight line between two cells stays in passable cells
-        // with at least the given room (berth cells excepted), and doesn't
-        // leave preferred water it starts or ends in.
+        // with at least the given room (berth cells excepted), doesn't leave
+        // preferred water it starts or ends in, and respects directed lanes.
         public bool Visible(int a, int b, float room)
         {
             int ar = a / _cols, ac = a % _cols, br = b / _cols, bc = b % _cols;
             var n = (int)Math.Ceiling(Math.Max(Math.Abs(br - ar), Math.Abs(bc - ac)) * 3.0);
             var keepPreferred = _anyPreferred && (_preferred[a] || _preferred[b]);
+            var laneEast = _laneEast;
+            var laneNorth = _laneNorth;
+            double stepEast = 0, stepNorth = 0;
+            var keepLane = false;
+            if (laneEast is not null && laneNorth is not null)
+            {
+                var dr = br - ar;
+                var dc = bc - ac;
+                var len = Math.Sqrt((dr * dr) + (dc * dc));
+                if (len > 0)
+                {
+                    stepEast = dc / len;
+                    stepNorth = dr / len;
+                }
+
+                keepLane = HasLane(laneEast, laneNorth, a) && HasLane(laneEast, laneNorth, b);
+            }
+
             for (var k = 0; k <= n; k++)
             {
                 var t = n == 0 ? 0 : (double)k / n;
@@ -867,6 +957,23 @@ public static class RoutePlanner
                 if (!_passable[i] || (!_berth[i] && _clearance[i] < room) || (keepPreferred && !_preferred[i] && !_berth[i]))
                 {
                     return false;
+                }
+
+                if (laneEast is not null && laneNorth is not null && !_berth[i])
+                {
+                    var le = laneEast[i];
+                    var ln = laneNorth[i];
+                    if (le != 0 || ln != 0)
+                    {
+                        if ((stepEast * le) + (stepNorth * ln) <= LaneOpposingDot)
+                        {
+                            return false;
+                        }
+                    }
+                    else if (keepLane)
+                    {
+                        return false;
+                    }
                 }
             }
 
@@ -920,26 +1027,12 @@ public static class RoutePlanner
 
         private bool MarkSurface(SurfacePart surface)
         {
-            var ring = surface.ExteriorRing;
-            if (ring.Count < 3)
+            if (!TryCellBounds(surface, out var r0, out var r1, out var c0, out var c1))
             {
                 return false;
             }
 
-            double south = double.MaxValue, north = double.MinValue, west = double.MaxValue, east = double.MinValue;
-            foreach (var p in ring)
-            {
-                south = Math.Min(south, p.Latitude);
-                north = Math.Max(north, p.Latitude);
-                west = Math.Min(west, p.Longitude);
-                east = Math.Max(east, p.Longitude);
-            }
-
             var centres = _grid.Centres;
-            var r0 = Math.Max(0, (int)Math.Ceiling((south - centres.South) / centres.LatitudeStep));
-            var r1 = Math.Min(_rows - 1, (int)Math.Floor((north - centres.South) / centres.LatitudeStep));
-            var c0 = Math.Max(0, (int)Math.Ceiling((west - centres.West) / centres.LongitudeStep));
-            var c1 = Math.Min(_cols - 1, (int)Math.Floor((east - centres.West) / centres.LongitudeStep));
             var any = false;
             for (var r = r0; r <= r1; r++)
             {
@@ -955,6 +1048,73 @@ public static class RoutePlanner
 
             return any;
         }
+
+        private bool MarkDirectedLanes()
+        {
+            if (_request.DirectedLanes is not { Count: > 0 } lanes)
+            {
+                return false;
+            }
+
+            var centres = _grid.Centres;
+            var any = false;
+            foreach (var lane in lanes)
+            {
+                if (!TryCellBounds(lane.Surface, out var r0, out var r1, out var c0, out var c1))
+                {
+                    continue;
+                }
+
+                var radians = lane.OrientationDegrees * (Math.PI / 180);
+                var east = (float)Math.Sin(radians);
+                var north = (float)Math.Cos(radians);
+                for (var r = r0; r <= r1; r++)
+                {
+                    for (var c = c0; c <= c1; c++)
+                    {
+                        if (PlanarGeometry.Contains([lane.Surface], centres.PositionAt(r, c)))
+                        {
+                            _laneEast ??= new float[_rows * _cols];
+                            _laneNorth ??= new float[_rows * _cols];
+                            var i = (r * _cols) + c;
+                            _laneEast[i] = east;
+                            _laneNorth[i] = north;
+                            any = true;
+                        }
+                    }
+                }
+            }
+
+            return any;
+        }
+
+        private bool TryCellBounds(SurfacePart surface, out int r0, out int r1, out int c0, out int c1)
+        {
+            var ring = surface.ExteriorRing;
+            if (ring.Count < 3)
+            {
+                r0 = r1 = c0 = c1 = 0;
+                return false;
+            }
+
+            double south = double.MaxValue, north = double.MinValue, west = double.MaxValue, east = double.MinValue;
+            foreach (var p in ring)
+            {
+                south = Math.Min(south, p.Latitude);
+                north = Math.Max(north, p.Latitude);
+                west = Math.Min(west, p.Longitude);
+                east = Math.Max(east, p.Longitude);
+            }
+
+            var centres = _grid.Centres;
+            r0 = Math.Max(0, (int)Math.Ceiling((south - centres.South) / centres.LatitudeStep));
+            r1 = Math.Min(_rows - 1, (int)Math.Floor((north - centres.South) / centres.LatitudeStep));
+            c0 = Math.Max(0, (int)Math.Ceiling((west - centres.West) / centres.LongitudeStep));
+            c1 = Math.Min(_cols - 1, (int)Math.Floor((east - centres.West) / centres.LongitudeStep));
+            return r0 <= r1 && c0 <= c1;
+        }
+
+        private static bool HasLane(float[] laneEast, float[] laneNorth, int i) => laneEast[i] != 0 || laneNorth[i] != 0;
 
         private static double Sq(double x) => x * x;
     }

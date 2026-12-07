@@ -180,6 +180,247 @@ public sealed class RoutePlannerTests
     public void Fewer_than_two_stops_are_refused() =>
         Assert.Throws<ArgumentException>(() => RoutePlanner.Plan(Wall, new RoutePlanRequest([new(0, 0)], 2), TestContext.Current.CancellationToken));
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Directed_lane_with_non_finite_orientation_is_refused(double orientation)
+    {
+        var lane = new RouteDirectedLane(Rect(0.005, 0.005, 0.015, 0.010), orientation);
+        var request = new RoutePlanRequest([new(0.002, 0.007), new(0.018, 0.007)], 2) { DirectedLanes = [lane] };
+
+        Assert.Throws<ArgumentException>(() => RoutePlanner.Plan(Wall, request, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void Parallel_opposing_tss_lanes_route_each_direction_into_its_matching_lane()
+    {
+        // Channel between land west of 0.004° and east of 0.016°, split into a
+        // southbound west lane (180°) and a northbound east lane (0°).
+        var sources = Sources(
+            p => p.Longitude < 0.004 || p.Longitude > 0.016 ? WaterMaskClass.Land : WaterMaskClass.Water,
+            (_, _) => 10);
+        RouteDirectedLane[] lanes =
+        [
+            new(Rect(0.005, 0.004, 0.025, 0.010), 180),
+            new(Rect(0.005, 0.010, 0.025, 0.016), 0),
+        ];
+
+        // Start/end aligned with the southbound west lane (0.007°): going north must
+        // swing east into the northbound lane (>= 0.010°) rather than run up the west lane.
+        var northbound = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.002, 0.007), new(0.028, 0.007)], 2) { CellMeters = 20, DirectedLanes = lanes },
+            TestContext.Current.CancellationToken).Plan;
+        Assert.NotNull(northbound);
+        AssertInBand(northbound!.Waypoints, 0.008, 0.022, p => p.Longitude >= 0.010);
+
+        // Start/end aligned with the northbound east lane (0.013°): going south must
+        // swing west into the southbound lane (<= 0.010°) rather than run down the east lane.
+        var southbound = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.028, 0.013), new(0.002, 0.013)], 2) { CellMeters = 20, DirectedLanes = lanes },
+            TestContext.Current.CancellationToken).Plan;
+        Assert.NotNull(southbound);
+        AssertInBand(southbound!.Waypoints, 0.008, 0.022, p => p.Longitude <= 0.010);
+    }
+
+    [Fact]
+    public void Crossing_a_tss_lane_avoids_cutting_diagonally_against_traffic()
+    {
+        // Open water with a northbound TSS lane (0°) along 0.010°..0.016° east.
+        // Direct line from (0.026, 0.004) to (0.008, 0.022) runs ~135° (against traffic).
+        var sources = Sources(_ => WaterMaskClass.Water, (_, _) => 10);
+        var northboundLane = Rect(0.000, 0.010, 0.035, 0.016);
+        var request = new RoutePlanRequest([new(0.026, 0.004), new(0.008, 0.022)], 2)
+        {
+            CellMeters = 20,
+            DirectedLanes = [new(northboundLane, 0)],
+        };
+
+        var plan = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken).Plan;
+
+        Assert.NotNull(plan);
+        Assert.True(plan!.Waypoints.Count >= 3);
+        AssertNoOpposingSegmentInLane(plan.Waypoints, northboundLane, orientationDegrees: 0);
+    }
+
+    [Fact]
+    public void Simplification_preserves_lane_direction_around_a_bend()
+    {
+        // A dual-lane TSS with a 90° bend from north (0°) to east (90°): the
+        // outer northbound/eastbound lane wraps around an inner opposing
+        // westbound (270°) and southbound (180°) lane. Line-of-sight
+        // simplification must keep the bend waypoint rather than cutting
+        // diagonally across the opposing inner lane.
+        var sources = Sources(_ => WaterMaskClass.Water, (_, _) => 10);
+        var northOuter = Rect(0.002, 0.004, 0.020, 0.008);
+        var eastOuter = Rect(0.016, 0.004, 0.020, 0.024);
+        var southInner = Rect(0.002, 0.008, 0.010, 0.014);
+        var cornerInner = Rect(0.010, 0.008, 0.016, 0.014);
+        var westInner = Rect(0.010, 0.014, 0.016, 0.024);
+        var request = new RoutePlanRequest([new(0.004, 0.006), new(0.018, 0.022)], 2)
+        {
+            CellMeters = 20,
+            BerthRadiusMeters = 100,
+            DirectedLanes =
+            [
+                new(northOuter, 0),
+                new(eastOuter, 90),
+                new(southInner, 180),
+                new(cornerInner, 225),
+                new(westInner, 270),
+            ],
+        };
+
+        var plan = RoutePlanner.Plan(sources, request, TestContext.Current.CancellationToken).Plan;
+
+        Assert.NotNull(plan);
+        Assert.True(plan!.Waypoints.Count >= 3);
+        foreach (var sample in SampleRoute(plan.Waypoints, 25))
+        {
+            Assert.True(
+                sample.Longitude <= 0.0081 || sample.Latitude >= 0.0159,
+                $"Route cut inside the bend into opposing inner lanes at ({sample.Latitude:0.#####}, {sample.Longitude:0.#####}).");
+        }
+    }
+
+    [Fact]
+    public void Long_leg_approaches_and_coarse_grid_respect_directed_lanes()
+    {
+        // A ~14 km leg exceeds SingleGridCells on 5 m cells, exercising fineA,
+        // coarse, fineB (reverse flood) and Smooth with directed lanes separated
+        // by a central land strip (separation zone).
+        var sources = Sources(
+            p => p.Longitude < 0.004 || p.Longitude > 0.024
+                || (p.Latitude > 0.012 && p.Latitude < 0.118 && p.Longitude > 0.013 && p.Longitude < 0.015)
+                ? WaterMaskClass.Land
+                : WaterMaskClass.Water,
+            (_, _) => 10);
+        RouteDirectedLane[] lanes =
+        [
+            new(Rect(0.010, 0.004, 0.120, 0.013), 180),
+            new(Rect(0.010, 0.015, 0.120, 0.024), 0),
+        ];
+
+        var south = new GeoPosition(0.005, 0.014);
+        var north = new GeoPosition(0.125, 0.014);
+
+        var northbound = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([south, north], 2) { CellMeters = 50, DirectedLanes = lanes },
+            TestContext.Current.CancellationToken).Plan;
+        Assert.NotNull(northbound);
+        AssertInBand(northbound!.Waypoints, 0.020, 0.110, p => p.Longitude > 0.015);
+
+        var southbound = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([north, south], 2) { CellMeters = 50, DirectedLanes = lanes },
+            TestContext.Current.CancellationToken).Plan;
+        Assert.NotNull(southbound);
+        AssertInBand(southbound!.Waypoints, 0.020, 0.110, p => p.Longitude < 0.013);
+    }
+
+    [Fact]
+    public void Directed_lane_hole_is_not_restricted()
+    {
+        // A northbound lane (0°) covering the whole channel except a central
+        // hole (e.g. an inner passage) where southbound travel is unrestricted.
+        var sources = Sources(
+            p => p.Longitude < 0.004 || p.Longitude > 0.016 ? WaterMaskClass.Land : WaterMaskClass.Water,
+            (_, _) => 10);
+        GeoPosition[] exterior = [new(0.005, 0.004), new(0.005, 0.016), new(0.025, 0.016), new(0.025, 0.004), new(0.005, 0.004)];
+        GeoPosition[] hole = [new(0.004, 0.008), new(0.004, 0.012), new(0.026, 0.012), new(0.026, 0.008), new(0.004, 0.008)];
+        var laneWithHole = new RouteDirectedLane(new SurfacePart(exterior, [hole]), 0);
+
+        var plan = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.027, 0.010), new(0.003, 0.010)], 2) { CellMeters = 20, DirectedLanes = [laneWithHole] },
+            TestContext.Current.CancellationToken).Plan;
+
+        Assert.NotNull(plan);
+        AssertInBand(plan!.Waypoints, 0.007, 0.023, p => p.Longitude >= 0.008 && p.Longitude <= 0.012);
+    }
+
+    [Fact]
+    public void Stop_inside_a_directed_lane_is_not_stranded()
+    {
+        var sources = Sources(_ => WaterMaskClass.Water, (_, _) => 10);
+        var lane = new RouteDirectedLane(Rect(0.000, 0.005, 0.030, 0.015), 0);
+
+        // Both stops lie inside the northbound lane; going south across the berth
+        // radius from one to another must still succeed within berth distance.
+        var result = RoutePlanner.Plan(
+            sources,
+            new RoutePlanRequest([new(0.015, 0.010), new(0.013, 0.010)], 2) { CellMeters = 20, BerthRadiusMeters = 300, DirectedLanes = [lane] },
+            TestContext.Current.CancellationToken);
+
+        Assert.NotNull(result.Plan);
+    }
+
+    private static SurfacePart Rect(double south, double west, double north, double east) =>
+        new([new(south, west), new(south, east), new(north, east), new(north, west), new(south, west)], []);
+
+    private static IEnumerable<GeoPosition> SampleRoute(IReadOnlyList<GeoPosition> points, double stepMeters)
+    {
+        for (var k = 1; k < points.Count; k++)
+        {
+            var length = PassageGeodesy.RhumbDistanceMeters(points[k - 1], points[k]);
+            var n = Math.Max(1, (int)Math.Ceiling(length / stepMeters));
+            for (var i = 0; i <= n; i++)
+            {
+                yield return PassageGeodesy.RhumbInterpolate(points[k - 1], points[k], (double)i / n);
+            }
+        }
+    }
+
+    private static void AssertInBand(IReadOnlyList<GeoPosition> points, double southLat, double northLat, Func<GeoPosition, bool> predicate)
+    {
+        var checkedAny = false;
+        foreach (var sample in SampleRoute(points, 25))
+        {
+            if (sample.Latitude >= southLat && sample.Latitude <= northLat)
+            {
+                checkedAny = true;
+                Assert.True(predicate(sample), $"Sample ({sample.Latitude:0.#####}, {sample.Longitude:0.#####}) violated expected lane side.");
+            }
+        }
+
+        Assert.True(checkedAny, "Expected route samples within the lane latitude band.");
+    }
+
+    private static void AssertNoOpposingSegmentInLane(IReadOnlyList<GeoPosition> points, SurfacePart lane, double orientationDegrees)
+    {
+        var rad = orientationDegrees * (Math.PI / 180);
+        var laneEast = Math.Sin(rad);
+        var laneNorth = Math.Cos(rad);
+        for (var k = 1; k < points.Count; k++)
+        {
+            var a = points[k - 1];
+            var b = points[k];
+            var length = PassageGeodesy.RhumbDistanceMeters(a, b);
+            var n = Math.Max(1, (int)Math.Ceiling(length / 20));
+            var inLane = false;
+            for (var i = 0; i <= n; i++)
+            {
+                if (PlanarGeometry.Contains([lane], PassageGeodesy.RhumbInterpolate(a, b, (double)i / n)))
+                {
+                    inLane = true;
+                    break;
+                }
+            }
+
+            if (!inLane)
+            {
+                continue;
+            }
+
+            var bearingRad = NavigableSnap.InitialBearingDegrees(a, b) * (Math.PI / 180);
+            var dot = (Math.Sin(bearingRad) * laneEast) + (Math.Cos(bearingRad) * laneNorth);
+            Assert.True(dot > -0.35, $"Segment {k - 1}->{k} crossed lane against traffic (dot={dot:0.###}).");
+        }
+    }
+
     private static RoutePlan Plan(RouteCheckSources sources, GeoPosition from, GeoPosition to, GeoPosition[]? via = null, double clearance = 0)
     {
         var stops = new List<GeoPosition> { from };
