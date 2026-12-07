@@ -361,16 +361,23 @@ public sealed class CheckRouteTool
             if (samples.Max < 1) return new InvalidArgument("samples.max", "must be at least 1");
         }
 
-        if (request.Window is { } window)
+        if (request.Window is { } window && ValidateWindow(window) is { } windowError)
         {
-            if ((window.From is null) != (window.To is null)) return new InvalidArgument("window.to", "from and to go together");
-            if (window.StepMinutes < 1) return new InvalidArgument("window.stepMinutes", "must be at least 1");
-            if (window.Constraints is { } constraints && ValidateConstraints(constraints) is { } constraintError) return constraintError;
-            if (window.From is { } f && window.To is { } t)
-            {
-                if (t < f) return new InvalidArgument("window.to", "must not be before from");
-                if ((t - f).TotalMinutes / window.StepMinutes > MaxWindowDepartures) return new InvalidArgument("window.stepMinutes", "the sweep would exceed 2000 departures");
-            }
+            return windowError;
+        }
+
+        return null;
+    }
+
+    internal static InvalidArgument? ValidateWindow(DepartureWindowArguments window)
+    {
+        if ((window.From is null) != (window.To is null)) return new InvalidArgument("window.to", "from and to go together");
+        if (window.StepMinutes < 1) return new InvalidArgument("window.stepMinutes", "must be at least 1");
+        if (window.Constraints is { } constraints && ValidateConstraints(constraints) is { } constraintError) return constraintError;
+        if (window.From is { } f && window.To is { } t)
+        {
+            if (t < f) return new InvalidArgument("window.to", "must not be before from");
+            if ((t - f).TotalMinutes / window.StepMinutes > MaxWindowDepartures) return new InvalidArgument("window.stepMinutes", "the sweep would exceed 2000 departures");
         }
 
         return null;

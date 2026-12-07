@@ -199,4 +199,115 @@ public class PlanRouteArgumentsTests
         Assert.Equal(1.6, blockage.GetProperty("controllingDepthMeters").GetDouble());
         Assert.Equal(48.52, blockage.GetProperty("location").GetProperty("latitude").GetDouble());
     }
+
+    [Fact]
+    public void Window_argument_binds_appears_in_schema_and_summary_round_trips_via_mcp_json()
+    {
+        var from = new DateTimeOffset(2026, 7, 1, 6, 0, 0, TimeSpan.Zero);
+        var to = new DateTimeOffset(2026, 7, 1, 12, 0, 0, TimeSpan.Zero);
+        var arriveBy = new DateTimeOffset(2026, 7, 1, 15, 0, 0, TimeSpan.Zero);
+
+        var request = S100McpServerToolFactory.ReadPlanRouteRequest(new Dictionary<string, object?>
+        {
+            ["from"] = JsonSerializer.SerializeToElement(new[] { 48.5, -122.6 }),
+            ["to"] = JsonSerializer.SerializeToElement(new[] { 48.54, -123.01 }),
+            ["vessel"] = JsonSerializer.SerializeToElement(new { draftMeters = 1.5, speedKnots = 6.0 }),
+            ["window"] = JsonSerializer.SerializeToElement(new
+            {
+                from,
+                to,
+                stepMinutes = 15,
+                constraints = new
+                {
+                    applyCurrents = true,
+                    gates = new[]
+                    {
+                        new { name = "Deception Pass", latitude = 48.4065, longitude = -122.644, station = "Deception Pass", slackWithinMinutes = 15.0 },
+                    },
+                    legLimits = new[] { new { leg = 0, maxOpposingKnots = 2.0 } },
+                    arriveBy,
+                    arrivalTide = new { minMeters = 1.0, maxMeters = 3.0 },
+                },
+            }),
+        });
+
+        Assert.NotNull(request.Window);
+        Assert.Equal(from, request.Window!.From);
+        Assert.Equal(to, request.Window.To);
+        Assert.Equal(15, request.Window.StepMinutes);
+        Assert.NotNull(request.Window.Constraints);
+        Assert.True(request.Window.Constraints!.ApplyCurrents);
+        var gate = Assert.Single(request.Window.Constraints.Gates!);
+        Assert.Equal("Deception Pass", gate.Name);
+        Assert.Equal(48.4065, gate.Latitude);
+        Assert.Equal(-122.644, gate.Longitude);
+        Assert.Equal(15.0, gate.SlackWithinMinutes);
+        var legLimit = Assert.Single(request.Window.Constraints.LegLimits!);
+        Assert.Equal(0, legLimit.Leg);
+        Assert.Equal(2.0, legLimit.MaxOpposingKnots);
+        Assert.Equal(arriveBy, request.Window.Constraints.ArriveBy);
+        Assert.Equal(1.0, request.Window.Constraints.ArrivalTide!.MinMeters);
+        Assert.Equal(3.0, request.Window.Constraints.ArrivalTide.MaxMeters);
+
+        // Empty JSON text "{}" binds to default DepartureWindowArguments.
+        var emptyWindowRequest = S100McpServerToolFactory.ReadPlanRouteRequest(new Dictionary<string, object?>
+        {
+            ["from"] = JsonSerializer.SerializeToElement(new[] { 48.5, -122.6 }),
+            ["to"] = JsonSerializer.SerializeToElement(new[] { 48.54, -123.01 }),
+            ["vessel"] = JsonSerializer.SerializeToElement(new { draftMeters = 1.5 }),
+            ["window"] = JsonSerializer.SerializeToElement("{}"),
+        });
+        Assert.NotNull(emptyWindowRequest.Window);
+        Assert.Null(emptyWindowRequest.Window!.From);
+        Assert.Null(emptyWindowRequest.Window.To);
+        Assert.Equal(5, emptyWindowRequest.Window.StepMinutes);
+
+        // Input schema exposes window and its nested properties.
+        var schema = S100McpServerToolFactory.PlanRouteInputSchema;
+        Assert.True(schema.GetProperty("properties").TryGetProperty("window", out var windowSchema));
+        var windowProps = windowSchema.GetProperty("properties");
+        Assert.True(windowProps.TryGetProperty("from", out _));
+        Assert.True(windowProps.TryGetProperty("to", out _));
+        Assert.True(windowProps.TryGetProperty("stepMinutes", out _));
+        Assert.True(windowProps.TryGetProperty("constraints", out _));
+
+        // PlanRouteCheck omits "window" when null.
+        var checkWithoutWindow = new PlanRouteCheck("clear", "No findings for your settings", 0, 0, 0, 0, [], []);
+        var resultWithoutWindow = new PlanRouteResult(1.2, 2, 1.1, [], [], [], "{\"vertices\":[]}", checkWithoutWindow, null, "Not for navigation.");
+        var jsonWithout = JsonSerializer.Serialize(resultWithoutWindow, McpJson.Options);
+        Assert.DoesNotContain("\"window\"", jsonWithout, StringComparison.Ordinal);
+
+        // PlanRouteWindowSummary round-trips cleanly via McpJson.Options.
+        var summary = new PlanRouteWindowSummary(
+            From: from,
+            To: to,
+            StepMinutes: 15,
+            ClearanceWindows: [new CheckRouteWindowRange(from.AddHours(1), from.AddHours(4))],
+            NearestClearDeparture: from.AddHours(1),
+            ClearanceConfidence: ["charted_depth_from_s101"],
+            TimingWindows: [new CheckRouteTimingWindow(from.AddHours(2), from.AddHours(5), from.AddHours(2.5), 42.5)],
+            CurrentsApplied: true,
+            PlannedRunningMinutes: 48.0,
+            WeatherWindows: [new CheckRouteWindowRange(from, from.AddHours(3.5))],
+            CombinedWindows: [new CheckRouteWindowRange(from.AddHours(2), from.AddHours(3.5))],
+            BestDeparture: from.AddHours(2.5));
+
+        var resultWithWindow = resultWithoutWindow with { Check = checkWithoutWindow with { Window = summary } };
+        var jsonWith = JsonSerializer.Serialize(resultWithWindow, McpJson.Options);
+        var roundTripped = JsonSerializer.Deserialize<PlanRouteResult>(jsonWith, McpJson.Options);
+        Assert.NotNull(roundTripped?.Check?.Window);
+        var rtWindow = roundTripped!.Check!.Window!;
+        Assert.Equal(summary.From, rtWindow.From);
+        Assert.Equal(summary.To, rtWindow.To);
+        Assert.Equal(summary.StepMinutes, rtWindow.StepMinutes);
+        Assert.Equal(summary.ClearanceWindows, rtWindow.ClearanceWindows);
+        Assert.Equal(summary.NearestClearDeparture, rtWindow.NearestClearDeparture);
+        Assert.Equal(summary.ClearanceConfidence, rtWindow.ClearanceConfidence);
+        Assert.Equal(summary.TimingWindows, rtWindow.TimingWindows);
+        Assert.Equal(summary.CurrentsApplied, rtWindow.CurrentsApplied);
+        Assert.Equal(summary.PlannedRunningMinutes, rtWindow.PlannedRunningMinutes);
+        Assert.Equal(summary.WeatherWindows, rtWindow.WeatherWindows);
+        Assert.Equal(summary.CombinedWindows, rtWindow.CombinedWindows);
+        Assert.Equal(summary.BestDeparture, rtWindow.BestDeparture);
+    }
 }
