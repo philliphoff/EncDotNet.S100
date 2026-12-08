@@ -1,5 +1,94 @@
 namespace EncDotNet.S100.Tracking
 {
+    public enum ColregsEncounterKind
+    {
+        None = 0,
+        HeadOn = 1,
+        CrossingGiveWay = 2,
+        CrossingStandOn = 3,
+        Overtaking = 4,
+        BeingOvertaken = 5,
+    }
+    public sealed class EncounterAlert : System.IEquatable<EncDotNet.S100.Tracking.EncounterAlert>
+    {
+        public EncounterAlert() { }
+        public required EncDotNet.S100.Tracking.EncounterAssessment LatestAssessment { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId ReferenceId { get; init; }
+        public required EncDotNet.S100.Tracking.EncounterAlertState State { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId TargetId { get; init; }
+        public System.DateTimeOffset? TriggeredAt { get; init; }
+    }
+    public enum EncounterAlertState
+    {
+        Clear = 0,
+        PendingAlert = 1,
+        Alerting = 2,
+        PendingClear = 3,
+    }
+    public sealed class EncounterAlertTracker
+    {
+        public EncounterAlertTracker(EncDotNet.S100.Tracking.EncounterThresholds? thresholds = null) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterAlert> ActiveAlerts { get; }
+        public EncDotNet.S100.Tracking.EncounterThresholds Thresholds { get; }
+        public void Clear() { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterAlert> Update(System.DateTimeOffset now, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterAssessment> assessments) { }
+    }
+    public static class EncounterAnalyzer
+    {
+        public static System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterAssessment> EvaluateAgainstReference(EncDotNet.S100.Tracking.EncounterParticipant reference, System.Collections.Generic.IEnumerable<EncDotNet.S100.Tracking.EncounterParticipant> targets, System.DateTimeOffset evaluatedAt, EncDotNet.S100.Tracking.EncounterThresholds? thresholds = null, EncDotNet.S100.Tracking.TargetTrackerOptions? kinematicsOptions = null) { }
+        public static System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.RouteEncounterAssessment> EvaluateAgainstRoute(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> routeWaypoints, EncDotNet.S100.Quantities.Speed routeSpeed, System.DateTimeOffset routeStartTime, System.Collections.Generic.IEnumerable<EncDotNet.S100.Tracking.EncounterParticipant> targets, System.DateTimeOffset evaluatedAt, EncDotNet.S100.Tracking.EncounterThresholds? thresholds = null) { }
+        public static System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterAssessment> EvaluateAllPairs(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterParticipant> participants, System.DateTimeOffset evaluatedAt, EncDotNet.S100.Tracking.EncounterThresholds? thresholds = null, EncDotNet.S100.Tracking.TargetTrackerOptions? kinematicsOptions = null, bool dangerousOnly = false) { }
+        public static EncDotNet.S100.Tracking.EncounterAssessment EvaluatePair(EncDotNet.S100.Tracking.EncounterParticipant reference, EncDotNet.S100.Tracking.EncounterParticipant target, System.DateTimeOffset evaluatedAt, EncDotNet.S100.Tracking.EncounterThresholds? thresholds = null, EncDotNet.S100.Tracking.TargetTrackerOptions? kinematicsOptions = null) { }
+    }
+    public sealed class EncounterAssessment : System.IEquatable<EncDotNet.S100.Tracking.EncounterAssessment>
+    {
+        public EncounterAssessment() { }
+        public EncDotNet.S100.Quantities.Length? BowCrossingRange { get; init; }
+        public required EncDotNet.S100.Tracking.ColregsEncounterKind ColregsKind { get; init; }
+        public required EncDotNet.S100.Quantities.Length Cpa { get; init; }
+        public required EncDotNet.S100.Quantities.Length CurrentRange { get; init; }
+        public required System.DateTimeOffset EvaluatedAt { get; init; }
+        public EncDotNet.S100.Quantities.Length? HullClearanceCpa { get; init; }
+        public required bool IsApproaching { get; init; }
+        public required bool IsDangerous { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition? PathCrossingPoint { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId ReferenceId { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition ReferencePositionAtCpa { get; init; }
+        public System.TimeSpan? ReferenceTimeToCrossing { get; init; }
+        public EncDotNet.S100.Quantities.Angle? RelativeBearing { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId TargetId { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition TargetPositionAtCpa { get; init; }
+        public System.TimeSpan? TargetTimeToCrossing { get; init; }
+        public required System.TimeSpan Tcpa { get; init; }
+        public System.TimeSpan? TimeToBowCrossing { get; init; }
+        public required EncDotNet.S100.Quantities.Angle TrueBearing { get; init; }
+    }
+    public sealed class EncounterParticipant : System.IEquatable<EncDotNet.S100.Tracking.EncounterParticipant>
+    {
+        public EncounterParticipant() { }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; init; }
+        public EncDotNet.S100.Quantities.Angle? Heading { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId Id { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public double? RateOfTurnDegPerMin { get; init; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
+        public EncDotNet.S100.DynamicSources.DynamicVesselGeometry? VesselGeometry { get; init; }
+        public static EncDotNet.S100.Tracking.EncounterParticipant FromProjected(EncDotNet.S100.Tracking.ProjectedTargetState state, EncDotNet.S100.DynamicSources.DynamicVesselGeometry? vesselGeometry = null) { }
+    }
+    public sealed class EncounterThresholds : System.IEquatable<EncDotNet.S100.Tracking.EncounterThresholds>
+    {
+        public EncounterThresholds() { }
+        public System.TimeSpan AlertDebounce { get; init; }
+        public EncDotNet.S100.Quantities.Length BroadPhaseRange { get; init; }
+        public EncDotNet.S100.Quantities.Length ExitCpa { get; init; }
+        public System.TimeSpan ExitTcpa { get; init; }
+        public System.TimeSpan LookaheadHorizon { get; init; }
+        public EncDotNet.S100.Quantities.Length MaxCpa { get; init; }
+        public System.TimeSpan MaxTcpa { get; init; }
+        public EncDotNet.S100.Quantities.Length? MinBowCrossingRange { get; init; }
+        public bool UseHullClearance { get; init; }
+        public static EncDotNet.S100.Tracking.EncounterThresholds Default { get; }
+    }
     public sealed class ObservationIngestResult : System.IEquatable<EncDotNet.S100.Tracking.ObservationIngestResult>
     {
         public ObservationIngestResult() { }
@@ -31,6 +120,18 @@ namespace EncDotNet.S100.Tracking
         public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
         public required System.DateTimeOffset Time { get; init; }
         public required EncDotNet.S100.Quantities.Length UncertaintyRadius { get; init; }
+    }
+    public sealed class RouteEncounterAssessment : System.IEquatable<EncDotNet.S100.Tracking.RouteEncounterAssessment>
+    {
+        public RouteEncounterAssessment() { }
+        public required EncDotNet.S100.Quantities.Length Cpa { get; init; }
+        public required bool IsDangerous { get; init; }
+        public required int LegIndex { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition RoutePositionAtCpa { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId TargetId { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition TargetPositionAtCpa { get; init; }
+        public required System.TimeSpan Tcpa { get; init; }
+        public required System.DateTimeOffset TimeAtCpa { get; init; }
     }
     [System.Flags]
     public enum TargetAnomaly

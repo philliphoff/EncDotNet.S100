@@ -3,8 +3,10 @@
 `EncDotNet.S100.Tracking` provides source-agnostic maritime target tracking:
 plausibility gating, multi-source deduplication and priority fusion,
 online-thinned gap-segmented past-track history, WGS-84 dead reckoning
-(constant velocity and damped constant turn rate), and adaptive target
-lifecycle states. It depends only on
+(constant velocity and damped constant turn rate), adaptive target lifecycle
+states, and cross-tracking / encounter analysis (CPA/TCPA, BCR/TBCR, projected
+path crossings, COLREGs classification, planned-route encounters, and alert
+hysteresis). It depends only on
 [`EncDotNet.S100.Core`](../EncDotNet.S100.Core/README.md) and has no UI or
 transport dependencies.
 
@@ -14,7 +16,7 @@ transport dependencies.
 dotnet add package EncDotNet.S100.Tracking
 ```
 
-## Example: fuse observations, read history, and dead-reckon
+## Example: fuse observations, dead-reckon, and evaluate crossings
 
 ```csharp
 using EncDotNet.S100.DataModel;
@@ -41,11 +43,17 @@ tracker.Ingest(new TargetObservation
     SpeedOverGround = Speed.FromKnots(12),
 });
 
-// Dead-reckon 5 minutes ahead on WGS-84.
-var projected = tracker.ProjectAll(t0 + TimeSpan.FromMinutes(5));
+var ownShip = new EncounterParticipant
+{
+    Id = TargetId.OwnShip,
+    Position = new GeoPosition(47.62, -122.42),
+    CourseOverGround = Angle.FromDegrees(90),
+    SpeedOverGround = Speed.FromKnots(10),
+};
 
-// Advance lifecycle states (Active -> Coasting/Sleeping -> Lost -> Expired).
-tracker.Sweep(t0 + TimeSpan.FromMinutes(2));
+var projected = tracker.ProjectAll(t0);
+var participants = projected.Select(p => EncounterParticipant.FromProjected(p));
+var encounters = EncounterAnalyzer.EvaluateAgainstReference(ownShip, participants, t0);
 ```
 
 ## Main entry points
@@ -58,3 +66,5 @@ tracker.Sweep(t0 + TimeSpan.FromMinutes(2));
 | `TrackedTargetSnapshot` | Immutable snapshot of fused kinematics, provenance, anomalies, and `History`. |
 | `TargetKinematics` | Pure WGS-84 dead reckoning (`Project`, `SamplePredictedPath`) and historical interpolation. |
 | `TrackSegment` / `TrackSample` | Gap-segmented, online-thinned past-track history. |
+| `EncounterAnalyzer` | Pairwise, reference-vs-all, spatial-grid all-pairs, and route-vs-targets CPA/TCPA, BCR/TBCR, ray crossing, and COLREGs analysis. |
+| `EncounterAlertTracker` | Schmitt-trigger hysteresis and debounce tracker over encounter assessments. |
