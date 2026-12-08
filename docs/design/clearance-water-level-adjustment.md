@@ -7,7 +7,7 @@
 > of the S-101 2.1.0 work (§9, item 7).
 
 The mocks for this note are in
-[clearance-water-level-mock.html](clearance-water-level-mock.html), rendered
+`clearance-water-level-mock.html`, rendered
 as:
 
 1. [Chart](clearance-water-level-mock-1-chart.png): adjusted clearance labels
