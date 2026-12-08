@@ -460,6 +460,10 @@ public partial class App : Application
         if (currentCards is not null)
             PickSectionPresenters.Default.Register(EncDotNet.S100.Viewer.Services.Tides.PredictedStationSection.CurrentKind, currentCards.Present);
 
+        // A picked AIS target shows the Vessels panel's detail.
+        EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselsPanelServiceCollectionExtensions.RegisterVesselCard(
+            PickSectionPresenters.Default, _services.GetRequiredService<VesselListViewModel>());
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             // Load persisted routes before the main window (and its route
@@ -1975,11 +1979,7 @@ public partial class App : Application
         {
             Terms = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ChartReference.ReferenceTerms>(),
         });
-        services.AddSingleton<VesselListViewModel>(sp => new VesselListViewModel(
-            sp.GetServices<EncDotNet.S100.DynamicSources.IDynamicFeatureSource>(),
-            sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>(),
-            sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>(),
-            helmTargetSource: null)); // AIS: set while an AIS entry is loaded (AisHostExtension).
+        EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselsPanelServiceCollectionExtensions.AddVesselsPanel(services);
         // Settings (#1398): one service holds them; the Settings panel lists
         // its pages, each registered as an ISettingsPage.
         // Data source design note D7: API keys live in the platform secret store.

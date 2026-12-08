@@ -1,456 +1,228 @@
+using System.Runtime.CompilerServices;
 using EncDotNet.S100.DynamicSources.Ais;
+using EncDotNet.S100.Tracking;
+using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
-/// <summary>
-/// Display projection of a single AIS target in the Vessels panel.
-/// Mutable (an <see cref="ViewModelBase"/>/<c>ObservableObject</c>) so a
-/// 1 Hz refresh can update range/bearing/state in place without
-/// replacing the row — which preserves both the user's selection and a
-/// smooth, flicker-free list.
-/// </summary>
-/// <remarks>
-/// The panel uses a master/detail layout: the compact list row binds to
-/// <see cref="Name"/>, <see cref="ShipTypeClass"/>, <see cref="StateText"/>
-/// and <see cref="RangeBearingText"/>, while the properties sub-pane binds
-/// to the richer identity/motion/voyage/dimension fields below. Every
-/// detail field has a matching <c>Has*</c> flag so the view can hide rows
-/// for which no data has been received yet.
-/// </remarks>
-internal sealed class VesselListItem : ViewModelBase
+/// <summary>The mark a vessel's close approach alert gives its row.</summary>
+internal enum VesselAlertMark
 {
-    /// <summary>
-    /// Stable source feature id (e.g. <c>"ais:&lt;mmsi&gt;"</c>). Used as
-    /// the dictionary key for in-place updates across refreshes.
-    /// </summary>
-    public required string Id { get; init; }
+    /// <summary>No alert.</summary>
+    None,
 
-    private bool _isOwnShip;
-    /// <summary>
-    /// Whether this row represents the simulated own ship (the vessel the
-    /// user is helming) rather than a received AIS target. Own-ship rows
-    /// are pinned to the top of the list and carry no range/bearing (they
-    /// are the reference point), and they expose the helm controls.
-    /// </summary>
-    public bool IsOwnShip
-    {
-        get => _isOwnShip;
-        set => SetProperty(ref _isOwnShip, value);
-    }
+    /// <summary>A new alert: red, with a triangle.</summary>
+    New,
 
-    private uint? _mmsi;
-    /// <summary>
-    /// Numeric MMSI for an AIS target row, or <see langword="null"/> for
-    /// the own-ship row (or before an MMSI has been received). Drives the
-    /// "take the helm" affordance, which impersonates a target by MMSI.
-    /// </summary>
-    public uint? Mmsi
-    {
-        get => _mmsi;
-        set => SetProperty(ref _mmsi, value);
-    }
+    /// <summary>Acknowledged: red, with a check.</summary>
+    Acknowledged,
 
-    private bool _isHelming;
-    /// <summary>
-    /// Whether the own-ship row is actively impersonating a live AIS
-    /// target (pirate mode engaged <em>and</em> a fix has been adopted).
-    /// <see langword="false"/> while merely armed-and-waiting for the
-    /// target's first report. Only meaningful when <see cref="IsOwnShip"/>.
-    /// </summary>
-    public bool IsHelming
-    {
-        get => _isHelming;
-        set => SetProperty(ref _isHelming, value);
-    }
+    /// <summary>Muted: gray, with a crossed-out bell.</summary>
+    Muted,
+}
 
-    private string? _helmingText;
-    /// <summary>
-    /// Subtitle shown on the own-ship row while it is impersonating (or
-    /// waiting to impersonate) a target — e.g. "Helming ATLANTIC" or
-    /// "Waiting for 123456789". <see langword="null"/> when not following.
-    /// </summary>
-    public string? HelmingText
-    {
-        get => _helmingText;
-        set => SetProperty(ref _helmingText, value);
-    }
-
-    private bool _hasHelmingText;
-    /// <summary>Whether <see cref="HelmingText"/> should be shown.</summary>
-    public bool HasHelmingText
-    {
-        get => _hasHelmingText;
-        set => SetProperty(ref _hasHelmingText, value);
-    }
-
+/// <summary>
+/// A vessel's row in the Vessels panel. It stays the same object while the
+/// vessel is tracked, so the selection follows the vessel, and an update
+/// raises only what changed.
+/// </summary>
+/// <param name="id">The vessel's feature id.</param>
+internal sealed class VesselListItem(string id) : ViewModelBase
+{
     private string _name = string.Empty;
-    /// <summary>Display name (vessel name, else MMSI, else a placeholder).</summary>
+    private AisShipTypeClass _shipType = AisShipTypeClass.Unknown;
+    private string _summary = string.Empty;
+    private string? _closestText;
+    private string? _timeText;
+    private string? _noteText;
+    private VesselAlertMark _mark;
+
+    /// <summary>The vessel's feature id, <c>ais:&lt;mmsi&gt;</c>.</summary>
+    public string Id { get; } = id;
+
+    /// <summary>The vessel's latest values.</summary>
+    public VesselSnapshot Vessel { get; private set; } = new();
+
+    /// <summary>Its alert from <see cref="ITrafficAlertService"/>, if it has one.</summary>
+    public TrafficAlert? Alert { get; private set; }
+
+    /// <summary>Whether it's no longer tracked: it leaves the list when the order next changes.</summary>
+    public bool IsExpired { get; private set; }
+
+    /// <summary>Whether it stopped reporting.</summary>
+    public bool IsLost => Vessel.State == TargetLifecycleState.Lost || Alert?.IsSignalLost == true;
+
+    /// <summary>Its encounter while it's heard and either alerts or is under way and approaching.</summary>
+    public VesselEncounter? Approach =>
+        !IsLost
+        && Vessel.Encounter is { } encounter
+        && (HasAlert || (encounter.IsApproaching && !Vessel.IsStationary))
+            ? encounter
+            : null;
+
+    /// <summary>The name, or the MMSI.</summary>
     public string Name
     {
         get => _name;
-        set => SetProperty(ref _name, value);
+        private set => Set(ref _name, value);
     }
 
-    private AisShipTypeClass _shipTypeClass = AisShipTypeClass.Unknown;
-    /// <summary>Ship-type bucket driving the row pictogram tint.</summary>
-    public AisShipTypeClass ShipTypeClass
+    /// <summary>The kind of ship, which tints the symbol.</summary>
+    public AisShipTypeClass ShipType
     {
-        get => _shipTypeClass;
-        set => SetProperty(ref _shipTypeClass, value);
+        get => _shipType;
+        private set => SetProperty(ref _shipType, value);
     }
 
-    private string _shipTypeText = string.Empty;
-    /// <summary>Localised ship-type label (e.g. "Cargo").</summary>
-    public string ShipTypeText
+    /// <summary>The second line: "Cargo · 2.9 NM · 084°", or how long ago it was heard.</summary>
+    public string Summary
     {
-        get => _shipTypeText;
-        set => SetProperty(ref _shipTypeText, value);
+        get => _summary;
+        private set => Set(ref _summary, value);
     }
 
-    private string _headerSubtitle = string.Empty;
-    /// <summary>
-    /// Combined "type · status" line shown under the vessel name in the
-    /// detail header.
-    /// </summary>
-    public string HeaderSubtitle
+    /// <summary>The distance at the closest approach: "0.34 NM".</summary>
+    public string? ClosestText
     {
-        get => _headerSubtitle;
-        set => SetProperty(ref _headerSubtitle, value);
+        get => _closestText;
+        private set => Set(ref _closestText, value);
     }
 
-    private string _stateText = string.Empty;
-    /// <summary>Localised navigation/state label (e.g. "At anchor").</summary>
-    public string StateText
+    /// <summary>When that is: "in 6 min".</summary>
+    public string? TimeText
     {
-        get => _stateText;
-        set => SetProperty(ref _stateText, value);
+        get => _timeText;
+        private set => Set(ref _timeText, value);
     }
 
-    // --- Identity -------------------------------------------------------
-
-    private string _mmsiText = string.Empty;
-    /// <summary>Formatted MMSI (always known for a received target).</summary>
-    public string MmsiText
+    /// <summary>Why there's no closest approach: "At anchor", "Moving away".</summary>
+    public string? NoteText
     {
-        get => _mmsiText;
-        set => SetProperty(ref _mmsiText, value);
+        get => _noteText;
+        private set => Set(ref _noteText, value);
     }
 
-    private string? _callSign;
-    /// <summary>Radio call sign, or <see langword="null"/> when not received.</summary>
-    public string? CallSign
+    /// <summary>The alert's mark.</summary>
+    public VesselAlertMark Mark
     {
-        get => _callSign;
-        set => SetProperty(ref _callSign, value);
+        get => _mark;
+        private set
+        {
+            if (!Set(ref _mark, value))
+                return;
+            OnPropertyChanged(nameof(HasAlert));
+            OnPropertyChanged(nameof(IsNew));
+            OnPropertyChanged(nameof(IsAcknowledged));
+            OnPropertyChanged(nameof(IsMuted));
+            OnPropertyChanged(nameof(IsUrgent));
+        }
     }
 
-    private bool _hasCallSign;
-    /// <summary>Whether <see cref="CallSign"/> should be shown.</summary>
-    public bool HasCallSign
+    /// <summary>Whether it has an alert, whatever the user did about it.</summary>
+    public bool HasAlert => Mark != VesselAlertMark.None;
+
+    /// <summary>Whether the triangle shows.</summary>
+    public bool IsNew => Mark == VesselAlertMark.New;
+
+    /// <summary>Whether the check shows.</summary>
+    public bool IsAcknowledged => Mark == VesselAlertMark.Acknowledged;
+
+    /// <summary>Whether the crossed-out bell shows.</summary>
+    public bool IsMuted => Mark == VesselAlertMark.Muted;
+
+    /// <summary>Whether the bar and the distance are red.</summary>
+    public bool IsUrgent => IsNew || IsAcknowledged;
+
+    /// <summary>Everything the row says besides the name, marks included, for a screen reader.</summary>
+    public string HelpText => VesselText.Join(MarkText, ClosestText, TimeText, NoteText, Summary);
+
+    private string? MarkText => Mark switch
     {
-        get => _hasCallSign;
-        set => SetProperty(ref _hasCallSign, value);
-    }
+        VesselAlertMark.New => Strings.Vessels_Mark_New,
+        VesselAlertMark.Acknowledged => Strings.Vessels_Mark_Acknowledged,
+        VesselAlertMark.Muted => Strings.Vessels_Mark_Muted,
+        _ => null,
+    };
 
-    private string? _imoText;
-    /// <summary>IMO number text, or <see langword="null"/> when not received.</summary>
-    public string? ImoText
+    /// <summary>Shows the vessel's latest values.</summary>
+    /// <param name="vessel">The values.</param>
+    /// <param name="alert">Its alert from the alert service.</param>
+    /// <param name="mark">The alert's mark.</param>
+    /// <param name="context">What the text depends on besides the vessel.</param>
+    public void Update(VesselSnapshot vessel, TrafficAlert? alert, VesselAlertMark mark, VesselTextContext context)
     {
-        get => _imoText;
-        set => SetProperty(ref _imoText, value);
+        ArgumentNullException.ThrowIfNull(vessel);
+        ArgumentNullException.ThrowIfNull(context);
+        Vessel = vessel;
+        Alert = alert;
+        IsExpired = false;
+        Mark = mark;
+        Name = VesselText.Name(vessel.Name, vessel.Mmsi);
+        ShipType = vessel.ShipType;
+        Summary = SummaryOf(vessel, context.Now);
+
+        // At the horizon the prediction stops short of the closest approach.
+        var approach = Approach;
+        var isPredicted = approach is not null && approach.TimeToClosest < context.Horizon;
+        ClosestText = isPredicted && approach is not null ? VesselText.Closest(approach.ClosestMetres) : null;
+        TimeText = isPredicted && approach is not null ? VesselText.In(approach.TimeToClosest) : null;
+        if (isPredicted)
+            NoteText = null;
+        else if (approach is not null)
+            NoteText = VesselText.Format(Strings.Vessels_BeyondHorizonFormat, context.Horizon.TotalMinutes);
+        else
+            NoteText = NoteOf(vessel);
     }
 
-    private bool _hasImo;
-    /// <summary>Whether <see cref="ImoText"/> should be shown.</summary>
-    public bool HasImo
+    /// <summary>Says the vessel is no longer tracked.</summary>
+    public void Expire()
     {
-        get => _hasImo;
-        set => SetProperty(ref _hasImo, value);
+        if (IsExpired)
+            return;
+        IsExpired = true;
+        Alert = null;
+        Vessel = Vessel.AsLost();
+        Mark = VesselAlertMark.None;
+        Summary = Strings.Vessels_NoLongerTracked;
+        ClosestText = null;
+        TimeText = null;
+        NoteText = null;
     }
 
-    // --- Motion ---------------------------------------------------------
-
-    private bool _hasMotion;
-    /// <summary>
-    /// Whether any motion field (heading, course, or speed) is available.
-    /// Gates the "Motion" detail section as a whole.
-    /// </summary>
-    public bool HasMotion
+    private string SummaryOf(VesselSnapshot vessel, DateTimeOffset now)
     {
-        get => _hasMotion;
-        set => SetProperty(ref _hasMotion, value);
+        if (IsLost)
+            return VesselText.Join(Strings.Vessels_SignalLost, VesselText.LastHeard(vessel.LastHeard, now));
+        if (vessel.State == TargetLifecycleState.Coasting)
+            return VesselText.Join(Strings.Vessels_Estimated, VesselText.LastHeard(vessel.LastHeard, now));
+        var type = VesselText.ShipType(vessel.ShipType);
+        if (vessel is { RangeMetres: { } range, BearingDegrees: { } bearing })
+            return VesselText.Join(type, VesselText.Range(range), VesselText.Degrees(bearing));
+        return VesselText.Join(type, vessel.IsStationary
+            ? VesselText.Stationary(vessel.Status)
+            : VesselText.CourseAndSpeed(vessel.CourseDegrees, vessel.SpeedKnots));
     }
 
-    private string? _headingText;
-    /// <summary>Formatted true heading, or <see langword="null"/>.</summary>
-    public string? HeadingText
+    private string? NoteOf(VesselSnapshot vessel)
     {
-        get => _headingText;
-        set => SetProperty(ref _headingText, value);
+        if (IsLost)
+            return HasAlert ? Strings.Vessels_NoPrediction : null;
+        if (vessel.IsOwnTransponder)
+            return Strings.Vessels_OwnTransponder;
+        // While own ship is off, the second line says what the vessel is doing.
+        if (vessel.RangeMetres is null)
+            return null;
+        if (vessel.IsStationary)
+            return VesselText.Stationary(vessel.Status);
+        return vessel.Encounter is null ? null : Strings.Vessels_MovingAway;
     }
 
-    private bool _hasHeading;
-    /// <summary>Whether <see cref="HeadingText"/> should be shown.</summary>
-    public bool HasHeading
+    private bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
     {
-        get => _hasHeading;
-        set => SetProperty(ref _hasHeading, value);
+        if (!SetProperty(ref field, value, name))
+            return false;
+        OnPropertyChanged(nameof(HelpText));
+        return true;
     }
-
-    private string? _courseText;
-    /// <summary>Formatted course over ground, or <see langword="null"/>.</summary>
-    public string? CourseText
-    {
-        get => _courseText;
-        set => SetProperty(ref _courseText, value);
-    }
-
-    private bool _hasCourse;
-    /// <summary>Whether <see cref="CourseText"/> should be shown.</summary>
-    public bool HasCourse
-    {
-        get => _hasCourse;
-        set => SetProperty(ref _hasCourse, value);
-    }
-
-    private string? _speedText;
-    /// <summary>Formatted speed over ground, or <see langword="null"/>.</summary>
-    public string? SpeedText
-    {
-        get => _speedText;
-        set => SetProperty(ref _speedText, value);
-    }
-
-    private bool _hasSpeed;
-    /// <summary>Whether <see cref="SpeedText"/> should be shown.</summary>
-    public bool HasSpeed
-    {
-        get => _hasSpeed;
-        set => SetProperty(ref _hasSpeed, value);
-    }
-
-    private string? _rateOfTurnText;
-    /// <summary>Formatted rate of turn, or <see langword="null"/>.</summary>
-    public string? RateOfTurnText
-    {
-        get => _rateOfTurnText;
-        set => SetProperty(ref _rateOfTurnText, value);
-    }
-
-    private bool _hasRateOfTurn;
-    /// <summary>Whether <see cref="RateOfTurnText"/> should be shown.</summary>
-    public bool HasRateOfTurn
-    {
-        get => _hasRateOfTurn;
-        set => SetProperty(ref _hasRateOfTurn, value);
-    }
-
-    // --- Range / bearing (own ship) ------------------------------------
-
-    private double? _distanceMetres;
-    /// <summary>
-    /// Range from own ship in metres, or <see langword="null"/> when the
-    /// own-ship position is unknown. Primary sort key (nearest first).
-    /// </summary>
-    public double? DistanceMetres
-    {
-        get => _distanceMetres;
-        set => SetProperty(ref _distanceMetres, value);
-    }
-
-    private string _distanceText = string.Empty;
-    /// <summary>Formatted range (e.g. "12.3 NM") or empty when unknown.</summary>
-    public string DistanceText
-    {
-        get => _distanceText;
-        set => SetProperty(ref _distanceText, value);
-    }
-
-    private string _bearingText = string.Empty;
-    /// <summary>Formatted bearing true (e.g. "045°") or empty when unknown.</summary>
-    public string BearingText
-    {
-        get => _bearingText;
-        set => SetProperty(ref _bearingText, value);
-    }
-
-    private string _rangeBearingText = string.Empty;
-    /// <summary>Combined "distance · bearing" line for the compact row.</summary>
-    public string RangeBearingText
-    {
-        get => _rangeBearingText;
-        set => SetProperty(ref _rangeBearingText, value);
-    }
-
-    private bool _hasRangeBearing;
-    /// <summary>
-    /// Whether range and bearing should be shown. They are relative to the
-    /// own ship, so they are only meaningful — and only displayed — when
-    /// the own-ship overlay is enabled and publishing a position.
-    /// </summary>
-    public bool HasRangeBearing
-    {
-        get => _hasRangeBearing;
-        set => SetProperty(ref _hasRangeBearing, value);
-    }
-
-    // --- Voyage ---------------------------------------------------------
-
-    private bool _hasVoyage;
-    /// <summary>
-    /// Whether any voyage field (destination, ETA, or draught) is
-    /// available. Gates the "Voyage" detail section as a whole.
-    /// </summary>
-    public bool HasVoyage
-    {
-        get => _hasVoyage;
-        set => SetProperty(ref _hasVoyage, value);
-    }
-
-    private string? _destinationText;
-    /// <summary>Reported voyage destination, or <see langword="null"/>.</summary>
-    public string? DestinationText
-    {
-        get => _destinationText;
-        set => SetProperty(ref _destinationText, value);
-    }
-
-    private bool _hasDestination;
-    /// <summary>Whether <see cref="DestinationText"/> should be shown.</summary>
-    public bool HasDestination
-    {
-        get => _hasDestination;
-        set => SetProperty(ref _hasDestination, value);
-    }
-
-    private string? _etaText;
-    /// <summary>Formatted estimated time of arrival, or <see langword="null"/>.</summary>
-    public string? EtaText
-    {
-        get => _etaText;
-        set => SetProperty(ref _etaText, value);
-    }
-
-    private bool _hasEta;
-    /// <summary>Whether <see cref="EtaText"/> should be shown.</summary>
-    public bool HasEta
-    {
-        get => _hasEta;
-        set => SetProperty(ref _hasEta, value);
-    }
-
-    private string? _draughtText;
-    /// <summary>Formatted static draught, or <see langword="null"/>.</summary>
-    public string? DraughtText
-    {
-        get => _draughtText;
-        set => SetProperty(ref _draughtText, value);
-    }
-
-    private bool _hasDraught;
-    /// <summary>Whether <see cref="DraughtText"/> should be shown.</summary>
-    public bool HasDraught
-    {
-        get => _hasDraught;
-        set => SetProperty(ref _hasDraught, value);
-    }
-
-    // --- Dimensions -----------------------------------------------------
-
-    private bool _hasDimensionsSection;
-    /// <summary>
-    /// Whether any dimension-related field (hull size or draught) is
-    /// available. Gates the "Dimensions" detail section as a whole.
-    /// </summary>
-    public bool HasDimensionsSection
-    {
-        get => _hasDimensionsSection;
-        set => SetProperty(ref _hasDimensionsSection, value);
-    }
-
-    private string? _dimensionsText;
-    /// <summary>Formatted length × beam, or <see langword="null"/>.</summary>
-    public string? DimensionsText
-    {
-        get => _dimensionsText;
-        set => SetProperty(ref _dimensionsText, value);
-    }
-
-    private bool _hasDimensions;
-    /// <summary>Whether <see cref="DimensionsText"/> should be shown.</summary>
-    public bool HasDimensions
-    {
-        get => _hasDimensions;
-        set => SetProperty(ref _hasDimensions, value);
-    }
-
-    // --- Position -------------------------------------------------------
-
-    private double _latitude;
-    /// <summary>Latest reported latitude (WGS-84) — the centring target.</summary>
-    public double Latitude
-    {
-        get => _latitude;
-        set => SetProperty(ref _latitude, value);
-    }
-
-    private double _longitude;
-    /// <summary>Latest reported longitude (WGS-84) — the centring target.</summary>
-    public double Longitude
-    {
-        get => _longitude;
-        set => SetProperty(ref _longitude, value);
-    }
-
-    // --- Encounter & Provenance ----------------------------------------
-
-    private bool _isDangerous;
-    /// <summary>Whether this target currently has a dangerous crossing/CPA encounter with own-ship.</summary>
-    public bool IsDangerous
-    {
-        get => _isDangerous;
-        set => SetProperty(ref _isDangerous, value);
-    }
-
-    private string? _cpaText;
-    /// <summary>Formatted CPA/TCPA summary (e.g. "CPA 0.2 NM · TCPA 4m"), or <see langword="null"/>.</summary>
-    public string? CpaText
-    {
-        get => _cpaText;
-        set => SetProperty(ref _cpaText, value);
-    }
-
-    private bool _hasCpaText;
-    /// <summary>Whether <see cref="CpaText"/> should be shown.</summary>
-    public bool HasCpaText
-    {
-        get => _hasCpaText;
-        set => SetProperty(ref _hasCpaText, value);
-    }
-
-    private string? _sourcesText;
-    /// <summary>Comma-separated list of AIS providers contributing observations for this vessel.</summary>
-    public string? SourcesText
-    {
-        get => _sourcesText;
-        set => SetProperty(ref _sourcesText, value);
-    }
-
-    private bool _hasSourcesText;
-    /// <summary>Whether <see cref="SourcesText"/> should be shown.</summary>
-    public bool HasSourcesText
-    {
-        get => _hasSourcesText;
-        set => SetProperty(ref _hasSourcesText, value);
-    }
-
-    /// <summary>
-    /// Great-circle distance in metres from the current sort origin
-    /// (the own-ship fix when the own-ship overlay is on, otherwise the
-    /// map viewport centre), or <see langword="null"/> when no origin is
-    /// available. Drives the nearest-first list ordering and is distinct
-    /// from <see cref="DistanceMetres"/>, which is only populated for the
-    /// own-ship range/bearing display.
-    /// </summary>
-    public double? SortDistanceMetres { get; set; }
 }

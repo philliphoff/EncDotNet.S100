@@ -3106,10 +3106,7 @@
     <value>VESSELS</value>
   </data>
   <data name="Tooltip_Vessels" xml:space="preserve">
-    <value>AIS vessels — nearest first</value>
-  </data>
-  <data name="Tooltip_VesselRow" xml:space="preserve">
-    <value>Select to centre the map on this vessel.</value>
+    <value>AIS vessels and close approaches</value>
   </data>
   <data name="Vessels_Empty_DisabledTitle" xml:space="preserve">
     <value>AIS targets aren't added</value>
@@ -3163,10 +3160,6 @@
     <value>{0:000}°</value>
     <comment>{0} = bearing in degrees true (0-359).</comment>
   </data>
-  <data name="Vessels_DistanceBearingFormat" xml:space="preserve">
-    <value>{0} · {1}</value>
-    <comment>{0} = distance text, {1} = bearing text.</comment>
-  </data>
   <data name="Vessels_State_UnderWayUsingEngine" xml:space="preserve">
     <value>Under way (engine)</value>
   </data>
@@ -3206,13 +3199,6 @@
   <data name="Vessels_State_Unknown" xml:space="preserve">
     <value>Unknown</value>
   </data>
-  <data name="Vessels_Detail_Placeholder" xml:space="preserve">
-    <value>Select a vessel to view its details.</value>
-  </data>
-  <data name="Vessels_HeaderSubtitleFormat" xml:space="preserve">
-    <value>{0} · {1}</value>
-    <comment>{0} = ship-type label, {1} = navigation status.</comment>
-  </data>
   <data name="Vessels_Detail_Identity" xml:space="preserve">
     <value>Identity</value>
   </data>
@@ -3224,12 +3210,6 @@
   </data>
   <data name="Vessels_Detail_Dimensions" xml:space="preserve">
     <value>Dimensions</value>
-  </data>
-  <data name="Vessels_Detail_Range" xml:space="preserve">
-    <value>Relative to own ship</value>
-  </data>
-  <data name="Vessels_Label_Type" xml:space="preserve">
-    <value>Type</value>
   </data>
   <data name="Vessels_Label_CallSign" xml:space="preserve">
     <value>Call sign</value>
@@ -3243,20 +3223,8 @@
   <data name="Vessels_Label_Heading" xml:space="preserve">
     <value>Heading</value>
   </data>
-  <data name="Vessels_Label_Course" xml:space="preserve">
-    <value>Course</value>
-  </data>
-  <data name="Vessels_Label_Speed" xml:space="preserve">
-    <value>Speed</value>
-  </data>
   <data name="Vessels_Label_RateOfTurn" xml:space="preserve">
     <value>Rate of turn</value>
-  </data>
-  <data name="Vessels_Label_Bearing" xml:space="preserve">
-    <value>Bearing</value>
-  </data>
-  <data name="Vessels_Label_Distance" xml:space="preserve">
-    <value>Distance</value>
   </data>
   <data name="Vessels_Label_Destination" xml:space="preserve">
     <value>Destination</value>
@@ -3268,7 +3236,7 @@
     <value>Draught</value>
   </data>
   <data name="Vessels_Label_Dimensions" xml:space="preserve">
-    <value>Length × beam</value>
+    <value>Length, beam</value>
   </data>
   <data name="Vessels_SpeedFormat" xml:space="preserve">
     <value>{0:0.0} kn</value>
@@ -3283,7 +3251,7 @@
     <comment>{0} = static draught in metres.</comment>
   </data>
   <data name="Vessels_DimensionsFormat" xml:space="preserve">
-    <value>{0:0} × {1:0} m</value>
+    <value>{0:0} m · {1:0} m</value>
     <comment>{0} = length in metres, {1} = beam in metres.</comment>
   </data>
   <data name="Vessels_EtaFormat" xml:space="preserve">
@@ -3331,6 +3299,425 @@
   </data>
   <data name="Vessels_ShipType_Other" xml:space="preserve">
     <value>Other</value>
+  </data>
+  <data name="Vessels_Separator" xml:space="preserve">
+    <value> · </value>
+    <comment>Between the parts of a line, such as 'Cargo · 2.9 NM · 084°'.</comment>
+  </data>
+  <data name="Vessels_MmsiNameFormat" xml:space="preserve">
+    <value>MMSI {0}</value>
+    <comment>Stands in for the name of a vessel that hasn't sent one. {0} = the MMSI.</comment>
+  </data>
+  <data name="Vessels_CloseDistanceFormat" xml:space="preserve">
+    <value>{0:0.00} NM</value>
+    <comment>{0} = a closest approach under one nautical mile.</comment>
+  </data>
+  <data name="Vessels_InUnderAMinute" xml:space="preserve">
+    <value>in under 1 min</value>
+  </data>
+  <data name="Vessels_InMinutesFormat" xml:space="preserve">
+    <value>in {0:0} min</value>
+    <comment>Time until the closest approach. {0} = minutes.</comment>
+  </data>
+  <data name="Vessels_InAtFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>{0} = 'in 8 min', {1} = the time of day.</comment>
+  </data>
+  <data name="Vessels_SecondsAgoFormat" xml:space="preserve">
+    <value>{0:0} s ago</value>
+  </data>
+  <data name="Vessels_MinutesAgoFormat" xml:space="preserve">
+    <value>{0:0} min ago</value>
+  </data>
+  <data name="Vessels_HoursAgoFormat" xml:space="preserve">
+    <value>{0:0} h ago</value>
+  </data>
+  <data name="Vessels_LastHeardFormat" xml:space="preserve">
+    <value>last heard {0}</value>
+    <comment>{0} = '4 min ago'.</comment>
+  </data>
+  <data name="Vessels_BeyondHorizonFormat" xml:space="preserve">
+    <value>Over {0:0} min</value>
+    <comment>The closest approach is further ahead than SoundCharts predicts. {0} = minutes.</comment>
+  </data>
+  <data name="Vessels_PredictedFormat" xml:space="preserve">
+    <value>Predicted {0}</value>
+    <comment>{0} = the distance at the closest approach.</comment>
+  </data>
+  <data name="Vessels_PassesAheadFormat" xml:space="preserve">
+    <value>{0} ahead</value>
+    <comment>Where the vessel crosses own ship's course line. {0} = distance.</comment>
+  </data>
+  <data name="Vessels_PassesAsternFormat" xml:space="preserve">
+    <value>{0} astern</value>
+    <comment>Where the vessel crosses own ship's course line. {0} = distance.</comment>
+  </data>
+  <data name="Vessels_RangeBearingTrueFormat" xml:space="preserve">
+    <value>{0} @ {1:000}°T</value>
+    <comment>{0} = range, {1} = true bearing.</comment>
+  </data>
+  <data name="Vessels_Geometry_HeadOn" xml:space="preserve">
+    <value>Head-on</value>
+    <comment>The geometry of an encounter, never who gives way.</comment>
+  </data>
+  <data name="Vessels_Geometry_FromStarboard" xml:space="preserve">
+    <value>Crossing from starboard</value>
+  </data>
+  <data name="Vessels_Geometry_FromPort" xml:space="preserve">
+    <value>Crossing from port</value>
+  </data>
+  <data name="Vessels_Geometry_Overtaking" xml:space="preserve">
+    <value>Own ship is overtaking</value>
+  </data>
+  <data name="Vessels_Geometry_BeingOvertaken" xml:space="preserve">
+    <value>Overtaking own ship</value>
+  </data>
+  <data name="Vessels_MovingAway" xml:space="preserve">
+    <value>Moving away</value>
+  </data>
+  <data name="Vessels_Estimated" xml:space="preserve">
+    <value>Estimated</value>
+    <comment>The vessel stopped reporting a moment ago and its position is carried forward.</comment>
+  </data>
+  <data name="Vessels_SignalLost" xml:space="preserve">
+    <value>Signal lost</value>
+  </data>
+  <data name="Vessels_NoPrediction" xml:space="preserve">
+    <value>No prediction</value>
+    <comment>The vessel's signal is lost, so its closest approach isn't known.</comment>
+  </data>
+  <data name="Vessels_OwnTransponder" xml:space="preserve">
+    <value>This boat</value>
+    <comment>The vessel is this boat's own AIS transponder.</comment>
+  </data>
+  <data name="Vessels_NoLongerTracked" xml:space="preserve">
+    <value>No longer tracked</value>
+  </data>
+  <data name="Vessels_NotInFilter" xml:space="preserve">
+    <value>Not in this filter</value>
+    <comment>The selected vessel isn't in the list.</comment>
+  </data>
+  <data name="Vessels_NotInSearch" xml:space="preserve">
+    <value>Not in this search</value>
+    <comment>The selected vessel isn't in the list.</comment>
+  </data>
+  <data name="Vessels_Mark_New" xml:space="preserve">
+    <value>Close approach</value>
+    <comment>What a screen reader says for the red triangle.</comment>
+  </data>
+  <data name="Vessels_Mark_Acknowledged" xml:space="preserve">
+    <value>Close approach, acknowledged</value>
+    <comment>What a screen reader says for the check.</comment>
+  </data>
+  <data name="Vessels_Mark_Muted" xml:space="preserve">
+    <value>Close approach, muted</value>
+    <comment>What a screen reader says for the crossed-out bell.</comment>
+  </data>
+  <data name="Vessels_OwnShip_Simulated" xml:space="preserve">
+    <value>Simulated</value>
+  </data>
+  <data name="Vessels_OwnShip_OffTitle" xml:space="preserve">
+    <value>Own ship is off.</value>
+    <comment>Bold, before Vessels_OwnShip_OffText.</comment>
+  </data>
+  <data name="Vessels_OwnShip_OffText" xml:space="preserve">
+    <value>Distance and closest approach need it, and close approaches aren't being watched.</value>
+  </data>
+  <data name="Vessels_OwnShip_Show" xml:space="preserve">
+    <value>Show own ship</value>
+  </data>
+  <data name="Vessels_Search_Placeholder" xml:space="preserve">
+    <value>Name or MMSI</value>
+  </data>
+  <data name="Vessels_Search_Name" xml:space="preserve">
+    <value>Search vessels</value>
+    <comment>Accessible name of the search box.</comment>
+  </data>
+  <data name="Vessels_Filter_AllFormat" xml:space="preserve">
+    <value>All {0}</value>
+    <comment>{0} = how many vessels.</comment>
+  </data>
+  <data name="Vessels_Filter_UnderWayFormat" xml:space="preserve">
+    <value>Under way {0}</value>
+    <comment>{0} = how many vessels.</comment>
+  </data>
+  <data name="Vessels_Filter_CloseFormat" xml:space="preserve">
+    <value>Close {0}</value>
+    <comment>Vessels with a close approach alert. {0} = how many, or Vessels_Filter_CountUnknown.</comment>
+  </data>
+  <data name="Vessels_Filter_CountUnknown" xml:space="preserve">
+    <value>–</value>
+    <comment>In place of a count while own ship is off.</comment>
+  </data>
+  <data name="Vessels_Sort" xml:space="preserve">
+    <value>Sort</value>
+  </data>
+  <data name="Vessels_Sort_Distance" xml:space="preserve">
+    <value>Distance</value>
+  </data>
+  <data name="Vessels_Sort_ClosestApproach" xml:space="preserve">
+    <value>Closest approach</value>
+  </data>
+  <data name="Vessels_Sort_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Vessels_List_Name" xml:space="preserve">
+    <value>Vessels</value>
+    <comment>Accessible name of the list.</comment>
+  </data>
+  <data name="Vessels_OrderHeld" xml:space="preserve">
+    <value>Order held</value>
+  </data>
+  <data name="Vessels_WouldMoveOne" xml:space="preserve">
+    <value>1 vessel would move</value>
+  </data>
+  <data name="Vessels_WouldMoveFormat" xml:space="preserve">
+    <value>{0} vessels would move</value>
+    <comment>{0} = how many.</comment>
+  </data>
+  <data name="Vessels_UpdateOrder" xml:space="preserve">
+    <value>Update order</value>
+  </data>
+  <data name="Tooltip_VesselSort" xml:space="preserve">
+    <value>Change the order of the list.</value>
+  </data>
+  <data name="Tooltip_VesselOrderHeld" xml:space="preserve">
+    <value>Rows keep their place while the pointer or the keyboard focus is in the list.</value>
+  </data>
+  <data name="Tooltip_VesselUpdateOrder" xml:space="preserve">
+    <value>Put the vessels in order now.</value>
+  </data>
+  <data name="Tooltip_VesselShowOwnShip" xml:space="preserve">
+    <value>Show own ship on the chart.</value>
+  </data>
+  <data name="Tooltip_VesselInputs" xml:space="preserve">
+    <value>Open the AIS inputs in the Library.</value>
+  </data>
+  <data name="Vessels_CloseLimitsFormat" xml:space="preserve">
+    <value>{0} limits: predicted within {1:0.##} NM in the next {2:0.#} min. Vessels at anchor, moored or stopped aren't included.</value>
+    <comment>{0} = Harbour, Standard, Coastal or Custom.</comment>
+  </data>
+  <data name="Vessels_CloseLimitsAllFormat" xml:space="preserve">
+    <value>{0} limits: predicted within {1:0.##} NM in the next {2:0.#} min.</value>
+    <comment>{0} = Harbour, Standard, Coastal or Custom.</comment>
+  </data>
+  <data name="Vessels_ChangeLimits" xml:space="preserve">
+    <value>Change limits</value>
+  </data>
+  <data name="Vessels_Empty_NoMatchTitle" xml:space="preserve">
+    <value>No vessels match</value>
+  </data>
+  <data name="Vessels_Empty_NoMatchDescription" xml:space="preserve">
+    <value>Search for part of a name or MMSI.</value>
+  </data>
+  <data name="Vessels_Empty_NoneUnderWayTitle" xml:space="preserve">
+    <value>No vessels under way</value>
+  </data>
+  <data name="Vessels_Empty_NoneUnderWayDescription" xml:space="preserve">
+    <value>Every vessel is at anchor, moored or stopped.</value>
+  </data>
+  <data name="Vessels_Empty_NothingCloseTitle" xml:space="preserve">
+    <value>No close approaches predicted</value>
+  </data>
+  <data name="Vessels_Empty_NothingCloseFormat" xml:space="preserve">
+    <value>None of the {0} vessels under way is predicted within {1:0.##} NM in the next {2:0.#} min. Only vessels that send AIS are checked.</value>
+    <comment>{0} = how many vessels.</comment>
+  </data>
+  <data name="Vessels_Empty_NothingCloseAllFormat" xml:space="preserve">
+    <value>None of the {0} vessels is predicted within {1:0.##} NM in the next {2:0.#} min. Only vessels that send AIS are checked.</value>
+    <comment>{0} = how many vessels.</comment>
+  </data>
+  <data name="Vessels_Empty_NothingCloseFewFormat" xml:space="preserve">
+    <value>No vessel is predicted within {1:0.##} NM in the next {2:0.#} min. Only vessels that send AIS are checked.</value>
+    <comment>When fewer than two vessels are checked. {0} isn't used.</comment>
+  </data>
+  <data name="Vessels_Empty_NotWatchedTitle" xml:space="preserve">
+    <value>Close approaches aren't being watched</value>
+  </data>
+  <data name="Vessels_NotWatched_OwnShipOff" xml:space="preserve">
+    <value>Own ship is off.</value>
+  </data>
+  <data name="Vessels_NotWatched_AlertsOff" xml:space="preserve">
+    <value>Close approach alerts are off in Settings › Vessels.</value>
+  </data>
+  <data name="Vessels_NotWatched_NoInput" xml:space="preserve">
+    <value>No AIS input is receiving.</value>
+  </data>
+  <data name="Vessels_NotWatched_OutsideArea" xml:space="preserve">
+    <value>The AIS inputs don't cover the water around own ship.</value>
+  </data>
+  <data name="Vessels_Inputs_OneReceiving" xml:space="preserve">
+    <value>1 input receiving</value>
+  </data>
+  <data name="Vessels_Inputs_ReceivingFormat" xml:space="preserve">
+    <value>{0} inputs receiving</value>
+    <comment>{0} = how many AIS inputs.</comment>
+  </data>
+  <data name="Vessels_Inputs_NoneReceiving" xml:space="preserve">
+    <value>No input is receiving</value>
+  </data>
+  <data name="Vessels_Inputs_NoneOn" xml:space="preserve">
+    <value>No AIS input is on</value>
+  </data>
+  <data name="Vessels_Inputs_FailingFormat" xml:space="preserve">
+    <value>{0} isn't connecting. {1} of {2} inputs receiving</value>
+    <comment>{0} = the input's name.</comment>
+  </data>
+  <data name="Vessels_Inputs" xml:space="preserve">
+    <value>Inputs</value>
+    <comment>Link to the AIS inputs.</comment>
+  </data>
+  <data name="Vessels_Inputs_Show" xml:space="preserve">
+    <value>Show inputs</value>
+    <comment>Link to the AIS inputs when one fails.</comment>
+  </data>
+  <data name="Vessels_Detail_Encounter" xml:space="preserve">
+    <value>Encounter</value>
+  </data>
+  <data name="Vessels_Detail_HeardFrom" xml:space="preserve">
+    <value>Heard from</value>
+    <comment>Heading above the AIS inputs that receive the vessel.</comment>
+  </data>
+  <data name="Vessels_Label_ClosestApproach" xml:space="preserve">
+    <value>Closest approach</value>
+  </data>
+  <data name="Vessels_Label_Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Vessels_Label_Passes" xml:space="preserve">
+    <value>Passes</value>
+    <comment>Where the vessel crosses own ship's course line: '0.31 NM astern'.</comment>
+  </data>
+  <data name="Vessels_Label_Geometry" xml:space="preserve">
+    <value>Geometry</value>
+  </data>
+  <data name="Vessels_Label_RangeBearing" xml:space="preserve">
+    <value>Range, bearing</value>
+  </data>
+  <data name="Vessels_Label_CourseSpeed" xml:space="preserve">
+    <value>Course, speed</value>
+  </data>
+  <data name="Vessels_InputUsed" xml:space="preserve">
+    <value>used</value>
+    <comment>After an input's age: its report is the one shown.</comment>
+  </data>
+  <data name="Vessels_Note_Assumes" xml:space="preserve">
+    <value>Assumes both vessels hold course and speed.</value>
+  </data>
+  <data name="Vessels_Note_Simulated" xml:space="preserve">
+    <value>Own ship is simulated.</value>
+  </data>
+  <data name="Vessels_Acknowledge" xml:space="preserve">
+    <value>Acknowledge</value>
+  </data>
+  <data name="Vessels_Mute" xml:space="preserve">
+    <value>Mute…</value>
+  </data>
+  <data name="Vessels_Mute_HalfHour" xml:space="preserve">
+    <value>30 minutes</value>
+  </data>
+  <data name="Vessels_Mute_Hour" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="Vessels_Mute_TwoHours" xml:space="preserve">
+    <value>2 hours</value>
+  </data>
+  <data name="Vessels_Unmute" xml:space="preserve">
+    <value>Unmute</value>
+  </data>
+  <data name="Vessels_AcknowledgedNote" xml:space="preserve">
+    <value>Acknowledged. No more messages unless the predicted distance halves.</value>
+  </data>
+  <data name="Vessels_CloserThanAcknowledged" xml:space="preserve">
+    <value>The predicted distance has halved since you acknowledged it.</value>
+  </data>
+  <data name="Vessels_MutedUntilFormat" xml:space="preserve">
+    <value>Muted until {0}.</value>
+    <comment>{0} = the time of day.</comment>
+  </data>
+  <data name="Vessels_MutedStillCounted" xml:space="preserve">
+    <value>Still counted and marked on the chart.</value>
+  </data>
+  <data name="Tooltip_VesselAcknowledge" xml:space="preserve">
+    <value>Stop messages about this close approach unless the predicted distance halves.</value>
+  </data>
+  <data name="Tooltip_VesselMute" xml:space="preserve">
+    <value>Stop messages about this vessel for a while.</value>
+  </data>
+  <data name="Tooltip_VesselUnmute" xml:space="preserve">
+    <value>Allow messages about this vessel again.</value>
+  </data>
+  <data name="Vessels_PickHeader" xml:space="preserve">
+    <value>AIS target</value>
+    <comment>What was picked, above the vessel's detail in Object Information.</comment>
+  </data>
+  <data name="Vessels_ShowInVessels" xml:space="preserve">
+    <value>Show in Vessels</value>
+  </data>
+  <data name="Tooltip_VesselShowInVessels" xml:space="preserve">
+    <value>Select this vessel in the Vessels panel.</value>
+  </data>
+  <data name="Vessels_Display" xml:space="preserve">
+    <value>Vessel display</value>
+  </data>
+  <data name="Tooltip_VesselDisplay" xml:space="preserve">
+    <value>Course vectors, past tracks and close approach limits.</value>
+  </data>
+  <data name="Vessels_Display_CourseVectors" xml:space="preserve">
+    <value>Course vectors, own ship too</value>
+  </data>
+  <data name="Vessels_Display_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Vessels_Display_MinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Vessels_Display_PastTracks" xml:space="preserve">
+    <value>Past tracks</value>
+  </data>
+  <data name="Vessels_Display_TracksSelected" xml:space="preserve">
+    <value>Selected and close approaches</value>
+  </data>
+  <data name="Vessels_Display_TracksNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Vessels_Display_TracksAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Vessels_Display_TrackLength" xml:space="preserve">
+    <value>Track length</value>
+  </data>
+  <data name="Vessels_Display_Limits" xml:space="preserve">
+    <value>Close approach limits</value>
+  </data>
+  <data name="Vessels_Display_LimitsFormat" xml:space="preserve">
+    <value>Within {0:0.##} NM in the next {1:0.#} min</value>
+  </data>
+  <data name="Vessels_Display_EditLimits" xml:space="preserve">
+    <value>Edit limits…</value>
+  </data>
+  <data name="Vessels_Display_ChoiceNameFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>Accessible name of a choice. {0} = the setting, {1} = the choice.</comment>
+  </data>
+  <data name="Tooltip_VesselEditLimits" xml:space="preserve">
+    <value>Open Settings › Vessels.</value>
+  </data>
+  <data name="Vessels_Preset_Harbour" xml:space="preserve">
+    <value>Harbour</value>
+    <comment>Close approach limits.</comment>
+  </data>
+  <data name="Vessels_Preset_Standard" xml:space="preserve">
+    <value>Standard</value>
+    <comment>Close approach limits.</comment>
+  </data>
+  <data name="Vessels_Preset_Coastal" xml:space="preserve">
+    <value>Coastal</value>
+    <comment>Close approach limits.</comment>
+  </data>
+  <data name="Vessels_Preset_Custom" xml:space="preserve">
+    <value>Custom</value>
+    <comment>Close approach limits.</comment>
   </data>
   <data name="Pane_Helm" xml:space="preserve">
     <value>Helm</value>

@@ -1,987 +1,908 @@
-using System.Collections.ObjectModel;
 using System.Globalization;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
-using EncDotNet.S100.DataModel;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
-using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
-using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
 /// <summary>
-/// View-model backing the Vessels activity panel. Lists the live AIS
-/// targets published by the <c>"vessel.ais"</c> dynamic feature source,
-/// ordered nearest-first relative to the own ship. Each row shows the
-/// vessel name, a ship-type pictogram, navigation state, range and
-/// bearing from own ship, and — while travelling — the voyage
-/// destination. Selecting a row recentres the map on the vessel,
-/// preserving the current zoom level.
+/// The Vessels panel: the AIS targets, filtered, searched and sorted, over the
+/// detail of the selected one.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The AIS source's <c>Changed</c> event and the own-ship source's
-/// <c>Changed</c> event may fire on background threads. Both handlers do
-/// nothing but flip an atomic dirty flag; a 1 Hz <see cref="DispatcherTimer"/>
-/// performs all <see cref="ObservableCollection{T}"/> mutation on the UI
-/// thread. In unit tests (no Avalonia dispatcher) the handlers refresh
-/// synchronously, matching the pattern used by other viewer list panels.
+/// The sources report hundreds of changes a second on any thread, so the panel
+/// doesn't listen to them: a timer on the UI thread reads their current
+/// features twice a second and each row raises only what changed. Nothing is
+/// read while nobody looks (<see cref="IsShown"/>).
 /// </para>
 /// <para>
-/// Refreshes update existing <see cref="VesselListItem"/> instances in
-/// place and reconcile the collection order with <c>Move</c>, so the
-/// user's selection (held by reference) survives the nearest-first
-/// re-sort as vessels move.
-/// </para>
-/// <para>
-/// Range and bearing are computed relative to the own ship and are only
-/// shown when the own-ship overlay is enabled — i.e. when the
-/// <c>"ownship"</c> dynamic source is publishing a position feature.
-/// When it is off, rows omit the range/bearing line and the list is
-/// ordered nearest-first relative to the current map viewport centre
-/// (falling back to name ordering only when no laid-out viewport is
-/// available). Selecting a vessel recentres the map on it, so the
-/// selection naturally floats to the top of the viewport-ordered list.
+/// Rows keep their order while the user is in the list
+/// (<see cref="IsOrderHeld"/>), and otherwise change it at most every
+/// <see cref="ReorderInterval"/>. A change of order is one collection reset.
 /// </para>
 /// </remarks>
 internal sealed class VesselListViewModel : ViewModelBase
 {
-    /// <summary>
-    /// Renderer key identifying the AIS dynamic feature source among the
-    /// registered <see cref="IDynamicFeatureSource"/> singletons.
-    /// </summary>
+    /// <summary>The shortest time between two changes of order the user didn't ask for.</summary>
+    internal static readonly TimeSpan ReorderInterval = TimeSpan.FromSeconds(5);
+
     private const string AisRendererKey = "vessel.ais";
 
-    /// <summary>
-    /// Renderer key identifying the own-ship dynamic feature source. Its
-    /// published feature (if any) is the reference point for range and
-    /// bearing; an empty snapshot means the own-ship overlay is off.
-    /// </summary>
-    private const string OwnShipRendererKey = OwnShipSource.FeatureKind;
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(500);
 
-    /// <summary>
-    /// Speed-over-ground threshold (knots) above which a vessel is
-    /// considered to be travelling when no explicit "under way"
-    /// navigation status is reported.
-    /// </summary>
-    private const double TravellingSpeedThresholdKn = 0.2;
+    private readonly IDynamicFeatureSource? _ownShipSource;
+    private readonly ICapabilityAccessor<IMapViewportController> _viewport;
+    private readonly VesselListServices _services;
+    private readonly VesselDetailActions _detailActions;
+    private readonly Dictionary<string, VesselListItem> _items = new(StringComparer.Ordinal);
+    private readonly Dictionary<VesselDetailViewModel, VesselListItem> _cards = [];
 
-    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(1);
+    private volatile IDynamicFeatureSource? _ais;
+    private volatile IDynamicFeatureSource? _helmTargetSource;
+    private volatile bool _isSourceNew;
+    private DispatcherTimer? _timer;
+    private VesselTextContext _context;
+    private VesselSnapshot? _ownShip;
+    private VesselListItem? _selected;
+    private bool _isOwnShipSelected;
+    private bool _isArranging;
+    private DateTimeOffset _arrangedAt = DateTimeOffset.MinValue;
+    private VesselSort _arrangedSort;
+    private bool _isShown;
+    private bool _isOrderHeld;
+    private VesselFilter _filter;
+    private VesselSort _sort;
+    private string _searchText = string.Empty;
+    private int _pendingMoves;
+    private string _allText = string.Empty;
+    private string _underWayText = string.Empty;
+    private string _closeText = string.Empty;
+    private string _ownShipText = string.Empty;
+    private string? _emptyTitle;
+    private string _emptyDescription = string.Empty;
+    private bool _isNothingClose;
+    private string? _closeLimitsText;
+    private string _inputsText = string.Empty;
+    private bool _hasInputProblem;
 
-    private IDynamicFeatureSource? _ais;
-    private readonly IDynamicFeatureSource? _ownShip;
-    private readonly IHelmStatusProvider? _helmStatus;
-    private IDynamicFeatureSource? _helmTargetSource;
-    private readonly ICapabilityAccessor<IMapViewportController> _viewportAccessor;
-    private readonly DispatcherTimer? _timer;
-    private readonly Dictionary<string, VesselListItem> _itemsById = new(StringComparer.Ordinal);
-
-    private VesselListItem? _ownShipItem;
-    private bool _wasHelmActive;
-    private int _dirty;
-    private bool _suppressSelectionWrite;
-
+    /// <summary>Creates the panel's view model. <see cref="StartUpdating"/> keeps it up to date.</summary>
+    /// <param name="sources">The dynamic sources, own ship's among them.</param>
+    /// <param name="viewport">The map, to centre on a vessel.</param>
+    /// <param name="services">What else the panel uses.</param>
     public VesselListViewModel(
         IEnumerable<IDynamicFeatureSource> sources,
-        ICapabilityAccessor<IMapViewportController> viewportAccessor)
-        : this(sources, viewportAccessor, helmStatus: null, helmTargetSource: null)
-    {
-    }
-
-    /// <param name="sources">All registered dynamic feature sources.</param>
-    /// <param name="viewportAccessor">Accessor for the live map viewport.</param>
-    /// <param name="helmStatus">
-    /// Read-only pirate-mode status used to label the own-ship row and gate
-    /// the release-helm command. <see langword="null"/> in tests / when no
-    /// helm is wired.
-    /// </param>
-    /// <param name="helmTargetSource">
-    /// The <em>raw</em> (undecorated) AIS source — typically
-    /// <see cref="ExcludingAisFeatureSource.Inner"/> — used to resolve the
-    /// impersonated target's display name, since the decorated source hides
-    /// it. <see langword="null"/> when unavailable.
-    /// </param>
-    public VesselListViewModel(
-        IEnumerable<IDynamicFeatureSource> sources,
-        ICapabilityAccessor<IMapViewportController> viewportAccessor,
-        IHelmStatusProvider? helmStatus,
-        IDynamicFeatureSource? helmTargetSource)
+        ICapabilityAccessor<IMapViewportController> viewport,
+        VesselListServices? services = null)
     {
         ArgumentNullException.ThrowIfNull(sources);
-        ArgumentNullException.ThrowIfNull(viewportAccessor);
-
-        _viewportAccessor = viewportAccessor;
-        _helmStatus = helmStatus;
-        _helmTargetSource = helmTargetSource;
-        Vessels = new ObservableCollection<VesselListItem>();
-
-        TakeHelmCommand = new RelayCommand(ExecuteTakeHelm, CanTakeHelm);
-        ReleaseHelmCommand = new RelayCommand(ExecuteReleaseHelm, CanReleaseHelm);
-
-        // Resolve the dynamic sources by renderer key. There is at most
-        // one of each; FirstOrDefault keeps the panel inert (empty, no
-        // crash) when a source is disabled, misconfigured, or absent.
-        var sourceList = sources.ToArray();
-        _ais = sourceList.FirstOrDefault(
-            s => string.Equals(s.Metadata.RendererKey, AisRendererKey, StringComparison.Ordinal));
-        _ownShip = sourceList.FirstOrDefault(
-            s => string.Equals(s.Metadata.RendererKey, OwnShipRendererKey, StringComparison.Ordinal));
-
-        if (_ais is not null)
+        ArgumentNullException.ThrowIfNull(viewport);
+        var all = sources.ToArray();
+        _ais = all.FirstOrDefault(s => s.Metadata.RendererKey == AisRendererKey);
+        _ownShipSource = all.FirstOrDefault(s => s.Metadata.RendererKey == OwnShipSource.FeatureKind);
+        _viewport = viewport;
+        _services = services ?? new VesselListServices();
+        _detailActions = new VesselDetailActions
         {
-            _ais.Changed += OnSourceChanged;
-        }
-        if (_ownShip is not null)
-        {
-            _ownShip.Changed += OnSourceChanged;
-        }
+            Alerts = _services.Alerts,
+            TakeHelm = _services.Helm is null ? null : mmsi => TakeHelmRequested?.Invoke(this, mmsi),
+            ReleaseHelm = _services.Helm is null ? null : () => ReleaseHelmRequested?.Invoke(this, EventArgs.Empty),
+            ShowInVessels = ShowVessel,
+        };
+        Detail = new VesselDetailViewModel(_detailActions, "Vessels");
+        Display = _services.Traffic is { } traffic ? new VesselDisplayViewModel(traffic, _services.EditLimits) : null;
 
-        if (Avalonia.Application.Current is not null)
+        UpdateOrderCommand = new RelayCommand(() => Arrange(isAsked: true));
+        SelectOwnShipCommand = new RelayCommand(() =>
         {
-            _timer = new DispatcherTimer { Interval = RefreshInterval };
-            _timer.Tick += (_, _) =>
-            {
-                if (Interlocked.Exchange(ref _dirty, 0) == 1)
-                {
-                    Refresh();
-                }
-            };
-            _timer.Start();
-        }
+            SelectOwnShip();
+            CentreOnSelected();
+        });
+        ShowOwnShipCommand = new RelayCommand(() => _services.ShowOwnShip?.Invoke(), () => _services.ShowOwnShip is not null);
+        ShowInputsCommand = new RelayCommand(() => _services.ShowInputs?.Invoke(), () => _services.ShowInputs is not null);
+        EditLimitsCommand = new RelayCommand(() => _services.EditLimits?.Invoke(), () => _services.EditLimits is not null);
 
-        // Surface any targets that already exist before the panel was
-        // constructed (the sources are long-lived singletons).
+        // All three last as long as the panel and raise on the UI thread.
+        if (_services.Alerts is { } alerts)
+            alerts.Changed += (_, _) => RefreshIfNeeded();
+        if (_services.Traffic is { } settings)
+            settings.Changed += (_, _) => RefreshIfNeeded();
+        if (_services.Selection is { } selection)
+            selection.Changed += (_, _) => FollowSelection(selection.Mmsi);
+
+        _context = CreateContext();
         Refresh();
     }
 
-    /// <summary>
-    /// Follows the loaded AIS entry's source (data source design note D8), or
-    /// none when it's removed.
-    /// </summary>
-    /// <param name="ais">The AIS source the list shows, with the followed target hidden.</param>
-    /// <param name="helmTargetSource">The raw AIS source, which still has the followed target.</param>
-    public void SetAisSource(IDynamicFeatureSource? ais, IDynamicFeatureSource? helmTargetSource)
-    {
-        if (ReferenceEquals(_ais, ais) && ReferenceEquals(_helmTargetSource, helmTargetSource))
-            return;
-        if (_ais is not null)
-            _ais.Changed -= OnSourceChanged;
-        _ais = ais;
-        _helmTargetSource = helmTargetSource;
-        if (_ais is not null)
-            _ais.Changed += OnSourceChanged;
-        Refresh();
-        UpdateEmptyState();
-    }
-
-    /// <summary>Vessels ordered nearest-first.</summary>
-    public ObservableCollection<VesselListItem> Vessels { get; }
-
-    private VesselListItem? _selectedVessel;
-    /// <summary>
-    /// Currently-selected vessel row. Setting it to a non-null value
-    /// recentres the map on that vessel at the current zoom level.
-    /// </summary>
-    public VesselListItem? SelectedVessel
-    {
-        get => _selectedVessel;
-        set
-        {
-            // While the list is being reconciled (rows moved/inserted to
-            // re-sort), the ListBox can transiently clear its selection and
-            // write null back through this two-way binding. Ignore those
-            // writes so a re-sort never drops the user's selection; the
-            // real value is re-asserted once the reconcile completes.
-            if (_suppressSelectionWrite)
-            {
-                return;
-            }
-
-            if (SetProperty(ref _selectedVessel, value))
-            {
-                OnPropertyChanged(nameof(HasSelection));
-                TakeHelmCommand.NotifyCanExecuteChanged();
-                ReleaseHelmCommand.NotifyCanExecuteChanged();
-                if (value is not null)
-                {
-                    _viewportAccessor.Current?.CenterOn(value.Latitude, value.Longitude);
-                }
-            }
-        }
-    }
-
-    /// <summary>
-    /// Whether a vessel is currently selected. Drives the master/detail
-    /// split: the properties sub-pane shows the selection's details and
-    /// the placeholder otherwise.
-    /// </summary>
-    public bool HasSelection => _selectedVessel is not null;
-
-    /// <summary>
-    /// Takes the helm of the selected AIS target (engages pirate mode).
-    /// Enabled only when a non-own-ship row with a known MMSI is selected.
-    /// The view-model owns no helm services; it raises
-    /// <see cref="TakeHelmRequested"/> so the app can engage the
-    /// pirate-mode coordinator.
-    /// </summary>
-    public RelayCommand TakeHelmCommand { get; }
-
-    /// <summary>
-    /// Releases the helm (disengages pirate mode). Enabled only while a
-    /// target is being followed. Raises <see cref="ReleaseHelmRequested"/>.
-    /// </summary>
-    public RelayCommand ReleaseHelmCommand { get; }
-
-    /// <summary>
-    /// Raised when <see cref="TakeHelmCommand"/> runs, carrying the MMSI of
-    /// the target to impersonate.
-    /// </summary>
+    /// <summary>Raised with the MMSI of the vessel own ship is to follow.</summary>
     public event EventHandler<uint>? TakeHelmRequested;
 
-    /// <summary>
-    /// Raised when <see cref="ReleaseHelmCommand"/> runs.
-    /// </summary>
+    /// <summary>Raised when own ship is to stop following a vessel.</summary>
     public event EventHandler? ReleaseHelmRequested;
 
-    private bool CanTakeHelm()
-        => _helmStatus is not null
-            && _selectedVessel is { IsOwnShip: false, Mmsi: not null };
+    /// <summary>Raised when the list should scroll to <see cref="SelectedRow"/>.</summary>
+    public event EventHandler? ScrollToSelectedRequested;
 
-    private void ExecuteTakeHelm()
+    /// <summary>The rows, in the order shown.</summary>
+    public BulkObservableCollection<VesselListItem> Vessels { get; } = [];
+
+    /// <summary>The detail of the selected vessel or own ship.</summary>
+    public VesselDetailViewModel Detail { get; }
+
+    /// <summary>The Vessel display flyout, or <see langword="null"/> without its settings.</summary>
+    public VesselDisplayViewModel? Display { get; }
+
+    /// <summary>Puts the rows in order now, although the order is held.</summary>
+    public RelayCommand UpdateOrderCommand { get; }
+
+    /// <summary>Selects own ship and centres the map on it.</summary>
+    public RelayCommand SelectOwnShipCommand { get; }
+
+    /// <summary>Turns own ship on.</summary>
+    public RelayCommand ShowOwnShipCommand { get; }
+
+    /// <summary>Opens the AIS inputs in the Library.</summary>
+    public RelayCommand ShowInputsCommand { get; }
+
+    /// <summary>Opens Settings › Vessels.</summary>
+    public RelayCommand EditLimitsCommand { get; }
+
+    /// <summary>Whether the panel is on screen. The view sets it.</summary>
+    public bool IsShown
     {
-        if (_selectedVessel is { IsOwnShip: false, Mmsi: { } mmsi })
+        get => _isShown;
+        set
         {
-            TakeHelmRequested?.Invoke(this, mmsi);
+            if (!SetProperty(ref _isShown, value) || !value)
+                return;
+            // The order it had when it was last seen is out of date.
+            _arrangedAt = DateTimeOffset.MinValue;
+            Refresh();
         }
     }
 
-    private bool CanReleaseHelm() => _helmStatus?.IsActive == true;
-
-    private void ExecuteReleaseHelm()
+    /// <summary>Whether the pointer or the keyboard focus is in the list, so rows don't move. The view sets it.</summary>
+    public bool IsOrderHeld
     {
-        if (CanReleaseHelm())
+        get => _isOrderHeld;
+        set
         {
-            ReleaseHelmRequested?.Invoke(this, EventArgs.Empty);
+            if (SetProperty(ref _isOrderHeld, value) && !value)
+                PendingMoves = 0;
         }
     }
 
-    /// <summary>
-    /// Refreshes the list immediately and, when the own-ship row is
-    /// present, selects it. Called by the app right after the pirate-mode
-    /// coordinator engages from this panel so the own-ship detail pane (and
-    /// the "Release the helm" button) is reachable without the user hunting
-    /// for the row. Runs on the UI thread.
-    /// </summary>
-    internal void HandleHelmEngaged()
+    /// <summary>How many rows would move or leave if the order weren't held.</summary>
+    public int PendingMoves
     {
-        Refresh();
-        if (_ownShipItem is not null)
+        get => _pendingMoves;
+        private set
         {
-            SelectedVessel = _ownShipItem;
+            if (!SetProperty(ref _pendingMoves, value))
+                return;
+            OnPropertyChanged(nameof(HasPendingMoves));
+            OnPropertyChanged(nameof(PendingMovesText));
         }
     }
 
-    /// <summary>
-    /// Refreshes the list immediately after the pirate-mode coordinator
-    /// disengages from this panel so the own-ship row drops its "helming"
-    /// label and the command states update. Runs on the UI thread.
-    /// </summary>
-    internal void HandleHelmDisengaged() => Refresh();
+    /// <summary>Whether the order shown is out of date.</summary>
+    public bool HasPendingMoves => PendingMoves > 0;
 
-    private bool _isEmpty = true;
-    /// <summary>
-    /// Whether the list is currently empty. Drives the centred
-    /// placeholder (vs. the list) in the view.
-    /// </summary>
-    public bool IsEmpty
+    /// <summary>"2 vessels would move".</summary>
+    public string PendingMovesText => PendingMoves == 1
+        ? Strings.Vessels_WouldMoveOne
+        : VesselText.Format(Strings.Vessels_WouldMoveFormat, PendingMoves);
+
+    /// <summary>A part of the name or MMSI to look for.</summary>
+    public string SearchText
     {
-        get => _isEmpty;
-        private set => SetProperty(ref _isEmpty, value);
+        get => _searchText;
+        set
+        {
+            if (SetProperty(ref _searchText, value ?? string.Empty))
+                Arrange(isAsked: true);
+        }
     }
 
-    private string _emptyTitle = string.Empty;
+    /// <summary>Which vessels are listed.</summary>
+    public VesselFilter Filter
+    {
+        get => _filter;
+        set
+        {
+            if (!SetProperty(ref _filter, value))
+                return;
+            OnPropertyChanged(nameof(IsAllChosen));
+            OnPropertyChanged(nameof(IsUnderWayChosen));
+            OnPropertyChanged(nameof(IsCloseChosen));
+            Arrange(isAsked: true);
+        }
+    }
+
+    /// <summary>Whether the All segment is chosen.</summary>
+    public bool IsAllChosen
+    {
+        get => Filter == VesselFilter.All;
+        set => Choose(value, VesselFilter.All);
+    }
+
+    /// <summary>Whether the Under way segment is chosen.</summary>
+    public bool IsUnderWayChosen
+    {
+        get => Filter == VesselFilter.UnderWay;
+        set => Choose(value, VesselFilter.UnderWay);
+    }
+
+    /// <summary>Whether the Close segment is chosen.</summary>
+    public bool IsCloseChosen
+    {
+        get => Filter == VesselFilter.Close;
+        set => Choose(value, VesselFilter.Close);
+    }
+
+    /// <summary>"All 214". The counts ignore the search.</summary>
+    public string AllText
+    {
+        get => _allText;
+        private set => SetProperty(ref _allText, value);
+    }
+
+    /// <summary>"Under way 96".</summary>
+    public string UnderWayText
+    {
+        get => _underWayText;
+        private set => SetProperty(ref _underWayText, value);
+    }
+
+    /// <summary>"Close 3", or "Close –" while own ship is off.</summary>
+    public string CloseText
+    {
+        get => _closeText;
+        private set => SetProperty(ref _closeText, value);
+    }
+
+    /// <summary>The order the user chose.</summary>
+    public VesselSort Sort
+    {
+        get => _sort;
+        set
+        {
+            if (!SetProperty(ref _sort, value))
+                return;
+            RaiseSortChanged();
+            Arrange(isAsked: true);
+        }
+    }
+
+    /// <summary>The order in use: by name while own ship is off, since the others need it.</summary>
+    public VesselSort EffectiveSort => IsOwnShipOn ? Sort : VesselSort.Name;
+
+    /// <summary>The name of <see cref="EffectiveSort"/>.</summary>
+    public string SortText => EffectiveSort switch
+    {
+        VesselSort.Distance => Strings.Vessels_Sort_Distance,
+        VesselSort.ClosestApproach => Strings.Vessels_Sort_ClosestApproach,
+        _ => Strings.Vessels_Sort_Name,
+    };
+
+    /// <summary>Whether vessels are sorted by distance.</summary>
+    public bool IsSortedByDistance
+    {
+        get => EffectiveSort == VesselSort.Distance;
+        set => Choose(value, VesselSort.Distance);
+    }
+
+    /// <summary>Whether vessels are sorted by closest approach.</summary>
+    public bool IsSortedByClosestApproach
+    {
+        get => EffectiveSort == VesselSort.ClosestApproach;
+        set => Choose(value, VesselSort.ClosestApproach);
+    }
+
+    /// <summary>Whether vessels are sorted by name.</summary>
+    public bool IsSortedByName
+    {
+        get => EffectiveSort == VesselSort.Name;
+        set => Choose(value, VesselSort.Name);
+    }
+
+    /// <summary>Whether an AIS layer is loaded.</summary>
+    public bool HasAis => _ais is not null;
+
+    /// <summary>Whether own ship is on, which distances and closest approaches need.</summary>
+    public bool IsOwnShipOn => _ownShip is not null;
+
+    /// <summary>Whether to say that own ship is off.</summary>
+    public bool ShowsOwnShipOff => HasAis && !IsOwnShipOn;
+
+    /// <summary>Own ship's second line: "Simulated · 040° · 11.0 kn".</summary>
+    public string OwnShipText
+    {
+        get => _ownShipText;
+        private set => SetProperty(ref _ownShipText, value);
+    }
+
+    /// <summary>Whether the detail shows own ship.</summary>
+    public bool IsOwnShipSelected
+    {
+        get => _isOwnShipSelected;
+        private set
+        {
+            if (SetProperty(ref _isOwnShipSelected, value))
+                OnPropertyChanged(nameof(HasDetail));
+        }
+    }
+
+    /// <summary>The selected vessel, also when no row shows it.</summary>
+    public VesselListItem? Selected => _selected;
+
     /// <summary>
-    /// Bold primary placeholder text shown while <see cref="IsEmpty"/> is
-    /// <see langword="true"/>. Distinguishes the AIS overlay being switched
-    /// off from it being on but not yet populated.
+    /// The selected row, for the list to bind to. Setting it selects the
+    /// vessel without moving the map, so the arrow keys can look through the list.
     /// </summary>
-    public string EmptyTitle
+    public VesselListItem? SelectedRow
+    {
+        get => _selected is { } selected && Vessels.Contains(selected) ? selected : null;
+        set
+        {
+            // The list clears its selection while its rows are replaced.
+            if (!_isArranging)
+                Select(value);
+        }
+    }
+
+    /// <summary>Whether a vessel or own ship is selected.</summary>
+    public bool HasDetail => _selected is not null || IsOwnShipSelected;
+
+    /// <summary>Why the list is empty, or <see langword="null"/> when it isn't.</summary>
+    public string? EmptyTitle
     {
         get => _emptyTitle;
-        private set => SetProperty(ref _emptyTitle, value);
+        private set
+        {
+            if (SetProperty(ref _emptyTitle, value))
+                OnPropertyChanged(nameof(IsEmpty));
+        }
     }
 
-    private string _emptyDescription = string.Empty;
-    /// <summary>
-    /// Secondary descriptive placeholder text shown beneath
-    /// <see cref="EmptyTitle"/> while <see cref="IsEmpty"/> is
-    /// <see langword="true"/>.
-    /// </summary>
+    /// <summary>More on why the list is empty.</summary>
     public string EmptyDescription
     {
         get => _emptyDescription;
         private set => SetProperty(ref _emptyDescription, value);
     }
 
-    /// <summary>
-    /// Whether an AIS entry is loaded (data source design note D8): without
-    /// one the panel can't populate until the user adds the AIS live feed;
-    /// with one it's merely waiting for data (or for the user to zoom in).
-    /// </summary>
-    private bool IsAisActive => _ais is not null;
+    /// <summary>Whether the list is empty.</summary>
+    public bool IsEmpty => EmptyTitle is not null;
 
-    private void OnSourceChanged(object? sender, DynamicFeaturesChanged e) => MarkDirty();
-
-    private void MarkDirty()
+    /// <summary>Whether the list is empty because close approaches were looked for and there are none.</summary>
+    public bool IsNothingClose
     {
-        if (_timer is null)
-        {
-            // Test / headless path: no dispatcher to coalesce against, so
-            // refresh inline on the caller's thread.
-            Refresh();
+        get => _isNothingClose;
+        private set => SetProperty(ref _isNothingClose, value);
+    }
+
+    /// <summary>What counts as close, under the close approaches; <see langword="null"/> otherwise.</summary>
+    public string? CloseLimitsText
+    {
+        get => _closeLimitsText;
+        private set => SetProperty(ref _closeLimitsText, value);
+    }
+
+    /// <summary>"3 inputs receiving", or which one isn't connecting.</summary>
+    public string InputsText
+    {
+        get => _inputsText;
+        private set => SetProperty(ref _inputsText, value);
+    }
+
+    /// <summary>Whether an input fails or none receives.</summary>
+    public bool HasInputProblem
+    {
+        get => _hasInputProblem;
+        private set => SetProperty(ref _hasInputProblem, value);
+    }
+
+    /// <summary>Whether the panel knows how the inputs are doing.</summary>
+    public bool ShowsInputs => HasAis && _services.Inputs is not null;
+
+    /// <summary>Starts reading the sources on the UI thread.</summary>
+    public void StartUpdating()
+    {
+        if (_timer is not null)
             return;
-        }
-        Interlocked.Exchange(ref _dirty, 1);
+        _timer = new DispatcherTimer { Interval = RefreshInterval };
+        _timer.Tick += (_, _) => RefreshIfNeeded();
+        _timer.Start();
     }
 
     /// <summary>
-    /// Rebuilds the vessel rows from the current AIS snapshot and own-ship
-    /// fix. Always runs on the UI thread (timer tick / construction) in the
-    /// app; synchronously in tests.
+    /// Follows the loaded AIS layer, or none when it's removed. It shows at
+    /// the next update, since this can be called on any thread.
     /// </summary>
-    internal void Refresh()
+    /// <param name="ais">The vessels to list, without the one own ship follows.</param>
+    /// <param name="helmTargetSource">The same with that vessel, for its name.</param>
+    public void SetAisSource(IDynamicFeatureSource? ais, IDynamicFeatureSource? helmTargetSource)
     {
-        var features = _ais?.CurrentFeatures.ToArray() ?? Array.Empty<DynamicFeature>();
-        var ownFeature = ResolveOwnShipFeature();
-        var own = ownFeature is { } f ? f.Coordinates[0] : (GeoPosition?)null;
+        _ais = ais;
+        _helmTargetSource = helmTargetSource;
+        _isSourceNew = true;
+    }
 
-        // When the own-ship overlay is on it is the reference point for
-        // both range/bearing and list ordering. When it is off, fall back
-        // to the current viewport centre so the list is ordered by what the
-        // user is actually looking at (rather than by MMSI, whose order is
-        // meaningless to the navigator). Either may be null — e.g. no
-        // laid-out map yet — in which case ordering falls back to name.
-        var sortOrigin = own ?? _viewportAccessor.Current?.TryGetViewportCenterWgs84();
+    /// <summary>Selects own ship after it starts following a vessel, which leaves the list.</summary>
+    public void HandleHelmEngaged()
+    {
+        Refresh();
+        SelectOwnShip();
+        Arrange(isAsked: true);
+    }
 
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var feature in features)
+    /// <summary>Updates own ship after it stops following a vessel.</summary>
+    public void HandleHelmDisengaged() => Refresh();
+
+    /// <summary>Opens the panel with a vessel selected, clearing a filter or search that hides it.</summary>
+    /// <param name="mmsi">The vessel.</param>
+    public void ShowVessel(uint mmsi)
+    {
+        Refresh();
+        if (Find(mmsi) is { } item)
         {
-            if (feature.GeometryType != GeometryType.Point || feature.Coordinates.Count < 1)
+            Select(item);
+            if (!item.IsExpired && !Matches(item))
             {
-                continue;
+                Filter = VesselFilter.All;
+                SearchText = string.Empty;
             }
 
-            var (lat, lon) = feature.Coordinates[0];
-            if (!IsValidLatLon(lat, lon))
-            {
-                continue;
-            }
-
-            seen.Add(feature.Id);
-
-            if (!_itemsById.TryGetValue(feature.Id, out var item))
-            {
-                item = new VesselListItem { Id = feature.Id };
-                _itemsById[feature.Id] = item;
-            }
-
-            UpdateItem(item, feature, lat, lon, own, sortOrigin);
+            if (!item.IsExpired && !Vessels.Contains(item))
+                Arrange(isAsked: true);
         }
 
-        // The own ship (the vessel the user is helming) is shown as a
-        // pinned top row whenever the overlay is publishing a fix — even
-        // when no AIS targets are present — so it stays selectable and the
-        // helm can be released from the list.
-        UpdateOwnShipRow(ownFeature, seen);
+        _services.ShowPanel?.Invoke();
+        ScrollToSelectedRequested?.Invoke(this, EventArgs.Empty);
+    }
 
-        RemoveVanished(seen);
+    /// <summary>Opens the panel with the close approaches listed.</summary>
+    public void ShowCloseApproaches()
+    {
+        Refresh();
+        SearchText = string.Empty;
+        Filter = VesselFilter.Close;
+        _services.ShowPanel?.Invoke();
+    }
 
-        // Reordering the collection (Move/Insert) can make the ListBox drop
-        // its visual selection mid-reconcile. Suppress selection write-back
-        // during the churn so the VM keeps the selection (held by reference),
-        // then force the control to re-sync afterwards.
-        var retained = _selectedVessel;
-        _suppressSelectionWrite = true;
+    /// <summary>Centres the map on what's selected, at the same scale.</summary>
+    public void CentreOnSelected()
+    {
+        if ((IsOwnShipSelected ? _ownShip : _selected?.Vessel)?.Position is { } position)
+            _viewport.Current?.CenterOn(position.Latitude, position.Longitude);
+    }
+
+    /// <summary>
+    /// The detail of a picked vessel, kept up to date until it's released, or
+    /// <see langword="null"/> when the AIS layer doesn't have the vessel.
+    /// </summary>
+    /// <param name="mmsi">The vessel.</param>
+    public VesselDetailViewModel? CreateCard(uint mmsi)
+    {
+        Refresh();
+        if (Find(mmsi) is not { } item)
+            return null;
+        var card = new VesselDetailViewModel(_detailActions, "PickReport.Vessel", released => _cards.Remove(released));
+        _cards.Add(card, item);
+        UpdateCard(card, item);
+        return card;
+    }
+
+    /// <summary>Reads the sources and updates the rows, the detail and, if it's time, the order.</summary>
+    internal void Refresh()
+    {
+        _isSourceNew = false;
+        _context = CreateContext();
+        UpdateOwnShip();
+        UpdateVessels();
+        UpdateCounts();
+        Arrange(isAsked: false);
+        UpdateInputs();
+        OnPropertyChanged(nameof(HasAis));
+        OnPropertyChanged(nameof(ShowsInputs));
+        OnPropertyChanged(nameof(ShowsOwnShipOff));
+    }
+
+    /// <summary>Refreshes if anything shows the vessels, or an alert's vessel has to be remembered.</summary>
+    internal void RefreshIfNeeded()
+    {
+        if (IsShown || _isSourceNew || _cards.Count > 0 || _services.Alerts?.Alerts.Count > 0)
+            Refresh();
+    }
+
+    private static VesselAlertMark MarkOf(TrafficAlertResponse response) => response switch
+    {
+        TrafficAlertResponse.Acknowledged => VesselAlertMark.Acknowledged,
+        TrafficAlertResponse.Muted => VesselAlertMark.Muted,
+        _ => VesselAlertMark.New,
+    };
+
+    private static bool IsIn(VesselListItem item, VesselFilter filter) => filter switch
+    {
+        VesselFilter.UnderWay => item.Vessel is { IsStationary: false, IsOwnTransponder: false },
+        VesselFilter.Close => item.HasAlert,
+        _ => true,
+    };
+
+    private uint? FollowedMmsi => _services.Helm is { IsActive: true } helm ? helm.FollowedMmsi : null;
+
+    private VesselTrafficSettings Settings => _services.Traffic?.Current ?? new VesselTrafficSettings();
+
+    private VesselListItem? Find(uint mmsi) => _items.GetValueOrDefault(AisDynamicFeatureSource.FeatureIdForMmsi(mmsi));
+
+    private VesselTextContext CreateContext() => new()
+    {
+        Now = _services.Time.GetUtcNow(),
+        Horizon = Settings.ToThresholds().LookaheadHorizon,
+        TimeFormat = _services.TimeFormat?.Current ?? TimeFormat.Local,
+        IsOwnShipSimulated = _services.IsOwnShipSimulated && FollowedMmsi is null,
+        Inputs = _services.Inputs?.Inputs ?? [],
+    };
+
+    private void UpdateOwnShip()
+    {
+        var wasOn = IsOwnShipOn;
+
+        // The source has no feature while own ship is off.
+        _ownShip = _ownShipSource?.CurrentFeatures
+            .Select(f => VesselSnapshot.From(f, own: null))
+            .FirstOrDefault(v => v is not null);
+        OwnShipText = _ownShip is { } own
+            ? VesselText.Join(OwnShipStateText(), VesselText.CourseAndSpeed(own.CourseDegrees, own.SpeedKnots))
+            : string.Empty;
+        if (wasOn == IsOwnShipOn)
+            return;
+        if (!IsOwnShipOn)
+            IsOwnShipSelected = false;
+        OnPropertyChanged(nameof(IsOwnShipOn));
+        RaiseSortChanged();
+    }
+
+    private string? OwnShipStateText()
+    {
+        if (FollowedMmsi is not { } mmsi)
+            return _context.IsOwnShipSimulated ? Strings.Vessels_OwnShip_Simulated : null;
+
+        var id = AisDynamicFeatureSource.FeatureIdForMmsi(mmsi);
+        var name = _helmTargetSource?.CurrentFeatures.FirstOrDefault(f => f.Id == id) is { } feature
+            ? VesselSnapshot.From(feature, own: null)?.Name
+            : null;
+        return VesselText.Format(
+            _services.Helm?.LastFixUtc is null ? Strings.Vessels_OwnShip_WaitingFormat : Strings.Vessels_OwnShip_HelmingFormat,
+            VesselText.Name(name, mmsi));
+    }
+
+    private void UpdateVessels()
+    {
+        if (_ais is not { } ais)
+        {
+            // Without the layer nothing is known about any vessel.
+            foreach (var item in _items.Values)
+                item.Expire();
+            Select(null);
+            return;
+        }
+
+        var alerts = (_services.Alerts?.Alerts ?? []).ToDictionary(a => AisDynamicFeatureSource.FeatureIdForMmsi(a.Mmsi));
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var feature in ais.CurrentFeatures)
+        {
+            if (VesselSnapshot.From(feature, _ownShip?.Position) is not { } vessel)
+                continue;
+            seen.Add(feature.Id);
+            var alert = alerts.GetValueOrDefault(feature.Id);
+            var mark = VesselAlertMark.None;
+            if (alert is not null)
+                mark = MarkOf(alert.Response);
+            else if (_services.Alerts is null && vessel.IsDangerous)
+                mark = VesselAlertMark.New;
+            ItemFor(feature.Id).Update(vessel, alert, mark, _context);
+        }
+
+        // The layer drops a vessel two minutes after losing it, but its alert
+        // stays until something says the vessel is clear.
+        foreach (var (id, alert) in alerts)
+        {
+            if (alert.Mmsi == FollowedMmsi || !seen.Add(id))
+                continue;
+            var vessel = _items.TryGetValue(id, out var known)
+                ? known.Vessel
+                : new VesselSnapshot
+                {
+                    Mmsi = alert.Mmsi,
+                    // The alert repeats the MMSI when the vessel has no name.
+                    Name = alert.Name.All(char.IsAsciiDigit) ? null : alert.Name,
+                    LastHeard = alert.Assessment.EvaluatedAt,
+                };
+            ItemFor(id).Update(vessel.AsLost(), alert, MarkOf(alert.Response), _context);
+        }
+
+        foreach (var (id, item) in _items)
+        {
+            if (!seen.Contains(id))
+                item.Expire();
+        }
+    }
+
+    private VesselListItem ItemFor(string id)
+    {
+        if (!_items.TryGetValue(id, out var item))
+        {
+            item = new VesselListItem(id);
+            _items.Add(id, item);
+        }
+
+        return item;
+    }
+
+    private void UpdateCounts()
+    {
+        AllText = VesselText.Format(Strings.Vessels_Filter_AllFormat, Count(VesselFilter.All));
+        UnderWayText = VesselText.Format(Strings.Vessels_Filter_UnderWayFormat, Count(VesselFilter.UnderWay));
+        CloseText = VesselText.Format(
+            Strings.Vessels_Filter_CloseFormat,
+            IsOwnShipOn ? Count(VesselFilter.Close) : Strings.Vessels_Filter_CountUnknown);
+    }
+
+    private int Count(VesselFilter filter) => _items.Values.Count(v => !v.IsExpired && IsIn(v, filter));
+
+    private bool Matches(VesselListItem item)
+    {
+        if (!IsIn(item, Filter))
+            return false;
+        var search = SearchText.Trim();
+        if (search.Length == 0 || item.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase))
+            return true;
+
+        // An MMSI can be typed with or without the spaces the panel shows.
+        var digits = search.Replace(" ", string.Empty, StringComparison.Ordinal);
+        return item.Vessel.Mmsi is { } mmsi
+            && mmsi.ToString("000000000", CultureInfo.InvariantCulture).Contains(digits, StringComparison.Ordinal);
+    }
+
+    /// <summary>Brings the rows in order, and the detail and the empty state with them.</summary>
+    /// <param name="isAsked">Whether the user asked for it, so it waits for nothing.</param>
+    private void Arrange(bool isAsked)
+    {
+        var desired = VesselOrder.Sort(_items.Values.Where(v => !v.IsExpired && Matches(v)), EffectiveSort);
+        var isNow = isAsked || Vessels.Count == 0 || !HasAis || _arrangedSort != EffectiveSort;
+        if (!isNow && IsOrderHeld)
+        {
+            var shown = Vessels.ToHashSet();
+            Vessels.AddRange(desired.Where(v => !shown.Contains(v)));
+            PendingMoves = VesselOrder.CountMoves(Vessels, desired);
+        }
+        else
+        {
+            PendingMoves = 0;
+            _arrangedSort = EffectiveSort;
+            if ((isNow || _context.Now - _arrangedAt >= ReorderInterval) && !Vessels.SequenceEqual(desired))
+                Replace(desired);
+        }
+
+        ForgetExpired();
+        UpdateEmptyState();
+        UpdateDetails();
+    }
+
+    private void Replace(IReadOnlyList<VesselListItem> vessels)
+    {
+        _arrangedAt = _context.Now;
+        _isArranging = true;
         try
         {
-            Resort();
+            Vessels.ReplaceAll(vessels);
+
+            // The list lost its selection and ignores a value it was given
+            // before, so give it none first.
+            var selected = _selected;
+            _selected = null;
+            OnPropertyChanged(nameof(SelectedRow));
+            _selected = selected;
+            OnPropertyChanged(nameof(SelectedRow));
         }
         finally
         {
-            _suppressSelectionWrite = false;
+            _isArranging = false;
         }
-
-        // Re-assert the retained selection. Avalonia won't re-push a
-        // reference-equal value through the SelectedItem binding, so a plain
-        // notification leaves the ListBox highlight cleared. Briefly clear
-        // and restore the backing field — bypassing the setter so no map
-        // recentre fires — which makes the binding push null and then the
-        // item back, restoring the highlight. This is synchronous, so
-        // HasSelection never visibly flips.
-        if (retained is not null && ReferenceEquals(_selectedVessel, retained))
-        {
-            _selectedVessel = null;
-            OnPropertyChanged(nameof(SelectedVessel));
-            _selectedVessel = retained;
-            OnPropertyChanged(nameof(SelectedVessel));
-        }
-
-        // When pirate mode has just engaged, the followed AIS target is now
-        // hidden (its row removed, dropping any selection on it). Auto-select
-        // the own-ship row so the user keeps a detail pane — and the
-        // "Release the helm" button — without hunting for it.
-        var helmActive = _helmStatus?.IsActive == true;
-        if (helmActive && !_wasHelmActive && _ownShipItem is not null && _selectedVessel is null)
-        {
-            SelectedVessel = _ownShipItem;
-        }
-        _wasHelmActive = helmActive;
-
-        TakeHelmCommand.NotifyCanExecuteChanged();
-        ReleaseHelmCommand.NotifyCanExecuteChanged();
-
-        UpdateEmptyState();
     }
 
-    /// <summary>
-    /// Returns the own-ship feature currently published by the own-ship
-    /// source (a single point with a valid position), or
-    /// <see langword="null"/> when the overlay is off / has no fix yet.
-    /// "Off" is signalled by the source publishing no feature —
-    /// <c>OwnShipSource</c> only empties its snapshot when disabled, never
-    /// mid-update, so this is a stable enabled/visible signal.
-    /// </summary>
-    private DynamicFeature? ResolveOwnShipFeature()
+    // A vessel that's gone is kept only while something shows it.
+    private void ForgetExpired()
     {
-        if (_ownShip is null)
-        {
-            return null;
-        }
-
-        foreach (var feature in _ownShip.CurrentFeatures)
-        {
-            if (feature.GeometryType != GeometryType.Point || feature.Coordinates.Count < 1)
-            {
-                continue;
-            }
-
-            var (lat, lon) = feature.Coordinates[0];
-            if (IsValidLatLon(lat, lon))
-            {
-                return feature;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
-    /// Creates / updates / removes the pinned own-ship row from the
-    /// <paramref name="ownFeature"/> fix. Adds its id to
-    /// <paramref name="seen"/> so the shared <see cref="RemoveVanished"/>
-    /// path drops it (and clears any selection on it) when the overlay
-    /// turns off — no duplicated removal logic. Also resolves the
-    /// "helming / waiting" label from the pirate-mode status.
-    /// </summary>
-    private void UpdateOwnShipRow(DynamicFeature? ownFeature, HashSet<string> seen)
-    {
-        if (ownFeature is null)
-        {
-            _ownShipItem = null;
+        var expired = _items.Values.Where(v => v.IsExpired).ToArray();
+        if (expired.Length == 0)
             return;
-        }
-
-        seen.Add(OwnShipRendererKey);
-
-        if (!_itemsById.TryGetValue(OwnShipRendererKey, out var item))
+        var kept = Vessels.Concat(_cards.Values).ToHashSet();
+        foreach (var item in expired)
         {
-            item = new VesselListItem { Id = OwnShipRendererKey };
-            _itemsById[OwnShipRendererKey] = item;
+            if (item != _selected && !kept.Contains(item))
+                _items.Remove(item.Id);
         }
-
-        _ownShipItem = item;
-
-        var (lat, lon) = ownFeature.Coordinates[0];
-        item.IsOwnShip = true;
-        item.Mmsi = null;
-        item.Latitude = lat;
-        item.Longitude = lon;
-        // The own ship is the reference point, so it carries no range or
-        // bearing and always sorts first (see Resort).
-        item.SortDistanceMetres = null;
-        item.HasRangeBearing = false;
-        item.DistanceMetres = null;
-        item.DistanceText = string.Empty;
-        item.BearingText = string.Empty;
-        item.RangeBearingText = string.Empty;
-
-        item.Name = Strings.Vessels_OwnShip_Name;
-        item.ShipTypeClass = AisShipTypeClass.Unknown;
-        item.ShipTypeText = string.Empty;
-
-        var sogKn = ownFeature.Motion?.SpeedOverGround?.TotalKnots;
-        UpdateMotion(item, ownFeature, sogKn);
-        UpdateOwnShipHelmLabel(item);
-
-        item.StateText = item.HasHelmingText ? item.HelmingText! : Strings.Vessels_OwnShip_Name;
-        item.HeaderSubtitle = item.HasHelmingText ? item.HelmingText! : Strings.Vessels_OwnShip_Name;
-
-        // Identity / voyage / dimensions are not meaningful for the
-        // simulated own ship; clear any stale flags.
-        item.MmsiText = string.Empty;
-        item.HasCallSign = false;
-        item.HasImo = false;
-        item.HasVoyage = false;
-        item.HasDestination = false;
-        item.HasEta = false;
-        item.HasDimensionsSection = false;
-        item.HasDimensions = false;
-        item.HasDraught = false;
     }
 
-    /// <summary>
-    /// Sets the own-ship row's "Helming &lt;target&gt;" / "Waiting for
-    /// &lt;target&gt;" subtitle from the pirate-mode status. Distinguishes
-    /// a fix-adopted follow (helming) from an armed-but-waiting follow.
-    /// </summary>
-    private void UpdateOwnShipHelmLabel(VesselListItem item)
+    private void Select(VesselListItem? item)
     {
-        if (_helmStatus is not { IsActive: true } status || status.FollowedMmsi is not { } mmsi)
-        {
-            item.IsHelming = false;
-            item.HelmingText = null;
-            item.HasHelmingText = false;
+        if (item is not null)
+            IsOwnShipSelected = false;
+        if (item == _selected)
             return;
-        }
-
-        var targetLabel = ResolveFollowedTargetLabel(mmsi);
-        var helming = status.LastFixUtc is not null;
-        item.IsHelming = helming;
-        item.HelmingText = string.Format(
-            CultureInfo.CurrentCulture,
-            helming ? Strings.Vessels_OwnShip_HelmingFormat : Strings.Vessels_OwnShip_WaitingFormat,
-            targetLabel);
-        item.HasHelmingText = true;
+        _selected = item;
+        OnPropertyChanged(nameof(Selected));
+        OnPropertyChanged(nameof(SelectedRow));
+        UpdateDetails();
+        OnPropertyChanged(nameof(HasDetail));
+        _services.Selection?.Select(item?.Vessel.Mmsi);
     }
 
-    /// <summary>
-    /// Resolves the impersonated target's display name from the raw AIS
-    /// feed (the decorated source hides it), falling back to the MMSI.
-    /// </summary>
-    private string ResolveFollowedTargetLabel(uint mmsi)
+    private void SelectOwnShip()
     {
-        var mmsiText = mmsi.ToString(CultureInfo.InvariantCulture);
-        if (_helmTargetSource is null)
-        {
-            return mmsiText;
-        }
-
-        var featureId = AisDynamicFeatureSource.FeatureIdForMmsi(mmsi);
-        foreach (var feature in _helmTargetSource.CurrentFeatures)
-        {
-            if (string.Equals(feature.Id, featureId, StringComparison.Ordinal))
-            {
-                return GetString(feature, "vesselName") ?? mmsiText;
-            }
-        }
-
-        return mmsiText;
-    }
-
-    private void UpdateItem(
-        VesselListItem item,
-        DynamicFeature feature,
-        double lat,
-        double lon,
-        GeoPosition? own,
-        GeoPosition? sortOrigin)
-    {
-        item.Latitude = lat;
-        item.Longitude = lon;
-        item.SortDistanceMetres = sortOrigin is { } origin
-            ? VesselGeoMath.DistanceMetres(origin.Latitude, origin.Longitude, lat, lon)
-            : null;
-        item.Name = ResolveName(feature);
-        item.ShipTypeClass = GetAttribute<AisShipTypeClass>(feature, "shipTypeClass")
-            ?? AisShipTypeClass.Unknown;
-        item.ShipTypeText = ResolveShipType(item.ShipTypeClass);
-
-        var navStatus = GetAttribute<AisNavigationStatus>(feature, "navigationStatus");
-        var sogKn = feature.Motion?.SpeedOverGround?.TotalKnots;
-        item.StateText = ResolveState(navStatus, sogKn);
-        item.HeaderSubtitle = string.Format(
-            CultureInfo.CurrentCulture,
-            Strings.Vessels_HeaderSubtitleFormat,
-            item.ShipTypeText,
-            item.StateText);
-
-        UpdateIdentity(item, feature);
-        UpdateMotion(item, feature, sogKn);
-        UpdateVoyage(item, feature);
-        UpdateDimensions(item, feature);
-        UpdateRangeBearing(item, lat, lon, own);
-        UpdateEncounterAndProvenance(item, feature);
-    }
-
-    private static void UpdateEncounterAndProvenance(VesselListItem item, DynamicFeature feature)
-    {
-        item.IsDangerous = feature.Attributes.TryGetValue("isDangerous", out var dngObj) && dngObj is true;
-
-        if (feature.Attributes.TryGetValue("cpaMetres", out var cpaObj) && cpaObj is double cpaMetres
-            && feature.Attributes.TryGetValue("tcpaSeconds", out var tcpaObj) && tcpaObj is double tcpaSeconds
-            && tcpaSeconds > 0.0)
-        {
-            var cpaNm = cpaMetres / VesselGeoMath.MetresPerNauticalMile;
-            var tcpaMin = tcpaSeconds / 60.0;
-            item.CpaText = string.Format(
-                CultureInfo.CurrentCulture,
-                "CPA {0:0.00} NM · TCPA {1:0.0}m",
-                cpaNm,
-                tcpaMin);
-            item.HasCpaText = true;
-        }
-        else
-        {
-            item.CpaText = null;
-            item.HasCpaText = false;
-        }
-
-        if (feature.Attributes.TryGetValue("sources", out var srcObj) && srcObj is IReadOnlyList<string> sources && sources.Count > 0)
-        {
-            item.SourcesText = string.Join(", ", sources);
-            item.HasSourcesText = true;
-        }
-        else
-        {
-            item.SourcesText = null;
-            item.HasSourcesText = false;
-        }
-    }
-
-    private static void UpdateIdentity(VesselListItem item, DynamicFeature feature)
-    {
-        if (feature.Attributes.TryGetValue("mmsi", out var mmsiObj) && mmsiObj is uint mmsi)
-        {
-            item.Mmsi = mmsi;
-            item.MmsiText = mmsi.ToString(CultureInfo.InvariantCulture);
-        }
-        else
-        {
-            item.Mmsi = null;
-            item.MmsiText = string.Empty;
-        }
-
-        var callSign = GetString(feature, "callSign");
-        item.CallSign = callSign;
-        item.HasCallSign = callSign is not null;
-
-        var imo = GetAttribute<uint>(feature, "imoNumber");
-        item.HasImo = imo is { } imoValue && imoValue != 0;
-        item.ImoText = item.HasImo ? imo!.Value.ToString(CultureInfo.InvariantCulture) : null;
-    }
-
-    private static void UpdateMotion(VesselListItem item, DynamicFeature feature, double? sogKn)
-    {
-        var heading = feature.Motion?.Heading?.TotalDegrees;
-        item.HasHeading = heading is { } h && !double.IsNaN(h);
-        item.HeadingText = item.HasHeading
-            ? string.Format(CultureInfo.CurrentCulture, Strings.Vessels_BearingFormat, NormaliseDegrees(heading!.Value))
-            : null;
-
-        var course = feature.Motion?.CourseOverGround?.TotalDegrees;
-        item.HasCourse = course is { } c && !double.IsNaN(c);
-        item.CourseText = item.HasCourse
-            ? string.Format(CultureInfo.CurrentCulture, Strings.Vessels_BearingFormat, NormaliseDegrees(course!.Value))
-            : null;
-
-        item.HasSpeed = sogKn is { } s && !double.IsNaN(s);
-        item.SpeedText = item.HasSpeed
-            ? string.Format(CultureInfo.CurrentCulture, Strings.Vessels_SpeedFormat, sogKn!.Value)
-            : null;
-
-        var rot = GetAttribute<double>(feature, "rateOfTurnDegPerMin");
-        item.HasRateOfTurn = rot is { } r && !double.IsNaN(r);
-        item.RateOfTurnText = item.HasRateOfTurn
-            ? string.Format(CultureInfo.CurrentCulture, Strings.Vessels_RateOfTurnFormat, rot!.Value)
-            : null;
-
-        item.HasMotion = item.HasHeading || item.HasCourse || item.HasSpeed || item.HasRateOfTurn;
-    }
-
-    private static void UpdateVoyage(VesselListItem item, DynamicFeature feature)
-    {
-        var destination = GetString(feature, "destination");
-        item.DestinationText = destination;
-        item.HasDestination = destination is not null;
-
-        var eta = GetAttribute<DateTimeOffset>(feature, "eta");
-        item.HasEta = eta is not null;
-        item.EtaText = eta is { } etaValue
-            ? string.Format(CultureInfo.CurrentCulture, Strings.Vessels_EtaFormat, etaValue.UtcDateTime)
-            : null;
-
-        item.HasVoyage = item.HasDestination || item.HasEta;
-    }
-
-    private static void UpdateDimensions(VesselListItem item, DynamicFeature feature)
-    {
-        var geometry = feature.VesselGeometry;
-        if (geometry is not null && geometry.LengthMetres > 0.0 && geometry.BeamMetres > 0.0)
-        {
-            item.HasDimensions = true;
-            item.DimensionsText = string.Format(
-                CultureInfo.CurrentCulture,
-                Strings.Vessels_DimensionsFormat,
-                geometry.LengthMetres,
-                geometry.BeamMetres);
-        }
-        else
-        {
-            item.HasDimensions = false;
-            item.DimensionsText = null;
-        }
-
-        var draught = GetAttribute<double>(feature, "draughtMetres");
-        item.HasDraught = draught is { } d && !double.IsNaN(d) && d > 0.0;
-        item.DraughtText = item.HasDraught
-            ? string.Format(CultureInfo.CurrentCulture, Strings.Vessels_DraughtFormat, draught!.Value)
-            : null;
-
-        item.HasDimensionsSection = item.HasDimensions || item.HasDraught;
-    }
-
-    private static void UpdateRangeBearing(
-        VesselListItem item,
-        double lat,
-        double lon,
-        GeoPosition? own)
-    {
-        if (own is { } ownPos)
-        {
-            var distance = VesselGeoMath.DistanceMetres(ownPos.Latitude, ownPos.Longitude, lat, lon);
-            var bearing = VesselGeoMath.InitialBearingDegrees(ownPos.Latitude, ownPos.Longitude, lat, lon);
-            item.DistanceMetres = distance;
-            item.DistanceText = string.Format(
-                CultureInfo.CurrentCulture,
-                Strings.Vessels_DistanceFormat,
-                distance / VesselGeoMath.MetresPerNauticalMile);
-            item.BearingText = string.Format(
-                CultureInfo.CurrentCulture, Strings.Vessels_BearingFormat, NormaliseDegrees(bearing));
-            item.RangeBearingText = string.Format(
-                CultureInfo.CurrentCulture,
-                Strings.Vessels_DistanceBearingFormat,
-                item.DistanceText,
-                item.BearingText);
-            item.HasRangeBearing = true;
-        }
-        else
-        {
-            // Own-ship overlay is off — range/bearing have no reference
-            // point, so hide them rather than showing placeholder dashes.
-            item.DistanceMetres = null;
-            item.DistanceText = string.Empty;
-            item.BearingText = string.Empty;
-            item.RangeBearingText = string.Empty;
-            item.HasRangeBearing = false;
-        }
-    }
-
-    /// <summary>
-    /// Rounds a compass value to whole degrees and folds 360 back to 0 so
-    /// the UI never shows "360°".
-    /// </summary>
-    private static long NormaliseDegrees(double degrees) => ((long)Math.Round(degrees)) % 360;
-
-    private void RemoveVanished(HashSet<string> seen)
-    {
-        if (_itemsById.Count == seen.Count)
-        {
+        if (!IsOwnShipOn)
             return;
-        }
-
-        var stale = _itemsById.Keys.Where(id => !seen.Contains(id)).ToArray();
-        foreach (var id in stale)
-        {
-            var removed = _itemsById[id];
-            _itemsById.Remove(id);
-            if (ReferenceEquals(removed, _ownShipItem))
-            {
-                _ownShipItem = null;
-            }
-            if (ReferenceEquals(removed, _selectedVessel))
-            {
-                // Clear via the field (not the setter) so dropping a stale
-                // selection never triggers a map recentre.
-                _selectedVessel = null;
-                OnPropertyChanged(nameof(SelectedVessel));
-                OnPropertyChanged(nameof(HasSelection));
-            }
-        }
+        IsOwnShipSelected = true;
+        Select(null);
+        UpdateDetails();
     }
 
-    /// <summary>
-    /// Reconciles <see cref="Vessels"/> with the desired ordering of
-    /// <see cref="_itemsById"/> — the own-ship row pinned first, then AIS
-    /// targets nearest-first (by <see cref="VesselListItem.SortDistanceMetres"/>,
-    /// i.e. distance from the own ship or, when it is off, the viewport
-    /// centre) — moving existing rows rather than replacing them so item
-    /// identity (and thus selection) is preserved.
-    /// </summary>
-    private void Resort()
+    private void FollowSelection(uint? mmsi)
     {
-        var ordered = _itemsById.Values
-            .OrderByDescending(v => v.IsOwnShip)
-            .ThenBy(v => v.SortDistanceMetres ?? double.PositiveInfinity)
-            .ThenBy(v => v.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(v => v.Id, StringComparer.Ordinal)
-            .ToList();
+        if (mmsi != _selected?.Vessel.Mmsi)
+            Select(mmsi is { } m ? Find(m) : null);
+    }
 
-        for (var i = 0; i < ordered.Count; i++)
-        {
-            var target = ordered[i];
-            if (i >= Vessels.Count)
-            {
-                Vessels.Add(target);
-                continue;
-            }
+    private void UpdateDetails()
+    {
+        if (_selected is { } selected)
+            Detail.Show(selected, _context, NoticeOf(selected));
+        else if (IsOwnShipSelected && _ownShip is { } own)
+            Detail.ShowOwnShip(own, OwnShipStateText() ?? string.Empty, FollowedMmsi is not null);
 
-            if (!ReferenceEquals(Vessels[i], target))
-            {
-                var currentIndex = Vessels.IndexOf(target);
-                if (currentIndex >= 0)
-                {
-                    Vessels.Move(currentIndex, i);
-                }
-                else
-                {
-                    Vessels.Insert(i, target);
-                }
-            }
-        }
+        foreach (var (card, item) in _cards)
+            UpdateCard(card, item);
+    }
 
-        while (Vessels.Count > ordered.Count)
-        {
-            Vessels.RemoveAt(Vessels.Count - 1);
-        }
+    private void UpdateCard(VesselDetailViewModel card, VesselListItem item)
+    {
+        // Own ship takes the place of the vessel it follows.
+        if (_ownShip is { } own && FollowedMmsi is { } followed && followed == item.Vessel.Mmsi)
+            card.ShowOwnShip(own, OwnShipStateText() ?? string.Empty, isFollowing: true);
+        else
+            card.Show(item, _context, item.IsExpired ? Strings.Vessels_NoLongerTracked : null);
+    }
+
+    private string? NoticeOf(VesselListItem item)
+    {
+        if (item.IsExpired)
+            return Strings.Vessels_NoLongerTracked;
+        if (!IsIn(item, Filter))
+            return Strings.Vessels_NotInFilter;
+        return Matches(item) ? null : Strings.Vessels_NotInSearch;
     }
 
     private void UpdateEmptyState()
     {
-        var empty = Vessels.Count == 0;
-        IsEmpty = empty;
-        if (empty)
+        var (distance, minutes) = Settings.Limits(Settings.Preset);
+        var isNothingClose = false;
+        string? limits = null;
+        if (Vessels.Count > 0)
         {
-            EmptyTitle = IsAisActive
-                ? Strings.Vessels_Empty_NoDataTitle
-                : Strings.Vessels_Empty_DisabledTitle;
-            EmptyDescription = IsAisActive
-                ? Strings.Vessels_Empty_NoDataDescription
-                : Strings.Vessels_Empty_DisabledDescription;
-        }
-    }
-
-    private static string ResolveName(DynamicFeature feature)
-    {
-        var name = GetString(feature, "vesselName");
-        if (name is not null)
-        {
-            return name;
-        }
-
-        if (feature.Attributes.TryGetValue("mmsi", out var mmsiObj) && mmsiObj is uint mmsi)
-        {
-            return mmsi.ToString(CultureInfo.InvariantCulture);
-        }
-
-        return Strings.Vessels_Unnamed;
-    }
-
-    private static string ResolveState(AisNavigationStatus? navStatus, double? sogKn)
-    {
-        if (navStatus is { } status)
-        {
-            switch (status)
+            EmptyTitle = null;
+            if (Filter == VesselFilter.Close)
             {
-                case AisNavigationStatus.UnderWayUsingEngine:
-                    return Strings.Vessels_State_UnderWayUsingEngine;
-                case AisNavigationStatus.AtAnchor:
-                    return Strings.Vessels_State_AtAnchor;
-                case AisNavigationStatus.NotUnderCommand:
-                    return Strings.Vessels_State_NotUnderCommand;
-                case AisNavigationStatus.RestrictedManoeuvrability:
-                    return Strings.Vessels_State_RestrictedManoeuvrability;
-                case AisNavigationStatus.ConstrainedByDraught:
-                    return Strings.Vessels_State_ConstrainedByDraught;
-                case AisNavigationStatus.Moored:
-                    return Strings.Vessels_State_Moored;
-                case AisNavigationStatus.Aground:
-                    return Strings.Vessels_State_Aground;
-                case AisNavigationStatus.EngagedInFishing:
-                    return Strings.Vessels_State_EngagedInFishing;
-                case AisNavigationStatus.UnderWaySailing:
-                    return Strings.Vessels_State_UnderWaySailing;
-                case AisNavigationStatus.AisSart:
-                    return Strings.Vessels_State_AisSart;
+                limits = VesselText.Format(
+                    Settings.IncludeStationary ? Strings.Vessels_CloseLimitsAllFormat : Strings.Vessels_CloseLimitsFormat,
+                    VesselText.Preset(Settings.Preset),
+                    distance,
+                    minutes);
             }
         }
-
-        // No (meaningful) navigation status: derive from speed.
-        if (sogKn is { } sog)
+        else if (!HasAis)
         {
-            return sog > TravellingSpeedThresholdKn
-                ? Strings.Vessels_State_Moving
-                : Strings.Vessels_State_Stopped;
+            SetEmpty(Strings.Vessels_Empty_DisabledTitle, Strings.Vessels_Empty_DisabledDescription);
+        }
+        else if (Filter == VesselFilter.Close && WatchProblem() is { } problem)
+        {
+            SetEmpty(Strings.Vessels_Empty_NotWatchedTitle, problem);
+        }
+        else if (Count(VesselFilter.All) == 0)
+        {
+            SetEmpty(Strings.Vessels_Empty_NoDataTitle, Strings.Vessels_Empty_NoDataDescription);
+        }
+        else if (Count(Filter) > 0)
+        {
+            SetEmpty(Strings.Vessels_Empty_NoMatchTitle, Strings.Vessels_Empty_NoMatchDescription);
+        }
+        else if (Filter == VesselFilter.Close)
+        {
+            isNothingClose = true;
+            var isCheckingAll = Settings.IncludeStationary;
+            var count = Count(isCheckingAll ? VesselFilter.All : VesselFilter.UnderWay);
+            var format = isCheckingAll ? Strings.Vessels_Empty_NothingCloseAllFormat : Strings.Vessels_Empty_NothingCloseFormat;
+            SetEmpty(
+                Strings.Vessels_Empty_NothingCloseTitle,
+                VesselText.Format(count < 2 ? Strings.Vessels_Empty_NothingCloseFewFormat : format, count, distance, minutes));
+        }
+        else
+        {
+            SetEmpty(Strings.Vessels_Empty_NoneUnderWayTitle, Strings.Vessels_Empty_NoneUnderWayDescription);
         }
 
-        return Strings.Vessels_State_Unknown;
+        IsNothingClose = isNothingClose;
+        CloseLimitsText = limits;
     }
 
-    private static string ResolveShipType(AisShipTypeClass shipTypeClass) => shipTypeClass switch
+    private void SetEmpty(string title, string description)
     {
-        AisShipTypeClass.Cargo => Strings.Vessels_ShipType_Cargo,
-        AisShipTypeClass.Tanker => Strings.Vessels_ShipType_Tanker,
-        AisShipTypeClass.Passenger => Strings.Vessels_ShipType_Passenger,
-        AisShipTypeClass.HighSpeedCraft => Strings.Vessels_ShipType_HighSpeedCraft,
-        AisShipTypeClass.Pleasure => Strings.Vessels_ShipType_Pleasure,
-        AisShipTypeClass.Fishing => Strings.Vessels_ShipType_Fishing,
-        AisShipTypeClass.Tug => Strings.Vessels_ShipType_Tug,
-        AisShipTypeClass.SearchAndRescue => Strings.Vessels_ShipType_SearchAndRescue,
-        AisShipTypeClass.LawEnforcement => Strings.Vessels_ShipType_LawEnforcement,
-        AisShipTypeClass.Military => Strings.Vessels_ShipType_Military,
-        AisShipTypeClass.Sailing => Strings.Vessels_ShipType_Sailing,
-        AisShipTypeClass.PilotVessel => Strings.Vessels_ShipType_PilotVessel,
-        AisShipTypeClass.Other => Strings.Vessels_ShipType_Other,
-        _ => Strings.Vessels_ShipType_Unknown,
-    };
-
-    private static bool IsValidLatLon(double lat, double lon)
-        => !double.IsNaN(lat) && !double.IsNaN(lon)
-            && !double.IsInfinity(lat) && !double.IsInfinity(lon)
-            && lat >= -90.0 && lat <= 90.0
-            && lon >= -180.0 && lon <= 180.0;
-
-    private static string? GetString(DynamicFeature feature, string key)
-    {
-        if (feature.Attributes.TryGetValue(key, out var value)
-            && value is string s
-            && !string.IsNullOrWhiteSpace(s))
-        {
-            return s.Trim();
-        }
-        return null;
+        EmptyDescription = description;
+        EmptyTitle = title;
     }
 
-    private static T? GetAttribute<T>(DynamicFeature feature, string key) where T : struct
+    /// <summary>Why no close approach would be found, or <see langword="null"/> when they're watched for.</summary>
+    private string? WatchProblem()
     {
-        if (feature.Attributes.TryGetValue(key, out var value) && value is T typed)
+        if (!IsOwnShipOn)
+            return Strings.Vessels_NotWatched_OwnShipOff;
+        if (!Settings.AlertsEnabled)
+            return Strings.Vessels_NotWatched_AlertsOff;
+        return _services.Alerts?.WatchState switch
         {
-            return typed;
-        }
-        return null;
+            TrafficWatchState.AlertsOff => Strings.Vessels_NotWatched_AlertsOff,
+            TrafficWatchState.OwnShipOff => Strings.Vessels_NotWatched_OwnShipOff,
+            TrafficWatchState.NoInputReceiving => Strings.Vessels_NotWatched_NoInput,
+            TrafficWatchState.OwnShipOutsideArea => Strings.Vessels_NotWatched_OutsideArea,
+            _ => null,
+        };
+    }
+
+    private void UpdateInputs()
+    {
+        if (_services.Inputs is not { } monitor)
+            return;
+        var total = monitor.Inputs.Count;
+        var receiving = monitor.ReceivingCount;
+        var failing = monitor.Failing;
+        InputsText = (failing, total, receiving) switch
+        {
+            ({ } input, _, _) => VesselText.Format(Strings.Vessels_Inputs_FailingFormat, input.DisplayName, receiving, total),
+            (_, 0, _) => Strings.Vessels_Inputs_NoneOn,
+            (_, _, 0) => Strings.Vessels_Inputs_NoneReceiving,
+            (_, _, 1) => Strings.Vessels_Inputs_OneReceiving,
+            _ => VesselText.Format(Strings.Vessels_Inputs_ReceivingFormat, receiving),
+        };
+        HasInputProblem = failing is not null || receiving == 0;
+    }
+
+    private void RaiseSortChanged()
+    {
+        OnPropertyChanged(nameof(EffectiveSort));
+        OnPropertyChanged(nameof(SortText));
+        OnPropertyChanged(nameof(IsSortedByDistance));
+        OnPropertyChanged(nameof(IsSortedByClosestApproach));
+        OnPropertyChanged(nameof(IsSortedByName));
+    }
+
+    private void Choose(bool isChosen, VesselFilter filter)
+    {
+        if (isChosen)
+            Filter = filter;
+    }
+
+    private void Choose(bool isChosen, VesselSort sort)
+    {
+        // While own ship is off the list is sorted by name anyway, and the
+        // user's choice comes back with it.
+        if (isChosen && IsOwnShipOn)
+            Sort = sort;
     }
 }
