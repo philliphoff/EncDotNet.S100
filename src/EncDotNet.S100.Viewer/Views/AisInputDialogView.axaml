@@ -1,0 +1,130 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
+             x:Class="EncDotNet.S100.Viewer.Views.AisInputDialogView"
+             x:DataType="vm:AisInputDialogViewModel"
+             Width="440">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.fieldLabel">
+            <Setter Property="FontSize" Value="{StaticResource SecondaryFontSize}" />
+            <Setter Property="Opacity" Value="0.75" />
+        </Style>
+        <Style Selector="TextBlock.fieldHint">
+            <Setter Property="FontSize" Value="{StaticResource SecondaryFontSize}" />
+            <Setter Property="Opacity" Value="0.65" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBox.error">
+            <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
+        </Style>
+        <Style Selector="Grid.error TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
+            <Setter Property="FontSize" Value="{StaticResource SecondaryFontSize}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="Grid.error ic|FluentIcon">
+            <Setter Property="Foreground" Value="{DynamicResource ErrorColor}" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="20,12,20,16">
+        <TextBlock Grid.Row="0" Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" Margin="0,0,24,12"
+                   TextTrimming="CharacterEllipsis"
+                   AutomationProperties.AutomationId="AisInputDialog.Title" />
+
+        <ScrollViewer Grid.Row="1" MaxHeight="440" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="12">
+                <StackPanel Spacing="4" IsVisible="{Binding HasName}">
+                    <TextBlock Classes="fieldLabel" Text="{x:Static loc:Strings.AisInputDialog_Name}" />
+                    <TextBox Text="{Binding Name}"
+                             AutomationProperties.AutomationId="AisInputDialog.Name"
+                             AutomationProperties.Name="{x:Static loc:Strings.AisInputDialog_Name}" />
+                </StackPanel>
+
+                <StackPanel Spacing="4" IsVisible="{Binding HasAddress}">
+                    <TextBlock Classes="fieldLabel" Text="{x:Static loc:Strings.AisInputDialog_Address}" />
+                    <TextBox Text="{Binding Address}" PlaceholderText="{Binding AddressPlaceholder}"
+                             FontFamily="{StaticResource MonoFontFamily}"
+                             Classes.error="{Binding HasAddressError}"
+                             AutomationProperties.AutomationId="AisInputDialog.Address"
+                             AutomationProperties.Name="{x:Static loc:Strings.AisInputDialog_Address}"
+                             AutomationProperties.HelpText="{Binding AddressError}" />
+                    <Grid Classes="error" ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasAddressError}">
+                        <ic:FluentIcon Icon="ErrorCircle" FontSize="14" />
+                        <TextBlock Grid.Column="1" Text="{Binding AddressError}"
+                                   AutomationProperties.AutomationId="AisInputDialog.AddressError"
+                                   AutomationProperties.LiveSetting="Polite" />
+                    </Grid>
+                    <TextBlock Classes="fieldHint" Text="{Binding AddressHint}" IsVisible="{Binding HasAddressHint}" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasTestResult}">
+                        <ic:FluentIcon Icon="Checkmark" FontSize="14" Foreground="{DynamicResource SuccessColor}" VerticalAlignment="Top" />
+                        <TextBlock Grid.Column="1" Text="{Binding TestResult}" TextWrapping="Wrap"
+                                   FontSize="{StaticResource SecondaryFontSize}" Foreground="{DynamicResource SuccessColor}"
+                                   AutomationProperties.AutomationId="AisInputDialog.TestResult"
+                                   AutomationProperties.LiveSetting="Polite" />
+                    </Grid>
+                    <TextBlock Classes="fieldHint" Text="{x:Static loc:Strings.AisInputDialog_Testing}" IsVisible="{Binding IsTesting}"
+                               AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+
+                <TextBlock Classes="fieldHint" Text="{x:Static loc:Strings.AisInputDialog_KeysStayBehind}" IsVisible="{Binding KeysStayBehind}"
+                           AutomationProperties.AutomationId="AisInputDialog.KeysStayBehind" />
+                <TextBlock Classes="fieldHint" Text="{x:Static loc:Strings.AisInputDialog_OptionsLater}" IsVisible="{Binding OptionsComeLater}" />
+
+                <StackPanel Spacing="8" IsVisible="{Binding HasOptions}">
+                    <TextBlock Text="{Binding OptionsHeader}" IsVisible="{Binding HasOptionsHeader}"
+                               FontSize="11.5" FontWeight="SemiBold" Opacity="0.55" TextTrimming="CharacterEllipsis" />
+                    <ItemsControl ItemsSource="{Binding Options}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:LiveFeedOptionViewModel">
+                                <views:SourceOptionEditor />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Spacing="2">
+                    <CheckBox Content="{x:Static loc:Strings.AisInputDialog_Use}" IsChecked="{Binding UseInput}"
+                              AutomationProperties.AutomationId="AisInputDialog.Use"
+                              AutomationProperties.Name="{x:Static loc:Strings.AisInputDialog_Use}" />
+                    <TextBlock Classes="fieldHint" Text="{Binding UseHint}" IsVisible="{Binding HasUseHint}" Margin="26,0,0,0" />
+                </StackPanel>
+
+                <Grid Classes="error" ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding HasError}">
+                    <ic:FluentIcon Icon="ErrorCircle" FontSize="14" />
+                    <TextBlock Grid.Column="1" Text="{Binding Error}"
+                               AutomationProperties.AutomationId="AisInputDialog.Error"
+                               AutomationProperties.LiveSetting="Polite" />
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel Grid.Row="2" LastChildFill="False" Margin="0,16,0,0">
+            <Panel DockPanel.Dock="Left" IsVisible="{Binding IsRemote}">
+                <Button Classes="Outline" Content="{Binding TestText}" Command="{Binding TestCommand}" IsVisible="{Binding !IsTesting}"
+                        ToolTip.Tip="{x:Static loc:Strings.AisInputDialog_TestTooltip}"
+                        AutomationProperties.AutomationId="AisInputDialog.Test"
+                        AutomationProperties.Name="{Binding TestText}" />
+                <Button Classes="Outline" Content="{x:Static loc:Strings.AisInputDialog_TestStop}" Command="{Binding StopTestCommand}" IsVisible="{Binding IsTesting}"
+                        ToolTip.Tip="{x:Static loc:Strings.AisInputDialog_TestStop}"
+                        AutomationProperties.AutomationId="AisInputDialog.StopTest"
+                        AutomationProperties.Name="{x:Static loc:Strings.AisInputDialog_TestStop}" />
+            </Panel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                <Button Classes="Outline" Content="{x:Static loc:Strings.Button_Cancel}" Command="{Binding CancelCommand}" IsCancel="True"
+                        ToolTip.Tip="{x:Static loc:Strings.Button_Cancel}"
+                        AutomationProperties.AutomationId="AisInputDialog.Cancel"
+                        AutomationProperties.Name="{x:Static loc:Strings.Button_Cancel}" />
+                <Button Classes="Primary" Content="{Binding SaveText}" Command="{Binding SaveCommand}" IsDefault="True"
+                        ToolTip.Tip="{Binding SaveText}"
+                        AutomationProperties.AutomationId="AisInputDialog.Save"
+                        AutomationProperties.Name="{Binding SaveText}" />
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</UserControl>

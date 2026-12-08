@@ -22,6 +22,7 @@ internal sealed class LibraryTreeViewModel : ViewModelBase, IDisposable
     private readonly TimeProvider _time;
     private readonly object _gate = new();
     private LibraryNodeViewModel? _selectedNode;
+    private (string RegistrationId, (string Text, LibraryNodeStatusKind Kind) Status)? _liveStatus;
     private bool _hasSynced;
     private bool _refreshPosted;
     private readonly Services.Secom.SecomIdentityDirectory? _identities;
@@ -137,6 +138,44 @@ internal sealed class LibraryTreeViewModel : ViewModelBase, IDisposable
             return;
         }
     }
+
+    /// <summary>Selects a live feed's source node, opening its collection; does nothing when it isn't in the Library.</summary>
+    /// <param name="registrationId">The feed's registration id.</param>
+    public void SelectLiveFeed(string registrationId)
+    {
+        // A feed just subscribed to may not have a node yet.
+        Sync();
+        foreach (var collection in Nodes)
+        {
+            if (collection.Children.FirstOrDefault(c => IsLiveFeed(c.Source, registrationId)) is { } feed)
+            {
+                collection.IsExpanded = true;
+                SelectedNode = feed;
+                return;
+            }
+        }
+    }
+
+    /// <summary>Says how a live feed is doing on its node.</summary>
+    /// <param name="registrationId">The feed's registration id.</param>
+    /// <param name="status">The line and its kind.</param>
+    public void SetLiveStatus(string registrationId, (string Text, LibraryNodeStatusKind Kind) status)
+    {
+        _liveStatus = (registrationId, status);
+        ApplyLiveStatus();
+    }
+
+    private void ApplyLiveStatus()
+    {
+        if (_liveStatus is not { } live)
+            return;
+        foreach (var node in Nodes.SelectMany(n => n.Children).Where(c => IsLiveFeed(c.Source, live.RegistrationId)))
+            node.LiveStatus = live.Status;
+    }
+
+    private static bool IsLiveFeed(LibrarySource? source, string registrationId) =>
+        source?.Definition is LiveFeedSource feed
+        && string.Equals(feed.RegistrationId, registrationId, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The selected collection or source.</summary>
     public LibraryNodeViewModel? SelectedNode
@@ -330,6 +369,7 @@ internal sealed class LibraryTreeViewModel : ViewModelBase, IDisposable
 
         SelectedNode ??= Nodes.FirstOrDefault();
         _status.ApplyCounts(Nodes);
+        ApplyLiveStatus();
         UpdateSecomIdentities();
         OnPropertyChanged(nameof(IsEmpty));
         ((RelayCommand)RemoveCommand).NotifyCanExecuteChanged();

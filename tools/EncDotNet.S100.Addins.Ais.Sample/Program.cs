@@ -4,14 +4,17 @@ using EncDotNet.S100.Addins.Protocol.V1;
 using Grpc.Core;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 
-var socketPath = ResolveSocketPath(args);
-if (string.IsNullOrWhiteSpace(socketPath))
+// SoundCharts starts an add-in with a socket. With --port, it's a remote endpoint
+// on this computer instead, to add by its address (http://localhost:<port>).
+var port = int.TryParse(ArgumentAfter(args, "--port"), out var number) ? number : (int?)null;
+var socketPath = ArgumentAfter(args, "--uds") ?? Environment.GetEnvironmentVariable(AddinCapabilities.UnixSocketEnvironmentVariable);
+if (port is null && string.IsNullOrWhiteSpace(socketPath))
 {
-    Console.Error.WriteLine("Missing --uds <socketPath> argument or S100_ADDIN_UDS_PATH environment variable.");
+    Console.Error.WriteLine("Missing --uds <socketPath> or --port <number> argument, or S100_ADDIN_UDS_PATH environment variable.");
     return 1;
 }
 
-if (File.Exists(socketPath))
+if (port is null && File.Exists(socketPath))
 {
     File.Delete(socketPath);
 }
@@ -21,10 +24,14 @@ builder.Logging.ClearProviders();
 builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 builder.WebHost.ConfigureKestrel(options =>
 {
-    options.ListenUnixSocket(socketPath, listenOptions =>
+    if (port is { } tcp)
     {
-        listenOptions.Protocols = HttpProtocols.Http2;
-    });
+        options.ListenLocalhost(tcp, listenOptions => listenOptions.Protocols = HttpProtocols.Http2);
+    }
+    else if (socketPath is not null)
+    {
+        options.ListenUnixSocket(socketPath, listenOptions => listenOptions.Protocols = HttpProtocols.Http2);
+    }
 });
 builder.Services.AddGrpc();
 
@@ -52,23 +59,23 @@ _ = Task.Run(async () =>
 });
 
 await app.StartAsync().ConfigureAwait(false);
-Console.Out.WriteLine($"{AddinCapabilities.ReadyPrefix} {socketPath}");
+Console.Out.WriteLine($"{AddinCapabilities.ReadyPrefix} {(port is { } listening ? $"http://localhost:{listening}" : socketPath)}");
 await Console.Out.FlushAsync().ConfigureAwait(false);
 
 await app.WaitForShutdownAsync().ConfigureAwait(false);
 return 0;
 
-static string? ResolveSocketPath(string[] cliArgs)
+static string? ArgumentAfter(string[] cliArgs, string name)
 {
     for (var i = 0; i < cliArgs.Length - 1; i++)
     {
-        if (string.Equals(cliArgs[i], "--uds", StringComparison.Ordinal))
+        if (string.Equals(cliArgs[i], name, StringComparison.Ordinal))
         {
             return cliArgs[i + 1];
         }
     }
 
-    return Environment.GetEnvironmentVariable(AddinCapabilities.UnixSocketEnvironmentVariable);
+    return null;
 }
 
 internal sealed class SampleAddinHostService(IHostApplicationLifetime lifetime) : AddinHost.AddinHostBase

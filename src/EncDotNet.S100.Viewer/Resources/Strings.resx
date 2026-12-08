@@ -9408,11 +9408,7 @@
     <value>AIS targets</value>
   </data>
   <data name="Ais_SourceDescription" xml:space="preserve">
-    <value>Live AIS vessel targets from aisstream.io, for the area in view. Needs a free API key (Settings › Vessels). Not for navigation.</value>
-  </data>
-  <data name="Ais_KeyNeededFormat" xml:space="preserve">
-    <value>Key needed: enter an aisstream.io API key in the Library (Live feeds › AIS targets), or set the {0} environment variable.</value>
-    <comment>{0} = environment variable name.</comment>
+    <value>Live vessel targets from your own receiver, aisstream.io, another computer or an add-in. Not for navigation.</value>
   </data>
   <data name="Library_LiveFeedsCollection" xml:space="preserve">
     <value>Live feeds</value>
@@ -9459,8 +9455,407 @@
   <data name="LiveFeed_NoOptions" xml:space="preserve">
     <value>This feed has nothing to set.</value>
   </data>
+  <data name="AisInput_ReceiverName" xml:space="preserve">
+    <value>Local receiver</value>
+    <comment>The default name of an AIS receiver input.</comment>
+  </data>
+  <data name="AisInput_AisStreamName" xml:space="preserve">
+    <value>aisstream.io</value>
+    <comment>A product name.</comment>
+  </data>
+  <data name="AisInput_AddressMissing" xml:space="preserve">
+    <value>Enter the address it listens on or connects to.</value>
+  </data>
+  <data name="AisInput_KeyMissing" xml:space="preserve">
+    <value>aisstream.io needs an API key. It's free, from aisstream.io.</value>
+  </data>
+  <data name="AisInput_KeyRefused" xml:space="preserve">
+    <value>The key was refused. Enter another one.</value>
+  </data>
+  <data name="AisInput_HttpsNeeded" xml:space="preserve">
+    <value>Use https for another computer. http works only with localhost.</value>
+  </data>
+  <data name="AisInput_AddinMissing" xml:space="preserve">
+    <value>The add-in isn't in the add-ins folder.</value>
+  </data>
+  <data name="AisInput_AddinNoAis" xml:space="preserve">
+    <value>The add-in doesn't provide AIS messages.</value>
+  </data>
+  <data name="AisInput_OptionMissingFormat" xml:space="preserve">
+    <value>{0} isn't set.</value>
+    <comment>{0} = option label, e.g. Serial port.</comment>
+  </data>
+  <data name="AisInput_NoSecretStoreFormat" xml:space="preserve">
+    <value>This computer has no place to keep the key safe, so it can't be saved. Set the {0} environment variable instead.</value>
+    <comment>{0} = environment variable name.</comment>
+  </data>
+  <data name="AisInput_NoSecretStore" xml:space="preserve">
+    <value>This computer has no place to keep passwords and keys safe, so they can't be saved.</value>
+  </data>
+  <data name="AisInputs_Header" xml:space="preserve">
+    <value>INPUTS</value>
+    <comment>Small heading over the list of AIS inputs.</comment>
+  </data>
+  <data name="AisInputs_ListName" xml:space="preserve">
+    <value>AIS inputs</value>
+    <comment>Accessible name of the list of AIS inputs.</comment>
+  </data>
+  <data name="AisInputs_OnCountFormat" xml:space="preserve">
+    <value>{0} of {1} on</value>
+    <comment>{0} = inputs switched on, {1} = all inputs.</comment>
+  </data>
+  <data name="AisInputs_Add" xml:space="preserve">
+    <value>Add input</value>
+  </data>
+  <data name="AisInputs_AddTooltip" xml:space="preserve">
+    <value>Add another source of AIS messages</value>
+  </data>
+  <data name="AisInputs_OrderHelp" xml:space="preserve">
+    <value>All inputs that are on contribute. When two report the same vessel within 3 seconds, the higher one is used.</value>
+  </data>
+  <data name="AisInputs_FirstRunTitle" xml:space="preserve">
+    <value>Where does your AIS data come from?</value>
+  </data>
+  <data name="AisInputs_FirstRunText" xml:space="preserve">
+    <value>Choose one to start. You can add more and put them in order.</value>
+  </data>
+  <data name="AisInputs_Receiver" xml:space="preserve">
+    <value>Receiver on this network</value>
+  </data>
+  <data name="AisInputs_ReceiverText" xml:space="preserve">
+    <value>NMEA 0183 over UDP or TCP, or a recording. No account needed.</value>
+  </data>
+  <data name="AisInputs_AisStreamText" xml:space="preserve">
+    <value>Internet feed. Needs a free API key.</value>
+  </data>
+  <data name="AisInputs_Remote" xml:space="preserve">
+    <value>Remote endpoint</value>
+  </data>
+  <data name="AisInputs_RemoteText" xml:space="preserve">
+    <value>Another computer that serves AIS to SoundCharts.</value>
+  </data>
+  <data name="AisInputs_Addin" xml:space="preserve">
+    <value>Add-in on this computer</value>
+  </data>
+  <data name="AisInputs_AddinText" xml:space="preserve">
+    <value>A program in your add-ins folder. It starts as soon as it's found.</value>
+  </data>
+  <data name="AisInputs_NoNewAddinsFormat" xml:space="preserve">
+    <value>No new add-ins found. Put an add-in's folder in {0}, then choose this again.</value>
+    <comment>{0} = folder path.</comment>
+  </data>
+  <data name="AisInputs_ShowFolder" xml:space="preserve">
+    <value>Show folder</value>
+  </data>
+  <data name="AisInputs_ShowFolderTooltip" xml:space="preserve">
+    <value>Open the add-ins folder</value>
+  </data>
+  <data name="AisInputs_DragTooltip" xml:space="preserve">
+    <value>Drag to change the order, or press Alt+Up or Alt+Down</value>
+  </data>
+  <data name="AisInputs_SwitchFormat" xml:space="preserve">
+    <value>Use {0}</value>
+    <comment>Accessible name of an input's switch. {0} = input name.</comment>
+  </data>
+  <data name="AisInputs_RowNameFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>Accessible name of an input's row. {0} = input name, {1} = its state, e.g. Receiving.</comment>
+  </data>
+  <data name="AisInputs_Menu_Edit" xml:space="preserve">
+    <value>Edit…</value>
+  </data>
+  <data name="AisInputs_Menu_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="AisInputs_RemoveTitleFormat" xml:space="preserve">
+    <value>Remove {0}?</value>
+    <comment>{0} = input name.</comment>
+  </data>
+  <data name="AisInputs_RemoveText" xml:space="preserve">
+    <value>Its settings and saved keys are deleted from this computer.</value>
+  </data>
+  <data name="AisInputs_TryNow" xml:space="preserve">
+    <value>Try now</value>
+  </data>
+  <data name="AisInputs_StartAgain" xml:space="preserve">
+    <value>Start again</value>
+  </data>
+  <data name="AisInputs_EnterKey" xml:space="preserve">
+    <value>Enter key…</value>
+  </data>
+  <data name="AisInputs_SwitchOn" xml:space="preserve">
+    <value>Switch on</value>
+  </data>
+  <data name="AisInputs_ZoomToOwnShip" xml:space="preserve">
+    <value>Zoom to own ship</value>
+  </data>
+  <data name="AisInputs_ShowInLogs" xml:space="preserve">
+    <value>Show in Logs</value>
+  </data>
+  <data name="AisInputs_LastMessage" xml:space="preserve">
+    <value>Last message</value>
+    <comment>Label beside a time.</comment>
+  </data>
+  <data name="AisInputs_LastMessageFormat" xml:space="preserve">
+    <value>{0} ({1} ago)</value>
+    <comment>{0} = time, {1} = age, e.g. 19 min.</comment>
+  </data>
+  <data name="AisInputs_LastMessageJustNowFormat" xml:space="preserve">
+    <value>{0} (just now)</value>
+    <comment>{0} = time.</comment>
+  </data>
+  <data name="AisInputs_LastMessageNone" xml:space="preserve">
+    <value>None this session</value>
+  </data>
+  <data name="AisInputs_Messages" xml:space="preserve">
+    <value>Messages</value>
+    <comment>Label beside a count.</comment>
+  </data>
+  <data name="AisInputs_MessagesFormat" xml:space="preserve">
+    <value>{0:N0} this session</value>
+    <comment>{0} = number of messages.</comment>
+  </data>
+  <data name="AisInputs_Provides" xml:space="preserve">
+    <value>Provides</value>
+    <comment>Label beside what an endpoint calls itself, e.g. Boat AIS bridge 2.1.</comment>
+  </data>
+  <data name="AisInputs_Kind_Receiver" xml:space="preserve">
+    <value>Receiver</value>
+  </data>
+  <data name="AisInputs_Kind_AisStream" xml:space="preserve">
+    <value>Internet feed</value>
+  </data>
+  <data name="AisInputs_Kind_Remote" xml:space="preserve">
+    <value>Remote endpoint</value>
+  </data>
+  <data name="AisInputs_Kind_AddinVersionFormat" xml:space="preserve">
+    <value>Add-in {0} · runs on this computer</value>
+    <comment>{0} = version.</comment>
+  </data>
+  <data name="AisInputs_Kind_Addin" xml:space="preserve">
+    <value>Add-in · runs on this computer</value>
+  </data>
+  <data name="AisInputs_KindAddressFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>{0} = kind of input, {1} = address.</comment>
+  </data>
+  <data name="AisInputs_Summary_NoneYet" xml:space="preserve">
+    <value>No inputs yet</value>
+  </data>
+  <data name="AisInputs_Summary_NoneOn" xml:space="preserve">
+    <value>No inputs on</value>
+  </data>
+  <data name="AisInputs_Summary_ReceivingFormat" xml:space="preserve">
+    <value>{0} of {1} inputs receiving</value>
+    <comment>{0} = inputs receiving, {1} = inputs switched on.</comment>
+  </data>
+  <data name="AisInputs_Summary_FailingFormat" xml:space="preserve">
+    <value>{0} · {1} not connecting</value>
+    <comment>{0} = "2 of 5 inputs receiving", {1} = number of inputs that aren't connecting.</comment>
+  </data>
+  <data name="AisInputs_Summary_AttentionFormat" xml:space="preserve">
+    <value>{0} · {1} to set up</value>
+    <comment>{0} = "2 of 5 inputs receiving", {1} = number of inputs that miss a key or a setting.</comment>
+  </data>
+  <data name="AisInputs_State_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="AisInputs_State_NotOnMap" xml:space="preserve">
+    <value>Ready · AIS targets aren't on the map</value>
+  </data>
+  <data name="AisInputs_State_Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="AisInputs_State_WaitingForZoomFormat" xml:space="preserve">
+    <value>Waiting for zoom (below {0}°)</value>
+    <comment>{0} = degrees.</comment>
+  </data>
+  <data name="AisInputs_State_WaitingForZoom" xml:space="preserve">
+    <value>Waiting for zoom</value>
+  </data>
+  <data name="AisInputs_State_ReceivingFormat" xml:space="preserve">
+    <value>Receiving · {0:N0} messages/min</value>
+    <comment>{0} = number of messages in the last minute.</comment>
+  </data>
+  <data name="AisInputs_State_ReceivingOne" xml:space="preserve">
+    <value>Receiving · 1 message/min</value>
+  </data>
+  <data name="AisInputs_State_Receiving" xml:space="preserve">
+    <value>Receiving</value>
+  </data>
+  <data name="AisInputs_State_QuietFormat" xml:space="preserve">
+    <value>Connected · no messages for {0}</value>
+    <comment>{0} = duration, e.g. 6 min.</comment>
+  </data>
+  <data name="AisInputs_State_Quiet" xml:space="preserve">
+    <value>Connected, no messages</value>
+  </data>
+  <data name="AisInputs_State_RetryingFormat" xml:space="preserve">
+    <value>Not connecting · trying again in {0}</value>
+    <comment>{0} = duration, e.g. 12 s.</comment>
+  </data>
+  <data name="AisInputs_State_RetryingNow" xml:space="preserve">
+    <value>Not connecting · trying now</value>
+  </data>
+  <data name="AisInputs_State_Retrying" xml:space="preserve">
+    <value>Not connecting</value>
+  </data>
+  <data name="AisInputs_State_RestartingFormat" xml:space="preserve">
+    <value>Restarting ({0} of {1})</value>
+    <comment>{0} = attempt, {1} = attempts allowed.</comment>
+  </data>
+  <data name="AisInputs_State_Restarting" xml:space="preserve">
+    <value>Restarting</value>
+  </data>
+  <data name="AisInputs_State_StoppedFormat" xml:space="preserve">
+    <value>Stopped after {0} restarts</value>
+    <comment>{0} = number of restarts.</comment>
+  </data>
+  <data name="AisInputs_State_Stopped" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="AisInputs_State_KeyNeeded" xml:space="preserve">
+    <value>Key needed</value>
+  </data>
+  <data name="AisInputs_State_NeedsSettings" xml:space="preserve">
+    <value>Not set up</value>
+  </data>
+  <data name="AisInputs_State_NeedsHttps" xml:space="preserve">
+    <value>Needs https · not connected</value>
+  </data>
+  <data name="AisInputs_Seconds" xml:space="preserve">
+    <value>{0} s</value>
+    <comment>{0} = number of seconds.</comment>
+  </data>
+  <data name="AisInputs_Problem_HostNotFoundFormat" xml:space="preserve">
+    <value>No computer named {0} was found. Check the address.</value>
+    <comment>{0} = host name.</comment>
+  </data>
+  <data name="AisInputs_Problem_UnreachableFormat" xml:space="preserve">
+    <value>Nothing answers at {0}. Check that it's running and the address is right.</value>
+    <comment>{0} = address.</comment>
+  </data>
+  <data name="AisInputs_Problem_TimedOutFormat" xml:space="preserve">
+    <value>{0} didn't answer in time.</value>
+    <comment>{0} = host name.</comment>
+  </data>
+  <data name="AisInputs_Problem_Certificate" xml:space="preserve">
+    <value>The certificate isn't trusted by this computer. Install its issuer, or use an address whose certificate is trusted.</value>
+  </data>
+  <data name="AisInputs_Problem_CertificateFormat" xml:space="preserve">
+    <value>Reached {0}, but its certificate isn't trusted by this computer.</value>
+    <comment>{0} = host name.</comment>
+  </data>
+  <data name="AisInputs_Problem_CertificateHint" xml:space="preserve">
+    <value>Install the certificate's issuer in the system's trust store, or use an address whose certificate is trusted.</value>
+  </data>
+  <data name="AisInputs_Problem_SecureFormat" xml:space="preserve">
+    <value>{0} answered, but not with a secure connection. Check the port.</value>
+    <comment>{0} = host name.</comment>
+  </data>
+  <data name="AisInputs_Problem_NotOfferedFormat" xml:space="preserve">
+    <value>{0} answered, but doesn't serve AIS to SoundCharts.</value>
+    <comment>{0} = host name.</comment>
+  </data>
+  <data name="AisInputs_Problem_Unknown" xml:space="preserve">
+    <value>The connection failed. Logs have the details.</value>
+  </data>
+  <data name="AisInputDialog_AddReceiver" xml:space="preserve">
+    <value>Add a receiver</value>
+  </data>
+  <data name="AisInputDialog_AddAisStream" xml:space="preserve">
+    <value>Add aisstream.io</value>
+  </data>
+  <data name="AisInputDialog_AddRemote" xml:space="preserve">
+    <value>Add a remote endpoint</value>
+  </data>
+  <data name="AisInputDialog_EditFormat" xml:space="preserve">
+    <value>Edit {0}</value>
+    <comment>{0} = input name.</comment>
+  </data>
+  <data name="AisInputDialog_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="AisInputDialog_Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="AisInputDialog_ReceiverHint" xml:space="preserve">
+    <value>udp:10110 listens on a port, tcp://192.168.1.20:10110 connects to a receiver, and a file's path replays a recording.</value>
+    <comment>Example addresses; don't translate them.</comment>
+  </data>
+  <data name="AisInputDialog_ReceiverInvalid" xml:space="preserve">
+    <value>Enter udp:PORT, tcp://HOST:PORT or the path of a recording.</value>
+  </data>
+  <data name="AisInputDialog_ReceiverEnvironmentFormat" xml:space="preserve">
+    <value>Leave it empty to use the {0} environment variable.</value>
+    <comment>{0} = environment variable name.</comment>
+  </data>
+  <data name="AisInputDialog_RemoteInvalid" xml:space="preserve">
+    <value>Enter an address such as https://boat-pi.local:7443.</value>
+  </data>
+  <data name="AisInputDialog_RemotePlain" xml:space="preserve">
+    <value>Leave out user names, passwords and paths. Keys go in the options.</value>
+  </data>
+  <data name="AisInputDialog_Test" xml:space="preserve">
+    <value>Test connection</value>
+  </data>
+  <data name="AisInputDialog_TestAgain" xml:space="preserve">
+    <value>Test again</value>
+  </data>
+  <data name="AisInputDialog_TestStop" xml:space="preserve">
+    <value>Stop test</value>
+  </data>
+  <data name="AisInputDialog_TestTooltip" xml:space="preserve">
+    <value>Connect once and ask what it offers. No keys are sent.</value>
+  </data>
+  <data name="AisInputDialog_Testing" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="AisInputDialog_TestedFormat" xml:space="preserve">
+    <value>Connected: {0}.</value>
+    <comment>{0} = what the endpoint calls itself, e.g. Coastal relay 1.0.</comment>
+  </data>
+  <data name="AisInputDialog_TestedNoOptionsFormat" xml:space="preserve">
+    <value>Connected: {0}. It has no options to set.</value>
+    <comment>{0} = what the endpoint calls itself, e.g. Coastal relay 1.0.</comment>
+  </data>
+  <data name="AisInputDialog_OptionsLater" xml:space="preserve">
+    <value>Its options appear here once the connection works, because the endpoint describes them.</value>
+  </data>
+  <data name="AisInputDialog_KeysStayBehind" xml:space="preserve">
+    <value>The keys saved for the old address aren't sent to a new one. Test the connection, then enter them again.</value>
+  </data>
+  <data name="AisInputDialog_OptionsHeaderFormat" xml:space="preserve">
+    <value>OPTIONS PROVIDED BY {0}</value>
+    <comment>Small heading. {0} = add-in or endpoint name, in capitals.</comment>
+  </data>
+  <data name="AisInputDialog_Use" xml:space="preserve">
+    <value>Use this input</value>
+  </data>
+  <data name="AisInputDialog_UseHint" xml:space="preserve">
+    <value>You can save now. It keeps trying in the background.</value>
+  </data>
+  <data name="AisInputDialog_Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="AisInputDialog_Restarts" xml:space="preserve">
+    <value>Saving restarts this input only.</value>
+  </data>
+  <data name="AisInputDialog_NotAcceptedFormat" xml:space="preserve">
+    <value>{0} didn't accept these options: “{1}”.</value>
+    <comment>{0} = add-in name, {1} = its own words.</comment>
+  </data>
+  <data name="LiveFeed_WholeNumber" xml:space="preserve">
+    <value>Whole number.</value>
+  </data>
+  <data name="LiveFeed_Duration" xml:space="preserve">
+    <value>Hours:minutes:seconds.</value>
+  </data>
+  <data name="LiveFeed_QuickSub" xml:space="preserve">
+    <value>AIS vessels, weather buoys and tides</value>
+  </data>
   <data name="Settings_AisMovedToLibrary" xml:space="preserve">
-    <value>AIS targets are a live feed: subscribe to them in the Library (Add › Live feeds), and set the aisstream.io key and when they run on their settings there.</value>
+    <value>AIS targets are a live feed: add them in the Library (Add › Live feeds), and choose their inputs there.</value>
   </data>
   <data name="SourceGroup_Predictions" xml:space="preserve">
     <value>Predictions</value>

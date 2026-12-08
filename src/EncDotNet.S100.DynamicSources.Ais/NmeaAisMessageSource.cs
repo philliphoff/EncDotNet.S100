@@ -187,6 +187,7 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
                     {
                         State = AisConnectionState.WaitingToRetry,
                         Error = ex.Message,
+                        Failure = AisConnectionFailures.Classify(ex),
                         RetryAt = _timeProvider.GetUtcNow() + _retryDelay,
                     });
                     try

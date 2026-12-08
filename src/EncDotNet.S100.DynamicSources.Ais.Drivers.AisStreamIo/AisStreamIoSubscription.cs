@@ -74,10 +74,11 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
 
         while (!cancellationToken.IsCancellationRequested)
         {
-            string? error = null;
+            Exception? error = null;
             _serverError = null;
             _receivedMessage = false;
-            SetStatus(AisConnectionStatus.Connecting);
+            // Why the last try failed stays known until one works.
+            SetStatus(_connectionStatus with { State = AisConnectionState.Connecting, RetryAt = null });
             try
             {
                 using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -89,7 +90,9 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
                     await transport.ConnectAsync(_options.Endpoint, connectCts.Token).ConfigureAwait(false);
 
                     await SendSubscribeAsync(transport, connectCts.Token).ConfigureAwait(false);
-                    SetStatus(AisConnectionStatus.Connected);
+                    // A refused key connects and is then closed, so only a message proves it works again.
+                    if (!_connectionStatus.IsAuthenticationFailure)
+                        SetStatus(AisConnectionStatus.Connected);
                     // The API key travels in the subscribe frame, never the URI.
                     _logger.LogInformation("Connected to aisstream.io at {Endpoint}.", _options.Endpoint);
 
@@ -111,7 +114,7 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
             }
             catch (Exception ex)
             {
-                error = ex.Message;
+                error = ex;
                 _logger.LogWarning(ex, "aisstream.io transport error; reconnecting after {Backoff}.", backoff);
             }
 
@@ -122,7 +125,8 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
             SetStatus(new AisConnectionStatus
             {
                 State = AisConnectionState.WaitingToRetry,
-                Error = _serverError ?? error,
+                Error = _serverError ?? error?.Message,
+                Failure = AisConnectionFailures.Classify(error),
                 IsAuthenticationFailure = _serverError?.Contains("key", StringComparison.OrdinalIgnoreCase) == true,
                 RetryAt = DateTimeOffset.UtcNow + backoff,
             });
@@ -194,6 +198,8 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
         }
 
         _receivedMessage = true;
+        if (_connectionStatus.IsAuthenticationFailure)
+            SetStatus(AisConnectionStatus.Connected);
         var message = AisStreamIoJson.ParseInbound(frame);
         switch (message)
         {

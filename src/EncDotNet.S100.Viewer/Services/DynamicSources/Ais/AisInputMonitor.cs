@@ -21,50 +21,38 @@ internal interface IAisInputMonitor
     event EventHandler? Changed;
 }
 
-/// <summary>Reads the inputs from the loaded AIS layer once a second.</summary>
+/// <summary>Reports <see cref="AisInputService.Inputs"/> while AIS targets are on the map.</summary>
 internal sealed class AisInputMonitor : IAisInputMonitor, IDisposable
 {
-    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
+    private readonly AisInputService _service;
 
-    private readonly AisLayerSession _session;
-    private readonly ITimer _timer;
-    private volatile AisProviderStatus[] _inputs = [];
-
-    /// <summary>Creates the monitor and starts it.</summary>
-    /// <param name="session">The loaded AIS layer.</param>
-    /// <param name="timeProvider">The clock to poll on.</param>
-    public AisInputMonitor(AisLayerSession session, TimeProvider timeProvider)
+    /// <summary>Creates the monitor.</summary>
+    /// <param name="service">The inputs.</param>
+    public AisInputMonitor(AisInputService service)
     {
-        ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(timeProvider);
-        _session = session;
-        _timer = timeProvider.CreateTimer(_ => Refresh(), null, TimeSpan.Zero, Interval);
+        ArgumentNullException.ThrowIfNull(service);
+        _service = service;
+        _service.Changed += OnChanged;
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<AisProviderStatus> Inputs => _inputs;
+    public IReadOnlyList<AisProviderStatus> Inputs =>
+        _service.IsLayerLoaded ? [.. _service.Inputs.Where(i => i.IsOn).Select(i => i.Status)] : [];
 
     /// <inheritdoc />
-    public int ReceivingCount => _inputs.Count(i => i.MessagesInLastMinute > 0);
+    public int ReceivingCount => Inputs.Count(i => i.MessagesInLastMinute > 0);
 
     /// <inheritdoc />
-    public AisProviderStatus? Failing => _inputs.FirstOrDefault(i =>
+    public AisProviderStatus? Failing => Inputs.FirstOrDefault(i =>
         i.Connection.State is AisConnectionState.Restarting or AisConnectionState.Stopped or AisConnectionState.WaitingToRetry
+            or AisConnectionState.Connecting
         && i.Connection.Error is not null);
 
     /// <inheritdoc />
     public event EventHandler? Changed;
 
-    /// <summary>Reads the inputs now.</summary>
-    internal void Refresh()
-    {
-        var next = _session.Current?.ProviderStatuses.OrderByDescending(i => i.Priority).ToArray() ?? [];
-        if (next.SequenceEqual(_inputs))
-            return;
-        _inputs = next;
-        Changed?.Invoke(this, EventArgs.Empty);
-    }
+    private void OnChanged(object? sender, EventArgs e) => Changed?.Invoke(this, EventArgs.Empty);
 
     /// <inheritdoc />
-    public void Dispose() => _timer.Dispose();
+    public void Dispose() => _service.Changed -= OnChanged;
 }

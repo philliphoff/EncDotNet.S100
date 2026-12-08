@@ -29,11 +29,7 @@ public sealed class AggregatedAisViewerTests
             Priority = 100,
         });
 
-        var settings = new ViewerSettings
-        {
-            SettingsFilePath = Path.Combine(Path.GetTempPath(), $"settings-{Guid.NewGuid():N}.json"),
-        };
-        var registration = AisSource.Registration(settings, registry);
+        var registration = AisSource.Registration();
         var processor = registration.Create(new SourceCreationContext { TimeProvider = clock });
         try
         {
@@ -114,63 +110,6 @@ public sealed class AggregatedAisViewerTests
             if (processor is IDisposable disposable)
             {
                 disposable.Dispose();
-            }
-        }
-    }
-
-    [Fact]
-    public async Task AisAddinLoader_registers_remote_endpoints_into_provider_registry_and_cleans_up_on_dispose()
-    {
-        var tempDir = Path.Combine(Path.GetTempPath(), $"s100-viewer-addins-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(tempDir);
-        try
-        {
-            var paths = new ViewerDataPaths(baseDirectory: tempDir);
-            var settings = new ViewerSettings
-            {
-                SettingsFilePath = paths.SettingsFilePath,
-                AisOverlay = new AisOverlaySettings
-                {
-                    RemoteGrpcEndpoints =
-                    [
-                        new AisRemoteEndpointSettings
-                        {
-                            Id = "remote.boat-pi",
-                            DisplayName = "Boat Pi AIS",
-                            Endpoint = "http://127.0.0.1:50051",
-                            Priority = 90,
-                        },
-                        new AisRemoteEndpointSettings
-                        {
-                            Id = "invalid.missing-url",
-                            Endpoint = "not-a-uri",
-                        },
-                    ],
-                },
-            };
-
-            var registry = new AisProviderRegistry();
-            await using var loader = new AisAddinLoader(paths, settings, registry);
-
-            var started = await loader.StartAsync(TestContext.Current.CancellationToken);
-            var entry = Assert.Single(started);
-            Assert.Equal("remote.boat-pi", entry.ProviderId);
-            Assert.Equal(90, entry.Priority);
-            Assert.Single(registry.Providers);
-
-            // Idempotent second call does not duplicate providers.
-            var second = await loader.StartAsync(TestContext.Current.CancellationToken);
-            Assert.Single(second);
-            Assert.Single(registry.Providers);
-
-            await loader.DisposeAsync();
-            Assert.Empty(registry.Providers);
-        }
-        finally
-        {
-            if (Directory.Exists(tempDir))
-            {
-                Directory.Delete(tempDir, recursive: true);
             }
         }
     }

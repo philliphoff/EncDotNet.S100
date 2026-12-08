@@ -8,6 +8,7 @@ using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Interoperability;
 using EncDotNet.S100.Renderers.Mapsui;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Tests.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.ViewModels;
 using EncDotNet.S100.Viewer.Views;
@@ -193,6 +194,19 @@ public sealed partial class LiveAccessibleNameTests
         using var host = ViewHost.Show(new Views.Settings.ChartSettingsPage { DataContext = page }, width: 700, height: 2600);
 
         await AssertRealNamesAsync(host, minimumRows: 3);
+    }
+
+    [AvaloniaFact]
+    public async Task Ais_input_rows_have_real_names()
+    {
+        await using var context = new AisInputsTestContext();
+        context.SetInputs(AisInputsTestContext.Receiver("Masthead"), AisInputsTestContext.Receiver("Bridge"));
+        context.Start();
+        using var list = context.CreateList();
+        using var host = ViewHost.Show(new AisInputsView { DataContext = list }, width: 340, height: 800);
+        host.Click(host.Find<Avalonia.Controls.ListBox>("AisInputs.List").ContainerFromIndex(0)!);
+
+        await AssertRealNamesAsync(host, minimumRows: 2);
     }
 
     private static async Task AssertRealNamesAsync(ViewHost host, int minimumRows)

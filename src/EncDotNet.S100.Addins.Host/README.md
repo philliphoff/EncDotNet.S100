@@ -16,7 +16,9 @@ General out-of-process gRPC add-in host runtime for `EncDotNet.S100`.
   forwarding to `ILogger`, cross-platform orphan prevention via stdin EOF,
   exponential-backoff crash restarts with a circuit breaker, and graceful
   `Shutdown`. `Status` and `StatusChanged` say whether it's running,
-  restarting (and which attempt) or faulted, and why.
+  restarting (and which attempt) or faulted, and why. An add-in that has run
+  for `OutOfProcAddinOptions.StableAfter` (5 minutes by default) gets all its
+  restarts back.
 - **Data-driven Settings UI (`AddinOptionSchemaMapper`):** Converts protobuf
   `OptionFieldSchema` entries into `SourceOptionField` descriptors consumed
   natively by `SourceOptionsForm` and `LiveFeedSettingsViewModel`.

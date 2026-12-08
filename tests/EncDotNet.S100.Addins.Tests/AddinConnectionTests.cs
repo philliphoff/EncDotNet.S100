@@ -53,6 +53,7 @@ public sealed class AddinConnectionTests
 
         Assert.False(string.IsNullOrWhiteSpace(reported.Error));
         Assert.NotNull(reported.RetryAt);
+        Assert.Equal(AisConnectionFailure.Unreachable, reported.Failure);
     }
 
     [Fact]
@@ -112,10 +113,44 @@ public sealed class AddinConnectionTests
 
             await faulted.Task.WaitAsync(TimeSpan.FromSeconds(30), ct);
             Assert.Equal([1, 2], attempts);
+            Assert.Equal(2, host.Status.RestartAttempt);
+            Assert.Equal(2, host.Status.MaxRestartAttempts);
         }
         finally
         {
             directory.Delete(recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(600, 2)]
+    public async Task Restarts_stop_counting_once_the_add_in_has_run_long_enough(int stableSeconds, int secondAttempt)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var host = new OutOfProcAddinHost(
+            new AddinManifestFile { Id = "sample", Executable = "dotnet", Arguments = [OutOfProcGrpcAisAddinTests.FindSampleAddinDll()] },
+            new OutOfProcAddinOptions
+            {
+                InitialRestartBackoff = TimeSpan.FromMilliseconds(10),
+                StableAfter = TimeSpan.FromSeconds(stableSeconds),
+            });
+        await host.StartAsync(ct);
+
+        Assert.Equal(1, await ExitAndRestartAsync());
+        Assert.Equal(secondAttempt, await ExitAndRestartAsync());
+
+        async Task<int> ExitAndRestartAsync()
+        {
+            var restarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void OnRestarted(object? sender, Grpc.Net.Client.GrpcChannel channel) => restarted.TrySetResult();
+            host.Restarted += OnRestarted;
+            Assert.NotNull(host.Channel);
+            await new Protocol.V1.AddinHost.AddinHostClient(host.Channel)
+                .ShutdownAsync(new Protocol.V1.ShutdownRequest(), cancellationToken: ct);
+            await restarted.Task.WaitAsync(TimeSpan.FromSeconds(30), ct);
+            host.Restarted -= OnRestarted;
+            return host.ConsecutiveRestarts;
         }
     }
 }

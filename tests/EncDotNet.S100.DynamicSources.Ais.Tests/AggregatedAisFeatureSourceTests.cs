@@ -202,4 +202,38 @@ public sealed class AggregatedAisFeatureSourceTests
         Assert.True(p2.Subscriptions.Single().Disposed);
         Assert.Single(source.ProviderStatuses);
     }
+
+    [Fact]
+    public async Task A_provider_that_needs_an_area_waits_for_one_and_then_keeps_the_last()
+    {
+        var area = new EncDotNet.S100.Pipelines.BoundingBox(47, -123, 48, -122);
+        var worldwide = new FakeAisMessageSource();
+        await using var source = new AggregatedAisFeatureSource(
+            "ais",
+            [new AisProviderEntry { ProviderId = "worldwide", MessageSource = worldwide, AreaUse = AisAreaUse.Required }]);
+
+        source.UpdateArea(null);
+        Assert.Empty(worldwide.Subscriptions);
+        Assert.Equal(AisConnectionState.NotStarted, Assert.Single(source.ProviderStatuses).Connection.State);
+
+        source.UpdateArea(area);
+        Assert.Equal(area, Assert.Single(worldwide.Subscriptions).ActiveRequest.Area);
+
+        source.UpdateArea(null);
+        Assert.Equal(area, Assert.Single(worldwide.Subscriptions).ActiveRequest.Area);
+    }
+
+    [Fact]
+    public async Task A_provider_that_ignores_the_area_is_always_asked_for_everything()
+    {
+        var receiver = new FakeAisMessageSource();
+        await using var source = new AggregatedAisFeatureSource(
+            "ais",
+            [new AisProviderEntry { ProviderId = "receiver", MessageSource = receiver, AreaUse = AisAreaUse.Ignore }],
+            new AisSubscriptionRequest { Area = new EncDotNet.S100.Pipelines.BoundingBox(1, 2, 3, 4) });
+
+        source.UpdateArea(new EncDotNet.S100.Pipelines.BoundingBox(47, -123, 48, -122));
+
+        Assert.Null(Assert.Single(receiver.Subscriptions).ActiveRequest.Area);
+    }
 }

@@ -280,7 +280,6 @@ public sealed class AggregatedAisFeatureSource :
 
         ProviderSlot slot;
         bool shouldSubscribe;
-        AisSubscriptionRequest currentReq;
         lock (_gate)
         {
             ThrowIfDisposed();
@@ -293,12 +292,11 @@ public sealed class AggregatedAisFeatureSource :
             _providers[entry.ProviderId] = slot;
             ApplyPrioritiesLocked();
             shouldSubscribe = _started;
-            currentReq = _request;
         }
 
         if (shouldSubscribe)
         {
-            SubscribeSlot(slot, currentReq);
+            SubscribeSlot(slot);
         }
 
         ProviderStatusesChanged?.Invoke(this, EventArgs.Empty);
@@ -398,7 +396,6 @@ public sealed class AggregatedAisFeatureSource :
     public void Start()
     {
         List<ProviderSlot> toSubscribe;
-        AisSubscriptionRequest currentReq;
         lock (_gate)
         {
             ThrowIfDisposed();
@@ -408,13 +405,12 @@ public sealed class AggregatedAisFeatureSource :
             }
 
             _started = true;
-            currentReq = _request;
             toSubscribe = [.. _providers.Values];
         }
 
         foreach (var slot in toSubscribe)
         {
-            SubscribeSlot(slot, currentReq);
+            SubscribeSlot(slot);
         }
     }
 
@@ -422,13 +418,11 @@ public sealed class AggregatedAisFeatureSource :
     public void UpdateArea(BoundingBox? area)
     {
         List<ProviderSlot> slots;
-        AisSubscriptionRequest nextRequest;
         bool started;
         lock (_gate)
         {
             ThrowIfDisposed();
             _request = _request with { Area = area };
-            nextRequest = _request;
             started = _started;
             slots = [.. _providers.Values];
         }
@@ -440,17 +434,24 @@ public sealed class AggregatedAisFeatureSource :
 
         foreach (var slot in slots)
         {
+            if (slot.Entry.AreaUse == AisAreaUse.Ignore
+                || (slot.Entry.AreaUse == AisAreaUse.Required && area is null))
+            {
+                continue;
+            }
+
             IAisSubscription? toDispose = null;
-            var needResubscribe = false;
+            bool needSubscribe;
             lock (_gate)
             {
-                if (slot.Subscription is { } sub)
+                // One that failed to subscribe isn't tried for every move of the map.
+                needSubscribe = slot.Subscription is null
+                    && slot.Entry.AreaUse == AisAreaUse.Required
+                    && slot.SubscribeError is null;
+                if (slot.Subscription is { } sub && !sub.TryUpdateArea(area))
                 {
-                    if (!sub.TryUpdateArea(area))
-                    {
-                        toDispose = slot.DetachSubscription();
-                        needResubscribe = true;
-                    }
+                    toDispose = slot.DetachSubscription();
+                    needSubscribe = true;
                 }
             }
 
@@ -459,9 +460,9 @@ public sealed class AggregatedAisFeatureSource :
                 _ = toDispose.DisposeAsync().AsTask();
             }
 
-            if (needResubscribe)
+            if (needSubscribe)
             {
-                SubscribeSlot(slot, nextRequest);
+                SubscribeSlot(slot);
             }
         }
     }
@@ -588,14 +589,29 @@ public sealed class AggregatedAisFeatureSource :
         }
     }
 
-    private void SubscribeSlot(ProviderSlot slot, AisSubscriptionRequest request)
+    private void SubscribeSlot(ProviderSlot slot)
     {
+        AisSubscriptionRequest request;
+        lock (_gate)
+        {
+            request = slot.Entry.AreaUse == AisAreaUse.Ignore ? _request with { Area = null } : _request;
+        }
+
+        if (slot.Entry.AreaUse == AisAreaUse.Required && request.Area is null)
+        {
+            return;
+        }
+
         try
         {
             var subscription = slot.Entry.MessageSource.Subscribe(request);
             lock (_gate)
             {
-                if (_disposed || !_providers.ContainsKey(slot.Entry.ProviderId))
+                // Removed, replaced or already subscribed meanwhile.
+                if (_disposed
+                    || slot.Subscription is not null
+                    || !_providers.TryGetValue(slot.Entry.ProviderId, out var current)
+                    || !ReferenceEquals(current, slot))
                 {
                     _ = subscription.DisposeAsync().AsTask();
                     return;
@@ -608,6 +624,14 @@ public sealed class AggregatedAisFeatureSource :
                     (_, lost) => OnTargetLost(slot, lost),
                     (_, _) => ProviderStatusesChanged?.Invoke(this, EventArgs.Empty));
                 slot.SubscribeError = null;
+
+                // The map may have moved while it subscribed.
+                if (slot.Entry.AreaUse != AisAreaUse.Ignore
+                    && _request.Area != request.Area
+                    && (_request.Area is not null || slot.Entry.AreaUse == AisAreaUse.Filter))
+                {
+                    subscription.TryUpdateArea(_request.Area);
+                }
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

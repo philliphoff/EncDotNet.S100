@@ -16,10 +16,6 @@ public partial class LibraryPanelView : UserControl
     public static readonly IValueConverter BoolToWeight =
         new FuncValueConverter<bool, FontWeight>(isCollection => isCollection ? FontWeight.SemiBold : FontWeight.Normal);
 
-    /// <summary>A live feed's secret option is masked; other options aren't.</summary>
-    public static readonly IValueConverter SecretMask =
-        new FuncValueConverter<bool, char>(isSecret => isSecret ? '\u2022' : '\0');
-
     public LibraryPanelView()
     {
         InitializeComponent();
@@ -72,7 +68,12 @@ public partial class LibraryPanelView : UserControl
             ToolTip.SetTip(item, registration.Description);
             Avalonia.Automation.AutomationProperties.SetAutomationId(item, "Library.AddMenu.LiveFeed." + registration.Id);
             Avalonia.Automation.AutomationProperties.SetName(item, registration.DisplayName);
-            item.Click += (_, _) => feeds.Subscribe(registration);
+            item.Click += (_, _) =>
+            {
+                feeds.Subscribe(registration);
+                if (registration.Id == Services.DynamicSources.Ais.AisSource.Id)
+                    _viewModel?.ShowAisInputs();
+            };
             flyout.Items.Add(item);
         }
     }
