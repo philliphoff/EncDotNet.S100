@@ -1,4 +1,3 @@
-using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Navigation;
 using NetTopologySuite.Geometries;
