@@ -1875,6 +1875,44 @@ SoundCharts. See
 Select a target to see its name, MMSI, course, speed, heading and size in
 the **Pick report**, with a **Take helm** button (pirate mode).
 
+On the map:
+
+- Course vectors, for AIS targets and own ship, are off or reach where the
+  vessel will be in 6, 12 or 30 minutes at its present course and speed.
+- Past tracks are drawn for the vessel selected in the **Vessels** panel and
+  for vessels with a close approach alert, unless you choose all or none.
+- A vessel with a close approach alert keeps its ship-type color and gets a red
+  ring, its name or MMSI, and the predicted distance and time, such as "0.20 NM
+  in 8 min". A dashed link joins where the two vessels are predicted to be at
+  their closest. Acknowledging or muting the alert doesn't change this. Where
+  labels overlap, the vessel with less time left keeps its label.
+
+### See the traffic ahead on a route
+
+While own ship is on the active route and moving, **Traffic ahead** in the
+**Routes** panel lists the AIS vessels predicted to pass close to it along the
+route in the next 30 minutes. Close is the distance limit of the close approach
+alerts. Each vessel has its leg, the side it comes from, the distance and the
+time. Select one to see it and the passing point on the map, where an amber link
+joins the two predicted positions.
+
+- The prediction starts from own ship's position, follows the rest of the route
+  at its present speed, not the planned speeds, and assumes the other vessels
+  hold course and speed. It's updated every 3 seconds.
+- Own ship is on the route within the leg's cross-track limit on that side, or
+  within 0.25 NM where none is set.
+- Own ship's own transponder and the vessel it's following are left out, and so
+  are vessels at anchor, moored or stopped unless the alerts include them.
+- Only vessels that SoundCharts has received are included, and the inputs send
+  those in the map view. Keep own ship and the next 30 minutes of the route in
+  view, with room around them.
+- When there's nothing to predict from, it says why: own ship is off, no AIS
+  input is receiving, own ship isn't under way, or it isn't on this route. When
+  no vessel is close, it says how many were checked.
+
+It isn't part of the [route check](#check-a-route): it adds no findings, doesn't
+change the verdict and shows no notification.
+
 ### The Vessels panel
 
 The **Vessels** panel lists AIS targets nearest first. Its activity-bar icon

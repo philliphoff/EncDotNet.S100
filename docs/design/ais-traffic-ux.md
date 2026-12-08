@@ -41,7 +41,8 @@ approaches, and which types the parts share.
 9. **Route traffic is live**, separate from the route check: it's never a
    finding, never changes the verdict and shows no toast. Own ship is on a route
    when it's within the leg's cross-track limit, or 0.25 NM where none is set.
-10. **Course vectors** are off, 6, 12 or 30 minutes (default 6).
+10. **Course vectors** are off, 6, 12 or 30 minutes (default 6). They have no
+    maximum length: a vector cut short would show the wrong time.
 11. **No sound** until own ship has a real position source.
 
 When add-ins may run, the consent prompt, the scope of their secrets and

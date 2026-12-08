@@ -68,7 +68,8 @@ more detail.
   (`OwnShipWeatherPortrayal`). It draws the source's features on one
   sub-layer, on the source's plane and priority; picks describe a feature
   through the source's `IDynamicFeatureDescriber`, or list its motion and
-  attributes; and the source's changes are raised as `Changed`. Pass the
+  attributes; and the source's changes are raised as `Changed`, as is setting
+  another `Portrayal`. Pass the
   spec it reports as, such as `SpecName.Ndbc` or `SpecName.Nmea`. Disposing
   the processor unsubscribes from the source and leaves it running, unless
   it's created with `ownsSource: true`. It's an `IHostedDatasetProcessor`:

@@ -56,7 +56,7 @@ public sealed class DynamicSourceProcessor :
     IDisposable
 {
     private readonly IDynamicFeatureSource _source;
-    private readonly IDynamicFeaturePortrayal _portrayal;
+    private volatile IDynamicFeaturePortrayal _portrayal;
     private readonly IFormatProvider? _formatProvider;
     private readonly bool _ownsSource;
     private readonly TimeProvider _time;
@@ -108,6 +108,23 @@ public sealed class DynamicSourceProcessor :
 
     /// <summary>The source the processor reads.</summary>
     public IDynamicFeatureSource Source => _source;
+
+    /// <summary>
+    /// The portrayal that draws the source's features. Setting another one
+    /// raises <see cref="Changed"/>, so the map draws the source again.
+    /// </summary>
+    public IDynamicFeaturePortrayal Portrayal
+    {
+        get => _portrayal;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            if (ReferenceEquals(_portrayal, value))
+                return;
+            _portrayal = value;
+            Changed?.Invoke(this, DatasetChangedEventArgs.Empty);
+        }
+    }
 
     /// <summary>
     /// Whether the source's features depend on the time a map shows
@@ -201,11 +218,12 @@ public sealed class DynamicSourceProcessor :
         var features = context?.PortrayalTime is { } time && _source is ITimeDependentDynamicSource timed
             ? timed.FeaturesAt(time.Start)
             : _source.CurrentFeatures;
+        var portrayal = _portrayal;
         var instructions = new List<DrawingInstruction>();
         foreach (var feature in features)
         {
-            if (_portrayal.CanPortray(feature))
-                instructions.AddRange(_portrayal.Portray(feature));
+            if (portrayal.CanPortray(feature))
+                instructions.AddRange(portrayal.Portray(feature));
         }
 
         var metadata = _source.Metadata;
@@ -223,7 +241,7 @@ public sealed class DynamicSourceProcessor :
                     SourceFeatureType = _source.Id,
                 },
             ],
-            Palette = _portrayal.Palette.GetColorPalette(context?.Palette ?? PaletteType.Day),
+            Palette = portrayal.Palette.GetColorPalette(context?.Palette ?? PaletteType.Day),
             GeometryProvider = new DynamicFeatureGeometryProvider(features),
             Product = Spec.Name,
             Spec = Spec,
@@ -233,7 +251,7 @@ public sealed class DynamicSourceProcessor :
                 $"{metadata.DisplayName}: {features.Count} live features."),
             SymbolScale = context?.SymbolScale ?? 1.0,
             TextScale = context?.TextScale ?? 1.0,
-            SymbolProvider = _portrayal.SymbolProvider,
+            SymbolProvider = portrayal.SymbolProvider,
             LayerNames = [_source.Id],
             GeographicExtent = Extent(features),
             PreferLiveDrawing = true,

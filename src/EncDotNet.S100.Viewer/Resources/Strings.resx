@@ -7465,6 +7465,114 @@
   <data name="Routes_StaleSchedulesKept" xml:space="preserve">
     <value>Kept for export</value>
   </data>
+  <data name="RouteTraffic_Title" xml:space="preserve">
+    <value>TRAFFIC AHEAD</value>
+  </data>
+  <data name="RouteTraffic_Live" xml:space="preserve">
+    <value>Live</value>
+  </data>
+  <data name="RouteTraffic_Horizon" xml:space="preserve">
+    <value>next 30 min</value>
+  </data>
+  <data name="RouteTraffic_NotUnderWay" xml:space="preserve">
+    <value>Not under way</value>
+  </data>
+  <data name="RouteTraffic_NotAvailable" xml:space="preserve">
+    <value>Not available</value>
+  </data>
+  <data name="RouteTraffic_OnLegFormat" xml:space="preserve">
+    <value>On leg {0} → {1}</value>
+  </data>
+  <data name="RouteTraffic_FromPortFormat" xml:space="preserve">
+    <value>Leg {0} → {1} · from port</value>
+  </data>
+  <data name="RouteTraffic_FromStarboardFormat" xml:space="preserve">
+    <value>Leg {0} → {1} · from starboard</value>
+  </data>
+  <data name="RouteTraffic_FromAheadFormat" xml:space="preserve">
+    <value>Leg {0} → {1} · from ahead</value>
+  </data>
+  <data name="RouteTraffic_FromAsternFormat" xml:space="preserve">
+    <value>Leg {0} → {1} · from astern</value>
+  </data>
+  <data name="RouteTraffic_StationaryFormat" xml:space="preserve">
+    <value>Leg {0} → {1} · stationary</value>
+  </data>
+  <data name="RouteTraffic_MmsiFormat" xml:space="preserve">
+    <value>MMSI {0}</value>
+  </data>
+  <data name="RouteTraffic_DistanceFormat" xml:space="preserve">
+    <value>{0:0.00} NM</value>
+  </data>
+  <data name="RouteTraffic_Now" xml:space="preserve">
+    <value>Now</value>
+  </data>
+  <data name="RouteTraffic_AssumptionFormat" xml:space="preserve">
+    <value>If own ship follows the route at {0} and these vessels hold course and speed. Not part of the route check.</value>
+  </data>
+  <data name="RouteTraffic_Simulated" xml:space="preserve">
+    <value>Own ship is simulated.</value>
+  </data>
+  <data name="RouteTraffic_NoneFormat" xml:space="preserve">
+    <value>No vessel predicted within {0:0.##} NM</value>
+  </data>
+  <data name="RouteTraffic_CheckedFormat" xml:space="preserve">
+    <value>{0} vessels checked along the next {1:0.0} NM. Only vessels that send AIS are included.</value>
+  </data>
+  <data name="RouteTraffic_CheckedOneFormat" xml:space="preserve">
+    <value>1 vessel checked along the next {0:0.0} NM. Only vessels that send AIS are included.</value>
+  </data>
+  <data name="RouteTraffic_NotUnderWayText" xml:space="preserve">
+    <value>Shown once own ship is on this route and moving.</value>
+  </data>
+  <data name="RouteTraffic_DepartureFormat" xml:space="preserve">
+    <value>Today’s traffic says nothing about a departure at {0}.</value>
+  </data>
+  <data name="RouteTraffic_OwnShipOff" xml:space="preserve">
+    <value>Own ship is off.</value>
+  </data>
+  <data name="RouteTraffic_OwnShipOffText" xml:space="preserve">
+    <value>Traffic is predicted from where it is on the route.</value>
+  </data>
+  <data name="RouteTraffic_NotOnRoute" xml:space="preserve">
+    <value>Own ship isn’t on this route.</value>
+  </data>
+  <data name="RouteTraffic_NotReceiving" xml:space="preserve">
+    <value>No AIS input is receiving.</value>
+  </data>
+  <data name="RouteTraffic_LastReportFormat" xml:space="preserve">
+    <value>The last vessel report was {0} ago.</value>
+  </data>
+  <data name="RouteTraffic_ShowOwnShip" xml:space="preserve">
+    <value>Show own ship</value>
+  </data>
+  <data name="RouteTraffic_ShowInputs" xml:space="preserve">
+    <value>Show inputs</value>
+  </data>
+  <data name="Tooltip_RouteTrafficShowOwnShip" xml:space="preserve">
+    <value>Show own ship on the map</value>
+  </data>
+  <data name="Tooltip_RouteTrafficShowInputs" xml:space="preserve">
+    <value>Show the AIS inputs in the Library</value>
+  </data>
+  <data name="Tooltip_RouteTrafficVessel" xml:space="preserve">
+    <value>Show the vessel and where it’s predicted to pass on the map</value>
+  </data>
+  <data name="Map_RouteTrafficFormat" xml:space="preserve">
+    <value>{0:0.00} NM · about {1}</value>
+  </data>
+  <data name="Map_RouteTrafficNowFormat" xml:space="preserve">
+    <value>{0:0.00} NM · now</value>
+  </data>
+  <data name="Map_VesselApproachFormat" xml:space="preserve">
+    <value>{0:0.00} NM in {1:0} min</value>
+  </data>
+  <data name="Map_VesselApproachNowFormat" xml:space="preserve">
+    <value>{0:0.00} NM in under 1 min</value>
+  </data>
+  <data name="Map_VesselLinkFormat" xml:space="preserve">
+    <value>Predicted {0:0.00} NM</value>
+  </data>
   <data name="ExportDialog_Version" xml:space="preserve">
     <value>Version</value>
   </data>

@@ -19,6 +19,8 @@ public static class EncounterAnalyzer
     private const double MinRayDeterminant = 1e-6;
     private const double MovingSpeedThresholdMps = 0.25; // ~0.5 kt
     private const double CtrvCoarseStepSeconds = 10.0;
+    private const double RouteStepSeconds = 60.0;
+    private const double SameDistanceMetres = 10.0;
 
     /// <summary>
     /// Evaluates the pairwise encounter between <paramref name="reference"/>
@@ -340,123 +342,123 @@ public static class EncounterAnalyzer
     }
 
     /// <summary>
-    /// Evaluates live targets against a planned multi-leg route traversed at a
-    /// steady <paramref name="routeSpeed"/> starting at
-    /// <paramref name="routeStartTime"/>.
+    /// Finds each target's closest approach to a vessel that follows the rest
+    /// of its route from where it is now, at a steady speed.
     /// </summary>
-    /// <param name="routeWaypoints">Ordered WGS-84 route waypoints (at least 2).</param>
-    /// <param name="routeSpeed">Planned speed along the route (must be positive).</param>
-    /// <param name="routeStartTime">UTC departure time at waypoint 0.</param>
-    /// <param name="targets">Live vessel targets at <paramref name="evaluatedAt"/>.</param>
-    /// <param name="evaluatedAt">UTC evaluation timestamp.</param>
+    /// <remarks>
+    /// <para>
+    /// The vessel goes from its own position straight to the end of its leg,
+    /// then along the remaining legs as rhumb lines or great circles.
+    /// Targets hold their course and speed; one without either stays where
+    /// it is. Prediction stops at <see cref="EncounterThresholds.LookaheadHorizon"/>
+    /// or at the end of the route, after which the vessel's course isn't known.
+    /// </para>
+    /// <para>
+    /// A target too far off to come within <see cref="EncounterThresholds.MaxCpa"/>
+    /// before then is left out, so the number of results is the number of
+    /// targets that could have. When a target closes more than once, its
+    /// closest approach is reported.
+    /// </para>
+    /// </remarks>
+    /// <param name="legs">The route's legs, in order.</param>
+    /// <param name="progress">Where the vessel is on them, from <see cref="RouteProgress.Locate"/>.</param>
+    /// <param name="speed">The vessel's speed along the route (must be positive).</param>
+    /// <param name="targets">The targets at <paramref name="evaluatedAt"/>.</param>
+    /// <param name="evaluatedAt">The time <paramref name="progress"/> and <paramref name="targets"/> are for.</param>
     /// <param name="thresholds">Optional danger and lookahead thresholds.</param>
+    /// <returns>The assessments, dangerous ones first, then closest first.</returns>
     public static IReadOnlyList<RouteEncounterAssessment> EvaluateAgainstRoute(
-        IReadOnlyList<GeoPosition> routeWaypoints,
-        Speed routeSpeed,
-        DateTimeOffset routeStartTime,
+        IReadOnlyList<EncounterRouteLeg> legs,
+        RouteProgress progress,
+        Speed speed,
         IEnumerable<EncounterParticipant> targets,
         DateTimeOffset evaluatedAt,
         EncounterThresholds? thresholds = null)
     {
-        ArgumentNullException.ThrowIfNull(routeWaypoints);
+        ArgumentNullException.ThrowIfNull(legs);
+        ArgumentNullException.ThrowIfNull(progress);
         ArgumentNullException.ThrowIfNull(targets);
-        if (routeWaypoints.Count < 2)
+        if (progress.LegIndex < 0 || progress.LegIndex >= legs.Count)
         {
-            throw new ArgumentException("Route must have at least two waypoints.", nameof(routeWaypoints));
+            throw new ArgumentOutOfRangeException(nameof(progress), progress.LegIndex, "The leg isn't one of the route's.");
         }
 
-        if (routeSpeed.TotalMetresPerSecond <= 0.0)
+        var speedMps = speed.TotalMetresPerSecond;
+        if (!(speedMps > 0.0))
         {
-            throw new ArgumentOutOfRangeException(nameof(routeSpeed), routeSpeed, "Route speed must be positive.");
+            throw new ArgumentOutOfRangeException(nameof(speed), speed, "The speed along the route must be positive.");
         }
 
         var limits = thresholds ?? EncounterThresholds.Default;
-        var horizonEnd = evaluatedAt + limits.LookaheadHorizon;
-        var speedMps = routeSpeed.TotalMetresPerSecond;
-
-        // Precompute leg schedule.
-        var legs = new List<(int Index, GeoPosition Start, double BearingDeg, DateTimeOffset StartTime, DateTimeOffset EndTime)>(routeWaypoints.Count - 1);
-        var legTime = routeStartTime;
-        for (var i = 0; i < routeWaypoints.Count - 1; i++)
-        {
-            var a = routeWaypoints[i];
-            var b = routeWaypoints[i + 1];
-            var dist = Wgs84Geodesy.GeodesicDistanceMetres(a, b);
-            var bearing = Wgs84Geodesy.GeodesicInitialBearingDegrees(a, b);
-            var duration = TimeSpan.FromSeconds(dist / speedMps);
-            var legEnd = legTime + duration;
-            if (legEnd >= evaluatedAt && legTime <= horizonEnd && dist > 0.0)
-            {
-                legs.Add((i, a, bearing, legTime, legEnd));
-            }
-
-            legTime = legEnd;
-        }
-
-        if (legs.Count == 0)
+        var steps = RouteSteps(legs, progress, speedMps, limits.LookaheadHorizon.TotalSeconds);
+        if (steps.Count == 0)
         {
             return [];
         }
 
+        var seconds = steps[^1].EndSeconds;
         var results = new List<RouteEncounterAssessment>();
         foreach (var target in targets)
         {
-            RouteEncounterAssessment? best = null;
-            var (vtx, vty) = VelocityVectorEnu(target.CourseOverGround ?? target.Heading, target.SpeedOverGround);
-
-            foreach (var leg in legs)
+            var targetCourse = (target.CourseOverGround ?? target.Heading)?.TotalDegrees;
+            var targetMps = targetCourse is null ? 0.0 : Math.Max(0.0, target.SpeedOverGround?.TotalMetresPerSecond ?? 0.0);
+            var reach = ((speedMps + targetMps) * seconds) + limits.MaxCpa.TotalMetres;
+            if (!PassesFastBoxCheck(progress.Position, target.Position, reach)
+                || Wgs84Geodesy.GeodesicDistanceMetres(progress.Position, target.Position) > reach)
             {
-                var windowStart = leg.StartTime > evaluatedAt ? leg.StartTime : evaluatedAt;
-                var windowEnd = leg.EndTime < horizonEnd ? leg.EndTime : horizonEnd;
-                if (windowEnd < windowStart)
-                {
-                    continue;
-                }
-
-                // Route position at windowStart.
-                var routeElapsedOnLeg = (windowStart - leg.StartTime).TotalSeconds;
-                var routePosAtStart = Wgs84Geodesy.GeodesicDestination(leg.Start, leg.BearingDeg, speedMps * routeElapsedOnLeg);
-                var targetDtToStart = (windowStart - evaluatedAt).TotalSeconds;
-                var targetPosAtStart = OffsetFromEnu(target.Position, vtx * targetDtToStart, vty * targetDtToStart);
-
-                var (rx, ry) = ToLocalEnu(routePosAtStart, targetPosAtStart);
-                var (vrx, vry) = VelocityVectorEnu(Angle.FromDegrees(leg.BearingDeg), routeSpeed);
-                var dvx = vtx - vrx;
-                var dvy = vty - vry;
-                var relSpeedSq = dvx * dvx + dvy * dvy;
-                var windowSeconds = (windowEnd - windowStart).TotalSeconds;
-
-                var tLocal = relSpeedSq > MinRelativeSpeedSquaredMps2
-                    ? Math.Clamp(-(rx * dvx + ry * dvy) / relSpeedSq, 0.0, windowSeconds)
-                    : 0.0;
-
-                var cpaMetres = double.Hypot(rx + dvx * tLocal, ry + dvy * tLocal);
-                if (best is null || cpaMetres < best.Cpa.TotalMetres)
-                {
-                    var timeAtCpa = windowStart + TimeSpan.FromSeconds(tLocal);
-                    var tcpa = timeAtCpa - evaluatedAt;
-                    var routeAtCpa = Wgs84Geodesy.GeodesicDestination(
-                        leg.Start, leg.BearingDeg, speedMps * (timeAtCpa - leg.StartTime).TotalSeconds);
-                    var targetAtCpa = OffsetFromEnu(target.Position, vtx * tcpa.TotalSeconds, vty * tcpa.TotalSeconds);
-                    var cpa = Length.FromMetres(cpaMetres);
-                    best = new RouteEncounterAssessment
-                    {
-                        TargetId = target.Id,
-                        LegIndex = leg.Index,
-                        TimeAtCpa = timeAtCpa,
-                        Tcpa = tcpa,
-                        Cpa = cpa,
-                        RoutePositionAtCpa = routeAtCpa,
-                        TargetPositionAtCpa = targetAtCpa,
-                        IsDangerous = cpa <= limits.MaxCpa && tcpa <= limits.MaxTcpa,
-                    };
-                }
+                continue;
             }
 
-            if (best is not null)
+            GeoPosition TargetAt(double t) => targetMps > 0.0
+                ? Wgs84Geodesy.GeodesicDestination(target.Position, targetCourse ?? 0.0, targetMps * t)
+                : target.Position;
+
+            var bestMetres = double.PositiveInfinity;
+            var bestSeconds = 0.0;
+            var bestStep = steps[0];
+            var from = target.Position;
+            foreach (var step in steps)
             {
-                results.Add(best);
+                // Over one step both move in a straight line at a steady speed.
+                var to = TargetAt(step.EndSeconds);
+                var (rx, ry) = OffsetMetres(step.Start, from);
+                var (ex, ey) = OffsetMetres(step.End, to);
+                var (dx, dy) = (ex - rx, ey - ry);
+                var moved = (dx * dx) + (dy * dy);
+                var f = moved > SameDistanceMetres * SameDistanceMetres ? Math.Clamp(-((rx * dx) + (ry * dy)) / moved, 0.0, 1.0) : 0.0;
+                var metres = double.Hypot(rx + (dx * f), ry + (dy * f));
+                // Of equal approaches, such as a target keeping station, the first counts.
+                if (metres < bestMetres - SameDistanceMetres)
+                {
+                    bestMetres = metres;
+                    bestSeconds = step.StartSeconds + (f * (step.EndSeconds - step.StartSeconds));
+                    bestStep = step;
+                }
+
+                from = to;
             }
+
+            var leg = legs[bestStep.LegIndex];
+            var routeAtCpa = leg.Interpolate(
+                bestStep.Start,
+                bestStep.End,
+                (bestSeconds - bestStep.StartSeconds) / (bestStep.EndSeconds - bestStep.StartSeconds));
+            var targetAtCpa = TargetAt(bestSeconds);
+            var cpa = Length.FromMetres(Wgs84Geodesy.GeodesicDistanceMetres(routeAtCpa, targetAtCpa));
+            var tcpa = TimeSpan.FromSeconds(bestSeconds);
+            var bearing = Wgs84Geodesy.GeodesicInitialBearingDegrees(routeAtCpa, target.Position);
+            results.Add(new RouteEncounterAssessment
+            {
+                TargetId = target.Id,
+                LegIndex = bestStep.LegIndex,
+                TimeAtCpa = evaluatedAt + tcpa,
+                Tcpa = tcpa,
+                Cpa = cpa,
+                RoutePositionAtCpa = routeAtCpa,
+                TargetPositionAtCpa = targetAtCpa,
+                ApproachBearing = Angle.FromDegrees(bearing - leg.BearingDegrees(bestStep.Start, bestStep.End)).Normalized(),
+                IsDangerous = cpa <= limits.MaxCpa && tcpa <= limits.MaxTcpa,
+            });
         }
 
         results.Sort((a, b) =>
@@ -466,6 +468,49 @@ public static class EncounterAnalyzer
         });
         return results;
     }
+
+    // The rest of the route in steps short enough to be straight, up to the horizon.
+    private static List<RouteStep> RouteSteps(
+        IReadOnlyList<EncounterRouteLeg> legs, RouteProgress progress, double speedMps, double horizonSeconds)
+    {
+        var steps = new List<RouteStep>();
+        var time = 0.0;
+        var start = progress.Position;
+        for (var i = progress.LegIndex; i < legs.Count && time < horizonSeconds; i++)
+        {
+            var leg = legs[i];
+            var legSeconds = leg.DistanceMetres(start, leg.End) / speedMps;
+            if (legSeconds > 0.0)
+            {
+                var shown = Math.Min(legSeconds, horizonSeconds - time);
+                var count = Math.Max(1, (int)Math.Ceiling(shown / RouteStepSeconds));
+                var from = start;
+                for (var k = 1; k <= count; k++)
+                {
+                    var to = leg.Interpolate(start, leg.End, shown * k / count / legSeconds);
+                    steps.Add(new RouteStep(i, from, to, time + (shown * (k - 1) / count), time + (shown * k / count)));
+                    from = to;
+                }
+
+                time += legSeconds;
+            }
+
+            start = leg.End;
+        }
+
+        return steps;
+    }
+
+    private static (double East, double North) OffsetMetres(GeoPosition origin, GeoPosition point)
+    {
+        var (north, east) = Wgs84Geodesy.MetresPerDegree((origin.Latitude + point.Latitude) / 2.0);
+        return (
+            TargetKinematics.ShortestSignedAngleDegrees(origin.Longitude, point.Longitude) * east,
+            (point.Latitude - origin.Latitude) * north);
+    }
+
+    private readonly record struct RouteStep(
+        int LegIndex, GeoPosition Start, GeoPosition End, double StartSeconds, double EndSeconds);
 
     private static void EvaluateAndCollect(
         EncounterParticipant a,

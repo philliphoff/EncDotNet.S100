@@ -199,11 +199,12 @@ internal sealed class OwnShipSource : IDynamicFeatureSource, INotifyPropertyChan
         ApplyFix(fix, raise: true);
     }
 
-    private void OnGeometryChanged(object? sender, EventArgs e)
+    // The new vessel-geometry sidecar reaches the renderer at once.
+    private void OnGeometryChanged(object? sender, EventArgs e) => Republish();
+
+    /// <summary>Publishes the last fix again, so own ship is redrawn without waiting for the next one.</summary>
+    public void Republish()
     {
-        // Re-publish the most recent fix so the new vessel-geometry
-        // sidecar reaches the renderer without waiting for the next
-        // position update.
         OwnShipPosition? fix;
         lock (_gate)
         {

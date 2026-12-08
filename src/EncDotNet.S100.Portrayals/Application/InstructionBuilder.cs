@@ -166,7 +166,30 @@ public sealed record InstructionBuilder
     /// <param name="featureReference">The feature the text is anchored at.</param>
     /// <param name="text">The text.</param>
     /// <param name="style">The font, colours, halo, alignment and offset.</param>
-    public TextInstruction Text(string featureReference, string text, TextInstructionStyle style)
+    public TextInstruction Text(string featureReference, string text, TextInstructionStyle style) =>
+        BuildText(featureReference, text, position: null, style);
+
+    /// <summary>
+    /// Builds a text instruction anchored at <paramref name="position"/> rather
+    /// than at the feature's own geometry (S-100 Part 9 §11.5
+    /// <c>AugmentedPoint</c>), such as a label on a line drawn with <see cref="Path"/>.
+    /// </summary>
+    /// <param name="featureReference">The feature the text belongs to.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="position">Where the text is anchored.</param>
+    /// <param name="style">The font, colours, halo, alignment and offset.</param>
+    public TextInstruction TextAt(
+        string featureReference,
+        string text,
+        EncDotNet.S100.DataModel.GeoPosition position,
+        TextInstructionStyle style) =>
+        BuildText(featureReference, text, position, style);
+
+    private TextInstruction BuildText(
+        string featureReference,
+        string text,
+        EncDotNet.S100.DataModel.GeoPosition? position,
+        TextInstructionStyle style)
     {
         ArgumentException.ThrowIfNullOrEmpty(featureReference);
         ArgumentNullException.ThrowIfNull(text);
@@ -187,6 +210,7 @@ public sealed record InstructionBuilder
             VerticalAlignment = style.VerticalAlignment,
             OffsetX = style.OffsetX,
             OffsetY = style.OffsetY,
+            CoordinateOverride = position,
             Plane = Plane,
             ViewingGroup = ViewingGroup,
             DrawingPriority = DrawingPriority,

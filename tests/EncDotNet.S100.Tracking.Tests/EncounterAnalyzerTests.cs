@@ -259,39 +259,4 @@ public sealed class EncounterAnalyzerTests
             (e.ReferenceId == pairA.Id && e.TargetId == pairB.Id)
             || (e.ReferenceId == pairB.Id && e.TargetId == pairA.Id));
     }
-
-    [Fact]
-    public void Evaluate_against_route_detects_crossing_on_second_leg()
-    {
-        var wp0 = new GeoPosition(47.60, -122.40);
-        // Leg 0: 1 NM north at 12 kt -> takes 5 minutes.
-        var wp1 = Wgs84Geodesy.GeodesicDestination(wp0, 0.0, Length.FromNauticalMiles(1.0).TotalMetres);
-        // Leg 1: 2 NM east at 12 kt -> takes 10 minutes (T0+5m .. T0+15m).
-        var wp2 = Wgs84Geodesy.GeodesicDestination(wp1, 90.0, Length.FromNauticalMiles(2.0).TotalMetres);
-
-        // Midpoint of leg 1 is reached at T0 + 10 min.
-        var leg1Mid = Wgs84Geodesy.GeodesicDestination(wp1, 90.0, Length.FromNauticalMiles(1.0).TotalMetres);
-        // Target starts 2 NM south of leg1Mid, steaming north at 12 kt -> reaches leg1Mid at T0 + 10 min!
-        var targetStart = Wgs84Geodesy.GeodesicDestination(leg1Mid, 180.0, Length.FromNauticalMiles(2.0).TotalMetres);
-        var target = new EncounterParticipant
-        {
-            Id = TargetId.ForMmsi(366777777),
-            Position = targetStart,
-            CourseOverGround = Angle.FromDegrees(0),
-            SpeedOverGround = Speed.FromKnots(12),
-        };
-
-        var encounters = EncounterAnalyzer.EvaluateAgainstRoute(
-            [wp0, wp1, wp2],
-            Speed.FromKnots(12),
-            T0,
-            [target],
-            T0);
-
-        var hit = Assert.Single(encounters);
-        Assert.Equal(1, hit.LegIndex);
-        Assert.True(hit.IsDangerous);
-        Assert.True(hit.Cpa.TotalMetres < 15.0, $"Expected direct route crossing, got CPA {hit.Cpa.TotalMetres} m.");
-        Assert.InRange(hit.Tcpa.TotalMinutes, 9.9, 10.1);
-    }
 }
