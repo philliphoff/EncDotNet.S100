@@ -1,28 +1,39 @@
 using EncDotNet.S100.Core;
+using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.DynamicSources;
+using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Portrayals.Application;
+using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Services.Sources;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
 /// <summary>
-/// AIS targets from aisstream.io as a live feed (data source design note D8,
-/// slice 7c): the library's <see cref="S100Sources.AisStream"/> (slice 11a),
-/// wrapped by SoundCharts so its source can hide the target pirate mode
-/// impersonates, with SoundCharts' wording and the key and threshold
-/// Settings › Vessels held before slice 9b as defaults.
+/// Single aggregated AIS map layer for SoundCharts: fuses built-in AIS
+/// providers (aisstream.io, local NMEA 0183 <c>!AIVDM</c>/<c>!AIVDO</c>) and
+/// any dynamically registered add-in providers from
+/// <see cref="AisProviderRegistry"/> into one
+/// <see cref="AggregatedAisFeatureSource"/> backed by
+/// <see cref="TargetTracker"/>, wrapped in
+/// <see cref="ExcludingAisFeatureSource"/> for pirate mode.
 /// </summary>
 internal static class AisSource
 {
     /// <summary>The registration id.</summary>
     public const string Id = S100Sources.AisStreamId;
 
-    /// <summary>The registration, with defaults from the key and threshold <paramref name="settings"/> held before slice 9b.</summary>
+    /// <summary>
+    /// The registration, with defaults from the key and threshold
+    /// <paramref name="settings"/> held before slice 9b, plus any external
+    /// providers registered in <paramref name="providerRegistry"/>.
+    /// </summary>
     /// <param name="settings">SoundCharts' settings.</param>
-    public static SourceRegistration Registration(ViewerSettings settings)
+    /// <param name="providerRegistry">Optional dynamic AIS provider registry (for gRPC add-ins).</param>
+    public static SourceRegistration Registration(ViewerSettings settings, AisProviderRegistry? providerRegistry = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
         var defaults = LegacyOptions(settings);
@@ -30,7 +41,7 @@ internal static class AisSource
         {
             DisplayName = Strings.Ais_SourceName,
             Description = Strings.Ais_SourceDescription,
-            Create = context => Create(context, context.GetOptions(defaults)),
+            Create = context => Create(context, context.GetOptions(defaults), providerRegistry),
         };
     }
 
@@ -48,16 +59,32 @@ internal static class AisSource
         };
     }
 
-    private static IDatasetProcessor Create(SourceCreationContext context, AisFeedOptions options)
+    private static IDatasetProcessor Create(
+        SourceCreationContext context,
+        AisFeedOptions options,
+        AisProviderRegistry? providerRegistry)
     {
-        // SoundCharts says where to enter the key in its own words.
-        if (context.ResolveSecret(options.ApiKey, AisFeedOptions.KeyEnvironmentVariable) is null)
+        var externalProviders = providerRegistry?.Providers;
+        var hasKey = context.ResolveSecret(options.ApiKey, AisFeedOptions.KeyEnvironmentVariable) is not null;
+        var hasNmea = !string.IsNullOrWhiteSpace(options.NmeaInput)
+            || !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(AisFeedOptions.NmeaInputEnvironmentVariable));
+        var hasExternal = externalProviders is { Count: > 0 };
+
+        if (!hasKey && !hasNmea && !hasExternal)
         {
             throw new InvalidOperationException(string.Format(
-                System.Globalization.CultureInfo.CurrentCulture, Strings.Ais_KeyNeededFormat, AisFeedOptions.KeyEnvironmentVariable));
+                System.Globalization.CultureInfo.CurrentCulture,
+                Strings.Ais_KeyNeededFormat,
+                AisFeedOptions.KeyEnvironmentVariable));
         }
+
+        var aggregate = S100Sources.CreateAggregatedAisSource(
+            context,
+            options,
+            externalProviders,
+            deferSubscription: true);
         // Pirate mode hides the target own-ship impersonates (PirateModeController).
-        var excluding = new ExcludingAisFeatureSource(S100Sources.CreateAisSource(context, options));
+        var excluding = new ExcludingAisFeatureSource(aggregate);
         return new DynamicSourceProcessor(
             excluding,
             VesselPortrayal.Ais,
@@ -72,15 +99,45 @@ internal static class AisSource
 }
 
 /// <summary>
-/// Pirate mode and the vessel list follow the loaded AIS entry (data source
-/// design note D8): they attach to its source while it's loaded and let go
-/// when it's removed.
+/// Pirate mode, the vessel list, dynamic AIS provider hot-plugging, periodic
+/// lifecycle sweeps, and own-ship cross-tracking follow the loaded AIS entry:
+/// they attach to its source while it's loaded and let go when it's removed.
 /// </summary>
-internal sealed class AisHostExtension(
-    PirateModeController? pirateMode,
-    Func<VesselListViewModel?> vesselList,
-    Action<bool>? aisLoadedChanged = null) : ISourceHostExtension
+internal sealed class AisHostExtension : ISourceHostExtension
 {
+    private static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(5);
+
+    private readonly PirateModeController? _pirateMode;
+    private readonly Func<VesselListViewModel?> _vesselList;
+    private readonly Action<bool>? _aisLoadedChanged;
+    private readonly AisProviderRegistry? _providerRegistry;
+    private readonly IOwnShipPositionProvider? _ownShip;
+    private readonly IOwnShipVesselGeometryProvider? _ownShipGeometry;
+    private readonly Func<bool> _followOwnShip;
+    private readonly TimeProvider _timeProvider;
+    private readonly List<Attachment> _attachments = [];
+
+    /// <summary>Creates the AIS host extension.</summary>
+    public AisHostExtension(
+        PirateModeController? pirateMode,
+        Func<VesselListViewModel?> vesselList,
+        Action<bool>? aisLoadedChanged = null,
+        AisProviderRegistry? providerRegistry = null,
+        IOwnShipPositionProvider? ownShip = null,
+        IOwnShipVesselGeometryProvider? ownShipGeometry = null,
+        Func<bool>? followOwnShip = null,
+        TimeProvider? timeProvider = null)
+    {
+        _pirateMode = pirateMode;
+        _vesselList = vesselList;
+        _aisLoadedChanged = aisLoadedChanged;
+        _providerRegistry = providerRegistry;
+        _ownShip = ownShip;
+        _ownShipGeometry = ownShipGeometry;
+        _followOwnShip = followOwnShip ?? (static () => true);
+        _timeProvider = timeProvider ?? TimeProvider.System;
+    }
+
     /// <inheritdoc />
     public string SourceId => AisSource.Id;
 
@@ -88,26 +145,141 @@ internal sealed class AisHostExtension(
     public IDisposable? Attach(DatasetEntry entry, IDatasetProcessor processor)
     {
         if (AisSource.SourceOf(processor) is not { } source)
-            return null;
-        pirateMode?.AttachAis(source);
-        vesselList()?.SetAisSource(source, source.Inner);
-        aisLoadedChanged?.Invoke(true);
-        return new Detach(() =>
         {
-            pirateMode?.AttachAis(null);
-            vesselList()?.SetAisSource(null, null);
-            aisLoadedChanged?.Invoke(false);
-        });
+            return null;
+        }
+
+        _pirateMode?.AttachAis(source);
+        _vesselList()?.SetAisSource(source, source.Inner);
+        _aisLoadedChanged?.Invoke(true);
+
+        var aggregate = source.Inner as AggregatedAisFeatureSource;
+        _providerRegistry?.AttachAggregate(aggregate);
+
+        var attachment = new Attachment(this, aggregate);
+        lock (_attachments)
+        {
+            _attachments.Add(attachment);
+        }
+
+        attachment.Start();
+        return attachment;
     }
 
-    private sealed class Detach(Action action) : IDisposable
+    /// <summary>Re-forwards the current own-ship fix after own-ship visibility changes.</summary>
+    public void RefreshOwnShip()
     {
-        private int _done;
+        Attachment[] snapshot;
+        lock (_attachments)
+        {
+            snapshot = [.. _attachments];
+        }
+
+        foreach (var attachment in snapshot)
+        {
+            attachment.ForwardOwnShip(_ownShip?.Current);
+        }
+    }
+
+    private EncounterParticipant? BuildOwnShipParticipant(OwnShipPosition? fix)
+    {
+        if (fix is null || !_followOwnShip())
+        {
+            return null;
+        }
+
+        return new EncounterParticipant
+        {
+            Id = TargetId.OwnShip,
+            Position = new GeoPosition(fix.Latitude, fix.Longitude),
+            CourseOverGround = fix.CourseOverGround,
+            Heading = fix.Heading,
+            SpeedOverGround = fix.SpeedOverGround,
+            VesselGeometry = _ownShipGeometry?.Current,
+        };
+    }
+
+    private sealed class Attachment(AisHostExtension owner, AggregatedAisFeatureSource? aggregate) : IDisposable
+    {
+        private ITimer? _sweepTimer;
+        private int _disposed;
+
+        public void Start()
+        {
+            if (aggregate is null)
+            {
+                return;
+            }
+
+            if (owner._ownShip is not null)
+            {
+                owner._ownShip.Updated += OnOwnShipUpdated;
+                ForwardOwnShip(owner._ownShip.Current);
+            }
+
+            _sweepTimer = owner._timeProvider.CreateTimer(OnSweepTick, null, SweepInterval, SweepInterval);
+        }
+
+        public void ForwardOwnShip(OwnShipPosition? fix)
+        {
+            if (aggregate is null || Volatile.Read(ref _disposed) != 0)
+            {
+                return;
+            }
+
+            try
+            {
+                aggregate.UpdateOwnShip(owner.BuildOwnShipParticipant(fix));
+            }
+            catch (ObjectDisposedException)
+            {
+                // The source was unloaded concurrently.
+            }
+        }
+
+        private void OnOwnShipUpdated(object? sender, OwnShipPosition fix) => ForwardOwnShip(fix);
+
+        private void OnSweepTick(object? state)
+        {
+            if (aggregate is null || Volatile.Read(ref _disposed) != 0)
+            {
+                return;
+            }
+
+            try
+            {
+                aggregate.Sweep();
+            }
+            catch (ObjectDisposedException)
+            {
+                // The source was unloaded concurrently.
+            }
+        }
 
         public void Dispose()
         {
-            if (Interlocked.Exchange(ref _done, 1) == 0)
-                action();
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            {
+                return;
+            }
+
+            _sweepTimer?.Dispose();
+            _sweepTimer = null;
+
+            if (owner._ownShip is not null)
+            {
+                owner._ownShip.Updated -= OnOwnShipUpdated;
+            }
+
+            owner._providerRegistry?.AttachAggregate(null);
+            owner._pirateMode?.AttachAis(null);
+            owner._vesselList()?.SetAisSource(null, null);
+            owner._aisLoadedChanged?.Invoke(false);
+
+            lock (owner._attachments)
+            {
+                owner._attachments.Remove(this);
+            }
         }
     }
 }

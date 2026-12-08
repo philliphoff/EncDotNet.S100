@@ -1427,13 +1427,16 @@ public partial class App : Application
             sp.GetRequiredService<AboutDialogViewModel>);
 
         services.AddSingleton<DatasetProcessorOwner>();
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisProviderRegistry>();
         services.AddSingleton(sp =>
         {
             // D9 (slice 11a): SoundCharts has its own registry, with its own
-            // wrappers: AIS for pirate mode, and the tide and current stations.
+            // wrappers: AIS for pirate mode + multi-provider aggregation, and
+            // the tide and current stations.
             var registry = EncDotNet.S100.Datasets.Pipelines.SourceRegistry.CreateDefault();
             registry.AddDataSource(EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisSource.Registration(
-                sp.GetRequiredService<ViewerSettings>()), replace: true);
+                sp.GetRequiredService<ViewerSettings>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisProviderRegistry>()), replace: true);
             var tides = new Lazy<EncDotNet.S100.Viewer.Services.Tides.TideStationsOverlay>(
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Tides.TideStationsOverlay>);
             registry.AddDataSource(EncDotNet.S100.Viewer.Services.Tides.TideFeeds.TideStations(() => tides.Value));
@@ -1622,10 +1625,26 @@ public partial class App : Application
         services.AddSingleton<EncDotNet.S100.Viewer.Services.Sources.ISourceHostExtension>(sp =>
         {
             var presence = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisPresence>();
-            return new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisHostExtension(
+            var ownShipSource = sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipSource>();
+            var ext = new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisHostExtension(
                 sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>(),
                 () => sp.GetService<VesselListViewModel>(),
-                loaded => UiThread.RunOrPost(() => presence.Set(loaded)));
+                loaded => UiThread.RunOrPost(() => presence.Set(loaded)),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisProviderRegistry>(),
+                sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
+                sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipVesselGeometryProvider>(),
+                ownShipSource is null ? null : () => ownShipSource.IsEnabled,
+                sp.GetService<TimeProvider>());
+            if (ownShipSource is not null)
+            {
+                ownShipSource.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipSource.IsEnabled))
+                        ext.RefreshOwnShip();
+                };
+            }
+
+            return ext;
         });
 
         // #1070: NDBC buoy observations are a data source the user adds to

@@ -145,6 +145,7 @@
     <ProjectReference Include="..\EncDotNet.S100.Scripting.LuaCSharp\EncDotNet.S100.Scripting.LuaCSharp.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Scripting.MoonSharp\EncDotNet.S100.Scripting.MoonSharp.csproj" />
     <ProjectReference Include="..\EncDotNet.S100.Specifications\EncDotNet.S100.Specifications.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Tracking\EncDotNet.S100.Tracking.csproj" />
   </ItemGroup>
 
 </Project>

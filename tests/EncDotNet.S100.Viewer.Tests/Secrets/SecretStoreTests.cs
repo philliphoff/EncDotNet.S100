@@ -91,7 +91,7 @@ public sealed class SecretStoreTests
         // With the key it builds a hosted processor that hasn't subscribed: the activator starts it.
         var processor = Assert.IsAssignableFrom<IHostedDatasetProcessor>(registration.Create(new SourceCreationContext { ReadSecret = store.Read }));
         var source = AisSource.SourceOf(processor)!;
-        Assert.False(Assert.IsType<EncDotNet.S100.DynamicSources.Ais.AisDynamicFeatureSource>(source.Inner).IsStarted);
+        Assert.False(Assert.IsType<EncDotNet.S100.DynamicSources.Ais.AggregatedAisFeatureSource>(source.Inner).IsStarted);
         await processor.DisposeAsync();
     }
 
