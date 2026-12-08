@@ -625,6 +625,42 @@ internal sealed class VesselListViewModel : ViewModelBase
         UpdateVoyage(item, feature);
         UpdateDimensions(item, feature);
         UpdateRangeBearing(item, lat, lon, own);
+        UpdateEncounterAndProvenance(item, feature);
+    }
+
+    private static void UpdateEncounterAndProvenance(VesselListItem item, DynamicFeature feature)
+    {
+        item.IsDangerous = feature.Attributes.TryGetValue("isDangerous", out var dngObj) && dngObj is true;
+
+        if (feature.Attributes.TryGetValue("cpaMetres", out var cpaObj) && cpaObj is double cpaMetres
+            && feature.Attributes.TryGetValue("tcpaSeconds", out var tcpaObj) && tcpaObj is double tcpaSeconds
+            && tcpaSeconds > 0.0)
+        {
+            var cpaNm = cpaMetres / VesselGeoMath.MetresPerNauticalMile;
+            var tcpaMin = tcpaSeconds / 60.0;
+            item.CpaText = string.Format(
+                CultureInfo.CurrentCulture,
+                "CPA {0:0.00} NM · TCPA {1:0.0}m",
+                cpaNm,
+                tcpaMin);
+            item.HasCpaText = true;
+        }
+        else
+        {
+            item.CpaText = null;
+            item.HasCpaText = false;
+        }
+
+        if (feature.Attributes.TryGetValue("sources", out var srcObj) && srcObj is IReadOnlyList<string> sources && sources.Count > 0)
+        {
+            item.SourcesText = string.Join(", ", sources);
+            item.HasSourcesText = true;
+        }
+        else
+        {
+            item.SourcesText = null;
+            item.HasSourcesText = false;
+        }
     }
 
     private static void UpdateIdentity(VesselListItem item, DynamicFeature feature)

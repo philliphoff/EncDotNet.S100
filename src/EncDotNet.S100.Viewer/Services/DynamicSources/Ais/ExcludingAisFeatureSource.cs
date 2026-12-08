@@ -46,6 +46,7 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 /// </para>
 /// </remarks>
 internal sealed class ExcludingAisFeatureSource :
+    ITimeDependentDynamicSource,
     IStartableDynamicSource,
     IAreaFilteredDynamicSource,
     IDynamicSourceHealth,
@@ -112,25 +113,32 @@ internal sealed class ExcludingAisFeatureSource :
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<DynamicFeature> CurrentFeatures
+    public IReadOnlyList<DynamicFeature> CurrentFeatures => FilterExcluded(_inner.CurrentFeatures);
+
+    /// <inheritdoc />
+    public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time)
     {
-        get
+        var snapshot = _inner is ITimeDependentDynamicSource timed
+            ? timed.FeaturesAt(time)
+            : _inner.CurrentFeatures;
+        return FilterExcluded(snapshot);
+    }
+
+    private IReadOnlyList<DynamicFeature> FilterExcluded(IReadOnlyList<DynamicFeature> snapshot)
+    {
+        string? excluded;
+        lock (_gate) excluded = _excludedId;
+
+        if (excluded is null)
+            return snapshot;
+
+        var filtered = new List<DynamicFeature>(snapshot.Count);
+        foreach (var feature in snapshot)
         {
-            string? excluded;
-            lock (_gate) excluded = _excludedId;
-
-            var snapshot = _inner.CurrentFeatures;
-            if (excluded is null)
-                return snapshot;
-
-            var filtered = new List<DynamicFeature>(snapshot.Count);
-            foreach (var feature in snapshot)
-            {
-                if (!string.Equals(feature.Id, excluded, StringComparison.Ordinal))
-                    filtered.Add(feature);
-            }
-            return filtered;
+            if (!string.Equals(feature.Id, excluded, StringComparison.Ordinal))
+                filtered.Add(feature);
         }
+        return filtered;
     }
 
     /// <inheritdoc />

@@ -1,0 +1,203 @@
+using EncDotNet.S100.Nmea;
+using EncDotNet.S100.Pipelines;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace EncDotNet.S100.DynamicSources.Ais;
+
+/// <summary>
+/// Built-in <see cref="IAisMessageSource"/> that reads NMEA 0183 encapsulated
+/// AIS sentences (<c>!AIVDM</c> / <c>!AIVDO</c>) from any
+/// <see cref="INmeaLineSource"/> (local UDP/TCP receiver, multiplexer, or
+/// recorded NMEA replay file).
+/// </summary>
+public sealed class NmeaAisMessageSource : IAisMessageSource
+{
+    private readonly INmeaLineSource _lineSource;
+    private readonly TimeProvider _timeProvider;
+    private readonly ILogger<NmeaAisMessageSource> _logger;
+    private readonly TimeSpan _retryDelay;
+
+    /// <summary>Creates an NMEA AIS message source.</summary>
+    /// <param name="lineSource">The NMEA 0183 line input.</param>
+    /// <param name="displayName">Optional display name; defaults to <c>"NMEA AIS ({lineSource.Description})"</c>.</param>
+    /// <param name="timeProvider">Clock for stamping receive timestamps and retries.</param>
+    /// <param name="loggerFactory">Optional logger factory.</param>
+    /// <param name="retryDelay">Delay before re-opening the line source after a transient read failure.</param>
+    public NmeaAisMessageSource(
+        INmeaLineSource lineSource,
+        string? displayName = null,
+        TimeProvider? timeProvider = null,
+        ILoggerFactory? loggerFactory = null,
+        TimeSpan? retryDelay = null)
+    {
+        ArgumentNullException.ThrowIfNull(lineSource);
+        _lineSource = lineSource;
+        _timeProvider = timeProvider ?? TimeProvider.System;
+        _logger = (loggerFactory ?? NullLoggerFactory.Instance).CreateLogger<NmeaAisMessageSource>();
+        _retryDelay = retryDelay ?? TimeSpan.FromSeconds(5);
+
+        Metadata = new AisSourceMetadata
+        {
+            DisplayName = string.IsNullOrWhiteSpace(displayName)
+                ? $"NMEA AIS ({lineSource.Description})"
+                : displayName,
+            Description = $"Live or replayed NMEA 0183 !AIVDM/!AIVDO stream from {lineSource.Description}.",
+        };
+    }
+
+    /// <inheritdoc />
+    public AisSourceMetadata Metadata { get; }
+
+    /// <inheritdoc />
+    public IAisSubscription Subscribe(AisSubscriptionRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new NmeaAisSubscription(_lineSource, request, _timeProvider, _logger, _retryDelay);
+    }
+
+    private sealed class NmeaAisSubscription : IAisSubscription
+    {
+        private readonly INmeaLineSource _lineSource;
+        private readonly TimeProvider _timeProvider;
+        private readonly ILogger _logger;
+        private readonly TimeSpan _retryDelay;
+        private readonly Lock _filterLock = new();
+        private readonly CancellationTokenSource _cts = new();
+        private readonly Task _pumpTask;
+        private AisSubscriptionRequest _activeRequest;
+
+        public NmeaAisSubscription(
+            INmeaLineSource lineSource,
+            AisSubscriptionRequest request,
+            TimeProvider timeProvider,
+            ILogger logger,
+            TimeSpan retryDelay)
+        {
+            _lineSource = lineSource;
+            _activeRequest = request;
+            _timeProvider = timeProvider;
+            _logger = logger;
+            _retryDelay = retryDelay;
+            _pumpTask = Task.Run(() => PumpLoopAsync(_cts.Token));
+        }
+
+        public AisSubscriptionRequest ActiveRequest
+        {
+            get
+            {
+                lock (_filterLock)
+                {
+                    return _activeRequest;
+                }
+            }
+        }
+
+        public event EventHandler<AisPositionReport>? PositionReportReceived;
+        public event EventHandler<AisStaticVoyageData>? StaticVoyageDataReceived;
+        public event EventHandler<AisTargetLost>? TargetLost
+        {
+            add { }
+            remove { }
+        }
+
+        public bool TryUpdateArea(BoundingBox? area)
+        {
+            lock (_filterLock)
+            {
+                _activeRequest = _activeRequest with { Area = area };
+            }
+
+            return true;
+        }
+
+        private async Task PumpLoopAsync(CancellationToken ct)
+        {
+            var decoder = new NmeaAisDecoder();
+            while (!ct.IsCancellationRequested)
+            {
+                try
+                {
+                    await foreach (var line in _lineSource.ReadLinesAsync(ct).ConfigureAwait(false))
+                    {
+                        var now = _timeProvider.GetUtcNow();
+                        if (!decoder.TryFeedLine(line, now, out var decoded) || decoded is null)
+                        {
+                            continue;
+                        }
+
+                        var req = ActiveRequest;
+                        if (req.Mmsis is { Count: > 0 } mmsiFilter && !mmsiFilter.Contains(decoded.Mmsi))
+                        {
+                            continue;
+                        }
+
+                        switch (decoded)
+                        {
+                            case AisPositionReport pos:
+                                if (!req.Include.HasFlag(AisMessageKinds.PositionReports))
+                                {
+                                    break;
+                                }
+
+                                if (req.Area is { } area && !Contains(area, pos.Latitude, pos.Longitude))
+                                {
+                                    break;
+                                }
+
+                                PositionReportReceived?.Invoke(this, pos);
+                                break;
+
+                            case AisStaticVoyageData staticData:
+                                if (!req.Include.HasFlag(AisMessageKinds.StaticVoyageData))
+                                {
+                                    break;
+                                }
+
+                                StaticVoyageDataReceived?.Invoke(this, staticData);
+                                break;
+                        }
+                    }
+
+                    // Normal EOF (for example a one-shot test or replay stream).
+                    break;
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    _logger.LogWarning(ex, "NMEA AIS input {Description} failed; retrying in {Delay}.", _lineSource.Description, _retryDelay);
+                    try
+                    {
+                        await Task.Delay(_retryDelay, _timeProvider, ct).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+
+        private static bool Contains(BoundingBox area, double latitude, double longitude) =>
+            latitude >= area.SouthLatitude && latitude <= area.NorthLatitude
+            && longitude >= area.WestLongitude && longitude <= area.EastLongitude;
+
+        public async ValueTask DisposeAsync()
+        {
+            await _cts.CancelAsync().ConfigureAwait(false);
+            try
+            {
+                await _pumpTask.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected on shutdown.
+            }
+
+            _cts.Dispose();
+        }
+    }
+}

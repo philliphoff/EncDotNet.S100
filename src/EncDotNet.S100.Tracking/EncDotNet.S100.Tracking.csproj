@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>Source-agnostic maritime target tracking: plausibility gating, multi-source deduplication and priority fusion, online-thinned gap-segmented past-track history, WGS-84 dead reckoning (constant velocity and damped constant turn rate), adaptive lifecycle states, and encounter/cross-tracking analysis. Depends only on EncDotNet.S100.Core. Not for navigation.</Description>
+    <PackageTags>S-100;tracking;AIS;dead-reckoning;CPA;TCPA;maritime;IHO;hydrography</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="EncDotNet.S100.Tracking.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EncDotNet.S100.Core\EncDotNet.S100.Core.csproj" />
+  </ItemGroup>
+
+</Project>

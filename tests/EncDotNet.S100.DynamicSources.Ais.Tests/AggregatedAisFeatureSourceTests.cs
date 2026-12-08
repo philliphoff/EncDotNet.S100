@@ -1,0 +1,205 @@
+using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Geodesy;
+using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Tracking;
+using Microsoft.Extensions.Time.Testing;
+
+namespace EncDotNet.S100.DynamicSources.Ais.Tests;
+
+public sealed class AggregatedAisFeatureSourceTests
+{
+    private static readonly DateTimeOffset T0 = new(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task Aggregates_multiple_providers_with_priority_deduplication_and_field_level_static_merge()
+    {
+        var clock = new FakeTimeProvider(T0);
+        var vhf = new FakeAisMessageSource();
+        var web = new FakeAisMessageSource();
+
+        await using var source = new AggregatedAisFeatureSource(
+            "ais",
+            [
+                new AisProviderEntry { ProviderId = "vhf", MessageSource = vhf, Priority = 100 },
+                new AisProviderEntry { ProviderId = "web", MessageSource = web, Priority = 10 },
+            ],
+            timeProvider: clock);
+
+        var subVhf = Assert.Single(vhf.Subscriptions);
+        var subWeb = Assert.Single(web.Subscriptions);
+
+        // VHF supplies position + dimensions; web supplies duplicate nearby position + destination.
+        subVhf.EmitStatic(new AisStaticVoyageData
+        {
+            Mmsi = 366999111,
+            Timestamp = T0,
+            VesselName = "PUGET EXPRESS",
+            ShipType = AisShipType.Passenger,
+            ShipTypeClass = AisShipTypeClass.Passenger,
+            Dimensions = new AisDimensions { LengthMetres = 100, BeamMetres = 20, BowOffsetMetres = 40, PortOffsetMetres = 10 },
+        });
+        subWeb.EmitStatic(new AisStaticVoyageData
+        {
+            Mmsi = 366999111,
+            Timestamp = T0 + TimeSpan.FromSeconds(1),
+            Destination = "SEATTLE",
+            ShipType = AisShipType.NotAvailable,
+            ShipTypeClass = AisShipTypeClass.Unknown,
+        });
+
+        subVhf.EmitPosition(new AisPositionReport
+        {
+            Mmsi = 366999111,
+            Timestamp = T0,
+            Latitude = 47.6000,
+            Longitude = -122.4000,
+            CourseOverGround = Angle.FromDegrees(0),
+            SpeedOverGround = Speed.FromKnots(12),
+        });
+        // Lower-priority web duplicate 1s later is suppressed while provenance records both feeds.
+        subWeb.EmitPosition(new AisPositionReport
+        {
+            Mmsi = 366999111,
+            Timestamp = T0 + TimeSpan.FromSeconds(1),
+            Latitude = 47.6005,
+            Longitude = -122.4005,
+            CourseOverGround = Angle.FromDegrees(25),
+            SpeedOverGround = Speed.FromKnots(12),
+        });
+
+        var feature = Assert.Single(source.CurrentFeatures);
+        Assert.Equal("ais:366999111", feature.Id);
+        Assert.Equal("vessel.ais.passenger", feature.Kind);
+        Assert.Equal(47.6000, feature.Coordinates[0].Latitude, 6);
+        Assert.Equal("PUGET EXPRESS", feature.Attributes["vesselName"]);
+        Assert.Equal("SEATTLE", feature.Attributes["destination"]);
+        Assert.NotNull(feature.VesselGeometry);
+        Assert.Equal("vhf", feature.Attributes["lastSource"]);
+        var sources = Assert.IsAssignableFrom<IReadOnlyList<string>>(feature.Attributes["sources"]);
+        Assert.Equal(["vhf", "web"], sources);
+    }
+
+    [Fact]
+    public async Task FeaturesAt_dead_reckons_forward_and_includes_history_trails_and_predicted_path()
+    {
+        var clock = new FakeTimeProvider(T0);
+        var vhf = new FakeAisMessageSource();
+
+        await using var source = new AggregatedAisFeatureSource(
+            "ais",
+            [new AisProviderEntry { ProviderId = "vhf", MessageSource = vhf }],
+            timeProvider: clock);
+
+        var sub = Assert.Single(vhf.Subscriptions);
+        var p0 = new GeoPosition(47.60, -122.40);
+        var p1 = Wgs84Geodesy.GeodesicDestination(p0, 0.0, Speed.FromKnots(12).DistanceOver(TimeSpan.FromSeconds(30)).TotalMetres);
+
+        sub.EmitPosition(new AisPositionReport
+        {
+            Mmsi = 366111222,
+            Timestamp = T0,
+            Latitude = p0.Latitude,
+            Longitude = p0.Longitude,
+            CourseOverGround = Angle.FromDegrees(0),
+            SpeedOverGround = Speed.FromKnots(12),
+        });
+        sub.EmitPosition(new AisPositionReport
+        {
+            Mmsi = 366111222,
+            Timestamp = T0 + TimeSpan.FromSeconds(30),
+            Latitude = p1.Latitude,
+            Longitude = p1.Longitude,
+            CourseOverGround = Angle.FromDegrees(0),
+            SpeedOverGround = Speed.FromKnots(12),
+        });
+
+        // Project 5 minutes past p1 via ITimeDependentDynamicSource.
+        var future = source.FeaturesAt(T0 + TimeSpan.FromSeconds(30) + TimeSpan.FromMinutes(5));
+        var feature = Assert.Single(future);
+        Assert.True((bool)feature.Attributes["isExtrapolated"]!);
+        Assert.True(feature.Coordinates[0].Latitude > p1.Latitude);
+
+        var tracks = Assert.IsAssignableFrom<IReadOnlyList<IReadOnlyList<GeoPosition>>>(feature.Attributes["trackSegments"]);
+        Assert.Single(tracks);
+        Assert.Equal(2, tracks[0].Count);
+
+        var predictedPath = Assert.IsAssignableFrom<IReadOnlyList<GeoPosition>>(feature.Attributes["predictedPath"]);
+        Assert.True(predictedPath.Count >= 2);
+    }
+
+    [Fact]
+    public async Task UpdateOwnShip_annotates_dangerous_crossing_targets_with_cpa_and_colregs()
+    {
+        var clock = new FakeTimeProvider(T0);
+        var vhf = new FakeAisMessageSource();
+        var thresholds = new EncounterThresholds
+        {
+            MaxCpa = Length.FromNauticalMiles(0.5),
+            MaxTcpa = TimeSpan.FromMinutes(15),
+            AlertDebounce = TimeSpan.Zero,
+        };
+
+        await using var source = new AggregatedAisFeatureSource(
+            "ais",
+            [new AisProviderEntry { ProviderId = "vhf", MessageSource = vhf }],
+            encounterThresholds: thresholds,
+            timeProvider: clock);
+
+        var ownPos = new GeoPosition(47.60, -122.40);
+        var targetPos = Wgs84Geodesy.GeodesicDestination(ownPos, 0.0, Length.FromNauticalMiles(2.0).TotalMetres);
+
+        vhf.Subscriptions.Single().EmitPosition(new AisPositionReport
+        {
+            Mmsi = 366555000,
+            Timestamp = T0,
+            Latitude = targetPos.Latitude,
+            Longitude = targetPos.Longitude,
+            CourseOverGround = Angle.FromDegrees(180),
+            Heading = Angle.FromDegrees(180),
+            SpeedOverGround = Speed.FromKnots(12),
+        });
+
+        var assessments = source.UpdateOwnShip(
+            new EncounterParticipant
+            {
+                Id = TargetId.OwnShip,
+                Position = ownPos,
+                CourseOverGround = Angle.FromDegrees(0),
+                Heading = Angle.FromDegrees(0),
+                SpeedOverGround = Speed.FromKnots(12),
+            },
+            T0);
+
+        var encounter = Assert.Single(assessments);
+        Assert.True(encounter.IsDangerous);
+        Assert.Equal(ColregsEncounterKind.HeadOn, encounter.ColregsKind);
+
+        var feature = Assert.Single(source.CurrentFeatures);
+        Assert.True((bool)feature.Attributes["isDangerous"]!);
+        Assert.Equal(ColregsEncounterKind.HeadOn, feature.Attributes["colregsKind"]);
+        Assert.True(feature.Attributes.ContainsKey("cpaReferencePosition"));
+        Assert.True(feature.Attributes.ContainsKey("cpaTargetPosition"));
+        Assert.Single(source.ActiveEncounterAlerts);
+    }
+
+    [Fact]
+    public async Task AddProvider_and_RemoveProviderAsync_manage_providers_dynamically()
+    {
+        var clock = new FakeTimeProvider(T0);
+        var p1 = new FakeAisMessageSource();
+        var p2 = new FakeAisMessageSource();
+
+        await using var source = new AggregatedAisFeatureSource(
+            "ais",
+            [new AisProviderEntry { ProviderId = "p1", MessageSource = p1 }],
+            timeProvider: clock);
+
+        source.AddProvider(new AisProviderEntry { ProviderId = "p2", MessageSource = p2, Priority = 50 });
+        Assert.Equal(2, source.ProviderStatuses.Count);
+        Assert.Single(p2.Subscriptions);
+
+        Assert.True(await source.RemoveProviderAsync("p2"));
+        Assert.True(p2.Subscriptions.Single().Disposed);
+        Assert.Single(source.ProviderStatuses);
+    }
+}

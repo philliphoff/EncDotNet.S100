@@ -82,6 +82,8 @@ public static class SourceOptionsForm
     public static IReadOnlyList<SourceOptionField> Fields(SourceRegistration registration)
     {
         ArgumentNullException.ThrowIfNull(registration);
+        if (registration.OptionFields is { } explicitFields)
+            return explicitFields;
         if (registration.OptionsType is not { } type)
             return [];
         return [.. Shown(type).Select(p => FieldOf(p.Property, p.Option))];
@@ -92,11 +94,24 @@ public static class SourceOptionsForm
     /// registration's defaults), as invariant text; an option with no value is left out.
     /// </summary>
     /// <param name="registration">The source.</param>
-    /// <param name="options">An instance of its options type, or <see langword="null"/> for its defaults.</param>
+    /// <param name="options">An instance of its options type, an <see cref="IReadOnlyDictionary{TKey, TValue}"/> for data-driven schemas, or <see langword="null"/> for its defaults.</param>
     public static IReadOnlyDictionary<string, string> Read(SourceRegistration registration, object? options)
     {
         ArgumentNullException.ThrowIfNull(registration);
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (registration.OptionFields is { } explicitFields && registration.OptionsType is null)
+        {
+            var source = options as IReadOnlyDictionary<string, string>
+                ?? (options is null ? registration.DefaultOptionValues : null);
+            if (source is null)
+                return values;
+            foreach (var field in explicitFields)
+            {
+                if (source.TryGetValue(field.Name, out var text) && !string.IsNullOrEmpty(text))
+                    values[field.Name] = text;
+            }
+            return values;
+        }
         if (registration.OptionsType is not { } type)
             return values;
         options ??= registration.DefaultOptions;
@@ -117,11 +132,41 @@ public static class SourceOptionsForm
     /// </summary>
     /// <param name="registration">The source.</param>
     /// <param name="values">Option values by property name, as <see cref="Read"/> gives them; <see langword="null"/> for the defaults.</param>
-    /// <returns>The options, or <see langword="null"/> for a source with no options type.</returns>
+    /// <returns>The options, an <see cref="IReadOnlyDictionary{TKey, TValue}"/> for data-driven schemas, or <see langword="null"/> for a source with no options.</returns>
     /// <exception cref="FormatException">A value isn't valid for its option; the message names the option.</exception>
     public static object? Build(SourceRegistration registration, IReadOnlyDictionary<string, string>? values)
     {
         ArgumentNullException.ThrowIfNull(registration);
+        if (registration.OptionFields is { } explicitFields && registration.OptionsType is null)
+        {
+            var result = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (registration.DefaultOptionValues is { } defaultValues)
+            {
+                foreach (var field in explicitFields)
+                {
+                    if (defaultValues.TryGetValue(field.Name, out var defaultText) && !string.IsNullOrEmpty(defaultText))
+                        result[field.Name] = defaultText;
+                }
+            }
+            if (values is not null)
+            {
+                foreach (var field in explicitFields)
+                {
+                    if (!values.TryGetValue(field.Name, out var text))
+                        continue;
+                    if (string.IsNullOrWhiteSpace(text))
+                    {
+                        result.Remove(field.Name);
+                        continue;
+                    }
+                    var trimmed = text.Trim();
+                    if (!IsValid(field, trimmed))
+                        throw new FormatException($"'{text}' isn't a valid {field.Label}.");
+                    result[field.Name] = trimmed;
+                }
+            }
+            return result;
+        }
         if (registration.OptionsType is not { } type)
             return null;
         if (values is null || values.Count == 0)

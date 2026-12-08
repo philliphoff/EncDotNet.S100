@@ -402,6 +402,48 @@ internal sealed class VesselListItem : ViewModelBase
         set => SetProperty(ref _longitude, value);
     }
 
+    // --- Encounter & Provenance ----------------------------------------
+
+    private bool _isDangerous;
+    /// <summary>Whether this target currently has a dangerous crossing/CPA encounter with own-ship.</summary>
+    public bool IsDangerous
+    {
+        get => _isDangerous;
+        set => SetProperty(ref _isDangerous, value);
+    }
+
+    private string? _cpaText;
+    /// <summary>Formatted CPA/TCPA summary (e.g. "CPA 0.2 NM · TCPA 4m"), or <see langword="null"/>.</summary>
+    public string? CpaText
+    {
+        get => _cpaText;
+        set => SetProperty(ref _cpaText, value);
+    }
+
+    private bool _hasCpaText;
+    /// <summary>Whether <see cref="CpaText"/> should be shown.</summary>
+    public bool HasCpaText
+    {
+        get => _hasCpaText;
+        set => SetProperty(ref _hasCpaText, value);
+    }
+
+    private string? _sourcesText;
+    /// <summary>Comma-separated list of AIS providers contributing observations for this vessel.</summary>
+    public string? SourcesText
+    {
+        get => _sourcesText;
+        set => SetProperty(ref _sourcesText, value);
+    }
+
+    private bool _hasSourcesText;
+    /// <summary>Whether <see cref="SourcesText"/> should be shown.</summary>
+    public bool HasSourcesText
+    {
+        get => _hasSourcesText;
+        set => SetProperty(ref _hasSourcesText, value);
+    }
+
     /// <summary>
     /// Great-circle distance in metres from the current sort origin
     /// (the own-ship fix when the own-ship overlay is on, otherwise the
