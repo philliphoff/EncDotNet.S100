@@ -1874,32 +1874,59 @@ added. Saving new settings restarts the feed; there's no restart of
 SoundCharts. See
 [AIS zoom-gated subscription](../../docs/design/ais-zoom-gated-subscription.md).
 
-Select a target to see its name, MMSI, course, speed, heading and size in
-the **Pick report**, with a **Take helm** button (pirate mode).
+Select a target to see its closest approach, motion, inputs, identity and
+size in the **Object information** panel, as the **Vessels** panel shows them.
 
 ### The Vessels panel
 
-The **Vessels** panel lists AIS targets nearest first. Its activity-bar icon
-appears only while the AIS overlay is enabled.
+The **Vessels** panel lists the AIS targets over the detail of the selected
+one. Its activity-bar icon appears only while AIS targets are added.
 
-- Each row shows the vessel's name, a ship-type symbol colored by class, its
-  navigation status, and its range and bearing from the own ship.
-- Select a row to center the map on the vessel at the current zoom. The detail
-  pane below the list shows **Identity** (type, status, MMSI, call sign, IMO),
-  **Motion** (speed, course, heading, rate of turn), **Relative to own ship**
-  (bearing and distance), **Voyage** (destination, ETA) and **Dimensions**
-  (length × beam and draught). Each field appears once the AIS report that
-  carries it arrives. You can drag the divider between the list and the detail
-  pane, and its position is saved.
-- When the simulated own ship is on, it's pinned to the top of the list as
-  **Own ship**.
-- When the own ship is off, rows have no range and bearing, the detail pane has
-  no **Relative to own ship** section, and the list is sorted by distance from
-  the center of the map view. Because selecting a vessel centers the map on it,
-  the selected vessel moves to the top.
-- An empty list says why: **AIS overlay is off**, or **No vessels yet** when
-  the overlay is on but hasn't received any vessels. The second is normal until
-  you zoom in far enough to open the subscription.
+- **Find a vessel**: search for part of a name or MMSI, or choose **All**,
+  **Under way** or **Close** (vessels with a close approach alert). Each has
+  its count, which ignores the search.
+- **Sort** by **Distance**, **Closest approach** or **Name**. Closest approach
+  lists the alerts first, soonest first, then approaching vessels by the
+  distance they come within, then the rest by range.
+- **Rows** show the name, or the MMSI when the vessel hasn't sent one, and its
+  type, range and bearing. On the right is the predicted closest approach and
+  the time until then, or why there's none: **At anchor**, **Moving away**, or
+  **Over 30 min** when it's further ahead than SoundCharts predicts.
+- **Alerts** have a bar and an icon: a triangle when new, a check when
+  acknowledged, and a crossed-out bell when muted.
+- **A vessel that stops reporting** shows as **Estimated**, then as **Signal
+  lost**, with when it was last heard, and then leaves the list. One with an
+  alert stays until the alert goes.
+
+While the pointer or the keyboard focus is in the list, values change but rows
+keep their place. The panel says **Order held** and how many vessels would
+move; **Update order** moves them. Otherwise the order changes at most every
+five seconds.
+
+Click a vessel, or press Enter, to center the map on it at the current zoom.
+The arrow keys select vessels without moving the map. The detail has these
+sections, each once there's something in it:
+
+- **Encounter**: the closest approach, the time, whether the vessel passes
+  ahead or astern, the geometry (such as **Crossing from starboard**), and the
+  range and bearing. It assumes that both vessels hold course and speed, and
+  doesn't say who gives way.
+- **Motion**, **Identity**, **Voyage** and **Dimensions**, from its AIS reports.
+- **Heard from**: the inputs that receive the vessel, how long ago, and which
+  one is used.
+
+**Acknowledge** stops the messages about an alert unless the predicted
+distance halves. **Mute…** stops them for 30 minutes, 1 hour or 2 hours. You
+can drag the divider between the list and the detail; its position is saved.
+
+Own ship is above the list. While it's off, there are no ranges or closest
+approaches and the list is sorted by name; **Show own ship** turns it on. The
+bottom of the panel says how many inputs are receiving, or names one that
+isn't connecting, with a link to the inputs in the Library.
+
+The **Vessel display** button next to the search sets the length of course
+vectors, which vessels draw their past track and how long it is, and the close
+approach limits. **Edit limits…** opens **Settings › Vessels**.
 
 ### Close approach alerts
 
@@ -1955,7 +1982,7 @@ the helm**, in the **Object information** panel or in the **Vessels** panel's
 detail pane. The own ship then takes on the target's position, course, speed,
 heading and dimensions, and dead-reckons smoothly between the target's reports.
 
-- The own-ship row shows **Helming** and the target's name, or **Waiting for**
+- The **Own ship** row shows **Helming** and the target's name, or **Waiting for**
   and the target's name until the target's first report arrives.
 - The followed target is hidden from the AIS overlay, so it isn't drawn twice.
 - Taking the helm selects the own-ship row, so **Release the helm** is in
@@ -1970,10 +1997,11 @@ See [Steerable own ship](../../docs/design/steerable-own-ship.md).
 Select (or, on touch, press and hold) an own-ship or AIS symbol to identify it.
 The **Object information** panel shows a **DYNAMIC FEATURES** section above the
 dataset hits, with the source, the kind of feature, when it was last updated,
-its position, course, heading and speed where known, and all its attributes
-(for AIS: MMSI, vessel name, call sign and so on). One selection shows
-everything under the pointer. An AIS hit has a **Take the helm** button. The
-hit radius is 12 device pixels, the size of the AIS symbol's outer disc. See
+its position, course, heading and speed where known, and all its attributes.
+One selection shows everything under the pointer. An AIS target shows the
+**Vessels** panel's detail and buttons instead of its attributes, and **Show in
+Vessels** selects it there. The hit radius is 12 device pixels, the size of the
+AIS symbol's outer disc. See
 [Dynamic source pick](../../docs/design/dynamic-source-pick.md).
 
 ## Manage catalogues

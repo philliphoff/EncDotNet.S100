@@ -1058,7 +1058,6 @@ internal static partial class Strings
     // Vessels (AIS) activity panel.
     public static string Pane_Vessels => Get(nameof(Pane_Vessels));
     public static string Tooltip_Vessels => Get(nameof(Tooltip_Vessels));
-    public static string Tooltip_VesselRow => Get(nameof(Tooltip_VesselRow));
     public static string Tooltip_OwnShipRow => Get(nameof(Tooltip_OwnShipRow));
     public static string Vessels_Empty_DisabledTitle => Get(nameof(Vessels_Empty_DisabledTitle));
     public static string Vessels_Empty_DisabledDescription => Get(nameof(Vessels_Empty_DisabledDescription));
@@ -1074,24 +1073,15 @@ internal static partial class Strings
     public static string Tooltip_VesselReleaseHelm => Get(nameof(Tooltip_VesselReleaseHelm));
     public static string Vessels_DistanceFormat => Get(nameof(Vessels_DistanceFormat));
     public static string Vessels_BearingFormat => Get(nameof(Vessels_BearingFormat));
-    public static string Vessels_DistanceBearingFormat => Get(nameof(Vessels_DistanceBearingFormat));
-    public static string Vessels_Detail_Placeholder => Get(nameof(Vessels_Detail_Placeholder));
-    public static string Vessels_HeaderSubtitleFormat => Get(nameof(Vessels_HeaderSubtitleFormat));
     public static string Vessels_Detail_Identity => Get(nameof(Vessels_Detail_Identity));
     public static string Vessels_Detail_Motion => Get(nameof(Vessels_Detail_Motion));
     public static string Vessels_Detail_Voyage => Get(nameof(Vessels_Detail_Voyage));
     public static string Vessels_Detail_Dimensions => Get(nameof(Vessels_Detail_Dimensions));
-    public static string Vessels_Detail_Range => Get(nameof(Vessels_Detail_Range));
-    public static string Vessels_Label_Type => Get(nameof(Vessels_Label_Type));
     public static string Vessels_Label_CallSign => Get(nameof(Vessels_Label_CallSign));
     public static string Vessels_Label_Mmsi => Get(nameof(Vessels_Label_Mmsi));
     public static string Vessels_Label_Imo => Get(nameof(Vessels_Label_Imo));
     public static string Vessels_Label_Heading => Get(nameof(Vessels_Label_Heading));
-    public static string Vessels_Label_Course => Get(nameof(Vessels_Label_Course));
-    public static string Vessels_Label_Speed => Get(nameof(Vessels_Label_Speed));
     public static string Vessels_Label_RateOfTurn => Get(nameof(Vessels_Label_RateOfTurn));
-    public static string Vessels_Label_Bearing => Get(nameof(Vessels_Label_Bearing));
-    public static string Vessels_Label_Distance => Get(nameof(Vessels_Label_Distance));
     public static string Vessels_Label_Destination => Get(nameof(Vessels_Label_Destination));
     public static string Vessels_Label_Eta => Get(nameof(Vessels_Label_Eta));
     public static string Vessels_Label_Draught => Get(nameof(Vessels_Label_Draught));

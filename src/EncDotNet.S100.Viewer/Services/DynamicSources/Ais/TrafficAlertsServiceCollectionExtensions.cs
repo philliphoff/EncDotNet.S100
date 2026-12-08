@@ -27,7 +27,14 @@ internal static class TrafficAlertsServiceCollectionExtensions
             UiThread.Post));
 
         // The shell needs the status bar, so the panel is opened through the provider, later.
-        void OpenVessels(IServiceProvider sp) => sp.GetRequiredService<ShellLayoutViewModel>().SelectTab("Vessels");
+        // With no alert there's nothing to filter for, so the panel keeps its list.
+        static void OpenVessels(IServiceProvider sp)
+        {
+            if (sp.GetRequiredService<ITrafficAlertService>().Alerts.Count > 0)
+                sp.GetRequiredService<VesselListViewModel>().ShowCloseApproaches();
+            else
+                sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(VesselsPanelServiceCollectionExtensions.PanelId);
+        }
 
         services.AddSingleton(sp => new TrafficAlertToast(
             sp.GetRequiredService<ITrafficAlertService>(),
