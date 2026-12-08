@@ -50,6 +50,28 @@ public partial class S58TestDatasetTests
         Assert.Empty(misses);
     }
 
+    // The report for check 507's cell lists the FOID of each feature that
+    // lacks a mandatory attribute ("AA 0530461915 00689"); the cell's other
+    // features have what they need.
+    [Fact]
+    public void Mandatory_attributes_are_only_reported_on_the_features_the_report_lists()
+    {
+        var root = FindRoot();
+        Assert.SkipWhen(root is null, $"S-58 test datasets not found; run tools/s58-checks/fetch-test-datasets.sh or set {DataVariable}.");
+
+        var folder = Path.Combine(root!, "datasets", "AA400002");
+        var listed = ReadReportFoids(Path.Combine(folder, "AA400002 Dataset Report.docx"));
+        var cell = Directory.EnumerateFiles(folder, "AA400002.000", SearchOption.AllDirectories).OrderBy(f => f.Length).First();
+        var findings = S58Rules.Default.Run(S57DocumentReader.ReadFromFile(cell)).Findings.Where(f => f.RuleId == "S58-507").ToList();
+
+        Assert.Equal(115, findings.Count);
+        Assert.All(findings, f =>
+        {
+            var foid = FindingFoid().Match(f.Message);
+            Assert.True(listed.Contains((long.Parse(foid.Groups[1].Value), int.Parse(foid.Groups[2].Value))), f.Message);
+        });
+    }
+
     [Fact]
     public void Each_exchange_set_check_fires_on_its_index_cell()
     {
@@ -185,6 +207,24 @@ public partial class S58TestDatasetTests
             .Select(f => f.RuleId["S58-".Length..])
             .ToHashSet();
     }
+
+    private static HashSet<(long Fidn, int Fids)> ReadReportFoids(string path)
+    {
+        XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        using var zip = ZipFile.OpenRead(path);
+        using var stream = zip.GetEntry("word/document.xml")!.Open();
+        return XDocument.Load(stream).Descendants(w + "p")
+            .Select(p => ReportFoid().Match(string.Concat(p.Descendants(w + "t").Select(t => t.Value))))
+            .Where(m => m.Success)
+            .Select(m => (long.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value)))
+            .ToHashSet();
+    }
+
+    [GeneratedRegex(@"^\s*AA (\d{10}) (\d{5})\s*$")]
+    private static partial Regex ReportFoid();
+
+    [GeneratedRegex(@"FIDN=(\d+), FIDS=(\d+)")]
+    private static partial Regex FindingFoid();
 
     [GeneratedRegex(@"^\.\d{3}$")]
     private static partial Regex UpdateExtension();
