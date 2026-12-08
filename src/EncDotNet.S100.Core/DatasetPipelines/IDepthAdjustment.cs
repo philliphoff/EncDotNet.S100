@@ -55,9 +55,27 @@ public interface IDepthAdjustment
     /// <param name="depthDatum">The S-100 vertical datum code of the charted depth, or <see langword="null"/>.</param>
     /// <returns><see langword="false"/> when every water level is refused for that datum.</returns>
     bool Accepts(int? depthDatum);
+
+    /// <summary>
+    /// The water level that most reduces an overhead clearance at a point:
+    /// the instant's, or the highest over a period. No datum check is made:
+    /// <see cref="DepthAdjustmentSample.VerticalDatum"/> says which datum the
+    /// height is on, and the caller relates it to the clearance's datum
+    /// (<c>docs/design/clearance-water-level-adjustment.md</c> §2.2, §2.3).
+    /// </summary>
+    /// <param name="latitude">Latitude in decimal degrees (WGS-84).</param>
+    /// <param name="longitude">Longitude in decimal degrees (WGS-84).</param>
+    /// <param name="soundingDatum">
+    /// The S-100 vertical datum code of the cell's soundings there, or
+    /// <see langword="null"/>: a series on that datum is preferred over one
+    /// on another, as for depths.
+    /// </param>
+    /// <returns>The water level and its datum, or <see langword="null"/> where none is available.</returns>
+    DepthAdjustmentSample? ClearanceWaterLevelAt(double latitude, double longitude, int? soundingDatum);
 }
 
 /// <summary>A water level that applies at a point.</summary>
 /// <param name="HeightMeters">Metres above the vertical datum, positive up.</param>
 /// <param name="UncertaintyMeters">Its vertical uncertainty in metres, when the data gives one.</param>
-public readonly record struct DepthAdjustmentSample(double HeightMeters, double? UncertaintyMeters = null);
+/// <param name="VerticalDatum">The S-100 vertical datum code the height is on, when the data declares one.</param>
+public readonly record struct DepthAdjustmentSample(double HeightMeters, double? UncertaintyMeters = null, int? VerticalDatum = null);

@@ -51,6 +51,13 @@ public enum WaterLevelBasisKind
     /// S-98 Appendix D-2.5).
     /// </summary>
     LowestOverPeriod,
+
+    /// <summary>
+    /// The highest water level over a period (<see cref="WaterLevelPeriodMaximum"/>):
+    /// the conservative choice for overhead clearances, which more water
+    /// reduces (<c>docs/design/clearance-water-level-adjustment.md</c> §2.3).
+    /// </summary>
+    HighestOverPeriod,
 }
 
 /// <summary>What a <see cref="IWaterLevelField"/> applies: the time or period, and the datasets it reads.</summary>
@@ -206,13 +213,7 @@ public sealed class WaterLevelPeriodMinimum : IWaterLevelField
     public WaterLevelPeriodMinimum(IWaterLevelSource source, DateTime start, DateTime end)
     {
         ArgumentNullException.ThrowIfNull(source);
-        start = WaterLevelSelection.ToUtc(start);
-        end = WaterLevelSelection.ToUtc(end);
-        if (end < start)
-        {
-            throw new ArgumentException("The period ends before it starts.", nameof(end));
-        }
-
+        (start, end) = WaterLevelPeriod.Check(start, end);
         _source = source;
         Start = start;
         End = end;
@@ -248,6 +249,93 @@ public sealed class WaterLevelPeriodMinimum : IWaterLevelField
     public static WaterLevelAtPoint Resolve(IReadOnlyList<IWaterLevelSeries> series, DateTime start, DateTime end, int? depthDatum)
     {
         ArgumentNullException.ThrowIfNull(series);
+        return WaterLevelPeriod.Extreme(series, start, end, depthDatum, highest: false);
+    }
+}
+
+/// <summary>
+/// The highest water level at each point over a period: the conservative
+/// choice for overhead clearances, which more water reduces
+/// (<c>docs/design/clearance-water-level-adjustment.md</c> §2.3). Used beside a
+/// <see cref="WaterLevelPeriodMinimum"/> over the same period, which depths use.
+/// </summary>
+/// <remarks>
+/// The rules mirror <see cref="WaterLevelPeriodMinimum"/>: the series must
+/// cover the whole period, the maximum is taken over every step inside it and
+/// the two interpolated ends, and a NoData value anywhere leaves the point
+/// unadjusted. The uncertainty is the one at the highest value.
+/// </remarks>
+public sealed class WaterLevelPeriodMaximum : IWaterLevelField
+{
+    private readonly IWaterLevelSource _source;
+
+    /// <summary>Creates the field.</summary>
+    /// <param name="source">The water-level source.</param>
+    /// <param name="start">The start of the period; a local time is converted, an unspecified one is taken as UTC.</param>
+    /// <param name="end">The end of the period, at or after <paramref name="start"/>.</param>
+    /// <exception cref="ArgumentException"><paramref name="end"/> is before <paramref name="start"/>.</exception>
+    public WaterLevelPeriodMaximum(IWaterLevelSource source, DateTime start, DateTime end)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        (start, end) = WaterLevelPeriod.Check(start, end);
+        _source = source;
+        Start = start;
+        End = end;
+        Basis = new WaterLevelBasis(WaterLevelBasisKind.HighestOverPeriod, start, end, source.Datasets);
+    }
+
+    /// <summary>The start of the period (UTC).</summary>
+    public DateTime Start { get; }
+
+    /// <summary>The end of the period (UTC).</summary>
+    public DateTime End { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<CoverageArea> Footprint => _source.Footprint;
+
+    /// <inheritdoc />
+    public WaterLevelBasis Basis { get; }
+
+    /// <inheritdoc />
+    public AppliedWaterLevel? Sample(GeoPosition position) =>
+        Resolve(position, depthDatum: null) is { Status: WaterLevelStatus.Applied, Sample: { } sample } ? sample : null;
+
+    /// <inheritdoc />
+    public WaterLevelAtPoint Resolve(GeoPosition position, int? depthDatum) =>
+        Resolve(_source.Locate(position), Start, End, depthDatum);
+
+    /// <summary>The highest water level over a period from series already located at a point.</summary>
+    /// <param name="series">The series at the point, most preferred first.</param>
+    /// <param name="start">The start of the period (UTC).</param>
+    /// <param name="end">The end of the period (UTC).</param>
+    /// <param name="depthDatum">The charted depth's datum, or <c>null</c>.</param>
+    /// <returns>The outcome.</returns>
+    public static WaterLevelAtPoint Resolve(IReadOnlyList<IWaterLevelSeries> series, DateTime start, DateTime end, int? depthDatum)
+    {
+        ArgumentNullException.ThrowIfNull(series);
+        return WaterLevelPeriod.Extreme(series, start, end, depthDatum, highest: true);
+    }
+}
+
+/// <summary>The rule <see cref="WaterLevelPeriodMinimum"/> and <see cref="WaterLevelPeriodMaximum"/> share.</summary>
+internal static class WaterLevelPeriod
+{
+    public static (DateTime Start, DateTime End) Check(DateTime start, DateTime end)
+    {
+        start = WaterLevelSelection.ToUtc(start);
+        end = WaterLevelSelection.ToUtc(end);
+        if (end < start)
+        {
+            throw new ArgumentException("The period ends before it starts.", nameof(end));
+        }
+
+        return (start, end);
+    }
+
+    // The lowest or highest value over [start, end] at every step inside it
+    // and at the two interpolated ends; NoData anywhere leaves it unknown.
+    public static WaterLevelAtPoint Extreme(IReadOnlyList<IWaterLevelSeries> series, DateTime start, DateTime end, int? depthDatum, bool highest)
+    {
         start = WaterLevelSelection.ToUtc(start);
         end = WaterLevelSelection.ToUtc(end);
         var choice = WaterLevelSelection.Choose(series, start, end, depthDatum);
@@ -257,7 +345,7 @@ public sealed class WaterLevelPeriodMinimum : IWaterLevelField
         }
 
         var used = choice.Used!;
-        WaterLevelReading? lowest = null;
+        WaterLevelReading? extreme = null;
         foreach (var time in Times(used, start, end))
         {
             if (used.ValueAt(time) is not { } reading)
@@ -265,17 +353,17 @@ public sealed class WaterLevelPeriodMinimum : IWaterLevelField
                 return new WaterLevelAtPoint(WaterLevelStatus.NoData, used.Source);
             }
 
-            if (lowest is not { } low || reading.HeightMeters < low.HeightMeters)
+            if (extreme is not { } e || (highest ? reading.HeightMeters > e.HeightMeters : reading.HeightMeters < e.HeightMeters))
             {
-                lowest = reading;
+                extreme = reading;
             }
         }
 
-        var min = lowest!.Value;
+        var value = extreme!.Value;
         return new WaterLevelAtPoint(
             choice.Chosen is null ? WaterLevelStatus.DatumMismatch : WaterLevelStatus.Applied,
             used.Source,
-            new AppliedWaterLevel(min.HeightMeters, min.UncertaintyMeters, used.Source, min.StepTime),
+            new AppliedWaterLevel(value.HeightMeters, value.UncertaintyMeters, used.Source, value.StepTime),
             VerticalDatumCheck.Compare(depthDatum, used.Source.VerticalDatum));
     }
 

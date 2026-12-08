@@ -295,20 +295,10 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
                 return null;
             }
 
-            var catalogue = _dataset.Document.AttributeTypeCatalogue;
-            string? Code(ushort numeric) => catalogue.TryGetValue(numeric, out var name) ? name : null;
-            var attributes = record.Attributes;
-            for (var i = 0; i < attributes.Count; i++)
+            foreach (var clearance in S101VerticalClearances.Read(_dataset.Document, record))
             {
-                var attribute = attributes[i];
-                if (Code(attribute.NumericCode) != "verticalClearanceValue"
-                    || attribute.ParentIndex is 0 || attribute.ParentIndex > attributes.Count
-                    || Code(attributes[attribute.ParentIndex - 1].NumericCode) is not ("verticalClearanceFixed" or "verticalClearanceClosed"))
-                {
-                    continue;
-                }
-
-                if (ChartedDepthResolver.TryReadMeters(attribute.Value, out var metres))
+                if (clearance.AttributeCode is "verticalClearanceFixed" or "verticalClearanceClosed"
+                    && clearance.ValueMeters is { } metres)
                 {
                     return metres;
                 }

@@ -1,6 +1,8 @@
 # Water level adjustment of vertical clearances — Design Note
 
-> Status: **Proposed.** Nothing here is built yet. It extends
+> Status: **Phase 1 built** (§5): the clearance datum, its relation to the
+> water level, the period maximum and the Object information rows. Phases 2
+> and 3 are proposed. The open questions were decided on 2026-12-08 (§6). It extends
 > [Chart-wide water level adjustment](chart-wide-water-level-adjustment.md),
 > which adjusts depths only, to the vertical clearances of overhead
 > features. [Catalogue versions UX](catalogue-versions-ux.md) left this out
@@ -70,7 +72,7 @@ water needs the clearance at its ETA, not the charted one.
 
   The FC defines `datumDifferenceInformation` as "the numeric difference
   between this datum and the sounding datum" but doesn't give the sign of
-  `datumSeparationValue` (open question 1).
+  `datumSeparationValue` (§6, decision 1).
 - **One rule everywhere.** The chart, Object information and the route
   check must give the same clearance for the same feature, time and water
   level, as the depth adjustment does (chart-wide note §1).
@@ -123,9 +125,13 @@ C' = C − h_c
 | `Dc` = `Dw` | `h` | Non-tidal waters with clearances and water level on the same local datum |
 | `Dw` = `Ds`, `s` given | `h − s` | Clearance on MHWS, S-104 on LAT, MHWS 4.6 m above LAT: `C' = C + 4.6 − h` |
 | `Dc` undeclared | not adjusted: `ClearanceDatumNotDeclared` | |
-| `Dc` declared, no `s`, `Dc` ≠ `Dw` | not adjusted: `ClearanceDatumNotRelated` | 2.0.0 span on MHWS with S-104 on LAT |
-| `Dw` ≠ `Ds` and `Dw` ≠ `Dc` | not adjusted: `WaterLevelDatumMismatch` | |
-| `s` contradicts `Dc` (see below) | not adjusted: `ClearanceSeparationInconsistent` | |
+| `Dw` undeclared | not adjusted: `WaterLevelDatumNotDeclared` | |
+| `Dw` ≠ `Dc`, and `Ds` undeclared or ≠ `Dw` | not adjusted: `WaterLevelDatumNotRelated` | |
+| `Dw` = `Ds` ≠ `Dc`, no `s` | not adjusted: `SeparationNotGiven` | 2.0.0 span on MHWS with S-104 on LAT |
+| `s` contradicts `Dc` (see below) | not adjusted: `SeparationInconsistent` | |
+
+The statuses are `ClearanceAdjustmentStatus` values, with `NoWaterLevel`
+and `PartlyOutsideWaterLevel` (§2.3) added by the caller.
 
 `Dc` resolves in this order: the clearance complex's
 `datumDifferenceInformation.verticalDatum`, then the feature's 2.0.0
@@ -135,7 +141,7 @@ as in `VerticalDatumCheck.Compare`.
 
 `s` is used only when it comes from the same `datumDifferenceInformation`
 that declared `Dc`. The proposed sign is positive when `Dc` is above `Ds`
-(open question 1). As a guard against the other convention, a negative `s`
+(§6, decision 1). As a guard against the other convention, a negative `s`
 with a `Dc` at or above mean sea level (codes 3, 16–21, 26, 28–30) is
 treated as inconsistent and not applied.
 
@@ -146,8 +152,8 @@ water-level datums are meant to differ, so assuming they match would be
 wrong in the normal case, and the error has no fixed direction: it
 understates the clearance when `Dc` is above `Dw` and overstates it when
 `Dc` is below. When the relation is unknown the clearance stays charted and
-says so. Open question 2 asks whether the route check should use a
-conservative bound in one of these cases.
+says so. The route check doesn't use a conservative bound in its place
+either (§6, decision 2).
 
 The relation is a pure function in `EncDotNet.S100.Navigation`, next to
 `VerticalDatumCheck`:
@@ -155,16 +161,19 @@ The relation is a pure function in `EncDotNet.S100.Navigation`, next to
 ```csharp
 public static class ClearanceDatumCheck
 {
-    // h_c for a water level on waterLevelDatum, or the reason none applies.
-    public static ClearanceWaterLevel Relate(
+    // The offset from the water level to h_c, or the reason none applies.
+    public static ClearanceDatumRelation Relate(
         ClearanceDatum clearance,        // Dc and, if given, s
         int? soundingDatum,              // Ds
         int? waterLevelDatum);           // Dw
 }
 ```
 
-`ClearanceDatum` is read once per feature by a `ClearanceDatumResolver`
-beside `SoundingDatumResolver` in `Datasets.Pipelines`.
+As built, `S101VerticalClearances` (Datasets.S101) reads each clearance
+complex with its `datumDifferenceInformation` from the feature record, and
+`S101ClearanceAdjustment.DatumOf` (Datasets.Pipelines) resolves `Dc` in the
+order above, with the `VerticalDatumOfData` areas read by
+`SoundingDatumResolver`.
 
 ### 2.3 Where and when the water level is read
 
@@ -180,11 +189,15 @@ beside `SoundingDatumResolver` in `Datasets.Pipelines`.
   gives the least water for depths. For clearances the conservative value
   is the most water, so the field gains a period maximum
   (`WaterLevelPeriodMaximum`), and the period mode applies the minimum to
-  depths and the maximum to clearances. The flyout states both.
+  depths and the maximum to clearances. The flyout states both. As built,
+  `IDepthAdjustment.ClearanceWaterLevelAt` gives clearances their water
+  level with its datum; `WaterLevelDepthAdjustment` takes the maximum as an
+  optional `clearanceField`, and without one a period adjustment leaves
+  clearances charted.
 - **Route check.** The water level at the span at the leg's ETA, from the
   `RouteCheckSources.WaterLevel` source `ClearanceCheck` uses, under the
   shared time rule (leg ETA, then plan departure, then `settings.At`). A
-  leg without an ETA isn't adjusted (`NoEta`).
+  leg without an ETA isn't adjusted; phase 2 adds a status for it.
 
 ### 2.4 Uncertainty
 
@@ -210,8 +223,8 @@ water level: a span charted above Safety Height gains the alert when the
 water rises, and one charted at or below it loses the alert when the water
 falls far enough. The ◆ marker shows the alert depends on the time. Depth
 alerts stay on the charted values for now (chart-wide note Q6,
-[#1272](https://github.com/philliphoff/EncDotNet.S100/issues/1272)); open
-question 3 asks whether spans should wait for #1272 as well.
+[#1272](https://github.com/philliphoff/EncDotNet.S100/issues/1272)); spans
+don't wait for it (§6, decision 3).
 
 ### 2.6 Route-check findings
 
@@ -265,6 +278,15 @@ chart.
 | Mariner Settings | No new control. `Settings_WaterLevelAdjustment_Help` adds "and vertical clearances" and "where their datum is related to the water level". | 3 (caption) |
 | Route findings | Meta lines from §2.6 and the speed prompt. | 4 |
 
+As built in phase 1, the Object information rows are written by
+`S101DatasetProcessor` in English, like the depth adjustment's rows: the
+water level with its datum and uncertainty, the water level above the
+clearance datum when it differs, and the adjusted clearance with combined
+uncertainty, or "Not adjusted:" and the reason from
+`ClearanceAdjustmentText`. They don't name the S-104 dataset and time, which
+the depth basis flyout already shows, unlike mock 2. They appear only while
+**Water level adjustment** is on, for features in or across its footprint.
+
 New `Strings.resx` keys follow the existing patterns
 (`Status_DepthBasisPopup_Clearances*`, `Check_AddSpeedForSpans`, and one
 string per `ClearanceAdjustment` reason, shared by the pick, the flyout and
@@ -289,8 +311,9 @@ the findings so they use the same words).
 
 - `ClearanceDatumCheck.Relate`: every row of the §2.2 table, both signs of
   `s`, the inconsistent-separation guard, and codes outside the S-100 list.
-- `ClearanceDatumResolver`: complex, then 2.0.0 feature attribute, then
-  `VerticalDatumOfData` coverage, on synthetic 2.0.0 and 2.1.0 cells.
+- `S101VerticalClearances` and `S101ClearanceAdjustment.DatumOf`: complex,
+  then 2.0.0 feature attribute, then `VerticalDatumOfData` coverage, on
+  synthetic 2.0.0 and 2.1.0 cells.
 - `S101LuaDataProvider`: `verticalClearanceValue` is shifted only inside the
   four complexes, and depth attributes keep `+h`; run on both Lua engines
   (`LuaEngineDifferentialTests`).
@@ -306,31 +329,31 @@ the findings so they use the same words).
 
 | Phase | Scope |
 |---|---|
-| 1 | `ClearanceDatumResolver`, `ClearanceDatumCheck`, `WaterLevelPeriodMaximum`; Object information rows. No chart change. |
+| 1 (built) | `S101VerticalClearances`, `ClearanceDatumCheck`, `WaterLevelPeriodMaximum`, `IDepthAdjustment.ClearanceWaterLevelAt`; Object information rows. No chart change. |
 | 2 | Route check (§2.6) with `docs/route-checks.md`, `docs/how-a-route-check-works.md`, the Navigation README and MCP/CLI output. |
 | 3 | Chart labels, ◆ marker and NavHazard (§2.5), the flyout line and the setting's help text. |
 
 The route check comes before the chart because it's where a hidden hazard
 has the most effect, and it needs no new viewer UI beyond the meta line.
 
-## 6. Open questions
+## 6. Decisions
+
+The open questions were decided on 2026-12-08, each as this note
+recommended.
 
 1. **Sign of `datumSeparationValue`.** The bundled FC 2.1.0 doesn't define
-   it, and the 2.1.0 DCEG isn't in the repository. This note assumes
-   "height of the clearance datum above the sounding datum", which gives
-   positive values for the usual high-water clearance datums, and guards
-   against the other convention (§2.2). Confirm against the DCEG before
-   phase 1.
-2. **A conservative bound without a separation.** When `Dc` is a declared
+   it, and the 2.1.0 DCEG isn't in the repository. SoundCharts takes it as
+   the height of the clearance datum above the sounding datum, which gives
+   positive values for the usual high-water clearance datums, and refuses a
+   negative separation for a datum at or above mean sea level
+   (`SeparationInconsistent`, §2.2). Revisit if the DCEG says otherwise.
+2. **No conservative bound without a separation.** When `Dc` is a declared
    high-water datum, `Dw` is the sounding datum and `s` is missing (all
-   2.0.0 data), `C − max(h, 0)` is a lower bound on the real clearance.
-   Should the route check use it to raise Must review, labelled as a bound?
-   It would flag spans that are safe in practice, so this note leaves the
-   charted rule in place.
-3. **Spans and #1272.** Should the chart's span `NavHazard` follow the
-   adjusted clearance now (§2.5), or wait for #1272 so depth and span
-   alerts change together?
-4. **Opening spans.** `verticalClearanceOpen` is adjusted for the label,
-   but only `verticalClearanceClosed` drives the alert and the route check,
-   as in the upstream rule. Is that enough, or should a route check note
-   that an opening span clears when open?
+   2.0.0 data), `C − max(h, 0)` is a lower bound on the real clearance. The
+   route check doesn't use it: it would flag spans that are safe in
+   practice. The charted rule stays, with the reason shown.
+3. **Span alerts follow the adjusted clearance now**, in phase 3, without
+   waiting for #1272.
+4. **Opening spans.** `verticalClearanceOpen` is adjusted for the label
+   only; `verticalClearanceClosed` drives the alert and the route check, as
+   in the upstream rule.

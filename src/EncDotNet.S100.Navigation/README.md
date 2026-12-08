@@ -809,6 +809,8 @@ or period, built on an `IWaterLevelSource`:
 - `WaterLevelPeriodMinimum` is the lowest water level at each point over a
   period, from the values at every step inside it and at its two ends (S-98
   Appendix D-2.5).
+- `WaterLevelPeriodMaximum` is the highest, by the same rules: the
+  conservative water level for overhead clearances, which more water reduces.
 
 `Resolve(position, depthDatum)` returns a `WaterLevelAtPoint` with a
 `WaterLevelStatus`, the `AppliedWaterLevel` read (height above the datum,
@@ -824,6 +826,35 @@ if (water is { Status: WaterLevelStatus.Applied, Sample: { } sample })
     Console.WriteLine($"{12.0 + sample.HeightMeters:F1} m ± {sample.UncertaintyMeters}");
 }
 ```
+
+## Water level and vertical clearances
+
+A vertical clearance is measured from its own vertical datum, usually a
+high-water datum, while S-104 heights are on the chart's sounding datum.
+`ClearanceDatumCheck.Relate(clearance, soundingDatum, waterLevelDatum)` says
+whether a water level can be applied to a clearance on a `ClearanceDatum`, and
+gives a `ClearanceDatumRelation`:
+
+- Water level on the clearance datum: applied as it is.
+- Water level on the sounding datum, and the chart gives the clearance
+  datum's height above it (`datumSeparationValue`, S-101 FC 2.1.0): the
+  separation is taken off first.
+- Anything else isn't adjusted, with a `ClearanceAdjustmentStatus` saying
+  why. There's no "apply anyway" for an undeclared datum.
+
+The separation is taken as positive when the clearance datum is above the
+sounding datum; a negative separation for a datum at or above mean sea level
+is refused as `SeparationInconsistent`. `ClearanceAdjustmentText.Reason`
+gives the words the pick report uses for each status.
+
+```csharp
+// 23.0 m above MHWS (17); MHWS 4.6 m above LAT (23); water 3.2 m above LAT.
+var datum = new ClearanceDatum(17, 4.6, ClearanceDatumOrigin.DatumDifferenceInformation);
+var relation = ClearanceDatumCheck.Relate(datum, soundingDatum: 23, waterLevelDatum: 23);
+Console.WriteLine($"{relation.AdjustedClearance(23.0, 3.2):F1} m"); // 24.4 m
+```
+
+See [Water level adjustment of vertical clearances](../../docs/design/clearance-water-level-adjustment.md).
 
 ## Specification references
 

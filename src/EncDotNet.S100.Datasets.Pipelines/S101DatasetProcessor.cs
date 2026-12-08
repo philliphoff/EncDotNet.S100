@@ -8,6 +8,7 @@ using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S101.Validation;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Interoperability;
+using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Pipelines.Vector.Caching;
@@ -81,6 +82,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     private (CellRank? Rank, IReadOnlyList<CoverageArea> Coverage)? _cellExtent;
     private VectorCellSummary? _cellSummary;
     private IReadOnlyList<SoundingDatumArea>? _soundingDatums;
+    private IReadOnlyList<SoundingDatumArea>? _dataDatums;
     private Dictionary<long, S101FeatureRecord>? _featureRecords;
     private FeatureCatalogueDecoder? _decoder;
     private bool _decoderLoaded;
@@ -979,6 +981,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
                     depthAdjustment,
                     (lat, lon) => SoundingDatumAt(lat, lon) ?? SoundingDatum,
                     (shift, ct) => new S101LuaRuleExecutor(_luaEngine, _dataset, s101Cat, fc, shift).OpenSessionAsync(mariner, ct),
+                    ClearancesOf,
+                    (lat, lon) => SoundingDatumResolver.At(DataDatumAreas, lat, lon),
                     cancellationToken).ConfigureAwait(false);
                 DepthAdjustmentPasses++;
                 _adjustedPortrayals.Insert(0, (adjustedKey, adjusted));
@@ -1420,6 +1424,35 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// <inheritdoc/>
     public int? SoundingDatum => SoundingDatumResolver.Predominant(SoundingDatumAreas);
 
+    // The VerticalDatumOfData areas: the datum of heights and clearances
+    // encoded as attributes (S-101 §5.1 note).
+    private IReadOnlyList<SoundingDatumArea> DataDatumAreas
+    {
+        get
+        {
+            if (_dataDatums is { } areas)
+                return areas;
+
+            _featureIndex ??= BuildFeatureIndex();
+            areas = SoundingDatumResolver.Resolve(_featureIndex.Values, SoundingDatumResolver.VerticalDatumOfDataFeatureType);
+            _dataDatums = areas;
+            return areas;
+        }
+    }
+
+    // A feature's vertical clearances from its record, keeping the complex
+    // attribute structure; null for a feature without one.
+    private S101DepthAdjustmentPortrayal.FeatureClearances? ClearancesOf(EncDotNet.S100.Pipelines.Vector.Feature feature)
+    {
+        if (FeatureRecord(feature.Id) is not { } record)
+            return null;
+
+        var clearances = S101VerticalClearances.Read(_dataset.Document, record);
+        return clearances.Count == 0
+            ? null
+            : new S101DepthAdjustmentPortrayal.FeatureClearances(clearances, S101VerticalClearances.FeatureVerticalDatum(_dataset.Document, record));
+    }
+
     private IReadOnlyList<SoundingDatumArea> SoundingDatumAreas
     {
         get
@@ -1766,9 +1799,86 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         }
     }
 
+    // What the water level does to each vertical clearance (clearance water
+    // level adjustment §2.7): the water level on its datum, the water level
+    // above the clearance datum and the clearance at it, or why it isn't
+    // adjusted.
+    private static IEnumerable<PickAttribute> ClearanceRows(IReadOnlyList<S101ClearanceAdjustment.Row> rows)
+    {
+        var c = System.Globalization.CultureInfo.InvariantCulture;
+        static string Datum(int? code) =>
+            code is { } d && VerticalDatums.TryGetLabel(d, out var label) ? label : "an undeclared datum";
+        static string Signed(double metres) => metres.ToString("+0.0;-0.0;0.0", System.Globalization.CultureInfo.InvariantCulture);
+
+        foreach (var row in rows)
+        {
+            var code = row.Clearance.AttributeCode;
+            if (row.WaterLevel is { } level)
+            {
+                var uncertainty = level.UncertaintyMeters is { } u ? $" ±{u.ToString("0.0#", c)} m" : "";
+                yield return new PickAttribute
+                {
+                    Code = $"waterLevelAdjustment.{code}.waterLevel",
+                    Name = "Water level",
+                    RawValue = level.HeightMeters.ToString("0.0#", c),
+                    DisplayValue = $"{Signed(level.HeightMeters)} m above {Datum(level.VerticalDatum)}{uncertainty}",
+                };
+            }
+
+            if (row.Status != ClearanceAdjustmentStatus.Adjusted || row.AboveClearanceDatum is not { } above)
+            {
+                var charted = row.Clearance.ValueMeters is { } value ? $" The charted {value.ToString("0.0#", c)} m is shown." : "";
+                yield return new PickAttribute
+                {
+                    Code = $"waterLevelAdjustment.{code}",
+                    Name = "Adjusted clearance",
+                    RawValue = row.Status.ToString(),
+                    DisplayValue = $"Not adjusted: {ClearanceAdjustmentText.Reason(row.Status)}.{charted}",
+                };
+                continue;
+            }
+
+            if (row.WaterLevel is { } wl && Math.Abs(wl.HeightMeters - above) > 0.05)
+            {
+                yield return new PickAttribute
+                {
+                    Code = $"waterLevelAdjustment.{code}.aboveClearanceDatum",
+                    Name = "Above clearance datum",
+                    RawValue = above.ToString("0.0", c),
+                    DisplayValue = $"{Signed(above)} m above {Datum(row.Datum.VerticalDatum)} (highest over the feature, rounded up to 0.1 m)",
+                };
+            }
+
+            if (row.AdjustedMeters is { } adjusted && row.Clearance.ValueMeters is { } chartedValue)
+            {
+                var combined = Combined(row.Clearance.UncertaintyMeters, row.WaterLevel?.UncertaintyMeters) is { } sigma
+                    ? $" ±{sigma.ToString("0.0#", c)} m"
+                    : "";
+                yield return new PickAttribute
+                {
+                    Code = $"waterLevelAdjustment.{code}",
+                    Name = "Adjusted clearance",
+                    RawValue = adjusted.ToString("0.0#", c),
+                    DisplayValue = $"{adjusted.ToString("0.0#", c)} m{combined} (charted {chartedValue.ToString("0.0#", c)} m)",
+                };
+            }
+        }
+    }
+
+    // Independent uncertainties combine as the root of the sum of squares
+    // (chart-wide water level adjustment §3.3); null when neither is known.
+    private static double? Combined(double? a, double? b) =>
+        a is null && b is null ? null : Math.Sqrt(((a ?? 0) * (a ?? 0)) + ((b ?? 0) * (b ?? 0)));
+
     private static IEnumerable<PickAttribute> AdjustmentRows(S101DepthAdjustmentPortrayal.Result drawn, EncDotNet.S100.Pipelines.Vector.Feature feature)
     {
         var c = System.Globalization.CultureInfo.InvariantCulture;
+        if (drawn.Clearances.TryGetValue(feature.Id, out var clearances))
+        {
+            foreach (var row in ClearanceRows(clearances))
+                yield return row;
+        }
+
         if (drawn.AdjustedSoundings.Contains(feature.Id))
         {
             yield return new PickAttribute

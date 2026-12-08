@@ -110,6 +110,21 @@ namespace EncDotNet.S100.Navigation
         public static EncDotNet.S100.Navigation.ChartedDepth? Shoaler(EncDotNet.S100.Navigation.ChartedDepth? a, EncDotNet.S100.Navigation.ChartedDepth? b) { }
         public static bool TryReadMeters(object? value, out double meters) { }
     }
+    public enum ClearanceAdjustmentStatus
+    {
+        Adjusted = 0,
+        NoWaterLevel = 1,
+        PartlyOutsideWaterLevel = 2,
+        ClearanceDatumNotDeclared = 3,
+        WaterLevelDatumNotDeclared = 4,
+        SeparationNotGiven = 5,
+        WaterLevelDatumNotRelated = 6,
+        SeparationInconsistent = 7,
+    }
+    public static class ClearanceAdjustmentText
+    {
+        public static string Reason(EncDotNet.S100.Navigation.ClearanceAdjustmentStatus status) { }
+    }
     public enum ClearanceBand
     {
         Meets = 0,
@@ -128,6 +143,36 @@ namespace EncDotNet.S100.Navigation
         public ClearanceCheckResult(EncDotNet.S100.Navigation.PassageCheckResult Clearance, EncDotNet.S100.Navigation.DepartureSweep? Departures) { }
         public EncDotNet.S100.Navigation.PassageCheckResult Clearance { get; init; }
         public EncDotNet.S100.Navigation.DepartureSweep? Departures { get; init; }
+    }
+    public sealed class ClearanceDatum : System.IEquatable<EncDotNet.S100.Navigation.ClearanceDatum>
+    {
+        public ClearanceDatum(int? VerticalDatum, double? SeparationMeters, EncDotNet.S100.Navigation.ClearanceDatumOrigin Origin, string? StationName = null) { }
+        public EncDotNet.S100.Navigation.ClearanceDatumOrigin Origin { get; init; }
+        public double? SeparationMeters { get; init; }
+        public string? StationName { get; init; }
+        public int? VerticalDatum { get; init; }
+        public static EncDotNet.S100.Navigation.ClearanceDatum NotDeclared { get; }
+    }
+    public static class ClearanceDatumCheck
+    {
+        public static System.Collections.Generic.IReadOnlySet<int> AtOrAboveMeanSeaLevel { get; }
+        public static EncDotNet.S100.Navigation.ClearanceDatumRelation Relate(EncDotNet.S100.Navigation.ClearanceDatum clearance, int? soundingDatum, int? waterLevelDatum) { }
+    }
+    public enum ClearanceDatumOrigin
+    {
+        NotDeclared = 0,
+        DatumDifferenceInformation = 1,
+        FeatureVerticalDatum = 2,
+        VerticalDatumOfData = 3,
+    }
+    public readonly struct ClearanceDatumRelation : System.IEquatable<EncDotNet.S100.Navigation.ClearanceDatumRelation>
+    {
+        public ClearanceDatumRelation(EncDotNet.S100.Navigation.ClearanceAdjustmentStatus Status, double OffsetMeters = 0) { }
+        public bool CanAdjust { get; }
+        public double OffsetMeters { get; init; }
+        public EncDotNet.S100.Navigation.ClearanceAdjustmentStatus Status { get; init; }
+        public double? AdjustedClearance(double chartedClearanceMeters, double waterLevelMeters) { }
+        public double? WaterLevelAboveClearanceDatum(double waterLevelMeters) { }
     }
     public sealed class ClearanceDetails : EncDotNet.S100.Navigation.RouteFindingDetails
     {
@@ -1894,6 +1939,18 @@ namespace EncDotNet.S100.Navigation
     {
         AtTime = 0,
         LowestOverPeriod = 1,
+        HighestOverPeriod = 2,
+    }
+    public sealed class WaterLevelPeriodMaximum : EncDotNet.S100.Navigation.IWaterLevelField
+    {
+        public WaterLevelPeriodMaximum(EncDotNet.S100.Navigation.IWaterLevelSource source, System.DateTime start, System.DateTime end) { }
+        public EncDotNet.S100.Navigation.WaterLevelBasis Basis { get; }
+        public System.DateTime End { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.CoverageArea> Footprint { get; }
+        public System.DateTime Start { get; }
+        public EncDotNet.S100.Navigation.WaterLevelAtPoint Resolve(EncDotNet.S100.DataModel.GeoPosition position, int? depthDatum) { }
+        public EncDotNet.S100.Navigation.AppliedWaterLevel? Sample(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public static EncDotNet.S100.Navigation.WaterLevelAtPoint Resolve(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.IWaterLevelSeries> series, System.DateTime start, System.DateTime end, int? depthDatum) { }
     }
     public sealed class WaterLevelPeriodMinimum : EncDotNet.S100.Navigation.IWaterLevelField
     {

@@ -302,7 +302,12 @@ internal static class RoutePlanningHelpers
     internal static PlanRouteWaterLevel DescribeWaterLevel(IWaterLevelField field)
     {
         var basis = field.Basis;
-        var kind = basis.Kind == WaterLevelBasisKind.LowestOverPeriod ? "lowest_over_period" : "at_time";
+        var kind = basis.Kind switch
+        {
+            WaterLevelBasisKind.LowestOverPeriod => "lowest_over_period",
+            WaterLevelBasisKind.HighestOverPeriod => "highest_over_period",
+            _ => "at_time",
+        };
         var sources = basis.Sources.Select(w => new CheckRouteWaterLevelSource(
             w.DatasetId,
             w.Kind switch

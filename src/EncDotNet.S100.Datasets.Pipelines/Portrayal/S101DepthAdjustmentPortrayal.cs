@@ -58,12 +58,24 @@ internal static class S101DepthAdjustmentPortrayal
     /// <param name="SourceIds">The source feature of each synthetic id.</param>
     /// <param name="Heights">The water level applied to each adjusted area, curve or point feature.</param>
     /// <param name="AdjustedSoundings">The adjusted sounding feature ids.</param>
+    /// <param name="Clearances">
+    /// What the water level does to each vertical clearance of the features in
+    /// or across the footprint (<c>docs/design/clearance-water-level-adjustment.md</c>),
+    /// for the pick report. The drawn clearances stay charted for now (§5,
+    /// phase 3).
+    /// </param>
     public sealed record Result(
         IReadOnlyList<DrawingInstruction> Instructions,
         IReadOnlyDictionary<long, FeatureGeometry> Geometry,
         IReadOnlyDictionary<long, long> SourceIds,
         IReadOnlyDictionary<long, double> Heights,
-        IReadOnlySet<long> AdjustedSoundings);
+        IReadOnlySet<long> AdjustedSoundings,
+        IReadOnlyDictionary<long, IReadOnlyList<S101ClearanceAdjustment.Row>> Clearances);
+
+    /// <summary>A feature's vertical clearances and its own FC 2.0.0 <c>verticalDatum</c>.</summary>
+    /// <param name="Clearances">The clearances (<see cref="S101VerticalClearances.Read"/>).</param>
+    /// <param name="FeatureDatum">The feature's <c>verticalDatum</c> (<see cref="S101VerticalClearances.FeatureVerticalDatum"/>), or <see langword="null"/>.</param>
+    public sealed record FeatureClearances(IReadOnlyList<S101VerticalClearance> Clearances, int? FeatureDatum);
 
     /// <summary>Applies <paramref name="adjustment"/> to the charted display list.</summary>
     /// <param name="charted">The charted, unfiltered rule output.</param>
@@ -71,14 +83,18 @@ internal static class S101DepthAdjustmentPortrayal
     /// <param name="adjustment">The water level to add.</param>
     /// <param name="datumAt">The sounding datum code at a position (latitude, longitude), or <see langword="null"/> when undeclared.</param>
     /// <param name="openSession">Opens a Lua session whose rules read depths with a shift added.</param>
+    /// <param name="clearancesOf">A feature's vertical clearances, or <see langword="null"/> when it has none.</param>
+    /// <param name="dataDatumAt">The <c>VerticalDatumOfData</c> code at a position (latitude, longitude), or <see langword="null"/>.</param>
     /// <param name="cancellationToken">Cancels the pass.</param>
-    /// <returns>The adjusted display list, or <see langword="null"/> when no depth feature is adjusted.</returns>
+    /// <returns>The adjusted display list, or <see langword="null"/> when no depth feature or clearance is in the footprint.</returns>
     public static async Task<Result?> ApplyAsync(
         IReadOnlyList<DrawingInstruction> charted,
         IReadOnlyDictionary<long, Feature> features,
         IDepthAdjustment adjustment,
         Func<double, double, int?> datumAt,
         Func<S101DepthShift, CancellationToken, Task<LuaPortrayalSession>> openSession,
+        Func<Feature, FeatureClearances?> clearancesOf,
+        Func<double, double, int?> dataDatumAt,
         CancellationToken cancellationToken)
     {
         var factory = new GeometryFactory();
@@ -90,9 +106,18 @@ internal static class S101DepthAdjustmentPortrayal
         var heights = new Dictionary<uint, double>();
         var soundings = new HashSet<long>();
         var split = new Dictionary<long, (NtsGeometry Inside, NtsGeometry Outside)>();
+        var clearances = new Dictionary<long, IReadOnlyList<S101ClearanceAdjustment.Row>>();
         foreach (var feature in features.Values)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (feature.Coordinates.Count > 0
+                && clearancesOf(feature) is { Clearances.Count: > 0 } own
+                && ToGeometry(factory, feature) is { IsEmpty: false } overhead
+                && S101ClearanceAdjustment.Apply(overhead, footprint, own.Clearances, own.FeatureDatum, dataDatumAt, datumAt, adjustment) is { } rows)
+            {
+                clearances[feature.Id] = rows;
+            }
+
             if (!DepthFeatureTypes.Contains(feature.FeatureType) || feature.Coordinates.Count == 0)
             {
                 continue;
@@ -128,7 +153,10 @@ internal static class S101DepthAdjustmentPortrayal
 
         if (heights.Count == 0 && soundings.Count == 0)
         {
-            return null;
+            // Clearances alone don't change the drawn list yet.
+            return clearances.Count == 0
+                ? null
+                : new Result(charted, new Dictionary<long, FeatureGeometry>(), new Dictionary<long, long>(), new Dictionary<long, double>(), new HashSet<long>(), clearances);
         }
 
         var shift = new S101DepthShift(
@@ -200,7 +228,8 @@ internal static class S101DepthAdjustmentPortrayal
             geometryById,
             sourceIds,
             heights.ToDictionary(kv => (long)kv.Key, kv => kv.Value),
-            soundings);
+            soundings,
+            clearances);
     }
 
     /// <summary>The water level at a point under the adjustment's datum rule.</summary>
