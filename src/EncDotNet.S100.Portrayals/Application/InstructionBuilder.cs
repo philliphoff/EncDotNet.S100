@@ -132,21 +132,27 @@ public sealed record InstructionBuilder
     /// <param name="coordinates">The line's positions, at least two.</param>
     /// <param name="colorToken">The palette token of the line colour.</param>
     /// <param name="width">The line width in millimetres.</param>
+    /// <param name="dashLength">The dash length in millimetres; 0 for a solid line.</param>
+    /// <param name="gapLength">The gap between dashes in millimetres; 0 for a solid line.</param>
     public LineInstruction Path(
         string featureReference,
         IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> coordinates,
         string colorToken,
-        double width)
+        double width,
+        double dashLength = 0,
+        double gapLength = 0)
     {
         ArgumentNullException.ThrowIfNull(coordinates);
         ArgumentOutOfRangeException.ThrowIfLessThan(coordinates.Count, 2);
-        var line = Line(featureReference, colorToken, width);
+        var line = Line(featureReference, colorToken, width, dashLength, gapLength);
         return new LineInstruction
         {
             FeatureReference = line.FeatureReference,
             LineStyleReference = line.LineStyleReference,
             LineColor = line.LineColor,
             LineWidth = line.LineWidth,
+            Dashes = line.Dashes,
+            DashIntervalLength = line.DashIntervalLength,
             Plane = line.Plane,
             ViewingGroup = line.ViewingGroup,
             DrawingPriority = line.DrawingPriority,

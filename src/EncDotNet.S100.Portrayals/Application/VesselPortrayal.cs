@@ -68,9 +68,11 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
             ["PAS"] = ("#008080", "#66C2C2"),
             ["HSC"] = ("#8033CC", "#C299E6"),
             ["UNK"] = ("#666666", "#B3B3B3"),
+            ["DNG"] = ("#E52521", "#F58B89"),
         };
 
     private readonly Func<DynamicFeature, string?> _classOf;
+    private readonly InstructionBuilder _trail = new() { DrawingPriority = 0 };
     private readonly InstructionBuilder _vector = new() { DrawingPriority = 1 };
     private readonly InstructionBuilder _vessel = new() { DrawingPriority = 2 };
 
@@ -89,7 +91,7 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
     /// The AIS target portrayal: point features whose kind starts with
     /// <see cref="AisKindPrefix"/>, coloured by ship type class (tankers red,
     /// passenger teal, high-speed craft purple, unknown grey, every other
-    /// class green).
+    /// class green, dangerous encounter targets bright alert red).
     /// </summary>
     public static VesselPortrayal Ais { get; } = new(AisClassOf);
 
@@ -118,26 +120,74 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         if (!CanPortray(feature))
             return [];
 
-        var cls = _classOf(feature)!;
+        var isDangerous = feature.Attributes.TryGetValue("isDangerous", out var dngObj) && dngObj is true;
+        var isCoasting = IsCoastingOrLost(feature);
+        var cls = isDangerous ? "DNG" : _classOf(feature)!;
         var stroke = "VSL" + cls;
         var position = feature.Coordinates[0];
         var heading = (feature.Motion?.Heading ?? feature.Motion?.CourseOverGround)?.TotalDegrees;
         var knots = feature.Motion?.SpeedOverGround?.TotalKnots ?? 0.0;
-        var instructions = new List<DrawingInstruction>(5);
+        var instructions = new List<DrawingInstruction>(8);
 
-        if (heading is { } bearing && knots > 0.0)
+        // Past-track history trails (gap-segmented polylines beneath the vessel).
+        if (feature.Attributes.TryGetValue("trackSegments", out var segmentsObj)
+            && segmentsObj is IReadOnlyList<IReadOnlyList<GeoPosition>> segments)
+        {
+            foreach (var segment in segments)
+            {
+                if (segment.Count >= 2)
+                {
+                    instructions.Add(_trail.Path(
+                        feature.Id,
+                        segment,
+                        stroke,
+                        1.0 * DisplayPixelMillimetres,
+                        dashLength: 0.9,
+                        gapLength: 0.9));
+                }
+            }
+        }
+
+        // Predicted path (curved CTRV or straight CV) if supplied; otherwise classic 6-minute straight vector.
+        var dashLength = isCoasting ? 1.4 : 0.0;
+        var gapLength = isCoasting ? 1.0 : 0.0;
+        if (feature.Attributes.TryGetValue("predictedPath", out var pathObj)
+            && pathObj is IReadOnlyList<GeoPosition> predictedPath
+            && predictedPath.Count >= 2)
+        {
+            var end = predictedPath[^1];
+            var prev = predictedPath[^2];
+            var endBearing = InitialBearingDegrees(prev, end);
+            instructions.Add(_vector.Path(feature.Id, predictedPath, stroke, 1.5 * DisplayPixelMillimetres, dashLength, gapLength));
+            instructions.Add(_vector.PointAt(feature.Id, "VSLARRW_" + cls, end, endBearing, SymbolRotationCrs.Geographic));
+        }
+        else if (heading is { } bearing && knots > 0.0)
         {
             var reach = Math.Min(knots * 1852.0 / 3600.0 * CourseVectorSeconds, CourseVectorMaxMetres);
             var end = Destination(position, bearing, reach);
-            instructions.Add(_vector.Path(feature.Id, [position, end], stroke, 1.5 * DisplayPixelMillimetres));
+            instructions.Add(_vector.Path(feature.Id, [position, end], stroke, 1.5 * DisplayPixelMillimetres, dashLength, gapLength));
             instructions.Add(_vector.PointAt(feature.Id, "VSLARRW_" + cls, end, bearing, SymbolRotationCrs.Geographic));
+        }
+
+        // Dangerous encounter CPA connector line (between reference & target positions at CPA).
+        if (isDangerous
+            && feature.Attributes.TryGetValue("cpaReferencePosition", out var cpaRefObj) && cpaRefObj is GeoPosition cpaRef
+            && feature.Attributes.TryGetValue("cpaTargetPosition", out var cpaTgtObj) && cpaTgtObj is GeoPosition cpaTgt)
+        {
+            instructions.Add(_vector.Path(
+                feature.Id,
+                [cpaRef, cpaTgt],
+                "VSLDNG",
+                1.2 * DisplayPixelMillimetres,
+                dashLength: 1.2,
+                gapLength: 1.0));
         }
 
         if (feature.VesselGeometry is { LengthMetres: > 0, BeamMetres: > 0 } geometry)
         {
             var hullScale = geometry.LengthMetres / MinVesselPixels / ScalePixelMetres;
             var hull = _vessel with { ScaleMinimum = hullScale };
-            instructions.Add(hull.Path(feature.Id, Outline(position, geometry, heading ?? 0.0), stroke, 1.5 * DisplayPixelMillimetres));
+            instructions.Add(hull.Path(feature.Id, Outline(position, geometry, heading ?? 0.0), stroke, 1.5 * DisplayPixelMillimetres, dashLength, gapLength));
             instructions.Add(hull.Point(feature.Id, "VSLCCRP_" + cls, heading ?? 0.0, SymbolRotationCrs.Geographic));
             instructions.Add((_vessel with { ScaleMaximum = hullScale }).Point(feature.Id, "VSLDISC_" + cls));
         }
@@ -147,6 +197,32 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         }
 
         return instructions;
+    }
+
+    private static bool IsCoastingOrLost(DynamicFeature feature)
+    {
+        if (feature.Attributes.TryGetValue("lifecycleState", out var stateObj) && stateObj is not null)
+        {
+            var text = stateObj.ToString();
+            if (string.Equals(text, "Coasting", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(text, "Lost", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return feature.Attributes.TryGetValue("isExtrapolated", out var extObj) && extObj is true;
+    }
+
+    private static double InitialBearingDegrees(GeoPosition from, GeoPosition to)
+    {
+        var phi1 = from.Latitude * Math.PI / 180.0;
+        var phi2 = to.Latitude * Math.PI / 180.0;
+        var dLambda = (to.Longitude - from.Longitude) * Math.PI / 180.0;
+        var y = Math.Sin(dLambda) * Math.Cos(phi2);
+        var x = Math.Cos(phi1) * Math.Sin(phi2) - Math.Sin(phi1) * Math.Cos(phi2) * Math.Cos(dLambda);
+        var bearing = Math.Atan2(y, x) * 180.0 / Math.PI;
+        return (bearing + 360.0) % 360.0;
     }
 
     /// <summary>

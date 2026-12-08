@@ -43,8 +43,11 @@ and east longitude.
 
 | Type | Purpose |
 | --- | --- |
-| `AisDynamicFeatureSource` | The `IDynamicFeatureSource`. It turns each position report into a `DynamicFeature`, merges each MMSI's static and voyage data, and removes targets not heard from within the retention window (6 minutes by default) when you call `Sweep`. `UpdateArea` changes the area filter. |
-| `IAisMessageSource` / `IAisSubscription` | The subscription interface over a source of decoded AIS messages. Drivers implement it, for example for the aisstream.io WebSocket service, a local antenna's NMEA output, or a recorded-log replay. |
+| `AisDynamicFeatureSource` | Single-driver `IDynamicFeatureSource`. Turns each position report into a `DynamicFeature`, merges each MMSI's static and voyage data, and removes stale targets when you call `Sweep`. `UpdateArea` changes the area filter. |
+| `AggregatedAisFeatureSource` | Multi-provider `IDynamicFeatureSource` and `ITimeDependentDynamicSource` backed by `EncDotNet.S100.Tracking`. Fuses `0..N` prioritized `IAisMessageSource` drivers, merges static metadata across feeds, keeps past-track trails, dead-reckons via `FeaturesAt`, and evaluates own-ship encounters (CPA/TCPA/BCR/COLREGs). |
+| `AisProviderEntry` / `AisProviderStatus` | Named, prioritized provider registration and runtime health/activity snapshot for `AggregatedAisFeatureSource`. |
+| `IAisMessageSource` / `IAisSubscription` | The subscription interface over a source of decoded AIS messages. Drivers implement it, for example for the aisstream.io WebSocket service, a local antenna's NMEA output, a gRPC add-in, or a recorded-log replay. |
+| `NmeaAisMessageSource` / `NmeaAisDecoder` | Built-in `IAisMessageSource` and ITU-R M.1371-5 6-bit armored `!AIVDM`/`!AIVDO` decoder (types 1/2/3, 5, 18, 24) reading from any `INmeaLineSource`. |
 | `AisSubscriptionRequest` / `AisMessageKinds` | Filters by area, MMSI and ship-type class, and selects the message families. |
 | `AisPositionReport` / `AisStaticVoyageData` / `AisTargetLost` | Decoded AIS payloads, with fields named so callers don't need AIS message-type numbers. |
 | `AisShipType` / `AisShipTypeClass` (with `ToClass` and `ToKindToken`) | Raw ship-type codes and the display classes from ITU-R M.1371-5 Table 53, used in `DynamicFeature.Kind`. |

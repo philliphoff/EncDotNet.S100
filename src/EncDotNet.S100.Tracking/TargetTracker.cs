@@ -82,7 +82,9 @@ public sealed class TargetTracker
             }
 
             var result = state.Ingest(observation, _options);
-            if (result.Status is ObservationIngestStatus.Updated or ObservationIngestStatus.BackfilledHistory)
+            if (result.Status is ObservationIngestStatus.Updated
+                or ObservationIngestStatus.BackfilledHistory
+                or ObservationIngestStatus.Deduplicated)
             {
                 _cachedSnapshot = null;
             }

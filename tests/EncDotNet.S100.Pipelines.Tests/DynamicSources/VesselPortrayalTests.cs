@@ -140,4 +140,67 @@ public class VesselPortrayalTests
 
         Assert.NotEmpty(scene.Ops);
     }
+
+    [Fact]
+    public void Past_track_segments_and_predicted_path_emit_expected_lines()
+    {
+        var p0 = new GeoPosition(47.60, -122.40);
+        var p1 = new GeoPosition(47.61, -122.40);
+        var p2 = new GeoPosition(47.62, -122.39);
+        var feature = new DynamicFeature
+        {
+            Id = "ais:366111111",
+            Kind = "vessel.ais.cargo",
+            GeometryType = GeometryType.Point,
+            Coordinates = [p1],
+            Motion = new DynamicMotion { CourseOverGround = Angle.FromDegrees(0), SpeedOverGround = Speed.FromKnots(12) },
+            Attributes = new Dictionary<string, object?>
+            {
+                ["trackSegments"] = new IReadOnlyList<GeoPosition>[] { [p0, p1] },
+                ["predictedPath"] = new GeoPosition[] { p1, new GeoPosition(47.615, -122.398), p2 },
+            },
+            LastUpdated = DateTimeOffset.UtcNow,
+        };
+
+        var instructions = VesselPortrayal.Ais.Portray(feature);
+        var lines = instructions.OfType<LineInstruction>().ToList();
+        Assert.Equal(2, lines.Count);
+        Assert.Contains(lines, l => l.DrawingPriority == 0 && l.Dashes is not null); // past track trail
+        Assert.Contains(lines, l => l.DrawingPriority == 1 && l.CoordinatesOverride!.Count == 3); // curved predicted path
+
+        var arrow = instructions.OfType<PointInstruction>().Single(p => p.SymbolReference == "VSLARRW_DEF");
+        Assert.Equal(p2, arrow.CoordinateOverride);
+    }
+
+    [Fact]
+    public void Dangerous_coasting_target_uses_danger_palette_dashed_vector_and_cpa_connector()
+    {
+        var pos = new GeoPosition(47.60, -122.40);
+        var feature = new DynamicFeature
+        {
+            Id = "ais:366222222",
+            Kind = "vessel.ais.cargo",
+            GeometryType = GeometryType.Point,
+            Coordinates = [pos],
+            Motion = new DynamicMotion { CourseOverGround = Angle.FromDegrees(0), SpeedOverGround = Speed.FromKnots(12) },
+            Attributes = new Dictionary<string, object?>
+            {
+                ["isDangerous"] = true,
+                ["lifecycleState"] = "Coasting",
+                ["cpaReferencePosition"] = new GeoPosition(47.61, -122.40),
+                ["cpaTargetPosition"] = new GeoPosition(47.61, -122.395),
+            },
+            LastUpdated = DateTimeOffset.UtcNow,
+        };
+
+        var instructions = VesselPortrayal.Ais.Portray(feature);
+        Assert.Contains(instructions.OfType<PointInstruction>(), p => p.SymbolReference == "VSLDISC_DNG");
+        var lines = instructions.OfType<LineInstruction>().ToList();
+        Assert.Equal(2, lines.Count); // dashed coasting vector + dashed CPA connector
+        Assert.All(lines, l =>
+        {
+            Assert.Equal("VSLDNG", l.LineColor);
+            Assert.NotNull(l.Dashes);
+        });
+    }
 }
