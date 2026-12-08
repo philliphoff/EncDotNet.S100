@@ -2930,8 +2930,11 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         /// <summary>The handler subscribed to <see cref="LiveProcessor"/>.</summary>
         public EventHandler<DatasetChangedEventArgs>? LiveHandler { get; set; }
 
-        /// <summary>Cancels the pending live refresh when a newer change supersedes it.</summary>
+        /// <summary>The live refresh under way, or null; cancelled when the entry stops listening.</summary>
         public CancellationTokenSource? LiveRefreshCts { get; set; }
+
+        /// <summary>Whether the live processor changed since the refresh under way read it.</summary>
+        public bool LiveChangedAgain { get; set; }
 
         public IReadOnlyList<ILayer> Layers { get; set; } = [];
 

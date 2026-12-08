@@ -40,6 +40,30 @@ public sealed class MapsuiLiveDatasetTests
     }
 
     [Fact]
+    public async Task Changes_that_never_pause_are_still_drawn()
+    {
+        using var map = new Map();
+        using var owner = new DatasetProcessorOwner();
+        using var session = CreateSession(map, owner);
+        var (_, processor) = await AddRenderedAsync(session, owner);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        stop.CancelAfter(Timeout);
+
+        // More often than the wait that folds a burst into one render.
+        while (processor.RenderCount < 4)
+        {
+            processor.RaiseChanged();
+            await Task.Delay(20, stop.Token);
+        }
+
+        // The last change is drawn too, and then it's quiet.
+        await Task.Delay(1000, stop.Token);
+        var settled = processor.RenderCount;
+        await Task.Delay(500, stop.Token);
+        Assert.Equal(settled, processor.RenderCount);
+    }
+
+    [Fact]
     public async Task A_change_brings_new_times_to_the_timeline()
     {
         using var map = new Map();
