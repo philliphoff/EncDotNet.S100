@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>gRPC AIS add-in adapter (GrpcAisMessageSource and AisAddinManager) bridging out-of-process and remote gRPC AisProvider services into EncDotNet.S100.DynamicSources.Ais and AggregatedAisFeatureSource.</Description>
+    <PackageTags>S-100;addins;gRPC;AIS;vessel;IHO;hydrography</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Host\EncDotNet.S100.Addins.Host.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Protocol\EncDotNet.S100.Addins.Protocol.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Ais\EncDotNet.S100.DynamicSources.Ais.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Grpc.Net.Client" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+</Project>

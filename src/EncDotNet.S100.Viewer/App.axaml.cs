@@ -492,6 +492,9 @@ public partial class App : Application
             // the map is idle (map rendering slice 4, #1276 item 1).
             var idleCompactor = StartIdleCompactor(_services.GetService<ILogger<App>>());
 
+            var aisAddinLoader = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisAddinLoader>();
+            _ = aisAddinLoader.StartAsync();
+
             // Drain the tiled renderer's background Skia workers before the
             // process tears down. Avalonia raises ShutdownRequested on every
             // exit path (explicit Shutdown(), last-window-close, OS quit), so
@@ -503,6 +506,7 @@ public partial class App : Application
                 // Flush any pending debounced route save so the last edit is
                 // not lost to the debounce window.
                 routePersistence.Flush();
+                aisAddinLoader.Dispose();
                 portrayalWarmer.Dispose();
                 idleCompactor?.Dispose();
                 library.Dispose();
@@ -1428,6 +1432,12 @@ public partial class App : Application
 
         services.AddSingleton<DatasetProcessorOwner>();
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisProviderRegistry>();
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisAddinLoader(
+            sp.GetRequiredService<ViewerDataPaths>(),
+            sp.GetRequiredService<ViewerSettings>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisProviderRegistry>(),
+            sp.GetService<EncDotNet.S100.Viewer.Services.Secrets.ISecretStore>(),
+            sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>()));
         services.AddSingleton(sp =>
         {
             // D9 (slice 11a): SoundCharts has its own registry, with its own

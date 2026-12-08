@@ -82,6 +82,41 @@ internal sealed class AisOverlaySettings
     /// </para>
     /// </remarks>
     public double? ActivationViewportSpanDegrees { get; set; } = 50.0;
+
+    /// <summary>
+    /// Optional additional directories to scan for drop-in out-of-process gRPC
+    /// AIS add-ins (<c>addin.json</c>), in addition to
+    /// <see cref="ViewerDataPaths.AddinsDirectory"/>.
+    /// </summary>
+    public List<string>? AddinDirectories { get; set; }
+
+    /// <summary>
+    /// Optional remote HTTP/2 or HTTPS gRPC AIS provider endpoints
+    /// (<c>encdotnet.s100.addins.ais.v1.AisProvider</c>) that feed SoundCharts'
+    /// single aggregated AIS layer.
+    /// </summary>
+    public List<AisRemoteEndpointSettings>? RemoteGrpcEndpoints { get; set; }
+}
+
+/// <summary>
+/// Persisted configuration for one remote gRPC AIS provider endpoint.
+/// </summary>
+internal sealed class AisRemoteEndpointSettings
+{
+    /// <summary>Stable provider identifier (e.g. <c>"remote.boat-pi"</c>).</summary>
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Human-readable display name.</summary>
+    public string? DisplayName { get; set; }
+
+    /// <summary>Absolute HTTP/2 or HTTPS gRPC endpoint URL.</summary>
+    public string Endpoint { get; set; } = string.Empty;
+
+    /// <summary>Relative priority rank in <c>AggregatedAisFeatureSource</c>.</summary>
+    public int Priority { get; set; }
+
+    /// <summary>Optional provider configuration options sent on subscribe.</summary>
+    public Dictionary<string, string>? Options { get; set; }
 }
 
 /// <summary>

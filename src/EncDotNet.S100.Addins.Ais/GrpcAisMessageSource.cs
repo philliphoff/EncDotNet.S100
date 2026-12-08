@@ -1,0 +1,389 @@
+using System.Threading.Channels;
+using EncDotNet.S100.Addins.Host;
+using EncDotNet.S100.Addins.Protocol.Ais.V1;
+using EncDotNet.S100.DynamicSources.Ais;
+using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Quantities;
+using Grpc.Core;
+using Grpc.Net.Client;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace EncDotNet.S100.Addins.Ais;
+
+/// <summary>
+/// <see cref="IAisMessageSource"/> adapter backed by a gRPC
+/// <c>encdotnet.s100.addins.ais.v1.AisProvider</c> service — either a locally
+/// supervised <see cref="OutOfProcAddinHost"/> over Unix Domain Socket or a
+/// remote HTTP/2 TLS endpoint.
+/// </summary>
+public sealed class GrpcAisMessageSource : IAisMessageSource
+{
+    private readonly Func<GrpcChannel?> _channelAccessor;
+    private readonly IReadOnlyDictionary<string, string> _config;
+    private readonly ILogger<GrpcAisMessageSource> _logger;
+    private readonly TimeSpan _initialReconnectDelay;
+    private readonly TimeSpan _maxReconnectDelay;
+
+    /// <summary>Creates a gRPC AIS message source over a supervised <see cref="OutOfProcAddinHost"/>.</summary>
+    /// <param name="host">The supervised out-of-process add-in host.</param>
+    /// <param name="config">Resolved configuration key/value pairs sent in <see cref="AisSubscribeCommand.Config"/>.</param>
+    /// <param name="loggerFactory">Optional logger factory.</param>
+    /// <param name="initialReconnectDelay">Initial backoff before reconnecting a dropped gRPC stream.</param>
+    /// <param name="maxReconnectDelay">Maximum reconnect backoff.</param>
+    public GrpcAisMessageSource(
+        OutOfProcAddinHost host,
+        IReadOnlyDictionary<string, string>? config = null,
+        ILoggerFactory? loggerFactory = null,
+        TimeSpan? initialReconnectDelay = null,
+        TimeSpan? maxReconnectDelay = null)
+        : this(
+            () => host.Channel,
+            new AisSourceMetadata
+            {
+                DisplayName = host.RuntimeManifest?.DisplayName
+                    ?? host.ManifestFile.DisplayName
+                    ?? host.ManifestFile.Id,
+                Description = host.RuntimeManifest?.Description
+                    ?? $"Out-of-process gRPC AIS add-in ({host.ManifestFile.Id}).",
+            },
+            config,
+            loggerFactory,
+            initialReconnectDelay,
+            maxReconnectDelay)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+    }
+
+    /// <summary>Creates a gRPC AIS message source over a direct (e.g. remote) <see cref="GrpcChannel"/>.</summary>
+    /// <param name="channel">The gRPC channel.</param>
+    /// <param name="metadata">Display metadata for this provider.</param>
+    /// <param name="config">Resolved configuration key/value pairs sent in <see cref="AisSubscribeCommand.Config"/>.</param>
+    /// <param name="loggerFactory">Optional logger factory.</param>
+    /// <param name="initialReconnectDelay">Initial backoff before reconnecting a dropped gRPC stream.</param>
+    /// <param name="maxReconnectDelay">Maximum reconnect backoff.</param>
+    public GrpcAisMessageSource(
+        GrpcChannel channel,
+        AisSourceMetadata metadata,
+        IReadOnlyDictionary<string, string>? config = null,
+        ILoggerFactory? loggerFactory = null,
+        TimeSpan? initialReconnectDelay = null,
+        TimeSpan? maxReconnectDelay = null)
+        : this(
+            () => channel,
+            metadata,
+            config,
+            loggerFactory,
+            initialReconnectDelay,
+            maxReconnectDelay)
+    {
+        ArgumentNullException.ThrowIfNull(channel);
+    }
+
+    private GrpcAisMessageSource(
+        Func<GrpcChannel?> channelAccessor,
+        AisSourceMetadata metadata,
+        IReadOnlyDictionary<string, string>? config,
+        ILoggerFactory? loggerFactory,
+        TimeSpan? initialReconnectDelay,
+        TimeSpan? maxReconnectDelay)
+    {
+        ArgumentNullException.ThrowIfNull(metadata);
+        _channelAccessor = channelAccessor;
+        Metadata = metadata;
+        _config = config is null
+            ? new Dictionary<string, string>(StringComparer.Ordinal)
+            : new Dictionary<string, string>(config, StringComparer.Ordinal);
+        _logger = (loggerFactory ?? NullLoggerFactory.Instance).CreateLogger<GrpcAisMessageSource>();
+        _initialReconnectDelay = initialReconnectDelay ?? TimeSpan.FromMilliseconds(250);
+        _maxReconnectDelay = maxReconnectDelay ?? TimeSpan.FromSeconds(15);
+    }
+
+    /// <inheritdoc />
+    public AisSourceMetadata Metadata { get; }
+
+    /// <inheritdoc />
+    public IAisSubscription Subscribe(AisSubscriptionRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return new GrpcAisSubscription(
+            _channelAccessor,
+            Metadata.DisplayName,
+            _config,
+            request,
+            _logger,
+            _initialReconnectDelay,
+            _maxReconnectDelay);
+    }
+
+    private sealed class GrpcAisSubscription : IAisSubscription
+    {
+        private readonly Func<GrpcChannel?> _channelAccessor;
+        private readonly string _displayName;
+        private readonly IReadOnlyDictionary<string, string> _config;
+        private readonly ILogger _logger;
+        private readonly TimeSpan _initialReconnectDelay;
+        private readonly TimeSpan _maxReconnectDelay;
+        private readonly Lock _requestLock = new();
+        private readonly Channel<AisClientCommand> _outbound = Channel.CreateUnbounded<AisClientCommand>(
+            new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
+        private readonly CancellationTokenSource _cts = new();
+        private readonly Task _pumpTask;
+        private AisSubscriptionRequest _activeRequest;
+
+        public GrpcAisSubscription(
+            Func<GrpcChannel?> channelAccessor,
+            string displayName,
+            IReadOnlyDictionary<string, string> config,
+            AisSubscriptionRequest request,
+            ILogger logger,
+            TimeSpan initialReconnectDelay,
+            TimeSpan maxReconnectDelay)
+        {
+            _channelAccessor = channelAccessor;
+            _displayName = displayName;
+            _config = config;
+            _activeRequest = request;
+            _logger = logger;
+            _initialReconnectDelay = initialReconnectDelay;
+            _maxReconnectDelay = maxReconnectDelay;
+            _pumpTask = Task.Run(() => RunStreamLoopAsync(_cts.Token));
+        }
+
+        public AisSubscriptionRequest ActiveRequest
+        {
+            get
+            {
+                lock (_requestLock)
+                {
+                    return _activeRequest;
+                }
+            }
+        }
+
+        public event EventHandler<AisPositionReport>? PositionReportReceived;
+        public event EventHandler<AisStaticVoyageData>? StaticVoyageDataReceived;
+        public event EventHandler<AisTargetLost>? TargetLost;
+
+        public bool TryUpdateArea(BoundingBox? area)
+        {
+            lock (_requestLock)
+            {
+                _activeRequest = _activeRequest with { Area = area };
+            }
+
+            var update = new AisUpdateAreaCommand();
+            if (area is not null)
+            {
+                update.Area = ToProto(area);
+            }
+
+            _outbound.Writer.TryWrite(new AisClientCommand { UpdateArea = update });
+            return true;
+        }
+
+        private async Task RunStreamLoopAsync(CancellationToken ct)
+        {
+            var attempt = 0;
+            while (!ct.IsCancellationRequested)
+            {
+                var channel = _channelAccessor();
+                if (channel is null)
+                {
+                    await DelayBackoffAsync(++attempt, ct).ConfigureAwait(false);
+                    continue;
+                }
+
+                try
+                {
+                    var client = new AisProvider.AisProviderClient(channel);
+                    using var call = client.Stream(cancellationToken: ct);
+
+                    // Send initial subscribe command with the latest active request.
+                    await call.RequestStream.WriteAsync(BuildSubscribeCommand(ActiveRequest), ct).ConfigureAwait(false);
+                    attempt = 0;
+
+                    using var sessionCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    var writerTask = ForwardOutboundCommandsAsync(call.RequestStream, sessionCts.Token);
+
+                    try
+                    {
+                        await foreach (var batch in call.ResponseStream.ReadAllAsync(ct).ConfigureAwait(false))
+                        {
+                            DispatchBatch(batch);
+                        }
+                    }
+                    finally
+                    {
+                        await sessionCts.CancelAsync().ConfigureAwait(false);
+                        try
+                        {
+                            await writerTask.ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            // Normal session teardown.
+                        }
+                    }
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (RpcException ex) when (ct.IsCancellationRequested && ex.StatusCode == StatusCode.Cancelled)
+                {
+                    break;
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    attempt++;
+                    _logger.LogWarning(ex, "gRPC AIS stream '{Name}' disconnected (attempt {Attempt}); reconnecting.", _displayName, attempt);
+                    await DelayBackoffAsync(attempt, ct).ConfigureAwait(false);
+                }
+            }
+        }
+
+        private async Task ForwardOutboundCommandsAsync(
+            IClientStreamWriter<AisClientCommand> requestStream,
+            CancellationToken ct)
+        {
+            await foreach (var cmd in _outbound.Reader.ReadAllAsync(ct).ConfigureAwait(false))
+            {
+                await requestStream.WriteAsync(cmd, ct).ConfigureAwait(false);
+            }
+        }
+
+        private AisClientCommand BuildSubscribeCommand(AisSubscriptionRequest request)
+        {
+            var sub = new AisSubscribeCommand
+            {
+                IncludePositions = request.Include.HasFlag(AisMessageKinds.PositionReports),
+                IncludeStatic = request.Include.HasFlag(AisMessageKinds.StaticVoyageData),
+            };
+
+            foreach (var (k, v) in _config)
+            {
+                sub.Config[k] = v;
+            }
+
+            if (request.Area is { } area)
+            {
+                sub.Area = ToProto(area);
+            }
+
+            if (request.Mmsis is { Count: > 0 } mmsis)
+            {
+                sub.Mmsis.AddRange(mmsis);
+            }
+
+            return new AisClientCommand { Subscribe = sub };
+        }
+
+        private void DispatchBatch(AisServerBatch batch)
+        {
+            foreach (var pos in batch.Positions)
+            {
+                PositionReportReceived?.Invoke(this, FromProto(pos));
+            }
+
+            foreach (var stat in batch.StaticData)
+            {
+                StaticVoyageDataReceived?.Invoke(this, FromProto(stat));
+            }
+
+            foreach (var lost in batch.LostTargets)
+            {
+                TargetLost?.Invoke(this, new AisTargetLost
+                {
+                    Mmsi = lost.Mmsi,
+                    Timestamp = DateTimeOffset.FromUnixTimeMilliseconds(lost.TimestampUnixMs),
+                });
+            }
+        }
+
+        private async Task DelayBackoffAsync(int attempt, CancellationToken ct)
+        {
+            var ms = Math.Min(
+                _maxReconnectDelay.TotalMilliseconds,
+                _initialReconnectDelay.TotalMilliseconds * Math.Pow(2, Math.Max(0, attempt - 1)));
+            try
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(ms), ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Shutdown.
+            }
+        }
+
+        private static GeoBoundingBox ToProto(BoundingBox area) =>
+            new()
+            {
+                SouthLatitude = area.SouthLatitude,
+                WestLongitude = area.WestLongitude,
+                NorthLatitude = area.NorthLatitude,
+                EastLongitude = area.EastLongitude,
+            };
+
+        private static AisPositionReport FromProto(AisPositionReportProto proto) =>
+            new()
+            {
+                Mmsi = proto.Mmsi,
+                Timestamp = DateTimeOffset.FromUnixTimeMilliseconds(proto.TimestampUnixMs),
+                Latitude = proto.Latitude,
+                Longitude = proto.Longitude,
+                CourseOverGround = proto.HasCourseOverGroundDeg ? Angle.FromDegrees(proto.CourseOverGroundDeg) : null,
+                Heading = proto.HasHeadingDeg ? Angle.FromDegrees(proto.HeadingDeg) : null,
+                SpeedOverGround = proto.HasSpeedOverGroundKnots ? Speed.FromKnots(proto.SpeedOverGroundKnots) : null,
+                NavigationStatus = proto.HasNavigationStatus && Enum.IsDefined((AisNavigationStatus)proto.NavigationStatus)
+                    ? (AisNavigationStatus)proto.NavigationStatus
+                    : null,
+                RateOfTurnDegPerMin = proto.HasRateOfTurnDegPerMin ? proto.RateOfTurnDegPerMin : null,
+            };
+
+        private static AisStaticVoyageData FromProto(AisStaticVoyageDataProto proto)
+        {
+            var shipType = (AisShipType)proto.ShipType;
+            AisDimensions? dims = proto.Dimensions is { LengthMetres: > 0, BeamMetres: > 0 } d
+                ? new AisDimensions
+                {
+                    LengthMetres = d.LengthMetres,
+                    BeamMetres = d.BeamMetres,
+                    BowOffsetMetres = d.BowOffsetMetres,
+                    PortOffsetMetres = d.PortOffsetMetres,
+                }
+                : null;
+
+            return new AisStaticVoyageData
+            {
+                Mmsi = proto.Mmsi,
+                Timestamp = DateTimeOffset.FromUnixTimeMilliseconds(proto.TimestampUnixMs),
+                ImoNumber = proto.HasImoNumber ? proto.ImoNumber : null,
+                CallSign = proto.HasCallSign ? proto.CallSign : null,
+                VesselName = proto.HasVesselName ? proto.VesselName : null,
+                ShipType = shipType,
+                ShipTypeClass = shipType.ToClass(),
+                Dimensions = dims,
+                DraughtMetres = proto.HasDraughtMetres ? proto.DraughtMetres : null,
+                Destination = proto.HasDestination ? proto.Destination : null,
+                Eta = proto.HasEtaUnixMs ? DateTimeOffset.FromUnixTimeMilliseconds(proto.EtaUnixMs) : null,
+            };
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            _outbound.Writer.TryComplete();
+            await _cts.CancelAsync().ConfigureAwait(false);
+            try
+            {
+                await _pumpTask.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected.
+            }
+
+            _cts.Dispose();
+        }
+    }
+}
