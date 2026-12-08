@@ -88,6 +88,21 @@ public sealed record SourceRegistration
     public object? DefaultOptions { get; init; }
 
     /// <summary>
+    /// Declarative option descriptors for sources without a compiled .NET
+    /// <see cref="OptionsType"/> (such as out-of-process gRPC add-ins). When
+    /// set, <see cref="SourceOptionsForm"/> uses these fields directly and
+    /// represents option values as an <see cref="IReadOnlyDictionary{TKey, TValue}"/>
+    /// of string keys to invariant text values.
+    /// </summary>
+    public IReadOnlyList<SourceOptionField>? OptionFields { get; init; }
+
+    /// <summary>
+    /// Default option values keyed by <see cref="SourceOptionField.Name"/> for
+    /// data-driven <see cref="OptionFields"/> registrations.
+    /// </summary>
+    public IReadOnlyDictionary<string, string>? DefaultOptionValues { get; init; }
+
+    /// <summary>
     /// Builds the source's processor. The processor owns the source, so
     /// disposing it stops the source. A host starts it with
     /// <see cref="IHostedDatasetProcessor.Start"/> once it's shown.

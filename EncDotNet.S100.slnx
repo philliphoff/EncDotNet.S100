@@ -1,5 +1,8 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/EncDotNet.S100.Addins.Ais/EncDotNet.S100.Addins.Ais.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Host/EncDotNet.S100.Addins.Host.csproj" />
+    <Project Path="src/EncDotNet.S100.Addins.Protocol/EncDotNet.S100.Addins.Protocol.csproj" />
     <Project Path="src/EncDotNet.S100.AppHost/EncDotNet.S100.AppHost.csproj" />
     <Project Path="src/EncDotNet.S100.Collections/EncDotNet.S100.Collections.csproj" />
     <Project Path="src/EncDotNet.S100.Core/EncDotNet.S100.Core.csproj" />
@@ -58,6 +61,7 @@
     <Project Path="src/EncDotNet.S100/EncDotNet.S100.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/EncDotNet.S100.Addins.Tests/EncDotNet.S100.Addins.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Diagnostics.Export.Tests/EncDotNet.S100.Diagnostics.Export.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Collections.Tests/EncDotNet.S100.Collections.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.ExchangeSets.Tests/EncDotNet.S100.ExchangeSets.Tests.csproj" />
@@ -115,6 +119,7 @@
     <Project Path="tests/EncDotNet.S100.Viewer.Tests/EncDotNet.S100.Viewer.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/EncDotNet.S100.Addins.Ais.Sample/EncDotNet.S100.Addins.Ais.Sample.csproj" />
     <Project Path="tools/EncDotNet.S100.PerfRunner/EncDotNet.S100.PerfRunner.csproj" />
     <Project Path="tools/EncDotNet.S100.Cli/EncDotNet.S100.Cli.csproj" />
     <Project Path="tools/EncDotNet.S100.PerfReport/EncDotNet.S100.PerfReport.csproj" />

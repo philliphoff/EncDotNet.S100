@@ -1,0 +1,123 @@
+syntax = "proto3";
+
+package encdotnet.s100.addins.ais.v1;
+
+option csharp_namespace = "EncDotNet.S100.Addins.Protocol.Ais.V1";
+
+// AIS provider capability service ("ais.provider.v1").
+// Emits normalized decoded AIS observations so the host's TargetTracker
+// provides uniform history, dead reckoning, fusion, and cross-tracking across
+// all providers regardless of wire protocol or implementation language.
+service AisProvider {
+  // Returns provider spatial/message filter capabilities.
+  rpc GetCapabilities(GetAisCapabilitiesRequest) returns (AisProviderCapabilities);
+
+  // Bi-directional subscription stream. Host sends Subscribe, live UpdateArea,
+  // and Heartbeat commands; provider streams batched AIS frames and status.
+  rpc Stream(stream AisClientCommand) returns (stream AisServerBatch);
+}
+
+message GetAisCapabilitiesRequest {}
+
+message AisProviderCapabilities {
+  bool supports_area_filter = 1;
+  bool supports_live_area_update = 2;
+  bool supports_mmsi_filter = 3;
+  bool supports_target_lost = 4;
+  // 0 means unrestricted viewport span.
+  double max_viewport_span_degrees = 5;
+}
+
+message GeoBoundingBox {
+  double south_latitude = 1;
+  double west_longitude = 2;
+  double north_latitude = 3;
+  double east_longitude = 4;
+}
+
+message AisClientCommand {
+  oneof command {
+    AisSubscribeCommand subscribe = 1;
+    AisUpdateAreaCommand update_area = 2;
+    AisHeartbeatCommand heartbeat = 3;
+  }
+}
+
+message AisSubscribeCommand {
+  // Resolved configuration options (including secrets resolved by the host).
+  map<string, string> config = 1;
+  optional GeoBoundingBox area = 2;
+  repeated uint32 mmsis = 3;
+  bool include_positions = 4;
+  bool include_static = 5;
+}
+
+message AisUpdateAreaCommand {
+  // Unset removes the spatial filter.
+  optional GeoBoundingBox area = 1;
+}
+
+message AisHeartbeatCommand {
+  int64 unix_time_milliseconds = 1;
+}
+
+message AisServerBatch {
+  repeated AisPositionReportProto positions = 1;
+  repeated AisStaticVoyageDataProto static_data = 2;
+  repeated AisTargetLostProto lost_targets = 3;
+  optional AisStreamStatusProto status = 4;
+}
+
+message AisPositionReportProto {
+  uint32 mmsi = 1;
+  int64 timestamp_unix_ms = 2;
+  double latitude = 3;
+  double longitude = 4;
+  optional double course_over_ground_deg = 5;
+  optional double heading_deg = 6;
+  optional double speed_over_ground_knots = 7;
+  // ITU-R M.1371-5 navigation status code (0..15).
+  optional int32 navigation_status = 8;
+  optional double rate_of_turn_deg_per_min = 9;
+}
+
+message AisDimensionsProto {
+  double length_metres = 1;
+  double beam_metres = 2;
+  double bow_offset_metres = 3;
+  double port_offset_metres = 4;
+}
+
+message AisStaticVoyageDataProto {
+  uint32 mmsi = 1;
+  int64 timestamp_unix_ms = 2;
+  optional uint32 imo_number = 3;
+  optional string call_sign = 4;
+  optional string vessel_name = 5;
+  // ITU-R M.1371-5 Table 53 raw ship type code (0..99).
+  int32 ship_type = 6;
+  optional AisDimensionsProto dimensions = 7;
+  optional double draught_metres = 8;
+  optional string destination = 9;
+  optional int64 eta_unix_ms = 10;
+}
+
+message AisTargetLostProto {
+  uint32 mmsi = 1;
+  int64 timestamp_unix_ms = 2;
+}
+
+enum AisStreamState {
+  AIS_STREAM_STATE_UNKNOWN = 0;
+  AIS_STREAM_STATE_CONNECTING = 1;
+  AIS_STREAM_STATE_STREAMING = 2;
+  AIS_STREAM_STATE_RECONNECTING = 3;
+  AIS_STREAM_STATE_AUTH_FAILED = 4;
+  AIS_STREAM_STATE_RATE_LIMITED = 5;
+  AIS_STREAM_STATE_ERROR = 6;
+}
+
+message AisStreamStatusProto {
+  AisStreamState state = 1;
+  string message = 2;
+}

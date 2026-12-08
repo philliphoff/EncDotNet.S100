@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package encdotnet.s100.addins.v1;
+
+option csharp_namespace = "EncDotNet.S100.Addins.Protocol.V1";
+
+// Core lifecycle, discovery, configuration schema, and health contract
+// implemented by every out-of-process EncDotNet.S100 add-in.
+service AddinHost {
+  // Returns add-in identity, protocol version, capabilities, and data-driven
+  // configuration option descriptors.
+  rpc GetManifest(GetManifestRequest) returns (AddinManifest);
+
+  // Validates a set of user-supplied configuration options before subscribing.
+  rpc ValidateConfig(ValidateConfigRequest) returns (ValidateConfigResponse);
+
+  // Probes add-in health for host supervision and UI status badges.
+  rpc CheckHealth(CheckHealthRequest) returns (HealthStatus);
+
+  // Requests graceful shutdown before the host closes the transport.
+  rpc Shutdown(ShutdownRequest) returns (ShutdownResponse);
+}
+
+message GetManifestRequest {}
+
+message AddinManifest {
+  // Dotted unique identifier (e.g. "acme.spire-ais").
+  string id = 1;
+  // Human-readable name displayed in SoundCharts.
+  string display_name = 2;
+  // Optional one-line description.
+  string description = 3;
+  // Semantic version of the add-in.
+  string version = 4;
+  // Protocol major version (currently 1).
+  uint32 protocol_version = 5;
+  // Capability service identifiers implemented by this add-in
+  // (e.g. "ais.provider.v1").
+  repeated string capabilities = 6;
+  // Declarative configuration fields rendered by the host settings UI.
+  repeated OptionFieldSchema options = 7;
+  // Optional default values keyed by OptionFieldSchema.name.
+  map<string, string> default_options = 8;
+}
+
+enum OptionKind {
+  OPTION_KIND_TEXT = 0;
+  OPTION_KIND_SECRET = 1;
+  OPTION_KIND_BOOLEAN = 2;
+  OPTION_KIND_INTEGER = 3;
+  OPTION_KIND_NUMBER = 4;
+  OPTION_KIND_DURATION = 5;
+  OPTION_KIND_URL = 6;
+  OPTION_KIND_CHOICE = 7;
+}
+
+message OptionFieldSchema {
+  string name = 1;
+  string label = 2;
+  string description = 3;
+  OptionKind kind = 4;
+  bool required = 5;
+  string environment_variable = 6;
+  repeated string choices = 7;
+}
+
+message ValidateConfigRequest {
+  map<string, string> config = 1;
+}
+
+message ValidateConfigResponse {
+  bool is_valid = 1;
+  repeated string errors = 2;
+}
+
+message CheckHealthRequest {}
+
+enum ServingStatus {
+  SERVING_STATUS_UNKNOWN = 0;
+  SERVING_STATUS_SERVING = 1;
+  SERVING_STATUS_DEGRADED = 2;
+  SERVING_STATUS_NOT_SERVING = 3;
+}
+
+message HealthStatus {
+  ServingStatus status = 1;
+  string message = 2;
+}
+
+message ShutdownRequest {}
+
+message ShutdownResponse {}
