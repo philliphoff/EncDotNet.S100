@@ -151,7 +151,7 @@ public sealed class ValidateCommandTests
     public void Validate_suppressing_all_rules_drops_findings_and_passes()
     {
         // The S-57 cell's findings are all S-58 checks ("S58-*"); its
-        // duplicate FOID is one of them. Suppressing that family should leave
+        // duplicate FOID (S58-560a) is one of them. Suppressing that family should leave
         // no effective findings and flip the dataset to valid (exit 0).
         var dir = Directory.CreateTempSubdirectory("s100-validate-").FullName;
         try
@@ -160,8 +160,9 @@ public sealed class ValidateCommandTests
 
             var (baselineExit, baselineOut) = RunCapturingStdout(["validate", dataset, "--format", "json"]);
             using var baseline = JsonDocument.Parse(baselineOut);
-            int baselineFindings = baseline.RootElement.GetProperty("findings").GetArrayLength();
-            Assert.True(baselineFindings > 0, "Expected the duplicate FOID to be reported.");
+            var findings = baseline.RootElement.GetProperty("findings");
+            int baselineFindings = findings.GetArrayLength();
+            Assert.Contains(findings.EnumerateArray(), f => f.GetProperty("ruleId").GetString() == "S58-560a");
             Assert.Equal(6, baselineExit);
 
             var (exit, stdout) = RunCapturingStdout(
@@ -194,7 +195,7 @@ public sealed class ValidateCommandTests
             // Suppress just one of the flagged rules; the zero compilation scale
             // (S58-1549, Critical) keeps it failing.
             int exit = CliApp.Build().Run(
-                ["validate", dataset, "--suppress", "S58-560b"], TestContext.Current.CancellationToken);
+                ["validate", dataset, "--suppress", "S58-560a"], TestContext.Current.CancellationToken);
             Assert.Equal(6, exit);
         }
         finally
