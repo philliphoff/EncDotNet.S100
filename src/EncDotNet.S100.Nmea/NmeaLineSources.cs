@@ -27,6 +27,34 @@ public interface INmeaLineSource
     IAsyncEnumerable<string> ReadLinesAsync(CancellationToken cancellationToken = default);
 }
 
+/// <summary>
+/// An <see cref="INmeaLineSource"/> that also says when its connection opens
+/// and drops, so a quiet input can be told from an unreachable one.
+/// </summary>
+public interface INmeaConnectionSource : INmeaLineSource
+{
+    /// <summary>Opens the input and reads it line by line, reporting its connection.</summary>
+    /// <param name="connectionChanged">
+    /// Called on the reading thread when the input opens
+    /// (<see cref="NmeaConnectionChange.IsOpen"/>), and when it fails or drops and will be retried.
+    /// </param>
+    /// <param name="cancellationToken">Stops the reading and closes the input.</param>
+    IAsyncEnumerable<string> ReadLinesAsync(Action<NmeaConnectionChange> connectionChanged, CancellationToken cancellationToken = default);
+}
+
+/// <summary>A change in the connection of an <see cref="INmeaConnectionSource"/>.</summary>
+public sealed record NmeaConnectionChange
+{
+    /// <summary>Whether the input is open: a bound UDP port or a connected TCP server.</summary>
+    public required bool IsOpen { get; init; }
+
+    /// <summary>Why it isn't open, when known.</summary>
+    public string? Error { get; init; }
+
+    /// <summary>How long until it's tried again, when it isn't open.</summary>
+    public TimeSpan? RetryAfter { get; init; }
+}
+
 /// <summary>Splits a byte stream into NMEA lines.</summary>
 public static class NmeaLineReader
 {
@@ -223,7 +251,7 @@ public sealed class NmeaReplayFile : INmeaLineSource
 /// Signal K servers broadcast them (by convention on port 10110). Each
 /// datagram holds one or more whole lines.
 /// </summary>
-public sealed class NmeaUdpLineSource : INmeaLineSource
+public sealed class NmeaUdpLineSource : INmeaConnectionSource
 {
     /// <summary>The conventional NMEA 0183 UDP and TCP port: 10110.</summary>
     public const int DefaultPort = 10110;
@@ -247,7 +275,19 @@ public sealed class NmeaUdpLineSource : INmeaLineSource
     public int? BoundPort { get; private set; }
 
     /// <inheritdoc />
-    public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public IAsyncEnumerable<string> ReadLinesAsync(CancellationToken cancellationToken = default) =>
+        ReadLinesCoreAsync(null, cancellationToken);
+
+    /// <inheritdoc />
+    public IAsyncEnumerable<string> ReadLinesAsync(Action<NmeaConnectionChange> connectionChanged, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(connectionChanged);
+        return ReadLinesCoreAsync(connectionChanged, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<string> ReadLinesCoreAsync(
+        Action<NmeaConnectionChange>? connectionChanged,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         using var client = new UdpClient(_endPoint.AddressFamily);
         client.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
@@ -255,6 +295,7 @@ public sealed class NmeaUdpLineSource : INmeaLineSource
         BoundPort = ((IPEndPoint)client.Client.LocalEndPoint!).Port;
         try
         {
+            connectionChanged?.Invoke(new NmeaConnectionChange { IsOpen = true });
             while (!cancellationToken.IsCancellationRequested)
             {
                 UdpReceiveResult result;
@@ -283,7 +324,7 @@ public sealed class NmeaUdpLineSource : INmeaLineSource
 /// NMEA output (often port 10110). A dropped or refused connection is retried
 /// after <see cref="ReconnectDelay"/> until the enumeration is cancelled.
 /// </summary>
-public sealed class NmeaTcpLineSource : INmeaLineSource
+public sealed class NmeaTcpLineSource : INmeaConnectionSource
 {
     private readonly TimeProvider _time;
 
@@ -317,11 +358,24 @@ public sealed class NmeaTcpLineSource : INmeaLineSource
     public string Description => $"tcp://{Host}:{Port}";
 
     /// <inheritdoc />
-    public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public IAsyncEnumerable<string> ReadLinesAsync(CancellationToken cancellationToken = default) =>
+        ReadLinesCoreAsync(null, cancellationToken);
+
+    /// <inheritdoc />
+    public IAsyncEnumerable<string> ReadLinesAsync(Action<NmeaConnectionChange> connectionChanged, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(connectionChanged);
+        return ReadLinesCoreAsync(connectionChanged, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<string> ReadLinesCoreAsync(
+        Action<NmeaConnectionChange>? connectionChanged,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
             var client = new TcpClient();
+            string? error = null;
             try
             {
                 Stream? stream = null;
@@ -330,13 +384,15 @@ public sealed class NmeaTcpLineSource : INmeaLineSource
                     await client.ConnectAsync(Host, Port, cancellationToken).ConfigureAwait(false);
                     stream = client.GetStream();
                 }
-                catch (SocketException)
+                catch (SocketException ex)
                 {
                     // Refused or unreachable: wait and retry below.
+                    error = ex.Message;
                 }
 
                 if (stream is not null)
                 {
+                    connectionChanged?.Invoke(new NmeaConnectionChange { IsOpen = true });
                     var lines = NmeaLineReader.ReadLinesAsync(stream, cancellationToken).GetAsyncEnumerator(cancellationToken);
                     try
                     {
@@ -347,8 +403,9 @@ public sealed class NmeaTcpLineSource : INmeaLineSource
                             {
                                 more = await lines.MoveNextAsync().ConfigureAwait(false);
                             }
-                            catch (IOException)
+                            catch (IOException ex)
                             {
+                                error = ex.Message;
                                 more = false; // The connection dropped.
                             }
                             if (!more)
@@ -367,6 +424,9 @@ public sealed class NmeaTcpLineSource : INmeaLineSource
                 client.Dispose();
             }
 
+            if (cancellationToken.IsCancellationRequested)
+                yield break;
+            connectionChanged?.Invoke(new NmeaConnectionChange { IsOpen = false, Error = error, RetryAfter = ReconnectDelay });
             try
             {
                 await Task.Delay(ReconnectDelay, _time, cancellationToken).ConfigureAwait(false);

@@ -54,6 +54,32 @@ public class AisStreamIoMessageSourceTests
     }
 
     [Fact]
+    public async Task A_refused_key_is_reported_without_the_key()
+    {
+        var factory = new FakeAisStreamIoTransportFactory();
+        var source = new AisStreamIoMessageSource(
+            Options() with { InitialReconnectBackoff = TimeSpan.FromMinutes(1), MaxReconnectBackoff = TimeSpan.FromMinutes(1) },
+            factory.Create);
+        await using var sub = source.Subscribe(new AisSubscriptionRequest());
+        var refused = new TaskCompletionSource<AisConnectionStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
+        sub.ConnectionStatusChanged += (_, _) =>
+        {
+            if (sub.ConnectionStatus is { State: AisConnectionState.WaitingToRetry } status)
+                refused.TrySetResult(status);
+        };
+
+        var transport = await factory.NextAsync();
+        await transport.WaitForOutboundFramesAsync(1);
+        transport.EnqueueInbound("""{"error":"Api Key TEST-KEY Is Not Valid"}""");
+        transport.ScriptClose();
+
+        var status = await refused.Task.WaitAsync(FakeAisStreamIoTransport.WaitTimeout, TestContext.Current.CancellationToken);
+        Assert.True(status.IsAuthenticationFailure);
+        Assert.Equal("Api Key ***REDACTED*** Is Not Valid", status.Error);
+        Assert.NotNull(status.RetryAt);
+    }
+
+    [Fact]
     public async Task TryUpdateArea_resends_subscribe_with_new_bbox()
     {
         var factory = new FakeAisStreamIoTransportFactory();

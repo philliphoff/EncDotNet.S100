@@ -97,6 +97,37 @@ internal static class AisStreamIoJson
     }
 
     /// <summary>
+    /// The text of an <c>{"error": "..."}</c> frame, which aisstream.io sends
+    /// before closing a connection it refuses; <see langword="null"/> for any other frame.
+    /// </summary>
+    /// <param name="json">The inbound frame.</param>
+    public static string? ReadError(string json)
+    {
+        ArgumentNullException.ThrowIfNull(json);
+        // Nearly every frame is a report: don't parse those twice.
+        if (!json.Contains("\"error\"", StringComparison.OrdinalIgnoreCase))
+            return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object)
+                return null;
+            foreach (var property in doc.RootElement.EnumerateObject())
+            {
+                if (property.Name.Equals("error", StringComparison.OrdinalIgnoreCase)
+                    && property.Value.ValueKind == JsonValueKind.String)
+                    return property.Value.GetString();
+            }
+        }
+        catch (JsonException)
+        {
+            // Not an error frame.
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Parses one inbound JSON frame. Returns <see langword="null"/>
     /// for unknown / malformed frames; the driver logs and drops
     /// those.

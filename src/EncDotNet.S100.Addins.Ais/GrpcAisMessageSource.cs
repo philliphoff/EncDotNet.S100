@@ -20,6 +20,7 @@ namespace EncDotNet.S100.Addins.Ais;
 public sealed class GrpcAisMessageSource : IAisMessageSource
 {
     private readonly Func<GrpcChannel?> _channelAccessor;
+    private readonly OutOfProcAddinHost? _host;
     private readonly IReadOnlyDictionary<string, string> _config;
     private readonly ILogger<GrpcAisMessageSource> _logger;
     private readonly TimeSpan _initialReconnectDelay;
@@ -53,6 +54,7 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
             maxReconnectDelay)
     {
         ArgumentNullException.ThrowIfNull(host);
+        _host = host;
     }
 
     /// <summary>Creates a gRPC AIS message source over a direct (e.g. remote) <see cref="GrpcChannel"/>.</summary>
@@ -108,6 +110,7 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
         ArgumentNullException.ThrowIfNull(request);
         return new GrpcAisSubscription(
             _channelAccessor,
+            _host,
             Metadata.DisplayName,
             _config,
             request,
@@ -119,6 +122,7 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
     private sealed class GrpcAisSubscription : IAisSubscription
     {
         private readonly Func<GrpcChannel?> _channelAccessor;
+        private readonly OutOfProcAddinHost? _host;
         private readonly string _displayName;
         private readonly IReadOnlyDictionary<string, string> _config;
         private readonly ILogger _logger;
@@ -130,9 +134,11 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
         private readonly CancellationTokenSource _cts = new();
         private readonly Task _pumpTask;
         private AisSubscriptionRequest _activeRequest;
+        private volatile AisConnectionStatus _streamStatus = AisConnectionStatus.Connecting;
 
         public GrpcAisSubscription(
             Func<GrpcChannel?> channelAccessor,
+            OutOfProcAddinHost? host,
             string displayName,
             IReadOnlyDictionary<string, string> config,
             AisSubscriptionRequest request,
@@ -141,12 +147,18 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
             TimeSpan maxReconnectDelay)
         {
             _channelAccessor = channelAccessor;
+            _host = host;
             _displayName = displayName;
             _config = config;
             _activeRequest = request;
             _logger = logger;
             _initialReconnectDelay = initialReconnectDelay;
             _maxReconnectDelay = maxReconnectDelay;
+            if (_host is not null)
+            {
+                _host.StatusChanged += OnHostStatusChanged;
+            }
+
             _pumpTask = Task.Run(() => RunStreamLoopAsync(_cts.Token));
         }
 
@@ -161,6 +173,26 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
             }
         }
 
+        /// <summary>The stream's status, unless the add-in process behind it isn't running.</summary>
+        public AisConnectionStatus ConnectionStatus => _host?.Status switch
+        {
+            { State: OutOfProcAddinState.Restarting } restarting => new AisConnectionStatus
+            {
+                State = AisConnectionState.Restarting,
+                RestartAttempt = restarting.RestartAttempt,
+                MaxRestartAttempts = restarting.MaxRestartAttempts,
+                Error = restarting.Error,
+            },
+            { State: OutOfProcAddinState.Faulted or OutOfProcAddinState.Stopped } ended => new AisConnectionStatus
+            {
+                State = AisConnectionState.Stopped,
+                Error = ended.Error,
+            },
+            { State: OutOfProcAddinState.Starting } => AisConnectionStatus.Connecting,
+            _ => _streamStatus,
+        };
+
+        public event EventHandler? ConnectionStatusChanged;
         public event EventHandler<AisPositionReport>? PositionReportReceived;
         public event EventHandler<AisStaticVoyageData>? StaticVoyageDataReceived;
         public event EventHandler<AisTargetLost>? TargetLost;
@@ -190,7 +222,7 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
                 var channel = _channelAccessor();
                 if (channel is null)
                 {
-                    await DelayBackoffAsync(++attempt, ct).ConfigureAwait(false);
+                    await DelayAsync(BackoffFor(++attempt), ct).ConfigureAwait(false);
                     continue;
                 }
 
@@ -201,7 +233,7 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
 
                     // Send initial subscribe command with the latest active request.
                     await call.RequestStream.WriteAsync(BuildSubscribeCommand(ActiveRequest), ct).ConfigureAwait(false);
-                    attempt = 0;
+                    SetStreamStatus(AisConnectionStatus.Connected);
 
                     using var sessionCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     var writerTask = ForwardOutboundCommandsAsync(call.RequestStream, sessionCts.Token);
@@ -210,8 +242,13 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
                     {
                         await foreach (var batch in call.ResponseStream.ReadAllAsync(ct).ConfigureAwait(false))
                         {
+                            // Accepting the stream isn't proof of service; a batch is.
+                            attempt = 0;
                             DispatchBatch(batch);
                         }
+
+                        // A server that ends the stream is retried after a wait, like one that fails.
+                        throw new RpcException(new Status(StatusCode.Unavailable, "The server closed the stream."));
                     }
                     finally
                     {
@@ -237,8 +274,21 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
                     attempt++;
+                    var wait = BackoffFor(attempt);
+                    var rpcStatus = (ex as RpcException)?.StatusCode;
+                    var reported = _streamStatus;
+                    SetStreamStatus(new AisConnectionStatus
+                    {
+                        State = AisConnectionState.WaitingToRetry,
+                        // What the provider said before it closed beats the transport's account of it.
+                        Error = reported.Error ?? ErrorText(ex),
+                        IsAuthenticationFailure = reported.IsAuthenticationFailure
+                            || rpcStatus is StatusCode.Unauthenticated or StatusCode.PermissionDenied,
+                        RetryAt = DateTimeOffset.UtcNow + wait,
+                    });
                     _logger.LogWarning(ex, "gRPC AIS stream '{Name}' disconnected (attempt {Attempt}); reconnecting.", _displayName, attempt);
-                    await DelayBackoffAsync(attempt, ct).ConfigureAwait(false);
+                    await DelayAsync(wait, ct).ConfigureAwait(false);
+                    SetStreamStatus(AisConnectionStatus.Connecting);
                 }
             }
         }
@@ -279,8 +329,58 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
             return new AisClientCommand { Subscribe = sub };
         }
 
+        private void OnHostStatusChanged(object? sender, EventArgs e) =>
+            ConnectionStatusChanged?.Invoke(this, EventArgs.Empty);
+
+        private void SetStreamStatus(AisConnectionStatus status)
+        {
+            if (_streamStatus == status)
+            {
+                return;
+            }
+
+            _streamStatus = status;
+            ConnectionStatusChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private static string ErrorText(Exception ex) =>
+            ex is RpcException { Status.Detail: { Length: > 0 } detail } ? detail : ex.Message;
+
+        /// <summary>The status a provider reports about its own upstream.</summary>
+        private static AisConnectionStatus? FromProto(AisStreamStatusProto proto)
+        {
+            var message = string.IsNullOrWhiteSpace(proto.Message) ? null : proto.Message;
+            return proto.State switch
+            {
+                AisStreamState.Connecting => AisConnectionStatus.Connecting,
+                AisStreamState.Streaming => AisConnectionStatus.Connected,
+                AisStreamState.AuthFailed => new AisConnectionStatus
+                {
+                    State = AisConnectionState.WaitingToRetry,
+                    Error = message,
+                    IsAuthenticationFailure = true,
+                },
+                AisStreamState.Reconnecting or AisStreamState.RateLimited or AisStreamState.Error => new AisConnectionStatus
+                {
+                    State = AisConnectionState.WaitingToRetry,
+                    Error = message,
+                },
+                _ => null,
+            };
+        }
+
         private void DispatchBatch(AisServerBatch batch)
         {
+            if (batch.Status is { } reported && FromProto(reported) is { } status)
+            {
+                SetStreamStatus(status);
+            }
+            else if (batch.Positions.Count + batch.StaticData.Count > 0)
+            {
+                // Reports again after a reported failure: it recovered.
+                SetStreamStatus(AisConnectionStatus.Connected);
+            }
+
             foreach (var pos in batch.Positions)
             {
                 PositionReportReceived?.Invoke(this, FromProto(pos));
@@ -301,14 +401,16 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
             }
         }
 
-        private async Task DelayBackoffAsync(int attempt, CancellationToken ct)
-        {
-            var ms = Math.Min(
+        private TimeSpan BackoffFor(int attempt) =>
+            TimeSpan.FromMilliseconds(Math.Min(
                 _maxReconnectDelay.TotalMilliseconds,
-                _initialReconnectDelay.TotalMilliseconds * Math.Pow(2, Math.Max(0, attempt - 1)));
+                _initialReconnectDelay.TotalMilliseconds * Math.Pow(2, Math.Max(0, attempt - 1))));
+
+        private static async Task DelayAsync(TimeSpan delay, CancellationToken ct)
+        {
             try
             {
-                await Task.Delay(TimeSpan.FromMilliseconds(ms), ct).ConfigureAwait(false);
+                await Task.Delay(delay, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -372,6 +474,11 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
 
         public async ValueTask DisposeAsync()
         {
+            if (_host is not null)
+            {
+                _host.StatusChanged -= OnHostStatusChanged;
+            }
+
             _outbound.Writer.TryComplete();
             await _cts.CancelAsync().ConfigureAwait(false);
             try

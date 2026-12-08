@@ -29,8 +29,9 @@ namespace EncDotNet.S100.Tracking
     {
         public EncounterAlertTracker(EncDotNet.S100.Tracking.EncounterThresholds? thresholds = null) { }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterAlert> ActiveAlerts { get; }
-        public EncDotNet.S100.Tracking.EncounterThresholds Thresholds { get; }
+        public EncDotNet.S100.Tracking.EncounterThresholds Thresholds { get; set; }
         public void Clear() { }
+        public void Remove(EncDotNet.S100.Tracking.TargetId targetId) { }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterAlert> Update(System.DateTimeOffset now, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.EncounterAssessment> assessments) { }
     }
     public static class EncounterAnalyzer
@@ -87,7 +88,10 @@ namespace EncDotNet.S100.Tracking
         public System.TimeSpan MaxTcpa { get; init; }
         public EncDotNet.S100.Quantities.Length? MinBowCrossingRange { get; init; }
         public bool UseHullClearance { get; init; }
+        public static EncDotNet.S100.Tracking.EncounterThresholds Coastal { get; }
         public static EncDotNet.S100.Tracking.EncounterThresholds Default { get; }
+        public static EncDotNet.S100.Tracking.EncounterThresholds Harbour { get; }
+        public static EncDotNet.S100.Tracking.EncounterThresholds ForLimits(EncDotNet.S100.Quantities.Length maxCpa, System.TimeSpan maxTcpa, bool includeCrossingAhead = true) { }
     }
     public sealed class ObservationIngestResult : System.IEquatable<EncDotNet.S100.Tracking.ObservationIngestResult>
     {
@@ -199,11 +203,12 @@ namespace EncDotNet.S100.Tracking
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.ObservationIngestResult> IngestBatch(System.Collections.Generic.IEnumerable<EncDotNet.S100.Tracking.TargetObservation> observations) { }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.ProjectedTargetState> ProjectAll(System.DateTimeOffset time) { }
         public bool Remove(EncDotNet.S100.Tracking.TargetId id) { }
+        public void SetSourcePriorities(System.Collections.Generic.IReadOnlyDictionary<string, int> priorities) { }
         public EncDotNet.S100.Tracking.TargetSweepResult Sweep() { }
         public EncDotNet.S100.Tracking.TargetSweepResult Sweep(System.DateTimeOffset now) { }
         public bool TryGetTarget(EncDotNet.S100.Tracking.TargetId id, out EncDotNet.S100.Tracking.TrackedTargetSnapshot? snapshot) { }
     }
-    public sealed class TargetTrackerOptions
+    public sealed class TargetTrackerOptions : System.IEquatable<EncDotNet.S100.Tracking.TargetTrackerOptions>
     {
         public TargetTrackerOptions() { }
         public EncDotNet.S100.Quantities.Length BasePositionUncertainty { get; init; }

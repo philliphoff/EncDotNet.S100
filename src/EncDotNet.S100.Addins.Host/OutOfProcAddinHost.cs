@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
 using Grpc.Net.Client;
@@ -29,6 +30,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
     private Task? _supervisionTask;
     private int _consecutiveRestarts;
     private bool _disposed;
+    private volatile OutOfProcAddinStatus _status = new() { State = OutOfProcAddinState.Stopped };
 
     /// <summary>Creates a host supervising the add-in described by <paramref name="manifestFile"/>.</summary>
     /// <param name="manifestFile">The drop-in manifest describing how to launch the add-in.</param>
@@ -63,6 +65,12 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
     /// <summary>Number of consecutive automatic restarts since the last clean startup.</summary>
     public int ConsecutiveRestarts => Volatile.Read(ref _consecutiveRestarts);
 
+    /// <summary>What the child process is doing.</summary>
+    public OutOfProcAddinStatus Status => _status;
+
+    /// <summary>Raised after <see cref="Status"/> changes, on any thread. Don't call back into the host from a handler.</summary>
+    public event EventHandler? StatusChanged;
+
     /// <summary>Raised after the add-in restarts automatically and establishes a fresh gRPC channel.</summary>
     public event EventHandler<GrpcChannel>? Restarted;
 
@@ -86,8 +94,25 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
             }
 
             Volatile.Write(ref _consecutiveRestarts, 0);
-            var manifest = await LaunchAndHandshakeCoreAsync(cancellationToken).ConfigureAwait(false);
+            SetStatus(new OutOfProcAddinStatus { State = OutOfProcAddinState.Starting });
+            AddinManifest manifest;
+            try
+            {
+                manifest = await LaunchAndHandshakeCoreAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                SetStatus(new OutOfProcAddinStatus { State = OutOfProcAddinState.Stopped });
+                throw;
+            }
+            catch (Exception ex)
+            {
+                SetStatus(new OutOfProcAddinStatus { State = OutOfProcAddinState.Faulted, Error = ex.Message });
+                throw;
+            }
+
             StartSupervisionLocked();
+            SetStatus(new OutOfProcAddinStatus { State = OutOfProcAddinState.Running });
             return manifest;
         }
         finally
@@ -137,6 +162,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
         try
         {
             await StopCoreAsync().ConfigureAwait(false);
+            SetStatus(new OutOfProcAddinStatus { State = OutOfProcAddinState.Stopped });
         }
         finally
         {
@@ -157,6 +183,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
 
             _disposed = true;
             await StopCoreAsync().ConfigureAwait(false);
+            SetStatus(new OutOfProcAddinStatus { State = OutOfProcAddinState.Stopped });
         }
         finally
         {
@@ -172,8 +199,9 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
             : _options.SocketDirectory;
         Directory.CreateDirectory(socketDir);
 
-        var safeId = new string([.. _manifestFile.Id.Select(c => char.IsLetterOrDigit(c) ? c : '-')]);
-        var socketPath = Path.Combine(socketDir, $"s100-{safeId}-{Guid.NewGuid():N}.sock");
+        // Short, without the add-in's id: macOS limits a socket path to 104 bytes
+        // and its temporary directory takes about 50.
+        var socketPath = Path.Combine(socketDir, $"s100-{Guid.NewGuid().ToString("N")[..16]}.sock");
         TryDeleteFile(socketPath);
 
         var startInfo = new ProcessStartInfo
@@ -297,21 +325,22 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
 
     private async Task SuperviseLoopAsync(CancellationToken ct)
     {
+        string? restartError = null;
         while (!ct.IsCancellationRequested)
         {
-            var proc = _process;
-            if (proc is null)
+            // There's no process after a restart that failed: that counts as another exit.
+            int? exitCode = null;
+            if (_process is { } proc)
             {
-                return;
-            }
-
-            try
-            {
-                await proc.WaitForExitAsync(ct).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                return;
+                try
+                {
+                    await proc.WaitForExitAsync(ct).ConfigureAwait(false);
+                    exitCode = proc.ExitCode;
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    return;
+                }
             }
 
             if (ct.IsCancellationRequested)
@@ -325,6 +354,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
                 var ex = new InvalidOperationException(
                     $"Add-in '{_manifestFile.Id}' crashed repeatedly ({_options.MaxConsecutiveRestarts} consecutive restarts exceeded).");
                 _logger.LogError(ex, "Circuit breaker tripped for add-in {Id}.", _manifestFile.Id);
+                SetStatus(new OutOfProcAddinStatus { State = OutOfProcAddinState.Faulted, Error = restartError ?? ex.Message });
                 Faulted?.Invoke(this, ex);
                 return;
             }
@@ -336,10 +366,19 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
             _logger.LogWarning(
                 "Add-in {Id} exited unexpectedly (code {ExitCode}); restarting in {Delay} (attempt {Attempt}/{Max}).",
                 _manifestFile.Id,
-                proc.ExitCode,
+                exitCode,
                 delay,
                 attempt,
                 _options.MaxConsecutiveRestarts);
+
+            restartError ??= string.Create(CultureInfo.InvariantCulture, $"The add-in exited with code {exitCode}.");
+            SetStatus(new OutOfProcAddinStatus
+            {
+                State = OutOfProcAddinState.Restarting,
+                RestartAttempt = attempt,
+                MaxRestartAttempts = _options.MaxConsecutiveRestarts,
+                Error = restartError,
+            });
 
             try
             {
@@ -369,10 +408,13 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
                 CleanupProcessAndChannelLocked();
                 await LaunchAndHandshakeCoreAsync(ct).ConfigureAwait(false);
                 newChannel = _channel;
+                restartError = null;
+                SetStatus(new OutOfProcAddinStatus { State = OutOfProcAddinState.Running });
             }
             catch (Exception ex) when (ex is not OutOfMemoryException && !ct.IsCancellationRequested)
             {
                 _logger.LogWarning(ex, "Restart attempt {Attempt} for add-in {Id} failed.", attempt, _manifestFile.Id);
+                restartError = ex.Message;
                 continue;
             }
             finally
@@ -385,6 +427,17 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
                 Restarted?.Invoke(this, newChannel);
             }
         }
+    }
+
+    private void SetStatus(OutOfProcAddinStatus status)
+    {
+        if (_status == status)
+        {
+            return;
+        }
+
+        _status = status;
+        StatusChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private async Task StopCoreAsync()

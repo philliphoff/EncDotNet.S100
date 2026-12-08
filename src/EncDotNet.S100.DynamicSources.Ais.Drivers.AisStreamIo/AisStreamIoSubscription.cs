@@ -19,6 +19,9 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
     private IAisStreamIoTransport? _transport;
     private Task? _loop;
     private bool _resubscribePending;
+    private volatile AisConnectionStatus _connectionStatus = AisConnectionStatus.Connecting;
+    private string? _serverError;
+    private bool _receivedMessage;
 
     public AisStreamIoSubscription(
         AisStreamIoOptions options,
@@ -37,6 +40,9 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
         get { lock (_stateLock) return _activeRequest; }
     }
 
+    public AisConnectionStatus ConnectionStatus => _connectionStatus;
+
+    public event EventHandler? ConnectionStatusChanged;
     public event EventHandler<AisPositionReport>? PositionReportReceived;
     public event EventHandler<AisStaticVoyageData>? StaticVoyageDataReceived;
     public event EventHandler<AisTargetLost>? TargetLost;
@@ -68,6 +74,10 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
 
         while (!cancellationToken.IsCancellationRequested)
         {
+            string? error = null;
+            _serverError = null;
+            _receivedMessage = false;
+            SetStatus(AisConnectionStatus.Connecting);
             try
             {
                 using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -79,7 +89,7 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
                     await transport.ConnectAsync(_options.Endpoint, connectCts.Token).ConfigureAwait(false);
 
                     await SendSubscribeAsync(transport, connectCts.Token).ConfigureAwait(false);
-                    backoff = _options.InitialReconnectBackoff;
+                    SetStatus(AisConnectionStatus.Connected);
                     // The API key travels in the subscribe frame, never the URI.
                     _logger.LogInformation("Connected to aisstream.io at {Endpoint}.", _options.Endpoint);
 
@@ -101,9 +111,21 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
             }
             catch (Exception ex)
             {
+                error = ex.Message;
                 _logger.LogWarning(ex, "aisstream.io transport error; reconnecting after {Backoff}.", backoff);
             }
 
+            // Connecting isn't proof of service: a refused key connects and is then closed.
+            if (_receivedMessage)
+                backoff = _options.InitialReconnectBackoff;
+
+            SetStatus(new AisConnectionStatus
+            {
+                State = AisConnectionState.WaitingToRetry,
+                Error = _serverError ?? error,
+                IsAuthenticationFailure = _serverError?.Contains("key", StringComparison.OrdinalIgnoreCase) == true,
+                RetryAt = DateTimeOffset.UtcNow + backoff,
+            });
             try
             {
                 await Task.Delay(backoff, cancellationToken).ConfigureAwait(false);
@@ -154,8 +176,24 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
         }
     }
 
+    private void SetStatus(AisConnectionStatus status)
+    {
+        if (_connectionStatus == status)
+            return;
+        _connectionStatus = status;
+        ConnectionStatusChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     private void DispatchFrame(string frame)
     {
+        if (AisStreamIoJson.ReadError(frame) is { } error)
+        {
+            _serverError = AisStreamIoJson.RedactApiKey(error, _options.ApiKey);
+            _logger.LogWarning("aisstream.io reported an error: {Error}", _serverError);
+            return;
+        }
+
+        _receivedMessage = true;
         var message = AisStreamIoJson.ParseInbound(frame);
         switch (message)
         {

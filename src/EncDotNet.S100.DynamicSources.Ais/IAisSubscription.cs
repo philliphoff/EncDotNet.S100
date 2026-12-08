@@ -29,6 +29,15 @@ public interface IAisSubscription : IAsyncDisposable
     /// </summary>
     AisSubscriptionRequest ActiveRequest { get; }
 
+    /// <summary>
+    /// What the connection is doing, so a host can tell a quiet provider from
+    /// an unreachable one.
+    /// </summary>
+    AisConnectionStatus ConnectionStatus { get; }
+
+    /// <summary>Raised after <see cref="ConnectionStatus"/> changes.</summary>
+    event EventHandler? ConnectionStatusChanged;
+
     /// <summary>Raised for every position report matching the active filter.</summary>
     event EventHandler<AisPositionReport>? PositionReportReceived;
 

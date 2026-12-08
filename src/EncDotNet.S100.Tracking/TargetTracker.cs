@@ -15,7 +15,7 @@ public sealed class TargetTracker
 {
     private const double NullIslandToleranceDegrees = 0.001;
 
-    private readonly TargetTrackerOptions _options;
+    private volatile TargetTrackerOptions _options;
     private readonly TimeProvider _timeProvider;
     private readonly Lock _lock = new();
     private readonly Dictionary<TargetId, TrackState> _targets = [];
@@ -32,6 +32,21 @@ public sealed class TargetTracker
 
     /// <summary>Configuration active on this tracker.</summary>
     public TargetTrackerOptions Options => _options;
+
+    /// <summary>
+    /// Replaces <see cref="TargetTrackerOptions.SourcePriorities"/> while the
+    /// tracker runs. Tracked targets keep their state; the new ranks apply from
+    /// the next observation.
+    /// </summary>
+    /// <param name="priorities">The rank of each source (higher wins); unlisted sources rank 0.</param>
+    public void SetSourcePriorities(IReadOnlyDictionary<string, int> priorities)
+    {
+        ArgumentNullException.ThrowIfNull(priorities);
+        lock (_lock)
+        {
+            _options = _options with { SourcePriorities = priorities };
+        }
+    }
 
     /// <summary>Number of currently tracked targets.</summary>
     public int Count

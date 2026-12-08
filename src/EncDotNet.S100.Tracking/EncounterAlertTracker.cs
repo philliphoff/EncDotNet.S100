@@ -7,7 +7,7 @@ namespace EncDotNet.S100.Tracking;
 /// </summary>
 public sealed class EncounterAlertTracker
 {
-    private readonly EncounterThresholds _thresholds;
+    private EncounterThresholds _thresholds;
     private readonly Lock _lock = new();
     private readonly Dictionary<(TargetId ReferenceId, TargetId TargetId), Entry> _entries = [];
 
@@ -18,8 +18,30 @@ public sealed class EncounterAlertTracker
         _thresholds = thresholds ?? EncounterThresholds.Default;
     }
 
-    /// <summary>Thresholds governing alert enter, exit, and debounce behaviour.</summary>
-    public EncounterThresholds Thresholds => _thresholds;
+    /// <summary>
+    /// Thresholds governing alert enter, exit, and debounce behaviour. Setting
+    /// them keeps the current alerts, which are tested against the new
+    /// thresholds at the next <see cref="Update"/>.
+    /// </summary>
+    public EncounterThresholds Thresholds
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _thresholds;
+            }
+        }
+
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            lock (_lock)
+            {
+                _thresholds = value;
+            }
+        }
+    }
 
     /// <summary>
     /// Currently confirmed alerts (those in
@@ -120,6 +142,19 @@ public sealed class EncounterAlertTracker
             }
 
             return active;
+        }
+    }
+
+    /// <summary>Drops every alert state of a target at once, without the clearing dwell.</summary>
+    /// <param name="targetId">The target.</param>
+    public void Remove(TargetId targetId)
+    {
+        lock (_lock)
+        {
+            foreach (var key in _entries.Keys.Where(k => k.TargetId == targetId).ToArray())
+            {
+                _entries.Remove(key);
+            }
         }
     }
 

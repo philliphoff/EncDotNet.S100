@@ -115,6 +115,7 @@ internal sealed class AisHostExtension : ISourceHostExtension
     private readonly IOwnShipVesselGeometryProvider? _ownShipGeometry;
     private readonly Func<bool> _followOwnShip;
     private readonly TimeProvider _timeProvider;
+    private readonly AisLayerSession? _session;
     private readonly List<Attachment> _attachments = [];
 
     /// <summary>Creates the AIS host extension.</summary>
@@ -126,8 +127,10 @@ internal sealed class AisHostExtension : ISourceHostExtension
         IOwnShipPositionProvider? ownShip = null,
         IOwnShipVesselGeometryProvider? ownShipGeometry = null,
         Func<bool>? followOwnShip = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        AisLayerSession? session = null)
     {
+        _session = session;
         _pirateMode = pirateMode;
         _vesselList = vesselList;
         _aisLoadedChanged = aisLoadedChanged;
@@ -155,6 +158,10 @@ internal sealed class AisHostExtension : ISourceHostExtension
 
         var aggregate = source.Inner as AggregatedAisFeatureSource;
         _providerRegistry?.AttachAggregate(aggregate);
+        if (aggregate is not null)
+        {
+            _session?.Attach(aggregate);
+        }
 
         var attachment = new Attachment(this, aggregate);
         lock (_attachments)
@@ -269,6 +276,11 @@ internal sealed class AisHostExtension : ISourceHostExtension
             if (owner._ownShip is not null)
             {
                 owner._ownShip.Updated -= OnOwnShipUpdated;
+            }
+
+            if (aggregate is not null)
+            {
+                owner._session?.Detach(aggregate);
             }
 
             owner._providerRegistry?.AttachAggregate(null);

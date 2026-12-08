@@ -91,6 +91,11 @@ public sealed class AggregatedAisViewerTests
                 T0,
                 Angle.FromDegrees(0)));
 
+            // The alert is confirmed once the approach has lasted the 5 second dwell.
+            Assert.False((bool)Assert.Single(excluding.CurrentFeatures).Attributes["isDangerous"]!);
+            clock.Advance(TimeSpan.FromSeconds(5));
+            aggregate.Sweep();
+
             var feature = Assert.Single(excluding.CurrentFeatures);
             Assert.Equal("ais:366111111", feature.Id);
             Assert.True((bool)feature.Attributes["isDangerous"]!);
@@ -198,6 +203,16 @@ public sealed class AggregatedAisViewerTests
     private sealed class TestAisSubscription(AisSubscriptionRequest request) : IAisSubscription
     {
         public AisSubscriptionRequest ActiveRequest { get; private set; } = request;
+        public AisConnectionStatus ConnectionStatus { get; private set; } = AisConnectionStatus.Connected;
+
+        public event EventHandler? ConnectionStatusChanged;
+
+        public void SetConnectionStatus(AisConnectionStatus status)
+        {
+            ConnectionStatus = status;
+            ConnectionStatusChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         public event EventHandler<AisPositionReport>? PositionReportReceived;
         public event EventHandler<AisStaticVoyageData>? StaticVoyageDataReceived;
         public event EventHandler<AisTargetLost>? TargetLost;

@@ -8,7 +8,7 @@ namespace EncDotNet.S100.Tracking;
 /// <see cref="TargetKinematics"/> covering plausibility gating, multi-source
 /// fusion, adaptive history thinning, dead reckoning, and lifecycle timeouts.
 /// </summary>
-public sealed class TargetTrackerOptions
+public sealed record TargetTrackerOptions
 {
     private IReadOnlyDictionary<string, int> _sourcePriorities =
         new ReadOnlyDictionary<string, int>(new Dictionary<string, int>(StringComparer.Ordinal));

@@ -142,7 +142,7 @@ public sealed class AggregatedAisFeatureSourceTests
         await using var source = new AggregatedAisFeatureSource(
             "ais",
             [new AisProviderEntry { ProviderId = "vhf", MessageSource = vhf }],
-            encounterThresholds: thresholds,
+            trafficOptions: new AisTrafficOptions { Thresholds = thresholds },
             timeProvider: clock);
 
         var ownPos = new GeoPosition(47.60, -122.40);

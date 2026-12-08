@@ -48,8 +48,27 @@ public static class AddinChannelFactory
         });
     }
 
-    /// <summary>Creates a <see cref="GrpcChannel"/> connected to a remote HTTP/2 or HTTPS endpoint.</summary>
-    /// <param name="address">Absolute <c>http://</c> or <c>https://</c> endpoint URI.</param>
+    /// <summary>How long a connection to a remote endpoint may take before it fails.</summary>
+    public static readonly TimeSpan RemoteConnectTimeout = TimeSpan.FromSeconds(15);
+
+    /// <summary>
+    /// Whether <see cref="CreateRemoteChannel"/> accepts an address:
+    /// <c>https://</c> anywhere, or <c>http://</c> on this computer only
+    /// (<c>localhost</c>, <c>127.0.0.0/8</c> or <c>[::1]</c>), because what an
+    /// endpoint is sent includes its keys.
+    /// </summary>
+    /// <param name="address">The endpoint address.</param>
+    public static bool IsAllowedRemoteAddress(Uri address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+        return address.IsAbsoluteUri
+            && (address.Scheme == Uri.UriSchemeHttps
+                || (address.Scheme == Uri.UriSchemeHttp && address.IsLoopback));
+    }
+
+    /// <summary>Creates a <see cref="GrpcChannel"/> connected to a remote endpoint.</summary>
+    /// <param name="address">An absolute address that <see cref="IsAllowedRemoteAddress"/> accepts.</param>
+    /// <exception cref="ArgumentException">The address is relative, or unencrypted and not on this computer.</exception>
     public static GrpcChannel CreateRemoteChannel(Uri address)
     {
         ArgumentNullException.ThrowIfNull(address);
@@ -58,8 +77,16 @@ public static class AddinChannelFactory
             throw new ArgumentException("Remote gRPC add-in address must be an absolute URI.", nameof(address));
         }
 
+        if (!IsAllowedRemoteAddress(address))
+        {
+            throw new ArgumentException("A remote gRPC add-in address must use https, unless it is on localhost.", nameof(address));
+        }
+
         var handler = new SocketsHttpHandler
         {
+            ConnectTimeout = RemoteConnectTimeout,
+            // A redirect could lead from https back to an unencrypted address.
+            AllowAutoRedirect = false,
             PooledConnectionIdleTimeout = Timeout.InfiniteTimeSpan,
             KeepAlivePingDelay = TimeSpan.FromSeconds(30),
             KeepAlivePingTimeout = TimeSpan.FromSeconds(10),

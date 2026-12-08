@@ -696,6 +696,12 @@ internal sealed partial class ViewerSettings
     public AisOverlaySettings? AisOverlay { get; set; }
 
     /// <summary>
+    /// How vessels are drawn and which close approaches alert;
+    /// <see langword="null"/> until the user changes something.
+    /// </summary>
+    public VesselTrafficSettings? VesselTraffic { get; set; }
+
+    /// <summary>
     /// User preference for whether the bottom timeline panel is shown.
     /// When true the panel surfaces (in either an empty state or with
     /// a global slider, depending on whether any time-varying dataset

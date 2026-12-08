@@ -1,4 +1,6 @@
+using System.Globalization;
 using EncDotNet.S100.DynamicSources;
+using EncDotNet.S100.DynamicSources.Ais;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
@@ -103,6 +105,14 @@ internal sealed class ExcludingAisFeatureSource :
                     return;
                 _excludedId = value;
             }
+
+            // Own ship can't close on the target it's following.
+            (_inner as AggregatedAisFeatureSource)?.SetEncounterExclusions(
+                value is not null
+                && value.StartsWith("ais:", StringComparison.Ordinal)
+                && uint.TryParse(value.AsSpan(4), NumberStyles.None, CultureInfo.InvariantCulture, out var mmsi)
+                    ? [mmsi]
+                    : []);
 
             Changed?.Invoke(this, new DynamicFeaturesChanged
             {

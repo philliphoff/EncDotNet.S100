@@ -47,14 +47,16 @@ public sealed class AggregatedAisFeatureSource :
     private readonly TimeProvider _timeProvider;
     private readonly TargetTracker _tracker;
     private readonly EncounterAlertTracker _alertTracker;
-    private readonly EncounterThresholds _encounterThresholds;
-    private readonly TimeSpan _predictionHorizon;
-    private readonly TimeSpan _predictionStep;
     private readonly IReadOnlySet<AisShipTypeClass>? _shipTypeAllowList;
     private readonly Dictionary<string, ProviderSlot> _providers = new(StringComparer.Ordinal);
     private readonly Dictionary<uint, AisStaticVoyageData> _staticByMmsi = [];
     private readonly Dictionary<uint, EncounterAssessment> _encountersByMmsi = [];
     private readonly HashSet<uint> _alertingMmsis = [];
+    private readonly Dictionary<uint, AisNavigationStatus> _navigationStatusByMmsi = [];
+    private readonly Dictionary<uint, Dictionary<string, DateTimeOffset>> _receivedByMmsi = [];
+    private readonly HashSet<uint> _ownVesselMmsis = [];
+    private HashSet<uint> _encounterExclusions = [];
+    private AisTrafficOptions _trafficOptions;
     private AisSubscriptionRequest _request;
     private EncounterParticipant? _ownShip;
     private IReadOnlyList<DynamicFeature> _currentSnapshot = [];
@@ -67,7 +69,7 @@ public sealed class AggregatedAisFeatureSource :
     /// <param name="providers">Initial AIS providers to aggregate (may be empty and populated later via <see cref="AddProvider"/>).</param>
     /// <param name="request">Initial subscription filter applied to all providers.</param>
     /// <param name="trackerOptions">Optional target-tracker configuration; provider priorities are merged in automatically.</param>
-    /// <param name="encounterThresholds">Optional CPA/TCPA/BCR danger thresholds.</param>
+    /// <param name="trafficOptions">What to alert on and draw; <see cref="AisTrafficOptions.Default"/> when <see langword="null"/>.</param>
     /// <param name="timeProvider">Clock used for dead reckoning and sweeps; defaults to <see cref="TimeProvider.System"/>.</param>
     /// <param name="deferSubscription">When <see langword="true"/>, waits for <see cref="Start"/> before subscribing to providers.</param>
     /// <param name="displayName">Display name for layer labelling.</param>
@@ -77,7 +79,7 @@ public sealed class AggregatedAisFeatureSource :
         IEnumerable<AisProviderEntry>? providers = null,
         AisSubscriptionRequest? request = null,
         TargetTrackerOptions? trackerOptions = null,
-        EncounterThresholds? encounterThresholds = null,
+        AisTrafficOptions? trafficOptions = null,
         TimeProvider? timeProvider = null,
         bool deferSubscription = false,
         string? displayName = null,
@@ -87,10 +89,8 @@ public sealed class AggregatedAisFeatureSource :
 
         Id = id;
         _timeProvider = timeProvider ?? TimeProvider.System;
-        _encounterThresholds = encounterThresholds ?? EncounterThresholds.Default;
-        _alertTracker = new EncounterAlertTracker(_encounterThresholds);
-        _predictionHorizon = DefaultPredictionHorizon;
-        _predictionStep = DefaultPredictionStep;
+        _trafficOptions = trafficOptions ?? AisTrafficOptions.Default;
+        _alertTracker = new EncounterAlertTracker(_trafficOptions.Thresholds);
 
         var initialProviders = providers?.ToList() ?? [];
         var mergedPriorities = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -109,9 +109,10 @@ public sealed class AggregatedAisFeatureSource :
             mergedPriorities[entry.ProviderId] = entry.Priority;
         }
 
-        var effectiveTrackerOptions = trackerOptions is null
-            ? new TargetTrackerOptions { SourcePriorities = mergedPriorities }
-            : CloneOptionsWithPriorities(trackerOptions, mergedPriorities);
+        var effectiveTrackerOptions = (trackerOptions ?? TargetTrackerOptions.Default) with
+        {
+            SourcePriorities = mergedPriorities,
+        };
 
         _tracker = new TargetTracker(effectiveTrackerOptions, _timeProvider);
         _request = request ?? new AisSubscriptionRequest();
@@ -186,6 +187,63 @@ public sealed class AggregatedAisFeatureSource :
     /// <summary>Currently active debounced encounter alerts against own-ship.</summary>
     public IReadOnlyList<EncounterAlert> ActiveEncounterAlerts => _alertTracker.ActiveAlerts;
 
+    /// <summary>
+    /// What the source alerts on and draws. Setting it re-evaluates every
+    /// target at once; existing alerts stay until they clear the new limits.
+    /// </summary>
+    public AisTrafficOptions TrafficOptions
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _trafficOptions;
+            }
+        }
+
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            lock (_gate)
+            {
+                ThrowIfDisposed();
+                if (_trafficOptions == value)
+                {
+                    return;
+                }
+
+                _trafficOptions = value;
+                _alertTracker.Thresholds = value.Thresholds;
+                var now = _timeProvider.GetUtcNow();
+                RecomputeEncountersLocked(now);
+                RebuildSnapshotLocked(now);
+            }
+
+            Changed?.Invoke(this, new DynamicFeaturesChanged { Kind = DynamicSourceChangeKind.Reset });
+        }
+    }
+
+    /// <summary>
+    /// Own ship as last given to <see cref="UpdateOwnShip"/>, or
+    /// <see langword="null"/> when encounters aren't evaluated.
+    /// </summary>
+    public EncounterParticipant? OwnShip
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _ownShip;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Raised when a provider is added, removed or ranked, or its connection
+    /// changes; not for each message, so poll <see cref="ProviderStatuses"/> for rates.
+    /// </summary>
+    public event EventHandler? ProviderStatusesChanged;
+
     /// <summary>Per-provider health and message counts.</summary>
     public IReadOnlyList<AisProviderStatus> ProviderStatuses
     {
@@ -195,9 +253,10 @@ public sealed class AggregatedAisFeatureSource :
             {
                 var statuses = new AisProviderStatus[_providers.Count];
                 var i = 0;
+                var now = _timeProvider.GetUtcNow();
                 foreach (var slot in _providers.Values)
                 {
-                    statuses[i++] = slot.ToStatus();
+                    statuses[i++] = slot.ToStatus(now);
                 }
 
                 return statuses;
@@ -232,6 +291,7 @@ public sealed class AggregatedAisFeatureSource :
 
             slot = new ProviderSlot(entry);
             _providers[entry.ProviderId] = slot;
+            ApplyPrioritiesLocked();
             shouldSubscribe = _started;
             currentReq = _request;
         }
@@ -239,6 +299,69 @@ public sealed class AggregatedAisFeatureSource :
         if (shouldSubscribe)
         {
             SubscribeSlot(slot, currentReq);
+        }
+
+        ProviderStatusesChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Ranks a provider while the source runs: when two report the same vessel
+    /// within <see cref="TargetTrackerOptions.DeduplicationWindow"/>, the higher one is used.
+    /// </summary>
+    /// <param name="providerId">The provider identifier.</param>
+    /// <param name="priority">The new rank.</param>
+    /// <returns><see langword="true"/> when the provider is registered.</returns>
+    public bool SetProviderPriority(string providerId, int priority)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+        lock (_gate)
+        {
+            ThrowIfDisposed();
+            if (!_providers.TryGetValue(providerId, out var slot))
+            {
+                return false;
+            }
+
+            if (slot.Priority == priority)
+            {
+                return true;
+            }
+
+            slot.Priority = priority;
+            ApplyPrioritiesLocked();
+        }
+
+        ProviderStatusesChanged?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
+    /// <summary>
+    /// Leaves targets out of encounter evaluation, such as the target own ship
+    /// is following, which would otherwise be a collision with itself. The
+    /// host's own transponder is always left out. This doesn't raise
+    /// <see cref="Changed"/>: the caller is expected to hide or show the target itself.
+    /// </summary>
+    /// <param name="mmsis">The targets to leave out, replacing the previous ones.</param>
+    public void SetEncounterExclusions(IEnumerable<uint> mmsis)
+    {
+        ArgumentNullException.ThrowIfNull(mmsis);
+        var exclusions = new HashSet<uint>(mmsis);
+        lock (_gate)
+        {
+            if (_disposed || _encounterExclusions.SetEquals(exclusions))
+            {
+                return;
+            }
+
+            foreach (var mmsi in exclusions)
+            {
+                _alertTracker.Remove(TargetId.ForMmsi(mmsi));
+            }
+
+            _encounterExclusions = exclusions;
+            var now = _timeProvider.GetUtcNow();
+            RecomputeEncountersLocked(now);
+            RebuildSnapshotLocked(now);
         }
     }
 
@@ -258,6 +381,7 @@ public sealed class AggregatedAisFeatureSource :
             }
 
             _providers.Remove(providerId);
+            ApplyPrioritiesLocked();
             subscription = slot.DetachSubscription();
         }
 
@@ -266,6 +390,7 @@ public sealed class AggregatedAisFeatureSource :
             await subscription.DisposeAsync().ConfigureAwait(false);
         }
 
+        ProviderStatusesChanged?.Invoke(this, EventArgs.Empty);
         return true;
     }
 
@@ -396,9 +521,7 @@ public sealed class AggregatedAisFeatureSource :
             {
                 if (TryParseMmsi(expiredId, out var mmsi))
                 {
-                    _staticByMmsi.Remove(mmsi);
-                    _encountersByMmsi.Remove(mmsi);
-                    _alertingMmsis.Remove(mmsi);
+                    ForgetLocked(mmsi);
                 }
             }
 
@@ -482,18 +605,22 @@ public sealed class AggregatedAisFeatureSource :
                     subscription,
                     (_, report) => OnPositionReport(slot, report),
                     (_, data) => OnStaticVoyageData(slot, data),
-                    (_, lost) => OnTargetLost(slot, lost));
-                slot.LastError = null;
+                    (_, lost) => OnTargetLost(slot, lost),
+                    (_, _) => ProviderStatusesChanged?.Invoke(this, EventArgs.Empty));
+                slot.SubscribeError = null;
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             lock (_gate)
             {
-                slot.LastError = ex.Message;
+                slot.SubscribeError = ex.Message;
                 _lastError = ex;
             }
         }
+
+        // The connection may have moved on before its handler was attached.
+        ProviderStatusesChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnPositionReport(ProviderSlot slot, AisPositionReport report)
@@ -527,7 +654,30 @@ public sealed class AggregatedAisFeatureSource :
                 return;
             }
 
-            slot.RecordMessage(report.Timestamp);
+            var receivedAt = _timeProvider.GetUtcNow();
+            slot.RecordMessage(receivedAt);
+            if (report.IsOwnVessel)
+            {
+                _ownVesselMmsis.Add(report.Mmsi);
+            }
+
+            if (ingest.Status != ObservationIngestStatus.Rejected)
+            {
+                if (!_receivedByMmsi.TryGetValue(report.Mmsi, out var received))
+                {
+                    _receivedByMmsi[report.Mmsi] = received = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
+                }
+
+                received[slot.Entry.ProviderId] = receivedAt;
+            }
+
+            // Reports without a status (Class B, ITU-R M.1371-5 message 18) leave the last one.
+            if (ingest.Status is ObservationIngestStatus.Added or ObservationIngestStatus.Updated
+                && report.NavigationStatus is { } navigationStatus)
+            {
+                _navigationStatusByMmsi[report.Mmsi] = navigationStatus;
+            }
+
             if (!IsClassAllowedLocked(report.Mmsi))
             {
                 return;
@@ -581,7 +731,12 @@ public sealed class AggregatedAisFeatureSource :
                 return;
             }
 
-            slot.RecordMessage(data.Timestamp);
+            slot.RecordMessage(_timeProvider.GetUtcNow());
+            if (data.IsOwnVessel)
+            {
+                _ownVesselMmsis.Add(data.Mmsi);
+            }
+
             _staticByMmsi[data.Mmsi] = _staticByMmsi.TryGetValue(data.Mmsi, out var existing)
                 ? MergeStaticData(existing, data)
                 : data;
@@ -640,9 +795,7 @@ public sealed class AggregatedAisFeatureSource :
 
             if (_tracker.Remove(targetId))
             {
-                _staticByMmsi.Remove(lost.Mmsi);
-                _encountersByMmsi.Remove(lost.Mmsi);
-                _alertingMmsis.Remove(lost.Mmsi);
+                ForgetLocked(lost.Mmsi);
                 RebuildSnapshotLocked(lost.Timestamp);
                 change = new DynamicFeaturesChanged
                 {
@@ -671,11 +824,21 @@ public sealed class AggregatedAisFeatureSource :
 
         var snapshots = _tracker.GetSnapshot();
         var participants = new List<EncounterParticipant>(snapshots.Count);
+        var silent = new HashSet<TargetId>();
         foreach (var snap in snapshots)
         {
-            if (!TryParseMmsi(snap.Id, out var mmsi) || !IsClassAllowedLocked(mmsi))
+            if (!TryParseMmsi(snap.Id, out var mmsi)
+                || !IsClassAllowedLocked(mmsi)
+                || _ownVesselMmsis.Contains(mmsi)
+                || _encounterExclusions.Contains(mmsi))
             {
                 continue;
+            }
+
+            if (!_trafficOptions.AlertsEnabled
+                || (snap.IsStationary && !_trafficOptions.IncludeStationaryTargets))
+            {
+                silent.Add(snap.Id);
             }
 
             var projected = TargetKinematics.Project(snap, now, _tracker.Options);
@@ -699,10 +862,19 @@ public sealed class AggregatedAisFeatureSource :
             _ownShip,
             participants,
             now,
-            _encounterThresholds,
+            _trafficOptions.Thresholds,
             _tracker.Options);
 
-        var activeAlerts = _alertTracker.Update(now, assessments);
+        // A target that mustn't alert is absent from the tracker's batch, which
+        // clears an alert it already has.
+        if (!_trafficOptions.AlertsEnabled)
+        {
+            _alertTracker.Clear();
+        }
+
+        var activeAlerts = _alertTracker.Update(
+            now,
+            silent.Count == 0 ? assessments : [.. assessments.Where(a => !silent.Contains(a.TargetId))]);
         var nextAlerting = new HashSet<uint>();
         foreach (var alert in activeAlerts)
         {
@@ -769,23 +941,47 @@ public sealed class AggregatedAisFeatureSource :
                 attributes["rateOfTurnDegPerMin"] = rot;
             }
 
+            attributes[AisTargetAttributes.IsStationary] = snap.IsStationary;
+            if (_navigationStatusByMmsi.TryGetValue(mmsi, out var navigationStatus))
+            {
+                attributes[AisTargetAttributes.NavigationStatus] = navigationStatus;
+            }
+
+            if (_ownVesselMmsis.Contains(mmsi))
+            {
+                attributes[AisTargetAttributes.IsOwnVessel] = true;
+            }
+
+            if (_receivedByMmsi.TryGetValue(mmsi, out var received))
+            {
+                attributes[AisTargetAttributes.SourceReports] = SourceReports(received, snap.LastSourceId);
+            }
+
             if (snap.Anomalies != TargetAnomaly.None)
             {
                 attributes["anomalies"] = snap.Anomalies;
             }
 
             // Gap-segmented past-track polylines.
-            if (snap.History.Count > 0)
+            var pastTrackLength = _trafficOptions.PastTrackLength;
+            if (snap.History.Count > 0 && pastTrackLength != TimeSpan.Zero)
             {
+                var oldest = pastTrackLength is { } length ? evalTime - length : DateTimeOffset.MinValue;
                 var trackSegments = new List<IReadOnlyList<GeoPosition>>(snap.History.Count);
                 foreach (var segment in snap.History)
                 {
-                    if (segment.Samples.Count >= 2)
+                    var first = 0;
+                    while (first < segment.Samples.Count && segment.Samples[first].Timestamp < oldest)
                     {
-                        var coords = new GeoPosition[segment.Samples.Count];
-                        for (var i = 0; i < segment.Samples.Count; i++)
+                        first++;
+                    }
+
+                    if (segment.Samples.Count - first >= 2)
+                    {
+                        var coords = new GeoPosition[segment.Samples.Count - first];
+                        for (var i = 0; i < coords.Length; i++)
                         {
-                            coords[i] = segment.Samples[i].Position;
+                            coords[i] = segment.Samples[first + i].Position;
                         }
 
                         trackSegments.Add(coords);
@@ -800,6 +996,7 @@ public sealed class AggregatedAisFeatureSource :
 
             // Curved CTRV or straight predicted path from the evaluated position.
             if (!snap.IsStationary
+                && _trafficOptions.PredictionHorizon > TimeSpan.Zero
                 && projected.SpeedOverGround is { TotalKnots: > 0.0 }
                 && (projected.CourseOverGround ?? projected.Heading) is not null)
             {
@@ -826,8 +1023,8 @@ public sealed class AggregatedAisFeatureSource :
 
                 var predictedPath = TargetKinematics.SamplePredictedPath(
                     predictedSnap,
-                    _predictionHorizon,
-                    _predictionStep,
+                    _trafficOptions.PredictionHorizon,
+                    DefaultPredictionStep,
                     _tracker.Options);
                 if (predictedPath.Count >= 2)
                 {
@@ -849,11 +1046,19 @@ public sealed class AggregatedAisFeatureSource :
 
             if (_encountersByMmsi.TryGetValue(mmsi, out var encounter))
             {
-                var isAlerting = _alertingMmsis.Contains(mmsi) || encounter.IsDangerous;
+                var isAlerting = _alertingMmsis.Contains(mmsi);
                 attributes["isDangerous"] = isAlerting;
                 attributes["cpaMetres"] = encounter.Cpa.TotalMetres;
                 attributes["tcpaSeconds"] = encounter.Tcpa.TotalSeconds;
                 attributes["colregsKind"] = encounter.ColregsKind;
+                attributes[AisTargetAttributes.IsApproaching] = encounter.IsApproaching;
+                attributes[AisTargetAttributes.RangeMetres] = encounter.CurrentRange.TotalMetres;
+                attributes[AisTargetAttributes.BearingDegrees] = encounter.TrueBearing.TotalDegrees;
+                if (encounter.RelativeBearing is { } relativeBearing)
+                {
+                    attributes[AisTargetAttributes.RelativeBearingDegrees] = relativeBearing.TotalDegrees;
+                }
+
                 if (encounter.BowCrossingRange is { } bcr)
                 {
                     attributes["bcrMetres"] = bcr.TotalMetres;
@@ -909,6 +1114,38 @@ public sealed class AggregatedAisFeatureSource :
         return features;
     }
 
+    private static AisTargetSourceReport[] SourceReports(Dictionary<string, DateTimeOffset> received, string usedId) =>
+        [.. received
+            .Select(r => new AisTargetSourceReport
+            {
+                ProviderId = r.Key,
+                LastReceivedAt = r.Value,
+                IsUsed = string.Equals(r.Key, usedId, StringComparison.Ordinal),
+            })
+            .OrderByDescending(r => r.IsUsed)
+            .ThenByDescending(r => r.LastReceivedAt)];
+
+    private void ForgetLocked(uint mmsi)
+    {
+        _staticByMmsi.Remove(mmsi);
+        _encountersByMmsi.Remove(mmsi);
+        _alertingMmsis.Remove(mmsi);
+        _navigationStatusByMmsi.Remove(mmsi);
+        _receivedByMmsi.Remove(mmsi);
+    }
+
+    private void ApplyPrioritiesLocked()
+    {
+        // Ranks given for sources that aren't providers here stay.
+        var priorities = new Dictionary<string, int>(_tracker.Options.SourcePriorities, StringComparer.Ordinal);
+        foreach (var slot in _providers.Values)
+        {
+            priorities[slot.Entry.ProviderId] = slot.Priority;
+        }
+
+        _tracker.SetSourcePriorities(priorities);
+    }
+
     private bool IsClassAllowedLocked(uint mmsi)
     {
         if (_shipTypeAllowList is null)
@@ -953,39 +1190,6 @@ public sealed class AggregatedAisFeatureSource :
         return uint.TryParse(id.Value.AsSpan(prefix.Length), out mmsi);
     }
 
-    private static TargetTrackerOptions CloneOptionsWithPriorities(
-        TargetTrackerOptions source,
-        Dictionary<string, int> priorities) =>
-        new()
-        {
-            MaxPlausibleSpeed = source.MaxPlausibleSpeed,
-            JumpTolerance = source.JumpTolerance,
-            JumpRelockCount = source.JumpRelockCount,
-            StationarySpeedThreshold = source.StationarySpeedThreshold,
-            DerivedKinematicsSmoothingAlpha = source.DerivedKinematicsSmoothingAlpha,
-            RejectNullIsland = source.RejectNullIsland,
-            SourcePriorities = priorities,
-            DeduplicationWindow = source.DeduplicationWindow,
-            HistoryRetention = source.HistoryRetention,
-            MaxHistorySamplesPerTarget = source.MaxHistorySamplesPerTarget,
-            HistoryThinningCourseDelta = source.HistoryThinningCourseDelta,
-            HistoryThinningCrossTrackError = source.HistoryThinningCrossTrackError,
-            HistoryThinningMaxInterval = source.HistoryThinningMaxInterval,
-            HistoryGapThreshold = source.HistoryGapThreshold,
-            MaxProjectionHorizon = source.MaxProjectionHorizon,
-            MinTurnRateDegPerMin = source.MinTurnRateDegPerMin,
-            MaxTurnRateDegPerMin = source.MaxTurnRateDegPerMin,
-            TurnRateDecayTimeConstant = source.TurnRateDecayTimeConstant,
-            BasePositionUncertainty = source.BasePositionUncertainty,
-            UncertaintyGrowthFactor = source.UncertaintyGrowthFactor,
-            MinimumUncertaintyGrowthRate = source.MinimumUncertaintyGrowthRate,
-            MovingCoastingAfter = source.MovingCoastingAfter,
-            StationarySleepingAfter = source.StationarySleepingAfter,
-            MovingLostAfter = source.MovingLostAfter,
-            StationaryLostAfter = source.StationaryLostAfter,
-            ExpireAfterLost = source.ExpireAfterLost,
-        };
-
     private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
 
     private sealed class ProviderSlot(AisProviderEntry entry)
@@ -993,26 +1197,35 @@ public sealed class AggregatedAisFeatureSource :
         private EventHandler<AisPositionReport>? _posHandler;
         private EventHandler<AisStaticVoyageData>? _staticHandler;
         private EventHandler<AisTargetLost>? _lostHandler;
+        private EventHandler? _statusHandler;
+
+        // Arrivals per second over the last minute: a busy feed sends hundreds a second.
+        private readonly int[] _arrivals = new int[60];
+        private long _arrivalSecond;
 
         public AisProviderEntry Entry { get; } = entry;
         public IAisSubscription? Subscription { get; private set; }
         public long MessageCount { get; private set; }
-        public DateTimeOffset? LastMessageAt { get; private set; }
-        public string? LastError { get; set; }
+        public DateTimeOffset? LastReceivedAt { get; private set; }
+        public string? SubscribeError { get; set; }
+        public int Priority { get; set; } = entry.Priority;
 
         public void AttachSubscription(
             IAisSubscription subscription,
             EventHandler<AisPositionReport> posHandler,
             EventHandler<AisStaticVoyageData> staticHandler,
-            EventHandler<AisTargetLost> lostHandler)
+            EventHandler<AisTargetLost> lostHandler,
+            EventHandler statusHandler)
         {
             Subscription = subscription;
             _posHandler = posHandler;
             _staticHandler = staticHandler;
             _lostHandler = lostHandler;
+            _statusHandler = statusHandler;
             subscription.PositionReportReceived += posHandler;
             subscription.StaticVoyageDataReceived += staticHandler;
             subscription.TargetLost += lostHandler;
+            subscription.ConnectionStatusChanged += statusHandler;
         }
 
         public IAisSubscription? DetachSubscription()
@@ -1026,32 +1239,58 @@ public sealed class AggregatedAisFeatureSource :
             if (_posHandler is not null) sub.PositionReportReceived -= _posHandler;
             if (_staticHandler is not null) sub.StaticVoyageDataReceived -= _staticHandler;
             if (_lostHandler is not null) sub.TargetLost -= _lostHandler;
+            if (_statusHandler is not null) sub.ConnectionStatusChanged -= _statusHandler;
             Subscription = null;
             _posHandler = null;
             _staticHandler = null;
             _lostHandler = null;
+            _statusHandler = null;
             return sub;
         }
 
-        public void RecordMessage(DateTimeOffset timestamp)
+        public void RecordMessage(DateTimeOffset receivedAt)
         {
             MessageCount++;
-            if (LastMessageAt is null || timestamp > LastMessageAt.Value)
-            {
-                LastMessageAt = timestamp;
-            }
+            LastReceivedAt = receivedAt;
+            AdvanceArrivals(receivedAt);
+            _arrivals[_arrivalSecond % _arrivals.Length]++;
         }
 
-        public AisProviderStatus ToStatus() =>
-            new()
+        private void AdvanceArrivals(DateTimeOffset now)
+        {
+            var second = now.ToUnixTimeSeconds();
+            if (second < _arrivalSecond || second - _arrivalSecond >= _arrivals.Length)
+            {
+                // Nothing in the window is left, or the clock was set back.
+                Array.Clear(_arrivals);
+            }
+            else
+            {
+                for (var s = _arrivalSecond + 1; s <= second; s++)
+                {
+                    _arrivals[s % _arrivals.Length] = 0;
+                }
+            }
+
+            _arrivalSecond = second;
+        }
+
+        public AisProviderStatus ToStatus(DateTimeOffset now)
+        {
+            AdvanceArrivals(now);
+            return new AisProviderStatus
             {
                 ProviderId = Entry.ProviderId,
                 DisplayName = Entry.MessageSource.Metadata.DisplayName,
-                Priority = Entry.Priority,
+                Priority = Priority,
                 IsSubscribed = Subscription is not null,
                 MessageCount = MessageCount,
-                LastMessageAt = LastMessageAt,
-                LastError = LastError,
+                MessagesInLastMinute = _arrivals.Sum(),
+                LastReceivedAt = LastReceivedAt,
+                Connection = SubscribeError is { } error
+                    ? new AisConnectionStatus { State = AisConnectionState.Stopped, Error = error }
+                    : Subscription?.ConnectionStatus ?? AisConnectionStatus.NotStarted,
             };
+        }
     }
 }

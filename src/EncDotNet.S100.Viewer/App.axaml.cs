@@ -1432,6 +1432,10 @@ public partial class App : Application
 
         services.AddSingleton<DatasetProcessorOwner>();
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisProviderRegistry>();
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTrafficState>();
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>();
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.SelectedVessel>();
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.IAisInputMonitor, EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputMonitor>();
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisAddinLoader(
             sp.GetRequiredService<ViewerDataPaths>(),
             sp.GetRequiredService<ViewerSettings>(),
@@ -1644,7 +1648,8 @@ public partial class App : Application
                 sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
                 sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipVesselGeometryProvider>(),
                 ownShipSource is null ? null : () => ownShipSource.IsEnabled,
-                sp.GetService<TimeProvider>());
+                sp.GetService<TimeProvider>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>());
             if (ownShipSource is not null)
             {
                 ownShipSource.PropertyChanged += (_, e) =>

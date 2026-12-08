@@ -41,6 +41,16 @@ internal sealed class FakeAisSubscription : IAisSubscription
 
     public List<BoundingBox?> AreaUpdates { get; } = new();
 
+    public AisConnectionStatus ConnectionStatus { get; private set; } = AisConnectionStatus.Connected;
+
+    public event EventHandler? ConnectionStatusChanged;
+
+    public void SetConnectionStatus(AisConnectionStatus status)
+    {
+        ConnectionStatus = status;
+        ConnectionStatusChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public event EventHandler<AisPositionReport>? PositionReportReceived;
     public event EventHandler<AisStaticVoyageData>? StaticVoyageDataReceived;
     public event EventHandler<AisTargetLost>? TargetLost;

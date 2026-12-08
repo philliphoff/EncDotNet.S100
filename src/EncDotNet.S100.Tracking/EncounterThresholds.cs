@@ -11,6 +11,43 @@ public sealed record EncounterThresholds
     /// <summary>Default marine collision-avoidance thresholds (0.5 NM CPA, 15 min TCPA).</summary>
     public static EncounterThresholds Default { get; } = new();
 
+    /// <summary>Limits for confined waters: 0.2 NM within 6 minutes.</summary>
+    public static EncounterThresholds Harbour { get; } =
+        ForLimits(Length.FromNauticalMiles(0.2), TimeSpan.FromMinutes(6));
+
+    /// <summary>Limits for coastal passages: 1 NM within 20 minutes.</summary>
+    public static EncounterThresholds Coastal { get; } =
+        ForLimits(Length.FromNauticalMiles(1.0), TimeSpan.FromMinutes(20));
+
+    /// <summary>
+    /// Thresholds for a pair of limits. An alert clears beyond 1.3 times the
+    /// distance or 1.2 times the time, and the crossing-ahead distance follows
+    /// <paramref name="maxCpa"/>.
+    /// </summary>
+    /// <param name="maxCpa">The closest point of approach to alert at; must be positive.</param>
+    /// <param name="maxTcpa">The time to it to alert within; must be positive.</param>
+    /// <param name="includeCrossingAhead">Whether a target crossing ahead within <paramref name="maxCpa"/> also alerts.</param>
+    public static EncounterThresholds ForLimits(Length maxCpa, TimeSpan maxTcpa, bool includeCrossingAhead = true)
+    {
+        if (!(maxCpa.TotalMetres > 0.0))
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxCpa), maxCpa, "The distance limit must be positive.");
+        }
+
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxTcpa, TimeSpan.Zero);
+        var exitTcpa = maxTcpa * 1.2;
+        var horizon = TimeSpan.FromMinutes(30);
+        return new EncounterThresholds
+        {
+            MaxCpa = maxCpa,
+            MaxTcpa = maxTcpa,
+            ExitCpa = Length.FromMetres(maxCpa.TotalMetres * 1.3),
+            ExitTcpa = exitTcpa,
+            LookaheadHorizon = exitTcpa > horizon ? exitTcpa : horizon,
+            MinBowCrossingRange = includeCrossingAhead ? maxCpa : null,
+        };
+    }
+
     /// <summary>Closest point of approach at or below which an encounter is dangerous. Defaults to 0.5 NM.</summary>
     public Length MaxCpa { get; init; } = Length.FromNauticalMiles(0.5);
 

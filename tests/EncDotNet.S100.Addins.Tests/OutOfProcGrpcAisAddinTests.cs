@@ -9,7 +9,7 @@ namespace EncDotNet.S100.Addins.Tests;
 
 public sealed class OutOfProcGrpcAisAddinTests
 {
-    private static string FindSampleAddinDll()
+    internal static string FindSampleAddinDll()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
