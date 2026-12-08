@@ -127,7 +127,58 @@ internal sealed class RouteOverlayRenderer : ISkiaStyleRenderer
                 }
             }
         }
+
+        // Also over a received route in Native mode, which its dataset draws.
+        if (scene.Traffic is { } traffic)
+            DrawTraffic(canvas, traffic, ToScreen, opacity);
         return true;
+    }
+
+    private static void DrawTraffic(SKCanvas canvas, RouteTrafficOverlay traffic, Func<GeoPosition, Point?> toScreen, float opacity)
+    {
+        var colors = traffic.Colors;
+        using var font = new SKFont(LabelBoldTypeface, LabelFontSize);
+        var placed = RouteTrafficLayout.Place(traffic.Marks, toScreen, PillWidth);
+        using var casing = Stroke(colors.Casing.WithAlpha(Alpha(0.8f * opacity)), 5f);
+        using var link = Stroke(colors.Tight.WithAlpha(Alpha(opacity)), 2.5f);
+        using var dashes = SKPathEffect.CreateDash([5f, 5f], 0);
+        link.PathEffect = dashes;
+        using var course = Stroke(colors.Tight.WithAlpha(Alpha(opacity)), 1.5f);
+        using var dots = SKPathEffect.CreateDash([1f, 4f], 0);
+        course.PathEffect = dots;
+        using var leader = Stroke(colors.Ink.WithAlpha(Alpha(opacity)), 1f);
+        using var ring = Stroke(colors.Tight.WithAlpha(Alpha(opacity)), 2.5f);
+        using var fill = Fill(colors.PillFill.WithAlpha(Alpha(opacity)));
+        foreach (var mark in placed)
+        {
+            if (mark.VectorEnd is { } start)
+                DrawPath(canvas, [start, mark.Vessel], course);
+            DrawPath(canvas, [mark.Route, mark.Vessel], casing);
+            DrawPath(canvas, [mark.Route, mark.Vessel], link);
+            foreach (var end in new[] { mark.Route, mark.Vessel })
+            {
+                canvas.DrawCircle((float)end.X, (float)end.Y, 4.5f, fill);
+                canvas.DrawCircle((float)end.X, (float)end.Y, 4.5f, ring);
+            }
+        }
+
+        foreach (var mark in placed)
+        {
+            if (mark.Label is not { } label)
+                continue;
+            var anchor = new Point(
+                Math.Clamp(mark.Middle.X, label.Left, label.Right), Math.Clamp(mark.Middle.Y, label.Top, label.Bottom));
+            DrawPath(canvas, [mark.Middle, anchor], leader);
+            DrawPill(canvas, mark.Text, (float)label.Left, (float)label.Top, colors.Tight, colors, opacity);
+        }
+
+        double PillWidth(string text)
+        {
+            var runs = FallbackRuns(text, font);
+            foreach (var run in runs.Where(r => !ReferenceEquals(r.Font, font)))
+                run.Font.Dispose();
+            return runs.Sum(r => r.Width) + 18f;
+        }
     }
 
     private static void DrawInactive(SKCanvas canvas, RouteOverlayScene.SceneRoute route, RouteOverlayScene scene, Func<GeoPosition, Point?> toScreen, float opacity)

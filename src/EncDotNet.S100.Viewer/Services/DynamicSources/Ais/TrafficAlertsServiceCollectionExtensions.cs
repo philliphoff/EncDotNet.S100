@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Services.Sources;
@@ -54,10 +55,23 @@ internal static class TrafficAlertsServiceCollectionExtensions
         services.AddSingleton<ISourceHostExtension>(sp =>
         {
             var ownShip = sp.GetRequiredService<OwnShipSource>();
+            var routes = sp.GetRequiredService<RoutesService>().Routes;
+
+            // Routes can only be read on the UI thread; the watch asks on any.
+            var hasActiveRoute = new StrongBox<bool>(routes.ActiveRoute is { Legs.Count: > 0 });
             var watch = new OwnShipWatchAreaExtension(
                 sp.GetRequiredService<IOwnShipPositionProvider>(),
                 () => ownShip.IsEnabled,
-                sp.GetRequiredService<VesselTrafficState>());
+                sp.GetRequiredService<VesselTrafficState>(),
+                () => Volatile.Read(ref hasActiveRoute.Value));
+            routes.Changed += (_, _) =>
+            {
+                var has = routes.ActiveRoute is { Legs.Count: > 0 };
+                if (has == hasActiveRoute.Value)
+                    return;
+                Volatile.Write(ref hasActiveRoute.Value, has);
+                watch.Refresh();
+            };
             ownShip.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(OwnShipSource.IsEnabled))

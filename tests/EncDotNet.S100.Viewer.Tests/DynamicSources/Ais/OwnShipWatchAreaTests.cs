@@ -30,10 +30,11 @@ public sealed class OwnShipWatchAreaTests : IDisposable
     private readonly HostedSourceActivator _activator;
     private bool _shown = true;
     private bool _ownShipOn = true;
+    private bool _hasRoute;
 
     public OwnShipWatchAreaTests()
     {
-        _extension = new OwnShipWatchAreaExtension(_ownShip, () => _ownShipOn, _traffic);
+        _extension = new OwnShipWatchAreaExtension(_ownShip, () => _ownShipOn, _traffic, () => _hasRoute);
         _watch = _extension.Attach(DatasetEntry.ForSource(S100Sources.NdbcObservations), _processor);
         _activator = new HostedSourceActivator(
             _processor,
@@ -100,6 +101,23 @@ public sealed class OwnShipWatchAreaTests : IDisposable
         _ownShipOn = false;
         _extension.Refresh();
         Assert.Equal(SourceRunState.Hidden, _activator.State);
+    }
+
+    [Fact]
+    public void With_alerts_off_an_active_route_is_enough()
+    {
+        _traffic.Update(s => s with { AlertsEnabled = false });
+        _ownShip.Emit(50.7, -1.3);
+        Assert.Single(_processor.Areas);
+
+        _hasRoute = true;
+        _extension.Refresh();
+        Assert.Equal(2, _processor.Areas.Count);
+        AssertCovers(_processor.Areas[1], 50.7, -1.3, 25);
+
+        _hasRoute = false;
+        _extension.Refresh();
+        Assert.Single(_processor.Areas);
     }
 
     [Fact]

@@ -1867,15 +1867,54 @@ subscription opens when the map view's latitude and longitude spans are both
 at or below **Runs in views narrower than (degrees)** in its Library
 settings, 50° by default, and follows the view as you pan and zoom. While
 you're zoomed out or the row is hidden, it stops following the view and the
-targets you have stay. If [close approach alerts](#close-approach-alerts) are
-watching, it keeps following the water around the own ship, and the row says
-**Around own ship only**. Set it to 0 to subscribe as soon as AIS targets are
+targets you have stay. If the own ship is on and either
+[close approach alerts](#close-approach-alerts) are on or a route is active, it
+keeps following the water around the own ship, and the row says **Around own
+ship only**. Set it to 0 to subscribe as soon as AIS targets are
 added. Saving new settings restarts the feed; there's no restart of
 SoundCharts. See
 [AIS zoom-gated subscription](../../docs/design/ais-zoom-gated-subscription.md).
 
 Select a target to see its closest approach, motion, inputs, identity and
 size in the **Object information** panel, as the **Vessels** panel shows them.
+
+On the map:
+
+- Course vectors, for AIS targets and own ship, are off or reach where the
+  vessel will be in 6, 12 or 30 minutes at its present course and speed.
+- Past tracks are drawn for the vessel selected in the **Vessels** panel and
+  for vessels with a close approach alert, unless you choose all or none.
+- A vessel with a close approach alert keeps its ship-type color and gets a red
+  ring, its name or MMSI, and the predicted distance and time, such as "0.20 NM
+  in 8 min". A dashed link joins where the two vessels are predicted to be at
+  their closest. Acknowledging or muting the alert doesn't change this. Where
+  labels overlap, the vessel with less time left keeps its label.
+
+### See the traffic ahead on a route
+
+While own ship is on the active route and moving, **Traffic ahead** in the
+**Routes** panel lists the AIS vessels predicted to pass close to it along the
+route in the next 30 minutes. Close is the distance limit of the close approach
+alerts. Each vessel has its leg, the side it comes from, the distance and the
+time. Select one to see it and the passing point on the map, where an amber link
+joins the two predicted positions.
+
+- The prediction starts from own ship's position, follows the rest of the route
+  at its present speed, not the planned speeds, and assumes the other vessels
+  hold course and speed. It's updated every 3 seconds.
+- Own ship is on the route within the leg's cross-track limit on that side, or
+  within 0.25 NM where none is set.
+- Own ship's own transponder and the vessel it's following are left out, and so
+  are vessels at anchor, moored or stopped unless the alerts include them.
+- Only vessels that SoundCharts has received are included. While own ship is on
+  and a route is active, the inputs are asked for the water within 25 NM of own
+  ship as well as the map view, so you can pan away.
+- When there's nothing to predict from, it says why: own ship is off, no AIS
+  input is receiving, own ship isn't under way, or it isn't on this route. When
+  no vessel is close, it says how many were checked.
+
+It isn't part of the [route check](#check-a-route): it adds no findings, doesn't
+change the verdict and shows no notification.
 
 ### The Vessels panel
 

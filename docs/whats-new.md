@@ -12,6 +12,18 @@ month. For package versions and release assets, see
   around the own ship as well as in view: `AisSubscriptionRequest.Areas`
   replaces `Area`, `IAisSubscription.TryUpdateAreas` replaces `TryUpdateArea`,
   and the `ais.provider.v1` add-in protocol has a repeated `areas` field.
+- **Close approaches and route traffic on the chart.** A vessel with a close
+  approach alert has a ring, its name, and the predicted distance and time, and
+  a labelled link shows where the two vessels pass. Course vectors follow the
+  chosen length for AIS targets and own ship, and are no longer cut off at
+  10 NM. Past tracks are drawn for the selected vessel and vessels with an
+  alert. **Traffic ahead** in the **Routes** panel lists the vessels predicted
+  to pass close along the active route in the next 30 minutes, apart from the
+  route check. In the libraries, `VesselPortrayalOptions` holds the portrayal's
+  options, replacing `VesselPortrayal.CourseVectorSeconds` and
+  `CourseVectorMaxMetres`, and `EncounterAnalyzer.EvaluateAgainstRoute` starts
+  from a `RouteProgress` and reports the route's own leg. Live datasets also
+  keep a new palette: their next update used to bring the previous one back.
 
 - **Overscale indication for S-57 cells.** S-57 cells now get the overscale
   pattern and the status bar's **OVERSCALE** indicator, measured against the

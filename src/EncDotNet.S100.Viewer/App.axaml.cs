@@ -1669,6 +1669,8 @@ public partial class App : Application
         });
 
         EncDotNet.S100.Viewer.Services.DynamicSources.Ais.TrafficAlertsServiceCollectionExtensions.AddTrafficAlerts(services);
+        EncDotNet.S100.Viewer.Services.RouteTraffic.RouteTrafficServiceCollectionExtensions
+            .AddVesselPortrayalAndRouteTraffic(services);
 
         // #1070: NDBC buoy observations are a data source the user adds to
         // the Datasets panel (S100Sources.NdbcObservations, design note D3).
@@ -2328,7 +2330,8 @@ public partial class App : Application
             sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>(),
             sp.GetRequiredService<DisplayFormatting>(),
             sp.GetRequiredService<PassageCheckViewModel>(),
-            sp.GetRequiredService<RouteExchangeFooterViewModel>()));
+            sp.GetRequiredService<RouteExchangeFooterViewModel>(),
+            sp.GetRequiredService<RouteTrafficViewModel>()));
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.Aml.AmlNoticeStore(
             sp.GetRequiredService<ViewerDataPaths>().AmlNoticesFilePath,
             sp.GetRequiredService<ViewerSettings>().IsReadOnly,

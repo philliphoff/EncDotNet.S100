@@ -41,7 +41,8 @@ approaches, and which types the parts share.
 9. **Route traffic is live**, separate from the route check: it's never a
    finding, never changes the verdict and shows no toast. Own ship is on a route
    when it's within the leg's cross-track limit, or 0.25 NM where none is set.
-10. **Course vectors** are off, 6, 12 or 30 minutes (default 6).
+10. **Course vectors** are off, 6, 12 or 30 minutes (default 6). They have no
+    maximum length: a vector cut short would show the wrong time.
 11. **No sound** until own ship has a real position source.
 
 When add-ins may run, the consent prompt, the scope of their secrets and
@@ -67,9 +68,9 @@ the user's responses. Its choices where the decisions leave room:
 
 ## Watch area
 
-Inputs are asked for the area in view. While own ship is on and alerts are
-enabled, they're also asked for the water around own ship, so panning away
-doesn't stop the watch.
+Inputs are asked for the area in view. While own ship is on, and
+alerts are enabled or a route is active, they're also asked for the water
+around own ship, so panning away stops neither the watch nor Traffic ahead.
 
 - The box reaches 27.5 NM each way: the 25 NM of
   `EncounterThresholds.BroadPhaseRange`, and 2.5 NM that own ship can move

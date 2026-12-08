@@ -57,6 +57,26 @@ public sealed class MapsuiLiveDatasetTests
     }
 
     [Fact]
+    public async Task A_change_after_a_palette_change_keeps_the_new_palette()
+    {
+        using var map = new Map();
+        using var owner = new DatasetProcessorOwner();
+        using var session = CreateSession(map, owner);
+        var (_, processor) = await AddRenderedAsync(session, owner);
+        await session.RefreshAsync(
+            MapPresentationState.Default.WithPalette(PaletteType.Night),
+            cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(PaletteType.Night, processor.LastContext?.Palette);
+        var refreshed = LiveRefreshCompleted(session);
+
+        processor.RaiseChanged();
+
+        await refreshed.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        Assert.Equal(3, processor.RenderCount);
+        Assert.Equal(PaletteType.Night, processor.LastContext?.Palette);
+    }
+
+    [Fact]
     public async Task Removing_the_dataset_stops_listening()
     {
         using var map = new Map();

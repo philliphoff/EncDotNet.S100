@@ -63,11 +63,12 @@ internal static class RouteOverlayLayer
         bool isEditing,
         MeasureOverlayAppearance appearance,
         RouteCheckOverlay? check = null,
-        Func<Route, bool>? draws = null)
+        Func<Route, bool>? draws = null,
+        RouteTrafficOverlay? traffic = null)
     {
         if (StyleOf(layer) is not { } style)
             return;
-        style.Scene = RouteOverlayScene.Build(routes, selectedWaypointIndex, selectedLegIndex, isEditing, appearance, check, draws);
+        style.Scene = RouteOverlayScene.Build(routes, selectedWaypointIndex, selectedLegIndex, isEditing, appearance, check, draws, traffic);
         layer.DataHasChanged();
     }
 
