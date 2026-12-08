@@ -1,0 +1,192 @@
+namespace EncDotNet.S100.Tracking
+{
+    public sealed class ObservationIngestResult : System.IEquatable<EncDotNet.S100.Tracking.ObservationIngestResult>
+    {
+        public ObservationIngestResult() { }
+        public EncDotNet.S100.Tracking.TargetAnomaly Anomaly { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId Id { get; init; }
+        public string? Reason { get; init; }
+        public required EncDotNet.S100.Tracking.ObservationIngestStatus Status { get; init; }
+    }
+    public enum ObservationIngestStatus
+    {
+        Added = 0,
+        Updated = 1,
+        Deduplicated = 2,
+        BackfilledHistory = 3,
+        Rejected = 4,
+    }
+    public sealed class ProjectedTargetState : System.IEquatable<EncDotNet.S100.Tracking.ProjectedTargetState>
+    {
+        public ProjectedTargetState() { }
+        public required System.TimeSpan CoastingDuration { get; init; }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; init; }
+        public EncDotNet.S100.Quantities.Angle? Heading { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId Id { get; init; }
+        public required bool IsExtrapolated { get; init; }
+        public required bool IsTurnProjected { get; init; }
+        public required EncDotNet.S100.Tracking.TargetLifecycleState LifecycleState { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public double? RateOfTurnDegPerMin { get; init; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
+        public required System.DateTimeOffset Time { get; init; }
+        public required EncDotNet.S100.Quantities.Length UncertaintyRadius { get; init; }
+    }
+    [System.Flags]
+    public enum TargetAnomaly
+    {
+        None = 0,
+        ImplausiblePosition = 1,
+        ImplausibleJump = 2,
+        AmbiguousIdentity = 4,
+        OutOfOrderTimestamp = 8,
+    }
+    public readonly struct TargetId : System.IComparable<EncDotNet.S100.Tracking.TargetId>, System.IEquatable<EncDotNet.S100.Tracking.TargetId>
+    {
+        public TargetId(string value) { }
+        public string Value { get; }
+        public static EncDotNet.S100.Tracking.TargetId OwnShip { get; }
+        public int CompareTo(EncDotNet.S100.Tracking.TargetId other) { }
+        public bool Equals(EncDotNet.S100.Tracking.TargetId other) { }
+        public override int GetHashCode() { }
+        public override string ToString() { }
+        public static EncDotNet.S100.Tracking.TargetId ForMmsi(uint mmsi) { }
+    }
+    public static class TargetKinematics
+    {
+        public static EncDotNet.S100.Tracking.ProjectedTargetState Project(EncDotNet.S100.Tracking.TrackedTargetSnapshot target, System.DateTimeOffset time, EncDotNet.S100.Tracking.TargetTrackerOptions? options = null) { }
+        public static System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> SamplePredictedPath(EncDotNet.S100.Tracking.TrackedTargetSnapshot target, System.TimeSpan horizon, System.TimeSpan step, EncDotNet.S100.Tracking.TargetTrackerOptions? options = null) { }
+    }
+    public enum TargetLifecycleState
+    {
+        Active = 0,
+        Coasting = 1,
+        Sleeping = 2,
+        Lost = 3,
+    }
+    public sealed class TargetObservation : System.IEquatable<EncDotNet.S100.Tracking.TargetObservation>
+    {
+        public TargetObservation() { }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; init; }
+        public EncDotNet.S100.Quantities.Angle? Heading { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId Id { get; init; }
+        public bool IsStationaryStatus { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public EncDotNet.S100.Quantities.Length? PositionAccuracy { get; init; }
+        public double? RateOfTurnDegPerMin { get; init; }
+        public required string SourceId { get; init; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
+        public required System.DateTimeOffset Timestamp { get; init; }
+    }
+    public sealed class TargetSweepResult
+    {
+        public TargetSweepResult(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TargetId> transitionedIds, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TargetId> expiredIds) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TargetId> ExpiredIds { get; }
+        public bool HasChanges { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TargetId> TransitionedIds { get; }
+        public static EncDotNet.S100.Tracking.TargetSweepResult Empty { get; }
+    }
+    public sealed class TargetTracker
+    {
+        public TargetTracker(EncDotNet.S100.Tracking.TargetTrackerOptions? options = null, System.TimeProvider? timeProvider = null) { }
+        public int Count { get; }
+        public EncDotNet.S100.Tracking.TargetTrackerOptions Options { get; }
+        public void Clear() { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TrackSegment> GetHistory(EncDotNet.S100.Tracking.TargetId id, System.TimeSpan? window = default) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TrackedTargetSnapshot> GetSnapshot() { }
+        public EncDotNet.S100.Tracking.ObservationIngestResult Ingest(EncDotNet.S100.Tracking.TargetObservation observation) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.ObservationIngestResult> IngestBatch(System.Collections.Generic.IEnumerable<EncDotNet.S100.Tracking.TargetObservation> observations) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.ProjectedTargetState> ProjectAll(System.DateTimeOffset time) { }
+        public bool Remove(EncDotNet.S100.Tracking.TargetId id) { }
+        public EncDotNet.S100.Tracking.TargetSweepResult Sweep() { }
+        public EncDotNet.S100.Tracking.TargetSweepResult Sweep(System.DateTimeOffset now) { }
+        public bool TryGetTarget(EncDotNet.S100.Tracking.TargetId id, out EncDotNet.S100.Tracking.TrackedTargetSnapshot? snapshot) { }
+    }
+    public sealed class TargetTrackerOptions
+    {
+        public TargetTrackerOptions() { }
+        public EncDotNet.S100.Quantities.Length BasePositionUncertainty { get; init; }
+        public System.TimeSpan DeduplicationWindow { get; init; }
+        public double DerivedKinematicsSmoothingAlpha { get; init; }
+        public System.TimeSpan ExpireAfterLost { get; init; }
+        public System.TimeSpan HistoryGapThreshold { get; init; }
+        public System.TimeSpan HistoryRetention { get; init; }
+        public EncDotNet.S100.Quantities.Angle HistoryThinningCourseDelta { get; init; }
+        public EncDotNet.S100.Quantities.Length HistoryThinningCrossTrackError { get; init; }
+        public System.TimeSpan HistoryThinningMaxInterval { get; init; }
+        public int JumpRelockCount { get; init; }
+        public EncDotNet.S100.Quantities.Length JumpTolerance { get; init; }
+        public int MaxHistorySamplesPerTarget { get; init; }
+        public EncDotNet.S100.Quantities.Speed MaxPlausibleSpeed { get; init; }
+        public System.TimeSpan MaxProjectionHorizon { get; init; }
+        public double MaxTurnRateDegPerMin { get; init; }
+        public double MinTurnRateDegPerMin { get; init; }
+        public EncDotNet.S100.Quantities.Speed MinimumUncertaintyGrowthRate { get; init; }
+        public System.TimeSpan MovingCoastingAfter { get; init; }
+        public System.TimeSpan MovingLostAfter { get; init; }
+        public bool RejectNullIsland { get; init; }
+        public System.Collections.Generic.IReadOnlyDictionary<string, int> SourcePriorities { get; init; }
+        public System.TimeSpan StationaryLostAfter { get; init; }
+        public System.TimeSpan StationarySleepingAfter { get; init; }
+        public EncDotNet.S100.Quantities.Speed StationarySpeedThreshold { get; init; }
+        public System.TimeSpan TurnRateDecayTimeConstant { get; init; }
+        public double UncertaintyGrowthFactor { get; init; }
+        public static EncDotNet.S100.Tracking.TargetTrackerOptions Default { get; }
+        public int GetSourcePriority(string sourceId) { }
+    }
+    public sealed class TrackSample : System.IEquatable<EncDotNet.S100.Tracking.TrackSample>
+    {
+        public TrackSample() { }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public required string SourceId { get; init; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
+        public required System.DateTimeOffset Timestamp { get; init; }
+    }
+    public sealed class TrackSegment
+    {
+        public TrackSegment(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TrackSample> samples) { }
+        public System.DateTimeOffset EndTime { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TrackSample> Samples { get; }
+        public System.DateTimeOffset StartTime { get; }
+    }
+    public sealed class TrackedTargetSnapshot
+    {
+        public TrackedTargetSnapshot(
+                    EncDotNet.S100.Tracking.TargetId id,
+                    System.DateTimeOffset firstSeen,
+                    System.DateTimeOffset lastObserved,
+                    EncDotNet.S100.DataModel.GeoPosition lastPosition,
+                    EncDotNet.S100.Quantities.Angle? courseOverGround,
+                    EncDotNet.S100.Quantities.Angle? heading,
+                    EncDotNet.S100.Quantities.Speed? speedOverGround,
+                    double? rateOfTurnDegPerMin,
+                    EncDotNet.S100.Quantities.Length? positionAccuracy,
+                    bool isKinematicsDerived,
+                    bool isStationary,
+                    EncDotNet.S100.Tracking.TargetLifecycleState lifecycleState,
+                    EncDotNet.S100.Tracking.TargetAnomaly anomalies,
+                    string lastSourceId,
+                    System.Collections.Generic.IReadOnlyList<string> sourceIds,
+                    System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TrackSegment> history,
+                    int observationCount) { }
+        public EncDotNet.S100.Tracking.TargetAnomaly Anomalies { get; }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; }
+        public System.DateTimeOffset FirstSeen { get; }
+        public EncDotNet.S100.Quantities.Angle? Heading { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TrackSegment> History { get; }
+        public EncDotNet.S100.Tracking.TargetId Id { get; }
+        public bool IsKinematicsDerived { get; }
+        public bool IsStationary { get; }
+        public System.DateTimeOffset LastObserved { get; }
+        public EncDotNet.S100.DataModel.GeoPosition LastPosition { get; }
+        public string LastSourceId { get; }
+        public EncDotNet.S100.Tracking.TargetLifecycleState LifecycleState { get; }
+        public int ObservationCount { get; }
+        public EncDotNet.S100.Quantities.Length? PositionAccuracy { get; }
+        public double? RateOfTurnDegPerMin { get; }
+        public System.Collections.Generic.IReadOnlyList<string> SourceIds { get; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; }
+        public EncDotNet.S100.Tracking.ProjectedTargetState ProjectAt(System.DateTimeOffset time, EncDotNet.S100.Tracking.TargetTrackerOptions? options = null) { }
+    }
+}
