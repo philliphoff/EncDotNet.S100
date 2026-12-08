@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water level adjustment of vertical clearances mock</title>
+<style>
+:root{
+  --bg:#ffffff; --fg:#09090b; --muted:#71717a; --border:#e4e4e7;
+  --accent:#007ACC; --warning:#d97706; --destructive:#dc2626; --page:#f4f4f5; --teal:#0f8b8d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--fg);font:13px/1.4 -apple-system,"Segoe UI",Inter,system-ui,sans-serif;padding:24px}
+h1{font-size:18px;margin:0 0 4px} .lede{color:var(--muted);margin:0 0 24px;max-width:880px}
+.frame{margin:0 0 40px;padding:4px 0 8px;width:fit-content}
+.frame>h2{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:0 0 8px}
+.frame>p.cap{margin:0 0 12px;color:var(--muted);max-width:880px}
+.row{display:flex;gap:24px;align-items:flex-start}
+.sub{font-weight:600;color:var(--muted);margin:0 0 6px}
+.card{background:var(--bg);border:1px solid #d4d4d8;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.08);overflow:hidden}
+.hdr{font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--border)}
+.new{font-size:9.5px;font-weight:700;color:var(--accent);background:rgba(0,122,204,.12);padding:1px 5px;border-radius:3px;margin-left:6px;vertical-align:1px}
+/* attribute list */
+.attrs{width:400px;padding:6px 14px 12px}
+.attrs .t{font-weight:600;font-size:14px;margin:6px 0 8px}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:3px 10px;font-size:12px}
+.kv .k{color:var(--muted)}
+.kv .hl{background:rgba(15,139,141,.08);border-radius:3px;padding:0 4px;margin:0 -4px}
+.kv .sec{grid-column:1/3;font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin-top:8px}
+/* flyout */
+.fly{width:400px;padding:4px 14px 12px}
+.fly h3{font-size:10.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin:10px 0 4px}
+.fly p{margin:0 0 6px;font-size:12px}
+.fly .m{color:var(--muted)}
+.pill{display:inline-flex;gap:6px;align-items:center;border:1px solid rgba(15,139,141,.45);background:rgba(15,139,141,.08);color:var(--teal);border-radius:5px;padding:2px 8px;font-size:11px;font-weight:600}
+.pill b{letter-spacing:.5px}
+/* findings */
+.list{width:420px;padding:6px 12px 12px}
+.grp{font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin:10px 4px 6px}
+.f{display:grid;grid-template-columns:22px 1fr auto;gap:2px 8px;padding:8px 8px 8px 10px;border-left:3px solid var(--warning);margin:0 0 6px}
+.f.must{border-color:var(--destructive);background:rgba(0,122,204,.06)}
+.f .ti{font-weight:600;font-size:13px}
+.f .me{grid-column:2/3;color:var(--muted);font-size:12px}
+.tag{font-size:11px;border:1px solid var(--border);border-radius:5px;padding:1px 6px;color:var(--muted);height:fit-content}
+.prompt{color:var(--muted);font-size:12px;margin:4px 4px 0}
+svg text{font-family:-apple-system,"Segoe UI",Inter,system-ui,sans-serif}
+</style>
+</head>
+<body>
+<h1>Water level adjustment of vertical clearances</h1>
+<p class="lede">Mocks for <code>docs/design/clearance-water-level-adjustment.md</code>. Example throughout: SpanFixed charted
+<b>clr 23.0</b> above Mean High Water Springs, whose <code>datumDifferenceInformation</code> gives MHWS 4.6 m above the
+sounding datum (LAT). S-104 on LAT gives +3.2 m at 14:20 and +5.3 m in a surge at 18:40. Clearance at a time =
+23.0 + 4.6 − water level. Air draft 22.0 m + air gap 1.5 m = 23.5 m.</p>
+
+<!-- 1 · chart -->
+<section class="frame" id="f1">
+<h2>1 · Chart: clearance labels follow the water level, marked ◆</h2>
+<p class="cap">With <b>Water level adjustment</b> on, the S-101 rules read each related clearance minus the water level
+above its datum. The figure is the adjusted one and gets the same ◆ marker as an adjusted sounding (chart-wide note Q3).
+A span whose clearance datum can't be related to the S-104 datum keeps its charted figure and no marker. A SpanFixed
+or SpanOpening at or below the Chart display Safety Height raises NavHazard from the adjusted value.</p>
+<div class="row">
+ <div><p class="sub">Charted (adjustment off)</p>
+ <svg width="300" height="190" class="card" viewBox="0 0 300 190">
+  <rect width="300" height="190" fill="#d6ecf5"/>
+  <path d="M0 0H300V34H0Z M0 156H300V190H0Z" fill="#e8d9a8"/>
+  <line x1="60" y1="34" x2="60" y2="156" stroke="#8c8c8c" stroke-width="3"/>
+  <line x1="150" y1="34" x2="150" y2="156" stroke="#8c8c8c" stroke-width="3"/>
+  <line x1="240" y1="34" x2="240" y2="156" stroke="#8c8c8c" stroke-width="3"/>
+  <g font-size="11" text-anchor="middle" fill="#000"><rect x="34" y="88" width="52" height="15" fill="#d6ecf5"/><text x="60" y="99">clr 23.0</text>
+  <rect x="124" y="88" width="52" height="15" fill="#d6ecf5"/><text x="150" y="99">clr 25.0</text>
+  <rect x="214" y="88" width="52" height="15" fill="#d6ecf5"/><text x="240" y="99">clr 24.0</text></g>
+  <g font-size="9.5" fill="#52525b" text-anchor="middle"><text x="60" y="172">MHWS +4.6</text><text x="150" y="172">MHWS +4.6</text><text x="240" y="172">datum not given</text></g>
+ </svg></div>
+ <div><p class="sub">At 14:20, water level +3.2 m LAT</p>
+ <svg width="300" height="190" class="card" viewBox="0 0 300 190">
+  <rect width="300" height="190" fill="#d6ecf5"/>
+  <path d="M0 0H300V34H0Z M0 156H300V190H0Z" fill="#e8d9a8"/>
+  <line x1="60" y1="34" x2="60" y2="156" stroke="#8c8c8c" stroke-width="3"/>
+  <line x1="150" y1="34" x2="150" y2="156" stroke="#8c8c8c" stroke-width="3"/>
+  <line x1="240" y1="34" x2="240" y2="156" stroke="#8c8c8c" stroke-width="3"/>
+  <g font-size="11" text-anchor="middle" fill="#000"><rect x="30" y="88" width="60" height="15" fill="#d6ecf5"/><text x="60" y="99">clr 24.4 ◆</text>
+  <rect x="120" y="88" width="60" height="15" fill="#d6ecf5"/><text x="150" y="99">clr 26.4 ◆</text>
+  <rect x="214" y="88" width="52" height="15" fill="#d6ecf5"/><text x="240" y="99">clr 24.0</text></g>
+ </svg></div>
+ <div><p class="sub">At 18:40 (surge), water level +5.3 m LAT</p>
+ <svg width="300" height="190" class="card" viewBox="0 0 300 190">
+  <rect width="300" height="190" fill="#d6ecf5"/>
+  <path d="M0 0H300V34H0Z M0 156H300V190H0Z" fill="#e8d9a8"/>
+  <line x1="60" y1="34" x2="60" y2="156" stroke="#8c8c8c" stroke-width="3"/>
+  <line x1="60" y1="34" x2="60" y2="156" stroke="#f50" stroke-width="7" stroke-opacity=".35"/>
+  <line x1="150" y1="34" x2="150" y2="156" stroke="#8c8c8c" stroke-width="3"/>
+  <line x1="240" y1="34" x2="240" y2="156" stroke="#8c8c8c" stroke-width="3"/>
+  <g font-size="11" text-anchor="middle" fill="#000"><rect x="30" y="88" width="60" height="15" fill="#d6ecf5"/><text x="60" y="99">clr 22.3 ◆</text>
+  <rect x="120" y="88" width="60" height="15" fill="#d6ecf5"/><text x="150" y="99">clr 24.3 ◆</text>
+  <rect x="214" y="88" width="52" height="15" fill="#d6ecf5"/><text x="240" y="99">clr 24.0</text></g>
+  <text x="8" y="26" font-size="9.5" fill="#b45309">NavHazard (Safety Height 23)</text>
+ </svg></div>
+</div>
+</section>
+
+<!-- 2 · pick -->
+<section class="frame" id="f2">
+<h2>2 · Object information: charted, datum, water level, adjusted</h2>
+<p class="cap">The pick lists every step of the sum, as it does for an adjusted depth feature. A span that isn't adjusted
+says why, in the same words as the route finding.</p>
+<div class="row">
+ <div class="card attrs"><div class="t">Span fixed</div>
+  <div class="kv">
+   <div class="sec">Vertical clearance fixed</div>
+   <div class="k">Vertical clearance value</div><div>23.0 m</div>
+   <div class="k">Vertical uncertainty</div><div>±0.2 m</div>
+   <div class="k">Vertical datum</div><div>Mean High Water Springs</div>
+   <div class="k">Datum separation value</div><div>4.6 m above the sounding datum (Lowest Astronomical Tide)</div>
+   <div class="sec">Water level adjustment<span class="new">NEW</span></div>
+   <div class="k">Water level</div><div>+3.2 m above Lowest Astronomical Tide at 14:20 · S-104 cbofs · station 8574680 · ±0.1 m</div>
+   <div class="k">Above clearance datum</div><div>−1.4 m (water level − 4.6 m)</div>
+   <div class="k hl">Adjusted clearance</div><div class="hl"><b>24.4 m</b> ±0.2 m (charted 23.0 m)</div>
+  </div></div>
+ <div class="card attrs"><div class="t">Span fixed</div>
+  <div class="kv">
+   <div class="sec">Vertical clearance fixed</div>
+   <div class="k">Vertical clearance value</div><div>24.0 m</div>
+   <div class="sec">Water level adjustment<span class="new">NEW</span></div>
+   <div class="k">Water level</div><div>+3.2 m above Lowest Astronomical Tide at 14:20 · S-104 cbofs</div>
+   <div class="k hl">Adjusted clearance</div><div class="hl">Not adjusted: the clearance datum isn't declared, so the water level can't be related to it. The charted 24.0 m is shown.</div>
+  </div></div>
+</div>
+</section>
+
+<!-- 3 · flyout -->
+<section class="frame" id="f3">
+<h2>3 · Depth basis flyout: a clearances line</h2>
+<p class="cap">The pill keeps its <b>DEPTHS</b> label and states. The flyout gains one line under <b>Depths on the
+chart</b> when overhead features with a clearance are in view, and <b>Where water level is applied</b> mentions
+clearances. The <b>Water level adjustment</b> help text adds "and vertical clearances".</p>
+<div class="row">
+ <div><p class="sub">Status bar</p><span class="pill"><b>DEPTHS</b> + water level 14:20</span></div>
+ <div class="card fly">
+  <h3>Depths on the chart</h3>
+  <p>Charted depth + water level at 14:20. The safety contour and depth shading use the adjusted values.</p>
+  <p>Datum: the same as the charted depths.</p>
+  <p><b>Clearances</b><span class="new">NEW</span><br>Charted clearance − water level at 14:20 for 2 of 3 in view (marked ◆).
+   <span class="m">Not adjusted: 1, clearance datum not declared.</span></p>
+  <h3>Water level</h3>
+  <p>cbofs · station · run 12:00Z</p>
+  <h3>Where water level is applied</h3>
+  <p>The chart, at the Timeline's view time: depths and vertical clearances.</p>
+  <p>Object information: the Depth card at a picked point.</p>
+  <p>Route check: clearance at each ETA, and bridge spans at each ETA.</p>
+ </div>
+</div>
+</section>
+
+<!-- 4 · findings -->
+<section class="frame" id="f4">
+<h2>4 · Route check: spans judged at the ETA water level</h2>
+<p class="cap">The same <code>route_check.overhead_on_route</code> row. The meta line shows the clearance at the ETA and the
+charted value. A span that only clears because of the water level at the ETA is a CHECK finding, so a later ETA is
+re-checked. A span whose datum can't be related keeps today's charted rule and says why.</p>
+<div class="row">
+ <div class="card list"><div class="hdr">Routes</div>
+  <div class="grp">Must review 2</div>
+  <div class="f must"><span style="color:var(--destructive)">⯃</span><span class="ti">Span fixed over the track</span><span class="tag">Route check</span>
+   <span></span><span class="me">Leg 3 → 4 · SpanFixed · on the track · clearance 22.3 m at 18:40 (charted 23.0 m), below air draft + gap 23.5 m</span></div>
+  <div class="f must"><span style="color:var(--destructive)">⯃</span><span class="ti">Span opening over the track</span><span class="tag">Route check</span>
+   <span></span><span class="me">Leg 7 → 8 · SpanOpening · on the track · clearance 21.0 m, below air draft + gap 23.5 m · water level not applied: clearance datum not declared</span></div>
+  <div class="grp">Check 1</div>
+  <div class="f"><span style="color:var(--warning)">⚠</span><span class="ti">Span fixed over the track</span><span class="tag">Route check</span>
+   <span></span><span class="me">Leg 5 → 6 · SpanFixed · on the track · clearance 24.4 m at 14:20 (charted 23.0 m), clears air draft + gap 23.5 m only with this water level</span></div>
+ </div>
+ <div class="card list"><div class="hdr">Routes · no speed</div>
+  <p class="prompt">Add a speed to check bridge spans at the water level at each ETA</p>
+  <div class="grp">Must review 1</div>
+  <div class="f must"><span style="color:var(--destructive)">⯃</span><span class="ti">Span fixed over the track</span><span class="tag">Route check</span>
+   <span></span><span class="me">Leg 3 → 4 · SpanFixed · on the track · clearance 23.0 m, below air draft + gap 23.5 m · water level not applied: no ETA</span></div>
+ </div>
+</div>
+</section>
+</body>
+</html>
