@@ -33,6 +33,17 @@ internal interface INotificationService
     /// </summary>
     void DismissAll();
 
+    /// <summary>
+    /// Has a screen reader read <paramref name="text"/> when it's next idle.
+    /// Showing or updating a notification doesn't: a caller announces what
+    /// the user must hear, once.
+    /// </summary>
+    /// <param name="text">What to read (caller-localized).</param>
+    void Announce(string text);
+
+    /// <summary>Raised with the text of each <see cref="Announce"/>, on the UI thread.</summary>
+    event EventHandler<string>? Announced;
+
     /// <summary>Clears the notification history.</summary>
     void ClearHistory();
 }

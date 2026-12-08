@@ -13,4 +13,7 @@ internal interface IActivityTabBadge : System.ComponentModel.INotifyPropertyChan
 
     /// <summary>The badge's accessible name, e.g. "3 new".</summary>
     string BadgeName { get; }
+
+    /// <summary>Whether the badge is red rather than the accent colour.</summary>
+    bool IsBadgeUrgent => false;
 }

@@ -3030,6 +3030,284 @@
     <value>Default 50°. Leave blank to subscribe immediately on launch (legacy behaviour). Once activated, the subscription stays active for the rest of the viewer session.</value>
   </data>
 
+  <!-- Close approach alerts: the toast, the TRAFFIC cell, the Vessels badge and Settings > Vessels -->
+  <data name="SourceStatus_WatchOnly" xml:space="preserve">
+    <value>Around own ship only</value>
+    <comment>Status of the AIS feed while it is hidden or the view is too wide: it follows only the water around own ship, for close approach alerts.</comment>
+  </data>
+  <data name="SourceStatus_WatchOnlyDetail" xml:space="preserve">
+    <value>Followed for close approach alerts. Show the feed and zoom in to add the area in view.</value>
+  </data>
+  <data name="TrafficAlert_TitleFormat" xml:space="preserve">
+    <value>Possible close approach: {0}</value>
+    <comment>{0} = vessel name.</comment>
+  </data>
+  <data name="TrafficAlert_CloserTitleFormat" xml:space="preserve">
+    <value>{0} is closer than when acknowledged</value>
+    <comment>{0} = vessel name.</comment>
+  </data>
+  <data name="TrafficAlert_LostTitleFormat" xml:space="preserve">
+    <value>{0} stopped reporting</value>
+    <comment>{0} = vessel name. It had a close approach alert.</comment>
+  </data>
+  <data name="TrafficAlert_SeveralTitleFormat" xml:space="preserve">
+    <value>{0} possible close approaches</value>
+    <comment>{0} = how many, 2 or more.</comment>
+  </data>
+  <data name="TrafficAlert_PredictedFormat" xml:space="preserve">
+    <value>Predicted {0} {1}.</value>
+    <comment>{0} = "0.20 NM"; {1} = "in 8 min".</comment>
+  </data>
+  <data name="TrafficAlert_PredictedGeometryFormat" xml:space="preserve">
+    <value>Predicted {0} {1}, {2}.</value>
+    <comment>{0} = "0.20 NM"; {1} = "in 8 min"; {2} = "crossing from starboard".</comment>
+  </data>
+  <data name="TrafficAlert_NowPredictedFormat" xml:space="preserve">
+    <value>Now predicted {0} {1}.</value>
+    <comment>{0} = "0.08 NM"; {1} = "in 5 min".</comment>
+  </data>
+  <data name="TrafficAlert_LastPredictedFormat" xml:space="preserve">
+    <value>Last predicted {0} {1}.</value>
+    <comment>{0} = "0.20 NM"; {1} = "in 5 min" or "2 min ago".</comment>
+  </data>
+  <data name="TrafficAlert_SoonestFirst" xml:space="preserve">
+    <value>Soonest first.</value>
+  </data>
+  <data name="TrafficAlert_OwnShipSimulated" xml:space="preserve">
+    <value>Own ship is simulated.</value>
+  </data>
+  <data name="TrafficAlert_DistanceFormat" xml:space="preserve">
+    <value>{0:0.00} NM</value>
+    <comment>{0} = predicted distance in nautical miles.</comment>
+  </data>
+  <data name="TrafficAlert_InMinutesFormat" xml:space="preserve">
+    <value>in {0} min</value>
+    <comment>{0} = whole minutes to the closest approach.</comment>
+  </data>
+  <data name="TrafficAlert_InUnderAMinute" xml:space="preserve">
+    <value>in under 1 min</value>
+  </data>
+  <data name="TrafficAlert_Now" xml:space="preserve">
+    <value>now</value>
+    <comment>The closest approach is now.</comment>
+  </data>
+  <data name="TrafficAlert_MinutesAgoFormat" xml:space="preserve">
+    <value>{0} min ago</value>
+    <comment>{0} = whole minutes since the predicted closest approach.</comment>
+  </data>
+  <data name="TrafficAlert_UnderAMinuteAgo" xml:space="preserve">
+    <value>under 1 min ago</value>
+  </data>
+  <data name="TrafficAlert_HeadOn" xml:space="preserve">
+    <value>meeting head-on</value>
+    <comment>Geometry only, never who gives way.</comment>
+  </data>
+  <data name="TrafficAlert_FromStarboard" xml:space="preserve">
+    <value>crossing from starboard</value>
+  </data>
+  <data name="TrafficAlert_FromPort" xml:space="preserve">
+    <value>crossing from port</value>
+  </data>
+  <data name="TrafficAlert_OwnShipOvertaking" xml:space="preserve">
+    <value>own ship overtaking</value>
+  </data>
+  <data name="TrafficAlert_OvertakingOwnShip" xml:space="preserve">
+    <value>overtaking own ship</value>
+  </data>
+  <data name="TrafficAlert_MoreFormat" xml:space="preserve">
+    <value>+{0} more in Vessels</value>
+    <comment>{0} = how many alerts the list leaves out.</comment>
+  </data>
+  <data name="TrafficAlert_Acknowledge" xml:space="preserve">
+    <value>Acknowledge</value>
+  </data>
+  <data name="TrafficAlert_AcknowledgeAllFormat" xml:space="preserve">
+    <value>Acknowledge all {0}</value>
+    <comment>{0} = how many, 2 or 3.</comment>
+  </data>
+  <data name="TrafficAlert_Mute" xml:space="preserve">
+    <value>Mute…</value>
+  </data>
+  <data name="TrafficAlert_MuteHeaderFormat" xml:space="preserve">
+    <value>Mute {0} for</value>
+    <comment>{0} = vessel name. Heads a menu of durations.</comment>
+  </data>
+  <data name="TrafficAlert_Mute30Minutes" xml:space="preserve">
+    <value>30 minutes</value>
+  </data>
+  <data name="TrafficAlert_Mute1Hour" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="TrafficAlert_Mute2Hours" xml:space="preserve">
+    <value>2 hours</value>
+  </data>
+  <data name="TrafficAlert_ShowOnChart" xml:space="preserve">
+    <value>Show on chart</value>
+  </data>
+  <data name="TrafficAlert_OpenVessels" xml:space="preserve">
+    <value>Open Vessels</value>
+  </data>
+  <data name="TrafficAlert_AnnounceSeveralFormat" xml:space="preserve">
+    <value>{0} new possible close approaches. Soonest: {1}, {2} {3}.</value>
+    <comment>Read by a screen reader. {0} = how many; {1} = vessel name; {2} = "0.20 NM"; {3} = "in 8 min".</comment>
+  </data>
+  <data name="Traffic_Label" xml:space="preserve">
+    <value>TRAFFIC</value>
+    <comment>Status bar cell label.</comment>
+  </data>
+  <data name="Traffic_AccessibleNameFormat" xml:space="preserve">
+    <value>Traffic: {0}</value>
+    <comment>{0} = what the status bar cell says.</comment>
+  </data>
+  <data name="Traffic_CloseApproachOne" xml:space="preserve">
+    <value>1 close approach</value>
+  </data>
+  <data name="Traffic_CloseApproachesFormat" xml:space="preserve">
+    <value>{0} close approaches</value>
+    <comment>{0} = how many, 2 or more.</comment>
+  </data>
+  <data name="Traffic_WithNewFormat" xml:space="preserve">
+    <value>{0} · {1} new</value>
+    <comment>{0} = "3 close approaches"; {1} = how many are new.</comment>
+  </data>
+  <data name="Traffic_WithNotWatchingFormat" xml:space="preserve">
+    <value>{0} · not watching</value>
+    <comment>{0} = "3 close approaches · 1 new".</comment>
+  </data>
+  <data name="Traffic_NoneWithinLimits" xml:space="preserve">
+    <value>None within limits</value>
+  </data>
+  <data name="Traffic_NotWatchingFormat" xml:space="preserve">
+    <value>Not watching: {0}</value>
+    <comment>{0} = the reason, such as "own ship off".</comment>
+  </data>
+  <data name="Traffic_Reason_AlertsOff" xml:space="preserve">
+    <value>alerts off</value>
+  </data>
+  <data name="Traffic_Reason_OwnShipOff" xml:space="preserve">
+    <value>own ship off</value>
+  </data>
+  <data name="Traffic_Reason_NoInput" xml:space="preserve">
+    <value>no AIS input receiving</value>
+  </data>
+  <data name="Traffic_Reason_OutsideArea" xml:space="preserve">
+    <value>own ship outside covered area</value>
+  </data>
+  <data name="Tooltip_Traffic" xml:space="preserve">
+    <value>Open Vessels</value>
+  </data>
+  <data name="Tooltip_Traffic_AlertsOff" xml:space="preserve">
+    <value>Close approach alerts are off.</value>
+  </data>
+  <data name="Tooltip_Traffic_OwnShipOff" xml:space="preserve">
+    <value>Close approaches are measured from own ship, which is off. Its position is simulated.</value>
+  </data>
+  <data name="Tooltip_Traffic_NoInput" xml:space="preserve">
+    <value>No AIS input has sent anything in the last minute.</value>
+  </data>
+  <data name="Tooltip_Traffic_OutsideArea" xml:space="preserve">
+    <value>The AIS inputs aren't covering the water around own ship.</value>
+  </data>
+  <data name="Traffic_TurnOnAlerts" xml:space="preserve">
+    <value>Turn on alerts</value>
+  </data>
+  <data name="Traffic_TurnOnOwnShip" xml:space="preserve">
+    <value>Turn on own ship</value>
+  </data>
+  <data name="Traffic_BadgeOne" xml:space="preserve">
+    <value>1 new close approach</value>
+  </data>
+  <data name="Traffic_BadgeFormat" xml:space="preserve">
+    <value>{0} new close approaches</value>
+    <comment>{0} = how many, 2 or more.</comment>
+  </data>
+  <data name="ActivityBar_NameWithBadgeFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>Accessible name of an activity bar button with a badge. {0} = "Vessels"; {1} = "3 new close approaches".</comment>
+  </data>
+  <data name="Settings_CloseApproach_Section" xml:space="preserve">
+    <value>Close approach alerts</value>
+  </data>
+  <data name="Settings_CloseApproach_Help" xml:space="preserve">
+    <value>Tells you when a vessel is predicted to pass close to own ship.</value>
+  </data>
+  <data name="Settings_CloseApproach_Harbour" xml:space="preserve">
+    <value>Harbour</value>
+    <comment>Close approach limits for confined waters.</comment>
+  </data>
+  <data name="Settings_CloseApproach_Standard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="Settings_CloseApproach_Coastal" xml:space="preserve">
+    <value>Coastal</value>
+  </data>
+  <data name="Settings_CloseApproach_Custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="Settings_CloseApproach_PresetTooltipFormat" xml:space="preserve">
+    <value>Within {0:0.##} NM in the next {1:0.##} min</value>
+    <comment>{0} = distance in nautical miles; {1} = minutes.</comment>
+  </data>
+  <data name="Settings_CloseApproach_Distance" xml:space="preserve">
+    <value>Predicted to pass within</value>
+    <comment>Followed by a number box and NM.</comment>
+  </data>
+  <data name="Settings_CloseApproach_DistanceUnit" xml:space="preserve">
+    <value>NM</value>
+  </data>
+  <data name="Settings_CloseApproach_DistanceName" xml:space="preserve">
+    <value>Predicted to pass within, nautical miles</value>
+    <comment>Accessible name of the number box.</comment>
+  </data>
+  <data name="Settings_CloseApproach_Time" xml:space="preserve">
+    <value>In the next</value>
+    <comment>Followed by a number box and min.</comment>
+  </data>
+  <data name="Settings_CloseApproach_TimeUnit" xml:space="preserve">
+    <value>min</value>
+  </data>
+  <data name="Settings_CloseApproach_TimeName" xml:space="preserve">
+    <value>In the next, minutes</value>
+    <comment>Accessible name of the number box.</comment>
+  </data>
+  <data name="Settings_CloseApproach_NumberTooltip" xml:space="preserve">
+    <value>Changing this selects Custom</value>
+  </data>
+  <data name="Settings_CloseApproach_CrossingAhead" xml:space="preserve">
+    <value>Include vessels crossing ahead</value>
+  </data>
+  <data name="Settings_CloseApproach_CrossingAheadHelpFormat" xml:space="preserve">
+    <value>When they cross within {0:0.##} NM of the bow.</value>
+    <comment>{0} = the distance limit in nautical miles.</comment>
+  </data>
+  <data name="Settings_CloseApproach_Stationary" xml:space="preserve">
+    <value>Include vessels at anchor, moored or stopped</value>
+  </data>
+  <data name="Settings_CloseApproach_StationaryName" xml:space="preserve">
+    <value>Include stationary vessels</value>
+    <comment>Accessible name of the box labelled "Include vessels at anchor, moored or stopped".</comment>
+  </data>
+  <data name="Settings_CloseApproach_StationaryHelp" xml:space="preserve">
+    <value>Off by default. They stay in the Vessels list.</value>
+  </data>
+  <data name="Settings_CloseApproach_ClearsFormat" xml:space="preserve">
+    <value>An alert starts after {0:0} s within these limits and clears beyond {1:0.##} NM or {2:0.##} min.</value>
+    <comment>{0} = seconds; {1} = nautical miles; {2} = minutes.</comment>
+  </data>
+  <data name="Settings_CloseApproach_CurrentNone" xml:space="preserve">
+    <value>Current traffic gives no alerts.</value>
+  </data>
+  <data name="Settings_CloseApproach_CurrentOne" xml:space="preserve">
+    <value>Current traffic gives 1 alert.</value>
+  </data>
+  <data name="Settings_CloseApproach_CurrentFormat" xml:space="preserve">
+    <value>Current traffic gives {0} alerts.</value>
+    <comment>{0} = how many, 2 or more.</comment>
+  </data>
+  <data name="Settings_CloseApproach_Disclaimer" xml:space="preserve">
+    <value>A planning aid, not a collision-avoidance system. Only vessels that send AIS are included.</value>
+  </data>
+
   <!-- PR-D4: Dynamic-source pick report -->
   <data name="PickReport_DynamicSection" xml:space="preserve">
     <value>DYNAMIC FEATURES ({0})</value>

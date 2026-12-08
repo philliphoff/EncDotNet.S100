@@ -135,4 +135,12 @@ internal interface IActivityTab : System.ComponentModel.INotifyPropertyChanged
 
     /// <summary>The badge's accessible name, e.g. "3 new".</summary>
     string BadgeName => string.Empty;
+
+    /// <summary>Whether the badge is red rather than the accent colour.</summary>
+    bool IsBadgeUrgent => false;
+
+    /// <summary>The button's accessible name with the badge's, e.g. "Vessels, 3 new close approaches".</summary>
+    string NameWithBadge => HasBadge
+        ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Resources.Strings.ActivityBar_NameWithBadgeFormat, Name, BadgeName)
+        : Name;
 }

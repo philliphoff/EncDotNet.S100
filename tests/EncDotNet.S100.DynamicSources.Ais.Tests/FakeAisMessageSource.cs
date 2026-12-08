@@ -39,7 +39,7 @@ internal sealed class FakeAisSubscription : IAisSubscription
 
     public bool SupportsAreaUpdate { get; set; } = true;
 
-    public List<BoundingBox?> AreaUpdates { get; } = new();
+    public List<IReadOnlyList<BoundingBox>?> AreaUpdates { get; } = new();
 
     public AisConnectionStatus ConnectionStatus { get; private set; } = AisConnectionStatus.Connected;
 
@@ -55,11 +55,11 @@ internal sealed class FakeAisSubscription : IAisSubscription
     public event EventHandler<AisStaticVoyageData>? StaticVoyageDataReceived;
     public event EventHandler<AisTargetLost>? TargetLost;
 
-    public bool TryUpdateArea(BoundingBox? area)
+    public bool TryUpdateAreas(IReadOnlyList<BoundingBox>? areas)
     {
         if (!SupportsAreaUpdate) return false;
-        AreaUpdates.Add(area);
-        _active = _active with { Area = area };
+        AreaUpdates.Add(areas);
+        _active = _active with { Areas = areas };
         return true;
     }
 

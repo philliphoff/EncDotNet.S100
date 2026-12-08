@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
 
 namespace EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
@@ -12,6 +13,8 @@ namespace EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
 /// </summary>
 internal static class AisStreamIoJson
 {
+    private static readonly BoundingBox World = new(-90, -180, 90, 180);
+
     private static readonly JsonSerializerOptions Options = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -21,7 +24,7 @@ internal static class AisStreamIoJson
     /// Builds the subscribe frame per
     /// <c>https://aisstream.io/documentation</c>. Bounding boxes
     /// are sent as <c>[[ [lat, lon], [lat, lon] ]]</c> (south-west
-    /// then north-east).
+    /// then north-east), one pair per area.
     /// </summary>
     public static string BuildSubscribeFrame(string apiKey, AisSubscriptionRequest request)
     {
@@ -36,9 +39,10 @@ internal static class AisStreamIoJson
 
             writer.WritePropertyName("BoundingBoxes");
             writer.WriteStartArray();
-            writer.WriteStartArray();
-            if (request.Area is { } box)
+            // The service requires at least one box.
+            foreach (var box in request.Areas ?? [World])
             {
+                writer.WriteStartArray();
                 writer.WriteStartArray();
                 writer.WriteNumberValue(box.SouthLatitude);
                 writer.WriteNumberValue(box.WestLongitude);
@@ -47,20 +51,9 @@ internal static class AisStreamIoJson
                 writer.WriteNumberValue(box.NorthLatitude);
                 writer.WriteNumberValue(box.EastLongitude);
                 writer.WriteEndArray();
-            }
-            else
-            {
-                // Service requires at least one outer bbox; -90/-180/90/180 ≈ "global".
-                writer.WriteStartArray();
-                writer.WriteNumberValue(-90.0);
-                writer.WriteNumberValue(-180.0);
-                writer.WriteEndArray();
-                writer.WriteStartArray();
-                writer.WriteNumberValue(90.0);
-                writer.WriteNumberValue(180.0);
                 writer.WriteEndArray();
             }
-            writer.WriteEndArray();
+
             writer.WriteEndArray();
 
             if (request.Mmsis is { Count: > 0 })

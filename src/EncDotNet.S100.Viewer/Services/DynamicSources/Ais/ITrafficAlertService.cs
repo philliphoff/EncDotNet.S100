@@ -78,7 +78,11 @@ internal interface ITrafficAlertService
     /// <summary>Whether close approaches are being watched for.</summary>
     TrafficWatchState WatchState { get; }
 
-    /// <summary>Raised after either changes, on the UI thread.</summary>
+    /// <summary>
+    /// Raised after either changes or a mute starts or ends, on the UI thread.
+    /// Also once a second while a vessel's signal is lost, as the time to its
+    /// last prediction runs on.
+    /// </summary>
     event EventHandler? Changed;
 
     /// <summary>Acknowledges a vessel's alert, if it has one.</summary>

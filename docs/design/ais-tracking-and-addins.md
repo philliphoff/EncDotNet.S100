@@ -73,7 +73,8 @@ compiled .NET options types.
 ### Capability Services
 - **`ais.provider.v1` (`AisProvider`):** Bi-directional `Stream` accepting
   `Subscribe` (with host-resolved config and initial area/MMSI filters), live
-  `UpdateArea`, and `Heartbeat`, streaming batched `AisPositionReportProto`,
+  `UpdateArea` (several `areas`, with the box around them in `area` for an
+  add-in that reads only one), and `Heartbeat`, streaming batched `AisPositionReportProto`,
   `AisStaticVoyageDataProto`, `AisTargetLostProto`, and `AisStreamStatusProto`.
 - Future capabilities (e.g., `dynamic_features.v1`, `weather.grid.v1`,
   `pick.contributor.v1`) add new `.proto` services while reusing discovery,

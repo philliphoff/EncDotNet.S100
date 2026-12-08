@@ -266,14 +266,26 @@ public sealed class DynamicSourceProcessor :
     {
         if (_source is not IAreaFilteredDynamicSource filtered)
             return;
-        filtered.UpdateArea(area is { } a
-            ? new BoundingBox(
-                southLatitude: a.MinLatitude,
-                westLongitude: a.MinLongitude,
-                northLatitude: a.MaxLatitude,
-                eastLongitude: a.MaxLongitude)
-            : null);
+        filtered.UpdateArea(area is { } a ? ToBoundingBox(a) : null);
     }
+
+    /// <inheritdoc />
+    public void UpdateAreas(IReadOnlyList<GeographicBounds> areas)
+    {
+        ArgumentNullException.ThrowIfNull(areas);
+        if (areas.Count == 0)
+            throw new ArgumentException("Give at least one area.", nameof(areas));
+        if (_source is IMultiAreaDynamicSource multiple)
+            multiple.UpdateAreas([.. areas.Select(ToBoundingBox)]);
+        else
+            UpdateArea(areas[0]);
+    }
+
+    private static BoundingBox ToBoundingBox(GeographicBounds bounds) => new(
+        southLatitude: bounds.MinLatitude,
+        westLongitude: bounds.MinLongitude,
+        northLatitude: bounds.MaxLatitude,
+        eastLongitude: bounds.MaxLongitude);
 
     /// <summary>
     /// Stops listening to the source. A source the processor owns is disposed

@@ -28,7 +28,7 @@ var driver = new AisStreamIoMessageSource(new AisStreamIoOptions { ApiKey = apiK
 await using var ais = new AisDynamicFeatureSource(
     "ais",
     driver,
-    new AisSubscriptionRequest { Area = new BoundingBox(47.0, -123.0, 48.5, -122.0) });
+    new AisSubscriptionRequest { Areas = [new BoundingBox(47.0, -123.0, 48.5, -122.0)] });
 
 ais.Changed += (_, _) => Console.WriteLine($"{ais.CurrentFeatures.Count} targets");
 
@@ -43,7 +43,7 @@ and east longitude.
 
 | Type | Purpose |
 | --- | --- |
-| `AisDynamicFeatureSource` | Single-driver `IDynamicFeatureSource`. Turns each position report into a `DynamicFeature`, merges each MMSI's static and voyage data, and removes stale targets when you call `Sweep`. `UpdateArea` changes the area filter. |
+| `AisDynamicFeatureSource` | Single-driver `IDynamicFeatureSource`. Turns each position report into a `DynamicFeature`, merges each MMSI's static and voyage data, and removes stale targets when you call `Sweep`. `UpdateAreas` changes the area filter. |
 | `AggregatedAisFeatureSource` | Multi-provider `IDynamicFeatureSource` and `ITimeDependentDynamicSource` backed by `EncDotNet.S100.Tracking`. Fuses `0..N` prioritized `IAisMessageSource` drivers, merges static metadata across feeds, keeps past-track trails, dead-reckons via `FeaturesAt`, and evaluates own-ship encounters (CPA/TCPA/BCR/COLREGs). |
 | `AisProviderEntry` / `AisProviderStatus` | A named, prioritized provider of `AggregatedAisFeatureSource`, and its connection, messages in the last 60 seconds and last arrival. `SetProviderPriority` ranks a provider while the source runs. |
 | `AisTrafficOptions` | The close approach limits, whether alerts are on and include stationary targets, and the length of predicted paths and past tracks. Set `AggregatedAisFeatureSource.TrafficOptions` to change them while it runs. |
@@ -51,7 +51,7 @@ and east longitude.
 | `AisConnectionStatus` | What an `IAisSubscription`'s connection is doing, its last error and when it's tried again. |
 | `IAisMessageSource` / `IAisSubscription` | The subscription interface over a source of decoded AIS messages. Drivers implement it, for example for the aisstream.io WebSocket service, a local antenna's NMEA output, a gRPC add-in, or a recorded-log replay. |
 | `NmeaAisMessageSource` / `NmeaAisDecoder` | Built-in `IAisMessageSource` and ITU-R M.1371-5 6-bit armored `!AIVDM`/`!AIVDO` decoder (types 1/2/3, 5, 18, 24) reading from any `INmeaLineSource`. |
-| `AisSubscriptionRequest` / `AisMessageKinds` | Filters by area, MMSI and ship-type class, and selects the message families. |
+| `AisSubscriptionRequest` / `AisMessageKinds` | Filters by one or more areas, MMSI and ship-type class, and selects the message families. An area across the antimeridian is split, so a driver never sees one. |
 | `AisPositionReport` / `AisStaticVoyageData` / `AisTargetLost` | Decoded AIS payloads, with fields named so callers don't need AIS message-type numbers. |
 | `AisShipType` / `AisShipTypeClass` (with `ToClass` and `ToKindToken`) | Raw ship-type codes and the display classes from ITU-R M.1371-5 Table 53, used in `DynamicFeature.Kind`. |
 | `AisNavigationStatus` | Navigation status, per ITU-R M.1371-5 §3.3.7.2.1. |

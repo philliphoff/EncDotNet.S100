@@ -40,7 +40,7 @@ Two internal types do the rest:
 
 - `AisStreamIoSubscription` is one subscription. It reconnects automatically,
   with truncated exponential backoff from 250 ms to 30 s, and replaces the area
-  filter in `TryUpdateArea`.
+  filter in `TryUpdateAreas`.
 - `AisStreamIoJson` reads `PositionReport` and `ShipStaticData` messages with a
   hand-written JSON contract. It turns AIS "not available" values (511, 360,
   102.3 and -128) into missing values, and redacts the API key for logging.
@@ -52,7 +52,7 @@ Two internal types do the rest:
 - The service needs the subscribe frame within 3 seconds of connecting
   (`SubscribeDeadline`).
 - To change the area filter, the driver sends the subscribe frame again on the
-  same socket. `TryUpdateArea` does this and always returns `true`.
+  same socket. `TryUpdateAreas` does this and always returns `true`.
 
 ## API key handling
 

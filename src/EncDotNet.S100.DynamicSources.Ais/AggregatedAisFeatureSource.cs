@@ -33,7 +33,7 @@ namespace EncDotNet.S100.DynamicSources.Ais;
 public sealed class AggregatedAisFeatureSource :
     ITimeDependentDynamicSource,
     IStartableDynamicSource,
-    IAreaFilteredDynamicSource,
+    IMultiAreaDynamicSource,
     IDynamicSourceHealth,
     IAsyncDisposable
 {
@@ -418,8 +418,30 @@ public sealed class AggregatedAisFeatureSource :
         }
     }
 
+    /// <summary>
+    /// Whether the providers are asked for targets at a position. A target
+    /// outside the areas goes silent without having gone away.
+    /// </summary>
+    /// <param name="position">The position.</param>
+    public bool Covers(GeoPosition position)
+    {
+        lock (_gate)
+        {
+            return _request.Covers(position.Latitude, position.Longitude);
+        }
+    }
+
     /// <inheritdoc />
-    public void UpdateArea(BoundingBox? area)
+    public void UpdateArea(BoundingBox? area) => SetAreas(area is null ? null : [area]);
+
+    /// <inheritdoc />
+    public void UpdateAreas(IReadOnlyList<BoundingBox> areas)
+    {
+        ArgumentNullException.ThrowIfNull(areas);
+        SetAreas(areas);
+    }
+
+    private void SetAreas(IReadOnlyList<BoundingBox>? areas)
     {
         List<ProviderSlot> slots;
         AisSubscriptionRequest nextRequest;
@@ -427,7 +449,7 @@ public sealed class AggregatedAisFeatureSource :
         lock (_gate)
         {
             ThrowIfDisposed();
-            _request = _request with { Area = area };
+            _request = _request with { Areas = areas };
             nextRequest = _request;
             started = _started;
             slots = [.. _providers.Values];
@@ -446,7 +468,7 @@ public sealed class AggregatedAisFeatureSource :
             {
                 if (slot.Subscription is { } sub)
                 {
-                    if (!sub.TryUpdateArea(area))
+                    if (!sub.TryUpdateAreas(nextRequest.Areas))
                     {
                         toDispose = slot.DetachSubscription();
                         needResubscribe = true;

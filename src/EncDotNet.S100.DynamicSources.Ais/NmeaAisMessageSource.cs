@@ -105,11 +105,11 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
             remove { }
         }
 
-        public bool TryUpdateArea(BoundingBox? area)
+        public bool TryUpdateAreas(IReadOnlyList<BoundingBox>? areas)
         {
             lock (_filterLock)
             {
-                _activeRequest = _activeRequest with { Area = area };
+                _activeRequest = _activeRequest with { Areas = areas };
             }
 
             return true;
@@ -149,7 +149,7 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
                                     break;
                                 }
 
-                                if (req.Area is { } area && !Contains(area, pos.Latitude, pos.Longitude))
+                                if (!req.Covers(pos.Latitude, pos.Longitude))
                                 {
                                     break;
                                 }
@@ -221,10 +221,6 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
             _connectionStatus = status;
             ConnectionStatusChanged?.Invoke(this, EventArgs.Empty);
         }
-
-        private static bool Contains(BoundingBox area, double latitude, double longitude) =>
-            latitude >= area.SouthLatitude && latitude <= area.NorthLatitude
-            && longitude >= area.WestLongitude && longitude <= area.EastLongitude;
 
         public async ValueTask DisposeAsync()
         {

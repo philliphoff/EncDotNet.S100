@@ -53,15 +53,16 @@ public interface IAisSubscription : IAsyncDisposable
     event EventHandler<AisTargetLost>? TargetLost;
 
     /// <summary>
-    /// Updates the spatial filter without tearing the subscription
+    /// Replaces <see cref="AisSubscriptionRequest.Areas"/> without tearing the subscription
     /// down. A driver that cannot update in-place returns
     /// <see langword="false"/>; the caller should then dispose this
     /// subscription and open a new one.
     /// </summary>
+    /// <param name="areas">The new areas, or <see langword="null"/> for everywhere.</param>
     /// <returns>
     /// <see langword="true"/> when the active filter has been
     /// updated; <see langword="false"/> when the driver does not
     /// support in-place updates.
     /// </returns>
-    bool TryUpdateArea(BoundingBox? area);
+    bool TryUpdateAreas(IReadOnlyList<BoundingBox>? areas);
 }

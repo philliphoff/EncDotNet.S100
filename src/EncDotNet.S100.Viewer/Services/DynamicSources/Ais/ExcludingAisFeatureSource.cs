@@ -50,7 +50,7 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 internal sealed class ExcludingAisFeatureSource :
     ITimeDependentDynamicSource,
     IStartableDynamicSource,
-    IAreaFilteredDynamicSource,
+    IMultiAreaDynamicSource,
     IDynamicSourceHealth,
     IAsyncDisposable
 {
@@ -160,6 +160,15 @@ internal sealed class ExcludingAisFeatureSource :
     /// <summary>Passes the area in view to the wrapped source, when it fetches by area.</summary>
     public void UpdateArea(EncDotNet.S100.Pipelines.BoundingBox? area) =>
         (_inner as IAreaFilteredDynamicSource)?.UpdateArea(area);
+
+    /// <summary>Passes the areas to fetch to the wrapped source; one that takes a single area gets the first.</summary>
+    public void UpdateAreas(IReadOnlyList<EncDotNet.S100.Pipelines.BoundingBox> areas)
+    {
+        if (_inner is IMultiAreaDynamicSource multiple)
+            multiple.UpdateAreas(areas);
+        else
+            UpdateArea(areas[0]);
+    }
 
     /// <summary>The wrapped source's last failure, when it reports one.</summary>
     public Exception? LastError => (_inner as IDynamicSourceHealth)?.LastError;

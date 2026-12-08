@@ -118,6 +118,11 @@ public sealed class OutOfProcGrpcAisAddinTests
             Assert.True(pugetAfter > pugetBefore, "Puget Sound vessel should keep receiving updates.");
             Assert.Equal(sfBefore, sfAfter);
 
+            // Two separate areas: both vessels update again.
+            aggregate.UpdateAreas([new BoundingBox(47.0, -123.0, 48.0, -122.0), new BoundingBox(37.0, -123.0, 38.5, -122.0)]);
+            await Task.Delay(350, ct);
+            Assert.True(aggregate.CurrentFeatures.Single(f => f.Id == "ais:366900002").LastUpdated > sfAfter);
+
             var socketPath = host.SocketPath;
             await manager.DisposeAsync();
             Assert.False(host.IsRunning);

@@ -18,7 +18,8 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
     private AisSubscriptionRequest _activeRequest;
     private IAisStreamIoTransport? _transport;
     private Task? _loop;
-    private bool _resubscribePending;
+    // Completed when the areas change, so they're sent without waiting for a message.
+    private TaskCompletionSource _areasChanged = NewSignal();
     private volatile AisConnectionStatus _connectionStatus = AisConnectionStatus.Connecting;
     private string? _serverError;
     private bool _receivedMessage;
@@ -50,15 +51,15 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
     /// <summary>
     /// aisstream.io maps swap-and-replace cleanly to in-place
     /// updates — we always return <see langword="true"/>. The
-    /// receive loop notices the change on its next iteration and
-    /// resends the subscribe frame.
+    /// receive loop resends the subscribe frame at once, even while the
+    /// old areas are quiet.
     /// </summary>
-    public bool TryUpdateArea(BoundingBox? area)
+    public bool TryUpdateAreas(IReadOnlyList<BoundingBox>? areas)
     {
         lock (_stateLock)
         {
-            _activeRequest = _activeRequest with { Area = area };
-            _resubscribePending = true;
+            _activeRequest = _activeRequest with { Areas = areas };
+            _areasChanged.TrySetResult();
         }
         return true;
     }
@@ -155,26 +156,41 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
 
     private async Task ReceiveUntilDoneAsync(IAisStreamIoTransport transport, CancellationToken cancellationToken)
     {
-        while (!cancellationToken.IsCancellationRequested)
+        Task<string?>? receive = null;
+        try
         {
-            // If a TryUpdateArea call has flagged a resubscribe, send a fresh frame
-            // before the next receive.
-            bool needsResubscribe;
-            lock (_stateLock)
+            while (!cancellationToken.IsCancellationRequested)
             {
-                needsResubscribe = _resubscribePending;
-                _resubscribePending = false;
-            }
-            if (needsResubscribe)
-            {
-                await SendSubscribeAsync(transport, cancellationToken).ConfigureAwait(false);
-            }
+                Task areasChanged;
+                lock (_stateLock) areasChanged = _areasChanged.Task;
 
-            var frame = await transport.ReceiveTextAsync(cancellationToken).ConfigureAwait(false);
-            if (frame is null) return; // peer closed
-            DispatchFrame(frame);
+                receive ??= transport.ReceiveTextAsync(cancellationToken);
+                await Task.WhenAny(areasChanged, receive).ConfigureAwait(false);
+                if (areasChanged.IsCompleted)
+                {
+                    lock (_stateLock) _areasChanged = NewSignal();
+                    await SendSubscribeAsync(transport, cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+
+                var frame = await receive.ConfigureAwait(false);
+                receive = null;
+                if (frame is null) return; // peer closed
+                DispatchFrame(frame);
+            }
+        }
+        finally
+        {
+            // A receive left behind by a failed send fails when the transport closes; that's expected.
+            _ = receive?.ContinueWith(
+                static t => _ = t.Exception,
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
         }
     }
+
+    private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private void SetStatus(AisConnectionStatus status)
     {

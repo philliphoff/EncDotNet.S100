@@ -197,17 +197,17 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
         public event EventHandler<AisStaticVoyageData>? StaticVoyageDataReceived;
         public event EventHandler<AisTargetLost>? TargetLost;
 
-        public bool TryUpdateArea(BoundingBox? area)
+        public bool TryUpdateAreas(IReadOnlyList<BoundingBox>? areas)
         {
+            var update = new AisUpdateAreaCommand();
             lock (_requestLock)
             {
-                _activeRequest = _activeRequest with { Area = area };
-            }
-
-            var update = new AisUpdateAreaCommand();
-            if (area is not null)
-            {
-                update.Area = ToProto(area);
+                _activeRequest = _activeRequest with { Areas = areas };
+                if (_activeRequest.Areas is { } requested)
+                {
+                    update.Area = Enclosing(requested);
+                    update.Areas.AddRange(requested.Select(ToProto));
+                }
             }
 
             _outbound.Writer.TryWrite(new AisClientCommand { UpdateArea = update });
@@ -316,9 +316,10 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
                 sub.Config[k] = v;
             }
 
-            if (request.Area is { } area)
+            if (request.Areas is { } areas)
             {
-                sub.Area = ToProto(area);
+                sub.Area = Enclosing(areas);
+                sub.Areas.AddRange(areas.Select(ToProto));
             }
 
             if (request.Mmsis is { Count: > 0 } mmsis)
@@ -417,6 +418,19 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
                 // Shutdown.
             }
         }
+
+        /// <summary>
+        /// The one box for an add-in that predates <c>areas</c>: around all of
+        /// them, since too much traffic beats missing the vessels near own ship.
+        /// </summary>
+        private static GeoBoundingBox Enclosing(IReadOnlyList<BoundingBox> areas) =>
+            new()
+            {
+                SouthLatitude = areas.Min(a => a.SouthLatitude),
+                WestLongitude = areas.Min(a => a.WestLongitude),
+                NorthLatitude = areas.Max(a => a.NorthLatitude),
+                EastLongitude = areas.Max(a => a.EastLongitude),
+            };
 
         private static GeoBoundingBox ToProto(BoundingBox area) =>
             new()

@@ -47,6 +47,43 @@ approaches, and which types the parts share.
 When add-ins may run, the consent prompt, the scope of their secrets and
 signing are [a separate decision](https://github.com/philliphoff/EncDotNet.S100/issues/1999).
 
+## Alert states
+
+`TrafficAlertService` reads the layer's active alerts once a second and adds
+the user's responses. Its choices where the decisions leave room:
+
+- **Closer than acknowledged.** The predicted distance must stay at or below
+  half the smallest distance acknowledged for 5 seconds. Once an alert is
+  acknowledged at 0.05 NM or less it can't become new again: AIS positions
+  aren't good enough to halve that.
+- **Cleared or silent.** An alert that ends while its vessel is still heard has
+  cleared. If the tracker has lost or forgotten the vessel, the alert stays,
+  marked as lost, with its last prediction. It goes when it's acknowledged, or
+  3 minutes after the predicted closest approach. If the vessel is heard again
+  first, the alert carries on.
+- **Nothing to measure from.** Removing the layer, turning own ship off or
+  turning alerts off drops the alerts and acknowledgements. Mutes run on until
+  they end.
+
+## Watch area
+
+Inputs are asked for the area in view. While own ship is on and alerts are
+enabled, they're also asked for the water around own ship, so panning away
+doesn't stop the watch.
+
+- The box reaches 27.5 NM each way: the 25 NM of
+  `EncounterThresholds.BroadPhaseRange`, and 2.5 NM that own ship can move
+  before the box is centred on it again.
+- The two areas stay separate. `AisSubscriptionRequest.Areas` takes several
+  boxes, and splits one that crosses the antimeridian.
+- When the view is too wide or the layer is hidden, only the watch area is
+  requested. The layer's run state is then `SourceRunState.WatchOnly`, shown as
+  "Around own ship only".
+
+`ISourceWatchArea` is the seam: an attachment made by a source's
+`ISourceHostExtension` implements it, and `HostedSourceActivator` adds its
+areas to the view's. The activator knows nothing about own ship or alerts.
+
 ## Shared types
 
 | Type | Role |
@@ -60,6 +97,7 @@ signing are [a separate decision](https://github.com/philliphoff/EncDotNet.S100/
 | `SelectedVessel` | The vessel selected in the Vessels panel |
 | `IAisInputMonitor` | How many inputs receive and which one fails |
 | `ITrafficAlertService` | The alerts, the user's responses and whether anything is watched |
+| `ISourceWatchArea` | Areas a live source needs besides the one in view |
 
 `isDangerous` follows `EncounterAlertTracker`: an approach must last 5 seconds
 to alert and be outside the clearing limits for 5 seconds to clear, so it

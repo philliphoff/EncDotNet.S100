@@ -1867,7 +1867,9 @@ subscription opens when the map view's latitude and longitude spans are both
 at or below **Runs in views narrower than (degrees)** in its Library
 settings, 50° by default, and follows the view as you pan and zoom. While
 you're zoomed out or the row is hidden, it stops following the view and the
-targets you have stay. Set it to 0 to subscribe as soon as AIS targets are
+targets you have stay. If [close approach alerts](#close-approach-alerts) are
+watching, it keeps following the water around the own ship, and the row says
+**Around own ship only**. Set it to 0 to subscribe as soon as AIS targets are
 added. Saving new settings restarts the feed; there's no restart of
 SoundCharts. See
 [AIS zoom-gated subscription](../../docs/design/ais-zoom-gated-subscription.md).
@@ -1898,6 +1900,53 @@ appears only while the AIS overlay is enabled.
 - An empty list says why: **AIS overlay is off**, or **No vessels yet** when
   the overlay is on but hasn't received any vessels. The second is normal until
   you zoom in far enough to open the subscription.
+
+### Close approach alerts
+
+SoundCharts tells you when an AIS vessel is predicted to pass close to the own
+ship. It works with the simulated own ship, and says so in the notification.
+
+> [!IMPORTANT]
+> This is a planning aid, not a collision-avoidance system. Only vessels that
+> send AIS are included.
+
+Alerts need **AIS targets** and the own ship. While both are on, SoundCharts
+also asks for vessels within about 25 NM of the own ship, wherever the map is.
+
+A notification names the vessel, the predicted distance and the time to it. New
+alerts share one notification, which lists up to three vessels.
+
+- **Acknowledge** quiets an alert until it clears. It's new again if the
+  predicted distance halves.
+- **Mute…** quiets one vessel for 30 minutes, 1 hour or 2 hours.
+- **Show on chart** selects the vessel and centers the map on it.
+- Closing the notification doesn't acknowledge anything. It comes back only for
+  another new alert.
+
+Acknowledged and muted vessels are still counted. Neither choice is kept after
+a restart. If a vessel stops reporting, its alert stays with the last
+prediction until you acknowledge it or 3 minutes after the predicted closest
+approach.
+
+While AIS targets are added, **TRAFFIC** in the status bar shows the number of
+close approaches and how many are new, **None within limits**, or why nothing
+is watched, such as **Not watching: own ship off**. Click it to open the
+**Vessels** panel, or to turn on the own ship or alerts when that's the reason.
+The **Vessels** icon in the activity bar shows the number of new alerts.
+
+Set the limits in **Settings** > **Vessels** > **Close approach alerts**:
+
+| Preset | Predicted to pass within | In the next |
+|---|---|---|
+| **Harbour** | 0.2 NM | 6 min |
+| **Standard** (default) | 0.5 NM | 15 min |
+| **Coastal** | 1 NM | 20 min |
+
+Changing a number selects **Custom**, which is kept when you choose a preset.
+**Include vessels crossing ahead** also alerts for vessels that cross the own
+ship's bow within the distance. **Include vessels at anchor, moored or
+stopped** is off by default. For the design, see
+[AIS inputs, vessels and close approaches](../../docs/design/ais-traffic-ux.md).
 
 ### Follow an AIS target
 
@@ -2021,7 +2070,7 @@ into categories:
 | **General** | **Distance Units** and **Time Format**. |
 | **Appearance** | **Accent Color**, **Chrome Theme**, **Color Profile** (Day, Dusk or Night), **Symbol Scale** and **Text Scale**. |
 | **Chart display** | **Map** (**Basemap**, **Out-of-scale dataset outlines**, **Overscale indication**) and **Mariner Settings**. |
-| **Vessels** | **Own Vessel** and **AIS Overlay**. |
+| **Vessels** | **Own Vessel**, **Close approach alerts** and **AIS Overlay**. |
 | **Integrations** | **MCP Server** and **S-100 Feature Catalogue eXaminer**. |
 | **Advanced** | **Base-plane rendering** (scene mode, performance profile and tile cache tuning) and **Maintenance**. |
 | **Keys & certificates** | **Identities**, **Trusted authorities** and **System IDs**. |
@@ -2076,6 +2125,7 @@ folder in your per-user application-data folder. Saved settings include:
 - Mariner settings, depth and distance units.
 - The own-ship overlay, its visibility, vessel dimensions and any AIS target
   it follows.
+- Close approach alert limits.
 - The basemap and the base-plane rendering settings.
 - Update-check preferences.
 - Whether the MCP server is on, and its port.

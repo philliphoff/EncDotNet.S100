@@ -1,0 +1,104 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.TrafficIndicatorView"
+             x:DataType="vm:TrafficIndicatorViewModel"
+             IsVisible="{Binding IsVisible, FallbackValue=False}">
+    <!--
+      The status bar's TRAFFIC cell. Not a live region: the notification
+      announces each new alert, once.
+    -->
+    <UserControl.Styles>
+        <!-- The button template doesn't pass its Foreground on, so the text and glyph take it directly. -->
+        <Style Selector="Button#TrafficButton">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+        </Style>
+        <Style Selector="Button#TrafficButton TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        </Style>
+        <Style Selector="Button#TrafficButton.quiet">
+            <Setter Property="BorderBrush" Value="{DynamicResource TrafficAlertForegroundBrush}" />
+        </Style>
+        <Style Selector="Button#TrafficButton.quiet TextBlock, Button#TrafficButton.quiet ic|FluentIcon">
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource TrafficAlertForegroundBrush}" />
+        </Style>
+        <Style Selector="Button#TrafficButton.new">
+            <Setter Property="Background" Value="{DynamicResource TrafficAlertBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource TrafficAlertBrush}" />
+        </Style>
+        <Style Selector="Button#TrafficButton.new:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource TrafficAlertBrush}" />
+            <Setter Property="Opacity" Value="0.9" />
+        </Style>
+        <Style Selector="Button#TrafficButton.new TextBlock, Button#TrafficButton.new ic|FluentIcon">
+            <Setter Property="TextElement.Foreground" Value="White" />
+        </Style>
+        <Style Selector="Button#TrafficButton.off">
+            <Setter Property="Background" Value="{DynamicResource DepthBasisCautionBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DepthBasisCautionBorderBrush}" />
+        </Style>
+        <Style Selector="Button#TrafficButton.off TextBlock, Button#TrafficButton.off ic|FluentIcon">
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource DepthBasisCautionForegroundBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Button x:Name="TrafficButton"
+            AutomationProperties.AutomationId="Map.Traffic"
+            AutomationProperties.Name="{Binding AccessibleName}"
+            AutomationProperties.HelpText="{Binding Tooltip}"
+            Classes.new="{Binding HasNew}"
+            Classes.quiet="{Binding IsQuiet}"
+            Classes.off="{Binding IsNotWatching}"
+            Click="OnClick"
+            VerticalAlignment="Center"
+            Margin="10,0,0,0"
+            Padding="8,1"
+            CornerRadius="4"
+            BorderThickness="1"
+            ToolTip.Tip="{Binding Tooltip}">
+        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+            <TextBlock Text="{x:Static loc:Strings.Traffic_Label}"
+                       IsVisible="{Binding ShowsLabel}"
+                       FontSize="11"
+                       FontWeight="SemiBold"
+                       LetterSpacing="0.5"
+                       VerticalAlignment="Center" />
+            <ic:FluentIcon Icon="Warning" IconVariant="Regular" FontSize="13"
+                           IsVisible="{Binding HasNew}" VerticalAlignment="Center" />
+            <ic:FluentIcon Icon="Checkmark" IconVariant="Regular" FontSize="13"
+                           IsVisible="{Binding IsQuiet}" VerticalAlignment="Center" />
+            <ic:FluentIcon Icon="Info" IconVariant="Regular" FontSize="13"
+                           IsVisible="{Binding IsNotWatching}" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding Text}"
+                       AutomationProperties.AutomationId="Map.Traffic.Text"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       FontFeatures="+tnum"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+        <FlyoutBase.AttachedFlyout>
+            <Flyout Placement="Top">
+                <StackPanel Margin="14,12" Spacing="10" MaxWidth="300">
+                    <TextBlock Text="{Binding Tooltip}" FontSize="13" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                        <Button Classes="Outline"
+                                Content="{x:Static loc:Strings.TrafficAlert_OpenVessels}"
+                                Command="{Binding OpenVesselsCommand}"
+                                Click="OnFlyoutClick"
+                                ToolTip.Tip="{x:Static loc:Strings.TrafficAlert_OpenVessels}"
+                                AutomationProperties.AutomationId="Map.Traffic.OpenVessels" />
+                        <Button Classes="Primary"
+                                Content="{Binding FixText}"
+                                Command="{Binding FixCommand}"
+                                Click="OnFlyoutClick"
+                                ToolTip.Tip="{Binding FixText}"
+                                AutomationProperties.AutomationId="Map.Traffic.Fix" />
+                    </StackPanel>
+                </StackPanel>
+            </Flyout>
+        </FlyoutBase.AttachedFlyout>
+    </Button>
+</UserControl>

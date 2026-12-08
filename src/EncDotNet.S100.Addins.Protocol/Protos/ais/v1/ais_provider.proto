@@ -46,15 +46,23 @@ message AisClientCommand {
 message AisSubscribeCommand {
   // Resolved configuration options (including secrets resolved by the host).
   map<string, string> config = 1;
+  // The box around every entry of areas, for a provider that takes only one.
   optional GeoBoundingBox area = 2;
   repeated uint32 mmsis = 3;
   bool include_positions = 4;
   bool include_static = 5;
+  // Positions in any of these boxes are wanted. Use them instead of area when
+  // there are any. They lie within +/-180 degrees, west edge first; one that
+  // crosses the antimeridian is sent as two. Empty with area unset is everywhere.
+  repeated GeoBoundingBox areas = 6;
 }
 
 message AisUpdateAreaCommand {
+  // The box around every entry of areas, for a provider that takes only one.
   // Unset removes the spatial filter.
   optional GeoBoundingBox area = 1;
+  // As AisSubscribeCommand.areas; these replace the previous ones.
+  repeated GeoBoundingBox areas = 2;
 }
 
 message AisHeartbeatCommand {

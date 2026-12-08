@@ -311,6 +311,8 @@ public partial class App : Application
         _services.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningDrawingService>();
         // AML (#1371): the MARKING pill and the first-open notification per set.
         _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Aml.AmlSessionService>();
+        // The close approach notification.
+        _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.TrafficAlertToast>();
         // S-101 features with date ranges count too (S-98 §12.8.2): their
         // drawing follows the view time as well.
         {
@@ -1662,6 +1664,8 @@ public partial class App : Application
             return ext;
         });
 
+        EncDotNet.S100.Viewer.Services.DynamicSources.Ais.TrafficAlertsServiceCollectionExtensions.AddTrafficAlerts(services);
+
         // #1070: NDBC buoy observations are a data source the user adds to
         // the Datasets panel (S100Sources.NdbcObservations, design note D3).
 
@@ -2423,7 +2427,8 @@ public partial class App : Application
         services.AddSingleton(sp => new StatusBarViewModel(
             sp.GetRequiredService<McpServerHost>(),
             sp.GetRequiredService<INotificationService>(),
-            UiThread.Post));
+            UiThread.Post,
+            sp.GetRequiredService<TrafficIndicatorViewModel>()));
         services.AddSingleton(sp => new AppCommandsViewModel(
             sp.GetRequiredService<IThemeService>(),
             sp.GetRequiredService<ShadUI.DialogManager>(),
@@ -2559,7 +2564,10 @@ public partial class App : Application
             persistAsLastSelected: false,
             visibilitySourceFactory: static sp =>
                 new EncDotNet.S100.Viewer.ViewModels.Activities.AisOverlayVisibilitySource(
-                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisPresence>()));
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisPresence>()),
+            badgeFactory: static sp =>
+                new EncDotNet.S100.Viewer.ViewModels.Activities.TrafficAlertBadge(
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.ITrafficAlertService>()));
         // Helm tab — shown only while own-vessel tracking is enabled
         // (its visibility source bridges ViewerSettingsService.OwnShipOverlayEnabled).
         services.AddActivityTab<HelmViewModel, HelmView>(

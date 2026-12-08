@@ -6,6 +6,13 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Close approach alerts.** SoundCharts notifies you when an AIS vessel is
+  predicted to pass close to the own ship, with limits in **Settings** >
+  **Vessels** and a **TRAFFIC** indicator in the status bar. AIS is followed
+  around the own ship as well as in view: `AisSubscriptionRequest.Areas`
+  replaces `Area`, `IAisSubscription.TryUpdateAreas` replaces `TryUpdateArea`,
+  and the `ais.provider.v1` add-in protocol has a repeated `areas` field.
+
 - **Overscale indication for S-57 cells.** S-57 cells now get the overscale
   pattern and the status bar's **OVERSCALE** indicator, measured against the
   cell's DSPM compilation scale (`CSCL`); before, only cells with a catalogue

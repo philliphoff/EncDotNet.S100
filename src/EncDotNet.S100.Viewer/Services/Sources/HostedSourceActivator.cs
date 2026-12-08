@@ -18,6 +18,8 @@ namespace EncDotNet.S100.Viewer.Services.Sources;
 /// §2.5) is within its activation range, and the area it's told is the box
 /// around those maps' views, so a map the user isn't working in still gets
 /// its traffic, and a map that hides the source doesn't widen the area.
+/// An <see cref="ISourceWatchArea"/> keeps it running beyond that, for its
+/// own areas only.
 /// </remarks>
 internal sealed class HostedSourceActivator : IDisposable
 {
@@ -31,6 +33,8 @@ internal sealed class HostedSourceActivator : IDisposable
     private readonly ILogger _logger;
     private readonly object _lock = new();
     private readonly Func<MapViewId?, bool> _isShownIn;
+    private readonly IReadOnlyList<ISourceWatchArea> _watches;
+    private GeographicBounds[]? _toldAreas;
     private IReadOnlyList<(MapViewId View, GeographicBounds Bounds)> _views = [];
     private bool _started;
     private bool _disposed;
@@ -52,6 +56,7 @@ internal sealed class HostedSourceActivator : IDisposable
     /// </param>
     /// <param name="logger">The logger.</param>
     /// <param name="timeProvider">Clock for any local debounce timer; defaults to <see cref="TimeProvider.System"/>.</param>
+    /// <param name="watches">Areas the source is wanted for whatever the maps show.</param>
     public HostedSourceActivator(
         IHostedDatasetProcessor processor,
         SourceActivation activation,
@@ -59,7 +64,8 @@ internal sealed class HostedSourceActivator : IDisposable
         Func<MapViewId?, bool> isShownIn,
         TimeSpan? debounce = null,
         ILogger? logger = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        IReadOnlyList<ISourceWatchArea>? watches = null)
     {
         ArgumentNullException.ThrowIfNull(processor);
         ArgumentNullException.ThrowIfNull(activation);
@@ -69,6 +75,7 @@ internal sealed class HostedSourceActivator : IDisposable
         _viewports = viewports;
         _logger = logger ?? NullLogger.Instance;
         _isShownIn = isShownIn;
+        _watches = watches ?? [];
         _views = viewports is null ? [] : ToBounds(viewports.Current);
 
         var effectiveDebounce = debounce ?? (viewports is ISettledMapViewportSet ? TimeSpan.Zero : DefaultDebounce);
@@ -82,11 +89,13 @@ internal sealed class HostedSourceActivator : IDisposable
 
         if (_viewports is not null)
             _viewports.ViewportsChanged += OnViewportsChanged;
+        foreach (var watch in _watches)
+            watch.AreasChanged += OnWatchChanged;
         Apply(updateArea: true);
     }
 
-    /// <summary>Whether the source is running: shown in a map whose view is within its activation range.</summary>
-    public bool IsRunning => State == SourceRunState.Running;
+    /// <summary>Whether the source is running, for the view or for a watch area.</summary>
+    public bool IsRunning => State is SourceRunState.Running or SourceRunState.WatchOnly;
 
     /// <summary>Why the source is or isn't running.</summary>
     public SourceRunState State { get; private set; } = SourceRunState.Hidden;
@@ -100,6 +109,8 @@ internal sealed class HostedSourceActivator : IDisposable
     /// is told the area of the maps that show it now.
     /// </summary>
     public void Refresh() => Apply(updateArea: true);
+
+    private void OnWatchChanged(object? sender, EventArgs e) => Apply(updateArea: true);
 
     private void OnViewportsChanged(object? sender, IReadOnlyList<MapViewViewport> viewports)
     {
@@ -139,18 +150,21 @@ internal sealed class HostedSourceActivator : IDisposable
                     return;
                 var shown = ShownViews(out var anyShown);
                 var area = AreaInRange(_activation, shown, out var inRange);
-                var active = anyShown && inRange;
+                var forView = anyShown && inRange;
+                var watched = _watches.SelectMany(w => w.Areas).ToArray();
+                var active = forView || watched.Length > 0;
                 if (updateArea && active)
-                    _processor.UpdateArea(area);
+                    TellArea(forView, area, watched);
                 _processor.IsActive = active;
                 if (active && !_started)
                 {
                     _processor.Start();
                     _started = true;
                 }
-                var state = !anyShown ? SourceRunState.Hidden
-                    : !inRange ? SourceRunState.WaitingForZoom
-                    : SourceRunState.Running;
+                var state = forView ? SourceRunState.Running
+                    : active ? SourceRunState.WatchOnly
+                    : !anyShown ? SourceRunState.Hidden
+                    : SourceRunState.WaitingForZoom;
                 changed = state != State;
                 State = state;
             }
@@ -165,6 +179,29 @@ internal sealed class HostedSourceActivator : IDisposable
         }
         if (changed)
             StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Tells the source the area in view, if it runs for one, and the watched
+    /// areas. They stay separate: a box around a distant own ship and view
+    /// could span an ocean. Called under <see cref="_lock"/>.
+    /// </summary>
+    private void TellArea(bool forView, GeographicBounds? view, GeographicBounds[] watched)
+    {
+        // An unknown view asks for everything, watched areas included.
+        if (watched.Length == 0 || (forView && view is null))
+        {
+            _toldAreas = null;
+            _processor.UpdateArea(view);
+            return;
+        }
+
+        GeographicBounds[] areas = forView && view is { } inView ? [inView, .. watched] : watched;
+        // Panning while zoomed out leaves the watched areas as they were.
+        if (_toldAreas is not null && areas.AsSpan().SequenceEqual(_toldAreas))
+            return;
+        _processor.UpdateAreas(areas);
+        _toldAreas = areas;
     }
 
     /// <summary>
@@ -248,6 +285,8 @@ internal sealed class HostedSourceActivator : IDisposable
         _debouncer?.Dispose();
         if (_viewports is not null)
             _viewports.ViewportsChanged -= OnViewportsChanged;
+        foreach (var watch in _watches)
+            watch.AreasChanged -= OnWatchChanged;
     }
 }
 
@@ -262,4 +301,7 @@ internal enum SourceRunState
 
     /// <summary>It's running.</summary>
     Running,
+
+    /// <summary>Hidden or zoomed out too far, it's running only for an <see cref="ISourceWatchArea"/>.</summary>
+    WatchOnly,
 }

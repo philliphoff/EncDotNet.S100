@@ -31,7 +31,8 @@ internal sealed class ActivityTab<TViewModel, TView> : IActivityTab, IDisposable
         bool autoOpenOnContentSignal = false,
         string? name = null,
         bool fillsContent = false,
-        bool showsInActivityBar = true)
+        bool showsInActivityBar = true,
+        IActivityTabBadge? badge = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(id);
         ArgumentException.ThrowIfNullOrEmpty(title);
@@ -54,9 +55,9 @@ internal sealed class ActivityTab<TViewModel, TView> : IActivityTab, IDisposable
 
         _visibility = visibility;
         _isVisible = visibility?.IsVisible ?? true;
-        if (viewModel is IActivityTabBadge badge)
+        _badge = badge ?? viewModel as IActivityTabBadge;
+        if (_badge is not null)
         {
-            _badge = badge;
             _badge.PropertyChanged += OnBadgeChanged;
         }
         if (_visibility is not null)
@@ -100,6 +101,8 @@ internal sealed class ActivityTab<TViewModel, TView> : IActivityTab, IDisposable
 
     public string BadgeName => _badge?.BadgeName ?? string.Empty;
 
+    public bool IsBadgeUrgent => _badge?.IsBadgeUrgent ?? false;
+
     private void OnBadgeChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is not (nameof(IActivityTabBadge.BadgeCount) or nameof(IActivityTabBadge.BadgeName)))
@@ -107,6 +110,7 @@ internal sealed class ActivityTab<TViewModel, TView> : IActivityTab, IDisposable
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(BadgeCount)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasBadge)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(BadgeName)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IActivityTab.NameWithBadge)));
     }
 
     private void OnVisibilityChanged(bool value)
