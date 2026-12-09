@@ -228,7 +228,7 @@ public static partial class S58Rules
     {
         var cell = S58Cell.For(doc);
         return doc.FeatureRecords.SelectMany(f => MissingMandatory(cell, f)
-            .Select(missing => rule.Finding(doc, $"{Describe(f)} has {missing}.", FeatureId(f))));
+            .Select(missing => rule.AttributeFinding(doc, f, missing.Attribute, $"{Describe(f)} has {missing.Problem}.")));
     });
 
     /// <summary>
@@ -645,17 +645,18 @@ public static partial class S58Rules
         => doc.FeatureRecords.Where(f => f.ObjectCode == S57ObjectCode.M_NSYS && f.Primitive == S57GeometricPrimitive.Area
             && S58Cell.Attribute(f, "MARSYS") is not null);
 
-    // What check 507 reports for a feature, as the end of "<feature> has …".
-    private static IEnumerable<string> MissingMandatory(S58Cell cell, S57FeatureRecord f)
+    // What check 507 reports for a feature: the attribute, or null when either
+    // of two would do, and the problem as the end of "<feature> has …".
+    private static IEnumerable<(string? Attribute, string Problem)> MissingMandatory(S58Cell cell, S57FeatureRecord f)
     {
         if (!MandatoryByClass.TryGetValue((int)f.ObjectCode, out var rows)) yield break;
         var objectClass = rows[0].ObjectClass;
         if (MandatoryAlternatives.TryGetValue(objectClass, out var pair) && !HasAttribute(f, pair.First) && !HasAttribute(f, pair.Second))
-            yield return $"neither {pair.First} nor {pair.Second}; one of them is mandatory on {objectClass}";
+            yield return (null, $"neither {pair.First} nor {pair.Second}; one of them is mandatory on {objectClass}");
         foreach (var row in rows)
         {
             if (!f.Attributes.Any(a => a.AttributeCode == row.AttributeCode) && Applies(row, cell, f))
-                yield return $"no {row.Attribute}, which is mandatory on {DescribeCondition(row)}";
+                yield return (row.Attribute, $"no {row.Attribute}, which is mandatory on {DescribeCondition(row)}");
         }
     }
 

@@ -32,8 +32,13 @@ why grouping matters more than filtering:
 | Rows when grouped by rule, with S58-507 split by class and attribute | at most 11 per cell | 8 | 8 |
 | Findings with a location | 325 | 3 | 65 |
 
-S58-507 probably over-reports, which is being handled as its own issue. The
-design doesn't depend on the counts staying this high.
+Those S58-507 findings were all false, and
+[#1986](https://github.com/philliphoff/EncDotNet.S100/pull/1986) removed them.
+The same 25 cells now have 377 findings (29 Error, 348 Warning, none Critical)
+from 13 rules, 344 of them with a location; US1GLBDD has 3 and the largest cell,
+US5WA45M, has 67. Grouping still pays: 66 of those 67 are S58-40. The examples
+below and the mock keep the earlier S58-507 counts, which a cell that really
+lacks mandatory attributes would show.
 
 ## 2. The three questions
 
@@ -297,8 +302,8 @@ No text is parsed out of messages. Everything below is in
    - 1a. `FeatureType`, `Attribute` and `Rules` in Core, filled first by the
      S-58 and S-101 attribute checks; descriptions for the 14 S-58 rules in the
      sample; the validation state (P6); the row badge (D3).
-   - 1b. Locations for S58-507 (P5), after the fix for its over-reporting,
-     which edits the same rule.
+   - 1b. Location, class and attribute for S58-507 (P5), after #1986, which
+     edits the same rule. Done with 1a.
 2. **The Validation tab.** D1, D2 (selected dataset), D4 to D18, and copying.
    The same change adds the inspector's Validation line and removes its
    Validation tab, so no version has both or neither. Update the viewer README's
@@ -313,8 +318,8 @@ level checks, and grouping in `s100 validate` output.
 
 ## 8. Open questions
 
-1. With S58-507 located, US5WA40M would draw up to 746 markers. Is that readable
-   without clustering? Check it on the map in slice 1b.
+1. Can a cell's markers get too dense to read without clustering? The sample's
+   most is now 67 in a cell, so wait for a cell that shows the problem.
 2. Should a click zoom, as in Routes? D10 says no. Try it with real cells before
    slice 2 is final.
 3. Who writes the remaining S-58 descriptions, about 500? The XML comments on

@@ -234,6 +234,25 @@ public class S58ContentRulesTests
         Assert.Contains("no WATLEV", Assert.Single(MandatoryFindings("WRECKS", Attr("VALSOU", "12"))), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Mandatory_findings_have_a_location_class_and_attribute()
+    {
+        // No WATLEV, and neither CATWRK nor VALSOU: the second isn't about one attribute.
+        var cell = S58TestCell.Conformant();
+        var wreck = cell.Add(S57ObjectCode.WRECKS, S57GeometricPrimitive.Point, 2, [Isolated(21)], []);
+
+        var findings = S58Rules.Default.Run(cell.Build()).Findings.Where(f => f.RuleId == "S58-507").ToList();
+
+        Assert.Equal(2, findings.Count);
+        Assert.All(findings, f =>
+        {
+            Assert.NotNull(f.Point);
+            Assert.Equal("WRECKS", f.FeatureType);
+            Assert.Equal(wreck.LongName?.ToString(), f.RelatedFeatureId);
+        });
+        Assert.Equal([null, "WATLEV"], findings.Select(f => f.Attribute).Order());
+    }
+
     // S-57 UOC §12.8.1: CATLIT 6 is an air obstruction light and 7 a fog detector light.
     [Theory]
     [InlineData(null, "1", "2", null)]

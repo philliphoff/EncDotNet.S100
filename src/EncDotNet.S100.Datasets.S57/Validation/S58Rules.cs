@@ -378,11 +378,13 @@ public static partial class S58Rules
         };
 
         /// <summary>
-        /// A finding about one attribute of <paramref name="feature"/>, located
+        /// A finding about an attribute of <paramref name="feature"/>, located
         /// at the feature. It carries the object class and the attribute, so
         /// findings that need the same fix can be grouped.
+        /// <paramref name="attribute"/> is <see langword="null"/> when any one
+        /// of several attributes would do.
         /// </summary>
-        public ValidationFinding AttributeFinding(S57Document doc, S57FeatureRecord feature, string attribute, string message)
+        public ValidationFinding AttributeFinding(S57Document doc, S57FeatureRecord feature, string? attribute, string message)
             => Finding(doc, message, FeatureId(feature), At(doc, S58Cell.For(doc), feature)) with
             {
                 FeatureType = ClassName(feature),
