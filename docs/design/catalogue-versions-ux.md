@@ -341,7 +341,8 @@ The product owner decided the open questions on 2026-12-02.
    a required air gap, reporting spans below it (D16–D18, frame 8). The
    Chart display Safety Height stays separate and drives only the chart
    view. Per-leg air draft overrides are left for later.
-7. **Water level and clearances.** Out of scope; tracked separately.
+7. **Water level and clearances.** Out of scope; proposed in
+   [Water level adjustment of vertical clearances](clearance-water-level-adjustment.md).
 8. *(Merged into 6.)*
 9. **Map hint for mixed editions under Match.** None; the help line and the
    In use field cover it.

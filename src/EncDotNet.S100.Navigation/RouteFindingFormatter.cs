@@ -267,6 +267,72 @@ public class RouteFindingFormatter
     /// <summary>A bridge span that charts no vertical clearance, in a hazard's meta line.</summary>
     protected virtual string NoVerticalClearance => "no charted clearance";
 
+    /// <summary>
+    /// A bridge span's clearance at the water level at the ETA ({0}), the
+    /// ETA ({1}, <see cref="FormatEta"/>) and its charted clearance ({2}), in
+    /// a hazard's meta line (<c>docs/design/clearance-water-level-adjustment.md</c> §2.6).
+    /// </summary>
+    protected virtual string AdjustedClearanceFormat => "clearance {0} at {1} (charted {2})";
+
+    /// <summary>Follows <see cref="AdjustedClearanceFormat"/> when the clearance is at or below the air draft plus air gap ({0}).</summary>
+    protected virtual string BelowSafetyHeightFormat => "below air draft + gap {0}";
+
+    /// <summary>
+    /// Follows <see cref="AdjustedClearanceFormat"/> when the charted
+    /// clearance is at or below the air draft plus air gap ({0}) but the
+    /// clearance at the ETA is above it.
+    /// </summary>
+    protected virtual string ClearsOnlyWithWaterLevelFormat => "clears air draft + gap {0} only with this water level";
+
+    /// <summary>Why a water level at a span wasn't applied to its clearance ({0}, <see cref="ClearanceAdjustmentReason"/>).</summary>
+    protected virtual string WaterLevelNotAppliedFormat => "water level not applied: {0}";
+
+    /// <summary>Why a water level wasn't applied to a clearance; <see cref="ClearanceAdjustmentText.Reason"/> by default.</summary>
+    /// <param name="status">The status, other than <see cref="ClearanceAdjustmentStatus.Adjusted"/>.</param>
+    /// <returns>The reason, in lower case.</returns>
+    protected virtual string ClearanceAdjustmentReason(ClearanceAdjustmentStatus status) => ClearanceAdjustmentText.Reason(status);
+
+    // A span's clearance in a hazard's meta line: the charted one, or the one
+    // at the ETA with how it compares with the air draft plus air gap (§2.6).
+    private void AddClearance(List<string> parts, HazardDetails hazard)
+    {
+        if (hazard.VerticalClearance is not { } clearance)
+        {
+            if (RouteHazardClasses.IsSpan(hazard.FeatureType))
+            {
+                parts.Add(NoVerticalClearance);
+            }
+
+            return;
+        }
+
+        if (hazard is { ClearanceAdjustment: ClearanceAdjustmentStatus.Adjusted, ChartedVerticalClearance: { } charted, WaterLevelTime: { } at })
+        {
+            var text = Format(AdjustedClearanceFormat, FormatDepth(Depth.FromMetres(clearance.TotalMetres)), FormatEta(at), FormatDepth(Depth.FromMetres(charted.TotalMetres)));
+            if (hazard.SafetyHeight is { } height)
+            {
+                var gap = FormatDepth(Depth.FromMetres(height.TotalMetres));
+                if (clearance.TotalMetres <= height.TotalMetres)
+                {
+                    text += ", " + Format(BelowSafetyHeightFormat, gap);
+                }
+                else if (charted.TotalMetres <= height.TotalMetres)
+                {
+                    text += ", " + Format(ClearsOnlyWithWaterLevelFormat, gap);
+                }
+            }
+
+            parts.Add(text);
+            return;
+        }
+
+        parts.Add(Format(VerticalClearanceFormat, FormatDepth(Depth.FromMetres(clearance.TotalMetres))));
+        if (hazard.ClearanceAdjustment is { } status and not ClearanceAdjustmentStatus.Adjusted)
+        {
+            parts.Add(Format(WaterLevelNotAppliedFormat, ClearanceAdjustmentReason(status)));
+        }
+    }
+
     /// <summary>How far a danger is to starboard of the track, in metres ({0}).</summary>
     protected virtual string ToStarboardFormat => "{0:0} m to starboard";
 
@@ -401,14 +467,7 @@ public class RouteFindingFormatter
                 parts.Add(hazard.Side == RouteFindingSide.OnTrack
                     ? OnTrack
                     : Format(hazard.Side == RouteFindingSide.Port ? ToPortFormat : ToStarboardFormat, hazard.Offset.TotalMetres));
-                if (hazard.VerticalClearance is { } clearance)
-                {
-                    parts.Add(Format(VerticalClearanceFormat, FormatDepth(Depth.FromMetres(clearance.TotalMetres))));
-                }
-                else if (hazard.FeatureType is "SpanFixed" or "SpanOpening")
-                {
-                    parts.Add(NoVerticalClearance);
-                }
+                AddClearance(parts, hazard);
 
                 break;
             case DangerDetails danger:

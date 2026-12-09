@@ -59,6 +59,10 @@ internal sealed class ViewerFindingFormatter : RouteFindingFormatter
     protected override string ToStarboardFormat => Strings.RouteCheck_ToStarboardFormat;
     protected override string VerticalClearanceFormat => Strings.RouteCheck_VerticalClearanceFormat;
     protected override string NoVerticalClearance => Strings.RouteCheck_NoVerticalClearance;
+    protected override string AdjustedClearanceFormat => Strings.RouteCheck_AdjustedClearanceFormat;
+    protected override string BelowSafetyHeightFormat => Strings.RouteCheck_BelowSafetyHeightFormat;
+    protected override string ClearsOnlyWithWaterLevelFormat => Strings.RouteCheck_ClearsOnlyWithWaterLevelFormat;
+    protected override string WaterLevelNotAppliedFormat => Strings.RouteCheck_WaterLevelNotAppliedFormat;
     protected override string OnTrack => Strings.RouteCheck_OnTrack;
     protected override string LeastDepthFormat => Strings.RouteCheck_LeastDepthFormat;
     protected override string SoundingCountFormat => Strings.RouteCheck_SoundingCountFormat;

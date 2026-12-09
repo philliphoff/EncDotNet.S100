@@ -809,7 +809,10 @@ Mapsui layers. Instead they return renderer-neutral portrayal output:
   metadata. It also carries what that render drew for its pick report:
   `DrawnFeatures` (`IDrawnFeatureInfoSource`) gives each feature's drawing
   priority in the render's display list and, for S-101, the water level
-  adjustment it applied (S-98 Appendix D-3), and `PortrayalTimeIntervals`
+  adjustment it applied (S-98 Appendix D-3), including what that water level
+  does to each vertical clearance (the clearance on its datum, the water
+  level above that datum, and the adjusted clearance or why it isn't
+  adjusted; the drawn clearances stay charted for now), and `PortrayalTimeIntervals`
   lists its date-dependent intervals. One processor can render a cell for
   several maps at different times and water levels, so a host that keeps
   per-map results picks through the result of the map it picks in. The S-101

@@ -1974,6 +1974,7 @@ internal static partial class Strings
     public static string Check_Computing => Get(nameof(Check_Computing));
     public static string Check_AddDraft => Get(nameof(Check_AddDraft));
     public static string Check_AddAirDraft => Get(nameof(Check_AddAirDraft));
+    public static string Check_AddSpeedForSpans => Get(nameof(Check_AddSpeedForSpans));
     public static string Check_NoDraftVerdictNone => Get(nameof(Check_NoDraftVerdictNone));
     public static string Tooltip_CheckRouteNoLegs => Get(nameof(Tooltip_CheckRouteNoLegs));
     public static string Check_ErrorFormat => Get(nameof(Check_ErrorFormat));
@@ -2028,6 +2029,10 @@ internal static partial class Strings
     public static string RouteCheck_ToPortFormat => Get(nameof(RouteCheck_ToPortFormat));
     public static string RouteCheck_VerticalClearanceFormat => Get(nameof(RouteCheck_VerticalClearanceFormat));
     public static string RouteCheck_NoVerticalClearance => Get(nameof(RouteCheck_NoVerticalClearance));
+    public static string RouteCheck_AdjustedClearanceFormat => Get(nameof(RouteCheck_AdjustedClearanceFormat));
+    public static string RouteCheck_BelowSafetyHeightFormat => Get(nameof(RouteCheck_BelowSafetyHeightFormat));
+    public static string RouteCheck_ClearsOnlyWithWaterLevelFormat => Get(nameof(RouteCheck_ClearsOnlyWithWaterLevelFormat));
+    public static string RouteCheck_WaterLevelNotAppliedFormat => Get(nameof(RouteCheck_WaterLevelNotAppliedFormat));
     public static string RouteCheck_ToStarboardFormat => Get(nameof(RouteCheck_ToStarboardFormat));
     public static string RouteCheck_OnTrack => Get(nameof(RouteCheck_OnTrack));
     public static string RouteCheck_LeastDepthFormat => Get(nameof(RouteCheck_LeastDepthFormat));
