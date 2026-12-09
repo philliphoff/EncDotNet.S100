@@ -155,6 +155,8 @@ internal sealed class HostedSourceActivator : IDisposable
                 var active = forView || watched.Length > 0;
                 if (updateArea && active)
                     TellArea(forView, area, watched);
+                else if (!active)
+                    _toldAreas = null; // A paused source may drop its areas, so they're told again.
                 _processor.IsActive = active;
                 if (active && !_started)
                 {

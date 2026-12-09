@@ -122,6 +122,24 @@ public sealed class SourceRegistryTests
     }
 
     [Fact]
+    public void A_live_span_is_read_each_time()
+    {
+        double? limit = null;
+        var activation = SourceActivation.BelowViewportSpan(() => limit);
+        var wide = new GeographicBounds(-75, 40, -70, 43);
+
+        Assert.Null(activation.MaxViewportSpanDegrees);
+        Assert.True(activation.IsActiveFor(wide));
+
+        limit = 2;
+        Assert.Equal(2, activation.MaxViewportSpanDegrees);
+        Assert.False(activation.IsActiveFor(wide));
+
+        limit = double.NaN;
+        Assert.True(activation.IsActiveFor(wide));
+    }
+
+    [Fact]
     public void Own_ship_weather_needs_an_input()
     {
         Assert.Throws<ArgumentException>(() => SourceRegistry.Default.Create(S100Sources.NmeaWeatherId, new SourceCreationContext()));

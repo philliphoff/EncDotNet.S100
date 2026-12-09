@@ -6,7 +6,10 @@ public enum AisConnectionState
     /// <summary>Not subscribed yet.</summary>
     NotStarted,
 
-    /// <summary>Connecting for the first time, or again after a wait.</summary>
+    /// <summary>
+    /// Connecting for the first time, or again after a wait, when
+    /// <see cref="AisConnectionStatus.Error"/> still says why the last try failed.
+    /// </summary>
     Connecting,
 
     /// <summary>Connected. Messages may or may not be arriving.</summary>
@@ -40,13 +43,19 @@ public sealed record AisConnectionStatus
     /// <summary>The last failure, in the transport's words; <see langword="null"/> while connected.</summary>
     public string? Error { get; init; }
 
+    /// <summary>What kind of failure <see cref="Error"/> is, when that's known.</summary>
+    public AisConnectionFailure Failure { get; init; }
+
     /// <summary>Whether the provider refused the credentials, so retrying won't help until they change.</summary>
     public bool IsAuthenticationFailure { get; init; }
 
     /// <summary>When the connection is tried again, in <see cref="AisConnectionState.WaitingToRetry"/>.</summary>
     public DateTimeOffset? RetryAt { get; init; }
 
-    /// <summary>Which restart this is, from 1, in <see cref="AisConnectionState.Restarting"/>.</summary>
+    /// <summary>
+    /// Which restart this is, from 1, in <see cref="AisConnectionState.Restarting"/>,
+    /// or how many were tried before <see cref="AisConnectionState.Stopped"/>.
+    /// </summary>
     public int RestartAttempt { get; init; }
 
     /// <summary>How many restarts are tried before the provider stops, in <see cref="AisConnectionState.Restarting"/>.</summary>

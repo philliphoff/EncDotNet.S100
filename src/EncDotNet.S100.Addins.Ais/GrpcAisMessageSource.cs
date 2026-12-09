@@ -32,15 +32,17 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
     /// <param name="loggerFactory">Optional logger factory.</param>
     /// <param name="initialReconnectDelay">Initial backoff before reconnecting a dropped gRPC stream.</param>
     /// <param name="maxReconnectDelay">Maximum reconnect backoff.</param>
+    /// <param name="metadata">Display metadata, or <see langword="null"/> for what the add-in says about itself.</param>
     public GrpcAisMessageSource(
         OutOfProcAddinHost host,
         IReadOnlyDictionary<string, string>? config = null,
         ILoggerFactory? loggerFactory = null,
         TimeSpan? initialReconnectDelay = null,
-        TimeSpan? maxReconnectDelay = null)
+        TimeSpan? maxReconnectDelay = null,
+        AisSourceMetadata? metadata = null)
         : this(
             () => host.Channel,
-            new AisSourceMetadata
+            metadata ?? new AisSourceMetadata
             {
                 DisplayName = host.RuntimeManifest?.DisplayName
                     ?? host.ManifestFile.DisplayName
@@ -186,6 +188,8 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
             { State: OutOfProcAddinState.Faulted or OutOfProcAddinState.Stopped } ended => new AisConnectionStatus
             {
                 State = AisConnectionState.Stopped,
+                RestartAttempt = ended.RestartAttempt,
+                MaxRestartAttempts = ended.MaxRestartAttempts,
                 Error = ended.Error,
             },
             { State: OutOfProcAddinState.Starting } => AisConnectionStatus.Connecting,
@@ -233,7 +237,11 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
 
                     // Send initial subscribe command with the latest active request.
                     await call.RequestStream.WriteAsync(BuildSubscribeCommand(ActiveRequest), ct).ConfigureAwait(false);
-                    SetStreamStatus(AisConnectionStatus.Connected);
+                    // Refused credentials stay refused until a batch proves otherwise.
+                    if (!_streamStatus.IsAuthenticationFailure)
+                    {
+                        SetStreamStatus(AisConnectionStatus.Connected);
+                    }
 
                     using var sessionCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     var writerTask = ForwardOutboundCommandsAsync(call.RequestStream, sessionCts.Token);
@@ -276,19 +284,21 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
                     attempt++;
                     var wait = BackoffFor(attempt);
                     var rpcStatus = (ex as RpcException)?.StatusCode;
-                    var reported = _streamStatus;
+                    var reported = _streamStatus is { State: AisConnectionState.WaitingToRetry } s ? s : null;
                     SetStreamStatus(new AisConnectionStatus
                     {
                         State = AisConnectionState.WaitingToRetry,
                         // What the provider said before it closed beats the transport's account of it.
-                        Error = reported.Error ?? ErrorText(ex),
-                        IsAuthenticationFailure = reported.IsAuthenticationFailure
+                        Error = reported?.Error ?? AisEndpointProbe.ErrorText(ex),
+                        Failure = AisEndpointProbe.Classify(ex),
+                        IsAuthenticationFailure = reported?.IsAuthenticationFailure == true
                             || rpcStatus is StatusCode.Unauthenticated or StatusCode.PermissionDenied,
                         RetryAt = DateTimeOffset.UtcNow + wait,
                     });
                     _logger.LogWarning(ex, "gRPC AIS stream '{Name}' disconnected (attempt {Attempt}); reconnecting.", _displayName, attempt);
                     await DelayAsync(wait, ct).ConfigureAwait(false);
-                    SetStreamStatus(AisConnectionStatus.Connecting);
+                    // Why it failed stays known until a try works.
+                    SetStreamStatus(_streamStatus with { State = AisConnectionState.Connecting, RetryAt = null });
                 }
             }
         }
@@ -343,9 +353,6 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
             _streamStatus = status;
             ConnectionStatusChanged?.Invoke(this, EventArgs.Empty);
         }
-
-        private static string ErrorText(Exception ex) =>
-            ex is RpcException { Status.Detail: { Length: > 0 } detail } ? detail : ex.Message;
 
         /// <summary>The status a provider reports about its own upstream.</summary>
         private static AisConnectionStatus? FromProto(AisStreamStatusProto proto)

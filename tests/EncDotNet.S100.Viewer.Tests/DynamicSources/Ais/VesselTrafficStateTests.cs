@@ -1,6 +1,5 @@
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
-using Microsoft.Extensions.Time.Testing;
 
 namespace EncDotNet.S100.Viewer.Tests.DynamicSources.Ais;
 
@@ -64,37 +63,5 @@ public sealed class VesselTrafficStateTests : IDisposable
 
         session.Detach(layer);
         Assert.Null(session.Current);
-    }
-
-    [Fact]
-    public async Task The_input_monitor_lists_the_highest_first_and_clears_on_unload()
-    {
-        var clock = new FakeTimeProvider();
-        using var session = new AisLayerSession(new VesselTrafficState(new ViewerSettings { SettingsFilePath = SettingsPath }));
-        using var monitor = new AisInputMonitor(session, clock);
-        await using var layer = new AggregatedAisFeatureSource(
-            "ais",
-            [
-                new AisProviderEntry { ProviderId = "low", MessageSource = new FailingSource(), Priority = 1 },
-                new AisProviderEntry { ProviderId = "high", MessageSource = new FailingSource(), Priority = 2 },
-            ],
-            timeProvider: clock);
-        session.Attach(layer);
-        clock.Advance(TimeSpan.FromSeconds(1));
-
-        Assert.Equal(["high", "low"], monitor.Inputs.Select(i => i.ProviderId));
-        Assert.Equal("high", monitor.Failing?.ProviderId);
-        Assert.Equal(0, monitor.ReceivingCount);
-
-        session.Detach(layer);
-        clock.Advance(TimeSpan.FromSeconds(1));
-        Assert.Empty(monitor.Inputs);
-    }
-
-    private sealed class FailingSource : IAisMessageSource
-    {
-        public AisSourceMetadata Metadata { get; } = new() { DisplayName = "Failing", Description = "Failing" };
-
-        public IAisSubscription Subscribe(AisSubscriptionRequest request) => throw new InvalidOperationException("No route to host");
     }
 }

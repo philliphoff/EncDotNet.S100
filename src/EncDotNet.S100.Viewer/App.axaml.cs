@@ -8,6 +8,7 @@ using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Viewer.Diagnostics;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Services.Updates;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -248,6 +249,7 @@ public partial class App : Application
         _services.GetRequiredService<ShadUI.DialogManager>()
             .Register<Views.AddOnlineCatalogueWizardView, ViewModels.AddOnlineCatalogueWizardViewModel>()
             .Register<Views.SharedFeedDialogView, ViewModels.SharedFeedDialogViewModel>()
+            .Register<Views.AisInputDialogView, ViewModels.AisInputDialogViewModel>()
             .Register<Views.AddCollectionManifestDialogView, ViewModels.AddCollectionManifestDialogViewModel>()
             .Register<Views.ImportIdentityDialogView, ViewModels.Keys.ImportIdentityDialogViewModel>()
             .Register<Views.RouteCopyDialogView, ViewModels.RouteCopyDialogViewModel>()
@@ -498,8 +500,8 @@ public partial class App : Application
             // the map is idle (map rendering slice 4, #1276 item 1).
             var idleCompactor = StartIdleCompactor(_services.GetService<ILogger<App>>());
 
-            var aisAddinLoader = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisAddinLoader>();
-            _ = aisAddinLoader.StartAsync();
+            var aisInputs = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputService>();
+            aisInputs.Start();
 
             // Drain the tiled renderer's background Skia workers before the
             // process tears down. Avalonia raises ShutdownRequested on every
@@ -512,7 +514,7 @@ public partial class App : Application
                 // Flush any pending debounced route save so the last edit is
                 // not lost to the debounce window.
                 routePersistence.Flush();
-                aisAddinLoader.Dispose();
+                aisInputs.Dispose();
                 portrayalWarmer.Dispose();
                 idleCompactor?.Dispose();
                 library.Dispose();
@@ -1437,17 +1439,10 @@ public partial class App : Application
             sp.GetRequiredService<AboutDialogViewModel>);
 
         services.AddSingleton<DatasetProcessorOwner>();
-        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisProviderRegistry>();
+        services.AddAisInputs();
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTrafficState>();
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>();
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.SelectedVessel>();
-        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.IAisInputMonitor, EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputMonitor>();
-        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisAddinLoader(
-            sp.GetRequiredService<ViewerDataPaths>(),
-            sp.GetRequiredService<ViewerSettings>(),
-            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisProviderRegistry>(),
-            sp.GetService<EncDotNet.S100.Viewer.Services.Secrets.ISecretStore>(),
-            sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>()));
         services.AddSingleton(sp =>
         {
             // D9 (slice 11a): SoundCharts has its own registry, with its own
@@ -1455,8 +1450,7 @@ public partial class App : Application
             // the tide and current stations.
             var registry = EncDotNet.S100.Datasets.Pipelines.SourceRegistry.CreateDefault();
             registry.AddDataSource(EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisSource.Registration(
-                sp.GetRequiredService<ViewerSettings>(),
-                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisProviderRegistry>()), replace: true);
+                () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputService>().WidestArea), replace: true);
             var tides = new Lazy<EncDotNet.S100.Viewer.Services.Tides.TideStationsOverlay>(
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Tides.TideStationsOverlay>);
             registry.AddDataSource(EncDotNet.S100.Viewer.Services.Tides.TideFeeds.TideStations(() => tides.Value));
@@ -1655,7 +1649,8 @@ public partial class App : Application
                 sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipVesselGeometryProvider>(),
                 ownShipSource is null ? null : () => ownShipSource.IsEnabled,
                 sp.GetService<TimeProvider>(),
-                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>());
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputService>());
             if (ownShipSource is not null)
             {
                 ownShipSource.PropertyChanged += (_, e) =>
@@ -1909,7 +1904,8 @@ public partial class App : Application
             sp.GetRequiredService<LibraryTreeViewModel>(),
             sp.GetRequiredService<LibraryListViewModel>(),
             sp.GetRequiredService<LibraryDetailsViewModel>(),
-            sp.GetRequiredService<PortrayalWarmStatusViewModel>()));
+            sp.GetRequiredService<PortrayalWarmStatusViewModel>(),
+            sp.GetRequiredService<AisInputsViewModel>()));
         // The Library's rows and workflows (#1394): the panel, the Timeline and
         // the MCP Library tools open and download items through the same ones.
         services.AddSingleton(sp => new Library.LibrarySourceNames(

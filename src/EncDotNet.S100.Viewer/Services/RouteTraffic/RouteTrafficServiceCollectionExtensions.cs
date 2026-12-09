@@ -40,27 +40,11 @@ internal static class RouteTrafficServiceCollectionExtensions
             sp.GetRequiredService<DisplayFormatting>(),
             sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>(),
             () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = true,
-            () => ShowInputs(
-                sp.GetRequiredService<LibraryPanelViewModel>().Tree,
-                sp.GetRequiredService<ShellLayoutViewModel>())));
-        return services;
-    }
-
-    // The AIS inputs are the details of Live feeds › AIS targets in the Library.
-    private static void ShowInputs(LibraryTreeViewModel tree, ShellLayoutViewModel layout)
-    {
-        layout.SelectTab(LibraryImportCoordinator.LibraryPanelId);
-        foreach (var collection in tree.Nodes)
-        {
-            if (collection.Children.FirstOrDefault(IsAis) is { } node)
+            () =>
             {
-                collection.IsExpanded = true;
-                tree.SelectedNode = node;
-                return;
-            }
-        }
-
-        static bool IsAis(LibraryNodeViewModel node) =>
-            node.Source?.Definition is LiveFeedSource { RegistrationId: AisSource.Id };
+                sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(LibraryImportCoordinator.LibraryPanelId);
+                sp.GetRequiredService<LibraryPanelViewModel>().ShowAisInputs();
+            }));
+        return services;
     }
 }

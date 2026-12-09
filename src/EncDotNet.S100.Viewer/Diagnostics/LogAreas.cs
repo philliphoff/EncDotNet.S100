@@ -23,6 +23,7 @@ internal static class LogAreas
         ("Updates", "Updates"),
         ("GitHubRelease", "Updates"),
         ("Ais", "AIS"),
+        ("Addins", "AIS"),
         ("OwnShip", "OwnShip"),
         ("NavigationalWarning", "Warnings"),
         (".Mcp", "MCP"),

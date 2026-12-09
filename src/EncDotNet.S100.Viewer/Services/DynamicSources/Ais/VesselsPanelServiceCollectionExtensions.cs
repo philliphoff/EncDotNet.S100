@@ -37,7 +37,11 @@ internal static class VesselsPanelServiceCollectionExtensions
                     Time = sp.GetService<TimeProvider>() ?? TimeProvider.System,
                     IsOwnShipSimulated = sp.GetService<IOwnShipPositionProvider>() is SteerableOwnShipPositionProvider,
                     ShowOwnShip = () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = true,
-                    ShowInputs = () => ShowInputs(sp),
+                    ShowInputs = () =>
+                    {
+                        sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(LibraryImportCoordinator.LibraryPanelId);
+                        sp.GetRequiredService<LibraryPanelViewModel>().ShowAisInputs();
+                    },
                     EditLimits = () =>
                     {
                         sp.GetRequiredService<ShellLayoutViewModel>().SelectTab("Settings");
@@ -62,18 +66,5 @@ internal static class VesselsPanelServiceCollectionExtensions
             && uint.TryParse(vessel.Mmsi, NumberStyles.None, CultureInfo.InvariantCulture, out var mmsi)
                 ? panel.CreateCard(mmsi)
                 : null);
-    }
-
-    // Library › Live feeds › AIS targets.
-    private static void ShowInputs(IServiceProvider services)
-    {
-        var feed = services.GetRequiredService<CollectionLibrary>().Collections
-            .SelectMany(c => c.Sources)
-            .Select(s => s.Definition)
-            .OfType<LiveFeedSource>()
-            .FirstOrDefault(f => string.Equals(f.RegistrationId, S100Sources.AisStreamId, StringComparison.OrdinalIgnoreCase));
-        if (feed is not null)
-            services.GetRequiredService<LibraryTreeViewModel>().SelectArea(feed.Id, string.Empty);
-        services.GetRequiredService<ShellLayoutViewModel>().SelectTab(LibraryImportCoordinator.LibraryPanelId);
     }
 }

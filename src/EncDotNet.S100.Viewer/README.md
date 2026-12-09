@@ -1838,41 +1838,68 @@ heading.
 
 ### Show AIS vessels
 
-**AIS targets** shows live vessels from [aisstream.io](https://aisstream.io),
-which needs a free API key. It's a live feed, like NDBC observations.
+**AIS targets** shows live vessels. They're a live feed, like NDBC
+observations, and can combine several inputs: your own receiver,
+[aisstream.io](https://aisstream.io), another computer and add-ins.
 
 1. In the **Library**, choose **Add** and then, under **Live feeds**,
-   **AIS targets**. There's no restart.
-2. Select **AIS targets** in the Library's **Live feeds** collection, enter
-   your **aisstream.io API key** in its settings, and choose **Save**. Or set
-   the `ENCDOTNET_AIS_STREAM_KEY` environment variable, which takes
-   precedence. A key entered in the Library is saved in the computer's
-   secret store: Credential Manager on Windows, the Keychain on macOS, or
-   the Secret Service (libsecret, through `secret-tool`) on Linux; the
-   Library keeps only a reference to it. On a computer with no secret
-   store, such as Linux without `secret-tool`, the key is kept with the
-   Library's settings; use the environment variable to keep it out of the
-   file. A key you'd entered in Settings › Vessels carries over. Until
-   there's a key, the row says **Key needed** (its tooltip says where to
-   enter one) and the feed doesn't start; saving a key starts it.
+   **AIS targets**. In an empty Library, choose **Add a live feed** instead.
+   They're added to the map, and their inputs are shown.
+2. Choose where the data comes from:
+   - **Receiver on this network**: NMEA 0183. Enter `udp:10110` to listen on a
+     port, `tcp://192.168.1.20:10110` to connect to a receiver, or the path of
+     a recording to replay.
+   - **aisstream.io**: an internet feed. Enter your free API key.
+   - **Remote endpoint**: another computer that serves AIS to SoundCharts, such
+     as `https://boat-pi.local:7443`. **Test connection** asks what it offers,
+     without sending any keys, and shows its options.
+   - **Add-in on this computer**: a program in the add-ins folder.
+3. To add another, choose **Add input**.
 
 AIS targets are listed with your datasets under **Vessels**, and added again
-the next time SoundCharts starts, until you remove them from the Library. If you had the old
-**Enable AIS overlay** switch on, they're added for you. They draw above the
-chart (the **Vessels** plane), and their row says what they're doing, such as
-**Waiting for zoom (below 50°)** or **Live · updated just now**.
+the next time SoundCharts starts, until you remove them from the Library. They
+draw above the chart, in the **Vessels** plane.
 
-SoundCharts doesn't subscribe to aisstream.io until you zoom in. The
-subscription opens when the map view's latitude and longitude spans are both
-at or below **Runs in views narrower than (degrees)** in its Library
-settings, 50° by default, and follows the view as you pan and zoom. While
-you're zoomed out or the row is hidden, it stops following the view and the
-targets you have stay. If the own ship is on and either
+#### Manage AIS inputs
+
+Select **AIS targets** in the Library's **Live feeds** collection to see the
+inputs. Each row says what its input is doing, such as **Receiving**,
+**Waiting for zoom** or **Not connecting** with the time to the next try.
+Select a row for its details, such as the last message and what went wrong.
+
+- All inputs that are on contribute. When two report the same vessel within 3
+  seconds, the higher one is used. Drag a row by its handle to move it, or
+  press Alt+Up or Alt+Down.
+- Switch an input off to disconnect it. An add-in that's off doesn't run.
+- A row's menu has **Edit…** and **Remove**. Removing an input deletes its
+  settings and saved keys from this computer. To stop using an add-in, switch
+  it off, or delete its folder first and then remove it.
+- Changes apply straight away, and only to the input you change.
+
+Keys and passwords are saved in the computer's secret store: Credential Manager
+on Windows, the Keychain on macOS, or the Secret Service (libsecret, through
+`secret-tool`) on Linux. The settings file has only a reference to them. On a
+computer without a secret store they can't be saved; set the
+`ENCDOTNET_AIS_STREAM_KEY` environment variable for the aisstream.io key. That
+variable takes precedence over a saved key. `ENCDOTNET_AIS_NMEA_INPUT` gives
+the address of a receiver whose own address is empty.
+
+A remote endpoint must use `https`, with a certificate this computer trusts.
+`http` works only with `localhost`. If you change the address, enter its keys
+again: the saved ones aren't sent to a new address.
+
+SoundCharts looks for new add-ins when it starts and when you choose
+**Add-in on this computer**. An add-in that stops is restarted a few times;
+after that its row says **Stopped**, with the error and **Start again**.
+
+aisstream.io isn't connected until you zoom in: the map view's latitude and
+longitude spans must both be at or below **Runs in views narrower than
+(degrees)** in its settings, 50° by default. Its subscription follows the view
+as you pan and zoom. While you're zoomed out it stops following the view, and
+the targets you have stay. If the own ship is on and either
 [close approach alerts](#close-approach-alerts) are on or a route is active, it
-keeps following the water around the own ship, and the row says **Around own
-ship only**. Set it to 0 to subscribe as soon as AIS targets are
-added. Saving new settings restarts the feed; there's no restart of
-SoundCharts. See
+still follows the water around the own ship. Set it to 0 to connect whatever
+the view. The other inputs don't wait for zoom. See
 [AIS zoom-gated subscription](../../docs/design/ais-zoom-gated-subscription.md).
 
 Select a target to see its closest approach, motion, inputs, identity and

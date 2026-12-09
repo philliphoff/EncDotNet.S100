@@ -24,6 +24,23 @@ month. For package versions and release assets, see
   `CourseVectorMaxMetres`, and `EncounterAnalyzer.EvaluateAgainstRoute` starts
   from a `RouteProgress` and reports the route's own leg. Live datasets also
   keep a new palette: their next update used to bring the previous one back.
+- **Busy live feeds are redrawn.** A live source that changed more often than
+  every 250 ms, such as AIS in a busy port, wasn't drawn until it paused.
+  `MapsuiDatasetLayerSession` now draws it while it keeps changing.
+
+- **AIS inputs in the Library.** Select **AIS targets** under **Live feeds** to
+  manage every input in one list: receivers, aisstream.io, remote endpoints and
+  add-ins. Switch each on or off, put them in order, and see which ones are
+  receiving and why one isn't. Changes apply without reloading AIS targets,
+  which now load without an aisstream.io key. Keys are saved in the computer's
+  secret store and deleted with their input. Earlier AIS settings move to the
+  list. In the libraries, `AisEndpointProbe` tries a remote endpoint,
+  `AisConnectionStatus.Failure` gives the kind of failure,
+  `AisProviderEntry.AreaUse` says what a provider does with the area in view,
+  `OutOfProcAddinOptions.StableAfter` gives a stable add-in its restarts back,
+  and `SourceActivation.BelowViewportSpan` takes a limit that can change.
+  `AisAddinManager` is removed: use `OutOfProcAddinHost` with
+  `GrpcAisMessageSource`.
 
 - **Overscale indication for S-57 cells.** S-57 cells now get the overscale
   pattern and the status bar's **OVERSCALE** indicator, measured against the

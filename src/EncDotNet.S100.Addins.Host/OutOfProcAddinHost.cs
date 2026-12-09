@@ -62,7 +62,10 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
     /// <summary>Whether the child process is currently alive and connected.</summary>
     public bool IsRunning => _process is { HasExited: false } && _channel is not null;
 
-    /// <summary>Number of consecutive automatic restarts since the last clean startup.</summary>
+    /// <summary>
+    /// Number of automatic restarts since the last start, or since the add-in
+    /// last ran for <see cref="OutOfProcAddinOptions.StableAfter"/>.
+    /// </summary>
     public int ConsecutiveRestarts => Volatile.Read(ref _consecutiveRestarts);
 
     /// <summary>What the child process is doing.</summary>
@@ -158,6 +161,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
     /// <summary>Gracefully stops the add-in process and cleans up its socket file.</summary>
     public async Task StopAsync(CancellationToken cancellationToken = default)
     {
+        CancelSupervision();
         await _lifecycleGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -173,6 +177,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
+        CancelSupervision();
         await _lifecycleGate.WaitAsync().ConfigureAwait(false);
         try
         {
@@ -188,7 +193,19 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
         finally
         {
             _lifecycleGate.Release();
-            _lifecycleGate.Dispose();
+        }
+    }
+
+    /// <summary>Ends a restart in progress, so stopping doesn't wait for an add-in that won't answer.</summary>
+    private void CancelSupervision()
+    {
+        try
+        {
+            _supervisionCts?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // Stopped meanwhile.
         }
     }
 
@@ -305,11 +322,18 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
 
             return manifest;
         }
-        catch
+        catch (Exception ex)
         {
             channel?.Dispose();
             SafeKillProcess(process);
             TryDeleteFile(socketPath);
+            if (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+            {
+                throw new TimeoutException(
+                    string.Create(CultureInfo.InvariantCulture, $"Add-in '{_manifestFile.Id}' wasn't ready within {_options.StartupTimeout.TotalSeconds:0} seconds."),
+                    ex);
+            }
+
             throw;
         }
     }
@@ -332,6 +356,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
             int? exitCode = null;
             if (_process is { } proc)
             {
+                var runningSince = Stopwatch.GetTimestamp();
                 try
                 {
                     await proc.WaitForExitAsync(ct).ConfigureAwait(false);
@@ -340,6 +365,11 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
                     return;
+                }
+
+                if (Stopwatch.GetElapsedTime(runningSince) >= _options.StableAfter)
+                {
+                    Volatile.Write(ref _consecutiveRestarts, 0);
                 }
             }
 
@@ -354,7 +384,13 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
                 var ex = new InvalidOperationException(
                     $"Add-in '{_manifestFile.Id}' crashed repeatedly ({_options.MaxConsecutiveRestarts} consecutive restarts exceeded).");
                 _logger.LogError(ex, "Circuit breaker tripped for add-in {Id}.", _manifestFile.Id);
-                SetStatus(new OutOfProcAddinStatus { State = OutOfProcAddinState.Faulted, Error = restartError ?? ex.Message });
+                SetStatus(new OutOfProcAddinStatus
+                {
+                    State = OutOfProcAddinState.Faulted,
+                    RestartAttempt = _options.MaxConsecutiveRestarts,
+                    MaxRestartAttempts = _options.MaxConsecutiveRestarts,
+                    Error = restartError ?? ex.Message,
+                });
                 Faulted?.Invoke(this, ex);
                 return;
             }

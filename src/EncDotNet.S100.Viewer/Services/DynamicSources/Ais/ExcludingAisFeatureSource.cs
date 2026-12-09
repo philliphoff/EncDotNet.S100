@@ -51,12 +51,15 @@ internal sealed class ExcludingAisFeatureSource :
     ITimeDependentDynamicSource,
     IStartableDynamicSource,
     IMultiAreaDynamicSource,
+    IAreaFilteredDynamicSource,
+    IPausableDynamicSource,
     IDynamicSourceHealth,
     IAsyncDisposable
 {
     private readonly IDynamicFeatureSource _inner;
     private readonly object _gate = new();
     private string? _excludedId;
+    private bool _isActive = true;
     private bool _disposed;
 
     /// <summary>
@@ -168,6 +171,25 @@ internal sealed class ExcludingAisFeatureSource :
             multiple.UpdateAreas(areas);
         else
             UpdateArea(areas[0]);
+    }
+
+    /// <summary>
+    /// Whether some map shows the targets in a view narrow enough to send on.
+    /// The inputs don't pause: while it's <see langword="false"/> there's no
+    /// area, so a receiver or an add-in reports everything it has, and a
+    /// worldwide feed keeps the last area it was given.
+    /// </summary>
+    public bool IsActive
+    {
+        get => _isActive;
+        set
+        {
+            if (_isActive == value)
+                return;
+            _isActive = value;
+            if (!value)
+                UpdateArea(null);
+        }
     }
 
     /// <summary>The wrapped source's last failure, when it reports one.</summary>

@@ -25,10 +25,14 @@ internal sealed class LiveFeedOptionViewModel : ViewModelBase
         _text = text;
         HasSavedSecret = hasSavedSecret;
         EnvironmentSet = environmentSet;
+        AutomationId = "Library.LiveFeedSettings.Option." + field.Name;
     }
 
     /// <summary>The option.</summary>
     public SourceOptionField Field { get; }
+
+    /// <summary>Its editor's automation id.</summary>
+    public string AutomationId { get; set; }
 
     /// <summary>Its label.</summary>
     public string Label => Field.Required ? Field.Label + " *" : Field.Label;
@@ -78,8 +82,10 @@ internal sealed class LiveFeedOptionViewModel : ViewModelBase
         set => Text = value ? "true" : "false";
     }
 
-    /// <summary>The hint under a secret: where it's kept, or where it comes from.</summary>
-    public string? Hint => !IsSecret ? null
+    /// <summary>The hint under it: how to write a number or a duration; where a secret is kept, or comes from.</summary>
+    public string? Hint => Field.Kind == SourceOptionKind.Integer ? Strings.LiveFeed_WholeNumber
+        : Field.Kind == SourceOptionKind.Duration ? Strings.LiveFeed_Duration
+        : !IsSecret ? null
         : EnvironmentSet ? string.Format(CultureInfo.CurrentCulture, Strings.LiveFeed_SecretFromEnvironmentFormat, Field.EnvironmentVariable)
         : HasSavedSecret ? Strings.LiveFeed_SecretSaved
         : Field.EnvironmentVariable is { } variable ? string.Format(CultureInfo.CurrentCulture, Strings.LiveFeed_SecretOrEnvironmentFormat, variable)
@@ -135,6 +141,9 @@ internal sealed class LiveFeedSettingsViewModel : ViewModelBase
 
     /// <summary>The feed shown, or null.</summary>
     public Guid? SourceId => _feed?.Id;
+
+    /// <summary>The registration id of the feed shown, or null.</summary>
+    public string? RegistrationId => _feed?.RegistrationId;
 
     /// <summary>The feed's name.</summary>
     public string Name { get; private set; } = string.Empty;

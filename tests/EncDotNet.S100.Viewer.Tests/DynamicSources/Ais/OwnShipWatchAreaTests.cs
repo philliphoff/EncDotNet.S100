@@ -121,6 +121,22 @@ public sealed class OwnShipWatchAreaTests : IDisposable
     }
 
     [Fact]
+    public void After_a_pause_the_same_watch_area_is_asked_for_again()
+    {
+        _ownShip.Emit(50.7, -1.3);
+        _views.Publish(Ocean);
+        _ownShipOn = false;
+        _extension.Refresh();
+        var requests = _processor.Requests;
+
+        _ownShipOn = true;
+        _extension.Refresh();
+
+        Assert.Equal(requests + 1, _processor.Requests);
+        AssertCovers(Assert.Single(_processor.Areas), 50.7, -1.3, 25);
+    }
+
+    [Fact]
     public void When_the_watch_ends_zoomed_out_the_world_isnt_asked_for()
     {
         _ownShip.Emit(50.7, -1.3);
