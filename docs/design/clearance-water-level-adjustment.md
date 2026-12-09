@@ -1,8 +1,9 @@
 # Water level adjustment of vertical clearances — Design Note
 
-> Status: **Phases 1 and 2 built** (§5): the clearance datum, its relation
-> to the water level, the period maximum, the Object information rows and
-> the route check's bridge spans. Phase 3 is proposed. The open questions were decided on 2026-12-08 (§6). It extends
+> Status: **Built** (§5): the clearance datum, its relation to the water
+> level, the period maximum, the Object information rows, the route check's
+> bridge spans, and the adjusted clearance labels, ◆ marker, span alert and
+> **DEPTHS** flyout line on the chart. The open questions were decided on 2026-12-08 (§6). It extends
 > [Chart-wide water level adjustment](chart-wide-water-level-adjustment.md),
 > which adjusts depths only, to the vertical clearances of overhead
 > features. [Catalogue versions UX](catalogue-versions-ux.md) left this out
@@ -81,7 +82,7 @@ water needs the clearance at its ETA, not the charted one.
   available.
 - **Upstream rules stay byte-identical.** The Lua rules read adjusted
   values through the host data provider, as the depth shift does
-  (`S101DepthShift`); no rule is patched.
+  (`S101VerticalShift`); no rule is patched.
 
 ## 2. Decision
 
@@ -211,8 +212,9 @@ gap is the margin.
 
 With **Water level adjustment** on, the clearance features in the footprint
 are re-portrayed by `S101DepthAdjustmentPortrayal` along with the depth
-features. `S101DepthShift` becomes `S101VerticalShift`, which holds a depth
-shift (`+h`) and a clearance shift (`−h_c`) per feature.
+features. `S101VerticalShift` (formerly `S101DepthShift`) holds a depth
+shift (`+h`) per feature and sounding and a clearance shift (`h_c`) per
+feature and clearance complex.
 `HostFeatureGetSimpleAttribute` subtracts the clearance shift from
 `verticalClearanceValue` when the attribute path's innermost complex is one
 of the four `verticalClearance*` attributes.
@@ -331,7 +333,7 @@ the findings so they use the same words).
 |---|---|
 | 1 (built) | `S101VerticalClearances`, `ClearanceDatumCheck`, `WaterLevelPeriodMaximum`, `IDepthAdjustment.ClearanceWaterLevelAt`; Object information rows. No chart change. |
 | 2 (built) | Route check (§2.6) with `docs/route-checks.md`, `docs/how-a-route-check-works.md`, the Navigation README and MCP/CLI output. |
-| 3 | Chart labels, ◆ marker and NavHazard (§2.5), the flyout line and the setting's help text. |
+| 3 (built) | Chart labels, ◆ marker and NavHazard (§2.5), the flyout line and the setting's help text. |
 
 The route check comes before the chart because it's where a hidden hazard
 has the most effect, and it needs no new viewer UI beyond the meta line.

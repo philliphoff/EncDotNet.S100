@@ -5,6 +5,7 @@ using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
 using EncDotNet.S100.Testing.Scenarios.Writers;
@@ -15,10 +16,10 @@ using static EncDotNet.S100.Testing.Scenarios.Writers.S101DocumentBuilder;
 namespace EncDotNet.S100.Pipelines.Tests;
 
 /// <summary>
-/// Water level adjustment of S-101 vertical clearances, phase 1
+/// Water level adjustment of S-101 vertical clearances
 /// (<c>docs/design/clearance-water-level-adjustment.md</c>): the datum each
-/// clearance is measured from, the water level above it, and the pick
-/// report's rows. The drawn chart doesn't change yet.
+/// clearance is measured from, the water level above it, the pick report's
+/// rows, and the chart's clearance labels and span alerts (§2.5).
 /// </summary>
 public sealed class S101ClearanceAdjustmentTests : IDisposable
 {
@@ -84,7 +85,7 @@ public sealed class S101ClearanceAdjustmentTests : IDisposable
     }
 
     [Fact]
-    public async Task The_pick_report_lists_the_water_level_and_adjusted_clearance_and_the_chart_is_unchanged()
+    public async Task The_pick_report_lists_the_water_level_and_adjusted_clearance()
     {
         var ct = TestContext.Current.CancellationToken;
         using var features = new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue);
@@ -94,8 +95,6 @@ public sealed class S101ClearanceAdjustmentTests : IDisposable
 
         var charted = await processor.BuildVectorPortrayalAsync(new RenderContext(), ct);
         var adjusted = await processor.BuildVectorPortrayalAsync(new RenderContext { DepthAdjustment = water }, ct);
-
-        Assert.Equal(Count(charted), Count(adjusted));
 
         // 2.1.0 span: 23.0 m above MHWS, MHWS 4.6 m above LAT, water 3.2 m above LAT.
         var related = Rows(adjusted.DrawnFeatures?.GetFeatureInfo(spans[0]));
@@ -113,8 +112,78 @@ public sealed class S101ClearanceAdjustmentTests : IDisposable
         Assert.DoesNotContain(Rows(charted.DrawnFeatures?.GetFeatureInfo(spans[0])).Keys, k => k.StartsWith("waterLevelAdjustment", StringComparison.Ordinal));
     }
 
-    private static int Count(VectorPortrayalResult result) =>
-        result.SubLayers.Sum(l => l.Instructions.Count);
+    [Fact]
+    public async Task The_chart_labels_the_adjusted_clearance_with_a_marker()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var features = new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue);
+        var processor = OpenCell(features);
+        var spans = SpanIds(processor);
+
+        var charted = await processor.BuildVectorPortrayalAsync(new RenderContext(), ct);
+        var adjusted = await processor.BuildVectorPortrayalAsync(new RenderContext { DepthAdjustment = new SlopedWaterLevel(_ => 3.2, Lat) }, ct);
+
+        Assert.Contains("V.clr 23.0", Texts(charted, spans[0]));
+        Assert.Contains("V.clr 24.4 ◆", Texts(adjusted, spans[0]));
+        Assert.DoesNotContain(Texts(adjusted, spans[0]), t => t.Contains("23.0", StringComparison.Ordinal));
+        // The span whose datum can't be related keeps its charted label, unmarked.
+        Assert.Contains("V.clr 24.0", Texts(adjusted, spans[1]));
+        Assert.DoesNotContain(Texts(adjusted, spans[1]), t => t.Contains('◆'));
+    }
+
+    [Fact]
+    public async Task A_span_gains_the_nav_hazard_alert_when_the_water_rises_above_the_safety_height()
+    {
+        // Safety Height 20 m (PC 2.1.0 default). 8.0 m above LAT is 3.4 m
+        // above MHWS: 23.0 m charted is 19.6 m.
+        var ct = TestContext.Current.CancellationToken;
+        using var features = new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue);
+        var processor = OpenCell(features);
+        var spans = SpanIds(processor);
+
+        var charted = await processor.BuildVectorPortrayalAsync(new RenderContext(), ct);
+        var high = await processor.BuildVectorPortrayalAsync(new RenderContext { DepthAdjustment = new SlopedWaterLevel(_ => 8.0, Lat) }, ct);
+
+        Assert.False(RaisesNavHazard(charted, spans[0]));
+        Assert.True(RaisesNavHazard(high, spans[0]));
+        Assert.Contains("V.clr 19.6 ◆", Texts(high, spans[0]));
+    }
+
+    [Fact]
+    public async Task The_processor_counts_the_clearances_in_view_its_last_adjusted_render_adjusted()
+    {
+        // clearance-water-level-adjustment.md section 2.7: the DEPTHS flyout line.
+        var ct = TestContext.Current.CancellationToken;
+        using var features = new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue);
+        var processor = OpenCell(features);
+        var cell = new BoundingBox(50.0, 0.0, 50.1, 0.1);
+
+        await processor.BuildVectorPortrayalAsync(new RenderContext(), ct);
+        Assert.Equal(0, processor.ClearancesIn(cell).Total);
+
+        await processor.BuildVectorPortrayalAsync(new RenderContext { DepthAdjustment = new SlopedWaterLevel(_ => 3.2, Lat) }, ct);
+        var all = processor.ClearancesIn(cell);
+        var northSpanOnly = processor.ClearancesIn(new BoundingBox(50.06, 0.0, 50.1, 0.1));
+
+        Assert.Equal(1, all.Adjusted);
+        Assert.Equal(2, all.Total);
+        Assert.Equal(0, northSpanOnly.Adjusted);
+        Assert.Equal(1, northSpanOnly.Total);
+
+        await processor.BuildVectorPortrayalAsync(new RenderContext(), ct);
+        Assert.Equal(0, processor.ClearancesIn(cell).Total);
+    }
+
+    private static List<string> SpanIds(S101DatasetProcessor processor) =>
+        processor.EnumerateFeatures().Where(f => f.FeatureType == "SpanFixed").Select(f => f.FeatureRef).ToList();
+
+    private static List<string> Texts(VectorPortrayalResult result, string featureRef) =>
+        result.SubLayers.SelectMany(l => l.Instructions).OfType<TextInstruction>()
+            .Where(t => t.FeatureReference == featureRef).Select(t => t.Text).ToList();
+
+    private static bool RaisesNavHazard(VectorPortrayalResult result, string featureRef) =>
+        result.SubLayers.SelectMany(l => l.Instructions)
+            .Any(i => i.FeatureReference == featureRef && i.AlertReference?.Reference == "NavHazard");
 
     private static Dictionary<string, string?> Rows(FeatureInfo? info)
     {

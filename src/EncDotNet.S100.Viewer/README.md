@@ -753,7 +753,15 @@ contour labels show the adjusted depth. An S-101 area or contour gets the
 lowest water level over its part inside the adjusted area, rounded down to
 0.1 m; one that crosses the edge is split there, so the part outside stays
 charted. Selecting an adjusted feature shows its water level and adjusted
-values. Where S-102 is drawn, its safety contour is the main one and the
+values.
+
+Bridge spans, overhead cables and pipes and other overhead features get the
+water level above their clearance datum subtracted from their vertical
+clearance, rounded up to 0.1 m, where that datum is the S-104 datum or its
+separation from the sounding datum is given. Their labels show the adjusted
+clearance with ◆, and a span whose adjusted clearance falls to the **Safety
+Height** gains the hazard alert. The **DEPTHS** flyout says how many
+clearances in view are adjusted and why the rest aren't. Where S-102 is drawn, its safety contour is the main one and the
 S-101 safety contour is drawn thin and grey under it. A dash-dot teal line marks the edge of the area that has a water
 level (S-104 grid nodes and 10 km around each station); outside it the chart
 is charted.

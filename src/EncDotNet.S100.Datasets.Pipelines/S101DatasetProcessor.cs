@@ -46,7 +46,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// in-memory cache is used.
 /// </para>
 /// </remarks>
-public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustableProcessor, IVectorPortrayalSource, IVectorCellSummary, IHeadlessImageRenderer, ILoadedDatasetProjection, IChartDepthCell, IRuleTraceSource, IDateDependentDatasetProcessor
+public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustableProcessor, IVectorPortrayalSource, IVectorCellSummary, IHeadlessImageRenderer, ILoadedDatasetProjection, IChartDepthCell, IClearanceAdjustmentSource, IRuleTraceSource, IDateDependentDatasetProcessor
 {
     private readonly S101Dataset _dataset;
     private readonly S101UpdateReport? _updateReport;
@@ -110,6 +110,10 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     // re-portrayal doesn't re-run on every render. Memory only; guarded by
     // _renderGate.
     private readonly List<(string Key, S101DepthAdjustmentPortrayal.Result? Result)> _adjustedPortrayals = [];
+
+    // The adjusted display list last drawn, or null when the last draw was
+    // charted: what ClearancesIn counts.
+    private volatile S101DepthAdjustmentPortrayal.Result? _lastAdjusted;
 
     /// <summary>How many adjusted display lists <see cref="_adjustedPortrayals"/> keeps.</summary>
     internal const int AdjustedPortrayalCapacity = 4;
@@ -994,6 +998,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
                 unfiltered = adjusted.Instructions;
         }
 
+        _lastAdjusted = adjusted;
+
         // S-100 Part 9 timeValid: leave out what isn't drawn at the view
         // time. The cached list keeps every instruction, so moving the view
         // time never re-runs the Lua rules.
@@ -1438,6 +1444,35 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             _dataDatums = areas;
             return areas;
         }
+    }
+
+    /// <inheritdoc/>
+    public ClearanceAdjustmentCounts ClearancesIn(BoundingBox view)
+    {
+        if (_lastAdjusted is not { Clearances.Count: > 0 } adjusted || _featureIndex is not { } index)
+            return ClearanceAdjustmentCounts.None;
+
+        var adjustedCount = 0;
+        var notAdjusted = new Dictionary<ClearanceAdjustmentStatus, int>();
+        foreach (var (id, rows) in adjusted.Clearances)
+        {
+            if (!index.TryGetValue(id, out var feature)
+                || !feature.Coordinates.Any(p => p.Latitude >= view.SouthLatitude && p.Latitude <= view.NorthLatitude
+                    && p.Longitude >= view.WestLongitude && p.Longitude <= view.EastLongitude))
+            {
+                continue;
+            }
+
+            foreach (var row in rows)
+            {
+                if (row.Status == ClearanceAdjustmentStatus.Adjusted)
+                    adjustedCount++;
+                else
+                    notAdjusted[row.Status] = notAdjusted.GetValueOrDefault(row.Status) + 1;
+            }
+        }
+
+        return new ClearanceAdjustmentCounts(adjustedCount, notAdjusted);
     }
 
     // A feature's vertical clearances from its record, keeping the complex
@@ -1901,7 +1936,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             RawValue = h.ToString("0.0", c),
             DisplayValue = $"{h.ToString("+0.0;-0.0;0.0", c)} m (lowest over the feature in the adjusted area, rounded down to 0.1 m)",
         };
-        foreach (var attribute in S101DepthShift.DepthAttributes)
+        foreach (var attribute in S101VerticalShift.DepthAttributes)
         {
             if (feature.Attributes.TryGetValue(attribute, out var raw)
                 && raw is not null

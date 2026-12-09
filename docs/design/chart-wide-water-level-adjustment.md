@@ -266,7 +266,7 @@ As built (phase 3b, `S101DepthAdjustmentPortrayal`), every depth class uses
 the value form: the rules read `depthRangeMinimumValue`,
 `depthRangeMaximumValue`, `valueOfDepthContour`, `valueOfSounding`,
 `surroundingDepth`, `defaultClearanceDepth` and sounding `Z` with `h`
-added (`S101DepthShift`), against the unchanged thresholds. That keeps one
+added (`S101VerticalShift`), against the unchanged thresholds. That keeps one
 Lua session per adjustment and makes a hazard's own depth and its
 surrounding depth agree. It also means contour labels show the adjusted
 value, which S-164 AdjustmentOfDepthValues asks for ("all depth values …

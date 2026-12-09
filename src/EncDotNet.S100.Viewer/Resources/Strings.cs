@@ -218,6 +218,17 @@ internal static partial class Strings
     public static string Status_DepthBasisPopup_SeveralDatums => Get(nameof(Status_DepthBasisPopup_SeveralDatums));
     public static string Status_DepthBasisPopup_DatumDatasetsFormat => Get(nameof(Status_DepthBasisPopup_DatumDatasetsFormat));
     public static string Status_DepthBasisPopup_DatumNotDeclared => Get(nameof(Status_DepthBasisPopup_DatumNotDeclared));
+    public static string ClearanceAdjustment_NoWaterLevel => Get(nameof(ClearanceAdjustment_NoWaterLevel));
+    public static string ClearanceAdjustment_PartlyOutsideWaterLevel => Get(nameof(ClearanceAdjustment_PartlyOutsideWaterLevel));
+    public static string ClearanceAdjustment_ClearanceDatumNotDeclared => Get(nameof(ClearanceAdjustment_ClearanceDatumNotDeclared));
+    public static string ClearanceAdjustment_WaterLevelDatumNotDeclared => Get(nameof(ClearanceAdjustment_WaterLevelDatumNotDeclared));
+    public static string ClearanceAdjustment_SeparationNotGiven => Get(nameof(ClearanceAdjustment_SeparationNotGiven));
+    public static string ClearanceAdjustment_WaterLevelDatumNotRelated => Get(nameof(ClearanceAdjustment_WaterLevelDatumNotRelated));
+    public static string ClearanceAdjustment_SeparationInconsistent => Get(nameof(ClearanceAdjustment_SeparationInconsistent));
+    public static string ClearanceAdjustment_NoEta => Get(nameof(ClearanceAdjustment_NoEta));
+    public static string Status_DepthBasisPopup_ClearancesLabel => Get(nameof(Status_DepthBasisPopup_ClearancesLabel));
+    public static string Status_DepthBasisPopup_ClearancesAdjustedFormat => Get(nameof(Status_DepthBasisPopup_ClearancesAdjustedFormat));
+    public static string Status_DepthBasisPopup_ClearancesNotAdjustedFormat => Get(nameof(Status_DepthBasisPopup_ClearancesNotAdjustedFormat));
     public static string Status_DepthBasisPopup_SourcesLabel => Get(nameof(Status_DepthBasisPopup_SourcesLabel));
     public static string Status_DepthBasisPopup_NoSourcesInView => Get(nameof(Status_DepthBasisPopup_NoSourcesInView));
     public static string Status_DepthBasisPopup_MoreFormat => Get(nameof(Status_DepthBasisPopup_MoreFormat));

@@ -812,13 +812,17 @@ Mapsui layers. Instead they return renderer-neutral portrayal output:
   adjustment it applied (S-98 Appendix D-3), including what that water level
   does to each vertical clearance (the clearance on its datum, the water
   level above that datum, and the adjusted clearance or why it isn't
-  adjusted; the drawn clearances stay charted for now), and `PortrayalTimeIntervals`
+  adjusted), and `PortrayalTimeIntervals`
   lists its date-dependent intervals. One processor can render a cell for
   several maps at different times and water levels, so a host that keeps
   per-map results picks through the result of the map it picks in. The S-101
   processor keeps the last four adjusted display lists, so maps at different
   water levels don't re-run the depth re-portrayal on each render, and its own
   `GetFeatureInfo` reports the charted feature, with no map's adjustment.
+- `IClearanceAdjustmentSource.ClearancesIn(view)`, on the S-101 processor,
+  counts the vertical clearances in view that its last adjusted render
+  adjusted, and those it didn't by reason (`ClearanceAdjustmentCounts`). The
+  viewer's **DEPTHS** flyout shows them.
 - `IVectorCellSummary.CellSummary`, on the S-57 and S-101 (and S-401)
   processors, gives a chart cell's portrayal-wide values without running the
   portrayal rules: its minimum, maximum and compilation display scales and

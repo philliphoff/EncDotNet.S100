@@ -37,7 +37,7 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
 
     // Collected drawing instruction output
     private readonly List<EmittedInstruction> _emitted = new();
-    private readonly S101DepthShift? _depthShift;
+    private readonly S101VerticalShift? _verticalShift;
 
     /// <summary>
     /// Initialises the provider.
@@ -55,7 +55,7 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
     /// nor <c>defaultClearanceDepth</c>) from polluting console output.
     /// </param>
     public S101LuaDataProvider(S101Dataset dataset, FeatureCatalogue featureCatalogue, Action<string>? trace = null)
-        : this(dataset, featureCatalogue, depthShift: null, trace)
+        : this(dataset, featureCatalogue, verticalShift: null, trace)
     {
     }
 
@@ -65,11 +65,11 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
     /// </summary>
     /// <param name="dataset">The S-101 dataset.</param>
     /// <param name="featureCatalogue">The S-101 feature catalogue.</param>
-    /// <param name="depthShift">The water level to add to depth values, or <see langword="null"/> for charted depths.</param>
+    /// <param name="verticalShift">The water level to apply to depths and vertical clearances, or <see langword="null"/> for charted values.</param>
     /// <param name="trace">Optional trace sink.</param>
-    public S101LuaDataProvider(S101Dataset dataset, FeatureCatalogue featureCatalogue, S101DepthShift? depthShift, Action<string>? trace = null)
+    public S101LuaDataProvider(S101Dataset dataset, FeatureCatalogue featureCatalogue, S101VerticalShift? verticalShift, Action<string>? trace = null)
     {
-        _depthShift = depthShift;
+        _verticalShift = verticalShift;
         ArgumentNullException.ThrowIfNull(dataset);
         ArgumentNullException.ThrowIfNull(featureCatalogue);
         _doc = dataset.Document;
@@ -492,12 +492,23 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
         var feat = GetFeature((uint)featureId);
         var attrs = ResolveAttributeScope(feat.Attributes, attributePath);
         var values = GetSimpleAttributeValues(attrs, attributeCode);
-        if (_depthShift?.ForFeature((uint)featureId) is { } height && S101DepthShift.DepthAttributes.Contains(attributeCode))
+        if (_verticalShift?.ForFeature((uint)featureId) is { } height && S101VerticalShift.DepthAttributes.Contains(attributeCode))
         {
             for (var i = 0; i < values.Count; i++)
             {
                 if (values[i] is string value)
-                    values[i] = S101DepthShift.Shift(value, height);
+                    values[i] = S101VerticalShift.Shift(value, height);
+            }
+        }
+        else if (string.Equals(attributeCode, S101VerticalShift.ClearanceValueAttribute, StringComparison.OrdinalIgnoreCase)
+            && S101VerticalShift.InnermostComplex(attributePath) is { } complex
+            && _verticalShift?.ForClearance((uint)featureId, complex) is { } aboveDatum)
+        {
+            // Clearance §2.5: more water, less clearance.
+            for (var i = 0; i < values.Count; i++)
+            {
+                if (values[i] is string value)
+                    values[i] = S101VerticalShift.Shift(value, -aboveDatum);
             }
         }
 
@@ -1058,7 +1069,7 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
             foreach (var (y, x, z) in mp.Points)
             {
                 var depth = z / cmfz;
-                if (_depthShift?.ForSounding(y / cmfy, x / cmfx) is { } height)
+                if (_verticalShift?.ForSounding(y / cmfy, x / cmfx) is { } height)
                     depth = Math.Round(depth + height, 2);
 
                 points.Add(new Dictionary<string, object?>

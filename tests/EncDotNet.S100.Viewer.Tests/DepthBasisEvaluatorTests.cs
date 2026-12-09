@@ -1,4 +1,5 @@
 using EncDotNet.S100.Collections;
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.Depth;
@@ -195,6 +196,24 @@ public sealed class DepthBasisEvaluatorTests
         Assert.True(basis.CoversWholeView);
         Assert.Equal(DatumAgreement.Same, basis.Datum);
         Assert.Empty(basis.NotAdjustedSources);
+    }
+
+    [Fact]
+    public void The_clearances_in_view_are_summed_on_an_adjusted_chart()
+    {
+        // clearance-water-level-adjustment.md section 2.7.
+        static ClearanceAdjustmentCounts Counts(int adjusted, int undeclared) =>
+            new(adjusted, new Dictionary<ClearanceAdjustmentStatus, int> { [ClearanceAdjustmentStatus.ClearanceDatumNotDeclared] = undeclared });
+        var a = Chart("US5WA22M") with { Clearances = Counts(2, 1) };
+        var b = Chart("US5WA23M") with { Clearances = Counts(1, 0) };
+        var away = Chart("US5MA10M", Elsewhere) with { Clearances = Counts(5, 5) };
+
+        var adjusted = Evaluate(new FakeAdjustment(State()), a, b, away, WaterLevel("104US00_CBOFS"));
+        var charted = Evaluate(a, b, WaterLevel("104US00_CBOFS"));
+
+        Assert.Equal(3, adjusted.Clearances.Adjusted);
+        Assert.Equal(4, adjusted.Clearances.Total);
+        Assert.Equal(0, charted.Clearances.Total);
     }
 
     [Fact]

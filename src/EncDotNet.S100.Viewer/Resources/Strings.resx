@@ -2072,6 +2072,39 @@
   <data name="Status_DepthBasisPopup_DatumNotDeclared" xml:space="preserve">
     <value>Not declared</value>
   </data>
+  <data name="ClearanceAdjustment_NoWaterLevel" xml:space="preserve">
+    <value>no water level at the feature at this time</value>
+  </data>
+  <data name="ClearanceAdjustment_PartlyOutsideWaterLevel" xml:space="preserve">
+    <value>part of the feature is outside the water level area</value>
+  </data>
+  <data name="ClearanceAdjustment_ClearanceDatumNotDeclared" xml:space="preserve">
+    <value>the clearance datum isn't declared, so the water level can't be related to it</value>
+  </data>
+  <data name="ClearanceAdjustment_WaterLevelDatumNotDeclared" xml:space="preserve">
+    <value>the water level's datum isn't declared</value>
+  </data>
+  <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
+    <value>the chart doesn't give the clearance datum's height above the sounding datum</value>
+  </data>
+  <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
+    <value>the water level is on neither the clearance datum nor the sounding datum</value>
+  </data>
+  <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
+    <value>the chart's datum separation puts the clearance datum below the sounding datum</value>
+  </data>
+  <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
+    <value>the leg has no speed, so there is no ETA at the span</value>
+  </data>
+  <data name="Status_DepthBasisPopup_ClearancesLabel" xml:space="preserve">
+    <value>Clearances</value>
+  </data>
+  <data name="Status_DepthBasisPopup_ClearancesAdjustedFormat" xml:space="preserve">
+    <value>Charted clearance − water level at {0} for {1} of {2} in view (marked ◆).</value>
+  </data>
+  <data name="Status_DepthBasisPopup_ClearancesNotAdjustedFormat" xml:space="preserve">
+    <value>Not adjusted: {0}, {1}.</value>
+  </data>
   <data name="Status_DepthBasisPopup_SourcesLabel" xml:space="preserve">
     <value>Sources in view</value>
   </data>
@@ -2112,7 +2145,7 @@
     <value>Object information: the Depth card at a picked point.</value>
   </data>
   <data name="Status_DepthBasisPopup_WhereRoute" xml:space="preserve">
-    <value>Route check: clearance at each ETA.</value>
+    <value>Route check: clearance at each ETA, and bridge spans at each ETA.</value>
   </data>
   <data name="Tooltip_DepthBasis" xml:space="preserve">
     <value>What the depths and safety contour on the chart are relative to. Click for the sources, the vertical datum and where water level is applied.</value>
@@ -8100,7 +8133,7 @@
     <value>Water level adjustment</value>
   </data>
   <data name="Settings_WaterLevelAdjustment_Help" xml:space="preserve">
-    <value>Add S-104 water level to the charted depths, depth shading and safety contour. Outside S-104 coverage or its time range the chart stays charted. S-104 is still used in the Depth card and route checks when this is off.</value>
+    <value>Add S-104 water level to the charted depths, depth shading and safety contour, and vertical clearances where their datum is related to the water level. Outside S-104 coverage or its time range the chart stays charted. S-104 is still used in the Depth card and route checks when this is off.</value>
   </data>
   <data name="Settings_WaterLevelAdjustment_Off" xml:space="preserve">
     <value>Off</value>
@@ -8163,7 +8196,7 @@
     <value>Not applied: no water level at {0}.</value>
   </data>
   <data name="Status_DepthBasisPopup_WhereChart" xml:space="preserve">
-    <value>The chart, at the Timeline's view time.</value>
+    <value>The chart, at the Timeline's view time: depths and vertical clearances.</value>
   </data>
   <data name="Pick_Depth_ChartBasisAdjustedFormat" xml:space="preserve">
     <value>The chart shows adjusted depths at {0}</value>
