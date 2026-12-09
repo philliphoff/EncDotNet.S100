@@ -73,4 +73,24 @@ public class AisOverlaySettingsTests
             if (File.Exists(path)) File.Delete(path);
         }
     }
+
+    [Fact]
+    public void An_input_saved_without_its_switch_is_on()
+    {
+        var dir = Directory.CreateTempSubdirectory("ais-inputs-");
+        try
+        {
+            var path = Path.Combine(dir.FullName, "settings.json");
+            File.WriteAllText(path, """{ "AisOverlay": { "Inputs": [ { "Id": "rx", "Kind": "Receiver", "Address": "udp:10110" } ] } }""");
+
+            var input = Assert.Single(ViewerSettings.Load(path).AisOverlay!.Inputs!);
+
+            Assert.True(input.IsOn);
+            Assert.Equal("udp:10110", input.Address);
+        }
+        finally
+        {
+            dir.Delete(recursive: true);
+        }
+    }
 }

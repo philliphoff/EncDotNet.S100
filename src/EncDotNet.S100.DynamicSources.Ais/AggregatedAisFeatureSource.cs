@@ -573,9 +573,26 @@ public sealed class AggregatedAisFeatureSource :
         return sweep;
     }
 
+    /// <summary>
+    /// How far before now a time still stands for now. A live map's time
+    /// moves by the minute, so without this its vessels would be drawn where
+    /// they were at the start of the minute and jump once a minute.
+    /// </summary>
+    internal static readonly TimeSpan LiveTimeTolerance = TimeSpan.FromMinutes(1);
+
     /// <inheritdoc />
+    /// <remarks>
+    /// A time up to <see cref="LiveTimeTolerance"/> before now draws the
+    /// vessels at now, as a live map means it.
+    /// </remarks>
     public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time)
     {
+        var now = _timeProvider.GetUtcNow();
+        if (time < now && now - time <= LiveTimeTolerance)
+        {
+            time = now;
+        }
+
         lock (_gate)
         {
             return BuildFeaturesLocked(time);

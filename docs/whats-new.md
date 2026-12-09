@@ -24,6 +24,11 @@ month. For package versions and release assets, see
   `CourseVectorMaxMetres`, and `EncounterAnalyzer.EvaluateAgainstRoute` starts
   from a `RouteProgress` and reports the route's own leg. Live datasets also
   keep a new palette: their next update used to bring the previous one back.
+- **AIS vessels move smoothly on a live map.** They were drawn where they
+  were at the start of each minute, so they stood still and then jumped.
+  `AggregatedAisFeatureSource.FeaturesAt` now takes a time up to a minute before
+  now as now.
+
 - **Busy live feeds are redrawn.** A live source that changed more often than
   every 250 ms, such as AIS in a busy port, wasn't drawn until it paused.
   `MapsuiDatasetLayerSession` now draws it while it keeps changing.

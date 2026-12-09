@@ -33,7 +33,11 @@ internal sealed record AisInputSettings
     public string? Name { get; init; }
 
     /// <summary>Whether it's used. An input that's off isn't connected, and an add-in that's off has no process.</summary>
-    public bool IsOn { get; init; } = true;
+    /// <remarks>
+    /// Settable so that a file without it reads as on: the source-generated
+    /// reader gives every init-only property a value, the default when missing.
+    /// </remarks>
+    public bool IsOn { get; set; } = true;
 
     /// <summary>
     /// A receiver's NMEA input or a remote endpoint's address. A receiver

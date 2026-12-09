@@ -80,6 +80,42 @@ public sealed class AggregatedAisFeatureSourceTests
     }
 
     [Fact]
+    public async Task A_live_maps_time_from_the_start_of_the_minute_draws_vessels_at_now()
+    {
+        var clock = new FakeTimeProvider(T0);
+        var vhf = new FakeAisMessageSource();
+        await using var source = new AggregatedAisFeatureSource(
+            "ais",
+            [new AisProviderEntry { ProviderId = "vhf", MessageSource = vhf }],
+            timeProvider: clock);
+        var sub = Assert.Single(vhf.Subscriptions);
+        var p0 = new GeoPosition(47.60, -122.40);
+        var p1 = Wgs84Geodesy.GeodesicDestination(p0, 0.0, Speed.FromKnots(12).DistanceOver(TimeSpan.FromSeconds(40)).TotalMetres);
+        foreach (var (seconds, position) in new[] { (0, p0), (40, p1) })
+        {
+            clock.SetUtcNow(T0 + TimeSpan.FromSeconds(seconds));
+            sub.EmitPosition(new AisPositionReport
+            {
+                Mmsi = 366111222,
+                Timestamp = clock.GetUtcNow(),
+                Latitude = position.Latitude,
+                Longitude = position.Longitude,
+                CourseOverGround = Angle.FromDegrees(0),
+                SpeedOverGround = Speed.FromKnots(12),
+            });
+        }
+
+        // A live map still at T0, the start of the minute, 40 s on.
+        var live = Assert.Single(source.FeaturesAt(T0)).Coordinates[0];
+        Assert.Equal(p1.Latitude, live.Latitude, 6);
+
+        // Two minutes back is a time of its own.
+        clock.Advance(TimeSpan.FromMinutes(2));
+        var earlier = Assert.Single(source.FeaturesAt(T0)).Coordinates[0];
+        Assert.Equal(p0.Latitude, earlier.Latitude, 4);
+    }
+
+    [Fact]
     public async Task FeaturesAt_dead_reckons_forward_and_includes_history_trails_and_predicted_path()
     {
         var clock = new FakeTimeProvider(T0);
