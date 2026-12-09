@@ -1,6 +1,4 @@
 using System.Globalization;
-using EncDotNet.S100.Collections;
-using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
