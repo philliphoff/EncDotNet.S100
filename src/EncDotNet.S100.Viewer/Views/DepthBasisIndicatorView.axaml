@@ -119,6 +119,20 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
+                        <!-- Clearance water level adjustment section 2.7. -->
+                        <TextBlock Classes="flyoutLabel"
+                                   AutomationProperties.AutomationId="DepthBasis.Clearances"
+                                   Text="{x:Static loc:Strings.Status_DepthBasisPopup_ClearancesLabel}"
+                                   IsVisible="{Binding HasClearanceLines}" />
+                        <ItemsControl ItemsSource="{Binding ClearanceLines}"
+                                      IsVisible="{Binding HasClearanceLines}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <TextBlock Classes="flyoutLine" Text="{Binding}" Margin="0,1" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
                         <TextBlock Classes="flyoutLabel"
                                    Text="{x:Static loc:Strings.Status_DepthBasisPopup_SourcesLabel}" />
                         <ItemsControl ItemsSource="{Binding SourceLines}">

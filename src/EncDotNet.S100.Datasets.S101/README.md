@@ -77,6 +77,11 @@ detail.
   `S101VectorSource`'s flat attribute dictionary loses. `FeatureVerticalDatum`
   reads the FC 2.0.0 `verticalDatum` that structures carried before 2.1.0.
   The route check and the water level adjustment of clearances use it.
+- **`S101VerticalShift`**: the water level shifts a re-portrayal applies, per
+  feature and per sounding for depths and per feature and clearance complex
+  for vertical clearances. `S101LuaDataProvider` applies it in
+  `HostFeatureGetSimpleAttribute`, so the rules read adjusted depths and
+  `verticalClearanceValue`s and stay byte-identical (S-100 Part 9a).
 - **`S101UpdateApplicator`** and **`S101Document.ApplyChanges`**: sequential
   update support.
 - **`S101LegacyFeatureNames`**: maps feature class names from earlier editions

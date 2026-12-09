@@ -1,5 +1,6 @@
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.S101;
+using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Pipelines.Vector.Lua;
 using NetTopologySuite.Geometries;
@@ -16,7 +17,7 @@ namespace EncDotNet.S100.Datasets.Pipelines.Portrayal;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The rules see adjusted values through <see cref="S101DepthShift"/> and
+/// The rules see adjusted values through <see cref="S101VerticalShift"/> and
 /// compare them with the mariner's unchanged thresholds, so the shades, the
 /// safety contour, the contour labels and the sounding figures all show the
 /// adjusted depth. An area or curve gets the lowest water level over its
@@ -28,8 +29,12 @@ namespace EncDotNet.S100.Datasets.Pipelines.Portrayal;
 /// the part inside is drawn adjusted and the part outside charted, as two
 /// synthetic features whose geometry <see cref="Result.Geometry"/> supplies.
 /// Each adjusted sounding gets a small marker after its figure (§11 Q3).
-/// Only the depth features in the footprint are re-portrayed; everything
-/// else keeps the charted instructions.
+/// The overhead features in the footprint are re-portrayed with their
+/// vertical clearances less the water level above each clearance's datum,
+/// where that datum is related to the water level, so the span NavHazard
+/// alert follows the water; an adjusted clearance label gets the same
+/// marker. Only the depth and overhead features in the footprint are
+/// re-portrayed; everything else keeps the charted instructions.
 /// </para>
 /// </remarks>
 internal static class S101DepthAdjustmentPortrayal
@@ -61,8 +66,10 @@ internal static class S101DepthAdjustmentPortrayal
     /// <param name="Clearances">
     /// What the water level does to each vertical clearance of the features in
     /// or across the footprint (<c>docs/design/clearance-water-level-adjustment.md</c>),
-    /// for the pick report. The drawn clearances stay charted for now (§5,
-    /// phase 3).
+    /// for the pick report and the depth basis. A feature with an adjusted
+    /// clearance is drawn with it: its label shows the adjusted figure with a
+    /// <see cref="SoundingMarker"/>, and a span's <c>NavHazard</c> alert
+    /// follows it (§2.5).
     /// </param>
     public sealed record Result(
         IReadOnlyList<DrawingInstruction> Instructions,
@@ -92,7 +99,7 @@ internal static class S101DepthAdjustmentPortrayal
         IReadOnlyDictionary<long, Feature> features,
         IDepthAdjustment adjustment,
         Func<double, double, int?> datumAt,
-        Func<S101DepthShift, CancellationToken, Task<LuaPortrayalSession>> openSession,
+        Func<S101VerticalShift, CancellationToken, Task<LuaPortrayalSession>> openSession,
         Func<Feature, FeatureClearances?> clearancesOf,
         Func<double, double, int?> dataDatumAt,
         CancellationToken cancellationToken)
@@ -151,29 +158,45 @@ internal static class S101DepthAdjustmentPortrayal
             }
         }
 
-        if (heights.Count == 0 && soundings.Count == 0)
+        // Clearance §2.5: each adjusted clearance is read with the water level
+        // above its datum taken off, so its feature is portrayed again.
+        var clearanceShift = new Dictionary<(uint, string), double>();
+        foreach (var (id, rows) in clearances)
         {
-            // Clearances alone don't change the drawn list yet.
+            foreach (var row in rows)
+            {
+                if (row is { Status: ClearanceAdjustmentStatus.Adjusted, AboveClearanceDatum: { } above })
+                {
+                    clearanceShift.TryAdd(((uint)id, row.Clearance.AttributeCode), above);
+                }
+            }
+        }
+
+        var overheads = new HashSet<long>(clearanceShift.Keys.Select(k => (long)k.Item1));
+        if (heights.Count == 0 && soundings.Count == 0 && overheads.Count == 0)
+        {
             return clearances.Count == 0
                 ? null
                 : new Result(charted, new Dictionary<long, FeatureGeometry>(), new Dictionary<long, long>(), new Dictionary<long, double>(), new HashSet<long>(), clearances);
         }
 
-        var shift = new S101DepthShift(
+        var shift = new S101VerticalShift(
             heights,
             (lat, lon) => footprint.Covers(factory.CreatePoint(new Coordinate(lon, lat)))
                 ? At(adjustment, datumAt, new GeoPosition(lat, lon))
-                : null);
+                : null,
+            clearanceShift);
         IReadOnlyList<DrawingInstruction> adjusted;
         using (var session = await openSession(shift, cancellationToken).ConfigureAwait(false))
         {
             var ids = heights.Keys.Select(k => k.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 .Concat(soundings.Select(s => s.ToString(System.Globalization.CultureInfo.InvariantCulture)))
+                .Concat(overheads.Select(o => o.ToString(System.Globalization.CultureInfo.InvariantCulture)))
                 .ToList();
             adjusted = session.Portray(ids, cancellationToken);
         }
 
-        var replaced = new HashSet<long>(heights.Keys.Select(k => (long)k).Concat(soundings));
+        var replaced = new HashSet<long>(heights.Keys.Select(k => (long)k).Concat(soundings).Concat(overheads));
         var result = new List<DrawingInstruction>(charted.Count + adjusted.Count);
         var geometryById = new Dictionary<long, FeatureGeometry>();
         var sourceIds = new Dictionary<long, long>();
@@ -200,6 +223,10 @@ internal static class S101DepthAdjustmentPortrayal
             if (split.TryGetValue(id, out var parts))
             {
                 result.AddRange(Retarget(factory, instruction, id + InsideIdOffset, parts.Inside));
+            }
+            else if (instruction is TextInstruction text && clearances.TryGetValue(id, out var rows) && MarkedClearance(text, rows) is { } marked)
+            {
+                result.Add(marked);
             }
             else
             {
@@ -308,8 +335,27 @@ internal static class S101DepthAdjustmentPortrayal
         }
     }
 
+    // A clearance label showing an adjusted figure gets the marker appended:
+    // the label is centred, so a separate marker can't be placed after it
+    // (clearance §2.7). A label of a clearance that wasn't adjusted, or a
+    // feature's name, is left as it is.
+    private static TextInstruction? MarkedClearance(TextInstruction text, IReadOnlyList<S101ClearanceAdjustment.Row> rows)
+    {
+        foreach (var row in rows)
+        {
+            if (row is { Status: ClearanceAdjustmentStatus.Adjusted, AdjustedMeters: { } adjusted }
+                && text.Text.Contains("clr", StringComparison.Ordinal)
+                && text.Text.Contains(adjusted.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal))
+            {
+                return Copy(text, text.FeatureReference, text.Text + " " + SoundingMarker);
+            }
+        }
+
+        return null;
+    }
+
     // One marker per adjusted sounding position, after its figure.
-    private static IEnumerable<DrawingInstruction> Markers(IReadOnlyList<DrawingInstruction> adjusted, IReadOnlySet<long> soundings, S101DepthShift shift)
+    private static IEnumerable<DrawingInstruction> Markers(IReadOnlyList<DrawingInstruction> adjusted, IReadOnlySet<long> soundings, S101VerticalShift shift)
     {
         var seen = new HashSet<GeoPosition>();
         foreach (var instruction in adjusted)
@@ -516,7 +562,7 @@ internal static class S101DepthAdjustmentPortrayal
         AreaPlacement = p.AreaPlacement,
     };
 
-    private static TextInstruction Copy(TextInstruction t, string reference) => new()
+    private static TextInstruction Copy(TextInstruction t, string reference, string? text = null) => new()
     {
         FeatureReference = reference,
         Plane = t.Plane,
@@ -527,7 +573,7 @@ internal static class S101DepthAdjustmentPortrayal
         ScaleMaximum = t.ScaleMaximum,
         TimeValid = t.TimeValid,
         AlertReference = t.AlertReference,
-        Text = t.Text,
+        Text = text ?? t.Text,
         FontReference = t.FontReference,
         FontSize = t.FontSize,
         FontColor = t.FontColor,

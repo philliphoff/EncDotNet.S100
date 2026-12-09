@@ -398,6 +398,58 @@ internal static class DepthBasisText
         return string.Format(c, Strings.Status_DepthBasisPopup_PredictedRowFormat, stations.Count, names);
     }
 
+    /// <summary>
+    /// The flyout's clearances lines (<c>clearance-water-level-adjustment.md</c>
+    /// §2.7): how many vertical clearances in view are drawn at the water
+    /// level, and why the rest aren't.
+    /// </summary>
+    /// <param name="basis">The basis.</param>
+    /// <param name="format">The user's Local/UTC setting, for the time.</param>
+    /// <returns>The lines; empty when no clearance is in view on an adjusted chart.</returns>
+    public static IReadOnlyList<string> ClearanceLines(DepthBasis basis, TimeFormat format)
+    {
+        ArgumentNullException.ThrowIfNull(basis);
+        var counts = basis.Clearances;
+        if (basis.Kind != DepthBasisKind.Adjusted || counts.Total == 0)
+            return [];
+
+        var c = CultureInfo.CurrentCulture;
+        var lines = new List<string>
+        {
+            string.Format(c, Strings.Status_DepthBasisPopup_ClearancesAdjustedFormat, Clock(basis, format), counts.Adjusted, counts.Total),
+        };
+        var notAdjusted = counts.NotAdjusted.Where(kv => kv.Value > 0).OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key).ToList();
+        if (notAdjusted.Count > 0)
+        {
+            lines.Add(string.Format(
+                c,
+                Strings.Status_DepthBasisPopup_ClearancesNotAdjustedFormat,
+                notAdjusted.Sum(kv => kv.Value),
+                string.Join("; ", notAdjusted.Select(kv => ClearanceReason(kv.Key)))));
+        }
+
+        return lines;
+    }
+
+    /// <summary>
+    /// Why a water level wasn't applied to a vertical clearance, shared by the
+    /// depth basis flyout and the route findings (§2.7).
+    /// </summary>
+    /// <param name="status">The status, other than <see cref="ClearanceAdjustmentStatus.Adjusted"/>.</param>
+    /// <returns>The reason, in lower case.</returns>
+    public static string ClearanceReason(ClearanceAdjustmentStatus status) => status switch
+    {
+        ClearanceAdjustmentStatus.NoWaterLevel => Strings.ClearanceAdjustment_NoWaterLevel,
+        ClearanceAdjustmentStatus.PartlyOutsideWaterLevel => Strings.ClearanceAdjustment_PartlyOutsideWaterLevel,
+        ClearanceAdjustmentStatus.ClearanceDatumNotDeclared => Strings.ClearanceAdjustment_ClearanceDatumNotDeclared,
+        ClearanceAdjustmentStatus.WaterLevelDatumNotDeclared => Strings.ClearanceAdjustment_WaterLevelDatumNotDeclared,
+        ClearanceAdjustmentStatus.SeparationNotGiven => Strings.ClearanceAdjustment_SeparationNotGiven,
+        ClearanceAdjustmentStatus.WaterLevelDatumNotRelated => Strings.ClearanceAdjustment_WaterLevelDatumNotRelated,
+        ClearanceAdjustmentStatus.SeparationInconsistent => Strings.ClearanceAdjustment_SeparationInconsistent,
+        ClearanceAdjustmentStatus.NoEta => Strings.ClearanceAdjustment_NoEta,
+        _ => ClearanceAdjustmentText.Reason(status),
+    };
+
     /// <summary>Where the viewer applies water level.</summary>
     /// <param name="chartAdjustmentOn">Whether chart-wide adjustment (#1132) is on.</param>
     /// <returns>The lines.</returns>
