@@ -184,7 +184,7 @@ track. These checks need no depth settings.
 | `route_check.aid_to_navigation` | Check or Info | An aid to navigation (a buoy, beacon, daymark, light float or vessel, or AIS aid) inside the cross-track limits; Info within 0.1 NM beyond them. |
 | `route_check.structure_on_track` | Must review | A structure, such as a pile, dolphin, platform or fishing facility, within the track clearance (30 m) of the track line. |
 | `route_check.structure_in_corridor` | Check or Info | A structure elsewhere inside the limits; Info within 0.1 NM beyond them. |
-| `route_check.overhead_on_route` | Check, Must review or Info | A bridge, span, overhead cable or pipeline, or conveyor inside the limits; Info within 0.1 NM beyond them. A bridge span whose charted vertical clearance is at or below the air draft plus the required air gap is Must review. |
+| `route_check.overhead_on_route` | Check, Must review or Info | A bridge, span, overhead cable or pipeline, or conveyor inside the limits; Info within 0.1 NM beyond them. A bridge span whose clearance at the water level at the ETA (else charted) is at or below the air draft plus the required air gap is Must review; see [Bridge spans and air draft](#bridge-spans-and-air-draft). |
 
 The route check runs the S-101 portrayal rules on the features in each leg's
 corridor, at the check's safety contour, and keeps the alerts they raise, so a
@@ -205,13 +205,48 @@ portrays with it, so under the S-101 2.1.0 catalogue a `SpanFixed` or
 below it. The finding's meta line shows the clearance, or *no charted
 clearance*.
 
-- A span inside the limits whose clearance is at or below the Safety Height
-  is **Must review**. The check compares the charted clearance itself, so
-  this holds under a 2.0.0 catalogue too.
-- A span with no charted clearance stays **Check**.
+When S-104 water levels or tide predictions cover a span, the check reads
+the water level at the ETA at the span and applies it to the charted
+clearance, as in
+[Water level adjustment of vertical clearances](design/clearance-water-level-adjustment.md).
+More water means less clearance. The water level is related to the
+clearance's own datum (the span's `datumDifferenceInformation`, its
+`verticalDatum`, or the cell's `VerticalDatumOfData`), through the
+`datumSeparationValue` when the water level is on the sounding datum. Its
+height above the clearance datum is rounded up to 0.1 m. The chart source
+returns every span, not only those that raise `NavHazard` at charted values,
+so a span charted above the Safety Height that is below it at the ETA is
+found.
+
+| Clearance compared with the Safety Height | Group | Meta line |
+|---|---|---|
+| At the ETA, at or below it | **Must review** | `clearance 22.3 m at 18:40 (charted 23.0 m), below air draft + gap 23.5 m` |
+| Charted at or below it, above it at the ETA | **Check** | `clearance 24.4 m at 14:20 (charted 23.0 m), clears air draft + gap 23.5 m only with this water level` |
+| Both above it | No finding | |
+| Water level not applied, charted at or below it | **Must review** | `clearance 23.0 m · water level not applied: <reason>` |
+| No charted clearance | **Check** | `no charted clearance` |
+
+- The check compares the clearance itself, so this holds under a 2.0.0
+  catalogue too. A 2.0.0 portrayal raises `NavHazard` on every span; one
+  above the Safety Height stays **Check**.
+- The reason is given only when a water level covers the span: the
+  clearance datum isn't declared or can't be related, the leg has no speed
+  so there's no ETA, or there's no value at the ETA. With no water level
+  the meta line is the charted clearance alone.
+- In the near band a span is **Info**.
 - Without an air draft, every span is listed as **Check**, with its
   clearance. SoundCharts shows *Add an air draft to check bridge spans*
-  above the findings.
+  above the findings. With an air draft, a span listed without an ETA
+  shows *Add a speed to check bridge spans at the water level at each ETA*.
+- `HazardDetails` carries `VerticalClearance` (the value compared),
+  `ChartedVerticalClearance`, `WaterLevel`, `WaterLevelTime`,
+  `WaterLevelAboveClearanceDatum` and `ClearanceAdjustment`. `check_route`
+  and `s100 route check --json` give them as `verticalClearanceMeters`,
+  `chartedVerticalClearanceMeters`, `safetyHeightMeters`, `waterLevel` and
+  `clearanceAdjustment`.
+
+The chart sweep doesn't depend on time, so changing the departure judges
+the spans again without sweeping the charts.
 
 RTZ and S-421 carry no air draft. Set it on SoundCharts' Passage card, with
 `s100 route check --air-draft` and `--air-gap`, or with `check_route`'s

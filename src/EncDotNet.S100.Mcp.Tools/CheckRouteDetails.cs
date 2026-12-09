@@ -42,7 +42,20 @@ public sealed record CheckRouteDetails(
             Snake(h.HazardClass.ToString()),
             Snake(h.Position.ToString()),
             Side(h.Side),
-            Math.Round(h.Offset.TotalMetres, 1))),
+            Math.Round(h.Offset.TotalMetres, 1),
+            CheckRouteResult.Round(h.VerticalClearance?.TotalMetres),
+            CheckRouteResult.Round(h.ChartedVerticalClearance?.TotalMetres),
+            CheckRouteResult.Round(h.SafetyHeight?.TotalMetres),
+            h.WaterLevel is { } level
+                ? new CheckRouteSpanWaterLevel(
+                    Math.Round(level.HeightMeters, 2),
+                    level.Source.VerticalDatum,
+                    level.Source.DatasetId,
+                    level.Source.StationId,
+                    h.WaterLevelTime,
+                    CheckRouteResult.Round(h.WaterLevelAboveClearanceDatum?.TotalMetres))
+                : null,
+            h.ClearanceAdjustment is { } status ? Snake(status.ToString()) : null)),
         ShoalDetails s => new(Shoal: new CheckRouteShoalDetails(
             s.LeastDepth.TotalMetres,
             Threshold(s.ThresholdKind),
@@ -165,7 +178,21 @@ public sealed record CheckRouteHazardDetails(
     [property: Description("Its hazard class: aid_to_navigation, structure or overhead.")] string HazardClass,
     [property: Description("Where it lies: on_track (within the track clearance of the track line), in_corridor (inside the cross-track limits) or near (within the near band beyond them).")] string Position,
     [property: Description("Which side of the track it's on: on_track, port or starboard.")] string Side,
-    [property: Description("How far it is from the track, metres.")] double OffsetMeters);
+    [property: Description("How far it is from the track, metres.")] double OffsetMeters,
+    [property: Description("A bridge span's vertical clearance as compared with safetyHeightMeters, metres: the clearance at the water level at the ETA when clearanceAdjustment is adjusted, else the charted one; null when it charts none or isn't a span.")] double? VerticalClearanceMeters = null,
+    [property: Description("A bridge span's charted vertical clearance above its clearance datum, metres; null when it charts none or isn't a span.")] double? ChartedVerticalClearanceMeters = null,
+    [property: Description("The air draft plus air gap a span was judged against, metres; null without an air draft.")] double? SafetyHeightMeters = null,
+    [property: Description("The water level read at a span at its ETA; null when none was read.")] CheckRouteSpanWaterLevel? WaterLevel = null,
+    [property: Description("Whether the water level at the ETA was applied to a span's clearance: adjusted, or why not (no_eta, no_water_level, clearance_datum_not_declared, water_level_datum_not_declared, separation_not_given, water_level_datum_not_related, separation_inconsistent); null when there is no water level at the span, it charts no clearance or it isn't a span.")] string? ClearanceAdjustment = null);
+
+/// <summary>The water level a bridge span's clearance was judged at.</summary>
+public sealed record CheckRouteSpanWaterLevel(
+    [property: Description("Height of the water above its own vertical datum, metres (S-104, positive up).")] double HeightMeters,
+    [property: Description("S-100 vertical datum code of the water level, or null when undeclared.")] int? VerticalDatum,
+    [property: Description("S-104 dataset id, or the tide station list's id for a prediction.")] string Dataset,
+    [property: Description("Station identifier, for a station series or a prediction.")] string? Station,
+    [property: Description("The ETA at the span the water level is for, UTC.")] DateTimeOffset? Time,
+    [property: Description("The water level's height above the span's clearance datum, rounded up to 0.1 m, which the clearance is reduced by; null when not adjusted.")] double? AboveClearanceDatumMeters);
 
 /// <summary>Shoal water behind a finding.</summary>
 public sealed record CheckRouteShoalDetails(

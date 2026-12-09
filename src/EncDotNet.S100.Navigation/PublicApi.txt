@@ -120,6 +120,7 @@ namespace EncDotNet.S100.Navigation
         SeparationNotGiven = 5,
         WaterLevelDatumNotRelated = 6,
         SeparationInconsistent = 7,
+        NoEta = 8,
     }
     public static class ClearanceAdjustmentText
     {
@@ -295,6 +296,8 @@ namespace EncDotNet.S100.Navigation
     public sealed class HazardDetails : EncDotNet.S100.Navigation.RouteFindingDetails
     {
         public HazardDetails() { }
+        public EncDotNet.S100.Quantities.Length? ChartedVerticalClearance { get; init; }
+        public EncDotNet.S100.Navigation.ClearanceAdjustmentStatus? ClearanceAdjustment { get; init; }
         public required string FeatureType { get; init; }
         public required EncDotNet.S100.Navigation.RouteHazardClass HazardClass { get; init; }
         public EncDotNet.S100.Quantities.Length Offset { get; init; }
@@ -302,6 +305,9 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.Quantities.Length? SafetyHeight { get; init; }
         public EncDotNet.S100.Navigation.RouteFindingSide Side { get; init; }
         public EncDotNet.S100.Quantities.Length? VerticalClearance { get; init; }
+        public EncDotNet.S100.Navigation.AppliedWaterLevel? WaterLevel { get; init; }
+        public EncDotNet.S100.Quantities.Length? WaterLevelAboveClearanceDatum { get; init; }
+        public System.DateTimeOffset? WaterLevelTime { get; init; }
     }
     public interface IChartedDepthSource
     {
@@ -833,6 +839,7 @@ namespace EncDotNet.S100.Navigation
         public RouteChartFeature(EncDotNet.S100.Navigation.RouteChartFeatureKind Kind, EncDotNet.S100.Navigation.RouteChartCell Cell, string FeatureId, string FeatureType, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>> Curves) { }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Navigation.RouteChartAlert> Alerts { get; init; }
         public EncDotNet.S100.Navigation.RouteChartCell Cell { get; init; }
+        public EncDotNet.S100.Navigation.ClearanceDatum? ClearanceDatum { get; init; }
         public int? Condition { get; init; }
         public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>> Curves { get; init; }
         public bool DepthIsDefault { get; init; }
@@ -842,6 +849,7 @@ namespace EncDotNet.S100.Navigation
         public EncDotNet.S100.Navigation.RouteChartFeatureKind Kind { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Points { get; init; }
         public int? ShorelineConstructionCategory { get; init; }
+        public int? SoundingDatum { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces { get; init; }
         public double? VerticalClearanceMeters { get; init; }
         public int? WaterLevelEffect { get; init; }
@@ -1217,6 +1225,7 @@ namespace EncDotNet.S100.Navigation
     {
         public RouteFindingFormatter(System.Globalization.CultureInfo? culture = null, EncDotNet.S100.Pipelines.DepthUnit depthUnit = 0, System.TimeZoneInfo? timeZone = null) { }
         protected virtual string AboveWater { get; }
+        protected virtual string AdjustedClearanceFormat { get; }
         protected virtual string AreaCrossesFormat { get; }
         protected virtual string AreaEntersFormat { get; }
         protected virtual string AreaInCorridorFormat { get; }
@@ -1231,8 +1240,10 @@ namespace EncDotNet.S100.Navigation
         protected virtual string BelowMinutesFormat { get; }
         protected virtual string BelowSafetyContourFormat { get; }
         protected virtual string BelowSafetyDepthFormat { get; }
+        protected virtual string BelowSafetyHeightFormat { get; }
         protected virtual string BerthStructuresCountFormat { get; }
         protected virtual string ChartedDepthFromS101 { get; }
+        protected virtual string ClearsOnlyWithWaterLevelFormat { get; }
         protected virtual string CoversAndUncovers { get; }
         protected virtual string CrossesDrying { get; }
         protected virtual string CrossesLand { get; }
@@ -1330,6 +1341,7 @@ namespace EncDotNet.S100.Navigation
         protected virtual string WarningNotInForceFormat { get; }
         protected virtual string WaterLevelEnds { get; }
         protected virtual string WaterLevelNoData { get; }
+        protected virtual string WaterLevelNotAppliedFormat { get; }
         protected virtual string WaterLevelPredictedFormat { get; }
         protected virtual string WaterLevelStartsLate { get; }
         protected virtual string WavesAboveDistanceFormat { get; }
@@ -1353,6 +1365,7 @@ namespace EncDotNet.S100.Navigation
         protected virtual string CategoryLabel(EncDotNet.S100.Navigation.RouteAreaKind kind, int code) { }
         protected virtual string ChartMeta(EncDotNet.S100.Navigation.RouteFinding finding) { }
         protected virtual string ChartTitle(EncDotNet.S100.Navigation.RouteFinding finding) { }
+        protected virtual string ClearanceAdjustmentReason(EncDotNet.S100.Navigation.ClearanceAdjustmentStatus status) { }
         protected virtual string ClearanceMeta(EncDotNet.S100.Navigation.RouteFinding finding) { }
         protected virtual string ClearanceTitle(EncDotNet.S100.Navigation.RouteFinding finding) { }
         protected virtual string CycloneMeta(EncDotNet.S100.Navigation.TropicalCycloneDetails details) { }
@@ -1423,6 +1436,7 @@ namespace EncDotNet.S100.Navigation
     }
     public static class RouteHazardClasses
     {
+        public static bool IsSpan(string featureType) { }
         public static EncDotNet.S100.Navigation.RouteHazardClass Of(string featureType) { }
     }
     public sealed class RoutePlan : System.IEquatable<EncDotNet.S100.Navigation.RoutePlan>

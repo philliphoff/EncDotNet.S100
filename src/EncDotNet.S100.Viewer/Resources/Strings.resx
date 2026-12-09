@@ -6206,6 +6206,9 @@
   <data name="Check_AddAirDraft" xml:space="preserve">
     <value>Add an air draft to check bridge spans</value>
   </data>
+  <data name="Check_AddSpeedForSpans" xml:space="preserve">
+    <value>Add a speed to check bridge spans at the water level at each ETA</value>
+  </data>
   <data name="Check_NoDraftVerdictNone" xml:space="preserve">
     <value>No findings for your settings</value>
   </data>
@@ -6292,6 +6295,18 @@
   </data>
   <data name="RouteCheck_NoVerticalClearance" xml:space="preserve">
     <value>no charted clearance</value>
+  </data>
+  <data name="RouteCheck_AdjustedClearanceFormat" xml:space="preserve">
+    <value>clearance {0} at {1} (charted {2})</value>
+  </data>
+  <data name="RouteCheck_BelowSafetyHeightFormat" xml:space="preserve">
+    <value>below air draft + gap {0}</value>
+  </data>
+  <data name="RouteCheck_ClearsOnlyWithWaterLevelFormat" xml:space="preserve">
+    <value>clears air draft + gap {0} only with this water level</value>
+  </data>
+  <data name="RouteCheck_WaterLevelNotAppliedFormat" xml:space="preserve">
+    <value>water level not applied: {0}</value>
   </data>
   <data name="RouteCheck_ToPortFormat" xml:space="preserve">
     <value>{0:0} m to port</value>

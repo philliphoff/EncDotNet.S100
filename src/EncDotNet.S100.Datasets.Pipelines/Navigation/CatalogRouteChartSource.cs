@@ -102,7 +102,10 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
                 // Soundings come one point at a time (AddSoundings), with the
                 // alerts raised at each point.
                 var kind = Classify(feature);
-                if ((kind is null && (!portrays || string.Equals(feature.FeatureType, S101SoundingSampler.SoundingFeatureType, StringComparison.OrdinalIgnoreCase)))
+                // Spans come whether or not they alert at charted values: the
+                // check judges their clearance at the ETA (clearance-water-level-adjustment.md §2.6).
+                var span = portrays && RouteHazardClasses.IsSpan(feature.FeatureType);
+                if ((kind is null && !span && (!portrays || string.Equals(feature.FeatureType, S101SoundingSampler.SoundingFeatureType, StringComparison.OrdinalIgnoreCase)))
                     || !GeometryIntersection.Intersects(feature, ring))
                 {
                     continue;
@@ -118,7 +121,8 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
             foreach (var (feature, classified) in found)
             {
                 var featureAlerts = alerts.TryGetValue(Id(feature), out var raised) ? raised : [];
-                if ((classified ?? (featureAlerts.Any(a => a.Alert != RouteFindingAlert.ProhAre) ? RouteChartFeatureKind.Alerted : null)) is not { } kind)
+                var alertsAny = featureAlerts.Any(a => a.Alert != RouteFindingAlert.ProhAre) || RouteHazardClasses.IsSpan(feature.FeatureType);
+                if ((classified ?? (alertsAny ? RouteChartFeatureKind.Alerted : null)) is not { } kind)
                 {
                     continue;
                 }
@@ -126,6 +130,7 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
                 IS100Feature geometry = feature;
                 var effect = kind is RouteChartFeatureKind.Danger or RouteChartFeatureKind.Alerted ? ReadNumber(feature, WaterLevelEffectCodes) : null;
                 var alerted = kind == RouteChartFeatureKind.Alerted;
+                var clearance = alerted ? cell.SpanClearance(feature) : null;
                 var (dangerDepth, depthIsDefault) = kind == RouteChartFeatureKind.Danger ? DangerDepth(feature, effect) : (null, false);
                 result.Add(new RouteChartFeature(
                     kind,
@@ -146,7 +151,9 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
                     DepthIsDefault = depthIsDefault,
                     ShorelineConstructionCategory = alerted && ReadNumber(feature, ShorelineConstructionCategoryCodes) is { } category ? (int)category : null,
                     Condition = alerted && ReadNumber(feature, ConditionCodes) is { } condition ? (int)condition : null,
-                    VerticalClearanceMeters = alerted ? cell.VerticalClearance(feature) : null,
+                    VerticalClearanceMeters = clearance?.Meters,
+                    ClearanceDatum = clearance?.Datum,
+                    SoundingDatum = clearance?.SoundingDatum,
                     Alerts = featureAlerts,
                 });
             }
@@ -258,6 +265,9 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
         a.SouthLatitude <= b.NorthLatitude && a.NorthLatitude >= b.SouthLatitude
         && a.WestLongitude <= b.EastLongitude && a.EastLongitude >= b.WestLongitude;
 
+    /// <summary>A span's charted clearance, its datum and the sounding datum at the span.</summary>
+    private sealed record SpanClearanceInfo(double? Meters, ClearanceDatum? Datum, int? SoundingDatum);
+
     /// <summary>One S-101 cell: its index, coverage and rank, built on first use.</summary>
     private sealed class Cell : RouteChartCell
     {
@@ -285,27 +295,42 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
 
         // A span's charted vertical clearance: the verticalClearanceValue of
         // its verticalClearanceFixed (SpanFixed) or verticalClearanceClosed
-        // (SpanOpening) complex (S-101 FC 2.0.0 and 2.1.0); null for any
-        // other feature or a span that charts none.
-        public double? VerticalClearance(Feature feature)
+        // (SpanOpening) complex (S-101 FC 2.0.0 and 2.1.0), with that
+        // clearance's datum (S101ClearanceAdjustment.DatumOf) and the
+        // sounding datum at the span; null for any other feature.
+        public SpanClearanceInfo? SpanClearance(Feature feature)
         {
-            if (feature.FeatureType is not ("SpanFixed" or "SpanOpening")
+            if (!RouteHazardClasses.IsSpan(feature.FeatureType)
                 || !_records.Value.TryGetValue((uint)feature.Id, out var record))
             {
                 return null;
             }
 
+            var at = AnyPosition(feature);
+            var built = _built.Value;
+            var soundingDatum = at is { } p
+                ? SoundingDatumResolver.At(built.SoundingDatums, p.Latitude, p.Longitude) ?? SoundingDatumResolver.Predominant(built.SoundingDatums)
+                : SoundingDatumResolver.Predominant(built.SoundingDatums);
+            var dataDatum = at is { } q ? SoundingDatumResolver.At(built.DataDatums, q.Latitude, q.Longitude) : null;
+            var featureDatum = S101VerticalClearances.FeatureVerticalDatum(_dataset.Document, record);
             foreach (var clearance in S101VerticalClearances.Read(_dataset.Document, record))
             {
                 if (clearance.AttributeCode is "verticalClearanceFixed" or "verticalClearanceClosed"
                     && clearance.ValueMeters is { } metres)
                 {
-                    return metres;
+                    return new SpanClearanceInfo(metres, Portrayal.S101ClearanceAdjustment.DatumOf(clearance, featureDatum, dataDatum), soundingDatum);
                 }
             }
 
-            return null;
+            return new SpanClearanceInfo(null, null, soundingDatum);
         }
+
+        // A point of a feature, to look its datums up at.
+        private static GeoPosition? AnyPosition(IS100Feature feature) =>
+            feature.Points.Count > 0 ? feature.Points[0]
+            : feature.Curves.Count > 0 && feature.Curves[0].Count > 0 ? feature.Curves[0][0]
+            : feature.Surfaces.Count > 0 && feature.Surfaces[0].ExteriorRing.Count > 0 ? feature.Surfaces[0].ExteriorRing[0]
+            : null;
 
         // The alerts the features raise at the query's depths, by feature id;
         // empty without a portrayal. The portrayal is asynchronous only to
@@ -459,7 +484,9 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
                 S101DatasetProcessor.ResolveCellRank(features, _compilationScale),
                 CoverageAreaResolver.Resolve(features),
                 index,
-                ReadSoundings(_dataset.Document));
+                ReadSoundings(_dataset.Document),
+                SoundingDatumResolver.Resolve(features),
+                SoundingDatumResolver.Resolve(features, SoundingDatumResolver.VerticalDatumOfDataFeatureType));
         }
 
         // Soundings are multipoint records with a depth per point (S-100
@@ -531,7 +558,13 @@ internal sealed partial class CatalogRouteChartSource : IRouteChartSource
             return inside;
         }
 
-        private sealed record Built(CellRank? Rank, IReadOnlyList<CoverageArea> Coverage, IVectorSpatialIndex Index, List<Sounding> Soundings);
+        private sealed record Built(
+            CellRank? Rank,
+            IReadOnlyList<CoverageArea> Coverage,
+            IVectorSpatialIndex Index,
+            List<Sounding> Soundings,
+            IReadOnlyList<SoundingDatumArea> SoundingDatums,
+            IReadOnlyList<SoundingDatumArea> DataDatums);
 
         private readonly record struct Sounding(double Lat, double Lon, double Depth, string FeatureId);
     }

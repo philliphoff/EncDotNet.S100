@@ -93,6 +93,13 @@ public enum ClearanceAdjustmentStatus
     /// a datum at or above mean sea level below the sounding datum.
     /// </summary>
     SeparationInconsistent,
+
+    /// <summary>
+    /// The route check has no ETA at the feature, because its leg or an
+    /// earlier one has no speed, so it can't tell which water level to use
+    /// (<c>docs/design/clearance-water-level-adjustment.md</c> §2.6).
+    /// </summary>
+    NoEta,
 }
 
 /// <summary>
@@ -226,6 +233,7 @@ public static class ClearanceAdjustmentText
         ClearanceAdjustmentStatus.SeparationNotGiven => "the chart doesn't give the clearance datum's height above the sounding datum",
         ClearanceAdjustmentStatus.WaterLevelDatumNotRelated => "the water level is on neither the clearance datum nor the sounding datum",
         ClearanceAdjustmentStatus.SeparationInconsistent => "the chart's datum separation puts the clearance datum below the sounding datum",
+        ClearanceAdjustmentStatus.NoEta => "the leg has no speed, so there is no ETA at the span",
         _ => throw new ArgumentOutOfRangeException(nameof(status), status, null),
     };
 }

@@ -49,4 +49,19 @@ public static class RouteHazardClasses
         ArgumentNullException.ThrowIfNull(featureType);
         return ByType.TryGetValue(featureType, out var hazardClass) ? hazardClass : RouteHazardClass.Structure;
     }
+
+    /// <summary>
+    /// Whether a feature type is a bridge span, <c>SpanFixed</c> or
+    /// <c>SpanOpening</c>: the features the S-101 portrayal judges against
+    /// the Safety Height (S-101 PC 2.1.0 <c>SpanFixed.lua</c>,
+    /// <c>SpanOpening.lua</c>), and whose clearance the route check judges
+    /// against the air draft plus air gap.
+    /// </summary>
+    /// <param name="featureType">The S-101 feature type.</param>
+    /// <returns><c>true</c> for a span.</returns>
+    public static bool IsSpan(string featureType)
+    {
+        ArgumentNullException.ThrowIfNull(featureType);
+        return featureType is "SpanFixed" or "SpanOpening";
+    }
 }

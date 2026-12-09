@@ -96,8 +96,9 @@ or `S421RoutePlan.From(dataset, out _).Route.ToPassagePlan()` in
 `EncDotNet.S100.Datasets.S421`.
 
 Keep the checker while the same datasets are loaded. Each check keeps what
-its last run computed: the chart check reuses its result while the legs and
-depth settings are unchanged, and the clearance check resamples depths only
+its last run computed: the chart check reuses its sweep while the legs and
+depth settings are unchanged, and judges bridge spans again only when their
+ETAs or the water-level source change, and the clearance check resamples depths only
 on legs whose points changed. `Check` may be called from several threads at
 once.
 
@@ -146,7 +147,7 @@ by one rule:
 
 ETAs come from the plan's departure and each leg's `Speed`
 (`PassageSchedule`). A leg without a speed has no ETAs, and nor do the legs
-after it. The chart check doesn't use time.
+after it. The chart check uses time only for bridge spans.
 
 - **Areas** are judged at the ETAs over the stretch where the route is in
   the area, against the area's date range and seasons.
@@ -155,6 +156,9 @@ after it. The chart check doesn't use time.
   in-force bulletin.
 - **Water levels** are read from S-104 at each sample's ETA, interpolated
   between time steps.
+- **Bridge spans** are judged at the water level at the ETA at the span.
+  Without an ETA there, the charted clearance is used: a span is never
+  judged at the departure's water level.
 - **Weather** is read at each sample's ETA from the nearest forecast step,
   not interpolated. An ETA more than half a step beyond the forecast isn't
   checked.
@@ -178,8 +182,9 @@ The vessel's values are per leg. A leg's keel is its
   none is set. See [Under-keel clearance](route-checks.md#under-keel-clearance).
 - **Bridge spans.** The air draft is route-level:
   `PassagePlan.AirDraft + RequiredAirGap` is the Safety Height the chart
-  check portrays with, and a span at or below it is Must review. Without an
-  air draft every span is listed to check. See
+  check portrays with, and a span whose clearance at the water level at the
+  ETA is at or below it is Must review. Without an air draft every span is
+  listed to check. See
   [Bridge spans and air draft](route-checks.md#bridge-spans-and-air-draft).
 
 `RouteCheckSettings.CorridorOverride` replaces every leg's `PortLimit` and

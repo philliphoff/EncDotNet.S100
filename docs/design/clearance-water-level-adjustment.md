@@ -1,8 +1,8 @@
 # Water level adjustment of vertical clearances — Design Note
 
-> Status: **Phase 1 built** (§5): the clearance datum, its relation to the
-> water level, the period maximum and the Object information rows. Phases 2
-> and 3 are proposed. The open questions were decided on 2026-12-08 (§6). It extends
+> Status: **Phases 1 and 2 built** (§5): the clearance datum, its relation
+> to the water level, the period maximum, the Object information rows and
+> the route check's bridge spans. Phase 3 is proposed. The open questions were decided on 2026-12-08 (§6). It extends
 > [Chart-wide water level adjustment](chart-wide-water-level-adjustment.md),
 > which adjusts depths only, to the vertical clearances of overhead
 > features. [Catalogue versions UX](catalogue-versions-ux.md) left this out
@@ -330,7 +330,7 @@ the findings so they use the same words).
 | Phase | Scope |
 |---|---|
 | 1 (built) | `S101VerticalClearances`, `ClearanceDatumCheck`, `WaterLevelPeriodMaximum`, `IDepthAdjustment.ClearanceWaterLevelAt`; Object information rows. No chart change. |
-| 2 | Route check (§2.6) with `docs/route-checks.md`, `docs/how-a-route-check-works.md`, the Navigation README and MCP/CLI output. |
+| 2 (built) | Route check (§2.6) with `docs/route-checks.md`, `docs/how-a-route-check-works.md`, the Navigation README and MCP/CLI output. |
 | 3 | Chart labels, ◆ marker and NavHazard (§2.5), the flyout line and the setting's help text. |
 
 The route check comes before the chart because it's where a hidden hazard
