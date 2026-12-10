@@ -48,7 +48,7 @@ public sealed class FindingsBadgeViewTests
         AssertBadge(host, errors, "1", "Error");
         var warningsRow = Row(host, warnings);
         Assert.DoesNotContain(
-            host.FindAll<Border>("Datasets.Row.Findings"),
+            host.FindAll<Button>("Datasets.Row.Findings"),
             b => b.IsEffectivelyVisible && b.GetVisualAncestors().Contains(warningsRow));
     }
 
@@ -64,17 +64,73 @@ public sealed class FindingsBadgeViewTests
 
         var row = Row(host, entry);
         var subtitle = host.Find<TextBlock>("Datasets.Row.Subtitle", row);
-        var badge = host.Find<Border>("Datasets.Row.Findings", row);
+        var badge = host.Find<Button>("Datasets.Row.Findings", row);
         var subtitleRight = subtitle.TranslatePoint(new Point(subtitle.Bounds.Width, 0), row)!.Value.X;
         Assert.True(subtitleRight <= badge.TranslatePoint(default, row)!.Value.X);
     }
 
     private static void AssertBadge(ViewHost host, DatasetEntry entry, string count, string severityClass)
     {
-        var badge = host.Find<Border>("Datasets.Row.Findings", Row(host, entry));
+        var badge = host.Find<Button>("Datasets.Row.Findings", Row(host, entry));
         Assert.True(badge.IsEffectivelyVisible);
-        Assert.Contains(severityClass, badge.Classes);
-        Assert.Equal(count, Assert.Single(Assert.IsType<StackPanel>(badge.Child).Children.OfType<TextBlock>()).Text);
+        var pill = Assert.IsType<Border>(badge.Content);
+        Assert.Contains(severityClass, pill.Classes);
+        Assert.Equal(count, Assert.Single(Assert.IsType<StackPanel>(pill.Child).Children.OfType<TextBlock>()).Text);
         Assert.Equal(entry.RowBadgeTooltip, AutomationProperties.GetName(badge));
+        Assert.Equal(entry.RowBadgeHelp, ToolTip.GetTip(badge));
+    }
+
+    [AvaloniaFact]
+    public void Clicking_the_badge_selects_the_dataset_and_opens_validation()
+    {
+        var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
+        datasets.Add("/data/US5OTHER.000", "S-57");
+        var entry = datasets.Add("/data/US5SEAFL.000", "S-57");
+        entry.SetValidationReport(ReportOf(Finding(ValidationSeverity.Critical)));
+        var shown = 0;
+        var wide = true;
+        datasets.AttachValidation(() => shown++, () => wide);
+
+        using var host = ViewHost.Show(new DatasetsView { DataContext = datasets }, width: 420, height: 900);
+        host.Click(host.Find<TabItem>("Datasets.DatasetsTab"));
+        host.Click(host.Find<Button>("Datasets.Row.Findings", Row(host, entry)));
+
+        Assert.Same(entry, datasets.SelectedEntry);
+        Assert.Equal(1, shown);
+
+        // A window too narrow for the dock: the badge only selects (D16).
+        wide = false;
+        datasets.RefreshValidationAvailability();
+        host.Click(host.Find<Button>("Datasets.Row.Findings", Row(host, entry)));
+        Assert.Equal(1, shown);
+    }
+
+    [AvaloniaFact]
+    public void The_inspector_counts_findings_in_words_and_shows_them()
+    {
+        var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
+        var entry = datasets.Add("/data/US5SEAFL.000", "S-57");
+        entry.IsLoaded = true;
+        entry.SetValidationReport(ReportOf(
+            Finding(ValidationSeverity.Critical),
+            Finding(ValidationSeverity.Critical),
+            Finding(ValidationSeverity.Warning)));
+        var shown = 0;
+        var wide = true;
+        datasets.AttachValidation(() => shown++, () => wide);
+        datasets.SelectDataset(entry);
+
+        using var host = ViewHost.Show(new DatasetsView { DataContext = datasets }, width: 420, height: 900);
+        Assert.Equal("2 critical, 1 warning", host.Find<TextBlock>("Datasets.Inspector.Validation").Text);
+        var show = host.Find<Button>("Datasets.Inspector.ShowFindings");
+        Assert.True(show.IsEffectivelyEnabled);
+        host.Click(show);
+        Assert.Equal(1, shown);
+
+        wide = false;
+        datasets.RefreshValidationAvailability();
+        host.Settle();
+        Assert.False(show.IsEffectivelyEnabled);
+        Assert.Equal(EncDotNet.S100.Viewer.Resources.Strings.Validation_WidenWindow, ToolTip.GetTip(show));
     }
 }

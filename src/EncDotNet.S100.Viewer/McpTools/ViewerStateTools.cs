@@ -185,8 +185,8 @@ internal sealed record DatasetViewingGroupsDto(
         => filter is null ? null : new(filter.ShownOnly?.Order().ToArray(), [.. filter.Hidden.Order()]);
 }
 
-/// <summary>A dataset's validation findings, as its Validation tab shows them.</summary>
-[Description("A dataset's validation findings, as the inspector's Validation tab shows them.")]
+/// <summary>A dataset's validation findings, as the inspector's Validation line counts them.</summary>
+[Description("A dataset's validation findings, as the inspector's Validation line counts them. The findings themselves are in the bottom dock's Validation tab (set_panel 'Validation').")]
 internal sealed record ValidationSummaryDto(
     [property: Description("'ready' (the rule pack ran; the counts are its findings), 'no_rule_pack' (the spec has no rules yet), 'not_loaded' (the dataset is still loading, deferred until it is in view, or failed to load), 'checking' (it loaded and its check is still running) or 'failed' (the check itself failed; see the logs). Counts are 0 unless 'ready'.")] string State,
     [property: Description("Total findings, expected ones included.")] int Total,
@@ -196,7 +196,7 @@ internal sealed record ValidationSummaryDto(
     [property: Description("Info findings, not counting expected ones.")] int Infos,
     [property: Description("Findings of any severity that a standard says to expect (for example S-58 Check 2000 errors that S-65 Annex C says to ignore in a converted cell); they don't count as failures.")] int Expected,
     [property: Description("Findings with a location: the markers the map's validation overlay draws for the selected dataset.")] int Located,
-    [property: Description("The Validation tab's heading as displayed: its counts summary, or its empty-state message ('No findings. 24 rules checked.', 'SoundCharts has no validation rules for S-401.'); null when not loaded.")] string? Message);
+    [property: Description("The inspector's Validation line as displayed: the counts in words ('101 critical, 3 warnings') or the check's state ('No findings. 24 rules checked.', 'SoundCharts has no validation rules for S-401.'); null when not loaded.")] string? Message);
 
 /// <summary>Result of select_dataset.</summary>
 [Description("The dataset selected in the Datasets panel and its validation summary.")]
@@ -204,7 +204,7 @@ internal sealed record DatasetSelectionDto(
     [property: Description("Dataset id, as list_datasets reports it.")] string Id,
     [property: Description("Product specification, e.g. 'S-57'.")] string Spec,
     [property: Description("The dataset the inspector showed before the call, or null.")] string? PreviousId,
-    [property: Description("The inspector tab shown: 'dataset', 'layers' or 'validation'.")] string Tab,
+    [property: Description("The inspector tab shown: 'dataset' or 'layers'.")] string Tab,
     [property: Description("True for an exchange-set cell that loads only once it is in view at a relevant scale (zoom to it, await_render_idle, then select it again for its findings).")] bool Deferred,
     [property: Description("The dataset's validation findings.")] ValidationSummaryDto Validation);
 
@@ -589,7 +589,7 @@ internal sealed class SelectDatasetTool(IViewerDatasetStateController datasets)
         {
             tab = ParseTab(request.Tab);
             if (tab is null)
-                return ToolResult<DatasetSelectionDto>.Err(new InvalidArgument("tab", "expected 'dataset', 'layers' or 'validation'"));
+                return ToolResult<DatasetSelectionDto>.Err(new InvalidArgument("tab", "expected 'dataset' or 'layers'; findings are in the bottom dock's Validation tab (set_panel 'Validation')"));
         }
 
         var timeout = TimeSpan.FromMilliseconds(Math.Clamp(request.TimeoutMs ?? DefaultTimeoutMs, 0, MaxTimeoutMs));
@@ -600,12 +600,11 @@ internal sealed class SelectDatasetTool(IViewerDatasetStateController datasets)
         return ToolResult<DatasetSelectionDto>.Ok(ToDto(outcome));
     }
 
-    /// <summary>Parses a tab name ('dataset', 'layers', 'validation'; any casing), or null.</summary>
+    /// <summary>Parses a tab name ('dataset', 'layers'; any casing), or null.</summary>
     internal static DatasetInspectorTab? ParseTab(string text) => text.Trim().ToLowerInvariant() switch
     {
         "dataset" => DatasetInspectorTab.Dataset,
         "layers" => DatasetInspectorTab.Layers,
-        "validation" => DatasetInspectorTab.Validation,
         _ => null,
     };
 

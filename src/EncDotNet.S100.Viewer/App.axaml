@@ -22,6 +22,8 @@
                      and the map stamp. White at 72 % by day; dark ink at 72 %
                      (inherited by Dusk and Night). -->
                 <ResourceDictionary x:Key="Light">
+                    <!-- A Critical finding's glyph (validation-findings-ux D17). -->
+                    <SolidColorBrush x:Key="ValidationCriticalGlyphBrush" Color="#750B1C" />
                     <SolidColorBrush x:Key="MapOverlaySurfaceBrush" Color="#B8FFFFFF" />
                     <!-- The Time HUD message chip's warning and error tints (time-overlays D11). -->
                     <SolidColorBrush x:Key="MapOverlayWarningTintBrush" Color="#D1FFFBEB" />
@@ -42,6 +44,8 @@
                     <SolidColorBrush x:Key="TrafficAlertForegroundBrush" Color="#B91C1C" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
+                    <!-- #750B1C is about 1.75:1 on dark chrome; this red reads (D17). -->
+                    <SolidColorBrush x:Key="ValidationCriticalGlyphBrush" Color="#F1707B" />
                     <SolidColorBrush x:Key="MapOverlaySurfaceBrush" Color="#B818181B" />
                     <!-- The Time HUD message chip's warning and error tints (time-overlays D11). -->
                     <SolidColorBrush x:Key="MapOverlayWarningTintBrush" Color="#B8451A03" />

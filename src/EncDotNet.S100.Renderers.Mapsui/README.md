@@ -421,7 +421,10 @@ replaces the overlay's contents. `S100ValidationFindingStyle` sets the severity
 colours, the point marker and halo, and the box outline and fill alpha; the
 default uses dark red for critical findings, red for errors, amber for warnings
 and blue for information. An expected finding (`Expected` set, from
-`ValidationFinding.ExpectedBy`) is grey whatever its severity.
+`ValidationFinding.ExpectedBy`) is grey whatever its severity. A selected finding
+(`Selected` set) gets a larger marker and a heavier box outline
+(`SelectedPointMarkerScale`, `SelectedBoundingBoxOutlineWidth`), drawn above
+the others.
 
 ## Navigate the viewport
 

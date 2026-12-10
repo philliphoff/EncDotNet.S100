@@ -12444,4 +12444,231 @@
     <value>Value {0} from {1} isn't in {2}</value>
     <comment>{0} is the value as the chart's edition names it, {1} that edition, {2} the edition that drew the chart.</comment>
   </data>
+  <data name="Validation_Title" xml:space="preserve">
+    <value>Validation</value>
+  </data>
+  <data name="Menu_Validation" xml:space="preserve">
+    <value>Validation</value>
+  </data>
+  <data name="Label_Activity_Validation" xml:space="preserve">
+    <value>Validation</value>
+  </data>
+  <data name="Tooltip_Validation" xml:space="preserve">
+    <value>Validation findings for the selected dataset</value>
+  </data>
+  <data name="Validation_SelectDataset" xml:space="preserve">
+    <value>Select a dataset to see its findings.</value>
+  </data>
+  <data name="Validation_NoMatches" xml:space="preserve">
+    <value>No findings match the filters.</value>
+  </data>
+  <data name="Validation_SearchWatermark" xml:space="preserve">
+    <value>Filter by text, rule or class…</value>
+  </data>
+  <data name="Label_ValidationSearch" xml:space="preserve">
+    <value>Filter findings</value>
+  </data>
+  <data name="Validation_ShowingFormat" xml:space="preserve">
+    <value>Showing {0} of {1} kinds, {2} of {3} findings</value>
+    <comment>{0} and {1} count kinds of finding (groups), {2} and {3} findings.</comment>
+  </data>
+  <data name="Validation_ClearFilters" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
+  <data name="Tooltip_ValidationClearFilters" xml:space="preserve">
+    <value>Turn every severity back on and clear the search</value>
+  </data>
+  <data name="Validation_GroupPartialFormat" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>{0} findings shown of the group's {1}.</comment>
+  </data>
+  <data name="Validation_ExampleFormat" xml:space="preserve">
+    <value>For example: {0}</value>
+    <comment>{0} is the first finding's message, for a rule with no description.</comment>
+  </data>
+  <data name="Validation_ShowFindings" xml:space="preserve">
+    <value>Show findings</value>
+  </data>
+  <data name="Tooltip_ValidationShowFindings" xml:space="preserve">
+    <value>Show this dataset's findings in the Validation tab</value>
+  </data>
+  <data name="Validation_WidenWindow" xml:space="preserve">
+    <value>Widen the window to see each finding.</value>
+  </data>
+  <data name="Validation_ZoomTo" xml:space="preserve">
+    <value>Zoom to</value>
+  </data>
+  <data name="Validation_ZoomToAll" xml:space="preserve">
+    <value>Zoom to all</value>
+  </data>
+  <data name="Tooltip_ValidationZoomTo" xml:space="preserve">
+    <value>Move the map to this finding (Enter or double-click)</value>
+  </data>
+  <data name="Tooltip_ValidationZoomToAll" xml:space="preserve">
+    <value>Move the map to show every finding in this group (Enter or double-click)</value>
+  </data>
+  <data name="Validation_NoLocation" xml:space="preserve">
+    <value>This finding has no location.</value>
+  </data>
+  <data name="Validation_GroupNoLocation" xml:space="preserve">
+    <value>None of these findings has a location.</value>
+  </data>
+  <data name="Validation_GroupSomeLocatedFormat" xml:space="preserve">
+    <value>{0} of {1} have a location.</value>
+  </data>
+  <data name="Validation_Menu_ShowOnlyFormat" xml:space="preserve">
+    <value>Show only {0}</value>
+    <comment>{0} is a rule id.</comment>
+  </data>
+  <data name="Validation_Menu_HideFormat" xml:space="preserve">
+    <value>Hide {0}</value>
+    <comment>{0} is a rule id or an object class.</comment>
+  </data>
+  <data name="Validation_CopyFinding" xml:space="preserve">
+    <value>Copy finding</value>
+  </data>
+  <data name="Validation_CopyGroup" xml:space="preserve">
+    <value>Copy group</value>
+  </data>
+  <data name="Validation_CopyAll" xml:space="preserve">
+    <value>Copy all</value>
+  </data>
+  <data name="Tooltip_ValidationCopyAll" xml:space="preserve">
+    <value>Copy the findings shown, as tab-separated text</value>
+  </data>
+  <data name="Tooltip_ValidationCopySelected" xml:space="preserve">
+    <value>Copy the selection as tab-separated text</value>
+  </data>
+  <data name="Label_ValidationCopySelected" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Validation_CopyHeader" xml:space="preserve">
+    <value>Severity&#x9;Rule&#x9;Class&#x9;Attribute&#x9;Feature&#x9;Latitude&#x9;Longitude&#x9;Message</value>
+    <comment>Tab-separated column headers of copied findings; keep the tabs.</comment>
+  </data>
+  <data name="Validation_Field_Feature" xml:space="preserve">
+    <value>Feature</value>
+  </data>
+  <data name="Validation_Field_Class" xml:space="preserve">
+    <value>Class</value>
+  </data>
+  <data name="Validation_Field_Attribute" xml:space="preserve">
+    <value>Attribute</value>
+  </data>
+  <data name="Validation_Field_Position" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="Validation_Field_Check" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="Validation_Field_ExpectedBy" xml:space="preserve">
+    <value>Expected by</value>
+  </data>
+  <data name="Validation_CheckWithClauseFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>{0} is a check such as 'S-58 Ed 8.0.0 check 507', {1} the clause it cites.</comment>
+  </data>
+  <data name="Validation_DetailsHeaderFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>{0} is a severity, {1} a rule id.</comment>
+  </data>
+  <data name="Validation_FindingCountFormat" xml:space="preserve">
+    <value>{0} findings</value>
+  </data>
+  <data name="Validation_Severity_Expected" xml:space="preserve">
+    <value>Expected</value>
+  </data>
+  <data name="Validation_SeverityWord_Critical" xml:space="preserve">
+    <value>critical</value>
+  </data>
+  <data name="Validation_SeverityWord_Error" xml:space="preserve">
+    <value>error</value>
+  </data>
+  <data name="Validation_SeverityWord_Warning" xml:space="preserve">
+    <value>warning</value>
+  </data>
+  <data name="Validation_SeverityWord_Info" xml:space="preserve">
+    <value>info</value>
+  </data>
+  <data name="Validation_SeverityWord_Expected" xml:space="preserve">
+    <value>expected</value>
+  </data>
+  <data name="Validation_Count_Critical_One" xml:space="preserve">
+    <value>1 critical</value>
+  </data>
+  <data name="Validation_Count_CriticalFormat" xml:space="preserve">
+    <value>{0} critical</value>
+  </data>
+  <data name="Validation_Count_Error_One" xml:space="preserve">
+    <value>1 error</value>
+  </data>
+  <data name="Validation_Count_ErrorFormat" xml:space="preserve">
+    <value>{0} errors</value>
+  </data>
+  <data name="Validation_Count_Warning_One" xml:space="preserve">
+    <value>1 warning</value>
+  </data>
+  <data name="Validation_Count_WarningFormat" xml:space="preserve">
+    <value>{0} warnings</value>
+  </data>
+  <data name="Validation_Count_Info_One" xml:space="preserve">
+    <value>1 info</value>
+  </data>
+  <data name="Validation_Count_InfoFormat" xml:space="preserve">
+    <value>{0} info</value>
+  </data>
+  <data name="Validation_Count_Expected_One" xml:space="preserve">
+    <value>1 expected</value>
+  </data>
+  <data name="Validation_Count_ExpectedFormat" xml:space="preserve">
+    <value>{0} expected</value>
+  </data>
+  <data name="Validation_ListSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Joins the counts in words: '101 critical, 3 warnings'.</comment>
+  </data>
+  <data name="Tooltip_ValidationSeverityToggleFormat" xml:space="preserve">
+    <value>Show or hide {0} findings</value>
+    <comment>{0} is a severity word such as 'critical'.</comment>
+  </data>
+  <data name="Label_ValidationSeverityToggleFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>{0} is a severity, {1} its count.</comment>
+  </data>
+  <data name="Label_ValidationGroupFormat" xml:space="preserve">
+    <value>{0}, {1}, {2}, {3} findings</value>
+    <comment>{0} severity, {1} title, {2} class and attribute, {3} count.</comment>
+  </data>
+  <data name="Label_ValidationGroupNoClassFormat" xml:space="preserve">
+    <value>{0}, {1}, {2} findings</value>
+    <comment>{0} severity, {1} title, {2} count.</comment>
+  </data>
+  <data name="Label_ValidationFindingFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Label_ValidationList" xml:space="preserve">
+    <value>Findings</value>
+  </data>
+  <data name="Label_ValidationDetailsSplitter" xml:space="preserve">
+    <value>Resize finding details</value>
+  </data>
+  <data name="Label_ValidationCloseDetails" xml:space="preserve">
+    <value>Close details</value>
+  </data>
+  <data name="Tooltip_ValidationCloseDetails" xml:space="preserve">
+    <value>Close the finding details</value>
+  </data>
+  <data name="Tooltip_ValidationHasLocation" xml:space="preserve">
+    <value>This finding has a location; Enter zooms to it</value>
+  </data>
+  <data name="Label_ValidationExpand" xml:space="preserve">
+    <value>Open or close group</value>
+  </data>
+  <data name="Tooltip_ValidationRowBadgeShowFormat" xml:space="preserve">
+    <value>{0}. Show them in Validation.</value>
+    <comment>{0} is the badge's count, e.g. '101 critical findings'.</comment>
+  </data>
+  <data name="Label_ValidationLine" xml:space="preserve">
+    <value>Validation</value>
+  </data>
 </root>

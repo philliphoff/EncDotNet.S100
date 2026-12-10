@@ -97,7 +97,7 @@ internal enum DatasetValidationState
 /// <param name="Infos">Info findings, not counting expected ones.</param>
 /// <param name="Expected">Findings a standard says to expect (<c>ValidationFinding.ExpectedBy</c>), of any severity.</param>
 /// <param name="Located">Findings with a location, drawn by the map's validation overlay.</param>
-/// <param name="Message">The Validation tab's heading: its counts summary, or its empty-state message.</param>
+/// <param name="Message">The inspector's Validation line: the counts in words, or the check's state.</param>
 internal sealed record DatasetSelectionOutcome(
     string Id,
     string Spec,
@@ -288,8 +288,7 @@ internal sealed class ViewerDatasetStateController : IViewerDatasetStateControll
         var message = state switch
         {
             DatasetValidationState.NotLoaded => null,
-            _ when entry.HasValidationFindings => entry.ValidationCountsSummary,
-            _ => entry.ValidationEmptyStateMessage,
+            _ => entry.ValidationLine,
         };
         return new DatasetSelectionOutcome(
             entry.DisplayName,

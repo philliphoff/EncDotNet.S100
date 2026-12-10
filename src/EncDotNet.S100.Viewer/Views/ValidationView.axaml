@@ -1,0 +1,519 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vv="using:EncDotNet.S100.Viewer.ViewModels.Validation"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             xmlns:v="using:EncDotNet.S100.Viewer.Views"
+             xmlns:bh="using:EncDotNet.S100.Viewer.Behaviors"
+             x:Class="EncDotNet.S100.Viewer.Views.ValidationView"
+             x:DataType="vv:ValidationViewModel">
+
+    <!--
+        Validation tab in the bottom dock (validation-findings-ux.md D1): the
+        selected dataset's findings, one row per kind. The layout follows the
+        Logs tab: toolbar, list, and a resizable details pane on the right.
+    -->
+    <UserControl.Styles>
+        <!-- Every toolbar control is 28 px tall, as in Logs. -->
+        <Style Selector="Button.validationTool, ToggleButton.validationTool, TextBox.validationTool">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button.validationTool">
+            <Setter Property="Padding" Value="8,0" />
+        </Style>
+        <!-- Severity toggles (D7): glyph and count; off reads as faded, not coloured. -->
+        <Style Selector="ToggleButton.validationToggle">
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="ToggleButton.validationToggle:checked /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource MutedBackgroundColor}" />
+        </Style>
+        <Style Selector="ToggleButton.validationToggle:unchecked">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+        <Style Selector="ToggleButton.validationToggle TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+            <Setter Property="FontSize" Value="{StaticResource MonoFontSize}" />
+        </Style>
+        <!--
+            Severity glyph colours, as in the Datasets panel. Critical uses a
+            theme brush: #750B1C is too dark on the Night chrome (D17).
+        -->
+        <Style Selector="ic|FluentIcon.SeverityIcon.Critical">
+            <Setter Property="Foreground" Value="{DynamicResource ValidationCriticalGlyphBrush}" />
+        </Style>
+        <Style Selector="ic|FluentIcon.SeverityIcon.Error">
+            <Setter Property="Foreground" Value="#D13438" />
+        </Style>
+        <Style Selector="ic|FluentIcon.SeverityIcon.Warning">
+            <Setter Property="Foreground" Value="#CA5010" />
+        </Style>
+        <Style Selector="ic|FluentIcon.SeverityIcon.Info">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="ic|FluentIcon.SeverityIcon.Expected">
+            <Setter Property="Foreground" Value="#8A8886" />
+        </Style>
+        <Style Selector="TextBlock.validationMono">
+            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+            <Setter Property="FontSize" Value="{StaticResource MonoFontSize}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.validationMuted">
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        </Style>
+        <Style Selector="Button.validationDetailsTool">
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="Button.validationChevron">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="Button.validationLink">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="FontSize" Value="11.5" />
+        </Style>
+        <!-- The Ghost theme sets the button's ink; the link's text carries the accent. -->
+        <Style Selector="Button.validationLink TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <!-- Mirror of the main window's `GridSplitter.PaneSplitter` style. -->
+        <Style Selector="GridSplitter.PaneSplitter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="GridSplitter.PaneSplitter.hovered, GridSplitter.PaneSplitter:pressed">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,*">
+        <!-- Toolbar (§4): dataset · severity toggles · search | Copy all. -->
+        <v:LogsToolbarPanel Grid.Row="0" Margin="8,4,8,4">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" MaxWidth="300" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0"
+                           AutomationProperties.AutomationId="Validation.Dataset"
+                           Text="{Binding DatasetName}"
+                           IsVisible="{Binding HasDataset}"
+                           FontWeight="SemiBold"
+                           FontSize="12"
+                           MaxWidth="220"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center"
+                           Margin="0,0,8,0" />
+                <ItemsControl Grid.Column="1"
+                              ItemsSource="{Binding Toggles}"
+                              VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="2" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vv:ValidationSeverityToggle">
+                            <ToggleButton Classes="validationTool validationToggle"
+                                          AutomationProperties.AutomationId="Validation.SeverityToggle"
+                                          AutomationProperties.Name="{Binding Name}"
+                                          AutomationProperties.HelpText="{Binding Tooltip}"
+                                          ToolTip.Tip="{Binding Tooltip}"
+                                          IsVisible="{Binding IsVisible}"
+                                          IsChecked="{Binding IsOn, Mode=TwoWay}">
+                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                    <ic:FluentIcon Icon="{Binding Icon}"
+                                                   IconVariant="Regular"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center"
+                                                   Classes="SeverityIcon"
+                                                   Classes.Critical="{Binding IsCritical}"
+                                                   Classes.Error="{Binding IsError}"
+                                                   Classes.Warning="{Binding IsWarning}"
+                                                   Classes.Info="{Binding IsInfo}"
+                                                   Classes.Expected="{Binding IsExpected}" />
+                                    <TextBlock Text="{Binding Count}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </ToggleButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBox x:Name="SearchBox"
+                         Grid.Column="2"
+                         Classes="validationTool"
+                         AutomationProperties.AutomationId="Validation.Search"
+                         AutomationProperties.Name="{x:Static loc:Strings.Label_ValidationSearch}"
+                         Text="{Binding SearchText, Mode=TwoWay}"
+                         PlaceholderText="{x:Static loc:Strings.Validation_SearchWatermark}"
+                         IsEnabled="{Binding HasFindings}"
+                         MinWidth="140"
+                         Margin="6,0,0,0"
+                         VerticalContentAlignment="Center" />
+            </Grid>
+            <WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4" ItemsAlignment="End">
+                <Button Classes="Ghost validationTool"
+                        AutomationProperties.AutomationId="Validation.CopyAll"
+                        AutomationProperties.Name="{x:Static loc:Strings.Validation_CopyAll}"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ValidationCopyAll}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_ValidationCopyAll}"
+                        Command="{Binding CopyAllCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <ic:FluentIcon Icon="Copy" IconVariant="Regular" FontSize="13" VerticalAlignment="Center" />
+                        <TextBlock Text="{x:Static loc:Strings.Validation_CopyAll}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </WrapPanel>
+        </v:LogsToolbarPanel>
+
+        <!-- An active filter is always visible (D9); a polite live region (D17). -->
+        <StackPanel Grid.Row="1"
+                    Orientation="Horizontal"
+                    Spacing="6"
+                    Margin="12,0,8,4"
+                    IsVisible="{Binding HasShowingText}">
+            <TextBlock AutomationProperties.AutomationId="Validation.Showing"
+                       AutomationProperties.LiveSetting="Polite"
+                       Text="{Binding ShowingText}"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource MutedColor}"
+                       VerticalAlignment="Center" />
+            <Button Classes="Ghost validationLink"
+                    AutomationProperties.AutomationId="Validation.ClearFilters"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ValidationClearFilters}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_ValidationClearFilters}"
+                    AutomationProperties.Name="{x:Static loc:Strings.Validation_ClearFilters}"
+                    Command="{Binding ClearFiltersCommand}"
+                    VerticalAlignment="Center">
+                <TextBlock Text="{x:Static loc:Strings.Validation_ClearFilters}" />
+            </Button>
+        </StackPanel>
+
+        <!--
+            The list, and the details pane behind a splitter (D13). Code-behind
+            sizes the details column as Logs does: 0 with nothing selected,
+            else the dragged width, 280 px to 60 %.
+        -->
+        <Grid x:Name="ValidationBody" Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="0" />
+            </Grid.ColumnDefinitions>
+            <Panel Grid.Column="0">
+                <!-- §4 States: no dataset, not checked, checking, failed, no rules, no findings, filtered to nothing. -->
+                <StackPanel IsVisible="{Binding IsEmptyState}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Spacing="4">
+                    <TextBlock AutomationProperties.AutomationId="Validation.State"
+                               Text="{Binding StateText}"
+                               TextWrapping="Wrap"
+                               TextAlignment="Center"
+                               Opacity="0.7"
+                               FontSize="12" />
+                    <Button Classes="Ghost validationLink"
+                            HorizontalAlignment="Center"
+                            AutomationProperties.AutomationId="Validation.State.ClearFilters"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ValidationClearFilters}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_ValidationClearFilters}"
+                            AutomationProperties.Name="{x:Static loc:Strings.Validation_ClearFilters}"
+                            Command="{Binding ClearFiltersCommand}"
+                            IsVisible="{Binding IsFilteredToNothing}">
+                        <TextBlock Text="{x:Static loc:Strings.Validation_ClearFilters}" />
+                    </Button>
+                </StackPanel>
+                <v:ValidationListBox x:Name="FindingsList"
+                                     AutomationProperties.AutomationId="Validation.List"
+                                     AutomationProperties.Name="{x:Static loc:Strings.Label_ValidationList}"
+                                     ItemsSource="{Binding Rows}"
+                                     SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                                     SelectionMode="Single"
+                                     IsVisible="{Binding !IsEmptyState}"
+                                     Classes="accentList dense"
+                                     BorderThickness="0"
+                                     Background="Transparent"
+                                     Padding="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <!--
+                        Row menu (D8, D19). The list selects a row on
+                        right-press, so the menu acts on the selection. The
+                        filter items add a search token, so the filter stays
+                        visible and editable.
+                    -->
+                    <ListBox.ContextMenu>
+                        <ContextMenu AutomationProperties.AutomationId="Validation.RowMenu">
+                            <MenuItem AutomationProperties.AutomationId="Validation.RowMenu.ZoomTo"
+                                      Header="{Binding Details.ZoomText, FallbackValue={x:Static loc:Strings.Validation_ZoomTo}}"
+                                      Command="{Binding ZoomSelectedCommand}" />
+                            <MenuItem AutomationProperties.AutomationId="Validation.RowMenu.Copy"
+                                      Header="{Binding Details.CopyText, FallbackValue={x:Static loc:Strings.Validation_CopyFinding}}"
+                                      Command="{Binding CopySelectedCommand}" />
+                            <MenuItem AutomationProperties.AutomationId="Validation.RowMenu.CopyAll"
+                                      Header="{x:Static loc:Strings.Validation_CopyAll}"
+                                      Command="{Binding CopyAllCommand}" />
+                            <Separator />
+                            <MenuItem AutomationProperties.AutomationId="Validation.RowMenu.ShowOnlyRule"
+                                      Header="{Binding ShowOnlyRuleText}"
+                                      Command="{Binding ShowOnlyRuleCommand}" />
+                            <MenuItem AutomationProperties.AutomationId="Validation.RowMenu.HideRule"
+                                      Header="{Binding HideRuleText}"
+                                      Command="{Binding HideRuleCommand}" />
+                            <MenuItem AutomationProperties.AutomationId="Validation.RowMenu.HideClass"
+                                      Header="{Binding HideClassText}"
+                                      Command="{Binding HideClassCommand}"
+                                      IsVisible="{Binding SelectedGroupHasClass}" />
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
+                    <ListBox.Styles>
+                        <!-- Rows are named after their finding or group, not the view model type (D17). -->
+                        <Style Selector="ListBoxItem" x:DataType="vv:ValidationRowViewModel">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                        </Style>
+                    </ListBox.Styles>
+                    <ListBox.DataTemplates>
+                        <!-- A group: chevron, glyph, title · class and attribute, rule id, count (D4, D5). -->
+                        <DataTemplate DataType="vv:ValidationGroupRowViewModel">
+                            <Grid ColumnDefinitions="16,20,*,Auto,Auto,18" Background="Transparent">
+                                <Button Grid.Column="0"
+                                        Classes="validationChevron"
+                                        AutomationProperties.AutomationId="Validation.Row.Expand"
+                                        AutomationProperties.Name="{x:Static loc:Strings.Label_ValidationExpand}"
+                                        AutomationProperties.AccessibilityView="Raw"
+                                        ToolTip.Tip="{x:Static loc:Strings.Label_ValidationExpand}"
+                                        IsVisible="{Binding IsExpandable}"
+                                        Command="{Binding ToggleCommand}"
+                                        Focusable="False">
+                                    <Panel>
+                                        <ic:FluentIcon Icon="ChevronRight" IconVariant="Regular" FontSize="11"
+                                                       IsVisible="{Binding !IsExpanded}" />
+                                        <ic:FluentIcon Icon="ChevronDown" IconVariant="Regular" FontSize="11"
+                                                       IsVisible="{Binding IsExpanded}" />
+                                    </Panel>
+                                </Button>
+                                <ic:FluentIcon Grid.Column="1"
+                                               Icon="{Binding SeverityIcon}"
+                                               IconVariant="Regular"
+                                               FontSize="13"
+                                               VerticalAlignment="Center"
+                                               Classes="SeverityIcon"
+                                               Classes.Critical="{Binding IsCritical}"
+                                               Classes.Error="{Binding IsError}"
+                                               Classes.Warning="{Binding IsWarning}"
+                                               Classes.Info="{Binding IsInfo}"
+                                               Classes.Expected="{Binding IsExpected}"
+                                               ToolTip.Tip="{Binding SeverityLabel}" />
+                                <DockPanel Grid.Column="2" LastChildFill="True">
+                                    <TextBlock DockPanel.Dock="Right"
+                                               Classes="validationMuted"
+                                               Text="{Binding ClassText}"
+                                               IsVisible="{Binding HasClassText}"
+                                               FontSize="11.5"
+                                               Margin="8,0,0,0"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Title}"
+                                               FontSize="12"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"
+                                               ToolTip.Tip="{Binding Title}" />
+                                </DockPanel>
+                                <TextBlock Grid.Column="3"
+                                           Classes="validationMono validationMuted"
+                                           Text="{Binding RuleId}"
+                                           Margin="12,0,0,0" />
+                                <Border Grid.Column="4"
+                                        IsVisible="{Binding IsExpandable}"
+                                        Background="{DynamicResource MutedBackgroundColor}"
+                                        CornerRadius="6"
+                                        Padding="5,0"
+                                        Margin="8,0,0,0"
+                                        VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding CountText}" FontSize="10.5" />
+                                </Border>
+                                <ic:FluentIcon Grid.Column="5"
+                                               Icon="Location"
+                                               IconVariant="Regular"
+                                               FontSize="12"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource MutedColor}"
+                                               IsVisible="{Binding HasLocation}"
+                                               ToolTip.Tip="{x:Static loc:Strings.Tooltip_ValidationHasLocation}" />
+                            </Grid>
+                        </DataTemplate>
+                        <!-- A finding in an open group: feature id, then the message, muted (D13). -->
+                        <DataTemplate DataType="vv:ValidationFindingRowViewModel">
+                            <Grid ColumnDefinitions="36,Auto,*,18" Background="Transparent">
+                                <ic:FluentIcon Grid.Column="0"
+                                               Icon="{Binding SeverityIcon}"
+                                               IconVariant="Regular"
+                                               FontSize="11"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,6,0"
+                                               Classes="SeverityIcon"
+                                               Classes.Critical="{Binding IsCritical}"
+                                               Classes.Error="{Binding IsError}"
+                                               Classes.Warning="{Binding IsWarning}"
+                                               Classes.Info="{Binding IsInfo}"
+                                               Classes.Expected="{Binding IsExpected}"
+                                               ToolTip.Tip="{Binding SeverityLabel}" />
+                                <TextBlock Grid.Column="1"
+                                           Classes="validationMono"
+                                           Text="{Binding Lead}"
+                                           MaxWidth="360"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2"
+                                           Classes="validationMuted"
+                                           Text="{Binding Muted}"
+                                           IsVisible="{Binding HasMuted}"
+                                           FontSize="12"
+                                           Margin="8,0,0,0"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" />
+                                <ic:FluentIcon Grid.Column="3"
+                                               Icon="Location"
+                                               IconVariant="Regular"
+                                               FontSize="12"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource MutedColor}"
+                                               IsVisible="{Binding HasLocation}"
+                                               ToolTip.Tip="{x:Static loc:Strings.Tooltip_ValidationHasLocation}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.DataTemplates>
+                </v:ValidationListBox>
+            </Panel>
+            <GridSplitter x:Name="DetailsSplitter"
+                          Grid.Column="1"
+                          AutomationProperties.AutomationId="Validation.Details.Splitter"
+                          AutomationProperties.Name="{x:Static loc:Strings.Label_ValidationDetailsSplitter}"
+                          Classes="PaneSplitter"
+                          Width="4"
+                          bh:HoverDelay.DelayMilliseconds="500"
+                          IsVisible="{Binding HasSelectedRow}"
+                          ResizeDirection="Columns"
+                          ResizeBehavior="PreviousAndNext"
+                          DragCompleted="OnDetailsSplitterDragCompleted" />
+            <!-- Details of the selected finding or group (D13). -->
+            <Border Grid.Column="2"
+                    AutomationProperties.AutomationId="Validation.Details"
+                    IsVisible="{Binding HasSelectedRow}"
+                    BorderBrush="{DynamicResource BorderColor}"
+                    BorderThickness="1,0,0,0"
+                    Padding="10,0,6,6">
+                <DockPanel DataContext="{Binding Details}"
+                           x:DataType="vv:ValidationDetailsViewModel"
+                           LastChildFill="True">
+                    <DockPanel DockPanel.Dock="Top" LastChildFill="True" Margin="0,6,0,2">
+                        <StackPanel DockPanel.Dock="Right"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Top"
+                                    Spacing="2">
+                            <Button Classes="Ghost validationDetailsTool"
+                                    AutomationProperties.AutomationId="Validation.Details.Copy"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Label_ValidationCopySelected}"
+                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ValidationCopySelected}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_ValidationCopySelected}"
+                                    Command="{Binding $parent[UserControl].((vv:ValidationViewModel)DataContext).CopySelectedCommand}">
+                                <ic:FluentIcon Icon="Copy" IconVariant="Regular" FontSize="13" />
+                            </Button>
+                            <Button Classes="Ghost validationDetailsTool"
+                                    AutomationProperties.AutomationId="Validation.Details.Close"
+                                    AutomationProperties.Name="{x:Static loc:Strings.Label_ValidationCloseDetails}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_ValidationCloseDetails}"
+                                    Command="{Binding $parent[UserControl].((vv:ValidationViewModel)DataContext).CloseDetailsCommand}">
+                                <ic:FluentIcon Icon="Dismiss" IconVariant="Regular" FontSize="12" />
+                            </Button>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                            <ic:FluentIcon Icon="{Binding Representative.SeverityIcon}"
+                                           IconVariant="Regular"
+                                           FontSize="13"
+                                           VerticalAlignment="Center"
+                                           Classes="SeverityIcon"
+                                           Classes.Critical="{Binding Representative.IsCritical}"
+                                           Classes.Error="{Binding Representative.IsError}"
+                                           Classes.Warning="{Binding Representative.IsWarning}"
+                                           Classes.Info="{Binding Representative.IsInfo}"
+                                           Classes.Expected="{Binding Representative.IsExpected}" />
+                            <TextBlock AutomationProperties.AutomationId="Validation.Details.Header"
+                                       Text="{Binding HeaderText}"
+                                       FontSize="11.5"
+                                       FontWeight="SemiBold"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </DockPanel>
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="8" Margin="0,4,10,0">
+                            <TextBlock AutomationProperties.AutomationId="Validation.Details.Description"
+                                       Text="{Binding Description}"
+                                       IsVisible="{Binding HasDescription}"
+                                       FontSize="12"
+                                       Opacity="0.8"
+                                       TextWrapping="Wrap" />
+                            <SelectableTextBlock AutomationProperties.AutomationId="Validation.Details.Message"
+                                                 Text="{Binding Message}"
+                                                 FontFamily="{StaticResource MonoFontFamily}"
+                                                 FontSize="{StaticResource MonoFontSize}"
+                                                 TextWrapping="Wrap" />
+                            <ItemsControl ItemsSource="{Binding Fields}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vv:ValidationDetailField">
+                                        <Grid ColumnDefinitions="84,*" Margin="0,1">
+                                            <TextBlock Classes="validationMuted"
+                                                       Text="{Binding Label}"
+                                                       FontSize="11.5" />
+                                            <SelectableTextBlock Grid.Column="1"
+                                                                 Text="{Binding Value}"
+                                                                 FontSize="11.5"
+                                                                 TextWrapping="Wrap" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock AutomationProperties.AutomationId="Validation.Details.Location"
+                                       Classes="validationMuted"
+                                       Text="{Binding LocationNote}"
+                                       IsVisible="{Binding HasLocationNote}"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Button Classes="Outline validationTool"
+                                        AutomationProperties.AutomationId="Validation.Details.ZoomTo"
+                                        AutomationProperties.HelpText="{Binding ZoomTooltip}"
+                                        ToolTip.Tip="{Binding ZoomTooltip}"
+                                        Content="{Binding ZoomText}"
+                                        IsVisible="{Binding CanZoom}"
+                                        Command="{Binding $parent[UserControl].((vv:ValidationViewModel)DataContext).ZoomSelectedCommand}" />
+                                <Button Classes="Ghost validationTool"
+                                        AutomationProperties.AutomationId="Validation.Details.CopyText"
+                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ValidationCopySelected}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_ValidationCopySelected}"
+                                        Content="{Binding CopyText}"
+                                        Command="{Binding $parent[UserControl].((vv:ValidationViewModel)DataContext).CopySelectedCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

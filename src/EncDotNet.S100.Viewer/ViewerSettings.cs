@@ -1073,6 +1073,13 @@ public sealed class PanelSizes
     /// its splitter is dragged (#1174); <c>null</c> is the default 380.
     /// </summary>
     public double? LogsDetailsWidth { get; set; }
+
+    /// <summary>
+    /// Width of the Validation-tab details pane, in device-independent pixels,
+    /// once its splitter is dragged (validation-findings-ux D13); <c>null</c> is
+    /// the default 380.
+    /// </summary>
+    public double? ValidationDetailsWidth { get; set; }
 }
 
 /// <summary>

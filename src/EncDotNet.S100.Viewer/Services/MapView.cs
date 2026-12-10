@@ -260,7 +260,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         // all dataset layers for the currently-selected dataset. The
         // service subscribes to the datasets view-model and lives for
         // the lifetime of the view.
-        _validationOverlay = new ValidationOverlayService(Host, viewModel.Datasets);
+        _validationOverlay = new ValidationOverlayService(
+            Host, viewModel.Datasets, services.GetService<ViewModels.Validation.ValidationViewModel>());
 
         // Apply persisted scale-bar distance unit and react to changes.
         _viewerSettingsService = services.GetRequiredService<ViewerSettingsService>();

@@ -23,14 +23,10 @@ public sealed class DatasetsViewTests
         var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
         var cell = datasets.Add("/data/US5SEAFL.000", "S-57");
         datasets.SelectDataset(cell);
-        datasets.InspectorTab = DatasetInspectorTab.Validation;
+        datasets.InspectorTab = DatasetInspectorTab.Layers;
 
         using var host = Show(datasets);
         var inspector = host.Find<TabControl>("Datasets.Inspector");
-        Assert.Equal(2, inspector.SelectedIndex);
-
-        datasets.InspectorTab = DatasetInspectorTab.Layers;
-        host.Settle();
         Assert.Equal(1, inspector.SelectedIndex);
 
         ((TabItem)inspector.Items[0]!).IsSelected = true;
@@ -83,8 +79,8 @@ public sealed class DatasetsViewTests
         host.Click(host.Find<TabItem>("Datasets.Inspector.LayersTab"));
         Assert.Equal(DatasetInspectorTab.Layers, datasets.InspectorTab);
 
-        host.Click(host.Find<TabItem>("Datasets.Inspector.ValidationTab"));
-        Assert.Equal(DatasetInspectorTab.Validation, datasets.InspectorTab);
+        // Findings are in the bottom dock now (validation-findings-ux D14).
+        Assert.Empty(host.FindAll<TabItem>("Datasets.Inspector.ValidationTab"));
     }
 
     [AvaloniaFact]

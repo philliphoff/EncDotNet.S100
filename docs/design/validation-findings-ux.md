@@ -307,7 +307,9 @@ No text is parsed out of messages. Everything below is in
 2. **The Validation tab.** D1, D2 (selected dataset), D4 to D18, and copying.
    The same change adds the inspector's Validation line and removes its
    Validation tab, so no version has both or neither. Update the viewer README's
-   *Validate datasets* section.
+   *Validate datasets* section. Done: the tab follows the selected dataset;
+   View › Validation, the row badge and the inspector's **Show findings** open
+   it; `select_dataset` no longer takes `validation` as a tab.
 3. **Later.** *All open datasets*, **Export…**, selecting a finding from its map
    marker, opening the feature in Object information, and an MCP tool that
    returns the groups (`get_findings` is already the route tool).
