@@ -248,7 +248,7 @@ public static class S57UpdateApplicator
 
             try
             {
-                current = current.ApplyChanges(update);
+                current = RemoveDeletedAttributes(current.ApplyChanges(update), update);
                 appliedThrough = number;
                 Record(S57UpdateOutcome.Applied, S57UpdateSeverity.Info, $"Applied update {number}.");
             }
@@ -326,6 +326,97 @@ public static class S57UpdateApplicator
     }
 
     private static (int Code, long Id) Key(S57RecordName name) => ((int)name.RecordNameCode, name.RecordId);
+
+    /// <summary>
+    /// The delete character (<c>7/15</c>, U+007F): an <c>ATVL</c> holding only
+    /// this in a modify record deletes the attribute (S-57 Part 3 §8.4.2.2).
+    /// </summary>
+    private const char DeleteCharacter = '\u007F';
+
+    /// <summary>
+    /// Removes the attributes that <paramref name="update"/>'s modify records
+    /// delete with the delete character (S-57 Part 3 §8.4.2.2) from the
+    /// records of <paramref name="document"/> they modify.
+    /// </summary>
+    /// <remarks>
+    /// <c>EncDotNet.S57</c> (0.11.0) <c>S57Document.ApplyChanges</c> deletes an
+    /// attribute only on an empty <c>ATVL</c> and otherwise stores the delete
+    /// character as the new value (philliphoff/EncDotNet#59). Only attributes the update
+    /// deletes are removed, so a delete character a base cell holds by mistake
+    /// is still there for S-58 to report.
+    /// </remarks>
+    private static S57Document RemoveDeletedAttributes(S57Document document, S57Document update)
+    {
+        var features = DeletedAttributes(
+            update.FeatureRecords.Where(r => r.UpdateInstruction == S57UpdateInstruction.Modify),
+            r => r.RecordName,
+            r => r.Attributes.Concat(r.NationalAttributes));
+        var vectors = DeletedAttributes(
+            update.VectorRecords.Where(r => r.UpdateInstruction == S57UpdateInstruction.Modify),
+            r => r.RecordName,
+            r => r.Attributes);
+        if (features.Count == 0 && vectors.Count == 0)
+            return document;
+
+        return document with
+        {
+            FeatureRecords = features.Count == 0
+                ? document.FeatureRecords
+                : [.. document.FeatureRecords.Select(r => features.TryGetValue(Key(r.RecordName), out var codes)
+                    ? r with
+                    {
+                        Attributes = Without(r.Attributes, codes),
+                        NationalAttributes = Without(r.NationalAttributes, codes),
+                    }
+                    : r)],
+            VectorRecords = vectors.Count == 0
+                ? document.VectorRecords
+                : [.. document.VectorRecords.Select(r => vectors.TryGetValue(Key(r.RecordName), out var codes)
+                    ? r with { Attributes = Without(r.Attributes, codes) }
+                    : r)],
+        };
+    }
+
+    /// <summary>The attribute codes each record deletes, by record.</summary>
+    private static Dictionary<(int Code, long Id), HashSet<int>> DeletedAttributes<T>(
+        IEnumerable<T> records,
+        Func<T, S57RecordName> name,
+        Func<T, IEnumerable<S57AttributeValue>> attributes)
+    {
+        var deleted = new Dictionary<(int Code, long Id), HashSet<int>>();
+        foreach (var record in records)
+        {
+            foreach (var attribute in attributes(record))
+            {
+                if (!IsDelete(attribute.Value))
+                    continue;
+
+                var key = Key(name(record));
+                if (!deleted.TryGetValue(key, out var codes))
+                    deleted[key] = codes = [];
+                codes.Add(attribute.AttributeCode);
+            }
+        }
+
+        return deleted;
+    }
+
+    /// <summary>
+    /// Drops the attributes in <paramref name="codes"/> that hold the delete
+    /// character, as <c>ApplyChanges</c> left them. ATTL codes don't overlap
+    /// between <c>ATTF</c> and <c>NATF</c>, so one set serves both.
+    /// </summary>
+    private static IReadOnlyList<S57AttributeValue> Without(IReadOnlyList<S57AttributeValue> attributes, HashSet<int> codes)
+        => attributes.Any(a => codes.Contains(a.AttributeCode) && IsDelete(a.Value))
+            ? [.. attributes.Where(a => !(codes.Contains(a.AttributeCode) && IsDelete(a.Value)))]
+            : attributes;
+
+    /// <summary>
+    /// <see langword="true"/> when <paramref name="value"/> is the delete
+    /// character, ignoring padding (S-57 Part 3 §8.4.2.2).
+    /// </summary>
+    private static bool IsDelete(string? value)
+        => value?.Trim('\0', ' ') is [DeleteCharacter];
 
     /// <summary>A DSID number subfield (<c>EDTN</c>, <c>UPDN</c>), which S-57 holds as text.</summary>
     private static int? Number(string? value)
