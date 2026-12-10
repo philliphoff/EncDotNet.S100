@@ -306,3 +306,5 @@ common.
   count, and the overlay draws Critical findings apart from Errors. There's
   no dialog and no blocking: SoundCharts isn't an ECDIS, and it's used to
   inspect broken cells, including converter output.
+  Since 2026-12-06 the dataset row shows the Error count when nothing is
+  Critical ([Validation findings](validation-findings-ux.md) D3).

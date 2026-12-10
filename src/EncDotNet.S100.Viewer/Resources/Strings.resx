@@ -390,10 +390,22 @@
     <value>Validation</value>
   </data>
   <data name="Pane_Validation_NoFindings" xml:space="preserve">
-    <value>No findings.</value>
+    <value>No findings. {0} rules checked.</value>
+  </data>
+  <data name="Pane_Validation_NoFindings_One" xml:space="preserve">
+    <value>No findings. 1 rule checked.</value>
   </data>
   <data name="Pane_Validation_NoRulePack" xml:space="preserve">
-    <value>Validation rules not yet defined for {0}.</value>
+    <value>SoundCharts has no validation rules for {0}.</value>
+  </data>
+  <data name="Pane_Validation_NotLoaded" xml:space="preserve">
+    <value>Not checked yet. {0} is checked when it loads.</value>
+  </data>
+  <data name="Pane_Validation_Checking" xml:space="preserve">
+    <value>Checking {0}…</value>
+  </data>
+  <data name="Pane_Validation_Failed" xml:space="preserve">
+    <value>{0} couldn't be checked. See Logs for details.</value>
   </data>
   <data name="Pane_Validation_CountsSummaryFormat" xml:space="preserve">
     <value>{0} findings ({1} critical, {2} errors, {3} warnings, {4} info, {5} expected)</value>
@@ -422,8 +434,17 @@
   <data name="Tooltip_ValidationBadge" xml:space="preserve">
     <value>{0} validation findings ({1} critical, {2} errors, {3} warnings, {4} info, {5} expected)</value>
   </data>
-  <data name="Tooltip_ValidationCriticalBadge" xml:space="preserve">
-    <value>{0} critical validation findings</value>
+  <data name="Tooltip_ValidationRowBadge_Critical_One" xml:space="preserve">
+    <value>1 critical finding</value>
+  </data>
+  <data name="Tooltip_ValidationRowBadge_Critical" xml:space="preserve">
+    <value>{0} critical findings</value>
+  </data>
+  <data name="Tooltip_ValidationRowBadge_Error_One" xml:space="preserve">
+    <value>1 error finding</value>
+  </data>
+  <data name="Tooltip_ValidationRowBadge_Error" xml:space="preserve">
+    <value>{0} error findings</value>
   </data>
   <data name="Tooltip_FindingZoomTo" xml:space="preserve">
     <value>Zoom map to finding location.</value>
@@ -2072,6 +2093,39 @@
   <data name="Status_DepthBasisPopup_DatumNotDeclared" xml:space="preserve">
     <value>Not declared</value>
   </data>
+  <data name="ClearanceAdjustment_NoWaterLevel" xml:space="preserve">
+    <value>no water level at the feature at this time</value>
+  </data>
+  <data name="ClearanceAdjustment_PartlyOutsideWaterLevel" xml:space="preserve">
+    <value>part of the feature is outside the water level area</value>
+  </data>
+  <data name="ClearanceAdjustment_ClearanceDatumNotDeclared" xml:space="preserve">
+    <value>the clearance datum isn't declared, so the water level can't be related to it</value>
+  </data>
+  <data name="ClearanceAdjustment_WaterLevelDatumNotDeclared" xml:space="preserve">
+    <value>the water level's datum isn't declared</value>
+  </data>
+  <data name="ClearanceAdjustment_SeparationNotGiven" xml:space="preserve">
+    <value>the chart doesn't give the clearance datum's height above the sounding datum</value>
+  </data>
+  <data name="ClearanceAdjustment_WaterLevelDatumNotRelated" xml:space="preserve">
+    <value>the water level is on neither the clearance datum nor the sounding datum</value>
+  </data>
+  <data name="ClearanceAdjustment_SeparationInconsistent" xml:space="preserve">
+    <value>the chart's datum separation puts the clearance datum below the sounding datum</value>
+  </data>
+  <data name="ClearanceAdjustment_NoEta" xml:space="preserve">
+    <value>the leg has no speed, so there is no ETA at the span</value>
+  </data>
+  <data name="Status_DepthBasisPopup_ClearancesLabel" xml:space="preserve">
+    <value>Clearances</value>
+  </data>
+  <data name="Status_DepthBasisPopup_ClearancesAdjustedFormat" xml:space="preserve">
+    <value>Charted clearance − water level at {0} for {1} of {2} in view (marked ◆).</value>
+  </data>
+  <data name="Status_DepthBasisPopup_ClearancesNotAdjustedFormat" xml:space="preserve">
+    <value>Not adjusted: {0}, {1}.</value>
+  </data>
   <data name="Status_DepthBasisPopup_SourcesLabel" xml:space="preserve">
     <value>Sources in view</value>
   </data>
@@ -2112,7 +2166,7 @@
     <value>Object information: the Depth card at a picked point.</value>
   </data>
   <data name="Status_DepthBasisPopup_WhereRoute" xml:space="preserve">
-    <value>Route check: clearance at each ETA.</value>
+    <value>Route check: clearance at each ETA, and bridge spans at each ETA.</value>
   </data>
   <data name="Tooltip_DepthBasis" xml:space="preserve">
     <value>What the depths and safety contour on the chart are relative to. Click for the sources, the vertical datum and where water level is applied.</value>
@@ -6871,6 +6925,9 @@
   <data name="Check_AddAirDraft" xml:space="preserve">
     <value>Add an air draft to check bridge spans</value>
   </data>
+  <data name="Check_AddSpeedForSpans" xml:space="preserve">
+    <value>Add a speed to check bridge spans at the water level at each ETA</value>
+  </data>
   <data name="Check_NoDraftVerdictNone" xml:space="preserve">
     <value>No findings for your settings</value>
   </data>
@@ -6957,6 +7014,18 @@
   </data>
   <data name="RouteCheck_NoVerticalClearance" xml:space="preserve">
     <value>no charted clearance</value>
+  </data>
+  <data name="RouteCheck_AdjustedClearanceFormat" xml:space="preserve">
+    <value>clearance {0} at {1} (charted {2})</value>
+  </data>
+  <data name="RouteCheck_BelowSafetyHeightFormat" xml:space="preserve">
+    <value>below air draft + gap {0}</value>
+  </data>
+  <data name="RouteCheck_ClearsOnlyWithWaterLevelFormat" xml:space="preserve">
+    <value>clears air draft + gap {0} only with this water level</value>
+  </data>
+  <data name="RouteCheck_WaterLevelNotAppliedFormat" xml:space="preserve">
+    <value>water level not applied: {0}</value>
   </data>
   <data name="RouteCheck_ToPortFormat" xml:space="preserve">
     <value>{0:0} m to port</value>
@@ -8858,7 +8927,7 @@
     <value>Water level adjustment</value>
   </data>
   <data name="Settings_WaterLevelAdjustment_Help" xml:space="preserve">
-    <value>Add S-104 water level to the charted depths, depth shading and safety contour. Outside S-104 coverage or its time range the chart stays charted. S-104 is still used in the Depth card and route checks when this is off.</value>
+    <value>Add S-104 water level to the charted depths, depth shading and safety contour, and vertical clearances where their datum is related to the water level. Outside S-104 coverage or its time range the chart stays charted. S-104 is still used in the Depth card and route checks when this is off.</value>
   </data>
   <data name="Settings_WaterLevelAdjustment_Off" xml:space="preserve">
     <value>Off</value>
@@ -8921,7 +8990,7 @@
     <value>Not applied: no water level at {0}.</value>
   </data>
   <data name="Status_DepthBasisPopup_WhereChart" xml:space="preserve">
-    <value>The chart, at the Timeline's view time.</value>
+    <value>The chart, at the Timeline's view time: depths and vertical clearances.</value>
   </data>
   <data name="Pick_Depth_ChartBasisAdjustedFormat" xml:space="preserve">
     <value>The chart shows adjusted depths at {0}</value>

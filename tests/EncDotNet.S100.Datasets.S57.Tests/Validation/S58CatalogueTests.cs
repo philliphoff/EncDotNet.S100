@@ -54,6 +54,18 @@ public class S58CatalogueTests
     }
 
     [Fact]
+    public void RuleDescriptions_AreForLiveChecks()
+    {
+        Assert.NotEmpty(S58RuleDescriptions.CheckIds);
+        Assert.All(S58RuleDescriptions.CheckIds, id =>
+        {
+            Assert.True(S58Checks.ById.ContainsKey(id), id);
+            Assert.NotEmpty(S58RuleDescriptions.For(id));
+        });
+        Assert.Empty(S58RuleDescriptions.For("not a check"));
+    }
+
+    [Fact]
     public void Checks_EmbeddedTablesStayOutOfClause()
     {
         Assert.Equal("6.2.1", S58Checks.ById["1663"].Clause);

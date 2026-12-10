@@ -173,7 +173,7 @@ public static partial class S101DatasetRules
         var clause = $"S-101 {string.Join(", ", check.StandardsDocuments)} {check.ClauseReference}";
         var rule = new S158CheckRule($"S158-101-{checkId}", S158CheckRule.SeverityOf(check.Classification));
         return S158CheckRule.Build(rule,
-            $"{description} (S-158:101 Ed {S158Part101Edition} check {checkId}; {clause}).",
+            description,
             new ValidationCheckReference(S158Part101Standard, S158Part101Edition, checkId, clause),
             evaluate);
     }

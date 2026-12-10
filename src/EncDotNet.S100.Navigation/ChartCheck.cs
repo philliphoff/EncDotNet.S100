@@ -48,10 +48,14 @@ namespace EncDotNet.S100.Navigation;
 /// the start of the span.
 /// </para>
 /// <para>
-/// Its findings don't depend on time, so it keeps the last result and reuses
-/// it while the legs, the depth settings, the corridor override, the options
-/// and the sources are unchanged: changing only the departure doesn't sweep
-/// the charts again. Its <see cref="RouteCheckOutcome{TDetail}.Detail"/> is
+/// Apart from bridge spans its findings don't depend on time, so it keeps the
+/// last sweep and reuses it while the legs, the depth settings, the corridor
+/// override, the options and the sources are unchanged: changing only the
+/// departure doesn't sweep the charts again. Bridge spans are judged after
+/// the sweep, against the air draft plus air gap at the water level at the
+/// ETA at each span (<see cref="RouteCheckSources.WaterLevel"/>,
+/// <see cref="HazardDetails.ClearanceAdjustment"/>), and again only when
+/// those ETAs or the water-level source change. Its <see cref="RouteCheckOutcome{TDetail}.Detail"/> is
 /// the <see cref="ChartCheckResult"/>.
 /// </para>
 /// <para>
@@ -79,7 +83,7 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
     private const double MinimumCrossingMeters = 1.0;
 
     private readonly object _gate = new();
-    private (RouteCheckSources Sources, ChartRun Run, IReadOnlyList<PassageLeg> Legs, double? SafetyHeight, RouteCheckSettings Settings, IReadOnlyList<RouteFinding> Findings, ChartCheckResult Result)? _last;
+    private (RouteCheckSources Sources, ChartRun Run, IReadOnlyList<PassageLeg> Legs, double? SafetyHeight, RouteCheckSettings Settings, Swept Swept)? _last;
 
     /// <inheritdoc/>
     public string Name => CheckName;
@@ -96,7 +100,7 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
 
         var run = new ChartRun(charts, context.Options.Chart, context.Sources.Depth, context.Options.DefaultLimit.TotalMetres, context.Options.Formatter);
         var settings = context.Settings;
-        (IReadOnlyList<RouteFinding> Findings, ChartCheckResult Result)? reuse = null;
+        Swept? swept = null;
         lock (_gate)
         {
             if (_last is { } last
@@ -111,28 +115,35 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
                 && last.SafetyHeight == context.Plan.SafetyHeightMeters
                 && PassageLegs.Same(last.Legs, context.Plan.Legs))
             {
-                reuse = (last.Findings, last.Result);
+                swept = last.Swept;
             }
         }
 
-        if (reuse is not { } swept)
+        if (swept is null)
         {
             swept = Sweep(run, context.Plan, settings, cancellationToken);
             lock (_gate)
             {
-                _last = (context.Sources, run, context.Plan.Legs.ToArray(), context.Plan.SafetyHeightMeters, settings, swept.Findings, swept.Result);
+                _last = (context.Sources, run, context.Plan.Legs.ToArray(), context.Plan.SafetyHeightMeters, settings, swept);
             }
         }
 
+        var findings = JudgeSpans(swept, context, cancellationToken);
         return settings.ChecksDepths
-            ? RouteCheckOutcome<ChartCheckResult>.Ran(swept.Findings, swept.Result)
-            : RouteCheckOutcome<ChartCheckResult>.Partial(RouteCheckReasons.SafetySettingsMissing, swept.Findings, swept.Result);
+            ? RouteCheckOutcome<ChartCheckResult>.Ran(findings, swept.Result)
+            : RouteCheckOutcome<ChartCheckResult>.Partial(RouteCheckReasons.SafetySettingsMissing, findings, swept.Result);
     }
 
     /// <inheritdoc/>
     RouteCheckOutcome IRouteCheck.Run(RouteCheckContext context, CancellationToken cancellationToken) => Run(context, cancellationToken);
 
-    private static (IReadOnlyList<RouteFinding> Findings, ChartCheckResult Result) Sweep(ChartRun run, PassagePlan plan, RouteCheckSettings settings, CancellationToken cancellationToken)
+    /// <summary>
+    /// What a sweep found, which doesn't depend on time: every finding but
+    /// the bridge spans, which <see cref="JudgeSpans"/> adds at the ETA.
+    /// </summary>
+    private sealed record Swept(FindingList Findings, IReadOnlyList<HazardCandidate> Spans, ChartCheckResult Result);
+
+    private static Swept Sweep(ChartRun run, PassagePlan plan, RouteCheckSettings settings, CancellationToken cancellationToken)
     {
         var options = run.Options;
         if (!(options.StationSpacingMeters > 0))
@@ -173,7 +184,7 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
         hazards.AddTo(findings);
         findings.GroupBerthStructures(legs[0].Points[0], legs[^1].Points[^1], legs.Count - 1, offset, settings.BerthRadiusMeters);
 
-        return (findings.Sorted(), new ChartCheckResult(corridors));
+        return new Swept(findings, hazards.Spans(), new ChartCheckResult(corridors));
     }
 
     /// <summary>What one run sweeps against: the charts, the tuning and the S-102 surfaces.</summary>
@@ -894,6 +905,14 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
     private sealed class FindingList(RouteFindingFormatter formatter)
     {
         private readonly List<Entry> _entries = new();
+
+        /// <summary>A copy to add to, leaving this list as it is.</summary>
+        public FindingList Copy()
+        {
+            var copy = new FindingList(formatter);
+            copy._entries.AddRange(_entries);
+            return copy;
+        }
 
         private sealed record Entry(
             RouteFindingCode Code,

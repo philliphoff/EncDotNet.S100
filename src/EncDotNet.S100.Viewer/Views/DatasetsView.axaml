@@ -85,8 +85,8 @@
 
 
         <!--
-          Severity badge that decorates the Validation tab header when
-          findings are present. Colour comes from severity-keyed
+          Severity badge on a dataset's row and, when findings are
+          present, on the Validation tab header. Colour comes from severity-keyed
           classes (Critical / Error / Warning / Info) which the view model
           toggles via four boolean properties — no value converter
           required.
@@ -111,7 +111,7 @@
         <Style Selector="Border.ValidationBadge.Info">
             <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
         </Style>
-        <Style Selector="Border.ValidationBadge > TextBlock">
+        <Style Selector="Border.ValidationBadge > TextBlock, Border.ValidationBadge > StackPanel > TextBlock">
             <Setter Property="Foreground" Value="White" />
             <Setter Property="FontSize" Value="10" />
             <Setter Property="FontWeight" Value="SemiBold" />
@@ -382,7 +382,7 @@
                                 </TreeDataTemplate>
                                 <!-- Nested dataset row: per-item show/hide + spec tag. -->
                                 <DataTemplate DataType="vm:DatasetEntry">
-                                    <Grid ColumnDefinitions="Auto,*,Auto"
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto"
                                           ColumnSpacing="6">
                                         <views:PaneChipStrip Grid.Column="0"
                                                              Chips="{Binding PaneChips}"
@@ -483,8 +483,23 @@
                                             </Panel>
                                         </Grid>
                                         </StackPanel>
+                                        <Border Grid.Column="2" Classes="ValidationBadge"
+                                                Classes.Critical="{Binding BadgeIsCritical}"
+                                                Classes.Error="{Binding BadgeIsError}"
+                                                IsVisible="{Binding HasRowBadge}"
+                                                AutomationProperties.AutomationId="Datasets.Source.Dataset.Findings"
+                                                AutomationProperties.Name="{Binding RowBadgeTooltip}"
+                                                ToolTip.Tip="{Binding RowBadgeTooltip}">
+                                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                                <ic:FluentIcon Icon="ShieldError" IconVariant="Filled" FontSize="11" Foreground="White"
+                                                               VerticalAlignment="Center" IsVisible="{Binding BadgeIsCritical}" />
+                                                <ic:FluentIcon Icon="ErrorCircle" IconVariant="Filled" FontSize="11" Foreground="White"
+                                                               VerticalAlignment="Center" IsVisible="{Binding BadgeIsError}" />
+                                                <TextBlock Text="{Binding RowBadgeCount}" />
+                                            </StackPanel>
+                                        </Border>
                                         <!-- The product tag (e.g. "S-101"), the Library's and the Legend's kind tag. -->
-                                        <Border Grid.Column="2" Classes="kindTag" IsVisible="{Binding ShowsSpecTag}">
+                                        <Border Grid.Column="3" Classes="kindTag" IsVisible="{Binding ShowsSpecTag}">
                                             <TextBlock Text="{Binding ProductSpec}" />
                                         </Border>
                                     </Grid>
@@ -656,9 +671,12 @@
                                                FontWeight="SemiBold"
                                                TextTrimming="CharacterEllipsis" />
                                     <!-- A file's product, or a live feed's status (data source design D8):
-                                         "Live · updated 3 min ago", "Waiting for zoom (below 25°)". -->
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Border Classes="HiddenTag"
+                                         "Live · updated 3 min ago", "Waiting for zoom (below 25°)". A Grid, so a long
+                                         one is trimmed and stays clear of the badges. -->
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <Border Grid.Column="0"
+                                                Classes="HiddenTag"
+                                                Margin="0,0,6,0"
                                                 IsVisible="{Binding HasSourceGroup}"
                                                 AutomationProperties.AutomationId="Datasets.Row.SourceGroup"
                                                 AutomationProperties.Name="{Binding SourceGroupLabel}">
@@ -666,7 +684,8 @@
                                                        FontSize="10"
                                                        FontWeight="SemiBold" />
                                         </Border>
-                                        <TextBlock Text="{Binding Subtitle}"
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding Subtitle}"
                                                    FontSize="11"
                                                    Opacity="0.6"
                                                    Classes.attention="{Binding NeedsAttention}"
@@ -674,7 +693,7 @@
                                                    ToolTip.Tip="{Binding SubtitleTooltip}"
                                                    AutomationProperties.AutomationId="Datasets.Row.Subtitle"
                                                    AutomationProperties.Name="{Binding Subtitle}" />
-                                    </StackPanel>
+                                    </Grid>
                                     <!-- Spec-version warning (catalogue-panels D10, §6.4): what's wrong and
                                          Catalogues… at the product, where a newer catalogue can be added. -->
                                     <StackPanel IsVisible="{Binding HasVersionWarning}"
@@ -748,15 +767,22 @@
                                 <StackPanel Grid.Column="2"
                                             Orientation="Horizontal"
                                             VerticalAlignment="Center">
-                                    <!-- Critical validation findings: a badge only; the
+                                    <!-- Critical findings, else Error findings: a badge only; the
                                          dataset still loads and draws (#1828). -->
-                                    <Border Classes="ValidationBadge Critical"
-                                            Margin="6,0,0,0"
-                                            IsVisible="{Binding BadgeIsCritical}"
-                                            AutomationProperties.AutomationId="Datasets.Row.CriticalFindings"
-                                            AutomationProperties.Name="{Binding ValidationCriticalBadgeTooltip}"
-                                            ToolTip.Tip="{Binding ValidationCriticalBadgeTooltip}">
-                                        <TextBlock Text="{Binding ValidationCriticalCount}" />
+                                    <Border Margin="6,0,0,0" Classes="ValidationBadge"
+                                            Classes.Critical="{Binding BadgeIsCritical}"
+                                            Classes.Error="{Binding BadgeIsError}"
+                                            IsVisible="{Binding HasRowBadge}"
+                                            AutomationProperties.AutomationId="Datasets.Row.Findings"
+                                            AutomationProperties.Name="{Binding RowBadgeTooltip}"
+                                            ToolTip.Tip="{Binding RowBadgeTooltip}">
+                                        <StackPanel Orientation="Horizontal" Spacing="3">
+                                            <ic:FluentIcon Icon="ShieldError" IconVariant="Filled" FontSize="11" Foreground="White"
+                                                           VerticalAlignment="Center" IsVisible="{Binding BadgeIsCritical}" />
+                                            <ic:FluentIcon Icon="ErrorCircle" IconVariant="Filled" FontSize="11" Foreground="White"
+                                                           VerticalAlignment="Center" IsVisible="{Binding BadgeIsError}" />
+                                            <TextBlock Text="{Binding RowBadgeCount}" />
+                                        </StackPanel>
                                     </Border>
                                     <ic:FluentIcon Icon="Warning"
                                                    IconVariant="Filled"

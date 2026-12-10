@@ -13,6 +13,14 @@ internal sealed record S158CheckRule(string RuleId, ValidationSeverity Severity)
     public ValidationFinding Finding(S101DatasetView view, S101FeatureView feature, string message)
         => Create(view, message, feature.FoidKey).At(view.Locate(feature));
 
+    /// <summary>
+    /// A finding about one attribute of a feature, located at its geometry. It
+    /// carries the feature type and the attribute, so findings that need the
+    /// same fix can be grouped.
+    /// </summary>
+    public ValidationFinding AttributeFinding(S101DatasetView view, S101FeatureView feature, string attribute, string message)
+        => Finding(view, feature, message) with { FeatureType = feature.FeatureTypeAcronym, Attribute = attribute };
+
     /// <summary>A finding about a spatial record, located at its geometry.</summary>
     public ValidationFinding SpatialFinding(S101DatasetView view, byte recordName, uint recordId, string message)
         => Create(view, message, S101DatasetView.SpatialRelatedId(new S101SpatialAssociation(recordName, recordId, 1)))

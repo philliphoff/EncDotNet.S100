@@ -68,6 +68,20 @@ detail.
   position. S-101 stores soundings as multipoint records (`RCNM` = 115) with
   many depths per feature, so the search compares individual depth points, not
   whole features. The viewer's depth pick report uses it.
+- **`S101VerticalClearances`**: reads a feature's `verticalClearanceFixed`,
+  `verticalClearanceClosed`, `verticalClearanceOpen` and
+  `verticalClearanceSafe` complexes as `S101VerticalClearance` records: the
+  value, `verticalClearanceUnlimited`, `verticalUncertainty.uncertaintyFixed`
+  and, from S-101 FC 2.1.0, the `datumDifferenceInformation` datum,
+  separation and station. It follows the record's `PAIX` structure, which
+  `S101VectorSource`'s flat attribute dictionary loses. `FeatureVerticalDatum`
+  reads the FC 2.0.0 `verticalDatum` that structures carried before 2.1.0.
+  The route check and the water level adjustment of clearances use it.
+- **`S101VerticalShift`**: the water level shifts a re-portrayal applies, per
+  feature and per sounding for depths and per feature and clearance complex
+  for vertical clearances. `S101LuaDataProvider` applies it in
+  `HostFeatureGetSimpleAttribute`, so the rules read adjusted depths and
+  `verticalClearanceValue`s and stay byte-identical (S-100 Part 9a).
 - **`S101UpdateApplicator`** and **`S101Document.ApplyChanges`**: sequential
   update support.
 - **`S101LegacyFeatureNames`**: maps feature class names from earlier editions

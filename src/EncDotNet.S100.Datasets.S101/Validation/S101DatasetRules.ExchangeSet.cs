@@ -308,7 +308,7 @@ public static partial class S101DatasetRules
         var clause = $"S-101 {string.Join(", ", check.StandardsDocuments)} {check.ClauseReference}";
         var rule = new S158CheckRule($"S158-101-{checkId}", S158CheckRule.SeverityOf(check.Classification));
         return ValidationRuleBuilder.RuleFor<S101DatasetView>(rule.RuleId)
-            .WithDescription($"{description} (S-158:101 Ed {S158Part101Edition} check {checkId}; {clause}).")
+            .WithDescription(description)
             .WithSeverity(rule.Severity)
             .WithSourceCheck(new ValidationCheckReference(S158Part101Standard, S158Part101Edition, checkId, clause))
             .Yield((view, context) => S101DatasetFiles.From(context) is { } files ? evaluate(view, files, rule) : [])

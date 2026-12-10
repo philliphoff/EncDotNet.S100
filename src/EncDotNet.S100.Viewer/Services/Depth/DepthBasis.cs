@@ -1,3 +1,4 @@
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Navigation;
 
 namespace EncDotNet.S100.Viewer.Services.Depth;
@@ -117,6 +118,14 @@ internal sealed record DepthBasis(
     /// says so until the re-draw lands.
     /// </summary>
     public bool Updating { get; init; }
+
+    /// <summary>
+    /// The vertical clearances in view on an adjusted chart: how many were
+    /// drawn at the water level and why the rest weren't
+    /// (<c>clearance-water-level-adjustment.md</c> §2.7). None when the chart
+    /// is charted.
+    /// </summary>
+    public ClearanceAdjustmentCounts Clearances { get; init; } = ClearanceAdjustmentCounts.None;
 
     /// <summary>The station list's date, for the stale notice.</summary>
     public DateTimeOffset? StationListDate { get; init; }

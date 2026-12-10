@@ -143,6 +143,39 @@ public sealed class WaterLevelDepthAdjustmentTests
         }
     }
 
+    [Theory]
+    [InlineData(Lat)]
+    [InlineData(Mllw)]
+    [InlineData(null)]
+    public void Clearances_get_the_water_level_on_its_own_datum_whatever_the_sounding_datum(int? soundingDatum)
+    {
+        // The clearance's datum decides whether it relates, so no datum is refused here.
+        var adjustment = Adjustment(new Water(Lat, (_, _) => 3.2), applyUndeclared: false);
+
+        var sample = adjustment.ClearanceWaterLevelAt(0, 0, soundingDatum);
+
+        Assert.Equal(3.2, sample!.Value.HeightMeters, 6);
+        Assert.Equal(Lat, sample.Value.VerticalDatum);
+        Assert.Equal(Lat, adjustment.At(0, 0, Lat)!.Value.VerticalDatum);
+    }
+
+    [Fact]
+    public void A_period_adjustment_uses_its_clearance_field_and_none_without_one()
+    {
+        var water = new Water(Lat, (_, _) => 1.0);
+        var lowest = new WaterLevelPeriodMinimum(water, T0.AddHours(1), T0.AddHours(3));
+        var highest = new WaterLevelPeriodMaximum(water, T0.AddHours(1), T0.AddHours(3));
+
+        var without = new WaterLevelDepthAdjustment(lowest, false, "catalog-1");
+        var with = new WaterLevelDepthAdjustment(lowest, false, "catalog-1", highest);
+
+        Assert.Null(without.ClearanceField);
+        Assert.Null(without.ClearanceWaterLevelAt(0, 0, Lat));
+        Assert.Same(highest, with.ClearanceField);
+        Assert.Equal(1.0, with.ClearanceWaterLevelAt(0, 0, Lat)!.Value.HeightMeters, 6);
+        Assert.NotEqual(without.Key, with.Key);
+    }
+
     private static WaterLevelDepthAdjustment Adjustment(Water water, bool applyUndeclared) =>
         new(new WaterLevelSnapshot(water, T0.AddHours(1)), applyUndeclared, "test");
 

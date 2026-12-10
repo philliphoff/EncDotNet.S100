@@ -40,6 +40,9 @@ public sealed class RouteAirDraftTests : IDisposable
 
         public PassagePlan? LastPlan { get; private set; }
 
+        // How the water level at the ETA was applied to the span, if at all.
+        public ClearanceAdjustmentStatus? Adjustment { get; init; }
+
         public RouteCheckOutcome Run(RouteCheckContext context, CancellationToken cancellationToken)
         {
             LastPlan = context.Plan;
@@ -52,6 +55,7 @@ public sealed class RouteAirDraftTests : IDisposable
                     HazardClass = RouteHazardClass.Overhead,
                     Position = RouteFindingPosition.OnTrack,
                     VerticalClearance = Length.FromMetres(19.5),
+                    ClearanceAdjustment = Adjustment,
                 },
             };
             return RouteCheckOutcome.Ran([finding]);
@@ -127,6 +131,34 @@ public sealed class RouteAirDraftTests : IDisposable
 
         Assert.Equal(18, span.LastPlan?.AirDraft?.TotalMetres);
         Assert.Equal(2, span.LastPlan?.RequiredAirGap?.TotalMetres);
+        Assert.False(list.NeedsAirDraft);
+    }
+
+    [Fact]
+    public async Task The_list_prompts_for_a_speed_when_a_span_has_a_water_level_but_no_eta()
+    {
+        // clearance-water-level-adjustment.md §2.6.
+        var routes = new RoutesService(new ClockViewTime(TimeProvider.System));
+        var route = routes.Routes.CreateRoute("Thames");
+        route.AppendWaypoint(new GeoPosition(51.50, 0.00));
+        route.AppendWaypoint(new GeoPosition(51.50, 0.10));
+        route.SetDeparture(new DateTimeOffset(2026, 3, 1, 6, 0, 0, TimeSpan.Zero));
+        route.SetCheckSetting(RoutePassageField.AirDraft, 18);
+        routes.Routes.SetActiveRoute(route);
+        var span = new SpanCheck { Adjustment = ClearanceAdjustmentStatus.NoEta };
+        var catalog = new PassageCheckFixture.FixedCatalog([]);
+        using var check = new PassageCheckService(routes, catalog,
+            checks: () => [span], debounce: TimeSpan.Zero, post: PassageCheckFixture.SerialPost, weather: new FixedWeatherLimits(),
+            sources: PassageCheckFixture.NewSources(), warnings: null, mariner: null, options: null);
+        using var findings = new RouteFindingsService(check, routes, catalog, timeFormat: new Utc(), viewport: null, mariner: null, warnings: null);
+        var list = new RouteFindingsViewModel(findings, TestRoutesPanel.NoWarnings);
+        routes.IsCheckModeActive = true;
+        await findings.WhenIdle();
+        list.Refresh();
+
+        var found = Assert.Single(findings.Findings, f => f.Code == RouteFindingCodes.OverheadOnRoute);
+        Assert.EndsWith("water level not applied: the leg has no speed, so there is no ETA at the span", found.Meta, StringComparison.Ordinal);
+        Assert.True(list.NeedsSpeedForSpans);
         Assert.False(list.NeedsAirDraft);
     }
 }

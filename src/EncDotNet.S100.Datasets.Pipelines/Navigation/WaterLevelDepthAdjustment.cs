@@ -31,17 +31,28 @@ public sealed class WaterLevelDepthAdjustment : IDepthAdjustment
     /// <param name="field">The water level to apply.</param>
     /// <param name="applyUndeclaredDatum">Whether to apply water level where either datum isn't declared.</param>
     /// <param name="sourceKey">Identifies the water-level data the field was built from (for example a catalog snapshot), for <see cref="Key"/>.</param>
-    public WaterLevelDepthAdjustment(IWaterLevelField field, bool applyUndeclaredDatum, string sourceKey)
+    /// <param name="clearanceField">
+    /// The water level overhead clearances use: the highest over the period
+    /// (<see cref="WaterLevelPeriodMaximum"/>) when <paramref name="field"/>
+    /// is a period minimum, built from the same source and period. When
+    /// omitted, an instant's <paramref name="field"/> serves both, and a
+    /// period's leaves clearances charted.
+    /// </param>
+    public WaterLevelDepthAdjustment(IWaterLevelField field, bool applyUndeclaredDatum, string sourceKey, IWaterLevelField? clearanceField = null)
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(sourceKey);
         _field = field;
+        ClearanceField = clearanceField ?? (field.Basis.Kind == WaterLevelBasisKind.AtTime ? field : null);
         ApplyUndeclaredDatum = applyUndeclaredDatum;
-        Key = BuildKey(field.Basis, applyUndeclaredDatum, sourceKey);
+        Key = BuildKey(field.Basis, ClearanceField?.Basis, applyUndeclaredDatum, sourceKey);
     }
 
     /// <summary>The field this adjustment applies.</summary>
     public IWaterLevelField Field => _field;
+
+    /// <summary>The field overhead clearances use, or <see langword="null"/> when they stay charted.</summary>
+    public IWaterLevelField? ClearanceField { get; }
 
     /// <summary>Whether water level is applied where either datum isn't declared.</summary>
     public bool ApplyUndeclaredDatum { get; }
@@ -55,7 +66,19 @@ public sealed class WaterLevelDepthAdjustment : IDepthAdjustment
     /// <inheritdoc />
     public DepthAdjustmentSample? At(double latitude, double longitude, int? depthDatum) =>
         Resolve(new GeoPosition(latitude, longitude), depthDatum) is { Status: WaterLevelStatus.Applied, Sample: { } sample }
-            ? new DepthAdjustmentSample(sample.HeightMeters, sample.UncertaintyMeters)
+            ? new DepthAdjustmentSample(sample.HeightMeters, sample.UncertaintyMeters, sample.Source.VerticalDatum)
+            : null;
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// A water level on a datum different from <paramref name="soundingDatum"/>
+    /// is still returned when no series on that datum covers the point: the
+    /// clearance's own datum may be the one it's on.
+    /// </remarks>
+    public DepthAdjustmentSample? ClearanceWaterLevelAt(double latitude, double longitude, int? soundingDatum) =>
+        ClearanceField?.Resolve(new GeoPosition(latitude, longitude), soundingDatum) is
+        { Status: WaterLevelStatus.Applied or WaterLevelStatus.DatumMismatch, Sample: { } sample }
+            ? new DepthAdjustmentSample(sample.HeightMeters, sample.UncertaintyMeters, sample.Source.VerticalDatum)
             : null;
 
     /// <inheritdoc />
@@ -102,19 +125,33 @@ public sealed class WaterLevelDepthAdjustment : IDepthAdjustment
         _ => false,
     };
 
-    private static string BuildKey(WaterLevelBasis basis, bool applyUndeclaredDatum, string sourceKey)
+    private static string BuildKey(WaterLevelBasis basis, WaterLevelBasis? clearance, bool applyUndeclaredDatum, string sourceKey)
     {
-        var c = CultureInfo.InvariantCulture;
         var sb = new StringBuilder("wla;");
-        sb.Append(basis.Kind == WaterLevelBasisKind.AtTime ? "at:" : "low:")
-            .Append(basis.Start.Ticks.ToString(c));
-        if (basis.Kind != WaterLevelBasisKind.AtTime)
+        AppendBasis(sb, basis);
+        sb.Append(";clr:");
+        if (clearance is not null)
         {
-            sb.Append('-').Append(basis.End.Ticks.ToString(c));
+            AppendBasis(sb, clearance);
         }
 
         sb.Append(";unk:").Append(applyUndeclaredDatum ? '1' : '0')
             .Append(";src:").Append(sourceKey);
         return sb.ToString();
+    }
+
+    private static void AppendBasis(StringBuilder sb, WaterLevelBasis basis)
+    {
+        var c = CultureInfo.InvariantCulture;
+        sb.Append(basis.Kind switch
+        {
+            WaterLevelBasisKind.AtTime => "at:",
+            WaterLevelBasisKind.LowestOverPeriod => "low:",
+            _ => "high:",
+        }).Append(basis.Start.Ticks.ToString(c));
+        if (basis.Kind != WaterLevelBasisKind.AtTime)
+        {
+            sb.Append('-').Append(basis.End.Ticks.ToString(c));
+        }
     }
 }

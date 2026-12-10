@@ -270,10 +270,11 @@ public static partial class S58Rules
                 var expectedBy = longName is { } name ? expected.Find("2000", name, row.Attribute) : null;
                 var values = string.Join(", ", disallowed);
                 var where = longName is { } n ? $" (feature {n})" : string.Empty;
-                yield return rule.Finding(
+                yield return rule.AttributeFinding(
                     doc,
-                    $"{row.Attribute} = {values} isn't allowed on {row.ObjectClass}{where}.",
-                    longName?.ToString()) with
+                    feature,
+                    row.Attribute,
+                    $"{row.Attribute} = {values} isn't allowed on {row.ObjectClass}{where}.") with
                 { ExpectedBy = expectedBy };
             }
         }
@@ -350,7 +351,7 @@ public static partial class S58Rules
         var check = S58Checks.ById[checkId];
         var rule = new CheckRule($"S58-{checkId}", Severity(check.Class));
         return ValidationRuleBuilder.RuleFor<S57Document>(rule.RuleId)
-            .WithDescription($"S-58 Ed {Edition} check {checkId} ({check.Clause}).")
+            .WithDescription(S58RuleDescriptions.For(checkId))
             .WithSeverity(rule.Severity)
             .WithSourceCheck(new ValidationCheckReference(Standard, Edition, checkId, check.Clause))
             .Yield((doc, _) => evaluate(doc, rule))
@@ -375,6 +376,20 @@ public static partial class S58Rules
             RelatedFeatureId = featureId,
             Point = point,
         };
+
+        /// <summary>
+        /// A finding about an attribute of <paramref name="feature"/>, located
+        /// at the feature. It carries the object class and the attribute, so
+        /// findings that need the same fix can be grouped.
+        /// <paramref name="attribute"/> is <see langword="null"/> when any one
+        /// of several attributes would do.
+        /// </summary>
+        public ValidationFinding AttributeFinding(S57Document doc, S57FeatureRecord feature, string? attribute, string message)
+            => Finding(doc, message, FeatureId(feature), At(doc, S58Cell.For(doc), feature)) with
+            {
+                FeatureType = ClassName(feature),
+                Attribute = attribute,
+            };
 
         public ValidationFinding Finding(string? datasetId, string message, string? featureId = null) => new()
         {

@@ -136,6 +136,26 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
         private set => SetProperty(ref _waterLevelLines, value);
     }
 
+    /// <summary>
+    /// The clearances lines under the depths: how many vertical clearances in
+    /// view are drawn at the water level and why the rest aren't; empty to
+    /// hide them (<c>clearance-water-level-adjustment.md</c> §2.7).
+    /// </summary>
+    public IReadOnlyList<string> ClearanceLines
+    {
+        get => _clearanceLines;
+        private set
+        {
+            if (SetProperty(ref _clearanceLines, value))
+                OnPropertyChanged(nameof(HasClearanceLines));
+        }
+    }
+
+    private IReadOnlyList<string> _clearanceLines = [];
+
+    /// <summary>True when <see cref="ClearanceLines"/> has lines.</summary>
+    public bool HasClearanceLines => _clearanceLines.Count > 0;
+
     /// <summary>Where the viewer applies water level today.</summary>
     public IReadOnlyList<string> WhereAppliedLines
     {
@@ -278,6 +298,7 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
             DatumLines = [];
             SourceLines = [];
             WaterLevelLines = [];
+            ClearanceLines = [];
         }
         else
         {
@@ -286,6 +307,7 @@ internal sealed class DepthBasisIndicatorViewModel : ViewModelBase
             DatumLines = DepthBasisText.DatumLines(basis);
             SourceLines = DepthBasisText.SourceLines(basis);
             WaterLevelLines = DepthBasisText.WaterLevelLines(basis, waterLevelLoaded, format);
+            ClearanceLines = DepthBasisText.ClearanceLines(basis, format);
         }
 
         if (wasVisible != IsVisible)

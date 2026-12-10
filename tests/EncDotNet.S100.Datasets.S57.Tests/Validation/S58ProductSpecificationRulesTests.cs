@@ -63,6 +63,24 @@ public class S58ProductSpecificationRulesTests
     private static void LandmarkWith(S58TestCell cell, params (ushort, string)[] attributes)
         => cell.Replace(S57ObjectCode.LNDMRK, attributes: [.. Landmark, .. attributes]);
 
+    [Fact]
+    public void Attribute_findings_name_the_class_and_attribute_and_have_a_location()
+    {
+        var cell = Conformant();
+        cell.Replace(S57ObjectCode.M_QUAL, attributes: [Attr("CATZOC", "")]);
+
+        var report = S58Rules.Default.Run(cell.Build());
+
+        var finding = Assert.Single(report.Findings, f => f.RuleId == "S58-509");
+        Assert.Equal("M_QUAL", finding.FeatureType);
+        Assert.Equal("CATZOC", finding.Attribute);
+        Assert.NotNull(finding.RelatedFeatureId);
+        Assert.True(finding.Point is not null || finding.BoundingBox is not null);
+        var rule = Assert.Single(report.Rules, r => r.RuleId == "S58-509");
+        Assert.NotEmpty(rule.Description);
+        Assert.Equal("509", rule.SourceCheck?.CheckId);
+    }
+
     private static void NationalOnLandmark(S58TestCell cell, string acronym)
     {
         cell.Features.Remove(cell.Of(S57ObjectCode.LNDMRK));

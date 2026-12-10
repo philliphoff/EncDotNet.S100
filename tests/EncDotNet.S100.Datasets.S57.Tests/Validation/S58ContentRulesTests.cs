@@ -199,6 +199,113 @@ public class S58ContentRulesTests
         Assert.Contains("COLPAT", finding.Message, StringComparison.Ordinal);
     }
 
+    // S-57 ENC PS §3.5.2: one of the two attributes is enough, with or without a value.
+    [Theory]
+    [InlineData("LNDRGN", "CATLND", "OBJNAM")]
+    [InlineData("RESARE", "CATREA", "RESTRN")]
+    [InlineData("SBDARE", "NATSUR", "NATQUA")]
+    [InlineData("SEAARE", "CATSEA", "OBJNAM")]
+    public void One_of_two_alternative_attributes_is_mandatory(string objectClass, string first, string second)
+    {
+        Assert.Empty(MandatoryFindings(objectClass, Attr(first, "1")));
+        Assert.Empty(MandatoryFindings(objectClass, Attr(second, "1")));
+        Assert.Empty(MandatoryFindings(objectClass, Attr(second, string.Empty)));
+
+        var finding = Assert.Single(MandatoryFindings(objectClass));
+        Assert.Contains($"neither {first} nor {second}", finding, StringComparison.Ordinal);
+    }
+
+    // S-57 UOC §12.2: an M_NSYS has MARSYS, or ORIENT for a local direction of buoyage.
+    [Fact]
+    public void M_nsys_needs_marsys_or_orient()
+    {
+        Assert.Empty(MandatoryFindings("M_NSYS", Attr("MARSYS", "1")));
+        Assert.Empty(MandatoryFindings("M_NSYS", Attr("ORIENT", "90")));
+        Assert.Contains("neither MARSYS nor ORIENT", Assert.Single(MandatoryFindings("M_NSYS")), StringComparison.Ordinal);
+    }
+
+    // S-57 UOC §6.2.1: a wreck of known depth doesn't need CATWRK; WATLEV is always mandatory.
+    [Fact]
+    public void Wreck_needs_catwrk_or_valsou_and_always_watlev()
+    {
+        Assert.Empty(MandatoryFindings("WRECKS", Attr("WATLEV", "3"), Attr("VALSOU", "12")));
+        Assert.Empty(MandatoryFindings("WRECKS", Attr("WATLEV", "3"), Attr("CATWRK", "1")));
+        Assert.Contains("neither CATWRK nor VALSOU", Assert.Single(MandatoryFindings("WRECKS", Attr("WATLEV", "3"))), StringComparison.Ordinal);
+        Assert.Contains("no WATLEV", Assert.Single(MandatoryFindings("WRECKS", Attr("VALSOU", "12"))), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Mandatory_findings_have_a_location_class_and_attribute()
+    {
+        // No WATLEV, and neither CATWRK nor VALSOU: the second isn't about one attribute.
+        var cell = S58TestCell.Conformant();
+        var wreck = cell.Add(S57ObjectCode.WRECKS, S57GeometricPrimitive.Point, 2, [Isolated(21)], []);
+
+        var findings = S58Rules.Default.Run(cell.Build()).Findings.Where(f => f.RuleId == "S58-507").ToList();
+
+        Assert.Equal(2, findings.Count);
+        Assert.All(findings, f =>
+        {
+            Assert.NotNull(f.Point);
+            Assert.Equal("WRECKS", f.FeatureType);
+            Assert.Equal(wreck.LongName?.ToString(), f.RelatedFeatureId);
+        });
+        Assert.Equal([null, "WATLEV"], findings.Select(f => f.Attribute).Order());
+    }
+
+    // S-57 UOC §12.8.1: CATLIT 6 is an air obstruction light and 7 a fog detector light.
+    [Theory]
+    [InlineData(null, "1", "2", null)]
+    [InlineData("6", null, null, null)]
+    [InlineData("7", null, null, null)]
+    [InlineData("8,6", null, null, null)]
+    [InlineData(null, null, "2", "no COLOUR")]
+    [InlineData("4", null, "2", "no COLOUR")]
+    [InlineData("4", "1", null, "no LITCHR")]
+    [InlineData("", "1", null, "no LITCHR")]
+    [InlineData(null, "1", null, "neither CATLIT nor LITCHR")]
+    public void Light_attributes_depend_on_catlit(string? catlit, string? colour, string? litchr, string? expected)
+    {
+        (string Acronym, string? Value)[] values = [("CATLIT", catlit), ("COLOUR", colour), ("LITCHR", litchr)];
+
+        var findings = MandatoryFindings("LIGHTS", [.. values.Where(v => v.Value is not null).Select(v => Attr(v.Acronym, v.Value ?? string.Empty))]);
+
+        if (expected is null) Assert.Empty(findings);
+        else Assert.Contains(expected, Assert.Single(findings), StringComparison.Ordinal);
+    }
+
+    // S-57 UOC §4.8.10: a bridge only has mandatory attributes over navigable water.
+    [Theory]
+    [InlineData(null, null, false)]
+    [InlineData("UNSARE", null, false)]
+    [InlineData("DEPARE", null, true)]
+    [InlineData("DRGARE", null, true)]
+    [InlineData("DEPARE", "", false)]
+    [InlineData("DEPARE", "1", false)]
+    public void Catbrg_is_only_mandatory_over_navigable_water(string? water, string? catbrg, bool reported)
+    {
+        var cell = S58TestCell.Conformant();
+        if (water is not null) cell.Area(Class(water), 1, Square(), Attr("DRVAL1", "5"), Attr("DRVAL2", "10"));
+        cell.Vectors.AddRange([Node(35, 20, 5), Node(36, 20, 50), Edge(45, 35, 36)]);
+        cell.Add(S57ObjectCode.BRIDGE, S57GeometricPrimitive.Line, 2, [Ptr(45)], catbrg is null ? [] : [Attr("CATBRG", catbrg)]);
+
+        var findings = MandatoryFindings(cell);
+
+        if (reported) Assert.Contains("no CATBRG", Assert.Single(findings), StringComparison.Ordinal);
+        else Assert.Empty(findings);
+    }
+
+    // The S58-507 messages for a feature of the class with the attributes, added to the conformant cell.
+    private static List<string> MandatoryFindings(string objectClass, params (ushort Attl, string Value)[] attributes)
+    {
+        var cell = S58TestCell.Conformant();
+        cell.Add(Class(objectClass), S57GeometricPrimitive.Point, 2, [Isolated(21)], attributes);
+        return MandatoryFindings(cell);
+    }
+
+    private static List<string> MandatoryFindings(S58TestCell cell)
+        => [.. S58Rules.Default.Run(cell.Build()).Findings.Where(f => f.RuleId == "S58-507").Select(f => f.Message)];
+
     [Fact]
     public void Sorind_commas_are_one_value()
     {

@@ -1,6 +1,8 @@
 using System.Runtime.CompilerServices;
+using EncDotNet.S100.Collections;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Navigation;
+using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Services.Depth;
@@ -142,20 +144,20 @@ internal sealed class DepthBasisService : IDisposable
         bool updating,
         out bool waterLevelLoaded)
     {
+        var view = TimelineMapScope.ViewOf(viewport);
         var datasets = new List<DepthBasisDataset>();
         waterLevelLoaded = false;
         using (var processors = _loader.AcquireProcessors())
         {
             foreach (var (entry, processor) in processors)
             {
-                if (Describe(entry, processor) is not { } dataset)
+                if (Describe(entry, processor, view) is not { } dataset)
                     continue;
                 datasets.Add(dataset);
                 waterLevelLoaded |= dataset.Active && dataset.WaterLevelKind is not null;
             }
         }
 
-        var view = TimelineMapScope.ViewOf(viewport);
         var basis = DepthBasisEvaluator.Evaluate(new DepthBasisInputs(
             datasets,
             view,
@@ -184,7 +186,7 @@ internal sealed class DepthBasisService : IDisposable
             _scope.Changed -= Invalidate;
     }
 
-    private DepthBasisDataset? Describe(DatasetEntry entry, IDatasetProcessor processor)
+    private DepthBasisDataset? Describe(DatasetEntry entry, IDatasetProcessor processor, GeoBounds? view)
     {
         var active = _loader.GetActive(entry.Id.Value);
         var footprint = TimelineMapScope.FootprintOf(entry);
@@ -194,7 +196,12 @@ internal sealed class DepthBasisService : IDisposable
                 return new DepthBasisDataset(entry.DisplayName, entry.ProductSpec, active, footprint, s102.VerticalDatum);
 
             case IChartDepthCell cell:
-                return new DepthBasisDataset(entry.DisplayName, entry.ProductSpec, active, footprint, CellDatum(cell));
+                return new DepthBasisDataset(entry.DisplayName, entry.ProductSpec, active, footprint, CellDatum(cell))
+                {
+                    Clearances = cell is IClearanceAdjustmentSource source && view is { } v
+                        ? source.ClearancesIn(new BoundingBox(v.South, v.West, v.North, v.East))
+                        : null,
+                };
 
             case S104DatasetProcessor s104:
                 var times = s104.AvailableTimes;

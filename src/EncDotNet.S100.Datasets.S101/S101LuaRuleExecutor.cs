@@ -37,7 +37,7 @@ public sealed class S101LuaRuleExecutor : ILuaVectorRuleExecutor
         S101Dataset dataset,
         S101PortrayalCatalogue catalogue,
         FeatureCatalogue featureCatalogue)
-        : this(luaEngine, dataset, catalogue, featureCatalogue, depthShift: null)
+        : this(luaEngine, dataset, catalogue, featureCatalogue, verticalShift: null)
     {
     }
 
@@ -49,13 +49,13 @@ public sealed class S101LuaRuleExecutor : ILuaVectorRuleExecutor
     /// <param name="dataset">The S-101 dataset.</param>
     /// <param name="catalogue">The S-101 portrayal catalogue.</param>
     /// <param name="featureCatalogue">The S-101 feature catalogue.</param>
-    /// <param name="depthShift">The water level to add, or <see langword="null"/> for charted depths.</param>
+    /// <param name="verticalShift">The water level to apply to depths and vertical clearances, or <see langword="null"/> for charted values.</param>
     public S101LuaRuleExecutor(
         ILuaEngine luaEngine,
         S101Dataset dataset,
         S101PortrayalCatalogue catalogue,
         FeatureCatalogue featureCatalogue,
-        S101DepthShift? depthShift)
+        S101VerticalShift? verticalShift)
     {
         ArgumentNullException.ThrowIfNull(luaEngine);
         ArgumentNullException.ThrowIfNull(dataset);
@@ -65,7 +65,7 @@ public sealed class S101LuaRuleExecutor : ILuaVectorRuleExecutor
         _inner = new LuaRuleExecutor(
             luaEngine,
             catalogue,
-            new S101LuaDataProviderFactory(dataset, featureCatalogue, depthShift),
+            new S101LuaDataProviderFactory(dataset, featureCatalogue, verticalShift),
             "S-101",
             S101ContextParameterBindings.Build(),
             new S101FeatureAnchorProvider(dataset),
@@ -119,17 +119,17 @@ internal sealed class S101LuaDataProviderFactory : ILuaDataProviderFactory
     private readonly S101Dataset _dataset;
     private readonly FeatureCatalogue _featureCatalogue;
 
-    private readonly S101DepthShift? _depthShift;
+    private readonly S101VerticalShift? _verticalShift;
 
-    public S101LuaDataProviderFactory(S101Dataset dataset, FeatureCatalogue featureCatalogue, S101DepthShift? depthShift)
+    public S101LuaDataProviderFactory(S101Dataset dataset, FeatureCatalogue featureCatalogue, S101VerticalShift? verticalShift)
     {
         _dataset = dataset;
         _featureCatalogue = featureCatalogue;
-        _depthShift = depthShift;
+        _verticalShift = verticalShift;
     }
 
     public ILuaDataProvider Create(MarinerSettings mariner)
-        => new S101LuaDataProvider(_dataset, _featureCatalogue, _depthShift);
+        => new S101LuaDataProvider(_dataset, _featureCatalogue, _verticalShift);
 }
 
 /// <summary>

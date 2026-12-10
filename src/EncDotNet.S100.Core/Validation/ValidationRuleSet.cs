@@ -60,6 +60,7 @@ public sealed class ValidationRuleSet<TModel>
         var ctx = context ?? ValidationContext.Default;
         var findings = new List<ValidationFinding>();
         var rulesWithFindings = 0;
+        var emitting = new List<ValidationRuleInfo>();
 
         foreach (var rule in Rules)
         {
@@ -83,9 +84,15 @@ public sealed class ValidationRuleSet<TModel>
             }
 
             if (findings.Count > beforeCount)
+            {
                 rulesWithFindings++;
+                emitting.Add(new ValidationRuleInfo(rule.RuleId, rule.Description, rule.SourceCheck));
+            }
         }
 
-        return new ValidationReport(findings, Rules.Count, rulesWithFindings);
+        return new ValidationReport(findings, Rules.Count, rulesWithFindings)
+        {
+            Rules = [.. emitting.DistinctBy(r => r.RuleId, StringComparer.Ordinal)],
+        };
     }
 }

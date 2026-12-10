@@ -19,6 +19,8 @@ namespace EncDotNet.S100.Validation;
 /// </remarks>
 public static class AxisOrderFindings
 {
+    private const string Description = "Positions fit the declared extent in the declared axis order.";
+
     /// <summary>
     /// The rule id for <paramref name="productName"/> (e.g. <c>"S-104"</c>
     /// gives <c>"S104-PROJ-AXIS"</c>).
@@ -70,6 +72,11 @@ public static class AxisOrderFindings
         return new ValidationReport(
             finding is null ? baseReport.Findings : [.. baseReport.Findings, finding],
             baseReport.RulesEvaluated + 1,
-            baseReport.RulesWithFindings + (finding is null ? 0 : 1));
+            baseReport.RulesWithFindings + (finding is null ? 0 : 1))
+        {
+            Rules = finding is null
+                ? baseReport.Rules
+                : [.. baseReport.Rules, new ValidationRuleInfo(finding.RuleId, Description)],
+        };
     }
 }

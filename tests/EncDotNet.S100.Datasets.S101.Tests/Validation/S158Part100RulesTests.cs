@@ -99,7 +99,9 @@ public sealed class S158Part100RulesTests
         var f = Clean();
         f.Add("Landmark", Pt(f.Point(0.5, 0.5)), ("categoryOfLandmark", "999"));
         f.Add("Landmark", Pt(f.Point(0.6, 0.6)), ("categoryOfLandmark", "1"));
-        Assert.Single(f.Run(S158Part100Rules.ListedValues, withCatalogue: true));
+        var finding = Assert.Single(f.Run(S158Part100Rules.ListedValues, withCatalogue: true));
+        Assert.Equal("Landmark", finding.FeatureType);
+        Assert.Equal("categoryOfLandmark", finding.Attribute);
     }
 
     [Theory]

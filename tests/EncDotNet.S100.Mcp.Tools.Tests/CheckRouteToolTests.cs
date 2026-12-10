@@ -170,6 +170,32 @@ public class CheckRouteToolTests
     }
 
     [Fact]
+    public void A_spans_details_carry_its_clearance_at_the_eta()
+    {
+        // clearance-water-level-adjustment.md §2.6.
+        var eta = new DateTimeOffset(2024, 6, 1, 6, 3, 0, TimeSpan.Zero);
+        var details = CheckRouteDetails.From(new HazardDetails
+        {
+            FeatureType = "SpanFixed",
+            HazardClass = RouteHazardClass.Overhead,
+            Position = RouteFindingPosition.OnTrack,
+            VerticalClearance = EncDotNet.S100.Quantities.Length.FromMetres(19.5),
+            ChartedVerticalClearance = EncDotNet.S100.Quantities.Length.FromMetres(21),
+            SafetyHeight = EncDotNet.S100.Quantities.Length.FromMetres(20),
+            WaterLevel = new AppliedWaterLevel(5.5, null, new WaterLevelSourceInfo("104TEST", WaterLevelSourceKind.Station, 23, "STN1"), eta.UtcDateTime),
+            WaterLevelTime = eta,
+            WaterLevelAboveClearanceDatum = EncDotNet.S100.Quantities.Length.FromMetres(1.5),
+            ClearanceAdjustment = ClearanceAdjustmentStatus.Adjusted,
+        })!.Hazard!;
+
+        Assert.Equal(19.5, details.VerticalClearanceMeters);
+        Assert.Equal(21, details.ChartedVerticalClearanceMeters);
+        Assert.Equal(20, details.SafetyHeightMeters);
+        Assert.Equal(new CheckRouteSpanWaterLevel(5.5, 23, "104TEST", "STN1", eta, 1.5), details.WaterLevel);
+        Assert.Equal("adjusted", details.ClearanceAdjustment);
+    }
+
+    [Fact]
     public async Task The_safety_contour_and_depth_go_together()
     {
         var error = await Err(CheckRouteTools.Create(new FakeDatasetCatalog()), new CheckRouteRequest(Polyline: Polyline, Vessel: new VesselArguments(SafetyContourMeters: 10)));

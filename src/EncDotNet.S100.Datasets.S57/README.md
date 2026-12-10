@@ -440,7 +440,11 @@ updates are applied. The S-101 or S-401 translation isn't checked: problems
 translating the cell are reported in the translation diagnostics, not as
 findings. Findings about a feature or spatial record carry its location (a
 point, or the envelope of its geometry), so the viewer's validation overlay can
-mark them.
+mark them. Findings about one attribute also carry the object class and
+attribute acronyms (`FeatureType`, `Attribute`); a 507 finding that either of
+two attributes would fix has only the class. `S58RuleDescriptions` describes
+the most common checks in our own words; other rules have an empty
+`Description`.
 
 ### S-58 checks
 
@@ -512,12 +516,26 @@ neither fires; on the IHO test cell AA400012 they report the same 24 and 2
 findings as the reference validator's log.
 
 Check 507 uses the `#` and `(#)` markers of the check 2000 table, so it covers
-the list and enumerated attributes S-58 marks mandatory. COLPAT is only
-required when COLOUR has more than one value, as in the IHO test cell for the
-check. The mandatory attributes of S-57 Supplement No. 3 that aren't list or
-enumerated attributes, such as VALSOU on WRECKS, aren't checked yet. Many
-production cells omit some of the marked attributes (NOAA cells often leave
-out NATQUA on SBDARE), so 507 is the most common Critical finding on real data.
+the list and enumerated attributes S-58 marks mandatory. An attribute encoded
+with no value counts as present. Some markers only apply under a condition:
+
+| Object class | Mandatory | Clause |
+|--------------|-----------|--------|
+| `LNDRGN` | CATLND or OBJNAM | UOC §4.7.1 |
+| `SEAARE` | CATSEA or OBJNAM | UOC §8 |
+| `SBDARE` | NATSUR or NATQUA | UOC §7.1 |
+| `RESARE` | CATREA or RESTRN | UOC §11.1, S-58 check 509 |
+| `WRECKS` | CATWRK or VALSOU (and always WATLEV) | UOC §6.2.1 |
+| `M_NSYS` | MARSYS or ORIENT | UOC §12.2, S-58 check 509 |
+| `LIGHTS` | CATLIT on air obstruction and fog detector lights (CATLIT 6 and 7); COLOUR and LITCHR on all others | UOC §12.8.1 |
+| `BRIDGE` | CATBRG over navigable water (a DEPARE or DRGARE) | UOC §4.8.10 |
+| Classes with COLPAT | COLPAT when COLOUR has more than one value | UOC §2.4 |
+
+UOC is S-57 Appendix B.1 Annex A, Ed 4.4.0. The "or" pairs are the ones in the
+IHO report for the check's test cell, AA400002, where 507 only reports features
+the report lists. A light with neither CATLIT nor LITCHR gets one finding for
+the pair. The mandatory attributes that aren't list or enumerated attributes,
+such as VALSOU on OBSTRN, aren't checked yet.
 
 The §3.2 Error checks look at attribute values, relationships and the
 data set's text, and are reported as `Error`.

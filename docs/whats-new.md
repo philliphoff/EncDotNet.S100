@@ -47,6 +47,23 @@ month. For package versions and release assets, see
   `AisAddinManager` is removed: use `OutOfProcAddinHost` with
   `GrpcAisMessageSource`.
 
+- **S-58 check 507 no longer over-reports.** `S58-507` treated every attribute
+  S-58 marks mandatory as required on its own. It now accepts either attribute
+  where one is enough (CATLND or OBJNAM on LNDRGN, CATSEA or OBJNAM on SEAARE,
+  NATSUR or NATQUA on SBDARE, CATREA or RESTRN on RESARE, CATWRK or VALSOU on
+  WRECKS, MARSYS or ORIENT on M_NSYS), asks for CATLIT, COLOUR and LITCHR by
+  the kind of light, and asks for CATBRG only on a bridge over navigable
+  water. On 25 NOAA cells its findings drop from 2,554 to 0.
+
+- **Clearer validation status in SoundCharts.** A dataset's row shows its
+  number of Error findings when nothing is Critical; before, only Critical
+  findings showed. The **Exchange sets** tab's dataset rows show the same
+  badge. The Validation tab no longer says a product has no rules when the
+  dataset isn't loaded, is being checked or couldn't be checked, and
+  `select_dataset` reports `checking` and `failed`. Findings have a
+  `FeatureType` and `Attribute`, and `ValidationReport.Rules` describes the
+  rules that had findings.
+
 - **Overscale indication for S-57 cells.** S-57 cells now get the overscale
   pattern and the status bar's **OVERSCALE** indicator, measured against the
   cell's DSPM compilation scale (`CSCL`); before, only cells with a catalogue
@@ -523,8 +540,7 @@ month. For package versions and release assets, see
   slave dates. Each fires on its IHO S-58 Ed 8.0 test cell. Breaking change:
   `S57DatasetProcessor.Validate()` no longer runs the S-101 pack on the
   translated cell, so S-57 reports have no `S101-as-S57/*` findings; S-57
-  cells are judged by S-58 alone. Production cells often fail check 507 (NOAA
-  cells leave out attributes such as NATQUA on SBDARE)
+  cells are judged by S-58 alone
   ([#1825](https://github.com/philliphoff/EncDotNet.S100/issues/1825)).
 - **S-158:101 checks for S-101 cells.** `S101DatasetRules` now implements
   IHO S-158:101 Ed 1.1.0 *ENC Validation Checks*: 52 of the 71 Critical
