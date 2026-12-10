@@ -1441,22 +1441,42 @@ The timeline keys work when the map or the timeline has focus.
 ## Validate datasets
 
 Every product with validation rules in [Supported products](#supported-products)
-is checked against rules from its IHO product specification. The **VALIDATION**
-tab in the **Datasets** panel's inspector lists the selected dataset's
-findings. When there are none to list, the tab says why: the dataset is clean,
-it isn't loaded yet, it's being checked, the check failed (the **Logs** tab has
-details), or its product has no rules, as for S-401.
+is checked against rules from its IHO product specification when it loads. The
+**Validation** tab in the bottom dock lists the selected dataset's findings.
+Open it with **View** > **Validation**, with **Show findings** in the
+**Datasets** panel's inspector, or by selecting a dataset row's findings badge.
+
+The inspector's **Validation** line gives the counts in words, such as
+"101 critical, 3 warnings". When there are no findings it says why: the dataset
+is clean, it isn't loaded yet, it's being checked, the check failed (the
+**Logs** tab has details), or its product has no rules, as for S-401.
 
 - A dataset's row shows its number of Critical findings or, when nothing is
   Critical, its number of Error findings. Warnings, Info findings and findings
   a standard says to expect don't show on the row. The dataset draws as normal.
-- Each finding shows the rule ID, the severity (**Critical**, **Error**,
-  **Warning** or **Info**), the message and the related feature: its feature object
-  identifier (FOID) for vector features, or its HDF5 group path for coverage
-  records.
-- Select a finding that has a position or bounding box to zoom the map to it.
-- Findings with a location are also marked on the map, colored by severity, so
-  you can see clusters without scrolling the list.
+- The tab shows one row per kind of finding: the same rule, severity, object
+  class and attribute. A row gives the rule's description, the class and
+  attribute, the rule ID and the count. Rows are ordered Critical, Error,
+  Warning, Info, then expected findings. Select the chevron, or press Right, to
+  list a kind's findings; Left closes it.
+- The severity buttons in the toolbar show or hide each severity. The search
+  box matches text, and also takes `rule:S58-507`, `class:LNDRGN` and
+  `attribute:CATLND`; put `-` in front of one to hide those findings. A row's
+  menu adds these for you (**Show only S58-507**, **Hide S58-507**,
+  **Hide LNDRGN**). While anything is hidden, a line under the toolbar says how
+  many findings are shown, with **Clear filters**.
+- Selecting a row opens its details on the right: the message, the feature,
+  class, attribute, position and the check it comes from. Selecting doesn't
+  move the map, so you can step through findings with the arrow keys. Press
+  Enter, double-click, or select **Zoom to** (**Zoom to all** for a kind) to
+  zoom the map to it.
+- Findings with a location are marked on the map, colored by severity. While
+  the **Validation** tab is shown, the map marks only the findings that pass
+  the filters, and the selected finding or kind gets larger markers.
+- **Copy all** copies the findings shown, and Ctrl+C (⌘C) copies the selected
+  finding or kind, as tab-separated text with a header row.
+- Below 900 pixels wide the bottom dock is hidden. The inspector still gives the
+  counts, and **Show findings** is unavailable until the window is wider.
 
 S-57 datasets are checked against the IHO S-58 checks on the S-57 cell itself
 (rule IDs `S58-<check>`), such as the `DSID` and `DSPM` fields, the chain-node

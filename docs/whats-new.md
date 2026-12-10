@@ -6,6 +6,18 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **A Validation tab in SoundCharts.** The bottom dock's new **Validation**
+  tab lists the selected dataset's findings, one row per kind of finding (rule,
+  severity, object class and attribute), with severity buttons, `rule:`,
+  `class:` and `attribute:` search tokens, a details pane, **Zoom to** and
+  copying as tab-separated text. While it's shown, the map marks only the
+  findings that pass its filters, and the selection's markers are larger. It
+  replaces the inspector's Validation tab: the inspector now has a
+  **Validation** line with the counts and **Show findings**, and a dataset
+  row's findings badge opens the tab. `select_dataset` no longer accepts
+  `validation` as a tab; `set_panel Validation` opens the dock tab.
+  `S100ValidationFinding` has a `Selected` flag.
+
 - **S-58 check 507 no longer over-reports.** `S58-507` treated every attribute
   S-58 marks mandatory as required on its own. It now accepts either attribute
   where one is enough (CATLND or OBJNAM on LNDRGN, CATSEA or OBJNAM on SEAARE,
