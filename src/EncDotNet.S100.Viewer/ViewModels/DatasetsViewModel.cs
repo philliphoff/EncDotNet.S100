@@ -969,6 +969,23 @@ internal sealed partial class DatasetEntry : ViewModelBase
     }
 
     /// <summary>
+    /// The row badge's tooltip: its name, then what a click does, e.g.
+    /// "2 critical findings. Show them in Validation." (validation-findings-ux D15).
+    /// </summary>
+    public string RowBadgeHelp => HasRowBadge
+        ? string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_ValidationRowBadgeShowFormat, RowBadgeTooltip)
+        : string.Empty;
+
+    /// <summary>
+    /// The inspector's Validation line (validation-findings-ux D14): the counts
+    /// that aren't zero, in words ("101 critical, 3 warnings"), or the state's
+    /// message (not checked yet, checking, failed, no rules, no findings).
+    /// </summary>
+    public string ValidationLine => ValidationState == DatasetValidationState.Ready && ValidationFindingCount > 0
+        ? ViewModels.Validation.ValidationSeverityKinds.CountsInWords(ValidationCounts)
+        : ValidationEmptyStateMessage;
+
+    /// <summary>
     /// Localised counts summary shown above the findings list when
     /// findings are present.
     /// </summary>
@@ -1042,6 +1059,7 @@ internal sealed partial class DatasetEntry : ViewModelBase
         ValidationState = state;
         OnPropertyChanged(nameof(ValidationState));
         OnPropertyChanged(nameof(ValidationEmptyStateMessage));
+        OnPropertyChanged(nameof(ValidationLine));
     }
 
     private void SetValidation(ValidationReport? report, DatasetValidationState state)
@@ -1072,8 +1090,10 @@ internal sealed partial class DatasetEntry : ViewModelBase
         OnPropertyChanged(nameof(HasRowBadge));
         OnPropertyChanged(nameof(RowBadgeCount));
         OnPropertyChanged(nameof(RowBadgeTooltip));
+        OnPropertyChanged(nameof(RowBadgeHelp));
         OnPropertyChanged(nameof(ValidationCountsSummary));
         OnPropertyChanged(nameof(ValidationEmptyStateMessage));
+        OnPropertyChanged(nameof(ValidationLine));
     }
 
     public DatasetEntry(string filePath, string productSpec)
@@ -1629,6 +1649,62 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
     private Action<string>? _showCatalogueProduct;
 
     private Action? _openSchemeAdministrators;
+
+    private Action? _showValidation;
+    private Func<bool>? _canShowValidation;
+    private RelayCommand<DatasetEntry>? _showFindingsCommand;
+    private RelayCommand? _showSelectedFindingsCommand;
+
+    /// <summary>
+    /// A dataset row's findings badge (validation-findings-ux D15): selects
+    /// the dataset and opens the dock's Validation tab. In a window too
+    /// narrow for the dock it only selects the dataset (D16).
+    /// </summary>
+    public IRelayCommand<DatasetEntry> ShowFindingsCommand => _showFindingsCommand ??= new RelayCommand<DatasetEntry>(entry =>
+    {
+        if (entry is null)
+            return;
+        if (!ReferenceEquals(SelectedEntry, entry))
+            SelectDataset(entry);
+        if (_canShowValidation?.Invoke() ?? false)
+            _showValidation?.Invoke();
+    });
+
+    /// <summary>
+    /// The inspector's <b>Show findings</b> (D14): opens the dock's
+    /// Validation tab on the selected dataset. Disabled in a window too narrow
+    /// for the dock (D16).
+    /// </summary>
+    public IRelayCommand ShowSelectedFindingsCommand => _showSelectedFindingsCommand ??= new RelayCommand(
+        () => _showValidation?.Invoke(),
+        () => _showValidation is not null && (_canShowValidation?.Invoke() ?? false));
+
+    /// <summary>Show findings' tooltip: what it does, or why it's disabled (D16).</summary>
+    public string ShowFindingsTooltip => _canShowValidation?.Invoke() ?? false
+        ? Strings.Tooltip_ValidationShowFindings
+        : Strings.Validation_WidenWindow;
+
+    /// <summary>
+    /// Connects <see cref="ShowFindingsCommand"/> and
+    /// <see cref="ShowSelectedFindingsCommand"/> to the dock's Validation tab.
+    /// </summary>
+    /// <param name="show">Opens the dock on the Validation tab.</param>
+    /// <param name="canShow">Whether the dock can be shown (the window is wide enough).</param>
+    internal void AttachValidation(Action show, Func<bool> canShow)
+    {
+        ArgumentNullException.ThrowIfNull(show);
+        ArgumentNullException.ThrowIfNull(canShow);
+        _showValidation = show;
+        _canShowValidation = canShow;
+        RefreshValidationAvailability();
+    }
+
+    /// <summary>Re-reads whether the dock can be shown, after the window's width class changes.</summary>
+    internal void RefreshValidationAvailability()
+    {
+        ShowSelectedFindingsCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ShowFindingsTooltip));
+    }
 
     /// <summary>Opens Settings → Keys &amp; certificates on the Scheme administrators tab (the inspector's link).</summary>
     public ICommand OpenSchemeAdministratorsCommand => _openSchemeAdministratorsCommand ??= new RelayCommand(() => _openSchemeAdministrators?.Invoke());

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using EncDotNet.S100.Renderers.Mapsui;
 using EncDotNet.S100.Viewer.ViewModels;
+using EncDotNet.S100.Viewer.ViewModels.Validation;
 using Mapsui.Layers;
 
 namespace EncDotNet.S100.Viewer.Services;
@@ -12,22 +13,32 @@ namespace EncDotNet.S100.Viewer.Services;
 /// findings never "pile up" across datasets. The <em>drawing</em> (marker/box
 /// geometry and severity palette) lives in the reusable layer; this service owns
 /// only the viewer-specific policy — which dataset is shown and when to rebuild.
+/// While the Validation tab is shown it draws only the findings that pass the
+/// tab's filters and emphasises the selection
+/// (<see cref="ValidationViewModel.Markers"/>, validation-findings-ux D12).
 /// </summary>
 internal sealed class ValidationOverlayService : IDisposable
 {
     private readonly IMapLayerCollection _layers;
     private readonly DatasetsViewModel _datasets;
+    private readonly ValidationViewModel? _validation;
     private DatasetEntry? _trackedEntry;
     private S100ValidationFindingLayer? _overlay;
     private bool _disposed;
 
-    public ValidationOverlayService(IMapLayerCollection layers, DatasetsViewModel datasets)
+    /// <param name="layers">The map's layers.</param>
+    /// <param name="datasets">The datasets, whose selected entry's findings are drawn.</param>
+    /// <param name="validation">The Validation tab, whose filters and selection apply while it's shown; null draws every finding.</param>
+    public ValidationOverlayService(IMapLayerCollection layers, DatasetsViewModel datasets, ValidationViewModel? validation = null)
     {
         ArgumentNullException.ThrowIfNull(layers);
         ArgumentNullException.ThrowIfNull(datasets);
         _layers = layers;
         _datasets = datasets;
+        _validation = validation;
         _datasets.PropertyChanged += OnDatasetsPropertyChanged;
+        if (_validation is not null)
+            _validation.MarkersChanged += OnMarkersChanged;
         SyncSelection();
     }
 
@@ -53,6 +64,8 @@ internal sealed class ValidationOverlayService : IDisposable
         }
     }
 
+    private void OnMarkersChanged(object? sender, EventArgs e) => Rebuild();
+
     private void SyncSelection()
     {
         var newEntry = _datasets.SelectedEntry;
@@ -77,10 +90,16 @@ internal sealed class ValidationOverlayService : IDisposable
     private void Rebuild()
     {
         var entry = _trackedEntry;
-        var spatial = entry?.Findings
-            .Where(f => f.HasSpatialLocation)
-            .Select(f => new S100ValidationFinding(f.Severity, f.Point, f.BoundingBox, f.IsExpected))
-            .ToArray();
+        // The tab's markers apply only once it follows the same entry; until
+        // then (mid selection change) every finding is drawn.
+        var spatial = entry is not null && _validation is { Markers: { } markers } && ReferenceEquals(_validation.Entry, entry)
+            ? markers
+                .Select(m => new S100ValidationFinding(m.Finding.Severity, m.Finding.Point, m.Finding.BoundingBox, m.Finding.IsExpected, m.Selected))
+                .ToArray()
+            : entry?.Findings
+                .Where(f => f.HasSpatialLocation)
+                .Select(f => new S100ValidationFinding(f.Severity, f.Point, f.BoundingBox, f.IsExpected))
+                .ToArray();
 
         if (spatial is not { Length: > 0 })
         {
@@ -108,6 +127,8 @@ internal sealed class ValidationOverlayService : IDisposable
         if (_disposed) return;
         _disposed = true;
         _datasets.PropertyChanged -= OnDatasetsPropertyChanged;
+        if (_validation is not null)
+            _validation.MarkersChanged -= OnMarkersChanged;
         if (_trackedEntry is not null)
         {
             _trackedEntry.PropertyChanged -= OnEntryPropertyChanged;

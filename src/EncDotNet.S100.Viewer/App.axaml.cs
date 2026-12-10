@@ -200,6 +200,17 @@ public partial class App : Application
         _services.GetRequiredService<DatasetsViewModel>().AttachCatalogues(
             _services.GetRequiredService<CatalogueRegistry>(),
             spec => services.GetRequiredService<CataloguesViewModel>().ShowProduct(spec));
+        // The dock's Validation tab (validation-findings-ux D14–D16): the row
+        // badge and the inspector's Show findings open it, while the window is
+        // wide enough for the dock.
+        var layout = _services.GetRequiredService<ShellLayoutViewModel>();
+        var datasetsForValidation = _services.GetRequiredService<DatasetsViewModel>();
+        datasetsForValidation.AttachValidation(layout.ShowValidation, () => !layout.IsWindowNarrow);
+        layout.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ShellLayoutViewModel.IsWindowNarrow))
+                datasetsForValidation.RefreshValidationAvailability();
+        };
         _services.GetRequiredService<DatasetsViewModel>().AttachSchemeAdministrators(
             () => services.GetRequiredService<Services.Secom.KeysNavigator>().Open(ViewModels.Keys.KeysTab.SchemeAdministrators));
         _services.GetRequiredService<DatasetLoaderService>().ChooseCatalogue =
@@ -2679,6 +2690,20 @@ public partial class App : Application
             visibilitySourceFactory: static sp =>
                 new EncDotNet.S100.Viewer.ViewModels.Activities.CheckModeVisibilitySource(
                     sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>()));
+
+        // Validation (validation-findings-ux D1): the selected dataset's
+        // findings, between Clearance and Logs. It never opens by itself.
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.ViewModels.Validation.ValidationViewModel(
+            sp.GetRequiredService<DatasetsViewModel>()));
+        services.AddActivityTab<EncDotNet.S100.Viewer.ViewModels.Validation.ValidationViewModel, ValidationView>(
+            id: ShellLayoutViewModel.ValidationTabId,
+            order: 25,
+            title: Strings.Validation_Title,
+            name: Strings.Label_Activity_Validation,
+            tooltip: Strings.Tooltip_Validation,
+            iconFactory: static () => new FluentIcon { Icon = Icon.ShieldError, IconVariant = IconVariant.Regular, FontSize = 22 },
+            persistAsLastSelected: false,
+            dock: TabDock.Bottom);
 
         // Logs (#1080): the recent entries of the always-on log buffer, next to
         // the Timeline and Clearance. Always visible; it never opens by itself.

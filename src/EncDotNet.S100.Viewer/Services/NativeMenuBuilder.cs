@@ -89,6 +89,10 @@ internal sealed class NativeMenuBuilder
             propertyName: nameof(ShellLayoutViewModel.IsBottomDockOpen),
             checkedSelector: () => _viewModel.Layout.IsBottomDockOpen);
 
+        // View › Validation (validation-findings-ux D15): opens the dock on the tab.
+        var validationItem = new NativeMenuItem(Strings.Menu_Validation);
+        validationItem.Click += (_, _) => _viewModel.Layout.ShowValidationCommand.Execute(null);
+
         var pickPanelItem = BuildToggleItem(
             Strings.Menu_PickReport,
             _viewModel.Layout,
@@ -150,7 +154,7 @@ internal sealed class NativeMenuBuilder
 
         var appearanceMenu = new NativeMenuItem(Strings.Menu_Appearance)
         {
-            Menu = new NativeMenu { sideBarItem, statusBarItem, timelineItem, pickPanelItem, legendItem, pickModeItem, measureModeItem, rangeBearingModeItem, routeEditModeItem },
+            Menu = new NativeMenu { sideBarItem, statusBarItem, timelineItem, validationItem, pickPanelItem, legendItem, pickModeItem, measureModeItem, rangeBearingModeItem, routeEditModeItem },
         };
 
         // View › Split Map (⌘\), with the existing view items (split map D1).
