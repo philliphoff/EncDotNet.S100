@@ -128,10 +128,6 @@ S-57 cells come as a base cell (`.000`) and update files (`.001`, `.002`, …).
   a re-issue already holds, and reports an edition 0 update as cancelling the
   cell. `S57Dataset.UpdateReport` says what was applied, and its `Updates`
   list gives each update's `S57UpdateOutcome` and reason, in the order passed.
-  A modify record's attribute whose value is the delete character (`0x7F`,
-  S-57 Part 3 §8.4.2.2) removes that attribute. `EncDotNet.S57` doesn't do
-  this yet ([philliphoff/EncDotNet#59](https://github.com/philliphoff/EncDotNet/issues/59)),
-  so `S57UpdateApplicator` does it after each update.
 - In an exchange set, `S57DatasetProcessor` applies each base cell's updates
   from the same set the same way before translation, and exposes the report
   as `UpdateReport`.
