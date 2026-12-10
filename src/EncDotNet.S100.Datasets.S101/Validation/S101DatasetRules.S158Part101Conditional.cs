@@ -80,7 +80,11 @@ public static partial class S101DatasetRules
                     ? row.Attributes.Any(a => HasValue(owner.Rows, 0, [a]))
                     : row.Attributes.Any(a => Rows(owner.Rows, 0, a).Any());
                 if (!met)
-                    findings.Add(owner.Finding($"{owner.Name} has {NoneOf(row.Attributes)}{(row.Known ? " with a value" : "")}."));
+                    findings.Add(owner.Finding($"{owner.Name} has {NoneOf(row.Attributes)}{(row.Known ? " with a value" : "")}.") with
+                    {
+                        FeatureType = type,
+                        Attribute = row.Attributes is [var only] ? only : null,
+                    });
             }
 
             // Over navigable water.
@@ -94,7 +98,11 @@ public static partial class S101DatasetRules
                     if (index.Geometry(f) is not { IsEmpty: false } g) continue;
                     water ??= WaterInterior(index);
                     if (!water.Intersects(g)) continue;
-                    findings.Add(rule.Finding(view, f, $"{Describe(f)} is over navigable water but has {NoneOf(attributes)}."));
+                    findings.Add(rule.Finding(view, f, $"{Describe(f)} is over navigable water but has {NoneOf(attributes)}.") with
+                    {
+                        FeatureType = type,
+                        Attribute = attributes is [var only] ? only : null,
+                    });
                 }
             }
 

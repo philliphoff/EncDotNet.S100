@@ -440,7 +440,11 @@ updates are applied. The S-101 or S-401 translation isn't checked: problems
 translating the cell are reported in the translation diagnostics, not as
 findings. Findings about a feature or spatial record carry its location (a
 point, or the envelope of its geometry), so the viewer's validation overlay can
-mark them.
+mark them. Findings about one attribute also carry the object class and
+attribute acronyms (`FeatureType`, `Attribute`); a 507 finding that either of
+two attributes would fix has only the class. `S58RuleDescriptions` describes
+the most common checks in our own words; other rules have an empty
+`Description`.
 
 ### S-58 checks
 

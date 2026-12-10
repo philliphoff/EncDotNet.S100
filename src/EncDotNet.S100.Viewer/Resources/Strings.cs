@@ -75,7 +75,11 @@ internal static partial class Strings
     public static string Pane_ExchangeSetField_Datasets => Get(nameof(Pane_ExchangeSetField_Datasets));
     public static string Pane_ExchangeSetField_Path => Get(nameof(Pane_ExchangeSetField_Path));
     public static string Pane_Validation_NoFindings => Get(nameof(Pane_Validation_NoFindings));
+    public static string Pane_Validation_NoFindings_One => Get(nameof(Pane_Validation_NoFindings_One));
     public static string Pane_Validation_NoRulePack => Get(nameof(Pane_Validation_NoRulePack));
+    public static string Pane_Validation_NotLoaded => Get(nameof(Pane_Validation_NotLoaded));
+    public static string Pane_Validation_Checking => Get(nameof(Pane_Validation_Checking));
+    public static string Pane_Validation_Failed => Get(nameof(Pane_Validation_Failed));
     public static string Pane_Validation_CountsSummaryFormat => Get(nameof(Pane_Validation_CountsSummaryFormat));
     public static string Pane_Validation_RelatedFeatureFormat => Get(nameof(Pane_Validation_RelatedFeatureFormat));
     public static string Pane_Validation_Severity_Critical => Get(nameof(Pane_Validation_Severity_Critical));
@@ -85,7 +89,10 @@ internal static partial class Strings
     public static string Pane_Validation_Severity_Warning => Get(nameof(Pane_Validation_Severity_Warning));
     public static string Pane_Validation_Severity_Info => Get(nameof(Pane_Validation_Severity_Info));
     public static string Tooltip_ValidationBadge => Get(nameof(Tooltip_ValidationBadge));
-    public static string Tooltip_ValidationCriticalBadge => Get(nameof(Tooltip_ValidationCriticalBadge));
+    public static string Tooltip_ValidationRowBadge_Critical_One => Get(nameof(Tooltip_ValidationRowBadge_Critical_One));
+    public static string Tooltip_ValidationRowBadge_Critical => Get(nameof(Tooltip_ValidationRowBadge_Critical));
+    public static string Tooltip_ValidationRowBadge_Error_One => Get(nameof(Tooltip_ValidationRowBadge_Error_One));
+    public static string Tooltip_ValidationRowBadge_Error => Get(nameof(Tooltip_ValidationRowBadge_Error));
     public static string Tooltip_FindingZoomTo => Get(nameof(Tooltip_FindingZoomTo));
     public static string Tooltip_FindingNoSpatialLocation => Get(nameof(Tooltip_FindingNoSpatialLocation));
     public static string Pane_Settings => Get(nameof(Pane_Settings));

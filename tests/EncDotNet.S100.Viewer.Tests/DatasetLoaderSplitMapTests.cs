@@ -125,6 +125,26 @@ public sealed class DatasetLoaderSplitMapTests : IDisposable
     }
 
     [Fact]
+    public async Task A_load_checks_the_dataset_and_then_records_the_result()
+    {
+        _views.Add(new MapViewsTests.FakeMapView("map-1"));
+        _loader.Initialize(_views, options: null);
+        var entry = CapEntry("gale");
+        var states = new List<DatasetValidationState>();
+        entry.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(DatasetEntry.ValidationState))
+                states.Add(entry.ValidationState);
+        };
+
+        await _loader.LoadAsync(entry, Ct);
+
+        Assert.Equal(2, states.Count);
+        Assert.Equal(DatasetValidationState.Checking, states[0]);
+        Assert.Equal(entry.Validation is null ? DatasetValidationState.NoRulePack : DatasetValidationState.Ready, states[1]);
+    }
+
+    [Fact]
     public async Task A_dataset_loaded_while_split_is_shown_in_every_map()
     {
         // Split map step 2, Q1: whichever pane is active.

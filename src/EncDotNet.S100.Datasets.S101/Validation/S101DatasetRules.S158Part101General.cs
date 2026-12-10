@@ -66,7 +66,11 @@ public static partial class S101DatasetRules
                 if (owner.Type is not { } type || !S158Part101LinkedTables.MandatoryAttributesByTypeCode.TryGetValue(type, out var row)) continue;
                 if (row.Alternatives.Any(a => a.All(path => HasValue(owner.Rows, 0, path.Split('.'))))) continue;
                 findings.Add(owner.Finding(
-                    $"{owner.Name} has no value for {string.Join(" or ", row.Alternatives.Select(a => string.Join(" and ", a)))}."));
+                    $"{owner.Name} has no value for {string.Join(" or ", row.Alternatives.Select(a => string.Join(" and ", a)))}.") with
+                {
+                    FeatureType = type,
+                    Attribute = row.Alternatives is [[var only]] ? only : null,
+                });
             }
             return findings;
         });

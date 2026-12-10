@@ -228,7 +228,7 @@ public static partial class S58Rules
     {
         var cell = S58Cell.For(doc);
         return doc.FeatureRecords.SelectMany(f => MissingMandatory(cell, f)
-            .Select(missing => rule.Finding(doc, $"{Describe(f)} has {missing}.", FeatureId(f))));
+            .Select(missing => rule.AttributeFinding(doc, f, missing.Attribute, $"{Describe(f)} has {missing.Problem}.")));
     });
 
     /// <summary>
@@ -238,7 +238,7 @@ public static partial class S58Rules
     public static IValidationRule<S57Document> ProhibitedAttributes { get; } = Rule("511", (doc, rule) =>
         doc.FeatureRecords.SelectMany(f => f.Attributes
             .Where(a => ProhibitedAttributeCodes.Contains(a.AttributeCode))
-            .Select(a => rule.Finding(doc, $"{Describe(f)} has {AttributeName(a.AttributeCode)}, which an ENC must not use.", FeatureId(f)))));
+            .Select(a => rule.AttributeFinding(doc, f, AttributeName(a.AttributeCode), $"{Describe(f)} has {AttributeName(a.AttributeCode)}, which an ENC must not use."))));
 
     /// <summary>
     /// <c>S58-545</c> (C): every feature's object class is in the IHO object
@@ -255,7 +255,7 @@ public static partial class S58Rules
     public static IValidationRule<S57Document> KnownAttributes { get; } = Rule("546", (doc, rule) =>
         doc.FeatureRecords.SelectMany(f => f.Attributes.Concat(f.NationalAttributes)
             .Where(a => !S57ObjectCatalogue.Iho.TryGetAttribute(a.AttributeCode, out _))
-            .Select(a => rule.Finding(doc, $"{Describe(f)} has attribute code {a.AttributeCode}, which isn't in the object catalogue.", FeatureId(f)))));
+            .Select(a => rule.AttributeFinding(doc, f, AttributeName(a.AttributeCode), $"{Describe(f)} has attribute code {a.AttributeCode}, which isn't in the object catalogue."))));
 
     /// <summary><c>S58-551a</c> (C): no attribute value has a C0 control character (S-57 ENC PS §3.5.5; S-57 Part 3 Annex B).</summary>
     public static IValidationRule<S57Document> NoControlCharacters { get; } = Rule("551a", (doc, rule) =>
@@ -645,17 +645,18 @@ public static partial class S58Rules
         => doc.FeatureRecords.Where(f => f.ObjectCode == S57ObjectCode.M_NSYS && f.Primitive == S57GeometricPrimitive.Area
             && S58Cell.Attribute(f, "MARSYS") is not null);
 
-    // What check 507 reports for a feature, as the end of "<feature> has …".
-    private static IEnumerable<string> MissingMandatory(S58Cell cell, S57FeatureRecord f)
+    // What check 507 reports for a feature: the attribute, or null when either
+    // of two would do, and the problem as the end of "<feature> has …".
+    private static IEnumerable<(string? Attribute, string Problem)> MissingMandatory(S58Cell cell, S57FeatureRecord f)
     {
         if (!MandatoryByClass.TryGetValue((int)f.ObjectCode, out var rows)) yield break;
         var objectClass = rows[0].ObjectClass;
         if (MandatoryAlternatives.TryGetValue(objectClass, out var pair) && !HasAttribute(f, pair.First) && !HasAttribute(f, pair.Second))
-            yield return $"neither {pair.First} nor {pair.Second}; one of them is mandatory on {objectClass}";
+            yield return (null, $"neither {pair.First} nor {pair.Second}; one of them is mandatory on {objectClass}");
         foreach (var row in rows)
         {
             if (!f.Attributes.Any(a => a.AttributeCode == row.AttributeCode) && Applies(row, cell, f))
-                yield return $"no {row.Attribute}, which is mandatory on {DescribeCondition(row)}";
+                yield return (row.Attribute, $"no {row.Attribute}, which is mandatory on {DescribeCondition(row)}");
         }
     }
 

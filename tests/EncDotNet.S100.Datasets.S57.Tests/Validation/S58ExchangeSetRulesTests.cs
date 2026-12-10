@@ -373,6 +373,7 @@ public sealed class S58ExchangeSetRulesTests
 
         Assert.Contains(report.Findings, f => f.RuleId == "S58-1549" && f.DatasetId == BaseName);
         Assert.True(report.RulesEvaluated > S58Rules.ExchangeSetRules.Rules.Count);
+        Assert.Single(report.Rules, r => r.RuleId == "S58-1549");
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using EncDotNet.S100.Validation;
+using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Tests;
@@ -28,16 +29,101 @@ public class DatasetEntryValidationTests
             RulesWithFindings: findings.Length);
 
     [Fact]
-    public void Defaults_HaveNoValidationReport_AndShowNoRulePackEmptyState()
+    public void Defaults_AreNotCheckedYet()
     {
         var entry = new DatasetEntry("/tmp/x.gml", "S-125");
 
         Assert.Null(entry.Validation);
-        Assert.False(entry.HasValidationRulePack);
+        Assert.Equal(DatasetValidationState.NotLoaded, entry.ValidationState);
         Assert.False(entry.HasValidationFindings);
+        Assert.False(entry.HasRowBadge);
         Assert.Equal(0, entry.ValidationFindingCount);
         Assert.Empty(entry.Findings);
-        Assert.Contains("S-125", entry.ValidationEmptyStateMessage);
+        Assert.StartsWith("Not checked yet.", entry.ValidationEmptyStateMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EachState_HasItsOwnEmptyStateMessage()
+    {
+        var entry = new DatasetEntry("/tmp/x.gml", "S-125");
+        var messages = new List<string> { entry.ValidationEmptyStateMessage };
+
+        entry.BeginValidation();
+        Assert.Equal(DatasetValidationState.Checking, entry.ValidationState);
+        messages.Add(entry.ValidationEmptyStateMessage);
+
+        entry.FailValidation();
+        Assert.Equal(DatasetValidationState.Failed, entry.ValidationState);
+        messages.Add(entry.ValidationEmptyStateMessage);
+
+        entry.SetValidationReport(null);
+        Assert.Equal(DatasetValidationState.NoRulePack, entry.ValidationState);
+        messages.Add(entry.ValidationEmptyStateMessage);
+
+        entry.SetValidationReport(new ValidationReport([], RulesEvaluated: 24, RulesWithFindings: 0));
+        Assert.Equal(DatasetValidationState.Ready, entry.ValidationState);
+        Assert.Contains("24", entry.ValidationEmptyStateMessage, StringComparison.Ordinal);
+        messages.Add(entry.ValidationEmptyStateMessage);
+
+        Assert.Equal(5, messages.Distinct().Count());
+    }
+
+    [Fact]
+    public void BeginValidation_KeepsAnEarlierReport()
+    {
+        var entry = new DatasetEntry("/tmp/x.000", "S-57");
+        entry.SetValidationReport(ReportOf(Finding("R1", ValidationSeverity.Error)));
+
+        entry.BeginValidation();
+
+        Assert.Equal(DatasetValidationState.Ready, entry.ValidationState);
+        Assert.True(entry.HasRowBadge);
+    }
+
+    [Fact]
+    public void Unloading_AbandonsARunningCheck()
+    {
+        var entry = new DatasetEntry("/tmp/x.000", "S-57") { IsLoaded = true };
+        entry.BeginValidation();
+
+        entry.IsLoaded = false;
+
+        Assert.Equal(DatasetValidationState.NotLoaded, entry.ValidationState);
+    }
+
+    [Fact]
+    public void FailAndReset_DropTheReport()
+    {
+        var entry = new DatasetEntry("/tmp/x.000", "S-57");
+        entry.SetValidationReport(ReportOf(Finding("R1", ValidationSeverity.Error)));
+
+        entry.FailValidation();
+        Assert.Null(entry.Validation);
+        Assert.False(entry.HasRowBadge);
+
+        entry.SetValidationReport(ReportOf(Finding("R1", ValidationSeverity.Error)));
+        entry.ResetValidation();
+        Assert.Null(entry.Validation);
+        Assert.Equal(DatasetValidationState.NotLoaded, entry.ValidationState);
+    }
+
+    [Theory]
+    [InlineData(1, 5, 1, "1 critical finding")]
+    [InlineData(2, 5, 2, "2 critical findings")]
+    [InlineData(0, 1, 1, "1 error finding")]
+    [InlineData(0, 5, 5, "5 error findings")]
+    public void RowBadge_CountsCriticalElseError(int criticals, int errors, int count, string tooltip)
+    {
+        var entry = new DatasetEntry("/tmp/x.000", "S-57");
+
+        entry.SetValidationReport(ReportOf([
+            .. Enumerable.Repeat(Finding("C", ValidationSeverity.Critical), criticals),
+            .. Enumerable.Repeat(Finding("E", ValidationSeverity.Error), errors),
+            Finding("W", ValidationSeverity.Warning)]));
+
+        Assert.True(entry.HasRowBadge);
+        Assert.Equal(count, entry.RowBadgeCount);
+        Assert.Equal(tooltip, entry.RowBadgeTooltip);
     }
 
     [Fact]
@@ -53,7 +139,7 @@ public class DatasetEntryValidationTests
             Finding("S125-R-1.3", ValidationSeverity.Warning),
             Finding("S125-R-1.4", ValidationSeverity.Info)));
 
-        Assert.True(entry.HasValidationRulePack);
+        Assert.Equal(DatasetValidationState.Ready, entry.ValidationState);
         Assert.True(entry.HasValidationFindings);
         Assert.Equal(4, entry.ValidationFindingCount);
         Assert.Equal(1, entry.ValidationErrorCount);
@@ -85,7 +171,6 @@ public class DatasetEntryValidationTests
         Assert.False(entry.BadgeIsError);
         Assert.Contains("1 critical", entry.ValidationCountsSummary);
         Assert.Contains("1 expected", entry.ValidationCountsSummary);
-        Assert.Contains("1 critical", entry.ValidationCriticalBadgeTooltip);
     }
 
     [Fact]
@@ -126,6 +211,8 @@ public class DatasetEntryValidationTests
         Assert.False(entry.BadgeIsError);
         Assert.True(entry.BadgeIsWarning);
         Assert.False(entry.BadgeIsInfo);
+        Assert.False(entry.HasRowBadge);
+        Assert.Empty(entry.RowBadgeTooltip);
     }
 
     [Fact]
@@ -147,7 +234,7 @@ public class DatasetEntryValidationTests
 
         entry.SetValidationReport(ValidationReport.Empty);
 
-        Assert.True(entry.HasValidationRulePack);
+        Assert.Equal(DatasetValidationState.Ready, entry.ValidationState);
         Assert.False(entry.HasValidationFindings);
         Assert.Equal(0, entry.ValidationFindingCount);
         // The "no findings" message must not include the spec name —
@@ -165,7 +252,7 @@ public class DatasetEntryValidationTests
         entry.SetValidationReport(null);
 
         Assert.Null(entry.Validation);
-        Assert.False(entry.HasValidationRulePack);
+        Assert.Equal(DatasetValidationState.NoRulePack, entry.ValidationState);
         Assert.False(entry.HasValidationFindings);
         Assert.Equal(0, entry.ValidationFindingCount);
         Assert.Empty(entry.Findings);

@@ -381,7 +381,7 @@ public static partial class S58Rules
         return Rule(checkId, (doc, rule) =>
             doc.FeatureRecords.Where(f => (int)f.ObjectCode == code)
                 .SelectMany(f => attributes.Where(a => HasAttribute(f, a))
-                    .Select(a => rule.Finding(doc, $"{Describe(f)} has {a}, which S-57 UOC §{clause} doesn't allow on {objectClass}.", FeatureId(f)))));
+                    .Select(a => rule.AttributeFinding(doc, f, a, $"{Describe(f)} has {a}, which S-57 UOC §{clause} doesn't allow on {objectClass}."))));
     }
 
     private static S57SpatialPointer? FirstPointer(S57FeatureRecord f, Func<S57SpatialPointer, bool> match)
