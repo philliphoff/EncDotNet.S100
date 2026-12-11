@@ -1,11 +1,36 @@
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
-/// <summary>Settings → Vessels: own vessel (#845), and where AIS targets' settings went (data source design note D8).</summary>
-internal sealed class VesselsSettingsPageViewModel(ViewerSettingsService settings) : SettingsPageViewModel(settings)
+/// <summary>
+/// Settings → Vessels: own vessel (#845), close approach alerts, and where AIS
+/// targets' settings went (data source design note D8).
+/// </summary>
+internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
 {
+    private readonly VesselTrafficState _traffic;
+    private readonly ITrafficAlertService? _alerts;
+
+    /// <summary>Creates the page.</summary>
+    /// <param name="settings">The settings service.</param>
+    /// <param name="traffic">The vessel settings.</param>
+    /// <param name="alerts">The alerts, to say how many the limits give now.</param>
+    public VesselsSettingsPageViewModel(
+        ViewerSettingsService settings,
+        VesselTrafficState traffic,
+        ITrafficAlertService? alerts = null)
+        : base(settings)
+    {
+        ArgumentNullException.ThrowIfNull(traffic);
+        _traffic = traffic;
+        _alerts = alerts;
+        _traffic.Changed += (_, _) => OnCloseApproachChanged();
+        if (_alerts is not null)
+            _alerts.Changed += (_, _) => OnPropertyChanged(nameof(CloseApproachSummary));
+    }
+
     /// <inheritdoc />
     public override SettingsCategory Category => SettingsCategory.Vessels;
 
@@ -51,5 +76,171 @@ internal sealed class VesselsSettingsPageViewModel(ViewerSettingsService setting
     {
         get => Settings.OwnShipPortOffsetMetres;
         set => Settings.OwnShipPortOffsetMetres = value;
+    }
+
+    /// <summary>The smallest distance <see cref="CloseApproachDistance"/> takes.</summary>
+    public static decimal MinDistance => (decimal)VesselTrafficSettings.MinDistanceNauticalMiles;
+
+    /// <summary>The largest distance <see cref="CloseApproachDistance"/> takes.</summary>
+    public static decimal MaxDistance => (decimal)VesselTrafficSettings.MaxDistanceNauticalMiles;
+
+    /// <summary>The shortest time <see cref="CloseApproachTime"/> takes.</summary>
+    public static decimal MinTime => (decimal)VesselTrafficSettings.MinTimeMinutes;
+
+    /// <summary>The longest time <see cref="CloseApproachTime"/> takes.</summary>
+    public static decimal MaxTime => (decimal)VesselTrafficSettings.MaxTimeMinutes;
+
+    /// <inheritdoc cref="VesselTrafficSettings.AlertsEnabled" />
+    public bool CloseApproachAlertsEnabled
+    {
+        get => _traffic.Current.AlertsEnabled;
+        set => _traffic.Update(s => s with { AlertsEnabled = value });
+    }
+
+    /// <summary>Whether the harbour limits are in use.</summary>
+    public bool IsHarbourPreset
+    {
+        get => IsPreset(CloseApproachPreset.Harbour);
+        set => Choose(CloseApproachPreset.Harbour, value);
+    }
+
+    /// <summary>Whether the standard limits are in use.</summary>
+    public bool IsStandardPreset
+    {
+        get => IsPreset(CloseApproachPreset.Standard);
+        set => Choose(CloseApproachPreset.Standard, value);
+    }
+
+    /// <summary>Whether the coastal limits are in use.</summary>
+    public bool IsCoastalPreset
+    {
+        get => IsPreset(CloseApproachPreset.Coastal);
+        set => Choose(CloseApproachPreset.Coastal, value);
+    }
+
+    /// <summary>Whether the user's own limits are in use.</summary>
+    public bool IsCustomPreset
+    {
+        get => IsPreset(CloseApproachPreset.Custom);
+        set => Choose(CloseApproachPreset.Custom, value);
+    }
+
+    /// <summary>"Within 0.2 NM in the next 6 min".</summary>
+    public string HarbourTooltip => PresetTooltip(CloseApproachPreset.Harbour);
+
+    /// <inheritdoc cref="HarbourTooltip" />
+    public string StandardTooltip => PresetTooltip(CloseApproachPreset.Standard);
+
+    /// <inheritdoc cref="HarbourTooltip" />
+    public string CoastalTooltip => PresetTooltip(CloseApproachPreset.Coastal);
+
+    /// <inheritdoc cref="HarbourTooltip" />
+    public string CustomTooltip => PresetTooltip(CloseApproachPreset.Custom);
+
+    /// <summary>The distance limit in nautical miles. Changing it selects Custom, with the time shown.</summary>
+    public decimal? CloseApproachDistance
+    {
+        get => Shown(Limits.DistanceNauticalMiles);
+        set
+        {
+            if (value is { } distance && distance != CloseApproachDistance)
+                SetCustom((double)distance, Limits.TimeMinutes);
+        }
+    }
+
+    /// <summary>The time limit in minutes. Changing it selects Custom, with the distance shown.</summary>
+    public decimal? CloseApproachTime
+    {
+        get => Shown(Limits.TimeMinutes);
+        set
+        {
+            if (value is { } minutes && minutes != CloseApproachTime)
+                SetCustom(Limits.DistanceNauticalMiles, (double)minutes);
+        }
+    }
+
+    /// <inheritdoc cref="VesselTrafficSettings.IncludeCrossingAhead" />
+    public bool IncludeCrossingAhead
+    {
+        get => _traffic.Current.IncludeCrossingAhead;
+        set => _traffic.Update(s => s with { IncludeCrossingAhead = value });
+    }
+
+    /// <summary>"When they cross within 0.5 NM of the bow."</summary>
+    public string CrossingAheadHelp =>
+        TrafficAlertText.Format(Strings.Settings_CloseApproach_CrossingAheadHelpFormat, Limits.DistanceNauticalMiles);
+
+    /// <inheritdoc cref="VesselTrafficSettings.IncludeStationary" />
+    public bool IncludeStationary
+    {
+        get => _traffic.Current.IncludeStationary;
+        set => _traffic.Update(s => s with { IncludeStationary = value });
+    }
+
+    /// <summary>When alerts start and clear with these limits and, while watching, how many there are now.</summary>
+    public string CloseApproachSummary
+    {
+        get
+        {
+            var thresholds = _traffic.Current.ToThresholds();
+            var clears = TrafficAlertText.Format(
+                Strings.Settings_CloseApproach_ClearsFormat,
+                thresholds.AlertDebounce.TotalSeconds,
+                thresholds.ExitCpa.TotalNauticalMiles,
+                thresholds.ExitTcpa.TotalMinutes);
+            if (_alerts is not { WatchState: TrafficWatchState.Watching })
+                return clears;
+            var current = _alerts.Alerts.Count switch
+            {
+                0 => Strings.Settings_CloseApproach_CurrentNone,
+                1 => Strings.Settings_CloseApproach_CurrentOne,
+                var count => TrafficAlertText.Format(Strings.Settings_CloseApproach_CurrentFormat, count),
+            };
+            return $"{clears} {current}";
+        }
+    }
+
+    private (double DistanceNauticalMiles, double TimeMinutes) Limits => _traffic.Current.Limits(_traffic.Current.Preset);
+
+    private static decimal Shown(double value) => Math.Round((decimal)value, 2);
+
+    private bool IsPreset(CloseApproachPreset preset) => _traffic.Current.Preset == preset;
+
+    // A radio button also writes false when another is chosen.
+    private void Choose(CloseApproachPreset preset, bool isChosen)
+    {
+        if (isChosen)
+            _traffic.Update(s => s with { Preset = preset });
+    }
+
+    private void SetCustom(double distance, double minutes) => _traffic.Update(s => s with
+    {
+        Preset = CloseApproachPreset.Custom,
+        CustomDistanceNauticalMiles = Math.Round(
+            Math.Clamp(distance, VesselTrafficSettings.MinDistanceNauticalMiles, VesselTrafficSettings.MaxDistanceNauticalMiles), 2),
+        CustomTimeMinutes = Math.Round(
+            Math.Clamp(minutes, VesselTrafficSettings.MinTimeMinutes, VesselTrafficSettings.MaxTimeMinutes), 2),
+    });
+
+    private string PresetTooltip(CloseApproachPreset preset)
+    {
+        var (distance, minutes) = _traffic.Current.Limits(preset);
+        return TrafficAlertText.Format(Strings.Settings_CloseApproach_PresetTooltipFormat, distance, minutes);
+    }
+
+    private void OnCloseApproachChanged()
+    {
+        OnPropertyChanged(nameof(CloseApproachAlertsEnabled));
+        OnPropertyChanged(nameof(IsHarbourPreset));
+        OnPropertyChanged(nameof(IsStandardPreset));
+        OnPropertyChanged(nameof(IsCoastalPreset));
+        OnPropertyChanged(nameof(IsCustomPreset));
+        OnPropertyChanged(nameof(CustomTooltip));
+        OnPropertyChanged(nameof(CloseApproachDistance));
+        OnPropertyChanged(nameof(CloseApproachTime));
+        OnPropertyChanged(nameof(IncludeCrossingAhead));
+        OnPropertyChanged(nameof(CrossingAheadHelp));
+        OnPropertyChanged(nameof(IncludeStationary));
+        OnPropertyChanged(nameof(CloseApproachSummary));
     }
 }

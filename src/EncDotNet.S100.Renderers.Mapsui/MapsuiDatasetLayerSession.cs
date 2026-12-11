@@ -870,6 +870,10 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
             if (depthAdjustedOnly && !entry.AdjustsDepths)
                 return false;
 
+            // Also when it's deferred below: a live refresh must not bring back
+            // the presentation from before this one.
+            entry.LastPresentation = presentation;
+
             // Viewport gating and stale tracking apply to presentation refreshes
             // and their reveal passes, never to time refreshes (gate is null and
             // the stale flag is left untouched, so a time scrub does not clear a
@@ -2921,7 +2925,7 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
 
         public CancellationTokenSource? RenderCts { get; set; }
 
-        /// <summary>The presentation the dataset was last rendered with, which a live refresh renders with again.</summary>
+        /// <summary>The presentation last asked for, which a live refresh renders with.</summary>
         public MapPresentationState? LastPresentation { get; set; }
 
         /// <summary>The live processor whose <see cref="ILiveDatasetProcessor.Changed"/> this entry listens to, or null.</summary>
@@ -2930,8 +2934,11 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         /// <summary>The handler subscribed to <see cref="LiveProcessor"/>.</summary>
         public EventHandler<DatasetChangedEventArgs>? LiveHandler { get; set; }
 
-        /// <summary>Cancels the pending live refresh when a newer change supersedes it.</summary>
+        /// <summary>The live refresh under way, or null; cancelled when the entry stops listening.</summary>
         public CancellationTokenSource? LiveRefreshCts { get; set; }
+
+        /// <summary>Whether the live processor changed since the refresh under way read it.</summary>
+        public bool LiveChangedAgain { get; set; }
 
         public IReadOnlyList<ILayer> Layers { get; set; } = [];
 

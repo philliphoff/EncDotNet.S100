@@ -21,9 +21,15 @@ public sealed record AisProviderStatus
     /// <summary>Total position and static messages received from this provider.</summary>
     public required long MessageCount { get; init; }
 
-    /// <summary>UTC timestamp of the most recent message from this provider, if any.</summary>
-    public DateTimeOffset? LastMessageAt { get; init; }
+    /// <summary>
+    /// Messages that arrived in the last 60 seconds. It falls as time passes,
+    /// so read the statuses again to show it.
+    /// </summary>
+    public required int MessagesInLastMinute { get; init; }
 
-    /// <summary>Last error message encountered when subscribing or updating this provider, if any.</summary>
-    public string? LastError { get; init; }
+    /// <summary>When the last message arrived here, whatever time it carries, if any did.</summary>
+    public DateTimeOffset? LastReceivedAt { get; init; }
+
+    /// <summary>What the provider's connection is doing, and its last failure.</summary>
+    public required AisConnectionStatus Connection { get; init; }
 }

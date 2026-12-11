@@ -73,7 +73,8 @@ compiled .NET options types.
 ### Capability Services
 - **`ais.provider.v1` (`AisProvider`):** Bi-directional `Stream` accepting
   `Subscribe` (with host-resolved config and initial area/MMSI filters), live
-  `UpdateArea`, and `Heartbeat`, streaming batched `AisPositionReportProto`,
+  `UpdateArea` (several `areas`, with the box around them in `area` for an
+  add-in that reads only one), and `Heartbeat`, streaming batched `AisPositionReportProto`,
   `AisStaticVoyageDataProto`, `AisTargetLostProto`, and `AisStreamStatusProto`.
 - Future capabilities (e.g., `dynamic_features.v1`, `weather.grid.v1`,
   `pick.contributor.v1`) add new `.proto` services while reusing discovery,
@@ -86,14 +87,31 @@ compiled .NET options types.
 4. Stderr is piped to `ILogger`; closing stdin signals parent exit for
    cross-platform orphan prevention.
 5. Crashed child processes restart with exponential backoff up to a circuit
-   breaker limit (`MaxConsecutiveRestarts`).
+   breaker limit (`MaxConsecutiveRestarts`). The count starts again once the
+   add-in has run for `StableAfter`.
 
 ### SoundCharts Viewer Integration
 - `AisProviderRegistry` holds external AIS providers and hot-plugs them into
   the currently loaded `AggregatedAisFeatureSource` so all AIS feeds share one
   unified map layer, vessel list, and pirate-mode exclusion wrapper.
-- `AisAddinLoader` discovers local `ais.provider.v1` add-ins from
-  `ViewerDataPaths.AddinsDirectory` plus `AisOverlaySettings.AddinDirectories`,
-  connects any `AisOverlaySettings.RemoteGrpcEndpoints`, resolves secrets via
-  `ISecretStore`, and shuts down all supervised child processes cleanly on
-  `ShutdownRequested`.
+- `AisInputService` owns the ordered list of inputs
+  (`AisOverlaySettings.Inputs`): receivers, aisstream.io, remote endpoints and
+  local add-ins. The order is the priority. It applies a change to the one
+  input it concerns, without reloading the layer. An input that's off has no
+  connection, and an add-in that's off has no process.
+- At start it discovers local `ais.provider.v1` add-ins in
+  `ViewerDataPaths.AddinsDirectory` and `AisOverlaySettings.AddinDirectories`,
+  and adds new ones to the list. An add-in that fails stays in the list, with
+  its error. On `ShutdownRequested` it stops every add-in process.
+- The first start with the list moves the earlier settings into it: the
+  aisstream.io key and zoom threshold, the NMEA input and
+  `RemoteGrpcEndpoints`.
+- Keys and passwords are in `ISecretStore`; the settings have only
+  `sc-secret:` references. A remote endpoint's secrets belong to the scheme,
+  host and port they were entered for, so changing the address drops them.
+  The connection test sends no options, and an environment variable named by a
+  remote manifest is ignored: a remote computer mustn't be able to ask for
+  values from this one.
+- The AIS layer loads without any input. The zoom threshold concerns only the
+  aisstream.io input, through the live limit of
+  `SourceActivation.BelowViewportSpan(Func<double?>)`.

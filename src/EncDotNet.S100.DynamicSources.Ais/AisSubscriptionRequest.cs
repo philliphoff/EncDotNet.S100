@@ -16,13 +16,46 @@ namespace EncDotNet.S100.DynamicSources.Ais;
 /// </remarks>
 public sealed record AisSubscriptionRequest
 {
+    private readonly IReadOnlyList<BoundingBox>? _areas;
+
     /// <summary>
-    /// Spatial filter in EPSG:4326 (WGS-84). When
-    /// <see langword="null"/> the subscription is unfiltered. The
-    /// existing Core <see cref="BoundingBox"/> primitive is reused
-    /// so this fits the rest of the pipeline vocabulary.
+    /// Spatial filter in EPSG:4326 (WGS-84): positions in any of these boxes
+    /// are wanted, such as the area in view and the water around own ship.
+    /// <see langword="null"/> is everywhere.
     /// </summary>
-    public BoundingBox? Area { get; init; }
+    /// <remarks>
+    /// A box may be given across the antimeridian, with its west edge greater
+    /// than its east edge or an edge beyond ±180°. It's split there, so a
+    /// driver only sees boxes within ±180° whose west edge is the smaller one.
+    /// </remarks>
+    /// <exception cref="ArgumentException">The list is empty.</exception>
+    public IReadOnlyList<BoundingBox>? Areas
+    {
+        get => _areas;
+        init => _areas = value is null ? null : AisArea.Normalize(value);
+    }
+
+    /// <summary>Whether <see cref="Areas"/> wants a position.</summary>
+    /// <param name="latitude">The latitude in degrees.</param>
+    /// <param name="longitude">The longitude in degrees, within ±180°.</param>
+    public bool Covers(double latitude, double longitude)
+    {
+        if (_areas is null)
+        {
+            return true;
+        }
+
+        foreach (var area in _areas)
+        {
+            if (latitude >= area.SouthLatitude && latitude <= area.NorthLatitude
+                && longitude >= area.WestLongitude && longitude <= area.EastLongitude)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// Optional MMSI allow-list. When <see langword="null"/> or

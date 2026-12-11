@@ -1,4 +1,6 @@
+using System.Globalization;
 using EncDotNet.S100.DynamicSources;
+using EncDotNet.S100.DynamicSources.Ais;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
@@ -48,13 +50,16 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 internal sealed class ExcludingAisFeatureSource :
     ITimeDependentDynamicSource,
     IStartableDynamicSource,
+    IMultiAreaDynamicSource,
     IAreaFilteredDynamicSource,
+    IPausableDynamicSource,
     IDynamicSourceHealth,
     IAsyncDisposable
 {
     private readonly IDynamicFeatureSource _inner;
     private readonly object _gate = new();
     private string? _excludedId;
+    private bool _isActive = true;
     private bool _disposed;
 
     /// <summary>
@@ -104,6 +109,14 @@ internal sealed class ExcludingAisFeatureSource :
                 _excludedId = value;
             }
 
+            // Own ship can't close on the target it's following.
+            (_inner as AggregatedAisFeatureSource)?.SetEncounterExclusions(
+                value is not null
+                && value.StartsWith("ais:", StringComparison.Ordinal)
+                && uint.TryParse(value.AsSpan(4), NumberStyles.None, CultureInfo.InvariantCulture, out var mmsi)
+                    ? [mmsi]
+                    : []);
+
             Changed?.Invoke(this, new DynamicFeaturesChanged
             {
                 Kind = DynamicSourceChangeKind.Reset,
@@ -150,6 +163,34 @@ internal sealed class ExcludingAisFeatureSource :
     /// <summary>Passes the area in view to the wrapped source, when it fetches by area.</summary>
     public void UpdateArea(EncDotNet.S100.Pipelines.BoundingBox? area) =>
         (_inner as IAreaFilteredDynamicSource)?.UpdateArea(area);
+
+    /// <summary>Passes the areas to fetch to the wrapped source; one that takes a single area gets the first.</summary>
+    public void UpdateAreas(IReadOnlyList<EncDotNet.S100.Pipelines.BoundingBox> areas)
+    {
+        if (_inner is IMultiAreaDynamicSource multiple)
+            multiple.UpdateAreas(areas);
+        else
+            UpdateArea(areas[0]);
+    }
+
+    /// <summary>
+    /// Whether some map shows the targets in a view narrow enough to send on.
+    /// The inputs don't pause: while it's <see langword="false"/> there's no
+    /// area, so a receiver or an add-in reports everything it has, and a
+    /// worldwide feed keeps the last area it was given.
+    /// </summary>
+    public bool IsActive
+    {
+        get => _isActive;
+        set
+        {
+            if (_isActive == value)
+                return;
+            _isActive = value;
+            if (!value)
+                UpdateArea(null);
+        }
+    }
 
     /// <summary>The wrapped source's last failure, when it reports one.</summary>
     public Exception? LastError => (_inner as IDynamicSourceHealth)?.LastError;

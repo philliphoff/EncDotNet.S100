@@ -6,7 +6,7 @@
              x:Class="EncDotNet.S100.Viewer.Views.Settings.VesselsSettingsPage"
              x:DataType="vm:VesselsSettingsPageViewModel">
 
-    <!-- Settings → Vessels: own vessel and the AIS overlay (#845). -->
+    <!-- Settings → Vessels: own vessel, close approach alerts and the AIS overlay (#845). -->
     <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollBarVisibility="Auto">
         <StackPanel Classes="settingsPage">
@@ -72,6 +72,112 @@
                                MinWidth="120"
                                HorizontalAlignment="Left" />
             </StackPanel>
+
+            <Separator Margin="0,8,0,0" />
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_CloseApproach_Section}"
+                           VerticalAlignment="Center" />
+                <ToggleSwitch Grid.Column="1" Classes="setting"
+                              IsChecked="{Binding CloseApproachAlertsEnabled}"
+                              ToolTip.Tip="{x:Static loc:Strings.Settings_CloseApproach_Help}"
+                              AutomationProperties.AutomationId="Settings.CloseApproach.Enabled"
+                              AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Section}" />
+            </Grid>
+            <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_CloseApproach_Help}" />
+            <StackPanel Spacing="10" MaxWidth="480" HorizontalAlignment="Left"
+                        IsEnabled="{Binding CloseApproachAlertsEnabled}">
+                <Border Classes="segmentTrack">
+                    <Grid ColumnDefinitions="*,*,*,*">
+                        <RadioButton Grid.Column="0" Classes="segment" GroupName="CloseApproachPreset"
+                                     HorizontalAlignment="Stretch"
+                                     Content="{x:Static loc:Strings.Settings_CloseApproach_Harbour}"
+                                     IsChecked="{Binding IsHarbourPreset, Mode=TwoWay}"
+                                     AutomationProperties.AutomationId="Settings.CloseApproach.Harbour"
+                                     AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Harbour}"
+                                     AutomationProperties.HelpText="{Binding HarbourTooltip}"
+                                     ToolTip.Tip="{Binding HarbourTooltip}" />
+                        <RadioButton Grid.Column="1" Classes="segment" GroupName="CloseApproachPreset"
+                                     HorizontalAlignment="Stretch"
+                                     Content="{x:Static loc:Strings.Settings_CloseApproach_Standard}"
+                                     IsChecked="{Binding IsStandardPreset, Mode=TwoWay}"
+                                     AutomationProperties.AutomationId="Settings.CloseApproach.Standard"
+                                     AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Standard}"
+                                     AutomationProperties.HelpText="{Binding StandardTooltip}"
+                                     ToolTip.Tip="{Binding StandardTooltip}" />
+                        <RadioButton Grid.Column="2" Classes="segment" GroupName="CloseApproachPreset"
+                                     HorizontalAlignment="Stretch"
+                                     Content="{x:Static loc:Strings.Settings_CloseApproach_Coastal}"
+                                     IsChecked="{Binding IsCoastalPreset, Mode=TwoWay}"
+                                     AutomationProperties.AutomationId="Settings.CloseApproach.Coastal"
+                                     AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Coastal}"
+                                     AutomationProperties.HelpText="{Binding CoastalTooltip}"
+                                     ToolTip.Tip="{Binding CoastalTooltip}" />
+                        <RadioButton Grid.Column="3" Classes="segment" GroupName="CloseApproachPreset"
+                                     HorizontalAlignment="Stretch"
+                                     Content="{x:Static loc:Strings.Settings_CloseApproach_Custom}"
+                                     IsChecked="{Binding IsCustomPreset, Mode=TwoWay}"
+                                     AutomationProperties.AutomationId="Settings.CloseApproach.Custom"
+                                     AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_Custom}"
+                                     AutomationProperties.HelpText="{Binding CustomTooltip}"
+                                     ToolTip.Tip="{Binding CustomTooltip}" />
+                    </Grid>
+                </Border>
+                <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8">
+                    <TextBlock Text="{x:Static loc:Strings.Settings_CloseApproach_Distance}" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Column="1"
+                                   Value="{Binding CloseApproachDistance}"
+                                   Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinDistance}"
+                                   Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxDistance}"
+                                   Increment="0.1"
+                                   FormatString="0.##"
+                                   Width="130"
+                                   AutomationProperties.AutomationId="Settings.CloseApproach.Distance"
+                                   AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_DistanceName}"
+                                   ToolTip.Tip="{x:Static loc:Strings.Settings_CloseApproach_NumberTooltip}" />
+                    <TextBlock Grid.Column="2" Text="{x:Static loc:Strings.Settings_CloseApproach_DistanceUnit}"
+                               Opacity="0.7" VerticalAlignment="Center" />
+                </Grid>
+                <Grid ColumnDefinitions="*,Auto,32" ColumnSpacing="8">
+                    <TextBlock Text="{x:Static loc:Strings.Settings_CloseApproach_Time}" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Column="1"
+                                   Value="{Binding CloseApproachTime}"
+                                   Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinTime}"
+                                   Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxTime}"
+                                   Increment="1"
+                                   FormatString="0.##"
+                                   Width="130"
+                                   AutomationProperties.AutomationId="Settings.CloseApproach.Time"
+                                   AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_TimeName}"
+                                   ToolTip.Tip="{x:Static loc:Strings.Settings_CloseApproach_NumberTooltip}" />
+                    <TextBlock Grid.Column="2" Text="{x:Static loc:Strings.Settings_CloseApproach_TimeUnit}"
+                               Opacity="0.7" VerticalAlignment="Center" />
+                </Grid>
+                <StackPanel>
+                    <CheckBox Content="{x:Static loc:Strings.Settings_CloseApproach_CrossingAhead}"
+                              IsChecked="{Binding IncludeCrossingAhead}"
+                              ToolTip.Tip="{Binding CrossingAheadHelp}"
+                              AutomationProperties.AutomationId="Settings.CloseApproach.CrossingAhead"
+                              AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_CrossingAhead}"
+                              AutomationProperties.HelpText="{Binding CrossingAheadHelp}" />
+                    <TextBlock Classes="settingsHelp" Margin="28,0,0,0" Text="{Binding CrossingAheadHelp}" />
+                </StackPanel>
+                <StackPanel>
+                    <CheckBox Content="{x:Static loc:Strings.Settings_CloseApproach_Stationary}"
+                              IsChecked="{Binding IncludeStationary}"
+                              ToolTip.Tip="{x:Static loc:Strings.Settings_CloseApproach_StationaryHelp}"
+                              AutomationProperties.AutomationId="Settings.CloseApproach.Stationary"
+                              AutomationProperties.Name="{x:Static loc:Strings.Settings_CloseApproach_StationaryName}"
+                              AutomationProperties.HelpText="{x:Static loc:Strings.Settings_CloseApproach_StationaryHelp}" />
+                    <TextBlock Classes="settingsHelp" Margin="28,0,0,0"
+                               Text="{x:Static loc:Strings.Settings_CloseApproach_StationaryHelp}" />
+                </StackPanel>
+                <Border Background="{DynamicResource SecondaryColor}" CornerRadius="6" Padding="11,9">
+                    <TextBlock Text="{Binding CloseApproachSummary}" FontSize="12" Opacity="0.75" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="Settings.CloseApproach.Summary" />
+                </Border>
+            </StackPanel>
+            <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_CloseApproach_Disclaimer}"
+                       AutomationProperties.AutomationId="Settings.CloseApproach.Disclaimer" />
 
             <Separator Margin="0,8,0,0" />
             <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_AisSection}" />

@@ -36,7 +36,7 @@ public class AisStreamIoMessageSourceTests
 
         await using var sub = source.Subscribe(new AisSubscriptionRequest
         {
-            Area = new BoundingBox(30, -120, 40, -110),
+            Areas = [new BoundingBox(30, -120, 40, -110)],
         });
         var positions = CapturePositions(sub);
 
@@ -54,28 +54,59 @@ public class AisStreamIoMessageSourceTests
     }
 
     [Fact]
-    public async Task TryUpdateArea_resends_subscribe_with_new_bbox()
+    public async Task A_refused_key_is_reported_without_the_key()
+    {
+        var factory = new FakeAisStreamIoTransportFactory();
+        var source = new AisStreamIoMessageSource(
+            Options() with { InitialReconnectBackoff = TimeSpan.FromMinutes(1), MaxReconnectBackoff = TimeSpan.FromMinutes(1) },
+            factory.Create);
+        await using var sub = source.Subscribe(new AisSubscriptionRequest());
+        var refused = new TaskCompletionSource<AisConnectionStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
+        sub.ConnectionStatusChanged += (_, _) =>
+        {
+            if (sub.ConnectionStatus is { State: AisConnectionState.WaitingToRetry } status)
+                refused.TrySetResult(status);
+        };
+
+        var transport = await factory.NextAsync();
+        await transport.WaitForOutboundFramesAsync(1);
+        transport.EnqueueInbound("""{"error":"Api Key TEST-KEY Is Not Valid"}""");
+        transport.ScriptClose();
+
+        var status = await refused.Task.WaitAsync(FakeAisStreamIoTransport.WaitTimeout, TestContext.Current.CancellationToken);
+        Assert.True(status.IsAuthenticationFailure);
+        Assert.Equal("Api Key ***REDACTED*** Is Not Valid", status.Error);
+        Assert.NotNull(status.RetryAt);
+    }
+
+    [Fact]
+    public async Task TryUpdateAreas_resends_subscribe_at_once_while_the_old_areas_are_quiet()
     {
         var factory = new FakeAisStreamIoTransportFactory();
         var source = new AisStreamIoMessageSource(Options(), factory.Create);
 
         await using var sub = source.Subscribe(new AisSubscriptionRequest
         {
-            Area = new BoundingBox(0, 0, 1, 1),
+            Areas = [new BoundingBox(0, 0, 1, 1)],
         });
         var transport = await factory.NextAsync();
         await transport.WaitForOutboundFramesAsync(1);
 
-        Assert.True(sub.TryUpdateArea(new BoundingBox(10, 20, 30, 40)));
+        Assert.True(sub.TryUpdateAreas([new BoundingBox(10, 20, 30, 40)]));
 
-        // The receive loop sends the new subscribe frame just before its
-        // next receive. Trigger one inbound message so the loop iterates.
-        transport.EnqueueInbound("{}");
         var frames = await transport.WaitForOutboundFramesAsync(2);
         var second = frames[1];
         Assert.Contains("\"APIKey\":\"TEST-KEY\"", second);
         Assert.Contains("10", second);
         Assert.Contains("40", second);
+
+        // The receive that was waiting still delivers.
+        var positions = CapturePositions(sub);
+        transport.EnqueueInbound("""
+        {"MessageType":"PositionReport","MetaData":{"MMSI":1,"time_utc":"2026-01-01 00:00:00 +0000 UTC"},
+        "Message":{"PositionReport":{"Latitude":15,"Longitude":25,"Cog":90,"TrueHeading":92,"Sog":10,"NavigationalStatus":0}}}
+        """);
+        Assert.Equal(1u, (await NextAsync(positions)).Mmsi);
     }
 
     [Fact]

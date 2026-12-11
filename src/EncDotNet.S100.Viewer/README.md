@@ -1870,66 +1870,208 @@ heading.
 
 ### Show AIS vessels
 
-**AIS targets** shows live vessels from [aisstream.io](https://aisstream.io),
-which needs a free API key. It's a live feed, like NDBC observations.
+**AIS targets** shows live vessels. They're a live feed, like NDBC
+observations, and can combine several inputs: your own receiver,
+[aisstream.io](https://aisstream.io), another computer and add-ins.
 
 1. In the **Library**, choose **Add** and then, under **Live feeds**,
-   **AIS targets**. There's no restart.
-2. Select **AIS targets** in the Library's **Live feeds** collection, enter
-   your **aisstream.io API key** in its settings, and choose **Save**. Or set
-   the `ENCDOTNET_AIS_STREAM_KEY` environment variable, which takes
-   precedence. A key entered in the Library is saved in the computer's
-   secret store: Credential Manager on Windows, the Keychain on macOS, or
-   the Secret Service (libsecret, through `secret-tool`) on Linux; the
-   Library keeps only a reference to it. On a computer with no secret
-   store, such as Linux without `secret-tool`, the key is kept with the
-   Library's settings; use the environment variable to keep it out of the
-   file. A key you'd entered in Settings › Vessels carries over. Until
-   there's a key, the row says **Key needed** (its tooltip says where to
-   enter one) and the feed doesn't start; saving a key starts it.
+   **AIS targets**. In an empty Library, choose **Add a live feed** instead.
+   They're added to the map, and their inputs are shown.
+2. Choose where the data comes from:
+   - **Receiver on this network**: NMEA 0183. Enter `udp:10110` to listen on a
+     port, `tcp://192.168.1.20:10110` to connect to a receiver, or the path of
+     a recording to replay.
+   - **aisstream.io**: an internet feed. Enter your free API key.
+   - **Remote endpoint**: another computer that serves AIS to SoundCharts, such
+     as `https://boat-pi.local:7443`. **Test connection** asks what it offers,
+     without sending any keys, and shows its options.
+   - **Add-in on this computer**: a program in the add-ins folder.
+3. To add another, choose **Add input**.
 
 AIS targets are listed with your datasets under **Vessels**, and added again
-the next time SoundCharts starts, until you remove them from the Library. If you had the old
-**Enable AIS overlay** switch on, they're added for you. They draw above the
-chart (the **Vessels** plane), and their row says what they're doing, such as
-**Waiting for zoom (below 50°)** or **Live · updated just now**.
+the next time SoundCharts starts, until you remove them from the Library. They
+draw above the chart, in the **Vessels** plane.
 
-SoundCharts doesn't subscribe to aisstream.io until you zoom in. The
-subscription opens when the map view's latitude and longitude spans are both
-at or below **Runs in views narrower than (degrees)** in its Library
-settings, 50° by default, and follows the view as you pan and zoom. While
-you're zoomed out or the row is hidden, it stops following the view and the
-targets you have stay. Set it to 0 to subscribe as soon as AIS targets are
-added. Saving new settings restarts the feed; there's no restart of
-SoundCharts. See
+#### Manage AIS inputs
+
+Select **AIS targets** in the Library's **Live feeds** collection to see the
+inputs. Each row says what its input is doing, such as **Receiving**,
+**Waiting for zoom** or **Not connecting** with the time to the next try.
+Select a row for its details, such as the last message and what went wrong.
+
+- All inputs that are on contribute. When two report the same vessel within 3
+  seconds, the higher one is used. Drag a row by its handle to move it, or
+  press Alt+Up or Alt+Down.
+- Switch an input off to disconnect it. An add-in that's off doesn't run.
+- A row's menu has **Edit…** and **Remove**. Removing an input deletes its
+  settings and saved keys from this computer. To stop using an add-in, switch
+  it off, or delete its folder first and then remove it.
+- Changes apply straight away, and only to the input you change.
+
+Keys and passwords are saved in the computer's secret store: Credential Manager
+on Windows, the Keychain on macOS, or the Secret Service (libsecret, through
+`secret-tool`) on Linux. The settings file has only a reference to them. On a
+computer without a secret store they can't be saved; set the
+`ENCDOTNET_AIS_STREAM_KEY` environment variable for the aisstream.io key. That
+variable takes precedence over a saved key. `ENCDOTNET_AIS_NMEA_INPUT` gives
+the address of a receiver whose own address is empty.
+
+A remote endpoint must use `https`, with a certificate this computer trusts.
+`http` works only with `localhost`. If you change the address, enter its keys
+again: the saved ones aren't sent to a new address.
+
+SoundCharts looks for new add-ins when it starts and when you choose
+**Add-in on this computer**. An add-in that stops is restarted a few times;
+after that its row says **Stopped**, with the error and **Start again**.
+
+aisstream.io isn't connected until you zoom in: the map view's latitude and
+longitude spans must both be at or below **Runs in views narrower than
+(degrees)** in its settings, 50° by default. Its subscription follows the view
+as you pan and zoom. While you're zoomed out it stops following the view, and
+the targets you have stay. If the own ship is on and either
+[close approach alerts](#close-approach-alerts) are on or a route is active, it
+still follows the water around the own ship. Set it to 0 to connect whatever
+the view. The other inputs don't wait for zoom. See
 [AIS zoom-gated subscription](../../docs/design/ais-zoom-gated-subscription.md).
 
-Select a target to see its name, MMSI, course, speed, heading and size in
-the **Pick report**, with a **Take helm** button (pirate mode).
+Select a target to see its closest approach, motion, inputs, identity and
+size in the **Object information** panel, as the **Vessels** panel shows them.
+
+On the map:
+
+- Course vectors, for AIS targets and own ship, are off or reach where the
+  vessel will be in 6, 12 or 30 minutes at its present course and speed.
+- Past tracks are drawn for the vessel selected in the **Vessels** panel and
+  for vessels with a close approach alert, unless you choose all or none.
+- A vessel with a close approach alert keeps its ship-type color and gets a red
+  ring, its name or MMSI, and the predicted distance and time, such as "0.20 NM
+  in 8 min". A dashed link joins where the two vessels are predicted to be at
+  their closest. Acknowledging or muting the alert doesn't change this. Where
+  labels overlap, the vessel with less time left keeps its label.
+
+### See the traffic ahead on a route
+
+While own ship is on the active route and moving, **Traffic ahead** in the
+**Routes** panel lists the AIS vessels predicted to pass close to it along the
+route in the next 30 minutes. Close is the distance limit of the close approach
+alerts. Each vessel has its leg, the side it comes from, the distance and the
+time. Select one to see it and the passing point on the map, where an amber link
+joins the two predicted positions.
+
+- The prediction starts from own ship's position, follows the rest of the route
+  at its present speed, not the planned speeds, and assumes the other vessels
+  hold course and speed. It's updated every 3 seconds.
+- Own ship is on the route within the leg's cross-track limit on that side, or
+  within 0.25 NM where none is set.
+- Own ship's own transponder and the vessel it's following are left out, and so
+  are vessels at anchor, moored or stopped unless the alerts include them.
+- Only vessels that SoundCharts has received are included. While own ship is on
+  and a route is active, the inputs are asked for the water within 25 NM of own
+  ship as well as the map view, so you can pan away.
+- When there's nothing to predict from, it says why: own ship is off, no AIS
+  input is receiving, own ship isn't under way, or it isn't on this route. When
+  no vessel is close, it says how many were checked.
+
+It isn't part of the [route check](#check-a-route): it adds no findings, doesn't
+change the verdict and shows no notification.
 
 ### The Vessels panel
 
-The **Vessels** panel lists AIS targets nearest first. Its activity-bar icon
-appears only while the AIS overlay is enabled.
+The **Vessels** panel lists the AIS targets over the detail of the selected
+one. Its activity-bar icon appears only while AIS targets are added.
 
-- Each row shows the vessel's name, a ship-type symbol colored by class, its
-  navigation status, and its range and bearing from the own ship.
-- Select a row to center the map on the vessel at the current zoom. The detail
-  pane below the list shows **Identity** (type, status, MMSI, call sign, IMO),
-  **Motion** (speed, course, heading, rate of turn), **Relative to own ship**
-  (bearing and distance), **Voyage** (destination, ETA) and **Dimensions**
-  (length × beam and draught). Each field appears once the AIS report that
-  carries it arrives. You can drag the divider between the list and the detail
-  pane, and its position is saved.
-- When the simulated own ship is on, it's pinned to the top of the list as
-  **Own ship**.
-- When the own ship is off, rows have no range and bearing, the detail pane has
-  no **Relative to own ship** section, and the list is sorted by distance from
-  the center of the map view. Because selecting a vessel centers the map on it,
-  the selected vessel moves to the top.
-- An empty list says why: **AIS overlay is off**, or **No vessels yet** when
-  the overlay is on but hasn't received any vessels. The second is normal until
-  you zoom in far enough to open the subscription.
+- **Find a vessel**: search for part of a name or MMSI, or choose **All**,
+  **Under way** or **Close** (vessels with a close approach alert). Each has
+  its count, which ignores the search.
+- **Sort** by **Distance**, **Closest approach** or **Name**. Closest approach
+  lists the alerts first, soonest first, then approaching vessels by the
+  distance they come within, then the rest by range.
+- **Rows** show the name, or the MMSI when the vessel hasn't sent one, and its
+  type, range and bearing. On the right is the predicted closest approach and
+  the time until then, or why there's none: **At anchor**, **Moving away**, or
+  **Over 30 min** when it's further ahead than SoundCharts predicts.
+- **Alerts** have a bar and an icon: a triangle when new, a check when
+  acknowledged, and a crossed-out bell when muted.
+- **A vessel that stops reporting** shows as **Estimated**, then as **Signal
+  lost**, with when it was last heard, and then leaves the list. One with an
+  alert stays until the alert goes.
+
+While the pointer or the keyboard focus is in the list, values change but rows
+keep their place. The panel says **Order held** and how many vessels would
+move; **Update order** moves them. Otherwise the order changes at most every
+five seconds.
+
+Click a vessel, or press Enter, to center the map on it at the current zoom.
+The arrow keys select vessels without moving the map. The detail has these
+sections, each once there's something in it:
+
+- **Encounter**: the closest approach, the time, whether the vessel passes
+  ahead or astern, the geometry (such as **Crossing from starboard**), and the
+  range and bearing. It assumes that both vessels hold course and speed, and
+  doesn't say who gives way.
+- **Motion**, **Identity**, **Voyage** and **Dimensions**, from its AIS reports.
+- **Heard from**: the inputs that receive the vessel, how long ago, and which
+  one is used.
+
+**Acknowledge** stops the messages about an alert unless the predicted
+distance halves. **Mute…** stops them for 30 minutes, 1 hour or 2 hours. You
+can drag the divider between the list and the detail; its position is saved.
+
+Own ship is above the list. While it's off, there are no ranges or closest
+approaches and the list is sorted by name; **Show own ship** turns it on. The
+bottom of the panel says how many inputs are receiving, or names one that
+isn't connecting, with a link to the inputs in the Library.
+
+The **Vessel display** button next to the search sets the length of course
+vectors, which vessels draw their past track and how long it is, and the close
+approach limits. **Edit limits…** opens **Settings › Vessels**.
+
+### Close approach alerts
+
+SoundCharts tells you when an AIS vessel is predicted to pass close to the own
+ship. It works with the simulated own ship, and says so in the notification.
+
+> [!IMPORTANT]
+> This is a planning aid, not a collision-avoidance system. Only vessels that
+> send AIS are included.
+
+Alerts need **AIS targets** and the own ship. While both are on, SoundCharts
+also asks for vessels within about 25 NM of the own ship, wherever the map is.
+
+A notification names the vessel, the predicted distance and the time to it. New
+alerts share one notification, which lists up to three vessels.
+
+- **Acknowledge** quiets an alert until it clears. It's new again if the
+  predicted distance halves.
+- **Mute…** quiets one vessel for 30 minutes, 1 hour or 2 hours.
+- **Show on chart** selects the vessel and centers the map on it.
+- Closing the notification doesn't acknowledge anything. It comes back only for
+  another new alert.
+
+Acknowledged and muted vessels are still counted. Neither choice is kept after
+a restart. If a vessel stops reporting, its alert stays with the last
+prediction until you acknowledge it or 3 minutes after the predicted closest
+approach.
+
+While AIS targets are added, **TRAFFIC** in the status bar shows the number of
+close approaches and how many are new, **None within limits**, or why nothing
+is watched, such as **Not watching: own ship off**. Click it to open the
+**Vessels** panel, or to turn on the own ship or alerts when that's the reason.
+The **Vessels** icon in the activity bar shows the number of new alerts.
+
+Set the limits in **Settings** > **Vessels** > **Close approach alerts**:
+
+| Preset | Predicted to pass within | In the next |
+|---|---|---|
+| **Harbour** | 0.2 NM | 6 min |
+| **Standard** (default) | 0.5 NM | 15 min |
+| **Coastal** | 1 NM | 20 min |
+
+Changing a number selects **Custom**, which is kept when you choose a preset.
+**Include vessels crossing ahead** also alerts for vessels that cross the own
+ship's bow within the distance. **Include vessels at anchor, moored or
+stopped** is off by default. For the design, see
+[AIS inputs, vessels and close approaches](../../docs/design/ais-traffic-ux.md).
 
 ### Follow an AIS target
 
@@ -1938,7 +2080,7 @@ the helm**, in the **Object information** panel or in the **Vessels** panel's
 detail pane. The own ship then takes on the target's position, course, speed,
 heading and dimensions, and dead-reckons smoothly between the target's reports.
 
-- The own-ship row shows **Helming** and the target's name, or **Waiting for**
+- The **Own ship** row shows **Helming** and the target's name, or **Waiting for**
   and the target's name until the target's first report arrives.
 - The followed target is hidden from the AIS overlay, so it isn't drawn twice.
 - Taking the helm selects the own-ship row, so **Release the helm** is in
@@ -1953,10 +2095,11 @@ See [Steerable own ship](../../docs/design/steerable-own-ship.md).
 Select (or, on touch, press and hold) an own-ship or AIS symbol to identify it.
 The **Object information** panel shows a **DYNAMIC FEATURES** section above the
 dataset hits, with the source, the kind of feature, when it was last updated,
-its position, course, heading and speed where known, and all its attributes
-(for AIS: MMSI, vessel name, call sign and so on). One selection shows
-everything under the pointer. An AIS hit has a **Take the helm** button. The
-hit radius is 12 device pixels, the size of the AIS symbol's outer disc. See
+its position, course, heading and speed where known, and all its attributes.
+One selection shows everything under the pointer. An AIS target shows the
+**Vessels** panel's detail and buttons instead of its attributes, and **Show in
+Vessels** selects it there. The hit radius is 12 device pixels, the size of the
+AIS symbol's outer disc. See
 [Dynamic source pick](../../docs/design/dynamic-source-pick.md).
 
 ## Manage catalogues
@@ -2053,7 +2196,7 @@ into categories:
 | **General** | **Distance Units** and **Time Format**. |
 | **Appearance** | **Accent Color**, **Chrome Theme**, **Color Profile** (Day, Dusk or Night), **Symbol Scale** and **Text Scale**. |
 | **Chart display** | **Map** (**Basemap**, **Out-of-scale dataset outlines**, **Overscale indication**) and **Mariner Settings**. |
-| **Vessels** | **Own Vessel** and **AIS Overlay**. |
+| **Vessels** | **Own Vessel**, **Close approach alerts** and **AIS Overlay**. |
 | **Integrations** | **MCP Server** and **S-100 Feature Catalogue eXaminer**. |
 | **Advanced** | **Base-plane rendering** (scene mode, performance profile and tile cache tuning) and **Maintenance**. |
 | **Keys & certificates** | **Identities**, **Trusted authorities** and **System IDs**. |
@@ -2108,6 +2251,7 @@ folder in your per-user application-data folder. Saved settings include:
 - Mariner settings, depth and distance units.
 - The own-ship overlay, its visibility, vessel dimensions and any AIS target
   it follows.
+- Close approach alert limits.
 - The basemap and the base-plane rendering settings.
 - Update-check preferences.
 - Whether the MCP server is on, and its port.

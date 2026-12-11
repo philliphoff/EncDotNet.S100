@@ -17,4 +17,7 @@ public sealed record AisProviderEntry
     /// deduplication). Defaults to 0.
     /// </summary>
     public int Priority { get; init; }
+
+    /// <summary>What the provider does with the area in view. Defaults to <see cref="AisAreaUse.Filter"/>.</summary>
+    public AisAreaUse AreaUse { get; init; }
 }

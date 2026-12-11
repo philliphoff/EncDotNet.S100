@@ -392,6 +392,24 @@
                     </StackPanel>
                 </Grid>
             </Button>
+            <Button Classes="Outline libraryQuickAction"
+                    AutomationProperties.Name="{x:Static loc:Strings.Button_AddLiveFeed}"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.LiveFeed_QuickSub}"
+                    AutomationProperties.AutomationId="Library.Quick.LiveFeed">
+                <Button.Flyout>
+                    <!-- With the header, as a menu that's empty when it opens stays empty. -->
+                    <MenuFlyout Placement="Bottom" Opening="OnAddMenuOpening">
+                        <MenuItem Header="{x:Static loc:Strings.Library_AddMenu_LiveFeeds}" Classes="libraryMenuHeader" IsEnabled="False" AutomationProperties.AutomationId="Library.AddMenu.LiveFeeds" />
+                    </MenuFlyout>
+                </Button.Flyout>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Border Grid.Column="0" Classes="kindTag"><TextBlock Text="LIVE" /></Border>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="{x:Static loc:Strings.Button_AddLiveFeed}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Static loc:Strings.LiveFeed_QuickSub}" FontSize="{StaticResource SecondaryFontSize}" FontWeight="Normal" Opacity="0.65" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Button>
             <TextBlock Text="{x:Static loc:Strings.Library_DropHint}" FontSize="{StaticResource SecondaryFontSize}" Opacity="0.55"
                        TextWrapping="Wrap" TextAlignment="Center" Margin="0,4,0,0" />
         </StackPanel>
@@ -542,8 +560,13 @@
                           bh:HoverDelay.DelayMilliseconds="500"
                           bh:SplitterPersistence.SavedFraction="{Binding $parent[shadui:Window].((vm:MainViewModel)DataContext).Layout.CatalogInnerSplit, Mode=TwoWay}" />
 
+            <!-- The AIS feed has inputs instead of datasets, and their details. -->
+            <views:AisInputsView Grid.Row="3" Grid.RowSpan="3"
+                                 DataContext="{Binding AisInputs}"
+                                 IsVisible="{Binding $parent[views:LibraryPanelView].((vm:LibraryPanelViewModel)DataContext).ShowsAisInputs, FallbackValue=False}" />
+
             <!-- Datasets of the selected node -->
-            <DockPanel Grid.Row="3">
+            <DockPanel Grid.Row="3" IsVisible="{Binding !ShowsAisInputs}">
                 <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="8,6,8,4">
                     <!-- After a map tap: the tap selected one of the outlined datasets there and left the list
                          alone. Step through them, or list every dataset at the point ("List these"). -->
@@ -870,8 +893,9 @@
             </DockPanel>
 
             <Border Grid.Row="4" Height="1" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                    IsHitTestVisible="False" Background="{DynamicResource BorderColor}" />
+                    IsHitTestVisible="False" IsVisible="{Binding !ShowsAisInputs}" Background="{DynamicResource BorderColor}" />
             <GridSplitter Grid.Row="4"
+                          IsVisible="{Binding !ShowsAisInputs}"
                           Classes="PaneSplitter"
                           Height="4"
                           HorizontalAlignment="Stretch"
@@ -880,7 +904,7 @@
                           ResizeBehavior="PreviousAndNext" />
 
             <!-- Details of the selected dataset -->
-            <DockPanel Grid.Row="5" ClipToBounds="True">
+            <DockPanel Grid.Row="5" ClipToBounds="True" IsVisible="{Binding !ShowsAisInputs}">
                 <Border DockPanel.Dock="Top" Padding="8,8,8,4">
                     <Panel>
                         <TextBlock IsVisible="{Binding ShowsItemPlaceholder}"
@@ -1090,26 +1114,7 @@
                             <ItemsControl ItemsSource="{Binding Options}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:LiveFeedOptionViewModel">
-                                        <StackPanel Spacing="3" Margin="0,0,0,8">
-                                            <TextBlock Text="{Binding Label}" FontSize="{StaticResource SecondaryFontSize}" Opacity="0.75"
-                                                       IsVisible="{Binding !IsBoolean}" />
-                                            <TextBox Text="{Binding Text, Mode=TwoWay}" IsVisible="{Binding IsText}"
-                                                     Classes.revealPasswordButton="{Binding IsSecret}"
-                                                     PasswordChar="{Binding IsSecret, Converter={x:Static views:LibraryPanelView.SecretMask}}"
-                                                     PlaceholderText="{Binding Description}"
-                                                     Classes.invalid="{Binding !IsValid}"
-                                                     AutomationProperties.AutomationId="{Binding Field.Name, StringFormat='Library.LiveFeedSettings.Option.{0}'}"
-                                                     AutomationProperties.Name="{Binding Field.Label}"
-                                                     AutomationProperties.HelpText="{Binding Description}" />
-                                            <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" IsVisible="{Binding IsBoolean}"
-                                                      AutomationProperties.AutomationId="{Binding Field.Name, StringFormat='Library.LiveFeedSettings.Option.{0}'}"
-                                                      AutomationProperties.Name="{Binding Field.Label}" />
-                                            <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Text, Mode=TwoWay}" IsVisible="{Binding IsChoice}"
-                                                      AutomationProperties.AutomationId="{Binding Field.Name, StringFormat='Library.LiveFeedSettings.Option.{0}'}"
-                                                      AutomationProperties.Name="{Binding Field.Label}" />
-                                            <TextBlock Text="{Binding Hint}" IsVisible="{Binding HasHint}" TextWrapping="Wrap"
-                                                       FontSize="{StaticResource SecondaryFontSize}" Opacity="0.6" />
-                                        </StackPanel>
+                                        <views:SourceOptionEditor />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

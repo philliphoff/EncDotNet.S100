@@ -112,7 +112,17 @@ public sealed class NmeaAisDecoder
             _fragments.Remove(key);
         }
 
-        return TryDecodePayload(completePayload, fillBits, receivedAt, out message);
+        if (!TryDecodePayload(completePayload, fillBits, receivedAt, out message) || message is null)
+        {
+            return false;
+        }
+
+        if (string.Equals(sentence.Formatter, "VDO", StringComparison.OrdinalIgnoreCase))
+        {
+            message = message with { IsOwnVessel = true };
+        }
+
+        return true;
     }
 
     /// <summary>Decodes an assembled 6-bit armored AIS payload string.</summary>

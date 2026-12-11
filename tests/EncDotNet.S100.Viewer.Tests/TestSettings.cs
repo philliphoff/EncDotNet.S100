@@ -1,5 +1,6 @@
 using EncDotNet.S100.Collections.Secom;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Secom;
 using EncDotNet.S100.Viewer.ViewModels;
 using EncDotNet.S100.Viewer.ViewModels.Keys;
@@ -24,11 +25,15 @@ internal static class TestSettings
         yield return new GeneralSettingsPageViewModel(settings);
         yield return new AppearanceSettingsPageViewModel(settings);
         yield return new ChartSettingsPageViewModel(settings, new TideStationListViewModel(TideTestLists.Missing()));
-        yield return new VesselsSettingsPageViewModel(settings);
+        yield return new VesselsSettingsPageViewModel(settings, Traffic());
         yield return new IntegrationsSettingsPageViewModel(settings);
         if (keys is not null)
             yield return keys;
     }
+
+    /// <summary>Vessel settings saved to a temporary file.</summary>
+    public static VesselTrafficState Traffic() =>
+        new(new ViewerSettings { SettingsFilePath = Path.Combine(Path.GetTempPath(), $"settings-{Guid.NewGuid():N}.json") });
 
     /// <summary>A reset workflow over recording fakes and an identity store on <paramref name="settings"/> (a temporary one when null).</summary>
     public static ResetFakes Reset(ViewerSettings? settings, ISecomKeyStore? keys = null)

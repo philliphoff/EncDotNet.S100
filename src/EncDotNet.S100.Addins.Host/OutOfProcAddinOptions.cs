@@ -24,6 +24,12 @@ public sealed record OutOfProcAddinOptions
     /// <summary>Maximum backoff delay between restart attempts. Defaults to 30 seconds.</summary>
     public TimeSpan MaxRestartBackoff { get; init; } = TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// How long an add-in must run before its restarts no longer count towards
+    /// <see cref="MaxConsecutiveRestarts"/>. Defaults to 5 minutes.
+    /// </summary>
+    public TimeSpan StableAfter { get; init; } = TimeSpan.FromMinutes(5);
+
     /// <summary>Optional directory where Unix Domain Socket files are created; defaults to <see cref="Path.GetTempPath"/>.</summary>
     public string? SocketDirectory { get; init; }
 }

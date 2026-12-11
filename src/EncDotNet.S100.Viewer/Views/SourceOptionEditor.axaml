@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
+             x:Class="EncDotNet.S100.Viewer.Views.SourceOptionEditor"
+             x:DataType="vm:LiveFeedOptionViewModel">
+    <StackPanel Spacing="3" Margin="0,0,0,8">
+        <TextBlock Text="{Binding Label}" FontSize="{StaticResource SecondaryFontSize}" Opacity="0.75"
+                   IsVisible="{Binding !IsBoolean}" />
+        <TextBox Text="{Binding Text, Mode=TwoWay}" IsVisible="{Binding IsText}"
+                 Classes.revealPasswordButton="{Binding IsSecret}"
+                 PasswordChar="{Binding IsSecret, Converter={x:Static views:SourceOptionEditor.SecretMask}}"
+                 PlaceholderText="{Binding Description}"
+                 Classes.invalid="{Binding !IsValid}"
+                 AutomationProperties.AutomationId="{Binding AutomationId}"
+                 AutomationProperties.Name="{Binding Field.Label}"
+                 AutomationProperties.HelpText="{Binding Description}" />
+        <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}" IsVisible="{Binding IsBoolean}"
+                  AutomationProperties.AutomationId="{Binding AutomationId}"
+                  AutomationProperties.Name="{Binding Field.Label}" />
+        <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding Text, Mode=TwoWay}" IsVisible="{Binding IsChoice}"
+                  AutomationProperties.AutomationId="{Binding AutomationId}"
+                  AutomationProperties.Name="{Binding Field.Label}" />
+        <TextBlock Text="{Binding Hint}" IsVisible="{Binding HasHint}" TextWrapping="Wrap"
+                   FontSize="{StaticResource SecondaryFontSize}" Opacity="0.6" />
+    </StackPanel>
+</UserControl>

@@ -18,7 +18,12 @@ internal sealed class StatusBarViewModel : ViewModelBase
     /// <param name="mcpServerHost">The embedded MCP server's host, or <see langword="null"/> when there is none and the MCP status stays hidden.</param>
     /// <param name="notifications">Shows the MCP port-conflict notification.</param>
     /// <param name="post">Posts MCP server changes, which arrive on background threads, to the UI thread.</param>
-    public StatusBarViewModel(McpServerHost? mcpServerHost, INotificationService notifications, Action<Action> post)
+    /// <param name="traffic">The TRAFFIC cell, or <see langword="null"/> for none.</param>
+    public StatusBarViewModel(
+        McpServerHost? mcpServerHost,
+        INotificationService notifications,
+        Action<Action> post,
+        TrafficIndicatorViewModel? traffic = null)
     {
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(post);
@@ -26,6 +31,7 @@ internal sealed class StatusBarViewModel : ViewModelBase
         _notifications = notifications;
         _post = post;
         _mcpServerHost = mcpServerHost;
+        Traffic = traffic;
 
         if (mcpServerHost is { } host)
         {
@@ -196,6 +202,9 @@ internal sealed class StatusBarViewModel : ViewModelBase
     /// <see cref="Services.Aml.AmlSessionService"/>.
     /// </summary>
     public AmlMarkingIndicatorViewModel AmlMarking { get; } = new();
+
+    /// <summary>The TRAFFIC cell, after MARKING and before MCP.</summary>
+    public TrafficIndicatorViewModel? Traffic { get; }
 
     /// <summary>
     /// Applies a freshly-computed depth <paramref name="basis"/> to the

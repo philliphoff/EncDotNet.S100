@@ -10,7 +10,7 @@ public class AisStreamIoJsonTests
     {
         var request = new AisSubscriptionRequest
         {
-            Area = new BoundingBox(southLatitude: 30, westLongitude: -120, northLatitude: 40, eastLongitude: -110),
+            Areas = [new BoundingBox(southLatitude: 30, westLongitude: -120, northLatitude: 40, eastLongitude: -110)],
         };
 
         var frame = AisStreamIoJson.BuildSubscribeFrame("KEY", request);
@@ -23,6 +23,20 @@ public class AisStreamIoJsonTests
         Assert.Equal(40, pair[1][0].GetDouble());
         Assert.Equal(-110, pair[1][1].GetDouble());
         Assert.Equal("KEY", doc.RootElement.GetProperty("APIKey").GetString());
+    }
+
+    [Fact]
+    public void Subscribe_frame_has_a_box_for_each_area()
+    {
+        var frame = AisStreamIoJson.BuildSubscribeFrame("KEY", new AisSubscriptionRequest
+        {
+            Areas = [new BoundingBox(30, -120, 40, -110), new BoundingBox(50, 179, 51, -179)],
+        });
+
+        using var doc = JsonDocument.Parse(frame);
+        Assert.Equal(
+            "[[[30,-120],[40,-110]],[[50,179],[51,180]],[[50,-180],[51,-179]]]",
+            doc.RootElement.GetProperty("BoundingBoxes").GetRawText());
     }
 
     [Fact]

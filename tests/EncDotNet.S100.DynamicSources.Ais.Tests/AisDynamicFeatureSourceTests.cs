@@ -211,25 +211,26 @@ public class AisDynamicFeatureSourceTests
     }
 
     [Fact]
-    public void UpdateArea_delegates_to_subscription()
+    public void UpdateAreas_delegates_to_subscription()
     {
         var fake = new FakeAisMessageSource();
         using var source = new AisDynamicFeatureSource("ais", fake).AsSyncDisposable();
 
         var bbox = new BoundingBox(40, -120, 50, -110);
-        Assert.True(source.Inner.UpdateArea(bbox));
+        Assert.True(source.Inner.UpdateAreas([bbox]));
         var update = Assert.Single(fake.Subscriptions[0].AreaUpdates);
-        Assert.Same(bbox, update);
+        Assert.NotNull(update);
+        Assert.Same(bbox, Assert.Single(update));
     }
 
     [Fact]
-    public void UpdateArea_propagates_driver_inability()
+    public void UpdateAreas_propagates_driver_inability()
     {
         var fake = new FakeAisMessageSource();
         using var source = new AisDynamicFeatureSource("ais", fake).AsSyncDisposable();
         fake.Subscriptions[0].SupportsAreaUpdate = false;
 
-        Assert.False(source.Inner.UpdateArea(new BoundingBox(1, 2, 3, 4)));
+        Assert.False(source.Inner.UpdateAreas([new BoundingBox(1, 2, 3, 4)]));
     }
 
     [Fact]
@@ -240,7 +241,7 @@ public class AisDynamicFeatureSourceTests
         await source.DisposeAsync();
 
         Assert.True(fake.Subscriptions[0].Disposed);
-        Assert.Throws<ObjectDisposedException>(() => source.UpdateArea(null));
+        Assert.Throws<ObjectDisposedException>(() => source.UpdateAreas(null));
     }
 
     [Fact]
@@ -315,7 +316,7 @@ public class AisDynamicFeatureSourceTests
         source.Start();
 
         var subscription = Assert.Single(driver.Subscriptions);
-        Assert.Equal(area, subscription.ActiveRequest.Area);
+        Assert.Equal([area], subscription.ActiveRequest.Areas);
         Assert.True(source.IsStarted);
     }
 
@@ -331,7 +332,19 @@ public class AisDynamicFeatureSourceTests
         ((IAreaFilteredDynamicSource)source).UpdateArea(area);
 
         Assert.Equal(2, driver.Subscriptions.Count);
-        Assert.Equal(area, driver.Subscriptions[1].ActiveRequest.Area);
+        Assert.Equal([area], driver.Subscriptions[1].ActiveRequest.Areas);
+    }
+
+    [Fact]
+    public async Task Several_areas_reach_the_driver_separately()
+    {
+        var driver = new FakeAisMessageSource();
+        await using var source = new AisDynamicFeatureSource("ais", driver);
+        BoundingBox[] areas = [new(41.5, -71.5, 43.0, -69.5), new(50.0, -2.0, 51.0, -1.0)];
+
+        ((IMultiAreaDynamicSource)source).UpdateAreas(areas);
+
+        Assert.Equal(areas, driver.Subscriptions[0].ActiveRequest.Areas);
     }
 }
 

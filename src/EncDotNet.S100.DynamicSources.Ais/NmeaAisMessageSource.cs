@@ -66,6 +66,7 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
         private readonly CancellationTokenSource _cts = new();
         private readonly Task _pumpTask;
         private AisSubscriptionRequest _activeRequest;
+        private volatile AisConnectionStatus _connectionStatus = AisConnectionStatus.Connecting;
 
         public NmeaAisSubscription(
             INmeaLineSource lineSource,
@@ -93,6 +94,9 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
             }
         }
 
+        public AisConnectionStatus ConnectionStatus => _connectionStatus;
+
+        public event EventHandler? ConnectionStatusChanged;
         public event EventHandler<AisPositionReport>? PositionReportReceived;
         public event EventHandler<AisStaticVoyageData>? StaticVoyageDataReceived;
         public event EventHandler<AisTargetLost>? TargetLost
@@ -101,11 +105,11 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
             remove { }
         }
 
-        public bool TryUpdateArea(BoundingBox? area)
+        public bool TryUpdateAreas(IReadOnlyList<BoundingBox>? areas)
         {
             lock (_filterLock)
             {
-                _activeRequest = _activeRequest with { Area = area };
+                _activeRequest = _activeRequest with { Areas = areas };
             }
 
             return true;
@@ -118,8 +122,13 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
             {
                 try
                 {
-                    await foreach (var line in _lineSource.ReadLinesAsync(ct).ConfigureAwait(false))
+                    // An input that reports its connection opens before its first line.
+                    var lines = _lineSource is INmeaConnectionSource connection
+                        ? connection.ReadLinesAsync(OnConnectionChanged, ct)
+                        : _lineSource.ReadLinesAsync(ct);
+                    await foreach (var line in lines.ConfigureAwait(false))
                     {
+                        SetStatus(AisConnectionStatus.Connected);
                         var now = _timeProvider.GetUtcNow();
                         if (!decoder.TryFeedLine(line, now, out var decoded) || decoded is null)
                         {
@@ -140,7 +149,7 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
                                     break;
                                 }
 
-                                if (req.Area is { } area && !Contains(area, pos.Latitude, pos.Longitude))
+                                if (!req.Covers(pos.Latitude, pos.Longitude))
                                 {
                                     break;
                                 }
@@ -160,6 +169,11 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
                     }
 
                     // Normal EOF (for example a one-shot test or replay stream).
+                    if (!ct.IsCancellationRequested)
+                    {
+                        SetStatus(new AisConnectionStatus { State = AisConnectionState.Stopped });
+                    }
+
                     break;
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -169,6 +183,13 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
                     _logger.LogWarning(ex, "NMEA AIS input {Description} failed; retrying in {Delay}.", _lineSource.Description, _retryDelay);
+                    SetStatus(new AisConnectionStatus
+                    {
+                        State = AisConnectionState.WaitingToRetry,
+                        Error = ex.Message,
+                        Failure = AisConnectionFailures.Classify(ex),
+                        RetryAt = _timeProvider.GetUtcNow() + _retryDelay,
+                    });
                     try
                     {
                         await Task.Delay(_retryDelay, _timeProvider, ct).ConfigureAwait(false);
@@ -181,9 +202,26 @@ public sealed class NmeaAisMessageSource : IAisMessageSource
             }
         }
 
-        private static bool Contains(BoundingBox area, double latitude, double longitude) =>
-            latitude >= area.SouthLatitude && latitude <= area.NorthLatitude
-            && longitude >= area.WestLongitude && longitude <= area.EastLongitude;
+        private void OnConnectionChanged(NmeaConnectionChange change) =>
+            SetStatus(change.IsOpen
+                ? AisConnectionStatus.Connected
+                : new AisConnectionStatus
+                {
+                    State = AisConnectionState.WaitingToRetry,
+                    Error = change.Error,
+                    RetryAt = change.RetryAfter is { } wait ? _timeProvider.GetUtcNow() + wait : null,
+                });
+
+        private void SetStatus(AisConnectionStatus status)
+        {
+            if (_connectionStatus == status)
+            {
+                return;
+            }
+
+            _connectionStatus = status;
+            ConnectionStatusChanged?.Invoke(this, EventArgs.Empty);
+        }
 
         public async ValueTask DisposeAsync()
         {

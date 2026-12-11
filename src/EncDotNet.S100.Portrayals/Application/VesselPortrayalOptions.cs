@@ -1,0 +1,29 @@
+using EncDotNet.S100.DynamicSources;
+
+namespace EncDotNet.S100.Portrayals.Application;
+
+/// <summary>
+/// What a <see cref="VesselPortrayal"/> draws besides the vessels themselves.
+/// Set it with <see cref="VesselPortrayal.With"/>.
+/// </summary>
+public sealed record VesselPortrayalOptions
+{
+    /// <summary>
+    /// How far ahead a course vector reaches at the vessel's speed over
+    /// ground. <see cref="TimeSpan.Zero"/> draws none. Defaults to 6 minutes.
+    /// </summary>
+    /// <remarks>
+    /// A vessel with a <c>predictedPath</c> draws that instead, as far as its
+    /// source predicted it: give the source the same length.
+    /// </remarks>
+    public TimeSpan CourseVectorLength { get; init; } = TimeSpan.FromMinutes(6);
+
+    /// <summary>Which vessels draw their past track. Defaults to all that carry one.</summary>
+    public VesselPastTracks PastTracks { get; init; } = VesselPastTracks.All;
+
+    /// <summary>The selected vessel's <see cref="DynamicFeature.Id"/>, for <see cref="VesselPastTracks.SelectedAndAlerts"/>.</summary>
+    public string? SelectedFeatureId { get; init; }
+
+    /// <summary>The text of a vessel with a close approach alert.</summary>
+    public VesselAlertText AlertText { get; init; } = new();
+}

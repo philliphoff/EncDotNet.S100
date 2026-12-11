@@ -483,7 +483,9 @@ note.
   `IDynamicFeaturePortrayal` (from `EncDotNet.S100.Portrayals`). It lowers the
   portrayal's drawing instructions with the same scene builder a vector product
   uses into self-styled Mapsui features (`MapsuiDisplayListRenderer.RenderFeatures`),
-  in the palette its accessor returns. The NDBC observations
+  in the palette its accessor returns. Set `Portrayal` to draw later renders
+  with other options; the source has to raise `Changed` for the map to draw
+  again. The NDBC observations
   (`EncDotNet.S100.DynamicSources.Ndbc`), own-ship and AIS targets
   (`VesselPortrayal`) are drawn with it.
 - **`KindMatchingRenderer`**: chooses a renderer by `DynamicFeature.Kind`, by

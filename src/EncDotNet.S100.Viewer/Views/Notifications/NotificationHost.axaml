@@ -116,6 +116,20 @@
       Active notifications, newest at the bottom (closest to the corner).
       ItemsSource is assigned in code-behind from INotificationService.Active.
     -->
+    <Panel>
+    <!--
+      What a screen reader is asked to read (INotificationService.Announce).
+      Always in the tree, since a live region that appears with its text may
+      not be read; transparent, since the cards show it.
+    -->
+    <TextBlock x:Name="Announcement"
+               AutomationProperties.AutomationId="Notification.Announcement"
+               AutomationProperties.LiveSetting="Polite"
+               Width="1" Height="1"
+               HorizontalAlignment="Right"
+               VerticalAlignment="Bottom"
+               Opacity="0"
+               IsHitTestVisible="False" />
     <ItemsControl x:Name="ItemsHost">
         <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
@@ -178,8 +192,34 @@
                                         ToolTip.Tip="{Binding ToggleExpandLabel}" />
 
                                 <ContentControl Margin="0,8,0,0"
+                                                HorizontalContentAlignment="Stretch"
                                                 Content="{Binding CustomContent}"
-                                                IsVisible="{Binding HasCustomContent}" />
+                                                IsVisible="{Binding HasCustomContent}">
+                                    <ContentControl.DataTemplates>
+                                        <!-- Several close approaches, soonest first. -->
+                                        <DataTemplate x:DataType="vm:TrafficAlertListViewModel">
+                                            <StackPanel Margin="0,0,4,0" AutomationProperties.AutomationId="Notification.Traffic">
+                                                <ItemsControl ItemsSource="{Binding Rows}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:TrafficAlertRow">
+                                                            <Grid ColumnDefinitions="*,Auto,96" Margin="0,4">
+                                                                <TextBlock Text="{Binding Name}" FontSize="13"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding Distance}" FontSize="13"
+                                                                           FontWeight="SemiBold" FontFeatures="+tnum" />
+                                                                <TextBlock Grid.Column="2" Text="{Binding Time}" FontSize="13"
+                                                                           FontFeatures="+tnum" TextAlignment="Right" />
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Text="{Binding MoreText}" IsVisible="{Binding HasMore}"
+                                                           FontSize="13" Margin="0,4,0,0"
+                                                           Foreground="{DynamicResource MutedColor}" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ContentControl.DataTemplates>
+                                </ContentControl>
 
                                 <ItemsControl Margin="0,10,0,0"
                                               HorizontalAlignment="Stretch"
@@ -193,14 +233,36 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="vm:NotificationActionViewModel">
-                                            <Button Classes="notificationAction"
-                                                    AutomationProperties.AutomationId="Notification.Action"
-                                                    Margin="4"
-                                                    Content="{Binding Label}"
-                                                    Command="{Binding Command}"
-                                                    Classes.Primary="{Binding IsPrimary}"
-                                                    Classes.Outline="{Binding IsSecondary}"
-                                                    ToolTip.Tip="{Binding Label}" />
+                                            <Panel>
+                                                <Button Classes="notificationAction"
+                                                        AutomationProperties.AutomationId="Notification.Action"
+                                                        Margin="4"
+                                                        Content="{Binding Label}"
+                                                        Command="{Binding Command}"
+                                                        IsVisible="{Binding !HasMenu}"
+                                                        Classes.Primary="{Binding IsPrimary}"
+                                                        Classes.Outline="{Binding IsSecondary}"
+                                                        ToolTip.Tip="{Binding Label}" />
+                                                <Button Classes="notificationAction Ghost"
+                                                        AutomationProperties.AutomationId="Notification.ActionMenu"
+                                                        Margin="4"
+                                                        Content="{Binding Label}"
+                                                        IsVisible="{Binding HasMenu}"
+                                                        ToolTip.Tip="{Binding Label}">
+                                                    <Button.Flyout>
+                                                        <MenuFlyout ItemsSource="{Binding MenuItems}" Placement="TopEdgeAlignedLeft">
+                                                            <MenuFlyout.ItemContainerTheme>
+                                                                <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:NotificationMenuItemViewModel">
+                                                                    <Setter Property="Header" Value="{Binding Label}" />
+                                                                    <Setter Property="Command" Value="{Binding Command}" />
+                                                                    <Setter Property="IsEnabled" Value="{Binding IsChoice}" />
+                                                                    <Setter Property="AutomationProperties.AutomationId" Value="Notification.ActionMenu.Item" />
+                                                                </ControlTheme>
+                                                            </MenuFlyout.ItemContainerTheme>
+                                                        </MenuFlyout>
+                                                    </Button.Flyout>
+                                                </Button>
+                                            </Panel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
@@ -245,4 +307,5 @@
             </DataTemplate>
         </ItemsControl.ItemTemplate>
     </ItemsControl>
+    </Panel>
 </UserControl>

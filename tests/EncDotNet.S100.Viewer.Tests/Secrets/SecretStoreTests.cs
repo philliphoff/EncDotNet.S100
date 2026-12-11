@@ -1,13 +1,12 @@
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Viewer.Services;
-using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Secrets;
 
 namespace EncDotNet.S100.Viewer.Tests.Secrets;
 
 /// <summary>
 /// The secret store (data source design note D7): the AIS key's move out of
-/// <c>settings.json</c>, its lookup when AIS starts, and the platform stores.
+/// <c>settings.json</c>, and the platform stores.
 /// </summary>
 public sealed class SecretStoreTests
 {
@@ -74,25 +73,6 @@ public sealed class SecretStoreTests
 
         service.AisApiKey = "other-key";
         Assert.Equal("other-key", settings.AisOverlay.ApiKey);
-    }
-
-    [Fact]
-    public async Task The_AIS_feed_starts_with_the_key_its_reference_names_and_not_without_it()
-    {
-        var settings = Settings(Reference);
-        settings.AisOverlay!.ApiKeyEnvironmentVariable = "AIS_SECRET_TEST_" + Guid.NewGuid().ToString("N");
-        var registration = AisSource.Registration(settings);
-        var store = new InMemorySecretStore();
-        store.Write(ViewerSettingsService.AisApiKeySecretName, "stored-key");
-
-        Assert.Throws<InvalidOperationException>(() => registration.Create(new SourceCreationContext { ReadSecret = new InMemorySecretStore().Read }));
-        Assert.Throws<InvalidOperationException>(() => registration.Create(new SourceCreationContext()));
-
-        // With the key it builds a hosted processor that hasn't subscribed: the activator starts it.
-        var processor = Assert.IsAssignableFrom<IHostedDatasetProcessor>(registration.Create(new SourceCreationContext { ReadSecret = store.Read }));
-        var source = AisSource.SourceOf(processor)!;
-        Assert.False(Assert.IsType<EncDotNet.S100.DynamicSources.Ais.AggregatedAisFeatureSource>(source.Inner).IsStarted);
-        await processor.DisposeAsync();
     }
 
     [Fact]

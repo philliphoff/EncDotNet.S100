@@ -1,0 +1,159 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.VesselDetailView"
+             x:DataType="vm:VesselDetailViewModel">
+
+    <!--
+      One vessel: what the user can do about it, then its sections. The
+      Vessels panel and Object Information both show this, with their own
+      automation id prefix.
+    -->
+    <UserControl.Styles>
+        <Style Selector="WrapPanel.actions Button">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="SelectableTextBlock.numeric">
+            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+        </Style>
+        <Style Selector="SelectableTextBlock.urgent">
+            <Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="4">
+        <TextBlock Text="{Binding Name}"
+                   FontSize="15"
+                   FontWeight="SemiBold"
+                   TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Subtitle}"
+                   FontSize="12"
+                   Foreground="{DynamicResource MutedColor}"
+                   TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Notice}"
+                   IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Notice'}"
+                   FontSize="12"
+                   FontWeight="SemiBold"
+                   TextWrapping="Wrap" />
+
+        <WrapPanel Classes="actions"
+                   Orientation="Horizontal"
+                   Margin="0,6,0,0"
+                   IsVisible="{Binding HasActions}">
+            <Button Classes="Primary"
+                    Content="{x:Static loc:Strings.Vessels_Acknowledge}"
+                    IsVisible="{Binding CanAcknowledge}"
+                    AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Acknowledge'}"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselAcknowledge}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselAcknowledge}"
+                    Command="{Binding AcknowledgeCommand}" />
+            <Button Classes="Outline"
+                    Content="{x:Static loc:Strings.Vessels_Mute}"
+                    IsVisible="{Binding CanMute}"
+                    AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Mute'}"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselMute}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselMute}">
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                        <MenuItem Header="{x:Static loc:Strings.Vessels_Mute_HalfHour}"
+                                  AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Mute.30'}"
+                                  Command="{Binding MuteCommand}">
+                            <MenuItem.CommandParameter>
+                                <x:Int32>30</x:Int32>
+                            </MenuItem.CommandParameter>
+                        </MenuItem>
+                        <MenuItem Header="{x:Static loc:Strings.Vessels_Mute_Hour}"
+                                  AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Mute.60'}"
+                                  Command="{Binding MuteCommand}">
+                            <MenuItem.CommandParameter>
+                                <x:Int32>60</x:Int32>
+                            </MenuItem.CommandParameter>
+                        </MenuItem>
+                        <MenuItem Header="{x:Static loc:Strings.Vessels_Mute_TwoHours}"
+                                  AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Mute.120'}"
+                                  Command="{Binding MuteCommand}">
+                            <MenuItem.CommandParameter>
+                                <x:Int32>120</x:Int32>
+                            </MenuItem.CommandParameter>
+                        </MenuItem>
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+            <Button Classes="Outline"
+                    Content="{x:Static loc:Strings.Vessels_Unmute}"
+                    IsVisible="{Binding CanUnmute}"
+                    AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Unmute'}"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselUnmute}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselUnmute}"
+                    Command="{Binding UnmuteCommand}" />
+            <Button Classes="Outline"
+                    Content="{x:Static loc:Strings.Vessels_TakeHelm}"
+                    IsVisible="{Binding CanTakeHelm}"
+                    AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.TakeHelm'}"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselTakeHelm}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselTakeHelm}"
+                    Command="{Binding TakeHelmCommand}" />
+            <Button Classes="Outline"
+                    Content="{x:Static loc:Strings.Vessels_ReleaseHelm}"
+                    IsVisible="{Binding CanReleaseHelm}"
+                    AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.ReleaseHelm'}"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselReleaseHelm}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselReleaseHelm}"
+                    Command="{Binding ReleaseHelmCommand}" />
+        </WrapPanel>
+        <TextBlock Text="{Binding ResponseText}"
+                   IsVisible="{Binding ResponseText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Response'}"
+                   FontSize="12"
+                   Foreground="{DynamicResource MutedColor}"
+                   TextWrapping="Wrap" />
+
+        <ItemsControl ItemsSource="{Binding Sections}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:VesselDetailSection">
+                    <StackPanel Margin="0,4,0,4" Spacing="4">
+                        <TextBlock Text="{Binding Heading}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource MutedColor}" />
+                        <ItemsControl ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:VesselDetailRow">
+                                    <Grid ColumnDefinitions="112,*" Margin="0,0,0,4">
+                                        <TextBlock Text="{Binding Label}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource MutedColor}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,0,8,0" />
+                                        <SelectableTextBlock Grid.Column="1"
+                                                             Text="{Binding Value}"
+                                                             Classes.numeric="{Binding IsNumeric}"
+                                                             Classes.urgent="{Binding IsUrgent}"
+                                                             AutomationProperties.AutomationId="Vessels.Detail.Value"
+                                                             AutomationProperties.HelpText="{Binding Label}"
+                                                             FontSize="12"
+                                                             TextWrapping="Wrap" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Text="{Binding Note}"
+                   IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Note'}"
+                   FontSize="12"
+                   Foreground="{DynamicResource MutedColor}"
+                   TextWrapping="Wrap" />
+    </StackPanel>
+</UserControl>

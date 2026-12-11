@@ -21,6 +21,10 @@ all three hosts do. [How a route check works](how-a-route-check-works.md)
 explains which data each check reads, the time and keel rules, the verdict
 and each check's status.
 
+A check doesn't use AIS vessels. SoundCharts predicts those separately, while
+own ship is on the route; see
+[See the traffic ahead on a route](../src/EncDotNet.S100.Viewer/README.md#see-the-traffic-ahead-on-a-route).
+
 The results are an aid for exploring the data, not for navigation.
 
 ## What a check uses

@@ -18,7 +18,11 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
     private AisSubscriptionRequest _activeRequest;
     private IAisStreamIoTransport? _transport;
     private Task? _loop;
-    private bool _resubscribePending;
+    // Completed when the areas change, so they're sent without waiting for a message.
+    private TaskCompletionSource _areasChanged = NewSignal();
+    private volatile AisConnectionStatus _connectionStatus = AisConnectionStatus.Connecting;
+    private string? _serverError;
+    private bool _receivedMessage;
 
     public AisStreamIoSubscription(
         AisStreamIoOptions options,
@@ -37,6 +41,9 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
         get { lock (_stateLock) return _activeRequest; }
     }
 
+    public AisConnectionStatus ConnectionStatus => _connectionStatus;
+
+    public event EventHandler? ConnectionStatusChanged;
     public event EventHandler<AisPositionReport>? PositionReportReceived;
     public event EventHandler<AisStaticVoyageData>? StaticVoyageDataReceived;
     public event EventHandler<AisTargetLost>? TargetLost;
@@ -44,15 +51,15 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
     /// <summary>
     /// aisstream.io maps swap-and-replace cleanly to in-place
     /// updates — we always return <see langword="true"/>. The
-    /// receive loop notices the change on its next iteration and
-    /// resends the subscribe frame.
+    /// receive loop resends the subscribe frame at once, even while the
+    /// old areas are quiet.
     /// </summary>
-    public bool TryUpdateArea(BoundingBox? area)
+    public bool TryUpdateAreas(IReadOnlyList<BoundingBox>? areas)
     {
         lock (_stateLock)
         {
-            _activeRequest = _activeRequest with { Area = area };
-            _resubscribePending = true;
+            _activeRequest = _activeRequest with { Areas = areas };
+            _areasChanged.TrySetResult();
         }
         return true;
     }
@@ -68,6 +75,11 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
 
         while (!cancellationToken.IsCancellationRequested)
         {
+            Exception? error = null;
+            _serverError = null;
+            _receivedMessage = false;
+            // Why the last try failed stays known until one works.
+            SetStatus(_connectionStatus with { State = AisConnectionState.Connecting, RetryAt = null });
             try
             {
                 using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -79,7 +91,9 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
                     await transport.ConnectAsync(_options.Endpoint, connectCts.Token).ConfigureAwait(false);
 
                     await SendSubscribeAsync(transport, connectCts.Token).ConfigureAwait(false);
-                    backoff = _options.InitialReconnectBackoff;
+                    // A refused key connects and is then closed, so only a message proves it works again.
+                    if (!_connectionStatus.IsAuthenticationFailure)
+                        SetStatus(AisConnectionStatus.Connected);
                     // The API key travels in the subscribe frame, never the URI.
                     _logger.LogInformation("Connected to aisstream.io at {Endpoint}.", _options.Endpoint);
 
@@ -101,9 +115,22 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
             }
             catch (Exception ex)
             {
+                error = ex;
                 _logger.LogWarning(ex, "aisstream.io transport error; reconnecting after {Backoff}.", backoff);
             }
 
+            // Connecting isn't proof of service: a refused key connects and is then closed.
+            if (_receivedMessage)
+                backoff = _options.InitialReconnectBackoff;
+
+            SetStatus(new AisConnectionStatus
+            {
+                State = AisConnectionState.WaitingToRetry,
+                Error = _serverError ?? error?.Message,
+                Failure = AisConnectionFailures.Classify(error),
+                IsAuthenticationFailure = _serverError?.Contains("key", StringComparison.OrdinalIgnoreCase) == true,
+                RetryAt = DateTimeOffset.UtcNow + backoff,
+            });
             try
             {
                 await Task.Delay(backoff, cancellationToken).ConfigureAwait(false);
@@ -133,29 +160,62 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
 
     private async Task ReceiveUntilDoneAsync(IAisStreamIoTransport transport, CancellationToken cancellationToken)
     {
-        while (!cancellationToken.IsCancellationRequested)
+        Task<string?>? receive = null;
+        try
         {
-            // If a TryUpdateArea call has flagged a resubscribe, send a fresh frame
-            // before the next receive.
-            bool needsResubscribe;
-            lock (_stateLock)
+            while (!cancellationToken.IsCancellationRequested)
             {
-                needsResubscribe = _resubscribePending;
-                _resubscribePending = false;
-            }
-            if (needsResubscribe)
-            {
-                await SendSubscribeAsync(transport, cancellationToken).ConfigureAwait(false);
-            }
+                Task areasChanged;
+                lock (_stateLock) areasChanged = _areasChanged.Task;
 
-            var frame = await transport.ReceiveTextAsync(cancellationToken).ConfigureAwait(false);
-            if (frame is null) return; // peer closed
-            DispatchFrame(frame);
+                receive ??= transport.ReceiveTextAsync(cancellationToken);
+                await Task.WhenAny(areasChanged, receive).ConfigureAwait(false);
+                if (areasChanged.IsCompleted)
+                {
+                    lock (_stateLock) _areasChanged = NewSignal();
+                    await SendSubscribeAsync(transport, cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+
+                var frame = await receive.ConfigureAwait(false);
+                receive = null;
+                if (frame is null) return; // peer closed
+                DispatchFrame(frame);
+            }
         }
+        finally
+        {
+            // A receive left behind by a failed send fails when the transport closes; that's expected.
+            _ = receive?.ContinueWith(
+                static t => _ = t.Exception,
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+        }
+    }
+
+    private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private void SetStatus(AisConnectionStatus status)
+    {
+        if (_connectionStatus == status)
+            return;
+        _connectionStatus = status;
+        ConnectionStatusChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void DispatchFrame(string frame)
     {
+        if (AisStreamIoJson.ReadError(frame) is { } error)
+        {
+            _serverError = AisStreamIoJson.RedactApiKey(error, _options.ApiKey);
+            _logger.LogWarning("aisstream.io reported an error: {Error}", _serverError);
+            return;
+        }
+
+        _receivedMessage = true;
+        if (_connectionStatus.IsAuthenticationFailure)
+            SetStatus(AisConnectionStatus.Connected);
         var message = AisStreamIoJson.ParseInbound(frame);
         switch (message)
         {

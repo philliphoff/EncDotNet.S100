@@ -173,7 +173,7 @@ public class VesselPortrayalTests
     }
 
     [Fact]
-    public void Dangerous_coasting_target_uses_danger_palette_dashed_vector_and_cpa_connector()
+    public void A_coasting_target_with_an_alert_keeps_its_colour_and_has_a_dashed_vector()
     {
         var pos = new GeoPosition(47.60, -122.40);
         var feature = new DynamicFeature
@@ -194,13 +194,9 @@ public class VesselPortrayalTests
         };
 
         var instructions = VesselPortrayal.Ais.Portray(feature);
-        Assert.Contains(instructions.OfType<PointInstruction>(), p => p.SymbolReference == "VSLDISC_DNG");
+        Assert.Contains(instructions.OfType<PointInstruction>(), p => p.SymbolReference == "VSLDISC_DEF");
         var lines = instructions.OfType<LineInstruction>().ToList();
-        Assert.Equal(2, lines.Count); // dashed coasting vector + dashed CPA connector
-        Assert.All(lines, l =>
-        {
-            Assert.Equal("VSLDNG", l.LineColor);
-            Assert.NotNull(l.Dashes);
-        });
+        Assert.Equal(["VSLDEF", "VSLALERT"], lines.Select(l => l.LineColor)); // the vector, then the link
+        Assert.All(lines, l => Assert.NotNull(l.Dashes));
     }
 }
