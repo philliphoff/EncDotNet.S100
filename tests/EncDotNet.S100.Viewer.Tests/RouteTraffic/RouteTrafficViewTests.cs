@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using EncDotNet.S100.Viewer.Services.PassageCheck;
 using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.ViewModels;
 using EncDotNet.S100.Viewer.Views;
@@ -166,18 +167,47 @@ public sealed class RouteTrafficViewTests : IDisposable
     {
         await using var f = new RouteTrafficFixture();
         var traffic = f.ViewModel();
-        var panel = TestRoutesPanel.Create(f.Routes, traffic: traffic);
+        var check = new PassageCheckService(
+            f.Routes,
+            new PassageCheckFixture.FixedCatalog([]),
+            action => Avalonia.Threading.Dispatcher.UIThread.Post(action),
+            new FixedWeatherLimits(),
+            PassageCheckFixture.NewSources(),
+            checks: () => [],
+            warnings: null,
+            mariner: null,
+            options: null,
+            debounce: TimeSpan.Zero);
+        var panel = TestRoutesPanel.Create(f.Routes, check: check, traffic: traffic);
         using var host = ViewHost.Show(new RoutesView { DataContext = panel }, width: 420, height: 900);
         panel.IsCheckingPassage = true;
-        host.Settle();
+        // The check runs off the UI thread; read its title once it's done.
+        SettleCheck(host, check);
         var (title, findings) = (panel.Check.Title, panel.Check.FindingsCount);
 
         f.ReportCrossing();
         f.Next();
-        host.Settle();
+        SettleCheck(host, check);
 
         Assert.True(host.IsShown("Routes.Traffic.Vessel"));
         Assert.Equal((title, findings), (panel.Check.Title, panel.Check.FindingsCount));
+    }
+
+    // Runs the UI thread until the check has finished and its result is shown.
+    // A change posts the check's start to the UI thread, so that runs first.
+    private static void SettleCheck(ViewHost host, PassageCheckService check)
+    {
+        host.Settle();
+        var idle = check.WhenIdle();
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (!idle.IsCompleted && DateTime.UtcNow < deadline)
+        {
+            host.Settle();
+            Thread.Sleep(10);
+        }
+
+        Assert.True(idle.IsCompleted, "The route check didn't finish.");
+        host.Settle();
     }
 
     private static string? Text(ViewHost host, string id) => host.Find<TextBlock>(id).Text;
