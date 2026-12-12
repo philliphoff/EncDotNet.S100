@@ -133,12 +133,34 @@ public sealed class VectorPortrayalResult
     public IReadOnlyDictionary<long, VectorFeatureTag>? FeatureTags { get; init; }
 
     /// <summary>
-    /// The pick report of the features as this render drew them: drawing
-    /// priorities and any change the render made, such as an S-101 water
-    /// level adjustment (S-98 Appendix D-3). Null when the product's pick
-    /// report doesn't depend on the render; a host then asks the processor.
+    /// Picks the features as this render drew them: which are there to hit at
+    /// its time, their drawing priorities and any change the render made, such
+    /// as an S-101 water level adjustment (S-98 Appendix D-3). Null when the
+    /// product's picks don't depend on the render; a host then asks the
+    /// processor.
     /// </summary>
-    public IDrawnFeatureInfoSource? DrawnFeatures { get; init; }
+    public IDrawnFeatureInfoSource? DrawnFeatures
+    {
+        get => _drawnFeatures;
+        init => _drawnFeatures = value;
+    }
+
+    private IDrawnFeatureInfoSource? _drawnFeatures;
+
+    /// <summary>
+    /// A copy of this result with <paramref name="drawnFeatures"/> as its
+    /// <see cref="DrawnFeatures"/>, for a processor that adds picks to a
+    /// portrayal built elsewhere.
+    /// </summary>
+    /// <param name="drawnFeatures">The picks of this render.</param>
+    /// <returns>The copy.</returns>
+    public VectorPortrayalResult WithDrawnFeatures(IDrawnFeatureInfoSource drawnFeatures)
+    {
+        ArgumentNullException.ThrowIfNull(drawnFeatures);
+        var copy = (VectorPortrayalResult)MemberwiseClone();
+        copy._drawnFeatures = drawnFeatures;
+        return copy;
+    }
 
     /// <summary>
     /// The distinct time intervals of this render's drawing instructions

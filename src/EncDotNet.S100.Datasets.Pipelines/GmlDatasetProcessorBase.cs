@@ -174,12 +174,22 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
     protected virtual IFeatureXmlSource CreateFeatureXmlSource(RenderContext? context) => CreateFeatureXmlSource();
 
     /// <summary>
-    /// Whether <see cref="HitTestFeatures"/> may report <paramref name="feature"/>.
-    /// The default is <c>true</c>; S-124 returns <c>false</c> for features its
-    /// last portrayal left out, so what isn't drawn isn't picked.
+    /// The ids of the features a render with <paramref name="context"/> leaves
+    /// out, so a pick on that render doesn't find them
+    /// (<see cref="VectorPortrayalResult.DrawnFeatures"/>). The default is none;
+    /// S-124 returns its hidden parts and S-412 the warnings not in force.
     /// </summary>
-    /// <param name="feature">The feature hit.</param>
-    protected virtual bool IsPickable(TFeature feature) => true;
+    /// <param name="context">The render context, if any.</param>
+    protected virtual IReadOnlySet<string> GetUndrawnFeatures(RenderContext? context) => NoFeatures;
+
+    /// <summary>No feature ids, for <see cref="GetUndrawnFeatures"/>.</summary>
+    protected static IReadOnlySet<string> NoFeatures { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+    private DrawnFeatureFilter<TFeature> DrawnWith(RenderContext? context)
+    {
+        var undrawn = GetUndrawnFeatures(context);
+        return new DrawnFeatureFilter<TFeature>(this, Features, featureRef => !undrawn.Contains(featureRef));
+    }
 
     /// <summary>
     /// Minimum extent padding in degrees. Default is 0.01; override for
@@ -376,6 +386,7 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
                     SourceDatasetId = _fileName,
                     Info = suppressedInfo,
                     GeographicExtent = ComputeGeographicExtent(),
+                    DrawnFeatures = DrawnWith(context),
                 };
             }
 
@@ -425,6 +436,7 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
                 LineStyleProvider = output.LineStyle,
                 GeographicExtent = ComputeGeographicExtent(),
                 PreferLiveDrawing = PreferLiveDrawing,
+                DrawnFeatures = DrawnWith(context),
             };
         }
         finally
@@ -572,13 +584,8 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
 
     /// <inheritdoc/>
     public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(
-        double latitude, double longitude, double radiusMeters)
-    {
-        var hits = FeatureHitTester.HitTest(Features, latitude, longitude, radiusMeters);
-        if (hits.Count == 0 || hits.All(hit => IsPickable(Features[hit.Ordinal])))
-            return hits;
-        return [.. hits.Where(hit => IsPickable(Features[hit.Ordinal]))];
-    }
+        double latitude, double longitude, double radiusMeters) =>
+        FeatureHitTester.HitTest(Features, latitude, longitude, radiusMeters);
 
     /// <inheritdoc/>
     public IEnumerable<FeatureSummary> EnumerateFeatures()

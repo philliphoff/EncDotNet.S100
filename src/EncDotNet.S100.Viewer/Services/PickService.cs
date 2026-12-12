@@ -387,7 +387,7 @@ internal sealed class PickService : IPickService
         ArgumentNullException.ThrowIfNull(processor);
         ArgumentNullException.ThrowIfNull(datasetFileName);
 
-        var info = processor.GetFeatureInfoAt(ordinal);
+        var info = processor.GetFeatureInfoAt(ordinal, _times.TimeOf(map: null));
         return PublishFeatureInfo(processor, info, datasetFileName);
     }
 

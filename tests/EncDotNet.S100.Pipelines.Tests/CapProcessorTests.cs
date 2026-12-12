@@ -251,19 +251,58 @@ public sealed class CapProcessorTests : IDisposable
     }
 
     [Fact]
-    public async Task A_hit_test_finds_only_what_the_last_render_drew()
+    public async Task A_pick_on_a_render_finds_only_what_it_drew()
     {
         var processor = new CapDatasetProcessor(Fixture(GeoJson));
+        var during = (await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStep = DuringSmw }, Ct)).DrawnFeatures!;
+        var after = (await processor.BuildVectorPortrayalAsync(
+            new RenderContext { TimeStep = new DateTime(2026, 8, 28, 17, 0, 0, DateTimeKind.Utc) }, Ct)).DrawnFeatures!;
 
-        // Inside the Delaware Bay polygon.
+        // Inside the Delaware Bay polygon. Each render answers for its own
+        // time, whichever came last (#1809).
+        var hit = Assert.Single(during.HitTestFeatures(39.1, -75.1, 0));
+        Assert.Equal("alert1.info1.area1", hit.FeatureRef);
+        Assert.Equal(hit.FeatureRef, during.GetFeatureInfoAt(hit.Ordinal)!.FeatureRef);
+        Assert.NotNull(during.GetFeatureGeometryAt(hit.Ordinal));
+        Assert.Empty(during.HitTestFeatures(30, -60, 0));
+        Assert.Empty(after.HitTestFeatures(39.1, -75.1, 0));
+
+        // The processor itself answers as drawn without a time step.
         Assert.Single(processor.HitTestFeatures(39.1, -75.1, 0));
+    }
 
-        await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStep = new DateTime(2026, 8, 28, 17, 0, 0, DateTimeKind.Utc) }, Ct);
-        Assert.Empty(processor.HitTestFeatures(39.1, -75.1, 0));
+    [Fact]
+    public async Task A_pick_before_an_update_finds_the_alert_it_supersedes()
+    {
+        static string Alert(string id, string type, string references, int from) => $"""
+            <entry><content type="application/cap+xml">
+            <alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+              <identifier>{id}</identifier><sender>test@example.invalid</sender><sent>2026-08-28T{from}:00:00-00:00</sent>
+              <status>Actual</status><msgType>{type}</msgType><scope>Public</scope>{references}
+              <info><category>Met</category><event>Gale Warning</event><urgency>Expected</urgency><severity>Severe</severity><certainty>Likely</certainty>
+                <onset>2026-08-28T{from}:00:00-00:00</onset><expires>2026-08-28T20:00:00-00:00</expires>
+                <area><areaDesc>Test</areaDesc><polygon>39,-76 39,-75 40,-75 40,-76 39,-76</polygon></area></info>
+            </alert></content></entry>
+            """;
+        var feed = $"""
+            <feed xmlns="http://www.w3.org/2005/Atom">
+            {Alert("a", "Alert", "", 14)}
+            {Alert("b", "Update", "<references>test@example.invalid,a,2026-08-28T14:00:00-00:00</references>", 16)}
+            </feed>
+            """;
+        var processor = new CapDatasetProcessor(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(feed)), "feed.xml", zones: null);
 
-        await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStep = DuringSmw }, Ct);
-        Assert.Equal("alert1.info1.area1", Assert.Single(processor.HitTestFeatures(39.1, -75.1, 0)).FeatureRef);
-        Assert.Empty(processor.HitTestFeatures(30, -60, 0));
+        async Task<string?> PickedAt(int hour)
+        {
+            var result = await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStep = new DateTime(2026, 8, 28, hour, 0, 0, DateTimeKind.Utc) }, Ct);
+            var hit = Assert.Single(result.DrawnFeatures!.HitTestFeatures(39.5, -75.5, 0));
+            return result.DrawnFeatures.GetFeatureInfoAt(hit.Ordinal)!.Attributes.Single(a => a.Code == "identifier").RawValue;
+        }
+
+        // Without a time step only the update is drawn, but the alert was in
+        // force until then.
+        Assert.Equal("a", await PickedAt(15));
+        Assert.Equal("b", await PickedAt(17));
     }
 
     [Fact]

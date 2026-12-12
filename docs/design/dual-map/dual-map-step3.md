@@ -297,6 +297,12 @@ Each fix below is an engine change that keeps one pane exactly as it is.
   the weather processors samples at the time it is given, without
   `SelectTime` on the shared source, or takes the processor's render gate.
   The station series' selected time is passed in, not kept.
+- **Vector picks go through the render (#1809).** A render's
+  `DrawnFeatures` hit-tests, locates and describes the features it drew, so
+  S-412, CAP, S-124, surface analysis, tropical cyclone and AML picks answer
+  for the picked pane. The processors keep no last-render state for picks.
+  The exception is AML's drawing priorities in the catalog payload, which
+  MCP identify reads: they're still the last render's.
 - **Weather steps.** The decoded-step LRU grows to two steps per pane
   (four by default).
 - **The suppression memo** keeps one entry per (base scene, suppressed

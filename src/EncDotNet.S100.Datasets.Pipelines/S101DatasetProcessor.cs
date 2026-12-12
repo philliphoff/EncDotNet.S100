@@ -1984,6 +1984,14 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         S101DepthAdjustmentPortrayal.Result? adjustment) : IDrawnFeatureInfoSource
     {
         /// <inheritdoc />
+        public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters) =>
+            owner.HitTestFeatures(latitude, longitude, radiusMeters);
+
+        /// <inheritdoc />
+        public S100FeatureGeometry? GetFeatureGeometryAt(int ordinal) =>
+            ((IDatasetProcessor)owner).GetFeatureGeometryAt(ordinal);
+
+        /// <inheritdoc />
         public FeatureInfo? GetFeatureInfo(string featureRef) =>
             owner.FeatureAt(featureRef) is { } feature
                 ? owner.BuildFeatureInfo(feature, drawingPriorities, adjustment)

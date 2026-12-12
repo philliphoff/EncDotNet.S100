@@ -39,12 +39,10 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// </remarks>
 public sealed class S412DatasetProcessor : GmlDatasetProcessorBase<S412Feature>, ITimeAwareDatasetProcessor
 {
-    private static readonly IReadOnlySet<string> NoneHidden = new HashSet<string>(StringComparer.Ordinal);
-
     private readonly S412Dataset _dataset;
     private readonly S412MarineWeatherWarnings _warnings;
     private readonly TimeSemantics _timeSemantics;
-    private IReadOnlySet<string> _undrawn = NoneHidden;
+
     /// <inheritdoc />
     protected override string ProductDescription => "Marine Weather Warnings";
     /// <inheritdoc />
@@ -164,7 +162,6 @@ public sealed class S412DatasetProcessor : GmlDatasetProcessorBase<S412Feature>,
     protected override IFeatureXmlSource CreateFeatureXmlSource(RenderContext? context)
     {
         var undrawn = UndrawnAt(context?.TimeStep);
-        _undrawn = undrawn;
         return undrawn.Count == 0
             ? CreateFeatureXmlSource()
             : new GmlFeatureXmlSource<S412Feature>([.. _dataset.Features.Where(f => !undrawn.Contains(f.Id))]);
@@ -178,28 +175,27 @@ public sealed class S412DatasetProcessor : GmlDatasetProcessorBase<S412Feature>,
         if (context?.TimeStep is not { } step || _dataset.Features.Count == 0)
             return null;
 
-        var undrawn = UndrawnAt(step);
-        if (undrawn.Count < _dataset.Features.Count)
+        if (UndrawnAt(step).Count < _dataset.Features.Count)
             return null;
 
-        _undrawn = undrawn;
         return $"S-412 Marine Weather Warnings — {FileName}\nHidden (no warning in force at {step:u})";
     }
 
     /// <inheritdoc />
-    protected override bool IsPickable(S412Feature feature) => !_undrawn.Contains(feature.Id);
+    /// <remarks>The warnings not in force at the context's time step.</remarks>
+    protected override IReadOnlySet<string> GetUndrawnFeatures(RenderContext? context) => UndrawnAt(context?.TimeStep);
 
     /// <summary>The ids of the features a render at <paramref name="timeStep"/> leaves out.</summary>
     /// <param name="timeStep">The time step, or <c>null</c> to draw every warning.</param>
     internal IReadOnlySet<string> UndrawnAt(DateTime? timeStep)
     {
         if (timeStep is not { } step)
-            return NoneHidden;
+            return NoFeatures;
 
         var time = new DateTimeOffset(DateTime.SpecifyKind(step, DateTimeKind.Utc));
         var drawn = _warnings.DrawnAt(time).Select(w => w.Id).ToHashSet(StringComparer.Ordinal);
         var undrawn = _dataset.Features.Where(f => !drawn.Contains(f.Id)).Select(f => f.Id).ToHashSet(StringComparer.Ordinal);
-        return undrawn.Count == 0 ? NoneHidden : undrawn;
+        return undrawn.Count == 0 ? NoFeatures : undrawn;
     }
 
     // How long the last step stays valid: the longest gap between steps, or

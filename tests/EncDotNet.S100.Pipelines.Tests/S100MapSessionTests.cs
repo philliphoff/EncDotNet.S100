@@ -735,7 +735,8 @@ public class S100MapSessionTests
         var id = new MapDatasetId("dataset");
         var processor = new StubProcessor(id.Value)
         {
-            Hits = [Hit(0, "x", S100GeometryType.Point)],
+            // The processor's own hits and geometry, which the pick must not use.
+            Hits = [Hit(0, "processor", S100GeometryType.Point)],
             DrawnFeatures = render => new RenderStampedFeatureInfo(render),
         };
         await s100.AddDatasetAsync(Dataset(id), processor, cancellationToken: TestContext.Current.CancellationToken);
@@ -747,9 +748,11 @@ public class S100MapSessionTests
 
         Assert.Equal(2, processor.RenderCount);
         Assert.Equal("1", Assert.Single(pick.Info.Attributes).RawValue);
+        Assert.Equal("render 1", pick.Info.FeatureRef);
+        Assert.Equal(1, Assert.Single(pick.Geometry!.Points).Latitude);
     }
 
-    // A pick report that says which render drew it.
+    // Picks that say which render drew them.
     private sealed class RenderStampedFeatureInfo(int render) : IDrawnFeatureInfoSource
     {
         public FeatureInfo? GetFeatureInfo(string featureRef) => new()
@@ -759,7 +762,13 @@ public class S100MapSessionTests
             Attributes = [new PickAttribute { Code = "render", Name = "Render", RawValue = render.ToString(System.Globalization.CultureInfo.InvariantCulture) }],
         };
 
-        public FeatureInfo? GetFeatureInfoAt(int ordinal) => GetFeatureInfo("x");
+        public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters) =>
+            [Hit(0, $"render {render}", S100GeometryType.Point)];
+
+        public FeatureInfo? GetFeatureInfoAt(int ordinal) => GetFeatureInfo($"render {render}");
+
+        public S100FeatureGeometry? GetFeatureGeometryAt(int ordinal) =>
+            new() { Primitive = S100GeometryType.Point, Points = [new GeoPosition(render, 0)] };
     }
 
     [Fact]

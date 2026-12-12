@@ -86,7 +86,7 @@ public interface IDatasetProcessor
     /// Real-world datasets occasionally contain features that share a
     /// <c>gml:id</c> (a producer bug), so callers that already know the
     /// feature's position within the dataset should prefer
-    /// <see cref="GetFeatureInfoAt"/> for a collision-free lookup.
+    /// <see cref="GetFeatureInfoAt(int)"/> for a collision-free lookup.
     /// </remarks>
     FeatureInfo? GetFeatureInfo(string featureRef);
 
@@ -125,11 +125,23 @@ public interface IDatasetProcessor
     FeatureInfo? GetFeatureInfoAt(int ordinal) => null;
 
     /// <summary>
+    /// Returns information about the feature at the given enumeration ordinal
+    /// at <paramref name="time"/>, as
+    /// <see cref="GetFeatureInfo(string, DateTime?)"/> does for a reference.
+    /// Products whose features don't vary with time ignore it and answer as
+    /// <see cref="GetFeatureInfoAt(int)"/>, which is the default.
+    /// </summary>
+    /// <param name="ordinal">The ordinal, from <see cref="EnumerateFeatures"/>.</param>
+    /// <param name="time">The time the map shows, or <c>null</c> for none.</param>
+    /// <returns>The feature's information, or <c>null</c> when the ordinal is out of range.</returns>
+    FeatureInfo? GetFeatureInfoAt(int ordinal, DateTime? time) => GetFeatureInfoAt(ordinal);
+
+    /// <summary>
     /// Returns the renderer-neutral geometry of the feature at the given
     /// enumeration ordinal — the same index reported by
     /// <see cref="FeatureSummary.Ordinal"/> and carried by
     /// <see cref="FeatureGeometryHit.Ordinal"/>, so a pick resolves to its
-    /// outline the same collision-free way <see cref="GetFeatureInfoAt"/>
+    /// outline the same collision-free way <see cref="GetFeatureInfoAt(int)"/>
     /// resolves its attributes. Lets a host highlight or outline a picked
     /// feature without reaching into a product's feature model.
     /// </summary>
@@ -192,11 +204,16 @@ public interface IDatasetProcessor
     /// features) or lies within <paramref name="radiusMeters"/> of it (point /
     /// curve features), in feature-enumeration order. The reusable geographic
     /// complement to <see cref="GetCoverageInfo"/>: a caller resolves each hit
-    /// to full attributes via <see cref="GetFeatureInfoAt"/> (or
+    /// to full attributes via <see cref="GetFeatureInfoAt(int)"/> (or
     /// <see cref="GetFeatureInfo(string)"/>) and ranks the results across datasets
     /// itself — for example by a rendering paint stack, which the processor
     /// contract deliberately knows nothing about.
     /// </summary>
+    /// <remarks>
+    /// It answers for the dataset drawn with no time step and nothing hidden,
+    /// whatever was rendered last. To pick what one map drew, use that
+    /// render's <see cref="Portrayal.VectorPortrayalResult.DrawnFeatures"/>.
+    /// </remarks>
     /// <param name="latitude">Pick latitude in WGS-84 degrees.</param>
     /// <param name="longitude">Pick longitude in WGS-84 degrees.</param>
     /// <param name="radiusMeters">
@@ -207,7 +224,7 @@ public interface IDatasetProcessor
     /// <returns>
     /// The matching features in enumeration order — each
     /// <see cref="FeatureGeometryHit.Ordinal"/> aligns with
-    /// <see cref="GetFeatureInfoAt"/> — or an empty list. Vector processors
+    /// <see cref="GetFeatureInfoAt(int)"/> — or an empty list. Vector processors
     /// override this; coverage / non-vector processors leave the default empty
     /// implementation and expose picks through <see cref="GetCoverageInfo"/>
     /// instead.
@@ -268,7 +285,7 @@ public sealed class FeatureSummary
     /// <see cref="IDatasetProcessor.EnumerateFeatures"/>. Used as a
     /// collision-free key when a producer reuses <c>gml:id</c>s across
     /// features within a single dataset; pair with
-    /// <see cref="IDatasetProcessor.GetFeatureInfoAt"/> to resolve.
+    /// <see cref="IDatasetProcessor.GetFeatureInfoAt(int)"/> to resolve.
     /// Defaults to 0 — processors must set this to the loop index when
     /// duplicate-id resilience matters.
     /// </summary>

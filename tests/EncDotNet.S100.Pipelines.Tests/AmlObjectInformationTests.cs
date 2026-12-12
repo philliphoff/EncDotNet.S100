@@ -92,6 +92,51 @@ public class AmlObjectInformationTests
     });
 
     [Fact]
+    public void AHit_ResolvesToItsFeature_PastAMetaFeature() => WithCell(
+        "UKL6UT00.000",
+        new SyntheticAmlCell.Options { ProductSpecification = 53, ExtraPoints = [new("m_clas"), new("OBSTRN", ("CATOBS", "7"))] },
+        path =>
+        {
+            // The hit's ordinal counts the m_clas feature read before it (#1809).
+            var processor = new AmlDatasetProcessor(path, AmlNotDrawnPortrayal.Instance);
+
+            var hits = processor.HitTestFeatures(SyntheticAmlCell.PointLatitude, SyntheticAmlCell.PointLongitude, radiusMeters: 50);
+
+            Assert.Contains(hits, h => h.FeatureType == "OBSTRN");
+            Assert.DoesNotContain(hits, h => h.FeatureType == "m_clas");
+            Assert.All(hits, h => Assert.Equal(h.FeatureRef, processor.GetFeatureInfoAt(h.Ordinal)!.FeatureRef));
+        });
+
+    [Fact]
+    public async Task DrawingPriority_IsTheRendersOwn()
+    {
+        // Two maps with different display settings share the processor (#1809).
+        var dir = Directory.CreateTempSubdirectory("aml-info-").FullName;
+        try
+        {
+            var portrayal = new DrawsOnly(ObstructionRef, priority: 18);
+            var processor = new AmlDatasetProcessor(SyntheticAmlCell.Write(dir, "UKL6UT00.000", Lbo), portrayal);
+            var first = (await processor.BuildVectorPortrayalAsync(null, TestContext.Current.CancellationToken)).DrawnFeatures!;
+            portrayal.Priority = 5;
+            var second = (await processor.BuildVectorPortrayalAsync(null, TestContext.Current.CancellationToken)).DrawnFeatures!;
+
+            foreach (var (picks, priority) in new[] { (first, 18), (second, 5) })
+            {
+                var hit = Assert.Single(
+                    picks.HitTestFeatures(SyntheticAmlCell.PointLatitude, SyntheticAmlCell.PointLongitude, 50),
+                    h => h.FeatureRef == ObstructionRef);
+                Assert.Equal(priority, picks.GetFeatureInfoAt(hit.Ordinal)!.DrawingPriority);
+                Assert.Equal(priority, picks.GetFeatureInfo(ObstructionRef)!.DrawingPriority);
+                Assert.Null(picks.GetFeatureInfo(ContactRef)!.DrawingPriority);
+            }
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
     public void AmlClass_HasNoMarks() => WithCell("UKL6UT00.000", Lbo, path =>
     {
         var processor = new AmlDatasetProcessor(path, AmlNotDrawnPortrayal.Instance);
@@ -243,6 +288,8 @@ public class AmlObjectInformationTests
 
     private sealed class DrawsOnly(string featureRef, int priority) : IAmlPortrayal
     {
+        public int Priority { get; set; } = priority;
+
         public bool Draws => true;
 
         public bool DrawsAny(IReadOnlyList<Feature> features) => features.Any(f => f.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) == featureRef);
@@ -259,7 +306,7 @@ public class AmlObjectInformationTests
                         LayerKey = "aml.test",
                         LayerName = "AML test",
                         Plane = EncDotNet.S100.Interoperability.S98DisplayPlane.AdditionalMilitaryLayers,
-                        Instructions = [new PointInstruction { FeatureReference = featureRef, DrawingPriority = priority }],
+                        Instructions = [new PointInstruction { FeatureReference = featureRef, DrawingPriority = Priority }],
                     },
                 ],
                 Palette = empty.Palette,

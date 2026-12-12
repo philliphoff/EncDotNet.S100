@@ -13,7 +13,7 @@ namespace EncDotNet.S100.Pipelines.Tests;
 /// Verifies that <see cref="IDatasetProcessor.HitTestFeatures"/> is wired
 /// through the real processors: the shared geometry math is unit-tested by
 /// <see cref="FeatureHitTesterTests"/>; these tests prove each override feeds
-/// the same feature enumeration its <see cref="IDatasetProcessor.GetFeatureInfoAt"/>
+/// the same feature enumeration its <see cref="IDatasetProcessor.GetFeatureInfoAt(int)"/>
 /// indexes, so a hit's <see cref="FeatureGeometryHit.Ordinal"/> round-trips to
 /// the same feature, and that the default implementation is empty.
 /// </summary>
@@ -116,7 +116,7 @@ public class DatasetProcessorHitTestTests
     /// <summary>
     /// Hit-tests the centre of the processor's extent with a radius wide enough
     /// to catch every feature in the cell, then asserts each hit resolves back
-    /// to the same feature via <see cref="IDatasetProcessor.GetFeatureInfoAt"/>.
+    /// to the same feature via <see cref="IDatasetProcessor.GetFeatureInfoAt(int)"/>.
     /// </summary>
     private static void AssertHitsRoundTrip(IDatasetProcessor processor)
     {

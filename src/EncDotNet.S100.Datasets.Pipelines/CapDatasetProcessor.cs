@@ -52,8 +52,8 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// <item><description>
 /// <b>Picking.</b> The headline, event, severity, urgency, certainty, times,
 /// sender, description and instruction (<see cref="GetFeatureInfoAt"/>),
-/// led by <see cref="NotForNavigationNotice"/>. A pick only finds areas the
-/// last render drew.
+/// led by <see cref="NotForNavigationNotice"/>. A pick on a
+/// render finds only the areas it drew (<see cref="VectorPortrayalResult.DrawnFeatures"/>).
 /// </description></item>
 /// </list>
 /// <para>
@@ -103,7 +103,6 @@ public sealed class CapDatasetProcessor :
     private readonly string _fileName;
     private readonly string? _contentHash;
     private readonly DatasetMetadata _metadata;
-    private volatile IReadOnlySet<string> _drawn;
 
     /// <summary>Reads the CAP file at <paramref name="path"/>.</summary>
     /// <param name="path">The file's path.</param>
@@ -147,7 +146,6 @@ public sealed class CapDatasetProcessor :
         }
 
         _features = _warnings.Areas.Select(a => new CapAreaFeature(a)).ToArray();
-        _drawn = _warnings.DrawnAt(null).Select(a => a.Id).ToHashSet(StringComparer.Ordinal);
         AvailableTimes = _warnings.Changes;
         _timeSemantics = new TimeSemantics(TimeStepKind.Forecast, TimeStepSelection.AtOrBefore, LongestGap(_warnings));
         _metadata = BuildMetadata(_warnings);
@@ -260,6 +258,7 @@ public sealed class CapDatasetProcessor :
             LayerNames = [LayerKey],
             GeographicExtent = PaddedExtent(),
             PreferLiveDrawing = true,
+            DrawnFeatures = DrawnBy(drawn),
         });
     }
 
@@ -425,15 +424,15 @@ public sealed class CapDatasetProcessor :
     }
 
     /// <inheritdoc />
-    /// <remarks>Only the areas the last render drew (every drawable area before the first render).</remarks>
-    public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters)
-    {
-        var drawn = _drawn;
-        var hits = FeatureHitTester.HitTest(_features, latitude, longitude, radiusMeters);
-        return hits.Count == 0 || hits.All(h => drawn.Contains(h.FeatureRef))
-            ? hits
-            : [.. hits.Where(h => drawn.Contains(h.FeatureRef))];
-    }
+    /// <remarks>Every drawable area, as drawn without a time step.</remarks>
+    public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters) =>
+        [.. FeatureHitTester.HitTest(_features, latitude, longitude, radiusMeters)
+            .Where(hit => _features[hit.Ordinal].Area.IsDrawnAt(null))];
+
+    // Over every area: one superseded later is drawn before then, but not
+    // without a time step.
+    private DrawnFeatureFilter<CapAreaFeature> DrawnBy(IEnumerable<CapWarningArea> drawn) =>
+        new(this, _features, drawn.Select(a => a.Id).ToHashSet(StringComparer.Ordinal).Contains);
 
     /// <inheritdoc />
     public IEnumerable<FeatureSummary> EnumerateFeatures()
@@ -456,7 +455,6 @@ public sealed class CapDatasetProcessor :
     private (IReadOnlyList<CapWarningArea> Drawn, IReadOnlyList<DrawingInstruction> Instructions) Portray(RenderContext? context)
     {
         var drawn = DrawnAt(context?.TimeStep);
-        _drawn = drawn.Select(a => a.Id).ToHashSet(StringComparer.Ordinal);
         return (drawn, CapStyle.BuildInstructions(drawn));
     }
 

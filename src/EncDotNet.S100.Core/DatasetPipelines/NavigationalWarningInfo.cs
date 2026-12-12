@@ -219,7 +219,7 @@ public sealed record NavigationalWarningInfo
 /// <param name="FeatureRef">The part's feature id within the dataset.</param>
 /// <param name="Ordinal">
 /// The part's position in <see cref="IDatasetProcessor.EnumerateFeatures"/>;
-/// pass it to <see cref="IDatasetProcessor.GetFeatureInfoAt"/> or
+/// pass it to <see cref="IDatasetProcessor.GetFeatureInfoAt(int)"/> or
 /// <see cref="IDatasetProcessor.GetFeatureGeometryAt"/>.
 /// </param>
 /// <param name="Warning">The part's message.</param>
