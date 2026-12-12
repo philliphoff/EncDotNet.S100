@@ -13,13 +13,11 @@ using EncDotNet.S100.Viewer.ViewModels;
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
 /// <summary>
-/// Single aggregated AIS map layer for SoundCharts: fuses built-in AIS
-/// providers (aisstream.io, local NMEA 0183 <c>!AIVDM</c>/<c>!AIVDO</c>) and
-/// any dynamically registered add-in providers from
-/// <see cref="AisProviderRegistry"/> into one
-/// <see cref="AggregatedAisFeatureSource"/> backed by
-/// <see cref="TargetTracker"/>, wrapped in
-/// <see cref="ExcludingAisFeatureSource"/> for pirate mode.
+/// The single AIS map layer: an <see cref="AggregatedAisFeatureSource"/> fed
+/// by the inputs in <see cref="AisInputService"/>, wrapped in
+/// <see cref="ExcludingAisFeatureSource"/> for pirate mode. It loads with no
+/// inputs; <see cref="AisHostExtension"/> connects them through
+/// <see cref="AisProviderRegistry"/>.
 /// </summary>
 internal static class AisSource
 {
@@ -27,71 +25,34 @@ internal static class AisSource
     public const string Id = S100Sources.AisStreamId;
 
     /// <summary>
-    /// The registration, with defaults from the key and threshold
-    /// <paramref name="settings"/> held before slice 9b, plus any external
-    /// providers registered in <paramref name="providerRegistry"/>.
+    /// The registration. It has no options: the inputs have their own. The
+    /// view is limited only for the area it sends on, so a worldwide feed
+    /// isn't asked for an ocean's worth of targets; the other inputs run in
+    /// any view.
     /// </summary>
-    /// <param name="settings">SoundCharts' settings.</param>
-    /// <param name="providerRegistry">Optional dynamic AIS provider registry (for gRPC add-ins).</param>
-    public static SourceRegistration Registration(ViewerSettings settings, AisProviderRegistry? providerRegistry = null)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-        var defaults = LegacyOptions(settings);
-        return S100Sources.AisRegistration(defaults) with
+    /// <param name="widestArea">
+    /// The widest view, in degrees, whose area is sent to the inputs, or
+    /// <see langword="null"/> for any; <see cref="AisInputService.WidestArea"/>.
+    /// </param>
+    public static SourceRegistration Registration(Func<double?>? widestArea = null) =>
+        S100Sources.AisStream with
         {
             DisplayName = Strings.Ais_SourceName,
             Description = Strings.Ais_SourceDescription,
-            Create = context => Create(context, context.GetOptions(defaults), providerRegistry),
+            OptionsType = null,
+            DefaultOptions = null,
+            ActivationFromOptions = null,
+            Activation = widestArea is null ? SourceActivation.Always : SourceActivation.BelowViewportSpan(widestArea),
+            Create = Create,
         };
-    }
 
-    /// <summary>The key and threshold Settings › Vessels held before slice 9b, as options.</summary>
-    /// <param name="settings">SoundCharts' settings.</param>
-    internal static AisFeedOptions LegacyOptions(ViewerSettings settings)
-    {
-        var overlay = settings.AisOverlay;
-        return new AisFeedOptions
-        {
-            ApiKey = string.IsNullOrWhiteSpace(overlay?.ApiKey) ? null : overlay.ApiKey,
-            ActivationSpanDegrees = overlay is null
-                ? AisFeedOptions.DefaultActivationSpanDegrees
-                : overlay.ActivationViewportSpanDegrees ?? 0,
-        };
-    }
-
-    private static IDatasetProcessor Create(
-        SourceCreationContext context,
-        AisFeedOptions options,
-        AisProviderRegistry? providerRegistry)
-    {
-        var externalProviders = providerRegistry?.Providers;
-        var hasKey = context.ResolveSecret(options.ApiKey, AisFeedOptions.KeyEnvironmentVariable) is not null;
-        var hasNmea = !string.IsNullOrWhiteSpace(options.NmeaInput)
-            || !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(AisFeedOptions.NmeaInputEnvironmentVariable));
-        var hasExternal = externalProviders is { Count: > 0 };
-
-        if (!hasKey && !hasNmea && !hasExternal)
-        {
-            throw new InvalidOperationException(string.Format(
-                System.Globalization.CultureInfo.CurrentCulture,
-                Strings.Ais_KeyNeededFormat,
-                AisFeedOptions.KeyEnvironmentVariable));
-        }
-
-        var aggregate = S100Sources.CreateAggregatedAisSource(
-            context,
-            options,
-            externalProviders,
-            deferSubscription: true);
+    private static DynamicSourceProcessor Create(SourceCreationContext context) => new(
         // Pirate mode hides the target own-ship impersonates (PirateModeController).
-        var excluding = new ExcludingAisFeatureSource(aggregate);
-        return new DynamicSourceProcessor(
-            excluding,
-            VesselPortrayal.Ais,
-            new SpecRef(SpecName.Ais, default),
-            ownsSource: true,
-            timeProvider: context.TimeProvider);
-    }
+        new ExcludingAisFeatureSource(new AggregatedAisFeatureSource("ais", timeProvider: context.TimeProvider, deferSubscription: true)),
+        VesselPortrayal.Ais,
+        new SpecRef(SpecName.Ais, default),
+        ownsSource: true,
+        timeProvider: context.TimeProvider);
 
     /// <summary>The loaded entry's AIS source, or <see langword="null"/> for another processor.</summary>
     public static ExcludingAisFeatureSource? SourceOf(IDatasetProcessor processor) =>
@@ -115,6 +76,8 @@ internal sealed class AisHostExtension : ISourceHostExtension
     private readonly IOwnShipVesselGeometryProvider? _ownShipGeometry;
     private readonly Func<bool> _followOwnShip;
     private readonly TimeProvider _timeProvider;
+    private readonly AisLayerSession? _session;
+    private readonly AisInputService? _inputs;
     private readonly List<Attachment> _attachments = [];
 
     /// <summary>Creates the AIS host extension.</summary>
@@ -126,8 +89,12 @@ internal sealed class AisHostExtension : ISourceHostExtension
         IOwnShipPositionProvider? ownShip = null,
         IOwnShipVesselGeometryProvider? ownShipGeometry = null,
         Func<bool>? followOwnShip = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        AisLayerSession? session = null,
+        AisInputService? inputs = null)
     {
+        _inputs = inputs;
+        _session = session;
         _pirateMode = pirateMode;
         _vesselList = vesselList;
         _aisLoadedChanged = aisLoadedChanged;
@@ -155,6 +122,13 @@ internal sealed class AisHostExtension : ISourceHostExtension
 
         var aggregate = source.Inner as AggregatedAisFeatureSource;
         _providerRegistry?.AttachAggregate(aggregate);
+        if (aggregate is not null)
+        {
+            _session?.Attach(aggregate);
+
+            // Only the inputs that need an area wait for one.
+            aggregate.Start();
+        }
 
         var attachment = new Attachment(this, aggregate);
         lock (_attachments)
@@ -199,16 +173,28 @@ internal sealed class AisHostExtension : ISourceHostExtension
         };
     }
 
-    private sealed class Attachment(AisHostExtension owner, AggregatedAisFeatureSource? aggregate) : IDisposable
+    private sealed class Attachment(AisHostExtension owner, AggregatedAisFeatureSource? aggregate) : IDisposable, ISourceStatusOverride
     {
         private ITimer? _sweepTimer;
         private int _disposed;
+
+        /// <summary>The inputs' own summary, since one of them waiting for zoom says little about the rest.</summary>
+        public SourceStatus? Status => owner._inputs is { } inputs ? AisInputText.RowStatus(inputs.Inputs) : null;
+
+        public event EventHandler? StatusChanged;
+
+        private void OnInputsChanged(object? sender, EventArgs e) => StatusChanged?.Invoke(this, EventArgs.Empty);
 
         public void Start()
         {
             if (aggregate is null)
             {
                 return;
+            }
+
+            if (owner._inputs is not null)
+            {
+                owner._inputs.Changed += OnInputsChanged;
             }
 
             if (owner._ownShip is not null)
@@ -266,9 +252,19 @@ internal sealed class AisHostExtension : ISourceHostExtension
             _sweepTimer?.Dispose();
             _sweepTimer = null;
 
+            if (owner._inputs is not null)
+            {
+                owner._inputs.Changed -= OnInputsChanged;
+            }
+
             if (owner._ownShip is not null)
             {
                 owner._ownShip.Updated -= OnOwnShipUpdated;
+            }
+
+            if (aggregate is not null)
+            {
+                owner._session?.Detach(aggregate);
             }
 
             owner._providerRegistry?.AttachAggregate(null);

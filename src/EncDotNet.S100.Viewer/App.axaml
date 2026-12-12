@@ -39,6 +39,9 @@
                     <SolidColorBrush x:Key="DepthBasisCautionBackgroundBrush" Color="#1FD97706" />
                     <SolidColorBrush x:Key="DepthBasisCautionBorderBrush" Color="#80D97706" />
                     <SolidColorBrush x:Key="DepthBasisCautionForegroundBrush" Color="#B45309" />
+                    <!-- Close approaches: the fill white text sits on, and text and outlines on the chrome. -->
+                    <SolidColorBrush x:Key="TrafficAlertBrush" Color="#B91C1C" />
+                    <SolidColorBrush x:Key="TrafficAlertForegroundBrush" Color="#B91C1C" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <!-- #750B1C is about 1.75:1 on dark chrome; this red reads (D17). -->
@@ -58,6 +61,9 @@
                     <SolidColorBrush x:Key="DepthBasisCautionBackgroundBrush" Color="#2EF59E0B" />
                     <SolidColorBrush x:Key="DepthBasisCautionBorderBrush" Color="#80F59E0B" />
                     <SolidColorBrush x:Key="DepthBasisCautionForegroundBrush" Color="#FCD34D" />
+                    <!-- Close approaches: the fill white text sits on, and text and outlines on the chrome. -->
+                    <SolidColorBrush x:Key="TrafficAlertBrush" Color="#B91C1C" />
+                    <SolidColorBrush x:Key="TrafficAlertForegroundBrush" Color="#FCA5A5" />
                 </ResourceDictionary>
                 <!--
                   S-100 Night chrome variant. Inherits from ShadUI's

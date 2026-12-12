@@ -138,7 +138,8 @@ internal sealed class PickHit
     /// (e.g. "Number 10" from an S-101 <c>featureName</c>), or
     /// <see langword="null"/> when the feature carries no name attribute.
     /// </summary>
-    public string? FeatureName => ViewModels.FeatureName.Derive(Attributes);
+    public string? FeatureName =>
+        Sections.OfType<VesselSection>().FirstOrDefault()?.Name ?? ViewModels.FeatureName.Derive(Attributes);
 
     /// <summary>
     /// Primary line for the hit-list row and identity block: the instance

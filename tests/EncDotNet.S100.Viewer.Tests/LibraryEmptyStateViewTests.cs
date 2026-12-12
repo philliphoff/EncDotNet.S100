@@ -14,7 +14,7 @@ namespace EncDotNet.S100.Viewer.Tests;
 public sealed class LibraryEmptyStateViewTests : IDisposable
 {
     private static readonly string[] QuickActions =
-        ["Library.Quick.Folder", "Library.Quick.Online", "Library.Quick.Feed", "Library.Quick.Manifest"];
+        ["Library.Quick.Folder", "Library.Quick.Online", "Library.Quick.Feed", "Library.Quick.Manifest", "Library.Quick.LiveFeed"];
 
     private readonly LibraryTestContext _context = new();
     private readonly CollectionLibrary _library;

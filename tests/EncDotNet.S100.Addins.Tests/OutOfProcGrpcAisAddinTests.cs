@@ -9,7 +9,7 @@ namespace EncDotNet.S100.Addins.Tests;
 
 public sealed class OutOfProcGrpcAisAddinTests
 {
-    private static string FindSampleAddinDll()
+    internal static string FindSampleAddinDll()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
@@ -59,17 +59,18 @@ public sealed class OutOfProcGrpcAisAddinTests
                 """;
             File.WriteAllText(Path.Combine(addinDir, "addin.json"), manifestJson);
 
-            await using var manager = new AisAddinManager();
-            var started = await manager.StartLocalAddinsAsync(
-                [tempDir],
-                _ => new Dictionary<string, string> { ["IntervalMs"] = "50" },
-                ct);
+            var manifestFile = Assert.Single(AddinDiscovery.Discover([tempDir], AddinCapabilities.AisProviderV1));
+            Assert.Equal("sample.ais.simulator", manifestFile.Id);
+            Assert.Equal(80, manifestFile.Priority);
 
-            var entry = Assert.Single(started);
-            Assert.Equal("sample.ais.simulator", entry.ProviderId);
-            Assert.Equal(80, entry.Priority);
-
-            var host = Assert.Single(manager.LocalHosts);
+            await using var host = new OutOfProcAddinHost(manifestFile);
+            Assert.True(AisEndpointProbe.IsAisProvider(await host.StartAsync(ct)));
+            var entry = new AisProviderEntry
+            {
+                ProviderId = manifestFile.Id,
+                MessageSource = new GrpcAisMessageSource(host, new Dictionary<string, string> { ["IntervalMs"] = "50" }),
+                Priority = manifestFile.Priority,
+            };
             Assert.True(host.IsRunning);
             Assert.NotNull(host.RuntimeManifest);
             Assert.Equal("Sample Out-of-Proc AIS Simulator", host.RuntimeManifest!.DisplayName);
@@ -118,8 +119,13 @@ public sealed class OutOfProcGrpcAisAddinTests
             Assert.True(pugetAfter > pugetBefore, "Puget Sound vessel should keep receiving updates.");
             Assert.Equal(sfBefore, sfAfter);
 
+            // Two separate areas: both vessels update again.
+            aggregate.UpdateAreas([new BoundingBox(47.0, -123.0, 48.0, -122.0), new BoundingBox(37.0, -123.0, 38.5, -122.0)]);
+            await Task.Delay(350, ct);
+            Assert.True(aggregate.CurrentFeatures.Single(f => f.Id == "ais:366900002").LastUpdated > sfAfter);
+
             var socketPath = host.SocketPath;
-            await manager.DisposeAsync();
+            await host.DisposeAsync();
             Assert.False(host.IsRunning);
             if (socketPath is not null)
             {

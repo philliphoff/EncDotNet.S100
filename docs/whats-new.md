@@ -6,6 +6,47 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Close approach alerts.** SoundCharts notifies you when an AIS vessel is
+  predicted to pass close to the own ship, with limits in **Settings** >
+  **Vessels** and a **TRAFFIC** indicator in the status bar. AIS is followed
+  around the own ship as well as in view: `AisSubscriptionRequest.Areas`
+  replaces `Area`, `IAisSubscription.TryUpdateAreas` replaces `TryUpdateArea`,
+  and the `ais.provider.v1` add-in protocol has a repeated `areas` field.
+- **Close approaches and route traffic on the chart.** A vessel with a close
+  approach alert has a ring, its name, and the predicted distance and time, and
+  a labelled link shows where the two vessels pass. Course vectors follow the
+  chosen length for AIS targets and own ship, and are no longer cut off at
+  10 NM. Past tracks are drawn for the selected vessel and vessels with an
+  alert. **Traffic ahead** in the **Routes** panel lists the vessels predicted
+  to pass close along the active route in the next 30 minutes, apart from the
+  route check. In the libraries, `VesselPortrayalOptions` holds the portrayal's
+  options, replacing `VesselPortrayal.CourseVectorSeconds` and
+  `CourseVectorMaxMetres`, and `EncounterAnalyzer.EvaluateAgainstRoute` starts
+  from a `RouteProgress` and reports the route's own leg. Live datasets also
+  keep a new palette: their next update used to bring the previous one back.
+- **AIS vessels move smoothly on a live map.** They were drawn where they
+  were at the start of each minute, so they stood still and then jumped.
+  `AggregatedAisFeatureSource.FeaturesAt` now takes a time up to a minute before
+  now as now.
+
+- **Busy live feeds are redrawn.** A live source that changed more often than
+  every 250 ms, such as AIS in a busy port, wasn't drawn until it paused.
+  `MapsuiDatasetLayerSession` now draws it while it keeps changing.
+
+- **AIS inputs in the Library.** Select **AIS targets** under **Live feeds** to
+  manage every input in one list: receivers, aisstream.io, remote endpoints and
+  add-ins. Switch each on or off, put them in order, and see which ones are
+  receiving and why one isn't. Changes apply without reloading AIS targets,
+  which now load without an aisstream.io key. Keys are saved in the computer's
+  secret store and deleted with their input. Earlier AIS settings move to the
+  list. In the libraries, `AisEndpointProbe` tries a remote endpoint,
+  `AisConnectionStatus.Failure` gives the kind of failure,
+  `AisProviderEntry.AreaUse` says what a provider does with the area in view,
+  `OutOfProcAddinOptions.StableAfter` gives a stable add-in its restarts back,
+  and `SourceActivation.BelowViewportSpan` takes a limit that can change.
+  `AisAddinManager` is removed: use `OutOfProcAddinHost` with
+  `GrpcAisMessageSource`.
+
 - **A Validation tab in SoundCharts.** The bottom dock's new **Validation**
   tab lists the selected dataset's findings, one row per kind of finding (rule,
   severity, object class and attribute), with severity buttons, `rule:`,

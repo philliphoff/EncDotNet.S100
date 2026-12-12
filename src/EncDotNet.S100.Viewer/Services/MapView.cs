@@ -62,6 +62,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
     private RoutesService? _routeStore;
     private PassageCheckService? _passageCheck;
     private RouteFindingsService? _routeFindings;
+    private RouteTraffic.RouteTrafficService? _routeTraffic;
+    private DynamicSources.Ais.VesselTrafficState? _vesselTraffic;
     private IMarinerSettingsProvider? _routeMariner;
     private ITimeFormatProvider? _routeTimeFormat;
     private float _routeCheckLegendReserve;
@@ -660,6 +662,12 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         if (_routeFindings is not null)
             _routeFindings.Changed += OnRouteStoreChanged;
 
+        // The vessels predicted to pass close along the active route.
+        _routeTraffic = services.GetService<RouteTraffic.RouteTrafficService>();
+        _vesselTraffic = services.GetService<DynamicSources.Ais.VesselTrafficState>();
+        if (_routeTraffic is not null)
+            _routeTraffic.Changed += OnRouteTrafficChanged;
+
         // #959 C6: clicking a finding's marker selects it; clicking a cluster zooms in.
         Pane.MapControl.AddHandler(InputElement.PointerPressedEvent, OnMapPointerPressedForCheck, RoutingStrategies.Tunnel);
 
@@ -719,6 +727,16 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             _passageCheck.SetCursor(distance);
     }
 
+    private void OnRouteTrafficChanged(object? sender, EventArgs e)
+    {
+        // It changes every few seconds, mostly with no vessel to draw before or after.
+        if (_routeTraffic is { Current.Vessels.Count: > 0 }
+            || (_routeOverlayLayer is { } layer && RouteOverlayLayer.SceneOf(layer).Traffic is not null))
+        {
+            OnRouteStoreChanged(sender, e);
+        }
+    }
+
     private void OnRouteStoreChanged(object? sender, EventArgs e) =>
         Dispatcher.UIThread.Post(RebuildRouteOverlay);
 
@@ -754,7 +772,13 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
                 ? check with { LegendReserve = _routeCheckLegendReserve }
                 : null,
             // Native-mode received routes are drawn by their dataset (#960).
-            route => ReceivedRoutesService.DrawsWithRouteRenderer(_routeStore, route));
+            route => ReceivedRoutesService.DrawsWithRouteRenderer(_routeStore, route),
+            RouteTrafficOverlay.Build(
+                _routeTraffic?.Current,
+                _routeTraffic?.SelectedMmsi,
+                TimeSpan.FromMinutes(_vesselTraffic?.Current.CourseVectorMinutes ?? 0),
+                _routeAppearance.Current,
+                _routeTimeFormat?.Current ?? TimeFormat.Local));
         Host.RequestRedraw();
     }
 
@@ -865,6 +889,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             _passageCheck.Changed -= OnRouteStoreChanged;
         if (_routeFindings is not null)
             _routeFindings.Changed -= OnRouteStoreChanged;
+        if (_routeTraffic is not null)
+            _routeTraffic.Changed -= OnRouteTrafficChanged;
 
         foreach (var reg in _dynamicSourceRegistrations) reg.Dispose();
         _dynamicSourceRegistrations.Clear();

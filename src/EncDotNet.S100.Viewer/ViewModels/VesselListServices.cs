@@ -1,0 +1,45 @@
+using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
+
+namespace EncDotNet.S100.Viewer.ViewModels;
+
+/// <summary>What the Vessels panel uses besides the vessels. Without one of them, what needs it doesn't show.</summary>
+internal sealed record VesselListServices
+{
+    /// <summary>The close approach alerts. Without them, the source's own flag marks a vessel.</summary>
+    public ITrafficAlertService? Alerts { get; init; }
+
+    /// <summary>How the AIS inputs are doing.</summary>
+    public IAisInputMonitor? Inputs { get; init; }
+
+    /// <summary>The vessel display and close approach settings.</summary>
+    public VesselTrafficState? Traffic { get; init; }
+
+    /// <summary>The vessel the map draws the past track of.</summary>
+    public SelectedVessel? Selection { get; init; }
+
+    /// <summary>Whether own ship follows a vessel.</summary>
+    public IHelmStatusProvider? Helm { get; init; }
+
+    /// <summary>The user's Local/UTC setting.</summary>
+    public ITimeFormatProvider? TimeFormat { get; init; }
+
+    /// <summary>The clock.</summary>
+    public TimeProvider Time { get; init; } = TimeProvider.System;
+
+    /// <summary>Whether own ship's position is simulated.</summary>
+    public bool IsOwnShipSimulated { get; init; }
+
+    /// <summary>Turns own ship on.</summary>
+    public Action? ShowOwnShip { get; init; }
+
+    /// <summary>Opens the AIS inputs in the Library.</summary>
+    public Action? ShowInputs { get; init; }
+
+    /// <summary>Opens Settings › Vessels.</summary>
+    public Action? EditLimits { get; init; }
+
+    /// <summary>Opens the Vessels panel.</summary>
+    public Action? ShowPanel { get; init; }
+}

@@ -1,0 +1,212 @@
+using System.Globalization;
+using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
+using EncDotNet.S100.Viewer.Services.Sources;
+
+namespace EncDotNet.S100.Viewer.ViewModels;
+
+/// <summary>An AIS input's row, and its details when it's selected.</summary>
+internal sealed class AisInputItemViewModel : ViewModelBase
+{
+    private readonly Action<string, bool> _setOn;
+    private AisInput _input;
+    private string _stateText;
+    private string _lastMessage;
+    private bool _isDropBefore;
+    private bool _isDropAfter;
+
+    /// <summary>Creates the row.</summary>
+    /// <param name="input">The input.</param>
+    /// <param name="now">The current time.</param>
+    /// <param name="timeFormat">How times are shown.</param>
+    /// <param name="setOn">Switches an input on or off by id.</param>
+    public AisInputItemViewModel(AisInput input, DateTimeOffset now, TimeFormat timeFormat, Action<string, bool> setOn)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(setOn);
+        _input = input;
+        _setOn = setOn;
+        _stateText = AisInputText.State(input, now);
+        _lastMessage = LastMessageText(input, now, timeFormat);
+    }
+
+    /// <summary>The input as last read.</summary>
+    public AisInput Input => _input;
+
+    /// <summary>The input's id.</summary>
+    public string Id => _input.Id;
+
+    /// <summary>The input's name.</summary>
+    public string Name => _input.Name;
+
+    /// <summary>Its name and state, for a screen reader; it changes only with the state.</summary>
+    public string AccessibleName => Format(Strings.AisInputs_RowNameFormat, Name, AisInputText.Name(_input.State));
+
+    /// <summary>What its switch is called.</summary>
+    public string SwitchName => Format(Strings.AisInputs_SwitchFormat, Name);
+
+    /// <summary>Its state with the current rate, age or countdown.</summary>
+    public string StateText
+    {
+        get => _stateText;
+        private set => SetProperty(ref _stateText, value);
+    }
+
+    /// <summary>Whether it's switched on.</summary>
+    public bool IsOn
+    {
+        get => _input.IsOn;
+        set
+        {
+            if (value != _input.IsOn)
+            {
+                _setOn(Id, value);
+            }
+        }
+    }
+
+    public bool IsReceiver => _input.Kind == AisInputKind.Receiver;
+
+    public bool IsAisStream => _input.Kind == AisInputKind.AisStream;
+
+    public bool IsRemote => _input.Kind == AisInputKind.Remote;
+
+    public bool IsAddin => _input.Kind == AisInputKind.Addin;
+
+    /// <summary>Whether messages arrive: a filled dot.</summary>
+    public bool IsReceiving => _input.State == AisInputState.Receiving;
+
+    /// <summary>Whether it doesn't work and isn't being restarted: an error sign.</summary>
+    public bool IsError => AisInputText.IsFailing(_input.State) && !IsRestarting;
+
+    /// <summary>Whether its add-in is being restarted.</summary>
+    public bool IsRestarting => _input.State == AisInputState.Restarting;
+
+    /// <summary>Whether it waits for a key or a setting: a lock.</summary>
+    public bool NeedsAttention => AisInputText.NeedsAttention(_input.State);
+
+    /// <summary>Whether there's nothing to point out: an empty dot.</summary>
+    public bool IsNeutral => !IsReceiving && !IsError && !IsRestarting && !NeedsAttention;
+
+    /// <summary>Its kind and address, such as "Remote endpoint · https://boat-pi.local:7443".</summary>
+    public string KindText => _input.Kind switch
+    {
+        AisInputKind.Receiver => WithAddress(Strings.AisInputs_Kind_Receiver),
+        AisInputKind.AisStream => Strings.AisInputs_Kind_AisStream,
+        AisInputKind.Remote => WithAddress(Strings.AisInputs_Kind_Remote),
+        _ => string.IsNullOrWhiteSpace(_input.Manifest?.Version)
+            ? Strings.AisInputs_Kind_Addin
+            : Format(Strings.AisInputs_Kind_AddinVersionFormat, _input.Manifest.Version),
+    };
+
+    /// <summary>What's wrong and what to do about it, or <see langword="null"/>.</summary>
+    public string? Problem => AisInputText.Problem(_input);
+
+    /// <summary>Whether there's a <see cref="Problem"/>.</summary>
+    public bool HasProblem => Problem is not null;
+
+    /// <summary>When the last message arrived.</summary>
+    public string LastMessage
+    {
+        get => _lastMessage;
+        private set => SetProperty(ref _lastMessage, value);
+    }
+
+    /// <summary>How many messages arrived this session.</summary>
+    public string Messages => Format(Strings.AisInputs_MessagesFormat, _input.Status.MessageCount);
+
+    /// <summary>What a remote endpoint calls itself, once it has answered.</summary>
+    public string? Provides => IsRemote ? DescribeManifest(_input.Manifest) : null;
+
+    /// <summary>Whether <see cref="Provides"/> is known.</summary>
+    public bool HasProvides => Provides is not null;
+
+    /// <summary>Whether it can be removed.</summary>
+    public bool CanRemove => _input.CanRemove;
+
+    /// <summary>Whether it has anything to edit. An add-in's options are known once it has started.</summary>
+    public bool CanEdit => !IsAddin || _input.Manifest?.Options.Count > 0;
+
+    /// <summary>Whether Try now connects it again.</summary>
+    public bool CanTryNow => _input.State == AisInputState.Retrying;
+
+    /// <summary>Whether Start again restarts it.</summary>
+    public bool CanStartAgain => _input.State == AisInputState.Stopped;
+
+    /// <summary>Whether Enter key is what it needs.</summary>
+    public bool CanEnterKey => _input.State == AisInputState.KeyNeeded && CanEdit;
+
+    /// <summary>Whether Edit is what it needs.</summary>
+    public bool MustEdit => _input.State is AisInputState.NeedsHttps or AisInputState.NeedsSettings && CanEdit;
+
+    /// <summary>Whether Edit is one action among others.</summary>
+    public bool MayEdit => CanEdit && !CanEnterKey && !MustEdit;
+
+    /// <summary>Whether it's off and can be switched on.</summary>
+    public bool CanSwitchOn => !IsOn;
+
+    /// <summary>Whether it waits for a narrower view.</summary>
+    public bool IsWaitingForZoom => _input.State == AisInputState.WaitingForZoom;
+
+    /// <summary>Whether Logs say more about its state.</summary>
+    public bool HasLogs => _input.State is AisInputState.Retrying or AisInputState.Restarting or AisInputState.Stopped;
+
+    /// <summary>Whether an input dragged here would land above it.</summary>
+    public bool IsDropBefore
+    {
+        get => _isDropBefore;
+        set => SetProperty(ref _isDropBefore, value);
+    }
+
+    /// <summary>Whether an input dragged here would land below it.</summary>
+    public bool IsDropAfter
+    {
+        get => _isDropAfter;
+        set => SetProperty(ref _isDropAfter, value);
+    }
+
+    /// <summary>A manifest's name and version, such as "Boat AIS bridge 2.1", or <see langword="null"/>.</summary>
+    /// <param name="manifest">The manifest.</param>
+    public static string? DescribeManifest(Addins.Protocol.V1.AddinManifest? manifest)
+    {
+        var name = string.IsNullOrWhiteSpace(manifest?.DisplayName) ? manifest?.Id : manifest.DisplayName;
+        return string.IsNullOrWhiteSpace(name) ? null : $"{name} {manifest?.Version}".Trim();
+    }
+
+    /// <summary>Shows the input as it is now.</summary>
+    /// <param name="input">The input.</param>
+    /// <param name="now">The current time.</param>
+    /// <param name="timeFormat">How times are shown.</param>
+    public void Update(AisInput input, DateTimeOffset now, TimeFormat timeFormat)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        var changed = !Equals(input, _input);
+        _input = input;
+        StateText = AisInputText.State(input, now);
+        LastMessage = LastMessageText(input, now, timeFormat);
+        if (changed)
+        {
+            OnPropertyChanged(string.Empty);
+        }
+    }
+
+    private static string LastMessageText(AisInput input, DateTimeOffset now, TimeFormat timeFormat)
+    {
+        if (input.Status.LastReceivedAt is not { } at)
+        {
+            return Strings.AisInputs_LastMessageNone;
+        }
+
+        var time = now - at < TimeSpan.FromDays(1)
+            ? TimeFormatting.FormatClock(at.UtcDateTime, timeFormat)
+            : TimeFormatting.Format(at, timeFormat);
+        return now - at < TimeSpan.FromMinutes(1)
+            ? Format(Strings.AisInputs_LastMessageJustNowFormat, time)
+            : Format(Strings.AisInputs_LastMessageFormat, time, SourceStatus.Age(now - at));
+    }
+
+    private string WithAddress(string kind) =>
+        string.IsNullOrWhiteSpace(_input.Address) ? kind : Format(Strings.AisInputs_KindAddressFormat, kind, _input.Address);
+
+    private static string Format(string format, params object?[] values) => string.Format(CultureInfo.CurrentCulture, format, values);
+}

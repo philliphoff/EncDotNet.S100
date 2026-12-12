@@ -1160,8 +1160,24 @@
                                           AutomationProperties.Name="{Binding Aml.Marking}" />
                 </Grid>
             </Border>
+            <!-- An AIS target's detail has its name and values, so only what it is shows here. -->
             <Grid ColumnDefinitions="Auto,*,Auto"
-                  IsVisible="{Binding HasDatasetPick}">
+                  IsVisible="{Binding HasVesselCard}">
+                <ic:FluentIcon Icon="VehicleShip" FontSize="16" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1"
+                           Text="{x:Static loc:Strings.Vessels_PickHeader}"
+                           FontSize="12"
+                           VerticalAlignment="Center" />
+                <Button Grid.Column="2"
+                        Classes="panelLink"
+                        Content="{x:Static loc:Strings.Vessels_ShowInVessels}"
+                        AutomationProperties.AutomationId="PickReport.Vessel.ShowInVessels"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselShowInVessels}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselShowInVessels}"
+                        Command="{Binding VesselCard.ShowInVesselsCommand, FallbackValue={x:Null}}" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*,Auto"
+                  IsVisible="{Binding ShowIdentity}">
                 <Border Grid.Column="0"
                         Width="36" Height="36"
                         CornerRadius="7"
@@ -1853,6 +1869,9 @@
                         </DataTemplate>
                         <DataTemplate DataType="vm:CurrentStationCardViewModel">
                             <views:CurrentStationCardView />
+                        </DataTemplate>
+                        <DataTemplate DataType="vm:VesselDetailViewModel">
+                            <views:VesselDetailView Margin="0,8,0,0" />
                         </DataTemplate>
                         <DataTemplate DataType="vm:EggCodeViewModel">
                             <Border BorderBrush="{DynamicResource BorderColor}"

@@ -748,7 +748,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     /// Whether the attribute table shows inline: not when a station chart
     /// or a Warning card leads, where it folds into an expander.
     /// </summary>
-    public bool ShowInlineAttributes => !HasStationSeries && !Warnings.HasCard;
+    public bool ShowInlineAttributes => !HasStationSeries && !Warnings.HasCard && !HasVesselCard;
 
     /// <summary>
     /// Whether the attributes folded beneath a Warning card are open. Closed
@@ -902,6 +902,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         OnPropertyChanged(nameof(ShowHitList));
         OnPropertyChanged(nameof(SelectedOtherHit));
         OnPropertyChanged(nameof(HasDatasetPick));
+        OnPropertyChanged(nameof(ShowIdentity));
         SelectedHit = Warnings.Cards.Count > 0 ? Warnings.Cards[0].Hit : hits.Count > 0 ? hits[0] : null;
         RefreshLegendKey();
         if (hits.Count == 0)
@@ -1023,12 +1024,14 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         OnPropertyChanged(nameof(ShowInlineAttributes));
         OnPropertyChanged(nameof(SelectedSections));
         OnPropertyChanged(nameof(HasSections));
+        RaiseVesselCardChanged();
         OnPropertyChanged(nameof(SelectedActions));
         OnPropertyChanged(nameof(HasActions));
         OnPropertyChanged(nameof(SelectedEggCode));
         OnPropertyChanged(nameof(HasEggCode));
         OnPropertyChanged(nameof(HasMultipleHits));
         OnPropertyChanged(nameof(HasDatasetPick));
+        OnPropertyChanged(nameof(ShowIdentity));
         RefreshLegendKey();
     }
 
@@ -1071,6 +1074,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
             OnPropertyChanged(nameof(ShowInlineAttributes));
             OnPropertyChanged(nameof(SelectedSections));
             OnPropertyChanged(nameof(HasSections));
+            RaiseVesselCardChanged();
             OnPropertyChanged(nameof(SelectedEggCode));
             OnPropertyChanged(nameof(HasEggCode));
             RaiseIdentityChanged();
@@ -1093,7 +1097,13 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
 
         ReleaseSections();
         _sections = [.. hit.Sections.Where(s => !ShownByOwnPanel(s)).Select(PickSectionPresenters.Default.Present)];
-        _actions = [.. hit.Actions.Select(a => new PickActionViewModel(a))];
+        // A vessel's card has its own button to take the helm.
+        _actions =
+        [
+            .. hit.Actions
+                .Where(a => !HasVesselCard || a.Id != TakeHelmPickAction.Id)
+                .Select(a => new PickActionViewModel(a)),
+        ];
         OnPropertyChanged(nameof(SelectedActions));
         OnPropertyChanged(nameof(HasActions));
 
@@ -1102,6 +1112,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
         OnPropertyChanged(nameof(ShowInlineAttributes));
         OnPropertyChanged(nameof(SelectedSections));
         OnPropertyChanged(nameof(HasSections));
+        RaiseVesselCardChanged();
         OnPropertyChanged(nameof(SelectedEggCode));
         OnPropertyChanged(nameof(HasEggCode));
         RaiseIdentityChanged();
@@ -1237,6 +1248,18 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     /// <summary>True when <see cref="SelectedSections"/> isn't empty.</summary>
     public bool HasSections => _sections.Count > 0;
 
+    /// <summary>
+    /// The detail of a picked AIS target among <see cref="SelectedSections"/>,
+    /// which takes the place of the identity block and the attributes.
+    /// </summary>
+    public VesselDetailViewModel? VesselCard => _sections.OfType<VesselDetailViewModel>().FirstOrDefault();
+
+    /// <summary>True when <see cref="VesselCard"/> is non-null.</summary>
+    public bool HasVesselCard => VesselCard is not null;
+
+    /// <summary>Whether the identity block shows.</summary>
+    public bool ShowIdentity => HasDatasetPick && !HasVesselCard;
+
     /// <summary>The selected hit's pick actions (data source design note P4), as buttons.</summary>
     public IReadOnlyList<PickActionViewModel> SelectedActions => _actions;
 
@@ -1260,6 +1283,13 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
 
     /// <summary>True when <see cref="SelectedEggCode"/> is non-null.</summary>
     public bool HasEggCode => SelectedEggCode is not null;
+
+    private void RaiseVesselCardChanged()
+    {
+        OnPropertyChanged(nameof(VesselCard));
+        OnPropertyChanged(nameof(HasVesselCard));
+        OnPropertyChanged(nameof(ShowIdentity));
+    }
 
     // A presented section that follows the view time, such as a predicted tide
     // station's card (slice 7d), stops when the selection moves on.

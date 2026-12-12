@@ -91,9 +91,16 @@ internal sealed class AisOverlaySettings
     public List<string>? AddinDirectories { get; set; }
 
     /// <summary>
-    /// Optional remote HTTP/2 or HTTPS gRPC AIS provider endpoints
-    /// (<c>encdotnet.s100.addins.ais.v1.AisProvider</c>) that feed SoundCharts'
-    /// single aggregated AIS layer.
+    /// The AIS inputs, highest first: when two report the same vessel, the
+    /// higher one is used. <see langword="null"/> until the options above,
+    /// <see cref="RemoteGrpcEndpoints"/> and the add-ins found on disk have
+    /// been moved here (<c>AisInputService</c>).
+    /// </summary>
+    public List<AisInputSettings>? Inputs { get; set; }
+
+    /// <summary>
+    /// Remote endpoints saved before <see cref="Inputs"/> held them;
+    /// <see langword="null"/> once they've been moved.
     /// </summary>
     public List<AisRemoteEndpointSettings>? RemoteGrpcEndpoints { get; set; }
 }

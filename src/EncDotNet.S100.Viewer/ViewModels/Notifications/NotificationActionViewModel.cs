@@ -22,6 +22,13 @@ internal sealed class NotificationActionViewModel : ViewModelBase
 
         Label = descriptor.Label;
         IsPrimary = descriptor.IsPrimary;
+        MenuItems = descriptor.Menu is { } menu
+            ?
+            [
+                new NotificationMenuItemViewModel(menu.Header, Command: null),
+                .. menu.Items.Select(i => new NotificationMenuItemViewModel(i.Label, new RelayCommand(i.Invoke))),
+            ]
+            : [];
         Command = new RelayCommand(() =>
         {
             descriptor.Invoke();
@@ -43,6 +50,21 @@ internal sealed class NotificationActionViewModel : ViewModelBase
     /// </summary>
     public bool IsSecondary => !IsPrimary;
 
+    /// <summary>The menu the button opens, its header first; empty when it runs <see cref="Command"/>.</summary>
+    public IReadOnlyList<NotificationMenuItemViewModel> MenuItems { get; }
+
+    /// <summary>Whether the button opens <see cref="MenuItems"/>.</summary>
+    public bool HasMenu => MenuItems.Count > 0;
+
     /// <summary>Runs the action and optionally dismisses the notification.</summary>
     public ICommand Command { get; }
+}
+
+/// <summary>A line of the menu a notification's button opens.</summary>
+/// <param name="Label">Its caption (caller-localized).</param>
+/// <param name="Command">What choosing it does; <see langword="null"/> for the menu's header.</param>
+internal sealed record NotificationMenuItemViewModel(string Label, ICommand? Command)
+{
+    /// <summary>Whether it can be chosen.</summary>
+    public bool IsChoice => Command is not null;
 }

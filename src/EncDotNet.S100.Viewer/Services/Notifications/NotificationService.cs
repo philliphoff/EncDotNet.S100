@@ -65,6 +65,16 @@ internal sealed class NotificationService : INotificationService
     });
 
     /// <inheritdoc />
+    public void Announce(string text)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(text);
+        Post(() => Announced?.Invoke(this, text));
+    }
+
+    /// <inheritdoc />
+    public event EventHandler<string>? Announced;
+
+    /// <inheritdoc />
     public void ClearHistory() => Post(() => _history.Clear());
 
     /// <summary>

@@ -14,17 +14,18 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// </remarks>
 public sealed record SourceActivation
 {
-    private SourceActivation(double? maxViewportSpanDegrees) =>
-        MaxViewportSpanDegrees = maxViewportSpanDegrees;
+    private readonly Func<double?> _limit;
+
+    private SourceActivation(Func<double?> limit) => _limit = limit;
 
     /// <summary>The source runs whatever the view.</summary>
-    public static SourceActivation Always { get; } = new((double?)null);
+    public static SourceActivation Always { get; } = new(static () => null);
 
     /// <summary>
     /// The widest view, in degrees of latitude or longitude, in which the
     /// source runs; <see langword="null"/> for <see cref="Always"/>.
     /// </summary>
-    public double? MaxViewportSpanDegrees { get; }
+    public double? MaxViewportSpanDegrees => _limit() is { } degrees && double.IsFinite(degrees) && degrees > 0 ? degrees : null;
 
     /// <summary>The source runs while the view spans at most <paramref name="degrees"/> of latitude and of longitude.</summary>
     /// <param name="degrees">The widest span, greater than zero.</param>
@@ -33,6 +34,19 @@ public sealed record SourceActivation
     {
         if (!double.IsFinite(degrees) || degrees <= 0)
             throw new ArgumentOutOfRangeException(nameof(degrees), degrees, "The span must be a positive number of degrees.");
+        return new SourceActivation(() => degrees);
+    }
+
+    /// <summary>
+    /// The source runs while the view spans at most what <paramref name="degrees"/>
+    /// returns, for a limit that changes while the source runs. It's asked each
+    /// time, from any thread; <see langword="null"/> or no positive number means
+    /// the source runs whatever the view.
+    /// </summary>
+    /// <param name="degrees">Returns the widest span.</param>
+    public static SourceActivation BelowViewportSpan(Func<double?> degrees)
+    {
+        ArgumentNullException.ThrowIfNull(degrees);
         return new SourceActivation(degrees);
     }
 

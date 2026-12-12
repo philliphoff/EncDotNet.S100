@@ -34,6 +34,17 @@ public interface IAreaFilteredDynamicSource : IDynamicFeatureSource
 }
 
 /// <summary>
+/// A source that can fetch several separate areas, such as AIS for the area in
+/// view and for the water around own ship, wherever the view is.
+/// </summary>
+public interface IMultiAreaDynamicSource : IAreaFilteredDynamicSource
+{
+    /// <summary>Sets the areas to fetch, replacing the last ones.</summary>
+    /// <param name="areas">The areas, at least one. A box may cross the antimeridian.</param>
+    void UpdateAreas(IReadOnlyList<BoundingBox> areas);
+}
+
+/// <summary>
 /// A source that reports its last failure, such as a feed whose last fetch
 /// failed, so a host can say it's failing rather than only quiet.
 /// </summary>

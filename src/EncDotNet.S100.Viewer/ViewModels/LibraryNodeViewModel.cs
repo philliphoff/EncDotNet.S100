@@ -24,6 +24,7 @@ internal sealed class LibraryNodeViewModel : ViewModelBase
     private LibrarySource? _source;
     private SourceIndexGroup? _group;
     private string? _downloadStatus;
+    private (string Text, LibraryNodeStatusKind Kind)? _liveStatus;
     private LibraryCatalogueCounts? _catalogueCounts;
     private LibrarySyncStatus? _syncStatus;
     private LibraryForecastCounts? _forecastCounts;
@@ -252,6 +253,17 @@ internal sealed class LibraryNodeViewModel : ViewModelBase
         }
     }
 
+    /// <summary>How a live feed is doing, set by the panel; <see langword="null"/> for other nodes.</summary>
+    public (string Text, LibraryNodeStatusKind Kind)? LiveStatus
+    {
+        get => _liveStatus;
+        set
+        {
+            if (SetProperty(ref _liveStatus, value))
+                RaiseStatus();
+        }
+    }
+
     /// <summary>
     /// A remote S-100 catalogue's local and update counts, set by the panel;
     /// <see langword="null"/> for other nodes (and group nodes).
@@ -359,8 +371,9 @@ internal sealed class LibraryNodeViewModel : ViewModelBase
         return status;
     }
 
-    private (string? Line, LibraryNodeStatusKind Kind) BaseStatus() =>
-        LibraryNodeText.Status(new LibraryNodeStatusInput(_collection, Sources)
+    private (string? Line, LibraryNodeStatusKind Kind) BaseStatus() => _liveStatus is { } live
+        ? live
+        : LibraryNodeText.Status(new LibraryNodeStatusInput(_collection, Sources)
         {
             Group = _group,
             Downloading = _downloadStatus,

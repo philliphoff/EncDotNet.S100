@@ -108,12 +108,20 @@ catalogue does:
   Mapsui renderer is `PortrayedDynamicFeatureRenderer`.
 - `VesselPortrayal` is the vessel symbology, for own-ship
   (`VesselPortrayal.OwnShip`) and AIS targets (`VesselPortrayal.Ais`,
-  coloured by ship type class): a six-minute course vector with an
-  arrowhead, and either a disc or, while the hull is at least 22 px long on
+  coloured by ship type class): a course vector with an arrowhead, the past
+  track, and either a disc or, while the hull is at least 22 px long on
   screen, the true-scale outline from `DynamicFeature.VesselGeometry` with a
   cross at the antenna. The outline and disc switch by scale denominator, so
   the switch is the same at every latitude, and the outline is drawn as a
-  line, as S-52 draws it.
+  line, as S-52 draws it. An alerting target (`isDangerous`) keeps its colour
+  and gets a ring, its name or MMSI, the predicted distance and time, and a
+  labelled link between the two predicted positions.
+- `VesselPortrayalOptions` sets the length of the course vectors (six minutes
+  by default, zero for none), which vessels have a past track
+  (`VesselPastTracks`) and the alert texts (`VesselAlertText`).
+  `VesselPortrayal.With` returns a portrayal with other options. A vector
+  always reaches where the vessel will be after the whole time, however fast
+  it is.
 - `ApplicationContentScope.For(style, version)` is the style's part of the
   tile disk-cache content scope: the style name and version plus the toolkit
   assembly's version. A code-defined style has no catalogue files to hash, so

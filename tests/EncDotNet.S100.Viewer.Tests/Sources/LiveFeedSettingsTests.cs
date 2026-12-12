@@ -1,7 +1,6 @@
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Datasets.Pipelines;
-using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Secrets;
 using EncDotNet.S100.Viewer.ViewModels;
 
@@ -13,10 +12,7 @@ namespace EncDotNet.S100.Viewer.Tests.Sources;
 /// </summary>
 public sealed class LiveFeedSettingsTests
 {
-    private static readonly SourceRegistration Ais = AisSource.Registration(new ViewerSettings
-    {
-        SettingsFilePath = Path.Combine(Path.GetTempPath(), $"settings-{Guid.NewGuid():N}.json"),
-    });
+    private static readonly SourceRegistration Ais = S100Sources.AisStream;
 
     private readonly List<(Guid Collection, CollectionSource Source)> _updates = [];
 
