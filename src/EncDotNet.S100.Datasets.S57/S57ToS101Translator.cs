@@ -3306,6 +3306,17 @@ public sealed partial class S57ToS101Translator
             string? catzocValue = null;
             string? posaccValue = null;
             string? souaccValue = null;
+            // verticalUncertainty source — SOUACC becomes the top-level
+            // complex's uncertaintyFixed (S-65 Annex B Ed 2.0.0 §2.2.3.4;
+            // reversed by Annex C §29.40) on the classes that bind it outside a
+            // zone of confidence: DredgedArea, and from S-101 2.1.0 the hazards
+            // Obstruction, Wreck and UnderwaterAwashRock. Annex B §6.1.2 /
+            // §6.2.1 / §6.2.2 send a hazard's SOUACC to a SpatialQuality
+            // instead, because S-101 2.0.0 binds no verticalUncertainty there;
+            // that path isn't implemented, so under 2.0.0 it stays unmapped.
+            bool bindsVerticalUncertainty = !bindsZoc
+                && _featureBindings.Binds(feature.S101Code, S101AttrVerticalUncertainty);
+            string? verticalUncertaintyValue = null;
             // topmark source — the TOPSHP/COLOUR/COLPAT of a master's slave TOPMAR
             // record (BuildTopmarkGroups), assembled into the `topmark` complex on
             // the buoy/beacon/light-float classes that bind it.
@@ -3429,7 +3440,10 @@ public sealed partial class S57ToS101Translator
                     case S57AttrSurend: if (bindsSurveyDate && !string.IsNullOrEmpty(a.Value)) surendValue = a.Value; break;
                     case S57AttrCatzoc: if (bindsZoc && !string.IsNullOrEmpty(a.Value)) catzocValue = a.Value; break;
                     case S57AttrPosacc: if (bindsZoc && !string.IsNullOrEmpty(a.Value)) posaccValue = a.Value; break;
-                    case S57AttrSouacc: if (bindsZoc && !string.IsNullOrEmpty(a.Value)) souaccValue = a.Value; break;
+                    case S57AttrSouacc:
+                        if (bindsZoc && !string.IsNullOrEmpty(a.Value)) souaccValue = a.Value;
+                        else if (bindsVerticalUncertainty && !string.IsNullOrEmpty(a.Value)) verticalUncertaintyValue = a.Value;
+                        break;
                     case S57AttrNatsur: if (bindsSurfaceChar && !string.IsNullOrEmpty(a.Value)) natsurList = a.Value; break;
                     case S57AttrNatqua: if (bindsSurfaceChar && !string.IsNullOrEmpty(a.Value)) natquaList = a.Value; break;
                     case S57AttrHorclr: if (bindsHorClearance && !string.IsNullOrEmpty(a.Value)) horclrValue = a.Value; break;
@@ -3511,6 +3525,8 @@ public sealed partial class S57ToS101Translator
                 if (bindsZoc && a.AttributeCode is S57AttrCatzoc)
                     continue;
                 if (bindsZoc && !string.IsNullOrEmpty(a.Value) && a.AttributeCode is S57AttrPosacc or S57AttrSouacc)
+                    continue;
+                if (bindsVerticalUncertainty && !string.IsNullOrEmpty(a.Value) && a.AttributeCode is S57AttrSouacc)
                     continue;
 
                 // On SeabedArea, NATSUR/NATQUA are assembled into the
@@ -3857,6 +3873,14 @@ public sealed partial class S57ToS101Translator
                 // Without a zone of confidence the accuracies have no home.
                 if (posaccValue is not null) _diagnostics?.RecordRuleDroppedAttribute(S57AttrPosacc);
                 if (souaccValue is not null) _diagnostics?.RecordRuleDroppedAttribute(S57AttrSouacc);
+            }
+
+            // Append the top-level `verticalUncertainty` complex carrying SOUACC
+            // as its fixed term (S-101 FC: uncertaintyFixed [1..1]).
+            if (verticalUncertaintyValue is not null)
+            {
+                builder.Add(new S101Attribute(GetOrAssignAttributeCode(S101AttrVerticalUncertainty), 1, string.Empty));
+                builder.Add(new S101Attribute(GetOrAssignAttributeCode(S101AttrUncertaintyFixed), 1, verticalUncertaintyValue));
             }
 
             // Append the `topmark` complex-attribute instance from the master's
