@@ -359,10 +359,30 @@ geodesy primitive.
 
 ### 4.4 Colours
 
-Single palette for v1 — reuse the existing `DefaultStroke` /
-`DefaultFill` blue. S-52 vessel-shape colours (four-shade per
-display mode) are out of scope; we'll thread the colour from the
-active palette in a future PR if it reads poorly under dusk/night.
+Own-ship is drawn in orange so it separates from the blue depth areas
+(issue #2018, `own-ship-ux.md` P9). The portrayal is
+`VesselPortrayal.OwnShip`; its tokens are in `VesselPortrayal.VesselPalette`.
+
+| Token | Use | Day | Dusk | Night |
+|---|---|---|---|---|
+| `VSLOWN` | hull outline, CCRP cross, disc outline, COG vector and arrowhead | `#E38039` | `#E38039` | `#7C461F` |
+| `VSLOWNF` | disc fill | `#F4BF94` | `#F4BF94` | `#866951` |
+| `VSLOWNH` | halo under the hull outline and around the disc | `#FFFFFF` | `#101418` | `#000000` |
+
+- The Day orange is the S-52 orange used by `NINFO` and `APLRT`
+  (sRGB 227 128 57 in the S-101 portrayal catalogue colour profile). S-52
+  itself draws own ship in `SHIPS`, which is black by day; black on the
+  chart's dark soundings and lines is no easier to find, so we keep a
+  colour.
+- Dusk and Night follow the other vessel colours: Dusk keeps the Day
+  value, Night dims it to 55 %. The S-52 Dusk and Night oranges
+  (`#86491E`, `#301705`) are too dark to find on the black Dusk and Night
+  water.
+- The halo is the alert halo's colours: white on the pale Day chart, dark on
+  Dusk and Night. It is drawn under the hull outline (3.5 display pixels wide
+  against 1.5 for the outline) and as a ring round the disc. The CCRP cross,
+  COG vector and arrowhead have none.
+- AIS targets keep their class colours and have no halo.
 
 ---
 
@@ -537,4 +557,4 @@ shared `"vessel"` key in PR-D3.
   no.** Revisit if it reads poorly on dusk/night palettes.
 - `SymbolType.Triangle` rotation precision — decide at impl time
   whether to keep it or fall back to a chevron `LineString`.
-- Palette adaptation to dusk/night (S-52 colour tokens) — future.
+- Palette adaptation to dusk/night — done, see §4.4.

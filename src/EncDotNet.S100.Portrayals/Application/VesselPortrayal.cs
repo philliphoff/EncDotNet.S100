@@ -51,6 +51,15 @@ namespace EncDotNet.S100.Portrayals.Application;
 /// Alerts use <c>VSLALERT</c> on a <c>VSLALERTH</c> halo.
 /// </para>
 /// <para>
+/// Own-ship is orange, the Day value of the S-52 orange tokens (<c>NINFO</c>,
+/// <c>APLRT</c>: sRGB 227 128 57 in the S-101 portrayal catalogue colour
+/// profile), so it doesn't read as one more blue on the depth areas. (S-52
+/// itself draws own ship in <c>SHIPS</c>, black by day.) AIS targets keep
+/// their class colours. Its outline and
+/// disc are drawn on a <c>VSLOWNH</c> halo: white by day, near-black at dusk
+/// and night, like the alert halo.
+/// </para>
+/// <para>
 /// A portrayal is immutable. <see cref="With"/> returns one with other options.
 /// </para>
 /// </remarks>
@@ -73,6 +82,7 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
     private const double ScalePixelMetres = 0.00028;
 
     private const string AlertToken = "VSLALERT";
+    private const string OwnShipHaloToken = "VSLOWNH";
     private const string AlertHaloToken = "VSLALERTH";
     private const string AlertRingSymbol = "VSLRING";
     private const string PredictedPositionSymbol = "VSLPRED";
@@ -85,7 +95,8 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
     private static readonly IReadOnlyDictionary<string, (string Stroke, string Fill)> ClassColours =
         new Dictionary<string, (string, string)>(StringComparer.Ordinal)
         {
-            [OwnShipClass] = ("#007ACC", "#66B3E6"),
+            // The S-52 orange (Day NINFO / APLRT, 227 128 57) with a lighter fill.
+            [OwnShipClass] = ("#E38039", "#F4BF94"),
             ["DEF"] = ("#00A040", "#66CC88"),
             ["TNK"] = ("#CC3333", "#E69999"),
             ["PAS"] = ("#008080", "#66C2C2"),
@@ -131,7 +142,7 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
     }
 
     /// <summary>
-    /// The own-ship portrayal: any point feature, drawn in the own-ship blue.
+    /// The own-ship portrayal: any point feature, drawn in orange on a halo.
     /// </summary>
     public static VesselPortrayal OwnShip { get; } = new(_ => OwnShipClass, new());
 
@@ -222,7 +233,10 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         {
             var hullScale = geometry.LengthMetres / MinVesselPixels / ScalePixelMetres;
             var hull = _vessel with { ScaleMinimum = hullScale };
-            instructions.Add(hull.Path(feature.Id, Outline(position, geometry, heading ?? 0.0), stroke, 1.5 * DisplayPixelMillimetres, dashLength, gapLength));
+            var outline = Outline(position, geometry, heading ?? 0.0);
+            if (cls == OwnShipClass)
+                instructions.Add(hull.Path(feature.Id, outline, OwnShipHaloToken, 3.5 * DisplayPixelMillimetres, dashLength, gapLength));
+            instructions.Add(hull.Path(feature.Id, outline, stroke, 1.5 * DisplayPixelMillimetres, dashLength, gapLength));
             instructions.Add(hull.Point(feature.Id, "VSLCCRP_" + cls, heading ?? 0.0, SymbolRotationCrs.Geographic));
             instructions.Add((_vessel with { ScaleMaximum = hullScale }).Point(feature.Id, "VSLDISC_" + cls));
         }
@@ -450,6 +464,10 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         // The alert keeps its contrast on the darker charts rather than being dimmed with the vessels.
         tokens[AlertToken] = PaletteColors.FromHex(day: "#C8102E", dusk: "#FF5A5F", night: "#B23A44");
         tokens[AlertHaloToken] = PaletteColors.FromHex(day: "#FFFFFF", dusk: "#101418", night: "#000000");
+
+        // Own-ship's halo separates its outline and disc from the depth areas: white on the pale Day
+        // chart, dark on the dark Dusk and Night charts, where the orange itself stands out.
+        tokens[OwnShipHaloToken] = PaletteColors.FromHex(day: "#FFFFFF", dusk: "#101418", night: "#000000");
         return new ApplicationPalette("VESSEL", tokens);
     }
 
@@ -481,6 +499,7 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         var fill = stroke + "F";
         return name[..separator] switch
         {
+            "VSLDISC" when stroke == "VSL" + OwnShipClass => Svg(name, 3, $"""<circle class="s{OwnShipHaloToken}" fill="none" stroke-width="1.1" cx="0" cy="0" r="2.2"/><circle class="f{fill} s{stroke}" stroke-width="0.48" cx="0" cy="0" r="2.2"/>"""),
             "VSLDISC" => Svg(name, 3, $"""<circle class="f{fill} s{stroke}" stroke-width="0.48" cx="0" cy="0" r="2.2"/>"""),
             "VSLARRW" => Svg(name, 3, $"""<path class="f{stroke} s{stroke}" stroke-width="0.32" d="M 0 -1.6 L 1.1 0.8 L -1.1 0.8 Z"/>"""),
             "VSLCCRP" => Svg(name, 3, $"""<path class="s{stroke}" fill="none" stroke-width="0.48" d="M -1.9 0 L 1.9 0 M 0 -1.9 L 0 1.9"/>"""),
