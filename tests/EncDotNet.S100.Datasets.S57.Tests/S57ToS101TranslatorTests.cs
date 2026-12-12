@@ -5953,6 +5953,32 @@ public class S57ToS101TranslatorTests
         Assert.Empty(diag.UnmappedAttributes);
     }
 
+    // S-101 2.1.0 binds verticalUncertainty on the hazards, so their SOUACC
+    // becomes its uncertaintyFixed (S-65 Annex B §2.2.3.4) and comes back as
+    // SOUACC (S-65 Annex C §29.40).
+    [Theory]
+    [InlineData(86, "Obstruction")]     // OBSTRN
+    [InlineData(159, "Wreck")]          // WRECKS
+    [InlineData(153, "UnderwaterAwashRock")] // UWTROC
+    public void Translate_HazardSouacc_RoundTripsThroughVerticalUncertainty(int objl, string s101Class)
+    {
+        var diag = new S57TranslationDiagnostics();
+        var s101 = new S57ToS101Translator().Translate(
+            PointFeatureWithS57Attributes((ushort)objl, Attr(179, "4.2"), Attr(144, "0.1")), diag);
+
+        var feat = Assert.Single(s101.Features, f => s101.FeatureTypeCatalogue[f.FeatureTypeCode] == s101Class);
+        var sequence = AttributeSequence(s101, feat.Attributes);
+        var at = Array.IndexOf(sequence, ("verticalUncertainty", ""));
+        Assert.True(at >= 0, "verticalUncertainty missing");
+        Assert.Equal(("uncertaintyFixed", "0.1"), sequence[at + 1]);
+        Assert.DoesNotContain((ushort)144, diag.UnmappedAttributes.Keys.Select(k => k.AttributeCode));
+
+        var s57 = new S101ToS57Translator().Translate(s101);
+
+        var hazard = Assert.Single(s57.FeatureRecords, f => (int)f.ObjectCode == objl);
+        Assert.Equal("0.1", Assert.Single(hazard.Attributes, a => a.AttributeCode == 144).Value);
+    }
+
     // ZOC D has no table accuracy, but its own POSACC still has a home.
     [Fact]
     public void Translate_MQualPosacc_OnZocD_IsCarried()
