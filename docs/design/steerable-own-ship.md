@@ -13,11 +13,12 @@ Two complementary controls close the gap:
 - **Steerable mock ("helm mode")** — keep dead-reckoning, but expose
   position / course / speed / heading / turn-rate as mutable state driven
   by a helm panel, the `set_own_ship` MCP tool, and CLI flags.
-- **"Pirate mode"** — own-ship adopts a live AIS target's position, COG,
-  SOG, heading, and dimensions, updating as that target reports. It is
-  realised *as* helm mode: an external feed (the AIS source) periodically
-  pushes corrections into the same dead-reckoning integrator, so motion
-  stays smooth between sparse reports.
+- **"Pirate mode"** (shown as **Start from this vessel**) — own-ship copies
+  a live AIS target's position, COG, SOG and dimensions once, then
+  dead-reckons on its own: later reports from the target are ignored. It is
+  realised *as* helm mode: the copy is one `SetState` correction into the
+  same dead-reckoning integrator. Following each report ("Shadow") is
+  #2016 in [Own ship without GPS](own-ship-ux.md).
 
 ## The seam
 
@@ -28,7 +29,7 @@ Everything hangs off three internal interfaces in
 |---|---|
 | `IOwnShipPositionProvider` | Read side: `Current` fix + `Updated` event. `OwnShipSource` (an `IDynamicFeatureSource`) subscribes and republishes. |
 | `IOwnShipHelm` | Write side: `SetState`, `SetCourse`/`NudgeCourse`, `SetSpeed`/`NudgeSpeed`, `SetTurnRate`, `SteerToward`, `Hold`/`Resume`. |
-| `IOwnShipHelmState` | Read-side control state for the helm panel. |
+| `IOwnShipHelmState` | Read-side control state for the helm panel: ordered course and speed, the speed Resume restores, the turn rate, and whether own ship is held. |
 
 A single `SteerableOwnShipPositionProvider` singleton implements all
 three. Every helm mutation publishes a fresh fix via `Updated`.
@@ -36,6 +37,21 @@ three. Every helm mutation publishes a fresh fix via `Updated`.
 components (null = "keep current"). **No renderer, overlay-host, or
 layer-stack change is needed** — every piece is a new implementation
 behind the seam plus new control surfaces.
+
+The helm holds **ordered** values (own-ship UX design P5). `SetSpeed`
+orders a speed, which takes effect at once. `SetCourse`, `NudgeCourse` and
+`SteerToward` order a course, and the actual course turns toward it the
+shorter way round at the turn rate (`SetTurnRate`, 0.1–30 °/s, default
+3 °/s). `SetState` places the vessel, so its course applies at once. `Hold`
+orders speed 0 and remembers the last speed; `Resume` restores it, and
+ordering any speed ends the hold. `IsHeld` is explicit state, not inferred
+from a zero speed.
+
+`OwnShipStatePersistence` saves position, ordered course, the speed to
+resume and the turn rate to `ViewerSettings.OwnShipState` when an ordered
+value changes, every 30 s while moving, and on shutdown. At launch the
+provider is restored **held** there (decision Q2); the Solent seed is used
+only on a first run.
 
 Heading is first-class: `OwnShipPosition` carries a nullable
 `HeadingDeg`, and `OwnShipSource` publishes it separately rather than
@@ -46,14 +62,21 @@ targets whose heading differs from their course made good.
 ## Control surfaces
 
 - **Helm panel** (`HelmView` / `HelmViewModel`) — an activity-bar panel,
-  visible only while the own-ship overlay is enabled
-  (`OwnShipTrackingVisibilitySource` bridges the settings flag to tab
-  visibility). Binds to `IOwnShipHelm` / `IOwnShipHelmState`.
+  visible only while own ship is on (`OwnShipTrackingVisibilitySource`
+  bridges the settings flag to tab visibility). Binds to `IOwnShipHelm` /
+  `IOwnShipHelmState`; the fields show ordered values, speed in knots, and
+  the readout shows the live fix.
+- **One gate** — `ViewerSettings.OwnShipOverlayEnabled` (Settings ›
+  Vessels › "Show simulated own-ship position") turns own ship on.
+  `OwnShipLayerMirror` makes the Layer Stack's `ownship` row mirror it, and
+  `OwnShipPlacement` puts own ship at the centre of the view, held, course
+  000°, when it is turned on out of view.
 - **MCP** — the `set_own_ship` tool (`{ lat?, lon?, cog?, sog?, heading?,
   hold? }`) drives the helm independently of overlay visibility, so an
   agent can pre-position own-ship before enabling the overlay or taking a
   screenshot.
-- **CLI** — `--own-ship-pos`, `--own-ship-cog`, `--own-ship-sog` flags.
+- **CLI** — `--own-ship-pos` (which also turns own ship on),
+  `--own-ship-cog`, `--own-ship-sog` flags.
 
 ## Pirate mode
 
@@ -114,35 +137,34 @@ cannot deadlock.
 in the controller:
 
 - **Engage(mmsi)** — persist `OwnShipPositionSource = FollowAisTarget` +
-  `OwnShipFollowMmsi`; open both visibility gates (the overlay-enable flag
-  *and* the dynamic-source registry visibility for `"ownship"`, also
-  persisted into `DynamicSourceVisibility` so a startup restore survives
-  the window where the registry has not yet attached); then
-  `controller.Follow`.
+  `OwnShipFollowMmsi`; `controller.Follow`; then turn own ship on through
+  the one gate. Copying first keeps the placement from moving own ship to
+  the view centre.
 - **Disengage()** — `controller.Stop()` and revert the source to
   `Simulated`. Wired to fire automatically when the user turns the
   own-ship overlay off, so the followed (hidden) AIS target can never be
   left invisible with no own-ship drawn in its place.
-- **RestoreFromSettings()** — re-arm at launch when the saved source is
-  `FollowAisTarget`.
+- **RestoreFromSettings()** — at launch, when own ship is on and the saved
+  source is `FollowAisTarget`, `controller.Reattach` hides the vessel again
+  without copying it: own ship stays where it was restored, held.
 
 ### Entry point
 
-`PickReportViewModel` exposes a `TakeHelmCommand` gated to AIS hits (the
-`"ais:{mmsi}"` feature-id convention from
-`AisDynamicFeatureSource.FeatureIdForMmsi`). It raises
-`TakeHelmRequested(mmsi)`, which the app routes to
-`PirateModeCoordinator.Engage`. The **Take the helm** button appears only
-on AIS rows in the Pick Report.
+`TakeHelmPickAction` is a pick action on any picked vessel with an MMSI
+(the `"ais:{mmsi}"` feature-id convention from
+`AisDynamicFeatureSource.FeatureIdForMmsi`), and the Vessels panel's
+detail raises `TakeHelmRequested(mmsi)`. The app routes both to
+`PirateModeCoordinator.Engage`. The button reads **Start from this
+vessel**.
 
 ## Known limitations / follow-ups
 
 - **Waiting / error state.** When the AIS source is disabled or not yet
-  active, `Follow` returns `ArmedWaiting` and own-ship shows the simulated
-  seed until the first fix arrives. There is no explicit "waiting for
+  active, `Follow` returns `ArmedWaiting` and own-ship stays where it was
+  until the first fix arrives. There is no explicit "waiting for
   target" indicator yet; a helm-panel status line is a natural follow-up.
 - **Map gestures.** "Steer here" / "place own-ship here" right-click
-  gestures and a draggable heading vector are deferred (Phase 3b).
+  gestures and a draggable heading vector are own-ship UX slice 2 (#2013).
 - **CLI `--own-ship-follow MMSI`.** Pirate mode from the command line
   needs a first-fix wait/timeout policy so a screenshot run does not
   capture the seed before the AIS fix lands; deferred.

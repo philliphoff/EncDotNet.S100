@@ -15,7 +15,7 @@ namespace EncDotNet.S100.Viewer.McpTools;
 /// because the helm sets heading as part of an absolute state
 /// correction. At least one actionable field must be supplied.
 /// </remarks>
-[Description("Request for set_own_ship: drive the simulated own-ship helm. All fields optional. Provide lat AND lon together to reposition; cog/sog adjust course/speed; heading (gyro heading) is applied only with a position; hold=true stops the vessel, hold=false resumes its previous speed. Angles are degrees true; speed is metres per second.")]
+[Description("Request for set_own_ship: drive the simulated own-ship helm. All fields optional. Provide lat AND lon together to reposition (cog then applies at once); without a position cog is an ordered course own ship turns toward at its turn rate; sog orders a speed and ends a hold; heading (gyro heading) is applied only with a position; hold=true stops the vessel, hold=false resumes its previous speed. Angles are degrees true; speed is metres per second.")]
 internal sealed record SetOwnShipRequest(
     [property: Description("WGS-84 latitude in decimal degrees [-90, 90]. Must be paired with lon.")] double? Lat = null,
     [property: Description("WGS-84 longitude in decimal degrees [-180, 180]. Must be paired with lat.")] double? Lon = null,

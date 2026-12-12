@@ -28,6 +28,9 @@ public partial class App : Application
     /// <summary>The environment variable holding the password of <c>--secom-identity</c> (#832).</summary>
     internal const string SecomIdentityPasswordVariable = "SOUNDCHARTS_SECOM_IDENTITY_PASSWORD";
 
+    /// <summary>The id of the Helm activity tab, own ship's panel.</summary>
+    internal const string HelmTabId = "Helm";
+
     /// <summary>
     /// The User-Agent of the Library's weather requests and downloads (#1075): SoundCharts, its
     /// version and the project's address, as the NWS API asks; no personal contact.
@@ -401,20 +404,44 @@ public partial class App : Application
             viewerSettings.OwnShipOverlayEnabledChanged += enabled => ownShipSource.IsEnabled = enabled;
         }
 
-        // Pirate mode: engage when the user picks "Take the helm of this
-        // vessel" on an AIS hit in the pick report. The coordinator opens
-        // the visibility gates, persists the source selection, and starts
-        // the controller following. Routing the overlay-enable through
-        // the settings service keeps the checkbox + persisted flag in sync.
+        // --own-ship-pos turns own ship on; the main window moves it there once
+        // the map is up. Turned on before the placement below is wired, so it
+        // isn't first placed at the centre of a view that isn't there yet.
+        if (StartupOptions?.ParsedOwnShipPosition is not null)
+            viewerSettings.OwnShipOverlayEnabled = true;
+
+        // One gate (own-ship UX design P1): the Layer Stack's own-ship row
+        // mirrors the Settings switch. Turned on with its position out of
+        // view, own ship is placed at the centre of the view, held.
+        _ = new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipLayerMirror(
+            viewerSettings,
+            _services.GetRequiredService<EncDotNet.S100.Renderers.Mapsui.DynamicSources.IS100DynamicSourceRegistry>());
+        var ownShipPlacement = new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPlacement(
+            _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
+            _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
+            _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(),
+            () => _services.GetService<EncDotNet.S100.Viewer.Services.IMapViewportNotifier>()?.Current,
+            _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>(),
+            () => _services.GetRequiredService<ShellLayoutViewModel>().SelectTab(HelmTabId));
+        viewerSettings.OwnShipOverlayEnabledChanged += enabled =>
+        {
+            if (enabled)
+                ownShipPlacement.PlaceInView();
+        };
+
+        // "Start from this vessel" on an AIS hit in the pick report: own
+        // ship copies the vessel once. The coordinator persists the source
+        // selection and turns own ship on through the settings service, so
+        // the checkbox + persisted flag stay in sync.
         var pirateController = _services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>();
         var pickReport = _services.GetService<PickReportViewModel>();
         if (pirateController is not null)
         {
             var pirateCoordinator = new EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeCoordinator(
                 pirateController,
-                _services.GetRequiredService<EncDotNet.S100.Renderers.Mapsui.DynamicSources.IS100DynamicSourceRegistry>(),
                 _services.GetRequiredService<ViewerSettings>(),
-                enabled => viewerSettings.OwnShipOverlayEnabled = enabled);
+                enabled => viewerSettings.OwnShipOverlayEnabled = enabled,
+                _services.GetRequiredService<TimeProvider>());
 
             if (pickReport is not null)
             {
@@ -462,7 +489,8 @@ public partial class App : Application
                     pirateCoordinator.Disengage();
             };
 
-            // Re-arm pirate mode at launch if the last session left it on.
+            // Re-attach at launch to the vessel own ship last started from,
+            // without copying it again (own ship comes back held).
             pirateCoordinator.RestoreFromSettings();
         }
 
@@ -520,11 +548,22 @@ public partial class App : Application
             // hooking it here covers every graceful quit path. Without this,
             // the managed runtime can begin destroying libSkiaSharp while a
             // worker is mid-rasterise → native SIGSEGV.
+            // Own ship's position and orders are saved as they change and on
+            // the way out, so the next launch puts it back held (P2, Q2).
+            var ownShipState = new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence(
+                _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>(),
+                _services.GetRequiredService<ViewerSettings>(),
+                _services.GetRequiredService<TimeProvider>(),
+                UiThread.Post,
+                EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence.DefaultSaveInterval);
+
             desktop.ShutdownRequested += (_, _) =>
             {
                 // Flush any pending debounced route save so the last edit is
                 // not lost to the debounce window.
                 routePersistence.Flush();
+                ownShipState.Flush();
+                ownShipState.Dispose();
                 aisInputs.Dispose();
                 portrayalWarmer.Dispose();
                 idleCompactor?.Dispose();
@@ -1550,16 +1589,19 @@ public partial class App : Application
                 options: null);
         });
 
-        // Own-ship dynamic source. The steerable driver dead-reckons a
-        // moving point seeded at Solent (50.8°N 1.3°W) tracking due east
-        // at 5 m/s (~9.7 kn) and exposes IOwnShipHelm so map gestures,
+        // Own-ship dynamic source. The steerable driver dead-reckons own
+        // ship; on a first run it is seeded at Solent (50.8°N 1.3°W)
+        // tracking due east at 5 m/s (~9.7 kn), and afterwards it comes
+        // back held where it was saved (own-ship UX design P2, Q2). It
+        // exposes IOwnShipHelm so map gestures,
         // the helm panel, the MCP set_own_ship tool, and pirate mode can
         // steer it. A future real-GPS / NMEA-replay driver implements
         // IOwnShipPositionProvider instead. The source is also exposed as
         // IDynamicFeatureSource so the overlay host discovers it via
         // GetServices&lt;IDynamicFeatureSource&gt;().
-        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>(_ =>
-            new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider(
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>(sp =>
+        {
+            var provider = new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider(
                 start: new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPosition(
                     Latitude: 50.8,
                     Longitude: -1.3,
@@ -1567,7 +1609,11 @@ public partial class App : Application
                     SpeedOverGround: EncDotNet.S100.Quantities.Speed.FromMetresPerSecond(5.0),
                     Timestamp: DateTimeOffset.UtcNow),
                 time: TimeProvider.System,
-                cadence: TimeSpan.FromSeconds(1)));
+                cadence: TimeSpan.FromSeconds(1));
+            EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence.Restore(
+                provider, sp.GetRequiredService<ViewerSettings>());
+            return provider;
+        });
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(sp =>
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>());
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(sp =>
@@ -2581,7 +2627,7 @@ public partial class App : Application
         // Helm tab — shown only while own-vessel tracking is enabled
         // (its visibility source bridges ViewerSettingsService.OwnShipOverlayEnabled).
         services.AddActivityTab<HelmViewModel, HelmView>(
-            id: "Helm",
+            id: HelmTabId,
             order: 70,
             title: Strings.Pane_Helm,
             name: Strings.Label_Activity_Helm,
