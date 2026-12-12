@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -19,11 +20,13 @@ internal sealed class LibraryPanelViewModel : ViewModelBase, IDisposable
     /// <param name="list">The selected node's datasets, the filters and the bulk bar.</param>
     /// <param name="details">The selected dataset's details and actions.</param>
     /// <param name="portrayalWarm">The progress line for background chart preparation; <see langword="null"/> where the host runs no warmer.</param>
+    /// <param name="aisInputs">The AIS feed's inputs; <see langword="null"/> where the host has none.</param>
     public LibraryPanelViewModel(
         LibraryTreeViewModel tree,
         LibraryListViewModel list,
         LibraryDetailsViewModel details,
-        PortrayalWarmStatusViewModel? portrayalWarm)
+        PortrayalWarmStatusViewModel? portrayalWarm,
+        AisInputsViewModel? aisInputs = null)
     {
         ArgumentNullException.ThrowIfNull(tree);
         ArgumentNullException.ThrowIfNull(list);
@@ -32,10 +35,16 @@ internal sealed class LibraryPanelViewModel : ViewModelBase, IDisposable
         _list = list;
         _details = details;
         PortrayalWarm = portrayalWarm;
+        AisInputs = aisInputs;
         _details.Item = _list.SelectedItem;
         _list.PropertyChanged += OnListPropertyChanged;
         _list.Refreshed += OnListRefreshed;
         _tree.SecomDetailsChanged += OnSecomDetailsChanged;
+        if (aisInputs is not null)
+        {
+            aisInputs.SummaryChanged += OnAisSummaryChanged;
+            _tree.SetLiveStatus(AisSource.Id, aisInputs.Summary);
+        }
     }
 
     /// <summary>The collections and sources; the list shows the selected node's datasets.</summary>
@@ -56,11 +65,27 @@ internal sealed class LibraryPanelViewModel : ViewModelBase, IDisposable
     /// </summary>
     public PortrayalWarmStatusViewModel? PortrayalWarm { get; }
 
+    /// <summary>The AIS feed's inputs; <see langword="null"/> where the host has none.</summary>
+    public AisInputsViewModel? AisInputs { get; }
+
+    /// <summary>True when the AIS feed is selected: its inputs take the place of the datasets and their details.</summary>
+    public bool ShowsAisInputs =>
+        AisInputs is not null
+        && string.Equals(_tree.LiveFeedSettings?.RegistrationId, AisSource.Id, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Selects the AIS feed in the tree, which shows its inputs; does nothing when it isn't in the Library.</summary>
+    /// <param name="inputId">An input to select too, or <see langword="null"/>.</param>
+    public void ShowAisInputs(string? inputId = null)
+    {
+        _tree.SelectLiveFeed(AisSource.Id);
+        AisInputs?.Select(inputId);
+    }
+
     /// <summary>True when the details pane shows a SECOM source's Connection: one is selected and no dataset is.</summary>
     public bool ShowsSecomDetails => _tree.SecomDetails?.SourceId is not null && _list.SelectedItem is null;
 
     /// <summary>True when the details pane shows a live feed's settings (D8): one is selected and no dataset is.</summary>
-    public bool ShowsLiveFeedSettings => _tree.LiveFeedSettings?.SourceId is not null && _list.SelectedItem is null;
+    public bool ShowsLiveFeedSettings => _tree.LiveFeedSettings?.SourceId is not null && !ShowsAisInputs && _list.SelectedItem is null;
 
     /// <summary>True when the details pane shows its "select a dataset" placeholder.</summary>
     public bool ShowsItemPlaceholder => _list.SelectedItem is null && !ShowsSecomDetails && !ShowsLiveFeedSettings;
@@ -77,8 +102,15 @@ internal sealed class LibraryPanelViewModel : ViewModelBase, IDisposable
 
     private void OnSecomDetailsChanged(object? sender, EventArgs e) => RaiseDetailsShown();
 
+    private void OnAisSummaryChanged(object? sender, EventArgs e)
+    {
+        if (AisInputs is not null)
+            _tree.SetLiveStatus(AisSource.Id, AisInputs.Summary);
+    }
+
     private void RaiseDetailsShown()
     {
+        OnPropertyChanged(nameof(ShowsAisInputs));
         OnPropertyChanged(nameof(ShowsSecomDetails));
         OnPropertyChanged(nameof(ShowsLiveFeedSettings));
         OnPropertyChanged(nameof(ShowsItemPlaceholder));
@@ -89,6 +121,8 @@ internal sealed class LibraryPanelViewModel : ViewModelBase, IDisposable
         _list.PropertyChanged -= OnListPropertyChanged;
         _list.Refreshed -= OnListRefreshed;
         _tree.SecomDetailsChanged -= OnSecomDetailsChanged;
+        if (AisInputs is not null)
+            AisInputs.SummaryChanged -= OnAisSummaryChanged;
         _list.Dispose();
     }
 }

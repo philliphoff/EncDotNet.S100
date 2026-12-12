@@ -13,6 +13,7 @@ namespace EncDotNet.S100.Viewer.Views.Notifications;
 internal sealed partial class NotificationHost : UserControl
 {
     private readonly ItemsControl _itemsHost;
+    private readonly TextBlock _announcement;
 
     /// <summary>Initializes the control.</summary>
     public NotificationHost()
@@ -24,6 +25,9 @@ internal sealed partial class NotificationHost : UserControl
         _itemsHost = this.FindControl<ItemsControl>("ItemsHost")
             ?? throw new InvalidOperationException(
                 "NotificationHost.axaml is missing the 'ItemsHost' ItemsControl.");
+        _announcement = this.FindControl<TextBlock>("Announcement")
+            ?? throw new InvalidOperationException(
+                "NotificationHost.axaml is missing the 'Announcement' TextBlock.");
     }
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
@@ -36,5 +40,13 @@ internal sealed partial class NotificationHost : UserControl
     {
         get => _itemsHost.ItemsSource;
         set => _itemsHost.ItemsSource = value;
+    }
+
+    /// <summary>Has a screen reader read <paramref name="text"/>, also when it's the same as the last one.</summary>
+    /// <param name="text">What to read.</param>
+    public void Announce(string text)
+    {
+        _announcement.Text = string.Empty;
+        _announcement.Text = text;
     }
 }

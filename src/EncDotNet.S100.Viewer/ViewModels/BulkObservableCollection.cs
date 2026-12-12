@@ -4,9 +4,8 @@ using System.Collections.Specialized;
 namespace EncDotNet.S100.Viewer.ViewModels;
 
 /// <summary>
-/// An <see cref="ObservableCollection{T}"/> that adds a bulk-insert operation
-/// raising a single <see cref="NotifyCollectionChangedAction.Reset"/> instead of
-/// one <see cref="NotifyCollectionChangedAction.Add"/> per item. This keeps
+/// An <see cref="ObservableCollection{T}"/> that adds bulk operations raising a
+/// single event instead of one per item. This keeps
 /// registering a very large exchange set (thousands of cells) from triggering
 /// O(N²) work in every collection subscriber (grouping rebuilds, extent-overlay
 /// rebuilds, etc.) — the pathology that froze the UI when opening a 7,000-cell
@@ -37,8 +36,49 @@ internal sealed class BulkObservableCollection<T> : ObservableCollection<T>
         for (var i = 0; i < list.Count; i++)
             Items.Insert(index + i, list[i]);
 
+        RaiseChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+    }
+
+    /// <summary>
+    /// Replaces every item, then raises a single
+    /// <see cref="NotifyCollectionChangedAction.Reset"/>.
+    /// </summary>
+    /// <param name="items">The new items, in order.</param>
+    public void ReplaceAll(IEnumerable<T> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        var list = items.ToList();
+        CheckReentrancy();
+        Items.Clear();
+        foreach (var item in list)
+            Items.Add(item);
+        RaiseChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+    }
+
+    /// <summary>
+    /// Appends the items and raises a single
+    /// <see cref="NotifyCollectionChangedAction.Add"/> with all of them, so a
+    /// list keeps its selection, focus and scroll position. No event is raised
+    /// for an empty batch.
+    /// </summary>
+    /// <param name="items">The items to append.</param>
+    public void AddRange(IEnumerable<T> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        var list = items.ToList();
+        if (list.Count == 0)
+            return;
+        CheckReentrancy();
+        var index = Count;
+        foreach (var item in list)
+            Items.Add(item);
+        RaiseChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, list, index));
+    }
+
+    private void RaiseChanged(NotifyCollectionChangedEventArgs change)
+    {
         OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(Count)));
         OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs("Item[]"));
-        OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+        OnCollectionChanged(change);
     }
 }

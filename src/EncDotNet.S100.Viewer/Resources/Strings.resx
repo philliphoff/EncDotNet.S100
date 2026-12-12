@@ -3084,6 +3084,284 @@
     <value>Default 50°. Leave blank to subscribe immediately on launch (legacy behaviour). Once activated, the subscription stays active for the rest of the viewer session.</value>
   </data>
 
+  <!-- Close approach alerts: the toast, the TRAFFIC cell, the Vessels badge and Settings > Vessels -->
+  <data name="SourceStatus_WatchOnly" xml:space="preserve">
+    <value>Around own ship only</value>
+    <comment>Status of the AIS feed while it is hidden or the view is too wide: it follows only the water around own ship, for close approach alerts.</comment>
+  </data>
+  <data name="SourceStatus_WatchOnlyDetail" xml:space="preserve">
+    <value>Followed for close approach alerts. Show the feed and zoom in to add the area in view.</value>
+  </data>
+  <data name="TrafficAlert_TitleFormat" xml:space="preserve">
+    <value>Possible close approach: {0}</value>
+    <comment>{0} = vessel name.</comment>
+  </data>
+  <data name="TrafficAlert_CloserTitleFormat" xml:space="preserve">
+    <value>{0} is closer than when acknowledged</value>
+    <comment>{0} = vessel name.</comment>
+  </data>
+  <data name="TrafficAlert_LostTitleFormat" xml:space="preserve">
+    <value>{0} stopped reporting</value>
+    <comment>{0} = vessel name. It had a close approach alert.</comment>
+  </data>
+  <data name="TrafficAlert_SeveralTitleFormat" xml:space="preserve">
+    <value>{0} possible close approaches</value>
+    <comment>{0} = how many, 2 or more.</comment>
+  </data>
+  <data name="TrafficAlert_PredictedFormat" xml:space="preserve">
+    <value>Predicted {0} {1}.</value>
+    <comment>{0} = "0.20 NM"; {1} = "in 8 min".</comment>
+  </data>
+  <data name="TrafficAlert_PredictedGeometryFormat" xml:space="preserve">
+    <value>Predicted {0} {1}, {2}.</value>
+    <comment>{0} = "0.20 NM"; {1} = "in 8 min"; {2} = "crossing from starboard".</comment>
+  </data>
+  <data name="TrafficAlert_NowPredictedFormat" xml:space="preserve">
+    <value>Now predicted {0} {1}.</value>
+    <comment>{0} = "0.08 NM"; {1} = "in 5 min".</comment>
+  </data>
+  <data name="TrafficAlert_LastPredictedFormat" xml:space="preserve">
+    <value>Last predicted {0} {1}.</value>
+    <comment>{0} = "0.20 NM"; {1} = "in 5 min" or "2 min ago".</comment>
+  </data>
+  <data name="TrafficAlert_SoonestFirst" xml:space="preserve">
+    <value>Soonest first.</value>
+  </data>
+  <data name="TrafficAlert_OwnShipSimulated" xml:space="preserve">
+    <value>Own ship is simulated.</value>
+  </data>
+  <data name="TrafficAlert_DistanceFormat" xml:space="preserve">
+    <value>{0:0.00} NM</value>
+    <comment>{0} = predicted distance in nautical miles.</comment>
+  </data>
+  <data name="TrafficAlert_InMinutesFormat" xml:space="preserve">
+    <value>in {0} min</value>
+    <comment>{0} = whole minutes to the closest approach.</comment>
+  </data>
+  <data name="TrafficAlert_InUnderAMinute" xml:space="preserve">
+    <value>in under 1 min</value>
+  </data>
+  <data name="TrafficAlert_Now" xml:space="preserve">
+    <value>now</value>
+    <comment>The closest approach is now.</comment>
+  </data>
+  <data name="TrafficAlert_MinutesAgoFormat" xml:space="preserve">
+    <value>{0} min ago</value>
+    <comment>{0} = whole minutes since the predicted closest approach.</comment>
+  </data>
+  <data name="TrafficAlert_UnderAMinuteAgo" xml:space="preserve">
+    <value>under 1 min ago</value>
+  </data>
+  <data name="TrafficAlert_HeadOn" xml:space="preserve">
+    <value>meeting head-on</value>
+    <comment>Geometry only, never who gives way.</comment>
+  </data>
+  <data name="TrafficAlert_FromStarboard" xml:space="preserve">
+    <value>crossing from starboard</value>
+  </data>
+  <data name="TrafficAlert_FromPort" xml:space="preserve">
+    <value>crossing from port</value>
+  </data>
+  <data name="TrafficAlert_OwnShipOvertaking" xml:space="preserve">
+    <value>own ship overtaking</value>
+  </data>
+  <data name="TrafficAlert_OvertakingOwnShip" xml:space="preserve">
+    <value>overtaking own ship</value>
+  </data>
+  <data name="TrafficAlert_MoreFormat" xml:space="preserve">
+    <value>+{0} more in Vessels</value>
+    <comment>{0} = how many alerts the list leaves out.</comment>
+  </data>
+  <data name="TrafficAlert_Acknowledge" xml:space="preserve">
+    <value>Acknowledge</value>
+  </data>
+  <data name="TrafficAlert_AcknowledgeAllFormat" xml:space="preserve">
+    <value>Acknowledge all {0}</value>
+    <comment>{0} = how many, 2 or 3.</comment>
+  </data>
+  <data name="TrafficAlert_Mute" xml:space="preserve">
+    <value>Mute…</value>
+  </data>
+  <data name="TrafficAlert_MuteHeaderFormat" xml:space="preserve">
+    <value>Mute {0} for</value>
+    <comment>{0} = vessel name. Heads a menu of durations.</comment>
+  </data>
+  <data name="TrafficAlert_Mute30Minutes" xml:space="preserve">
+    <value>30 minutes</value>
+  </data>
+  <data name="TrafficAlert_Mute1Hour" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="TrafficAlert_Mute2Hours" xml:space="preserve">
+    <value>2 hours</value>
+  </data>
+  <data name="TrafficAlert_ShowOnChart" xml:space="preserve">
+    <value>Show on chart</value>
+  </data>
+  <data name="TrafficAlert_OpenVessels" xml:space="preserve">
+    <value>Open Vessels</value>
+  </data>
+  <data name="TrafficAlert_AnnounceSeveralFormat" xml:space="preserve">
+    <value>{0} new possible close approaches. Soonest: {1}, {2} {3}.</value>
+    <comment>Read by a screen reader. {0} = how many; {1} = vessel name; {2} = "0.20 NM"; {3} = "in 8 min".</comment>
+  </data>
+  <data name="Traffic_Label" xml:space="preserve">
+    <value>TRAFFIC</value>
+    <comment>Status bar cell label.</comment>
+  </data>
+  <data name="Traffic_AccessibleNameFormat" xml:space="preserve">
+    <value>Traffic: {0}</value>
+    <comment>{0} = what the status bar cell says.</comment>
+  </data>
+  <data name="Traffic_CloseApproachOne" xml:space="preserve">
+    <value>1 close approach</value>
+  </data>
+  <data name="Traffic_CloseApproachesFormat" xml:space="preserve">
+    <value>{0} close approaches</value>
+    <comment>{0} = how many, 2 or more.</comment>
+  </data>
+  <data name="Traffic_WithNewFormat" xml:space="preserve">
+    <value>{0} · {1} new</value>
+    <comment>{0} = "3 close approaches"; {1} = how many are new.</comment>
+  </data>
+  <data name="Traffic_WithNotWatchingFormat" xml:space="preserve">
+    <value>{0} · not watching</value>
+    <comment>{0} = "3 close approaches · 1 new".</comment>
+  </data>
+  <data name="Traffic_NoneWithinLimits" xml:space="preserve">
+    <value>None within limits</value>
+  </data>
+  <data name="Traffic_NotWatchingFormat" xml:space="preserve">
+    <value>Not watching: {0}</value>
+    <comment>{0} = the reason, such as "own ship off".</comment>
+  </data>
+  <data name="Traffic_Reason_AlertsOff" xml:space="preserve">
+    <value>alerts off</value>
+  </data>
+  <data name="Traffic_Reason_OwnShipOff" xml:space="preserve">
+    <value>own ship off</value>
+  </data>
+  <data name="Traffic_Reason_NoInput" xml:space="preserve">
+    <value>no AIS input receiving</value>
+  </data>
+  <data name="Traffic_Reason_OutsideArea" xml:space="preserve">
+    <value>own ship outside covered area</value>
+  </data>
+  <data name="Tooltip_Traffic" xml:space="preserve">
+    <value>Open Vessels</value>
+  </data>
+  <data name="Tooltip_Traffic_AlertsOff" xml:space="preserve">
+    <value>Close approach alerts are off.</value>
+  </data>
+  <data name="Tooltip_Traffic_OwnShipOff" xml:space="preserve">
+    <value>Close approaches are measured from own ship, which is off. Its position is simulated.</value>
+  </data>
+  <data name="Tooltip_Traffic_NoInput" xml:space="preserve">
+    <value>No AIS input has sent anything in the last minute.</value>
+  </data>
+  <data name="Tooltip_Traffic_OutsideArea" xml:space="preserve">
+    <value>The AIS inputs aren't covering the water around own ship.</value>
+  </data>
+  <data name="Traffic_TurnOnAlerts" xml:space="preserve">
+    <value>Turn on alerts</value>
+  </data>
+  <data name="Traffic_TurnOnOwnShip" xml:space="preserve">
+    <value>Turn on own ship</value>
+  </data>
+  <data name="Traffic_BadgeOne" xml:space="preserve">
+    <value>1 new close approach</value>
+  </data>
+  <data name="Traffic_BadgeFormat" xml:space="preserve">
+    <value>{0} new close approaches</value>
+    <comment>{0} = how many, 2 or more.</comment>
+  </data>
+  <data name="ActivityBar_NameWithBadgeFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>Accessible name of an activity bar button with a badge. {0} = "Vessels"; {1} = "3 new close approaches".</comment>
+  </data>
+  <data name="Settings_CloseApproach_Section" xml:space="preserve">
+    <value>Close approach alerts</value>
+  </data>
+  <data name="Settings_CloseApproach_Help" xml:space="preserve">
+    <value>Tells you when a vessel is predicted to pass close to own ship.</value>
+  </data>
+  <data name="Settings_CloseApproach_Harbour" xml:space="preserve">
+    <value>Harbour</value>
+    <comment>Close approach limits for confined waters.</comment>
+  </data>
+  <data name="Settings_CloseApproach_Standard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="Settings_CloseApproach_Coastal" xml:space="preserve">
+    <value>Coastal</value>
+  </data>
+  <data name="Settings_CloseApproach_Custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="Settings_CloseApproach_PresetTooltipFormat" xml:space="preserve">
+    <value>Within {0:0.##} NM in the next {1:0.##} min</value>
+    <comment>{0} = distance in nautical miles; {1} = minutes.</comment>
+  </data>
+  <data name="Settings_CloseApproach_Distance" xml:space="preserve">
+    <value>Predicted to pass within</value>
+    <comment>Followed by a number box and NM.</comment>
+  </data>
+  <data name="Settings_CloseApproach_DistanceUnit" xml:space="preserve">
+    <value>NM</value>
+  </data>
+  <data name="Settings_CloseApproach_DistanceName" xml:space="preserve">
+    <value>Predicted to pass within, nautical miles</value>
+    <comment>Accessible name of the number box.</comment>
+  </data>
+  <data name="Settings_CloseApproach_Time" xml:space="preserve">
+    <value>In the next</value>
+    <comment>Followed by a number box and min.</comment>
+  </data>
+  <data name="Settings_CloseApproach_TimeUnit" xml:space="preserve">
+    <value>min</value>
+  </data>
+  <data name="Settings_CloseApproach_TimeName" xml:space="preserve">
+    <value>In the next, minutes</value>
+    <comment>Accessible name of the number box.</comment>
+  </data>
+  <data name="Settings_CloseApproach_NumberTooltip" xml:space="preserve">
+    <value>Changing this selects Custom</value>
+  </data>
+  <data name="Settings_CloseApproach_CrossingAhead" xml:space="preserve">
+    <value>Include vessels crossing ahead</value>
+  </data>
+  <data name="Settings_CloseApproach_CrossingAheadHelpFormat" xml:space="preserve">
+    <value>When they cross within {0:0.##} NM of the bow.</value>
+    <comment>{0} = the distance limit in nautical miles.</comment>
+  </data>
+  <data name="Settings_CloseApproach_Stationary" xml:space="preserve">
+    <value>Include vessels at anchor, moored or stopped</value>
+  </data>
+  <data name="Settings_CloseApproach_StationaryName" xml:space="preserve">
+    <value>Include stationary vessels</value>
+    <comment>Accessible name of the box labelled "Include vessels at anchor, moored or stopped".</comment>
+  </data>
+  <data name="Settings_CloseApproach_StationaryHelp" xml:space="preserve">
+    <value>Off by default. They stay in the Vessels list.</value>
+  </data>
+  <data name="Settings_CloseApproach_ClearsFormat" xml:space="preserve">
+    <value>An alert starts after {0:0} s within these limits and clears beyond {1:0.##} NM or {2:0.##} min.</value>
+    <comment>{0} = seconds; {1} = nautical miles; {2} = minutes.</comment>
+  </data>
+  <data name="Settings_CloseApproach_CurrentNone" xml:space="preserve">
+    <value>Current traffic gives no alerts.</value>
+  </data>
+  <data name="Settings_CloseApproach_CurrentOne" xml:space="preserve">
+    <value>Current traffic gives 1 alert.</value>
+  </data>
+  <data name="Settings_CloseApproach_CurrentFormat" xml:space="preserve">
+    <value>Current traffic gives {0} alerts.</value>
+    <comment>{0} = how many, 2 or more.</comment>
+  </data>
+  <data name="Settings_CloseApproach_Disclaimer" xml:space="preserve">
+    <value>A planning aid, not a collision-avoidance system. Only vessels that send AIS are included.</value>
+  </data>
+
   <!-- PR-D4: Dynamic-source pick report -->
   <data name="PickReport_DynamicSection" xml:space="preserve">
     <value>DYNAMIC FEATURES ({0})</value>
@@ -3160,10 +3438,7 @@
     <value>VESSELS</value>
   </data>
   <data name="Tooltip_Vessels" xml:space="preserve">
-    <value>AIS vessels — nearest first</value>
-  </data>
-  <data name="Tooltip_VesselRow" xml:space="preserve">
-    <value>Select to centre the map on this vessel.</value>
+    <value>AIS vessels and close approaches</value>
   </data>
   <data name="Vessels_Empty_DisabledTitle" xml:space="preserve">
     <value>AIS targets aren't added</value>
@@ -3217,10 +3492,6 @@
     <value>{0:000}°</value>
     <comment>{0} = bearing in degrees true (0-359).</comment>
   </data>
-  <data name="Vessels_DistanceBearingFormat" xml:space="preserve">
-    <value>{0} · {1}</value>
-    <comment>{0} = distance text, {1} = bearing text.</comment>
-  </data>
   <data name="Vessels_State_UnderWayUsingEngine" xml:space="preserve">
     <value>Under way (engine)</value>
   </data>
@@ -3260,13 +3531,6 @@
   <data name="Vessels_State_Unknown" xml:space="preserve">
     <value>Unknown</value>
   </data>
-  <data name="Vessels_Detail_Placeholder" xml:space="preserve">
-    <value>Select a vessel to view its details.</value>
-  </data>
-  <data name="Vessels_HeaderSubtitleFormat" xml:space="preserve">
-    <value>{0} · {1}</value>
-    <comment>{0} = ship-type label, {1} = navigation status.</comment>
-  </data>
   <data name="Vessels_Detail_Identity" xml:space="preserve">
     <value>Identity</value>
   </data>
@@ -3278,12 +3542,6 @@
   </data>
   <data name="Vessels_Detail_Dimensions" xml:space="preserve">
     <value>Dimensions</value>
-  </data>
-  <data name="Vessels_Detail_Range" xml:space="preserve">
-    <value>Relative to own ship</value>
-  </data>
-  <data name="Vessels_Label_Type" xml:space="preserve">
-    <value>Type</value>
   </data>
   <data name="Vessels_Label_CallSign" xml:space="preserve">
     <value>Call sign</value>
@@ -3297,20 +3555,8 @@
   <data name="Vessels_Label_Heading" xml:space="preserve">
     <value>Heading</value>
   </data>
-  <data name="Vessels_Label_Course" xml:space="preserve">
-    <value>Course</value>
-  </data>
-  <data name="Vessels_Label_Speed" xml:space="preserve">
-    <value>Speed</value>
-  </data>
   <data name="Vessels_Label_RateOfTurn" xml:space="preserve">
     <value>Rate of turn</value>
-  </data>
-  <data name="Vessels_Label_Bearing" xml:space="preserve">
-    <value>Bearing</value>
-  </data>
-  <data name="Vessels_Label_Distance" xml:space="preserve">
-    <value>Distance</value>
   </data>
   <data name="Vessels_Label_Destination" xml:space="preserve">
     <value>Destination</value>
@@ -3322,7 +3568,7 @@
     <value>Draught</value>
   </data>
   <data name="Vessels_Label_Dimensions" xml:space="preserve">
-    <value>Length × beam</value>
+    <value>Length, beam</value>
   </data>
   <data name="Vessels_SpeedFormat" xml:space="preserve">
     <value>{0:0.0} kn</value>
@@ -3337,7 +3583,7 @@
     <comment>{0} = static draught in metres.</comment>
   </data>
   <data name="Vessels_DimensionsFormat" xml:space="preserve">
-    <value>{0:0} × {1:0} m</value>
+    <value>{0:0} m · {1:0} m</value>
     <comment>{0} = length in metres, {1} = beam in metres.</comment>
   </data>
   <data name="Vessels_EtaFormat" xml:space="preserve">
@@ -3385,6 +3631,425 @@
   </data>
   <data name="Vessels_ShipType_Other" xml:space="preserve">
     <value>Other</value>
+  </data>
+  <data name="Vessels_Separator" xml:space="preserve">
+    <value> · </value>
+    <comment>Between the parts of a line, such as 'Cargo · 2.9 NM · 084°'.</comment>
+  </data>
+  <data name="Vessels_MmsiNameFormat" xml:space="preserve">
+    <value>MMSI {0}</value>
+    <comment>Stands in for the name of a vessel that hasn't sent one. {0} = the MMSI.</comment>
+  </data>
+  <data name="Vessels_CloseDistanceFormat" xml:space="preserve">
+    <value>{0:0.00} NM</value>
+    <comment>{0} = a closest approach under one nautical mile.</comment>
+  </data>
+  <data name="Vessels_InUnderAMinute" xml:space="preserve">
+    <value>in under 1 min</value>
+  </data>
+  <data name="Vessels_InMinutesFormat" xml:space="preserve">
+    <value>in {0:0} min</value>
+    <comment>Time until the closest approach. {0} = minutes.</comment>
+  </data>
+  <data name="Vessels_InAtFormat" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>{0} = 'in 8 min', {1} = the time of day.</comment>
+  </data>
+  <data name="Vessels_SecondsAgoFormat" xml:space="preserve">
+    <value>{0:0} s ago</value>
+  </data>
+  <data name="Vessels_MinutesAgoFormat" xml:space="preserve">
+    <value>{0:0} min ago</value>
+  </data>
+  <data name="Vessels_HoursAgoFormat" xml:space="preserve">
+    <value>{0:0} h ago</value>
+  </data>
+  <data name="Vessels_LastHeardFormat" xml:space="preserve">
+    <value>last heard {0}</value>
+    <comment>{0} = '4 min ago'.</comment>
+  </data>
+  <data name="Vessels_BeyondHorizonFormat" xml:space="preserve">
+    <value>Over {0:0} min</value>
+    <comment>The closest approach is further ahead than SoundCharts predicts. {0} = minutes.</comment>
+  </data>
+  <data name="Vessels_PredictedFormat" xml:space="preserve">
+    <value>Predicted {0}</value>
+    <comment>{0} = the distance at the closest approach.</comment>
+  </data>
+  <data name="Vessels_PassesAheadFormat" xml:space="preserve">
+    <value>{0} ahead</value>
+    <comment>Where the vessel crosses own ship's course line. {0} = distance.</comment>
+  </data>
+  <data name="Vessels_PassesAsternFormat" xml:space="preserve">
+    <value>{0} astern</value>
+    <comment>Where the vessel crosses own ship's course line. {0} = distance.</comment>
+  </data>
+  <data name="Vessels_RangeBearingTrueFormat" xml:space="preserve">
+    <value>{0} @ {1:000}°T</value>
+    <comment>{0} = range, {1} = true bearing.</comment>
+  </data>
+  <data name="Vessels_Geometry_HeadOn" xml:space="preserve">
+    <value>Head-on</value>
+    <comment>The geometry of an encounter, never who gives way.</comment>
+  </data>
+  <data name="Vessels_Geometry_FromStarboard" xml:space="preserve">
+    <value>Crossing from starboard</value>
+  </data>
+  <data name="Vessels_Geometry_FromPort" xml:space="preserve">
+    <value>Crossing from port</value>
+  </data>
+  <data name="Vessels_Geometry_Overtaking" xml:space="preserve">
+    <value>Own ship is overtaking</value>
+  </data>
+  <data name="Vessels_Geometry_BeingOvertaken" xml:space="preserve">
+    <value>Overtaking own ship</value>
+  </data>
+  <data name="Vessels_MovingAway" xml:space="preserve">
+    <value>Moving away</value>
+  </data>
+  <data name="Vessels_Estimated" xml:space="preserve">
+    <value>Estimated</value>
+    <comment>The vessel stopped reporting a moment ago and its position is carried forward.</comment>
+  </data>
+  <data name="Vessels_SignalLost" xml:space="preserve">
+    <value>Signal lost</value>
+  </data>
+  <data name="Vessels_NoPrediction" xml:space="preserve">
+    <value>No prediction</value>
+    <comment>The vessel's signal is lost, so its closest approach isn't known.</comment>
+  </data>
+  <data name="Vessels_OwnTransponder" xml:space="preserve">
+    <value>This boat</value>
+    <comment>The vessel is this boat's own AIS transponder.</comment>
+  </data>
+  <data name="Vessels_NoLongerTracked" xml:space="preserve">
+    <value>No longer tracked</value>
+  </data>
+  <data name="Vessels_NotInFilter" xml:space="preserve">
+    <value>Not in this filter</value>
+    <comment>The selected vessel isn't in the list.</comment>
+  </data>
+  <data name="Vessels_NotInSearch" xml:space="preserve">
+    <value>Not in this search</value>
+    <comment>The selected vessel isn't in the list.</comment>
+  </data>
+  <data name="Vessels_Mark_New" xml:space="preserve">
+    <value>Close approach</value>
+    <comment>What a screen reader says for the red triangle.</comment>
+  </data>
+  <data name="Vessels_Mark_Acknowledged" xml:space="preserve">
+    <value>Close approach, acknowledged</value>
+    <comment>What a screen reader says for the check.</comment>
+  </data>
+  <data name="Vessels_Mark_Muted" xml:space="preserve">
+    <value>Close approach, muted</value>
+    <comment>What a screen reader says for the crossed-out bell.</comment>
+  </data>
+  <data name="Vessels_OwnShip_Simulated" xml:space="preserve">
+    <value>Simulated</value>
+  </data>
+  <data name="Vessels_OwnShip_OffTitle" xml:space="preserve">
+    <value>Own ship is off.</value>
+    <comment>Bold, before Vessels_OwnShip_OffText.</comment>
+  </data>
+  <data name="Vessels_OwnShip_OffText" xml:space="preserve">
+    <value>Distance and closest approach need it, and close approaches aren't being watched.</value>
+  </data>
+  <data name="Vessels_OwnShip_Show" xml:space="preserve">
+    <value>Show own ship</value>
+  </data>
+  <data name="Vessels_Search_Placeholder" xml:space="preserve">
+    <value>Name or MMSI</value>
+  </data>
+  <data name="Vessels_Search_Name" xml:space="preserve">
+    <value>Search vessels</value>
+    <comment>Accessible name of the search box.</comment>
+  </data>
+  <data name="Vessels_Filter_AllFormat" xml:space="preserve">
+    <value>All {0}</value>
+    <comment>{0} = how many vessels.</comment>
+  </data>
+  <data name="Vessels_Filter_UnderWayFormat" xml:space="preserve">
+    <value>Under way {0}</value>
+    <comment>{0} = how many vessels.</comment>
+  </data>
+  <data name="Vessels_Filter_CloseFormat" xml:space="preserve">
+    <value>Close {0}</value>
+    <comment>Vessels with a close approach alert. {0} = how many, or Vessels_Filter_CountUnknown.</comment>
+  </data>
+  <data name="Vessels_Filter_CountUnknown" xml:space="preserve">
+    <value>–</value>
+    <comment>In place of a count while own ship is off.</comment>
+  </data>
+  <data name="Vessels_Sort" xml:space="preserve">
+    <value>Sort</value>
+  </data>
+  <data name="Vessels_Sort_Distance" xml:space="preserve">
+    <value>Distance</value>
+  </data>
+  <data name="Vessels_Sort_ClosestApproach" xml:space="preserve">
+    <value>Closest approach</value>
+  </data>
+  <data name="Vessels_Sort_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Vessels_List_Name" xml:space="preserve">
+    <value>Vessels</value>
+    <comment>Accessible name of the list.</comment>
+  </data>
+  <data name="Vessels_OrderHeld" xml:space="preserve">
+    <value>Order held</value>
+  </data>
+  <data name="Vessels_WouldMoveOne" xml:space="preserve">
+    <value>1 vessel would move</value>
+  </data>
+  <data name="Vessels_WouldMoveFormat" xml:space="preserve">
+    <value>{0} vessels would move</value>
+    <comment>{0} = how many.</comment>
+  </data>
+  <data name="Vessels_UpdateOrder" xml:space="preserve">
+    <value>Update order</value>
+  </data>
+  <data name="Tooltip_VesselSort" xml:space="preserve">
+    <value>Change the order of the list.</value>
+  </data>
+  <data name="Tooltip_VesselOrderHeld" xml:space="preserve">
+    <value>Rows keep their place while the pointer or the keyboard focus is in the list.</value>
+  </data>
+  <data name="Tooltip_VesselUpdateOrder" xml:space="preserve">
+    <value>Put the vessels in order now.</value>
+  </data>
+  <data name="Tooltip_VesselShowOwnShip" xml:space="preserve">
+    <value>Show own ship on the chart.</value>
+  </data>
+  <data name="Tooltip_VesselInputs" xml:space="preserve">
+    <value>Open the AIS inputs in the Library.</value>
+  </data>
+  <data name="Vessels_CloseLimitsFormat" xml:space="preserve">
+    <value>{0} limits: predicted within {1:0.##} NM in the next {2:0.#} min. Vessels at anchor, moored or stopped aren't included.</value>
+    <comment>{0} = Harbour, Standard, Coastal or Custom.</comment>
+  </data>
+  <data name="Vessels_CloseLimitsAllFormat" xml:space="preserve">
+    <value>{0} limits: predicted within {1:0.##} NM in the next {2:0.#} min.</value>
+    <comment>{0} = Harbour, Standard, Coastal or Custom.</comment>
+  </data>
+  <data name="Vessels_ChangeLimits" xml:space="preserve">
+    <value>Change limits</value>
+  </data>
+  <data name="Vessels_Empty_NoMatchTitle" xml:space="preserve">
+    <value>No vessels match</value>
+  </data>
+  <data name="Vessels_Empty_NoMatchDescription" xml:space="preserve">
+    <value>Search for part of a name or MMSI.</value>
+  </data>
+  <data name="Vessels_Empty_NoneUnderWayTitle" xml:space="preserve">
+    <value>No vessels under way</value>
+  </data>
+  <data name="Vessels_Empty_NoneUnderWayDescription" xml:space="preserve">
+    <value>Every vessel is at anchor, moored or stopped.</value>
+  </data>
+  <data name="Vessels_Empty_NothingCloseTitle" xml:space="preserve">
+    <value>No close approaches predicted</value>
+  </data>
+  <data name="Vessels_Empty_NothingCloseFormat" xml:space="preserve">
+    <value>None of the {0} vessels under way is predicted within {1:0.##} NM in the next {2:0.#} min. Only vessels that send AIS are checked.</value>
+    <comment>{0} = how many vessels.</comment>
+  </data>
+  <data name="Vessels_Empty_NothingCloseAllFormat" xml:space="preserve">
+    <value>None of the {0} vessels is predicted within {1:0.##} NM in the next {2:0.#} min. Only vessels that send AIS are checked.</value>
+    <comment>{0} = how many vessels.</comment>
+  </data>
+  <data name="Vessels_Empty_NothingCloseFewFormat" xml:space="preserve">
+    <value>No vessel is predicted within {1:0.##} NM in the next {2:0.#} min. Only vessels that send AIS are checked.</value>
+    <comment>When fewer than two vessels are checked. {0} isn't used.</comment>
+  </data>
+  <data name="Vessels_Empty_NotWatchedTitle" xml:space="preserve">
+    <value>Close approaches aren't being watched</value>
+  </data>
+  <data name="Vessels_NotWatched_OwnShipOff" xml:space="preserve">
+    <value>Own ship is off.</value>
+  </data>
+  <data name="Vessels_NotWatched_AlertsOff" xml:space="preserve">
+    <value>Close approach alerts are off in Settings › Vessels.</value>
+  </data>
+  <data name="Vessels_NotWatched_NoInput" xml:space="preserve">
+    <value>No AIS input is receiving.</value>
+  </data>
+  <data name="Vessels_NotWatched_OutsideArea" xml:space="preserve">
+    <value>The AIS inputs don't cover the water around own ship.</value>
+  </data>
+  <data name="Vessels_Inputs_OneReceiving" xml:space="preserve">
+    <value>1 input receiving</value>
+  </data>
+  <data name="Vessels_Inputs_ReceivingFormat" xml:space="preserve">
+    <value>{0} inputs receiving</value>
+    <comment>{0} = how many AIS inputs.</comment>
+  </data>
+  <data name="Vessels_Inputs_NoneReceiving" xml:space="preserve">
+    <value>No input is receiving</value>
+  </data>
+  <data name="Vessels_Inputs_NoneOn" xml:space="preserve">
+    <value>No AIS input is on</value>
+  </data>
+  <data name="Vessels_Inputs_FailingFormat" xml:space="preserve">
+    <value>{0} isn't connecting. {1} of {2} inputs receiving</value>
+    <comment>{0} = the input's name.</comment>
+  </data>
+  <data name="Vessels_Inputs" xml:space="preserve">
+    <value>Inputs</value>
+    <comment>Link to the AIS inputs.</comment>
+  </data>
+  <data name="Vessels_Inputs_Show" xml:space="preserve">
+    <value>Show inputs</value>
+    <comment>Link to the AIS inputs when one fails.</comment>
+  </data>
+  <data name="Vessels_Detail_Encounter" xml:space="preserve">
+    <value>Encounter</value>
+  </data>
+  <data name="Vessels_Detail_HeardFrom" xml:space="preserve">
+    <value>Heard from</value>
+    <comment>Heading above the AIS inputs that receive the vessel.</comment>
+  </data>
+  <data name="Vessels_Label_ClosestApproach" xml:space="preserve">
+    <value>Closest approach</value>
+  </data>
+  <data name="Vessels_Label_Time" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Vessels_Label_Passes" xml:space="preserve">
+    <value>Passes</value>
+    <comment>Where the vessel crosses own ship's course line: '0.31 NM astern'.</comment>
+  </data>
+  <data name="Vessels_Label_Geometry" xml:space="preserve">
+    <value>Geometry</value>
+  </data>
+  <data name="Vessels_Label_RangeBearing" xml:space="preserve">
+    <value>Range, bearing</value>
+  </data>
+  <data name="Vessels_Label_CourseSpeed" xml:space="preserve">
+    <value>Course, speed</value>
+  </data>
+  <data name="Vessels_InputUsed" xml:space="preserve">
+    <value>used</value>
+    <comment>After an input's age: its report is the one shown.</comment>
+  </data>
+  <data name="Vessels_Note_Assumes" xml:space="preserve">
+    <value>Assumes both vessels hold course and speed.</value>
+  </data>
+  <data name="Vessels_Note_Simulated" xml:space="preserve">
+    <value>Own ship is simulated.</value>
+  </data>
+  <data name="Vessels_Acknowledge" xml:space="preserve">
+    <value>Acknowledge</value>
+  </data>
+  <data name="Vessels_Mute" xml:space="preserve">
+    <value>Mute…</value>
+  </data>
+  <data name="Vessels_Mute_HalfHour" xml:space="preserve">
+    <value>30 minutes</value>
+  </data>
+  <data name="Vessels_Mute_Hour" xml:space="preserve">
+    <value>1 hour</value>
+  </data>
+  <data name="Vessels_Mute_TwoHours" xml:space="preserve">
+    <value>2 hours</value>
+  </data>
+  <data name="Vessels_Unmute" xml:space="preserve">
+    <value>Unmute</value>
+  </data>
+  <data name="Vessels_AcknowledgedNote" xml:space="preserve">
+    <value>Acknowledged. No more messages unless the predicted distance halves.</value>
+  </data>
+  <data name="Vessels_CloserThanAcknowledged" xml:space="preserve">
+    <value>The predicted distance has halved since you acknowledged it.</value>
+  </data>
+  <data name="Vessels_MutedUntilFormat" xml:space="preserve">
+    <value>Muted until {0}.</value>
+    <comment>{0} = the time of day.</comment>
+  </data>
+  <data name="Vessels_MutedStillCounted" xml:space="preserve">
+    <value>Still counted and marked on the chart.</value>
+  </data>
+  <data name="Tooltip_VesselAcknowledge" xml:space="preserve">
+    <value>Stop messages about this close approach unless the predicted distance halves.</value>
+  </data>
+  <data name="Tooltip_VesselMute" xml:space="preserve">
+    <value>Stop messages about this vessel for a while.</value>
+  </data>
+  <data name="Tooltip_VesselUnmute" xml:space="preserve">
+    <value>Allow messages about this vessel again.</value>
+  </data>
+  <data name="Vessels_PickHeader" xml:space="preserve">
+    <value>AIS target</value>
+    <comment>What was picked, above the vessel's detail in Object Information.</comment>
+  </data>
+  <data name="Vessels_ShowInVessels" xml:space="preserve">
+    <value>Show in Vessels</value>
+  </data>
+  <data name="Tooltip_VesselShowInVessels" xml:space="preserve">
+    <value>Select this vessel in the Vessels panel.</value>
+  </data>
+  <data name="Vessels_Display" xml:space="preserve">
+    <value>Vessel display</value>
+  </data>
+  <data name="Tooltip_VesselDisplay" xml:space="preserve">
+    <value>Course vectors, past tracks and close approach limits.</value>
+  </data>
+  <data name="Vessels_Display_CourseVectors" xml:space="preserve">
+    <value>Course vectors, own ship too</value>
+  </data>
+  <data name="Vessels_Display_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Vessels_Display_MinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Vessels_Display_PastTracks" xml:space="preserve">
+    <value>Past tracks</value>
+  </data>
+  <data name="Vessels_Display_TracksSelected" xml:space="preserve">
+    <value>Selected and close approaches</value>
+  </data>
+  <data name="Vessels_Display_TracksNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Vessels_Display_TracksAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Vessels_Display_TrackLength" xml:space="preserve">
+    <value>Track length</value>
+  </data>
+  <data name="Vessels_Display_Limits" xml:space="preserve">
+    <value>Close approach limits</value>
+  </data>
+  <data name="Vessels_Display_LimitsFormat" xml:space="preserve">
+    <value>Within {0:0.##} NM in the next {1:0.#} min</value>
+  </data>
+  <data name="Vessels_Display_EditLimits" xml:space="preserve">
+    <value>Edit limits…</value>
+  </data>
+  <data name="Vessels_Display_ChoiceNameFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>Accessible name of a choice. {0} = the setting, {1} = the choice.</comment>
+  </data>
+  <data name="Tooltip_VesselEditLimits" xml:space="preserve">
+    <value>Open Settings › Vessels.</value>
+  </data>
+  <data name="Vessels_Preset_Harbour" xml:space="preserve">
+    <value>Harbour</value>
+    <comment>Close approach limits.</comment>
+  </data>
+  <data name="Vessels_Preset_Standard" xml:space="preserve">
+    <value>Standard</value>
+    <comment>Close approach limits.</comment>
+  </data>
+  <data name="Vessels_Preset_Coastal" xml:space="preserve">
+    <value>Coastal</value>
+    <comment>Close approach limits.</comment>
+  </data>
+  <data name="Vessels_Preset_Custom" xml:space="preserve">
+    <value>Custom</value>
+    <comment>Close approach limits.</comment>
   </data>
   <data name="Pane_Helm" xml:space="preserve">
     <value>Helm</value>
@@ -7534,6 +8199,114 @@
   <data name="Routes_StaleSchedulesKept" xml:space="preserve">
     <value>Kept for export</value>
   </data>
+  <data name="RouteTraffic_Title" xml:space="preserve">
+    <value>TRAFFIC AHEAD</value>
+  </data>
+  <data name="RouteTraffic_Live" xml:space="preserve">
+    <value>Live</value>
+  </data>
+  <data name="RouteTraffic_Horizon" xml:space="preserve">
+    <value>next 30 min</value>
+  </data>
+  <data name="RouteTraffic_NotUnderWay" xml:space="preserve">
+    <value>Not under way</value>
+  </data>
+  <data name="RouteTraffic_NotAvailable" xml:space="preserve">
+    <value>Not available</value>
+  </data>
+  <data name="RouteTraffic_OnLegFormat" xml:space="preserve">
+    <value>On leg {0} → {1}</value>
+  </data>
+  <data name="RouteTraffic_FromPortFormat" xml:space="preserve">
+    <value>Leg {0} → {1} · from port</value>
+  </data>
+  <data name="RouteTraffic_FromStarboardFormat" xml:space="preserve">
+    <value>Leg {0} → {1} · from starboard</value>
+  </data>
+  <data name="RouteTraffic_FromAheadFormat" xml:space="preserve">
+    <value>Leg {0} → {1} · from ahead</value>
+  </data>
+  <data name="RouteTraffic_FromAsternFormat" xml:space="preserve">
+    <value>Leg {0} → {1} · from astern</value>
+  </data>
+  <data name="RouteTraffic_StationaryFormat" xml:space="preserve">
+    <value>Leg {0} → {1} · stationary</value>
+  </data>
+  <data name="RouteTraffic_MmsiFormat" xml:space="preserve">
+    <value>MMSI {0}</value>
+  </data>
+  <data name="RouteTraffic_DistanceFormat" xml:space="preserve">
+    <value>{0:0.00} NM</value>
+  </data>
+  <data name="RouteTraffic_Now" xml:space="preserve">
+    <value>Now</value>
+  </data>
+  <data name="RouteTraffic_AssumptionFormat" xml:space="preserve">
+    <value>If own ship follows the route at {0} and these vessels hold course and speed. Not part of the route check.</value>
+  </data>
+  <data name="RouteTraffic_Simulated" xml:space="preserve">
+    <value>Own ship is simulated.</value>
+  </data>
+  <data name="RouteTraffic_NoneFormat" xml:space="preserve">
+    <value>No vessel predicted within {0:0.##} NM</value>
+  </data>
+  <data name="RouteTraffic_CheckedFormat" xml:space="preserve">
+    <value>{0} vessels checked along the next {1:0.0} NM. Only vessels that send AIS are included.</value>
+  </data>
+  <data name="RouteTraffic_CheckedOneFormat" xml:space="preserve">
+    <value>1 vessel checked along the next {0:0.0} NM. Only vessels that send AIS are included.</value>
+  </data>
+  <data name="RouteTraffic_NotUnderWayText" xml:space="preserve">
+    <value>Shown once own ship is on this route and moving.</value>
+  </data>
+  <data name="RouteTraffic_DepartureFormat" xml:space="preserve">
+    <value>Today’s traffic says nothing about a departure at {0}.</value>
+  </data>
+  <data name="RouteTraffic_OwnShipOff" xml:space="preserve">
+    <value>Own ship is off.</value>
+  </data>
+  <data name="RouteTraffic_OwnShipOffText" xml:space="preserve">
+    <value>Traffic is predicted from where it is on the route.</value>
+  </data>
+  <data name="RouteTraffic_NotOnRoute" xml:space="preserve">
+    <value>Own ship isn’t on this route.</value>
+  </data>
+  <data name="RouteTraffic_NotReceiving" xml:space="preserve">
+    <value>No AIS input is receiving.</value>
+  </data>
+  <data name="RouteTraffic_LastReportFormat" xml:space="preserve">
+    <value>The last vessel report was {0} ago.</value>
+  </data>
+  <data name="RouteTraffic_ShowOwnShip" xml:space="preserve">
+    <value>Show own ship</value>
+  </data>
+  <data name="RouteTraffic_ShowInputs" xml:space="preserve">
+    <value>Show inputs</value>
+  </data>
+  <data name="Tooltip_RouteTrafficShowOwnShip" xml:space="preserve">
+    <value>Show own ship on the map</value>
+  </data>
+  <data name="Tooltip_RouteTrafficShowInputs" xml:space="preserve">
+    <value>Show the AIS inputs in the Library</value>
+  </data>
+  <data name="Tooltip_RouteTrafficVessel" xml:space="preserve">
+    <value>Show the vessel and where it’s predicted to pass on the map</value>
+  </data>
+  <data name="Map_RouteTrafficFormat" xml:space="preserve">
+    <value>{0:0.00} NM · about {1}</value>
+  </data>
+  <data name="Map_RouteTrafficNowFormat" xml:space="preserve">
+    <value>{0:0.00} NM · now</value>
+  </data>
+  <data name="Map_VesselApproachFormat" xml:space="preserve">
+    <value>{0:0.00} NM in {1:0} min</value>
+  </data>
+  <data name="Map_VesselApproachNowFormat" xml:space="preserve">
+    <value>{0:0.00} NM in under 1 min</value>
+  </data>
+  <data name="Map_VesselLinkFormat" xml:space="preserve">
+    <value>Predicted {0:0.00} NM</value>
+  </data>
   <data name="ExportDialog_Version" xml:space="preserve">
     <value>Version</value>
   </data>
@@ -9477,11 +10250,7 @@
     <value>AIS targets</value>
   </data>
   <data name="Ais_SourceDescription" xml:space="preserve">
-    <value>Live AIS vessel targets from aisstream.io, for the area in view. Needs a free API key (Settings › Vessels). Not for navigation.</value>
-  </data>
-  <data name="Ais_KeyNeededFormat" xml:space="preserve">
-    <value>Key needed: enter an aisstream.io API key in the Library (Live feeds › AIS targets), or set the {0} environment variable.</value>
-    <comment>{0} = environment variable name.</comment>
+    <value>Live vessel targets from your own receiver, aisstream.io, another computer or an add-in. Not for navigation.</value>
   </data>
   <data name="Library_LiveFeedsCollection" xml:space="preserve">
     <value>Live feeds</value>
@@ -9528,8 +10297,407 @@
   <data name="LiveFeed_NoOptions" xml:space="preserve">
     <value>This feed has nothing to set.</value>
   </data>
+  <data name="AisInput_ReceiverName" xml:space="preserve">
+    <value>Local receiver</value>
+    <comment>The default name of an AIS receiver input.</comment>
+  </data>
+  <data name="AisInput_AisStreamName" xml:space="preserve">
+    <value>aisstream.io</value>
+    <comment>A product name.</comment>
+  </data>
+  <data name="AisInput_AddressMissing" xml:space="preserve">
+    <value>Enter the address it listens on or connects to.</value>
+  </data>
+  <data name="AisInput_KeyMissing" xml:space="preserve">
+    <value>aisstream.io needs an API key. It's free, from aisstream.io.</value>
+  </data>
+  <data name="AisInput_KeyRefused" xml:space="preserve">
+    <value>The key was refused. Enter another one.</value>
+  </data>
+  <data name="AisInput_HttpsNeeded" xml:space="preserve">
+    <value>Use https for another computer. http works only with localhost.</value>
+  </data>
+  <data name="AisInput_AddinMissing" xml:space="preserve">
+    <value>The add-in isn't in the add-ins folder.</value>
+  </data>
+  <data name="AisInput_AddinNoAis" xml:space="preserve">
+    <value>The add-in doesn't provide AIS messages.</value>
+  </data>
+  <data name="AisInput_OptionMissingFormat" xml:space="preserve">
+    <value>{0} isn't set.</value>
+    <comment>{0} = option label, e.g. Serial port.</comment>
+  </data>
+  <data name="AisInput_NoSecretStoreFormat" xml:space="preserve">
+    <value>This computer has no place to keep the key safe, so it can't be saved. Set the {0} environment variable instead.</value>
+    <comment>{0} = environment variable name.</comment>
+  </data>
+  <data name="AisInput_NoSecretStore" xml:space="preserve">
+    <value>This computer has no place to keep passwords and keys safe, so they can't be saved.</value>
+  </data>
+  <data name="AisInputs_Header" xml:space="preserve">
+    <value>INPUTS</value>
+    <comment>Small heading over the list of AIS inputs.</comment>
+  </data>
+  <data name="AisInputs_ListName" xml:space="preserve">
+    <value>AIS inputs</value>
+    <comment>Accessible name of the list of AIS inputs.</comment>
+  </data>
+  <data name="AisInputs_OnCountFormat" xml:space="preserve">
+    <value>{0} of {1} on</value>
+    <comment>{0} = inputs switched on, {1} = all inputs.</comment>
+  </data>
+  <data name="AisInputs_Add" xml:space="preserve">
+    <value>Add input</value>
+  </data>
+  <data name="AisInputs_AddTooltip" xml:space="preserve">
+    <value>Add another source of AIS messages</value>
+  </data>
+  <data name="AisInputs_OrderHelp" xml:space="preserve">
+    <value>All inputs that are on contribute. When two report the same vessel within 3 seconds, the higher one is used.</value>
+  </data>
+  <data name="AisInputs_FirstRunTitle" xml:space="preserve">
+    <value>Where does your AIS data come from?</value>
+  </data>
+  <data name="AisInputs_FirstRunText" xml:space="preserve">
+    <value>Choose one to start. You can add more and put them in order.</value>
+  </data>
+  <data name="AisInputs_Receiver" xml:space="preserve">
+    <value>Receiver on this network</value>
+  </data>
+  <data name="AisInputs_ReceiverText" xml:space="preserve">
+    <value>NMEA 0183 over UDP or TCP, or a recording. No account needed.</value>
+  </data>
+  <data name="AisInputs_AisStreamText" xml:space="preserve">
+    <value>Internet feed. Needs a free API key.</value>
+  </data>
+  <data name="AisInputs_Remote" xml:space="preserve">
+    <value>Remote endpoint</value>
+  </data>
+  <data name="AisInputs_RemoteText" xml:space="preserve">
+    <value>Another computer that serves AIS to SoundCharts.</value>
+  </data>
+  <data name="AisInputs_Addin" xml:space="preserve">
+    <value>Add-in on this computer</value>
+  </data>
+  <data name="AisInputs_AddinText" xml:space="preserve">
+    <value>A program in your add-ins folder. It starts as soon as it's found.</value>
+  </data>
+  <data name="AisInputs_NoNewAddinsFormat" xml:space="preserve">
+    <value>No new add-ins found. Put an add-in's folder in {0}, then choose this again.</value>
+    <comment>{0} = folder path.</comment>
+  </data>
+  <data name="AisInputs_ShowFolder" xml:space="preserve">
+    <value>Show folder</value>
+  </data>
+  <data name="AisInputs_ShowFolderTooltip" xml:space="preserve">
+    <value>Open the add-ins folder</value>
+  </data>
+  <data name="AisInputs_DragTooltip" xml:space="preserve">
+    <value>Drag to change the order, or press Alt+Up or Alt+Down</value>
+  </data>
+  <data name="AisInputs_SwitchFormat" xml:space="preserve">
+    <value>Use {0}</value>
+    <comment>Accessible name of an input's switch. {0} = input name.</comment>
+  </data>
+  <data name="AisInputs_RowNameFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+    <comment>Accessible name of an input's row. {0} = input name, {1} = its state, e.g. Receiving.</comment>
+  </data>
+  <data name="AisInputs_Menu_Edit" xml:space="preserve">
+    <value>Edit…</value>
+  </data>
+  <data name="AisInputs_Menu_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="AisInputs_RemoveTitleFormat" xml:space="preserve">
+    <value>Remove {0}?</value>
+    <comment>{0} = input name.</comment>
+  </data>
+  <data name="AisInputs_RemoveText" xml:space="preserve">
+    <value>Its settings and saved keys are deleted from this computer.</value>
+  </data>
+  <data name="AisInputs_TryNow" xml:space="preserve">
+    <value>Try now</value>
+  </data>
+  <data name="AisInputs_StartAgain" xml:space="preserve">
+    <value>Start again</value>
+  </data>
+  <data name="AisInputs_EnterKey" xml:space="preserve">
+    <value>Enter key…</value>
+  </data>
+  <data name="AisInputs_SwitchOn" xml:space="preserve">
+    <value>Switch on</value>
+  </data>
+  <data name="AisInputs_ZoomToOwnShip" xml:space="preserve">
+    <value>Zoom to own ship</value>
+  </data>
+  <data name="AisInputs_ShowInLogs" xml:space="preserve">
+    <value>Show in Logs</value>
+  </data>
+  <data name="AisInputs_LastMessage" xml:space="preserve">
+    <value>Last message</value>
+    <comment>Label beside a time.</comment>
+  </data>
+  <data name="AisInputs_LastMessageFormat" xml:space="preserve">
+    <value>{0} ({1} ago)</value>
+    <comment>{0} = time, {1} = age, e.g. 19 min.</comment>
+  </data>
+  <data name="AisInputs_LastMessageJustNowFormat" xml:space="preserve">
+    <value>{0} (just now)</value>
+    <comment>{0} = time.</comment>
+  </data>
+  <data name="AisInputs_LastMessageNone" xml:space="preserve">
+    <value>None this session</value>
+  </data>
+  <data name="AisInputs_Messages" xml:space="preserve">
+    <value>Messages</value>
+    <comment>Label beside a count.</comment>
+  </data>
+  <data name="AisInputs_MessagesFormat" xml:space="preserve">
+    <value>{0:N0} this session</value>
+    <comment>{0} = number of messages.</comment>
+  </data>
+  <data name="AisInputs_Provides" xml:space="preserve">
+    <value>Provides</value>
+    <comment>Label beside what an endpoint calls itself, e.g. Boat AIS bridge 2.1.</comment>
+  </data>
+  <data name="AisInputs_Kind_Receiver" xml:space="preserve">
+    <value>Receiver</value>
+  </data>
+  <data name="AisInputs_Kind_AisStream" xml:space="preserve">
+    <value>Internet feed</value>
+  </data>
+  <data name="AisInputs_Kind_Remote" xml:space="preserve">
+    <value>Remote endpoint</value>
+  </data>
+  <data name="AisInputs_Kind_AddinVersionFormat" xml:space="preserve">
+    <value>Add-in {0} · runs on this computer</value>
+    <comment>{0} = version.</comment>
+  </data>
+  <data name="AisInputs_Kind_Addin" xml:space="preserve">
+    <value>Add-in · runs on this computer</value>
+  </data>
+  <data name="AisInputs_KindAddressFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>{0} = kind of input, {1} = address.</comment>
+  </data>
+  <data name="AisInputs_Summary_NoneYet" xml:space="preserve">
+    <value>No inputs yet</value>
+  </data>
+  <data name="AisInputs_Summary_NoneOn" xml:space="preserve">
+    <value>No inputs on</value>
+  </data>
+  <data name="AisInputs_Summary_ReceivingFormat" xml:space="preserve">
+    <value>{0} of {1} inputs receiving</value>
+    <comment>{0} = inputs receiving, {1} = inputs switched on.</comment>
+  </data>
+  <data name="AisInputs_Summary_FailingFormat" xml:space="preserve">
+    <value>{0} · {1} not connecting</value>
+    <comment>{0} = "2 of 5 inputs receiving", {1} = number of inputs that aren't connecting.</comment>
+  </data>
+  <data name="AisInputs_Summary_AttentionFormat" xml:space="preserve">
+    <value>{0} · {1} to set up</value>
+    <comment>{0} = "2 of 5 inputs receiving", {1} = number of inputs that miss a key or a setting.</comment>
+  </data>
+  <data name="AisInputs_State_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="AisInputs_State_NotOnMap" xml:space="preserve">
+    <value>Ready · AIS targets aren't on the map</value>
+  </data>
+  <data name="AisInputs_State_Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="AisInputs_State_WaitingForZoomFormat" xml:space="preserve">
+    <value>Waiting for zoom (below {0}°)</value>
+    <comment>{0} = degrees.</comment>
+  </data>
+  <data name="AisInputs_State_WaitingForZoom" xml:space="preserve">
+    <value>Waiting for zoom</value>
+  </data>
+  <data name="AisInputs_State_ReceivingFormat" xml:space="preserve">
+    <value>Receiving · {0:N0} messages/min</value>
+    <comment>{0} = number of messages in the last minute.</comment>
+  </data>
+  <data name="AisInputs_State_ReceivingOne" xml:space="preserve">
+    <value>Receiving · 1 message/min</value>
+  </data>
+  <data name="AisInputs_State_Receiving" xml:space="preserve">
+    <value>Receiving</value>
+  </data>
+  <data name="AisInputs_State_QuietFormat" xml:space="preserve">
+    <value>Connected · no messages for {0}</value>
+    <comment>{0} = duration, e.g. 6 min.</comment>
+  </data>
+  <data name="AisInputs_State_Quiet" xml:space="preserve">
+    <value>Connected, no messages</value>
+  </data>
+  <data name="AisInputs_State_RetryingFormat" xml:space="preserve">
+    <value>Not connecting · trying again in {0}</value>
+    <comment>{0} = duration, e.g. 12 s.</comment>
+  </data>
+  <data name="AisInputs_State_RetryingNow" xml:space="preserve">
+    <value>Not connecting · trying now</value>
+  </data>
+  <data name="AisInputs_State_Retrying" xml:space="preserve">
+    <value>Not connecting</value>
+  </data>
+  <data name="AisInputs_State_RestartingFormat" xml:space="preserve">
+    <value>Restarting ({0} of {1})</value>
+    <comment>{0} = attempt, {1} = attempts allowed.</comment>
+  </data>
+  <data name="AisInputs_State_Restarting" xml:space="preserve">
+    <value>Restarting</value>
+  </data>
+  <data name="AisInputs_State_StoppedFormat" xml:space="preserve">
+    <value>Stopped after {0} restarts</value>
+    <comment>{0} = number of restarts.</comment>
+  </data>
+  <data name="AisInputs_State_Stopped" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="AisInputs_State_KeyNeeded" xml:space="preserve">
+    <value>Key needed</value>
+  </data>
+  <data name="AisInputs_State_NeedsSettings" xml:space="preserve">
+    <value>Not set up</value>
+  </data>
+  <data name="AisInputs_State_NeedsHttps" xml:space="preserve">
+    <value>Needs https · not connected</value>
+  </data>
+  <data name="AisInputs_Seconds" xml:space="preserve">
+    <value>{0} s</value>
+    <comment>{0} = number of seconds.</comment>
+  </data>
+  <data name="AisInputs_Problem_HostNotFoundFormat" xml:space="preserve">
+    <value>No computer named {0} was found. Check the address.</value>
+    <comment>{0} = host name.</comment>
+  </data>
+  <data name="AisInputs_Problem_UnreachableFormat" xml:space="preserve">
+    <value>Nothing answers at {0}. Check that it's running and the address is right.</value>
+    <comment>{0} = address.</comment>
+  </data>
+  <data name="AisInputs_Problem_TimedOutFormat" xml:space="preserve">
+    <value>{0} didn't answer in time.</value>
+    <comment>{0} = host name.</comment>
+  </data>
+  <data name="AisInputs_Problem_Certificate" xml:space="preserve">
+    <value>The certificate isn't trusted by this computer. Install its issuer, or use an address whose certificate is trusted.</value>
+  </data>
+  <data name="AisInputs_Problem_CertificateFormat" xml:space="preserve">
+    <value>Reached {0}, but its certificate isn't trusted by this computer.</value>
+    <comment>{0} = host name.</comment>
+  </data>
+  <data name="AisInputs_Problem_CertificateHint" xml:space="preserve">
+    <value>Install the certificate's issuer in the system's trust store, or use an address whose certificate is trusted.</value>
+  </data>
+  <data name="AisInputs_Problem_SecureFormat" xml:space="preserve">
+    <value>{0} answered, but not with a secure connection. Check the port.</value>
+    <comment>{0} = host name.</comment>
+  </data>
+  <data name="AisInputs_Problem_NotOfferedFormat" xml:space="preserve">
+    <value>{0} answered, but doesn't serve AIS to SoundCharts.</value>
+    <comment>{0} = host name.</comment>
+  </data>
+  <data name="AisInputs_Problem_Unknown" xml:space="preserve">
+    <value>The connection failed. Logs have the details.</value>
+  </data>
+  <data name="AisInputDialog_AddReceiver" xml:space="preserve">
+    <value>Add a receiver</value>
+  </data>
+  <data name="AisInputDialog_AddAisStream" xml:space="preserve">
+    <value>Add aisstream.io</value>
+  </data>
+  <data name="AisInputDialog_AddRemote" xml:space="preserve">
+    <value>Add a remote endpoint</value>
+  </data>
+  <data name="AisInputDialog_EditFormat" xml:space="preserve">
+    <value>Edit {0}</value>
+    <comment>{0} = input name.</comment>
+  </data>
+  <data name="AisInputDialog_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="AisInputDialog_Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="AisInputDialog_ReceiverHint" xml:space="preserve">
+    <value>udp:10110 listens on a port, tcp://192.168.1.20:10110 connects to a receiver, and a file's path replays a recording.</value>
+    <comment>Example addresses; don't translate them.</comment>
+  </data>
+  <data name="AisInputDialog_ReceiverInvalid" xml:space="preserve">
+    <value>Enter udp:PORT, tcp://HOST:PORT or the path of a recording.</value>
+  </data>
+  <data name="AisInputDialog_ReceiverEnvironmentFormat" xml:space="preserve">
+    <value>Leave it empty to use the {0} environment variable.</value>
+    <comment>{0} = environment variable name.</comment>
+  </data>
+  <data name="AisInputDialog_RemoteInvalid" xml:space="preserve">
+    <value>Enter an address such as https://boat-pi.local:7443.</value>
+  </data>
+  <data name="AisInputDialog_RemotePlain" xml:space="preserve">
+    <value>Leave out user names, passwords and paths. Keys go in the options.</value>
+  </data>
+  <data name="AisInputDialog_Test" xml:space="preserve">
+    <value>Test connection</value>
+  </data>
+  <data name="AisInputDialog_TestAgain" xml:space="preserve">
+    <value>Test again</value>
+  </data>
+  <data name="AisInputDialog_TestStop" xml:space="preserve">
+    <value>Stop test</value>
+  </data>
+  <data name="AisInputDialog_TestTooltip" xml:space="preserve">
+    <value>Connect once and ask what it offers. No keys are sent.</value>
+  </data>
+  <data name="AisInputDialog_Testing" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="AisInputDialog_TestedFormat" xml:space="preserve">
+    <value>Connected: {0}.</value>
+    <comment>{0} = what the endpoint calls itself, e.g. Coastal relay 1.0.</comment>
+  </data>
+  <data name="AisInputDialog_TestedNoOptionsFormat" xml:space="preserve">
+    <value>Connected: {0}. It has no options to set.</value>
+    <comment>{0} = what the endpoint calls itself, e.g. Coastal relay 1.0.</comment>
+  </data>
+  <data name="AisInputDialog_OptionsLater" xml:space="preserve">
+    <value>Its options appear here once the connection works, because the endpoint describes them.</value>
+  </data>
+  <data name="AisInputDialog_KeysStayBehind" xml:space="preserve">
+    <value>The keys saved for the old address aren't sent to a new one. Test the connection, then enter them again.</value>
+  </data>
+  <data name="AisInputDialog_OptionsHeaderFormat" xml:space="preserve">
+    <value>OPTIONS PROVIDED BY {0}</value>
+    <comment>Small heading. {0} = add-in or endpoint name, in capitals.</comment>
+  </data>
+  <data name="AisInputDialog_Use" xml:space="preserve">
+    <value>Use this input</value>
+  </data>
+  <data name="AisInputDialog_UseHint" xml:space="preserve">
+    <value>You can save now. It keeps trying in the background.</value>
+  </data>
+  <data name="AisInputDialog_Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="AisInputDialog_Restarts" xml:space="preserve">
+    <value>Saving restarts this input only.</value>
+  </data>
+  <data name="AisInputDialog_NotAcceptedFormat" xml:space="preserve">
+    <value>{0} didn't accept these options: “{1}”.</value>
+    <comment>{0} = add-in name, {1} = its own words.</comment>
+  </data>
+  <data name="LiveFeed_WholeNumber" xml:space="preserve">
+    <value>Whole number.</value>
+  </data>
+  <data name="LiveFeed_Duration" xml:space="preserve">
+    <value>Hours:minutes:seconds.</value>
+  </data>
+  <data name="LiveFeed_QuickSub" xml:space="preserve">
+    <value>AIS vessels, weather buoys and tides</value>
+  </data>
   <data name="Settings_AisMovedToLibrary" xml:space="preserve">
-    <value>AIS targets are a live feed: subscribe to them in the Library (Add › Live feeds), and set the aisstream.io key and when they run on their settings there.</value>
+    <value>AIS targets are a live feed: add them in the Library (Add › Live feeds), and choose their inputs there.</value>
   </data>
   <data name="SourceGroup_Predictions" xml:space="preserve">
     <value>Predictions</value>

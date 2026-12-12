@@ -3,10 +3,10 @@ using EncDotNet.S100.DynamicSources.Ais;
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
 /// <summary>
-/// Registry of additional AIS providers (such as out-of-proc gRPC add-ins or
-/// user-configured remote feeds) that feed SoundCharts' single aggregated AIS
-/// map layer. Providers registered or removed at runtime are hot-wired into
-/// whichever <see cref="AggregatedAisFeatureSource"/> is currently loaded.
+/// The connected AIS inputs' providers, which feed SoundCharts' single
+/// aggregated AIS map layer. Adding, removing or ranking one applies to
+/// whichever <see cref="AggregatedAisFeatureSource"/> is loaded, without
+/// loading it again.
 /// </summary>
 internal sealed class AisProviderRegistry
 {
@@ -14,7 +14,7 @@ internal sealed class AisProviderRegistry
     private readonly Dictionary<string, AisProviderEntry> _providers = new(StringComparer.Ordinal);
     private AggregatedAisFeatureSource? _attached;
 
-    /// <summary>Snapshot of all registered external AIS providers.</summary>
+    /// <summary>Snapshot of all registered AIS providers.</summary>
     public IReadOnlyList<AisProviderEntry> Providers
     {
         get
@@ -55,11 +55,38 @@ internal sealed class AisProviderRegistry
             }
             catch (InvalidOperationException)
             {
-                // Already attached when the source was constructed.
+                // Already attached, or the layer was removed meanwhile (ObjectDisposedException).
             }
         }
 
         Changed?.Invoke();
+    }
+
+    /// <summary>Ranks a provider; does nothing for one that isn't registered.</summary>
+    /// <param name="providerId">The provider identifier.</param>
+    /// <param name="priority">Its rank; the higher of two is used for a vessel both report.</param>
+    public void SetPriority(string providerId, int priority)
+    {
+        AggregatedAisFeatureSource? attached;
+        lock (_gate)
+        {
+            if (!_providers.TryGetValue(providerId, out var entry) || entry.Priority == priority)
+            {
+                return;
+            }
+
+            _providers[providerId] = entry with { Priority = priority };
+            attached = _attached;
+        }
+
+        try
+        {
+            attached?.SetProviderPriority(providerId, priority);
+        }
+        catch (ObjectDisposedException)
+        {
+            // The layer was removed meanwhile.
+        }
     }
 
     /// <summary>
@@ -121,7 +148,18 @@ internal sealed class AisProviderRegistry
             }
             catch (InvalidOperationException)
             {
-                // Already present from initial construction.
+                // Registered meanwhile, which attached it.
+            }
+
+            bool unregistered;
+            lock (_gate)
+            {
+                unregistered = !_providers.ContainsKey(entry.ProviderId);
+            }
+
+            if (unregistered)
+            {
+                _ = aggregate.RemoveProviderAsync(entry.ProviderId).AsTask();
             }
         }
     }

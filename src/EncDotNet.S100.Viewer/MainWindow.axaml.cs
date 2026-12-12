@@ -122,8 +122,9 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
 
         // Bind the notification overlay to the DI-managed notification
         // service so background services can surface notifications.
-        NotificationHost.ItemsSource =
-            App.Services.GetRequiredService<Services.Notifications.INotificationService>().Active;
+        var notifications = App.Services.GetRequiredService<Services.Notifications.INotificationService>();
+        NotificationHost.ItemsSource = notifications.Active;
+        notifications.Announced += (_, text) => NotificationHost.Announce(text);
 
         _viewModel = viewModel;
         _libraryImporter = libraryImporter;
@@ -1433,6 +1434,8 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         // the status bar is short of room (#1371, decision 10).
         StatusBarDock.SizeChanged += (_, _) =>
             _viewModel.StatusBar.AmlMarking.ShowsLabel = StatusBarDock.Bounds.Width >= AmlMarkingLabelMinWidth;
+        if (_viewModel.StatusBar.Traffic is { } traffic)
+            StatusBarDock.SizeChanged += (_, _) => traffic.ShowsLabel = StatusBarDock.Bounds.Width >= AmlMarkingLabelMinWidth;
         StatusRightCluster.SizeChanged += (_, _) => FitDepthBasis();
         _viewModel.StatusBar.DepthBasis.PropertyChanged += (_, e) =>
         {

@@ -50,9 +50,11 @@ public sealed partial class MapsuiDatasetLayerSession
     }
 
     /// <summary>
-    /// Waits for a burst of changes to settle, then re-applies the dataset, so
-    /// new available times reach the timeline, and renders it again. A newer
-    /// change cancels the wait and starts its own.
+    /// Waits a moment to fold a burst of changes into one, then re-applies the
+    /// dataset, so new available times reach the timeline, and renders it
+    /// again. A change during the wait is part of that render and one during
+    /// the render is followed by another, so a feed that never pauses, such as
+    /// AIS in a busy port, is still drawn.
     /// </summary>
     private async Task RefreshLiveAsync(MapDatasetId datasetId, ILiveDatasetProcessor live)
     {
@@ -65,45 +67,66 @@ public sealed partial class MapsuiDatasetLayerSession
             {
                 return;
             }
-            entry.LiveRefreshCts?.Cancel();
+            if (entry.LiveRefreshCts is not null)
+            {
+                entry.LiveChangedAgain = true;
+                return;
+            }
             cts = new CancellationTokenSource();
             entry.LiveRefreshCts = cts;
         }
 
         try
         {
-            await Task.Delay(LiveRefreshDebounceWindow, cts.Token).ConfigureAwait(true);
-
-            MapDataset dataset;
-            int? minimumDisplayScale;
-            int? maximumDisplayScale;
-            MapPresentationState? presentation;
-            lock (_sync)
+            while (true)
             {
-                if (_disposed
-                    || !_entries.TryGetValue(datasetId, out var entry)
-                    || !ReferenceEquals(entry.LiveRefreshCts, cts))
+                await Task.Delay(LiveRefreshDebounceWindow, cts.Token).ConfigureAwait(true);
+
+                MapDataset dataset;
+                int? minimumDisplayScale;
+                int? maximumDisplayScale;
+                MapPresentationState? presentation;
+                lock (_sync)
                 {
-                    return;
+                    if (_disposed
+                        || !_entries.TryGetValue(datasetId, out var entry)
+                        || !ReferenceEquals(entry.LiveRefreshCts, cts))
+                    {
+                        return;
+                    }
+                    entry.LiveChangedAgain = false;
+                    dataset = entry.Dataset;
+                    minimumDisplayScale = entry.CatalogueMinimumDisplayScale;
+                    maximumDisplayScale = entry.MaximumDisplayScale;
+                    presentation = entry.LastPresentation ?? _currentPresentation;
                 }
-                dataset = entry.Dataset;
-                minimumDisplayScale = entry.CatalogueMinimumDisplayScale;
-                maximumDisplayScale = entry.MaximumDisplayScale;
-                presentation = entry.LastPresentation ?? _currentPresentation;
+
+                // A dataset that was never rendered has nothing on the map to update;
+                // its first render will draw the changed data.
+                if (presentation is not null)
+                {
+                    SetDataset(dataset, minimumDisplayScale, maximumDisplayScale);
+                    await RenderAsAsync(datasetId, presentation, MapSessionRenderKind.LiveRefresh, cts.Token)
+                        .ConfigureAwait(true);
+                }
+
+                lock (_sync)
+                {
+                    if (!_entries.TryGetValue(datasetId, out var entry)
+                        || !ReferenceEquals(entry.LiveRefreshCts, cts)
+                        || !entry.LiveChangedAgain)
+                    {
+                        // Cleared with the check, so a change from here on starts its own wait.
+                        if (entry is not null && ReferenceEquals(entry.LiveRefreshCts, cts))
+                            entry.LiveRefreshCts = null;
+                        return;
+                    }
+                }
             }
-
-            // A dataset that was never rendered has nothing on the map to update;
-            // its first render will draw the changed data.
-            if (presentation is null)
-                return;
-
-            SetDataset(dataset, minimumDisplayScale, maximumDisplayScale);
-            await RenderAsAsync(datasetId, presentation, MapSessionRenderKind.LiveRefresh, cts.Token)
-                .ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
-            // Superseded by a newer change, or the dataset was removed.
+            // The dataset was removed or its processor replaced.
         }
         catch (ObjectDisposedException)
         {

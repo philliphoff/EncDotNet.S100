@@ -219,6 +219,7 @@ public sealed class LogBufferTests
     [InlineData("EncDotNet.S100.Viewer.Services.NavigationalWarningSeenStore", "Warnings")]
     [InlineData("EncDotNet.S100.Viewer.Services.LazyLoading.ExchangeSetLazyLoadCoordinator", "Datasets")]
     [InlineData("EncDotNet.S100.Viewer.Services.DataMaintenanceService", "Storage")]
+    [InlineData("EncDotNet.S100.Addins.Host.OutOfProcAddinHost", "AIS")]
     [InlineData("EncDotNet.S100.Viewer.App", "App")]
     [InlineData("Microsoft.Hosting.Lifetime", "System")]
     [InlineData("Some.Vendor.Widget", "Widget")]

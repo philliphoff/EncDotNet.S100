@@ -240,9 +240,9 @@ offline basemap (Natural Earth land; OpenStreetMap optional). Headline features:
   next-startup detection and reporting of unclean shutdowns.
 - **Live overlays** through the dynamic-feature-source abstraction —
   an own-ship glyph with true-scale hull + arrowhead + CCRP cross at
-  zoom, plus an **AIS-target overlay** backed by the
-  [aisstream.io](https://aisstream.io) WebSocket service and rendered
-  with a per-class palette using the same hull/arrowhead vocabulary.
+  zoom, plus an **AIS-target overlay** that combines your own receiver,
+  [aisstream.io](https://aisstream.io), remote endpoints and add-ins,
+  rendered with a per-class palette using the same hull/arrowhead vocabulary.
 - **Optional MCP server** (off by default) exposing the loaded
   datasets to AI agents.
 - **NATO Additional Military Layers** (AML) cells, drawn with

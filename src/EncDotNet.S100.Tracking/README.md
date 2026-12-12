@@ -60,11 +60,13 @@ var encounters = EncounterAnalyzer.EvaluateAgainstReference(ownShip, participant
 
 | Type | Purpose |
 | --- | --- |
-| `TargetTracker` | Thread-safe target tracker with `Ingest`, `IngestBatch`, `Sweep`, `GetSnapshot`, `ProjectAll`, and `GetHistory`. |
+| `TargetTracker` | Thread-safe target tracker with `Ingest`, `IngestBatch`, `Sweep`, `GetSnapshot`, `ProjectAll`, and `GetHistory`. `SetSourcePriorities` ranks sources while it runs. |
 | `TargetTrackerOptions` | Plausibility limits, source priorities, deduplication window, thinning thresholds, CTRV decay, and lifecycle timeouts. |
 | `TargetObservation` | Inbound kinematic fix tagged with `TargetId` and `SourceId`. |
 | `TrackedTargetSnapshot` | Immutable snapshot of fused kinematics, provenance, anomalies, and `History`. |
 | `TargetKinematics` | Pure WGS-84 dead reckoning (`Project`, `SamplePredictedPath`) and historical interpolation. |
 | `TrackSegment` / `TrackSample` | Gap-segmented, online-thinned past-track history. |
 | `EncounterAnalyzer` | Pairwise, reference-vs-all, spatial-grid all-pairs, and route-vs-targets CPA/TCPA, BCR/TBCR, ray crossing, and COLREGs analysis. |
+| `RouteProgress` / `EncounterRouteLeg` | Where a vessel is on the route it follows, by position and course, for `EncounterAnalyzer.EvaluateAgainstRoute`, which predicts whom it meets on the rest of it. |
+| `EncounterThresholds` | The limits of a dangerous encounter: the default, `Harbour` and `Coastal` sets, or `ForLimits` for a distance and time. |
 | `EncounterAlertTracker` | Schmitt-trigger hysteresis and debounce tracker over encounter assessments. |

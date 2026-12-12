@@ -20,13 +20,16 @@ namespace EncDotNet.S100.Viewer.Tools;
 /// <param name="SelectedLegIndex">The active route's selected leg, or <c>null</c>.</param>
 /// <param name="IsEditing">Whether the route editor is on: the active route gets the editing style.</param>
 /// <param name="Colors">The colours for the current accent and chart palette.</param>
+/// <param name="Check">The route check's marks, or <c>null</c> when it's off.</param>
+/// <param name="Traffic">The vessels predicted to pass close on the active route, or <c>null</c>.</param>
 internal sealed record RouteOverlayScene(
     IReadOnlyList<RouteOverlayScene.SceneRoute> Routes,
     int? SelectedWaypointIndex,
     int? SelectedLegIndex,
     bool IsEditing,
     RouteOverlayColors Colors,
-    RouteCheckOverlay? Check = null)
+    RouteCheckOverlay? Check = null,
+    RouteTrafficOverlay? Traffic = null)
 {
     /// <summary>An empty scene.</summary>
     public static RouteOverlayScene Empty { get; } =
@@ -76,7 +79,8 @@ internal sealed record RouteOverlayScene(
         bool isEditing,
         MeasureOverlayAppearance appearance,
         RouteCheckOverlay? check = null,
-        Func<Route, bool>? draws = null)
+        Func<Route, bool>? draws = null,
+        RouteTrafficOverlay? traffic = null)
     {
         ArgumentNullException.ThrowIfNull(routes);
         var scene = routes.Routes
@@ -84,7 +88,7 @@ internal sealed record RouteOverlayScene(
             .Select(r => SceneRoute.From(r, ReferenceEquals(r, routes.ActiveRoute)))
             .ToArray();
         return new RouteOverlayScene(
-            scene, selectedWaypointIndex, selectedLegIndex, isEditing, RouteOverlayColors.For(appearance), check);
+            scene, selectedWaypointIndex, selectedLegIndex, isEditing, RouteOverlayColors.For(appearance), check, traffic);
     }
 
     /// <summary>

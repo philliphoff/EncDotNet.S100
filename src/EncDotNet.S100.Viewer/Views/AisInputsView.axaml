@@ -1,0 +1,366 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             xmlns:bh="using:EncDotNet.S100.Viewer.Behaviors"
+             x:Class="EncDotNet.S100.Viewer.Views.AisInputsView"
+             x:DataType="vm:AisInputsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="ListBox#InputList ListBoxItem" x:DataType="vm:AisInputItemViewModel">
+            <Setter Property="Padding" Value="0,6,4,6" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+            <Setter Property="AutomationProperties.AutomationId" Value="AisInputs.Row" />
+        </Style>
+        <Style Selector="ic|FluentIcon.warning, TextBlock.warning">
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource WarningColor}" />
+        </Style>
+        <Style Selector="ic|FluentIcon.error, TextBlock.error">
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource ErrorColor}" />
+        </Style>
+        <!-- Small enough for "Not connecting · trying again in 12 s" on one line at the panel's usual width. -->
+        <Style Selector="TextBlock.state">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Opacity" Value="0.75" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.state.warning, TextBlock.state.error">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Grid.off ic|FluentIcon.kind, Grid.off TextBlock.accentListTitle">
+            <Setter Property="Opacity" Value="0.55" />
+        </Style>
+        <Style Selector="TextBlock.fieldLabel">
+            <Setter Property="FontSize" Value="{StaticResource SecondaryFontSize}" />
+            <Setter Property="Opacity" Value="0.65" />
+        </Style>
+        <Style Selector="SelectableTextBlock.fieldValue">
+            <Setter Property="FontSize" Value="{StaticResource SecondaryFontSize}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="WrapPanel.actions > Button">
+            <Setter Property="Height" Value="32" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Margin" Value="0,0,6,6" />
+        </Style>
+        <!-- The choices of a first input: a title and a wrapped line, as in the Library's empty state. -->
+        <Style Selector="Button.choice">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="MinHeight" Value="48" />
+            <Setter Property="Padding" Value="12,10" />
+        </Style>
+        <Style Selector="Button.choice /template/ StackPanel">
+            <Setter Property="Orientation" Value="Vertical" />
+        </Style>
+        <Style Selector="Button.choice /template/ StackPanel > Viewbox">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Button.choice TextBlock.title">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="Button.choice TextBlock.text">
+            <Setter Property="FontSize" Value="{StaticResource SecondaryFontSize}" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="GridSplitter.PaneSplitter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+        <Style Selector="GridSplitter.PaneSplitter.hovered, GridSplitter.PaneSplitter:pressed">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="ProblemBackground" Color="{DynamicResource ErrorColor}" Opacity="0.08" />
+        <SolidColorBrush x:Key="ProblemBorder" Color="{DynamicResource ErrorColor}" Opacity="0.35" />
+
+        <MenuFlyout x:Key="AddInputMenu" Placement="BottomEdgeAlignedRight">
+            <MenuItem Header="{x:Static loc:Strings.AisInputs_Receiver}" Command="{Binding AddReceiverCommand}"
+                      AutomationProperties.AutomationId="AisInputs.AddMenu.Receiver" />
+            <MenuItem Header="{x:Static loc:Strings.AisInput_AisStreamName}" Command="{Binding AddAisStreamCommand}"
+                      AutomationProperties.AutomationId="AisInputs.AddMenu.AisStream" />
+            <MenuItem Header="{x:Static loc:Strings.AisInputs_Remote}" Command="{Binding AddRemoteCommand}"
+                      AutomationProperties.AutomationId="AisInputs.AddMenu.Remote" />
+            <MenuItem Header="{x:Static loc:Strings.AisInputs_Addin}" Command="{Binding AddAddinCommand}"
+                      AutomationProperties.AutomationId="AisInputs.AddMenu.Addin" />
+        </MenuFlyout>
+
+        <!-- Acts on the selected input; the list selects a row on right-press. -->
+        <ContextMenu x:Key="RowMenu">
+            <MenuItem Header="{x:Static loc:Strings.Label_MoveUp}" Command="{Binding MoveUpCommand}" InputGesture="Alt+Up"
+                      AutomationProperties.AutomationId="AisInputs.RowMenu.MoveUp" />
+            <MenuItem Header="{x:Static loc:Strings.Label_MoveDown}" Command="{Binding MoveDownCommand}" InputGesture="Alt+Down"
+                      AutomationProperties.AutomationId="AisInputs.RowMenu.MoveDown" />
+            <Separator />
+            <MenuItem Header="{x:Static loc:Strings.AisInputs_Menu_Edit}" Command="{Binding EditCommand}"
+                      AutomationProperties.AutomationId="AisInputs.RowMenu.Edit" />
+            <MenuItem Header="{x:Static loc:Strings.AisInputs_Menu_Remove}" Command="{Binding RemoveCommand}"
+                      AutomationProperties.AutomationId="AisInputs.RowMenu.Remove" />
+        </ContextMenu>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!-- Looking for add-ins found none. -->
+        <StackPanel DockPanel.Dock="Top" Margin="12,10,12,0" Spacing="6" IsVisible="{Binding HasNotice}">
+            <TextBlock Text="{Binding Notice}" TextWrapping="Wrap" FontSize="{StaticResource SecondaryFontSize}"
+                       AutomationProperties.AutomationId="AisInputs.Notice"
+                       AutomationProperties.LiveSetting="Polite" />
+            <Button Classes="Outline" Height="32" MinHeight="32" FontSize="13" HorizontalAlignment="Left"
+                    Content="{x:Static loc:Strings.AisInputs_ShowFolder}" Command="{Binding ShowFolderCommand}"
+                    ToolTip.Tip="{x:Static loc:Strings.AisInputs_ShowFolderTooltip}"
+                    AutomationProperties.AutomationId="AisInputs.ShowFolder"
+                    AutomationProperties.Name="{x:Static loc:Strings.AisInputs_ShowFolder}" />
+        </StackPanel>
+
+        <Panel>
+            <!-- No inputs yet: where the data comes from. -->
+            <ScrollViewer IsVisible="{Binding !HasItems}" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="12,12" Spacing="8">
+                    <TextBlock Text="{x:Static loc:Strings.AisInputs_FirstRunTitle}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Static loc:Strings.AisInputs_FirstRunText}" TextWrapping="Wrap"
+                               FontSize="{StaticResource SecondaryFontSize}" Opacity="0.7" Margin="0,0,0,4" />
+                    <Button Classes="Outline choice" Command="{Binding AddReceiverCommand}"
+                            ToolTip.Tip="{x:Static loc:Strings.AisInputs_Receiver}"
+                            AutomationProperties.AutomationId="AisInputs.FirstRun.Receiver"
+                            AutomationProperties.Name="{x:Static loc:Strings.AisInputs_Receiver}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.AisInputs_ReceiverText}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <ic:FluentIcon Icon="Live" FontSize="18" VerticalAlignment="Top" />
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Classes="title" Text="{x:Static loc:Strings.AisInputs_Receiver}" />
+                                <TextBlock Classes="text" Text="{x:Static loc:Strings.AisInputs_ReceiverText}" />
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                    <Button Classes="Outline choice" Command="{Binding AddAisStreamCommand}"
+                            ToolTip.Tip="{x:Static loc:Strings.AisInput_AisStreamName}"
+                            AutomationProperties.AutomationId="AisInputs.FirstRun.AisStream"
+                            AutomationProperties.Name="{x:Static loc:Strings.AisInput_AisStreamName}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.AisInputs_AisStreamText}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <ic:FluentIcon Icon="Globe" FontSize="18" VerticalAlignment="Top" />
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Classes="title" Text="{x:Static loc:Strings.AisInput_AisStreamName}" />
+                                <TextBlock Classes="text" Text="{x:Static loc:Strings.AisInputs_AisStreamText}" />
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                    <Button Classes="Outline choice" Command="{Binding AddRemoteCommand}"
+                            ToolTip.Tip="{x:Static loc:Strings.AisInputs_Remote}"
+                            AutomationProperties.AutomationId="AisInputs.FirstRun.Remote"
+                            AutomationProperties.Name="{x:Static loc:Strings.AisInputs_Remote}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.AisInputs_RemoteText}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <ic:FluentIcon Icon="Server" FontSize="18" VerticalAlignment="Top" />
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Classes="title" Text="{x:Static loc:Strings.AisInputs_Remote}" />
+                                <TextBlock Classes="text" Text="{x:Static loc:Strings.AisInputs_RemoteText}" />
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                    <Button Classes="Outline choice" Command="{Binding AddAddinCommand}"
+                            ToolTip.Tip="{x:Static loc:Strings.AisInputs_Addin}"
+                            AutomationProperties.AutomationId="AisInputs.FirstRun.Addin"
+                            AutomationProperties.Name="{x:Static loc:Strings.AisInputs_Addin}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.AisInputs_AddinText}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <ic:FluentIcon Icon="PuzzlePiece" FontSize="18" VerticalAlignment="Top" />
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Classes="title" Text="{x:Static loc:Strings.AisInputs_Addin}" />
+                                <TextBlock Classes="text" Text="{x:Static loc:Strings.AisInputs_AddinText}" />
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Grid IsVisible="{Binding HasItems}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="3*" MinHeight="110" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="2*" MinHeight="90" />
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="12,8,8,4">
+                    <TextBlock Text="{x:Static loc:Strings.AisInputs_Header}" VerticalAlignment="Center"
+                               FontSize="11.5" FontWeight="SemiBold" Opacity="0.55" />
+                    <TextBlock Grid.Column="1" Text="{Binding OnCount}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               FontSize="{StaticResource SecondaryFontSize}" Opacity="0.75"
+                               AutomationProperties.AutomationId="AisInputs.OnCount" />
+                    <Button Grid.Column="2" Classes="Outline" Height="32" MinHeight="32" FontSize="13" Padding="10,0"
+                            Flyout="{StaticResource AddInputMenu}"
+                            ToolTip.Tip="{x:Static loc:Strings.AisInputs_AddTooltip}"
+                            AutomationProperties.AutomationId="AisInputs.Add"
+                            AutomationProperties.Name="{x:Static loc:Strings.AisInputs_Add}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <ic:FluentIcon Icon="Add" FontSize="14" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static loc:Strings.AisInputs_Add}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <!-- Aligned to the top, so the explanation follows the last row when the list is short. -->
+                <Grid Grid.Row="1" RowDefinitions="*,Auto" VerticalAlignment="Top">
+                    <ListBox x:Name="InputList"
+                             Classes="accentList"
+                             ItemsSource="{Binding Items}"
+                             SelectedItem="{Binding Selected, Mode=TwoWay}"
+                             ContextMenu="{StaticResource RowMenu}"
+                             Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             AutomationProperties.AutomationId="AisInputs.List"
+                             AutomationProperties.Name="{x:Static loc:Strings.AisInputs_ListName}"
+                             AutomationProperties.HelpText="{x:Static loc:Strings.AisInputs_OrderHelp}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:AisInputItemViewModel">
+                                <Panel Background="Transparent" Margin="-4,0,0,0">
+                                    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="6" Classes.off="{Binding !IsOn}">
+                                        <!-- The pointer's way to reorder; Alt+Up, Alt+Down and the row's menu are the others. -->
+                                        <Border Background="Transparent" Cursor="SizeNorthSouth" Padding="2,8" VerticalAlignment="Center"
+                                                ToolTip.Tip="{x:Static loc:Strings.AisInputs_DragTooltip}"
+                                                PointerPressed="OnHandlePressed" PointerMoved="OnHandleMoved"
+                                                PointerReleased="OnHandleReleased" PointerCaptureLost="OnHandleCaptureLost"
+                                                AutomationProperties.AutomationId="AisInputs.Row.Handle">
+                                            <ic:FluentIcon Icon="ReOrderDotsVertical" FontSize="14" Opacity="0.5" />
+                                        </Border>
+                                        <Panel Grid.Column="1" VerticalAlignment="Center">
+                                            <ic:FluentIcon Classes="kind" Icon="Live" FontSize="18" IsVisible="{Binding IsReceiver}" />
+                                            <ic:FluentIcon Classes="kind" Icon="Globe" FontSize="18" IsVisible="{Binding IsAisStream}" />
+                                            <ic:FluentIcon Classes="kind" Icon="Server" FontSize="18" IsVisible="{Binding IsRemote}" />
+                                            <ic:FluentIcon Classes="kind" Icon="PuzzlePiece" FontSize="18" IsVisible="{Binding IsAddin}" />
+                                        </Panel>
+                                        <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Classes="accentListTitle" Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                                                <Panel Width="14" Height="16" VerticalAlignment="Top">
+                                                    <Ellipse Width="8" Height="8" Fill="{DynamicResource SuccessColor}" IsVisible="{Binding IsReceiving}" />
+                                                    <Ellipse Width="8" Height="8" Stroke="{DynamicResource ForegroundColor}" StrokeThickness="1.2" Opacity="0.6"
+                                                             IsVisible="{Binding IsNeutral}" />
+                                                    <ic:FluentIcon Classes="error" Icon="ErrorCircle" FontSize="14" IsVisible="{Binding IsError}" />
+                                                    <ic:FluentIcon Classes="warning" Icon="ArrowSync" FontSize="14" IsVisible="{Binding IsRestarting}" />
+                                                    <ic:FluentIcon Classes="warning" Icon="LockClosed" FontSize="14" IsVisible="{Binding NeedsAttention}" />
+                                                </Panel>
+                                                <!-- It changes every second; the row's name says the state when that changes. -->
+                                                <TextBlock Grid.Column="1" Classes="state" Text="{Binding StateText}"
+                                                           Classes.error="{Binding IsError}"
+                                                           Classes.warning="{Binding IsRestarting}"
+                                                           AutomationProperties.AutomationId="AisInputs.Row.State"
+                                                           AutomationProperties.AccessibilityView="Raw" />
+                                            </Grid>
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="3" Classes="setting" Margin="-12,0,0,0" IsChecked="{Binding IsOn, Mode=TwoWay}"
+                                                      ToolTip.Tip="{Binding SwitchName}"
+                                                      AutomationProperties.AutomationId="AisInputs.Row.Switch"
+                                                      AutomationProperties.Name="{Binding SwitchName}" />
+                                    </Grid>
+                                    <!-- Where a dragged input would land. -->
+                                    <Border Height="2" Margin="0,-7,0,0" VerticalAlignment="Top" Background="{DynamicResource AccentBrush}"
+                                            IsHitTestVisible="False" IsVisible="{Binding IsDropBefore}" />
+                                    <Border Height="2" Margin="0,0,0,-7" VerticalAlignment="Bottom" Background="{DynamicResource AccentBrush}"
+                                            IsHitTestVisible="False" IsVisible="{Binding IsDropAfter}" />
+                                </Panel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Grid.Row="1" Text="{x:Static loc:Strings.AisInputs_OrderHelp}" TextWrapping="Wrap" Margin="12,6,12,10"
+                               FontSize="{StaticResource SecondaryFontSize}" Opacity="0.65" />
+                </Grid>
+
+                <Border Grid.Row="2" Height="1" VerticalAlignment="Center" IsHitTestVisible="False" Background="{DynamicResource BorderColor}" />
+                <GridSplitter Grid.Row="2" Classes="PaneSplitter" Height="4" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                              ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
+                              bh:HoverDelay.DelayMilliseconds="500" />
+
+                <ScrollViewer Grid.Row="3" IsVisible="{Binding HasSelected}" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="12,10,12,8" Spacing="10">
+                        <StackPanel Spacing="1">
+                            <TextBlock Text="{Binding Selected.Name, FallbackValue=''}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                       AutomationProperties.AutomationId="AisInputs.Details.Name" />
+                            <SelectableTextBlock Text="{Binding Selected.KindText, FallbackValue=''}" TextWrapping="Wrap"
+                                                 FontSize="{StaticResource SecondaryFontSize}" Opacity="0.7"
+                                                 AutomationProperties.AutomationId="AisInputs.Details.Kind" />
+                        </StackPanel>
+
+                        <Border IsVisible="{Binding Selected.HasProblem, FallbackValue=False}"
+                                Background="{DynamicResource ProblemBackground}" BorderBrush="{DynamicResource ProblemBorder}"
+                                BorderThickness="1" CornerRadius="6" Padding="10,8">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                <ic:FluentIcon Classes="error" Icon="ErrorCircle" FontSize="16" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="1" Classes="error" Text="{Binding Selected.Problem, FallbackValue=''}" TextWrapping="Wrap"
+                                           FontSize="{StaticResource SecondaryFontSize}"
+                                           AutomationProperties.AutomationId="AisInputs.Details.Problem"
+                                           AutomationProperties.LiveSetting="Polite" />
+                            </Grid>
+                        </Border>
+
+                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="20" RowSpacing="4">
+                            <TextBlock Classes="fieldLabel" Text="{x:Static loc:Strings.AisInputs_LastMessage}" />
+                            <SelectableTextBlock Grid.Column="1" Classes="fieldValue" Text="{Binding Selected.LastMessage, FallbackValue=''}"
+                                                 AutomationProperties.AutomationId="AisInputs.Details.LastMessage" />
+                            <TextBlock Grid.Row="1" Classes="fieldLabel" Text="{x:Static loc:Strings.AisInputs_Messages}" />
+                            <SelectableTextBlock Grid.Row="1" Grid.Column="1" Classes="fieldValue" Text="{Binding Selected.Messages, FallbackValue=''}"
+                                                 AutomationProperties.AutomationId="AisInputs.Details.Messages" />
+                            <TextBlock Grid.Row="2" Classes="fieldLabel" Text="{x:Static loc:Strings.AisInputs_Provides}"
+                                       IsVisible="{Binding Selected.HasProvides, FallbackValue=False}" />
+                            <SelectableTextBlock Grid.Row="2" Grid.Column="1" Classes="fieldValue" Text="{Binding Selected.Provides, FallbackValue=''}"
+                                                 IsVisible="{Binding Selected.HasProvides, FallbackValue=False}"
+                                                 AutomationProperties.AutomationId="AisInputs.Details.Provides" />
+                        </Grid>
+
+                        <WrapPanel Classes="actions">
+                            <Button Classes="Primary" IsVisible="{Binding Selected.CanTryNow, FallbackValue=False}"
+                                    Content="{x:Static loc:Strings.AisInputs_TryNow}" Command="{Binding RetryCommand}"
+                                    ToolTip.Tip="{x:Static loc:Strings.AisInputs_TryNow}"
+                                    AutomationProperties.AutomationId="AisInputs.Details.TryNow"
+                                    AutomationProperties.Name="{x:Static loc:Strings.AisInputs_TryNow}" />
+                            <Button Classes="Primary" IsVisible="{Binding Selected.CanStartAgain, FallbackValue=False}"
+                                    Content="{x:Static loc:Strings.AisInputs_StartAgain}" Command="{Binding RetryCommand}"
+                                    ToolTip.Tip="{x:Static loc:Strings.AisInputs_StartAgain}"
+                                    AutomationProperties.AutomationId="AisInputs.Details.StartAgain"
+                                    AutomationProperties.Name="{x:Static loc:Strings.AisInputs_StartAgain}" />
+                            <Button Classes="Primary" IsVisible="{Binding Selected.CanEnterKey, FallbackValue=False}"
+                                    Content="{x:Static loc:Strings.AisInputs_EnterKey}" Command="{Binding EditCommand}"
+                                    ToolTip.Tip="{x:Static loc:Strings.AisInputs_EnterKey}"
+                                    AutomationProperties.AutomationId="AisInputs.Details.EnterKey"
+                                    AutomationProperties.Name="{x:Static loc:Strings.AisInputs_EnterKey}" />
+                            <Button Classes="Primary" IsVisible="{Binding Selected.CanSwitchOn, FallbackValue=False}"
+                                    Content="{x:Static loc:Strings.AisInputs_SwitchOn}" Command="{Binding SwitchOnCommand}"
+                                    ToolTip.Tip="{x:Static loc:Strings.AisInputs_SwitchOn}"
+                                    AutomationProperties.AutomationId="AisInputs.Details.SwitchOn"
+                                    AutomationProperties.Name="{x:Static loc:Strings.AisInputs_SwitchOn}" />
+                            <Button Classes="Primary" IsVisible="{Binding ShowsZoomToOwnShip}"
+                                    Content="{x:Static loc:Strings.AisInputs_ZoomToOwnShip}" Command="{Binding ZoomToOwnShipCommand}"
+                                    ToolTip.Tip="{x:Static loc:Strings.AisInputs_ZoomToOwnShip}"
+                                    AutomationProperties.AutomationId="AisInputs.Details.ZoomToOwnShip"
+                                    AutomationProperties.Name="{x:Static loc:Strings.AisInputs_ZoomToOwnShip}" />
+                            <Button Classes="Primary" IsVisible="{Binding Selected.MustEdit, FallbackValue=False}"
+                                    Content="{x:Static loc:Strings.AisInputs_Menu_Edit}" Command="{Binding EditCommand}"
+                                    ToolTip.Tip="{x:Static loc:Strings.AisInputs_Menu_Edit}"
+                                    AutomationProperties.AutomationId="AisInputs.Details.MustEdit"
+                                    AutomationProperties.Name="{x:Static loc:Strings.AisInputs_Menu_Edit}" />
+                            <Button Classes="Outline" IsVisible="{Binding Selected.MayEdit, FallbackValue=False}"
+                                    Content="{x:Static loc:Strings.AisInputs_Menu_Edit}" Command="{Binding EditCommand}"
+                                    ToolTip.Tip="{x:Static loc:Strings.AisInputs_Menu_Edit}"
+                                    AutomationProperties.AutomationId="AisInputs.Details.Edit"
+                                    AutomationProperties.Name="{x:Static loc:Strings.AisInputs_Menu_Edit}" />
+                            <Button Classes="Outline" IsVisible="{Binding Selected.HasLogs, FallbackValue=False}"
+                                    Content="{x:Static loc:Strings.AisInputs_ShowInLogs}" Command="{Binding ShowLogsCommand}"
+                                    ToolTip.Tip="{x:Static loc:Strings.AisInputs_ShowInLogs}"
+                                    AutomationProperties.AutomationId="AisInputs.Details.ShowInLogs"
+                                    AutomationProperties.Name="{x:Static loc:Strings.AisInputs_ShowInLogs}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Panel>
+    </DockPanel>
+</UserControl>

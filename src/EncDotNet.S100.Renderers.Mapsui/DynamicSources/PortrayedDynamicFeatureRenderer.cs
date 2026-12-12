@@ -28,7 +28,7 @@ namespace EncDotNet.S100.Renderers.Mapsui.DynamicSources;
 /// </remarks>
 public sealed class PortrayedDynamicFeatureRenderer : IDynamicFeatureRenderer
 {
-    private readonly IDynamicFeaturePortrayal _portrayal;
+    private volatile IDynamicFeaturePortrayal _portrayal;
     private readonly MapsuiRenderAssetCache _assets = new();
 
     /// <summary>Creates a renderer for <paramref name="portrayal"/>.</summary>
@@ -39,6 +39,17 @@ public sealed class PortrayedDynamicFeatureRenderer : IDynamicFeatureRenderer
         ArgumentNullException.ThrowIfNull(portrayal);
         _portrayal = portrayal;
         PaletteAccessor = paletteAccessor ?? (static () => PaletteType.Day);
+    }
+
+    /// <summary>The portrayal. Another one shows from the source's next change on, as a palette does.</summary>
+    public IDynamicFeaturePortrayal Portrayal
+    {
+        get => _portrayal;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            _portrayal = value;
+        }
     }
 
     /// <summary>The palette features are drawn in.</summary>
@@ -61,15 +72,16 @@ public sealed class PortrayedDynamicFeatureRenderer : IDynamicFeatureRenderer
     public IEnumerable<IFeature> Render(DynamicFeature feature)
     {
         ArgumentNullException.ThrowIfNull(feature);
-        var instructions = _portrayal.Portray(feature);
+        var portrayal = _portrayal;
+        var instructions = portrayal.Portray(feature);
         if (instructions.Count == 0)
             return [];
 
         var renderer = new MapsuiDisplayListRenderer
         {
             LayerName = feature.Id,
-            Palette = _portrayal.Palette.GetColorPalette(PaletteAccessor()),
-            SymbolProvider = _portrayal.SymbolProvider,
+            Palette = portrayal.Palette.GetColorPalette(PaletteAccessor()),
+            SymbolProvider = portrayal.SymbolProvider,
             AssetCache = _assets,
             SymbolScale = SymbolScale,
             TextScale = TextScale,

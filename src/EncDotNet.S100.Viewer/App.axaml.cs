@@ -8,6 +8,7 @@ using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Viewer.Diagnostics;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Services.Updates;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -259,6 +260,7 @@ public partial class App : Application
         _services.GetRequiredService<ShadUI.DialogManager>()
             .Register<Views.AddOnlineCatalogueWizardView, ViewModels.AddOnlineCatalogueWizardViewModel>()
             .Register<Views.SharedFeedDialogView, ViewModels.SharedFeedDialogViewModel>()
+            .Register<Views.AisInputDialogView, ViewModels.AisInputDialogViewModel>()
             .Register<Views.AddCollectionManifestDialogView, ViewModels.AddCollectionManifestDialogViewModel>()
             .Register<Views.ImportIdentityDialogView, ViewModels.Keys.ImportIdentityDialogViewModel>()
             .Register<Views.RouteCopyDialogView, ViewModels.RouteCopyDialogViewModel>()
@@ -322,6 +324,8 @@ public partial class App : Application
         _services.GetRequiredService<EncDotNet.S100.Viewer.Services.NavigationalWarningDrawingService>();
         // AML (#1371): the MARKING pill and the first-open notification per set.
         _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Aml.AmlSessionService>();
+        // The close approach notification.
+        _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.TrafficAlertToast>();
         // S-101 features with date ranges count too (S-98 §12.8.2): their
         // drawing follows the view time as well.
         {
@@ -471,6 +475,10 @@ public partial class App : Application
         if (currentCards is not null)
             PickSectionPresenters.Default.Register(EncDotNet.S100.Viewer.Services.Tides.PredictedStationSection.CurrentKind, currentCards.Present);
 
+        // A picked AIS target shows the Vessels panel's detail.
+        EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselsPanelServiceCollectionExtensions.RegisterVesselCard(
+            PickSectionPresenters.Default, _services.GetRequiredService<VesselListViewModel>());
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             // Load persisted routes before the main window (and its route
@@ -503,8 +511,8 @@ public partial class App : Application
             // the map is idle (map rendering slice 4, #1276 item 1).
             var idleCompactor = StartIdleCompactor(_services.GetService<ILogger<App>>());
 
-            var aisAddinLoader = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisAddinLoader>();
-            _ = aisAddinLoader.StartAsync();
+            var aisInputs = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputService>();
+            aisInputs.Start();
 
             // Drain the tiled renderer's background Skia workers before the
             // process tears down. Avalonia raises ShutdownRequested on every
@@ -517,7 +525,7 @@ public partial class App : Application
                 // Flush any pending debounced route save so the last edit is
                 // not lost to the debounce window.
                 routePersistence.Flush();
-                aisAddinLoader.Dispose();
+                aisInputs.Dispose();
                 portrayalWarmer.Dispose();
                 idleCompactor?.Dispose();
                 library.Dispose();
@@ -1442,13 +1450,10 @@ public partial class App : Application
             sp.GetRequiredService<AboutDialogViewModel>);
 
         services.AddSingleton<DatasetProcessorOwner>();
-        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisProviderRegistry>();
-        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisAddinLoader(
-            sp.GetRequiredService<ViewerDataPaths>(),
-            sp.GetRequiredService<ViewerSettings>(),
-            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisProviderRegistry>(),
-            sp.GetService<EncDotNet.S100.Viewer.Services.Secrets.ISecretStore>(),
-            sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>()));
+        services.AddAisInputs();
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTrafficState>();
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>();
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.SelectedVessel>();
         services.AddSingleton(sp =>
         {
             // D9 (slice 11a): SoundCharts has its own registry, with its own
@@ -1456,8 +1461,7 @@ public partial class App : Application
             // the tide and current stations.
             var registry = EncDotNet.S100.Datasets.Pipelines.SourceRegistry.CreateDefault();
             registry.AddDataSource(EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisSource.Registration(
-                sp.GetRequiredService<ViewerSettings>(),
-                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisProviderRegistry>()), replace: true);
+                () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputService>().WidestArea), replace: true);
             var tides = new Lazy<EncDotNet.S100.Viewer.Services.Tides.TideStationsOverlay>(
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Tides.TideStationsOverlay>);
             registry.AddDataSource(EncDotNet.S100.Viewer.Services.Tides.TideFeeds.TideStations(() => tides.Value));
@@ -1655,7 +1659,9 @@ public partial class App : Application
                 sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
                 sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipVesselGeometryProvider>(),
                 ownShipSource is null ? null : () => ownShipSource.IsEnabled,
-                sp.GetService<TimeProvider>());
+                sp.GetService<TimeProvider>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputService>());
             if (ownShipSource is not null)
             {
                 ownShipSource.PropertyChanged += (_, e) =>
@@ -1667,6 +1673,10 @@ public partial class App : Application
 
             return ext;
         });
+
+        EncDotNet.S100.Viewer.Services.DynamicSources.Ais.TrafficAlertsServiceCollectionExtensions.AddTrafficAlerts(services);
+        EncDotNet.S100.Viewer.Services.RouteTraffic.RouteTrafficServiceCollectionExtensions
+            .AddVesselPortrayalAndRouteTraffic(services);
 
         // #1070: NDBC buoy observations are a data source the user adds to
         // the Datasets panel (S100Sources.NdbcObservations, design note D3).
@@ -1905,7 +1915,8 @@ public partial class App : Application
             sp.GetRequiredService<LibraryTreeViewModel>(),
             sp.GetRequiredService<LibraryListViewModel>(),
             sp.GetRequiredService<LibraryDetailsViewModel>(),
-            sp.GetRequiredService<PortrayalWarmStatusViewModel>()));
+            sp.GetRequiredService<PortrayalWarmStatusViewModel>(),
+            sp.GetRequiredService<AisInputsViewModel>()));
         // The Library's rows and workflows (#1394): the panel, the Timeline and
         // the MCP Library tools open and download items through the same ones.
         services.AddSingleton(sp => new Library.LibrarySourceNames(
@@ -1981,11 +1992,7 @@ public partial class App : Application
         {
             Terms = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.ChartReference.ReferenceTerms>(),
         });
-        services.AddSingleton<VesselListViewModel>(sp => new VesselListViewModel(
-            sp.GetServices<EncDotNet.S100.DynamicSources.IDynamicFeatureSource>(),
-            sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>(),
-            sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>(),
-            helmTargetSource: null)); // AIS: set while an AIS entry is loaded (AisHostExtension).
+        EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselsPanelServiceCollectionExtensions.AddVesselsPanel(services);
         // Settings (#1398): one service holds them; the Settings panel lists
         // its pages, each registered as an ISettingsPage.
         // Data source design note D7: API keys live in the platform secret store.
@@ -2330,7 +2337,8 @@ public partial class App : Application
             sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>(),
             sp.GetRequiredService<DisplayFormatting>(),
             sp.GetRequiredService<PassageCheckViewModel>(),
-            sp.GetRequiredService<RouteExchangeFooterViewModel>()));
+            sp.GetRequiredService<RouteExchangeFooterViewModel>(),
+            sp.GetRequiredService<RouteTrafficViewModel>()));
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.Aml.AmlNoticeStore(
             sp.GetRequiredService<ViewerDataPaths>().AmlNoticesFilePath,
             sp.GetRequiredService<ViewerSettings>().IsReadOnly,
@@ -2429,7 +2437,8 @@ public partial class App : Application
         services.AddSingleton(sp => new StatusBarViewModel(
             sp.GetRequiredService<McpServerHost>(),
             sp.GetRequiredService<INotificationService>(),
-            UiThread.Post));
+            UiThread.Post,
+            sp.GetRequiredService<TrafficIndicatorViewModel>()));
         services.AddSingleton(sp => new AppCommandsViewModel(
             sp.GetRequiredService<IThemeService>(),
             sp.GetRequiredService<ShadUI.DialogManager>(),
@@ -2565,7 +2574,10 @@ public partial class App : Application
             persistAsLastSelected: false,
             visibilitySourceFactory: static sp =>
                 new EncDotNet.S100.Viewer.ViewModels.Activities.AisOverlayVisibilitySource(
-                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisPresence>()));
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisPresence>()),
+            badgeFactory: static sp =>
+                new EncDotNet.S100.Viewer.ViewModels.Activities.TrafficAlertBadge(
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.ITrafficAlertService>()));
         // Helm tab — shown only while own-vessel tracking is enabled
         // (its visibility source bridges ViewerSettingsService.OwnShipOverlayEnabled).
         services.AddActivityTab<HelmViewModel, HelmView>(

@@ -5,6 +5,7 @@
              xmlns:views="using:EncDotNet.S100.Viewer.Views"
              xmlns:ic="using:FluentIcons.Avalonia"
              xmlns:bh="using:EncDotNet.S100.Viewer.Behaviors"
+             xmlns:local="using:EncDotNet.S100.Viewer"
              x:Class="EncDotNet.S100.Viewer.Views.RoutesView"
              x:DataType="vm:RoutesPanelViewModel">
 
@@ -998,6 +999,11 @@
                                    FontSize="11"
                                    Opacity="0.6"
                                    IsVisible="{Binding !ShowCheckPanel}" />
+                        <TextBlock AutomationProperties.AutomationId="Routes.Active.OnLeg"
+                                   Text="{Binding Traffic.OnLegText}"
+                                   FontSize="11"
+                                   Opacity="0.6"
+                                   IsVisible="{Binding Traffic.OnLegText, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
                         <!-- #960 (A6, A7): a received route's source, and its display mode. -->
                         <TextBlock AutomationProperties.AutomationId="Routes.Active.Source"
                                    Text="{Binding ActiveSourceText}"
@@ -1461,6 +1467,150 @@
                             </StackPanel>
                         </Panel>
 
+                    </StackPanel>
+                    </Panel>
+
+                    <!-- Live, and kept apart from the check: no findings, no verdict. -->
+                    <StackPanel DataContext="{Binding Traffic}"
+                                x:DataType="vm:RouteTrafficViewModel"
+                                AutomationProperties.AutomationId="Routes.Traffic"
+                                IsVisible="{Binding IsVisible, FallbackValue=False}"
+                                Margin="8,4,8,6"
+                                Spacing="4">
+                        <Border Height="1" Background="{DynamicResource BorderColor}" Margin="-8,0,-8,4" />
+                        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" Margin="4,0">
+                            <TextBlock Text="{x:Static loc:Strings.RouteTraffic_Title}"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       LetterSpacing="0.5"
+                                       Opacity="0.6"
+                                       VerticalAlignment="Center" />
+                            <Panel Grid.Column="1" Classes="success" IsVisible="{Binding IsLive}" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <Ellipse Width="7" Height="7" Fill="{DynamicResource SuccessColor}" VerticalAlignment="Center" />
+                                    <TextBlock Classes="toneInk"
+                                               AutomationProperties.AutomationId="Routes.Traffic.Live"
+                                               Text="{x:Static loc:Strings.RouteTraffic_Live}"
+                                               FontSize="11"
+                                               FontWeight="SemiBold" />
+                                </StackPanel>
+                            </Panel>
+                            <TextBlock Grid.Column="2"
+                                       AutomationProperties.AutomationId="Routes.Traffic.Status"
+                                       Text="{Binding StatusText}"
+                                       FontSize="11"
+                                       Opacity="0.7"
+                                       HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                        <ItemsControl AutomationProperties.AutomationId="Routes.Traffic.Vessels"
+                                      ItemsSource="{Binding Vessels}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RouteTrafficRowViewModel">
+                                    <Button Classes="finding"
+                                            Classes.selected="{Binding IsSelected}"
+                                            AutomationProperties.AutomationId="Routes.Traffic.Vessel"
+                                            AutomationProperties.Name="{Binding AccessibleName}"
+                                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_RouteTrafficVessel}"
+                                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteTrafficVessel}"
+                                            Command="{Binding $parent[ItemsControl].((vm:RouteTrafficViewModel)DataContext).SelectCommand}"
+                                            CommandParameter="{Binding}">
+                                        <Grid ColumnDefinitions="3,*" Margin="0,1">
+                                            <Border Grid.Column="0" Classes="wpBar" />
+                                            <Border Grid.Column="1" Classes="wpTint" />
+                                            <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Margin="6,6,8,6">
+                                                <ic:FluentIcon Icon="VehicleShip"
+                                                               IconVariant="Regular"
+                                                               FontSize="16"
+                                                               Foreground="{Binding ShipTypeClass, Converter={x:Static local:VesselClassBrushConverter.Instance}}"
+                                                               VerticalAlignment="Top"
+                                                               Margin="0,1,0,0" />
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <TextBlock Classes="findingTitle"
+                                                               Text="{Binding Title}"
+                                                               FontSize="12"
+                                                               FontWeight="SemiBold"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Meta}"
+                                                               FontSize="11"
+                                                               Opacity="0.7"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <Panel Grid.Column="2" Classes="warning">
+                                                    <StackPanel Spacing="2">
+                                                        <TextBlock Classes="toneInk"
+                                                                   Text="{Binding Distance}"
+                                                                   FontFamily="{StaticResource MonoFontFamily}"
+                                                                   FontSize="12"
+                                                                   FontWeight="SemiBold"
+                                                                   HorizontalAlignment="Right" />
+                                                        <TextBlock Text="{Binding Time}"
+                                                                   FontFamily="{StaticResource MonoFontFamily}"
+                                                                   FontSize="11"
+                                                                   Opacity="0.7"
+                                                                   HorizontalAlignment="Right" />
+                                                    </StackPanel>
+                                                </Panel>
+                                            </Grid>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Grid ColumnDefinitions="Auto,*"
+                              Margin="4,0"
+                              IsVisible="{Binding Headline, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <Panel Classes="success" IsVisible="{Binding IsClear}" Margin="0,0,6,0">
+                                <ic:FluentIcon Classes="toneInk" Icon="Checkmark" IconVariant="Regular" FontSize="14" VerticalAlignment="Top" />
+                            </Panel>
+                            <TextBlock Grid.Column="1"
+                                       AutomationProperties.AutomationId="Routes.Traffic.Headline"
+                                       Text="{Binding Headline}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       TextWrapping="Wrap" />
+                        </Grid>
+                        <TextBlock AutomationProperties.AutomationId="Routes.Traffic.Detail"
+                                   Text="{Binding Detail}"
+                                   IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                   FontSize="11"
+                                   Opacity="0.7"
+                                   TextWrapping="Wrap"
+                                   Margin="4,0" />
+                        <Button AutomationProperties.AutomationId="Routes.Traffic.ShowOwnShip"
+                                Content="{x:Static loc:Strings.RouteTraffic_ShowOwnShip}"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_RouteTrafficShowOwnShip}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteTrafficShowOwnShip}"
+                                Command="{Binding ShowOwnShipCommand}"
+                                IsVisible="{Binding CanShowOwnShip}"
+                                Classes="Outline"
+                                FontSize="12"
+                                Height="28"
+                                MinHeight="28"
+                                Padding="12,0"
+                                Margin="4,2,4,0"
+                                HorizontalAlignment="Left" />
+                        <Button AutomationProperties.AutomationId="Routes.Traffic.ShowInputs"
+                                Content="{x:Static loc:Strings.RouteTraffic_ShowInputs}"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_RouteTrafficShowInputs}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_RouteTrafficShowInputs}"
+                                Command="{Binding ShowInputsCommand}"
+                                IsVisible="{Binding CanShowInputs}"
+                                Classes="Outline"
+                                FontSize="12"
+                                Height="28"
+                                MinHeight="28"
+                                Padding="12,0"
+                                Margin="4,2,4,0"
+                                HorizontalAlignment="Left" />
+                        <Border Height="1" Background="{DynamicResource BorderColor}" Margin="-8,4,-8,0" />
+                    </StackPanel>
+
+                    <Panel IsVisible="{Binding ShowCheckPanel}">
+                    <StackPanel Margin="8,4,8,4"
+                                Spacing="6"
+                                DataContext="{Binding Check}"
+                                x:DataType="vm:PassageCheckViewModel">
                         <!-- C4: Legs / Findings {N}. -->
                         <!-- Header-only tabs: the two lists below follow ShowLegs / ShowFindings. -->
                         <TabControl Classes="segmentTabs"

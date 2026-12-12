@@ -44,5 +44,4 @@ internal static partial class Strings
     public static string SourceStatus_NeedsSettings => Get(nameof(SourceStatus_NeedsSettings));
     public static string SourceStatus_NeedsSettingsFormat => Get(nameof(SourceStatus_NeedsSettingsFormat));
     public static string SourceStatus_NeedsSettingsOrEnvironmentFormat => Get(nameof(SourceStatus_NeedsSettingsOrEnvironmentFormat));
-    public static string Ais_KeyNeededFormat => Get(nameof(Ais_KeyNeededFormat));
 }

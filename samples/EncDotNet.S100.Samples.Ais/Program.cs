@@ -56,7 +56,7 @@ var driver = new AisStreamIoMessageSource(new AisStreamIoOptions { ApiKey = apiK
 await using var source = new AisDynamicFeatureSource(
     id: "ais",
     messageSource: driver,
-    request: new AisSubscriptionRequest { Area = area });
+    request: new AisSubscriptionRequest { Areas = area is null ? null : [area] });
 
 var seen = new HashSet<string>();
 source.Changed += (sender, change) =>

@@ -22,6 +22,12 @@ public abstract record AisMessage
 
     /// <summary>UTC timestamp at which the source received the message.</summary>
     public required DateTimeOffset Timestamp { get; init; }
+
+    /// <summary>
+    /// Whether the report is of the vessel the receiver is on (an IEC 61162-1
+    /// <c>VDO</c> sentence), not of another vessel (<c>VDM</c>).
+    /// </summary>
+    public bool IsOwnVessel { get; init; }
 }
 
 /// <summary>

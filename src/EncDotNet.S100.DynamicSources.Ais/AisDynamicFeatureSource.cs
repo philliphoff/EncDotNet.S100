@@ -38,7 +38,7 @@ namespace EncDotNet.S100.DynamicSources.Ais;
 /// </remarks>
 public sealed class AisDynamicFeatureSource :
     IStartableDynamicSource,
-    IAreaFilteredDynamicSource,
+    IMultiAreaDynamicSource,
     IAsyncDisposable
 {
     /// <summary>
@@ -73,7 +73,7 @@ public sealed class AisDynamicFeatureSource :
     /// </param>
     /// <param name="deferSubscription">
     /// When <see langword="true"/>, nothing is subscribed until
-    /// <see cref="Start"/>, and <see cref="UpdateArea"/> before then only sets
+    /// <see cref="Start"/>, and <see cref="UpdateAreas"/> before then only sets
     /// the area to subscribe to. A host that starts sources once the view is
     /// narrow enough (data source design note D4) uses it so AIS never
     /// streams for the whole world.
@@ -156,19 +156,20 @@ public sealed class AisDynamicFeatureSource :
     /// <summary>
     /// Updates the spatial filter on the underlying subscription.
     /// </summary>
+    /// <param name="areas">The areas, or <see langword="null"/> for everywhere.</param>
     /// <returns>
     /// <see langword="true"/> when the underlying driver could
     /// update its filter in place; <see langword="false"/> when the
     /// caller must dispose this source and create a new one with a
     /// new <see cref="AisSubscriptionRequest"/>.
     /// </returns>
-    public bool UpdateArea(BoundingBox? area)
+    public bool UpdateAreas(IReadOnlyList<BoundingBox>? areas)
     {
         lock (_subscriptionLock)
         {
             ThrowIfDisposed();
-            _request = _request with { Area = area };
-            return _subscription?.TryUpdateArea(area) ?? true;
+            _request = _request with { Areas = areas };
+            return _subscription?.TryUpdateAreas(areas) ?? true;
         }
     }
 
@@ -176,9 +177,14 @@ public sealed class AisDynamicFeatureSource :
     /// Follows the area a host shows. A driver that can't change its filter in
     /// place is subscribed to again with the new area.
     /// </summary>
-    void IAreaFilteredDynamicSource.UpdateArea(BoundingBox? area)
+    void IAreaFilteredDynamicSource.UpdateArea(BoundingBox? area) => FollowAreas(area is null ? null : [area]);
+
+    /// <inheritdoc />
+    void IMultiAreaDynamicSource.UpdateAreas(IReadOnlyList<BoundingBox> areas) => FollowAreas(areas);
+
+    private void FollowAreas(IReadOnlyList<BoundingBox>? areas)
     {
-        if (UpdateArea(area))
+        if (UpdateAreas(areas))
             return;
         IAisSubscription? old;
         lock (_subscriptionLock)
