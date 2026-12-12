@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.ViewModels;
 using EncDotNet.S100.Viewer.Views;
@@ -124,6 +125,42 @@ public sealed class DatasetsViewTests
 
         host.Click(host.Find<Button>("Datasets.Row.Remove", Row(host, cell)));
         Assert.Equal([other], datasets.Entries);
+    }
+
+    [AvaloniaFact]
+    public void Add_a_live_feed_lists_the_feeds_and_adds_the_one_chosen()
+    {
+        var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
+        SourceRegistration Feed(string id, string name) => new()
+        {
+            Id = id,
+            DisplayName = name,
+            Spec = "Test",
+            Create = _ => throw new NotSupportedException(),
+        };
+        var tides = Feed("tides", "Tide stations");
+        var currents = Feed("currents", "Current stations");
+        var added = new List<SourceRegistration>();
+        var view = new DatasetsView
+        {
+            DataContext = datasets,
+            LiveFeeds = [tides, currents],
+            AddLiveFeed = added.Add,
+        };
+        using var host = ViewHost.Show(view, width: 420, height: 900);
+
+        var button = host.Find<Button>("Datasets.Empty.AddSource");
+        host.Click(button);
+        host.Settle();
+
+        var menu = Assert.IsType<MenuFlyout>(button.Flyout);
+        Assert.True(menu.IsOpen);
+        var items = menu.Items.OfType<MenuItem>().ToList();
+        Assert.Equal(["Tide stations", "Current stations"], items.Select(i => i.Header as string));
+
+        host.Click(items[1]);
+        host.Settle();
+        Assert.Equal([currents], added);
     }
 
     private static ListBoxItem Row(ViewHost host, DatasetEntry entry)

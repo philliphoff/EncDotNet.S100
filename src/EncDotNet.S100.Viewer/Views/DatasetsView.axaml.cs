@@ -22,6 +22,18 @@ public partial class DatasetsView : UserControl
     }
 
     /// <summary>
+    /// The live feeds <b>Add a live feed</b> lists; the app's registered
+    /// sources when <see langword="null"/>. Set by tests, which have no app.
+    /// </summary>
+    internal IReadOnlyList<SourceRegistration>? LiveFeeds { get; set; }
+
+    /// <summary>
+    /// What choosing a feed does; subscribing it in the Library's Live feeds
+    /// when <see langword="null"/>. Set by tests, which have no app.
+    /// </summary>
+    internal Action<SourceRegistration>? AddLiveFeed { get; set; }
+
+    /// <summary>
     /// Lists the data sources a user can add (design note D3): those that
     /// need no options, or have defaults. One already in the list is shown
     /// as added, and choosing it selects it.
@@ -30,11 +42,13 @@ public partial class DatasetsView : UserControl
     {
         if (DataContext is not DatasetsViewModel vm || sender is not MenuFlyout flyout)
             return;
-        var sources = App.Services.GetService<Services.Sources.SourceDatasetService>();
+        var registrations = LiveFeeds
+            ?? App.Services.GetService<Services.Sources.SourceDatasetService>()?.Registrations
+            ?? [];
+        var add = AddLiveFeed
+            ?? (registration => App.Services.GetService<Services.Sources.LiveFeedLibrary>()?.Subscribe(registration));
         flyout.Items.Clear();
-        if (sources is null)
-            return;
-        foreach (var registration in sources.Registrations)
+        foreach (var registration in registrations)
         {
             if (registration.OptionsType is not null && registration.DefaultOptions is null)
                 continue; // Needs settings first (slice 9's settings pages).
@@ -49,7 +63,7 @@ public partial class DatasetsView : UserControl
             Avalonia.Automation.AutomationProperties.SetAutomationId(item, "Datasets.Toolbar.AddSource." + registration.Id);
             Avalonia.Automation.AutomationProperties.SetName(item, registration.DisplayName);
             // D8: subscribing puts it in the Library's Live feeds, which puts it on the map.
-            item.Click += (_, _) => App.Services.GetService<Services.Sources.LiveFeedLibrary>()?.Subscribe(registration);
+            item.Click += (_, _) => add(registration);
             flyout.Items.Add(item);
         }
     }

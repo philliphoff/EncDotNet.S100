@@ -174,7 +174,13 @@
                     ToolTip.Tip="{x:Static loc:Strings.Tooltip_AddDataSource}"
                     HorizontalAlignment="Center">
                 <Button.Flyout>
-                    <MenuFlyout Placement="Bottom" />
+                    <MenuFlyout Placement="Bottom">
+                        <!-- Replaced as the menu opens; a menu that starts
+                             empty doesn't open, so the items added then
+                             never show. -->
+                        <MenuItem Header="{x:Static loc:Strings.Button_AddLiveFeed}"
+                                  AutomationProperties.AutomationId="Datasets.Empty.AddSource.Placeholder" />
+                    </MenuFlyout>
                 </Button.Flyout>
             </Button>
         </StackPanel>
