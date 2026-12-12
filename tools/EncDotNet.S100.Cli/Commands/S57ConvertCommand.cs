@@ -201,6 +201,8 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
             table.AddRow("Sector lights merged", diagnostics.SectorLightsMerged.ToString());
         if (diagnostics.TopmarksAbsorbed > 0)
             table.AddRow("Topmarks absorbed", diagnostics.TopmarksAbsorbed.ToString());
+        if (diagnostics.TopmarksDropped > 0)
+            table.AddRow("Topmarks not converted", diagnostics.TopmarksDropped.ToString());
         if (diagnostics.NauticalInformationTypesEmitted > 0)
             table.AddRow("NauticalInformation records", diagnostics.NauticalInformationTypesEmitted.ToString());
         if (diagnostics.RangeSystemsEmitted > 0)
@@ -272,6 +274,7 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
             ["soundingFeaturesWithoutPoints"] = diagnostics.SoundingFeaturesWithoutPoints,
             ["sectorLightsMerged"] = diagnostics.SectorLightsMerged,
             ["topmarksAbsorbed"] = diagnostics.TopmarksAbsorbed,
+            ["topmarksDropped"] = diagnostics.TopmarksDropped,
             ["nauticalInformationTypesEmitted"] = diagnostics.NauticalInformationTypesEmitted,
             ["rangeSystemsEmitted"] = diagnostics.RangeSystemsEmitted,
             ["timeSchedulesEmitted"] = diagnostics.TimeSchedulesEmitted,

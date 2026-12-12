@@ -85,10 +85,17 @@ public sealed partial class S101ToS57Translator
 
         // Whether the bridge's only component is one span, which then stands
         // for the whole bridge (§6.6, §2.5.6).
-        private bool IsOnlySpan(S101FeatureRecord bridge)
+        private bool IsOnlySpan(S101FeatureRecord bridge) => OnlySpan(bridge) is not null;
+
+        // The record id of the bridge's only component when that is one of its
+        // spans, which then stands for the whole bridge; otherwise null.
+        private uint? OnlySpan(S101FeatureRecord bridge)
         {
+            if (!_bridgesWithSpans.Contains(bridge.RecordId)) return null;
             var components = Linked(bridge.RecordId, BridgeAggregation).Distinct().ToList();
-            return components.Count == 1 && _bridgeOfSpan.TryGetValue(components[0], out var b) && b.RecordId == bridge.RecordId;
+            return components.Count == 1 && _bridgeOfSpan.TryGetValue(components[0], out var b) && b.RecordId == bridge.RecordId
+                ? components[0]
+                : null;
         }
 
         private S101FeatureRecord? ParentBridge(S101FeatureRecord feature)
@@ -170,6 +177,10 @@ public sealed partial class S101ToS57Translator
                     AddPeers(bridgeCollection, equipment);
                     continue;
                 }
+                // A bridge whose one span stands for it (§2.5.6) is that span's
+                // BRIDGE, which is the master of the bridge's equipment.
+                if (_featuresById.TryGetValue(structure, out var structureFeature) && OnlySpan(structureFeature) is { } span)
+                    structure = span;
                 if (!_objectsByFeature.TryGetValue(structure, out var masters)) continue;
                 var master = masters[0];
 
@@ -192,12 +203,14 @@ public sealed partial class S101ToS57Translator
 
         // §6.6: the BRIDGEs of one bridge are tied by a C_AGGR, as are its
         // pylons and pontoons. A Bridge with one span that shares its identity
-        // (the forward translation of a single BRIDGE) needs none.
+        // (the forward translation of a single BRIDGE) needs none: its BRIDGE
+        // is the bridge, and its equipment become that BRIDGE's slaves
+        // (§18.2, EmitStructure).
         private void EmitBridgeAggregation(S101FeatureRecord bridge)
         {
             var bridgeFoid = (Agency: (int)bridge.ProducingAgency, Fidn: unchecked((int)bridge.FeatureIdentificationNumber), Fids: (int)bridge.FeatureIdentificationSubdivision);
             var components = Linked(bridge.RecordId, BridgeAggregation).Distinct().ToList();
-            if (IsOnlySpan(bridge) && !Linked(bridge.RecordId, StructureEquipment).Any()) return;
+            if (IsOnlySpan(bridge)) return;
 
             var bag = new AttributeBag();
             var tree = BuildTree(bridge.Attributes, _s101.AttributeTypeCatalogue, _owner._bindings);

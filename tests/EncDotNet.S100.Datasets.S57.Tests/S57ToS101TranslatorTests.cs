@@ -2296,18 +2296,25 @@ public class S57ToS101TranslatorTests
         Assert.Contains((ushort)144, diag.UnmappedObjectClasses.Keys);
     }
 
-    [Fact]
-    public void Translate_TopmarSlave_OnNonTopmarkBindingMaster_StaysUnmapped()
+    [Theory]
+    [InlineData((ushort)90, "Pile")]       // PILPNT (#1290)
+    [InlineData((ushort)77, "LightVessel")] // LITVES (Annex B §12.6)
+    public void Translate_TopmarSlave_OnNonTopmarkBindingMaster_IsNotConverted(ushort masterObjl, string masterClass)
     {
-        // DEPARE (OBJL 42) → DepthArea does not bind `topmark`; a Slave FFPT to a
-        // TOPMAR must not fold in, and the TOPMAR is left unmapped.
+        // The master's class doesn't bind `topmark`, so S-65 Annex B §12.6
+        // leaves the TOPMAR unconverted: no topmark, no feature of its own
+        // (not an S57UnknownObject drawn "?"), and no unmapped class.
         var diag = new S57TranslationDiagnostics();
         var s101 = new S57ToS101Translator().Translate(TopmarkScenario(
-            masterObjl: 42,
+            masterObjl: masterObjl,
             topmarkAttrs: new[] { Attr(171, "1"), Attr(75, "3") }), diag);
 
         Assert.Equal(0, diag.TopmarksAbsorbed);
-        Assert.Contains((ushort)144, diag.UnmappedObjectClasses.Keys);
+        Assert.Equal(1, diag.TopmarksDropped);
+        Assert.DoesNotContain((ushort)144, diag.UnmappedObjectClasses.Keys);
+        var feature = Assert.Single(s101.Features);
+        Assert.Equal(masterClass, s101.FeatureTypeCatalogue[feature.FeatureTypeCode]);
+        Assert.Empty(feature.FeatureAssociations);
     }
 
     [Fact]

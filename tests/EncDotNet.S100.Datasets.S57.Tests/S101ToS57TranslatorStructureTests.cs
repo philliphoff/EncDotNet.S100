@@ -64,6 +64,35 @@ public partial class S101ToS57TranslatorTests
     }
 
     [Fact]
+    public void Bridge_WithOneSpan_IsTheMasterOfItsEquipment()
+    {
+        // #1290: a single BRIDGE's lights and fog signals are its slaves
+        // (§2.5.6, §18.2); no C_AGGR is synthesised for them.
+        var b = new DocumentBuilder();
+        b.Point(1, 0, 0);
+        b.Point(2, 0, 100);
+        b.Point(3, 0, 50);
+        b.Curve(1, 1, 2);
+        var bridge = b.Feature("Bridge", (120, 1u), [R("openingBridge", "false")], fidn: 10);
+        var span = b.Feature("SpanFixed", (120, 1u), [R("verticalClearanceFixed", ""), R("verticalClearanceValue", "12.5", 1)], fidn: 11);
+        var light = b.Feature("LightAllAround", (110, 3u), [], fidn: 20);
+        var fog = b.Feature("FogSignal", (110, 3u), [], fidn: 21);
+        b.Associate(bridge, "BridgeAggregation", "theComponent", span);
+        b.Associate(bridge, "StructureEquipment", "theEquipment", light);
+        b.Associate(bridge, "StructureEquipment", "theEquipment", fog);
+
+        var document = new S101ToS57Translator().Translate(b.Build());
+
+        Assert.Empty(OfClass(document, (int)S57ObjectCode.C_AGGR));
+        var master = Assert.Single(OfClass(document, (int)S57ObjectCode.BRIDGE));
+        Assert.Equal((550, 10, 1), Foid(master));
+        Assert.Equal(
+            [new S57LongName(550, 20, 1), new S57LongName(550, 21, 1)],
+            master.FeaturePointers.Select(p => p.Name).OrderBy(n => n.FeatureId).ToArray());
+        Assert.All(master.FeaturePointers, p => Assert.Equal(S57RelationshipIndicator.Slave, p.Relationship));
+    }
+
+    [Fact]
     public void Bridge_WithTwoSpans_BecomesABridgePerSpanTiedByCAggr()
     {
         var b = new DocumentBuilder();
