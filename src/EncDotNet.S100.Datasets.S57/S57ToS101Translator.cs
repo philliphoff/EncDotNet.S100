@@ -1162,9 +1162,10 @@ public sealed partial class S57ToS101Translator
 
             // S-57 TOPMAR objects are folded into the `topmark` complex attribute
             // of their master buoy/beacon (the master's FFPT slave pointer), so
-            // an absorbed TOPMAR emits no feature of its own. See
-            // BuildTopmarkGroups.
-            var (absorbedTopmarks, topmarkByMaster) = BuildTopmarkGroups(featureRecords);
+            // an absorbed TOPMAR emits no feature of its own. A TOPMAR whose
+            // master can't carry a topmark is not converted (S-65 Annex B
+            // §12.6). See BuildTopmarkGroups.
+            var (absorbedTopmarks, droppedTopmarks, topmarkByMaster) = BuildTopmarkGroups(featureRecords);
 
             // C_AGGR collection objects are deferred to a second pass: their
             // members are referenced by LNAM and may be emitted after the
@@ -1224,6 +1225,17 @@ public sealed partial class S57ToS101Translator
                 if (absorbedTopmarks.Contains(fi))
                 {
                     if (_diagnostics is not null) _diagnostics.TopmarksAbsorbed++;
+                    continue;
+                }
+
+                // S-65 Annex B §12.6: a TOPMAR becomes the `topmark` of its
+                // structure, so one whose master's class doesn't bind
+                // `topmark` (Pile, InstallationBuoy, LightVessel, MooringBuoy)
+                // is not converted. Kept as an S57UnknownObject it would draw a
+                // "?" beside the structure.
+                if (droppedTopmarks.Contains(fi))
+                {
+                    if (_diagnostics is not null) _diagnostics.TopmarksDropped++;
                     continue;
                 }
 
@@ -3064,14 +3076,17 @@ public sealed partial class S57ToS101Translator
         // set of absorbed TOPMAR feature indices (which emit no feature of their
         // own) and, per master feature index, the TOPMAR record that supplies its
         // topmark. Only masters whose resolved S-101 class binds the `topmark`
-        // complex are grouped; a TOPMAR referenced by no such master falls through
-        // and is recorded as an unmapped object class as before. A master carries
-        // at most one topmark, so the first slave TOPMAR wins.
+        // complex are grouped. A slave TOPMAR whose masters all resolve to a
+        // class that doesn't bind it is returned as dropped: S-65 Annex B §12.6
+        // doesn't convert it. A TOPMAR with no resolvable master (an orphan, a
+        // peer link) falls through and is recorded as an unmapped object class.
+        // A master carries at most one topmark, so the first slave TOPMAR wins.
         // (IHO S-57→S-101 Conversion Guidance: TOPMAR → parent attribute.)
-        private (HashSet<int> Absorbed, Dictionary<int, EncDotNet.S57.S57FeatureRecord> ByMaster) BuildTopmarkGroups(
+        private (HashSet<int> Absorbed, HashSet<int> Dropped, Dictionary<int, EncDotNet.S57.S57FeatureRecord> ByMaster) BuildTopmarkGroups(
             IReadOnlyList<EncDotNet.S57.S57FeatureRecord> featureRecords)
         {
             var absorbed = new HashSet<int>();
+            var unconvertible = new HashSet<int>();
             var byMaster = new Dictionary<int, EncDotNet.S57.S57FeatureRecord>();
 
             // Index every feature by LNAM so a master's FFPT (which references its
@@ -3103,13 +3118,17 @@ public sealed partial class S57ToS101Translator
                         continue;
 
                     // Only fold the topmark onto masters whose S-101 class binds
-                    // the `topmark` complex; otherwise leave the TOPMAR unmapped.
+                    // the `topmark` complex; otherwise the TOPMAR is not
+                    // converted (S-65 Annex B §12.6).
                     var acronymView = _mapping.BuildAcronymView(master.Attributes);
                     var resolved = _mapping.ResolveFeature(
                         (ushort)(int)master.ObjectCode, acronymView, MapPrimitive(master.Primitive));
-                    if (resolved is null
-                        || !_featureBindings.Binds(resolved.S101Code, S101AttrTopmark))
+                    if (resolved is null) continue;
+                    if (!_featureBindings.Binds(resolved.S101Code, S101AttrTopmark))
+                    {
+                        unconvertible.Add(slaveIndex);
                         continue;
+                    }
 
                     // A master carries a single topmark — take the first slave.
                     byMaster[mi] = slave;
@@ -3118,7 +3137,8 @@ public sealed partial class S57ToS101Translator
                 }
             }
 
-            return (absorbed, byMaster);
+            unconvertible.ExceptWith(absorbed);
+            return (absorbed, unconvertible, byMaster);
         }
 
         // first spatial pointer to a connected/isolated node). Mirrors the lookup
