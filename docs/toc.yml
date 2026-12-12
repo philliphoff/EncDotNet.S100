@@ -108,6 +108,8 @@
           href: design/dynamic-feature-source.md
         - name: Own-ship vessel symbology
           href: design/own-ship-symbology.md
+        - name: Own ship without GPS
+          href: design/own-ship-ux.md
         - name: AIS dynamic feature source
           href: design/ais-source.md
         - name: Dynamic source pick
