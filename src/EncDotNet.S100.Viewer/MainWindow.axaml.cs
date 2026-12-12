@@ -1336,12 +1336,8 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         {
             _rightDockOverlayBackground = RightDockPanel.Bind(
                 BackgroundProperty,
-                Avalonia.Controls.ResourceNodeExtensions.GetResourceObservable(this, "BackgroundColor", static value => value switch
-                {
-                    Color c => new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromRgb(c.R, c.G, c.B)),
-                    ISolidColorBrush b => new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromRgb(b.Color.R, b.Color.G, b.Color.B)),
-                    _ => Brushes.White,
-                }));
+                Avalonia.Controls.ResourceNodeExtensions.GetResourceObservable(
+                    this, RightDockOverlaySurfaceKey, RightDockOverlaySurface));
         }
         else
         {
@@ -1350,6 +1346,29 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
     }
 
     private IDisposable? _rightDockOverlayBackground;
+
+    /// <summary>
+    /// The resource the right dock's surface comes from while it lies over the
+    /// map: the window's own background, which is what the docked panel shows
+    /// through its translucent <c>BackgroundColor</c>.
+    /// </summary>
+    /// <remarks>
+    /// <c>BackgroundColor</c> itself can't be made opaque by dropping its alpha:
+    /// ShadUI's is a translucent white in the dark theme too, so that gave the
+    /// dark theme a white panel.
+    /// </remarks>
+    internal const string RightDockOverlaySurfaceKey = "WindowBackgroundColor";
+
+    /// <summary>
+    /// Turns the <see cref="RightDockOverlaySurfaceKey"/> resource into the
+    /// opaque brush the overlaid right dock is painted with.
+    /// </summary>
+    internal static IBrush RightDockOverlaySurface(object? value) => value switch
+    {
+        Color c => new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromRgb(c.R, c.G, c.B)),
+        ISolidColorBrush b => new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromRgb(b.Color.R, b.Color.G, b.Color.B)),
+        _ => Brushes.White,
+    };
 
     private void OnTimelineKeyDown(object? sender, KeyEventArgs e)
     {
