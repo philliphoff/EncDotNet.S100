@@ -180,7 +180,11 @@ without a report. A shadow still waiting for its first report is never lost.
 (Start from or Shadow) ends Track and hands back to Heading. While
 shadowing, the Own ship panel greys **Track** with the rest of the helm
 (`IsHelmEnabled`, `CanSteerByTrack`), so the user can't start following a
-route that the next report would cancel.
+route that the next report would cancel. The map does the same:
+`OwnShipMapEditor.IsShadowing` (from `IOwnShipVesselLink.Status`, also while
+waiting or lost) hides the vector handle, refuses hull drags, takes the
+steering keys and undo, and `OwnShipMapMenu` offers only Centre, Follow,
+Release and Open own ship.
 
 **Release.** `Stop` shows the vessel again and drops the geometry
 override. The helm is left where the last report or dead-reckoning put it,

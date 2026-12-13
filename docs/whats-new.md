@@ -30,7 +30,8 @@ month. For package versions and release assets, see
   of its reports. If the vessel goes quiet, own ship dead-reckons and the
   **Own ship** panel says how long ago it was lost. **Release** is in the
   **Own ship** panel, **Object information**, the **Vessels** panel and the
-  map's context menu.
+  map's context menu. While shadowing, the map doesn't move or steer own
+  ship either: release the vessel to take control.
 - **Place and steer own ship on the map.** An **Own ship** button on the map's
   right rail turns the simulated own ship on and off, and its popover has
   **Centre**, **Follow** and **Open own ship**. Click own ship to select it,

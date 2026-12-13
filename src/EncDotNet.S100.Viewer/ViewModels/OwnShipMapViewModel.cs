@@ -35,6 +35,7 @@ internal sealed class OwnShipMapViewModel : ViewModelBase, IDisposable
     private string _orderText = string.Empty;
     private string _holdResumeText = Strings.Map_OwnShip_Hold;
     private bool _isTracking;
+    private bool _canHold = true;
     private string _steerByText = Strings.OwnShipMap_SteerByHeading;
     private bool _disposed;
 
@@ -113,7 +114,17 @@ internal sealed class OwnShipMapViewModel : ViewModelBase, IDisposable
         private set => SetProperty(ref _isTracking, value);
     }
 
-    /// <summary>"Steer by heading", or "Following Solent approach" in Track.</summary>
+    /// <summary>
+    /// Whether Hold or Resume is offered: not in Track (the lever is locked)
+    /// nor while own ship shadows an AIS vessel (its reports move it).
+    /// </summary>
+    public bool CanHold
+    {
+        get => _canHold;
+        private set => SetProperty(ref _canHold, value);
+    }
+
+    /// <summary>"Steer by heading", "Following Solent approach" in Track, or "Shadowing NORTHERN PETREL".</summary>
     public string SteerByText
     {
         get => _steerByText;
@@ -168,9 +179,12 @@ internal sealed class OwnShipMapViewModel : ViewModelBase, IDisposable
         IsHeld = _state.IsHeld;
         var track = _state.Track;
         IsTracking = track is not null;
-        SteerByText = track is null
-            ? Strings.OwnShipMap_SteerByHeading
-            : string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_FollowingFormat, OwnShipText.RouteName(track.RouteName));
+        CanHold = !_editor.IsSteeringLocked;
+        SteerByText = _editor.IsShadowing && _editor.VesselLink?.Status is { } vessel
+            ? string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_ShadowingFormat, VesselText.Name(vessel.Name, vessel.Mmsi))
+            : track is null
+                ? Strings.OwnShipMap_SteerByHeading
+                : string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_FollowingFormat, OwnShipText.RouteName(track.RouteName));
         HoldResumeText = IsHeld ? Strings.Map_OwnShip_Resume : Strings.Map_OwnShip_Hold;
         OrderText = IsHeld
             ? string.Format(CultureInfo.CurrentCulture, Strings.Map_OwnShip_HeldFormat,
