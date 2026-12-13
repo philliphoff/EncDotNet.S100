@@ -33,6 +33,8 @@ public sealed class ValidationMapLinkTests
         public void RemoveToolLayer(ILayer layer) { }
         public void AddOverlayLayer(ILayer layer) => Overlays.Add(layer);
         public void RemoveOverlayLayer(ILayer layer) => Overlays.Remove(layer);
+        public void AddRouteLayer(ILayer layer) { }
+        public void RemoveRouteLayer(ILayer layer) { }
         public void ZoomToExtent(MRect extent) => Zooms.Add(extent);
         public void SetViewportToExtent(MRect mercatorExtent) { }
         public void SetViewportToCenterAndResolution(MPoint mercatorCenter, double resolution) => Set = (mercatorCenter, resolution);
