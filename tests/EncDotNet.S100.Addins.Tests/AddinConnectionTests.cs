@@ -124,7 +124,7 @@ public sealed class AddinConnectionTests
             await new Protocol.V1.AddinHost.AddinHostClient(channel)
                 .ShutdownAsync(new Protocol.V1.ShutdownRequest(), cancellationToken: ct);
 
-            await faulted.Task.WaitAsync(TimeSpan.FromSeconds(30), ct);
+            await faulted.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
             Assert.Equal([1, 2], attempts);
             Assert.Equal(2, host.Status.RestartAttempt);
             Assert.Equal(2, host.Status.MaxRestartAttempts);
@@ -169,7 +169,7 @@ public sealed class AddinConnectionTests
             Assert.NotNull(host.Channel);
             await new Protocol.V1.AddinHost.AddinHostClient(host.Channel)
                 .ShutdownAsync(new Protocol.V1.ShutdownRequest(), cancellationToken: ct);
-            await restarted.Task.WaitAsync(TimeSpan.FromSeconds(30), ct);
+            await restarted.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
             host.Restarted -= OnRestarted;
             return host.ConsecutiveRestarts;
         }

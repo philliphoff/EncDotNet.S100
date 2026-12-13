@@ -710,7 +710,19 @@ public partial class App : Application
                 new ViewerNotificationController(
                     sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>(),
                     UiThread.InvokeAsync),
-                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>()),
+                new McpTools.OwnShipMcpServices(
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(),
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>(),
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(),
+                    () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled,
+                    shown => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = shown,
+                    () => sp.GetService<IMapViewportNotifier>()?.Current,
+                    () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>().Centre(),
+                    () => sp.GetRequiredService<ViewerSettingsService>().OwnShipHandling,
+                    UiThread.InvokeAsync)),
             new McpTools.Groups.LibraryMcpToolGroup(
                 sp.GetRequiredService<ViewerLibraryController>(),
                 new ViewerLibraryEditor(
