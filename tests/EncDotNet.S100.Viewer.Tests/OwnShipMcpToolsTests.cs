@@ -110,6 +110,25 @@ public sealed class OwnShipMcpToolsTests : IDisposable
     }
 
     [Fact]
+    public async Task Get_reports_a_restored_track_held_and_resume_sets_off_along_it()
+    {
+        var route = AddRoute("Approach", new GeoPosition(50.801, -1.35), new GeoPosition(50.801, -1.2));
+        _ship.Hold();
+        Assert.True(_follower.RestoreTrack(route.Id));
+
+        var result = await new GetOwnShipTool(_services).InvokeAsync(Ct);
+
+        Assert.True(result.TryGetValue(out var state));
+        Assert.Equal("track", state!.SteerBy);
+        Assert.True(state.Held);
+        Assert.Equal(route.Id, state.Route!.RouteId);
+
+        var resumed = await SetOk(new SetOwnShipRequest(Hold: false));
+        Assert.False(resumed.OwnShip.Held);
+        Assert.Equal("track", resumed.OwnShip.SteerBy);
+    }
+
+    [Fact]
     public async Task Get_reports_the_turn_preset()
     {
         await SetOk(new SetOwnShipRequest(Turn: "hard"));

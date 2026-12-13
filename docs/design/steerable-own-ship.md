@@ -60,6 +60,20 @@ value changes, every 30 s while moving, and on shutdown. At launch the
 provider is restored **held** there (decision Q2); the Solent seed is used
 only on a first run.
 
+Track is saved too (#2032): `OwnShipStateSettings.SteerBy` (`Heading` or
+`Track`) and `RouteId`, from the helm snapshot's `TrackRouteId`. The helm
+can't build a track from an id, so after the routes load the app hands
+`OwnShipStatePersistence.SavedTrackRouteId` to
+`OwnShipRouteFollower.RestoreTrack`, which calls `IOwnShipHelm.FollowTrackHeld`:
+Track on that route from the nearest point ahead, still held. Held in Track,
+the provider keeps the hold and the course; `Resume` sets off along the track
+at the leg's speed instead of handing back to Heading. The panel's Resume goes
+through `OwnShipRouteFollower.Resume`, which raises the join prompt when own
+ship is outside the cross-track limit. A route that isn't loaded yet (an S-421
+dataset route) is waited for while own ship stays held by Heading
+(`RestoringRouteId`, also what persistence saves meanwhile); any other order
+ends the wait, and a route that never comes leaves Heading without a message.
+
 Heading is first-class: `OwnShipPosition` carries a nullable
 `HeadingDeg`, and `OwnShipSource` publishes it separately rather than
 always mirroring COG → heading (the mirror remains the fallback when
