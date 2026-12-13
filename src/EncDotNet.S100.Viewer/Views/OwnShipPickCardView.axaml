@@ -34,6 +34,11 @@
                    FontSize="12"
                    Opacity="0.8"
                    TextWrapping="Wrap" />
+        <TextBlock Text="{Binding VesselText}"
+                   IsVisible="{Binding CanRelease}"
+                   AutomationProperties.AutomationId="PickReport.OwnShip.Vessel"
+                   FontSize="12"
+                   TextWrapping="Wrap" />
         <ItemsControl ItemsSource="{Binding Rows}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -69,6 +74,14 @@
                     <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_Centre}" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
+            <Button Classes="Outline"
+                    Content="{x:Static loc:Strings.OwnShipPanel_Release}"
+                    Command="{Binding ReleaseCommand}"
+                    IsVisible="{Binding CanRelease}"
+                    FontSize="12"
+                    AutomationProperties.AutomationId="PickReport.OwnShip.Release"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_Release}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Release}" />
         </StackPanel>
     </StackPanel>
 </UserControl>

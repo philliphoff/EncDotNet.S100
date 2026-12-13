@@ -1877,11 +1877,16 @@ The **SIMULATED** chip says the position isn't real. The **⋯** menu has
 position**.
 
 - **Source**: **Simulated** steers own ship here. **AIS vessel** is chosen when
-  own ship started from a vessel; choose **Simulated** or **Release** to let
-  it go. **Position input** isn't available yet.
+  own ship started from or shadows a vessel, and names it: **Started from**
+  or **Shadowing** and the vessel's name. **Shadow it** and **Start from it**
+  switch between the two. While shadowing, the helm and **Track** are greyed,
+  and a lost vessel shows **Lost N min ago, dead-reckoning**. Choose
+  **Simulated** or **Release** to let the vessel go. **Position input** isn't
+  available yet.
 - **Steer by**: **Heading** steers to the set heading and engine order.
   **Track** follows the active route; see
-  [Follow a route by Track](#follow-a-route-by-track).
+  [Follow a route by Track](#follow-a-route-by-track). Starting from or
+  shadowing a vessel switches back to **Heading**.
 - **Heading dial**: a head-up card under a fixed lubber line, with the heading
   now below it. Drag the orange bug round the card to set the heading, or type
   a heading in the centre and press Enter (Esc puts it back). With the dial
@@ -2212,22 +2217,43 @@ ship's bow within the distance. **Include vessels at anchor, moored or
 stopped** is off by default. For the design, see
 [AIS inputs, vessels and close approaches](../../docs/design/ais-traffic-ux.md).
 
-### Start from an AIS vessel
+### Start from or shadow an AIS vessel
 
-The own ship can start from a live AIS vessel. Select a vessel and choose
-**Start from this vessel**, in the **Object information** panel or in the
-**Vessels** panel's detail pane. The own ship copies the vessel's position,
-course, speed and dimensions once and then sails on its own: later reports
-from the vessel don't move it.
+Own ship can use a live AIS vessel in two ways. Select a vessel and choose
+one in the **Object information** panel or the **Vessels** panel's detail
+pane:
 
-- The **Own ship** row shows **Helming** and the vessel's name, or **Waiting for**
-  and the vessel's name until its first report arrives.
-- The followed target is hidden from the AIS overlay, so it isn't drawn twice.
-- Starting from a vessel selects the own-ship row, so **Release the helm** is
-  in reach. Releasing it, or turning off the own ship, shows the vessel again.
-  The own ship stays where it is.
+- **Start from this vessel** copies the vessel's position, course, speed and
+  dimensions once. Own ship then sails on its own and you steer it: later
+  reports from the vessel don't move it.
+- **Shadow this vessel** puts own ship on the vessel. Each new report moves
+  own ship to the vessel's position, course and speed, until you release it.
+  The status bar shows **AIS**, and the helm is greyed because the reports
+  steer.
+
+While own ship starts from or shadows a vessel:
+
+- The vessel is hidden from the AIS overlay, the **Vessels** list and traffic
+  alerts, so it isn't drawn twice and own ship doesn't alert against itself.
+- The **Own ship** row shows **Started from** or **Shadowing** and the
+  vessel's name, or **Waiting for** and the vessel's name until its first
+  report arrives.
+- A shadowed vessel that stops reporting is lost after 1 minute if its last
+  report had it moving faster than 2 kn, else after 6 minutes. AIS vessels
+  under way report every 2 to 30 seconds, and slow, anchored or moored ones
+  every 3 minutes. Own ship then dead-reckons on the vessel's last course and
+  speed, and the **Own ship** panel says **Lost N min ago, dead-reckoning**.
+  When the vessel reports again, own ship goes back onto it.
+- **Release** lets go of the vessel. It is in the **Own ship** panel's
+  **Source**, in **Object information** on own ship, on own ship in the
+  **Vessels** panel, and in the map's context menu on own ship (**Release**
+  and the vessel's name). Choosing **Simulated** or turning own ship off does
+  the same. Own ship stays simulated at its current position, course and
+  speed, at the dimensions in **Settings** > **Vessels**, and the vessel shows
+  again.
 - The choice is saved. At the next start own ship is back where it was, held,
-  and the vessel stays hidden; it isn't copied again.
+  and the vessel stays hidden. A vessel own ship started from isn't copied
+  again; a shadowed vessel's next report moves own ship onto it.
 
 See [Steerable own ship](../../docs/design/steerable-own-ship.md).
 

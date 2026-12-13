@@ -3472,14 +3472,53 @@
     <comment>Button in the Vessels detail pane: own ship copies the selected vessel once, then dead-reckons.</comment>
   </data>
   <data name="Vessels_ReleaseHelm" xml:space="preserve">
-    <value>Release the helm</value>
+    <value>Release</value>
     <comment>Button in the Vessels detail pane: stop impersonating; own-ship reverts to simulated control at the target's last fix.</comment>
   </data>
   <data name="Tooltip_VesselTakeHelm" xml:space="preserve">
     <value>Own ship starts where this vessel is, on its course and speed and at its size, then sails on its own. Later reports from the vessel don't move it.</value>
   </data>
   <data name="Tooltip_VesselReleaseHelm" xml:space="preserve">
-    <value>Stop impersonating the target. Own-ship keeps its current position and course under your manual control.</value>
+    <value>Let go of the vessel. Own ship stays where it is, on its course and speed, and you steer it. The vessel shows again.</value>
+  </data>
+  <data name="PickReport_Shadow" xml:space="preserve">
+    <value>Shadow this vessel</value>
+  </data>
+  <data name="Vessels_Shadow" xml:space="preserve">
+    <value>Shadow this vessel</value>
+  </data>
+  <data name="Tooltip_VesselShadow" xml:space="preserve">
+    <value>Own ship sits on this vessel and moves with each of its reports until you release it. The vessel and its alerts are hidden while it is shadowed.</value>
+  </data>
+  <data name="OwnShipPanel_ShadowingFormat" xml:space="preserve">
+    <value>Shadowing {0}</value>
+  </data>
+  <data name="OwnShipPanel_VesselWaiting" xml:space="preserve">
+    <value>Waiting for its first report</value>
+  </data>
+  <data name="OwnShipPanel_VesselLostFormat" xml:space="preserve">
+    <value>Lost {0} min ago, dead-reckoning</value>
+  </data>
+  <data name="OwnShipPanel_ShadowIt" xml:space="preserve">
+    <value>Shadow it</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_ShadowIt" xml:space="preserve">
+    <value>Own ship moves with each of the vessel's reports instead of sailing on its own.</value>
+  </data>
+  <data name="OwnShipPanel_StartFromIt" xml:space="preserve">
+    <value>Start from it</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_StartFromIt" xml:space="preserve">
+    <value>Stop shadowing and steer own ship yourself, starting from the vessel's latest report. The vessel stays hidden until you release it.</value>
+  </data>
+  <data name="OwnShipStatus_TooltipShadowingFormat" xml:space="preserve">
+    <value>Own ship · shadowing {0}</value>
+  </data>
+  <data name="OwnShipStatus_TooltipVesselStateFormat" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="Map_OwnShip_ReleaseFormat" xml:space="preserve">
+    <value>Release {0}</value>
   </data>
   <data name="Tooltip_OwnShipRow" xml:space="preserve">
     <value>Your own ship. Select to centre the map on it; use the helm controls to steer.</value>
@@ -12792,7 +12831,7 @@
     <value>Steer own ship yourself.</value>
   </data>
   <data name="Tooltip_OwnShipPanel_Source_Ais" xml:space="preserve">
-    <value>Own ship started from an AIS vessel. Choose Start from this vessel on a vessel's card.</value>
+    <value>Own ship started from or shadows an AIS vessel. Choose Start from this vessel or Shadow this vessel on a vessel's card.</value>
   </data>
   <data name="OwnShipPanel_NoPositionInput" xml:space="preserve">
     <value>No position input. Add one in Library › Live feeds.</value>
@@ -12804,7 +12843,7 @@
     <value>Release</value>
   </data>
   <data name="Tooltip_OwnShipPanel_Release" xml:space="preserve">
-    <value>Stop following the vessel and steer own ship yourself.</value>
+    <value>Let go of the vessel. Own ship stays where it is, on its course and speed, and you steer it.</value>
   </data>
   <data name="OwnShipPanel_SteerByHeader" xml:space="preserve">
     <value>STEER BY</value>

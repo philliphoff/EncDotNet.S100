@@ -1,4 +1,5 @@
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
@@ -28,10 +29,10 @@ internal sealed record OwnShipPanelServices
     public required Func<GeoPosition?> SelectedVessel { get; init; }
 
     /// <summary>
-    /// The name (or MMSI) of the AIS vessel own ship started from, or
-    /// <see langword="null"/> while the source is Simulated.
+    /// Own ship's link to an AIS vessel: the vessel it started from or
+    /// shadows, and Start from, Shadow and Release (own-ship UX design P7).
     /// </summary>
-    public required Func<string?> FollowedVessel { get; init; }
+    public required IOwnShipVesselLink VesselLink { get; init; }
 
     /// <summary>Steer by Track: follows the active route and asks how to join it.</summary>
     public required OwnShipRouteFollower RouteFollower { get; init; }

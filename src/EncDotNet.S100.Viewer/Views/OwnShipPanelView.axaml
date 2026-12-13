@@ -20,6 +20,10 @@
             <Setter Property="LetterSpacing" Value="0.5" />
             <Setter Property="Opacity" Value="0.7" />
         </Style>
+        <Style Selector="TextBlock.lost">
+            <Setter Property="Foreground" Value="{DynamicResource WarningColor}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
     </UserControl.Styles>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -105,19 +109,40 @@
                                          ToolTip.Tip="{x:Static loc:Strings.OwnShipPanel_NoPositionInput}" />
                         </Grid>
                     </Border>
-                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsSourceAis}">
+                    <StackPanel Spacing="4" IsVisible="{Binding IsSourceAis}">
                         <TextBlock Text="{Binding FollowedVesselText}"
                                    AutomationProperties.AutomationId="OwnShip.Source.Vessel"
-                                   VerticalAlignment="Center"
                                    TextTrimming="CharacterEllipsis" />
-                        <Button Grid.Column="1"
-                                Classes="Outline"
-                                Content="{x:Static loc:Strings.OwnShipPanel_Release}"
-                                Command="{Binding ReleaseCommand}"
-                                AutomationProperties.AutomationId="OwnShip.Source.Release"
-                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_Release}"
-                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Release}" />
-                    </Grid>
+                        <TextBlock Text="{Binding VesselStateText}"
+                                   IsVisible="{Binding HasVesselState}"
+                                   Classes.lost="{Binding IsVesselLost}"
+                                   AutomationProperties.AutomationId="OwnShip.Source.VesselState"
+                                   FontSize="11"
+                                   Opacity="0.75"
+                                   TextWrapping="Wrap" />
+                        <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+                            <Button Classes="Outline"
+                                    Content="{x:Static loc:Strings.OwnShipPanel_ShadowIt}"
+                                    Command="{Binding ShadowVesselCommand}"
+                                    IsVisible="{Binding IsStartedFrom}"
+                                    AutomationProperties.AutomationId="OwnShip.Source.Shadow"
+                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_ShadowIt}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_ShadowIt}" />
+                            <Button Classes="Outline"
+                                    Content="{x:Static loc:Strings.OwnShipPanel_StartFromIt}"
+                                    Command="{Binding StartFromVesselCommand}"
+                                    IsVisible="{Binding IsShadowing}"
+                                    AutomationProperties.AutomationId="OwnShip.Source.StartFrom"
+                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_StartFromIt}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_StartFromIt}" />
+                            <Button Classes="Outline"
+                                    Content="{x:Static loc:Strings.OwnShipPanel_Release}"
+                                    Command="{Binding ReleaseCommand}"
+                                    AutomationProperties.AutomationId="OwnShip.Source.Release"
+                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_Release}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Release}" />
+                        </WrapPanel>
+                    </StackPanel>
                     <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_NoPositionInput}"
                                FontSize="11"
                                Opacity="0.65"
@@ -270,7 +295,7 @@
                 </StackPanel>
 
                 <!-- Engine telegraph: the lever's detents, FULL at the top, and the order, trim and SOG. -->
-                <StackPanel Spacing="6">
+                <StackPanel Spacing="6" IsEnabled="{Binding CanSteer}">
                     <TextBlock Classes="ownShipHeader" Text="{x:Static loc:Strings.OwnShipPanel_EngineHeader}" />
                     <Grid ColumnDefinitions="120,*" ColumnSpacing="12" IsEnabled="{Binding IsHelmEnabled}">
                         <Panel>
@@ -350,7 +375,7 @@
                 </StackPanel>
 
                 <!-- Turn: Gentle, Standard, Hard; and the rate-of-turn bar. -->
-                <StackPanel Spacing="6">
+                <StackPanel Spacing="6" IsEnabled="{Binding CanSteer}">
                     <TextBlock Classes="ownShipHeader" Text="{x:Static loc:Strings.OwnShipPanel_TurnHeader}" />
                     <Border Classes="segmentTrack">
                         <ItemsControl ItemsSource="{Binding TurnPresets}">
@@ -393,7 +418,7 @@
                 </StackPanel>
 
                 <!-- Position: Pick on map and Move to. -->
-                <StackPanel Spacing="6">
+                <StackPanel Spacing="6" IsEnabled="{Binding CanSteer}">
                     <TextBlock Classes="ownShipHeader" Text="{x:Static loc:Strings.OwnShipPanel_PositionHeader}" />
                     <SelectableTextBlock Text="{Binding PositionText}"
                                          AutomationProperties.AutomationId="OwnShip.Position"

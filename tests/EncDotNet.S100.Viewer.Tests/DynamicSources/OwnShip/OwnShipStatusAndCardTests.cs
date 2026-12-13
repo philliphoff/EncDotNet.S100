@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Tests.Headless;
@@ -22,7 +23,7 @@ public sealed class OwnShipStatusAndCardTests : IDisposable
     private readonly SteerableOwnShipPositionProvider _provider;
     private readonly ViewerSettings _viewerSettings;
     private readonly ViewerSettingsService _settings;
-    private string? _followed;
+    private readonly FakeVesselLink _link = new();
     private int _opened;
 
     public OwnShipStatusAndCardTests()
@@ -45,7 +46,7 @@ public sealed class OwnShipStatusAndCardTests : IDisposable
         _directory.Delete(recursive: true);
     }
 
-    private OwnShipStatusViewModel Status() => new(_provider, _provider, _settings, () => _followed, () => _opened++);
+    private OwnShipStatusViewModel Status() => new(_provider, _provider, _settings, _link, () => _opened++);
 
     [AvaloniaFact]
     public void The_status_cell_shows_course_and_speed_and_opens_the_panel()
@@ -77,19 +78,31 @@ public sealed class OwnShipStatusAndCardTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void The_status_cell_shows_AIS_when_started_from_a_vessel_and_only_the_tag_when_narrow()
+    public void The_status_cell_shows_AIS_only_while_shadowing_and_only_the_tag_when_narrow()
     {
         using var vm = Status();
         using var host = ViewHost.Show(new OwnShipStatusView { DataContext = vm }, width: 200, height: 40);
 
-        _followed = "NORTHERN PETREL";
+        // Started from a vessel, own ship is steered here: still SIM.
+        _link.Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.StartFrom, DateTimeOffset.UnixEpoch, null);
+        vm.Refresh();
+        host.Settle();
+        Assert.Equal("SIM", host.Find<TextBlock>("Map.OwnShip.Tag").Text);
+        Assert.Contains("started from NORTHERN PETREL", vm.Tooltip);
+
+        _link.Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.Shadow, DateTimeOffset.UnixEpoch, null);
         vm.ShowsValues = false;
         vm.Refresh();
         host.Settle();
 
         Assert.Equal("AIS", host.Find<TextBlock>("Map.OwnShip.Tag").Text);
         Assert.False(host.IsShown("Map.OwnShip.Text"));
-        Assert.Contains("NORTHERN PETREL", vm.Tooltip);
+        Assert.Contains("shadowing NORTHERN PETREL", vm.Tooltip);
+
+        _link.Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.Shadow, DateTimeOffset.UnixEpoch, TimeSpan.FromMinutes(2));
+        vm.Refresh();
+        host.Settle();
+        Assert.Contains("Lost 2 min ago, dead-reckoning", vm.Tooltip);
     }
 
     [AvaloniaFact]
@@ -109,7 +122,7 @@ public sealed class OwnShipStatusAndCardTests : IDisposable
     {
         var section = OwnShipSection.From(new VesselSection("OWN SHIP", null, 57.0, 57.0, 9.0, 120.0, 20.0), isSimulated: true);
         var centred = 0;
-        var vm = new OwnShipPickCardViewModel(section, () => _opened++, () => centred++);
+        var vm = new OwnShipPickCardViewModel(section, () => _opened++, () => centred++, _link);
         using var host = ViewHost.Show(new OwnShipPickCardView { DataContext = vm }, width: 320, height: 400);
 
         Assert.True(host.IsShown("PickReport.OwnShip.Simulated"));
@@ -120,6 +133,23 @@ public sealed class OwnShipStatusAndCardTests : IDisposable
 
         Assert.Equal(1, _opened);
         Assert.Equal(1, centred);
+        Assert.False(host.IsShown("PickReport.OwnShip.Release"));
+    }
+
+    [AvaloniaFact]
+    public void Own_ships_pick_card_names_the_shadowed_vessel_and_releases_it()
+    {
+        _link.Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.Shadow, DateTimeOffset.UnixEpoch, null);
+        var section = OwnShipSection.From(new VesselSection("OWN SHIP", null, 57.0, 57.0, 9.0, 120.0, 20.0), isSimulated: true);
+        var vm = new OwnShipPickCardViewModel(section, () => { }, () => { }, _link);
+        using var host = ViewHost.Show(new OwnShipPickCardView { DataContext = vm }, width: 320, height: 400);
+
+        Assert.Equal("Shadowing NORTHERN PETREL", host.Find<TextBlock>("PickReport.OwnShip.Vessel").Text);
+        host.Click(host.Find<Button>("PickReport.OwnShip.Release"));
+
+        Assert.Equal(1, _link.Releases);
+        Assert.Null(_link.Status);
+        Assert.False(host.IsShown("PickReport.OwnShip.Release"));
     }
 
     [Fact]

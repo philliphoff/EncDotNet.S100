@@ -1,7 +1,9 @@
+using System.Globalization;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 
@@ -10,9 +12,10 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 /// the chart with own ship on: <b>Put own ship here</b> and <b>Steer own
 /// ship toward here</b>. With own ship off: <b>Show own ship here</b>. On own
 /// ship: <b>Hold</b> or <b>Resume</b>, <b>Centre</b>, <b>Follow</b>,
-/// <b>Follow route…</b> (the active route, by Track; own-ship UX design P6)
-/// and <b>Open own ship</b>. While own ship follows a route its steering is
-/// locked (decision Q8): <b>Steer own ship toward here</b> isn't offered,
+/// <b>Follow route…</b> (the active route, by Track; own-ship UX design P6),
+/// <b>Release NAME</b> while own ship started from or shadows an AIS vessel
+/// (P7) and <b>Open own ship</b>. While own ship follows a route its steering
+/// is locked (decision Q8): <b>Steer own ship toward here</b> isn't offered,
 /// and <b>Steer by heading</b> takes the place of Hold and Follow route.
 /// </summary>
 internal static class OwnShipMapMenu
@@ -40,6 +43,9 @@ internal static class OwnShipMapMenu
 
     /// <summary>Automation id of <b>Steer by heading</b>.</summary>
     public const string SteerByHeadingId = "Map.ContextMenu.OwnShip.SteerByHeading";
+
+    /// <summary>Automation id of <b>Release NAME</b>.</summary>
+    public const string ReleaseId = "Map.ContextMenu.OwnShip.Release";
 
     /// <summary>Automation id of <b>Open own ship</b>.</summary>
     public const string OpenId = "Map.ContextMenu.OwnShip.Open";
@@ -76,6 +82,7 @@ internal static class OwnShipMapMenu
                 Item(SteerByHeadingId, Strings.Map_OwnShip_SteerByHeading, editor.SteerByHeading),
                 Item(CentreId, Strings.OwnShipMap_Centre, editor.Centre),
                 follow,
+                .. Release(editor),
                 Item(OpenId, Strings.OwnShipMap_Open, editor.OpenOwnShip),
             ];
         }
@@ -92,8 +99,21 @@ internal static class OwnShipMapMenu
             Item(CentreId, Strings.OwnShipMap_Centre, editor.Centre),
             follow,
             followRoute,
+            .. Release(editor),
             Item(OpenId, Strings.OwnShipMap_Open, editor.OpenOwnShip),
         ];
+    }
+
+    // Release NAME, while own ship started from or shadows an AIS vessel (P7).
+    private static IEnumerable<MenuItem> Release(OwnShipMapEditor editor)
+    {
+        if (editor.VesselLink is { Status: { } vessel } link)
+        {
+            yield return Item(
+                ReleaseId,
+                string.Format(CultureInfo.CurrentCulture, Strings.Map_OwnShip_ReleaseFormat, VesselText.Name(vessel.Name, vessel.Mmsi)),
+                link.Release);
+        }
     }
 
     private static MenuItem Item(string id, string header, Action click)

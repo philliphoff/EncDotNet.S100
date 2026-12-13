@@ -5,6 +5,7 @@ using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 
@@ -90,7 +91,7 @@ internal sealed class VesselListViewModel : ViewModelBase
         _detailActions = new VesselDetailActions
         {
             Alerts = _services.Alerts,
-            TakeHelm = _services.Helm is null ? null : mmsi => TakeHelmRequested?.Invoke(this, mmsi),
+            TakeHelm = _services.Helm is null ? null : (mmsi, mode) => HelmRequested?.Invoke(this, new VesselHelmRequest(mmsi, mode)),
             ReleaseHelm = _services.Helm is null ? null : () => ReleaseHelmRequested?.Invoke(this, EventArgs.Empty),
             ShowInVessels = ShowVessel,
         };
@@ -119,10 +120,10 @@ internal sealed class VesselListViewModel : ViewModelBase
         Refresh();
     }
 
-    /// <summary>Raised with the MMSI of the vessel own ship is to follow.</summary>
-    public event EventHandler<uint>? TakeHelmRequested;
+    /// <summary>Raised with the vessel own ship is to start from or shadow.</summary>
+    public event EventHandler<VesselHelmRequest>? HelmRequested;
 
-    /// <summary>Raised when own ship is to stop following a vessel.</summary>
+    /// <summary>Raised when own ship is to release the vessel it started from or shadows.</summary>
     public event EventHandler? ReleaseHelmRequested;
 
     /// <summary>Raised when the list should scroll to <see cref="SelectedRow"/>.</summary>
@@ -571,16 +572,19 @@ internal sealed class VesselListViewModel : ViewModelBase
 
     private string? OwnShipStateText()
     {
-        if (FollowedMmsi is not { } mmsi)
+        if (FollowedMmsi is not { } mmsi || _services.Helm?.Status is not { } status)
             return _context.IsOwnShipSimulated ? Strings.Vessels_OwnShip_Simulated : null;
 
         var id = AisDynamicFeatureSource.FeatureIdForMmsi(mmsi);
-        var name = _helmTargetSource?.CurrentFeatures.FirstOrDefault(f => f.Id == id) is { } feature
+        var name = status.Name ?? (_helmTargetSource?.CurrentFeatures.FirstOrDefault(f => f.Id == id) is { } feature
             ? VesselSnapshot.From(feature, own: null)?.Name
-            : null;
-        return VesselText.Format(
-            _services.Helm?.LastFixUtc is null ? Strings.Vessels_OwnShip_WaitingFormat : Strings.Vessels_OwnShip_HelmingFormat,
+            : null);
+        var text = VesselText.Format(
+            status.IsWaiting ? Strings.Vessels_OwnShip_WaitingFormat
+            : status.IsShadowing ? Strings.OwnShipPanel_ShadowingFormat
+            : Strings.OwnShipPanel_StartedFromFormat,
             VesselText.Name(name, mmsi));
+        return status.IsLost ? VesselText.Join(text, ViewModels.OwnShipText.VesselState(status)) : text;
     }
 
     private void UpdateVessels()
@@ -915,3 +919,8 @@ internal sealed class VesselListViewModel : ViewModelBase
             Sort = sort;
     }
 }
+
+/// <summary>A request from the Vessels panel to start from or shadow a vessel.</summary>
+/// <param name="Mmsi">The vessel.</param>
+/// <param name="Mode">Start from it once, or shadow it.</param>
+internal sealed record VesselHelmRequest(uint Mmsi, HelmVesselMode Mode);

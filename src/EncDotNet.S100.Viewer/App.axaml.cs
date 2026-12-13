@@ -429,76 +429,69 @@ public partial class App : Application
                 ownShipPlacement.PlaceInView();
         };
 
-        // "Start from this vessel" on an AIS hit in the pick report: own
-        // ship copies the vessel once. The coordinator persists the source
-        // selection and turns own ship on through the settings service, so
-        // the checkbox + persisted flag stay in sync.
+        // Own ship's link to an AIS vessel (own-ship UX design P7): Start from
+        // this vessel and Shadow this vessel on a vessel's card and in the
+        // pick report, Release in the Own ship panel, Object information,
+        // Vessels and the map's context menu. The coordinator persists the
+        // source selection and turns own ship on through the settings
+        // service, so the checkbox + persisted flag stay in sync.
         var pirateController = _services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>();
         var pickReport = _services.GetService<PickReportViewModel>();
         if (pirateController is not null)
         {
-            var pirateCoordinator = new EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeCoordinator(
-                pirateController,
-                _services.GetRequiredService<ViewerSettings>(),
-                enabled => viewerSettings.OwnShipOverlayEnabled = enabled,
-                _services.GetRequiredService<TimeProvider>());
+            var vesselLink = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeCoordinator>();
 
             if (pickReport is not null)
             {
-                // P4: "Take helm" is a pick action on any picked vessel with an
-                // MMSI, whatever source it came from.
+                // P4: Start from and Shadow are pick actions on any picked
+                // vessel with an MMSI, whatever source it came from.
                 pickReport.PickActionRequested += (_, request) =>
                 {
-                    if (request.Action.Id == EncDotNet.S100.Viewer.Services.DynamicSources.TakeHelmPickAction.Id
+                    if (EncDotNet.S100.Viewer.Services.DynamicSources.TakeHelmPickAction.ModeOf(request.Action.Id) is { } mode
                         && EncDotNet.S100.Viewer.Services.DynamicSources.TakeHelmPickAction.MmsiOf(request.Hit.Sections) is { } mmsi)
                     {
-                        pirateCoordinator.Engage(mmsi);
+                        vesselLink.Engage(mmsi, mode);
                     }
                 };
                 EncDotNet.S100.Viewer.Services.DynamicSources.TakeHelmPickAction.Register(
                     EncDotNet.S100.Datasets.Pipelines.PickActionRegistry.Default);
             }
 
-            // Take/release the helm from the Vessels panel. Engage hides the
-            // followed target, so after engaging refresh the list and select
-            // the own-ship row (HandleHelmEngaged) to keep the Release button
-            // reachable; disengage just refreshes the label/command state.
+            // Start from, Shadow and Release from the Vessels panel. Engaging
+            // hides the vessel, so after engaging refresh the list and select
+            // the own-ship row (HandleHelmEngaged) to keep Release reachable.
             var vesselList = _services.GetService<VesselListViewModel>();
             if (vesselList is not null)
             {
-                vesselList.TakeHelmRequested += (_, mmsi) =>
+                vesselList.HelmRequested += (_, request) =>
                 {
-                    pirateCoordinator.Engage(mmsi);
+                    vesselLink.Engage(request.Mmsi, request.Mode);
                     vesselList.HandleHelmEngaged();
                 };
-                vesselList.ReleaseHelmRequested += (_, _) =>
-                {
-                    pirateCoordinator.Disengage();
-                    vesselList.HandleHelmDisengaged();
-                };
+                vesselList.ReleaseHelmRequested += (_, _) => vesselLink.Release();
+
+                // Every change of the link (a release from anywhere, a
+                // shadowed vessel lost or found) refreshes own ship's row.
+                vesselLink.Changed += (_, _) => UiThread.RunOrPost(vesselList.HandleHelmDisengaged);
             }
 
-            // If the user turns the own-ship overlay off while pirate mode
-            // is active, disengage: otherwise the followed AIS target stays
-            // excluded (hidden) while own-ship is also hidden, making the
-            // vessel vanish entirely. Disengage clears the exclusion +
-            // geometry override and reverts the source to Simulated.
+            // If the user turns the own-ship overlay off while a vessel is
+            // linked, release it: otherwise the vessel stays excluded
+            // (hidden) while own ship is also hidden, making it vanish
+            // entirely. Release clears the exclusion + geometry override and
+            // reverts the source to Simulated.
             viewerSettings.OwnShipOverlayEnabledChanged += enabled =>
             {
                 if (!enabled && pirateController.IsActive)
-                    pirateCoordinator.Disengage();
+                    vesselLink.Release();
             };
 
-            // Re-attach at launch to the vessel own ship last started from,
-            // without copying it again (own ship comes back held).
-            pirateCoordinator.RestoreFromSettings();
+            // Re-attach at launch to the vessel own ship last started from or
+            // shadowed, without copying it again (own ship comes back held).
+            vesselLink.RestoreFromSettings();
 
-            // The Own ship panel's Source › Simulated lets go of that vessel.
-            _services.GetRequiredService<OwnShipPanelViewModel>().ReleaseRequested += (_, _) =>
-            {
-                pirateCoordinator.Disengage();
-                _services.GetService<VesselListViewModel>()?.HandleHelmDisengaged();
-            };
+            // The map's context menu on own ship offers Release.
+            _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>().VesselLink = vesselLink;
         }
 
         // Own ship's pick card (own-ship UX design P8): "Simulated position",
@@ -511,7 +504,8 @@ public partial class App : Application
                 ? new OwnShipPickCardViewModel(
                     ownShip,
                     () => _services.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId),
-                    () => _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>().Centre())
+                    () => _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>().Centre(),
+                    _services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>())
                 : null);
 
         // The vessel's engine-order speeds (own-ship UX design Q7) follow Settings › Vessels.
@@ -1817,7 +1811,15 @@ public partial class App : Application
             new EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController(
                 exclusion: null, // Attached while an AIS entry is loaded (AisHostExtension).
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
-                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipVesselGeometryOverride>()));
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipVesselGeometryOverride>(),
+                sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeCoordinator(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>(),
+            sp.GetRequiredService<ViewerSettings>(),
+            enabled => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = enabled,
+            sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(sp =>
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeCoordinator>());
 
         // PR-D2.1: dynamic-source registry accessor. The real registry
         // is the reusable S100DynamicSourceHost constructed in MainWindow
@@ -2966,7 +2968,7 @@ public partial class App : Application
                     && target is not null
                         ? target.LastPosition
                         : null,
-                FollowedVessel = () => FollowedVessel(sp),
+                VesselLink = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(),
                 RouteFollower = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>(),
                 OpenVesselSettings = () =>
                 {
@@ -2978,14 +2980,9 @@ public partial class App : Application
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(),
             sp.GetRequiredService<ViewerSettingsService>(),
-            () => FollowedVessel(sp),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(),
             () => sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId)));
 
         static EncDotNet.S100.DataModel.GeoPosition ToGeo((double Latitude, double Longitude) p) => new(p.Latitude, p.Longitude);
-
-        static string? FollowedVessel(IServiceProvider sp) =>
-            sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>() is { IsActive: true, FollowedMmsi: { } mmsi }
-                ? VesselText.Name(null, mmsi)
-                : null;
     }
 }

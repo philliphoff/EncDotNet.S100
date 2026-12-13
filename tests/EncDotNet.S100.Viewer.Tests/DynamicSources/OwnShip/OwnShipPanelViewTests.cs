@@ -8,6 +8,7 @@ using Avalonia.Input;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.Tools;
@@ -33,6 +34,7 @@ public sealed class OwnShipPanelViewTests : IDisposable
     private readonly OwnShipMapEditor _mapEditor;
     private GeoPosition? _viewCentre = new GeoPosition(51.0, -2.0);
     private int _settingsOpened;
+    private readonly FakeVesselLink _link = new();
     private readonly RoutesService _routes = new(new ClockViewTime(TimeProvider.System));
     private readonly OwnShipRouteFollower _follower;
     private int _panelOpened;
@@ -87,7 +89,7 @@ public sealed class OwnShipPanelViewTests : IDisposable
         RouteStart = () => new GeoPosition(50.5, -1.5),
         SelectedWaypoint = () => null,
         SelectedVessel = () => null,
-        FollowedVessel = () => null,
+        VesselLink = _link,
         RouteFollower = _follower,
         OpenVesselSettings = () => _settingsOpened++,
     });
@@ -336,6 +338,123 @@ public sealed class OwnShipPanelViewTests : IDisposable
             => Centres.Add((latitudeWgs84, longitudeWgs84));
 
         public GeoPosition? TryGetViewportCenterWgs84() => null;
+    }
+
+    // ── Source: Start from, Shadow, Lost and Release (own-ship UX design P7) ──
+
+    [AvaloniaFact]
+    public void Simulated_the_Source_block_offers_no_vessel()
+    {
+        using var vm = Panel();
+        using var host = Show(vm);
+
+        Assert.True(host.Find<RadioButton>("OwnShip.Source.Simulated").IsChecked);
+        Assert.False(host.Find<RadioButton>("OwnShip.Source.Ais").IsEnabled);
+        Assert.False(host.IsShown("OwnShip.Source.Vessel"));
+        Assert.False(host.IsShown("OwnShip.Source.Release"));
+        Assert.True(host.Find<Button>("OwnShip.Keypad.Port10").IsEffectivelyEnabled);
+    }
+
+    [AvaloniaFact]
+    public void Started_from_a_vessel_the_Source_block_names_it_and_offers_Shadow_it()
+    {
+        _link.Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.StartFrom, DateTimeOffset.UnixEpoch, null);
+        using var vm = Panel();
+        using var host = Show(vm);
+
+        Assert.True(host.Find<RadioButton>("OwnShip.Source.Ais").IsChecked);
+        Assert.Equal("Started from NORTHERN PETREL", host.Find<TextBlock>("OwnShip.Source.Vessel").Text);
+        Assert.False(host.IsShown("OwnShip.Source.VesselState"));
+        Assert.False(host.IsShown("OwnShip.Source.StartFrom"));
+        Assert.True(host.Find<Button>("OwnShip.Keypad.Port10").IsEffectivelyEnabled);
+
+        host.Click(host.Find<Button>("OwnShip.Source.Shadow"));
+        Refresh(host, vm);
+
+        Assert.Equal([(123u, HelmVesselMode.Shadow)], _link.Engaged);
+        Assert.Equal("Shadowing NORTHERN PETREL", host.Find<TextBlock>("OwnShip.Source.Vessel").Text);
+    }
+
+    [AvaloniaFact]
+    public void Shadowing_the_Source_block_says_so_and_greys_the_helm()
+    {
+        _link.Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.Shadow, DateTimeOffset.UnixEpoch, null);
+        using var vm = Panel();
+        using var host = Show(vm);
+
+        Assert.Equal("Shadowing NORTHERN PETREL", host.Find<TextBlock>("OwnShip.Source.Vessel").Text);
+        Assert.False(host.IsShown("OwnShip.Source.VesselState"));
+        Assert.False(host.IsShown("OwnShip.Source.Shadow"));
+        Assert.True(host.IsShown("OwnShip.Source.StartFrom"));
+        Assert.False(host.Find<Button>("OwnShip.Keypad.Port10").IsEffectivelyEnabled);
+
+        host.Click(host.Find<Button>("OwnShip.Source.StartFrom"));
+        Refresh(host, vm);
+
+        Assert.Equal([(123u, HelmVesselMode.StartFrom)], _link.Engaged);
+        Assert.True(host.Find<Button>("OwnShip.Keypad.Port10").IsEffectivelyEnabled);
+    }
+
+    [AvaloniaFact]
+    public void Shadowing_a_lost_vessel_says_how_long_ago_and_that_own_ship_dead_reckons()
+    {
+        _link.Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.Shadow, DateTimeOffset.UnixEpoch, TimeSpan.FromMinutes(3.4));
+        using var vm = Panel();
+        using var host = Show(vm);
+
+        Assert.Equal("Lost 3 min ago, dead-reckoning", host.Find<TextBlock>("OwnShip.Source.VesselState").Text);
+
+        // The vessel reports again.
+        _link.Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.Shadow, DateTimeOffset.UnixEpoch, null);
+        Refresh(host, vm);
+        Assert.False(host.IsShown("OwnShip.Source.VesselState"));
+    }
+
+    [AvaloniaFact]
+    public void Shadowing_before_the_first_report_says_it_waits()
+    {
+        _link.Status = new HelmVesselStatus(123, null, HelmVesselMode.Shadow, null, null);
+        using var vm = Panel();
+        using var host = Show(vm);
+
+        var vessel = host.Find<TextBlock>("OwnShip.Source.Vessel").Text ?? string.Empty;
+        Assert.StartsWith("Shadowing ", vessel);
+        Assert.Contains("000 000 123", vessel);
+        Assert.Equal("Waiting for its first report", host.Find<TextBlock>("OwnShip.Source.VesselState").Text);
+    }
+
+    [AvaloniaFact]
+    public void Release_and_choosing_Simulated_both_let_go_of_the_vessel()
+    {
+        _link.Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.Shadow, DateTimeOffset.UnixEpoch, null);
+        using var vm = Panel();
+        using var host = Show(vm);
+
+        host.Click(host.Find<Button>("OwnShip.Source.Release"));
+        Refresh(host, vm);
+        Assert.Equal(1, _link.Releases);
+        Assert.True(host.Find<RadioButton>("OwnShip.Source.Simulated").IsChecked);
+        Assert.False(host.IsShown("OwnShip.Source.Vessel"));
+
+        _link.Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.Shadow, DateTimeOffset.UnixEpoch, null);
+        Refresh(host, vm);
+        host.Click(host.Find<RadioButton>("OwnShip.Source.Simulated"));
+        Assert.Equal(2, _link.Releases);
+    }
+
+    [AvaloniaFact]
+    public void Shadowing_greys_Track_until_the_vessel_is_released()
+    {
+        AddRoute(new GeoPosition(50.8, -1.35), new GeoPosition(50.8, -1.2));
+        _link.Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.Shadow, DateTimeOffset.UnixEpoch, null);
+        using var vm = Panel();
+        using var host = Show(vm);
+
+        Assert.False(host.Find<RadioButton>("OwnShip.SteerBy.Track").IsEffectivelyEnabled);
+
+        _link.Release();
+        Refresh(host, vm);
+        Assert.True(host.Find<RadioButton>("OwnShip.SteerBy.Track").IsEffectivelyEnabled);
     }
 
     // ---- Steer by Track (#2015) ---------------------------------------------

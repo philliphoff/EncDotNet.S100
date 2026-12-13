@@ -5,6 +5,7 @@ using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.ChartReference;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.Tools;
@@ -99,6 +100,27 @@ public sealed class OwnShipMapViewTests
 
         host.Click(host.Find<MenuItem>(OwnShipMapMenu.HoldResumeId));
         Assert.True(map.Provider.IsHeld);
+    }
+
+    [AvaloniaFact]
+    public void OnOwnShip_while_shadowing_a_vessel_offers_Release()
+    {
+        using var map = new OwnShipMapHarness();
+        var link = new FakeVesselLink
+        {
+            Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.Shadow, DateTimeOffset.UnixEpoch, null),
+        };
+        map.Editor.VesselLink = link;
+        var (host, menu) = Open(map.Editor, onOwnShip: true);
+        using var _ = host;
+
+        Assert.Equal(
+            [OwnShipMapMenu.HoldResumeId, OwnShipMapMenu.CentreId, OwnShipMapMenu.FollowId, OwnShipMapMenu.FollowRouteId, OwnShipMapMenu.ReleaseId, OwnShipMapMenu.OpenId],
+            Ids(menu));
+        Assert.Equal("Release NORTHERN PETREL", host.Find<MenuItem>(OwnShipMapMenu.ReleaseId).Header);
+
+        host.Click(host.Find<MenuItem>(OwnShipMapMenu.ReleaseId));
+        Assert.Equal(1, link.Releases);
     }
 
     [AvaloniaFact]

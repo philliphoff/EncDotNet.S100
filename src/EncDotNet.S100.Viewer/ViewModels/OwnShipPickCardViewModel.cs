@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
@@ -9,7 +10,8 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 /// <summary>
 /// Object information on own ship (own-ship UX design P8): "Own ship" with a
 /// SIMULATED chip, a sentence saying what it is for, its course, speed and
-/// size, and Open own ship and Centre.
+/// size, and Open own ship and Centre. While own ship started from or
+/// shadows an AIS vessel it names the vessel and offers Release (P7).
 /// </summary>
 internal sealed class OwnShipPickCardViewModel : ViewModelBase
 {
@@ -17,7 +19,8 @@ internal sealed class OwnShipPickCardViewModel : ViewModelBase
     /// <param name="section">The picked own ship.</param>
     /// <param name="openOwnShip">Opens the Own ship panel.</param>
     /// <param name="centre">Centres the chart on own ship.</param>
-    public OwnShipPickCardViewModel(OwnShipSection section, Action openOwnShip, Action centre)
+    /// <param name="vesselLink">Own ship's link to an AIS vessel, or <see langword="null"/> without AIS support.</param>
+    public OwnShipPickCardViewModel(OwnShipSection section, Action openOwnShip, Action centre, IOwnShipVesselLink? vesselLink)
     {
         ArgumentNullException.ThrowIfNull(section);
         ArgumentNullException.ThrowIfNull(openOwnShip);
@@ -25,6 +28,15 @@ internal sealed class OwnShipPickCardViewModel : ViewModelBase
         IsSimulated = section.IsSimulated;
         OpenOwnShipCommand = new RelayCommand(openOwnShip);
         CentreCommand = new RelayCommand(centre);
+        var vessel = vesselLink?.Status;
+        CanRelease = vessel is not null;
+        VesselText = vessel is null ? string.Empty : OwnShipText.VesselSource(vessel);
+        ReleaseCommand = new RelayCommand(() =>
+        {
+            vesselLink?.Release();
+            CanRelease = false;
+            OnPropertyChanged(nameof(CanRelease));
+        });
 
         var rows = new List<OwnShipPickCardRow>();
         if (section.CourseOverGroundDegrees is { } cog)
@@ -52,6 +64,15 @@ internal sealed class OwnShipPickCardViewModel : ViewModelBase
 
     /// <summary>Centres the chart on own ship.</summary>
     public ICommand CentreCommand { get; }
+
+    /// <summary>Whether own ship started from or shadows an AIS vessel, so Release shows.</summary>
+    public bool CanRelease { get; private set; }
+
+    /// <summary>"Shadowing NORTHERN PETREL" or "Started from NORTHERN PETREL", or empty.</summary>
+    public string VesselText { get; }
+
+    /// <summary>Lets go of the vessel; own ship stays simulated where it is.</summary>
+    public ICommand ReleaseCommand { get; }
 }
 
 /// <summary>A label and value on the own-ship card.</summary>
