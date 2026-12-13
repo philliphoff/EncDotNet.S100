@@ -213,6 +213,18 @@ internal sealed class RouteTrafficFixture : IAsyncDisposable
         {
         }
 
+        public void FollowTrack(OwnShipTrack track, OwnShipTrackJoin join)
+        {
+        }
+
+        public void UpdateTrack(OwnShipTrack track)
+        {
+        }
+
+        public void SteerByHeading()
+        {
+        }
+
         public void SetEngineOrder(EngineOrder order)
         {
         }

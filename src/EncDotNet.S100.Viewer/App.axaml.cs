@@ -1665,6 +1665,8 @@ public partial class App : Application
                 () => sp.GetService<IMapViewportNotifier>()?.Current,
                 () => viewport.Current,
                 () => sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId),
+                () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>().CanFollowActiveRoute,
+                () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>().FollowActiveRoute(),
                 UiThread.RunOrPost);
             settings.OwnShipOverlayEnabledChanged += editor.NotifyShownChanged;
             return editor;
@@ -2434,6 +2436,7 @@ public partial class App : Application
             sp.GetRequiredService<DisplayFormatting>(),
             sp.GetRequiredService<PassageCheckViewModel>(),
             sp.GetRequiredService<RouteExchangeFooterViewModel>(),
+            route => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>().Follow(route),
             sp.GetRequiredService<RouteTrafficViewModel>()));
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.Aml.AmlNoticeStore(
             sp.GetRequiredService<ViewerDataPaths>().AmlNoticesFilePath,
@@ -2922,6 +2925,14 @@ public partial class App : Application
     /// </summary>
     private static void AddOwnShipPanel(IServiceCollection services)
     {
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower(
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(),
+            () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled,
+            shown => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = shown,
+            () => sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId)));
         services.AddSingleton(sp => new OwnShipPanelViewModel(
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
@@ -2956,6 +2967,7 @@ public partial class App : Application
                         ? target.LastPosition
                         : null,
                 FollowedVessel = () => FollowedVessel(sp),
+                RouteFollower = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>(),
                 OpenVesselSettings = () =>
                 {
                     sp.GetRequiredService<ShellLayoutViewModel>().SelectTab("Settings");

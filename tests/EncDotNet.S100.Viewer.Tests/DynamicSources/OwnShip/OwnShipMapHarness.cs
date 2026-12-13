@@ -45,6 +45,8 @@ internal sealed class OwnShipMapHarness : IDisposable
             () => View,
             () => Viewport,
             () => Opened++,
+            () => CanFollowRoute,
+            () => FollowedRoute++,
             action => action());
         Gestures = new OwnShipMapGestures(
             Editor,
@@ -58,6 +60,10 @@ internal sealed class OwnShipMapHarness : IDisposable
     public bool Shown { get; set; }
 
     public int Opened { get; private set; }
+
+    public bool CanFollowRoute { get; set; }
+
+    public int FollowedRoute { get; private set; }
 
     public SteerableOwnShipPositionProvider Provider { get; }
 

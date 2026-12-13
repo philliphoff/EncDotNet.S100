@@ -75,4 +75,13 @@ internal interface IOwnShipHelmState
     /// degrees per second (always positive).
     /// </summary>
     double TurnRateDegPerSec { get; }
+
+    /// <summary>Whether the vessel steers by Heading or along a route by Track.</summary>
+    OwnShipSteerBy SteerBy { get; }
+
+    /// <summary>
+    /// Progress along the followed route while steering by Track, or
+    /// <see langword="null"/> when steering by Heading.
+    /// </summary>
+    OwnShipTrackStatus? Track { get; }
 }

@@ -4099,7 +4099,7 @@
   </data>
   <data name="OwnShipMap_SteerByHeading" xml:space="preserve">
     <value>Steer by heading</value>
-    <comment>How own ship is steered; following a route comes later.</comment>
+    <comment>How own ship is steered: by heading, not following a route.</comment>
   </data>
   <data name="OwnShipMap_Centre" xml:space="preserve">
     <value>Centre</value>
@@ -4160,7 +4160,7 @@
     <value>Follow route…</value>
   </data>
   <data name="Tooltip_Map_OwnShip_FollowRoute" xml:space="preserve">
-    <value>Following a route isn't available yet</value>
+    <value>Follow the active route by Track.</value>
   </data>
   <data name="Menu_About" xml:space="preserve">
     <value>About SoundCharts</value>
@@ -12819,7 +12819,7 @@
     <value>Steer to the set heading with the dial and the keypad.</value>
   </data>
   <data name="Tooltip_OwnShipPanel_SteerBy_Track" xml:space="preserve">
-    <value>Follow the active route's legs. Not available yet.</value>
+    <value>Follow the active route's legs at their speeds. The keypad and telegraph lock; choose Heading to take control.</value>
   </data>
   <data name="Label_OwnShipPanel_HeadingDial" xml:space="preserve">
     <value>Set heading dial</value>
@@ -13006,6 +13006,84 @@
 {1}
 COG {2:000.0}°T · SOG {3:0.0} kn · {4}
 Click to open Own ship.</value>
+  </data>
+  <data name="OwnShipTrack_WaypointFormat" xml:space="preserve">
+    <value>WP {0}</value>
+  </data>
+  <data name="OwnShipTrack_UnnamedRoute" xml:space="preserve">
+    <value>the route</value>
+  </data>
+  <data name="Tooltip_Map_OwnShip_FollowRouteNone" xml:space="preserve">
+    <value>Make a route active to follow it.</value>
+  </data>
+  <data name="Map_OwnShip_SteerByHeading" xml:space="preserve">
+    <value>Steer by heading</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_SteerBy_TrackNone" xml:space="preserve">
+    <value>Make a route active to follow it by Track.</value>
+  </data>
+  <data name="OwnShipPanel_FollowingFormat" xml:space="preserve">
+    <value>Following {0}</value>
+  </data>
+  <data name="OwnShipPanel_XteFormat" xml:space="preserve">
+    <value>XTE {0:0.00} NM {1}</value>
+  </data>
+  <data name="OwnShipPanel_NextWaypointFormat" xml:space="preserve">
+    <value>Next {0} · {1:0.00} NM · {2}</value>
+  </data>
+  <data name="OwnShip_SideStarboard" xml:space="preserve">
+    <value>S</value>
+  </data>
+  <data name="OwnShip_SidePort" xml:space="preserve">
+    <value>P</value>
+  </data>
+  <data name="OwnShipPanel_TimeMinutesFormat" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="OwnShipPanel_TimeHoursFormat" xml:space="preserve">
+    <value>{0} h {1:00} min</value>
+  </data>
+  <data name="OwnShipPanel_TimeUnknown" xml:space="preserve">
+    <value>–</value>
+  </data>
+  <data name="Label_OwnShipPanel_CrossTrack" xml:space="preserve">
+    <value>Cross-track error</value>
+  </data>
+  <data name="OwnShipPanel_LeverLocked" xml:space="preserve">
+    <value>Locked to the leg's speed in Track. Choose Heading to take control.</value>
+  </data>
+  <data name="OwnShipPanel_JoinPromptFormat" xml:space="preserve">
+    <value>Own ship is {0:0.00} NM from {1}, outside its cross-track limit.</value>
+  </data>
+  <data name="OwnShipPanel_JoinNearest" xml:space="preserve">
+    <value>Join at nearest point</value>
+  </data>
+  <data name="OwnShipPanel_JoinStart" xml:space="preserve">
+    <value>Start at WP 1</value>
+  </data>
+  <data name="OwnShipPanel_JoinCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_JoinNearest" xml:space="preserve">
+    <value>Steer to the nearest point on the route and follow it from there.</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_JoinStart" xml:space="preserve">
+    <value>Put own ship at the first waypoint and follow the route from there.</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_JoinCancel" xml:space="preserve">
+    <value>Keep steering by heading.</value>
+  </data>
+  <data name="OwnShipStatus_TagTrack" xml:space="preserve">
+    <value>TRK</value>
+  </data>
+  <data name="OwnShipStatus_TrackFormat" xml:space="preserve">
+    <value>XTE {0:0.00} {1}</value>
+  </data>
+  <data name="OwnShipStatus_TooltipTrackFormat" xml:space="preserve">
+    <value>Following {0} · next {1}, {2:0.00} NM</value>
+  </data>
+  <data name="Menu_OwnShipFollowsRoute" xml:space="preserve">
+    <value>Own ship follows this route</value>
   </data>
   <data name="OwnShipCard_Title" xml:space="preserve">
     <value>Own ship</value>

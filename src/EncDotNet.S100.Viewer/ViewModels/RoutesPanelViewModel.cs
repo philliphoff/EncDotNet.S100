@@ -46,6 +46,7 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
     /// <param name="formatting">The depth unit and time format the rows use.</param>
     /// <param name="check">The Check route content (#901).</param>
     /// <param name="exchange">Import, Copy to edit, Export and the copy notices (#960).</param>
+    /// <param name="ownShipFollows">Makes own ship follow a route by Track (own-ship UX design P6).</param>
     /// <param name="traffic">Traffic ahead, or <see langword="null"/> where there's none.</param>
     public RoutesPanelViewModel(
         RoutesService routes,
@@ -53,8 +54,10 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
         DisplayFormatting formatting,
         PassageCheckViewModel check,
         RouteExchangeFooterViewModel exchange,
+        Action<Route> ownShipFollows,
         RouteTrafficViewModel? traffic = null)
     {
+        ArgumentNullException.ThrowIfNull(ownShipFollows);
         ArgumentNullException.ThrowIfNull(routes);
         ArgumentNullException.ThrowIfNull(viewport);
         ArgumentNullException.ThrowIfNull(formatting);
@@ -79,6 +82,11 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
         RemoveRouteCommand = new RelayCommand<RouteRowViewModel>(RemoveRoute);
         RenameRouteCommand = new RelayCommand<RouteRowViewModel>(RenameRoute);
         ReverseRouteCommand = new RelayCommand<RouteRowViewModel>(row => Reverse(row?.Route));
+        OwnShipFollowsRouteCommand = new RelayCommand<RouteRowViewModel>(row =>
+        {
+            if (row?.Route is { Legs.Count: > 0 } route)
+                ownShipFollows(route);
+        });
 
         ReverseActiveRouteCommand = new RelayCommand(
             () => Reverse(_routes.Routes.ActiveRoute),
@@ -392,6 +400,9 @@ internal sealed class RoutesPanelViewModel : ViewModelBase
     public ICommand RemoveRouteCommand { get; }
     public ICommand RenameRouteCommand { get; }
     public ICommand ReverseRouteCommand { get; }
+
+    /// <summary>"Own ship follows this route": own ship follows the row's route by Track.</summary>
+    public ICommand OwnShipFollowsRouteCommand { get; }
     public ICommand ReverseActiveRouteCommand { get; }
     public ICommand UndoCommand { get; }
     public ICommand RedoCommand { get; }

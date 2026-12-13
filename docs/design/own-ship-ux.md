@@ -162,6 +162,12 @@ The Ordered block in P4 is drawn as bridge instruments rather than spinners:
 - XTE, next waypoint, distance and time to go show in the panel and the
   status cell. Traffic ahead starts reporting because own ship is now on the
   route.
+- Built in #2015. The map follows the lever lock: in Track the arrow keys and
+  Space do nothing, the vector handle is hidden and "Steer own ship toward
+  here" isn't offered; moving the hull keeps Track and own ship steers back to
+  the route. A course or speed ordered outside the panel (MCP, start from an
+  AIS vessel) takes control back to Heading. At the last waypoint own ship
+  stops held and steers by Heading again; Track isn't saved across restarts.
 
 ### P7. Two ways to use an AIS vessel
 

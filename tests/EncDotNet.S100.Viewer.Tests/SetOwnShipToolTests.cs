@@ -31,6 +31,9 @@ public class SetOwnShipToolTests
         public void SetEngineOrder(EngineOrder order) { }
         public void StepEngineOrder(int detents) { }
         public void TrimSpeed(double deltaKnots) { }
+        public void FollowTrack(OwnShipTrack track, OwnShipTrackJoin join) { }
+        public void UpdateTrack(OwnShipTrack track) { }
+        public void SteerByHeading() { }
         public void SetEngineOrderSpeeds(EngineOrderSpeeds speeds) { }
     }
 

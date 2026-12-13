@@ -1,4 +1,5 @@
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.PassageCheck;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -26,7 +27,8 @@ internal static class TestRoutesPanel
         IMarinerSettingsProvider? marinerSettings = null,
         ITimeFormatProvider? timeFormat = null,
         ICapabilityAccessor<IMapViewportController>? viewport = null,
-        RouteTrafficViewModel? traffic = null)
+        RouteTrafficViewModel? traffic = null,
+        Action<Route>? ownShipFollows = null)
     {
         var formatting = Formatting(timeFormat, marinerSettings);
         return new RoutesPanelViewModel(
@@ -35,6 +37,7 @@ internal static class TestRoutesPanel
             formatting,
             Check(routes, check, findings, navigator, formatting),
             new RouteExchangeFooterViewModel(routes, exchange ?? Exchange(routes), dialogs ?? new NoDialogs()),
+            ownShipFollows ?? (static _ => { }),
             traffic);
     }
 

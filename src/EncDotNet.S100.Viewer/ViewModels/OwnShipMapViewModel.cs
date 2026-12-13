@@ -34,6 +34,8 @@ internal sealed class OwnShipMapViewModel : ViewModelBase, IDisposable
     private bool _isHeld;
     private string _orderText = string.Empty;
     private string _holdResumeText = Strings.Map_OwnShip_Hold;
+    private bool _isTracking;
+    private string _steerByText = Strings.OwnShipMap_SteerByHeading;
     private bool _disposed;
 
     /// <summary>Creates the view-model.</summary>
@@ -104,6 +106,20 @@ internal sealed class OwnShipMapViewModel : ViewModelBase, IDisposable
         private set => SetProperty(ref _orderText, value);
     }
 
+    /// <summary>Whether own ship follows a route by Track; Hold is then not offered (the lever is locked).</summary>
+    public bool IsTracking
+    {
+        get => _isTracking;
+        private set => SetProperty(ref _isTracking, value);
+    }
+
+    /// <summary>"Steer by heading", or "Following Solent approach" in Track.</summary>
+    public string SteerByText
+    {
+        get => _steerByText;
+        private set => SetProperty(ref _steerByText, value);
+    }
+
     /// <summary>"Hold" or "Resume".</summary>
     public string HoldResumeText
     {
@@ -150,6 +166,11 @@ internal sealed class OwnShipMapViewModel : ViewModelBase, IDisposable
         _isFollowing = _editor.IsFollowing;
         OnPropertyChanged(nameof(IsFollowing));
         IsHeld = _state.IsHeld;
+        var track = _state.Track;
+        IsTracking = track is not null;
+        SteerByText = track is null
+            ? Strings.OwnShipMap_SteerByHeading
+            : string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_FollowingFormat, OwnShipText.RouteName(track.RouteName));
         HoldResumeText = IsHeld ? Strings.Map_OwnShip_Resume : Strings.Map_OwnShip_Hold;
         OrderText = IsHeld
             ? string.Format(CultureInfo.CurrentCulture, Strings.Map_OwnShip_HeldFormat,
