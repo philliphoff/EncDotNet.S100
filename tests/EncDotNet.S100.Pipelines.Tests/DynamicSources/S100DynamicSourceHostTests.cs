@@ -20,7 +20,7 @@ public class S100DynamicSourceHostTests
     [Fact]
     public void Register_AddsOverlayLayer_AndPopulatesFromSnapshot()
     {
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         var source = new FakeDynamicFeatureSource("ownship", new DynamicSourceMetadata
         {
             DisplayName = "Own Ship",
@@ -30,18 +30,18 @@ public class S100DynamicSourceHostTests
         using var sut = new S100DynamicSourceHost(host, marshal: SyncMarshal, coalesceWindow: TimeSpan.Zero);
         var registration = sut.Register(source);
 
-        Assert.Single(host.OverlayLayers);
-        var layer = Assert.IsType<MemoryLayer>(host.OverlayLayers[0]);
+        Assert.Single(host.Layers);
+        var layer = Assert.IsType<MemoryLayer>(host.Layers[0]);
         Assert.NotEmpty(layer.Features);
 
         registration.Dispose();
-        Assert.Empty(host.OverlayLayers);
+        Assert.Empty(host.Layers);
     }
 
     [Fact]
     public void Changed_TriggersRebuild()
     {
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         var source = new FakeDynamicFeatureSource("ownship", new DynamicSourceMetadata
         {
             DisplayName = "Own Ship",
@@ -49,7 +49,7 @@ public class S100DynamicSourceHostTests
 
         using var sut = new S100DynamicSourceHost(host, marshal: SyncMarshal, coalesceWindow: TimeSpan.Zero);
         sut.Register(source);
-        var layer = (MemoryLayer)host.OverlayLayers[0];
+        var layer = (MemoryLayer)host.Layers[0];
         var initial = layer.Features.Count();
 
         source.SetFeatures(new[] { Point("a"), Point("b") });
@@ -66,7 +66,7 @@ public class S100DynamicSourceHostTests
     [Fact]
     public void UnknownRendererKey_FallsBackToDefault()
     {
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         var source = new FakeDynamicFeatureSource("any", new DynamicSourceMetadata
         {
             DisplayName = "Any",
@@ -78,15 +78,15 @@ public class S100DynamicSourceHostTests
         using var sut = new S100DynamicSourceHost(host, rendererResolver: _ => null, marshal: SyncMarshal, coalesceWindow: TimeSpan.Zero);
         sut.Register(source);
 
-        Assert.Single(host.OverlayLayers);
-        var layer = (MemoryLayer)host.OverlayLayers[0];
+        Assert.Single(host.Layers);
+        var layer = (MemoryLayer)host.Layers[0];
         Assert.Single(layer.Features);
     }
 
     [Fact]
     public void RegisteredRendererKey_UsesResolvedRenderer()
     {
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         var counting = new CountingRenderer();
         Func<string?, IDynamicFeatureRenderer?> resolver =
             key => key == "custom.key" ? counting : null;
@@ -101,14 +101,14 @@ public class S100DynamicSourceHostTests
         using var sut = new S100DynamicSourceHost(host, resolver, SyncMarshal, coalesceWindow: TimeSpan.Zero);
         sut.Register(source);
 
-        Assert.Single(host.OverlayLayers);
+        Assert.Single(host.Layers);
         Assert.Equal(1, counting.RenderCalls);
     }
 
     [Fact]
     public void DuplicateId_Throws()
     {
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         using var sut = new S100DynamicSourceHost(host, marshal: SyncMarshal, coalesceWindow: TimeSpan.Zero);
         sut.Register(new FakeDynamicFeatureSource("dup", new DynamicSourceMetadata { DisplayName = "A" }));
 
@@ -117,22 +117,22 @@ public class S100DynamicSourceHostTests
     }
 
     [Fact]
-    public void Dispose_RemovesAllOverlayLayers()
+    public void Dispose_RemovesAllLayers()
     {
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         var sut = new S100DynamicSourceHost(host, marshal: SyncMarshal, coalesceWindow: TimeSpan.Zero);
         sut.Register(new FakeDynamicFeatureSource("a", new DynamicSourceMetadata { DisplayName = "A" }));
         sut.Register(new FakeDynamicFeatureSource("b", new DynamicSourceMetadata { DisplayName = "B" }));
 
-        Assert.Equal(2, host.OverlayLayers.Count);
+        Assert.Equal(2, host.Layers.Count);
         sut.Dispose();
-        Assert.Empty(host.OverlayLayers);
+        Assert.Empty(host.Layers);
     }
 
     [Fact]
     public void Marshal_InvokedForChangedEvents()
     {
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         int marshalCalls = 0;
         Action<Action> marshal = a => { marshalCalls++; a(); };
 
@@ -151,7 +151,7 @@ public class S100DynamicSourceHostTests
     {
         // No marshal supplied → the host runs overlay mutations inline on the
         // caller's thread (suits headless / single-threaded hosts).
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         var source = new FakeDynamicFeatureSource("a", new DynamicSourceMetadata { DisplayName = "A" });
         source.SetFeatures(new[] { Point("a") });
 
@@ -160,7 +160,7 @@ public class S100DynamicSourceHostTests
 
         // Inline marshal means the overlay layer is installed synchronously by
         // the time Register returns.
-        Assert.Single(host.OverlayLayers);
+        Assert.Single(host.Layers);
     }
 
     private static void SyncMarshal(Action a) => a();
@@ -171,7 +171,7 @@ public class S100DynamicSourceHostTests
         // Leading-edge rebuild + at most one trailing rebuild for any
         // burst inside one window. AIS at world scale would otherwise
         // pin the map thread.
-        var host = new FakeOverlayLayerHost();
+        var host = new FakeDynamicFeatureLayerHost();
         var source = new FakeDynamicFeatureSource("ais", new DynamicSourceMetadata { DisplayName = "AIS" });
         source.SetFeatures(new[] { Point("seed") });
 
@@ -181,8 +181,8 @@ public class S100DynamicSourceHostTests
         {
             action();
             if (Volatile.Read(ref burstRaised) != 0 &&
-                host.OverlayLayers.Count > 0 &&
-                ((MemoryLayer)host.OverlayLayers[0]).Features.Count() == 2)
+                host.Layers.Count > 0 &&
+                ((MemoryLayer)host.Layers[0]).Features.Count() == 2)
             {
                 rebuildApplied.TrySetResult();
             }
@@ -206,7 +206,7 @@ public class S100DynamicSourceHostTests
 
         await rebuildApplied.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
-        var layer = (MemoryLayer)host.OverlayLayers[0];
+        var layer = (MemoryLayer)host.Layers[0];
         // Trailing rebuild should reflect the final feature set
         // (seed + last update). The intermediate 49 events were
         // collapsed into the same trailing rebuild.

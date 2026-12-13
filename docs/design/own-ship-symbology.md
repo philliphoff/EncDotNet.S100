@@ -384,6 +384,24 @@ Own-ship is drawn in orange so it separates from the blue depth areas
   COG vector and arrowhead have none.
 - AIS targets keep their class colours and have no halo.
 
+### 4.5 Draw order
+
+Own ship is the reference for everything else on the chart
+(`own-ship-ux.md` P9), so nothing planned for it covers it. The map's layer
+bands (`MapsuiLayerBands`), bottom to top:
+
+1. basemap;
+2. datasets, including live AIS feeds, in the Datasets list's order;
+3. overlays: pick highlight, extent indicators, curtains, validation;
+4. routes: route legs, waypoint markers, check colouring and route edit
+   handles;
+5. dynamic features: own ship;
+6. tools: the own-ship selection ring and handles, measure and range/bearing.
+
+Own ship therefore draws above a waypoint marker or leg it sits on
+(issue #2031) and above AIS targets, and its selection ring and handles draw
+above own ship. `MapsuiLayerBandsTests` pins the order.
+
 ---
 
 ## 5. Q4 — Arrowhead on the COG / speed vector

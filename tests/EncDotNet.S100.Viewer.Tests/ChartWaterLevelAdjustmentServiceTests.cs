@@ -265,6 +265,14 @@ public sealed class ChartWaterLevelAdjustmentServiceTests
 
         public void RemoveOverlayLayer(Mapsui.Layers.ILayer layer) => _overlays.Remove(layer);
 
+        public void AddRouteLayer(Mapsui.Layers.ILayer layer)
+        {
+        }
+
+        public void RemoveRouteLayer(Mapsui.Layers.ILayer layer)
+        {
+        }
+
         public void AddToolLayer(Mapsui.Layers.ILayer layer)
         {
         }

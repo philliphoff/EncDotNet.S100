@@ -389,10 +389,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
     {
         var services = _services;
 
-        // PR-D2: dynamic-source overlay host. Registered *after* the
-        // basemap so MapsuiMapHost's ComputeOverlayInsertIndex places
-        // the overlay above the OSM tile layer rather than at index 0
-        // (where the subsequently-added basemap would cover it).
+        // PR-D2: dynamic-source host. Own ship draws in the dynamic-feature
+        // band, above the overlays and routes and below the tools.
         var host = new DynamicSourceHost(
             Host,
             rendererKey => rendererKey is null
@@ -658,8 +656,10 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         _routeStore = _viewModel!.RoutesService;
         _routeAppearance = services.GetRequiredService<IMeasureOverlayAppearanceProvider>();
 
+        // The route band sits below own ship (dynamic-feature band), so a
+        // waypoint marker never covers the vessel (#2031).
         _routeOverlayLayer = RouteOverlayLayer.Create();
-        Host.AddToolLayer(_routeOverlayLayer);
+        Host.AddRouteLayer(_routeOverlayLayer);
 
         _routeStore.Changed += OnRouteStoreChanged;
         _routeStore.EditModeChanged += OnRouteStoreChanged;
