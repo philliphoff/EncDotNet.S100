@@ -515,7 +515,7 @@ written in XSLT keep R11's match.
     that setting ([#1788](https://github.com/philliphoff/EncDotNet.S100/issues/1788)).
     A feature type that hits the cap is marked partial.
     - `s100 reference probe --spec S-101` writes the results to a file
-      committed next to the catalogue (`content/S101/pc/`), keyed by the two
+      committed next to the catalogue (`content/S101/<version>/pc/`), keyed by the two
       catalogue hashes. It's run when a bundled catalogue changes, not on
       every build; a test fails when the committed file's hashes don't match.
     - A user-added or changed catalogue misses the committed file and is

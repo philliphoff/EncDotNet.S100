@@ -37,6 +37,7 @@ internal static class ActivityTabServiceCollectionExtensions
     /// </param>
     /// <param name="fillsContent">When <c>true</c>, the tab is shown across the whole content area (see <see cref="IActivityTab.FillsContent"/>).</param>
     /// <param name="showsInActivityBar">When <c>false</c>, the tab has no activity-bar button and only code opens it (see <see cref="IActivityTab.ShowsInActivityBar"/>).</param>
+    /// <param name="badgeFactory">Optional factory for the button's badge; when omitted, the view-model's if it implements <see cref="IActivityTabBadge"/>.</param>
     public static IServiceCollection AddActivityTab<TViewModel, TView>(
         this IServiceCollection services,
         string id,
@@ -50,7 +51,8 @@ internal static class ActivityTabServiceCollectionExtensions
         bool autoOpenOnContentSignal = false,
         Func<IServiceProvider, ITabVisibilitySource?>? visibilitySourceFactory = null,
         bool fillsContent = false,
-        bool showsInActivityBar = true)
+        bool showsInActivityBar = true,
+        Func<IServiceProvider, IActivityTabBadge?>? badgeFactory = null)
         where TViewModel : class
         where TView : Control, new()
     {
@@ -73,7 +75,8 @@ internal static class ActivityTabServiceCollectionExtensions
             autoOpenOnContentSignal,
             name,
             fillsContent,
-            showsInActivityBar));
+            showsInActivityBar,
+            badgeFactory?.Invoke(sp)));
 
         return services;
     }

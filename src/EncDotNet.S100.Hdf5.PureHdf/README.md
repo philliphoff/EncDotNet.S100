@@ -45,7 +45,10 @@ struct Value
 ```
 
 Strings are variable-length UTF-8 and enums are HDF5 enumerations. Pass
-dimensions to `SetDataset` for a grid. Product writers such as
+dimensions to `SetDataset` for a grid. Setting a name again replaces its
+value, `RemoveAttribute` and `RemoveGroup` take an attribute or a group out,
+and `RenameGroup` renames a group in place, so you can change a tree a product
+writer built before writing it. Product writers such as
 `S104StationSeriesWriter` build the tree for you. PureHDF's writer needs
 runtime code generation, so writing doesn't work under NativeAOT; reading
 does.
@@ -56,4 +59,6 @@ does.
   root group.
 - `IHdf5Group` (from `EncDotNet.S100.Core`, namespace `EncDotNet.S100.Hdf5`)
   opens child groups and reads attributes, datasets and compound datasets.
+  `TryGetDatasetShape` reads a dataset's dimensions from its header without
+  reading the data.
 - `PureHdfWriter.Write` writes an `Hdf5WriteGroup` tree to a path or a stream.

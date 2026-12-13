@@ -1,4 +1,7 @@
+using System.Buffers;
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Rendering.Scene;
@@ -190,6 +193,37 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
         PrimaryCoverageCache.GetOrAdd((face, text), static key => key.Face.ContainsGlyphs(key.Text));
 
     /// <summary>
+    /// Process-wide cache of decoded raster pattern tiles keyed weakly by the
+    /// encoded <see cref="PatternAreaPaintOp.TilePng"/> byte array. Pattern PNG
+    /// buffers are interned per pattern/palette by the asset cache and shared
+    /// across ops and tiles; decoding once to an immutable raster
+    /// <see cref="SKImage"/> eliminates per-tile PNG decoding and lets Skia
+    /// reuse mipmaps across tiles while auto-collecting when a palette/scene is
+    /// released.
+    /// </summary>
+    private static readonly ConditionalWeakTable<byte[], DecodedPatternImage> PatternImageCache = new();
+
+    private sealed class DecodedPatternImage(SKImage? image)
+    {
+        public SKImage? Image { get; } = image;
+    }
+
+    private static SKImage? GetPatternImage(byte[] tilePng)
+    {
+        if (tilePng is null || tilePng.Length == 0)
+            return null;
+
+        return PatternImageCache.GetValue(tilePng, static png =>
+        {
+            using var decoded = SKBitmap.Decode(png);
+            if (decoded is null)
+                return new DecodedPatternImage(null);
+            decoded.SetImmutable();
+            return new DecodedPatternImage(SKImage.FromBitmap(decoded));
+        }).Image;
+    }
+
+    /// <summary>
     /// Half-extent, in display pixels, by which the point/text cull rectangle is
     /// grown beyond the viewport so a symbol or label whose <i>anchor</i> sits
     /// just off-screen but whose body is partly visible is still drawn. Sized to
@@ -332,11 +366,21 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
         float centerX = options.ScreenCenterX;
         float centerY = options.ScreenCenterY;
 
-        // Per-render cache of decoded pattern tiles, keyed by pattern
-        // reference. Real S-101 cells can have many polygons sharing a single
-        // pattern (e.g. quality-of-bathymetry overlays) so decoding the PNG
-        // once and reusing the SKImage across ops is a meaningful saving.
-        Dictionary<string, SKImage?>? patternImages = null;
+        // Base clip rectangle in viewport pixel space for polygon fill culling
+        // and shading. When the caller supplies FillClipBounds (e.g. a tile's
+        // stored core+apron crop inside a larger guttered raster), fills are
+        // restricted to that sub-rectangle while strokes keep the full canvas.
+        var areaClipBase = options.FillClipBounds ?? (canvas.GetLocalClipBounds(out var localClip)
+            && localClip.Width > 0 && localClip.Height > 0
+            && float.IsFinite(localClip.Left) && float.IsFinite(localClip.Right)
+            && float.IsFinite(localClip.Top) && float.IsFinite(localClip.Bottom)
+            ? localClip
+            : new SKRect(0, 0, viewport.WidthPixels, viewport.HeightPixels));
+
+        // Per-render reusable area/pattern resources (SKPath, SKPaints, clip
+        // buffers, and per-render SKShader cache). Lazily created because
+        // overlay passes draw only points and text.
+        AreaDrawScratch? areaScratch = null;
 
         // Per-render reusable text resources. The live overlay redraws every
         // sounding/label per frame; allocating an SKFont + SKPaint per text op
@@ -359,11 +403,12 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
                 switch (op)
                 {
                     case AreaPaintOp area when options.DrawAreasAndLines:
-                        DrawArea(canvas, area, transform);
+                        areaScratch ??= new AreaDrawScratch();
+                        DrawArea(canvas, area, transform, areaClipBase, areaScratch);
                         break;
                     case PatternAreaPaintOp pattern when options.DrawAreasAndLines:
-                        patternImages ??= new Dictionary<string, SKImage?>(StringComparer.Ordinal);
-                        DrawPatternArea(canvas, pattern, transform, patternImages);
+                        areaScratch ??= new AreaDrawScratch();
+                        DrawPatternArea(canvas, pattern, transform, areaClipBase, areaScratch);
                         break;
                     case LinePaintOp line when options.DrawAreasAndLines:
                         lineScratch ??= new LineDrawScratch();
@@ -386,40 +431,57 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
         }
         finally
         {
-            if (patternImages is not null)
-            {
-                foreach (var img in patternImages.Values)
-                    img?.Dispose();
-            }
+            areaScratch?.Dispose();
             textScratch?.Dispose();
             lineScratch?.Dispose();
         }
     }
 
-    private static void DrawArea(SKCanvas canvas, AreaPaintOp op, WorldToScreen t)
+    private static void DrawArea(
+        SKCanvas canvas,
+        AreaPaintOp op,
+        WorldToScreen t,
+        SKRect clipBase,
+        AreaDrawScratch scratch)
     {
-        using var path = new SKPath { FillType = SKPathFillType.EvenOdd };
-        AddRing(path, op.WorldShell, t);
+        if (op.WorldShell.Count < 3)
+            return;
+
+        bool hasFill = op.Fill.A > 0;
+        bool hasOutline = op.OutlineWidthPx > 0 && op.OutlineColor.A > 0;
+        if (!hasFill && !hasOutline)
+            return;
+
+        // Inflate past the visible clip so antialiased edges and outline miter
+        // joins outside the viewport never leak artificial clip edges inward.
+        float margin = hasOutline ? MathF.Max(4f, (float)op.OutlineWidthPx * 2.5f + 4f) : 4f;
+        var clip = new SKRect(
+            clipBase.Left - margin,
+            clipBase.Top - margin,
+            clipBase.Right + margin,
+            clipBase.Bottom + margin);
+
+        var path = scratch.Path;
+        path.Rewind();
+        path.FillType = SKPathFillType.EvenOdd;
+        if (!AddRing(path, op.WorldShell, t, clip, scratch))
+            return;
+
         foreach (var hole in op.WorldHoles)
-            AddRing(path, hole, t);
+            AddRing(path, hole, t, clip, scratch);
 
-        using var fill = new SKPaint
+        if (hasFill)
         {
-            IsAntialias = true,
-            Style = SKPaintStyle.Fill,
-            Color = op.Fill.ToSkia(),
-        };
-        canvas.DrawPath(path, fill);
+            var fill = scratch.FillPaint;
+            fill.Color = op.Fill.ToSkia();
+            canvas.DrawPath(path, fill);
+        }
 
-        if (op.OutlineWidthPx > 0 && op.OutlineColor.A > 0)
+        if (hasOutline)
         {
-            using var outline = new SKPaint
-            {
-                IsAntialias = true,
-                Style = SKPaintStyle.Stroke,
-                Color = op.OutlineColor.ToSkia(),
-                StrokeWidth = (float)op.OutlineWidthPx,
-            };
+            var outline = scratch.OutlinePaint;
+            outline.Color = op.OutlineColor.ToSkia();
+            outline.StrokeWidth = (float)op.OutlineWidthPx;
             canvas.DrawPath(path, outline);
         }
     }
@@ -435,47 +497,44 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
         SKCanvas canvas,
         PatternAreaPaintOp op,
         WorldToScreen t,
-        Dictionary<string, SKImage?> imageCache)
+        SKRect clipBase,
+        AreaDrawScratch scratch)
     {
         if (op.WorldShell.Count < 3)
             return;
 
-        if (!imageCache.TryGetValue(op.PatternReference, out var tileImage))
-        {
-            tileImage = SKImage.FromEncodedData(op.TilePng);
-            imageCache[op.PatternReference] = tileImage;
-        }
+        var tileImage = GetPatternImage(op.TilePng);
         if (tileImage is null)
             return;
 
-        using var path = new SKPath { FillType = SKPathFillType.EvenOdd };
-        AddRing(path, op.WorldShell, t);
+        const float margin = 4f;
+        var clip = new SKRect(
+            clipBase.Left - margin,
+            clipBase.Top - margin,
+            clipBase.Right + margin,
+            clipBase.Bottom + margin);
+
+        var path = scratch.Path;
+        path.Rewind();
+        path.FillType = SKPathFillType.EvenOdd;
+        if (!AddRing(path, op.WorldShell, t, clip, scratch))
+            return;
+
         foreach (var hole in op.WorldHoles)
-            AddRing(path, hole, t);
+            AddRing(path, hole, t, clip, scratch);
 
-        // Tiles are rasterized supersampled (PatternTileRenderPixelsPerMm); scale
-        // the shader back down by PatternTileShaderScale so they draw at their
-        // intended on-screen size. Downsampling a high-resolution tile keeps the
-        // pattern crisp instead of blurring an upsampled low-resolution one.
-        const float tileScale = (float)SkiaSvgRasterizer.PatternTileShaderScale;
-        var (anchorX, anchorY) = t.Project((0, 0));
-        var localMatrix = SKMatrix.Concat(
-            SKMatrix.CreateTranslation(anchorX, anchorY),
-            SKMatrix.CreateScale(tileScale, tileScale));
-        var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear);
-        using var shader = tileImage.ToShader(
-            SKShaderTileMode.Repeat, SKShaderTileMode.Repeat, sampling, localMatrix);
+        var drawBounds = path.Bounds;
+        drawBounds.Intersect(clipBase);
+        if (drawBounds.IsEmpty)
+            return;
 
-        using var paint = new SKPaint
-        {
-            IsAntialias = true,
-            Style = SKPaintStyle.Fill,
-            Shader = shader,
-        };
+        var shader = scratch.GetPatternShader(canvas, tileImage, t);
+        var paint = scratch.PatternPaint;
+        paint.Shader = shader;
 
         canvas.Save();
         canvas.ClipPath(path, antialias: true);
-        canvas.DrawRect(path.Bounds, paint);
+        canvas.DrawRect(drawBounds, paint);
         canvas.Restore();
     }
 
@@ -490,17 +549,7 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
         // polyline's screen-space bounding box so an off-view line can be culled
         // before the (native) DrawPath — matching DrawPoint's cull discipline.
         var points = scratch.RentPoints(count);
-        float minX = float.MaxValue, minY = float.MaxValue;
-        float maxX = float.MinValue, maxY = float.MinValue;
-        for (int i = 0; i < count; i++)
-        {
-            var (px, py) = t.Project(op.World[i]);
-            points[i] = new SKPoint(px, py);
-            if (px < minX) minX = px;
-            if (px > maxX) maxX = px;
-            if (py < minY) minY = py;
-            if (py > maxY) maxY = py;
-        }
+        ProjectPoints(op.World, points, t, out float minX, out float minY, out float maxX, out float maxY);
 
         float width = (float)op.WidthPx;
 
@@ -529,14 +578,19 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
         float[]? dashPattern = null;
         if (op.DashArrayPx is { Count: > 0 } dashArray)
         {
-            dashPattern = new float[dashArray.Count];
-            for (int i = 0; i < dashPattern.Length; i++)
-                dashPattern[i] = dashArray[i];
+            if (dashArray is float[] arr)
+            {
+                dashPattern = arr;
+            }
+            else
+            {
+                dashPattern = scratch.CopyDashPattern(dashArray);
+            }
         }
         else if (op.DefaultDash)
         {
             float d = (float)Math.Max(op.WidthPx * 3.0, 3.0);
-            dashPattern = [d, d];
+            dashPattern = scratch.DefaultDashPattern(d);
         }
 
         var path = scratch.Path;
@@ -1243,7 +1297,25 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
     private sealed class LineDrawScratch : IDisposable
     {
         private readonly Dictionary<DashKey, SKPathEffect> _dashEffects = new();
-        private SKPoint[] _points = new SKPoint[64];
+        private SKPoint[] _points = ArrayPool<SKPoint>.Shared.Rent(64);
+        private readonly float[] _defaultDashBuf = new float[2];
+        private float[]? _dashScratch;
+
+        public float[] DefaultDashPattern(float interval)
+        {
+            _defaultDashBuf[0] = interval;
+            _defaultDashBuf[1] = interval;
+            return _defaultDashBuf;
+        }
+
+        public float[] CopyDashPattern(IReadOnlyList<float> dashArray)
+        {
+            if (_dashScratch is null || _dashScratch.Length != dashArray.Count)
+                _dashScratch = new float[dashArray.Count];
+            for (int i = 0; i < dashArray.Count; i++)
+                _dashScratch[i] = dashArray[i];
+            return _dashScratch;
+        }
 
         /// <summary>The reusable stroke path; call <see cref="SKPath.Rewind"/> before reuse.</summary>
         public SKPath Path { get; } = new();
@@ -1266,10 +1338,8 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
         {
             if (_points.Length < count)
             {
-                int size = _points.Length;
-                while (size < count)
-                    size *= 2;
-                _points = new SKPoint[size];
+                ArrayPool<SKPoint>.Shared.Return(_points);
+                _points = ArrayPool<SKPoint>.Shared.Rent(count);
             }
             return _points;
         }
@@ -1279,17 +1349,16 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
         /// <paramref name="phase"/>, creating it on first use. The returned
         /// effect is owned by the scratch and must not be disposed by the caller.
         /// </summary>
-        public SKPathEffect DashFor(ReadOnlySpan<float> intervals, float phase)
+        public SKPathEffect DashFor(float[] intervals, float phase)
         {
-            // Materialize the pattern once and share it between the cache key and
-            // the created effect, so a cache miss allocates a single array rather
-            // than one for the key and another for CreateDash.
-            float[] pattern = intervals.ToArray();
-            var key = new DashKey(pattern, phase);
-            if (!_dashEffects.TryGetValue(key, out var effect))
+            // Probe with the caller's (possibly scratch) array first so cache
+            // hits allocate zero bytes; clone only when inserting a new entry.
+            var lookupKey = new DashKey(intervals, phase);
+            if (!_dashEffects.TryGetValue(lookupKey, out var effect))
             {
-                effect = SKPathEffect.CreateDash(pattern, phase);
-                _dashEffects[key] = effect;
+                float[] owned = intervals.ToArray();
+                effect = SKPathEffect.CreateDash(owned, phase);
+                _dashEffects[new DashKey(owned, phase)] = effect;
             }
             return effect;
         }
@@ -1301,6 +1370,8 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
             foreach (var effect in _dashEffects.Values)
                 effect.Dispose();
             _dashEffects.Clear();
+            ArrayPool<SKPoint>.Shared.Return(_points);
+            _points = [];
         }
 
         /// <summary>Value-equal key over a dash interval pattern and phase, so distinct op instances sharing a pattern reuse one effect.</summary>
@@ -1339,18 +1410,286 @@ public sealed class SkiaDisplayListRenderer : IVectorSceneRenderer<SKCanvas>
         }
     }
 
-    private static void AddRing(SKPath path, IReadOnlyList<(double X, double Y)> ring, WorldToScreen t)
+    /// <summary>
+    /// Per-render reusable resources for <see cref="DrawArea"/> and
+    /// <see cref="DrawPatternArea"/>: one <see cref="SKPath"/> (reset via
+    /// <see cref="SKPath.Rewind"/>), reusable fill/outline/pattern paints,
+    /// per-render <see cref="SKShader"/> cache for pattern tiles (with an
+    /// exact-period 1:1 pre-baked tile fast path when the canvas matrix is a
+    /// pure translation), and a pooled projection buffer fed to
+    /// <see cref="SKPath.AddPoly(ReadOnlySpan{SKPoint}, bool)"/> in a single
+    /// interop call per ring.
+    /// </summary>
+    private sealed class AreaDrawScratch : IDisposable
     {
-        if (ring.Count < 3)
-            return;
-        var (sx, sy) = t.Project(ring[0]);
-        path.MoveTo(sx, sy);
-        for (int i = 1; i < ring.Count; i++)
+        private static readonly SKSamplingOptions PatternSampling = new(SKFilterMode.Linear, SKMipmapMode.Linear);
+        private static readonly SKSamplingOptions BakedPatternSampling = new(SKFilterMode.Nearest, SKMipmapMode.None);
+        private const int MaxBakedPeriodPx = 256;
+        private Dictionary<SKImage, (SKShader Shader, SKImage? BakedImage)>? _patternShaders;
+        private SKPoint[] _points = ArrayPool<SKPoint>.Shared.Rent(128);
+
+        public SKPath Path { get; } = new() { FillType = SKPathFillType.EvenOdd };
+
+        public SKPaint FillPaint { get; } = new()
         {
-            var (px, py) = t.Project(ring[i]);
-            path.LineTo(px, py);
+            IsAntialias = true,
+            Style = SKPaintStyle.Fill,
+        };
+
+        public SKPaint OutlinePaint { get; } = new()
+        {
+            IsAntialias = true,
+            Style = SKPaintStyle.Stroke,
+        };
+
+        public SKPaint PatternPaint { get; } = new()
+        {
+            IsAntialias = true,
+            Style = SKPaintStyle.Fill,
+        };
+
+        public SKPoint[] RentPoints(int count)
+        {
+            if (_points.Length < count)
+            {
+                ArrayPool<SKPoint>.Shared.Return(_points);
+                _points = ArrayPool<SKPoint>.Shared.Rent(count);
+            }
+            return _points;
         }
-        path.Close();
+
+        public SKShader GetPatternShader(SKCanvas canvas, SKImage tileImage, WorldToScreen t)
+        {
+            _patternShaders ??= new Dictionary<SKImage, (SKShader, SKImage?)>(ReferenceEqualityComparer.Instance);
+            if (!_patternShaders.TryGetValue(tileImage, out var entry))
+            {
+                // Tiles are rasterized supersampled (PatternTileRenderPixelsPerMm); scale
+                // the shader back down by PatternTileShaderScale so they draw at their
+                // intended on-screen size.
+                const double tileScaleD = SkiaSvgRasterizer.PatternTileShaderScale;
+                const float tileScale = (float)tileScaleD;
+                const int supersample = (int)SkiaSvgRasterizer.PatternTileSupersample;
+
+                // Project the global world (0,0) anchor in double precision so
+                // high-zoom viewports (where (0,0) is millions of pixels away)
+                // keep exact sub-pixel alignment across adjacent tiles/metatiles.
+                var (anchorXD, anchorYD) = t.ProjectDouble((0, 0));
+
+                // When the canvas transform is pure translation, the 1/4-scaled
+                // repeating pattern is exactly periodic in device pixels with
+                // integer period (W / gcd(W, 4), H / gcd(H, 4)). Pre-baking one
+                // period tile with the exact Linear+MipLinear shader at this
+                // render's fractional phase lets every polygon sample 1:1 via
+                // Nearest+MipNone (~15x faster in CPU Skia than evaluating the
+                // trilinear mipmap pipeline per pixel).
+                var total = canvas.TotalMatrix;
+                bool isPureTranslation =
+                    total.ScaleX == 1f && total.ScaleY == 1f
+                    && total.SkewX == 0f && total.SkewY == 0f
+                    && total.Persp0 == 0f && total.Persp1 == 0f && total.Persp2 == 1f
+                    && MathF.Abs(total.TransX) <= 65536f && MathF.Abs(total.TransY) <= 65536f;
+
+                int tileW = tileImage.Width;
+                int tileH = tileImage.Height;
+                int periodW = tileW / Gcd(tileW, supersample);
+                int periodH = tileH / Gcd(tileH, supersample);
+
+                if (isPureTranslation
+                    && periodW >= 1 && periodH >= 1
+                    && periodW <= MaxBakedPeriodPx && periodH <= MaxBakedPeriodPx)
+                {
+                    double devAnchorX = anchorXD + total.TransX;
+                    double devAnchorY = anchorYD + total.TransY;
+                    double modX = devAnchorX - Math.Floor(devAnchorX / periodW) * periodW;
+                    double modY = devAnchorY - Math.Floor(devAnchorY / periodH) * periodH;
+                    int intX = (int)Math.Floor(modX);
+                    int intY = (int)Math.Floor(modY);
+                    float fracX = (float)(modX - intX);
+                    float fracY = (float)(modY - intY);
+
+                    using var bakedBitmap = new SKBitmap(periodW, periodH, SKColorType.Rgba8888, SKAlphaType.Premul);
+                    using (var bakeCanvas = new SKCanvas(bakedBitmap))
+                    {
+                        bakeCanvas.Clear(SKColors.Transparent);
+                        var bakeMatrix = SKMatrix.Concat(
+                            SKMatrix.CreateTranslation(fracX, fracY),
+                            SKMatrix.CreateScale(tileScale, tileScale));
+                        using var bakeShader = tileImage.ToShader(
+                            SKShaderTileMode.Repeat, SKShaderTileMode.Repeat, PatternSampling, bakeMatrix);
+                        using var bakePaint = new SKPaint
+                        {
+                            IsAntialias = false,
+                            Style = SKPaintStyle.Fill,
+                            Shader = bakeShader,
+                        };
+                        bakeCanvas.DrawRect(new SKRect(0, 0, periodW, periodH), bakePaint);
+                        bakeCanvas.Flush();
+                    }
+
+                    bakedBitmap.SetImmutable();
+                    var bakedImage = SKImage.FromBitmap(bakedBitmap);
+                    var fastMatrix = SKMatrix.CreateTranslation(intX - total.TransX, intY - total.TransY);
+                    var fastShader = bakedImage.ToShader(
+                        SKShaderTileMode.Repeat, SKShaderTileMode.Repeat, BakedPatternSampling, fastMatrix);
+                    entry = (fastShader, bakedImage);
+                }
+                else
+                {
+                    double repeatW = tileW * tileScaleD;
+                    double repeatH = tileH * tileScaleD;
+                    float reducedX = (float)(anchorXD - Math.Floor(anchorXD / repeatW) * repeatW);
+                    float reducedY = (float)(anchorYD - Math.Floor(anchorYD / repeatH) * repeatH);
+                    var localMatrix = SKMatrix.Concat(
+                        SKMatrix.CreateTranslation(reducedX, reducedY),
+                        SKMatrix.CreateScale(tileScale, tileScale));
+                    var shader = tileImage.ToShader(
+                        SKShaderTileMode.Repeat, SKShaderTileMode.Repeat, PatternSampling, localMatrix);
+                    entry = (shader, null);
+                }
+
+                _patternShaders[tileImage] = entry;
+            }
+            return entry.Shader;
+        }
+
+        private static int Gcd(int a, int b)
+        {
+            while (b != 0)
+            {
+                int r = a % b;
+                a = b;
+                b = r;
+            }
+            return a;
+        }
+
+        public void Dispose()
+        {
+            Path.Dispose();
+            FillPaint.Dispose();
+            OutlinePaint.Dispose();
+            PatternPaint.Dispose();
+            if (_patternShaders is not null)
+            {
+                foreach (var (shader, bakedImage) in _patternShaders.Values)
+                {
+                    shader.Dispose();
+                    bakedImage?.Dispose();
+                }
+                _patternShaders.Clear();
+            }
+            if (_points.Length > 0)
+            {
+                ArrayPool<SKPoint>.Shared.Return(_points);
+                _points = [];
+            }
+        }
+    }
+
+    /// <summary>
+    /// Projects <paramref name="ring"/> to screen space into a pooled buffer,
+    /// rejects rings whose bounding box misses <paramref name="clip"/>, and
+    /// appends the closed ring to <paramref name="path"/> via a single
+    /// <see cref="SKPath.AddPoly(ReadOnlySpan{SKPoint}, bool)"/> call.
+    /// Returns <see langword="true"/> when the ring was added.
+    /// </summary>
+    private static bool AddRing(
+        SKPath path,
+        IReadOnlyList<(double X, double Y)> ring,
+        WorldToScreen t,
+        SKRect clip,
+        AreaDrawScratch scratch)
+    {
+        int count = ring.Count;
+        if (count < 3)
+            return false;
+
+        var src = scratch.RentPoints(count);
+        ProjectPoints(ring, src, t, out float minX, out float minY, out float maxX, out float maxY);
+
+        // Trivial reject: bounding box completely outside clip rectangle.
+        if (maxX < clip.Left || minX > clip.Right || maxY < clip.Top || minY > clip.Bottom)
+            return false;
+
+        path.AddPoly(src.AsSpan(0, count), close: true);
+        return true;
+    }
+
+    /// <summary>
+    /// Projects <paramref name="world"/> into <paramref name="dst"/> and
+    /// computes its screen-space bounding box. Avoids virtual interface
+    /// dispatch and per-vertex seam-wrap branching on the common array and
+    /// <see cref="List{T}"/> backing types.
+    /// </summary>
+    private static void ProjectPoints(
+        IReadOnlyList<(double X, double Y)> world,
+        SKPoint[] dst,
+        WorldToScreen t,
+        out float minX,
+        out float minY,
+        out float maxX,
+        out float maxY)
+    {
+        if (!t.WrapX)
+        {
+            if (world is (double X, double Y)[] array)
+            {
+                ProjectSpanUnwrapped(array, dst, t.MinX, t.MaxY, t.ScaleX, t.ScaleY,
+                    out minX, out minY, out maxX, out maxY);
+                return;
+            }
+            if (world is List<(double X, double Y)> list)
+            {
+                ProjectSpanUnwrapped(CollectionsMarshal.AsSpan(list), dst, t.MinX, t.MaxY, t.ScaleX, t.ScaleY,
+                    out minX, out minY, out maxX, out maxY);
+                return;
+            }
+        }
+
+        minX = float.MaxValue;
+        minY = float.MaxValue;
+        maxX = float.MinValue;
+        maxY = float.MinValue;
+        int count = world.Count;
+        for (int i = 0; i < count; i++)
+        {
+            var (px, py) = t.Project(world[i]);
+            dst[i] = new SKPoint(px, py);
+            if (px < minX) minX = px;
+            if (px > maxX) maxX = px;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+        }
+    }
+
+    private static void ProjectSpanUnwrapped(
+        ReadOnlySpan<(double X, double Y)> src,
+        SKPoint[] dst,
+        double worldMinX,
+        double worldMaxY,
+        double scaleX,
+        double scaleY,
+        out float minX,
+        out float minY,
+        out float maxX,
+        out float maxY)
+    {
+        minX = float.MaxValue;
+        minY = float.MaxValue;
+        maxX = float.MinValue;
+        maxY = float.MinValue;
+        var outSpan = dst.AsSpan(0, src.Length);
+        for (int i = 0; i < src.Length; i++)
+        {
+            ref readonly var w = ref src[i];
+            float px = (float)((w.X - worldMinX) * scaleX);
+            float py = (float)((worldMaxY - w.Y) * scaleY);
+            outSpan[i] = new SKPoint(px, py);
+            if (px < minX) minX = px;
+            if (px > maxX) maxX = px;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+        }
     }
 }
 

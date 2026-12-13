@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.S104.Validation;
@@ -62,6 +63,11 @@ public static class S104DatasetRules
     /// <see cref="WaterLevelCoverage.NumPointsLongitudinal"/>.
     /// </summary>
     /// <remarks>
+    /// A grid that declares <c>dataOffsetCode</c> 5 with
+    /// (<c>numPointsLatitudinal</c> − 1) × (<c>numPointsLongitudinal</c> − 1)
+    /// values at the cell centres (S-104 Ed 2.0.0 §10.2.2.7 Note) passes: the
+    /// reader reads it as a grid of that many points
+    /// (<see cref="WaterLevelCoverage.PointsAtCellCentres"/>).
     /// Spec reference: S-100 Part 10c §10.2.1.2 (gridded coverage
     /// shape contract) and S-104 Edition 2.0.0 §10.2 / §12
     /// (<c>WaterLevel</c> feature). Implements the
@@ -88,7 +94,10 @@ public static class S104DatasetRules
                         Severity = ValidationSeverity.Error,
                         Message =
                             $"WaterLevelCoverage at '{CoveragePath(c)}' (timePoint {FmtTime(c.TimePoint)}) has Values length {c.Values.LongLength} but " +
-                            $"expected NumPointsLatitudinal ({c.NumPointsLatitudinal}) × NumPointsLongitudinal ({c.NumPointsLongitudinal}) = {expected}.",
+                            $"expected NumPointsLatitudinal ({c.NumPointsLatitudinal}) × NumPointsLongitudinal ({c.NumPointsLongitudinal}) = {expected}." +
+                            (dataset.DataOffsetCode == Hdf5DataOffset.CellCentre
+                                ? " With dataOffsetCode 5, (NumPointsLatitudinal − 1) × (NumPointsLongitudinal − 1) values at the cell centres are also accepted."
+                                : string.Empty),
                         RelatedFeatureId = CoveragePath(c),
                     });
                 }
@@ -98,28 +107,36 @@ public static class S104DatasetRules
 
     /// <summary>
     /// <c>S104-R-1.2</c> — <see cref="S104Dataset.DataCodingFormat"/>
-    /// is in the supported set <c>{2, 3}</c> (regular grid /
-    /// ungeorectified grid). The reader currently rejects other formats
-    /// at parse time (raising
-    /// <see cref="EncDotNet.S100.Hdf5.S100DatasetNotSupportedException"/>);
-    /// this rule documents intent so future reader changes do not
-    /// silently widen the supported set.
+    /// is 2 (regularly-gridded arrays), the only data coding format
+    /// S-104 Edition 2.0.0 allows for gridded water level.
+    /// <see cref="S104DatasetReader"/> reads only format 2 into an
+    /// <see cref="S104Dataset"/> and raises
+    /// <see cref="EncDotNet.S100.Hdf5.S100DatasetNotSupportedException"/>
+    /// for other gridded formats, so this rule mainly catches datasets
+    /// built in code. Fixed-station series (formats 1 and 8) are read
+    /// into <see cref="S104StationSeriesDataset"/> and aren't checked
+    /// by this rule.
     /// </summary>
     /// <remarks>
-    /// Spec reference: S-100 Part 10c §10.2.1 (data coding format
-    /// enumeration); S-104 Edition 2.0.0 §10.2 (<c>dataCodingFormat</c>
-    /// root attribute on the <c>WaterLevel</c> group). Implements the
-    /// <c>s104-water-level</c> skill review-checklist item
-    /// "data coding format is the supported gridded set".
+    /// Spec reference: S-104 Edition 2.0.0 §10.2.1 Table 10-1 ("Since
+    /// S-104 contains only one format (regularly-gridded data), only one
+    /// of the dataCodingFormat values allowed by S-100 is used"), Table
+    /// 12-2 row 1 (<c>dataCodingFormat</c>: "This Product Specification
+    /// allows the use of only value 2 from S-100") and Table 12-9 (only
+    /// <c>regularGrid</c>); S-100 Part 10c §10.2.1 (data coding format
+    /// enumeration). Annex D-2.1, which is informative, also mentions
+    /// formats 3 and 7; the normative tables take precedence. Implements
+    /// the <c>s104-water-level</c> skill review-checklist item "gridded
+    /// water level is DCF 2 only".
     /// </remarks>
     public static IValidationRule<S104Dataset> DataCodingFormatIsSupported { get; } =
         ValidationRuleBuilder.RuleFor<S104Dataset>("S104-R-1.2")
-            .WithDescription("DataCodingFormat must be in the supported gridded set {2, 3}.")
+            .WithDescription("DataCodingFormat must be 2 (regularly-gridded arrays), the only format S-104 Edition 2.0.0 allows.")
             .WithSeverity(ValidationSeverity.Error)
             .Yield((dataset, _) =>
             {
                 int dcf = dataset.DataCodingFormat;
-                if (dcf == 2 || dcf == 3)
+                if (dcf == 2)
                     return Array.Empty<ValidationFinding>();
 
                 return new[]
@@ -129,8 +146,8 @@ public static class S104DatasetRules
                         RuleId = "S104-R-1.2",
                         Severity = ValidationSeverity.Error,
                         Message =
-                            $"DataCodingFormat {dcf} is not in the supported S-104 gridded set " +
-                            "{2 (regular grid), 3 (ungeorectified grid)}.",
+                            $"DataCodingFormat {dcf} is not allowed; S-104 Edition 2.0.0 allows only 2 " +
+                            "(regularly-gridded arrays) (Table 10-1, Table 12-2).",
                     },
                 };
             })
@@ -434,6 +451,94 @@ public static class S104DatasetRules
             .Build();
 
     /// <summary>
+    /// <c>S104-R-1.3</c> — <see cref="S104Dataset.DataOffsetCode"/>, when
+    /// declared, is <c>1</c> (lower-left corner, the default) or <c>5</c>
+    /// (barycentre of the cell).
+    /// </summary>
+    /// <remarks>
+    /// Spec reference: S-104 Edition 2.0.0 Table 12-2 row 14 ("The allowed
+    /// values in S-104 are: 1 … 5 … Other cell corners are not allowed"),
+    /// S-100 Part 10c Table 10c-10 (codes 1 to 4 are the cell corners, 5 the
+    /// barycentre). A Warning, not an Error: the reader reads codes 2 to 4
+    /// like 1, with the values at the grid points (§7.9.1), so the data
+    /// still draw where the producer most likely meant them.
+    /// </remarks>
+    public static IValidationRule<S104Dataset> DataOffsetCodeIsAllowed { get; } =
+        ValidationRuleBuilder.RuleFor<S104Dataset>("S104-R-1.3")
+            .WithDescription("DataOffsetCode, when present, must be 1 (lower left) or 5 (barycentre).")
+            .WithSeverity(ValidationSeverity.Warning)
+            .Yield((dataset, _) =>
+            {
+                if (dataset.DataOffsetCode is not { } code || code is 1 or Hdf5DataOffset.CellCentre)
+                    return Array.Empty<ValidationFinding>();
+
+                return new[]
+                {
+                    new ValidationFinding
+                    {
+                        RuleId = "S104-R-1.3",
+                        Severity = ValidationSeverity.Warning,
+                        Message =
+                            $"dataOffsetCode {code} is not allowed in S-104: only 1 (XMin, YMin, \"lower left\") and " +
+                            "5 (barycentre of cell) are (Table 12-2 row 14). The values are read at the grid points.",
+                    },
+                };
+            })
+            .Build();
+
+    /// <summary>
+    /// <c>S104-R-1.4</c> — a grid that declares <c>dataOffsetCode</c> 5 has
+    /// its values at the cell centres, one row and one column fewer than its
+    /// grid points. Reports, once per feature instance, a grid that declares
+    /// 5 but was read at its grid points
+    /// (<see cref="WaterLevelCoverage.PointsAtCellCentres"/> is <c>false</c>).
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Spec reference: S-104 Edition 2.0.0 §7.9.1 (data at the grid
+    /// points is the default, and then <c>dataOffsetCode</c> "should not be
+    /// encoded"; code 5 is for sample points at the cell centres) and
+    /// §10.2.2.7 Note ("numCOLS and numROWS must be adjusted down by 1 if
+    /// data points are at cell centres").
+    /// </para>
+    /// <para>
+    /// Info, not Warning: such a file is read as values at the grid points,
+    /// the default convention, and the S-164 test datasets and NOAA's S-104
+    /// files are written this way (code 5 on the feature container with a
+    /// full <c>numPointsLatitudinal</c> × <c>numPointsLongitudinal</c>
+    /// array), so they report this finding. The rule never reads values, so deferred
+    /// S-111 reads stay deferred; a <c>values</c> array of any other size is
+    /// <c>S104-R-1.1</c>'s finding.
+    /// </para>
+    /// </remarks>
+    public static IValidationRule<S104Dataset> CellCentreOffsetHasReducedGrid { get; } =
+        ValidationRuleBuilder.RuleFor<S104Dataset>("S104-R-1.4")
+            .WithDescription("A grid declaring dataOffsetCode 5 should have (numPointsLatitudinal − 1) × (numPointsLongitudinal − 1) values at the cell centres.")
+            .WithSeverity(ValidationSeverity.Info)
+            .Yield((dataset, _) =>
+            {
+                if (dataset.DataOffsetCode != Hdf5DataOffset.CellCentre)
+                    return Array.Empty<ValidationFinding>();
+
+                return dataset.Coverages
+                    .Where(c => !c.PointsAtCellCentres)
+                    .DistinctBy(CoveragePath)
+                    .Select(c => new ValidationFinding
+                    {
+                        RuleId = "S104-R-1.4",
+                        Severity = ValidationSeverity.Info,
+                        Message =
+                            $"WaterLevelCoverage at '{CoveragePath(c)}' declares dataOffsetCode 5 (values at cell centres) but its " +
+                            $"values array isn't (NumPointsLatitudinal − 1) × (NumPointsLongitudinal − 1) = " +
+                            $"{Math.Max(0, c.NumPointsLatitudinal - 1)} × {Math.Max(0, c.NumPointsLongitudinal - 1)}; " +
+                            "it is read as values at the grid points.",
+                        RelatedFeatureId = CoveragePath(c),
+                    })
+                    .ToList();
+            })
+            .Build();
+
+    /// <summary>
     /// <c>S104-PROJ-SCHEMA</c> — defensive projection-diagnostic
     /// surrogate (design §5.1, §5.3).
     /// </summary>
@@ -481,6 +586,8 @@ public static class S104DatasetRules
     public static ValidationRuleSet<S104Dataset> Default { get; } = new(
         CoverageValuesLengthMatchesShape,
         DataCodingFormatIsSupported,
+        DataOffsetCodeIsAllowed,
+        CellCentreOffsetHasReducedGrid,
         TimePointsStrictlyIncreasing,
         TimeStepCadenceWithinTolerance,
         MethodSetForTimeSeries,

@@ -127,6 +127,30 @@ public class S104TimeSeriesSamplerTests
         Assert.Null(series);
     }
 
+    [Theory]
+    [InlineData(49.996, -1.0, 0, 0)]
+    [InlineData(50.014, -0.986, 1, 1)]
+    [InlineData(50.0, -1.004, 0, 0)]
+    public void Sample_finds_the_outer_point_within_half_a_cell_of_it(double latitude, double longitude, int row, int col)
+    {
+        // Each point stands for the cell around it (S-104 Ed 2.0.0 §7.9.1, #1849).
+        var series = S104TimeSeriesSampler.Sample(BuildDataset(), latitude, longitude);
+
+        Assert.NotNull(series);
+        Assert.Equal(row, series!.Row);
+        Assert.Equal(col, series.Col);
+    }
+
+    [Theory]
+    [InlineData(49.994, -1.0)]
+    [InlineData(50.016, -1.0)]
+    [InlineData(50.0, -0.984)]
+    [InlineData(50.0, -1.006)]
+    public void Sample_returns_null_past_the_outer_cell_edges(double latitude, double longitude)
+    {
+        Assert.Null(S104TimeSeriesSampler.Sample(BuildDataset(), latitude, longitude));
+    }
+
     [Fact]
     public void Sample_returns_null_for_unsupported_coding_format()
     {

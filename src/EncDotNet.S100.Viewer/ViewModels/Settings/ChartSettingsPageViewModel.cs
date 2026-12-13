@@ -31,6 +31,7 @@ internal sealed class ChartSettingsPageViewModel : SettingsPageViewModel
         ArgumentNullException.ThrowIfNull(tideStationList);
         TideStationList = tideStationList;
         Terms = terms;
+        Languages = new PreferredLanguagesViewModel(settings);
         AvailableWaterLevelAdjustments =
         [
             new(Services.Depth.WaterLevelAdjustmentMode.Off, Strings.Settings_WaterLevelAdjustment_Off),
@@ -66,12 +67,11 @@ internal sealed class ChartSettingsPageViewModel : SettingsPageViewModel
     public Services.ChartReference.ReferenceTerms? Terms { get; }
 
     /// <summary>
-    /// Languages the user can pick. <see cref="LanguageOption.Code"/> is the
-    /// ISO 639-2/B 3-letter code stored in settings; empty string means
-    /// "follow the operating system's UI culture" (resolved at snapshot time
-    /// in <see cref="ViewerSettingsService.BuildMarinerSettings"/>).
+    /// The Preferred Languages list: chart text languages, most preferred
+    /// first (S-101 PC 2.1.0 <c>PreferredLanguage</c>; design note
+    /// <c>catalogue-versions-ux.md</c> D12–D14).
     /// </summary>
-    public static IReadOnlyList<LanguageOption> AvailableLanguages { get; } = BuildLanguageOptions();
+    public PreferredLanguagesViewModel Languages { get; }
 
     /// <summary>The selectable basemap modes.</summary>
     public static BasemapMode[] AvailableBasemapModes { get; } =
@@ -145,13 +145,6 @@ internal sealed class ChartSettingsPageViewModel : SettingsPageViewModel
     {
         get => Settings.IgnoreScaleMinimum;
         set => Settings.IgnoreScaleMinimum = value;
-    }
-
-    /// <inheritdoc cref="ViewerSettingsService.NationalLanguage" />
-    public string NationalLanguage
-    {
-        get => Settings.NationalLanguage;
-        set => Settings.NationalLanguage = value;
     }
 
     /// <inheritdoc cref="ViewerSettingsService.WaterLevelAdjustment" />
@@ -267,6 +260,23 @@ internal sealed class ChartSettingsPageViewModel : SettingsPageViewModel
         }
     }
 
+    /// <summary>
+    /// The safety height as typed and shown, in metres or feet
+    /// (<see cref="ViewerSettingsService.HeightUnit"/>). Anything but a
+    /// positive height reverts (catalogue-versions-ux.md §4).
+    /// </summary>
+    public string SafetyHeightDisplay
+    {
+        get => DepthFormatting.Format(Settings.SafetyHeight, Settings.HeightUnit);
+        set
+        {
+            if (Settings.TryParseSafetyHeight(value, out var m))
+                Settings.SafetyHeight = m;
+            else
+                OnPropertyChanged(nameof(SafetyHeightDisplay));
+        }
+    }
+
     /// <summary>True when chart-wide water level adjustment is on.</summary>
     public bool IsWaterLevelAdjustmentOn => Settings.WaterLevelAdjustment != Services.Depth.WaterLevelAdjustmentMode.Off;
 
@@ -313,6 +323,7 @@ internal sealed class ChartSettingsPageViewModel : SettingsPageViewModel
                 OnPropertyChanged(nameof(SafetyDepthDisplay));
                 OnPropertyChanged(nameof(ShallowContourDisplay));
                 OnPropertyChanged(nameof(DeepContourDisplay));
+                OnPropertyChanged(nameof(SafetyHeightDisplay));
                 OnPropertyChanged(nameof(RouteMaxWaveDisplay));
                 OnPropertyChanged(nameof(RouteMaxWaveLabel));
                 break;
@@ -328,6 +339,9 @@ internal sealed class ChartSettingsPageViewModel : SettingsPageViewModel
             case nameof(ViewerSettingsService.DeepContour):
                 OnPropertyChanged(nameof(DeepContourDisplay));
                 break;
+            case nameof(ViewerSettingsService.SafetyHeight):
+                OnPropertyChanged(nameof(SafetyHeightDisplay));
+                break;
             case nameof(ViewerSettingsService.WaterLevelAdjustment):
                 OnPropertyChanged(nameof(IsWaterLevelAdjustmentOn));
                 break;
@@ -341,39 +355,6 @@ internal sealed class ChartSettingsPageViewModel : SettingsPageViewModel
                 OnPropertyChanged(nameof(AvailableCycloneMustReviewInside));
                 break;
         }
-    }
-
-    private static IReadOnlyList<LanguageOption> BuildLanguageOptions()
-    {
-        var sysCulture = CultureInfo.CurrentUICulture;
-        var systemLabel = string.Format(
-            CultureInfo.CurrentUICulture,
-            Strings.Language_System,
-            sysCulture.DisplayName);
-
-        var list = new List<LanguageOption> { new("", systemLabel) };
-
-        // S-100 PC NationalLanguage uses ISO 639-2/B; we surface a short list
-        // of common chart languages and look up the localised display name
-        // from the OS culture catalogue so labels match the user's locale.
-        string[] codes = ["eng", "fra", "spa", "deu", "ita", "nld", "nor", "swe", "fin", "dan", "rus", "jpn", "kor", "zho", "ara"];
-        foreach (var code in codes)
-        {
-            var culture = TryFindCultureByThreeLetterCode(code);
-            var name = culture?.DisplayName ?? code;
-            list.Add(new LanguageOption(code, name));
-        }
-        return list;
-    }
-
-    private static CultureInfo? TryFindCultureByThreeLetterCode(string threeLetterIsoCode)
-    {
-        foreach (var c in CultureInfo.GetCultures(CultureTypes.NeutralCultures))
-        {
-            if (string.Equals(c.ThreeLetterISOLanguageName, threeLetterIsoCode, StringComparison.OrdinalIgnoreCase))
-                return c;
-        }
-        return null;
     }
 }
 

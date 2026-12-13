@@ -98,6 +98,17 @@ public sealed class PickAttribute
     public bool IsNavigationNotice { get; init; }
 
     /// <summary>
+    /// Whether this is a value, or an attribute, that the edition the chart
+    /// was made for defines but the catalogue edition that drew it doesn't,
+    /// e.g. a listed value S-101 2.1.0 removed, on a 2.0.0 chart drawn with
+    /// 2.1.0. <see cref="Name"/> and <see cref="DisplayValue"/> then come from
+    /// the chart's edition (<see cref="FeatureEditionInfo.ChartEdition"/>), so
+    /// the value is shown rather than silently dropped (design note
+    /// <c>catalogue-versions-ux.md</c> D10).
+    /// </summary>
+    public bool IsNotInEdition { get; init; }
+
+    /// <summary>
     /// A not-for-navigation notice row: <see cref="NavigationNoticeCode"/>,
     /// named "Notice", with <paramref name="text"/> as its value and
     /// <see cref="IsNavigationNotice"/> set.

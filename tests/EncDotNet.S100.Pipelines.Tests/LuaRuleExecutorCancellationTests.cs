@@ -76,6 +76,37 @@ public class LuaRuleExecutorCancellationTests
     }
 
     [Fact]
+    public async Task ASessionPortrayCancelledMidRun_StopsAtTheNextFeature_AndTheSessionStaysUsable()
+    {
+        // #1836: a superseded water level re-portrayal stops rather than
+        // holding the cell's render gate until every depth feature is done.
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var cancelAt = 3;
+        var provider = new Provider { OnEmit = count => { if (count == cancelAt) cts.Cancel(); } };
+        using var session = await Executor(provider).OpenSessionAsync(MarinerSettings.Default, TestContext.Current.CancellationToken);
+
+        var ex = Assert.ThrowsAny<OperationCanceledException>(() => session.Portray(["1"], cts.Token));
+
+        Assert.Equal(cts.Token, ex.CancellationToken);
+        Assert.Equal(3, provider.EmittedInstructions.Count);
+
+        // A later call runs to the end and isn't handed the cancelled call's output.
+        cancelAt = -1;
+        session.Portray(["1"], TestContext.Current.CancellationToken);
+        Assert.Equal(3 + FeatureCount, provider.EmittedInstructions.Count);
+    }
+
+    [Fact]
+    public async Task ASessionPortrayWithACancelledToken_RunsNothing()
+    {
+        var provider = new Provider();
+        using var session = await Executor(provider).OpenSessionAsync(MarinerSettings.Default, TestContext.Current.CancellationToken);
+
+        Assert.ThrowsAny<OperationCanceledException>(() => session.Portray(["1"], new CancellationToken(canceled: true)));
+        Assert.Empty(provider.EmittedInstructions);
+    }
+
+    [Fact]
     public async Task ACancellableTokenThatIsNotCancelled_RunsEveryFeature()
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

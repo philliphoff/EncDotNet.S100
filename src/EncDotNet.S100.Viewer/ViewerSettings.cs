@@ -78,6 +78,16 @@ internal sealed partial class ViewerSettings
     /// </summary>
     public Dictionary<string, string> FeatureCataloguePaths { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Which bundled catalogue edition draws each product's charts, keyed by
+    /// product spec (e.g. "S-101"): <c>match</c> or a pinned version such as
+    /// <c>2.0.0</c> (design note <c>catalogue-versions-ux.md</c> D1). A product
+    /// that isn't listed uses the latest. A pinned version that a later build
+    /// no longer bundles is kept (§9.3). Read and written only by
+    /// <c>Services.CatalogueRegistry</c>.
+    /// </summary>
+    public Dictionary<string, string> CatalogueEditions { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Custom accent color hex string (e.g. "#007ACC"). Defaults to VS Code blue.</summary>
     public string AccentColor { get; set; } = "#007ACC";
 
@@ -210,6 +220,12 @@ internal sealed partial class ViewerSettings
 
     /// <summary>Deep contour depth in metres.</summary>
     public double? DeepContour { get; set; }
+
+    /// <summary>
+    /// Safety height in metres (S-101 PC 2.1.0 context parameter
+    /// <c>SafetyHeight</c>); null for the catalogue default, 20 m.
+    /// </summary>
+    public double? SafetyHeight { get; set; }
 
     /// <summary>Display unit name ("Metres", "Feet", "FathomsFeet", "Fathoms").</summary>
     public string? DepthUnit { get; set; }
@@ -365,7 +381,20 @@ internal sealed partial class ViewerSettings
     /// </summary>
     public string? PerformanceProfile { get; set; }
 
-    /// <summary>3-letter ISO 639-2/B language code; empty = catalogue default.</summary>
+    /// <summary>
+    /// The languages for chart text, most preferred first: ISO 639-2/T codes,
+    /// or an empty string for the system language (design note
+    /// catalogue-versions-ux.md D12). Null until the list is first edited,
+    /// which reads as one row: the system language.
+    /// </summary>
+    public List<string>? PreferredLanguages { get; set; }
+
+    /// <summary>
+    /// The single chart-text language settings from before
+    /// <see cref="PreferredLanguages"/> stored: an ISO 639-2 code, or empty
+    /// for the system language. Read once as a one-row list and cleared when
+    /// the list is saved.
+    /// </summary>
     public string? NationalLanguage { get; set; }
 
     /// <summary>
@@ -576,30 +605,22 @@ internal sealed partial class ViewerSettings
     public BasemapMode BasemapMode { get; set; } = BasemapMode.Offline;
 
     /// <summary>
-    /// Whether the own-ship overlay (PR-D2) is visible. The synthetic
-    /// driver is always running; this flag controls whether the
-    /// source publishes the glyph to the dynamic-source overlay tier.
-    /// </summary>
-    /// <remarks>
-    /// PR-D2.1 supersedes this field with the per-source
-    /// <see cref="DynamicSourceVisibility"/> dictionary. The field is
-    /// kept on the POCO so a downgrade still reads the user's choice;
-    /// <see cref="Load"/> migrates its value into the dictionary on
-    /// first load, and <see cref="Save"/> mirrors the dictionary
-    /// entry back so the legacy field stays in sync for one release.
-    /// </remarks>
-    public bool OwnShipVisible { get; set; } = true;
-
-    /// <summary>
-    /// Whether the simulated ("mocked") own-ship position overlay is
-    /// active. When <see langword="false"/> (the default) the
-    /// <c>OwnShipSource</c> publishes no features so the synthetic
-    /// own-location glyph never appears. Distinct from the per-source
-    /// layer visibility tracked in <see cref="DynamicSourceVisibility"/>:
-    /// this gate is authoritative for the synthetic source — when it is
-    /// off, nothing is published regardless of layer visibility.
+    /// Whether own ship is on: Settings › Vessels › "Show simulated
+    /// own-ship position" (off by default). When <see langword="false"/>
+    /// the <c>OwnShipSource</c> publishes no features. This is the one
+    /// gate (own-ship UX design P1): the Layer Stack's <c>ownship</c> row
+    /// in <see cref="DynamicSourceVisibility"/> mirrors it, and
+    /// <see cref="Load"/> and <see cref="Save"/> keep that entry equal to it.
     /// </summary>
     public bool OwnShipOverlayEnabled { get; set; } = false;
+
+    /// <summary>
+    /// Where own ship was and what it was ordered, saved so a restart puts
+    /// it back held at its last position (own-ship UX design P2, Q2);
+    /// <see langword="null"/> until own ship has run once, when it starts
+    /// at the built-in seed.
+    /// </summary>
+    public OwnShipStateSettings? OwnShipState { get; set; }
 
     /// <summary>
     /// Show NEW only on navigational warnings received within this many
@@ -665,6 +686,12 @@ internal sealed partial class ViewerSettings
     /// the overlay is silently disabled. Pure additive; no migration.
     /// </summary>
     public AisOverlaySettings? AisOverlay { get; set; }
+
+    /// <summary>
+    /// How vessels are drawn and which close approaches alert;
+    /// <see langword="null"/> until the user changes something.
+    /// </summary>
+    public VesselTrafficSettings? VesselTraffic { get; set; }
 
     /// <summary>
     /// User preference for whether the bottom timeline panel is shown.
@@ -866,14 +893,9 @@ internal sealed partial class ViewerSettings
                 }
                 settings.BasemapEnabled = settings.BasemapMode != BasemapMode.None;
 
-                // PR-D2.1: migrate legacy OwnShipVisible bool into the
-                // per-source DynamicSourceVisibility dictionary so the
-                // own-ship row in the Layer Stack picks up the user's
-                // pre-PR-D2.1 choice on first load.
-                if (!settings.DynamicSourceVisibility.ContainsKey(OwnShipVisibilityKey))
-                {
-                    settings.DynamicSourceVisibility[OwnShipVisibilityKey] = settings.OwnShipVisible;
-                }
+                // One gate (own-ship UX design P1): the Layer Stack's own-ship
+                // row mirrors the Settings switch, whatever an older version saved.
+                settings.DynamicSourceVisibility[OwnShipVisibilityKey] = settings.OwnShipOverlayEnabled;
 
                 // Slice 7 (data source design D3): NDBC observations moved
                 // from a Layer Stack overlay to a data source in the Datasets
@@ -909,13 +931,8 @@ internal sealed partial class ViewerSettings
         if (!string.IsNullOrEmpty(dir))
             Directory.CreateDirectory(dir);
 
-        // PR-D2.1: keep legacy OwnShipVisible in sync with the
-        // per-source visibility dictionary so a downgrade still
-        // picks up the user's current choice.
-        if (DynamicSourceVisibility.TryGetValue(OwnShipVisibilityKey, out var ownShipVisible))
-        {
-            OwnShipVisible = ownShipVisible;
-        }
+        // One gate (own-ship UX design P1): the own-ship row mirrors the switch.
+        DynamicSourceVisibility[OwnShipVisibilityKey] = OwnShipOverlayEnabled;
 
         // Keep legacy BasemapEnabled consistent with BasemapMode for
         // forward/backward compatibility (issue #295).
@@ -927,8 +944,9 @@ internal sealed partial class ViewerSettings
 
     /// <summary>
     /// Source id of the own-ship dynamic source (matches
-    /// <c>OwnShipSource.FeatureId</c>). Used by the PR-D2.1
-    /// migration / mirror logic.
+    /// <c>OwnShipSource.FeatureId</c>): its key in
+    /// <see cref="DynamicSourceVisibility"/>, which mirrors
+    /// <see cref="OwnShipOverlayEnabled"/>.
     /// </summary>
     internal const string OwnShipVisibilityKey = "ownship";
 
@@ -1038,6 +1056,13 @@ public sealed class PanelSizes
     /// its splitter is dragged (#1174); <c>null</c> is the default 380.
     /// </summary>
     public double? LogsDetailsWidth { get; set; }
+
+    /// <summary>
+    /// Width of the Validation-tab details pane, in device-independent pixels,
+    /// once its splitter is dragged (validation-findings-ux D13); <c>null</c> is
+    /// the default 380.
+    /// </summary>
+    public double? ValidationDetailsWidth { get; set; }
 }
 
 /// <summary>

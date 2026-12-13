@@ -37,7 +37,7 @@ internal static class TideStationsServiceCollectionExtensions
 
         services.AddSingleton(sp => new TideStationsOverlay(
             sp.GetRequiredService<TideStationListService>(),
-            sp.GetService<IMapViewportNotifier>(),
+            sp.GetService<ISettledMapViewportNotifier>(),
             sp.GetRequiredService<IViewTime>(),
             sp.GetRequiredService<ViewerWaterLevelCatalog>(),
             sp.GetRequiredService<TimeProvider>(),

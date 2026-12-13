@@ -52,6 +52,11 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
     /// is used: every built-in product, plus any a host registered there. Supply a custom registry to enable only a subset of
     /// products (e.g. an S-101-only host) or to add a product of your own.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Optional per-product choice of bundled catalogue edition, built on the
+    /// same two managers. When <see langword="null"/> every chart is drawn with
+    /// the latest bundled edition.
+    /// </param>
     public DatasetPipelineFactory(
         PortrayalCatalogueManager catalogueManager,
         ILuaEngine luaEngine,
@@ -59,7 +64,8 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
         FeatureCatalogueManager featureCatalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
         IPortrayalInstructionCache? sharedInstructionCache = null,
-        ProductRegistry? productRegistry = null)
+        ProductRegistry? productRegistry = null,
+        CatalogueEditions? catalogueEditions = null)
     {
         ArgumentNullException.ThrowIfNull(catalogueManager);
         ArgumentNullException.ThrowIfNull(luaEngine);
@@ -75,6 +81,7 @@ public sealed class DatasetPipelineFactory : IDatasetProcessorFactory
             FeatureCatalogueManager = featureCatalogueManager,
             AuthorityProvider = authorityProvider,
             SharedInstructionCache = sharedInstructionCache,
+            CatalogueEditions = catalogueEditions,
         };
         _registry = productRegistry ?? ProductRegistry.Default;
     }

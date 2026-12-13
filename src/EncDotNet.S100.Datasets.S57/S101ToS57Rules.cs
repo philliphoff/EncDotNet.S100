@@ -178,8 +178,23 @@ public sealed partial class S101ToS57Rules
     public IReadOnlyDictionary<(string Feature, string Attribute), S101ToS57AttributeRule> FeatureAttributeRules => _featureAttributes;
 
     /// <summary>The rule for an S-101 feature class, or <c>null</c> when it has none.</summary>
+    /// <remarks>
+    /// Annex C is written against S-101 2.0.0. A class S-101 FC 2.1.0 renamed
+    /// resolves to the rule for its other edition's name when it has no rule of
+    /// its own, so cells of either edition convert.
+    /// </remarks>
     public S101ToS57FeatureRule? ResolveFeature(string s101Code)
-        => _features.GetValueOrDefault(s101Code);
+        => _features.GetValueOrDefault(s101Code)
+            ?? (EditionRenames.TryGetValue(s101Code, out var other) ? _features.GetValueOrDefault(other) : null);
+
+    // The S-101 2.0.0 ↔ 2.1.0 feature class renames (S-101 FC 2.1.0), both ways.
+    private static readonly FrozenDictionary<string, string> EditionRenames = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["SweptArea"] = "HighConfidenceDepthArea",
+        ["HighConfidenceDepthArea"] = "SweptArea",
+        ["CollisionRegulationsLimit"] = "CollisionRegulations",
+        ["CollisionRegulations"] = "CollisionRegulationsLimit",
+    }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>
     /// The rule for an S-101 simple attribute on a feature class: the

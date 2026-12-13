@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.ViewModels;
 using EncDotNet.S100.Viewer.Views;
@@ -23,14 +24,10 @@ public sealed class DatasetsViewTests
         var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
         var cell = datasets.Add("/data/US5SEAFL.000", "S-57");
         datasets.SelectDataset(cell);
-        datasets.InspectorTab = DatasetInspectorTab.Validation;
+        datasets.InspectorTab = DatasetInspectorTab.Layers;
 
         using var host = Show(datasets);
         var inspector = host.Find<TabControl>("Datasets.Inspector");
-        Assert.Equal(2, inspector.SelectedIndex);
-
-        datasets.InspectorTab = DatasetInspectorTab.Layers;
-        host.Settle();
         Assert.Equal(1, inspector.SelectedIndex);
 
         ((TabItem)inspector.Items[0]!).IsSelected = true;
@@ -83,8 +80,8 @@ public sealed class DatasetsViewTests
         host.Click(host.Find<TabItem>("Datasets.Inspector.LayersTab"));
         Assert.Equal(DatasetInspectorTab.Layers, datasets.InspectorTab);
 
-        host.Click(host.Find<TabItem>("Datasets.Inspector.ValidationTab"));
-        Assert.Equal(DatasetInspectorTab.Validation, datasets.InspectorTab);
+        // Findings are in the bottom dock now (validation-findings-ux D14).
+        Assert.Empty(host.FindAll<TabItem>("Datasets.Inspector.ValidationTab"));
     }
 
     [AvaloniaFact]
@@ -128,6 +125,42 @@ public sealed class DatasetsViewTests
 
         host.Click(host.Find<Button>("Datasets.Row.Remove", Row(host, cell)));
         Assert.Equal([other], datasets.Entries);
+    }
+
+    [AvaloniaFact]
+    public void Add_a_live_feed_lists_the_feeds_and_adds_the_one_chosen()
+    {
+        var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
+        SourceRegistration Feed(string id, string name) => new()
+        {
+            Id = id,
+            DisplayName = name,
+            Spec = "Test",
+            Create = _ => throw new NotSupportedException(),
+        };
+        var tides = Feed("tides", "Tide stations");
+        var currents = Feed("currents", "Current stations");
+        var added = new List<SourceRegistration>();
+        var view = new DatasetsView
+        {
+            DataContext = datasets,
+            LiveFeeds = [tides, currents],
+            AddLiveFeed = added.Add,
+        };
+        using var host = ViewHost.Show(view, width: 420, height: 900);
+
+        var button = host.Find<Button>("Datasets.Empty.AddSource");
+        host.Click(button);
+        host.Settle();
+
+        var menu = Assert.IsType<MenuFlyout>(button.Flyout);
+        Assert.True(menu.IsOpen);
+        var items = menu.Items.OfType<MenuItem>().ToList();
+        Assert.Equal(["Tide stations", "Current stations"], items.Select(i => i.Header as string));
+
+        host.Click(items[1]);
+        host.Settle();
+        Assert.Equal([currents], added);
     }
 
     private static ListBoxItem Row(ViewHost host, DatasetEntry entry)

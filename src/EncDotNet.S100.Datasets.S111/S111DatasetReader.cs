@@ -2,6 +2,7 @@ using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Pipelines.Coverage;
 using EncDotNet.S100.Validation;
 using S100Diag = EncDotNet.S100.Datasets.S111.Diagnostics;
 
@@ -116,8 +117,20 @@ public static class S111DatasetReader
             ? (float)root.ReadDoubleAttribute("surfaceCurrentDepth")
             : null;
 
+        // S-111 Ed 2.0.0 Table 12-1 rows 26 and 32: where the current is in
+        // the water column. Read as written; the numbering of depthTypeIndex
+        // changed between editions (Table 12-11).
+        int? depthTypeIndex = root.AttributeExists("depthTypeIndex")
+            ? (int)root.ReadInt64Attribute("depthTypeIndex")
+            : null;
+
+        int? verticalDatum = root.AttributeExists("verticalDatum")
+            ? (int)root.ReadInt64Attribute("verticalDatum")
+            : null;
+
         var scGroup = root.OpenGroup("SurfaceCurrent");
         const string surfaceCurrentPath = "/SurfaceCurrent";
+        int? dataDynamicity = ReadDataDynamicity(scGroup);
 
         // S-111 Edition 2.0.0 §12.2 — every SurfaceCurrent container
         // carries a dataCodingFormat enum that selects the per-instance
@@ -161,8 +174,11 @@ public static class S111DatasetReader
                 IssueTime = issueTime,
                 Metadata = metadata,
                 SurfaceCurrentDepth = surfaceCurrentDepth,
+                DepthTypeIndex = depthTypeIndex,
+                VerticalDatum = verticalDatum,
                 DataCodingFormat = dataCodingFormat,
                 TypeOfCurrentData = typeOfCurrentData,
+                DataDynamicity = dataDynamicity,
                 MethodCurrentsProduct = methodCurrentsProduct,
                 Stations = stations,
                 AxisOrder = axisOrder,
@@ -198,9 +214,13 @@ public static class S111DatasetReader
             IssueTime = issueTime,
             Metadata = metadata,
             SurfaceCurrentDepth = surfaceCurrentDepth,
+            DepthTypeIndex = depthTypeIndex,
+            VerticalDatum = verticalDatum,
             DataCodingFormat = dataCodingFormat,
             TypeOfCurrentData = typeOfCurrentData,
+            DataDynamicity = dataDynamicity,
             MethodCurrentsProduct = methodCurrentsProduct,
+            DataOffsetCode = ReadDataOffsetCode(scGroup),
             Coverages = coverages,
             AxisOrder = gridAxisOrder,
         })
@@ -306,13 +326,16 @@ public static class S111DatasetReader
             double spacingLon = instance.ReadRequiredDoubleAttribute("gridSpacingLongitudinal", "S-111", null, instancePath, spec);
             int numLat = (int)instance.ReadRequiredInt64Attribute("numPointsLatitudinal", "S-111", null, instancePath, spec);
             int numLon = (int)instance.ReadRequiredInt64Attribute("numPointsLongitudinal", "S-111", null, instancePath, spec);
+            AdoptCellCentres(scGroup, instance, ref originLat, ref originLon, spacingLat, spacingLon, ref numLat, ref numLon);
 
-            double latA = originLat, latB = originLat + spacingLat * numLat;
-            double lonA = originLon, lonB = originLon + spacingLon * numLon;
-            south = Math.Min(south, Math.Min(latA, latB));
-            north = Math.Max(north, Math.Max(latA, latB));
-            west = Math.Min(west, Math.Min(lonA, lonB));
-            east = Math.Max(east, Math.Max(lonA, lonB));
+            // Each grid point stands for the cell around it (S-111 Ed 2.0.0
+            // §7.9), so the footprint is the outer cell edges, half a spacing
+            // outside the outer points, as the coverage source reports it.
+            var cells = GridMetadata.GetCellExtent(originLat, originLon, spacingLat, spacingLon, numLat, numLon);
+            south = Math.Min(south, cells.SouthLatitude);
+            north = Math.Max(north, cells.NorthLatitude);
+            west = Math.Min(west, cells.WestLongitude);
+            east = Math.Max(east, cells.EastLongitude);
             anyBounds = true;
 
             // Prefer the arithmetic cadence (dateTimeOfFirstRecord + i ×
@@ -407,7 +430,7 @@ public static class S111DatasetReader
                 continue;
 
             var instance = scGroup.OpenGroup(instanceName);
-            ReadInstance(instance, coverages, $"/SurfaceCurrent/{instanceName}", options);
+            ReadInstance(scGroup, instance, coverages, $"/SurfaceCurrent/{instanceName}", options);
         }
 
         return coverages;
@@ -418,6 +441,78 @@ public static class S111DatasetReader
     /// (S-100 Part 10c §10.2.1 Table). Used only in error messages, not
     /// in dispatch logic.
     /// </summary>
+    /// <summary>
+    /// The <c>dataDynamicity</c> of the first <c>SurfaceCurrent.NN</c>
+    /// instance that has one (S-111 Ed 2.0.0 Table 12-3 row 10), or
+    /// <c>null</c>: Edition 1.x files carry <c>typeOfCurrentData</c> instead.
+    /// </summary>
+    private static int? ReadDataDynamicity(IHdf5Group scGroup)
+    {
+        foreach (var name in scGroup.GroupNames.Where(n => n.StartsWith("SurfaceCurrent.", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        {
+            var instance = scGroup.OpenGroup(name);
+            if (instance.AttributeExists("dataDynamicity"))
+                return (int)instance.ReadInt64Attribute("dataDynamicity");
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Moves an instance's grid onto its cell centres when it declares
+    /// <c>dataOffsetCode</c> 5 and its <c>values</c> arrays are one row and one
+    /// column smaller than its grid points (S-111 Ed 2.0.0 §7.9; S-100
+    /// Part 10c Table 10c-10): the origin moves by half a spacing and each
+    /// count drops by one, so every value sits at a point standing for its
+    /// cell, as for any other grid. Any other shape, including a full-size
+    /// array with code 5, keeps the grid as declared.
+    /// </summary>
+    /// <returns><c>true</c> when the grid was moved onto the cell centres.</returns>
+    private static bool AdoptCellCentres(
+        IHdf5Group featureContainer,
+        IHdf5Group instance,
+        ref double originLat,
+        ref double originLon,
+        double spacingLat,
+        double spacingLon,
+        ref int numLat,
+        ref int numLon)
+    {
+        if (!Hdf5DataOffset.IsReducedCellCentreInstance(featureContainer, instance, numLat, numLon))
+            return false;
+
+        originLat += spacingLat / 2;
+        originLon += spacingLon / 2;
+        numLat--;
+        numLon--;
+        return true;
+    }
+
+    /// <summary>
+    /// The <c>dataOffsetCode</c> of the feature container (S-111 Edition 2.0.0
+    /// Table 12-2 row 14), or else of the first <c>SurfaceCurrent.NN</c> instance
+    /// that has one, or <c>null</c> when no group declares it.
+    /// </summary>
+    /// <remarks>
+    /// Read leniently and reported as declared. The grid moves onto the cell
+    /// centres only for code 5 with a reduced <c>values</c> array
+    /// (see <see cref="S111Dataset.DataOffsetCode"/>).
+    /// </remarks>
+    private static int? ReadDataOffsetCode(IHdf5Group scGroup)
+    {
+        if (scGroup.AttributeExists("dataOffsetCode"))
+            return (int)scGroup.ReadInt64Attribute("dataOffsetCode");
+
+        foreach (var name in scGroup.GroupNames.Where(n => n.StartsWith("SurfaceCurrent.", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        {
+            var instance = scGroup.OpenGroup(name);
+            if (instance.AttributeExists("dataOffsetCode"))
+                return (int)instance.ReadInt64Attribute("dataOffsetCode");
+        }
+
+        return null;
+    }
+
     private static string DataCodingFormatName(int dcf) => dcf switch
     {
         1 => "time series at fixed stations (irregular)",
@@ -432,7 +527,7 @@ public static class S111DatasetReader
         _ => "unknown",
     };
 
-    private static void ReadInstance(IHdf5Group instance, List<SurfaceCurrentCoverage> coverages, string instancePath, S111ReadOptions? options)
+    private static void ReadInstance(IHdf5Group scGroup, IHdf5Group instance, List<SurfaceCurrentCoverage> coverages, string instancePath, S111ReadOptions? options)
     {
         // S-100 Part 10c §10.2.1.2 — the grid-georef attributes are
         // required on every dcf2 SurfaceCurrent.NN instance group.
@@ -443,6 +538,7 @@ public static class S111DatasetReader
         double spacingLon = instance.ReadRequiredDoubleAttribute("gridSpacingLongitudinal", "S-111", null, instancePath, spec);
         int numLat = (int)instance.ReadRequiredInt64Attribute("numPointsLatitudinal", "S-111", null, instancePath, spec);
         int numLon = (int)instance.ReadRequiredInt64Attribute("numPointsLongitudinal", "S-111", null, instancePath, spec);
+        bool cellCentres = AdoptCellCentres(scGroup, instance, ref originLat, ref originLon, spacingLat, spacingLon, ref numLat, ref numLon);
 
         string? startSequence = instance.AttributeExists("startSequence")
             ? instance.ReadStringAttribute("startSequence")
@@ -484,6 +580,7 @@ public static class S111DatasetReader
                     SpacingLongitudinal = spacingLon,
                     NumPointsLatitudinal = numLat,
                     NumPointsLongitudinal = numLon,
+                    PointsAtCellCentres = cellCentres,
                     StartSequence = startSequence,
                     GroupPath = instancePath,
                     TimePoint = timePoint,
@@ -522,6 +619,7 @@ public static class S111DatasetReader
                 SpacingLongitudinal = spacingLon,
                 NumPointsLatitudinal = numLat,
                 NumPointsLongitudinal = numLon,
+                PointsAtCellCentres = cellCentres,
                 StartSequence = startSequence,
                 GroupPath = instancePath,
                 TimePoint = timePoint,

@@ -670,6 +670,21 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         }
     }
 
+    private double? _validationDetailsWidth;
+    /// <summary>Persisted width of the Validation-tab details pane once its splitter is dragged; <c>null</c> is the default.</summary>
+    public double? ValidationDetailsWidth
+    {
+        get => _validationDetailsWidth;
+        set
+        {
+            if (SetProperty(ref _validationDetailsWidth, value) && _settingsInitialized)
+            {
+                _settings.Panels.ValidationDetailsWidth = value;
+                _sizeSaver.RequestSave();
+            }
+        }
+    }
+
     private double? _vesselsInnerSplit;
     /// <summary>Persisted fraction <c>[0,1]</c> of the Vessels-tab master/detail splitter.</summary>
     public double? VesselsInnerSplit
@@ -838,6 +853,9 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     /// <summary>Id of the Logs tab in the bottom dock (#1080).</summary>
     internal const string LogsTabId = "Logs";
 
+    /// <summary>Id of the Validation tab in the bottom dock (validation-findings-ux D1).</summary>
+    internal const string ValidationTabId = "Validation";
+
     /// <summary>
     /// Tells the bottom-dock tabs that care (<see cref="IActivityTabShown"/>)
     /// whether the user can see them now.
@@ -1001,6 +1019,20 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         IsBottomDockOpen = true;
     }
 
+    /// <summary>
+    /// Opens the bottom dock on the Validation tab (View › Validation, a
+    /// dataset row's findings badge and the inspector's Show findings,
+    /// validation-findings-ux D15). Does nothing in a window too narrow for
+    /// the dock (D16).
+    /// </summary>
+    internal void ShowValidation()
+    {
+        if (IsWindowNarrow || !_tabsById.TryGetValue(ValidationTabId, out var validation))
+            return;
+        SelectedBottomTab = validation;
+        IsBottomDockOpen = true;
+    }
+
     private IActivityTab? _bottomTabBeforeCheck;
     private bool _bottomDockOpenBeforeCheck;
 
@@ -1094,6 +1126,9 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
 
     /// <summary>Opens the bottom dock on the Logs tab (Help › Show logs, #1080).</summary>
     public ICommand ShowLogsCommand { get; }
+
+    /// <summary>Opens the bottom dock on the Validation tab (View › Validation, D15).</summary>
+    public ICommand ShowValidationCommand { get; }
 
     /// <summary>Creates the layout over the registered tabs.</summary>
     /// <param name="settings">Where the dock state, the selected tabs and the panel sizes are kept.</param>
@@ -1236,9 +1271,9 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
 
         ToggleTimelineCommand = new RelayCommand(() =>
         {
-            // View › Timeline and T open the Timeline, not the Logs tab the dock
-            // last showed (#1080).
-            if (!IsBottomDockOpen && SelectedBottomTabId == LogsTabId && _tabsById.TryGetValue(TimelineTabId, out var timeline))
+            // View › Timeline and T open the Timeline, not the Logs or
+            // Validation tab the dock last showed (#1080, validation D15).
+            if (!IsBottomDockOpen && SelectedBottomTabId is (LogsTabId or ValidationTabId) && _tabsById.TryGetValue(TimelineTabId, out var timeline))
             {
                 SelectedBottomTab = timeline;
                 IsBottomDockOpen = true;
@@ -1266,6 +1301,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         });
 
         ShowLogsCommand = new RelayCommand(ShowLogs);
+        ShowValidationCommand = new RelayCommand(ShowValidation);
 
         // Restore last selected left-dock tab. We assign _selectedLeftTab
         // directly so restoration doesn't re-write settings. If the
@@ -1327,6 +1363,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         _vesselsInnerSplit = settings.Panels.VesselsInnerSplit;
         _routesListHeight = settings.Panels.RoutesListHeight;
         _logsDetailsWidth = settings.Panels.LogsDetailsWidth;
+        _validationDetailsWidth = settings.Panels.ValidationDetailsWidth;
 
         // Enable persistence write-backs only after hydration is complete.
         // Setters check this flag to avoid writing during initial assignment.

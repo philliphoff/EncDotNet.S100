@@ -288,12 +288,12 @@ public sealed class ViewerStateToolsTests
         datasets.SelectDataset(other);
         var tool = new SelectDatasetTool(new ViewerDatasetStateController(datasets, new MapSplitControllerAccessor(), Immediate));
 
-        var result = await tool.InvokeAsync(new SelectDatasetRequest(cell.DisplayName, "Validation", null), TestContext.Current.CancellationToken);
+        var result = await tool.InvokeAsync(new SelectDatasetRequest(cell.DisplayName, "Layers", null), TestContext.Current.CancellationToken);
 
         Assert.True(result.TryGetValue(out var selection));
         Assert.Equal(cell.DisplayName, selection!.Id);
         Assert.Equal(other.DisplayName, selection.PreviousId);
-        Assert.Equal("validation", selection.Tab);
+        Assert.Equal("layers", selection.Tab);
         Assert.Equal("ready", selection.Validation.State);
         Assert.Equal(5, selection.Validation.Total);
         Assert.Equal(1, selection.Validation.Criticals);
@@ -301,9 +301,9 @@ public sealed class ViewerStateToolsTests
         Assert.Equal(2, selection.Validation.Warnings);
         Assert.Equal(1, selection.Validation.Expected);
         Assert.Equal(1, selection.Validation.Located);
-        Assert.Equal(cell.ValidationCountsSummary, selection.Validation.Message);
+        Assert.Equal("1 critical, 1 error, 2 warnings, 1 expected", selection.Validation.Message);
         Assert.Same(cell, datasets.SelectedEntry);
-        Assert.Equal(DatasetInspectorTab.Validation, datasets.InspectorTab);
+        Assert.Equal(DatasetInspectorTab.Layers, datasets.InspectorTab);
         Assert.Equal(DatasetsViewModel.DatasetsTabIndex, datasets.ActiveTabIndex);
     }
 
@@ -313,6 +313,7 @@ public sealed class ViewerStateToolsTests
         var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
         var grid = datasets.Add("/data/102CA0047600.h5", "S-102");
         grid.IsLoaded = true;
+        grid.SetValidationReport(null);
         datasets.InspectorTab = DatasetInspectorTab.Layers;
         var tool = new SelectDatasetTool(new ViewerDatasetStateController(datasets, new MapSplitControllerAccessor(), Immediate));
 
@@ -332,7 +333,7 @@ public sealed class ViewerStateToolsTests
         var cell = datasets.Add("/data/US5SEAFL.000", "S-57");
         var tool = new SelectDatasetTool(new ViewerDatasetStateController(datasets, new MapSplitControllerAccessor(), Immediate));
 
-        var pending = tool.InvokeAsync(new SelectDatasetRequest(cell.DisplayName, "validation", 30_000), TestContext.Current.CancellationToken);
+        var pending = tool.InvokeAsync(new SelectDatasetRequest(cell.DisplayName, "dataset", 30_000), TestContext.Current.CancellationToken);
         Assert.False(pending.IsCompleted);
         cell.IsLoaded = true;
         cell.SetValidationReport(ReportOf(new ValidationFinding { RuleId = "R1", Severity = ValidationSeverity.Info, Message = "i" }));
@@ -340,6 +341,29 @@ public sealed class ViewerStateToolsTests
         Assert.True((await pending).TryGetValue(out var selection));
         Assert.Equal("ready", selection!.Validation.State);
         Assert.Equal(1, selection.Validation.Infos);
+    }
+
+    [Fact]
+    public async Task Select_dataset_waits_while_a_loaded_dataset_is_checked_and_reports_a_failure()
+    {
+        var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
+        var cell = datasets.Add("/data/US5SEAFL.000", "S-57");
+        cell.IsLoaded = true;
+        var tool = new SelectDatasetTool(new ViewerDatasetStateController(datasets, new MapSplitControllerAccessor(), Immediate));
+
+        var pending = tool.InvokeAsync(new SelectDatasetRequest(cell.DisplayName, null, 30_000), TestContext.Current.CancellationToken);
+        cell.BeginValidation();
+        Assert.False(pending.IsCompleted);
+        var now = await tool.InvokeAsync(new SelectDatasetRequest(cell.DisplayName, null, 0), TestContext.Current.CancellationToken);
+        Assert.True(now.TryGetValue(out var checking));
+        Assert.Equal("checking", checking!.Validation.State);
+        Assert.False(pending.IsCompleted);
+
+        cell.FailValidation();
+
+        Assert.True((await pending).TryGetValue(out var selection));
+        Assert.Equal("failed", selection!.Validation.State);
+        Assert.Equal(cell.ValidationEmptyStateMessage, selection.Validation.Message);
     }
 
     [Fact]

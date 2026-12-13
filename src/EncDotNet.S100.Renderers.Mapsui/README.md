@@ -385,10 +385,18 @@ curtain.Show(regions);
 
 `OverscaleCurtain.ComputeRegions` works in EPSG:3857. It returns one region per
 overscaled cell: the cell's coverage minus every finer overlapping cell, so the
-curtain marks only area that's really overscaled. The style draws lines anchored
-to the map and clipped to each region every frame, so the pattern stays sharp at
-any zoom and on HiDPI displays and moves with the chart. `OverscaleCurtainStyle`
-sets the line spacing, width and colour.
+curtain marks only area that's really overscaled. `Show` puts every region in
+one feature, and regions that overlap are drawn once. The style draws lines
+anchored to the map and cut to the regions every frame, without a clip, so the
+pattern stays sharp at any zoom and on HiDPI displays and moves with the chart.
+`OverscaleCurtainStyle` sets the line spacing, width and colour.
+
+To redraw at every zoom step over the same cells, hold an
+`OverscaleCurtainRegionCache` and call its `ComputeRegions`: it keeps each
+cell's region and only works out which cells are overscaled at the new
+resolution. Its `Evaluate` gives the overscaled cells for a status display
+(`OverscaleReport`) from the same regions, so a cell hidden under finer cells
+in view isn't reported.
 
 ### Validation findings
 
@@ -413,7 +421,10 @@ replaces the overlay's contents. `S100ValidationFindingStyle` sets the severity
 colours, the point marker and halo, and the box outline and fill alpha; the
 default uses dark red for critical findings, red for errors, amber for warnings
 and blue for information. An expected finding (`Expected` set, from
-`ValidationFinding.ExpectedBy`) is grey whatever its severity.
+`ValidationFinding.ExpectedBy`) is grey whatever its severity. A selected finding
+(`Selected` set) gets a larger marker and a heavier box outline
+(`SelectedPointMarkerScale`, `SelectedBoundingBoxOutlineWidth`), drawn above
+the others.
 
 ## Navigate the viewport
 
@@ -472,7 +483,9 @@ note.
   `IDynamicFeaturePortrayal` (from `EncDotNet.S100.Portrayals`). It lowers the
   portrayal's drawing instructions with the same scene builder a vector product
   uses into self-styled Mapsui features (`MapsuiDisplayListRenderer.RenderFeatures`),
-  in the palette its accessor returns. The NDBC observations
+  in the palette its accessor returns. Set `Portrayal` to draw later renders
+  with other options; the source has to raise `Changed` for the map to draw
+  again. The NDBC observations
   (`EncDotNet.S100.DynamicSources.Ndbc`), own-ship and AIS targets
   (`VesselPortrayal`) are drawn with it.
 - **`KindMatchingRenderer`**: chooses a renderer by `DynamicFeature.Kind`, by

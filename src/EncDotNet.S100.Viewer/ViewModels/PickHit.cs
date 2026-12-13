@@ -53,6 +53,12 @@ internal sealed class PickHit
     public IReadOnlyList<PickAction> Actions { get; init; } = [];
 
     /// <summary>
+    /// The catalogue edition that drew the feature, for a product bundled at
+    /// several editions, and what converting its chart changed (D10).
+    /// </summary>
+    public FeatureEditionInfo? Edition { get; init; }
+
+    /// <summary>
     /// The warning message when the hit is part of a navigational warning
     /// (its <see cref="NavigationalWarningSection"/>); <c>null</c> for every
     /// other feature. When set, the pick panel shows a Warning card above the
@@ -132,7 +138,8 @@ internal sealed class PickHit
     /// (e.g. "Number 10" from an S-101 <c>featureName</c>), or
     /// <see langword="null"/> when the feature carries no name attribute.
     /// </summary>
-    public string? FeatureName => ViewModels.FeatureName.Derive(Attributes);
+    public string? FeatureName =>
+        Sections.OfType<VesselSection>().FirstOrDefault()?.Name ?? ViewModels.FeatureName.Derive(Attributes);
 
     /// <summary>
     /// Primary line for the hit-list row and identity block: the instance

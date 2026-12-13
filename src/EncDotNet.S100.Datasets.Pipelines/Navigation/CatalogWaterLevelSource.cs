@@ -17,9 +17,9 @@ namespace EncDotNet.S100.Datasets.Pipelines.Navigation;
 /// <c>sample</c>.
 /// </summary>
 /// <remarks>
-/// A grid point is found as in <c>sample</c>: the point must lie
-/// inside the grid's node extent, and the nearest node is read (S-104 Ed
-/// 2.0.0 §10.2). Swapped axis order, other geographic CRSs, projected CRSs
+/// A grid point is found as in <c>sample</c>: the nearest node is read, out
+/// to half a spacing past the outer nodes, since each node stands for the
+/// cell around it (S-104 Ed 2.0.0 §7.9.1). Swapped axis order, other geographic CRSs, projected CRSs
 /// and the 0…360° longitude frame are absorbed at lookup by
 /// <see cref="PassageGrid"/>. Heights are taken as metres above the vertical datum
 /// (vertical CS 6499, height up; S-104 Ed 2.0.0 Table 5-1). The fill value
@@ -82,7 +82,7 @@ internal sealed class CatalogWaterLevelSource : IWaterLevelSource
     public IReadOnlyList<WaterLevelSourceInfo> Datasets { get; }
 
     /// <summary>
-    /// Each grid's node extent and a disc of
+    /// Each grid's cells (half a spacing past its outer nodes) and a disc of
     /// <see cref="RouteCheckSourceOptions.MaxStationDistanceMeters"/> around
     /// each station: where <see cref="Locate"/> can return a series. Masked
     /// nodes aren't cut out, and overlapping station discs aren't split into
@@ -92,22 +92,24 @@ internal sealed class CatalogWaterLevelSource : IWaterLevelSource
 
     private static CoverageArea GridFootprint(PassageGrid grid)
     {
-        // Walk the perimeter nodes so a projected grid's curved edges are kept.
-        var ring = new List<GeoPosition>();
-        int rows = grid.Rows - 1, cols = grid.Columns - 1;
-        var rowStep = Math.Max(1, rows / 16);
-        var colStep = Math.Max(1, cols / 16);
-        for (var c = 0; c < cols; c += colStep) ring.Add(grid.NodeToWgs84(0, c));
-        for (var r = 0; r < rows; r += rowStep) ring.Add(grid.NodeToWgs84(r, cols));
-        for (var c = cols; c > 0; c -= colStep) ring.Add(grid.NodeToWgs84(rows, c));
-        for (var r = rows; r > 0; r -= rowStep) ring.Add(grid.NodeToWgs84(r, 0));
-        if (ring.Count == 0)
-        {
-            ring.Add(grid.NodeToWgs84(0, 0));
-        }
-
+        // Walk the outer cell edges, half a spacing past the outer nodes,
+        // where Locate finds a node (PassageGrid.FindCell, #1849), in steps
+        // so a projected grid's curved edges are kept.
+        var cells = grid.CellExtent;
+        const int steps = 16;
+        var ring = new List<GeoPosition>(4 * steps + 1);
+        for (var i = 0; i < steps; i++) ring.Add(Edge(cells.WestLongitude + ((cells.EastLongitude - cells.WestLongitude) * i / steps), cells.SouthLatitude));
+        for (var i = 0; i < steps; i++) ring.Add(Edge(cells.EastLongitude, cells.SouthLatitude + ((cells.NorthLatitude - cells.SouthLatitude) * i / steps)));
+        for (var i = 0; i < steps; i++) ring.Add(Edge(cells.EastLongitude - ((cells.EastLongitude - cells.WestLongitude) * i / steps), cells.NorthLatitude));
+        for (var i = 0; i < steps; i++) ring.Add(Edge(cells.WestLongitude, cells.NorthLatitude - ((cells.NorthLatitude - cells.SouthLatitude) * i / steps)));
         ring.Add(ring[0]);
         return new CoverageArea { ExteriorRing = ring };
+
+        GeoPosition Edge(double x, double y)
+        {
+            var position = grid.ToWgs84(x, y);
+            return new GeoPosition(position.Latitude, PassageGrid.WrapNear(position.Longitude, 0));
+        }
     }
 
     private static CoverageArea StationFootprint(WaterLevelStation station, double radiusMeters)
@@ -279,7 +281,7 @@ internal sealed class CatalogWaterLevelSource : IWaterLevelSource
 
         public static GridSeries? TryCreate(GridCandidate candidate, double lat, double lon)
         {
-            return candidate.Grid.FindNearestNode(lat, lon) is (var row, var col)
+            return candidate.Grid.FindCell(lat, lon) is (var row, var col)
                 ? new GridSeries(candidate, row, col, row * candidate.Grid.Columns + col)
                 : null;
         }

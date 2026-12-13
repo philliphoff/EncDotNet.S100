@@ -1056,7 +1056,7 @@ internal sealed class GetPassageTool : RouteToolBase
 /// Legs inherit each value unless they override it, so a change reaches only
 /// the inheriting legs.
 /// </remarks>
-[Description("Request for set_passage: update a route's passage values, which legs inherit unless they override them. All values optional; supplied values overwrite, omitted values are left unchanged, names in 'clear' are unset. On a received (read-only) route only the check settings (draftMeters, squatMeters, requiredUkcMeters, departure) can be set: they apply to every leg and are kept locally by route ID and edition, and clearing one returns to the file's value; a route value fails with route_read_only.")]
+[Description("Request for set_passage: update a route's passage values, which legs inherit unless they override them. All values optional; supplied values overwrite, omitted values are left unchanged, names in 'clear' are unset. On a received (read-only) route only the check settings (draftMeters, squatMeters, requiredUkcMeters, airDraftMeters, requiredAirGapMeters, departure) can be set: they apply to every leg and are kept locally by route ID and edition, and clearing one returns to the file's value; a route value fails with route_read_only.")]
 internal sealed record SetPassageRequest(
     [property: Description("Id of the route to edit; omit to use the active route.")] string? RouteId = null,
     [property: Description("Draft in metres (>= 0).")] double? DraftMeters = null,
@@ -1067,7 +1067,9 @@ internal sealed record SetPassageRequest(
     [property: Description("Cross-track distance limit in metres for both port and starboard (>= 0). Don't combine with portCrossTrackMeters or starboardCrossTrackMeters.")] double? CrossTrackMeters = null,
     [property: Description("Port cross-track distance limit in metres (>= 0).")] double? PortCrossTrackMeters = null,
     [property: Description("Starboard cross-track distance limit in metres (>= 0).")] double? StarboardCrossTrackMeters = null,
-    [property: Description("Names of values to unset: draftMeters, squatMeters, speedKnots, departure, requiredUkcMeters, crossTrackMeters (both sides), portCrossTrackMeters, starboardCrossTrackMeters.")] IReadOnlyList<string>? Clear = null);
+    [property: Description("Names of values to unset: draftMeters, squatMeters, speedKnots, departure, requiredUkcMeters, airDraftMeters, requiredAirGapMeters, crossTrackMeters (both sides), portCrossTrackMeters, starboardCrossTrackMeters.")] IReadOnlyList<string>? Clear = null,
+    [property: Description("Air draft in metres (>= 0): the vessel's height above the waterline. The route check reviews bridge spans whose charted clearance is at or below it plus requiredAirGapMeters; without it every span is listed to check.")] double? AirDraftMeters = null,
+    [property: Description("Required static air gap above the air draft in metres (>= 0); unset checks against 0.")] double? RequiredAirGapMeters = null);
 
 /// <summary>Updates a route's passage values.</summary>
 internal sealed class SetPassageTool : RouteToolBase
@@ -1078,7 +1080,7 @@ internal sealed class SetPassageTool : RouteToolBase
     private static readonly string[] ClearableNames =
     [
         "draftMeters", "squatMeters", "speedKnots", "departure", "requiredUkcMeters",
-        "crossTrackMeters", "portCrossTrackMeters", "starboardCrossTrackMeters",
+        "airDraftMeters", "requiredAirGapMeters", "crossTrackMeters", "portCrossTrackMeters", "starboardCrossTrackMeters",
     ];
 
     /// <summary>Creates a new <see cref="SetPassageTool"/>.</summary>
@@ -1106,6 +1108,8 @@ internal sealed class SetPassageTool : RouteToolBase
             ("squatMeters", RoutePassageField.Squat, request.SquatMeters),
             ("speedKnots", RoutePassageField.Speed, request.SpeedKnots),
             ("requiredUkcMeters", RoutePassageField.RequiredUkc, request.RequiredUkcMeters),
+            ("airDraftMeters", RoutePassageField.AirDraft, request.AirDraftMeters),
+            ("requiredAirGapMeters", RoutePassageField.RequiredAirGap, request.RequiredAirGapMeters),
             (request.CrossTrackMeters.HasValue ? "crossTrackMeters" : "portCrossTrackMeters", RoutePassageField.PortCrossTrack, port),
             (request.CrossTrackMeters.HasValue ? "crossTrackMeters" : "starboardCrossTrackMeters", RoutePassageField.StarboardCrossTrack, starboard),
         };
@@ -1174,6 +1178,8 @@ internal sealed class SetPassageTool : RouteToolBase
         RoutePassageField.Squat => "squatMeters",
         RoutePassageField.Speed => "speedKnots",
         RoutePassageField.RequiredUkc => "requiredUkcMeters",
+        RoutePassageField.AirDraft => "airDraftMeters",
+        RoutePassageField.RequiredAirGap => "requiredAirGapMeters",
         RoutePassageField.PortCrossTrack => "portCrossTrackMeters",
         _ => "starboardCrossTrackMeters",
     };

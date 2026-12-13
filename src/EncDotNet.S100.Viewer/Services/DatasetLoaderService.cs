@@ -334,7 +334,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
         foreach (var view in views.All)
             AddView(view);
 
-        _catalogues.Initialize(options?.FeatureCatalogues, options?.PortrayalCatalogues);
+        _catalogues.Initialize(options?.FeatureCatalogues, options?.PortrayalCatalogues, options?.CatalogueEdition);
 
     }
 
@@ -510,11 +510,16 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
             ApplyPostRegistrationPolicies(entry, processor, spec, wasKnownBySession);
 
             entry.SetVersionAssessment(processor.VersionAssessment);
+            // ValuesNotInEdition was counted on the worker (CreateProcessorAsync).
+            entry.SetCatalogueEdition(
+                (processor as S101DatasetProcessor)?.CatalogueEdition,
+                (processor as S101DatasetProcessor)?.ValuesNotInEdition ?? 0);
             entry.SetAxisOrder(processor.AxisOrder);
             entry.SetDataDynamicity(
                 (processor as ITimeAwareDatasetProcessor)?.DataDynamicity,
                 (processor as ITimeAwareDatasetProcessor)?.IssueTime);
             entry.SetPortrayalSpec(processor.PortrayalSpec.Name);
+            entry.SetTranslatedEdition((processor as S57DatasetProcessor)?.DrawnWithEdition);
             // AML rows, outlines and the MARKING pill follow the portrayal's
             // real drawn state (#1371), not a fixed "not drawn".
             entry.SetAml(processor is AmlDatasetProcessor aml
@@ -584,10 +589,9 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
             // the parsed dataset. Validation is a pure function of the
             // parsed model so we only do this once per load; ECDIS
             // / palette / time-step changes never re-run it. A null
-            // return means the spec has no rule pack defined yet —
-            // distinct from an empty report — and the Validation tab
-            // surfaces those two states with different empty-state
-            // messages.
+            // report means the spec has no rule pack defined yet —
+            // distinct from an empty report and from a check that
+            // failed — and the Validation tab has a message for each.
             if (!_processorOwner.TryAcquire(entry.Id, out var validationLease)
                 || !ReferenceEquals(validationLease.Processor, processor))
             {
@@ -596,13 +600,14 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
                 return;
             }
 
-            EncDotNet.S100.Validation.ValidationReport? validation;
+            entry.BeginValidation();
+            (EncDotNet.S100.Validation.ValidationReport? Report, bool Failed) validation;
             using (validationLease)
             {
                 // Validation runs in the scheduler's lowest class, whatever
                 // the load's demand, so it never delays drawing (map
                 // rendering slice 5).
-                Task<EncDotNet.S100.Validation.ValidationReport?> validating;
+                Task<(EncDotNet.S100.Validation.ValidationReport? Report, bool Failed)> validating;
                 using (WorkDemand.Enter(null))
                 {
                     validating = WorkScheduler.Shared.RunAsync(
@@ -620,7 +625,10 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
                 DriveLoadAbandoned(loadNotification, fromExchangeSet, entry);
                 return;
             }
-            entry.SetValidationReport(validation);
+            if (validation.Failed)
+                entry.FailValidation();
+            else
+                entry.SetValidationReport(validation.Report);
             ApplyEntryState(entry);
 
             // Hold the progress notification in its indeterminate "loading"
@@ -1124,13 +1132,17 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
 
         // On the work scheduler, at the priority of the load that asked for
         // it (a lazy load's tier), else as visible work (map rendering slice 5).
-        return WorkScheduler.Shared.RunAsync(WorkStage.Parse, _ =>
+        return WorkScheduler.Shared.RunAsync(WorkStage.Parse, ct =>
         {
-            if (!fromExchangeSet)
-                return _pipelineFactory.CreateProcessorWithFilesystemUpdates(filePath);
+            var processor = !fromExchangeSet
+                ? _pipelineFactory.CreateProcessorWithFilesystemUpdates(filePath)
+                : CreateExchangeSetCellProcessor(_pipelineFactory, source!, relativePath!, updates, spec);
 
-            return CreateExchangeSetCellProcessor(
-                _pipelineFactory, source!, relativePath!, updates, spec);
+            // Count a converted chart's dropped values here, off the UI
+            // thread, for its Datasets row and inspector (D7, D9).
+            if (processor is S101DatasetProcessor { CatalogueEdition.IsConverted: true } s101)
+                _ = s101.ValuesNotInEdition;
+            return processor;
         }, token);
     }
 
@@ -1687,14 +1699,14 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
     /// <summary>
     /// Runs the processor's spec-specific validation rule pack and
     /// swallows any exception so a buggy rule cannot abort a dataset
-    /// load. Returns the report on success, the processor's null on
-    /// "no rule pack for this spec", or null on exception.
+    /// load. Returns the processor's report, which is null when the spec
+    /// has no rule pack, and whether it threw instead.
     /// </summary>
-    private EncDotNet.S100.Validation.ValidationReport? SafeValidate(IDatasetProcessor processor)
+    private (EncDotNet.S100.Validation.ValidationReport? Report, bool Failed) SafeValidate(IDatasetProcessor processor)
     {
         try
         {
-            return processor.Validate();
+            return (processor.Validate(), false);
         }
         catch (Exception ex)
         {
@@ -1703,7 +1715,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
             // This catches the unlikely case where projection or rule
             // pack construction itself throws.
             _logger.LogWarning(ex, "Validation of a {Spec} dataset failed", processor.Spec.Name);
-            return null;
+            return (null, true);
         }
     }
 
@@ -2011,7 +2023,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
         _library.RemoveSessionCatalogue(entry.DisplayName);
         entry.IsLoaded = false;
         entry.Info = null;
-        entry.SetValidationReport(null);
+        entry.ResetValidation();
     }
 
     private sealed class LoadGeneration

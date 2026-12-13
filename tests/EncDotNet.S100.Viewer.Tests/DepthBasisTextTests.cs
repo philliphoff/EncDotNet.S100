@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Depth;
@@ -183,10 +184,10 @@ public sealed class DepthBasisTextTests
     public void Where_water_level_is_applied()
     {
         Assert.Equal(
-            ["Object information: the Depth card at a picked point.", "Route check: clearance at each ETA."],
+            ["Object information: the Depth card at a picked point.", "Route check: clearance at each ETA, and bridge spans at each ETA."],
             DepthBasisText.WhereAppliedLines(chartAdjustmentOn: false));
         Assert.Equal(
-            ["The chart, at the Timeline's view time.", "Object information: the Depth card at a picked point.", "Route check: clearance at each ETA."],
+            ["The chart, at the Timeline's view time: depths and vertical clearances.", "Object information: the Depth card at a picked point.", "Route check: clearance at each ETA, and bridge spans at each ETA."],
             DepthBasisText.WhereAppliedLines(chartAdjustmentOn: true));
     }
 
@@ -221,6 +222,20 @@ public sealed class DepthBasisTextTests
             DepthBasisText.Display(Adjusted(datum: DatumAgreement.Unknown), TimeFormat.Utc));
         Assert.Equal("The chart shows adjusted depths at 14:20 UTC", DepthBasisText.CardLine(Adjusted(), TimeFormat.Utc));
         Assert.StartsWith("Charted depth + water level at 14:20 UTC.", DepthBasisText.BasisLine(Adjusted(), TimeFormat.Utc));
+    }
+
+    [Fact]
+    public void An_adjusted_chart_still_redrawing_for_a_newer_water_level_says_updating()
+    {
+        // #1836: the time named is the one drawn so far.
+        var updating = Adjusted(wholeView: false) with { Updating = true };
+
+        Assert.Equal(
+            "+ water level 14:20 UTC · part of view · updating",
+            DepthBasisText.Display(updating, TimeFormat.Utc));
+        Assert.Equal("Part adjusted 14:20 UTC", DepthBasisText.Pill(updating, TimeFormat.Utc).Short);
+        Assert.True(McpTools.GetDepthBasisTool.ToDto(updating).Updating);
+        Assert.False(McpTools.GetDepthBasisTool.ToDto(Adjusted()).Updating);
     }
 
     [Fact]
@@ -272,5 +287,34 @@ public sealed class DepthBasisTextTests
         Assert.Contains(
             "Not adjusted: US5WA22M.000 (S-57 depths are drawn as charted).",
             DepthBasisText.WaterLevelLines(basis, waterLevelLoaded: true, TimeFormat.Utc));
+    }
+
+    [Fact]
+    public void Clearances_say_how_many_are_adjusted_and_why_the_rest_are_not()
+    {
+        // clearance-water-level-adjustment.md section 2.7, mock 3.
+        var basis = new DepthBasis(
+            DepthBasisKind.Adjusted, DepthBasisReason.None, WaterLevelStatus.Applied, ViewTime, ViewTime.UtcDateTime, true, DatumAgreement.Same,
+            [new DepthBasisSource("US5WA22M", "S-101", 12)],
+            [new DepthBasisSource("104US00_CBOFS", "S-104", 12, Start, End, WaterLevelSourceKind.Grid)])
+        {
+            Clearances = new(2, new Dictionary<ClearanceAdjustmentStatus, int> { [ClearanceAdjustmentStatus.ClearanceDatumNotDeclared] = 1 }),
+        };
+
+        Assert.Equal(
+            [
+                "Charted clearance − water level at 14:20 UTC for 2 of 3 in view (marked ◆).",
+                "Not adjusted: 1, the clearance datum isn't declared, so the water level can't be related to it.",
+            ],
+            DepthBasisText.ClearanceLines(basis, TimeFormat.Utc));
+        Assert.Empty(DepthBasisText.ClearanceLines(basis with { Clearances = ClearanceAdjustmentCounts.None }, TimeFormat.Utc));
+        Assert.Empty(DepthBasisText.ClearanceLines(Charted(), TimeFormat.Utc));
+    }
+
+    [Fact]
+    public void Every_clearance_reason_has_its_own_string()
+    {
+        foreach (var status in Enum.GetValues<ClearanceAdjustmentStatus>().Where(s => s != ClearanceAdjustmentStatus.Adjusted))
+            Assert.Equal(ClearanceAdjustmentText.Reason(status), DepthBasisText.ClearanceReason(status));
     }
 }

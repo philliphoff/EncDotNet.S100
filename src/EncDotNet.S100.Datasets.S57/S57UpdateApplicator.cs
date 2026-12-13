@@ -26,6 +26,71 @@ public readonly record struct S57UpdateMessage(
     int? UpdateNumber = null);
 
 /// <summary>
+/// What happened to one S-57 update file when the updates were applied
+/// (S-57 Part 3 §8, updating; DSID subfields in Part 3 §7.3.1.1).
+/// </summary>
+public enum S57UpdateOutcome
+{
+    /// <summary>The update was applied.</summary>
+    Applied = 0,
+
+    /// <summary>
+    /// The update was skipped because the cell already includes it, such as an
+    /// update issued before a re-issue (DSID <c>UPDN</c> at or below the cell's).
+    /// </summary>
+    AlreadyIncluded = 1,
+
+    /// <summary>
+    /// The update cancels the cell (DSID <c>EDTN</c> = 0, S-57 Appendix B.1 ENC Product Specification).
+    /// Nothing after it is applied.
+    /// </summary>
+    CancelsCell = 2,
+
+    /// <summary>The update is for another edition of the cell (DSID <c>EDTN</c>) and was refused.</summary>
+    OtherEdition = 3,
+
+    /// <summary>
+    /// The update's number (DSID <c>UPDN</c>) doesn't follow the last one applied:
+    /// an update before it is missing.
+    /// </summary>
+    Gap = 4,
+
+    /// <summary>
+    /// The update's records don't follow on from the cell (record version
+    /// <c>RVER</c>, or an insert of a record that's already there), so it was refused.
+    /// </summary>
+    RecordsOutOfSequence = 5,
+
+    /// <summary>The update has no edition or update number in its DSID, so it was refused.</summary>
+    Unnumbered = 6,
+
+    /// <summary>Applying the update's records failed.</summary>
+    Failed = 7,
+
+    /// <summary>An earlier update stopped the sequence, so this one wasn't tried.</summary>
+    NotReached = 8,
+}
+
+/// <summary>What happened to one update passed to <see cref="S57UpdateApplicator.Apply"/>.</summary>
+/// <param name="UpdateNumber">The update's number (DSID <c>UPDN</c>), when it has one.</param>
+/// <param name="Edition">The edition the update is for (DSID <c>EDTN</c>; 0 cancels the cell), when it has one.</param>
+/// <param name="Outcome">What happened to the update.</param>
+/// <param name="Reason">Why, for the user.</param>
+public readonly record struct S57UpdateResult(
+    int? UpdateNumber,
+    int? Edition,
+    S57UpdateOutcome Outcome,
+    string Reason)
+{
+    /// <summary>
+    /// <see langword="true"/> when the cell holds the update's changes: it was
+    /// <see cref="S57UpdateOutcome.Applied"/> or
+    /// <see cref="S57UpdateOutcome.AlreadyIncluded"/>.
+    /// </summary>
+    public bool IsHeld => Outcome is S57UpdateOutcome.Applied or S57UpdateOutcome.AlreadyIncluded;
+}
+
+/// <summary>
 /// What happened when S-57 updates were applied to a cell. Application is
 /// best-effort: the updates up to the first problem are applied, and the
 /// problem is recorded here rather than stopping the cell from loading.
@@ -53,6 +118,12 @@ public sealed class S57UpdateReport
 
     /// <summary>What happened to each update.</summary>
     public IReadOnlyList<S57UpdateMessage> Messages { get; init; } = [];
+
+    /// <summary>
+    /// One result per update passed in, in the same order, including those not
+    /// tried because an earlier one stopped the sequence.
+    /// </summary>
+    public IReadOnlyList<S57UpdateResult> Updates { get; init; } = [];
 
     /// <summary><see langword="true"/> when every update was applied and none cancelled the cell.</summary>
     public bool Success => !IsCancelled && !Messages.Any(m => m.Severity >= S57UpdateSeverity.Warning);
@@ -83,6 +154,10 @@ public sealed class S57UpdateReport
 /// <see cref="S57UpdateReport.IsCancelled"/> is set; the cell is still
 /// returned so the caller decides how to show it.
 /// </para>
+/// <para>
+/// <see cref="S57UpdateReport.Updates"/> holds one result per update passed
+/// in, in the same order, so a caller can tell which of its files applied.
+/// </para>
 /// </remarks>
 public static class S57UpdateApplicator
 {
@@ -108,6 +183,8 @@ public static class S57UpdateApplicator
         var current = baseDocument;
         var appliedThrough = baseUpdateNumber;
         int? cancelledBy = null;
+        var results = new List<S57UpdateResult>(orderedUpdates.Count);
+        string? stoppedBy = null;
 
         foreach (var update in orderedUpdates)
         {
@@ -115,74 +192,82 @@ public static class S57UpdateApplicator
             var updateNumber = Number(update.DataSetIdentification?.UpdateNumber);
             var updateEdition = Number(update.DataSetIdentification?.EditionNumber);
 
+            if (stoppedBy is not null)
+            {
+                results.Add(new S57UpdateResult(
+                    updateNumber, updateEdition, S57UpdateOutcome.NotReached, $"Not tried: {stoppedBy} stopped the sequence."));
+                continue;
+            }
+
             if (updateNumber is not { } number || updateEdition is not { } forEdition)
             {
-                messages.Add(new S57UpdateMessage(
-                    S57UpdateSeverity.Error,
-                    $"Stopped at '{update.DataSetIdentification?.DataSetName}': it has no edition or update number."));
-                break;
+                var name = update.DataSetIdentification?.DataSetName;
+                Stop(S57UpdateOutcome.Unnumbered, S57UpdateSeverity.Error,
+                    $"Stopped at '{name}': it has no edition or update number.", $"'{name}'");
+                continue;
             }
 
             if (number <= appliedThrough && forEdition == edition)
             {
-                messages.Add(new S57UpdateMessage(
-                    S57UpdateSeverity.Info, $"Skipped update {number}: the cell already includes it.", number));
+                Record(S57UpdateOutcome.AlreadyIncluded, S57UpdateSeverity.Info,
+                    $"Skipped update {number}: the cell already includes it.");
                 continue;
             }
 
             if (number != appliedThrough + 1)
             {
-                messages.Add(new S57UpdateMessage(
-                    S57UpdateSeverity.Warning,
-                    $"Stopped at update {number}: update {appliedThrough + 1} is missing. The updates before it were applied.",
-                    number));
-                break;
+                Stop(S57UpdateOutcome.Gap, S57UpdateSeverity.Warning,
+                    $"Stopped at update {number}: update {appliedThrough + 1} is missing. The updates before it were applied.");
+                continue;
             }
 
             if (forEdition == 0)
             {
                 cancelledBy = number;
                 appliedThrough = number;
-                messages.Add(new S57UpdateMessage(
-                    S57UpdateSeverity.Warning,
-                    $"Update {number} cancels the cell. It's no longer for use in navigation.",
-                    number));
-                break;
+                Stop(S57UpdateOutcome.CancelsCell, S57UpdateSeverity.Warning,
+                    $"Update {number} cancels the cell. It's no longer for use in navigation.");
+                continue;
             }
 
             if (forEdition != edition)
             {
-                messages.Add(new S57UpdateMessage(
-                    S57UpdateSeverity.Error,
+                Stop(S57UpdateOutcome.OtherEdition, S57UpdateSeverity.Error,
                     forEdition < edition
                         ? $"Refused update {number}: it's for edition {forEdition}, but the cell is edition {edition}. Updates for an older edition don't apply."
-                        : $"Refused update {number}: it's for edition {forEdition}, but the cell is edition {edition}. Load edition {forEdition} of the cell first.",
-                    number));
-                break;
+                        : $"Refused update {number}: it's for edition {forEdition}, but the cell is edition {edition}. Load edition {forEdition} of the cell first.");
+                continue;
             }
 
             if (FirstOutOfSequenceRecord(current, update) is { } record)
             {
-                messages.Add(new S57UpdateMessage(
-                    S57UpdateSeverity.Error,
-                    $"Refused update {number}: it doesn't follow on from the updates applied ({record}). The updates before it were applied.",
-                    number));
-                break;
+                Stop(S57UpdateOutcome.RecordsOutOfSequence, S57UpdateSeverity.Error,
+                    $"Refused update {number}: it doesn't follow on from the updates applied ({record}). The updates before it were applied.");
+                continue;
             }
 
             try
             {
                 current = current.ApplyChanges(update);
                 appliedThrough = number;
-                messages.Add(new S57UpdateMessage(S57UpdateSeverity.Info, $"Applied update {number}.", number));
+                Record(S57UpdateOutcome.Applied, S57UpdateSeverity.Info, $"Applied update {number}.");
             }
             catch (Exception ex)
             {
-                messages.Add(new S57UpdateMessage(
-                    S57UpdateSeverity.Error,
-                    $"Failed to apply update {number}: {ex.Message} The updates before it were applied.",
-                    number));
-                break;
+                Stop(S57UpdateOutcome.Failed, S57UpdateSeverity.Error,
+                    $"Failed to apply update {number}: {ex.Message} The updates before it were applied.");
+            }
+
+            void Record(S57UpdateOutcome outcome, S57UpdateSeverity severity, string text)
+            {
+                messages.Add(new S57UpdateMessage(severity, text, updateNumber));
+                results.Add(new S57UpdateResult(updateNumber, updateEdition, outcome, text));
+            }
+
+            void Stop(S57UpdateOutcome outcome, S57UpdateSeverity severity, string text, string? stopper = null)
+            {
+                Record(outcome, severity, text);
+                stoppedBy = stopper ?? $"update {updateNumber}";
             }
         }
 
@@ -193,6 +278,7 @@ public static class S57UpdateApplicator
             AppliedThroughUpdateNumber = appliedThrough,
             CancelledByUpdateNumber = cancelledBy,
             Messages = messages.ToArray(),
+            Updates = results.ToArray(),
         };
 
         return current;

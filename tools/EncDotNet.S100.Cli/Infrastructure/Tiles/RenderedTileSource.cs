@@ -176,20 +176,10 @@ internal sealed class RenderedTileSource : ITileSource, IDisposable
     private (double West, double South, double East, double North) LayerBounds(IReadOnlySet<int> datasets)
     {
         var all = _layout.Bounds;
-        var crs = new EncDotNet.S100.Crs.ProjNet.ProjNetCrsTransformFactory();
         double west = double.PositiveInfinity, south = double.PositiveInfinity, east = double.NegativeInfinity, north = double.NegativeInfinity;
         foreach (int i in datasets)
         {
-            EncDotNet.S100.Pipelines.BoundingBox? extent;
-            try
-            {
-                extent = _session.Processors[i].Metadata.GetGeographicExtent(crs);
-            }
-            catch (Exception e) when (e is not OperationCanceledException)
-            {
-                extent = null;
-            }
-
+            var extent = _session.Datasets[i].Extent;
             if (extent is null || extent.WestLongitude > extent.EastLongitude
                 || !double.IsFinite(extent.SouthLatitude) || !double.IsFinite(extent.NorthLatitude))
             {
@@ -352,10 +342,10 @@ internal sealed class RenderedTileSource : ITileSource, IDisposable
         {
             // As for a block: the scene and the zoom level's renderer are
             // prepared off the request thread, outside a job.
-            var renderer = await Task.Run(() => _scenes.Get(palette, palette, null, choice).RendererFor(zoom, _layout), cancellationToken).ConfigureAwait(false);
+            using var renderer = await Task.Run(() => _scenes.Get(palette, palette, null, choice).RendererFor(zoom, _layout, (minX, minY, maxX, maxY)), cancellationToken).ConfigureAwait(false);
             return await WorkScheduler.Shared.RunAsync(
                 WorkStage.Raster,
-                _ => ClipToTiles(renderer.RenderView(zoom, minX, minY, maxX, maxY, width, height), zoom, minX, maxY, (maxX - minX) / width, (maxY - minY) / height),
+                _ => ClipToTiles(renderer.Renderer.RenderView(zoom, minX, minY, maxX, maxY, width, height), zoom, minX, maxY, (maxX - minX) / width, (maxY - minY) / height),
                 cancellationToken,
                 WorkPriority.Visible()).ConfigureAwait(false);
         }
@@ -647,12 +637,12 @@ internal sealed class RenderedTileSource : ITileSource, IDisposable
             // which runs its own jobs on the work scheduler, so it happens off
             // the request threads but outside a job; the block itself renders
             // and encodes as one Visible job.
-            var renderer = await Task.Run(() => _scenes.Get(sceneStyle, palette, mariner, choice, layer?.Members).RendererFor(block.Zoom, _layout.AtPixelRatio(pixelRatio))).ConfigureAwait(false);
+            using var renderer = await Task.Run(() => _scenes.Get(sceneStyle, palette, mariner, choice, layer?.Members).RendererFor(block.Zoom, _layout.AtPixelRatio(pixelRatio), BlockBounds(block))).ConfigureAwait(false);
             long prepared = System.Diagnostics.Stopwatch.GetTimestamp();
             TimeSpan drawn = default;
             var tiles = await WorkScheduler.Shared.RunAsync(
                 WorkStage.Raster,
-                _ => Render(renderer, block, out drawn),
+                _ => Render(renderer.Renderer, block, out drawn),
                 CancellationToken.None,
                 WorkPriority.Visible()).ConfigureAwait(false);
             if (_blockLog is not null)
@@ -664,6 +654,7 @@ internal sealed class RenderedTileSource : ITileSource, IDisposable
                     $"queued {System.Diagnostics.Stopwatch.GetElapsedTime(started, slotted).TotalMilliseconds:F0} ms, " +
                     $"prepared {System.Diagnostics.Stopwatch.GetElapsedTime(slotted, prepared).TotalMilliseconds:F0} ms, " +
                     $"drawn {drawn.TotalMilliseconds:F0} ms, encoded {(total - drawn).TotalMilliseconds:F0} ms, " +
+                    $"{renderer.CellPortrayals.Count} chart cell(s) ({_session.Cells.Count} open, {_session.Cells.Size / (1024 * 1024)} MB), " +
                     $"{waiting} request(s) waiting"));
             }
             foreach (var ((x, y), data) in tiles)
@@ -685,6 +676,14 @@ internal sealed class RenderedTileSource : ITileSource, IDisposable
             // they were evicted).
             _rendering.TryRemove((sceneStyle, choice.Time, choice.Variant, block, pixelRatio), out _);
         }
+    }
+
+    /// <summary>The EPSG:3857 bounds of <paramref name="block"/>.</summary>
+    internal static (double MinX, double MinY, double MaxX, double MaxY) BlockBounds(TileBlock block)
+    {
+        double size = XyzTileGrid.TileWorldSize(block.Zoom);
+        var (minX, _, _, maxY) = XyzTileGrid.TileWorldBounds(block.Zoom, block.X, block.Y);
+        return (minX, maxY - (block.Rows * size), minX + (block.Columns * size), maxY);
     }
 
     private Dictionary<(int X, int Y), byte[]> Render(ChartTileRenderer renderer, TileBlock block, out TimeSpan drawn)

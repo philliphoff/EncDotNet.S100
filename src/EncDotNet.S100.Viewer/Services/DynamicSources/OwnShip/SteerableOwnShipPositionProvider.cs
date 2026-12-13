@@ -22,6 +22,15 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 /// nudge, or an AIS fix in pirate mode).
 /// </para>
 /// <para>
+/// The helm holds <em>ordered</em> values (own-ship UX design P5): an
+/// ordered course, an ordered speed and a turn rate. Speed changes take
+/// effect at once; the actual course turns toward the ordered course the
+/// shorter way round at the turn rate, so a fix read mid-turn shows the
+/// actual course while <see cref="OrderedCourseDeg"/> keeps what was
+/// ordered. <see cref="Hold"/> orders speed 0 and remembers the last speed
+/// for <see cref="Resume"/>; <see cref="IsHeld"/> says so explicitly.
+/// </para>
+/// <para>
 /// The timer path measures real elapsed wall-clock time via the
 /// injected <see cref="TimeProvider"/>; the <see cref="Tick(TimeSpan)"/>
 /// seam advances by an explicit interval for deterministic tests.
@@ -33,6 +42,15 @@ internal sealed class SteerableOwnShipPositionProvider
     /// <summary>WGS-84 mean Earth radius in metres.</summary>
     private const double EarthRadiusMetres = 6_371_008.8;
 
+    /// <summary>The turn rate a new vessel turns at, in degrees per second.</summary>
+    public const double DefaultTurnRateDegPerSec = 3.0;
+
+    /// <summary>The slowest turn rate the helm accepts, in degrees per second.</summary>
+    public const double MinTurnRateDegPerSec = 0.1;
+
+    /// <summary>The fastest turn rate the helm accepts, in degrees per second.</summary>
+    public const double MaxTurnRateDegPerSec = 30.0;
+
     private readonly object _gate = new();
     private readonly TimeProvider _time;
     private readonly Timer? _timer;
@@ -40,10 +58,12 @@ internal sealed class SteerableOwnShipPositionProvider
     private double _lat;
     private double _lon;
     private double _courseDeg;
+    private double _orderedCourseDeg;
     private double _speedMs;
-    private double _turnRateDegPerSec;
+    private double _turnRateDegPerSec = DefaultTurnRateDegPerSec;
     private double? _headingDeg;
     private double _resumeSpeedMs;
+    private bool _held;
     private OwnShipPosition _current;
     private DateTimeOffset _lastAdvanceUtc;
     private int _disposed;
@@ -78,6 +98,7 @@ internal sealed class SteerableOwnShipPositionProvider
         _lat = start.Latitude;
         _lon = start.Longitude;
         _courseDeg = Normalize360(start.CourseOverGround?.TotalDegrees ?? 0.0);
+        _orderedCourseDeg = _courseDeg;
         _speedMs = Math.Max(0.0, start.SpeedOverGround?.TotalMetresPerSecond ?? 0.0);
         _headingDeg = start.Heading is { } h ? Normalize360(h.TotalDegrees) : null;
         _resumeSpeedMs = _speedMs;
@@ -115,7 +136,25 @@ internal sealed class SteerableOwnShipPositionProvider
     /// <inheritdoc />
     public bool IsHeld
     {
-        get { lock (_gate) return _speedMs == 0.0 && _resumeSpeedMs > 0.0; }
+        get { lock (_gate) return _held; }
+    }
+
+    /// <inheritdoc />
+    public double OrderedCourseDeg
+    {
+        get { lock (_gate) return _orderedCourseDeg; }
+    }
+
+    /// <inheritdoc />
+    public double OrderedSpeedMs
+    {
+        get { lock (_gate) return _speedMs; }
+    }
+
+    /// <inheritdoc />
+    public double ResumeSpeedMs
+    {
+        get { lock (_gate) return _resumeSpeedMs; }
     }
 
     /// <inheritdoc />
@@ -124,10 +163,46 @@ internal sealed class SteerableOwnShipPositionProvider
         get { lock (_gate) return _turnRateDegPerSec; }
     }
 
-    /// <inheritdoc />
-    public double CommandedSpeedMs
+    /// <summary>
+    /// What the helm needs to come back after a restart (own-ship UX
+    /// design P2): position, ordered course, the speed to resume and the
+    /// turn rate.
+    /// </summary>
+    /// <returns>The current helm state.</returns>
+    public OwnShipHelmSnapshot Capture()
     {
-        get { lock (_gate) return (_speedMs == 0.0 && _resumeSpeedMs > 0.0) ? _resumeSpeedMs : _speedMs; }
+        lock (_gate)
+        {
+            return new OwnShipHelmSnapshot(
+                _lat,
+                _lon,
+                _orderedCourseDeg,
+                _speedMs > 0.0 ? _speedMs : _resumeSpeedMs,
+                _turnRateDegPerSec);
+        }
+    }
+
+    /// <summary>
+    /// Puts the vessel back where <paramref name="snapshot"/> left it,
+    /// held, pointing on its ordered course, with the snapshot's speed
+    /// remembered for <see cref="Resume"/> (own-ship UX design Q2).
+    /// Publishes a fresh fix.
+    /// </summary>
+    /// <param name="snapshot">The state saved by <see cref="Capture"/>.</param>
+    public void RestoreHeld(OwnShipHelmSnapshot snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        MutateAndPublish(() =>
+        {
+            _lat = snapshot.Latitude;
+            _lon = snapshot.Longitude;
+            _courseDeg = _orderedCourseDeg = Normalize360(snapshot.CourseDeg);
+            _headingDeg = null;
+            _turnRateDegPerSec = ClampTurnRate(snapshot.TurnRateDegPerSec);
+            _resumeSpeedMs = Math.Max(0.0, snapshot.SpeedMs);
+            _speedMs = 0.0;
+            _held = true;
+        });
     }
 
     /// <summary>
@@ -173,8 +248,8 @@ internal sealed class SteerableOwnShipPositionProvider
     }
 
     /// <summary>
-    /// Integrates one step under the lock: rotates the course by the
-    /// turn rate, advances the position along the resulting course, and
+    /// Integrates one step under the lock: turns the actual course toward
+    /// the ordered course at the turn rate, advances the position along the resulting course, and
     /// updates the cached fix and dead-reckoning clock. Returns the new
     /// fix; the caller raises <see cref="Updated"/> outside the lock.
     /// </summary>
@@ -182,9 +257,13 @@ internal sealed class SteerableOwnShipPositionProvider
     {
         var seconds = elapsed.TotalSeconds;
 
-        if (_turnRateDegPerSec != 0.0)
+        var turn = SignedDifference(_courseDeg, _orderedCourseDeg);
+        if (turn != 0.0)
         {
-            _courseDeg = Normalize360(_courseDeg + _turnRateDegPerSec * seconds);
+            var step = _turnRateDegPerSec * seconds;
+            _courseDeg = Math.Abs(turn) <= step
+                ? _orderedCourseDeg
+                : Normalize360(_courseDeg + Math.CopySign(step, turn));
         }
 
         var distanceMetres = _speedMs * seconds;
@@ -220,68 +299,71 @@ internal sealed class SteerableOwnShipPositionProvider
         {
             _lat = latitude;
             _lon = longitude;
-            if (courseOverGroundDeg is { } cog) _courseDeg = Normalize360(cog);
-            if (speedOverGroundMs is { } sog)
-            {
-                _speedMs = Math.Max(0.0, sog);
-                if (_speedMs > 0.0) _resumeSpeedMs = _speedMs;
-            }
+            if (courseOverGroundDeg is { } cog) _courseDeg = _orderedCourseDeg = Normalize360(cog);
+            if (speedOverGroundMs is { } sog) OrderSpeedLocked(sog);
             _headingDeg = headingDeg is { } h ? Normalize360(h) : null;
         });
 
     /// <inheritdoc />
     public void SetCourse(double courseDeg)
-        => MutateAndPublish(() => _courseDeg = Normalize360(courseDeg));
+        => MutateAndPublish(() => _orderedCourseDeg = Normalize360(courseDeg));
 
     /// <inheritdoc />
     public void NudgeCourse(double deltaDeg)
-        => MutateAndPublish(() => _courseDeg = Normalize360(_courseDeg + deltaDeg));
+        => MutateAndPublish(() => _orderedCourseDeg = Normalize360(_orderedCourseDeg + deltaDeg));
 
     /// <inheritdoc />
     public void SetSpeed(double speedMs)
-        => MutateAndPublish(() =>
-        {
-            _speedMs = Math.Max(0.0, speedMs);
-            if (_speedMs > 0.0) _resumeSpeedMs = _speedMs;
-        });
+        => MutateAndPublish(() => OrderSpeedLocked(speedMs));
 
     /// <inheritdoc />
     public void NudgeSpeed(double deltaMs)
-        => MutateAndPublish(() =>
-        {
-            _speedMs = Math.Max(0.0, _speedMs + deltaMs);
-            if (_speedMs > 0.0) _resumeSpeedMs = _speedMs;
-        });
+        => MutateAndPublish(() => OrderSpeedLocked(_speedMs + deltaMs));
 
     /// <inheritdoc />
     public void SetTurnRate(double degreesPerSecond)
-        => MutateAndPublish(() => _turnRateDegPerSec = degreesPerSecond);
+        => MutateAndPublish(() => _turnRateDegPerSec = ClampTurnRate(degreesPerSecond));
 
     /// <inheritdoc />
     public void SteerToward(double latitude, double longitude)
         => MutateAndPublish(() =>
-            _courseDeg = InitialBearing(_lat, _lon, latitude, longitude));
+            _orderedCourseDeg = InitialBearing(_lat, _lon, latitude, longitude));
 
     /// <inheritdoc />
     public void Hold()
         => MutateAndPublish(() =>
         {
-            if (_speedMs > 0.0)
-            {
-                _resumeSpeedMs = _speedMs;
-                _speedMs = 0.0;
-            }
+            if (_held) return;
+            if (_speedMs > 0.0) _resumeSpeedMs = _speedMs;
+            _speedMs = 0.0;
+            _held = true;
         });
 
     /// <inheritdoc />
     public void Resume()
         => MutateAndPublish(() =>
         {
-            if (_speedMs == 0.0 && _resumeSpeedMs > 0.0)
-            {
-                _speedMs = _resumeSpeedMs;
-            }
+            if (!_held) return;
+            _held = false;
+            _speedMs = _resumeSpeedMs;
         });
+
+    /// <summary>
+    /// Orders a speed (clamped to be non-negative). Any ordered speed ends
+    /// a hold; a non-zero one becomes the speed <see cref="Resume"/>
+    /// restores.
+    /// </summary>
+    private void OrderSpeedLocked(double speedMs)
+    {
+        _speedMs = Math.Max(0.0, speedMs);
+        _held = false;
+        if (_speedMs > 0.0) _resumeSpeedMs = _speedMs;
+    }
+
+    private static double ClampTurnRate(double degreesPerSecond)
+        => double.IsFinite(degreesPerSecond) && degreesPerSecond != 0.0
+            ? Math.Clamp(Math.Abs(degreesPerSecond), MinTurnRateDegPerSec, MaxTurnRateDegPerSec)
+            : DefaultTurnRateDegPerSec;
 
     /// <summary>
     /// Applies <paramref name="mutate"/> under the lock, re-bases the
@@ -350,6 +432,17 @@ internal sealed class SteerableOwnShipPositionProvider
         var x = Math.Cos(φ1) * Math.Sin(φ2) - Math.Sin(φ1) * Math.Cos(φ2) * Math.Cos(Δλ);
         var θ = Math.Atan2(y, x);
         return Normalize360(θ * 180.0 / Math.PI);
+    }
+
+    /// <summary>
+    /// The turn from <paramref name="fromDeg"/> to <paramref name="toDeg"/>
+    /// the shorter way round, in degrees in (-180, 180]; positive is to
+    /// starboard.
+    /// </summary>
+    internal static double SignedDifference(double fromDeg, double toDeg)
+    {
+        var d = Normalize360(toDeg - fromDeg);
+        return d > 180.0 ? d - 360.0 : d;
     }
 
     /// <summary>Normalises an angle in degrees to [0, 360).</summary>

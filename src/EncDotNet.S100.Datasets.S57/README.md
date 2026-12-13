@@ -126,14 +126,16 @@ S-57 cells come as a base cell (`.000`) and update files (`.001`, `.002`, …).
   applies the update streams in order with `S57UpdateApplicator`. It refuses
   an update for another edition or one that doesn't follow on, skips updates
   a re-issue already holds, and reports an edition 0 update as cancelling the
-  cell. `S57Dataset.UpdateReport` says what was applied.
+  cell. `S57Dataset.UpdateReport` says what was applied, and its `Updates`
+  list gives each update's `S57UpdateOutcome` and reason, in the order passed.
 - In an exchange set, `S57DatasetProcessor` applies each base cell's updates
   from the same set the same way before translation, and exposes the report
   as `UpdateReport`.
 - `s100 s57 convert` finds update files next to a loose base cell and applies
   them. It then writes the product that the updated cell's
   `TranslationTarget` names (S-401 for an inland ENC, otherwise S-101), unless
-  `--target` overrides it.
+  `--target` overrides it. Its `--report` JSON carries each file's outcome,
+  and `--strict-updates` exits with code 10 when one isn't applied.
 
 ## Translation behaviour
 
@@ -151,6 +153,7 @@ S-57 cells come as a base cell (`.000`) and update files (`.001`, `.002`, …).
 | `PERSTA` / `PEREND` (periodic date ranges) | On feature classes that bind it, assembled into a `periodicDateRange` complex attribute instance. Both `dateStart` and `dateEnd` are mandatory in the S-101 FC, so the instance is emitted only when both endpoints are present; otherwise the lone endpoint is dropped (and reported by the translation diagnostics). |
 | `SURSTA` / `SUREND` (survey date ranges) | On feature classes that bind it (`QualityOfBathymetricData`, `QualityOfNonBathymetricData`, `QualityOfSurvey`), assembled into a `surveyDateRange` complex attribute instance. `dateEnd` (`SUREND`) is mandatory, so the instance is emitted only when it is present; `dateStart` (`SURSTA`) is optional. |
 | `CATZOC` (zone of confidence) | On `QualityOfBathymetricData` (the sole feature class binding the complex), carried as the `categoryOfZoneOfConfidenceInData` sub-attribute of a `zoneOfConfidence` complex attribute instance. The S-57 and S-101 enumerations are identical (1=A1, 2=A2, 3=B, 4=C, 5=D, 6=U); an out-of-range code drops the instance. For quantified zones (A1–C) the nested `horizontalPositionUncertainty` and `verticalUncertainty` complexes are populated from the CATZOC-implied accuracy values of the IHO CATZOC table (IHO S-4 §B-290), each as an `uncertaintyFixed` fixed-metre term plus, where the table defines one, an `uncertaintyVariableFactor` percentage-of-depth term (e.g. A1 → ±5 m + 5% horizontal, 0.5 m + 1% vertical). ZOC D and U are unquantified, so only the category is emitted. Where the `M_QUAL` itself carries `POSACC` or `SOUACC`, that value takes precedence: it becomes the `uncertaintyFixed` of `horizontalPositionUncertainty` or `verticalUncertainty` (with no variable factor), whatever the zone, and S-65 Annex C §3.1 / §3.2 convert it back. `fixedDateRange` has no `CATZOC`-side source and is left unpopulated. |
+| `SOUACC` (sounding accuracy) | Outside `M_QUAL`, on a class that binds a top-level `verticalUncertainty` complex, `SOUACC` becomes its `uncertaintyFixed` (S-65 Annex B §2.2.3.4), and S-65 Annex C §29.40 converts it back. S-101 2.1.0 binds the complex on `DredgedArea`, `Obstruction`, `Wreck` and `UnderwaterAwashRock`. S-101 2.0.0 binds it on `DredgedArea` only; Annex B §6.1.2, §6.2.1 and §6.2.2 send a 2.0.0 hazard's `SOUACC` to a `SpatialQuality` information type, which the translator doesn't build, so there it's recorded as unmapped. |
 | `CATPRA` (category of production area) | Feature-dependent. On `ProductionStorageArea` (`PRDARE`) it passes through to `categoryOfProductionArea`, whose enumeration shares codes 1–12 with S-57 `CATPRA`. On `OffshoreProductionArea` (`OSPARE`) the FC binds the *distinct* `categoryOfOffshoreProductionArea` enumeration, so the value is redirected and remapped (8 Tank Farm → 4, 9 Wind Farm → 1, 12 Solar Farm → 6); S-57 production categories with no offshore equivalent (quarry, mine, stockpile, power station, refinery, timber yard, factory, slag/spoil, production plant) are dropped. |
 | `MORFAC` (mooring/warping facility) + `CATMOR` | S-101 has **no** `MooringWarpingFacility` class (it survives only in the sister product S-131); the S-101 portrayal catalogue wires the MORFAC symbols to `Dolphin.lua` (point) and `ShorelineConstruction.lua` (line/area), which sets the geometry default: **point → `Dolphin`, line/area → `ShorelineConstruction`**. `CATMOR` (a near-universal ~99.98% of corpus instances) refines specific point facilities that have their own S-101 class — **3 bollard → `Bollard`, 5 post/pile → `Pile`, 7 mooring buoy → `MooringBuoy`** — which redirect regardless of the geometry default (all such instances are points in practice). On the remaining point `Dolphin`s, `CATMOR` maps to `categoryOfDolphin`, but the S-57 and S-101 enumerations diverge (S-101: Mooring/Deviation/Berthing/Fender; S-57: dolphin/deviation-dolphin/bollard/tie-up-wall/pile/chain/mooring-buoy), so only the two coincident meanings are carried (1 dolphin → 1 Mooring Dolphin, 2 deviation dolphin → 2 Deviation Dolphin); 4 tie-up wall and 6 chain/wire/cable leave a `Dolphin` with no category. `CATMOR` is dropped wherever `MORFAC` redirects to a class that does not bind `categoryOfDolphin` (`Bollard`, `Pile`, `MooringBuoy`, `ShorelineConstruction`). |
 | `M_NSYS` (navigational system of marks) + `ORIENT` | S-65 Annex B § 12.2: an `M_NSYS` with a value in `ORIENT` converts to **`LocalDirectionOfBuoyage`**, which binds `marksNavigationalSystemOf` (`MARSYS`) and `orientationValue` (`ORIENT`) directly. Any other `M_NSYS` stays `NavigationalSystemOfMarks`, which binds no orientation, so an empty (unknown) `ORIENT` is dropped there (a rule drop in the diagnostics). The inland twin `m_nsys` (17018) splits the same way for S-401 (IEHG conversion guidance 3.77 / 3.88). |
@@ -158,7 +161,7 @@ S-57 cells come as a base cell (`.000`) and update files (`.001`, `.002`, …).
 | `SIGSEQ` (signal sequence) | Parsed into `signalSequence` complex attribute instances. The S-57 value is a `+`-separated list of phase durations in seconds where a parenthesised duration denotes an eclipse/silence phase; each phase becomes one instance carrying `signalDuration` (real seconds) and `signalStatus` (`1` = Lit/Sound for a bare duration, `2` = Eclipsed/Silent for a parenthesised one). On the light feature classes that bind `rhythmOfLight` the phases are **nested** inside that complex (its last sub-attribute per the FC), and are therefore emitted only when a `rhythmOfLight` instance is present (a valid `LITCHR`); on `FogSignal` / `RadarTransponderBeacon` `signalSequence` binds at the top level. Phases that do not parse as a real duration are dropped and reported. |
 | Sector lights (`SECTR1` / `SECTR2` / `COLOUR` / `VALNMR` / `LITVIS` / `LITCHR` / `SIGGRP` / `SIGPER` / `SIGSEQ`) | A `LIGHTS` object carrying a sector arc (`SECTR1`/`SECTR2` present) is redirected from `LightAllAround` to **`LightSectored`**, and its light attributes are assembled into the mandatory `sectorCharacteristics` [1..*] complex: `lightCharacteristic` (from `LITCHR`, mandatory) plus optional `signalGroup`/`signalPeriod`/`signalSequence`, and one `lightSector` carrying `colour` (from the `COLOUR` list), `valueOfNominalRange` (`VALNMR`), `lightVisibility` (from the `LITVIS` list), and a `sectorLimit` whose `sectorLimitOne`/`sectorLimitTwo` `sectorBearing` come from `SECTR1`/`SECTR2` (three levels of nesting). Since each S-57 `LIGHTS` object encodes a single sector, one `LightSectored` feature is emitted per S-57 sector-light with one `lightSector` (conformant, as `lightSector` is [1..*]); **co-located sector arcs of one physical light — several `LIGHTS` objects sharing the same S-101 point — are merged into a single `LightSectored` feature carrying one `sectorCharacteristics` instance per arc** (see [Limitations](#limitations)). `LightSectored` binds none of these attributes at the top level, so all are diverted into the complex and none pass through as flat simple attributes. |
 | Directional lights (`CATLIT` 1 / 16 + `ORIENT`) | A `LIGHTS` object whose `CATLIT` list contains 1 (directional function) or 16 (moiré effect) is also redirected to **`LightSectored`** (S-65 Annex B §12.8.6.1; the IEHG S-401 guidance matches). Its `ORIENT` becomes `lightSector` → `directionalCharacter` → `orientation` → `orientationValue`, with `moireEffect` = true for `CATLIT` 16. `orientation` is mandatory in `directionalCharacter`, so the complex is only emitted when `ORIENT` has a value. A directional light without `SECTR1`/`SECTR2` gets no `sectorLimit`, so the portrayal draws the direction line and oriented light flare. With a sector arc, it keeps its `sectorLimit`, which the portrayal draws in preference. `ORIENT` on a light that is not directional stays unconverted. `CATLIT` 1 and 16 have no `categoryOfLight` value and are still reported as dropped enumerate values. |
-| `TOPSHP` / `COLOUR` / `COLPAT` (topmark) | A `TOPMAR` object is not an S-101 feature; it is a **slave** of a buoy/beacon/`LightFloat` master (linked by the master's `FFPT` with the master/slave relationship indicator). Its attributes are folded into the master's `topmark` [0..1] complex: `topmarkDaymarkShape` (from `TOPSHP`, the mandatory [1..1] sub-attribute), `colour` (from the `COLOUR` list, split into occurrences), and `colourPattern` (from `COLPAT`). The fold happens only when the master resolves to one of the 12 S-101 classes binding `topmark`; a `TOPMAR` referenced by a non-binding master (or a non-slave relationship) stays unmapped. An instance whose mandatory `topmarkDaymarkShape` is missing or fails S-101 enumeration validation is rolled back and reported. The absorbed `TOPMAR` emits no feature of its own; the `TopmarksAbsorbed` diagnostic counts every `TOPMAR` consumed by a topmark-binding master (a rolled-back instance is still counted as absorbed even though no `topmark` is emitted). The `TOPMAR`'s `INFORM` describes the topmark, so it becomes the complex's `shapeInformation` (`language` "eng", `text`), which S-65 Annex C §29.24 converts back; its `SORDAT` has no home in the complex and is lost. |
+| `TOPSHP` / `COLOUR` / `COLPAT` (topmark) | A `TOPMAR` object is not an S-101 feature; it is a **slave** of a buoy/beacon/`LightFloat` master (linked by the master's `FFPT` with the master/slave relationship indicator). Its attributes are folded into the master's `topmark` [0..1] complex: `topmarkDaymarkShape` (from `TOPSHP`, the mandatory [1..1] sub-attribute), `colour` (from the `COLOUR` list, split into occurrences), and `colourPattern` (from `COLPAT`). The fold happens only when the master resolves to one of the 12 S-101 classes binding `topmark`; a slave `TOPMAR` of a master whose class doesn't bind it (`Pile`, `InstallationBuoy`, `LightVessel`, `MooringBuoy`, …) is not converted, as S-65 Annex B §12.6 directs, and is counted under `TopmarksDropped`; a `TOPMAR` with no master/slave pointer (or only a peer relationship) stays unmapped. An instance whose mandatory `topmarkDaymarkShape` is missing or fails S-101 enumeration validation is rolled back and reported. The absorbed `TOPMAR` emits no feature of its own; the `TopmarksAbsorbed` diagnostic counts every `TOPMAR` consumed by a topmark-binding master (a rolled-back instance is still counted as absorbed even though no `topmark` is emitted). The `TOPMAR`'s `INFORM` describes the topmark, so it becomes the complex's `shapeInformation` (`language` "eng", `text`), which S-65 Annex C §29.24 converts back; its `SORDAT` has no home in the complex and is lost. |
 | `HORCLR` (horizontal clearance) | Assembled into the mandatory `horizontalClearanceValue` [1..1] sub-attribute of a horizontal-clearance complex, selected per feature by the S-101 FC binding: `horizontalClearanceOpen` on `Gate` (`GATCON`) or `horizontalClearanceFixed` on the fixed-span classes that bind it (`SpanFixed`, `SpanOpening`, `Tunnel`, `ShorelineConstruction`, `StructureOverNavigableWater`, `Canal`, `DockArea`, `LockBasin`). The value is a real carried verbatim; the optional `horizontalDistanceUncertainty` has no S-57 source and is left unpopulated. On a feature binding neither complex `HORCLR` has no conformant home and stays unmapped — except on `BRIDGE`, where it moves to the bridge's span (see the `BRIDGE` row). |
 | `VERCLR` / `VERCCL` / `VERCOP` / `VERCSA` (vertical clearances) | The rules target the complexes `verticalClearanceFixed` / `Closed` / `Open` / `Safe`. The translator assembles one where the resolved class binds it (e.g. `CableOverhead`, `PipelineOverhead`, `Conveyor`, `Crane`, `Tunnel`). The S-57 value goes to `verticalClearanceValue`; an empty (unknown) value stays empty, except on `verticalClearanceOpen`, whose value is optional. `verticalClearanceOpen` also gets `verticalClearanceUnlimited = false`. `VERACC` nests in each instance with a known value as `verticalUncertainty`/`uncertaintyFixed` (S-65 Annex B §2.2.4.3). A clearance whose complex the class doesn't bind is rule-dropped. S-401 sends a gate's `VERCLR` to `verticalClearanceOpen` (IEHG conversion guidance clause 3.55). S-65 has no such rule, so the S-101 translation drops it. Bridges are handled separately (see the `BRIDGE` row). |
 | `ORIENT` (orientation) | On directional lights it goes into `directionalCharacter` (see the directional lights row). Otherwise it stays the top-level `orientationValue` on the classes that bind it directly (e.g. `RecommendedTrack`, `RadarLine`). On `NavigationLine`, `CurrentNonGravitational`, `TidalStreamFloodEbb` and `Crane` (and S-401 `Daymark`) it is assembled into the `orientation` complex, the only place those classes bind it. That lets the portrayal rotate current arrows and label navigation-line bearings (S-65 Annex B §3.3.1, §3.4, §10.1.1; IEHG conversion guidance clauses 3.27, 3.28, 3.32). |
@@ -168,7 +171,7 @@ S-57 cells come as a base cell (`.000`) and update files (`.001`, `.002`, …).
 | `CURVEL` (current velocity) | Assembled into the `speed` complex on `CurrentNonGravitational` (`CURENT`) and `TidalStreamFloodEbb` (`TS_FEB`). The value feeds the mandatory `speedMaximum` [1..1] real sub-attribute verbatim; the optional `speedMinimum` has no S-57 source and is left unpopulated. `speed` is mandatory on both classes, so without CURVEL the complex is still written with `speedMaximum` empty (null). |
 | Primitives the S-101 class does not permit | S-65 Annex B (Ed 2.0.0). A point `DAMCON` becomes a `Landmark` with `categoryOfLandmark` 27 (dam) and, when `CONVIS` is absent, `visualProminence` 2, because `Dam` permits only curves and surfaces (§4.8.5); the dam-only attributes `Landmark` does not bind are dropped. A point `PIPSOL` becomes an `Obstruction` when a `DEPARE` or `DRGARE` covers it and a `Landmark` (with `categoryOfLandmark` empty (null), since Annex B names none, and `visualProminence` 2) when none does, because `PipelineSubmarineOnLand` permits only curves (§11.6.1); the pipeline attributes neither class binds are dropped. An area `RECTRC` is not converted, because `RecommendedTrack` permits only curves (§10.1.1); it is counted under `RuleDroppedObjectClasses`. A rule lists such primitives in `S57FeatureRule.DroppedPrimitives`. Before this, the S-101 rules drew both with the "?" default symbol. The NOAA base corpus has 1 point `DAMCON` and 96 area `RECTRC`. |
 | Underwater hazard depths (`surroundingDepth`, `defaultClearanceDepth`) | S-52 derived these at display time (DEPVAL02, OBSTRN07, WRECKS05). The S-101 portrayal catalogue reads them as attributes instead, so the translator adds them to every class that binds them (`Obstruction`, `UnderwaterAwashRock`, `Wreck`). `surroundingDepth` is the least `DRVAL1` of the `DEPARE` / `DRGARE` objects under the hazard: containing a point, or overlapping a curve or surface. It is left out when no depth area lies under the hazard. `defaultClearanceDepth` is added only when the hazard has no `VALSOU`, from the tables in S-101 DCEG clause 30.1. It is the surrounding depth for a hazard that is always under water (`WATLEV` 3) with a sounding within or deeper than the surrounding range (`EXPSOU` 1 or 3). Otherwise a wreck takes 20.1 if non-dangerous (`CATWRK` 1, or the surrounding depth less 66 if larger), -15 for any other category, and 0 uncategorised and always under water or awash (`WATLEV` 3 or 5); an obstruction or rock takes 0.1 for a foul area (`CATOBS` 6) or always under water, 0 awash. Anything else is -15. Without either value the S-101 rules raise an error and the hazard is drawn with the "?" default symbol. Without `surroundingDepth` they treat every hazard shallower than the safety contour as an isolated danger. |
-| `MLTYLT` (multiplicity of lights) | Assembled into the `multiplicityOfFeatures` complex on the light classes that bind it (`LightAllAround`, `LightSectored`, `LightAirObstruction`). The S-57 count feeds the optional `numberOfFeatures` integer verbatim and the mandatory `multiplicityKnown` boolean is set `true`. |
+| `MLTYLT` (multiplicity of lights) | `numberOfFeatures`, verbatim, on the light classes that bind it (`LightAllAround`, `LightSectored`, `LightAirObstruction`). S-101 FC 2.1.0 binds it directly; with a 2.0.0 catalogue it goes into the `multiplicityOfFeatures` complex with `multiplicityKnown` set `true`. |
 | `CONRAD` / `CATDIS` / `CATTRK` / `CATTSS` (Booleans in S-101) | S-101 models these S-57 enumerations as Boolean attributes, so each value is remapped to `true` or `false` (the S-100 Lua framework reads a Boolean as true only for `1` or `true`): **`CONRAD` 1, 3 → `radarConspicuous` = true, 2 → false**; **`CATDIS` 2, 3, 4 (pole, board, unknown shape) → `distanceMarkVisible` = true, 1 (not physically installed) → false**; **`CATTRK` 1 → `basedOnFixedMarks` = true, 2 → false**; **`CATTSS` 1 → `iMOAdopted` = true, 2 → false**. S-65 Annex C §27.146, §27.90, §27.1 and §27.112 give the inverses, so `CONRAD` 3 comes back as 1 and `CATDIS` 2 and 3 as 4. |
 | `CATBRG` (category of bridge) | S-101 has no `categoryOfBridge`; per S-65 Annex B (Ed 1.2.0) § 4.8.10 the S-57 list is split across the enumerations and Boolean that `Bridge` binds. Each listed value is mapped: **1 fixed → `openingBridge` = false**; **2 opening → `openingBridge` = true**; **3 swing / 4 lifting / 5 bascule / 7 draw → `categoryOfOpeningBridge`** (same codes); **6 pontoon → `bridgeConstruction` 3**, **8 transporter → `bridgeConstruction` 5**, **10 viaduct → `bridgeConstruction` 2**, **12 suspension → `bridgeConstruction` 4**; **9 footbridge → `bridgeFunction` 3 (pedestrian)**, **11 aqueduct → `bridgeFunction` 4**. S-65 does not rule on **13 bridge arch**, which is an IENC extension of the attribute (IENC Feature Catalogue Ed. 2.4); the IEHG *S-57 ENC to S-401 Conversion Guidance* (Ed 1.3.0 draft 2) clauses 3.7 and 3.144 map it to **`bridgeConstruction` 1 (arch)**, and that rule is applied for both targets because `bridgeConstruction` 1 is “Arch” in the S-101 and the S-401 catalogue alike. `openingBridge` is emitted once for the whole list: true if any value is 2 or an opening-bridge category (so `CATBRG = 2,6` is an opening pontoon bridge), otherwise false. `bridgeFunction` is multi-valued; `bridgeConstruction` and `categoryOfOpeningBridge` are [0..1], so only the first such value is kept and later ones are reported under `RuleDroppedAttributes`. Values outside the list are dropped and reported under `DroppedEnumValues`. The value table lives in the `BRIDGE` feature rule (`DefaultRules`); `S101FeatureAttributeBindings.IsSingleValued` supplies the multiplicity. |
 | `BRIDGE` → `Bridge` + `SpanFixed` / `SpanOpening` + `BridgeAggregation` | Follows S-65 Annex B (Ed 1.2.0) §4.8.10 and S-101 DCEG 6.6–6.8 / 25.4. A curve/surface `BRIDGE` becomes a `Bridge`. If it crosses navigable water it also gets a span component. That span is a **`SpanOpening`** when `CATBRG` contains 2, 3, 4, 5 or 7 (opening, swing, lifting, bascule, draw), otherwise a **`SpanFixed`**. The span shares the bridge's geometry and S-57 identity, and the `Bridge` links to it with a `BridgeAggregation` / `theComponent` feature association. The translator can't tell "navigable water" from one object, so it keys on the clearance the span class makes mandatory. A fixed span needs `VERCLR`, which feeds `verticalClearanceFixed` [1..1]. An opening span needs `VERCCL`, which feeds `verticalClearanceClosed` [1..1]. Presence is what counts: an S-57 empty (unknown) value still yields the span, with `verticalClearanceValue` populated as empty (null). A bridge without that clearance converts to a `Bridge` alone. The clearance attributes bind only on the spans, so they never appear on `Bridge`: `VERCLR`/`VERCCL`/`VERCOP` go to the `verticalClearanceValue` of `verticalClearanceFixed`/`Closed`/`Open`, and `HORCLR` goes to `horizontalClearanceFixed`. `HORACC` becomes that complex's `horizontalDistanceUncertainty` (§2.2.4.2). `VERACC` becomes the nested `verticalUncertainty`/`uncertaintyFixed` of each vertical clearance that has a known value (§2.2.4.3). `VERDAT` becomes the span's `verticalDatum` (§2.1.2). `SCAMIN` and `DATSTA`/`DATEND` are copied to the span so it displays and date-filters with its bridge. On an opening span, `verticalClearanceOpen` gets `verticalClearanceUnlimited = true` when `VERCOP` is absent, and `false` when `VERCOP` is present, even with an empty value. Clearance values with no home (e.g. `VERCLR` on an opening bridge, or any clearance on a bridge with no span) are recorded as rule-dropped. A **point** `BRIDGE` becomes a **`Landmark`**, because `Bridge` permits no point geometry. It gets `categoryOfLandmark = 26` (bridge) and, when `CONVIS` is absent, `visualProminence = 2` (not visually conspicuous). These are the defaults S-65 gives for the analogous point `DAMCON` → `Landmark` conversion (§4.8.5/§4.8.15). `CATBRG` and the vertical-clearance/datum attributes are dropped there. The `BridgeSpansEmitted` diagnostic counts spans. Across the 7,184-cell NOAA base corpus, the 20,413 `BRIDGE` objects (none of them points) yield 20,248 spans: 18,557 fixed and 1,691 opening. |
@@ -176,10 +179,12 @@ S-57 cells come as a base cell (`.000`) and update files (`.001`, `.002`, …).
 | Master/slave (`FFPT`) → `StructureEquipment` | S-57 ties the parts of an aid to navigation with master/slave feature pointers (UOC 12.1.1): the master (a buoy, beacon, landmark, …) names each slave (its light, fog signal, radar reflector, daymark, …) in its `FFPT` with the slave relationship indicator. Each slave that becomes a feature of its own is linked as `theEquipment` of a `StructureEquipment` association on the master's feature, where the target Feature Catalogue binds that pair (S-65 Annex C §18.2 converts it back to master/slave). A `TOPMAR` slave folds into the master's `topmark` instead (see the topmark row), and a light a bridge `C_AGGR` already links to its `Bridge` keeps that link, since equipment belongs to at most one structure. Pairs the FC doesn't bind (in the NOAA corpus, `Landmark` → `RadioStation`) are dropped and reported under `UnboundStructureEquipment`; the links made are counted in `StructureEquipmentLinked`. |
 | `C_AGGR` (aggregation) → `RangeSystem` + `RangeSystemAggregation` | An S-57 `C_AGGR` collection whose members (resolved via its `FFPT` peer feature-pointers, keyed by LNAM) are all permitted `RangeSystemAggregation` components **and** include at least one navigational track (`NavigationLine`, `RecommendedTrack`, or `RecommendedRouteCentreline`) is mapped to a synthesised **geometry-less `RangeSystem`** collection feature (FC binds `theCollection` to a dedicated `RangeSystem` class, not to a member). One `RangeSystemAggregation` / `theComponent` feature association is emitted from the `RangeSystem` to each resolved member (this fills the `FeatureAssociationCatalogue` and `RoleCatalogue`). A two-phase pass allocates and registers every qualifying `RangeSystem`'s record before wiring associations, so nested `C_AGGR` members (`RangeSystem` is itself a permitted component) resolve without dangling references. A `C_AGGR` that has no track member or any non-permitted member has no S-101 home and stays unmapped (counted under `UnmappedObjectClasses`). `C_ASSO` (whose NOAA-corpus majority is `LandArea`-partition groupings) has no S-101 named-association equivalent and is left unmapped. |
 | `NEWOBJ` virtual AIS aid to navigation → `VirtualAISAidToNavigation` | S-57 has no class for a virtual AIS aid to navigation, so producers encode one as a point `NEWOBJ` (OBJL 163) whose `CLSNAM` is "Virtual AtoN, *type*" (for example "Virtual AtoN, Isolated Danger"), with the matching `CLSDEF` and `SYMINS`. S-65 Annex C §21.3 / §27.199 write exactly that from a `VirtualAISAidToNavigation`, so the translator reads it back through the same table: the type name gives `virtualAISAidToNavigationType` (1–12), and the `SYMINS` symbol tells the two port and two starboard lateral types apart. `CLSDEF`, `CLSNAM` and `SYMINS` are then rule-dropped, since the type re-creates them. The object's other attributes (`OBJNAM`, `INFORM`, `SCAMIN`, …) translate as usual. Any other `NEWOBJ` stays an `S57UnknownObject`. |
+| Dataset datums (`DSPM` `SDAT`, `VDAT`) | S-65 Annex B (Ed 2.0.1) §2.1.2 and §2.1.3. S-101 has no dataset-level datum for depths and heights held in attributes: they take it from `SoundingDatum` and `VerticalDatumOfData` meta features. When the cell has no `M_SDAT`, the translator adds a `SoundingDatum` with `verticalDatum` = `SDAT` over each coverage-available `M_COVR`, sharing its geometry. When it has no `M_VDAT`, it adds a `VerticalDatumOfData` with `verticalDatum` = `VDAT` the same way. Each keeps the agency and `FIDN` of its `M_COVR` and takes a `FIDS` of its own. A value of 0, or one the S-101 `verticalDatum` enumeration doesn't list, adds nothing; a rejected value is counted under `DroppedEnumValues`. An explicit `M_SDAT` or `M_VDAT` replaces the default for its class altogether: Annex B cuts the default around it instead, which isn't done. `SDAT` is also the datum of the vertical CRS in the `CSID` record (S-101 §5.3), written as CRS 2 after WGS 84 with the datum's feature catalogue code as `DTID`, so soundings' Z coordinates name it. Without a usable `SDAT` the `CSID` holds WGS 84 alone. |
 | Object classes with no rule → `S57UnknownObject` | An object whose class has no `S57FeatureRule` isn't dropped (#1242). If it has geometry, it becomes an `S57UnknownObject` feature (`S57UnknownObject.FeatureTypeCode`) with the same geometry and feature identifier. Its attributes are `OBJL` (the S-57 object class code) and each S-57 attribute under its acronym, or `ATTL<code>` when the translator doesn't know the attribute, with the value as encoded. Neither the S-101 nor the S-401 catalogue defines the type, so the portrayal uses its Default rule and draws `QUESMRK1`: a symbol at a point, a line style along a line, and a symbol inside an area with its boundary dashed (plain boundaries) or in the "?" line style, all in viewing group 21010. This is how S-52 draws an object of unknown class (S-64 3.2.1), and it shows on the chart where the mapping has gaps; it is always on. `S57DatasetProcessor` names the feature in the pick report by its class, for example *Unknown S-57 object TS_PAD (138)* or *Unknown S-57 object (500)*, and adds a point's position. The class is still counted under `UnmappedObjectClasses`. An object without geometry (`C_ASSO`, say) is only counted. A class a rule drops on purpose (a rule with no S-101 class, `DroppedPrimitives`, a no-coverage `M_COVR`) stays dropped. |
 | Spatial relationships | S-57 vector pointer records (`VRPT`, `FSPT`) translated to S-101 spatial associations and ring orientation. |
+| Masking (`FSPT` `USAG` 3, `MASK` 1) | Carried into the feature record's `MASK` field (`S101FeatureRecord.Masks`; S-101 PS §4.8.3, Annex B B-5.1.33). S-65 Annex B §17 keeps the S-57 masking guidance (S-101 DCEG §2.5.10), and S-101 says with the mask indicator what S-57 says with two subfields: an edge with `USAG` 3 (truncated by the data limit) is masked `MIND` 1 (`TruncatedByDatasetLimit`), and an edge with `MASK` 1 is masked `MIND` 2 (`SuppressPortrayal`); `USAG` 3 wins when both are set. `MASK` 2 (show) and 255 add no mask. Each edge becomes one curve, so the mask names that curve (`RRNM` 120, `MUIN` 1), which the feature's ring composite curves reference; a merged `C_AGGR` bridge keeps only the masks of the curves its outline still uses. Portrayal leaves the masked edges' line work out, as it does for any S-101 cell. Over the NOAA corpus (7,184 cells) S-158:101 `101_0017` falls from 357,181 findings to 100 (meta features whose producer didn't truncate them), and `101_2002` now reports the 179 areas the producers mask whole, the cells S-58 `71a` reports. |
 | Complex-attribute nesting | Every attribute row carries its ISO 8211 `PAIX` (S-100 Part 10a): the 1-based position of the complex attribute row it belongs to, or 0 for a row bound directly to the feature. The translator writes complexes in pre-order and sets `PAIX` from the Feature Catalogue's sub-attribute bindings in a final pass, so `zoneOfConfidence` → `categoryOfZoneOfConfidenceInData`, `featureName` → `name` / `language` and the deeper nests (`sectorCharacteristics` → `lightSector` → `sectorLimit` → …) are explicit in the output. |
-| Feature identifiers (FOID) | Each S-101 feature keeps the agency, `FIDN` and `FIDS` of its S-57 object. A feature the translator derives from an object that also yields another feature (the `SpanFixed` / `SpanOpening` of a `BRIDGE`) keeps the agency and `FIDN` and takes the next `FIDS` (wrapping from 65535 to 0) that no feature in the dataset uses; the primary feature (`Bridge`) keeps the S-57 identifier. Distinct S-57 objects that share a FOID in the source keep it, so `S101-R-2.1` still reports the source duplicate. `DerivedFeatureIdentifiersAssigned` counts the re-identified features. |
+| Feature identifiers (FOID) | Each S-101 feature keeps the agency, `FIDN` and `FIDS` of its S-57 object. A feature the translator derives from an object that also yields another feature (the `SpanFixed` / `SpanOpening` of a `BRIDGE`) keeps the agency and `FIDN` and takes the next `FIDS` (wrapping from 65535 to 0) that no feature in the dataset uses; the primary feature (`Bridge`) keeps the S-57 identifier. Distinct S-57 objects that share a FOID in the source keep it, so `S158-101-101_0005` still reports the source duplicate. `DerivedFeatureIdentifiersAssigned` counts the re-identified features. |
 | List-valued enumerations (`COLOUR`, `NATSUR`, `CATLIT`, …) | S-57 encodes multiple enumerate selections as a comma-separated string (e.g. `COLOUR = "3,1"`). Each code is split into a separate S-101 attribute occurrence (distinct `ATIX`) and validated independently, so one invalid code no longer discards the whole attribute. |
 
 ## Inland ENCs
@@ -402,6 +407,8 @@ collected. The counters are:
     `LightSectored`.
   - `TopmarksAbsorbed`: `TOPMAR` objects folded into a master that binds
     `topmark`.
+  - `TopmarksDropped`: slave `TOPMAR` objects of a master that can't carry a
+    `topmark`, which S-65 Annex B §12.6 doesn't convert.
   - `NauticalInformationTypesEmitted`: `NauticalInformation` records created
     for `INFORM`, `TXTDSC`, `NINFOM` and `NTXTDS`.
   - `RangeSystemsEmitted`: `RangeSystem` features created from range-system
@@ -418,39 +425,499 @@ collected. The counters are:
   - `DerivedFeatureIdentifiersAssigned`: derived features, such as bridge
     spans, given their own `FIDS`.
 
+When a tracer listens to the `EncDotNet.S100.Datasets.S57` source, each
+`Translate` call records an `s100.s57.translate` span, tagged with the cell
+name, the target product and the feature counts in and out, with
+`s100.s57.translate.spatial`, `s100.s57.translate.features` and
+`s100.s57.translate.finish` spans for its stages. See
+[Observability](../../docs/observability.md).
+
 `s100 s57 convert` prints these counters as a summary and writes them as JSON
 with `--report`. See [Bringing S-57 into the pipeline](../../docs/s57-to-s101.md).
 
 ## Validation
 
-`S57DatasetProcessor.Validate()` validates in two passes:
+`S57DatasetProcessor.Validate()` runs `S58Rules.Default`, the IHO S-58 Ed
+8.0.0 *ENC Validation Checks*, on the raw `EncDotNet.S57.S57Document` after its
+updates are applied. The S-101 or S-401 translation isn't checked: problems
+translating the cell are reported in the translation diagnostics, not as
+findings. Findings about a feature or spatial record carry its location (a
+point, or the envelope of its geometry), so the viewer's validation overlay can
+mark them. Findings about one attribute also carry the object class and
+attribute acronyms (`FeatureType`, `Attribute`); a 507 finding that either of
+two attributes would fix has only the class. `S58RuleDescriptions` describes
+the most common checks in our own words; other rules have an empty
+`Description`.
 
-1. **Before translation**, `S57PreTranslationRules.Default` checks the raw
-   `EncDotNet.S57.S57Document` for things that don't survive translation.
-2. **After translation**, the translated S-101 document is checked with
-   `S101DatasetRules.Default`, the same pack that runs on native S-101 cells.
-   Its rule IDs get the prefix `S101-as-S57/`, so you can tell whether a
-   problem is in the S-57 source or in the translated S-101. This pass only
-   runs for a maritime cell. An inland cell is translated into S-401, which has
-   no rule pack, so its report holds the first pass only.
+### S-58 checks
 
-The translation itself passes the S-101 pack: across the 7,184 cells of the
-NOAA ENC corpus, the only findings on the translated S-101 are the duplicate
-feature identifiers in the source data. Findings about a feature or spatial
-record carry its location (a point, or the envelope of its geometry), so the
-viewer's validation overlay can mark them.
-
-The rules in `S57PreTranslationRules.Default`:
+Each rule in `S58Rules` implements one S-58 Ed 8.0.0 check. Its ID is `S58-`
+plus the check number, its severity is the check's class (S-58 §1.2: C is
+`Critical`, E is `Error`, W is `Warning`), and its `SourceCheck` names the
+check and the clause it conforms to. The finding messages are written here;
+S-58's own text isn't reproduced. The check list and the check 2000 table are
+generated from the S-58 PDF by
+[`tools/s58-checks`](https://github.com/philliphoff/EncDotNet.S100/tree/main/tools/s58-checks).
+The attribute sets and value limits of S-57 Appendix A (`S57AppendixA`) are
+generated from the IHO Object Catalogue PDFs by
+[`tools/s57-appendix-a`](https://github.com/philliphoff/EncDotNet.S100/tree/main/tools/s57-appendix-a).
 
 | Rule ID | Severity | Checks |
 |---------|----------|--------|
-| `S57-R-1.1` | Error | The `DSID` record is present, and the `DSPM` compilation scale (`CSCL`) is greater than 0. |
-| `S57-R-1.2` | Warning | The cell has at least one `M_COVR` meta object. |
-| `S57-PROJ-PARSE` | — | Reserved for future parser findings. It has no checks yet. |
+| `S58-540a` | Critical | The cell has its `DSID` and `DSPM` fields. |
+| `S58-505` | Critical | The cell has an `M_COVR`, an `M_NSYS` and an `M_QUAL` meta object. |
+| `S58-523` | Critical | `DSPM` `HDAT` is 2 (WGS 84). |
+| `S58-524`, `S58-525`, `S58-1513` | Critical | `DSPM` `DUNI`, `PUNI` and `HUNI` are 1 (metres). |
+| `S58-526` | Critical | `DSPM` `COUN` is 1 (latitude/longitude). |
+| `S58-539` | Critical | `DSID` `PROF` is 1 (EN) or 2 (ER). |
+| `S58-1504a`, `S58-1510a`, `S58-1549` | Critical | `DSPM` `VDAT`, `SDAT` and `CSCL` are populated. |
+| `S58-1504b` | Error | `DSPM` `VDAT` is a high water or local datum. |
+| `S58-1510b` | Error | `DSPM` `SDAT` is a low water or local datum. |
+| `S58-1522b` | Critical | An update cell leaves `DSID` `UADT` empty. |
+| `S58-1523b` | Critical | A base cell isn't issued (`ISDT`) before its `UADT`. |
+| `S58-2000` | Error | Every value of a list or enumerated attribute is one the check 2000 table allows on the object class. A `*` row (every Appendix A value) passes any value. |
 
-The two reports are joined in
-[`EncDotNet.S100.Datasets.Pipelines`](../EncDotNet.S100.Datasets.Pipelines/README.md#validate-s-57-cells)
-and cached on the processor.
+The §3.1 (S-57 data structure) Critical checks run on the parsed cell and its
+chain-node topology. Coordinates stay in the cell's integer units, so the
+spatial checks have the 1/COMF tolerance S-58 asks for.
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-3`, `S58-4`, `S58-5`, `S58-7`, `S58-8` | Record names are unique and valid (RCNM, RCID); feature identifiers (AGEN, FIDN, FIDS) are in range; a feature doesn't repeat an attribute. |
+| `S58-9a`–`9c`, `S58-10c`, `S58-88a`–`88c` | FSPT `ORNT`, `USAG` and `MASK` take the values allowed for points, lines and areas. |
+| `S58-12`, `S58-20a`, `S58-20b`, `S58-24`, `S58-82`, `S58-86` | Features have geometry of a primitive their class permits; no spatial record is orphaned; SOUNDG references SG3D; an edge is used once per feature; a point references one node. |
+| `S58-13a`–`13d` | Line and area edges follow on in sequence and in direction. Edges that would chain in another order are 13a or 13c; edges that don't meet are 13b or 13d. |
+| `S58-14`–`18c`, `S58-78`, `S58-80a`–`80c` | Area boundaries close, run clockwise (exterior) or counter-clockwise (interior), have one exterior referenced first, don't cross, and nest correctly. |
+| `S58-2`, `S58-21`, `S58-22`, `S58-25a`, `S58-25c`, `S58-31`, `S58-84a`, `S58-84b` | Edges reference their beginning then end node by VRPT, both connected nodes; only edges have VRPT; SG2D doesn't repeat a node; connected nodes are on edges and isolated nodes aren't. |
+| `S58-42`, `S58-54a`, `S58-74`, `S58-75`, `S58-77` | Skin-of-the-earth edges are shared in opposite directions; structures stand on a supporting object; floating depth contours fit their DEPARE or DRGARE; contours don't cross. |
+| `S58-89a`, `S58-89b` | A master references each slave once, and a slave has one master. |
+| `S58-99`, `S58-100`, `S58-101` | SG3D, SG2D and FSPT stay within their size limits. |
+
+The §3.2 (ENC product specification) and §3.4 (use of the object catalogue)
+Critical checks look at the cell's objects, attributes and data set fields, and
+compare geometry across features. Areas are compared as polygons in cell
+units; overlaps that only share an edge don't count, and slivers under one
+square unit are ignored. An area whose polygon isn't valid is left out of
+these comparisons, because the §3.1 checks already report it.
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-500`, `S58-544`, `S58-548b` | Features lie inside the data coverage (`M_COVR` CATCOV 1) and outside any area of no coverage (CATCOV 2); `M_COVR` objects don't overlap. |
+| `S58-518a`, `S58-518b`, `S58-519a`, `S58-519b`, `S58-553`, `S58-554` | Skin-of-the-earth areas are Group 1 and everything else Group 2; together they cover exactly the data coverage without overlapping; Group 1 has no DATSTA, DATEND, PERSTA or PEREND; an edge on the coverage limit belongs to one Group 1 object. |
+| `S58-504`, `S58-507`, `S58-511`, `S58-545`, `S58-546`, `S58-547` | No prohibited object class (CANBNK, `$AREAS` …) or attribute (SCAMAX, RECDAT …); every object class and attribute code is in the object catalogue; each attribute is in its object class's attribute set (Appendix A Chapter 1 as Supplement No. 3 amends it); the attributes S-58 marks mandatory are present. |
+| `S58-551a`, `S58-1515a`, `S58-1679` | Attribute values have no C0 control characters; dates are CCYYMMDD, CCYYMM, CCYY, --MMDD or --MM; enumerated, float, integer and coded-string attributes have one value. |
+| `S58-560a`, `S58-560b`, `S58-566` | Features that share a FOID match in class, attributes and primitive, and aren't points; a NEWOBJ is one of the virtual AtoN encodings. |
+| `S58-531`, `S58-533`, `S58-534`, `S58-575`, `S58-1792` | The file name is `CCPXXXXX.EEE`; an update has no `UADT`; a cell cancellation (EDTN 0) holds only `DSID`; DSSI `DSTR` is 2 (chain-node); the cell doesn't cross 180°. |
+| `S58-1554a`, `S58-1554b` | Group 1 and meta objects have no SCAMIN. |
+| `S58-1617`, `S58-1651`, `S58-1775`, `S58-1804` | An area DAMCON is on LNDARE; a SWPARE doesn't overlap dry areas; light, fog signal and other equipment in the water has a structure as master or stands on a supporting object; an OBSTRN, UWTROC or WRECKS point isn't on a depth area's edge. |
+| `S58-1681`, `S58-1683`, `S58-1694`, `S58-1696`, `S58-1789a`, `S58-1789b` | A one-way RECTRC, DWRTCL or RCRTCL runs within 5° of its ORIENT; a two-way one, or a NAVLNE, within 5° of ORIENT or its reciprocal; the RECTRC and NAVLNE of a `C_AGGR` agree within 3°. |
+| `S58-1723`, `S58-1726`, `S58-1727`, `S58-1795a`–`1795f` | The parts of an aid to navigation share a node; `M_NSYS` objects with MARSYS cover the data without overlapping; a slave's DATSTA, DATEND, PERSTA and PEREND agree with its master's. |
+
+Checks 547 and 26b skip cells of other product specifications (inland ENC,
+AML), whose catalogues extend the IHO attribute sets. On the NOAA corpus
+neither fires; on the IHO test cell AA400012 they report the same 24 and 2
+findings as the reference validator's log.
+
+Check 507 uses the `#` and `(#)` markers of the check 2000 table, so it covers
+the list and enumerated attributes S-58 marks mandatory. An attribute encoded
+with no value counts as present. Some markers only apply under a condition:
+
+| Object class | Mandatory | Clause |
+|--------------|-----------|--------|
+| `LNDRGN` | CATLND or OBJNAM | UOC §4.7.1 |
+| `SEAARE` | CATSEA or OBJNAM | UOC §8 |
+| `SBDARE` | NATSUR or NATQUA | UOC §7.1 |
+| `RESARE` | CATREA or RESTRN | UOC §11.1, S-58 check 509 |
+| `WRECKS` | CATWRK or VALSOU (and always WATLEV) | UOC §6.2.1 |
+| `M_NSYS` | MARSYS or ORIENT | UOC §12.2, S-58 check 509 |
+| `LIGHTS` | CATLIT on air obstruction and fog detector lights (CATLIT 6 and 7); COLOUR and LITCHR on all others | UOC §12.8.1 |
+| `BRIDGE` | CATBRG over navigable water (a DEPARE or DRGARE) | UOC §4.8.10 |
+| Classes with COLPAT | COLPAT when COLOUR has more than one value | UOC §2.4 |
+
+UOC is S-57 Appendix B.1 Annex A, Ed 4.4.0. The "or" pairs are the ones in the
+IHO report for the check's test cell, AA400002, where 507 only reports features
+the report lists. A light with neither CATLIT nor LITCHR gets one finding for
+the pair. The mandatory attributes that aren't list or enumerated attributes,
+such as VALSOU on OBSTRN, aren't checked yet.
+
+The §3.2 Error checks look at attribute values, relationships and the
+data set's text, and are reported as `Error`.
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-501`, `S58-549`, `S58-550`, `S58-576` | The `M_COVR` objects cover a rectangle; DEPARE and DRGARE, and an UNSARE that holds DEPCNT, OBSTRN, SOUNDG, UWTROC or WRECKS, are covered by `M_QUAL`; `M_QUAL` objects don't overlap. |
+| `S58-508a`, `S58-508b`, `S58-509`, `S58-512`, `S58-567` | Several COLOUR values come with COLPAT, and COLPAT with several COLOUR values; the attributes an object is meaningless without aren't empty; float and integer values aren't padded with zeros; a list attribute other than COLOUR, NATQUA and NATSUR doesn't repeat a value. |
+| `S58-559a`–`559g`, `S58-568`, `S58-569`, `S58-570` | STATUS doesn't combine contradictory values (permanent and temporary, watched and unwatched …); PERSTA and PEREND come together and differ. |
+| `S58-541b`, `S58-542`, `S58-557`, `S58-558`, `S58-543a`, `S58-543c`, `S58-543d` | SIGGRP of a rhythmic light, FOGSIG or RTPBCN is in brackets; SIGSEQ is a sequence of light and eclipse durations that adds up to SIGPER (to 0.05 s); TS_TSP has 29 values, a station name and HW or LW. |
+| `S58-516a`, `S58-516b`, `S58-516c` | A slave is on its point master's node, on its line master, or inside its area master. |
+| `S58-517a`, `S58-517b`, `S58-517c`, `S58-517e`, `S58-517f` | A collection object has no geometry and references at least two other features, each once, as peers. |
+| `S58-520a`, `S58-520b`, `S58-520d`, `S58-520e`, `S58-551b` | DSSI AALL is 0 or 1 and NALL 0, 1 or 2; ATTF text has no lexical level 2 characters, and ATTF and NATF text stays within AALL and NALL; the delete character is only used by an update's modify instruction. |
+| `S58-522`, `S58-572`, `S58-573`, `S58-574` | NOBJNM, NINFOM, NPLDST and NTXTDS come with OBJNAM, INFORM, PILDST and TXTDSC. |
+| `S58-26b` | A float or integer attribute holds one number of its type, within the minimum and maximum S-57 Appendix A Chapter 2 gives it (ORIENT 0–360, SCAMIN at least 1 …). The resolution of a float isn't checked. |
+
+Check 509 reports an attribute that is present with no value; a missing one is
+check 507. Where S-58 names alternatives (CTNARE: INFORM or TXTDSC; M_NSYS:
+MARSYS or ORIENT; RESARE: CATREA or RESTRN), one known value is enough. S-58
+also lists CATLIT on LIGHTS, but only for air obstruction and fog detector
+lights, which only CATLIT itself tells apart, so LIGHTS isn't checked. Check
+508a only looks at object classes that take COLPAT (a COLPAT row in the check
+2000 table): SBDARE lists one colour per NATSUR value and has no COLPAT. On
+the NOAA ENC corpus (7,184 cells) most §3.2 Error findings are 509: about
+12,700 DEPARE areas in 731 cells have an empty DRVAL1, which S-58 names
+explicitly.
+
+The §3.1 Error checks look at edges, relationships, attribute ranges and
+where features lie against land and water. Like the Critical checks, they
+compare geometry in cell units with a tolerance of one unit (1/COMF): a line
+or area "runs into" an area only when it reaches more than one unit inside it.
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1`, `S58-79`, `S58-81`, `S58-87` | No edge runs along another edge (or itself) for a segment; edges of one line feature cross only at a connected node; no two soundings share a position; an edge doesn't repeat a vertex. |
+| `S58-10a`, `S58-10b`, `S58-11`, `S58-71b` | A point's FSPT `ORNT` and `USAG` are 255; an edge used with `USAG` 3 (truncated by the data limit) is an `M_COVR` edge; a line feature masks no edge. |
+| `S58-46`, `S58-47a`, `S58-47b`, `S58-48`, `S58-49`, `S58-97` | DATEND is after DATSTA and SUREND not before SURSTA; a sector light has both SECTR1 and SECTR2, on different bearings (0 and 360 are one); SCVAL2 isn't below SCVAL1 nor DRVAL2 below DRVAL1. |
+| `S58-50` | A RECTRC on fixed marks (CATTRK 1) and a NAVLNE are straight: every vertex is within 0.5 mm at the compilation scale of the rhumb line or great circle between the ends. |
+| `S58-52a`, `S58-52b`, `S58-53a`, `S58-53b`, `S58-56` | LNDELV, SLOGRD, SLOTOP and BUAARE lie on land; a point LNDELV may also stand on a drying wreck. |
+| `S58-57a`–`57d` | A coastline bounds a LNDARE (or a mangrove VEGATN, for CATCOA 7) or lies on land; it doesn't have land on both sides unless one side is being built (CONDTN 1, 3 or 5); and inside land it doesn't lie on a built SLCONS or DRYDOC. |
+| `S58-61a`–`61c`, `S58-93a`–`93c`, `S58-76`, `S58-63` | Features always under water (WATLEV 3) are in water, not on land or a drying DEPARE; features that cover and uncover or are awash (WATLEV 4, 5) aren't on land; DEPCNT doesn't run into LNDARE, FLODOC, HULKES or PONTON; a RECTRC doesn't meet those or anything that dries (WATLEV 1, 2). |
+| `S58-67a`, `S58-67b`, `S58-72a`, `S58-72b`, `S58-96`, `S58-98` | No duplicate features or collections; master–slave and collection links form no loop; a slave isn't also a master; peer relationships involve a collection; every related feature is in the cell. |
+| `S58-95` | The DSID and DSPM comments are ASCII (lexical level 0). |
+
+With them come the last §3.2 Errors that can run on the parsed cell. `S58-513`
+reports a geo object that repeats the value of an attribute its covering meta
+object carries for it: `M_ACCY` POSACC and SOUACC; `M_QUAL` POSACC, SOUACC,
+SURSTA, SUREND and TECSOU; `M_SREL` QUAPOS, QUASOU, SURSTA, SUREND and TECSOU;
+`M_VDAT` VERDAT. `S58-555b` checks the record order: soundings, then other
+isolated nodes, then connected nodes, and meta features before geo features.
+Applying updates appends records, so `S58Rules.Default` checks the order only
+on a cell with `UPDN` 0, and `S58Rules.UpdateFileRules` checks each update
+file. Two file checks are in `S58Rules.ExchangeSetRules`: `S58-94` (an update's
+FSPC and FSPT leave the feature's pointers as they were) and `S58-502` (a
+dataset file is over 5 MB, 5 × 2²⁰ bytes).
+
+On the NOAA ENC corpus (7,184 cells) these checks report eight findings in
+all: three recommended tracks that touch land (63), a bent navigation line
+(50), two cells that list an `M_QUAL` after their soundings (555b) and one
+pair of identical `C_ASSO` (67b).
+
+The §3.4 Error checks on S-57 UOC §2 and §3 compare attributes with the meta
+objects that cover a feature and with the DSPM fields. "Lies in" a meta area
+means within one unit (1/COMF) of it for a point, and reaching more than one
+unit into it for a line or area.
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1502`, `S58-1503`, `S58-1505`–`1508`, `S58-1511`, `S58-1512a`–`1512c` | No spatial record has HORDAT; VERDAT comes with a vertical distance; `M_VDAT` and `M_SDAT` don't repeat DSPM VDAT and SDAT or overlap; features with a vertical distance or depth, and SOUNDG soundings, lie wholly inside or outside each datum area, and no sounding is on its boundary. |
+| `S58-1515b`, `S58-1517`, `S58-1764` | SORDAT, SURSTA and SUREND are S-57 dates; TIMSTA and TIMEND are `hhmmss` (with `Z` or `±hhmm`); a permanent feature (STATUS 1) has no PERSTA or PEREND. |
+| `S58-1525`, `S58-1529`–`1539`, `S58-1541` | `M_QUAL` doesn't have both POSACC and DRVAL1; its POSACC and SOUACC are better than its CATZOC, and its SURSTA is the oldest of the `M_SREL` it covers; features don't repeat its TECSOU or SOUACC (or the SOUACC its CATZOC stands for); DRGARE, UWTROC, WRECKS and OBSTRN SOUACC is better than the CATZOC and SOUACC where they lie; SOUNDG doesn't repeat the `M_SREL` QUASOU. |
+| `S58-1544`, `S58-1545`, `S58-1546` | `M_ACCY` has no HORACC, SOUACC or VERACC; HORACC comes with HORCLR and VERACC with a vertical clearance. |
+| `S58-1550`, `S58-1551a`, `S58-1553` | `M_CSCL` doesn't repeat DSPM CSCL or overlap; SCAMIN is a smaller scale than the compilation scale where the feature lies (its `M_CSCL`, else CSCL). |
+| `S58-1557`–`1562` | T_HMON and TS_PRH use a harmonic method (T_MTOD 1, 2), T_NHMN and TS_PNH the non-harmonic one (3), and the non-harmonic ones are in a `C_ASSO` with a time series or harmonic prediction. |
+| `S58-1766`, `S58-1798` | PICREP, TXTDSC and NTXTDS name one file; INFORM and NINFOM are at most 300 characters. |
+
+The CATZOC accuracies are the S-4 B-290 values (A1 ±5 m and 0.5 m + 1% of
+depth, A2 ±20 m and 1 m + 2%, B ±50 m and 1 m + 2%, C ±500 m and 2 m + 5%);
+a feature's depth is its VALSOU (DRVAL1 for DRGARE). 1531 compares `M_QUAL`
+SOUACC with the fixed term only and doesn't check TECSOU, which has no
+accuracy. On the NOAA ENC corpus most findings are 1515b: about 1,160 SORDAT
+values in 25 cells written `CCYYMM00`, which isn't an Annex A date (`CCYYMM`
+is). 1531 reports 42 `M_QUAL` with POSACC 5 at CATZOC A1, which S-58 counts
+as no better than the zone.
+
+The §3.4 Error checks on S-57 UOC §4 (topography, coastline, ports,
+natural and cultural features) are mostly about attributes an object class
+may not carry; the rest check how features fit the land and water around
+them. "Shares an edge" means the two features reference the same edge.
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1564`, `S58-1567`, `S58-1570`–`1572`, `S58-1575`, `S58-1582`, `S58-1583`, `S58-1585`–`1587`, `S58-1591`, `S58-1593`, `S58-1594`, `S58-1598`, `S58-1600`, `S58-1601`, `S58-1608`, `S58-1610`, `S58-1611`, `S58-1616`, `S58-1618`, `S58-1626`–`1629`, `S58-1631`–`1636` | The object class doesn't carry an attribute UOC §4 rules out for it (VERACC, VERDAT, HORACC, NATCON, NATQUA, BURDEP or CONVIS), even empty. `S58Rules.ProhibitedAttributeRules` lists them. |
+| `S58-1565`, `S58-1566`, `S58-1620` | Every LNDARE edge is shared with a coastline, construction, gate or dam line, a water, dock, tunnel or coverage area, another LNDARE, or a structure that dries; a coastline or SLCONS line on inland water also bounds a depth area or other water-side object; a DYKCON edge between land and water is shared with a SLCONS line without CATSLC. |
+| `S58-1568`, `S58-1569`, `S58-1580`, `S58-1605` | Area SLCONS, GATCON and ICEARE lie on the Group 1 areas UOC §4 names; an area SLCONS that is under water, covers and uncovers or is awash lies on DEPARE or UNSARE. |
+| `S58-1573`, `S58-1584`, `S58-1619`, `S58-1637` | DRYDOC, area DYKCON, and area MORFAC and PYLONS that dry (WATLEV 1, 2, 6) lie on land. |
+| `S58-1578`, `S58-1597`, `S58-1613`, `S58-1623` | A GATCON with VERDAT has VERCLR; a RIVERS doesn't repeat a SEAARE's geometry; a TUNNEL over a CANALS has no clearances; a PYLONS that touches a bridge over water is a bridge pylon or pier (CATPYL 4, 5). |
+| `S58-1797` | No point BRIDGE, GRIDRN, PIPSOL, RAPIDS, ROADWY, RUNWAY, TUNNEL or WATFAL, point DAMCON other than a dam, point PRDARE without CATPRA, or area SLOGRD ECDIS doesn't show (no CATSLO, or CATSLO 1–5 or 7 without CONRAD 1). |
+
+A cell can't show bridge supports it leaves out, so 1623 only reports a
+`PYLONS` that touches a bridge over water and isn't CATPYL 4 or 5. Requiring
+a pier under every such bridge would flag most NOAA bridges, which encode no
+piers. On the NOAA ENC corpus (7,184 cells) these checks report eight
+findings: six LNDARE edges nothing else shares (1565) and one area SLCONS
+outside its Group 1 areas (1568, 1569).
+
+The §3.4 Error checks on S-57 UOC §5 and §6 (depths, rocks, wrecks and
+obstructions) compare depths with the depth areas around them.
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1639`, `S58-1640`, `S58-1642`, `S58-1647`, `S58-1650`, `S58-1656`, `S58-1658`, `S58-1664` | DEPCNT, SOUNDG, DEPARE, DRGARE, SWPARE, UWTROC, WRECKS and OBSTRN don't carry the attributes UOC §5 and §6 rule out (VERDAT, VERACC, SOUACC, VERLEN). They are in `S58Rules.ProhibitedAttributeRules`. |
+| `S58-1641`, `S58-1768a`, `S58-1768b` | An UWTROC isn't on a sounding; a sounding inside a DEPARE isn't at its DRVAL1 (unless the area is an isolated shallow area, bounded by one DEPCNT whose VALDCO is at least DRVAL1), nor inside a DEPARE or DRGARE shallower than its DRVAL1. |
+| `S58-1649`, `S58-1652`–`1655`, `S58-1782` | A DRGARE's SOUACC is better than its `M_QUAL`'s; a SWPARE with the geometry of an `M_QUAL` has its DRVAL1, and that `M_QUAL` has no POSACC; a SWPARE doesn't repeat its `M_QUAL` SOUACC, takes TECSOU 6, 8 or 13, and doesn't overlap another. |
+| `S58-1659a`–`1661c`, `S58-1665a`–`1667c`, `S58-1772a`–`1772b`, `S58-1774a`–`1774c` | The EXPSOU of a WRECKS, OBSTRN or UWTROC agrees with its VALSOU and the depth area it lies in: within the range (EXPSOU 1 or none) means deeper than DRVAL1 and no deeper than DRVAL2; shoaler (2) means no deeper than DRVAL1; deeper (3) means deeper than DRVAL2, or than DRVAL1 of a DRGARE without DRVAL2. |
+
+A feature that reaches several depth areas (a point on their shared edge, or
+an obstruction line or area across them) fails an EXPSOU check only when it
+fails against every one: EXPSOU describes the feature against the depth
+around it, and an obstruction across a contour is within one range and
+outside the other. 1652 compares DRVAL1 only when both objects give one. On
+the NOAA ENC corpus (7,184 cells) these checks report 34 findings: 29 EXPSOU
+disagreements (1772a 13, 1666 7, 1665a 6, 1659a 3), mostly a VALSOU equal
+to the area's DRVAL1 with no EXPSOU, and five soundings at or above their
+depth area's DRVAL1 (1768a, 1768b).
+
+The §3.4 Error checks on S-57 UOC §7–§11 (seabed, moorings, tracks and
+routeing measures, cables, pipelines and offshore installations):
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1675`, `S58-1678`, `S58-1691`, `S58-1695`, `S58-1697`–`1699`, `S58-1701`, `S58-1708`, `S58-1713`, `S58-1715`–`1718`, `S58-1720` | The object classes don't carry the attributes UOC §7–§11 rule out (VERACC, VERDAT, DRVAL2, CONDTN). They are in `S58Rules.ProhibitedAttributeRules`. |
+| `S58-1673a`, `S58-1677` | SBDARE NATSUR values are separated by commas or slashes only; a MORFAC with BOYSHP is a mooring buoy (CATMOR 7). |
+| `S58-1791a`, `S58-1791b` | A leading line bearing a recommended track (NAVLNE, CATNAV 3) and a RECTRC based on fixed marks (CATTRK 1) share geometry. |
+| `S58-1684` | A measured distance mark (CATSPM 17) is in a C_AGGR. S-58 also asks for that C_AGGR to sit in another one with the track to follow; read literally, its condition only fails when both are missing, so a mark in a C_AGGR passes. |
+| `S58-1685a`, `S58-1685b`, `S58-1686`–`1690`, `S58-1692` | A TSSBND is only the scheme's outer limit; TSELNE and TSEZNE separate the pairs of routeing parts UOC §10.2 names (a TSEZNE may surround one roundabout); a TSSCRS meets four or more lanes and, like a TSSRON, doesn't overlap a TSEZNE; a DWRTPT lies on DEPARE and DRGARE areas. |
+| `S58-1700`, `S58-1703`, `S58-1704`, `S58-1706`, `S58-1707` | TESARE doesn't overlap EXEZNE; CBLSUB isn't a transmission line and CBLARE isn't for transmission lines or mooring cables; a CBLOHD with VERDAT has VERCLR or VERCSA; cables and pipelines take CONDTN 1 or 5 only. |
+
+Features that reach the data coverage boundary are skipped by 1686, 1687,
+1791a and 1791b, because the lanes they separate or the track they lie on
+can be in the next cell. 1686 and 1687 count routeing parts that touch the
+feature as well as those that share its edges. Expected findings
+(`S58ExpectedFindings`) cover check 2000 only, so a converted CBLSUB that
+keeps CATCBL 3 under S-65 Annex C §14.2 is still a 1703 finding. On the
+NOAA ENC corpus (7,184 cells) these checks report four findings: three
+tracks or leading lines without their partner (1791a, 1791b) and one TESARE
+over an EXEZNE (1700).
+
+The §3.4 Error checks on S-57 UOC §12 (aids to navigation) and §15
+(collections):
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1730`–`1734`, `S58-1736`–`1742`, `S58-1744`–`1747`, `S58-1749`, `S58-1760`, `S58-1761` | Beacons, buoys, daymarks, light floats and vessels, topmarks, retroreflectors, lights, radar stations and radar reflectors don't carry the attributes UOC §12 rules out (VERACC, VERDAT, HORACC, VERLEN, HEIGHT, MARSYS). They are in `S58Rules.ProhibitedAttributeRules`. |
+| `S58-1721`, `S58-1762` | A RADRFL isn't related to a beacon, buoy, light float or light vessel, and doesn't lie on a point or area that takes CONRAD; the object carries CONRAD 3 instead. |
+| `S58-1728`, `S58-1735a`, `S58-1735b` | M_NSYS objects with ORIENT don't overlap; beacons, buoys and lights don't repeat the MARSYS of their M_NSYS. |
+| `S58-1750`–`1752`, `S58-1754`–`1758`, `S58-1790a`–`1790c` | A light on a buoy has no HEIGHT; ORIENT only on directional or moiré lights, never with sector limits, and not on a light (or a light whose structure is) aggregated with a track; a fixed light has no rhythm; VERDAT doesn't repeat the M_VDAT or DSPM VDAT; disposed lights have MLTYLT above 1; an emergency light shares its position with a primary light. |
+| `S58-1759`, `S58-1777` | An RDOSTA with ORIENT is a directional radiobeacon; every feature a collection references is in the cell. |
+| `S58-1729` | A lateral, cardinal, isolated danger or safe water beacon or buoy whose MARSYS (its own, or its M_NSYS's) is IALA A or B has that system's colours, and its topmark and light (slaves, or TOPMAR and LIGHTS on its node) fit: lateral main colour red or green by side and system, no starboard cone on a port-hand-type mark or can on a starboard-hand-type one; cardinal black and yellow with the CATCAM topmark; isolated danger black and red with two spheres; safe water red and white with a sphere; white lights on the last three. Special marks aren't checked, since many special-purpose aids aren't IALA special marks. |
+
+On the NOAA ENC corpus (7,184 cells) these checks report one finding: a
+light with both ORIENT and sector limits (1790a). 1684 reports 17 marks in
+no C_AGGR (10 cells) and 1729 reports 9 (6 cells: black port-hand buoys
+under IALA B, and lateral beacons with yellow or white lights).
+
+The §3.4 Error checks that cite logical consistency rather than a UOC
+clause:
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1672`, `S58-1785` | A point doesn't lie in an area of its own class with the same attributes (LNDARE, OBSTRN and WRECKS exempt); only a windmill or windmotor is wingless (CONDTN 4). |
+| `S58-1783a`, `S58-1783b`, `S58-1809a` | An area that covers and uncovers doesn't overlap a DEPARE with DRVAL1 ≥ 0, nor an awash one a DEPARE with DRVAL1 > 0; where a DEPARE dries (DRVAL2 ≤ 0), the vertical datum (M_VDAT, else VDAT) isn't the sounding datum (M_SDAT, else SDAT). |
+| `S58-1787`, `S58-1793`, `S58-1794`, `S58-1810` | A NAVLNE and RECTRC on the same edge have the same or reciprocal ORIENT; not every light of one master is restricted or obscured (LITVIS 6, 7); a directional light isn't on a buoy, light float, light vessel or mooring buoy; an all-round light on land of 10 NM or more (not aero, air obstruction or Morse) has a structure or other aid at its position. |
+
+1810 counts any aid structure or equipment class at the light's position,
+and a light that is a slave already has its structure. On the NOAA ENC
+corpus (7,184 cells) most findings are 1809a: about 7,200 drying DEPAREs
+(DRVAL2 ≤ 0) in 570 cells whose vertical and sounding datums are the same,
+mostly Great Lakes and inland cells on one low water datum, where S-58
+expects no intertidal area. 1783a reports 106 areas that cover and uncover
+over a DEPARE starting at 0 m, and 1783b one.
+
+The §3.1 and §3.2 Warning checks:
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-19`, `S58-71a`, `S58-515`, `S58-571` | An area's edge on the data limit (an M_COVR CATCOV 1 edge no other such M_COVR uses) has USAG 3, and USAG 3 edges have MASK 255; an area away from the coverage boundary doesn't mask every edge; edge vertices are at least 0.3 mm apart at the compilation scale. |
+| `S58-40`, `S58-45a`, `S58-45b`, `S58-548c` | Two lines of one class and attributes meeting end to end at a two-edge node are one feature; a line shares no edge with another of its class (for BERTHS, CBLOHD, CBLSUB, CONVYR, DWRTCL, FERYRT, MARCUL, MORFAC, NAVLNE, PIPSOL, RCRTCL and RECTRC, one with the same attributes); M_COVRs with the same attributes don't share a boundary. |
+| `S58-43`, `S58-44a`–`S58-44d` | A DEPCNT runs between two Group 1 areas unless it lies in an UNSARE or DRGARE; a DEPARE's DRVAL1 and DRVAL2 are contour values in the cell, shallower than all contours (DRVAL1) or the deepest DRVAL2, or, for an isolated shallow or deep area, its shallowest or deepest sounding. |
+| `S58-51a`, `S58-51b`, `S58-55`, `S58-58`–`S58-60`, `S58-62` | A COALNE doesn't run along a line SLCONS or a dry area SLCONS on land; a point or line LNDARE isn't on land outside inland waters; a line SBDARE or OBSTRN doesn't run along an area of its class; a CBLSUB doesn't run into land; a pontoon, hulk or floating dock edge shared with a coastline or shoreline construction is also a LNDARE edge. |
+| `S58-54b`, `S58-54c`, `S58-64`, `S58-65` | A DAYMAR that isn't a slave, and a BUISGL or CRANES, stand on a supporting object; an ACHARE (not CATACH 8) doesn't lie in or overlap an area with RESTRN 1; coincident lights in use with the same character don't have overlapping sectors. |
+| `S58-73a`, `S58-73b`, `S58-83`, `S58-503` | No attribute value starts or ends with a space, and no list value contains one; no two nodes are at one position; FOIDs are unique. |
+| `S58-521a`–`S58-521d`, `S58-543b`, `S58-543e`, `S58-543f`, `S58-562` | OBJNAM, INFORM, PILDST and TXTDSC differ from their national twins; a TS_TSP station identifier is letters and digits, its stream orientations whole numbers from 0 to 360 and its rates 0.0 to 20.0; a NEWOBJ's INFORM starts with its CLSNAM and contains its CLSDEF. |
+
+571 reports one finding per cell, with the number of edges and the first.
+40 skips a node where three or more edges meet. On the NOAA ENC corpus
+(7,184 cells) these checks report about 45,000 findings. Most are 40: about
+30,700 pairs of DEPCNT or COALNE split at a plain node in 2,597 cells. 571
+fires in 6,881 cells, 44a–44d about 4,900 times (most often a DRVAL2 that
+isn't a contour value), 43 1,442 times, 65 932 times (mostly a range light
+and its intensified twin, or seasonal lights with different periods) and
+71a 179 times on M_QUAL that mask every edge. The other checks report 84
+findings between them, and 51a, 51b, 54b, 54c, 58–60, 62, 73a, 73b, 83,
+515, 521a–521d, 543b, 543e, 543f, 548c and 562 report none.
+
+The §3.4 Warning checks on S-57 UOC §2 to §5, and 1500a and 1500b:
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1516`, `S58-1524`, `S58-1542`, `S58-1548`, `S58-1551b`, `S58-1589`, `S58-1765a`, `S58-1765b` | A periodic feature (STATUS 5) has PERSTA or PEREND; an M_QUAL with DRVAL1 lies on a SWPARE; a node or edge doesn't repeat the POSACC of its M_ACCY; SORIND comes with SORDAT, and CONDTN 1, 3 or 5 with SORDAT; M_CSCL doesn't cover exactly the data coverage; M_QUAL and M_ACCY together cover it and don't overlap. |
+| `S58-1500a`, `S58-1500b`, `S58-1563`, `S58-1590`, `S58-1599a`, `S58-1599b`, `S58-1630`, `S58-1805`, `S58-1808` | A CBLARE or SBDARE doesn't lie on land; inland water that reaches no DEPARE or DRGARE lies on LNDARE or UNSARE; an LNDRGN touches a LNDARE; RAPIDS and WATFAL lie on a RIVERS and on LNDARE or UNSARE; inland water areas don't overlap a BUAARE; an area SMCFAC doesn't overlap DEPARE, DRGARE or UNSARE; land doesn't overlap an M_QUAL whose CATZOC isn't 6. |
+| `S58-1577`, `S58-1581`, `S58-1602`, `S58-1609` | A DOCARE, LOKBSN, LAKARE or CANALS doesn't have the geometry of a SEAARE. |
+| `S58-1592`, `S58-1595`, `S58-1604`, `S58-1606`, `S58-1607a`, `S58-1607b` | A COALNE along a marsh, salt pan, glacier or mangrove area has the matching CATCOA (marsh edges also QUAPOS 4); a cliff SLOTOP doesn't run along a COALNE; a mangrove VEGATN's nodes and edges are QUAPOS 4. |
+| `S58-1614`, `S58-1625` | A TUNNEL covers only DEPARE, DEPCNT, DRGARE and LNDARE; an AIRARE or RUNWAY isn't in a C_AGGR. |
+| `S58-1644`, `S58-1646`, `S58-1767`, `S58-1770a`–`S58-1770c`, `S58-1771`, `S58-1779` | A DEPARE edge on the data limit carries no line feature; DRGARE and DEPARE (not isolated shallow) depth ranges aren't empty; a drying area's boundary has a 0 m DEPCNT; a SOUNDG with EXPSOU 3 is deeper than its area's DRVAL2 (DRVAL1 for a DRGARE without DRVAL2); a DEPCNT between two DEPAREs has the smaller DRVAL2. |
+
+1563 treats inland water that reaches a DEPARE or DRGARE as navigable and
+doesn't check it. 1516 asks for PERSTA or PEREND on every Group 2 feature
+with STATUS 5.
+On the NOAA ENC corpus (7,184 cells) these checks report about 11,500
+findings: 1607b 4,089 (mangrove VEGATN edges without QUAPOS 4, 324 cells),
+1767 3,752 (in 30 cells), 1516 3,438 (mostly periodic lights without a
+period, 546 cells), 1771 141, 1524 35 and 1614 30; the other checks report
+33 between them.
+
+The §3.4 Warning checks on S-57 UOC §6 to §12 and logical consistency:
+
+| Rule IDs | Checks |
+|----------|--------|
+| `S58-1657`, `S58-1663`, `S58-1669`, `S58-1719` | An UWTROC, WRECKS, OBSTRN or MARCUL has a combination of VALSOU, WATLEV, QUASOU and the other table attributes that S-58 lists. "Unknown" and "not present" in the tables both mean no value, and a list value fits when every value is allowed. |
+| `S58-1668`, `S58-1670`, `S58-1671`, `S58-1773`, `S58-1786` | An OBSTRN with PRODCT is a wellhead or diffuser; an area WRECKS or OBSTRN has the EXPSOU, QUASOU, SOUACC, VALSOU and WATLEV of the shallowest point danger in it; a line doesn't run along an area of its class with the same attributes; an UWTROC with EXPSOU 2 isn't deeper than its area's DRVAL1; an always-dry area lies on land. |
+| `S58-1673b`–`S58-1673e`, `S58-1674`, `S58-1780` | An SBDARE's NATSUR has no leading, trailing or doubled separators, as many separators as a given NATQUA, and no rock over another layer; NATQUA values fit their NATSUR; an SBDARE on drying DEPAREs covers and uncovers. |
+| `S58-1682`, `S58-1693`, `S58-1788` | A NAVLNE, or a RECTRC based on fixed marks, is in a C_AGGR, with any RECTRC it shares an edge with; a DWRTPT or DWRTCL in a collection has no OBJNAM. |
+| `S58-1702`, `S58-1709`, `S58-1712`, `S58-1799`, `S58-1800` | A cable or pipe not in use has no CATCBL, CATPIP or PRODCT; VERCCL and VERCOP only on opening bridges, VERCLR only on fixed ones. |
+| `S58-1722a`, `S58-1722b`, `S58-1724`, `S58-1725`, `S58-1781`, `S58-1803` | Equipment is a slave of a structure or other equipment (a daymark that is a master is the structure), a daymark at a structure's node is its slave, equipment doesn't repeat its structure's OBJNAM, an all-equipment group with a DAYMAR or LIGHTS has one of them as master, a BUISGL or LNDMRK carrying a light has FUNCTN 33, and masters and slaves don't differ in SCAMIN. |
+| `S58-1776`, `S58-1778a`, `S58-1778b`, `S58-1807` | SIGGRP fits LITCHR; a directional or moiré light has a sector of 10° or less and has sector limits or ORIENT unless aggregated with a track; floating aids don't lie on land or solid structures. |
+| `S58-1784`, `S58-1806`, `S58-1809b` | No node or edge has an empty HORDAT, POSACC or QUAPOS; a CTNARE doesn't share an edge with a DEPCNT; a drying DEPARE isn't on two mean sea level datums. |
+
+1673d skips an SBDARE without NATQUA, which is optional.
+On the NOAA ENC corpus (7,184 cells) these checks report about 5,300
+findings: 1670 3,625 (area dangers that differ from their shallowest
+point, 874 cells), 1780 827, 1682 244, 1806 170, 1722a 148, 1788 74, 1809b
+69 (in 2 cells), 1773 61, and 91 from the other checks.
+
+Coverage of S-58 Ed 8.0.0, implemented of live checks:
+
+| Section | Critical | Error | Warning |
+|---------|----------|-------|---------|
+| §3.1 Data structure | 63 / 63 | 42 / 42 | 26 / 26 |
+| §3.2 Product specification | 34 / 34 | 47 / 47 | 12 / 12 |
+| §3.3 Exchange set | 14 / 14 | 2 / 2 | 2 / 2 |
+| §3.4 Object catalogue | 30 / 32 | 204 / 204 | 73 / 73 |
+| §3.5 Attribute values | — | 1 / 1 | — |
+| **All** | **141 / 143** | **296 / 296** | **113 / 113** |
+
+The §3.3 row, 94 and 502 count `S58Rules.ExchangeSetRules` (see
+[Exchange-set checks](#exchange-set-checks)); 26a, 27, 28, 29, 30, 32–36b,
+38, 90b, 90c, 520f, 536 and 540b count the update and encoding packs (see
+[Update and encoding checks](#update-and-encoding-checks)); the rest count
+`S58Rules.Default`. There's no `s100 validate --list-checks` yet; this table
+is the coverage report.
+
+Not implemented yet:
+
+- 1518a and 1518b (the producing agency and file name against S-62), which
+  need the S-62 agency list. The IHO doesn't publish it in a form we can
+  read: the S-62 page is gone and the registry's producer code register is
+  under maintenance.
+
+### Exchange-set checks
+
+`S58Rules.ExchangeSetRules` holds the S-58 §3.3 exchange-set checks. They run
+on an `S58ExchangeSet`: the catalogue (`CATALOG.031`), the files it lists and
+where they were found, and each base cell with its update files.
+`S58ExchangeSet.Open` reads one from disk: the `ENC_ROOT` folder, its
+`CATALOG.031`, or the volume folder above `ENC_ROOT`. A folder with no
+catalogue still lists its dataset files, so the update checks run and 1012
+reports the missing catalogue. A host that already holds parsed cells can
+build an `S58ExchangeSet` from `S58ExchangeSetFile`s instead.
+
+| Rule IDs | Severity | Checks |
+|----------|----------|--------|
+| `S58-1006`, `S58-1008`, `S58-1010` | Critical | An update has its base cell's lexical levels (`AALL`, `NALL`) and DSID `AGEN`; the features it carries use an agency the base cell uses; a feature it modifies keeps its FOID. |
+| `S58-1021a` | Critical | An update file's `UPDN` is its extension. A re-issued base cell (`.000`) keeps its update number. |
+| `S58-1012`, `S58-1013`, `S58-1014`, `S58-1017` | Critical | There's a catalogue, in a folder named `ENC_ROOT`, with volume names `VnnXnn`, and its `CATD` fields have the structure S-57 Part 3 §7.4 gives them. Every file it lists is where it says. |
+| `S58-1011`, `S58-1015`, `S58-1023` | Critical | Files a feature names in `TXTDSC`, `NTXTDS` or `PICREP` are in the exchange set; text and picture files are named `XXXXXXXX.TXT` or `XXXXXXXX.TIF`, once each; picture files are TIFFs. |
+| `S58-1016` | Critical | Each file's CRC is the catalogue's `CRCS`. Leading zeros don't matter. |
+| `S58-1024a`, `S58-1024b` | Critical | The catalogue's limits for a base cell are the extent of its `M_COVR` objects (CATCOV 1 and 2, as producers write them), to 1/COMF or 10⁻⁶°, whichever is larger, since producers round the limits to six decimals; an update keeps the base cell's catalogue limits and `M_COVR` extent. |
+| `S58-1009`, `S58-1019` | Warning | The catalogue describes only catalogue fields; a feature's `TXTDSC` and `NTXTDS` name different files. |
+| `S58-1018`, `S58-1024c` | Error | Data set files are catalogued with `IMPL` `BIN`; an update doesn't move the data coverage (`M_COVR` CATCOV 1) boundary by more than 0.25 mm at the compilation scale. |
+| `S58-94`, `S58-502` | Error | An update's FSPC and FSPT fields change the pointers of the feature they modify (§3.1); no dataset file is over 5 MB (§3.2). |
+
+`S58Rules.ValidateExchangeSet` runs these checks, then `S58Rules.Default` on
+every base cell with its updates applied, `S58Rules.UpdateFileRules` (531,
+533, 534, 539, 1522b and 555b, the checks about a file's own DSID and record
+order, and 36a and 36b) on each update file, and the update and encoding
+packs below.
+Each finding's `DatasetId` is the file's catalogue path. A dataset file that's
+there but can't be read gets an `S58-READ` Error. `s100 validate` runs it on
+`CATALOG.031` after verifying the CRCs.
+
+### Update and encoding checks
+
+Some S-58 Critical checks can't be run on a parsed cell. Whether an update
+instruction is right depends on the cell it applies to, and the parsed
+`S57Document` keeps one value per field, so a repeated field is lost. Two
+more packs run on what they need:
+
+| Pack | Model | Checks | What they check |
+|------|-------|--------|-----------------|
+| `S58Rules.UpdateStepRules` | `S58UpdateStep`: an update file and the cell as the updates before it left it | 29, 30, 32, 33, 34, 35 | Each control (`FFPC`, `FSPC`, `VRPC`, `SGCC`) counts the entries its field holds and doesn't run past the record's array (29), at an index inside it (30); each update record names a feature (RCNM 100) or vector (110–130) record the cell holds, or for an insert doesn't (32); its attribute codes are in the catalogue (33); its pointers name records the updated cell holds (34); its `RVER` is 1 for an insert and one on from the cell's record otherwise (35). Several changes to one record in one update are followed in order. |
+| `S58Rules.UpdateFileRules` | `S57Document`, an update file read on its own | 36a, 36b | A delete record holds no further fields; an insert or modify record holds something to insert or change. `FOID` doesn't count, since it only identifies the record. |
+| `S58Rules.EncodingRules` | `S58EncodedFile`: the field tags of each ISO 8211 record, the DDR's field descriptions, the DSSI record counts and the subfield problems found while reading | 26a, 27, 28, 38, 90b, 90c, 520f, 536, 540b, 555a | Coded subfields hold values S-57 Part 3 allows, and an ENC's DSSI declares no cartographic or face records (26a); the DDR describes each field with S-57's binary ENC formats, each field splits into those subfields, and character subfields are basic text, `YYYYMMDD` dates or real numbers (27); DSSI's record counts match the file (28); an update record doesn't repeat a control field (38); a base file's DDR describes no update control field, and neither describes a field an ENC doesn't use (90b, 90c); ATTF and NATF terminators are at the DSSI lexical level (520f); no record repeats a field (536); every record is a data set, vector or feature record with only the fields an ENC uses (540b); data set records come first, then vector records, then feature records (555a). Arc and curve fields are left to check 23. |
+
+Three Critical checks on the parsed cell sit in `S58Rules.Default`.
+`S58-23` reports a vector record that holds an arc or curve (`ARCC`), since
+ENC coordinates are `SG2D` or `SG3D` only. `S58-548a` reports a cell whose
+`M_COVR` objects (CATCOV 1 and 2 together) leave part of the cell's rectangle
+uncovered. A sliver one coordinate unit wide is allowed. `S58-555a` reports
+a node after an edge, or a meta or geo feature after a collection. These
+are the orders `S58-555b` doesn't cover. Like 555b, it runs on a cell with
+`UPDN` 0 and on each update file, where delete records don't count.
+`EncodingRules` adds the order of record kinds: data set, vector, feature.
+On the NOAA corpus none of the three fires. On the S-101 → S-57 converter's
+output for the 32 IHO S-101 test cells, 555a fires once: the cell from
+`101AA00DS0006` lists an `M_COVR` after a collection.
+
+`ValidateExchangeSet` walks each cell's updates in order, running
+`UpdateStepRules` on each, and stops at the first update that can't be
+applied. It runs `EncodingRules` on every dataset file it can read. On the
+NOAA ENC corpus (7,184 base cells, 4,775 updates) these checks find nothing.
+
+`S58EncodedFile.Read` is a second, validation-only pass over the file's ISO
+8211 encoding with `EncDotNet.Iso8211`; loading a cell doesn't run it, and
+the parsed `S57Document` keeps none of it. It keeps the DDR's field
+descriptions, the DSSI counts and the counts it makes, and checks each
+subfield as it walks the records, keeping only the problems it finds (the
+first 20 of each kind per subfield, then a count). Feature records are
+counted by their object class's category in the catalogue of the file's
+product specification (IHO, inland or AML), with `M_`, `C_` and `$`
+acronyms taken as meta, collection and cartographic. Fixed-width fields are
+checked at the offsets their DDR formats give; fields with variable-length
+subfields are split by `Iso8211FieldReader`. On a 4.8 MB NOAA cell the pass
+takes about 30 ms and allocates about 29 MB, the same as reading the field
+tags alone did, and keeps 6 MB instead of 10 MB (field tags are interned).
+
+`S58TestDatasetTests` runs the pack on the IHO S-58 Ed 8.0 test datasets and
+checks that each implemented check fires on the cell the IHO index names for
+it. It reads the base cell and each update file on its own, so the checks on
+an update's own records (533, 534) are tested too. A second test opens every
+folder in the cell's tree that holds a catalogue or a dataset file as an
+`S58ExchangeSet` and checks the §3.3 checks the same way; all 14 index rows
+for §3.3 fire. A third reads each index cell's base and update files from
+its folder (AA400010's catalogue leaves its update out) and checks the update
+and encoding checks; all 9 index rows fire. AA400012, which the index names
+for 536 and 540b, has no test case for them. The cells aren't committed:
+fetch them with
+`tools/s58-checks/fetch-test-datasets.sh`, or set `ENCDOTNET_S58_TESTDATA`. The
+test skips without them.
+
+Check 2000 only checks the (attribute, object class) pairs its table lists,
+and only the rows with a list of values. A `*` row allows every value S-57
+Appendix A defines, including the values Supplement No. 3 added; the
+EncDotNet.S57 object catalogue doesn't have all of those (it stops `RESTRN` at
+15), so a `*` row passes any value. An
+attribute the class doesn't allow at all is check 547, which isn't implemented
+yet ([design note](../../docs/design/enc-validation-checks.md)).
+
+To mark findings as expected, pass the ones you expect to `S58Rules.For`. The
+reverse translation fills an `S58ExpectedFindings` for you (see
+[Reverse translation](#reverse-translation-preview)):
+
+```csharp
+var report = S58Rules.For(diagnostics.ExpectedS58Findings).Run(s57);
+int expected = report.Counts.Expected;   // S-65 Annex C sanctioned check 2000 errors
+```
+
+The report is cached on the processor in
+[`EncDotNet.S100.Datasets.Pipelines`](../EncDotNet.S100.Datasets.Pipelines/README.md#validate-s-57-cells).
 
 ## Exchange-set integrity verification
 
@@ -539,9 +1006,8 @@ interface.
 `EncDotNet.S57.S57Document`, following S-65 Annex C (*S-101 to S-57 ENC
 Conversion Guidance*, Ed 1.0.0). Its main use today is as a round-trip check of
 the forward translation, not as a producer of S-57 cells for distribution:
-Annex C expects the producer to clean up the output by hand, and the output
-isn't checked against S-58. To convert a dataset from the command line, with
-`s100 s101 convert --to s57`, see
+Annex C expects the producer to clean up the output by hand. To convert a
+dataset from the command line, with `s100 s101 convert --to s57`, see
 [Converting S-101 to S-57](../../docs/s101-to-s57.md).
 
 ```csharp
@@ -565,15 +1031,29 @@ What it covers:
   Placement are dropped. `featureName` becomes `OBJNAM`/`NOBJNM` by
   `nameUsage`. `fileReference` becomes `TXTDSC`/`NTXTDS` by language, and only
   the first `pictorialRepresentation` is kept as `PICREP`. Text from
-  `information`, Nautical Information and `multiplicityOfFeatures` folds into
-  `INFORM`/`NINFOM`.
+  `information`, Nautical Information and `multiplicityOfFeatures` (or, in
+  S-101 2.1.0, `numberOfFeatures`) folds into `INFORM`/`NINFOM`.
+- **S-101 editions.** Annex C is written against S-101 2.0.0. Cells of 2.0.0
+  and 2.1.0 both convert: the attribute structure is read with every bundled
+  feature catalogue edition, and the classes FC 2.1.0 renamed
+  (`HighConfidenceDepthArea`, `CollisionRegulations`) use the rules for their
+  2.0.0 names (`SweptArea`, `CollisionRegulationsLimit`).
 - **Meta features (§3).** Data Coverage becomes `M_COVR` with `CATCOV` 1, and
   `CATCOV` 2 objects fill the rest of the bounding box so that the `M_COVR`
   objects tile it without overlap. Adjoining coverages merge into one
   `CATCOV` 1 object. The largest optimum display scale becomes the
   compilation scale (`DSPM` `CSCL`), and a coverage at another scale gets an
-  `M_CSCL`. The commonest `SoundingDatum` and `VerticalDatumOfData` go to the
-  dataset parameters and the rest to `M_SDAT`/`M_VDAT`. Update Information is
+  `M_CSCL`. A single `SoundingDatum` or `VerticalDatumOfData` feature gives the
+  dataset parameters (`DSPM` `SDAT`/`VDAT`) and isn't converted. With
+  several, `SDAT` is the datum of the dataset's vertical CRS (CSID `VDAT`,
+  S-101 §5.3), as §3.9 says, and only the features with another datum
+  become `M_SDAT`. With no `SoundingDatum` feature, `SDAT` is the vertical
+  CRS datum alone. `VDAT` has no dataset-level source, because the vertical
+  CRS covers sounding depths only (S-101 §5.1), so with several
+  `VerticalDatumOfData` features it's the commonest one (the "default"
+  §3.10 allows) and the rest become `M_VDAT`. When nothing states a datum the
+  subfield is written as 0 and `DatumsNotStated` reports it, for the
+  producer to set (S-58 checks 1510a and 1504a). Update Information is
   dropped.
 - **Feature and attribute classes (§4–§30).** The rules (`S101ToS57Rules`)
   invert the forward mapping, with an Annex C override layer, and cite an
@@ -610,6 +1090,15 @@ What it covers:
   chain-node. `S57TopologyCheck` checks the result: every edge ends at
   connected nodes, every area closes, the skin of the earth has no gaps or
   overlaps, and `M_COVR` tiles its bounding box.
+- **S-58 check 2000.** A list or enumerated value the S-58 check 2000 table
+  doesn't allow on the S-57 object class is dropped
+  (`S101ToS57TranslationDiagnostics.Check2000Dropped`), unless the Annex C
+  clause for the source feature type tells producers to keep it and ignore the
+  check 2000 error, as §6.14 does for `status` on a Railway. Those values are
+  kept and listed in `ExpectedS58Findings`, so
+  `S58Rules.For(diagnostics.ExpectedS58Findings)` reports them as expected,
+  with `ExpectedBy` set to the clause. The clauses are generated from Annex C
+  (`S101ToS57AnnexCCheck2000`, `tools/annexc-clauses`).
 - **Feature identifiers (§2.5.6).** An object converted one to one keeps its
   S-101 FOID; further objects from the same feature take the next free
   subdivision.
@@ -632,7 +1121,7 @@ counts the features read and written, and the features and attributes dropped
 by rule (with the clause). It also counts the values folded into `INFORM`, the
 values truncated to the first, the mandatory attributes written empty, and the
 classes and attributes with no rule, the values moved to `NATF`, and the
-text no lexical level can encode.
+text no lexical level can encode, and the values dropped for S-58 check 2000.
 
 Not covered: spatial-record attributes from Spatial Quality (`QUAPOS`, and
 `POSACC`/`SOUACC` on vector records, §24.5), because `S101Document` doesn't
@@ -647,7 +1136,9 @@ unexplained or a reverse bug, in a JSON report. The report also lists the cells
 the writer rejected and any field that changed between writing and reading
 back. It compares areas as polygons as well as attributes, and runs
 `S57TopologyCheck` on both cells: a topology issue the result has and the
-source doesn't is counted as a reverse bug.
+source doesn't is counted as a reverse bug. It fails on an S-58 check 2000
+finding on the result that the source cell doesn't have and Annex C doesn't
+sanction.
 
 ### Annex C coverage
 
@@ -668,8 +1159,8 @@ it's dropped (`S101ToS57Coverage.Clauses`; a test keeps this table current):
 | 3.6 | NavigationalSystemOfMarks | rule | M_NSYS |
 | 3.7 | LocalDirectionOfBuoyage | rule | M_NSYS |
 | 3.8 | QualityOfBathymetricData | rule | M_QUAL |
-| 3.9 | SoundingDatum | structural | DSPM SDAT for the commonest datum, M_SDAT for the others (§3.9) |
-| 3.10 | VerticalDatumOfData | structural | DSPM VDAT for the commonest datum, M_VDAT for the others (§3.10) |
+| 3.9 | SoundingDatum | structural | DSPM SDAT from a single feature or the vertical CRS datum, M_SDAT for features with another datum (§3.9) |
+| 3.10 | VerticalDatumOfData | structural | DSPM VDAT from a single feature or the commonest datum, M_VDAT for the others (§3.10) |
 | 3.11 | QualityOfSurvey | rule | M_SREL |
 | 3.12 | UpdateInformation | dropped | not converted (§3.12) |
 | 4.1 | MagneticVariation | rule | MAGVAR |

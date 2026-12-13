@@ -47,22 +47,51 @@ public sealed class ChartWaterLevelAdjustmentServiceTests
     }
 
     [Fact]
-    public void Marking_the_request_applied_reports_its_time_and_a_stale_one_is_ignored()
+    public void Marking_a_request_applied_reports_its_time_and_never_goes_back()
     {
         var (service, settings, time, _) = Create();
         settings.Set(WaterLevelAdjustmentMode.AtViewTime);
         var first = service.Requested(null);
+        Assert.True(service.IsUpdatingIn(null));
 
         time.MoveTo(T0.AddHours(2));
         var second = service.Requested(null);
         Assert.NotSame(first, second);
 
+        // #1836: the first re-draw lands after the time moved on. It's what the
+        // map shows, so it's reported, and the map is still updating.
         service.MarkApplied(null, first);
-        Assert.Null(service.Current);
+        Assert.Equal(T0.AddHours(1), service.Current!.AppliedTime);
+        Assert.True(service.IsUpdatingIn(null));
 
         service.MarkApplied(null, second);
         Assert.Equal(T0.AddHours(2), service.Current!.AppliedTime);
         Assert.Single(service.Current.Footprint);
+        Assert.False(service.IsUpdatingIn(null));
+
+        // An older re-draw landing late doesn't move it back.
+        service.MarkApplied(null, first);
+        Assert.Equal(T0.AddHours(2), service.Current!.AppliedTime);
+        Assert.False(service.IsUpdatingIn(null));
+    }
+
+    [Fact]
+    public void A_request_changes_the_state_so_the_indicator_can_say_updating()
+    {
+        var (service, settings, time, _) = Create();
+        settings.Set(WaterLevelAdjustmentMode.AtViewTime);
+        service.MarkApplied(null, service.Requested(null));
+        var raised = 0;
+        service.Changed += (_, _) => raised++;
+
+        time.MoveTo(T0.AddHours(2));
+
+        Assert.Equal(1, raised);
+        Assert.True(service.IsUpdatingIn(null));
+        Assert.Equal(T0.AddHours(1), service.Current!.AppliedTime);
+
+        settings.Set(WaterLevelAdjustmentMode.Off);
+        Assert.False(service.IsUpdatingIn(null));
     }
 
     [Fact]

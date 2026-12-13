@@ -246,11 +246,18 @@ public sealed class RouteCheckSettings
     /// <summary>Required static under-keel clearance, in metres.</summary>
     public double? RequiredUkcMeters { get; set; }
 
+    /// <summary>Air draft, in metres.</summary>
+    public double? AirDraftMeters { get; set; }
+
+    /// <summary>Required static air gap, in metres.</summary>
+    public double? RequiredAirGapMeters { get; set; }
+
     /// <summary>Planned departure.</summary>
     public DateTimeOffset? Departure { get; set; }
 
     /// <summary>Whether no value is set.</summary>
-    public bool IsEmpty => DraftMeters is null && SquatMeters is null && RequiredUkcMeters is null && Departure is null;
+    public bool IsEmpty => DraftMeters is null && SquatMeters is null && RequiredUkcMeters is null
+        && AirDraftMeters is null && RequiredAirGapMeters is null && Departure is null;
 
     /// <summary>The value of a numeric check setting.</summary>
     /// <param name="field">A check-setting field.</param>
@@ -260,6 +267,8 @@ public sealed class RouteCheckSettings
         RoutePassageField.Draft => DraftMeters,
         RoutePassageField.Squat => SquatMeters,
         RoutePassageField.RequiredUkc => RequiredUkcMeters,
+        RoutePassageField.AirDraft => AirDraftMeters,
+        RoutePassageField.RequiredAirGap => RequiredAirGapMeters,
         _ => throw new ArgumentOutOfRangeException(nameof(field)),
     };
 
@@ -270,6 +279,8 @@ public sealed class RouteCheckSettings
             case RoutePassageField.Draft: DraftMeters = value; break;
             case RoutePassageField.Squat: SquatMeters = value; break;
             case RoutePassageField.RequiredUkc: RequiredUkcMeters = value; break;
+            case RoutePassageField.AirDraft: AirDraftMeters = value; break;
+            case RoutePassageField.RequiredAirGap: RequiredAirGapMeters = value; break;
             default: throw new ArgumentOutOfRangeException(nameof(field));
         }
     }
@@ -279,6 +290,8 @@ public sealed class RouteCheckSettings
         DraftMeters = other.DraftMeters;
         SquatMeters = other.SquatMeters;
         RequiredUkcMeters = other.RequiredUkcMeters;
+        AirDraftMeters = other.AirDraftMeters;
+        RequiredAirGapMeters = other.RequiredAirGapMeters;
         Departure = other.Departure;
     }
 

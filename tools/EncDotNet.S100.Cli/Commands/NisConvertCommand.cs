@@ -4,6 +4,8 @@ using EncDotNet.S100.Datasets.Nis;
 using EncDotNet.S100.Datasets.Nis.FileGdb;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S57;
+using EncDotNet.S100.Datasets.S57.Validation;
+using EncDotNet.S100.Validation;
 using EncDotNet.S57;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -20,7 +22,9 @@ namespace EncDotNet.S100.Cli.Commands;
 /// source-neutral NIS model, <see cref="NisToS57Translator"/> turns the model
 /// into an S-57 document, and <see cref="S57DocumentWriter"/> encodes it. The
 /// output is for testing, previewing and tools that read S-57; it is not a
-/// production ENC.
+/// production ENC. An S-57 cell is checked with
+/// <see cref="EncDotNet.S100.Datasets.S57.Validation.S58Rules"/> and the
+/// results are reported; they don't change the exit code.
 /// </remarks>
 internal sealed class NisConvertCommand : Command<NisConvertCommandSettings>
 {
@@ -60,7 +64,7 @@ internal sealed class NisConvertCommand : Command<NisConvertCommandSettings>
                 S57ConvertCommand.PrintDiagnosticsSummary(s101Diagnostics);
                 if (!string.IsNullOrWhiteSpace(settings.ReportPath))
                 {
-                    WriteReport(settings.ReportPath, settings.SourcePath, datasetName, settings.OutputPath, null, document, diagnostics, "S-101", s101Diagnostics.FeaturesEmitted);
+                    WriteReport(settings.ReportPath, settings.SourcePath, datasetName, settings.OutputPath, null, document, diagnostics, "S-101", s101Diagnostics.FeaturesEmitted, null);
                     AnsiConsole.MarkupLineInterpolated($"[grey]Diagnostics report written to[/] {settings.ReportPath}.");
                 }
                 return 0;
@@ -87,10 +91,12 @@ internal sealed class NisConvertCommand : Command<NisConvertCommandSettings>
                 AnsiConsole.MarkupLineInterpolated($"[grey]Exchange set catalogue written to[/] {catalogPath}.");
 
             PrintDiagnosticsSummary(diagnostics);
+            var s58 = S58ConvertResults.Check(document, S58ExpectedFindings.None);
+            S58ConvertResults.Print(s58);
 
             if (!string.IsNullOrWhiteSpace(settings.ReportPath))
             {
-                WriteReport(settings.ReportPath, settings.SourcePath, datasetName, cellPath, catalogPath, document, diagnostics, "S-57", null);
+                WriteReport(settings.ReportPath, settings.SourcePath, datasetName, cellPath, catalogPath, document, diagnostics, "S-57", null, s58);
                 AnsiConsole.MarkupLineInterpolated($"[grey]Diagnostics report written to[/] {settings.ReportPath}.");
             }
             return 0;
@@ -191,7 +197,8 @@ internal sealed class NisConvertCommand : Command<NisConvertCommandSettings>
         S57Document document,
         NisToS57Diagnostics diagnostics,
         string product,
-        int? s101FeaturesWritten)
+        int? s101FeaturesWritten,
+        ValidationReport? s58)
     {
         var report = new JsonObject
         {
@@ -218,6 +225,7 @@ internal sealed class NisConvertCommand : Command<NisConvertCommandSettings>
             ["droppedObjectClasses"] = Counts(diagnostics.DroppedObjectClasses),
             ["unknownAttributes"] = Counts(diagnostics.UnknownAttributes),
             ["unknownAgencies"] = Counts(diagnostics.UnknownAgencies),
+            ["s58"] = s58 is null ? null : S58ConvertResults.ToJson(s58),
         };
         File.WriteAllText(reportPath, report.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
 

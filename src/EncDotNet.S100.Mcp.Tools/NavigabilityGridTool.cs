@@ -22,6 +22,7 @@ namespace EncDotNet.S100.Mcp.Tools;
 /// <param name="Connect">Two positions to test for a navigable way between them, or <c>null</c>.</param>
 /// <param name="Format">The grid file's format: <c>npy</c>, <c>raw</c> or <c>none</c>.</param>
 /// <param name="IncludeImage">Whether to return a PNG picture of the grid.</param>
+/// <param name="SafetyHeightMeters">Safety height in metres (air draft plus air gap): overhead features at or below this mark their cells hazard.</param>
 public sealed record NavigabilityGridToolRequest(
     [property: Description("South latitude of the box, decimal degrees WGS-84.")] double South,
     [property: Description("West longitude of the box.")] double West,
@@ -34,7 +35,8 @@ public sealed record NavigabilityGridToolRequest(
     [property: Description("Whether to read the charted dangers and the structures standing in the water (breakwaters, piers, pontoons, hulks).")] bool IncludeHazards = true,
     [property: Description("Two positions to test for a navigable way between them.")] IReadOnlyList<GeoPoint>? Connect = null,
     [property: Description("The grid file's format: npy, raw or none.")] string Format = NavigabilityGridTool.FormatNpy,
-    [property: Description("Whether to return a PNG of the grid.")] bool IncludeImage = false);
+    [property: Description("Whether to return a PNG of the grid.")] bool IncludeImage = false,
+    [property: Description("Safety height in metres (air draft plus required air gap): bridge spans with charted vertical clearance at or below this mark their cells hazard.")] double? SafetyHeightMeters = null);
 
 /// <summary>The grid's geometry.</summary>
 [Description("The grid's geometry: cell row 0 is the southernmost row, column 0 the westernmost; values are row-major from the south-west.")]
@@ -53,7 +55,7 @@ public sealed record NavigabilityGridGeometry(
 public sealed record NavigabilityGridCounts(
     [property: Description("Charted water at least the minimum depth with no danger in the cell.")] int Navigable,
     [property: Description("Charted water shallower than the minimum depth, drying ground included.")] int Shoal,
-    [property: Description("Charted water with a danger at or shallower than the hazard depth (or of unknown depth) in the cell, or a structure standing in it (breakwater, pier, pontoon, hulk).")] int Hazard,
+    [property: Description("Charted water with a danger at or shallower than the hazard depth (or of unknown depth) in the cell, a structure standing in it (breakwater, pier, pontoon, hulk), or an overhead span at or below safetyHeightMeters.")] int Hazard,
     [property: Description("Charted land.")] int Land,
     [property: Description("Not covered by any loaded chart.")] int Uncharted,
     [property: Description("Charted water with no charted depth.")] int NoDepth);
@@ -165,7 +167,7 @@ public sealed class NavigabilityGridTool
 
         var minimum = Math.Max(request.DraftMeters ?? double.NegativeInfinity, request.SafetyContourMeters ?? double.NegativeInfinity);
         var box = new BoundingBox(request.South, request.West, request.North, request.East);
-        var gridRequest = new NavigabilityGridRequest(box, request.CellMeters, minimum, request.HazardDepthMeters, request.IncludeHazards);
+        var gridRequest = new NavigabilityGridRequest(box, request.CellMeters, minimum, request.HazardDepthMeters, request.IncludeHazards, request.SafetyHeightMeters);
         if (gridRequest.CellCount() > NavigabilityGridRequest.MaxCells)
         {
             var suggested = gridRequest.CellMetersFor(NavigabilityGridRequest.MaxCells);
@@ -229,6 +231,11 @@ public sealed class NavigabilityGridTool
         if (request.HazardDepthMeters is { } hazard && !double.IsFinite(hazard))
         {
             return new InvalidArgument("hazardDepthMeters", "the hazard depth must be a number");
+        }
+
+        if (request.SafetyHeightMeters is { } safetyHeight && (!double.IsFinite(safetyHeight) || safetyHeight <= 0))
+        {
+            return new InvalidArgument("safetyHeightMeters", "the safety height must be a positive number of metres");
         }
 
         if (request.Format is null || !(request.Format.Equals(FormatNpy, StringComparison.OrdinalIgnoreCase)

@@ -166,11 +166,17 @@ public sealed class S111DatasetProcessor : IDatasetProcessor, ICoveragePortrayal
     };
 
     /// <inheritdoc />
-    /// <remarks>The dataset's <c>typeOfCurrentData</c> (S-111), mapped onto S-104's numbers.</remarks>
+    /// <remarks>
+    /// The dataset's <c>dataDynamicity</c> (S-111 Edition 2.0.0 Table 12-10,
+    /// the same numbers as S-104), else its Edition 1.x
+    /// <c>typeOfCurrentData</c> mapped onto them.
+    /// </remarks>
     public DataDynamicity? DataDynamicity => _data switch
     {
-        S111DatasetData.GriddedCoverage g => DataDynamicityCodes.FromS111TypeOfCurrentData(g.Dataset.TypeOfCurrentData),
-        S111DatasetData.StationSeries s => DataDynamicityCodes.FromS111TypeOfCurrentData(s.Dataset.TypeOfCurrentData),
+        S111DatasetData.GriddedCoverage g =>
+            DataDynamicityCodes.FromS104(g.Dataset.DataDynamicity) ?? DataDynamicityCodes.FromS111TypeOfCurrentData(g.Dataset.TypeOfCurrentData),
+        S111DatasetData.StationSeries s =>
+            DataDynamicityCodes.FromS104(s.Dataset.DataDynamicity) ?? DataDynamicityCodes.FromS111TypeOfCurrentData(s.Dataset.TypeOfCurrentData),
         _ => null,
     };
 

@@ -14,8 +14,22 @@ namespace EncDotNet.S100.Viewer.Services.Notifications;
 /// When <see langword="true"/> the notification is dismissed immediately after
 /// <paramref name="Invoke"/> runs. Defaults to <see langword="true"/>.
 /// </param>
+/// <param name="Menu">
+/// When given, the button opens this menu and <paramref name="Invoke"/> isn't run.
+/// </param>
 internal sealed record NotificationActionDescriptor(
     string Label,
     Action Invoke,
     bool IsPrimary = false,
-    bool DismissOnInvoke = true);
+    bool DismissOnInvoke = true,
+    NotificationActionMenu? Menu = null);
+
+/// <summary>A menu a notification's button opens.</summary>
+/// <param name="Header">What the choices are for (caller-localized).</param>
+/// <param name="Items">The choices.</param>
+internal sealed record NotificationActionMenu(string Header, IReadOnlyList<NotificationActionMenuItem> Items);
+
+/// <summary>A choice in a <see cref="NotificationActionMenu"/>.</summary>
+/// <param name="Label">Its caption (caller-localized).</param>
+/// <param name="Invoke">The callback run when it's chosen.</param>
+internal sealed record NotificationActionMenuItem(string Label, Action Invoke);

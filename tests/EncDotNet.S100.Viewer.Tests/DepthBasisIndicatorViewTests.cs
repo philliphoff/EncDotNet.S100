@@ -98,6 +98,23 @@ public sealed class DepthBasisIndicatorViewTests
         Assert.False(host.IsShown("Map.DepthBasis"));
     }
 
+    [Fact]
+    public void The_flyout_lists_the_clearances_only_when_some_are_in_view()
+    {
+        // clearance-water-level-adjustment.md section 2.7.
+        var adjusted = new DepthBasis(
+            DepthBasisKind.Adjusted, DepthBasisReason.None, WaterLevelStatus.Applied, ViewTime, ViewTime.UtcDateTime, true, DatumAgreement.Same,
+            NotApplied.DepthSources, NotApplied.WaterLevelSources);
+        var vm = Pill(adjusted);
+
+        Assert.False(vm.HasClearanceLines);
+
+        vm.Update(adjusted with { Clearances = new(2, new Dictionary<ClearanceAdjustmentStatus, int>()) }, waterLevelLoaded: true, TimeFormat.Utc);
+
+        Assert.True(vm.HasClearanceLines);
+        Assert.Equal(["Charted clearance − water level at 14:20 UTC for 2 of 2 in view (marked ◆)."], vm.ClearanceLines);
+    }
+
     [AvaloniaFact]
     public void The_accessible_name_includes_the_state()
     {

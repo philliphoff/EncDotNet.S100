@@ -2,7 +2,13 @@
 
 For a dataset, this command runs the product's available normative rule pack.
 For an S-100 directory, `CATALOG.XML`, or ZIP it verifies exchange-set
-integrity and signatures. For `CATALOG.031` it verifies S-57/S-63 integrity.
+integrity and signatures. For `CATALOG.031` it verifies S-57/S-63 integrity,
+then runs the IHO S-58 checks: the §3.3 exchange-set checks and the per-cell
+pack on every base cell with its updates applied. The JSON report has them
+under `validation`, and each finding's `datasetId` is the file's catalogue
+path. The S-101 cells of an S-100 exchange set are likewise checked against
+S-158:101 with their updates and catalogue metadata, under `validation`. An
+S-101 cell on its own is checked with its update files unless `--no-updates`.
 Exchange-set JSON includes each file's aggregate signature outcome and an
 ordered `signatures` array with the Part 15 signature form, outcome, structured
 failure reason, and detail for every declared signature.
@@ -16,3 +22,11 @@ example `S-65 Annex C §4.8.10` on converter output) is one a standard says to
 expect: it's reported, counted under `counts.expected` instead of its
 severity, and never fails. `--suppress` removes matching rule IDs from both the
 report and exit-code calculation; use it only for explicitly accepted findings.
+
+When the caller can read files more easily than it can capture standard
+output, pass `--output <PATH>`: the report (text or JSON, including the JSON
+error payload) goes to that file, missing folders are created, an existing
+file is overwritten and standard output stays empty. The exit code is
+unchanged, and one `Wrote validation report to <PATH>` line goes to standard
+error. A file that can't be created exits `1` with the reason on standard
+error.

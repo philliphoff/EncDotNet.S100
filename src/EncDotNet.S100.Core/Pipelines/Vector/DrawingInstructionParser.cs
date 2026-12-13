@@ -35,7 +35,8 @@ public static class DrawingInstructionParser
     /// <param name="spatialReferences">
     /// Optional resolver for <c>SpatialReference</c> commands. With it, a line
     /// instruction that follows spatial references is drawn along each
-    /// referenced curve only (one <see cref="LineInstruction"/> per curve, via
+    /// referenced curve only (one <see cref="LineInstruction"/> per curve, or per
+    /// run of a curve the feature partly masks, via
     /// <see cref="LineInstruction.CoordinatesOverride"/>). Without it, spatial
     /// references are ignored and lines follow the feature's whole geometry.
     /// </param>
@@ -318,9 +319,14 @@ public static class DrawingInstructionParser
                             // the dataset can't resolve draws nothing.
                             foreach (var (id, forward) in spatialRefs)
                             {
-                                if (spatialReferences.ResolveCurve(id) is not { Count: >= 2 } curve)
-                                    continue;
-                                results.Add(Line(forward ? curve : curve.Reverse().ToList()));
+                                var runs = spatialReferences.ResolveCurve(featureRef, id);
+                                for (int r = 0; r < runs.Count; r++)
+                                {
+                                    var curve = runs[forward ? r : runs.Count - 1 - r];
+                                    if (curve.Count < 2)
+                                        continue;
+                                    results.Add(Line(forward ? curve : curve.Reverse().ToList()));
+                                }
                             }
                         }
                         else

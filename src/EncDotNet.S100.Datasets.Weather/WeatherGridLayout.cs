@@ -85,14 +85,14 @@ public sealed class WeatherGridLayout
         if (native.Rows < 1 || native.Columns < 1)
         {
             throw new UnsupportedWeatherGridException(
-                Format($"The weather grid has {native.Rows} rows and {native.Columns} columns; it needs at least one of each."));
+                Format($"The grid has {native.Rows} rows and {native.Columns} columns; it needs at least one of each."));
         }
 
         if (!double.IsFinite(native.FirstLatitude) || !double.IsFinite(native.FirstLongitude) ||
             !IsUsableIncrement(native.LatitudeIncrement) || !IsUsableIncrement(native.LongitudeIncrement))
         {
             throw new UnsupportedWeatherGridException(
-                "The weather grid's first point or increments aren't finite, non-zero numbers, so it isn't a regular latitude/longitude grid.");
+                "The grid's first point or increments aren't finite, non-zero numbers, so it isn't a regular latitude/longitude grid.");
         }
 
         // Rows: south-west origin, rows running north.
@@ -105,7 +105,7 @@ public sealed class WeatherGridLayout
         if (southLatitude < -90 - Tolerance || northLatitude > 90 + Tolerance)
         {
             throw new UnsupportedWeatherGridException(
-                Format($"The weather grid spans latitudes {southLatitude}° to {northLatitude}°, outside −90° to 90°."));
+                Format($"The grid spans latitudes {southLatitude}° to {northLatitude}°, outside −90° to 90°."));
         }
 
         // Columns: running east from the western column.
@@ -124,7 +124,7 @@ public sealed class WeatherGridLayout
             if (Math.Abs(oneTurn * longitudeSpacing - 360) > Tolerance || oneTurn > columns)
             {
                 throw new UnsupportedWeatherGridException(
-                    Format($"The weather grid has {columns} columns {longitudeSpacing}° apart, which overlaps itself by more than one turn of longitude without a whole number of columns per turn."));
+                    Format($"The grid has {columns} columns {longitudeSpacing}° apart, which overlaps itself by more than one turn of longitude without a whole number of columns per turn."));
             }
 
             columns = oneTurn;
@@ -139,7 +139,7 @@ public sealed class WeatherGridLayout
             if (!global)
             {
                 throw new UnsupportedWeatherGridException(
-                    Format($"The weather grid spans longitudes {westLongitude}° to {westLongitude + (native.Columns - 1) * longitudeSpacing}°, which crosses the antimeridian (180°). Grids that cross 180° aren't supported yet; use a subset that lies on one side of it."));
+                    Format($"The grid spans longitudes {westLongitude}° to {westLongitude + (native.Columns - 1) * longitudeSpacing}°, which crosses the antimeridian (180°). Grids that cross 180° aren't supported yet; use a subset that lies on one side of it."));
             }
 
             // Move the columns at 180° and above to the west end.

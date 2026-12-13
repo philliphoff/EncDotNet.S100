@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Datasets.Weather;
+using EncDotNet.S100.Pipelines.Coverage;
 using EncDotNet.S100.Quantities;
 
 namespace EncDotNet.S100.Datasets.NetCdf;
@@ -12,13 +13,6 @@ namespace EncDotNet.S100.Datasets.NetCdf;
 /// </summary>
 internal static class CfWeatherReader
 {
-    // Relative tolerance for "evenly spaced" coordinates: float32 coordinate
-    // values carry about 7 significant digits.
-    private const double SpacingTolerance = 1e-3;
-
-    private static readonly string[] LatitudeUnits = ["degrees_north", "degree_north", "degree_n", "degrees_n", "degreen", "degreesn"];
-    private static readonly string[] LongitudeUnits = ["degrees_east", "degree_east", "degree_e", "degrees_e", "degreee", "degreese"];
-
     public sealed record Result(
         WeatherGridSet GridSet,
         IReadOnlyList<DateTime> Times,
@@ -27,27 +21,41 @@ internal static class CfWeatherReader
 
     public static Result Read(NetCdfFile file, string? name)
     {
-        var latitude = FindAxis(file, Axis.Latitude);
-        var longitude = FindAxis(file, Axis.Longitude);
+        try
+        {
+            return ReadCore(file, name);
+        }
+        catch (UnsupportedGridException e) when (e is not UnsupportedWeatherGridException)
+        {
+            // CfGrid is shared with the water level reader and throws the
+            // neutral type; the weather API promises the weather one.
+            throw new UnsupportedWeatherGridException(e.Message, e);
+        }
+    }
+
+    private static Result ReadCore(NetCdfFile file, string? name)
+    {
+        var latitude = CfGrid.FindAxis(file, CfGrid.Axis.Latitude);
+        var longitude = CfGrid.FindAxis(file, CfGrid.Axis.Longitude);
         if (latitude is null || longitude is null)
         {
             throw new CfConventionsException(
                 $"The file has no {(latitude is null ? "latitude" : "longitude")} coordinate this reader recognises " +
                 "(a variable with standard_name 'latitude'/'longitude', axis 'Y'/'X', or units 'degrees_north'/'degrees_east'), " +
-                $"so it isn't a CF latitude/longitude grid. Variables found: {ListVariables(file)}.");
+                $"so it isn't a CF latitude/longitude grid. Variables found: {CfGrid.ListVariables(file)}.");
         }
 
-        RequireOneDimensional(latitude, longitude);
-        var time = FindTime(file);
-        var times = time is null ? [] : ReadTimes(file, time);
+        CfGrid.RequireOneDimensional(latitude, longitude);
+        var time = CfGrid.FindTime(file);
+        var times = time is null ? [] : CfGrid.ReadTimes(file, time);
         if (time is not null && times.Count == 0)
             throw new CfConventionsException($"The time coordinate '{time.Name}' has no values, so the fields have no valid time.");
-        var referenceTime = FindReferenceTime(file);
+        var referenceTime = CfGrid.FindReferenceTime(file);
 
-        var latitudes = ReadCoordinate(file, latitude);
-        var longitudes = ReadCoordinate(file, longitude);
-        var latitudeIncrement = RegularIncrement(latitude, latitudes);
-        var longitudeIncrement = RegularIncrement(longitude, longitudes);
+        var latitudes = CfGrid.ReadCoordinate(file, latitude);
+        var longitudes = CfGrid.ReadCoordinate(file, longitude);
+        var latitudeIncrement = CfGrid.RegularIncrement(latitude, latitudes);
+        var longitudeIncrement = CfGrid.RegularIncrement(longitude, longitudes);
         var native = new WeatherNativeGrid(
             latitudes.Length,
             longitudes.Length,
@@ -76,8 +84,8 @@ internal static class CfWeatherReader
             if (coordinateNames.Contains(variable.Name) || variable.IsCoordinateVariable || !variable.IsNumeric)
                 continue;
 
-            int latitudeIndex = IndexOf(variable, latitudeDimension);
-            int longitudeIndex = IndexOf(variable, longitudeDimension);
+            int latitudeIndex = CfGrid.IndexOf(variable, latitudeDimension);
+            int longitudeIndex = CfGrid.IndexOf(variable, longitudeDimension);
             if (latitudeIndex < 0 || longitudeIndex < 0)
             {
                 // Scalars and auxiliary variables (crs, forecast_reference_time) aren't on the grid.
@@ -86,7 +94,7 @@ internal static class CfWeatherReader
                 continue;
             }
 
-            RequireLatitudeLongitudeMapping(file, variable);
+            CfGrid.RequireLatitudeLongitudeMapping(file, variable);
 
             int rank = variable.Dimensions.Count;
             if (Math.Max(latitudeIndex, longitudeIndex) != rank - 1 || Math.Min(latitudeIndex, longitudeIndex) != rank - 2)
@@ -95,7 +103,7 @@ internal static class CfWeatherReader
                 continue;
             }
 
-            int timeIndex = timeDimension is null ? -1 : IndexOf(variable, timeDimension);
+            int timeIndex = timeDimension is null ? -1 : CfGrid.IndexOf(variable, timeDimension);
             string? extra = null;
             for (int d = 0; d < rank - 2; d++)
             {
@@ -125,7 +133,7 @@ internal static class CfWeatherReader
         if (time is null && candidates.Count > 0)
         {
             throw new CfConventionsException(
-                $"The file has no time coordinate this reader recognises (standard_name 'time', axis 'T', or units '<unit> since <time>'), so its fields have no valid time. Variables found: {ListVariables(file)}.");
+                $"The file has no time coordinate this reader recognises (standard_name 'time', axis 'T', or units '<unit> since <time>'), so its fields have no valid time. Variables found: {CfGrid.ListVariables(file)}.");
         }
 
         var parameters = BuildParameters(file, candidates, times, native, ignored);
@@ -134,7 +142,7 @@ internal static class CfWeatherReader
             throw new CfConventionsException(
                 "No variable on the grid has a CF standard_name the weather parameter table knows " +
                 $"({string.Join(", ", WeatherParameters.All.SelectMany(d => d.CfStandardNames).Distinct())}). " +
-                $"Variables found: {ListVariables(file)}.");
+                $"Variables found: {CfGrid.ListVariables(file)}.");
         }
 
         string model = ModelName(file) ?? (string.IsNullOrWhiteSpace(name) ? "NetCDF" : name);
@@ -221,7 +229,7 @@ internal static class CfWeatherReader
         CfUnitConversion unit)
     {
         var variable = candidate.Variable;
-        var packing = Packing.For(variable, unit);
+        var packing = CfPacking.For(variable, unit);
         if (candidate.TimeIndex < 0)
             return [new WeatherTimeStep(times[0], ct => Decode(file, candidate, -1, native, packing, ct))];
 
@@ -238,7 +246,7 @@ internal static class CfWeatherReader
 
     // Reads one time slice in the file's row-major latitude × longitude order,
     // with missing values as NaN and packing and unit conversion applied.
-    private static float[] Decode(NetCdfFile file, Candidate candidate, int timeStep, WeatherNativeGrid native, Packing packing, CancellationToken cancellationToken)
+    private static float[] Decode(NetCdfFile file, Candidate candidate, int timeStep, WeatherNativeGrid native, CfPacking packing, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var variable = candidate.Variable;
@@ -261,170 +269,6 @@ internal static class CfWeatherReader
         }
 
         return values;
-    }
-
-    // ---------------------------------------------------------------
-    // Coordinates
-    // ---------------------------------------------------------------
-
-    private enum Axis
-    {
-        Latitude,
-        Longitude,
-    }
-
-    private static NetCdfVariable? FindAxis(NetCdfFile file, Axis axis)
-    {
-        string standardName = axis == Axis.Latitude ? "latitude" : "longitude";
-        string axisLetter = axis == Axis.Latitude ? "Y" : "X";
-        string[] units = axis == Axis.Latitude ? LatitudeUnits : LongitudeUnits;
-
-        NetCdfVariable? Best(Func<NetCdfVariable, bool> matches) =>
-            file.Variables.Where(v => v.IsNumeric && matches(v))
-                .OrderByDescending(v => v.IsCoordinateVariable)
-                .ThenBy(v => v.Dimensions.Count)
-                .FirstOrDefault();
-
-        return Best(v => string.Equals(v.GetText("standard_name"), standardName, StringComparison.Ordinal))
-            ?? Best(v => units.Contains(v.GetText("units")?.ToLowerInvariant()))
-            ?? Best(v => string.Equals(v.GetText("axis"), axisLetter, StringComparison.OrdinalIgnoreCase) && !IsProjected(v));
-    }
-
-    private static bool IsProjected(NetCdfVariable variable) =>
-        variable.GetText("standard_name") is "projection_x_coordinate" or "projection_y_coordinate" or "grid_latitude" or "grid_longitude";
-
-    private static void RequireOneDimensional(NetCdfVariable latitude, NetCdfVariable longitude)
-    {
-        if (latitude.Dimensions.Count >= 2 || longitude.Dimensions.Count >= 2)
-        {
-            throw new UnsupportedWeatherGridException(
-                $"The grid is curvilinear: latitude and longitude are 2-D variables ({latitude}, {longitude}). Only regular latitude/longitude grids, with 1-D latitude and longitude coordinates, are supported.");
-        }
-
-        if (latitude.Dimensions.Count != 1 || longitude.Dimensions.Count != 1)
-        {
-            throw new CfConventionsException(
-                $"The latitude and longitude coordinates ({latitude}, {longitude}) must each be 1-D variables along their own dimension.");
-        }
-    }
-
-    private static void RequireLatitudeLongitudeMapping(NetCdfFile file, NetCdfVariable variable)
-    {
-        if (variable.GetText("grid_mapping") is not { Length: > 0 } mappingName)
-            return;
-
-        // CF §5.6: the attribute names a grid mapping variable (optionally
-        // "name: coords" pairs in CF 1.7+); take the first variable named.
-        var first = mappingName.Split([' ', ':'], StringSplitOptions.RemoveEmptyEntries)[0];
-        var mapping = file.FindVariable(first);
-
-        // A mapping the file doesn't carry says nothing against the 1-D
-        // latitude and longitude coordinates the grid is read on: ERDDAP
-        // subsets of the IOOS HF radar currents name "wgs84" but leave the
-        // variable out (issue #1228).
-        if (mapping is null)
-            return;
-
-        var gridType = mapping.GetText("grid_mapping_name");
-        if (string.Equals(gridType, "latitude_longitude", StringComparison.OrdinalIgnoreCase))
-            return;
-
-        throw new UnsupportedWeatherGridException(
-            $"Variable '{variable.Name}' is on a projected grid (grid_mapping '{first}', grid_mapping_name '{gridType ?? "unknown"}'). Only regular latitude/longitude grids are supported; projected grids such as Lambert conformal or polar stereographic need reprojection, which isn't supported yet.");
-    }
-
-    private static NetCdfVariable? FindTime(NetCdfFile file)
-    {
-        static bool IsReferenceOrPeriod(NetCdfVariable v) =>
-            v.GetText("standard_name") is "forecast_reference_time" or "forecast_period";
-
-        static bool HasTimeUnits(NetCdfVariable v) =>
-            v.GetText("units") is { } units && units.Contains(" since ", StringComparison.OrdinalIgnoreCase);
-
-        NetCdfVariable? Best(Func<NetCdfVariable, bool> matches) =>
-            file.Variables.Where(v => v.IsNumeric && v.Dimensions.Count <= 1 && !IsReferenceOrPeriod(v) && matches(v))
-                .OrderByDescending(v => v.IsCoordinateVariable)
-                .FirstOrDefault();
-
-        return Best(v => string.Equals(v.GetText("standard_name"), "time", StringComparison.Ordinal))
-            ?? Best(v => string.Equals(v.GetText("axis"), "T", StringComparison.OrdinalIgnoreCase))
-            ?? Best(v => v.IsCoordinateVariable && HasTimeUnits(v));
-    }
-
-    private static IReadOnlyList<DateTime> ReadTimes(NetCdfFile file, NetCdfVariable time)
-    {
-        var units = time.GetText("units")
-            ?? throw new CfConventionsException($"The time coordinate '{time.Name}' has no units, so its values can't be read as times.");
-        var parsed = CfTimeUnits.Parse(units, time.GetText("calendar"));
-        var values = UnpackCoordinate(time, file.ReadAll(time));
-        var result = new DateTime[values.Length];
-        for (int i = 0; i < values.Length; i++)
-            result[i] = parsed.ToUtc(values[i]);
-        return result;
-    }
-
-    private static DateTime? FindReferenceTime(NetCdfFile file)
-    {
-        foreach (var variable in file.Variables)
-        {
-            if (!string.Equals(variable.GetText("standard_name"), "forecast_reference_time", StringComparison.Ordinal) ||
-                !variable.IsNumeric || variable.Dimensions.Count > 1 || variable.GetText("units") is not { } units)
-            {
-                continue;
-            }
-
-            var values = file.ReadAll(variable);
-            if (values.Length > 0 && double.IsFinite(values[0]))
-                return CfTimeUnits.Parse(units, variable.GetText("calendar")).ToUtc(UnpackCoordinate(variable, values)[0]);
-        }
-
-        foreach (var name in (string[])["forecast_reference_time", "reference_time", "run_time", "model_run_time"])
-        {
-            if (CfTimeUnits.ParseTime(file.GetGlobalText(name)) is { } time)
-                return time;
-        }
-
-        return null;
-    }
-
-    private static double[] ReadCoordinate(NetCdfFile file, NetCdfVariable coordinate)
-    {
-        var values = UnpackCoordinate(coordinate, file.ReadAll(coordinate));
-        if (values.Length < 2)
-        {
-            throw new UnsupportedWeatherGridException(
-                string.Create(CultureInfo.InvariantCulture,
-                    $"The '{coordinate.Name}' coordinate has {values.Length} point(s); a weather grid needs at least two along latitude and longitude to know its spacing."));
-        }
-
-        return values;
-    }
-
-    private static double[] UnpackCoordinate(NetCdfVariable coordinate, double[] raw)
-    {
-        double scale = coordinate.FindAttribute("scale_factor")?.FirstNumber ?? 1;
-        double offset = coordinate.FindAttribute("add_offset")?.FirstNumber ?? 0;
-        if (scale == 1 && offset == 0)
-            return raw;
-        return raw.Select(v => v * scale + offset).ToArray();
-    }
-
-    private static double RegularIncrement(NetCdfVariable coordinate, double[] values)
-    {
-        double increment = (values[^1] - values[0]) / (values.Length - 1);
-        double tolerance = Math.Abs(increment) * SpacingTolerance + 1e-9;
-        for (int i = 1; i < values.Length; i++)
-        {
-            double step = values[i] - values[i - 1];
-            if (!double.IsFinite(step) || Math.Abs(step - increment) > tolerance)
-            {
-                throw new UnsupportedWeatherGridException(
-                    string.Create(CultureInfo.InvariantCulture,
-                        $"The '{coordinate.Name}' coordinate isn't evenly spaced (step {step:0.######}° between points {i - 1} and {i}, against {increment:0.######}° on average), so the grid isn't a regular latitude/longitude grid (it may be a Gaussian grid). Only regular grids are supported."));
-            }
-        }
-
-        return increment;
     }
 
     // A single height or depth from a length-1 vertical dimension or a scalar
@@ -453,7 +297,7 @@ internal static class CfWeatherReader
             if (values.Length == 0 || !double.IsFinite(values[0]))
                 continue;
 
-            double value = UnpackCoordinate(vertical, values)[0];
+            double value = CfGrid.UnpackCoordinate(vertical, values)[0];
             double factor = CfUnits.FactorTo(vertical.GetText("units"), WeatherUnit.Metres) ?? 1;
             double metres = value * factor;
             bool down = string.Equals(vertical.GetText("positive"), "down", StringComparison.OrdinalIgnoreCase)
@@ -493,21 +337,6 @@ internal static class CfWeatherReader
         || coordinate.GetText("standard_name") is "height" or "depth" or "altitude"
         || coordinate.GetText("positive") is not null;
 
-    // ---------------------------------------------------------------
-    // Helpers
-    // ---------------------------------------------------------------
-
-    private static int IndexOf(NetCdfVariable variable, NetCdfDimension dimension)
-    {
-        for (int i = 0; i < variable.Dimensions.Count; i++)
-        {
-            if (string.Equals(variable.Dimensions[i].Name, dimension.Name, StringComparison.Ordinal))
-                return i;
-        }
-
-        return -1;
-    }
-
     private static int IndexOf(IReadOnlyList<string> names, string name)
     {
         for (int i = 0; i < names.Count; i++)
@@ -519,89 +348,5 @@ internal static class CfWeatherReader
         return int.MaxValue;
     }
 
-    private static string ListVariables(NetCdfFile file)
-    {
-        if (file.Variables.Count == 0)
-            return "none";
-
-        return string.Join(", ", file.Variables.Select(v =>
-            v.GetText("standard_name") is { } standardName ? $"{v} [{standardName}]" : v.ToString()));
-    }
-
     private sealed record Candidate(NetCdfVariable Variable, int TimeIndex, bool LongitudeFirst);
-
-    /// <summary>A variable's missing-value rules and unpacking.</summary>
-    private sealed class Packing
-    {
-        private readonly double[] _missing;
-        private readonly double _validMin;
-        private readonly double _validMax;
-        private readonly double _scale;
-        private readonly double _offset;
-
-        private Packing(double[] missing, double validMin, double validMax, double scale, double offset)
-        {
-            _missing = missing;
-            _validMin = validMin;
-            _validMax = validMax;
-            _scale = scale;
-            _offset = offset;
-        }
-
-        public static Packing For(NetCdfVariable variable, CfUnitConversion unit)
-        {
-            var missing = new List<double>();
-            if (variable.FindAttribute("_FillValue") is { Numbers.Count: > 0 } fill)
-                missing.AddRange(fill.Numbers);
-            else if (DefaultFill(variable.DataType) is { } defaultFill)
-                missing.Add(defaultFill);
-            if (variable.FindAttribute("missing_value") is { Numbers.Count: > 0 } missingValue)
-                missing.AddRange(missingValue.Numbers);
-
-            double validMin = double.NegativeInfinity, validMax = double.PositiveInfinity;
-            if (variable.FindAttribute("valid_range") is { Numbers.Count: >= 2 } range)
-            {
-                validMin = range.Numbers[0];
-                validMax = range.Numbers[1];
-            }
-
-            if (variable.FindAttribute("valid_min")?.FirstNumber is { } min)
-                validMin = min;
-            if (variable.FindAttribute("valid_max")?.FirstNumber is { } max)
-                validMax = max;
-
-            double scale = variable.FindAttribute("scale_factor")?.FirstNumber ?? 1;
-            double offset = variable.FindAttribute("add_offset")?.FirstNumber ?? 0;
-            // stored = (raw × scale + offset) × factor + unit offset
-            return new Packing(missing.ToArray(), validMin, validMax, scale * unit.Factor, offset * unit.Factor + unit.Offset);
-        }
-
-        public float Unpack(double raw)
-        {
-            if (double.IsNaN(raw) || raw < _validMin || raw > _validMax)
-                return float.NaN;
-            foreach (var missing in _missing)
-            {
-                // A float32 fill stored as float and read as double compares exactly;
-                // compare as float too for fills written in double attributes.
-                if (raw == missing || (float)raw == (float)missing)
-                    return float.NaN;
-            }
-
-            return (float)(raw * _scale + _offset);
-        }
-
-        // The NetCDF default fill values (netcdf.h NC_FILL_*). Bytes have no
-        // default fill for missing-value purposes (NetCDF User Guide).
-        private static double? DefaultFill(NetCdfDataType type) => type switch
-        {
-            NetCdfDataType.Short => -32767,
-            NetCdfDataType.Int => -2147483647,
-            NetCdfDataType.Float => 9.9692099683868690e+36f,
-            NetCdfDataType.Double => 9.9692099683868690e+36,
-            NetCdfDataType.UShort => 65535,
-            NetCdfDataType.UInt => 4294967295,
-            _ => null,
-        };
-    }
 }

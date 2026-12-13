@@ -411,11 +411,13 @@ public class S101DrawingInstructionParserTests
 
     private sealed class Curves : ISpatialReferenceResolver
     {
-        public IReadOnlyList<GeoPosition>? ResolveCurve(string spatialId) => spatialId switch
+        public IReadOnlyList<IReadOnlyList<GeoPosition>> ResolveCurve(string featureReference, string spatialId) => spatialId switch
         {
-            "120:1" => [new GeoPosition(10, 10), new GeoPosition(10, 11)],
-            "120:2" => [new GeoPosition(11, 10), new GeoPosition(11, 11), new GeoPosition(12, 11)],
-            _ => null,
+            "120:1" => [[new GeoPosition(10, 10), new GeoPosition(10, 11)]],
+            "120:2" => [[new GeoPosition(11, 10), new GeoPosition(11, 11), new GeoPosition(12, 11)]],
+            // A composite curve whose middle component the feature masks.
+            "125:3" => [[new GeoPosition(20, 10), new GeoPosition(20, 11)], [new GeoPosition(20, 12), new GeoPosition(20, 13)]],
+            _ => [],
         };
     }
 
@@ -461,6 +463,30 @@ public class S101DrawingInstructionParserTests
             "F1", "SpatialReference:120&c9;LineInstruction:_simple_", spatialReferences: new Curves());
 
         Assert.Empty(parsed.OfType<LineInstruction>());
+    }
+
+    [Fact]
+    public void SpatialReference_PartlyMaskedCurveDrawsALinePerRunLeft()
+    {
+        var parsed = DrawingInstructionParser.Parse(
+            "F1", "SpatialReference:125&c3;LineInstruction:_simple_", spatialReferences: new Curves());
+
+        var lines = parsed.OfType<LineInstruction>().ToList();
+        Assert.Equal(2, lines.Count);
+        Assert.Equal([new GeoPosition(20, 10), new GeoPosition(20, 11)], lines[0].CoordinatesOverride);
+        Assert.Equal([new GeoPosition(20, 12), new GeoPosition(20, 13)], lines[1].CoordinatesOverride);
+    }
+
+    [Fact]
+    public void SpatialReference_PartlyMaskedCurveReversedDrawsTheRunsBackwards()
+    {
+        var parsed = DrawingInstructionParser.Parse(
+            "F1", "SpatialReference:125&c3,false;LineInstruction:_simple_", spatialReferences: new Curves());
+
+        var lines = parsed.OfType<LineInstruction>().ToList();
+        Assert.Equal(2, lines.Count);
+        Assert.Equal([new GeoPosition(20, 13), new GeoPosition(20, 12)], lines[0].CoordinatesOverride);
+        Assert.Equal([new GeoPosition(20, 11), new GeoPosition(20, 10)], lines[1].CoordinatesOverride);
     }
 
     [Fact]

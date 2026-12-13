@@ -8,7 +8,7 @@ namespace EncDotNet.S100.Pipelines.Tests;
 /// Verifies per-cell overscale evaluation (<see cref="OverscaleEvaluator"/>,
 /// issue #441 / S-52 overscale indication): a cell is overscaled when the view
 /// resolution is finer than the cell's compilation scale, cells outside the view
-/// are excluded, the worst offender sorts first, and the factor undoes
+/// or hidden under finer cells in it are excluded (#694), the worst offender sorts first, and the factor undoes
 /// web-mercator latitude distortion.
 /// </summary>
 public class OverscaleEvaluatorTests
@@ -95,6 +95,66 @@ public class OverscaleEvaluatorTests
         Assert.Equal("Harbour", report.OverscaledCells[1].Name);
         Assert.True(report.OverscaledCells[0].Factor > report.OverscaledCells[1].Factor);
         Assert.Equal(report.OverscaledCells[0].Factor, report.WorstFactor, 6);
+    }
+
+    [Fact]
+    public void Evaluate_CoarseCellHiddenUnderFinerCellsInView_NotReported()
+    {
+        // Issue #694: the view lies wholly inside the harbour cell, so the
+        // coastal cell is not what's drawn there and is not reported, though its
+        // coverage envelope covers the view and it is the most overscaled.
+        var cells = new[]
+        {
+            Cell("Harbour", 300, 22000),
+            Cell("Coastal", 500, 90000),
+        };
+        var insideHarbour = new Envelope(-100, 100, -100, 100);
+
+        var report = OverscaleEvaluator.Evaluate(cells, insideHarbour, 5.0);
+
+        Assert.Equal(2, report.CellsInViewCount);
+        Assert.Equal("Harbour", Assert.Single(report.OverscaledCells).Name);
+    }
+
+    [Fact]
+    public void Evaluate_CoarseCellVisibleBesideFinerCell_Reported()
+    {
+        // The view straddles the harbour cell's edge, so part of the coastal
+        // cell is drawn there and both are reported.
+        var cells = new[]
+        {
+            Cell("Harbour", 300, 22000),
+            Cell("Coastal", 500, 90000),
+        };
+        var acrossEdge = new Envelope(250, 400, -50, 50);
+
+        var report = OverscaleEvaluator.Evaluate(cells, acrossEdge, 5.0);
+
+        Assert.Equal(["Coastal", "Harbour"], report.OverscaledCells.Select(c => c.Name));
+    }
+
+    [Fact]
+    public void Evaluate_ReportsTheCellsTheCurtainPaints()
+    {
+        // The pill and the curtain share one region cache, so over the whole
+        // world they name the same cells with the same factors.
+        var cells = new[]
+        {
+            Cell("Harbour", 300, 22000),
+            Cell("Coastal", 500, 90000),
+            Cell("Covered", 200, 90000 * 2),
+            Cell("Berth", 150, 8000),
+        };
+        var cache = new OverscaleCurtainRegionCache();
+
+        var report = cache.Evaluate(cells, WholeWorld, 5.0);
+        var regions = cache.ComputeRegions(cells, 5.0);
+
+        Assert.Equal(
+            regions.Select(r => (r.Name, r.Factor)),
+            report.OverscaledCells.Select(c => (c.Name, c.Factor)));
+        // "Covered" lies wholly under the finer harbour cell.
+        Assert.DoesNotContain(report.OverscaledCells, c => c.Name == "Covered");
     }
 
     [Fact]

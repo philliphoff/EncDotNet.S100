@@ -67,7 +67,7 @@ public sealed class S101DatasetView
     /// was constructed with, or <c>null</c> when no catalogue was
     /// available. Rule packs use the decoder to enumerate attribute
     /// bindings and listed values for FC-conformance rules
-    /// (<c>S101-R-1.2</c>, <c>S101-R-4.1</c>).
+    /// (for example <c>S158-100-100_0004</c>, <c>S158-100-100_0005</c>).
     /// </summary>
     public FeatureCatalogueDecoder? Decoder { get; }
 
@@ -83,7 +83,7 @@ public sealed class S101DatasetView
     /// Sidecar view of every feature in the document whose feature
     /// type code did not resolve through
     /// <see cref="S101Document.FeatureTypeCatalogue"/>. Used by
-    /// <c>S101-R-1.1</c>.
+    /// <c>S158-100-100_0149</c>.
     /// </summary>
     public IReadOnlyList<S101FeatureView> UnresolvedFeatures { get; }
 
@@ -233,7 +233,7 @@ public sealed class S101DatasetView
     /// embedded catalogues. The <paramref name="decoder"/> is
     /// retained for FC-conformance rules; pass <c>null</c> when no
     /// Feature Catalogue is available (in which case
-    /// <c>S101-R-1.2</c> and <c>S101-R-4.1</c> degrade to no-ops).
+    /// the S-158:100 feature catalogue checks degrade to no-ops).
     /// </summary>
     /// <param name="document">The parsed S-101 document.</param>
     /// <param name="decoder">

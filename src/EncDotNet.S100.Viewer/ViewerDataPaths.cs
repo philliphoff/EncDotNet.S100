@@ -137,6 +137,16 @@ internal sealed class ViewerDataPaths
             : Path.Combine(DefaultSettingsDirectory, "logs");
 
     /// <summary>
+    /// Directory scanned for drop-in out-of-process gRPC add-ins
+    /// (<c>&lt;name&gt;/addin.json</c>). Re-rooted under the base directory
+    /// when <c>--data-dir</c> or <c>S100_DATA_DIR</c> is active.
+    /// </summary>
+    public string AddinsDirectory =>
+        _baseDirectory is { } b
+            ? Path.Combine(b, "addins")
+            : Path.Combine(DefaultSettingsDirectory, "addins");
+
+    /// <summary>
     /// The folder of the viewer's content store for derived data that belongs
     /// with the profile: <c>caches</c> under the base directory, or the
     /// per-user local data folder. The dataset-metadata and S-57 catalogue

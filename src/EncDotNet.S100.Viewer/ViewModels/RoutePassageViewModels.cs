@@ -185,6 +185,8 @@ internal sealed class RoutePassageCardViewModel : ViewModelBase
             Placeholder = Strings.Routes_PassageViewTime,
         };
         RequiredUkc = new RouteFieldViewModel(Strings.Routes_PassageRequiredUkc, t => CommitValue(RoutePassageField.RequiredUkc, PassageQuantity.Depth, t)) { AutomationId = "Routes.Passage.RequiredUkc" };
+        AirDraft = new RouteFieldViewModel(Strings.Routes_PassageAirDraft, t => CommitValue(RoutePassageField.AirDraft, PassageQuantity.Depth, t)) { AutomationId = "Routes.Passage.AirDraft" };
+        RequiredAirGap = new RouteFieldViewModel(Strings.Routes_PassageRequiredAirGap, t => CommitValue(RoutePassageField.RequiredAirGap, PassageQuantity.Depth, t)) { AutomationId = "Routes.Passage.RequiredAirGap" };
         CrossTrack = new RouteFieldViewModel(Strings.Routes_PassageCrossTrack, CommitCrossTrack) { AutomationId = "Routes.Passage.CrossTrack" };
 
         VesselName = new RouteFieldViewModel(Strings.Routes_VesselName, t => CommitVessel(t, (v, s) => v.Name = s)) { AutomationId = "Routes.Vessel.Name" };
@@ -211,6 +213,16 @@ internal sealed class RoutePassageCardViewModel : ViewModelBase
 
     /// <summary>Required static UKC, in the depth unit.</summary>
     public RouteFieldViewModel RequiredUkc { get; }
+
+    /// <summary>
+    /// Air draft, in the depth unit: the route check compares charted bridge
+    /// clearances with it plus <see cref="RequiredAirGap"/> (design note
+    /// <c>catalogue-versions-ux.md</c> D16).
+    /// </summary>
+    public RouteFieldViewModel AirDraft { get; }
+
+    /// <summary>Required static air gap, in the depth unit; an unset gap checks against 0.</summary>
+    public RouteFieldViewModel RequiredAirGap { get; }
 
     /// <summary>Cross-track limit in metres: one value for both sides, or "port / stbd".</summary>
     public RouteFieldViewModel CrossTrack { get; }
@@ -331,6 +343,8 @@ internal sealed class RoutePassageCardViewModel : ViewModelBase
         Speed.Show(PassageFormatting.FormatOrNull(passage?.SpeedKnots, PassageQuantity.Speed, unit));
         Departure.Show(passage?.Departure is { } d ? PassageFormatting.FormatDeparture(d, _timeFormat()) : null);
         RequiredUkc.Show(PassageFormatting.FormatOrNull(passage?.RequiredUkcMeters, PassageQuantity.Depth, unit));
+        AirDraft.Show(PassageFormatting.FormatOrNull(passage?.AirDraftMeters, PassageQuantity.Depth, unit));
+        RequiredAirGap.Show(PassageFormatting.FormatOrNull(passage?.RequiredAirGapMeters, PassageQuantity.Depth, unit));
         CrossTrack.Show(FormatCrossTrack(passage?.PortCrossTrackMeters, passage?.StarboardCrossTrackMeters));
 
         // A received route (#960, A9): its check settings stay editable on
@@ -340,6 +354,8 @@ internal sealed class RoutePassageCardViewModel : ViewModelBase
         Draft.IsFromFile = route?.IsCheckSettingFromFile(RoutePassageField.Draft) ?? false;
         Squat.IsFromFile = route?.IsCheckSettingFromFile(RoutePassageField.Squat) ?? false;
         RequiredUkc.IsFromFile = route?.IsCheckSettingFromFile(RoutePassageField.RequiredUkc) ?? false;
+        AirDraft.IsFromFile = route?.IsCheckSettingFromFile(RoutePassageField.AirDraft) ?? false;
+        RequiredAirGap.IsFromFile = route?.IsCheckSettingFromFile(RoutePassageField.RequiredAirGap) ?? false;
         Departure.IsFromFile = route?.IsDepartureFromFile ?? false;
         foreach (var field in new[] { Speed, CrossTrack, VesselName, VesselMmsi, VesselImo, VesselCallsign, VesselLength, VesselBeam })
         {
@@ -424,6 +440,9 @@ internal sealed class RoutePassageCardViewModel : ViewModelBase
         if (p.RequiredUkcMeters is { } ukc)
             parts.Add(string.Format(CultureInfo.CurrentCulture, Strings.Routes_SummaryUkcFormat,
                 PassageFormatting.Format(ukc, PassageQuantity.Depth, unit)));
+        if (p.AirDraftMeters is { } airDraft)
+            parts.Add(string.Format(CultureInfo.CurrentCulture, Strings.Routes_SummaryAirDraftFormat,
+                PassageFormatting.Format(airDraft, PassageQuantity.Depth, unit)));
         if (FormatCrossTrack(p.PortCrossTrackMeters, p.StarboardCrossTrackMeters) is { } xtd)
             parts.Add(string.Format(CultureInfo.CurrentCulture, Strings.Routes_SummaryCrossTrackFormat, xtd));
         if (VesselText.Length > 0)

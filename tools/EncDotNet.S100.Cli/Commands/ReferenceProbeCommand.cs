@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -10,7 +11,7 @@ namespace EncDotNet.S100.Cli.Commands;
 /// <summary>
 /// <c>s100 reference probe</c>: runs each feature type's portrayal rule over
 /// the values it reads and writes what each combination draws next to the
-/// bundled portrayal catalogue (<c>content/S101/pc/rule-probes.json</c>),
+/// bundled portrayal catalogue (<c>content/S101/&lt;version&gt;/pc/rule-probes.json</c>),
 /// keyed by the feature and portrayal catalogue hashes (symbol dictionary
 /// design note §7, R13a). Run it when a bundled catalogue changes.
 /// </summary>
@@ -98,16 +99,27 @@ internal sealed class ReferenceProbeCommand : AsyncCommand<ReferenceProbeCommand
     }
 
     /// <summary>
-    /// <c>src/EncDotNet.S100.Specifications/content/&lt;spec&gt;/pc/rule-probes.json</c>
-    /// in the repository the command runs in, or that it was built from.
+    /// <c>rule-probes.json</c> in the latest bundled portrayal catalogue folder
+    /// (<c>src/EncDotNet.S100.Specifications/content/&lt;spec&gt;/&lt;version&gt;/pc</c>,
+    /// or <c>content/&lt;spec&gt;/pc</c> for a product bundled without
+    /// versions) in the repository the command runs in, or that it was built from.
     /// </summary>
     internal static string? DefaultOutput(string spec)
     {
+        var product = spec.Replace("-", string.Empty, StringComparison.Ordinal);
         foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
         {
             for (var dir = new DirectoryInfo(start); dir is not null; dir = dir.Parent)
             {
-                var pc = Path.Combine(dir.FullName, "src", "EncDotNet.S100.Specifications", "content", spec.Replace("-", string.Empty, StringComparison.Ordinal), "pc");
+                var root = Path.Combine(dir.FullName, "src", "EncDotNet.S100.Specifications", "content", product);
+                if (!Directory.Exists(root)) continue;
+
+                var latest = Directory.EnumerateDirectories(root)
+                    .Select(d => SpecVersion.TryParse(Path.GetFileName(d), out var v) ? (Version: v, Path: d) : default)
+                    .Where(d => d.Path is not null)
+                    .OrderBy(d => d.Version)
+                    .LastOrDefault();
+                var pc = Path.Combine(latest.Path ?? root, "pc");
                 if (Directory.Exists(pc)) return Path.Combine(pc, RuleProbeStore.FileName);
             }
         }

@@ -30,14 +30,15 @@ internal static class LoadedDatasetFactory
         string id,
         S101Dataset? dataset = null,
         BoundingBox? bounds = null,
-        int? compilationScale = null)
+        int? compilationScale = null,
+        S101AlertPortrayal? alerts = null)
     {
         return new LoadedDataset(
             new DatasetId(id),
             S101Spec,
             bounds ?? Box(),
             null,
-            new S101DatasetData(dataset ?? S101Synth.Dataset(), CompilationScale: compilationScale));
+            new S101DatasetData(dataset ?? S101Synth.Dataset(), CompilationScale: compilationScale) { Alerts = alerts });
     }
 
     public static LoadedDataset S124(

@@ -189,6 +189,8 @@ internal sealed class LegendFindService : IDisposable
 
     private void OnViewportChanged(object? sender, MapViewportSnapshot snapshot)
     {
+        if (_disposed || Current is null)
+            return;
         _post(() =>
         {
             if (_disposed || Current is null || ViewNow() == _foundAt)

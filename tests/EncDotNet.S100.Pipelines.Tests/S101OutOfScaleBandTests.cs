@@ -180,6 +180,26 @@ public class S101OutOfScaleBandTests
         Assert.True(CellScaleRanking.IsFiner(berthing, harbour));
     }
 
+    [Fact]
+    public void ResolveCellRank_RanksAConvertedCellByItsOptimumDisplayScale()
+    {
+        // S-57 → S-101 conversion (S-65 Annex B §2.2.6) writes the compilation
+        // scale as optimumDisplayScale and no minimumDisplayScale. Unranked, a
+        // converted 1:3 500 000 overview tied with a 1:12 000 harbour cell, and
+        // the overview's land masked Swinomish Channel.
+        var harbour = S101DatasetProcessor.ResolveCellRank(
+            [Feature("DataCoverage", 1, ("optimumDisplayScale", "12000"), ("maximumDisplayScale", "1000"))]);
+        var overview = S101DatasetProcessor.ResolveCellRank(
+        [
+            Feature("DataCoverage", 1, ("optimumDisplayScale", "3500000")),
+            Feature("DataCoverage", 2, ("optimumDisplayScale", "10000000")),
+        ]);
+
+        Assert.Equal(new CellRank(12000), harbour);
+        Assert.Equal(new CellRank(3500000), overview);
+        Assert.True(CellScaleRanking.IsFiner(harbour, overview));
+    }
+
     private sealed class PointGeometry : IFeatureGeometryProvider
     {
         public FeatureGeometry? GetGeometry(string featureReference) => new()

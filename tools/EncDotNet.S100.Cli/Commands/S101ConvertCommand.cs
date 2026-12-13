@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S57;
+using EncDotNet.S100.Validation;
 using EncDotNet.S57;
 using EncDotNet.S57.ExchangeSets;
 using Spectre.Console;
@@ -21,18 +22,31 @@ namespace EncDotNet.S100.Cli.Commands;
 /// The reverse of <see cref="S57ConvertCommand"/>, and like it a thin driver
 /// over the translation and encoding libraries: conversion semantics are owned
 /// by <see cref="S101ToS57Translator"/>. The output is for testing and for tools
-/// that read only S-57; it is not a production ENC (no S-58 validation, and
-/// Annex C expects producers to finish the cell by hand).
+/// that read only S-57; it is not a production ENC (Annex C expects producers
+/// to finish the cell by hand). The written cell is checked with
+/// <see cref="EncDotNet.S100.Datasets.S57.Validation.S58Rules"/>; check 2000
+/// findings S-65 Annex C tells producers to ignore are counted as expected.
+/// The S-58 results are reported, but don't change the exit code.
 /// </para>
 /// <para>
 /// Sibling update datasets (<c>.001</c>, <c>.002</c>, …) next to the base
 /// dataset are folded in before translation unless <c>--no-updates</c> is given.
+/// The <c>--report</c> JSON's <c>updates</c> object comes from
+/// <see cref="S101Dataset.UpdateReport"/>: what each discovered file's outcome
+/// was, not just which files were found (issue #1936). With
+/// <c>--strict-updates</c>, an update that isn't applied exits with
+/// <see cref="StrictUpdatesExitCode"/> after writing the output and report.
 /// With <c>--exchange-set</c> the cell is written under <c>ENC_ROOT</c> with a
 /// <c>CATALOG.031</c> written by <see cref="S57CatalogWriter"/>.
 /// </para>
 /// </remarks>
 internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
 {
+    /// <summary>
+    /// Exit code for <c>--strict-updates</c> when a discovered update wasn't applied.
+    /// </summary>
+    internal const int StrictUpdatesExitCode = 10;
+
     public override int Execute(CommandContext context, S101ConvertCommandSettings settings, CancellationToken cancellationToken)
     {
         try
@@ -45,11 +59,8 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
                 ? S101Dataset.Open(settings.SourcePath)
                 : S101Dataset.OpenWithUpdates(settings.SourcePath, updates);
 
-            if (updates.Count > 0)
-            {
-                AnsiConsole.MarkupLineInterpolated(
-                    $"[grey]Applied {updates.Count} sibling update(s) ({string.Join(", ", updates.Select(Path.GetFileName))}).[/]");
-            }
+            if (dataset.UpdateReport is { } updateReport)
+                PrintUpdateSummary(updateReport);
 
             WarnOnEdition(dataset.Document.Identification.ProductSpecificationEdition);
 
@@ -80,11 +91,20 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
                 AnsiConsole.MarkupLineInterpolated($"[grey]Exchange set catalogue written to[/] {catalogPath}.");
 
             PrintDiagnosticsSummary(diagnostics);
+            var s58 = S58ConvertResults.Check(document, diagnostics.ExpectedS58Findings);
+            S58ConvertResults.Print(s58);
 
             if (!string.IsNullOrWhiteSpace(settings.ReportPath))
             {
-                WriteReport(settings.ReportPath, settings.SourcePath, cellPath, catalogPath, updates, options, diagnostics);
+                WriteReport(settings.ReportPath, settings.SourcePath, cellPath, catalogPath, settings.NoUpdates, updates, dataset, options, diagnostics, s58);
                 AnsiConsole.MarkupLineInterpolated($"[grey]Diagnostics report written to[/] {settings.ReportPath}.");
+            }
+
+            if (settings.StrictUpdates && dataset.UpdateReport is { Success: false })
+            {
+                AnsiConsole.MarkupLine(
+                    "[red]Not every update file applied[/] (--strict-updates); the converted cell isn't up to date.");
+                return StrictUpdatesExitCode;
             }
 
             return 0;
@@ -102,6 +122,22 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
             if (settings.Debug)
                 AnsiConsole.WriteException(ex);
             return 1;
+        }
+    }
+
+    private static void PrintUpdateSummary(S101UpdateReport report)
+    {
+        var applied = report.Updates.Count(u => u.IsApplied);
+        if (applied > 0)
+        {
+            AnsiConsole.MarkupLineInterpolated(
+                $"[grey]Applied {applied} update(s) through update {report.AppliedThroughUpdateNumber}.[/]");
+        }
+
+        foreach (var message in report.Messages.Where(m => m.Severity >= S101UpdateSeverity.Warning))
+        {
+            var colour = message.Severity == S101UpdateSeverity.Error ? "red" : "yellow";
+            AnsiConsole.MarkupLine($"[{colour}]{Markup.Escape(message.Text)}[/]");
         }
     }
 
@@ -134,6 +170,7 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
         AddCounts("Moved to national attributes", diagnostics.MovedToNational.Values);
         AddCounts("Lists cut to their first value", diagnostics.TruncatedToFirst.Values);
         AddCounts("Mandatory attributes left empty", diagnostics.MandatoryAttributesNulled.Values);
+        AddCounts("Values S-58 check 2000 disallows, dropped", diagnostics.Check2000Dropped.Values);
         if (diagnostics.InformOverLength > 0)
             table.AddRow("INFORM over the length limit", diagnostics.InformOverLength.ToString());
         if (diagnostics.NonBooleanValues > 0)
@@ -163,6 +200,12 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
 
         AnsiConsole.Write(table);
 
+        foreach (var datum in diagnostics.DatumsNotStated)
+        {
+            AnsiConsole.MarkupLineInterpolated(
+                $"[yellow]Warning:[/] the dataset states no {(datum.Subfield == "SDAT" ? "sounding" : "vertical")} datum, so DSPM {datum.Subfield} is 0 (S-65 Annex C §{datum.Clause}). Set it before distributing the cell.");
+        }
+
         void AddCounts(string label, IEnumerable<int> values)
         {
             var total = Total(values);
@@ -181,9 +224,12 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
         string sourcePath,
         string outputPath,
         string? catalogPath,
+        bool noUpdates,
         IReadOnlyList<string> updates,
+        S101Dataset dataset,
         S101ToS57TranslationOptions options,
-        S101ToS57TranslationDiagnostics diagnostics)
+        S101ToS57TranslationDiagnostics diagnostics,
+        ValidationReport s58)
     {
         var report = new JsonObject
         {
@@ -192,7 +238,7 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
             ["catalog"] = catalogPath,
             ["product"] = "S-57",
             ["productEdition"] = "3.1",
-            ["updatesApplied"] = new JsonArray(updates.Select(u => (JsonNode?)Path.GetFileName(u)).ToArray()),
+            ["updates"] = UpdatesJson(noUpdates, updates, dataset),
             ["options"] = new JsonObject
             {
                 ["informSeparator"] = options.InformSeparator,
@@ -237,10 +283,78 @@ internal sealed class S101ConvertCommand : Command<S101ConvertCommandSettings>
             ["skinOfTheEarthCuts"] = Counts(diagnostics.SkinOfTheEarthCuts.Select(p => (p.Key, p.Value))),
             ["movedToNational"] = Counts(diagnostics.MovedToNational.Select(p => (p.Key, p.Value))),
             ["unencodableText"] = Counts(diagnostics.UnencodableText.Select(p => (p.Key, p.Value))),
+            ["datumsNotStated"] = new JsonArray(diagnostics.DatumsNotStated
+                .Select(d => (JsonNode?)new JsonObject { ["subfield"] = d.Subfield, ["clause"] = d.Clause })
+                .ToArray()),
+            ["check2000Dropped"] = new JsonArray(diagnostics.Check2000Dropped
+                .OrderByDescending(p => p.Value)
+                .Select(p => (JsonNode?)new JsonObject
+                {
+                    ["objectClass"] = p.Key.ObjectClass,
+                    ["attribute"] = p.Key.Attribute,
+                    ["value"] = p.Key.Value,
+                    ["count"] = p.Value,
+                })
+                .ToArray()),
+            ["s58"] = S58ConvertResults.ToJson(s58),
         };
 
         var json = report.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
         File.WriteAllText(reportPath, json);
+    }
+
+    /// <summary>
+    /// The report's <c>updates</c> object: what happened to each discovered
+    /// update file, from <see cref="S101Dataset.UpdateReport"/>. The shape
+    /// matches <c>s57 convert</c>'s, less the S-57 cancellation fields.
+    /// </summary>
+    internal static JsonObject UpdatesJson(bool noUpdates, IReadOnlyList<string> updateFiles, S101Dataset dataset)
+    {
+        var report = dataset.UpdateReport;
+        var identification = dataset.Document.Identification;
+        var edition = identification.EditionNumber;
+        var baseUpdate = report?.BaseUpdateNumber ?? identification.UpdateNumber;
+        var results = report?.Updates ?? [];
+
+        var files = new JsonArray();
+        for (var i = 0; i < updateFiles.Count; i++)
+        {
+            var file = Path.GetFileName(updateFiles[i]);
+            files.Add((JsonNode)(i < results.Count
+                ? new JsonObject
+                {
+                    ["file"] = file,
+                    ["update"] = results[i].UpdateNumber,
+                    ["edition"] = results[i].Edition,
+                    ["outcome"] = JsonNamingPolicy.CamelCase.ConvertName(results[i].Outcome.ToString()),
+                    ["applied"] = results[i].IsApplied,
+                    ["reason"] = results[i].Reason,
+                }
+                : new JsonObject { ["file"] = file, ["outcome"] = "notReached", ["applied"] = false }));
+        }
+
+        return new JsonObject
+        {
+            ["discovery"] = noUpdates ? "off" : "siblings",
+            ["base"] = new JsonObject { ["edition"] = edition, ["update"] = baseUpdate },
+            ["appliedThrough"] = new JsonObject
+            {
+                ["edition"] = edition,
+                ["update"] = report?.AppliedThroughUpdateNumber ?? baseUpdate,
+            },
+            ["discovered"] = updateFiles.Count,
+            ["applied"] = results.Count(r => r.IsApplied),
+            ["complete"] = report?.Success ?? true,
+            ["files"] = files,
+            ["messages"] = new JsonArray((report?.Messages ?? [])
+                .Select(m => (JsonNode?)new JsonObject
+                {
+                    ["severity"] = JsonNamingPolicy.CamelCase.ConvertName(m.Severity.ToString()),
+                    ["update"] = m.UpdateNumber,
+                    ["text"] = m.Text,
+                })
+                .ToArray()),
+        };
     }
 
     /// <summary>Counts keyed by name, most frequent first.</summary>

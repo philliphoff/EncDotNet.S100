@@ -3,8 +3,6 @@ using EncDotNet.S100.Diagnostics.Export;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using OpenTelemetry.Logs;
-using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
@@ -26,7 +24,6 @@ namespace EncDotNet.S100.Viewer.Diagnostics;
 internal static class ViewerObservability
 {
     private const string ServiceName = Telemetry.Name;
-    private const string SourceWildcard = "EncDotNet.S100.*";
 
     private static ILogger _commandLogger = NullLogger.Instance;
 
@@ -64,18 +61,10 @@ internal static class ViewerObservability
         Func<string, string?>? getEnvironmentVariable = null,
         string? crashMarkerDirectory = null)
     {
-        var env = getEnvironmentVariable ?? Environment.GetEnvironmentVariable;
-        var serviceName = env("OTEL_SERVICE_NAME") ?? ServiceName;
+        var exports = TelemetryExportOptions.FromEnvironment(ServiceName, getEnvironmentVariable);
+        var serviceName = exports.ServiceName;
         var serviceVersion = typeof(ViewerObservability).Assembly
             .GetName().Version?.ToString() ?? "0.0.0";
-
-        // Optional opt-in console export — invaluable when diagnosing
-        // "why don't I see anything in the dashboard?". Enabled by
-        // setting ENC_DOTNET_OTEL_CONSOLE=1 (the AppHost project sets
-        // this by default in its launch profiles).
-        var consoleExport = string.Equals(
-            env("ENC_DOTNET_OTEL_CONSOLE"),
-            "1", StringComparison.OrdinalIgnoreCase);
 
         // The Logs panel's in-memory buffer (#1080) always runs, with its own
         // minimum level so the panel's Everything level leaves OTLP alone.
@@ -124,14 +113,7 @@ internal static class ViewerObservability
                 options.IncludeFormattedMessage = true;
                 options.IncludeScopes = true;
                 options.ParseStateValues = true;
-                if (IsOtlpEndpointConfigured(env, "LOGS"))
-                {
-                    options.AddOtlpExporter();
-                }
-                if (consoleExport)
-                {
-                    options.AddConsoleExporter();
-                }
+                options.AddS100Exporters(exports);
             });
         });
 
@@ -146,47 +128,20 @@ internal static class ViewerObservability
                 // parent-based sampler dropped the warm-load breakdown's spans.
                 tracing
                     .SetSampler(new AlwaysOnSampler())
-                    .AddSource(SourceWildcard)
+                    .AddSource(TelemetryExportOptions.SourceWildcard)
                     .AddSource(ServiceName)
-                    .AddFileExporterIfConfigured(out _);
-                if (IsOtlpEndpointConfigured(env, "TRACES"))
-                {
-                    tracing.AddOtlpExporter();
-                }
-                if (consoleExport)
-                {
-                    tracing.AddConsoleExporter();
-                }
+                    .AddS100Exporters(exports);
             })
             .WithMetrics(metrics =>
             {
                 metrics
-                    .AddMeter(SourceWildcard)
+                    .AddMeter(TelemetryExportOptions.SourceWildcard)
                     .AddMeter(ServiceName)
-                    .AddFileExporterIfConfigured();
-                if (IsOtlpEndpointConfigured(env, "METRICS"))
-                {
-                    metrics.AddOtlpExporter();
-                }
-                if (consoleExport)
-                {
-                    metrics.AddConsoleExporter();
-                }
+                    .AddS100Exporters(exports);
             });
 
         return services;
     }
-
-    /// <summary>
-    /// Whether an OTLP endpoint is configured for a signal, through
-    /// <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> or the signal's own
-    /// <c>OTEL_EXPORTER_OTLP_{signal}_ENDPOINT</c>.
-    /// </summary>
-    /// <param name="getEnvironmentVariable">Environment lookup.</param>
-    /// <param name="signal"><c>LOGS</c>, <c>TRACES</c> or <c>METRICS</c>.</param>
-    internal static bool IsOtlpEndpointConfigured(Func<string, string?> getEnvironmentVariable, string signal) =>
-        !string.IsNullOrWhiteSpace(getEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT"))
-        || !string.IsNullOrWhiteSpace(getEnvironmentVariable($"OTEL_EXPORTER_OTLP_{signal}_ENDPOINT"));
 
     /// <summary>
     /// Starts a root <c>s100.viewer.command</c> activity wrapping a

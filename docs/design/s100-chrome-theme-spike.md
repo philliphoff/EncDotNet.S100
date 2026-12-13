@@ -190,7 +190,7 @@ inheriting from Dark. This is the **minimum viable** scope.
 ## 3. Mapping S-100 portrayal palette → ShadUI keys
 
 There is no clean spec-derived mapping. The S-100 portrayal colour profile
-(`src/EncDotNet.S100.Specifications/content/S101/pc/ColorProfiles/colorProfile.xml`)
+(`src/EncDotNet.S100.Specifications/content/S101/2.0.0/pc/ColorProfiles/colorProfile.xml`)
 defines tokens for *map* features — `CHBLK`, `CHWHT`, `LANDA`, `DEPVS`,
 `UIBCK`, `UINFD`, etc. The four `UI…` tokens (`UIBCK`, `UINFD`, `UINFF`,
 `UINFR`) are explicitly the closest things to chrome colours, but they're
@@ -608,4 +608,4 @@ Phase 2 scope at S100Night-only.
   - `src/EncDotNet.S100.Viewer/Services/DatasetLoaderService.cs`
     (`PaletteChanged` re-render hook)
 - S-100 portrayal palette source:
-  `src/EncDotNet.S100.Specifications/content/S101/pc/ColorProfiles/colorProfile.xml`
+  `src/EncDotNet.S100.Specifications/content/S101/2.0.0/pc/ColorProfiles/colorProfile.xml`

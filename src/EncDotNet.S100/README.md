@@ -216,6 +216,31 @@ returns the LuaCSharp engine, whose line hook traces which rule lines ran. The e
 portrayal, except where Lua leaves the result to the implementation; see the
 [`EncDotNet.S100.Scripting.LuaCSharp` README](../EncDotNet.S100.Scripting.LuaCSharp/README.md).
 
+## Choose the S-101 catalogue edition
+
+The S-101 catalogues are bundled at Editions 2.0.0 and 2.1.0. Charts are drawn
+with the newest unless you pass a `CatalogueEditionPolicy` (namespace
+`EncDotNet.S100.Core`), which applies to every product that bundles several
+editions:
+
+```csharp
+using EncDotNet.S100;
+using EncDotNet.S100.Core;
+using EncDotNet.S100.Scripting;
+
+var pin = CatalogueEditionPolicy.Pin(new SpecVersion(2, 0, 0));
+using var renderer = new PngS100DatasetRenderer(LuaEngineKinds.Default, pin);
+using var factory = BundledDatasetProcessorFactory.Create(LuaEngineKinds.Default, CatalogueEditionPolicy.MatchChart);
+```
+
+`CatalogueEditionPolicy.Latest` (the default) converts older charts forward,
+`MatchChart` uses each chart's own major.minor when it's bundled, and `Pin`
+draws every chart with one edition as-is. A layer's own feature or portrayal
+catalogue still draws for its kind. `S101DatasetProcessor.CatalogueEdition`
+says which edition was chosen; the
+[`EncDotNet.S100.Datasets.Pipelines` README](../EncDotNet.S100.Datasets.Pipelines/README.md#catalogue-editions)
+describes the policies.
+
 ## Renderer result types
 
 `IS100DatasetRenderer<TResult>` is generic in its result type.

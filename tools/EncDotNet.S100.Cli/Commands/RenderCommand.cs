@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using EncDotNet.S100.Cli.Infrastructure;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Hdf5;
@@ -185,6 +186,11 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         [DefaultValue(LuaEngineOption.Default)]
         public string LuaEngine { get; init; } = LuaEngineOption.Default;
 
+        [CommandOption(CatalogueVersionOption.Template)]
+        [Description(CatalogueVersionOption.Description)]
+        [DefaultValue(CatalogueVersionOption.Default)]
+        public string CatalogueVersion { get; init; } = CatalogueVersionOption.Default;
+
         [CommandOption("--display-mode <MODE>")]
         [Description("Select the S-411 sea-ice portrayal display mode (S-411 only): ice-concentration (default), ice-sod (stage of development) or ice-navigational (PROVISIONAL preview derived from total concentration — NOT a POLARIS/RIO navigational-risk computation). A single dataset carries the full WMO egg code, so the same data can be shown in any mode. Supplying this option for any other product specification is a validation error.")]
         public string? DisplayMode { get; init; }
@@ -274,6 +280,9 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
 
             if (LuaEngineOption.Validate(LuaEngine) is { Successful: false } luaEngineError)
                 return luaEngineError;
+
+            if (CatalogueVersionOption.Validate(CatalogueVersion) is { Successful: false } catalogueVersionError)
+                return catalogueVersionError;
 
             if (DisplayMode is not null && !TryParseDisplayMode(DisplayMode, out _))
                 return ValidationResult.Error(
@@ -453,7 +462,8 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         using var diagnosticTrace = settings.Debug ? DiagnosticTraceScope.ToStandardError() : null;
         var datasetPath = settings.Input!;
         var outputPath = settings.ResolveOutputPath()!;
-        var (factory, catalogueManager) = ProcessorFactoryBuilder.Build(LuaEngineOption.Resolve(settings.LuaEngine));
+        var (factory, catalogueManager) = ProcessorFactoryBuilder.Build(
+            LuaEngineOption.Resolve(settings.LuaEngine), CatalogueVersionOption.Resolve(settings.CatalogueVersion));
         try
         {
             var spec = DatasetPipelineFactory.DetectProductSpec(datasetPath);
@@ -474,6 +484,15 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
             if (processor.VersionAssessment?.IsWarning == true)
             {
                 Console.Error.WriteLine(processor.VersionAssessment.BuildMessage());
+            }
+
+            // Say which bundled edition drew the chart when --catalogue-version chose one.
+            var catalogueEdition = CatalogueVersionOption.Resolve(settings.CatalogueVersion);
+            if (catalogueEdition != CatalogueEditionPolicy.Latest
+                && processor is S101DatasetProcessor s101
+                && CatalogueVersionOption.Describe(processor.Spec.Name, s101.CatalogueEdition, catalogueEdition) is { } drawnWith)
+            {
+                AnsiConsole.MarkupLineInterpolated($"[grey]Drawn with {drawnWith}.[/]");
             }
 
             TryParsePalette(settings.Palette, out var palette);
@@ -697,7 +716,7 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
                 Basemap = ResolveBasemap(settings),
                 DisplayModeId = displayModeId,
                 Mariner = ResolveNationalLanguage(settings.NationalLanguage) is { } nationalLanguage
-                    ? MarinerSettings.Default with { NationalLanguage = nationalLanguage }
+                    ? MarinerSettings.Default with { PreferredLanguages = PreferredLanguages.Of(nationalLanguage) }
                     : null,
             };
 
@@ -713,7 +732,8 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
             foreach (var processor in overlays)
                 specNames.Add(processor.Spec.Name);
 
-            using var renderer = new PngS100DatasetRenderer(LuaEngineOption.Resolve(settings.LuaEngine));
+            using var renderer = new PngS100DatasetRenderer(
+                LuaEngineOption.Resolve(settings.LuaEngine), CatalogueVersionOption.Resolve(settings.CatalogueVersion));
             byte[] png = renderer.RenderAsync(layers, overlays, options).GetAwaiter().GetResult();
 
             TryResolveFormat(settings.Format, outputPath, out var format, out _);
@@ -966,7 +986,9 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
     /// <summary>
     /// Parses a <c>--national-language</c> value: blank means "not set"
     /// (<see langword="null"/>); otherwise a three-letter ISO 639-2 code,
-    /// returned in lower case as the portrayal catalogues compare it.
+    /// returned in lower case as the portrayal catalogues compare it, with a
+    /// bibliographic code mapped to its terminology code (<c>fre</c> →
+    /// <c>fra</c>, S-100 Edition 5.2.1 uses ISO 639-2/T).
     /// </summary>
     internal static bool TryParseNationalLanguage(string? value, out string? language)
     {
@@ -974,11 +996,10 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
         if (string.IsNullOrWhiteSpace(value))
             return true;
 
-        var code = value.Trim();
-        if (code.Length != 3 || !code.All(char.IsAsciiLetter))
+        if (!LanguageCodes.TryNormalize(value, out var code))
             return false;
 
-        language = code.ToLowerInvariant();
+        language = code;
         return true;
     }
 

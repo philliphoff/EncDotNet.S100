@@ -1,4 +1,4 @@
-using System.Globalization;
+using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Hdf5;
 
 namespace EncDotNet.S100.Datasets.S111.Writing;
@@ -20,20 +20,24 @@ namespace EncDotNet.S100.Datasets.S111.Writing;
 /// <c>values</c> table of <c>surfaceCurrentSpeed</c> (knots) and
 /// <c>surfaceCurrentDirection</c> (degrees true, toward which the current
 /// flows), and the station positions in the instance's
-/// <c>Positioning/geometryValues</c>. When
+/// <c>Positioning/geometryValues</c>. <c>Group_F</c> describes speed and
+/// direction as S-111 Ed 2.0.0 Table 10-3 does. When
 /// <see cref="S111StationSeriesDataset.SurfaceCurrentDepth"/> is given, the
-/// root carries it as a height relative to the sea surface
-/// (<c>depthTypeIndex</c> 2, <c>verticalCoordinateBase</c> 1): negative
-/// below the surface.
+/// root carries it as a height relative to the sea surface (S-111 Ed 2.0.0
+/// Table 12-1: <c>depthTypeIndex</c> 1, <c>verticalCoordinateBase</c> 2,
+/// <c>verticalDatumReference</c> 1, <c>verticalDatum</c> 48 sea surface):
+/// negative below the surface. When
+/// <see cref="S111StationSeriesDataset.DataDynamicity"/> is given the
+/// instance carries it (Table 12-3).
 /// </para>
 /// </remarks>
 public static class S111StationSeriesWriter
 {
     /// <summary>The <c>productSpecification</c> written when the dataset doesn't declare one.</summary>
-    public const string ProductSpecification = "INT.IHO.S-111.2.0";
+    public const string ProductSpecification = S111Encoding.ProductSpecification;
 
-    /// <summary>The S-111 fill value for <c>surfaceCurrentSpeed</c> and <c>surfaceCurrentDirection</c>.</summary>
-    public const float FillValue = -9999.0f;
+    /// <summary>The S-111 fill value for <c>surfaceCurrentSpeed</c> and <c>surfaceCurrentDirection</c> (S-111 Ed 2.0.0 Table 10-3).</summary>
+    public const float FillValue = S111Encoding.FillValue;
 
     private const string SpecReference = "S-111 Edition 2.0.0 §10.2";
 
@@ -68,38 +72,27 @@ public static class S111StationSeriesWriter
             .SetAttribute("eastBoundLongitude", east)
             .SetAttribute("southBoundLatitude", south)
             .SetAttribute("northBoundLatitude", north);
-        SetIfPresent(root, "issueTime", dataset.IssueTime);
-        SetIfPresent(root, "geographicIdentifier", dataset.GeographicIdentifier);
-        SetIfPresent(root, "epoch", dataset.Epoch);
-        SetIfPresent(root, "metadata", dataset.Metadata);
+        S111Encoding.SetIfPresent(root, "issueTime", dataset.IssueTime);
+        S111Encoding.SetIfPresent(root, "geographicIdentifier", dataset.GeographicIdentifier);
+        S111Encoding.SetIfPresent(root, "epoch", dataset.Epoch);
+        S111Encoding.SetIfPresent(root, "metadata", dataset.Metadata);
         if (dataset.SurfaceCurrentDepth is { } depth)
         {
-            root.SetEnumAttribute("depthTypeIndex", S111DepthTypeIndex.HeightOrDepth)
-                .SetAttribute("surfaceCurrentDepth", depth)
-                .SetAttribute("verticalCS", 6499)
-                .SetEnumAttribute("verticalCoordinateBase", S111VerticalCoordinateBase.SeaSurface);
+            S111Encoding.WriteVerticalReference(root, S111DepthTypeIndex.HeightOrDepth, depth, (int)VerticalDatum.SeaSurface);
         }
 
-        WriteFeatureInformation(root.Group("Group_F"));
+        S111Encoding.WriteFeatureInformation(root.Group("Group_F"));
 
-        var (minSpeed, maxSpeed) = SpeedRange(stations);
-        var surfaceCurrent = root.Group("SurfaceCurrent")
-            .SetEnumAttribute("dataCodingFormat", S111DataCodingFormat.StationwiseFixed)
-            .SetAttribute("dimension", (byte)2)
-            .SetEnumAttribute("commonPointRule", S111CommonPointRule.All)
-            .SetEnumAttribute("interpolationType", S111InterpolationType.Discrete)
-            .SetAttribute("horizontalPositionUncertainty", -1.0f)
-            .SetAttribute("verticalUncertainty", -1.0f)
-            .SetAttribute("timeUncertainty", -1.0f)
-            .SetAttribute("numInstances", 1u)
-            .SetAttribute("minDatasetCurrentSpeed", minSpeed)
-            .SetAttribute("maxDatasetCurrentSpeed", maxSpeed);
+        var surfaceCurrent = S111Encoding.WriteFeatureType(
+            root,
+            S111DataCodingFormat.StationwiseFixed,
+            S111CommonPointRule.All,
+            S111Encoding.SpeedRange(stations.SelectMany(station => station.SpeedsKnots)),
+            dataset.MethodCurrentsProduct);
         if (dataset.TypeOfCurrentData is { } type)
         {
             surfaceCurrent.SetEnumAttribute("typeOfCurrentData", (S111TypeOfCurrentData)type);
         }
-
-        SetIfPresent(surfaceCurrent, "methodCurrentsProduct", dataset.MethodCurrentsProduct);
 
         var instance = surfaceCurrent.Group("SurfaceCurrent.01")
             .SetAttribute("numberOfStations", (uint)stations.Count)
@@ -116,6 +109,11 @@ public static class S111StationSeriesWriter
             instance.SetAttribute("timeRecordInterval", (ushort)commonInterval.TotalSeconds);
         }
 
+        if (dataset.DataDynamicity is { } dynamicity)
+        {
+            instance.SetEnumAttribute("dataDynamicity", (S111DataDynamicity)dynamicity);
+        }
+
         var positions = new GeometryValue[stations.Count];
         for (int index = 0; index < stations.Count; index++)
         {
@@ -128,12 +126,12 @@ public static class S111StationSeriesWriter
                 .SetAttribute("endDateTime", FormatDateTime(station.EndTime))
                 .SetAttribute("numberOfTimes", (uint)station.NumberOfTimes)
                 .SetAttribute("timeRecordInterval", (ushort)station.TimeRecordInterval.TotalSeconds);
-            SetIfPresent(group, "stationName", station.Name);
+            S111Encoding.SetIfPresent(group, "stationName", station.Name);
 
-            var values = new Value[station.NumberOfTimes];
+            var values = new S111Encoding.Value[station.NumberOfTimes];
             for (int time = 0; time < values.Length; time++)
             {
-                values[time] = new Value
+                values[time] = new S111Encoding.Value
                 {
                     SurfaceCurrentSpeed = station.SpeedsKnots[time],
                     SurfaceCurrentDirection = station.DirectionsDegreesTrue[time],
@@ -153,8 +151,7 @@ public static class S111StationSeriesWriter
     /// </summary>
     /// <param name="utc">The time, in UTC.</param>
     /// <returns>The text, such as <c>20260115T063000Z</c>.</returns>
-    public static string FormatDateTime(DateTime utc) =>
-        utc.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+    public static string FormatDateTime(DateTime utc) => S111Encoding.FormatDateTime(utc);
 
     private static void Validate(S111StationSeriesDataset dataset)
     {
@@ -181,6 +178,11 @@ public static class S111StationSeriesWriter
         if (dataset.SurfaceCurrentDepth is { } depth && !float.IsFinite(depth))
         {
             throw Invalid("The surface current depth isn't a finite number.");
+        }
+
+        if (dataset.DataDynamicity is { } dynamicity && S111Encoding.CheckDataDynamicity(dynamicity) is { } problem)
+        {
+            throw Invalid(problem);
         }
 
         if (dataset.Stations.Count == 0)
@@ -225,16 +227,9 @@ public static class S111StationSeriesWriter
 
         for (int index = 0; index < station.NumberOfTimes; index++)
         {
-            var speed = station.SpeedsKnots[index];
-            var direction = station.DirectionsDegreesTrue[index];
-            if (speed == FillValue && direction == FillValue)
+            if (!S111Encoding.IsValidValue(station.SpeedsKnots[index], station.DirectionsDegreesTrue[index]))
             {
-                continue;
-            }
-
-            if (!float.IsFinite(speed) || speed < 0 || !float.IsFinite(direction) || direction < 0 || direction >= 360)
-            {
-                throw Invalid($"Station '{id}' has a speed below 0 or a direction outside 0 to 360 degrees at time {index}.");
+                throw Invalid($"Station '{id}' has a speed outside 0 to {S111Encoding.SpeedLimit} knots or a direction outside 0 to 360 degrees at time {index}.");
             }
         }
 
@@ -245,76 +240,13 @@ public static class S111StationSeriesWriter
         }
     }
 
-    private static void WriteFeatureInformation(Hdf5WriteGroup groupF)
-    {
-        FeatureAttributeRow[] rows =
-        [
-            new()
-            {
-                Code = "surfaceCurrentSpeed",
-                Name = "Surface Current Speed",
-                UnitOfMeasure = "knot",
-                FillValue = FillValue.ToString("0.00", CultureInfo.InvariantCulture),
-                Datatype = "H5T_FLOAT",
-                Lower = "0.00",
-                Upper = string.Empty,
-                Closure = "geSemiInterval",
-            },
-            new()
-            {
-                Code = "surfaceCurrentDirection",
-                Name = "Surface Current Direction",
-                UnitOfMeasure = "arc-degree",
-                FillValue = FillValue.ToString("0.0", CultureInfo.InvariantCulture),
-                Datatype = "H5T_FLOAT",
-                Lower = "0.0",
-                Upper = "359.9",
-                Closure = "closedInterval",
-            },
-        ];
-
-        groupF
-            .SetDataset("featureCode", ["SurfaceCurrent"])
-            .SetDataset("SurfaceCurrent", rows);
-    }
-
     // The bounds are single precision; round them outwards so every
     // station's double-precision position stays inside them.
     private static (float South, float West, float North, float East) Bounds(IReadOnlyList<SurfaceCurrentStation> stations) => (
-        Down(stations.Min(station => station.Latitude)),
-        Down(stations.Min(station => station.Longitude)),
-        Up(stations.Max(station => station.Latitude)),
-        Up(stations.Max(station => station.Longitude)));
-
-    private static float Down(double value) => (float)value > value ? MathF.BitDecrement((float)value) : (float)value;
-
-    private static float Up(double value) => (float)value < value ? MathF.BitIncrement((float)value) : (float)value;
-
-    private static (float Min, float Max) SpeedRange(IReadOnlyList<SurfaceCurrentStation> stations)
-    {
-        float min = float.MaxValue;
-        float max = float.MinValue;
-        foreach (var speed in stations.SelectMany(station => station.SpeedsKnots))
-        {
-            if (speed == FillValue || !float.IsFinite(speed))
-            {
-                continue;
-            }
-
-            min = Math.Min(min, speed);
-            max = Math.Max(max, speed);
-        }
-
-        return min <= max ? (min, max) : (FillValue, FillValue);
-    }
-
-    private static void SetIfPresent(Hdf5WriteGroup group, string name, string? value)
-    {
-        if (!string.IsNullOrEmpty(value))
-        {
-            group.SetAttribute(name, value);
-        }
-    }
+        S111Encoding.Down(stations.Min(station => station.Latitude)),
+        S111Encoding.Down(stations.Min(station => station.Longitude)),
+        S111Encoding.Up(stations.Max(station => station.Latitude)),
+        S111Encoding.Up(stations.Max(station => station.Longitude)));
 
     private static ArgumentException Invalid(string message) =>
         new($"{message} ({SpecReference})", "dataset");
@@ -323,23 +255,5 @@ public static class S111StationSeriesWriter
     {
         [Hdf5Member("latitude")] public double Latitude;
         [Hdf5Member("longitude")] public double Longitude;
-    }
-
-    private struct Value
-    {
-        [Hdf5Member("surfaceCurrentSpeed")] public float SurfaceCurrentSpeed;
-        [Hdf5Member("surfaceCurrentDirection")] public float SurfaceCurrentDirection;
-    }
-
-    private struct FeatureAttributeRow
-    {
-        [Hdf5Member("code")] public string Code;
-        [Hdf5Member("name")] public string Name;
-        [Hdf5Member("uom.name")] public string UnitOfMeasure;
-        [Hdf5Member("fillValue")] public string FillValue;
-        [Hdf5Member("datatype")] public string Datatype;
-        [Hdf5Member("lower")] public string Lower;
-        [Hdf5Member("upper")] public string Upper;
-        [Hdf5Member("closure")] public string Closure;
     }
 }

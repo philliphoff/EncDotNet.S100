@@ -8,7 +8,8 @@ namespace EncDotNet.S100.DataModel;
 /// </summary>
 /// <param name="Scale">
 /// The ranking scale denominator: the compilation scale when the cell has one,
-/// otherwise its minimum display scale. A smaller denominator is the finer cell.
+/// otherwise its minimum display scale, otherwise its optimum display scale.
+/// A smaller denominator is the finer cell.
 /// </param>
 /// <param name="TieBreak">
 /// The cell's finest intended display scale denominator (S-101 FC §3.1.1
@@ -30,9 +31,13 @@ public readonly record struct CellRank(int Scale, int? TieBreak = null);
 /// A cell's ranking scale is its compilation scale denominator when it has one
 /// (S-57 DSPM CSCL, Appendix B.1 §7.3.1.1), and otherwise its
 /// minimum display scale (S-101 FC §3.1.1 <c>DataCoverage.minimumDisplayScale</c>,
-/// the coarsest scale at which the cell is meant to be shown). A smaller
-/// denominator is the finer cell. A cell with no ranking scale ranks below every
-/// cell that has one.
+/// the coarsest scale at which the cell is meant to be shown). A cell that
+/// declares neither ranks by its optimum display scale
+/// (<c>DataCoverage.optimumDisplayScale</c>): an S-101 cell converted from
+/// S-57 carries no minimum display scale, and S-65 Annex B §2.2.6 maps the S-57
+/// compilation scale to that optimum display scale, so a converted cell ranks
+/// as its S-57 original does. A smaller denominator is the finer cell. A cell
+/// with no ranking scale ranks below every cell that has one.
 /// </para>
 /// <para>
 /// S-101 producers often give cells of different navigational purpose the same
@@ -53,7 +58,8 @@ public static class CellScaleRanking
 {
     /// <summary>
     /// A cell's rank: its compilation scale when present, otherwise its minimum
-    /// display scale with its maximum display scale as the tie-break.
+    /// display scale with its maximum display scale as the tie-break, otherwise
+    /// its optimum display scale.
     /// </summary>
     /// <param name="compilationScale">The compilation scale denominator, or <see langword="null"/>.</param>
     /// <param name="minimumDisplayScale">The minimum display scale denominator, or <see langword="null"/>.</param>
@@ -62,14 +68,20 @@ public static class CellScaleRanking
     /// Ignored when the cell is ranked by its compilation scale, or when it is not
     /// finer than <paramref name="minimumDisplayScale"/>.
     /// </param>
-    /// <returns>The rank, or <see langword="null"/> when neither scale is usable.</returns>
-    public static CellRank? Rank(int? compilationScale, int? minimumDisplayScale, int? maximumDisplayScale = null)
+    /// <param name="optimumDisplayScale">
+    /// The optimum display scale denominator (S-101 FC §3.1.1
+    /// <c>DataCoverage.optimumDisplayScale</c>), or <see langword="null"/>. Used
+    /// only when neither <paramref name="compilationScale"/> nor
+    /// <paramref name="minimumDisplayScale"/> is usable.
+    /// </param>
+    /// <returns>The rank, or <see langword="null"/> when no scale is usable.</returns>
+    public static CellRank? Rank(int? compilationScale, int? minimumDisplayScale, int? maximumDisplayScale = null, int? optimumDisplayScale = null)
     {
         if (compilationScale is int compilation && compilation > 0)
             return new CellRank(compilation);
 
         if (minimumDisplayScale is not int minimum || minimum <= 0)
-            return null;
+            return optimumDisplayScale is int optimum && optimum > 0 ? new CellRank(optimum) : null;
 
         return new CellRank(
             minimum,

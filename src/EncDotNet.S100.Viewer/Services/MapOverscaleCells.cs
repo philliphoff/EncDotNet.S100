@@ -9,7 +9,8 @@ internal static class MapOverscaleCells
 {
     /// <summary>
     /// Every dataset <paramref name="session"/> draws that declares a coverage
-    /// and a compilation scale. A dataset hidden in that map isn't drawing, so
+    /// and a compilation scale, from its catalogue or, failing that, from the
+    /// cell itself. A dataset hidden in that map isn't drawing, so
     /// it isn't listed (split map step 2 §2.6).
     /// </summary>
     /// <param name="session">The map's session.</param>
@@ -20,7 +21,10 @@ internal static class MapOverscaleCells
         List<OverscaleCellInput>? cells = null;
         foreach (var snapshot in session.GetDatasets())
         {
-            if (snapshot.MaximumDisplayScale is not int compilationScale
+            // S-57 catalogues (CATALOG.031) carry no compilation scale and a
+            // loose cell has no catalogue, so this falls back to the cell's
+            // own scale (issue #694).
+            if (snapshot.EffectiveCompilationScale is not int compilationScale
                 || compilationScale <= 0
                 || !snapshot.IsDrawing
                 || snapshot.CoverageGeometry is not { IsEmpty: false } coverage)

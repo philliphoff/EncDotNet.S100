@@ -108,7 +108,7 @@ description: |
   surface); the meta line describes the water-level effect, not that depth.
 - **Volume:** NavHazard/SafetyContour alerts can produce hundreds of findings on a
   buoyed channel (route-findings-volume §2); berth grouping and merge rules exist to
-  contain it. Overhead features aren't yet judged against air draft.
+  contain it. Bridge spans are judged against air draft + gap at the water level at the ETA (`ChartCheck.Spans.cs`).
 - **Missing data:** the catalog bundle fills every member except `Weather`, so a
   missing product usually shows as `data.*` coverage findings rather than a skipped
   check; leave a member `null` to skip.

@@ -1,5 +1,4 @@
 using EncDotNet.S100.Core;
-using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Coverage;
 
 namespace EncDotNet.S100.Datasets.S111;
@@ -50,23 +49,24 @@ public class S111CoverageSource : ICoverageSource
         get
         {
             var coverage = _dataset.Coverages[_selectedTimeIndex];
+            var grid = new GridMetadata
+            {
+                NumRows = coverage.NumPointsLatitudinal,
+                NumColumns = coverage.NumPointsLongitudinal,
+                OriginLatitude = coverage.OriginLatitude,
+                OriginLongitude = coverage.OriginLongitude,
+                SpacingLatitudinal = coverage.SpacingLatitudinal,
+                SpacingLongitudinal = coverage.SpacingLongitudinal,
+            };
             return new CoverageMetadata
             {
                 Spec = Spec,
-                NativeExtent = new BoundingBox(
-                    coverage.OriginLatitude,
-                    coverage.OriginLongitude,
-                    coverage.OriginLatitude + coverage.SpacingLatitudinal * coverage.NumPointsLatitudinal,
-                    coverage.OriginLongitude + coverage.SpacingLongitudinal * coverage.NumPointsLongitudinal),
-                GridMetadata = new GridMetadata
-                {
-                    NumRows = coverage.NumPointsLatitudinal,
-                    NumColumns = coverage.NumPointsLongitudinal,
-                    OriginLatitude = coverage.OriginLatitude,
-                    OriginLongitude = coverage.OriginLongitude,
-                    SpacingLatitudinal = coverage.SpacingLatitudinal,
-                    SpacingLongitudinal = coverage.SpacingLongitudinal,
-                },
+                // Values are at the grid points, the origin is the south-west
+                // point (§4.5.2), and each point stands for a neighbourhood
+                // half a cell in each direction (S-111 Ed 2.0.0 §7.9), so the
+                // extent is the outer cell edges (#1849).
+                NativeExtent = grid.CellExtent,
+                GridMetadata = grid,
                 HorizontalCRS = _dataset.HorizontalCRS?.ToString() ?? "EPSG:4326",
                 VerticalDatum = "MSL",
                 NoDataValue = FillValue,

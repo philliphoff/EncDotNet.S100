@@ -13,8 +13,9 @@ namespace EncDotNet.S100.Datasets.S111.Writing;
 /// <para>
 /// A prediction isn't an official product, and the dataset says so: its
 /// producer code is <see cref="ProducerCode"/> (never a real producer's,
-/// the same as predicted S-104), its <c>typeOfCurrentData</c> is
-/// astronomical prediction, and its <c>methodCurrentsProduct</c> starts
+/// the same as predicted S-104), its <c>dataDynamicity</c> (S-111 Ed 2.0.0
+/// Table 12-10) and Edition 1.x <c>typeOfCurrentData</c> are astronomical
+/// prediction, and its <c>methodCurrentsProduct</c> starts
 /// with <see cref="MethodPrefix"/>, names the station and says it's not for
 /// navigation. <see cref="IsPrediction"/> recognises such a dataset.
 /// </para>
@@ -119,6 +120,7 @@ public static class S111CurrentPredictions
             IssueTime = issued.ToString("HHmmss'Z'", CultureInfo.InvariantCulture),
             DataCodingFormat = 8,
             TypeOfCurrentData = 3,
+            DataDynamicity = 2,
             SurfaceCurrentDepth = depthMeters is { } d ? -(float)d : null,
             MethodCurrentsProduct =
                 $"{MethodPrefix} at station {stationId} {stationName}, from harmonic constituents " +

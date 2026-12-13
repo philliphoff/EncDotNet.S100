@@ -157,7 +157,7 @@ internal static class ViewerStateMcpAdapters
             + "selected dataset's located findings. It does not open the panel: call set_panel Datasets first to see "
             + "it. Returns the selection and a validation summary (finding counts by severity, or the empty-state "
             + "message). Validation runs when a dataset loads (open_dataset returns after it); for a dataset still "
-            + "loading this waits up to timeoutMs, and an exchange-set cell deferred until it is in view reports "
+            + "loading or being checked this waits up to timeoutMs, and an exchange-set cell deferred until it is in view reports "
             + "'not_loaded'. Call await_render_idle before capture_app_screenshot so the overlay has painted. "
             + "dataset_not_found for an unknown id. Mutating; viewer-injected tool.");
     }

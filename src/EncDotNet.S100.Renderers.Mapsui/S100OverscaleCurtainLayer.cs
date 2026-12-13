@@ -2,6 +2,7 @@ using EncDotNet.S100.Rendering.Engine;
 using Mapsui;
 using Mapsui.Layers;
 using Mapsui.Nts;
+using NetTopologySuite.Geometries;
 
 namespace EncDotNet.S100.Renderers.Mapsui;
 
@@ -20,9 +21,9 @@ namespace EncDotNet.S100.Renderers.Mapsui;
 /// not on the session, a catalogue, an application palette, a view model, or
 /// Avalonia. The <em>region</em> geometry is computed by
 /// <see cref="OverscaleCurtain.ComputeRegions"/> in world (EPSG:3857) coordinates
-/// and each region is filled with a shared <see cref="OverscaleCurtainStyle"/>,
+/// and the regions are filled together with one <see cref="OverscaleCurtainStyle"/>,
 /// whose <see cref="OverscaleCurtainRenderer"/> draws world-anchored vertical
-/// strokes clipped to the region per frame. The pattern therefore stays crisp at
+/// strokes cut to the regions per frame. The pattern therefore stays crisp at
 /// any zoom and on HiDPI surfaces and moves with the chart during panning without
 /// any per-frame rebuild here.
 /// </para>
@@ -54,9 +55,7 @@ public sealed class S100OverscaleCurtainLayer
     /// </summary>
     /// <param name="style">
     /// Appearance (line spacing, width, colour); defaults to a new
-    /// <see cref="OverscaleCurtainStyle"/>. The same instance is shared by every
-    /// region feature — the renderer only reads it — so one style themes the whole
-    /// overlay.
+    /// <see cref="OverscaleCurtainStyle"/>, which themes the whole overlay.
     /// </param>
     /// <param name="name">Layer name; defaults to <see cref="DefaultLayerName"/>.</param>
     public S100OverscaleCurtainLayer(
@@ -80,10 +79,17 @@ public sealed class S100OverscaleCurtainLayer
     public ILayer Layer => _layer;
 
     /// <summary>
-    /// Replaces the overlay with one curtain-filled polygon per region. Regions
-    /// with no (or empty) geometry are skipped; an empty collection clears the
-    /// overlay.
+    /// Replaces the overlay with one curtain feature covering every region.
+    /// Regions with no (or empty) geometry are skipped; an empty collection
+    /// clears the overlay.
     /// </summary>
+    /// <remarks>
+    /// The regions are drawn as one feature, so the renderer draws each line
+    /// once per frame however many cells are overscaled, and overlapping
+    /// same-band regions aren't drawn twice (issue #694). The polygons are
+    /// normalized (shells one way, holes the other) so the renderer's non-zero
+    /// winding rule unions overlapping regions while still leaving holes clear.
+    /// </remarks>
     /// <param name="regions">
     /// The overscale-curtain regions to paint, typically from
     /// <see cref="OverscaleCurtain.ComputeRegions"/>.
@@ -92,19 +98,32 @@ public sealed class S100OverscaleCurtainLayer
     {
         ArgumentNullException.ThrowIfNull(regions);
 
-        var features = new List<IFeature>();
-
+        List<Polygon>? polygons = null;
+        GeometryFactory? factory = null;
         foreach (var region in regions)
         {
             if (region.Region is not { IsEmpty: false } geometry)
                 continue;
 
-            var feature = new GeometryFeature(geometry);
-            feature.Styles.Add(_style);
-            features.Add(feature);
+            factory ??= geometry.Factory;
+            for (var i = 0; i < geometry.NumGeometries; i++)
+            {
+                if (geometry.GetGeometryN(i) is Polygon { IsEmpty: false } polygon)
+                    (polygons ??= []).Add((Polygon)polygon.Normalized());
+            }
         }
 
-        SetFeatures(features);
+        if (polygons is null || factory is null)
+        {
+            Clear();
+            return;
+        }
+
+        // The members may overlap (same-band cells), so this MultiPolygon is
+        // not a valid OGC geometry; it only carries the rings to the renderer.
+        var feature = new GeometryFeature(factory.CreateMultiPolygon([.. polygons]));
+        feature.Styles.Add(_style);
+        SetFeatures([feature]);
     }
 
     /// <summary>Clears the curtain, leaving the layer attached and empty.</summary>

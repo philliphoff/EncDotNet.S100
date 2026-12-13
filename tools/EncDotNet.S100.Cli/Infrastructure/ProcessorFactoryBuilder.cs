@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
@@ -23,8 +24,13 @@ internal static class ProcessorFactoryBuilder
     /// responsible for disposing the returned manager.
     /// </summary>
     /// <param name="luaEngine">The Lua engine that runs the portrayal rules.</param>
+    /// <param name="catalogueEdition">
+    /// Which bundled catalogue edition draws charts of every product that bundles
+    /// several (<c>--catalogue-version</c>).
+    /// </param>
     public static (DatasetPipelineFactory Factory, PortrayalCatalogueManager CatalogueManager) Build(
-        LuaEngineKind luaEngine = LuaEngineKinds.Default)
+        LuaEngineKind luaEngine = LuaEngineKinds.Default,
+        CatalogueEditionPolicy catalogueEdition = default)
     {
         var catalogueManager = new PortrayalCatalogueManager();
         foreach (var spec in Specification.AvailableSpecs)
@@ -38,12 +44,16 @@ internal static class ProcessorFactoryBuilder
         var featureCatalogueManager =
             new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue);
 
+        var editions = new CatalogueEditions(featureCatalogueManager, catalogueManager);
+        editions.SetPolicy(catalogueEdition);
+
         var factory = new DatasetPipelineFactory(
             catalogueManager,
             LuaEngineFactory.Create(luaEngine),
             new ProjNetCrsTransformFactory(),
             featureCatalogueManager,
-            new DisplayPlaneAuthorityProvider());
+            new DisplayPlaneAuthorityProvider(),
+            catalogueEditions: editions);
 
         return (factory, catalogueManager);
     }

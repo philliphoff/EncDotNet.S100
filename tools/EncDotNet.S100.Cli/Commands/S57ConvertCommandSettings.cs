@@ -31,6 +31,10 @@ internal sealed class S57ConvertCommandSettings : CommandSettings
     [Description("Do not auto-discover and fold sibling update files (.001, .002, …) before converting.")]
     public bool NoUpdates { get; init; }
 
+    [CommandOption("--strict-updates")]
+    [Description("Exit with code 10 when a discovered update file isn't applied (another edition, a gap, out-of-sequence records) or an update cancels the cell. The output and report are still written.")]
+    public bool StrictUpdates { get; init; }
+
     [CommandOption("--debug")]
     [Description("Show full stack traces on error.")]
     public bool Debug { get; init; }

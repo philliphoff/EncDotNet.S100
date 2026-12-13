@@ -167,6 +167,109 @@
         }
       },
       {
+        "id": "route_check.crosses_s102_shoal.0",
+        "code": "route_check.crosses_s102_shoal",
+        "group": "must_review",
+        "category": "depth",
+        "title": "Crosses S-102 depths shallower than the safety contour",
+        "meta": "Leg 2 \u2192 3 \u00B7 0.09 NM \u00B7 least 7.6 m \u00B1 0.3 m at cell 10,80 of S-102/DATASET_FILES/102ZZ00SPIT.h5 \u00B7 shallower than safety contour 10 m",
+        "legIndex": 1,
+        "distanceNm": 1.8468,
+        "location": {
+          "kind": "span",
+          "startNm": 1.8468,
+          "endNm": 1.9357,
+          "path": [
+            [
+              -40.97036,
+              -134.95341
+            ],
+            [
+              -40.97036,
+              -134.95338
+            ],
+            [
+              -40.97036,
+              -134.95327
+            ],
+            [
+              -40.97036,
+              -134.95315
+            ],
+            [
+              -40.97036,
+              -134.95303
+            ],
+            [
+              -40.97036,
+              -134.95291
+            ],
+            [
+              -40.97036,
+              -134.95279
+            ],
+            [
+              -40.97036,
+              -134.95267
+            ],
+            [
+              -40.97036,
+              -134.95256
+            ],
+            [
+              -40.97036,
+              -134.95244
+            ],
+            [
+              -40.97036,
+              -134.95232
+            ],
+            [
+              -40.97036,
+              -134.9522
+            ],
+            [
+              -40.97036,
+              -134.95208
+            ],
+            [
+              -40.97036,
+              -134.95196
+            ],
+            [
+              -40.97036,
+              -134.95184
+            ],
+            [
+              -40.97036,
+              -134.95173
+            ],
+            [
+              -40.97036,
+              -134.95161
+            ],
+            [
+              -40.97036,
+              -134.95149
+            ],
+            [
+              -40.97036,
+              -134.95146
+            ]
+          ]
+        },
+        "details": {
+          "shoal": {
+            "leastDepthMeters": 7.63775,
+            "threshold": "safety_contour",
+            "thresholdMeters": 10,
+            "uncertaintyMeters": 0.33,
+            "datasetId": "S-102/DATASET_FILES/102ZZ00SPIT.h5",
+            "cell": "10,80"
+          }
+        }
+      },
+      {
         "id": "route_check.crosses_safety_contour.0",
         "code": "route_check.crosses_safety_contour",
         "group": "must_review",
@@ -251,105 +354,41 @@
         }
       },
       {
-        "id": "route_check.crosses_s102_shoal.0",
-        "code": "route_check.crosses_s102_shoal",
+        "id": "clearance.below_setting.0",
+        "code": "clearance.below_setting",
         "group": "must_review",
-        "category": "depth",
-        "title": "Crosses S-102 depths shallower than the safety contour",
-        "meta": "Leg 2 \u2192 3 \u00B7 0.09 NM \u00B7 least 7.6 m \u00B1 0.3 m at cell 10,80 of S-102/DATASET_FILES/102ZZ00SPIT.h5 \u00B7 shallower than safety contour 10 m",
+        "category": "clearance",
+        "title": "Below your UKC setting for 1 min",
+        "meta": "Leg 2 \u2192 3 \u00B7 min -2.1 m at 2026-03-01 06:14 UTC",
         "legIndex": 1,
-        "distanceNm": 1.863,
+        "distanceNm": 1.8881,
         "location": {
           "kind": "span",
-          "startNm": 1.863,
-          "endNm": 1.9519,
+          "startNm": 1.8546,
+          "endNm": 1.9349,
           "path": [
             [
               -40.97036,
-              -134.95306
+              -134.95324
             ],
             [
               -40.97036,
-              -134.95303
-            ],
-            [
-              -40.97036,
-              -134.95291
-            ],
-            [
-              -40.97036,
-              -134.95279
-            ],
-            [
-              -40.97036,
-              -134.95267
-            ],
-            [
-              -40.97036,
-              -134.95256
-            ],
-            [
-              -40.97036,
-              -134.95244
-            ],
-            [
-              -40.97036,
-              -134.95232
-            ],
-            [
-              -40.97036,
-              -134.9522
-            ],
-            [
-              -40.97036,
-              -134.95208
-            ],
-            [
-              -40.97036,
-              -134.95196
-            ],
-            [
-              -40.97036,
-              -134.95184
-            ],
-            [
-              -40.97036,
-              -134.95173
-            ],
-            [
-              -40.97036,
-              -134.95161
-            ],
-            [
-              -40.97036,
-              -134.95149
-            ],
-            [
-              -40.97036,
-              -134.95137
-            ],
-            [
-              -40.97036,
-              -134.95125
-            ],
-            [
-              -40.97036,
-              -134.95113
-            ],
-            [
-              -40.97036,
-              -134.9511
+              -134.95148
             ]
           ]
         },
         "details": {
-          "shoal": {
-            "leastDepthMeters": 7.63775,
-            "threshold": "safety_contour",
-            "thresholdMeters": 10,
-            "uncertaintyMeters": 0.33,
-            "datasetId": "S-102/DATASET_FILES/102ZZ00SPIT.h5",
-            "cell": "10,80"
+          "clearance": {
+            "stretch": "below_setting",
+            "firstLegIndex": 1,
+            "lastLegIndex": 1,
+            "lengthNm": 0.0803,
+            "startTime": "2026-03-01T06:13:57.5756442\u002B00:00",
+            "minimumClearanceMeters": -2.08159,
+            "requiredUkcMeters": 1.5,
+            "marginMeters": -3.58159,
+            "minimumTime": "2026-03-01T06:14:09.6270923\u002B00:00",
+            "minutesBelow": 0.6
           }
         }
       },
@@ -387,45 +426,6 @@
             "thresholdMeters": 12,
             "side": "port",
             "offsetMeters": 10
-          }
-        }
-      },
-      {
-        "id": "clearance.below_setting.0",
-        "code": "clearance.below_setting",
-        "group": "must_review",
-        "category": "clearance",
-        "title": "Below your UKC setting for 1 min",
-        "meta": "Leg 2 \u2192 3 \u00B7 min -2.1 m at 2026-03-01 06:14 UTC",
-        "legIndex": 1,
-        "distanceNm": 1.9148,
-        "location": {
-          "kind": "span",
-          "startNm": 1.8546,
-          "endNm": 1.9617,
-          "path": [
-            [
-              -40.97036,
-              -134.95324
-            ],
-            [
-              -40.97036,
-              -134.95089
-            ]
-          ]
-        },
-        "details": {
-          "clearance": {
-            "stretch": "below_setting",
-            "firstLegIndex": 1,
-            "lastLegIndex": 1,
-            "lengthNm": 0.1071,
-            "startTime": "2026-03-01T06:14:03.6013683\u002B00:00",
-            "minimumClearanceMeters": -2.0831,
-            "requiredUkcMeters": 1.5,
-            "marginMeters": -3.5831,
-            "minimumTime": "2026-03-01T06:14:21.6785405\u002B00:00",
-            "minutesBelow": 0.8
           }
         }
       },
@@ -489,18 +489,18 @@
       "noMarginSet": false,
       "minimum": {
         "leg": 1,
-        "sample": 72,
+        "sample": 71,
         "latitude": -40.97036,
-        "longitude": -134.95192,
-        "distanceNm": 1.9148,
-        "time": "2026-03-01T06:14:21.6785405\u002B00:00",
+        "longitude": -134.95251,
+        "distanceNm": 1.8881,
+        "time": "2026-03-01T06:14:09.6270923\u002B00:00",
         "hasEta": true,
         "ukcMeters": -2.08,
         "requiredUkcMeters": 1.5,
         "state": "below_setting",
         "confidence": []
       },
-      "minutesBelow": 0.8,
+      "minutesBelow": 0.6,
       "placesBelow": 1,
       "sampleCount": 102,
       "gaps": [],

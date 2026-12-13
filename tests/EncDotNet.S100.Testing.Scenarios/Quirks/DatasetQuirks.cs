@@ -1,4 +1,6 @@
+using System.Globalization;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Hdf5;
 using EncDotNet.S100.Testing.Scenarios.World;
 
 namespace EncDotNet.S100.Testing.Scenarios.Quirks;
@@ -42,38 +44,53 @@ public sealed class DatasetQuirks
         where T : ProducerQuirk => Get<T>() is not null;
 
     /// <summary>
-    /// Applies the quirks to HDF5 root attributes: vertical datum, horizontal
-    /// CRS, and the bounding box's longitude frame.
+    /// Applies the quirks to an encoded HDF5 file's root attributes:
+    /// vertical datum, horizontal CRS, and the bounding box's longitude
+    /// frame. The file is one a library writer, which writes only
+    /// conforming data, has encoded.
     /// </summary>
-    /// <param name="root">The root attributes, changed in place.</param>
-    public void ApplyToHdf5Root(IDictionary<string, object> root)
+    /// <param name="root">The file's root group, changed in place.</param>
+    public void ApplyToHdf5Root(Hdf5WriteGroup root)
     {
         ArgumentNullException.ThrowIfNull(root);
         if (Get<DeclaredVerticalDatum>() is { } datum)
         {
             if (datum.Code is { } code)
             {
-                root["verticalDatum"] = code;
+                root.SetAttribute("verticalDatum", code);
             }
             else
             {
-                root.Remove("verticalDatum");
+                root.RemoveAttribute("verticalDatum");
             }
         }
 
         if (Get<DeclaredHorizontalCrs>() is { } crs)
         {
-            root["horizontalCRS"] = crs.Epsg;
+            root.SetAttribute("horizontalCRS", crs.Epsg);
         }
 
-        if (Has<LongitudeFrame0To360>())
+        ApplyLongitudeFrame(root);
+    }
+
+    /// <summary>
+    /// Rewrites a group's <c>westBoundLongitude</c> and
+    /// <c>eastBoundLongitude</c> in the longitude frame the quirks write.
+    /// </summary>
+    /// <param name="group">The group, changed in place.</param>
+    public void ApplyLongitudeFrame(Hdf5WriteGroup group)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        if (!Has<LongitudeFrame0To360>())
         {
-            foreach (var bound in new[] { "westBoundLongitude", "eastBoundLongitude" })
+            return;
+        }
+
+        foreach (var bound in new[] { "westBoundLongitude", "eastBoundLongitude" })
+        {
+            if (group.Attributes.TryGetValue(bound, out var value) && value is float or double)
             {
-                if (root.TryGetValue(bound, out var value) && value is double longitude)
-                {
-                    root[bound] = Longitude(longitude);
-                }
+                group.SetAttribute(bound, Longitude(Convert.ToDouble(value, CultureInfo.InvariantCulture)));
             }
         }
     }

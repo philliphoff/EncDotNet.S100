@@ -1,5 +1,6 @@
 using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Renderers.Mapsui;
@@ -134,8 +135,25 @@ public class S101NativeCellVisibilityTests
             $"{cell}: {tiles.Count} band-{band} tiles at 1:{InBandScaleDenominator} rasterised fully transparent.");
     }
 
+    /// <summary>
+    /// The committed cells that mask no curve. The others mask their outer
+    /// boundary (MIND 2, suppress portrayal), which isn't stroked (S-100 Part 9a
+    /// §9a-11.2.1); that outline was their only line work without a scale
+    /// minimum, so at their band edge they have no line work to draw.
+    /// </summary>
+    public static TheoryData<string> CellsWithoutMasks()
+    {
+        var data = new TheoryData<string>();
+        foreach (var path in Directory.EnumerateFiles(ResolveFixtureDirectory(), "*.000").Order(StringComparer.Ordinal))
+        {
+            if (!S101Dataset.Open(path).Document.Features.Any(f => f.Masks.Count > 0))
+                data.Add(Path.GetFileName(path));
+        }
+        return data;
+    }
+
     [Theory]
-    [MemberData(nameof(Cells))]
+    [MemberData(nameof(CellsWithoutMasks))]
     public async Task NativeCell_TileLineWorkPaints_AtItsBandEdge(string cell)
     {
         var processor = CreateFactory().CreateProcessor(Path.Combine(ResolveFixtureDirectory(), cell));

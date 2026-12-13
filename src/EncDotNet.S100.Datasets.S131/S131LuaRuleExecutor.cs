@@ -105,7 +105,7 @@ internal static class S131ContextParameterBindings
         // As for S-101: only sent when explicitly chosen, so a blank value
         // leaves the catalogue's declared default (eng) in place.
         new("NationalLanguage",
-            m => string.IsNullOrWhiteSpace(m.NationalLanguage) ? null : m.NationalLanguage,
+            m => m.PreferredLanguages.First,
             LuaValueSerializers.Str),
     ];
 }

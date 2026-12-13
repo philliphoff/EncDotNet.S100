@@ -1,4 +1,5 @@
 using EncDotNet.S100.Core;
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Portrayals;
@@ -55,6 +56,7 @@ internal sealed class ChartReferenceService : IDisposable
     private readonly Dictionary<SpecRef, CancellationTokenSource> _probes = [];
     private readonly string? _probeCacheDirectory;
     private readonly Func<ILuaEngine>? _traceEngine;
+    private readonly CatalogueEditions? _editions;
     private bool _disposed;
 
     /// <summary>Creates the service and subscribes to both catalogue managers' changes.</summary>
@@ -78,13 +80,20 @@ internal sealed class ChartReferenceService : IDisposable
     /// Makes the LuaCSharp engine that probes rules in the background, or
     /// <see langword="null"/> to use only committed and cached results.
     /// </param>
+    /// <param name="editions">
+    /// The catalogue edition policy (design note <c>catalogue-versions-ux.md</c>
+    /// D15): a product bundled at several editions is described from the
+    /// pinned edition's catalogues when pinned, otherwise from the latest
+    /// (Match uses the latest too). <see langword="null"/> describes the latest.
+    /// </param>
     public ChartReferenceService(
         FeatureCatalogueManager features,
         PortrayalCatalogueManager portrayals,
         Func<IEnumerable<string>> loadedSpecs,
         IReadOnlyList<string>? bundledSpecs = null,
         string? probeCacheDirectory = null,
-        Func<ILuaEngine>? traceEngine = null)
+        Func<ILuaEngine>? traceEngine = null,
+        CatalogueEditions? editions = null)
     {
         ArgumentNullException.ThrowIfNull(features);
         ArgumentNullException.ThrowIfNull(portrayals);
@@ -95,8 +104,11 @@ internal sealed class ChartReferenceService : IDisposable
         _bundledSpecs = bundledSpecs ?? Specifications.Specification.AvailableSpecs;
         _probeCacheDirectory = probeCacheDirectory;
         _traceEngine = traceEngine;
+        _editions = editions;
         _features.CataloguesChanged += OnCataloguesChanged;
         _portrayals.CataloguesChanged += OnCataloguesChanged;
+        if (_editions is not null)
+            _editions.PolicyChanged += OnCataloguesChanged;
     }
 
     /// <summary>
@@ -142,7 +154,9 @@ internal sealed class ChartReferenceService : IDisposable
                 .Select(TryRef)
                 .Concat(_portrayals.RegisteredCataloguesByRef.Keys.Select(s => (SpecRef?)s))
                 .OfType<SpecRef>()
-                .Where(_portrayals.HasCatalogue)
+                // An older bundled edition is reached through the policy, not listed apart (D15).
+                .Where(s => !IsBundledOlderEdition(s))
+                .Where(s => _portrayals.HasCatalogue(Slots(s).Portrayal))
                 .Distinct()
                 .ToList();
             var loaded = _loadedSpecs()
@@ -173,7 +187,7 @@ internal sealed class ChartReferenceService : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         cancellationToken.ThrowIfCancellationRequested();
-        if (spec.Name is null || !_portrayals.HasCatalogue(spec))
+        if (spec.Name is null || !_portrayals.HasCatalogue(Slots(spec).Portrayal))
             return null;
 
         // The hashes read every catalogue file the first time, so they're
@@ -220,12 +234,13 @@ internal sealed class ChartReferenceService : IDisposable
                 return held;
         }
 
-        if (spec.Name is null || !_portrayals.HasCatalogue(spec))
+        var slots = Slots(spec);
+        if (spec.Name is null || !_portrayals.HasCatalogue(slots.Portrayal))
             return null;
         PortrayalCatalogueProvider provider;
         try
         {
-            provider = _portrayals.GetProvider(spec);
+            provider = _portrayals.GetProvider(slots.Portrayal);
         }
         catch (Exception ex) when (ex is InvalidOperationException or DirectoryNotFoundException)
         {
@@ -252,6 +267,8 @@ internal sealed class ChartReferenceService : IDisposable
         _disposed = true;
         _features.CataloguesChanged -= OnCataloguesChanged;
         _portrayals.CataloguesChanged -= OnCataloguesChanged;
+        if (_editions is not null)
+            _editions.PolicyChanged -= OnCataloguesChanged;
         lock (_gate)
         {
             _slots.Clear();
@@ -264,19 +281,41 @@ internal sealed class ChartReferenceService : IDisposable
 
     private async Task<Hashes?> KeyAsync(SpecRef spec)
     {
-        var portrayal = await _portrayals.GetCatalogueHashAsync(spec).ConfigureAwait(false);
+        var slots = Slots(spec);
+        var portrayal = await _portrayals.GetCatalogueHashAsync(slots.Portrayal).ConfigureAwait(false);
         if (portrayal is null)
             return null;
-        var features = await _features.GetCatalogueHashAsync(spec).ConfigureAwait(false);
-        return new Hashes($"{IndexFormatVersion}:{features ?? "-"}:{portrayal}", features, portrayal);
+        var features = await _features.GetCatalogueHashAsync(slots.Feature).ConfigureAwait(false);
+        return new Hashes($"{IndexFormatVersion}:{features ?? "-"}:{portrayal}", features, portrayal, slots);
     }
+
+    /// <summary>
+    /// The manager slots <paramref name="spec"/> is described from: the
+    /// edition the policy draws a chart that declares none with (D15).
+    /// </summary>
+    private (SpecRef Feature, SpecRef Portrayal) Slots(SpecRef spec)
+    {
+        if (_editions is null || spec.Name is null || spec.Edition != default
+            || !CatalogueEditions.VersionedProducts.Contains(spec.Name))
+        {
+            return (spec, spec);
+        }
+
+        var selection = _editions.Select(spec.Name, declared: null);
+        return (selection.FeatureCatalogue, selection.PortrayalCatalogue);
+    }
+
+    private static bool IsBundledOlderEdition(SpecRef spec) =>
+        spec.Name is not null && spec.Edition != default
+        && CatalogueEditions.VersionedProducts.Contains(spec.Name)
+        && CatalogueEditions.GetBundledVersions(spec.Name).Contains(spec.Edition);
 
     private async Task<ChartReferenceIndex?> BuildAsync(SpecRef spec, Hashes hashes)
     {
         PortrayalCatalogueProvider provider;
         try
         {
-            provider = _portrayals.GetProvider(spec);
+            provider = _portrayals.GetProvider(hashes.Slots.Portrayal);
         }
         catch (InvalidOperationException)
         {
@@ -287,7 +326,7 @@ internal sealed class ChartReferenceService : IDisposable
             return null;
         }
 
-        var features = _features.GetCatalogue(spec);
+        var features = _features.GetCatalogue(hashes.Slots.Feature);
         var index = await ChartReferenceIndex.BuildAsync(spec, features, provider).ConfigureAwait(false);
         if (hashes.FeatureCatalogue is not { } fc || features is null || spec.Name is null)
             return index;
@@ -372,17 +411,24 @@ internal sealed class ChartReferenceService : IDisposable
 
     private void OnCataloguesChanged(object? sender, CataloguesChangedEventArgs e)
     {
+        // A versioned slot, or the policy, changes what the product's own
+        // entry is described from, so drop every entry of the product.
+        var spec = e.Spec.Edition != default && e.Spec.Name is { } name && CatalogueEditions.VersionedProducts.Contains(name)
+            ? new SpecRef(name, default)
+            : e.Spec;
         lock (_gate)
         {
             // A build in flight finishes for no one: the next call sees new
             // hashes and starts another.
-            _slots.Remove(e.Spec);
+            foreach (var key in _slots.Keys.Where(k => k == spec || k == e.Spec).ToList())
+                _slots.Remove(key);
+            _artwork.Remove(spec);
             _artwork.Remove(e.Spec);
-            if (_probes.Remove(e.Spec, out var probe))
+            if (_probes.Remove(spec, out var probe))
                 probe.Cancel();
         }
 
-        Changed?.Invoke(this, e);
+        Changed?.Invoke(this, spec == e.Spec ? e : new CataloguesChangedEventArgs(spec));
     }
 
     private static SpecRef? TryRef(string spec) =>
@@ -391,7 +437,8 @@ internal sealed class ChartReferenceService : IDisposable
     private sealed record Slot(string Key, Task<ChartReferenceIndex?> Build);
 
     /// <summary>An index's cache key and the catalogue hashes it's made from.</summary>
-    private readonly record struct Hashes(string Key, string? FeatureCatalogue, string PortrayalCatalogue);
+    private readonly record struct Hashes(
+        string Key, string? FeatureCatalogue, string PortrayalCatalogue, (SpecRef Feature, SpecRef Portrayal) Slots);
 }
 
 /// <summary>A product the Chart reference can describe.</summary>

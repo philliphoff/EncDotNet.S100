@@ -127,7 +127,7 @@ public sealed class RouteExchangeTests(WarningsRouteScenarioFixture scenario) : 
         Assert.Equal(owned.Waypoints.Select(w => w.Position), copy.Waypoints.Select(w => w.Position));
         Assert.Equal("Mid", copy.Waypoints[1].Name);
         Assert.Equal(owned.Legs.Select(l => l.GeometryType), copy.Legs.Select(l => l.GeometryType));
-        foreach (var field in Enum.GetValues<RoutePassageField>().Where(f => f != RoutePassageField.Squat))
+        foreach (var field in Enum.GetValues<RoutePassageField>().Where(RoutePassageFields.IsLegOverridable))
         {
             Assert.Equal(owned.Passage.Get(field), copy.Passage.Get(field));
             for (var i = 0; i < owned.Legs.Count; i++)

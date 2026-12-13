@@ -2,7 +2,7 @@
 name: s101-enc
 description: |
   Expert knowledge of the IHO S-101 ENC Product Specification
-  (Edition 2.0.0) and the S-401 Inland ENC, which shares its encoding and
+  (Editions 2.0.0 and 2.1.0) and the S-401 Inland ENC, which shares its encoding and
   portrayal. Covers ISO 8211 records (S-100 Part 10a), feature/spatial/
   information records, sequential updates, validation, and the Lua
   portrayal (Part 9a): drawing instructions, the host data provider,
@@ -32,9 +32,19 @@ description: |
 
 ## Spec anchors
 - Canonical: **S-101 Edition 2.0.0** —
-  `docs/S-101_ENC_Product_Specification_Ed_2.0.0.pdf`. Bundled FC and PC
-  are 2.0.0; cells from earlier editions are read, and their old feature
-  class names are mapped by `S101LegacyFeatureNames` for portrayal only.
+  `docs/S-101_ENC_Product_Specification_Ed_2.0.0.pdf`. FC and PC 2.0.0 and
+  2.1.0 are bundled under `content/S101/<version>/`; `Specification` opens
+  2.1.0 (the latest) unless a `SpecVersion` is passed. Cells from earlier
+  editions are read, and their old feature class names are mapped by
+  `S101LegacyFeatureNames` for portrayal only (2.0.0 → 2.1.0 renames only
+  when the catalogue in use lacks the old name).
+- S-101 2.1.0 changes that matter here: PC parameters `PreferredLanguage`
+  (replaces `NationalLanguage`) and `SafetyHeight` (span NavHazard); FC
+  adds `HighConfidenceDepthArea` (was `SweptArea`), `CollisionRegulations`
+  (was `CollisionRegulationsLimit`), `DepthDiscontinuity`; removes
+  `multiplicityOfFeatures` (use `numberOfFeatures`) and binds
+  `orientationValue` directly on the streams. Provenance:
+  `content/S101/README.md`.
 - S-101 Annex A: Data Classification and Encoding Guide; Annex B: data
   product format (encoding)
 - S-100 Part 9 / 9a (portrayal, Lua), Part 10a (ISO 8211)

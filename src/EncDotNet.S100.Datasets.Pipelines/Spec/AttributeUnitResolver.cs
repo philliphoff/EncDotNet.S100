@@ -36,7 +36,7 @@ internal sealed class AttributeUnitResolver
 
     /// <summary>
     /// Creates a resolver backed by the bundled specifications via
-    /// <see cref="Specification.TryOpenFeatureCatalogue"/> (the same
+    /// <see cref="Specification.TryOpenFeatureCatalogue(string)"/> (the same
     /// catalogue source <c>describe_feature_type</c> uses).
     /// </summary>
     public AttributeUnitResolver()

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Datasets.S57;
@@ -25,7 +26,15 @@ namespace EncDotNet.S100.Cli.Commands;
 /// to the base cell are auto-discovered and folded in via
 /// <see cref="S57Dataset.Open(Stream, IReadOnlyList{Stream})"/> before
 /// translation, so a converted cell reflects its up-to-date state (S-57 Part 3
-/// dataset updating). Pass <c>--no-updates</c> to convert the bare base cell.
+/// §8, updating). Pass <c>--no-updates</c> to convert the bare base cell.
+/// </para>
+/// <para>
+/// The <c>--report</c> JSON's <c>updates</c> object comes from
+/// <see cref="S57Dataset.UpdateReport"/>: what each discovered file's outcome
+/// was, not just which files were found (issue #1934). With
+/// <c>--strict-updates</c>, an update that isn't held or a cancelled cell
+/// exits with <see cref="StrictUpdatesExitCode"/> after writing the output and
+/// report.
 /// </para>
 /// <para>
 /// The product written follows <see cref="S57Dataset.TranslationTarget"/> of the
@@ -35,15 +44,29 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </remarks>
 internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
 {
+    /// <summary>
+    /// Exit code for <c>--strict-updates</c> when a discovered update wasn't
+    /// applied or the cell was cancelled.
+    /// </summary>
+    internal const int StrictUpdatesExitCode = 10;
+
     public override int Execute(CommandContext context, S57ConvertCommandSettings settings, CancellationToken cancellationToken)
     {
+        using var activity = CliTelemetry.ActivitySource.StartActivity("s100.cli.s57.convert");
+        activity?.SetTag("s100.cli.input", settings.SourcePath);
+        activity?.SetTag("s100.cli.output", settings.OutputPath);
         try
         {
             var updates = settings.NoUpdates
                 ? Array.Empty<string>()
                 : S101FilesystemUpdateDiscovery.FindSequentialUpdates(settings.SourcePath);
+            activity?.SetTag("s100.s57.update.count", updates.Count);
 
-            var dataset = OpenDataset(settings.SourcePath, updates);
+            S57Dataset dataset;
+            using (CliTelemetry.ActivitySource.StartActivity("s100.cli.s57.open"))
+            {
+                dataset = OpenDataset(settings.SourcePath, updates);
+            }
 
             if (dataset.UpdateReport is { } updateReport)
                 ReportUpdateOutcome(updateReport);
@@ -54,12 +77,17 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
             S57ConvertCommandSettings.TryParseTarget(settings.Target, out var forced);
             var target = forced ?? detected;
             WarnOnTargetOverride(target, detected);
+            activity?.SetTag("s100.cli.target", $"{target.Spec} {target.Edition}");
 
             var translator = S57ToS101Translator.ForTarget(target);
             var diagnostics = new S57TranslationDiagnostics();
             var document = translator.Translate(dataset, diagnostics);
 
-            S101DocumentWriter.WriteToFile(settings.OutputPath, document);
+            using (CliTelemetry.ActivitySource.StartActivity("s100.cli.s101.write"))
+            {
+                S101DocumentWriter.WriteToFile(settings.OutputPath, document);
+            }
+            activity?.SetTag("s100.s101.feature.count", document.Features.Count);
 
             AnsiConsole.MarkupLineInterpolated(
                 $"[green]Converted[/] {settings.SourcePath} [green]→[/] {settings.OutputPath} as {target.Spec} {target.Edition} ({document.Features.Count} features).");
@@ -68,14 +96,22 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
 
             if (!string.IsNullOrWhiteSpace(settings.ReportPath))
             {
-                WriteReport(settings.ReportPath, settings.SourcePath, settings.OutputPath, updates, target, detected, diagnostics);
+                WriteReport(settings.ReportPath, settings.SourcePath, settings.OutputPath, settings.NoUpdates, updates, dataset, target, detected, diagnostics);
                 AnsiConsole.MarkupLineInterpolated($"[grey]Diagnostics report written to[/] {settings.ReportPath}.");
+            }
+
+            if (settings.StrictUpdates && dataset.UpdateReport is { Success: false })
+            {
+                AnsiConsole.MarkupLine(
+                    "[red]Not every update file applied[/] (--strict-updates); the converted cell isn't up to date.");
+                return StrictUpdatesExitCode;
             }
 
             return 0;
         }
         catch (NotSupportedException ex)
         {
+            CliTelemetry.RecordException(activity, ex);
             AnsiConsole.MarkupLineInterpolated($"[red]Not supported:[/] {ex.Message}");
             if (settings.Debug)
                 AnsiConsole.WriteException(ex);
@@ -83,6 +119,7 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
         }
         catch (Exception ex)
         {
+            CliTelemetry.RecordException(activity, ex);
             AnsiConsole.MarkupLineInterpolated($"[red]Error:[/] {ex.Message}");
             if (settings.Debug)
                 AnsiConsole.WriteException(ex);
@@ -164,6 +201,8 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
             table.AddRow("Sector lights merged", diagnostics.SectorLightsMerged.ToString());
         if (diagnostics.TopmarksAbsorbed > 0)
             table.AddRow("Topmarks absorbed", diagnostics.TopmarksAbsorbed.ToString());
+        if (diagnostics.TopmarksDropped > 0)
+            table.AddRow("Topmarks not converted", diagnostics.TopmarksDropped.ToString());
         if (diagnostics.NauticalInformationTypesEmitted > 0)
             table.AddRow("NauticalInformation records", diagnostics.NauticalInformationTypesEmitted.ToString());
         if (diagnostics.RangeSystemsEmitted > 0)
@@ -212,7 +251,9 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
         string reportPath,
         string sourcePath,
         string outputPath,
+        bool noUpdates,
         IReadOnlyList<string> updates,
+        S57Dataset dataset,
         S57TranslationTarget target,
         S57TranslationTarget detected,
         S57TranslationDiagnostics diagnostics)
@@ -224,7 +265,7 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
             ["product"] = target.Spec,
             ["productEdition"] = target.Edition,
             ["detectedProduct"] = detected.Spec,
-            ["updatesApplied"] = new JsonArray(updates.Select(u => (JsonNode?)Path.GetFileName(u)).ToArray()),
+            ["updates"] = UpdatesJson(noUpdates, updates, dataset),
             ["featureRecordsRead"] = diagnostics.FeatureRecordsRead,
             ["featuresEmitted"] = diagnostics.FeaturesEmitted,
             ["soundingFeaturesRead"] = diagnostics.SoundingFeaturesRead,
@@ -233,6 +274,7 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
             ["soundingFeaturesWithoutPoints"] = diagnostics.SoundingFeaturesWithoutPoints,
             ["sectorLightsMerged"] = diagnostics.SectorLightsMerged,
             ["topmarksAbsorbed"] = diagnostics.TopmarksAbsorbed,
+            ["topmarksDropped"] = diagnostics.TopmarksDropped,
             ["nauticalInformationTypesEmitted"] = diagnostics.NauticalInformationTypesEmitted,
             ["rangeSystemsEmitted"] = diagnostics.RangeSystemsEmitted,
             ["timeSchedulesEmitted"] = diagnostics.TimeSchedulesEmitted,
@@ -267,6 +309,64 @@ internal sealed class S57ConvertCommand : Command<S57ConvertCommandSettings>
 
         var json = report.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
         File.WriteAllText(reportPath, json);
+    }
+
+    /// <summary>
+    /// The report's <c>updates</c> object: what happened to each discovered
+    /// update file, from <see cref="S57Dataset.UpdateReport"/>.
+    /// </summary>
+    internal static JsonObject UpdatesJson(bool noUpdates, IReadOnlyList<string> updateFiles, S57Dataset dataset)
+    {
+        var report = dataset.UpdateReport;
+        var dsid = dataset.Document.DataSetIdentification;
+        var edition = report?.Edition ?? ParseNumber(dsid?.EditionNumber);
+        var baseUpdate = report?.BaseUpdateNumber ?? ParseNumber(dsid?.UpdateNumber);
+        var results = report?.Updates ?? [];
+
+        var files = new JsonArray();
+        for (var i = 0; i < updateFiles.Count; i++)
+        {
+            var file = Path.GetFileName(updateFiles[i]);
+            files.Add((JsonNode)(i < results.Count
+                ? new JsonObject
+                {
+                    ["file"] = file,
+                    ["update"] = results[i].UpdateNumber,
+                    ["edition"] = results[i].Edition,
+                    ["outcome"] = JsonNamingPolicy.CamelCase.ConvertName(results[i].Outcome.ToString()),
+                    ["applied"] = results[i].IsHeld,
+                    ["reason"] = results[i].Reason,
+                }
+                : new JsonObject { ["file"] = file, ["outcome"] = "notReached", ["applied"] = false }));
+        }
+
+        return new JsonObject
+        {
+            ["discovery"] = noUpdates ? "off" : "siblings",
+            ["base"] = new JsonObject { ["edition"] = edition, ["update"] = baseUpdate },
+            ["appliedThrough"] = new JsonObject
+            {
+                ["edition"] = edition,
+                ["update"] = report?.AppliedThroughUpdateNumber ?? baseUpdate,
+            },
+            ["discovered"] = updateFiles.Count,
+            ["applied"] = results.Count(r => r.Outcome == S57UpdateOutcome.Applied),
+            ["complete"] = report?.Success ?? true,
+            ["cancelled"] = report?.IsCancelled ?? false,
+            ["cancelledByUpdate"] = report?.CancelledByUpdateNumber,
+            ["files"] = files,
+            ["messages"] = new JsonArray((report?.Messages ?? [])
+                .Select(m => (JsonNode?)new JsonObject
+                {
+                    ["severity"] = JsonNamingPolicy.CamelCase.ConvertName(m.Severity.ToString()),
+                    ["update"] = m.UpdateNumber,
+                    ["text"] = m.Text,
+                })
+                .ToArray()),
+        };
+
+        static int? ParseNumber(string? value)
+            => int.TryParse(value?.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null;
     }
 
     /// <summary>Counts keyed by name, most frequent first.</summary>

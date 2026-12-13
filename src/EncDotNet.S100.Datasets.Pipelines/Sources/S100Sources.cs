@@ -85,6 +85,77 @@ public static class S100Sources
             deferSubscription: true);
     }
 
+    /// <summary>
+    /// Creates a tracking-backed <see cref="AggregatedAisFeatureSource"/>
+    /// combining any configured built-in providers (aisstream.io and/or local
+    /// NMEA 0183 <c>!AIVDM</c>/<c>!AIVDO</c>) with optional
+    /// <paramref name="additionalProviders"/> (such as out-of-proc gRPC add-ins).
+    /// </summary>
+    /// <param name="context">The host's context, for secrets, time, and loggers.</param>
+    /// <param name="options">The feed options.</param>
+    /// <param name="additionalProviders">Optional extra AIS providers (for example add-ins).</param>
+    /// <param name="deferSubscription">Whether subscriptions wait for <see cref="AggregatedAisFeatureSource.Start"/>.</param>
+    /// <exception cref="InvalidOperationException">No AIS provider is configured.</exception>
+    public static AggregatedAisFeatureSource CreateAggregatedAisSource(
+        SourceCreationContext context,
+        AisFeedOptions options,
+        IEnumerable<AisProviderEntry>? additionalProviders = null,
+        bool deferSubscription = true)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(options);
+
+        var providers = new List<AisProviderEntry>();
+
+        var nmeaSpec = !string.IsNullOrWhiteSpace(options.NmeaInput)
+            ? options.NmeaInput.Trim()
+            : Environment.GetEnvironmentVariable(AisFeedOptions.NmeaInputEnvironmentVariable) is { } envNmea && !string.IsNullOrWhiteSpace(envNmea)
+                ? envNmea.Trim()
+                : null;
+        if (nmeaSpec is not null)
+        {
+            var lineSource = NmeaInput.Parse(nmeaSpec, context.TimeProvider)
+                ?? throw new ArgumentException($"'{nmeaSpec}' isn't a valid NMEA AIS input: use udp, udp:PORT, udp://ADDRESS:PORT, tcp://HOST:PORT or a recording path.", nameof(options));
+            providers.Add(new AisProviderEntry
+            {
+                ProviderId = "nmea-ais",
+                MessageSource = new NmeaAisMessageSource(lineSource, timeProvider: context.TimeProvider, loggerFactory: context.LoggerFactory),
+                Priority = 100,
+            });
+        }
+
+        if (context.ResolveSecret(options.ApiKey, AisFeedOptions.KeyEnvironmentVariable) is { } key)
+        {
+            providers.Add(new AisProviderEntry
+            {
+                ProviderId = "aisstream.io",
+                MessageSource = new AisStreamIoMessageSource(
+                    new AisStreamIoOptions { ApiKey = key },
+                    () => new ClientWebSocketTransport(),
+                    context.LoggerFactory),
+                Priority = 50,
+            });
+        }
+
+        if (additionalProviders is not null)
+        {
+            providers.AddRange(additionalProviders);
+        }
+
+        if (providers.Count == 0)
+        {
+            throw new InvalidOperationException(
+                $"AIS targets need at least one provider: set the {AisFeedOptions.KeyEnvironmentVariable} API key, a local NMEA AIS input, or an AIS add-in.");
+        }
+
+        return new AggregatedAisFeatureSource(
+            id: "ais",
+            providers: providers,
+            request: new AisSubscriptionRequest(),
+            timeProvider: context.TimeProvider,
+            deferSubscription: deferSubscription);
+    }
+
     private static SourceActivation AisActivation(AisFeedOptions options) =>
         options.ActivationSpanDegrees is > 0 and var span && double.IsFinite(span)
             ? SourceActivation.BelowViewportSpan(span)
@@ -190,12 +261,16 @@ public sealed record NmeaWeatherSourceSettings
 
 /// <summary>
 /// The options of <see cref="S100Sources.AisStream"/> (data source design note
-/// D8, D9): the aisstream.io key, a secret, and the widest view it runs in.
+/// D8, D9): the aisstream.io key, an optional local NMEA AIS input, and the
+/// widest view it runs in.
 /// </summary>
 public sealed record AisFeedOptions
 {
     /// <summary>The environment variable that supplies the key ahead of a stored one.</summary>
     public const string KeyEnvironmentVariable = "ENCDOTNET_AIS_STREAM_KEY";
+
+    /// <summary>The environment variable that supplies an optional local NMEA 0183 AIS input.</summary>
+    public const string NmeaInputEnvironmentVariable = "ENCDOTNET_AIS_NMEA_INPUT";
 
     /// <summary>The default widest view, in degrees.</summary>
     public const double DefaultActivationSpanDegrees = 50;
@@ -204,6 +279,10 @@ public sealed record AisFeedOptions
     [SourceOption("aisstream.io API key", Required = true, Description = "Get a free key at aisstream.io.")]
     [Secret(EnvironmentVariable = KeyEnvironmentVariable)]
     public string? ApiKey { get; init; }
+
+    /// <summary>Optional local NMEA 0183 <c>!AIVDM</c>/<c>!AIVDO</c> input aggregated alongside other AIS feeds.</summary>
+    [SourceOption("Local NMEA AIS input", Description = "Optional local receiver or replay: udp:PORT, tcp://HOST:PORT, or a recording path.")]
+    public string? NmeaInput { get; init; }
 
     /// <summary>The widest view, in degrees of latitude and longitude, it runs in; 0 or less for any view.</summary>
     [SourceOption("Runs in views narrower than (degrees)", Description = "Wider views would subscribe to an ocean's worth of targets. 0 runs it in any view.")]

@@ -25,7 +25,8 @@ internal sealed class InfoCommand : Command<DatasetCommandSettings>
 {
     public override int Execute(CommandContext context, DatasetCommandSettings settings, CancellationToken cancellationToken)
     {
-        var (factory, catalogueManager) = ProcessorFactoryBuilder.Build();
+        var (factory, catalogueManager) = ProcessorFactoryBuilder.Build(
+            catalogueEdition: CatalogueVersionOption.Resolve(settings.CatalogueVersion));
         try
         {
             var spec = DatasetPipelineFactory.DetectProductSpec(settings.DatasetPath);
@@ -65,6 +66,16 @@ internal sealed class InfoCommand : Command<DatasetCommandSettings>
                     table.AddRow(
                         "Catalogue version",
                         Markup.Escape($"{catalogue.Name} {catalogue.Version}"));
+                }
+
+                // Which bundled edition draws the chart (--catalogue-version).
+                if (processor is S101DatasetProcessor s101
+                    && CatalogueVersionOption.Describe(
+                        processor.Spec.Name,
+                        s101.CatalogueEdition,
+                        CatalogueVersionOption.Resolve(settings.CatalogueVersion)) is { } drawnWith)
+                {
+                    table.AddRow("Drawn with", Markup.Escape(drawnWith));
                 }
 
                 var (label, colour) = assessment.Kind switch

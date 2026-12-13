@@ -294,7 +294,7 @@ public sealed class LuaRuleExecutor : ILuaVectorRuleExecutor
         using var lua = _luaEngine.CreateContext();
         Prepare(lua, provider, mariner, luaSources);
         if (cancellationToken.CanBeCanceled)
-            InstallCancellationCheck(lua, cancellationToken);
+            InstallCancellationCheck(lua, cancellationToken.ThrowIfCancellationRequested);
 
         // 7. Run portrayal.
         try
@@ -315,13 +315,14 @@ public sealed class LuaRuleExecutor : ILuaVectorRuleExecutor
     }
 
     /// <summary>
-    /// Makes a running <c>PortrayalMain</c> stop soon after
-    /// <paramref name="cancellationToken"/> is cancelled. The S-100 Part 9a
+    /// Makes a running <c>PortrayalMain</c> stop soon after its work is
+    /// cancelled. The S-100 Part 9a
     /// rules hand each feature's drawing instructions to the global
     /// <c>HostPortrayalEmit</c>, so wrapping that global with a token check
     /// gives one check per feature without touching the interpreter. A cell's
     /// rules can run for several seconds, so without this a cancelled load kept
-    /// a core busy until they finished.
+    /// a core busy until they finished. <see cref="LuaPortrayalSession"/>
+    /// installs it too, with a check that reads the token of the call running.
     /// </summary>
     /// <remarks>
     /// Lua-CSharp also checks the token passed to <c>PortrayalMain</c> between
@@ -330,9 +331,11 @@ public sealed class LuaRuleExecutor : ILuaVectorRuleExecutor
     /// the work scheduler shows whether it needs a finer yield point (map
     /// render design, slice 5).
     /// </remarks>
-    private static void InstallCancellationCheck(ILuaContext lua, CancellationToken cancellationToken)
+    /// <param name="lua">The prepared Lua state.</param>
+    /// <param name="check">Throws <see cref="OperationCanceledException"/> once the work is cancelled.</param>
+    internal static void InstallCancellationCheck(ILuaContext lua, Action check)
     {
-        lua.SetGlobal(CancellationCheckGlobal, (Action)cancellationToken.ThrowIfCancellationRequested);
+        lua.SetGlobal(CancellationCheckGlobal, check);
         lua.Execute(
             "local emit = HostPortrayalEmit\n" +
             "if emit ~= nil then\n" +

@@ -197,6 +197,7 @@ public sealed partial class S57ToS101Translator
                     FeatureIdentificationSubdivision = (ushort)feat.RecordName.FeatureSubdivision,
                     Attributes = WithDisplayScales(resolved.S101Code, attributes, piece.CompilationScale),
                     SpatialAssociations = spatials,
+                    Masks = TranslateMasks(piece.Pointers ?? feat.SpatialPointers, spatials),
                     FeatureAssociations = [],
                     InformationAssociations = infoAssociations,
                 });

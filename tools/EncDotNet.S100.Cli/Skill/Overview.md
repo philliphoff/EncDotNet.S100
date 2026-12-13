@@ -21,6 +21,9 @@ command offers it, and treat paths as local filesystem paths.
 | Serve a built tile set, or datasets rendered on demand, to a local web map on XYZ URLs or to a GIS as WMTS or WMS | `s100 tiles serve` |
 | Convert an S-57 base cell to S-101 (or an inland ENC cell to S-401) | `s100 s57 convert` |
 | Convert an S-101 dataset to an S-57 cell or exchange set for testing or S-57-only tools (not a production ENC) | `s100 s101 convert --to s57` |
+| Convert gridded bathymetry (a single-resolution BAG, a GeoTIFF, an ESRI ASCII grid or XYZ points, binning scattered soundings) to an S-102 dataset | `s100 s102 convert` |
+| Convert water level on a regular grid in a NetCDF-CF model file to S-104 (format 2; model output, not for navigation); a curvilinear grid or mesh is regridded linearly with `--regrid --cell-size` | `s100 s104 convert --vertical-datum <code> [--regrid --cell-size <degrees>]` |
+| Convert surface currents in a NetCDF-CF model file to S-111 (a regular grid to format 2; a curvilinear grid or mesh to format 3 at its own points; knots, direction toward; model output, not for navigation) | `s100 s111 convert` |
 | Convert one cell of an Esri ArcGIS Maritime S-57 NIS (a file geodatabase) to an S-57 cell or exchange set, or to S-101 (not a production ENC) | `s100 nis convert --to s57` or `--to s101` |
 | Draw, tile or identify an NIS without converting it | pass the `.gdb`, or a cell path `<path>.gdb/<DSNM>`, to `tiles serve`, `render`, `identify` |
 | Serve the read-only query tools to an MCP client over stdio | `s100 mcp serve` |
@@ -51,6 +54,10 @@ command offers it, and treat paths as local filesystem paths.
 - S-101 sibling sequential updates (`.001`, `.002`, and so on) are normally
   discovered beside a base `.000` cell. Read each command's guidance because
   composite rendering deliberately handles updates differently.
+- Telemetry is off unless `OTEL_EXPORTER_OTLP_ENDPOINT`, `ENC_DOTNET_OTEL_FILE`
+  or `ENC_DOTNET_OTEL_CONSOLE=1` is set. Set `TRACEPARENT` to make a command's
+  root span join a caller's trace. Telemetry doesn't change output or exit
+  codes, except that `ENC_DOTNET_OTEL_CONSOLE` writes to standard output.
 - Do not infer that exit code `0` from `validate` means rules were available.
   Its text or JSON result distinguishes “no rules available” from a conformant
   result.
@@ -80,3 +87,4 @@ and no network update check.
 | `7` | `route check` findings reached the `--fail-on` level. |
 | `8` | `tides update --check` found newer data (from NOAA or the mirror) than the catalogue. |
 | `9` | `tides publish` refused a catalogue that failed its publish check. |
+| `10` | `s57 convert --strict-updates` or `s101 convert --strict-updates` found an update file that wasn't applied, or (S-57) a cancelled cell. |

@@ -214,6 +214,31 @@ internal sealed class RouteFindingsViewModel : ViewModelBase
         private set => SetProperty(ref _isFilteredEmpty, value);
     }
 
+    private bool _needsAirDraft;
+    /// <summary>
+    /// Whether the list shows "Add an air draft to check bridge spans" above
+    /// the findings: the route has no air draft and a span was found over the
+    /// track (design note <c>catalogue-versions-ux.md</c> D18).
+    /// </summary>
+    public bool NeedsAirDraft
+    {
+        get => _needsAirDraft;
+        private set => SetProperty(ref _needsAirDraft, value);
+    }
+
+    private bool _needsSpeedForSpans;
+    /// <summary>
+    /// Whether the list shows "Add a speed to check bridge spans at the water
+    /// level at each ETA" above the findings: the route has an air draft, and
+    /// a span with a water level at it was listed without an ETA, so its
+    /// charted clearance was used (<c>clearance-water-level-adjustment.md</c> §2.6).
+    /// </summary>
+    public bool NeedsSpeedForSpans
+    {
+        get => _needsSpeedForSpans;
+        private set => SetProperty(ref _needsSpeedForSpans, value);
+    }
+
     /// <summary>The findings the list shows, after the filter, in list order.</summary>
     public IReadOnlyList<RouteFinding> Shown => _shown;
 
@@ -297,6 +322,9 @@ internal sealed class RouteFindingsViewModel : ViewModelBase
         }
 
         Count = findings.Count;
+        NeedsAirDraft = !_service.HasAirDraft && findings.Any(f => f.Code == RouteFindingCodes.OverheadOnRoute);
+        NeedsSpeedForSpans = _service.HasAirDraft
+            && findings.Any(f => f.Details is HazardDetails { ClearanceAdjustment: ClearanceAdjustmentStatus.NoEta });
         IsFilteredEmpty = findings.Count > 0 && _shown.Count == 0;
         CountChanged?.Invoke(this, EventArgs.Empty);
     }

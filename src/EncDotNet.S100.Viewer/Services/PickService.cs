@@ -322,6 +322,7 @@ internal sealed class PickService : IPickService
             References = info.References,
             DrawingPriority = info.DrawingPriority,
             Geometry = info.Geometry,
+            Edition = info.Edition,
             OwningProcessor = processor,
             Sections = info.Sections,
             Actions = PickActionRegistry.Default.ActionsFor(PickContext.For(info, processor)),

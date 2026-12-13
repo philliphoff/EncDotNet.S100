@@ -119,7 +119,8 @@ public class CheckRouteClearanceTests
     [Fact]
     public async Task Below_the_setting_is_counted_and_located()
     {
-        // Column 2 (0,02–0,03° E) is 9 m deep.
+        // Column 2 is 9 m deep. Grid points are cell centres, so its cells
+        // run 0,015–0,025° E (#1849).
         var value = await Ok(CheckRouteTools.Create(Catalog((r, c) => c == 2 ? 9f : 12.5f)), new CheckRouteRequest(
             Polyline: Polyline, Departure: Midnight, Vessel: new VesselArguments(DraftMeters: 10, SpeedKnots: 6, RequiredUkcMeters: 1), Samples: new ClearanceSamplesArguments(Include: true)));
 
@@ -131,8 +132,8 @@ public class CheckRouteClearanceTests
         Assert.Equal("clearance", below.Category);
         Assert.NotNull(below.Details?.Clearance);
         Assert.Equal(1, value.Clearance!.PlacesBelow);
-        Assert.InRange(value.Clearance!.MinutesBelow, 4.3, 5.5); // 0,02–0,028° E at 6 kn
-        Assert.InRange(value.Clearance!.Minimum!.Longitude, 0.02, 0.03);
+        Assert.InRange(value.Clearance!.MinutesBelow, 5.4, 6.6); // 0,015–0,025° E at 6 kn
+        Assert.InRange(value.Clearance!.Minimum!.Longitude, 0.015, 0.025);
         Assert.Equal("below_setting", value.Clearance!.Legs![0].WorstState);
         var sample = value.Clearance!.Samples!.First(s => s.State == "below_setting");
         Assert.Equal("s102", sample.DepthSource);

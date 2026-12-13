@@ -191,6 +191,93 @@ public class S101UpdateApplicatorTests
         Assert.True(report.Success);
     }
 
+    [Fact]
+    public void Apply_ReportsOneResultPerUpdate_AndUpdatesAfterAStopAreNotReached()
+    {
+        var baseDoc = Doc(0, "1", features: new[] { Feature(10) });
+        var u1 = Doc(1, "2", features: new[] { Feature(11) });
+        var u3 = Doc(3, "2", features: new[] { Feature(12) });
+        var u4 = Doc(4, "2", features: new[] { Feature(13) });
+
+        S101UpdateApplicator.Apply(baseDoc, new[] { u1, u3, u4 }, out var report);
+
+        Assert.Equal(
+            [S101UpdateOutcome.Applied, S101UpdateOutcome.Gap, S101UpdateOutcome.NotReached],
+            report.Updates.Select(u => u.Outcome));
+        Assert.Equal([1, 3, 4], report.Updates.Select(u => u.UpdateNumber));
+        Assert.Equal([true, false, false], report.Updates.Select(u => u.IsApplied));
+        Assert.Contains("expected update 2", report.Updates[1].Reason);
+        Assert.Contains("update 3 stopped", report.Updates[2].Reason);
+        Assert.All(report.Updates, u => Assert.Null(u.Path));
+    }
+
+    [Fact]
+    public void Apply_DatasetThatIsNotAnUpdate_IsSkippedAndLaterUpdatesApply()
+    {
+        var baseDoc = Doc(0, "1", features: new[] { Feature(10) });
+        var notAnUpdate = Doc(1, "1", features: new[] { Feature(11) });
+        var u1 = Doc(1, "2", features: new[] { Feature(12) });
+
+        S101UpdateApplicator.Apply(baseDoc, new[] { notAnUpdate, u1 }, out var report);
+
+        Assert.Equal(
+            [S101UpdateOutcome.NotAnUpdate, S101UpdateOutcome.Applied],
+            report.Updates.Select(u => u.Outcome));
+        Assert.Equal(1, report.AppliedThroughUpdateNumber);
+        Assert.False(report.Success);
+    }
+
+    [Fact]
+    public void Apply_UpdateForAnotherEdition_ReportsOtherEditionWithTheUpdatesEdition()
+    {
+        var baseDoc = Doc(0, "1", features: new[] { Feature(10) }, edition: "3");
+        var u1 = Doc(1, "2", features: new[] { Feature(11) }, edition: "4.1");
+
+        S101UpdateApplicator.Apply(baseDoc, new[] { u1 }, out var report);
+
+        var result = Assert.Single(report.Updates);
+        Assert.Equal(S101UpdateOutcome.OtherEdition, result.Outcome);
+        Assert.Equal(4, result.Edition);
+        Assert.False(result.IsApplied);
+    }
+
+    [Fact]
+    public void OpenWithUpdates_ReportsResultsInPathOrder_WithPathsAndUnreadableFiles()
+    {
+        var dir = Directory.CreateTempSubdirectory("s101-update-results-").FullName;
+        try
+        {
+            var basePath = Write(dir, Doc(0, "1", points: new[] { Point(1) }, features: new[] { Feature(10) }, edition: "1"));
+            var u1 = Write(dir, Doc(1, "2", features: new[] { Feature(11) }, edition: "1.1"));
+            var u2 = Path.Combine(dir, "TEST.002");
+            File.WriteAllBytes(u2, [1, 2, 3]);
+            var u3 = Write(dir, Doc(3, "2", features: new[] { Feature(12) }, edition: "1.3"));
+
+            var dataset = S101Dataset.OpenWithUpdates(basePath, [u1, u2, u3]);
+
+            var report = Assert.IsType<S101UpdateReport>(dataset.UpdateReport);
+            Assert.Equal([u1, u2, u3], report.Updates.Select(u => u.Path));
+            Assert.Equal(
+                [S101UpdateOutcome.Applied, S101UpdateOutcome.Unreadable, S101UpdateOutcome.Gap],
+                report.Updates.Select(u => u.Outcome));
+            Assert.Equal([1, 2, 3], report.Updates.Select(u => u.UpdateNumber));
+            Assert.Contains("TEST.002", report.Updates[1].Reason);
+            Assert.Equal(1, report.AppliedThroughUpdateNumber);
+            Assert.False(report.Success);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+
+        static string Write(string dir, S101Document document)
+        {
+            var path = Path.Combine(dir, document.Identification.DatasetName);
+            S101DocumentWriter.WriteToFile(path, document);
+            return path;
+        }
+    }
+
     // --- builders -----------------------------------------------------------
 
     private static S101PointRecord Point(uint id, S101UpdateInstruction instruction = S101UpdateInstruction.Insert) =>

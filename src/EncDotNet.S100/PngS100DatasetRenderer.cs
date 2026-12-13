@@ -1,3 +1,4 @@
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Core.Scheduling;
 using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.Datasets.Pipelines;
@@ -24,6 +25,7 @@ namespace EncDotNet.S100;
 public sealed class PngS100DatasetRenderer : IS100DatasetRenderer<byte[]>, IS100CompositeRenderer<byte[]>, IDisposable
 {
     private readonly LuaEngineKind _luaEngine;
+    private readonly CatalogueEditionPolicy _catalogueEdition;
     private S100PipelineHost? _bundledHost;
     private bool _disposed;
 
@@ -36,8 +38,21 @@ public sealed class PngS100DatasetRenderer : IS100DatasetRenderer<byte[]>, IS100
     /// <summary>Creates a renderer that runs Lua portrayal on the given engine.</summary>
     /// <param name="luaEngine">The Lua engine that runs the portrayal rules.</param>
     public PngS100DatasetRenderer(LuaEngineKind luaEngine)
+        : this(luaEngine, CatalogueEditionPolicy.Latest)
+    {
+    }
+
+    /// <summary>
+    /// Creates a renderer that runs Lua portrayal on the given engine and draws
+    /// charts with the bundled catalogue edition <paramref name="catalogueEdition"/>
+    /// chooses, for every product that bundles several.
+    /// </summary>
+    /// <param name="luaEngine">The Lua engine that runs the portrayal rules.</param>
+    /// <param name="catalogueEdition">Which bundled catalogue edition draws each chart.</param>
+    public PngS100DatasetRenderer(LuaEngineKind luaEngine, CatalogueEditionPolicy catalogueEdition)
     {
         _luaEngine = luaEngine;
+        _catalogueEdition = catalogueEdition;
     }
 
     /// <inheritdoc />
@@ -75,12 +90,13 @@ public sealed class PngS100DatasetRenderer : IS100DatasetRenderer<byte[]>, IS100
                 dataset.SpecName,
                 featureOverride: layer.FeatureCatalogue is { IsBundled: false } fc ? fc : null,
                 portrayalOverride: layer.PortrayalCatalogue is { CustomSource: not null } pc ? pc : null,
-                luaEngine: _luaEngine);
+                luaEngine: _luaEngine,
+                catalogueEdition: _catalogueEdition);
             disposeHost = true;
         }
         else
         {
-            host = _bundledHost ??= S100PipelineHost.Create(luaEngine: _luaEngine);
+            host = _bundledHost ??= S100PipelineHost.Create(luaEngine: _luaEngine, catalogueEdition: _catalogueEdition);
             disposeHost = false;
         }
 
@@ -315,11 +331,12 @@ public sealed class PngS100DatasetRenderer : IS100DatasetRenderer<byte[]>, IS100
                 layer.Dataset.SpecName,
                 featureOverride: layer.FeatureCatalogue is { IsBundled: false } fc ? fc : null,
                 portrayalOverride: layer.PortrayalCatalogue is { CustomSource: not null } pc ? pc : null,
-                luaEngine: _luaEngine);
+                luaEngine: _luaEngine,
+                catalogueEdition: _catalogueEdition);
         }
 
         disposeHost = false;
-        return _bundledHost ??= S100PipelineHost.Create(luaEngine: _luaEngine);
+        return _bundledHost ??= S100PipelineHost.Create(luaEngine: _luaEngine, catalogueEdition: _catalogueEdition);
     }
 
     internal static RenderContext BuildCompositeContext(

@@ -151,6 +151,86 @@ public sealed class NavigabilityGridTests
     }
 
     [Fact]
+    public void Overhead_spans_at_or_below_safety_height_mark_their_cells_as_hazard()
+    {
+        var cell = new FakeCell("101AA", new CellRank(12000));
+        RouteChartFeature Span(string id, double lat, double lon, double? clearance) =>
+            new(RouteChartFeatureKind.Alerted, cell, id, "SpanFixed", [], [])
+            {
+                Points = [new GeoPosition(lat, lon)],
+                VerticalClearanceMeters = clearance,
+                Alerts = [new RouteChartAlert(RouteFindingAlert.NavHazard)],
+            };
+        var charts = new CountingCharts(new FakeCharts(
+            [cell],
+            [
+                Span("low", 0.002, 0.002, 15),
+                Span("equal", 0.004, 0.004, 20),
+                Span("high", 0.006, 0.006, 25),
+                Span("unknown", 0.008, 0.008, null),
+            ]));
+        var sources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(_ => WaterMaskClass.Water),
+            Depth = new FakeDepth((_, _) => FakeDepth.DepthArea(20)),
+            Charts = charts,
+        };
+
+        var withHeight = NavigabilityGrid.Build(
+            sources,
+            new NavigabilityGridRequest(Box, 100, 5, SafetyHeightMeters: 20),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(20, charts.LastQuery?.SafetyHeightMeters);
+        Assert.Equal(NavigabilityCellClass.Hazard, Class(withHeight, 0.002, 0.002));
+        Assert.Equal(NavigabilityCellClass.Hazard, Class(withHeight, 0.004, 0.004));
+        Assert.Equal(NavigabilityCellClass.Navigable, Class(withHeight, 0.006, 0.006));
+        Assert.Equal(NavigabilityCellClass.Navigable, Class(withHeight, 0.008, 0.008));
+
+        var withoutHeight = NavigabilityGrid.Build(
+            sources,
+            new NavigabilityGridRequest(Box, 100, 5),
+            TestContext.Current.CancellationToken);
+
+        Assert.Null(charts.LastQuery?.SafetyHeightMeters);
+        Assert.Equal(NavigabilityCellClass.Navigable, Class(withoutHeight, 0.002, 0.002));
+        Assert.Equal(NavigabilityCellClass.Navigable, Class(withoutHeight, 0.004, 0.004));
+        Assert.Equal(NavigabilityCellClass.Navigable, Class(withoutHeight, 0.006, 0.006));
+        Assert.Equal(NavigabilityCellClass.Navigable, Class(withoutHeight, 0.008, 0.008));
+    }
+
+    [Fact]
+    public void A_low_span_in_a_coarser_cell_does_not_count_where_a_finer_cell_charts()
+    {
+        var fine = new FakeCell("101FINE", new CellRank(12000));
+        var coarse = new FakeCell("101COARSE", new CellRank(90000));
+        var lowSpan = new RouteChartFeature(RouteChartFeatureKind.Alerted, coarse, "9", "SpanFixed", [], [])
+        {
+            Points = [new GeoPosition(0.005, 0.005)],
+            VerticalClearanceMeters = 10,
+            Alerts = [new RouteChartAlert(RouteFindingAlert.NavHazard)],
+        };
+
+        var grid = NavigabilityGrid.Build(
+            new RouteCheckSources { WaterMask = new FakeMask(_ => WaterMaskClass.Water), Depth = new FakeDepth((_, _) => FakeDepth.DepthArea(20)), Charts = new FakeCharts([fine, coarse], [lowSpan]) },
+            new NavigabilityGridRequest(Box, 100, 5, SafetyHeightMeters: 20),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(NavigabilityCellClass.Navigable, Class(grid, 0.005, 0.005));
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(-5.0)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void Non_positive_or_non_finite_safety_height_is_refused(double safetyHeight) =>
+        Assert.Throws<ArgumentException>(() => NavigabilityGrid.Build(
+            RouteCheckSources.Empty,
+            new NavigabilityGridRequest(Box, 100, 5, SafetyHeightMeters: safetyHeight),
+            TestContext.Current.CancellationToken));
+
+    [Fact]
     public void The_cell_cap_rejects_big_grids_and_suggests_a_size_that_fits()
     {
         var request = new NavigabilityGridRequest(new BoundingBox(48, -124, 49, -122), 10, 2);
@@ -170,6 +250,101 @@ public sealed class NavigabilityGridTests
 
         Assert.Equal(cell, grid.CellAt(grid.CenterOf(cell)));
         Assert.Null(grid.CellAt(new GeoPosition(-0.01, 0.005)));
+    }
+
+    [Fact]
+    public void Positive_water_level_opens_a_tidal_bar_and_negative_tide_closes_marginal_water()
+    {
+        // West and east are 10 m deep; middle bar (0.004..0.006°) is 1.5 m charted.
+        var barSources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(_ => WaterMaskClass.Water),
+            Depth = new FakeDepth((_, lon) => FakeDepth.DepthArea(lon is >= 0.004 and <= 0.006 ? 1.5 : 10.0, Fixture.Lat)),
+        };
+
+        var atDatum = NavigabilityGrid.Build(barSources, new NavigabilityGridRequest(Box, 100, MinimumDepthMeters: 2.0), TestContext.Current.CancellationToken);
+        Assert.Equal(NavigabilityCellClass.Shoal, Class(atDatum, 0.005, 0.005));
+        Assert.Equal(1.5, atDatum.LeastDepthAt(atDatum.CellAt(new GeoPosition(0.005, 0.005))!.Value.Row, atDatum.CellAt(new GeoPosition(0.005, 0.005))!.Value.Column));
+
+        // +1.0 m tide opens the 1.5 m bar to 2.5 m (>= 2.0 m).
+        var highTide = new WaterLevelSnapshot(FakeWater.Constant(1.0, Fixture.Lat), Fixture.Departure.UtcDateTime);
+        var opened = NavigabilityGrid.Build(barSources, new NavigabilityGridRequest(Box, 100, MinimumDepthMeters: 2.0, WaterLevel: highTide), TestContext.Current.CancellationToken);
+        var barCell = opened.CellAt(new GeoPosition(0.005, 0.005))!.Value;
+        Assert.Equal(NavigabilityCellClass.Navigable, opened.ClassAt(barCell.Row, barCell.Column));
+        Assert.Equal(2.5, opened.LeastDepthAt(barCell.Row, barCell.Column)!.Value, 3);
+        Assert.True(opened.Connect(new(0.005, 0.001), new(0.005, 0.009)).Connected);
+
+        // Marginal 2.2 m channel passable at chart datum closes under a -0.5 m negative tide (1.7 m < 2.0 m).
+        var marginalSources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(_ => WaterMaskClass.Water),
+            Depth = new FakeDepth((_, _) => FakeDepth.DepthArea(2.2, Fixture.Lat)),
+        };
+        var marginalStatic = NavigabilityGrid.Build(marginalSources, new NavigabilityGridRequest(Box, 100, MinimumDepthMeters: 2.0), TestContext.Current.CancellationToken);
+        Assert.Equal(NavigabilityCellClass.Navigable, Class(marginalStatic, 0.005, 0.005));
+
+        var lowTide = new WaterLevelSnapshot(FakeWater.Constant(-0.5, Fixture.Lat), Fixture.Departure.UtcDateTime);
+        var closed = NavigabilityGrid.Build(marginalSources, new NavigabilityGridRequest(Box, 100, MinimumDepthMeters: 2.0, WaterLevel: lowTide), TestContext.Current.CancellationToken);
+        var midCell = closed.CellAt(new GeoPosition(0.005, 0.005))!.Value;
+        Assert.Equal(NavigabilityCellClass.Shoal, closed.ClassAt(midCell.Row, midCell.Column));
+        Assert.Equal(1.7, closed.LeastDepthAt(midCell.Row, midCell.Column)!.Value, 3);
+    }
+
+    [Fact]
+    public void Mismatched_vertical_datum_and_missing_coverage_fall_back_conservatively_to_chart_datum()
+    {
+        // West half on LAT (23, matches water level), east half on MLLW (12, mismatches LAT water level).
+        var sources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(_ => WaterMaskClass.Water),
+            Depth = new FakeDepth((_, lon) => FakeDepth.DepthArea(1.5, lon < 0.005 ? Fixture.Lat : Fixture.Mllw)),
+        };
+        var highTideOnLat = new WaterLevelSnapshot(FakeWater.Constant(1.0, Fixture.Lat), Fixture.Departure.UtcDateTime);
+
+        var grid = NavigabilityGrid.Build(sources, new NavigabilityGridRequest(Box, 100, MinimumDepthMeters: 2.0, WaterLevel: highTideOnLat), TestContext.Current.CancellationToken);
+
+        // West side (LAT == LAT) opens to 2.5 m.
+        var westCell = grid.CellAt(new GeoPosition(0.005, 0.002))!.Value;
+        Assert.Equal(NavigabilityCellClass.Navigable, grid.ClassAt(westCell.Row, westCell.Column));
+        Assert.Equal(2.5, grid.LeastDepthAt(westCell.Row, westCell.Column)!.Value, 3);
+
+        // East side (MLLW != LAT) NEVER adds the mismatched tide — stays conservatively at 1.5 m (Shoal).
+        var eastCell = grid.CellAt(new GeoPosition(0.005, 0.008))!.Value;
+        Assert.Equal(NavigabilityCellClass.Shoal, grid.ClassAt(eastCell.Row, eastCell.Column));
+        Assert.Equal(1.5, grid.LeastDepthAt(eastCell.Row, eastCell.Column)!.Value, 3);
+
+        // Missing coverage (empty Locate) and NoData also fall back conservatively to chart datum.
+        var noCoverage = new WaterLevelSnapshot(new FakeWater((_, _) => []), Fixture.Departure.UtcDateTime);
+        var noCoverageGrid = NavigabilityGrid.Build(sources, new NavigabilityGridRequest(Box, 100, MinimumDepthMeters: 2.0, WaterLevel: noCoverage), TestContext.Current.CancellationToken);
+        Assert.Equal(NavigabilityCellClass.Shoal, Class(noCoverageGrid, 0.005, 0.002));
+
+        var noData = new WaterLevelSnapshot(
+            new FakeWater((_, _) => [new FakeSeries(Fixture.Departure.UtcDateTime.AddHours(-1), Fixture.Departure.UtcDateTime.AddHours(1), _ => null, Fixture.Lat)]),
+            Fixture.Departure.UtcDateTime);
+        var noDataGrid = NavigabilityGrid.Build(sources, new NavigabilityGridRequest(Box, 100, MinimumDepthMeters: 2.0, WaterLevel: noData), TestContext.Current.CancellationToken);
+        Assert.Equal(NavigabilityCellClass.Shoal, Class(noDataGrid, 0.005, 0.002));
+    }
+
+    [Fact]
+    public void Dangers_remain_conservatively_at_static_chart_datum_when_water_level_is_applied()
+    {
+        var cell = new FakeCell("101AA", new CellRank(12000));
+        var wreck = new RouteChartFeature(RouteChartFeatureKind.Danger, cell, "w1", "Wreck", [], [])
+        {
+            Points = [new GeoPosition(0.005, 0.005)],
+            DepthMeters = 1.8,
+        };
+        var sources = new RouteCheckSources
+        {
+            WaterMask = new FakeMask(_ => WaterMaskClass.Water),
+            Depth = new FakeDepth((_, _) => FakeDepth.DepthArea(10, Fixture.Lat)),
+            Charts = new FakeCharts([cell], [wreck]),
+        };
+        var highTide = new WaterLevelSnapshot(FakeWater.Constant(2.0, Fixture.Lat), Fixture.Departure.UtcDateTime);
+
+        var grid = NavigabilityGrid.Build(sources, new NavigabilityGridRequest(Box, 100, MinimumDepthMeters: 2.0, WaterLevel: highTide), TestContext.Current.CancellationToken);
+
+        Assert.Equal(NavigabilityCellClass.Hazard, Class(grid, 0.005, 0.005));
     }
 
     private static NavigabilityCellClass Class(NavigabilityGrid grid, double lat, double lon)

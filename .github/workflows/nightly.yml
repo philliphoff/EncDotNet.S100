@@ -14,6 +14,9 @@ name: Nightly
 # The release is created once and then edited in place, and its assets carry
 # no version, so the download links stay the same. The tag is `nightly`, not
 # v*, so neither CI's release jobs nor the Docs site rebuild run for it.
+#
+# Every nightly asset and the nightly image get a build provenance
+# attestation (#1894), the same as a release.
 on:
   schedule:
     - cron: '0 5 * * *'
@@ -111,17 +114,74 @@ jobs:
       tags: nightly
       ref: ${{ needs.plan.outputs.sha }}
 
+  attest-container:
+    # Build provenance for the pushed `nightly` image (#1894).
+    needs: container
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      packages: write
+
+    steps:
+      - name: Log in to the GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Attest the image
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ needs.container.outputs.image }}
+          subject-digest: ${{ needs.container.outputs.digest }}
+          push-to-registry: true
+          # Storage records need an organization-owned repository.
+          create-storage-record: false
+
+      - name: Verify the image attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.container.outputs.image }}
+          DIGEST: ${{ needs.container.outputs.digest }}
+        run: gh attestation verify "oci://$IMAGE@$DIGEST" --repo "$GITHUB_REPOSITORY"
+
   release:
     needs: [plan, publish]
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write
+      attestations: write
 
     steps:
       - name: Download build artifacts
         uses: actions/download-artifact@v8
         with:
           path: artifacts
+
+      - name: Attest nightly assets
+        # Build provenance for every asset uploaded below (#1894). The asset
+        # names carry no version, so each nightly adds a new attestation for
+        # the new bytes under the same name.
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            artifacts/**/SoundCharts-nightly*
+            artifacts/**/s100-nightly-*
+
+      - name: Verify nightly asset attestations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mapfile -t FILES < <(find artifacts -type f \
+            \( -name 'SoundCharts-nightly*' -o -name 's100-nightly-*' \) | sort)
+          for file in "${FILES[@]}"; do
+            gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" > /dev/null
+            echo "Verified $(basename "$file")"
+          done
 
       - name: Update the nightly release
         env:

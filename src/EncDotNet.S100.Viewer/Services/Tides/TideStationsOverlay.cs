@@ -15,22 +15,21 @@ namespace EncDotNet.S100.Viewer.Services.Tides;
 /// </remarks>
 internal sealed class TideStationsOverlay : IDisposable
 {
-    /// <summary>The debounce between a viewport change and the refresh.</summary>
-    public static readonly TimeSpan ViewportDebounce = TimeSpan.FromMilliseconds(200);
+    /// <summary>The debounce between a viewport change and the refresh when given a live notifier.</summary>
+    public static readonly TimeSpan ViewportDebounce = DebouncedMapViewportNotifier.DefaultDelay;
 
     private readonly IMapViewportNotifier? _notifier;
+    private readonly ViewportDebouncer<MapViewportSnapshot>? _debouncer;
     private readonly IViewTime _viewTime;
     private readonly IWaterLevelCatalog _waterLevel;
     private readonly Func<IReadOnlyList<EncDotNet.S100.Datasets.Pipelines.Catalog.LoadedDataset>> _datasets;
     private readonly ITimer _tick;
-    private readonly object _gate = new();
     private bool _attached;
-    private CancellationTokenSource? _debounce;
-    private bool _disposed;
+    private volatile bool _disposed;
 
     /// <summary>Creates the overlay and its source.</summary>
     /// <param name="list">The station list.</param>
-    /// <param name="notifier">The viewport notifier; <c>null</c> leaves the view unset.</param>
+    /// <param name="notifier">The viewport notifier (settled in production); <c>null</c> leaves the view unset.</param>
     /// <param name="viewTime">The view time.</param>
     /// <param name="waterLevel">The loaded water level, to leave out stations S-104 covers.</param>
     /// <param name="time">The clock of the minute tick.</param>
@@ -53,6 +52,8 @@ internal sealed class TideStationsOverlay : IDisposable
         ArgumentNullException.ThrowIfNull(waterLevel);
         ArgumentNullException.ThrowIfNull(time);
         _notifier = notifier;
+        if (notifier is not null and not ISettledMapViewportNotifier)
+            _debouncer = new ViewportDebouncer<MapViewportSnapshot>(ViewportDebounce, time, ApplyViewport);
         _viewTime = viewTime;
         _waterLevel = waterLevel;
         Source = new TideStationSource(list, () => viewTime.Current.UtcDateTime, CoveredByS104);
@@ -94,18 +95,13 @@ internal sealed class TideStationsOverlay : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        lock (_gate)
+        if (_disposed)
         {
-            if (_disposed)
-            {
-                return;
-            }
-
-            _disposed = true;
-            _debounce?.Cancel();
-            _debounce?.Dispose();
+            return;
         }
 
+        _disposed = true;
+        _debouncer?.Dispose();
         _tick.Dispose();
         _viewTime.Changed -= OnRefreshNeeded;
         _waterLevel.Changed -= OnRefreshNeeded;
@@ -168,30 +164,29 @@ internal sealed class TideStationsOverlay : IDisposable
 
     private void OnViewportChanged(object? sender, MapViewportSnapshot snapshot)
     {
-        CancellationTokenSource cts;
-        lock (_gate)
+        if (_disposed)
         {
-            if (_disposed)
-            {
-                return;
-            }
-
-            _debounce?.Cancel();
-            _debounce?.Dispose();
-            _debounce = cts = new CancellationTokenSource();
+            return;
         }
 
-        _ = Task.Delay(ViewportDebounce, cts.Token).ContinueWith(
-            t =>
-            {
-                if (!t.IsCanceled && !_disposed)
-                {
-                    Source.UpdateView(snapshot);
-                    Currents.UpdateView(snapshot);
-                }
-            },
-            CancellationToken.None,
-            TaskContinuationOptions.None,
-            TaskScheduler.Default);
+        if (_debouncer is not null)
+        {
+            _debouncer.Submit(snapshot);
+        }
+        else
+        {
+            ApplyViewport(snapshot);
+        }
+    }
+
+    private void ApplyViewport(MapViewportSnapshot snapshot)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        Source.UpdateView(snapshot);
+        Currents.UpdateView(snapshot);
     }
 }

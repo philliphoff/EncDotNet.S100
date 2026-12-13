@@ -1,3 +1,5 @@
+using EncDotNet.S100.Pipelines.Coverage;
+
 namespace EncDotNet.S100.Datasets.Weather.Tests;
 
 public class WeatherGridLayoutTests
@@ -120,6 +122,18 @@ public class WeatherGridLayoutTests
 
         Assert.Contains("antimeridian", error.Message, StringComparison.Ordinal);
         Assert.Contains("175° to 225°", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Rejections_are_unsupported_grids_with_messages_any_grid_reader_can_reuse()
+    {
+        // The NetCDF water level reader shares the layout; its messages mustn't say "weather".
+        var error = Assert.Throws<UnsupportedWeatherGridException>(
+            () => WeatherGridLayout.Create(new WeatherNativeGrid(2, 51, 50, 175, 1, 1)));
+
+        Assert.IsAssignableFrom<UnsupportedGridException>(error);
+        Assert.StartsWith("The grid ", error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("weather", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

@@ -108,13 +108,20 @@ internal sealed class OverscaleCurtainController : IDisposable
 
     private void OnViewportChanged(object? sender, MapViewportSnapshot snapshot)
     {
-        // Region geometry is pan/rotation-invariant; only a zoom (resolution)
-        // change alters which cells are overscaled and by how much.
-        if (ResolutionsEqual(snapshot.MercatorResolution, _lastResolution))
-            return;
+        var resolution = snapshot.MercatorResolution;
+        _marshal(() =>
+        {
+            if (_disposed)
+                return;
 
-        _lastResolution = snapshot.MercatorResolution;
-        _marshal(Rebuild);
+            // Region geometry is pan/rotation-invariant; only a zoom (resolution)
+            // change alters which cells are overscaled and by how much.
+            if (ResolutionsEqual(resolution, _lastResolution))
+                return;
+
+            _lastResolution = resolution;
+            Rebuild();
+        });
     }
 
     // A dataset added, removed, rendered, hidden or shown in this map. The

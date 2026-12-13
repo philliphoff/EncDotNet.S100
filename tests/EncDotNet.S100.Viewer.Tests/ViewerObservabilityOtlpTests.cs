@@ -21,28 +21,6 @@ public class ViewerObservabilityOtlpTests
                 t.FullName?.Contains("Otlp", StringComparison.Ordinal) ?? false));
 
     [Fact]
-    public void IsOtlpEndpointConfigured_FalseWithoutEndpoint()
-    {
-        Assert.False(ViewerObservability.IsOtlpEndpointConfigured(Env(), "TRACES"));
-        Assert.False(ViewerObservability.IsOtlpEndpointConfigured(
-            Env(("OTEL_EXPORTER_OTLP_ENDPOINT", "  ")), "TRACES"));
-    }
-
-    [Fact]
-    public void IsOtlpEndpointConfigured_TrueWithGeneralEndpoint() =>
-        Assert.True(ViewerObservability.IsOtlpEndpointConfigured(
-            Env(("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4317")), "LOGS"));
-
-    [Fact]
-    public void IsOtlpEndpointConfigured_HonoursSignalSpecificEndpoint()
-    {
-        var env = Env(("OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", "http://localhost:4318/v1/metrics"));
-
-        Assert.True(ViewerObservability.IsOtlpEndpointConfigured(env, "METRICS"));
-        Assert.False(ViewerObservability.IsOtlpEndpointConfigured(env, "TRACES"));
-    }
-
-    [Fact]
     public void AddS100Observability_DoesNotRegisterOtlpWithoutEndpoint()
     {
         var services = new ServiceCollection();

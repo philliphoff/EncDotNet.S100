@@ -325,6 +325,25 @@ public class RouteMcpToolsTests
     }
 
     [Fact]
+    public async Task SetPassage_sets_and_clears_the_air_draft_and_air_gap()
+    {
+        var (routes, invoker) = await MakeThreeLegRoute();
+        var tool = new SetPassageTool(routes, invoker);
+        var ct = TestContext.Current.CancellationToken;
+
+        var detail = Value(await tool.InvokeAsync(new SetPassageRequest(AirDraftMeters: 18, RequiredAirGapMeters: 2), ct));
+        Assert.Equal(18, detail.Passage.AirDraftMeters);
+        Assert.Equal(2, detail.Passage.RequiredAirGapMeters);
+
+        var invalid = Assert.IsType<InvalidArgument>(Error(await tool.InvokeAsync(new SetPassageRequest(AirDraftMeters: -1), ct)));
+        Assert.Equal("airDraftMeters", invalid.Parameter);
+
+        detail = Value(await tool.InvokeAsync(new SetPassageRequest(Clear: ["airDraftMeters"]), ct));
+        Assert.Null(detail.Passage.AirDraftMeters);
+        Assert.Equal(2, detail.Passage.RequiredAirGapMeters);
+    }
+
+    [Fact]
     public async Task SetPassage_sets_values_that_legs_inherit()
     {
         var (routes, invoker) = await MakeThreeLegRoute();

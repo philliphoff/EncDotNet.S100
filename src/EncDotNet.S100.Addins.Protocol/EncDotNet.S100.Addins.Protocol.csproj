@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>Protobuf and gRPC wire contracts for EncDotNet.S100 out-of-process add-ins: core lifecycle/manifest/schema service (AddinHost) and capability services starting with AisProvider (ais.provider.v1). Suitable for both .NET and polyglot add-in authors.</Description>
+    <PackageTags>S-100;addins;plugins;gRPC;protobuf;AIS;IHO;hydrography</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Google.Protobuf" />
+    <PackageReference Include="Grpc.Core.Api" />
+    <PackageReference Include="Grpc.Tools" PrivateAssets="All" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Protobuf Include="Protos\addin\v1\addin.proto" GrpcServices="Both" />
+    <Protobuf Include="Protos\ais\v1\ais_provider.proto" GrpcServices="Both" />
+  </ItemGroup>
+
+</Project>

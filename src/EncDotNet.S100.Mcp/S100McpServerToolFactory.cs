@@ -51,7 +51,8 @@ internal static class S100McpServerToolFactory
         ListSpecsTool listSpecs,
         ListTimeStepsTool listTimeSteps,
         CheckRouteTool checkRoute,
-        PlanRouteTool planRoute)
+        PlanRouteTool planRoute,
+        RepairRouteTool repairRoute)
     {
         yield return McpToolsets.Assign(McpToolsets.Query, CreateListDatasetsTool(listDatasets));
         yield return McpToolsets.Assign(McpToolsets.Query, CreateDescribeFeatureTool(describeFeature));
@@ -65,6 +66,7 @@ internal static class S100McpServerToolFactory
         yield return McpToolsets.Assign(McpToolsets.Query, CreateListTimeStepsTool(listTimeSteps));
         yield return McpToolsets.Assign(McpToolsets.Routes, CreateCheckRouteTool(checkRoute));
         yield return McpToolsets.Assign(McpToolsets.Routes, CreatePlanRouteTool(planRoute));
+        yield return McpToolsets.Assign(McpToolsets.Routes, CreateRepairRouteTool(repairRoute));
     }
 
     private static McpServerTool CreateListDatasetsTool(ListDatasetsTool inner)
@@ -643,14 +645,27 @@ internal static class S100McpServerToolFactory
         var description =
             "Suggests a route between stops for a vessel (from, to, optional via for a whole itinerary in one call) and checks it. " +
             "Stops that are on land or in water too shallow move to the nearest navigable water (stops[].moved, reason, movedMeters); near a stop " +
-            "(limits.berthRadiusMeters, default 300 m) water down to draft + squat is allowed so the route can reach a berth. Between the stops the " +
-            "route keeps to charted water at least the larger of draft + squat + requiredUkc and the safety contour deep, with no danger or structure " +
-            "(breakwater, pier, pontoon) in it, at least clearanceMeters from anything that isn't, and prefers open water and, with prefer, charted " +
-            "fairways, dredged areas or recommended tracks. It searches the same grid as get_navigability_grid, then keeps few waypoints. Returns the " +
-            "legs (distanceNm, runningMinutes at vessel.speedKnots, least depth and clearance), 'waypoints' in the shape append_waypoint takes, " +
-            "'polyline' to pass to check_route, and with check (default true) a short check_route summary: verdict, counts, mustReviewAwayFromStops " +
-            "and the worst findings. In SoundCharts, routeName creates the route and returns its routeId. No tide gates or currents. " +
-            "Errors: no_route_planned (stop_not_navigable or no_navigable_way). Not for navigation.";
+            "(limits.berthRadiusMeters, default 300 m) water down to draft + squat is allowed and blocked regulated areas and avoid zones are downgraded to a penalty " +
+            "so the route can reach a berth. Between the stops the route keeps to charted water at least the larger of draft + squat + requiredUkc " +
+            "and the safety contour deep, with no danger, structure (breakwater, pier, pontoon) or (with vessel.airDraftMeters) bridge span at or below " +
+            "airDraftMeters + requiredAirGapMeters in it, at least clearanceMeters from anything that isn't, stays out of in-force S-101 " +
+            "entry-prohibited areas, areas to be avoided and traffic separation zones (unless turned off in limits.areaKindsOff), detours around " +
+            "active S-124 navigational warnings by default (and any soft areas named in avoid: warnings, caution_areas, restricted_areas, anchorages, " +
+            "protected_areas) plus any caller-supplied avoidZones (polygons or circles, mode \"hard\" or \"soft\"), respects charted traffic lanes, " +
+            "and prefers open water and, with prefer, charted fairways, dredged areas or recommended tracks. Regulated-area dates/seasons and S-124 " +
+            "warning validity are judged at departure (default now). Set useWaterLevel: true to apply loaded S-104 or tide-prediction water levels to " +
+            "charted depths (lowest over the estimated passage window when vessel.speedKnots is set, else at departure; dangers and structures stay at " +
+            "static chart datum). It searches the same grid as get_navigability_grid, then keeps few waypoints. Returns the legs (distanceNm, " +
+            "runningMinutes at vessel.speedKnots, least depth and clearance), 'waypoints' in the shape append_waypoint takes, 'polyline' to pass to " +
+            "check_route, and with check (default true) a short check_route summary: verdict, counts, mustReviewAwayFromStops and the worst findings. " +
+            "With window (requires check: true; same from/to/stepMinutes/constraints object as check_route, {} sweeps the S-104 range), sweeps departures " +
+            "across the primary route and every alternative and adds check.window (clearanceWindows, timingWindows, weatherWindows, combinedWindows and " +
+            "bestDeparture). With weather (same maxWindKnots/maxWaveHeightMeters/cyclones object as check_route), steers around forecast wind/wave " +
+            "exceedances, cyclone cones and weaker tested cyclone radii, hard-blocks must-review cyclone wind radii away from stops, and forwards weather " +
+            "into the trailing check. With alternatives (1..3, default 1), also returns topologically distinct alternative routes in 'alternatives' (rank, distanceNm, " +
+            "deltaDistanceNm, legs, waypoints, polyline, check). In SoundCharts, routeName creates the primary route and returns its routeId. Routing " +
+            "itself does not optimise around currents or tidal gates (use window.constraints to evaluate them on the planned corridors). Errors: " +
+            "no_route_planned (stop_not_navigable or no_navigable_way, with structured 'blockage' diagnostics). Not for navigation.";
 
         return McpServerTool.Create(new PlanRouteFunction(inner), new McpServerToolCreateOptions
         {
@@ -712,22 +727,72 @@ internal static class S100McpServerToolFactory
         return body.Deserialize(JsonOptions.GetTypeInfo(typeof(PlanRouteRequest))) as PlanRouteRequest
             ?? throw new JsonException("plan_route takes an object of arguments.");
 
-        // A point may be [lat, lon] as well as {latitude, longitude}; so may each via point.
+        // A point may be [lat, lon] as well as {latitude, longitude}; so may each via point
+        // and each avoidZones[].center or avoidZones[].vertices[] element.
         static JsonNode? Point(string name, JsonNode? node)
         {
-            static JsonNode? One(JsonNode? n) => n is JsonArray { Count: 2 } pair && pair[0] is JsonValue && pair[1] is JsonValue
-                ? new JsonObject { ["latitude"] = pair[0]!.DeepClone(), ["longitude"] = pair[1]!.DeepClone() }
-                : n;
-
             if (string.Equals(name, "from", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "to", StringComparison.OrdinalIgnoreCase))
             {
-                return One(node);
+                return NormalizePointNode(node);
             }
 
-            return string.Equals(name, "via", StringComparison.OrdinalIgnoreCase) && node is JsonArray list
-                ? new JsonArray([.. list.Select(item => One(item?.DeepClone()))])
-                : node;
+            if (string.Equals(name, "via", StringComparison.OrdinalIgnoreCase) && node is JsonArray list)
+            {
+                return new JsonArray([.. list.Select(item => NormalizePointNode(item?.DeepClone()))]);
+            }
+
+            if (string.Equals(name, "avoidZones", StringComparison.OrdinalIgnoreCase))
+            {
+                return NormalizeAvoidZonesNode(node);
+            }
+
+            return node;
         }
+    }
+
+    private static JsonNode? NormalizePointNode(JsonNode? n) =>
+        n is JsonArray { Count: 2 } pair && pair[0] is JsonValue && pair[1] is JsonValue
+            ? new JsonObject { ["latitude"] = pair[0]!.DeepClone(), ["longitude"] = pair[1]!.DeepClone() }
+            : n;
+
+    private static JsonNode? NormalizeAvoidZonesNode(JsonNode? node)
+    {
+        if (node is not JsonArray zones)
+        {
+            return node;
+        }
+
+        var normalized = new JsonArray();
+        foreach (var item in zones)
+        {
+            if (item is JsonObject zoneObj)
+            {
+                var copy = new JsonObject();
+                foreach (var (key, val) in zoneObj)
+                {
+                    if (string.Equals(key, "center", StringComparison.OrdinalIgnoreCase))
+                    {
+                        copy[key] = NormalizePointNode(val?.DeepClone());
+                    }
+                    else if (string.Equals(key, "vertices", StringComparison.OrdinalIgnoreCase) && val is JsonArray verts)
+                    {
+                        copy[key] = new JsonArray([.. verts.Select(v => NormalizePointNode(v?.DeepClone()))]);
+                    }
+                    else
+                    {
+                        copy[key] = val?.DeepClone();
+                    }
+                }
+
+                normalized.Add((JsonNode)copy);
+            }
+            else
+            {
+                normalized.Add(item?.DeepClone());
+            }
+        }
+
+        return normalized;
     }
 
     /// <summary><c>plan_route</c> as an <see cref="AIFunction"/> whose schema and binding are <see cref="PlanRouteRequest"/>'s.</summary>
@@ -741,6 +806,174 @@ internal static class S100McpServerToolFactory
 
         protected override async ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken) =>
             await DispatchAsync(() => inner.InvokeAsync(ReadPlanRouteRequest(arguments), cancellationToken)).ConfigureAwait(false);
+    }
+
+    private static McpServerTool CreateRepairRouteTool(RepairRouteTool inner)
+    {
+        var description =
+            "Surgically repairs an existing route (given as 'polyline' or a SoundCharts host route via 'routeId' / active route) without replanning clean legs. " +
+            "Checks the route away from its departure and arrival against charts (land, shoals, dangers, structures, low bridges with vessel.airDraftMeters), " +
+            "in-force S-101 prohibited areas / areas to be avoided / traffic separation zones (unless turned off in limits.areaKindsOff), " +
+            "active S-124 navigational warnings (on by default in avoid: [\"warnings\"]), and any caller-supplied avoidZones (polygons or circles, mode \"hard\" or \"soft\"). " +
+            "Clean legs keep their exact original waypoints with zero grids built; only stretches with findings or avoidZone intersections are locally detoured on a fine patch grid and spliced back. " +
+            "Set useWaterLevel: true to apply loaded S-104 or tide-prediction water levels on repair patch grids. " +
+            "Returns changed, distanceNm, deltaDistanceNm, initialFindingCount, remainingFindingCount, per-leg status, 'waypoints' in append_waypoint shape, 'polyline' for check_route, " +
+            "and with check (default true) a short check_route summary. In SoundCharts, routeName creates the repaired route and returns its routeId. Not for navigation.";
+
+        return McpServerTool.Create(new RepairRouteFunction(inner), new McpServerToolCreateOptions
+        {
+            Name = RepairRouteTool.Name,
+            Description = description,
+            SerializerOptions = JsonOptions,
+        });
+    }
+
+    /// <summary>The <c>repair_route</c> input schema: <see cref="RepairRouteRequest"/>'s properties and descriptions, with <c>polyline</c> as JSON text.</summary>
+    internal static JsonElement RepairRouteInputSchema { get; } = CreateRepairRouteInputSchema();
+
+    private static JsonElement CreateRepairRouteInputSchema()
+    {
+        var schema = AIJsonUtilities.CreateJsonSchema(
+            typeof(RepairRouteRequest),
+            serializerOptions: JsonOptions,
+            inferenceOptions: new AIJsonSchemaCreateOptions { IncludeSchemaKeyword = false });
+        var node = JsonNode.Parse(schema.GetRawText())!.AsObject();
+        var properties = node["properties"]!.AsObject();
+        properties[CheckRoutePolylineArgument] = new JsonObject
+        {
+            ["description"] =
+                "Polyline JSON: {\"vertices\":[[lat,lon],...],\"corridorWidthMeters\":w?}; each pair of consecutive vertices is a leg. " +
+                "WGS-84 decimal degrees. Takes precedence over routeId.",
+            ["type"] = "string",
+        };
+        node.Remove("required");
+        RemoveNullDefaults(node);
+        using var doc = JsonDocument.Parse(node.ToJsonString());
+        return doc.RootElement.Clone();
+    }
+
+    /// <summary>Reads a <see cref="RepairRouteRequest"/> from <c>repair_route</c>'s arguments.</summary>
+    /// <param name="arguments">The call's arguments, by name.</param>
+    /// <returns>The request.</returns>
+    /// <exception cref="ArgumentException">The polyline isn't a polyline.</exception>
+    /// <exception cref="JsonException">An argument has the wrong type.</exception>
+    internal static RepairRouteRequest ReadRepairRouteRequest(IEnumerable<KeyValuePair<string, object?>> arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+        var body = new JsonObject();
+        GeoPolyline? polyline = null;
+        foreach (var (name, value) in arguments)
+        {
+            var node = value switch
+            {
+                null => null,
+                JsonElement element => JsonNode.Parse(element.GetRawText()),
+                JsonNode n => n.DeepClone(),
+                _ => JsonSerializer.SerializeToNode(value, JsonOptions.GetTypeInfo(value.GetType())),
+            };
+
+            if (string.Equals(name, CheckRoutePolylineArgument, StringComparison.OrdinalIgnoreCase))
+            {
+                polyline = ParsePolylineNode(node);
+                continue;
+            }
+
+            if (node is JsonValue text && text.TryGetValue<string>(out var json) && json.TrimStart() is ['{' or '[', ..]
+                && !string.Equals(name, "routeName", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(name, "routeId", StringComparison.OrdinalIgnoreCase))
+            {
+                node = JsonNode.Parse(json);
+            }
+
+            if (string.Equals(name, "avoidZones", StringComparison.OrdinalIgnoreCase))
+            {
+                node = NormalizeAvoidZonesNode(node);
+            }
+
+            body[name] = node;
+        }
+
+        var request = body.Deserialize(JsonOptions.GetTypeInfo(typeof(RepairRouteRequest))) as RepairRouteRequest
+            ?? throw new JsonException("repair_route takes an object of arguments.");
+        return request with { Polyline = polyline };
+    }
+
+    private static GeoPolyline? ParsePolylineNode(JsonNode? node)
+    {
+        if (node is null)
+        {
+            return null;
+        }
+
+        if (node is JsonValue textVal && textVal.TryGetValue<string>(out var str))
+        {
+            if (string.IsNullOrWhiteSpace(str))
+            {
+                return null;
+            }
+
+            node = JsonNode.Parse(str);
+        }
+
+        if (node is JsonArray rawVertices)
+        {
+            node = new JsonObject { ["vertices"] = NormalizeVerticesToPairs(rawVertices) };
+        }
+        else if (node is JsonObject obj && obj["vertices"] is JsonArray verts)
+        {
+            var copy = obj.DeepClone().AsObject();
+            copy["vertices"] = NormalizeVerticesToPairs(verts);
+            node = copy;
+        }
+
+        return node is null ? null : ParsePolyline(node.ToJsonString());
+
+        static JsonArray NormalizeVerticesToPairs(JsonArray vertices)
+        {
+            var normalized = new JsonArray();
+            foreach (var v in vertices)
+            {
+                if (v is JsonObject pt)
+                {
+                    JsonNode? lat = null;
+                    JsonNode? lon = null;
+                    foreach (var (k, val) in pt)
+                    {
+                        if (string.Equals(k, "latitude", StringComparison.OrdinalIgnoreCase) || string.Equals(k, "lat", StringComparison.OrdinalIgnoreCase))
+                        {
+                            lat = val;
+                        }
+                        else if (string.Equals(k, "longitude", StringComparison.OrdinalIgnoreCase) || string.Equals(k, "lon", StringComparison.OrdinalIgnoreCase))
+                        {
+                            lon = val;
+                        }
+                    }
+
+                    if (lat is not null && lon is not null)
+                    {
+                        normalized.Add((JsonNode)new JsonArray(lat.DeepClone(), lon.DeepClone()));
+                        continue;
+                    }
+                }
+
+                normalized.Add(v?.DeepClone());
+            }
+
+            return normalized;
+        }
+    }
+
+    /// <summary><c>repair_route</c> as an <see cref="AIFunction"/> whose schema and binding are <see cref="RepairRouteRequest"/>'s.</summary>
+    private sealed class RepairRouteFunction(RepairRouteTool inner) : AIFunction
+    {
+        public override string Name => RepairRouteTool.Name;
+
+        public override JsonElement JsonSchema => RepairRouteInputSchema;
+
+        public override JsonSerializerOptions JsonSerializerOptions => JsonOptions;
+
+        protected override async ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken) =>
+            await DispatchAsync(() => inner.InvokeAsync(ReadRepairRouteRequest(arguments), cancellationToken)).ConfigureAwait(false);
     }
 
     private static McpServerTool CreateListSpecsTool(ListSpecsTool inner)

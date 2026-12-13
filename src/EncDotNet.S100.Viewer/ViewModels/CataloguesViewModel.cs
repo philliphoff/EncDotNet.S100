@@ -55,6 +55,10 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
     private readonly INotificationService _notifications;
     private readonly ExaminerLinks _examiner;
     private readonly Func<string, int> _loadedCount;
+    private readonly Func<string, IReadOnlyList<CatalogueEditionChoice>>? _editionsInUse;
+    private readonly TimeProvider _time;
+    private readonly Action<Action> _dispatch;
+    private readonly Dictionary<string, ITimer> _pendingEditions = new(StringComparer.Ordinal);
     private readonly Action<string>? _openInChartReference;
     private readonly Action? _showLogs;
     private readonly Dictionary<string, CatalogueProductRowViewModel> _rowsBySpec = new(StringComparer.Ordinal);
@@ -72,6 +76,14 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
     /// <param name="loadedCount">How many loaded datasets a change to a product's catalogues redraws.</param>
     /// <param name="openInChartReference">Opens Chart reference at a product (D8); null hides the item.</param>
     /// <param name="showLogs">Opens Logs filtered to the <c>Catalogues</c> area (D11); null hides the links.</param>
+    /// <param name="editionsInUse">
+    /// The catalogue editions that drew a product's loaded datasets, for the
+    /// Edition group's In use field (catalogue-versions-ux.md D2); null for none.
+    /// </param>
+    /// <param name="timeProvider">Times the Edition chooser's debounce; <see cref="TimeProvider.System"/> when null.</param>
+    /// <param name="dispatch">
+    /// Runs a debounced edition change on the UI thread; <see cref="UiThread.RunOrPost"/> when null.
+    /// </param>
     public CataloguesViewModel(
         CatalogueRegistry registry,
         ViewerSettings settings,
@@ -80,7 +92,10 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
         ExaminerLinks examiner,
         Func<string, int> loadedCount,
         Action<string>? openInChartReference = null,
-        Action? showLogs = null)
+        Action? showLogs = null,
+        Func<string, IReadOnlyList<CatalogueEditionChoice>>? editionsInUse = null,
+        TimeProvider? timeProvider = null,
+        Action<Action>? dispatch = null)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(settings);
@@ -96,6 +111,9 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
         _loadedCount = loadedCount;
         _openInChartReference = openInChartReference;
         _showLogs = showLogs;
+        _editionsInUse = editionsInUse;
+        _time = timeProvider ?? TimeProvider.System;
+        _dispatch = dispatch ?? UiThread.RunOrPost;
         _pill = Enum.TryParse<CataloguesPill>(settings.CataloguesPill, ignoreCase: true, out var pill) ? pill : CataloguesPill.All;
 
         AddCommand = new AsyncRelayCommand(() => AddAsync(null));
@@ -111,6 +129,7 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
         OpenInChartReferenceCommand = new RelayCommand<CatalogueProductRowViewModel>(r => { if (r is not null) _openInChartReference?.Invoke(r.Spec); });
         OpenInExaminerCommand = new RelayCommand<CatalogueProductRowViewModel>(r => { if (r is not null) _examiner.OpenCatalogue(r.Spec); });
         ShowLogsCommand = new RelayCommand(() => _showLogs?.Invoke());
+        UseLatestCommand = new RelayCommand<CatalogueProductRowViewModel>(r => { if (r is not null) SetEdition(r.Spec, CatalogueEditionPolicy.Latest); });
         ClearFilterCommand = new RelayCommand(() => FilterText = string.Empty);
 
         _registry.CataloguesChanged += OnCataloguesChanged;
@@ -268,6 +287,9 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
     /// <summary>Clears the filter text.</summary>
     public ICommand ClearFilterCommand { get; }
 
+    /// <summary>Use latest (catalogue-versions-ux.md D5): draws the product with the newest bundled edition again.</summary>
+    public ICommand UseLatestCommand { get; }
+
     // ── Badge (D13) and links (D10) ─────────────────────────────────────
 
     /// <inheritdoc />
@@ -319,10 +341,11 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
         {
             var loaded = _loadedCount(product.Spec);
             var examiner = _examiner.SupportsSpec(product.Spec);
+            var editions = product.Edition is not null && _editionsInUse is not null ? _editionsInUse(product.Spec) : [];
             if (_rowsBySpec.TryGetValue(product.Spec, out var row))
-                row.Update(product, loaded, examiner);
+                row.Update(product, loaded, examiner, editions);
             else
-                _rowsBySpec[product.Spec] = row = new CatalogueProductRowViewModel(product, loaded, examiner) { Owner = this };
+                _rowsBySpec[product.Spec] = row = new CatalogueProductRowViewModel(product, loaded, examiner, editions) { Owner = this };
             rows.Add(row);
             seen.Add(product.Spec);
         }
@@ -534,6 +557,91 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
             before: null);
     }
 
+    /// <summary>
+    /// How long the Edition chooser waits after a pick before applying it, so
+    /// arrowing through its items redraws once (catalogue-versions-ux.md §4).
+    /// </summary>
+    public static readonly TimeSpan EditionDebounce = TimeSpan.FromMilliseconds(300);
+
+    /// <summary>
+    /// A pick in the Edition chooser: applies <paramref name="policy"/> once no
+    /// other pick for <paramref name="spec"/> follows within
+    /// <see cref="EditionDebounce"/>. A later pick replaces it.
+    /// </summary>
+    /// <param name="spec">The product.</param>
+    /// <param name="policy">Latest, Match or a pinned version.</param>
+    internal void RequestEdition(string spec, CatalogueEditionPolicy policy)
+    {
+        CancelPendingEdition(spec);
+        ITimer? timer = null;
+        timer = _time.CreateTimer(
+            _ => _dispatch(() =>
+            {
+                // A pick replaced or cancelled meanwhile doesn't apply.
+                if (!_pendingEditions.TryGetValue(spec, out var pending) || !ReferenceEquals(pending, timer))
+                    return;
+                SetEdition(spec, policy);
+            }),
+            state: null,
+            EditionDebounce,
+            Timeout.InfiniteTimeSpan);
+        _pendingEditions[spec] = timer;
+    }
+
+    /// <summary>Whether a pick for <paramref name="spec"/> is waiting to apply.</summary>
+    /// <param name="spec">The product.</param>
+    internal bool HasPendingEdition(string spec) => _pendingEditions.ContainsKey(spec);
+
+    private void CancelPendingEdition(string spec)
+    {
+        if (_pendingEditions.Remove(spec, out var timer))
+            timer.Dispose();
+    }
+
+    /// <summary>
+    /// Sets which bundled edition draws <paramref name="spec"/>'s charts now,
+    /// applied live and confirmed with Undo (catalogue-versions-ux.md D5). A
+    /// pick still waiting in the chooser is dropped.
+    /// </summary>
+    /// <param name="spec">The product.</param>
+    /// <param name="policy">Latest, Match or a pinned version.</param>
+    internal void SetEdition(string spec, CatalogueEditionPolicy policy)
+    {
+        CancelPendingEdition(spec);
+        if (_rowsBySpec.TryGetValue(spec, out var row))
+            row.Edition?.CancelRequest();
+        var before = _registry.Editions.GetPolicy(spec);
+        var redrawn = _loadedCount(spec);
+        if (!_registry.SetEditionPolicy(spec, policy))
+            return;
+        Refresh();
+        Select(spec);
+
+        var message = policy.Kind switch
+        {
+            CatalogueEditionPolicyKind.MatchChart =>
+                string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_Toast_MatchFormat, spec),
+            CatalogueEditionPolicyKind.Pinned =>
+                string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_Toast_EditionFormat, spec, policy.PinnedVersion),
+            _ => string.Format(
+                CultureInfo.CurrentCulture,
+                Strings.Catalogues_Toast_EditionFormat,
+                spec,
+                string.Format(CultureInfo.CurrentCulture, Strings.Catalogues_Toast_LatestFormat, Datasets.Pipelines.CatalogueEditions.GetBundledVersions(spec).Max())),
+        };
+        Toast(NotificationSeverity.Success, WithRedrawn(message, redrawn), undo: () =>
+        {
+            CancelPendingEdition(spec);
+            if (_rowsBySpec.TryGetValue(spec, out var undone))
+                undone.Edition?.CancelRequest();
+            if (_registry.SetEditionPolicy(spec, before))
+            {
+                Refresh();
+                Select(spec);
+            }
+        });
+    }
+
     private void ReloadAll()
     {
         foreach (var row in _allRows.Where(r => r.CanReload).ToList())
@@ -572,13 +680,16 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
     private IReadOnlyList<CatalogueState> Snapshot(string spec) =>
         _registry.Find(spec) is { } product ? [product.Feature, product.Portrayal] : [];
 
-    private void Toast(NotificationSeverity severity, string message, string spec, IReadOnlyList<CatalogueState>? before, bool showLogs = false)
+    private void Toast(NotificationSeverity severity, string message, string spec, IReadOnlyList<CatalogueState>? before, bool showLogs = false) =>
+        Toast(severity, message, before is null ? null : () => Restore(spec, before), showLogs);
+
+    private void Toast(NotificationSeverity severity, string message, Action? undo, bool showLogs = false)
     {
         var toast = _notifications.Create(Strings.Catalogues_Toast_Title)
             .WithSeverity(severity)
             .WithContent(message);
-        if (before is not null)
-            toast = toast.WithAction(Strings.Catalogues_Undo, () => Restore(spec, before), isPrimary: true);
+        if (undo is not null)
+            toast = toast.WithAction(Strings.Catalogues_Undo, undo, isPrimary: true);
         if (showLogs && _showLogs is not null)
             toast = toast.WithAction(Strings.Catalogues_ShowInLogs, _showLogs);
         toast.Show();
@@ -598,5 +709,11 @@ internal sealed class CataloguesViewModel : ViewModelBase, IActivityTabBadge, IA
         kind == CatalogueKind.Feature ? Strings.Catalogues_Kind_Feature : Strings.Catalogues_Kind_Portrayal;
 
     /// <inheritdoc />
-    public void Dispose() => _registry.CataloguesChanged -= OnCataloguesChanged;
+    public void Dispose()
+    {
+        _registry.CataloguesChanged -= OnCataloguesChanged;
+        foreach (var timer in _pendingEditions.Values)
+            timer.Dispose();
+        _pendingEditions.Clear();
+    }
 }

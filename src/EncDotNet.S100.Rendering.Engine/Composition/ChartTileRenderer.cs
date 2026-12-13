@@ -33,6 +33,14 @@ public sealed class ChartTileOptions
     /// a zoom level drops the same labels. Defaults to <see langword="true"/>.
     /// </summary>
     public bool DeclutterLabels { get; init; } = true;
+
+    /// <summary>
+    /// Whether the scene is also drawn one world east and west (±360°):
+    /// <see langword="null"/> (the default) when the scene's own extent reaches
+    /// past ±180°. A host that composes part of its datasets per block sets it
+    /// from the extent of all of them, so every block draws the same copies.
+    /// </summary>
+    public bool? WorldCopies { get; init; }
 }
 
 /// <summary>
@@ -145,10 +153,10 @@ public sealed class ChartTileRenderer
         // Data kept in a 0…360° frame, or straddling the antimeridian, reaches
         // past the canonical world; draw its copies one world east and west so
         // it lands in the wrapped tiles.
-        _worldCopies = scene.TryGetWorldBounds(out double minX, out _, out double maxX, out _)
-            && (minX < -XyzTileGrid.Extent || maxX > XyzTileGrid.Extent)
-                ? AdjacentWorldCopies
-                : NoWorldCopies;
+        bool copies = options.WorldCopies
+            ?? (scene.TryGetWorldBounds(out double minX, out _, out double maxX, out _)
+                && (minX < -XyzTileGrid.Extent || maxX > XyzTileGrid.Extent));
+        _worldCopies = copies ? AdjacentWorldCopies : NoWorldCopies;
     }
 
     /// <summary>The edge length of each tile image, in pixels.</summary>

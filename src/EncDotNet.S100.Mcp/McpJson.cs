@@ -128,9 +128,18 @@ public static class McpJson
 [JsonSerializable(typeof(SurfaceCurrentSample))]
 [JsonSerializable(typeof(SurfaceCurrentStationSample))]
 [JsonSerializable(typeof(CoverageFieldsSample))]
-// plan_route (#1560).
+// plan_route (#1560, #1969, #1970, #1971, #1982).
 [JsonSerializable(typeof(PlanRouteRequest))]
+[JsonSerializable(typeof(PlanRouteAvoidZone))]
 [JsonSerializable(typeof(PlanRouteResult))]
+[JsonSerializable(typeof(PlanRouteWaterLevel))]
+[JsonSerializable(typeof(PlanRouteBlockage))]
+[JsonSerializable(typeof(PlanRouteAlternative))]
+[JsonSerializable(typeof(PlanRouteWindowSummary))]
+// repair_route (#1984).
+[JsonSerializable(typeof(RepairRouteRequest))]
+[JsonSerializable(typeof(RepairRouteResult))]
+[JsonSerializable(typeof(RepairRouteLegResult))]
 // Errors, written by their concrete type.
 [JsonSerializable(typeof(InvalidArgument))]
 [JsonSerializable(typeof(DatasetNotFound))]

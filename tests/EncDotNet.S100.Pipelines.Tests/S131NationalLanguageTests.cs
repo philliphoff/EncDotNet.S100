@@ -10,7 +10,7 @@ namespace EncDotNet.S100.Pipelines.Tests;
 /// The S-131 portrayal catalogue declares a <c>NationalLanguage</c> context
 /// parameter that its <c>GetFeatureName</c> uses to choose among a feature's
 /// <c>featureName</c> entries. These tests run the real S-131 Lua rules to
-/// check that <see cref="MarinerSettings.NationalLanguage"/> reaches them.
+/// check that the first of <see cref="MarinerSettings.PreferredLanguages"/> reaches them.
 /// </summary>
 public class S131NationalLanguageTests
 {
@@ -59,7 +59,7 @@ public class S131NationalLanguageTests
     [InlineData("deu", EnglishName)] // no German name: falls back to the default
     public async Task FeatureName_FollowsNationalLanguage(string language, string expected)
     {
-        var texts = await RunAsync(MarinerSettings.Default with { NationalLanguage = language });
+        var texts = await RunAsync(MarinerSettings.Default with { PreferredLanguages = PreferredLanguages.Of(language) });
 
         Assert.Contains(texts, t => t.Contains(expected, StringComparison.Ordinal));
         var other = expected == EnglishName ? FrenchName : EnglishName;

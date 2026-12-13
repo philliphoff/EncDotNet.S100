@@ -107,7 +107,7 @@ error. Don't write to `Console.Out` from your own code while it runs.
 `list_datasets`, `describe_feature`, `describe_feature_type`, `sample`,
 `identify_features`, `nearest_features`, `query_features`,
 `search_features`, `list_specs`, `list_time_steps`, `check_route`,
-`plan_route` and `get_navigability_grid`.
+`plan_route`, `repair_route` and `get_navigability_grid`.
 
 `S100McpTools.CreateResources(tools)` returns the resources to serve beside
 them: the `s100://grids/{id}` template that `get_navigability_grid`'s
@@ -155,6 +155,7 @@ the host, and you get only the tools whose capability you supply:
 | `IPresentationController` | `set_palette`, `set_display_category`, `set_display_mode` |
 | `ITimeController` | `set_time_step` |
 | `IViewportController` | `set_viewport` |
+| `ICatalogueEditionController` | `set_catalogue_version` |
 | `IImageRenderer` | `render_to_image` |
 
 Pass each capability, except the catalog, through an

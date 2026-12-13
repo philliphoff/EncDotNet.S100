@@ -145,4 +145,21 @@ public sealed class NetCdf4FileTests : IDisposable
 
         public uint[] GetParameters(uint[] chunkDimensions, uint typeSize, Dictionary<string, object>? options) => [];
     }
+
+    [Fact]
+    public void Reads_text_variables_one_string_per_row()
+    {
+        var path = WriteFvcomCurrentNetCdf4(Path.Combine(_dir, "fvcom.nc"), timeVariables: FvcomTimeVariables.Strings);
+
+        using var file = NetCdfFile.Open(path);
+        var times = file.FindVariable("Times")!;
+
+        Assert.Equal(NetCdfDataType.String, times.DataType);
+        // The fixture writer stores NC_CHAR rows as NC_STRING values.
+        Assert.Equal(["time"], times.Dimensions.Select(d => d.Name));
+        Assert.Equal(
+            ["2026-10-25T00:00:00.000000", "2026-10-25T01:00:00.000000", "2026-10-25T02:00:00.000000"],
+            file.ReadText(times));
+        Assert.Throws<ArgumentException>(() => file.ReadText(file.FindVariable("time")!));
+    }
 }

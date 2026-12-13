@@ -116,7 +116,7 @@ before a re-run; any other non-empty folder is refused. Every option is in
 `s100 reference probe --spec S-101` runs each feature type's portrayal rule
 over the values it reads and writes what each combination draws, and which
 conditions held, to
-`src/EncDotNet.S100.Specifications/content/S101/pc/rule-probes.json`. The
+`src/EncDotNet.S100.Specifications/content/S101/<version>/pc/rule-probes.json` (the latest bundled version). The
 chart reference uses the file for its variant tables (symbol dictionary
 design note §7, R13a). Commit the file.
 
@@ -157,6 +157,21 @@ dotnet run --project tools/EncDotNet.S100.Cli -c Release -- reference probe --sp
 | `--parallel <COUNT>` | the processor count | How many Lua sessions run at once. The output doesn't depend on it. |
 | `--feature-type <CODE>` | every feature type | Probes only this feature type; repeat it for more. For trying the prober out. |
 
+## Telemetry
+
+`Infrastructure/CliTelemetry` turns on OpenTelemetry for a run only when the
+environment configures an exporter (OTLP, `ENC_DOTNET_OTEL_FILE` or
+`ENC_DOTNET_OTEL_CONSOLE`), through the `TelemetryExportOptions` the viewer
+also uses, in `EncDotNet.S100.Diagnostics.Export`. `CliRunner` starts a root
+`s100.cli.command` span per command, parented from `TRACEPARENT` and
+`TRACESTATE`, and disposes the providers on every exit path so a short run
+flushes its spans. `CliTelemetry.CommandScope` is the Spectre interceptor that
+names the span after the resolved command and tags its key options. Commands
+start their own spans from `CliTelemetry.ActivitySource`; `s57 convert` and
+`validate` do. With nothing configured no provider is built, so
+`StartActivity` returns `null` and a run pays nothing. For the variables, see
+[Telemetry](../../docs/cli.md#telemetry).
+
 ## Add or change a command
 
 1. Add or edit the command class in `Commands/`. Give every option a
@@ -174,6 +189,23 @@ dotnet run --project tools/EncDotNet.S100.Cli -c Release -- reference probe --sp
 When you write a command:
 
 - Use the shared exit codes listed in
-  [Exit codes](../../docs/cli.md#exit-codes).
-- In `mcp serve`, write every human-readable message to standard error,
-  because standard output carries the MCP protocol.
+  [Exit codes](../../docs/cli.md#exit-codes). An opt-in strict check gets
+  its own code, as `s57 convert --strict-updates` and
+  `s101 convert --strict-updates` do with `10`; add it to
+  that table and to `Skill/Overview.md`.
+- Build a report from what the command did, not from its inputs. For
+  example, the `s57 convert --report` `updates` object comes from
+  `S57Dataset.UpdateReport`, not from the update files it found, and
+  `s101 convert`'s from `S101Dataset.UpdateReport`.
+- To let a command write its report to a file, add `-o|--output <PATH>`
+  and keep standard output as the default, as `validate` does: write the
+  report in the selected `--format`, error reports included, create missing
+  parent folders, overwrite an existing file, and leave standard output
+  empty.
+- In the serve commands, write messages through `ServeOutput`. Over the
+  stdio MCP transport every human-readable message goes to standard error,
+  because standard output carries the MCP protocol. Over HTTP (`mcp serve
+  --transport http`, `feed serve`), information such as the startup banner
+  goes to standard output and only warnings and errors to standard error:
+  container platforms such as Azure Container Apps log standard error as
+  errors.

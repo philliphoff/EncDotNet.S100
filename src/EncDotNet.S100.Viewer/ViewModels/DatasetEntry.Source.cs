@@ -45,14 +45,23 @@ internal sealed partial class DatasetEntry
         }
     }
 
-    /// <summary>The row's second line: a source's status, or a file's product.</summary>
-    public string Subtitle => _sourceStatus?.Text ?? ProductSpec;
+    /// <summary>
+    /// The row's second line: a source's status, or a file's product, with the
+    /// catalogue edition for a product bundled at several (catalogue-versions-ux.md D7).
+    /// </summary>
+    public string Subtitle => _sourceStatus?.Text ?? EditionSubtitle ?? ProductSpec;
 
-    /// <summary>The second line's tooltip: a failing source's error, else the line itself.</summary>
-    public string SubtitleTooltip => _sourceStatus?.Detail ?? Subtitle;
+    /// <summary>The second line's tooltip: a failing source's error, why that edition draws the chart, else the line itself.</summary>
+    public string SubtitleTooltip => _sourceStatus?.Detail ?? EditionTooltip ?? Subtitle;
 
-    /// <summary>True when a source is stale, failing or needs settings, so its row's status stands out.</summary>
-    public bool NeedsAttention => _sourceStatus?.Kind is SourceStatusKind.Stale or SourceStatusKind.Failed or SourceStatusKind.NeedsSettings;
+    /// <summary>
+    /// True when a source is stale, failing or needs settings, or a chart is
+    /// drawn with an older catalogue edition than it was made for, so the row's
+    /// second line stands out.
+    /// </summary>
+    public bool NeedsAttention =>
+        _sourceStatus?.Kind is SourceStatusKind.Stale or SourceStatusKind.Failed or SourceStatusKind.NeedsSettings
+        || IsDrawnWithOlderEdition;
 
     /// <summary>A source's group, such as "Observations"; <see langword="null"/> for a file.</summary>
     public string? SourceGroupLabel { get; private init; }

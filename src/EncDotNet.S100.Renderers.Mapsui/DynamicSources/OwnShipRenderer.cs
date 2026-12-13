@@ -18,7 +18,7 @@ namespace EncDotNet.S100.Renderers.Mapsui.DynamicSources;
 /// The actual symbol-emission logic is shared with
 /// <c>AisVesselRenderer</c> via the internal
 /// <see cref="VesselSymbology"/> helper — own-ship simply binds the
-/// helper to the S-52 own-ship blue palette.
+/// helper to the own-ship orange (the Day S-52 orange, <c>NINFO</c>).
 /// </para>
 /// <para>
 /// Standards alignment (see <c>docs/design/own-ship-symbology.md</c>
@@ -45,9 +45,9 @@ public sealed class OwnShipRenderer : IDynamicFeatureRenderer
     public const double BowTaperRatio = VesselSymbology.BowTaperRatio;
 
     private static readonly VesselSymbology.Palette OwnShipPalette = new(
-        Stroke: new MapsuiColor(0x00, 0x7A, 0xCC),
-        Fill: new MapsuiColor(0x66, 0xB3, 0xE6),
-        HullFill: new MapsuiColor(0x66, 0xB3, 0xE6, 160));
+        Stroke: new MapsuiColor(0xE3, 0x80, 0x39),
+        Fill: new MapsuiColor(0xF4, 0xBF, 0x94),
+        HullFill: new MapsuiColor(0xF4, 0xBF, 0x94, 160));
 
     /// <inheritdoc />
     public bool CanRender(DynamicFeature feature)

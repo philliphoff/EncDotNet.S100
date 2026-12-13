@@ -81,6 +81,29 @@ public class S100ValidationFindingLayerTests
     }
 
     [Fact]
+    public void Show_SelectedFindings_AreLargerHeavierAndDrawnLast()
+    {
+        var style = new S100ValidationFindingStyle();
+        var overlay = new S100ValidationFindingLayer(style);
+
+        overlay.Show(new[]
+        {
+            Point(ValidationSeverity.Error) with { Selected = true },
+            Point(ValidationSeverity.Warning),
+            Box(ValidationSeverity.Error) with { Selected = true },
+        });
+
+        var features = Features(overlay.Layer).ToArray();
+        Assert.Equal(3, features.Length);
+        // The unselected marker first; the selected marker and box above it.
+        Assert.Equal(style.PointMarkerScale, SymbolOf(features[0])!.SymbolScale);
+        Assert.Equal(style.SelectedPointMarkerScale, SymbolOf(features[1])!.SymbolScale);
+        Assert.Equal(style.SelectedBoundingBoxOutlineWidth, VectorOf(features[2])!.Outline!.Width);
+        Assert.True(style.SelectedPointMarkerScale > style.PointMarkerScale);
+        Assert.True(style.SelectedBoundingBoxOutlineWidth > style.BoundingBoxOutlineWidth);
+    }
+
+    [Fact]
     public void Show_BoundingBoxFinding_ProducesTranslucentFillAndOpaqueOutline()
     {
         var style = new S100ValidationFindingStyle

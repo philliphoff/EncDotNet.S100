@@ -255,6 +255,53 @@ internal static class CatalogueSpecDetection
                 return null;
             }
         });
+
+    /// <summary>
+    /// The name, version and version date of the bundled feature catalogue
+    /// for <paramref name="spec"/> at <paramref name="version"/> (a product
+    /// bundled at several editions), or <see langword="null"/> when that
+    /// edition isn't bundled or can't be read. Read once per process.
+    /// </summary>
+    public static CatalogueMetadata? ReadBuiltInFeatureCatalogue(string spec, SpecVersion version) =>
+        BuiltInFeature.GetOrAdd($"{spec}@{version}", _ =>
+        {
+            try
+            {
+                using var stream = Specifications.Specification.TryOpenFeatureCatalogue(spec, version);
+                if (stream is null) return null;
+                var catalogue = FeatureCatalogueReader.Read(stream);
+                return new CatalogueMetadata(NullIfEmpty(catalogue.Name), NullIfEmpty(catalogue.VersionNumber), NullIfEmpty(catalogue.VersionDate));
+            }
+            catch
+            {
+                return null;
+            }
+        });
+
+    /// <summary>
+    /// The version of the bundled portrayal catalogue for
+    /// <paramref name="spec"/> at <paramref name="version"/>, or
+    /// <see langword="null"/> when that edition isn't bundled or can't be
+    /// read. Read once per process.
+    /// </summary>
+    public static CatalogueMetadata? ReadBuiltInPortrayalCatalogue(string spec, SpecVersion version) =>
+        BuiltInPortrayal.GetOrAdd($"{spec}@{version}", _ =>
+        {
+            try
+            {
+                if (!Specifications.Specification.HasPortrayalCatalogue(spec, version)) return null;
+                using var source = Specifications.Specification.CreatePortrayalCatalogueSource(spec, version);
+                // SYNC BRIDGE: bundled PC bytes come from an in-process
+                // embedded resource read.
+                using var stream = source.OpenAsync(PortrayalCatalogueFileName).GetAwaiter().GetResult();
+                var catalogue = PortrayalCatalogueReader.Read(stream);
+                return new CatalogueMetadata(Name: null, NullIfEmpty(catalogue.Version), VersionDate: null);
+            }
+            catch
+            {
+                return null;
+            }
+        });
 }
 
 /// <summary>Which of a product's two catalogues.</summary>

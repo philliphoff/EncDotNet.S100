@@ -2,6 +2,7 @@ using System.Globalization;
 using EncDotNet.S100.Navigation;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Specifications;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Tools;
@@ -35,12 +36,8 @@ public sealed class RoutePaletteTests : IDisposable
     /// <summary>The S-101 colour profile shipped in the specifications content.</summary>
     private static ColorPalette S101(PaletteType palette)
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "EncDotNet.S100.slnx")))
-            dir = dir.Parent;
-        Assert.NotNull(dir);
-        var path = Path.Combine(dir.FullName, "src", "EncDotNet.S100.Specifications", "content", "S101", "pc", "ColorProfiles", "colorProfile.xml");
-        using var stream = File.OpenRead(path);
+        using var source = Specification.CreatePortrayalCatalogueSource("S-101");
+        using var stream = source.OpenAsync("ColorProfiles/colorProfile.xml").GetAwaiter().GetResult();
         return ColorProfileReader.Read(stream, palette.ToString());
     }
 

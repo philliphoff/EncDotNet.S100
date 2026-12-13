@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.VesselDisplayView"
+             x:DataType="vm:VesselDisplayViewModel"
+             Width="284">
+
+    <UserControl.Resources>
+        <ItemsPanelTemplate x:Key="SegmentsPanel">
+            <UniformGrid Rows="1" />
+        </ItemsPanelTemplate>
+        <DataTemplate x:Key="SegmentTemplate" x:DataType="vm:VesselDisplayChoice">
+            <RadioButton Classes="segment"
+                         Padding="4,0"
+                         Content="{Binding Label}"
+                         IsChecked="{Binding IsChosen, Mode=TwoWay}"
+                         AutomationProperties.AutomationId="{Binding AutomationId}"
+                         AutomationProperties.Name="{Binding Name}" />
+        </DataTemplate>
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="TextBlock.setting">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="10">
+        <TextBlock Text="{x:Static loc:Strings.Vessels_Display}"
+                   FontSize="13"
+                   FontWeight="SemiBold" />
+
+        <StackPanel Spacing="4">
+            <TextBlock Classes="setting" Text="{x:Static loc:Strings.Vessels_Display_CourseVectors}" />
+            <Border Classes="segmentTrack">
+                <ItemsControl ItemsSource="{Binding CourseVectors}"
+                              ItemsPanel="{StaticResource SegmentsPanel}"
+                              ItemTemplate="{StaticResource SegmentTemplate}" />
+            </Border>
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+            <TextBlock Classes="setting" Text="{x:Static loc:Strings.Vessels_Display_PastTracks}" />
+            <ComboBox ItemsSource="{Binding PastTracks}"
+                      SelectedIndex="{Binding PastTracksIndex, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.AutomationId="Vessels.Display.PastTracks"
+                      AutomationProperties.Name="{x:Static loc:Strings.Vessels_Display_PastTracks}" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+            <TextBlock Classes="setting" Text="{x:Static loc:Strings.Vessels_Display_TrackLength}" />
+            <Border Classes="segmentTrack" IsEnabled="{Binding HasPastTracks}">
+                <ItemsControl ItemsSource="{Binding TrackLengths}"
+                              ItemsPanel="{StaticResource SegmentsPanel}"
+                              ItemTemplate="{StaticResource SegmentTemplate}" />
+            </Border>
+        </StackPanel>
+
+        <Border Height="1" Background="{DynamicResource BorderColor}" />
+
+        <StackPanel Spacing="4">
+            <TextBlock Classes="setting" Text="{x:Static loc:Strings.Vessels_Display_Limits}" />
+            <Border Classes="segmentTrack">
+                <ItemsControl ItemsSource="{Binding Presets}"
+                              ItemsPanel="{StaticResource SegmentsPanel}"
+                              ItemTemplate="{StaticResource SegmentTemplate}" />
+            </Border>
+            <TextBlock Classes="setting"
+                       Text="{Binding LimitsText}"
+                       AutomationProperties.AutomationId="Vessels.Display.LimitsText" />
+        </StackPanel>
+        <Button Classes="panelLink"
+                Content="{x:Static loc:Strings.Vessels_Display_EditLimits}"
+                AutomationProperties.AutomationId="Vessels.Display.EditLimits"
+                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselEditLimits}"
+                ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselEditLimits}"
+                Command="{Binding EditLimitsCommand}" />
+    </StackPanel>
+</UserControl>

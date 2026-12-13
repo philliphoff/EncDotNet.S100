@@ -15,7 +15,7 @@ namespace EncDotNet.S100.Renderers.Mapsui;
 
 /// <summary>
 /// Renders <see cref="OverscaleCurtainStyle"/> by drawing evenly spaced vertical
-/// lines, anchored to a fixed world origin, clipped to the styled polygon — the
+/// lines, anchored to a fixed world origin, cut to the styled polygons — the
 /// S-52 / S-101 overscale "curtain" (issue #441, <c>AP(OVERSC01)</c> Form A).
 /// </summary>
 /// <remarks>
@@ -27,6 +27,21 @@ namespace EncDotNet.S100.Renderers.Mapsui;
 /// not nest a picture inside the offscreen picture-recording canvas used when the
 /// host captures a full-window screenshot, which a per-tile
 /// <c>DrawPicture</c> loop can drive into a deep, crashing recursion in Skia.
+/// </para>
+/// <para>
+/// Each line is cut to the polygons on the CPU (<see cref="CurtainSegments"/>)
+/// and the segments are stroked as one path, without a clip. Clipping to the
+/// regions' path made Skia rasterise a clip mask of the whole view every frame,
+/// which over the stacked coverage of a hundred-odd S-57 cells cost 25–80 ms
+/// a frame against about 1 ms for the cut lines (issue #694).
+/// </para>
+/// <para>
+/// The styled geometry may be a <see cref="MultiPolygon"/> whose members
+/// overlap: a line is drawn where the non-zero winding rule puts it inside,
+/// so the polygons union, and a hole must wind opposite to its shell (as
+/// <see cref="Geometry.Normalized"/> leaves it) to stay clear.
+/// <see cref="S100OverscaleCurtainLayer"/> sends every region as one such
+/// feature.
 /// </para>
 /// <para>
 /// The line lattice is anchored to world origin (0,0) projected to screen space
@@ -67,16 +82,26 @@ public sealed class OverscaleCurtainRenderer : ISkiaStyleRenderer
         };
 
         var clipRect = viewport.ToSkiaRect();
+        var extent = viewport.ToExtent();
 
-        using var path = new SKPath();
+        var rings = new List<IReadOnlyList<SKPoint>>();
         foreach (var polygon in polygons)
         {
-            using var polyPath = ToSkiaPath(polygon, viewport, clipRect);
-            path.AddPath(polyPath);
-        }
-        path.FillType = SKPathFillType.EvenOdd;
+            // Off-screen polygons cost a projection of every vertex and add
+            // nothing to the curtain.
+            var envelope = polygon.EnvelopeInternal;
+            if (envelope.MaxX < extent.MinX || envelope.MinX > extent.MaxX
+                || envelope.MaxY < extent.MinY || envelope.MinY > extent.MaxY)
+            {
+                continue;
+            }
 
-        if (path.IsEmpty)
+            AddRing(rings, polygon.ExteriorRing, viewport, clipRect);
+            foreach (var hole in polygon.InteriorRings)
+                AddRing(rings, hole, viewport, clipRect);
+        }
+
+        if (rings.Count == 0)
             return false;
 
         const float onScreenPxPerMm = (float)SkiaSvgRasterizer.DefaultPixelsPerMm;
@@ -90,11 +115,7 @@ public sealed class OverscaleCurtainRenderer : ISkiaStyleRenderer
         var color = curtainStyle.LineColor
             .WithAlpha((byte)(curtainStyle.LineColor.Alpha * Math.Clamp(opacity, 0f, 1f)));
 
-        var bounds = path.Bounds;
         var (anchorScreenX, _) = viewport.WorldToScreenXY(0, 0);
-
-        int startCol = (int)Math.Floor((bounds.Left - anchorScreenX) / stepPx);
-        int endCol = (int)Math.Ceiling((bounds.Right - anchorScreenX) / stepPx);
 
         using var paint = new SKPaint
         {
@@ -105,44 +126,89 @@ public sealed class OverscaleCurtainRenderer : ISkiaStyleRenderer
             Color = color,
         };
 
-        canvas.Save();
-        canvas.ClipPath(path, antialias: true);
+        using var segments = CurtainSegments(rings, (float)anchorScreenX, stepPx);
+        if (segments.IsEmpty)
+            return false;
 
-        for (int col = startCol; col <= endCol; col++)
-        {
-            float x = (float)anchorScreenX + col * stepPx;
-            canvas.DrawLine(x, bounds.Top, x, bounds.Bottom, paint);
-        }
-
-        canvas.Restore();
+        canvas.DrawPath(segments, paint);
         return true;
     }
 
     /// <summary>
-    /// Converts a NTS <see cref="Polygon"/> (world coordinates) to an
-    /// <see cref="SKPath"/> in screen coordinates, including interior rings so the
-    /// curtain does not paint over holes (e.g. footprints of finer cells).
+    /// The curtain's line segments: each world-anchored vertical line cut to
+    /// where it lies inside <paramref name="rings"/> under the non-zero
+    /// winding rule, so overlapping polygons union and holes wound against
+    /// their shell stay clear.
     /// </summary>
-    private static SKPath ToSkiaPath(Polygon polygon, Viewport viewport, SKRect clipRect)
+    internal static SKPath CurtainSegments(IReadOnlyList<IReadOnlyList<SKPoint>> rings, float anchorX, float stepPx)
     {
+        // Each line x = anchorX + col * stepPx gets the y of every edge it
+        // crosses and the edge's direction. An edge counts for the columns in
+        // [min(x0, x1), max(x0, x1)), so a line through a vertex counts each
+        // ring crossing once and a vertical edge never.
+        var crossings = new Dictionary<int, List<(float Y, int Winding)>>();
+        foreach (var ring in rings)
+        {
+            var count = ring.Count;
+            for (var i = 0; i < count; i++)
+            {
+                var a = ring[i];
+                var b = ring[(i + 1) % count];
+                if (a.X == b.X)
+                    continue;
+
+                var winding = b.X > a.X ? 1 : -1;
+                var (left, right) = a.X < b.X ? (a, b) : (b, a);
+                var firstCol = (int)MathF.Ceiling((left.X - anchorX) / stepPx);
+                for (var col = firstCol; ; col++)
+                {
+                    var x = anchorX + col * stepPx;
+                    if (x >= right.X)
+                        break;
+                    if (x < left.X)
+                        continue;
+
+                    var t = (x - left.X) / (right.X - left.X);
+                    var y = left.Y + t * (right.Y - left.Y);
+                    if (!crossings.TryGetValue(col, out var list))
+                        crossings[col] = list = [];
+                    list.Add((y, winding));
+                }
+            }
+        }
+
         var path = new SKPath();
-        AddRing(path, polygon.ExteriorRing, viewport, clipRect);
-        foreach (var hole in polygon.InteriorRings)
-            AddRing(path, hole, viewport, clipRect);
+        foreach (var (col, list) in crossings)
+        {
+            list.Sort(static (p, q) => p.Y.CompareTo(q.Y));
+            var x = anchorX + col * stepPx;
+            var winding = 0;
+            var start = 0f;
+            foreach (var (y, w) in list)
+            {
+                var was = winding;
+                winding += w;
+                if (was == 0 && winding != 0)
+                {
+                    start = y;
+                }
+                else if (was != 0 && winding == 0 && y > start)
+                {
+                    path.MoveTo(x, start);
+                    path.LineTo(x, y);
+                }
+            }
+        }
+
         return path;
     }
 
-    private static void AddRing(SKPath path, LineString ring, Viewport viewport, SKRect clipRect)
+    private static void AddRing(List<IReadOnlyList<SKPoint>> rings, LineString ring, Viewport viewport, SKRect clipRect)
     {
         var screenPoints = ClippingFunctions.ReducePointsToClipRect(
             ring.Coordinates, viewport, clipRect);
 
-        if (screenPoints.Count < 3)
-            return;
-
-        path.MoveTo(screenPoints[0]);
-        for (int i = 1; i < screenPoints.Count; i++)
-            path.LineTo(screenPoints[i]);
-        path.Close();
+        if (screenPoints.Count >= 3)
+            rings.Add(screenPoints);
     }
 }

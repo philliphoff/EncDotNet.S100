@@ -1,6 +1,8 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
+using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.ChartReference;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
@@ -28,15 +30,27 @@ internal sealed class PickAttributeRowViewModel : ObservableObject
 
     /// <summary>A plain row for <paramref name="attribute"/>.</summary>
     /// <param name="attribute">The pick's attribute, formatted for display.</param>
-    public PickAttributeRowViewModel(PickAttribute attribute)
+    /// <param name="edition">
+    /// The edition that drew the feature, which words a value only the chart's
+    /// edition has: "Value Dredging Area from 2.0.0 isn't in 2.1.0" (D10).
+    /// </param>
+    public PickAttributeRowViewModel(PickAttribute attribute, FeatureEditionInfo? edition = null)
     {
         ArgumentNullException.ThrowIfNull(attribute);
         Attribute = attribute;
-        Children = [.. attribute.Children.Select(c => new PickAttributeRowViewModel(c))];
+        Children = [.. attribute.Children.Select(c => new PickAttributeRowViewModel(c, edition))];
         _name = attribute.DisplayName;
-        _valueText = attribute.DisplayText;
+        _valueText = attribute.IsNotInEdition && edition is { ChartEdition: { } chart }
+            ? string.Format(CultureInfo.CurrentCulture, Strings.Pick_ValueNotInEditionFormat, attribute.DisplayText, chart, edition.DrawnWith)
+            : attribute.DisplayText;
         _codeLine = CodeLineOf(attribute.Code, null);
     }
+
+    /// <summary>
+    /// Whether the value is one the chart's edition defines and the edition
+    /// that drew it doesn't: shown muted and in italics, not dropped (D10).
+    /// </summary>
+    public bool IsNotInEdition => Attribute.IsNotInEdition;
 
     /// <summary>The pick's attribute.</summary>
     public PickAttribute Attribute { get; }
@@ -92,12 +106,18 @@ internal sealed class PickAttributeRowViewModel : ObservableObject
         private set
         {
             if (SetProperty(ref _valueTerms, value))
+            {
                 OnPropertyChanged(nameof(HasValueList));
+                OnPropertyChanged(nameof(ShowsValueTerm));
+            }
         }
     }
 
     /// <summary>Whether the value is a list of listed values (<see cref="ValueTerms"/>).</summary>
     public bool HasValueList => _valueTerms is not null;
+
+    /// <summary>Whether the value shows as a single term: neither a list nor a value the drawing edition lacks.</summary>
+    public bool ShowsValueTerm => _valueTerms is null && !IsNotInEdition;
 
     /// <summary>"colour (COLOUR) = 3": the row's code and raw value, for Copy identity; a complex attribute's code alone.</summary>
     public string CodeLine
@@ -121,7 +141,8 @@ internal sealed class PickAttributeRowViewModel : ObservableObject
 
         var entry = PickTerms.Attribute(index, Attribute.Code);
         CodeLine = CodeLineOf(Attribute.Code, entry);
-        if (entry is null)
+        // The index describes the drawing edition, which lacks this value.
+        if (entry is null || Attribute.IsNotInEdition)
             return;
 
         Name = Attribute.Name ?? entry.Name;

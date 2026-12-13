@@ -96,6 +96,85 @@ public sealed class ChartCheckHazardsTests
         Assert.Single(Check(Hazard("LateralBuoy", "1", 40)));
     }
 
+    // A bridge span on the track with the given charted clearance.
+    private static RouteChartFeature Span(string id, double? clearance, double northMeters = 0) =>
+        Hazard("SpanFixed", id, northMeters) with { VerticalClearanceMeters = clearance };
+
+    private static PassagePlan Plan(double? airDraft, double? gap = null) => new([East])
+    {
+        AirDraft = airDraft is { } a ? Length.FromMetres(a) : null,
+        RequiredAirGap = gap is { } g ? Length.FromMetres(g) : null,
+    };
+
+    [Fact]
+    public void A_span_at_or_below_air_draft_plus_gap_must_be_reviewed()
+    {
+        // D17: air draft 18 m + gap 2 m = 20 m; the portrayal raised NavHazard on
+        // the spans at or below it, and on the one with no charted clearance.
+        var charts = new CountingCharts(new FakeCharts([Harbour], [Span("1", 19.5), Span("2", 20), Span("3", null)]));
+        var findings = Checks.Chart(charts, Plan(18, 2), Settings()).Findings;
+
+        Assert.Equal(20, charts.LastQuery?.SafetyHeightMeters);
+        Assert.Equal(RouteFindingGroup.MustReview, findings.Single(f => f.Feature?.FeatureId == "1").Group);
+        Assert.Equal(RouteFindingGroup.MustReview, findings.Single(f => f.Feature?.FeatureId == "2").Group);
+        var unknown = findings.Single(f => f.Feature?.FeatureId == "3");
+        Assert.Equal(RouteFindingGroup.Check, unknown.Group);
+        Assert.All(findings, f => Assert.Equal(RouteFindingCodes.OverheadOnRoute, f.Code));
+
+        var judged = (HazardDetails)findings.Single(f => f.Feature?.FeatureId == "1").Details!;
+        Assert.Equal(19.5, judged.VerticalClearance?.TotalMetres);
+        Assert.Equal(20, judged.SafetyHeight?.TotalMetres);
+        Assert.Equal("Leg 1 → 2 · SpanFixed · on the track · clearance 19.5 m", findings.Single(f => f.Feature?.FeatureId == "1").Meta);
+        Assert.Equal("Leg 1 → 2 · SpanFixed · on the track · no charted clearance", unknown.Meta);
+    }
+
+    [Fact]
+    public void Without_an_air_draft_every_span_is_listed_to_check_with_its_clearance()
+    {
+        // D18: the portrayal has no usable Safety Height, so every span alerts.
+        var charts = new CountingCharts(new FakeCharts([Harbour], [Span("1", 12), Span("2", 45, northMeters: 40)]));
+        var findings = Checks.Chart(charts, Plan(airDraft: null, gap: 5), Settings()).Findings;
+
+        Assert.Null(charts.LastQuery?.SafetyHeightMeters);
+        Assert.All(findings, f => Assert.Equal(RouteFindingGroup.Check, f.Group));
+        Assert.All(findings, f => Assert.Null(((HazardDetails)f.Details!).SafetyHeight));
+        Assert.Equal(45, ((HazardDetails)findings.Single(f => f.Feature?.FeatureId == "2").Details!).VerticalClearance?.TotalMetres);
+    }
+
+    [Fact]
+    public void A_span_near_the_route_stays_information()
+    {
+        var finding = Assert.Single(Checks.Chart(new FakeCharts([Harbour], [Span("1", 5, northMeters: 120)]), Plan(18), Settings()).Findings);
+
+        Assert.Equal(RouteFindingGroup.Info, finding.Group);
+    }
+
+    [Fact]
+    public void Changing_the_air_draft_runs_the_chart_check_again()
+    {
+        var charts = new CountingCharts(new FakeCharts([Harbour], [Span("1", 17)]));
+        var check = new ChartCheck();
+        var sources = new RouteCheckSources { Charts = charts };
+        RouteFindingGroup Run(PassagePlan plan) =>
+            check.Run(new RouteCheckContext(plan, Settings(), sources), TestContext.Current.CancellationToken).Findings.Single().Group;
+
+        Assert.Equal(RouteFindingGroup.MustReview, Run(Plan(18)));
+        Assert.Equal(1, charts.Calls);
+        Assert.Equal(RouteFindingGroup.MustReview, Run(Plan(18)));
+        Assert.Equal(1, charts.Calls);
+        Assert.Equal(RouteFindingGroup.Check, Run(Plan(airDraft: null)));
+        Assert.Equal(2, charts.Calls);
+    }
+
+    [Fact]
+    public void A_new_departure_keeps_the_air_draft()
+    {
+        var plan = Plan(18, 2).WithDeparture(Fixture.Departure);
+
+        Assert.Equal(18, plan.AirDraft?.TotalMetres);
+        Assert.Equal(2, plan.RequiredAirGap?.TotalMetres);
+    }
+
     [Theory]
     [InlineData("LateralBuoy", RouteHazardClass.AidToNavigation)]
     [InlineData("Bridge", RouteHazardClass.Overhead)]

@@ -38,6 +38,7 @@ public class S100McpServerRoundTripTests
                 "nearest_features",
                 "plan_route",
                 "query_features",
+                "repair_route",
                 "sample",
                 "search_features",
             },

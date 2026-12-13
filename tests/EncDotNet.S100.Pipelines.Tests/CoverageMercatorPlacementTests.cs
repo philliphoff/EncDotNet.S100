@@ -76,9 +76,19 @@ public class CoverageMercatorPlacementTests
         }
 
         double expected = (maxY - edgeY) / XyzTileGrid.Resolution(zoom) * pixelRatio;
+
+        // Skia's CPU bilinear filter on some platforms (macOS) blends with
+        // 1/16-texel weights, which moves an up-scaled edge by up to 1/16 of
+        // a grid row. A grid row here spans many device pixels, so allow that
+        // on top of the 1.5-pixel tolerance. The north drift this test guards
+        // against (#1691) is hundreds of pixels.
+        double rowPixels = (WebMercator.FromLonLat(-80, edge + 0.5).Y - WebMercator.FromLonLat(-80, edge - 0.5).Y)
+            / XyzTileGrid.Resolution(zoom) * pixelRatio;
+        double tolerance = 1.5 + (rowPixels / 16);
+
         Assert.True(found is not null, $"No fill edge in tile {zoom}/{tileX}/{tileY}; expected one at row {expected:F1}.");
         Assert.True(
-            Math.Abs(found.Value - expected) <= 1.5,
+            Math.Abs(found.Value - expected) <= tolerance,
             $"The fill edge is at row {found:F1} of tile {zoom}/{tileX}/{tileY}; {edge}° is at row {expected:F1}.");
     }
 

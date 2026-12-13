@@ -708,14 +708,21 @@ internal sealed class PassageCheckService : IDisposable
         Quantities.Depth? SafetyDepth,
         WeatherLimits? WeatherLimits,
         WeatherLimits? VesselLimits,
-        TropicalCycloneCheckSettings Cyclones)
+        TropicalCycloneCheckSettings Cyclones,
+        Quantities.Length? AirDraft = null,
+        Quantities.Length? RequiredAirGap = null)
     {
         /// <summary>
         /// The plan the checks take. Its departure is <see cref="Departure"/>
         /// (the route's, or the view time when it has none), so a leg without
         /// an ETA is judged at it.
         /// </summary>
-        public PassagePlan Plan => new(Legs, Departure) { VesselLimits = VesselLimits };
+        public PassagePlan Plan => new(Legs, Departure)
+        {
+            VesselLimits = VesselLimits,
+            AirDraft = AirDraft,
+            RequiredAirGap = RequiredAirGap,
+        };
 
         /// <summary>The settings the checks take: the departure as <c>At</c>, and the mariner's depths.</summary>
         public EncDotNet.S100.Navigation.RouteCheckSettings Settings => SettingsWith(null);
@@ -748,12 +755,16 @@ internal sealed class PassageCheckService : IDisposable
             var legs = RouteEtas.ToPassageLegs(route);
             return new CheckInput(
                 route.Id, legs, route.Passage.Departure ?? viewTime, legs.All(l => l.Draft is not null),
-                mariner?.SafetyContour, mariner?.SafetyDepth, weather, RouteVesselLimits.Of(route), cyclones);
+                mariner?.SafetyContour, mariner?.SafetyDepth, weather, RouteVesselLimits.Of(route), cyclones,
+                Metres(route.Passage.AirDraftMeters), Metres(route.Passage.RequiredAirGapMeters));
+
+            static Quantities.Length? Metres(double? metres) => metres is { } m ? Quantities.Length.FromMetres(m) : null;
         }
 
         public bool SameAs(CheckInput other) =>
             Departure == other.Departure && SafetyContour == other.SafetyContour && SafetyDepth == other.SafetyDepth
-            && WeatherLimits == other.WeatherLimits && VesselLimits == other.VesselLimits && Cyclones == other.Cyclones && SameLegs(other);
+            && WeatherLimits == other.WeatherLimits && VesselLimits == other.VesselLimits && Cyclones == other.Cyclones
+            && AirDraft == other.AirDraft && RequiredAirGap == other.RequiredAirGap && SameLegs(other);
 
         /// <summary>Same route, legs and vessel values; the departure may differ.</summary>
         public bool SameLegs(CheckInput other)

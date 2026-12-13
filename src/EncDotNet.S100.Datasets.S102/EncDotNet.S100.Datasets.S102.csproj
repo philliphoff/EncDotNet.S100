@@ -1,6 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <!-- UTM back to geographic for the root bounding box of a projected grid (Writing). -->
+    <PackageReference Include="GeographicLib.NET" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\EncDotNet.S100.Portrayals\EncDotNet.S100.Portrayals.csproj" />
   </ItemGroup>
 

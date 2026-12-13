@@ -64,7 +64,13 @@ public sealed class LegendServiceTests
         public FakeTimeProvider Clock { get; } = new();
 
         public LegendService Create(PaletteType palette = PaletteType.Day) =>
-            new(Loader, Datasets, Viewport, ActiveMap, palette, Clock, action => action());
+            new(
+                Loader,
+                Datasets,
+                new DebouncedMapViewportNotifier(Viewport, Clock, LegendService.PanSettleDelay),
+                ActiveMap,
+                palette,
+                action => action());
 
         /// <summary>The position legend over the legend (#1407), with the default Mariner settings.</summary>
         public PositionLegendService Position(LegendService legend) =>

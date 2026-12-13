@@ -60,7 +60,7 @@ public sealed class ChartReferenceLeadGlyphTests
         var index = await ChartReferenceIndexes.S101Async();
 
         var cable = LeadGlyph.For(ChartReferenceIndexes.Feature(index, "CableSubmarine"), index, false);
-        Assert.Equal((LeadGlyphKind.LineStyle, "CBLSUB06"), (cable.Kind, cable.ItemId));
+        Assert.Equal((LeadGlyphKind.LineStyle, "CBLSUB08"), (cable.Kind, cable.ItemId)); // S-101 PC 2.1.0 cable restyle
 
         // Coastline's own plain line, not the low-accuracy symbol of a shared rule.
         var coastline = LeadGlyph.For(ChartReferenceIndexes.Feature(index, "Coastline"), index, false);

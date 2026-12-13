@@ -121,19 +121,22 @@ public sealed record SpecVersionAssessment
             return new SpecVersionAssessment(declared, highest, supported, catalogue, SpecMatchKind.Unknown);
         }
 
-        // Prefer the supported edition sharing the declared major so a
-        // multi-edition build (e.g. S-102 {2.1, 3.0}) does not flag a
-        // supported-but-not-latest dataset.
+        // Prefer the supported edition sharing the declared major.minor, then
+        // the declared major, so a multi-edition build (e.g. S-101 {2.0, 2.1}
+        // or S-102 {2.1, 3.0}) does not flag a supported-but-not-latest dataset.
+        SpecVersion? sameMinor = null;
         SpecVersion? sameMajor = null;
         foreach (var v in supported)
         {
-            if (v.Major == declared.Edition.Major && (sameMajor is null || v > sameMajor))
-            {
+            if (v.Major != declared.Edition.Major)
+                continue;
+            if (sameMajor is null || v > sameMajor)
                 sameMajor = v;
-            }
+            if (v.Minor == declared.Edition.Minor && (sameMinor is null || v > sameMinor))
+                sameMinor = v;
         }
 
-        var implemented = sameMajor ?? highest;
+        var implemented = sameMinor ?? sameMajor ?? highest;
         var kind = SpecCompatibility.Classify(declared.Edition, implemented);
         return new SpecVersionAssessment(declared, implemented, supported, catalogue, kind);
     }

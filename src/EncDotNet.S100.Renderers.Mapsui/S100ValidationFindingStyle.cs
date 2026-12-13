@@ -44,6 +44,12 @@ public sealed record S100ValidationFindingStyle
     /// <summary>Symbol scale of the filled point marker.</summary>
     public double PointMarkerScale { get; init; } = 0.7;
 
+    /// <summary>Symbol scale of a selected finding's point marker (<see cref="S100ValidationFinding.Selected"/>).</summary>
+    public double SelectedPointMarkerScale { get; init; } = 1.1;
+
+    /// <summary>Width, in screen pixels, of a selected finding's bounding-box outline.</summary>
+    public double SelectedBoundingBoxOutlineWidth { get; init; } = 4.0;
+
     /// <summary>Width, in screen pixels, of the halo stroke around a point marker.</summary>
     public double PointHaloWidth { get; init; } = 2.0;
 

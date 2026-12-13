@@ -322,8 +322,11 @@ public static partial class S100VectorTileRenderer
             return null;
         }
 
-        // The answer changes with the live resolution and, through the
-        // layers' out-of-band caps, with the live scale at the view centre.
+        // The answer changes with the live resolution only when a discrete
+        // cutoff is crossed (layer.MinResolution, layer.MaxResolution, or a
+        // finer coverage's CutoffResolution), and through the layers'
+        // out-of-band caps with the live scale at the view centre.
+        var canMemo = content.Layers.Length <= 64;
         ulong capSignature = 0;
         for (var i = 0; i < content.Layers.Length && i < 64; i++)
         {
@@ -333,20 +336,27 @@ public static partial class S100VectorTileRenderer
             }
         }
 
-        if (state.PlanMemo.TryGetValue(slot, out var memo)
-            && memo.Resolution.Equals(resolution)
-            && memo.CapSignature == capSignature)
+        if (canMemo
+            && state.PlanMemo.TryGetValue(slot, out var memo)
+            && memo.CapSignature == capSignature
+            && (memo.Resolution.Equals(resolution)
+                || (resolution > memo.ValidMinRes && resolution < memo.ValidMaxRes)))
         {
             return memo.Plan;
         }
 
-        var plan = BuildPlan(chart, content, band, x, y, resolution, liveDenominator);
-        if (state.PlanMemo.Count >= SlotMemoCapacity)
+        state.PlanBuildCount++;
+        var plan = BuildPlan(chart, content, band, x, y, resolution, liveDenominator, out var validMinRes, out var validMaxRes);
+        if (canMemo)
         {
-            state.PlanMemo.Clear();
+            if (state.PlanMemo.Count >= SlotMemoCapacity)
+            {
+                state.PlanMemo.Clear();
+            }
+
+            state.PlanMemo[slot] = new PlanMemoEntry(resolution, validMinRes, validMaxRes, capSignature, plan);
         }
 
-        state.PlanMemo[slot] = new PlanMemoEntry(resolution, capSignature, plan);
         return plan;
     }
 
@@ -393,9 +403,43 @@ public static partial class S100VectorTileRenderer
         return content;
     }
 
-    private static SlotPlan? BuildPlan(
-        ResolvedChartStack chart, SlotContent content, int band, int x, int y, double resolution, double liveDenominator)
+    private static void TightenInterval(double resolution, double cutoff, ref double validMinRes, ref double validMaxRes)
     {
+        if (double.IsNaN(cutoff))
+        {
+            return;
+        }
+
+        if (cutoff < resolution)
+        {
+            if (cutoff > validMinRes)
+            {
+                validMinRes = cutoff;
+            }
+        }
+        else if (cutoff > resolution)
+        {
+            if (cutoff < validMaxRes)
+            {
+                validMaxRes = cutoff;
+            }
+        }
+        else
+        {
+            // Sitting on an exact cutoff: collapse the open interval so only an
+            // exact resolution match reuses this entry; either neighbour rebuilds.
+            validMinRes = cutoff;
+            validMaxRes = cutoff;
+        }
+    }
+
+    private static SlotPlan? BuildPlan(
+        ResolvedChartStack chart, SlotContent content, int band, int x, int y, double resolution, double liveDenominator,
+        out double validMinRes, out double validMaxRes)
+    {
+        validMinRes = double.NegativeInfinity;
+        validMaxRes = double.PositiveInfinity;
+
         var key = new TileKey(band, x, y);
         var (minX, minY, maxX, maxY) = TileGrid.TileWorldBounds(key);
         var bandResolution = TileGrid.ResolutionForBand(band);
@@ -408,6 +452,8 @@ public static partial class S100VectorTileRenderer
         for (var i = 0; i < content.Layers.Length; i++)
         {
             var layer = chart.Layers[content.Layers[i]];
+            TightenInterval(resolution, layer.MinResolution, ref validMinRes, ref validMaxRes);
+            TightenInterval(resolution, layer.MaxResolution, ref validMinRes, ref validMaxRes);
             if (resolution < layer.MinResolution || resolution > layer.MaxResolution)
             {
                 continue;
@@ -416,6 +462,17 @@ public static partial class S100VectorTileRenderer
             if (layer.Cap is double cap && liveDenominator > cap)
             {
                 continue;
+            }
+
+            // Tighten against every non-empty finer coverage's cutoff before
+            // evaluating hidden/clip predicates so the cached interval stays
+            // exact whether the layer ends up hidden, clipped, or unclipped.
+            foreach (var finer in layer.Finer)
+            {
+                if (!finer.Coverage.IsEmpty)
+                {
+                    TightenInterval(resolution, finer.CutoffResolution, ref validMinRes, ref validMaxRes);
+                }
             }
 
             // One finer coverage hides the slot: the layer adds nothing here.
@@ -837,6 +894,10 @@ public static partial class S100VectorTileRenderer
         var gutterWorld = gutterPx * (maxX - minX) / corePx;
         var rasterPx = corePx + 2 * gutterPx;
 
+        var cropOffset = gutterPx - ApronPx;
+        var tilePx = TilePixelSize(deviceScale);
+        var fillClip = new SKRect(cropOffset, cropOffset, cropOffset + tilePx, cropOffset + tilePx);
+
         using var raster = new SKBitmap(rasterPx, rasterPx, SKColorType.Rgba8888, SKAlphaType.Premul);
         using (var canvas = new SKCanvas(raster))
         {
@@ -844,11 +905,12 @@ public static partial class S100VectorTileRenderer
             DrawPlan(
                 canvas, plan.Layers, plan.Clips, ChartClassDenominator(plan, key),
                 minX - gutterWorld, minY - gutterWorld, maxX + gutterWorld, maxY + gutterWorld,
-                rasterPx, rasterPx, gutterPx, TileGrid.ResolutionForBand(key.Band), adjacentWorlds: true);
+                rasterPx, rasterPx, gutterPx, TileGrid.ResolutionForBand(key.Band), adjacentWorlds: true,
+                fillClip);
             canvas.Flush();
         }
 
-        return CropStored(raster, gutterPx - ApronPx, gutterPx - ApronPx, TilePixelSize(deviceScale));
+        return CropStored(raster, cropOffset, cropOffset, tilePx);
     }
 
     private static bool TryRasterizeChartMetatile(
@@ -931,6 +993,11 @@ public static partial class S100VectorTileRenderer
         var clips = union.Values.Select(static v => v.Clips.ToArray()).ToArray();
 
         var rasterStart = Stopwatch.GetTimestamp();
+        var cropOffset = gutterPx - ApronPx;
+        var keptWidthPx = spanX * corePx + 2 * ApronPx;
+        var keptHeightPx = spanY * corePx + 2 * ApronPx;
+        var fillClip = new SKRect(cropOffset, cropOffset, cropOffset + keptWidthPx, cropOffset + keptHeightPx);
+
         using var raster = new SKBitmap(widthPx, heightPx, SKColorType.Rgba8888, SKAlphaType.Premul);
         using (var canvas = new SKCanvas(raster))
         {
@@ -938,15 +1005,16 @@ public static partial class S100VectorTileRenderer
             DrawPlan(
                 canvas, layers, clips, denominator!.Value,
                 fullMinX, fullMinY, fullMaxX, fullMaxY,
-                widthPx, heightPx, gutterPx, TileGrid.ResolutionForBand(band), adjacentWorlds: false);
+                widthPx, heightPx, gutterPx, TileGrid.ResolutionForBand(band), adjacentWorlds: false,
+                fillClip);
             canvas.Flush();
         }
 
         S100Diag.Telemetry.MetatileRasterizeDuration.Record(Stopwatch.GetElapsedTime(rasterStart).TotalMilliseconds);
         foreach (var key in keys)
         {
-            var left = gutterPx - ApronPx + (key.X - xMin) * corePx;
-            var top = gutterPx - ApronPx + (key.Y - yMin) * corePx;
+            var left = cropOffset + (key.X - xMin) * corePx;
+            var top = cropOffset + (key.Y - yMin) * corePx;
             using var bitmap = CropStored(raster, left, top, tilePx);
             result.Add(key, SKImage.FromBitmap(bitmap));
         }
@@ -967,7 +1035,8 @@ public static partial class S100VectorTileRenderer
     private static void DrawPlan(
         SKCanvas canvas, IReadOnlyList<ChartLayerState> layers, IReadOnlyList<SlotClip[]> clips, double classDenominator,
         double fullMinX, double fullMinY, double fullMaxX, double fullMaxY,
-        int widthPx, int heightPx, int gutterPx, double bandResolution, bool adjacentWorlds)
+        int widthPx, int heightPx, int gutterPx, double bandResolution, bool adjacentWorlds,
+        SKRect? fillClipBounds = null)
     {
         var (minLon, minLat) = WebMercator.ToLonLat(fullMinX, fullMinY, clampLatitude: false);
         var (maxLon, maxLat) = WebMercator.ToLonLat(fullMaxX, fullMaxY, clampLatitude: false);
@@ -977,6 +1046,9 @@ public static partial class S100VectorTileRenderer
             HonorScaleVisibility = true,
             EnableSeamWrap = false,
         };
+        var drawOptions = fillClipBounds is { } fillClip
+            ? new OverlayDrawOptions { FillClipBounds = fillClip }
+            : null;
 
         // World to raster pixels, for the clip paths.
         var clipView = new ViewState(
@@ -1029,7 +1101,10 @@ public static partial class S100VectorTileRenderer
 
                 if (ops.Count > 0)
                 {
-                    renderer.RenderOnto(canvas, new VectorScene(ops), viewport);
+                    if (drawOptions is not null)
+                        renderer.RenderOnto(canvas, new VectorScene(ops), viewport, drawOptions);
+                    else
+                        renderer.RenderOnto(canvas, new VectorScene(ops), viewport);
                 }
 
                 if (hasAdjacent)
@@ -1153,5 +1228,24 @@ public static partial class S100VectorTileRenderer
     /// <summary>The stack layers with ops in a slot (plus gutter), with their ops' scale limits there.</summary>
     internal sealed record SlotContent(int[] Layers, double[][] Thresholds);
 
-    internal readonly record struct PlanMemoEntry(double Resolution, ulong CapSignature, SlotPlan? Plan);
+    internal readonly record struct PlanMemoEntry(
+        double Resolution,
+        double ValidMinRes,
+        double ValidMaxRes,
+        ulong CapSignature,
+        SlotPlan? Plan);
+
+    /// <summary>Test-only seam: total <see cref="BuildPlan"/> executions on <paramref name="layer"/>.</summary>
+    internal static long PlanBuildCountForTest(object layer)
+    {
+        if (!States.TryGetValue(layer, out var state))
+        {
+            return 0;
+        }
+
+        lock (state.Sync)
+        {
+            return state.PlanBuildCount;
+        }
+    }
 }

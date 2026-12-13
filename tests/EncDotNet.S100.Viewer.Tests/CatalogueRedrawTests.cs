@@ -50,6 +50,31 @@ public sealed class CatalogueRedrawTests : IDisposable
     private static DetectedCatalogue Detect(string path) => CatalogueSpecDetection.Detect(path).Catalogue!;
 
     [Fact]
+    public async Task Set_catalogue_version_saves_the_policy_redraws_the_product_and_reports_each_chart()
+    {
+        // MCP set_catalogue_version in the viewer (catalogue-versions-ux.md §6):
+        // the Edition chooser's path, then each chart's choice once redrawn.
+        var v200 = new EncDotNet.S100.Core.SpecVersion(2, 0, 0);
+        var chart = Entry("S-101");
+        chart.SetCatalogueEdition(new(v200, v200, EncDotNet.S100.Core.CatalogueEditionReason.Pinned));
+        Entry("S-102");
+        var controller = new EncDotNet.S100.Viewer.Services.McpCapabilities.ViewerCatalogueEditionController(
+            _registry, _redraw, () => _entries, work => work());
+
+        var inUse = await controller.SetPolicyAsync("S101", EncDotNet.S100.Core.CatalogueEditionPolicy.Pin(v200), TestContext.Current.CancellationToken);
+
+        Assert.Equal(EncDotNet.S100.Core.CatalogueEditionPolicy.Pin(v200), controller.GetPolicy("S-101"));
+        Assert.Equal([chart], Assert.Single(_loader.Reloaded));
+        var reported = Assert.Single(inUse);
+        Assert.Equal(chart.Id.Value, reported.DatasetId);
+        Assert.Equal(v200, reported.Choice.Edition);
+        Assert.Equal(["S-101"], controller.VersionedProducts);
+
+        await controller.SetPolicyAsync("S-101", EncDotNet.S100.Core.CatalogueEditionPolicy.Pin(v200), TestContext.Current.CancellationToken);
+        Assert.Single(_loader.Reloaded);
+    }
+
+    [Fact]
     public async Task A_change_redraws_only_the_loaded_datasets_of_that_product()
     {
         var a = Entry("S-102");

@@ -19,8 +19,10 @@ internal readonly record struct GridGeometry(
 /// <summary>Finds the grid node nearest a point in an S-104 or S-111 regular grid.</summary>
 internal static class GridNodes
 {
-    // The grid node nearest the point, inside the node extent (S-104/S-111
-    // Ed 2.0.0 §10.2). Found through the passage checks' lookup, so swapped
+    // The grid node nearest the point, out to half a spacing past the outer
+    // nodes: each node stands for the cell around it (S-104 Ed 2.0.0 §7.9.1,
+    // S-111 Ed 2.0.0 §7.9), the area the coverage's extent and the drawn
+    // cells cover (#1849). Found through the passage checks' lookup, so swapped
     // axis order, other geographic CRSs, projected CRSs and 0…360°
     // longitudes are read as if written without the quirk (#943). A CRS the
     // factory can't reproject finds nothing.
@@ -46,7 +48,7 @@ internal static class GridNodes
             return null;
         }
 
-        if (passage.FindNearestNode(latitude, longitude) is not (var row, var col))
+        if (passage.FindCell(latitude, longitude) is not (var row, var col))
         {
             return null;
         }

@@ -30,6 +30,7 @@ public static class S101DocumentWriter
 {
     // Record names (RCNM) per S-101 / S-100 Part 10a.
     private const byte RcnmDataset = 10;
+    private const byte RcnmCrs = 15;
     private const byte RcnmFeature = 100;
     private const byte RcnmPoint = 110;
     private const byte RcnmMultiPoint = 115;
@@ -112,25 +113,32 @@ public static class S101DocumentWriter
     private static Iso8211Document BuildDocument(S101Document doc)
     {
         var builder = new Iso8211DocumentBuilder();
-        var fieldDefs = BuildFieldDefinitions();
+        var fieldDefs = BuildFieldDefinitions(doc.Features.Any(f => f.Masks.Count > 0));
 
         // The DDR carries the full canonical field definition set, including definitions not emitted in this document.
         builder.AddRecord(Iso8211DataDescriptiveRecordWriter.BuildDdr(fieldDefs.Values, options: Options));
 
         builder.AddRecord(BuildDatasetRecord(doc, fieldDefs));
+        if (doc.CoordinateReferenceSystems.Count > 0)
+            builder.AddRecord(BuildCrsRecord(doc.CoordinateReferenceSystems, fieldDefs));
 
+        // C3IL VCID names the vertical CRS of the sounding depths (S-101 §5.3).
+        var verticalCrs = doc.CoordinateReferenceSystems.FirstOrDefault(c => c.IsVertical)?.Index ?? 0;
+
+        // Records go in the order of S-101 Annex B-1: information types, then
+        // points, multi points, curves, composite curves, surfaces and features.
+        foreach (var info in doc.InformationTypes.Values)
+            builder.AddRecord(BuildInformationRecord(info, fieldDefs));
         foreach (var p in doc.Points.Values)
             builder.AddRecord(BuildPointRecord(p, fieldDefs));
         foreach (var m in doc.MultiPoints.Values)
-            builder.AddRecord(BuildMultiPointRecord(m, fieldDefs));
+            builder.AddRecord(BuildMultiPointRecord(m, verticalCrs, fieldDefs));
         foreach (var c in doc.CurveSegments.Values)
             builder.AddRecord(BuildCurveRecord(c, fieldDefs));
         foreach (var cc in doc.CompositeCurves.Values)
             builder.AddRecord(BuildCompositeCurveRecord(cc, fieldDefs));
         foreach (var s in doc.Surfaces.Values)
             builder.AddRecord(BuildSurfaceRecord(s, fieldDefs));
-        foreach (var info in doc.InformationTypes.Values)
-            builder.AddRecord(BuildInformationRecord(info, fieldDefs));
         foreach (var f in doc.Features)
             builder.AddRecord(BuildFeatureRecord(f, fieldDefs));
 
@@ -210,21 +218,56 @@ public static class S101DocumentWriter
     {
         var prid = Field("PRID", fieldDefs).AddSubfields(
             (int)RcnmPoint, p.RecordId, (int)p.RecordVersion, (int)p.UpdateInstruction);
-        var c2it = Field("C2IT", fieldDefs).AddSubfields(p.Y, p.X);
-        return new Iso8211RecordBuilder(Options).AddField(prid).AddField(c2it).Build();
+        // A 3-D point is a C3IT tuple, a 2-D one a C2IT (S-100 Part 10a §10a-5.5).
+        var coordinate = p.Z is { } z
+            ? Field("C3IT", fieldDefs).AddSubfields(0 /* VCID */, p.Y, p.X, z)
+            : Field("C2IT", fieldDefs).AddSubfields(p.Y, p.X);
+        var record = new Iso8211RecordBuilder(Options).AddField(prid);
+        AddInformationAssociations(record, p.InformationAssociations, fieldDefs);
+        return record.AddField(coordinate).Build();
     }
 
-    private static Iso8211Record BuildMultiPointRecord(S101MultiPointRecord m, IReadOnlyDictionary<string, Iso8211FieldDefinition> fieldDefs)
+    // S-101 Annex B-5.1.9 to B-5.1.12: CSID, then a CRSH per CRS component,
+    // each vertical one followed by its CSAX and VDAT.
+    private static Iso8211Record BuildCrsRecord(
+        IReadOnlyList<S101CoordinateReferenceSystem> crs,
+        IReadOnlyDictionary<string, Iso8211FieldDefinition> fieldDefs)
+    {
+        var record = new Iso8211RecordBuilder(Options)
+            .AddField(Field("CSID", fieldDefs).AddSubfields((int)RcnmCrs, 1, crs.Count));
+        foreach (var c in crs)
+        {
+            record.AddField(Field("CRSH", fieldDefs).AddSubfields(
+                c.Index, c.Type, c.CoordinateSystemType, c.Name, c.Identifier, c.Source, c.SourceInformation));
+            if (c.Axes.Count > 0)
+            {
+                var csax = Field("CSAX", fieldDefs);
+                foreach (var axis in c.Axes)
+                    csax.AddSubfields(axis.AxisType, axis.UnitOfMeasure);
+                record.AddField(csax);
+            }
+            if (c.VerticalDatum is { } datum)
+            {
+                record.AddField(Field("VDAT", fieldDefs).AddSubfields(
+                    datum.Name, datum.Identifier, datum.Source, datum.SourceInformation));
+            }
+        }
+        return record.Build();
+    }
+
+    private static Iso8211Record BuildMultiPointRecord(S101MultiPointRecord m, int verticalCrs, IReadOnlyDictionary<string, Iso8211FieldDefinition> fieldDefs)
     {
         var mrid = Field("MRID", fieldDefs).AddSubfields(
             (int)RcnmMultiPoint, m.RecordId, (int)m.RecordVersion, (int)m.UpdateInstruction);
         var c3il = Field("C3IL", fieldDefs);
         // Leading VCID (b11) followed by repeating Y/X/Z triples (rep@1).
-        c3il.AddSubfield(0);
+        c3il.AddSubfield(verticalCrs);
         foreach (var (y, x, z) in m.Points)
             c3il.AddSubfields(y, x, z);
 
-        return new Iso8211RecordBuilder(Options).AddField(mrid).AddField(c3il).Build();
+        var record = new Iso8211RecordBuilder(Options).AddField(mrid);
+        AddInformationAssociations(record, m.InformationAssociations, fieldDefs);
+        return record.AddField(c3il).Build();
     }
 
     private static Iso8211Record BuildCurveRecord(S101CurveSegmentRecord c, IReadOnlyDictionary<string, Iso8211FieldDefinition> fieldDefs)
@@ -232,6 +275,7 @@ public static class S101DocumentWriter
         var record = new Iso8211RecordBuilder(Options)
             .AddField(Field("CRID", fieldDefs).AddSubfields(
                 (int)RcnmCurve, c.RecordId, (int)c.RecordVersion, (int)c.UpdateInstruction));
+        AddInformationAssociations(record, c.InformationAssociations, fieldDefs);
 
         if (c.PointAssociations.Count > 0)
         {
@@ -240,6 +284,8 @@ public static class S101DocumentWriter
                 ptas.AddSubfields((int)a.RecordName, a.RecordId, (int)a.Topology);
             record.AddField(ptas);
         }
+
+        record.AddField(Field("SEGH", fieldDefs).AddSubfield((int)c.Interpolation));
 
         if (c.IntermediateCoordinates.Count > 0)
         {
@@ -257,6 +303,7 @@ public static class S101DocumentWriter
         var record = new Iso8211RecordBuilder(Options)
             .AddField(Field("CCID", fieldDefs).AddSubfields(
                 (int)RcnmCompositeCurve, cc.RecordId, (int)cc.RecordVersion, (int)cc.UpdateInstruction));
+        AddInformationAssociations(record, cc.InformationAssociations, fieldDefs);
 
         if (cc.CurveComponents.Count > 0)
         {
@@ -274,6 +321,7 @@ public static class S101DocumentWriter
         var record = new Iso8211RecordBuilder(Options)
             .AddField(Field("SRID", fieldDefs).AddSubfields(
                 (int)RcnmSurface, s.RecordId, (int)s.RecordVersion, (int)s.UpdateInstruction));
+        AddInformationAssociations(record, s.InformationAssociations, fieldDefs);
 
         if (s.RingAssociations.Count > 0)
         {
@@ -300,7 +348,7 @@ public static class S101DocumentWriter
         {
             var spas = Field("SPAS", fieldDefs);
             foreach (var a in f.SpatialAssociations)
-                spas.AddSubfields((int)a.RecordName, a.RecordId, (int)a.Orientation, 0 /* SMIN */, 0 /* SMAX */, (int)a.UpdateInstruction);
+                spas.AddSubfields((int)a.RecordName, a.RecordId, (int)a.Orientation, a.ScaleMinimum ?? 0u, a.ScaleMaximum ?? 0u, (int)a.UpdateInstruction);
             record.AddField(spas);
         }
 
@@ -313,16 +361,28 @@ public static class S101DocumentWriter
             }
         }
 
-        if (f.InformationAssociations.Count > 0)
+        AddInformationAssociations(record, f.InformationAssociations, fieldDefs);
+
+        if (f.Masks.Count > 0)
         {
-            foreach (var a in f.InformationAssociations)
-            {
-                record.AddField(Field("INAS", fieldDefs).AddSubfields(
-                    (int)RcnmInformation, a.RecordId, (int)a.NumericCode, (int)a.RoleCode, (int)a.UpdateInstruction));
-            }
+            var mask = Field("MASK", fieldDefs);
+            foreach (var m in f.Masks)
+                mask.AddSubfields((int)m.RecordName, m.RecordId, (int)m.Indicator, (int)m.UpdateInstruction);
+            record.AddField(mask);
         }
 
         return record.Build();
+    }
+
+    /// <summary>Adds one INAS field per information association (S-100 Part 10a; S-101 Annex B).</summary>
+    private static void AddInformationAssociations(
+        Iso8211RecordBuilder record, IReadOnlyList<S101InformationAssociation> associations, IReadOnlyDictionary<string, Iso8211FieldDefinition> fieldDefs)
+    {
+        foreach (var a in associations)
+        {
+            record.AddField(Field("INAS", fieldDefs).AddSubfields(
+                (int)RcnmInformation, a.RecordId, (int)a.NumericCode, (int)a.RoleCode, (int)a.UpdateInstruction));
+        }
     }
 
     private static Iso8211Record BuildInformationRecord(S101InformationRecord info, IReadOnlyDictionary<string, Iso8211FieldDefinition> fieldDefs)
@@ -360,7 +420,11 @@ public static class S101DocumentWriter
     private static Iso8211SubfieldFormat F8 => new() { FormatType = Iso8211SubfieldFormatType.FloatingPoint, Width = 8 };
     private static Iso8211SubfieldFormat A => new() { FormatType = Iso8211SubfieldFormatType.CharacterData, Width = 0 };
 
-    private static IReadOnlyDictionary<string, Iso8211FieldDefinition> BuildFieldDefinitions()
+    /// <summary>
+    /// The canonical field definitions. <c>MASK</c> is defined only when a feature has
+    /// masks, so cells without masks are written exactly as before it was supported.
+    /// </summary>
+    private static IReadOnlyDictionary<string, Iso8211FieldDefinition> BuildFieldDefinitions(bool includeMasks)
     {
         var defs = new List<Iso8211FieldDefinition>
         {
@@ -380,10 +444,21 @@ public static class S101DocumentWriter
                 ("RRNM", U1), ("RRID", U4), ("NFAC", U2), ("NARC", U2), ("FAUI", U1)),
             Def("ARCS", "Association Role Codes", Iso8211DataStructureCode.Array, Iso8211DataTypeCode.MixedDataTypes, 0, ("ARCD", A), ("ARNC", U2)),
 
+            Def("CSID", "Coordinate Reference System Record Identifier", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.ImplicitPoint, -1,
+                ("RCNM", U1), ("RCID", U4), ("NCRC", U1)),
+            Def("CRSH", "Coordinate Reference System Header", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.MixedDataTypes, -1,
+                ("CRIX", U1), ("CRST", U1), ("CSTY", U1), ("CRNM", A), ("CRSI", A), ("CRSS", U1), ("SCRI", A)),
+            Def("CSAX", "Coordinate System Axes", Iso8211DataStructureCode.Array, Iso8211DataTypeCode.ImplicitPoint, 0,
+                ("AXTY", U1), ("AXUM", U1)),
+            Def("VDAT", "Vertical Datum", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.MixedDataTypes, -1,
+                ("DTNM", A), ("DTID", A), ("DTSR", U1), ("SCRI", A)),
+
             Def("PRID", "Point Record Identifier", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.ImplicitPoint, -1,
                 ("RCNM", U1), ("RCID", U4), ("RVER", U2), ("RUIN", U1)),
             Def("C2IT", "2-D Integer Coordinate Tuple", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.ImplicitPoint, -1,
                 ("YCOO", S4), ("XCOO", S4)),
+            Def("C3IT", "3-D Integer Coordinate Tuple", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.ImplicitPoint, -1,
+                ("VCID", U1), ("YCOO", S4), ("XCOO", S4), ("ZCOO", S4)),
 
             Def("MRID", "Multi Point Record Identifier", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.ImplicitPoint, -1,
                 ("RCNM", U1), ("RCID", U4), ("RVER", U2), ("RUIN", U1)),
@@ -394,6 +469,8 @@ public static class S101DocumentWriter
                 ("RCNM", U1), ("RCID", U4), ("RVER", U2), ("RUIN", U1)),
             Def("PTAS", "Point Association", Iso8211DataStructureCode.Array, Iso8211DataTypeCode.ImplicitPoint, 0,
                 ("RRNM", U1), ("RRID", U4), ("TOPI", U1)),
+            Def("SEGH", "Segment Header", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.ImplicitPoint, -1,
+                ("INTP", U1)),
             Def("C2IL", "2-D Integer Coordinate List", Iso8211DataStructureCode.Array, Iso8211DataTypeCode.ImplicitPoint, 0,
                 ("YCOO", S4), ("XCOO", S4)),
 
@@ -421,6 +498,14 @@ public static class S101DocumentWriter
             Def("IRID", "Information Type Record Identifier", Iso8211DataStructureCode.Vector, Iso8211DataTypeCode.ImplicitPoint, -1,
                 ("RCNM", U1), ("RCID", U4), ("NITC", U2), ("RVER", U2), ("RUIN", U1)),
         };
+
+        if (includeMasks)
+        {
+            // S-100 Part 10a: MASK follows INAS among the feature record's fields.
+            defs.Insert(defs.FindIndex(d => d.Tag == "INAS") + 1,
+                Def("MASK", "Masked Spatial Type", Iso8211DataStructureCode.Array, Iso8211DataTypeCode.ImplicitPoint, 0,
+                    ("RRNM", U1), ("RRID", U4), ("MIND", U1), ("MUIN", U1)));
+        }
 
         return defs.ToDictionary(d => d.Tag, d => d);
     }

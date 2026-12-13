@@ -50,4 +50,22 @@ public sealed class BundledDatasetProcessorFactoryTests
             (processor as IDisposable)?.Dispose();
         }
     }
+
+    private static readonly string S101Cell =
+        System.IO.Path.Combine(AppContext.BaseDirectory, "TestData", "S101", "101AA00DS0019.000");
+
+    [Theory]
+    [InlineData("latest", "2.1.0")]
+    [InlineData("2.0.0", "2.0.0")]
+    public void Create_WithACatalogueEdition_DrawsS101WithThatEdition(string policy, string drawnWith)
+    {
+        Assert.SkipUnless(File.Exists(S101Cell), "S-101 fixture not present.");
+        Assert.True(Core.CatalogueEditionPolicy.TryParse(policy, out var edition));
+
+        using var factory = BundledDatasetProcessorFactory.Create(Scripting.LuaEngineKinds.Default, edition);
+
+        var processor = Assert.IsType<Datasets.Pipelines.S101DatasetProcessor>(factory.CreateProcessor(S101Cell));
+        Assert.Equal(Core.SpecVersion.Parse(drawnWith), processor.CatalogueEdition.Edition);
+        Assert.Equal(Core.SpecVersion.Parse(drawnWith), processor.VersionAssessment?.Catalogue?.Version);
+    }
 }

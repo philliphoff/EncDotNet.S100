@@ -37,6 +37,14 @@ internal static class S101AreaSynth
     public static AreaFeature DataCoverage((double Lat, double Lon)[] ring) =>
         new("DataCoverage", ring, new Dictionary<string, string>());
 
+    /// <summary>One fixed bridge span curve with a charted vertical clearance.</summary>
+    public sealed record SpanFixedFeature(
+        (double Lat, double Lon)[] Line,
+        double? VerticalClearanceMeters);
+
+    public static SpanFixedFeature SpanFixed((double Lat, double Lon)[] line, double? verticalClearanceMeters) =>
+        new(line, verticalClearanceMeters);
+
     /// <summary>A closed rectangle ring.</summary>
     public static (double Lat, double Lon)[] Box(double south, double west, double north, double east) =>
         [(south, west), (south, east), (north, east), (north, west), (south, west)];
@@ -44,7 +52,8 @@ internal static class S101AreaSynth
     public static S101Dataset Cell(
         IReadOnlyList<AreaFeature> areas,
         IReadOnlyList<(double Lat, double Lon, double Depth)>? soundings = null,
-        S101DatasetIdentification? identification = null)
+        S101DatasetIdentification? identification = null,
+        IReadOnlyList<SpanFixedFeature>? spans = null)
     {
         var featureTypes = new Dictionary<ushort, string>();
         var attributeTypes = new Dictionary<ushort, string>();
@@ -101,6 +110,42 @@ internal static class S101AreaSynth
                 FeatureAssociations = [],
                 InformationAssociations = [],
             });
+        }
+
+        if (spans is { Count: > 0 })
+        {
+            foreach (var span in spans)
+            {
+                var startId = id++;
+                var endId = id++;
+                var curveId = id++;
+                points[startId] = new S101PointRecord { RecordId = startId, Y = Scale(span.Line[0].Lat), X = Scale(span.Line[0].Lon) };
+                points[endId] = new S101PointRecord { RecordId = endId, Y = Scale(span.Line[^1].Lat), X = Scale(span.Line[^1].Lon) };
+                curves[curveId] = new S101CurveSegmentRecord
+                {
+                    RecordId = curveId,
+                    PointAssociations = [new S101PointAssociation(110, startId, 1), new S101PointAssociation(110, endId, 2)],
+                    IntermediateCoordinates = span.Line.Skip(1).Take(span.Line.Length - 2).Select(v => (Scale(v.Lat), Scale(v.Lon))).ToList(),
+                };
+                var attrs = new List<S101Attribute>
+                {
+                    new(Code(attributeTypes, "verticalClearanceFixed"), 1, string.Empty, ParentIndex: 0),
+                };
+                if (span.VerticalClearanceMeters is { } clearance)
+                {
+                    attrs.Add(new(Code(attributeTypes, "verticalClearanceValue"), 1, Format(clearance), ParentIndex: 1));
+                }
+
+                features.Add(new S101FeatureRecord
+                {
+                    RecordId = id++,
+                    FeatureTypeCode = Code(featureTypes, "SpanFixed"),
+                    Attributes = attrs,
+                    SpatialAssociations = [new S101SpatialAssociation(120, curveId, 1)],
+                    FeatureAssociations = [],
+                    InformationAssociations = [],
+                });
+            }
         }
 
         if (soundings is { Count: > 0 })

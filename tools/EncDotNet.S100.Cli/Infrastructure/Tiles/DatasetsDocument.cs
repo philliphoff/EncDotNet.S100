@@ -1,6 +1,5 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using EncDotNet.S100.Crs.ProjNet;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Pipelines;
@@ -29,8 +28,6 @@ internal static partial class DatasetsDocument
     /// <summary>The path of the document under the server's base URL.</summary>
     public const string Path = "datasets";
 
-    private static readonly ProjNetCrsTransformFactory Crs = new();
-
     /// <summary>Answers a <c>GET /datasets</c>: the document, or 404 for a built tile set.</summary>
     public static Task ServeAsync(HttpContext context, ITileSource source)
     {
@@ -48,7 +45,11 @@ internal static partial class DatasetsDocument
 
     /// <summary>Describes the datasets of <paramref name="session"/>, in input order.</summary>
     /// <param name="session">The datasets served.</param>
-    /// <param name="scene">A scene of all of them, for their declared data coverage; <see langword="null"/> to use their bounds alone.</param>
+    /// <param name="scene">
+    /// A scene of all of them, for the declared data coverage of the resident
+    /// datasets (chart cells carry theirs in the index); <see langword="null"/>
+    /// to use their bounds alone.
+    /// </param>
     /// <param name="layers">
     /// The WMTS layer each dataset is in besides the layer of every dataset
     /// (issue #1495), by input index; <see langword="null"/> when there are no such layers.
@@ -57,62 +58,42 @@ internal static partial class DatasetsDocument
     {
         ArgumentNullException.ThrowIfNull(session);
 
-        var processors = session.Processors;
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var datasets = new JsonArray();
-        for (int i = 0; i < processors.Count; i++)
+        for (int i = 0; i < session.Datasets.Count; i++)
         {
-            var processor = processors[i];
-            var file = session.Names[i];
-            var bounds = GeographicExtent(processor);
-            var declared = scene?.CoverageOf(processor) ?? [];
-            var timeAware = processor as ITimeAwareDatasetProcessor;
-            var times = timeAware?.AvailableTimes ?? [];
+            var dataset = session.Datasets[i];
+            var entry = (JsonObject)dataset.Description.DeepClone();
+            var bounds = dataset.Extent;
+            var declared = dataset.Cell?.CoverageAreas
+                ?? (dataset.Resident is { } resident ? scene?.CoverageOf(resident) : null)
+                ?? [];
 
-            datasets.Add((JsonNode)new JsonObject
-            {
-                ["id"] = UniqueId(ids, file),
-                ["file"] = file,
-                ["product"] = processor.Spec.Name,
-                ["edition"] = processor.Spec.Edition == default ? null : processor.Spec.Edition.ToString(),
-                ["producer"] = Producer(processor.Spec.Name, file),
-                ["bounds"] = bounds is null
-                    ? null
-                    : new JsonArray(Round(bounds.WestLongitude), Round(bounds.SouthLatitude), Round(bounds.EastLongitude), Round(bounds.NorthLatitude)),
-                ["coverage"] = declared.Count > 0 ? Coverage(declared) : bounds is null ? null : Coverage(bounds),
-                ["coverageSource"] = declared.Count > 0 ? "dataCoverage" : bounds is null ? null : "bounds",
-                ["times"] = new JsonArray([.. times.Select(TileRenderSession.AsUtc).Distinct().Order().Select(t => (JsonNode?)TileRenderSession.FormatTime(t))]),
-                ["issueTime"] = timeAware?.IssueTime is { } issued ? TileRenderSession.FormatTime(issued) : null,
-                ["dataDynamicity"] = timeAware?.DataDynamicity is { } kind ? Dynamicity(kind) : null,
-                ["notForNavigation"] = true,
-            });
-
-            // The chart cell's own edition and update, updates applied (issue #1578), and
-            // its DataCoverage display scale range: only when known, so other products'
-            // entries are as before.
-            if ((processor as IChartDepthCell)?.Edition is { } edition)
-            {
-                datasets[^1]!["editionNumber"] = edition.Number;
-                datasets[^1]!["updateNumber"] = edition.Update;
-                if (edition.IssueDate is { } issueDate)
-                    datasets[^1]!["issueDate"] = issueDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
-            }
+            entry.Insert(0, "id", UniqueId(ids, dataset.Name));
+            int at = entry.IndexOf("bounds") + 1;
+            entry.Insert(at, "coverage", declared.Count > 0 ? Coverage(declared) : bounds is null ? null : Coverage(bounds));
+            entry.Insert(at + 1, "coverageSource", declared.Count > 0 ? "dataCoverage" : bounds is null ? null : "bounds");
+            datasets.Add((JsonNode)entry);
 
             // How a time-varying dataset picks its step at a time asked for
             // (issue #1676), and the span in which it draws something tied to
             // a time: only for one, so other entries are as before.
             if (session.TimingOf(i) is { } timing)
             {
-                datasets[^1]!["timeSelection"] = TileRenderSession.SelectionName(timing.Semantics.Selection);
-                datasets[^1]!["timeRange"] = new JsonArray(TileRenderSession.FormatTime(timing.Start), TileRenderSession.FormatTime(timing.End));
+                entry["timeSelection"] = TileRenderSession.SelectionName(timing.Semantics.Selection);
+                entry["timeRange"] = new JsonArray(TileRenderSession.FormatTime(timing.Start), TileRenderSession.FormatTime(timing.End));
             }
 
-            if (DisplayScaleOf(processor) is { } scale)
-                datasets[^1]!["displayScale"] = scale;
+            if (entry["displayScale"] is { } scale)
+            {
+                // Kept after the timing, where it always was.
+                entry.Remove("displayScale");
+                entry["displayScale"] = scale;
+            }
 
             // Only when there are layers, so the document is otherwise as before.
             if (layers is not null)
-                datasets[^1]!["layer"] = layers[i];
+                entry["layer"] = layers[i];
         }
 
         return new JsonObject
@@ -120,6 +101,51 @@ internal static partial class DatasetsDocument
             ["notForNavigation"] = true,
             ["datasets"] = datasets,
         };
+    }
+
+    /// <summary>
+    /// The parts of a dataset's entry read from the dataset itself, without the
+    /// id, coverage, timing and layer <see cref="Build"/> adds: what a chart
+    /// cell's index entry keeps once the cell is closed (issue #1933).
+    /// </summary>
+    /// <param name="processor">The open dataset.</param>
+    /// <param name="file">Its file name.</param>
+    /// <param name="bounds">Its WGS-84 extent, or <see langword="null"/> when unknown.</param>
+    public static JsonObject Describe(IDatasetProcessor processor, string file, BoundingBox? bounds)
+    {
+        ArgumentNullException.ThrowIfNull(processor);
+        var timeAware = processor as ITimeAwareDatasetProcessor;
+        var times = timeAware?.AvailableTimes ?? [];
+        var entry = new JsonObject
+        {
+            ["file"] = file,
+            ["product"] = processor.Spec.Name,
+            ["edition"] = processor.Spec.Edition == default ? null : processor.Spec.Edition.ToString(),
+            ["producer"] = Producer(processor.Spec.Name, file),
+            ["bounds"] = bounds is null
+                ? null
+                : new JsonArray(Round(bounds.WestLongitude), Round(bounds.SouthLatitude), Round(bounds.EastLongitude), Round(bounds.NorthLatitude)),
+            ["times"] = new JsonArray([.. times.Select(TileRenderSession.AsUtc).Distinct().Order().Select(t => (JsonNode?)TileRenderSession.FormatTime(t))]),
+            ["issueTime"] = timeAware?.IssueTime is { } issued ? TileRenderSession.FormatTime(issued) : null,
+            ["dataDynamicity"] = timeAware?.DataDynamicity is { } kind ? Dynamicity(kind) : null,
+            ["notForNavigation"] = true,
+        };
+
+        // The chart cell's own edition and update, updates applied (issue #1578), and
+        // its DataCoverage display scale range: only when known, so other products'
+        // entries are as before.
+        if ((processor as IChartDepthCell)?.Edition is { } edition)
+        {
+            entry["editionNumber"] = edition.Number;
+            entry["updateNumber"] = edition.Update;
+            if (edition.IssueDate is { } issueDate)
+                entry["issueDate"] = issueDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        if (DisplayScaleOf(processor) is { } scale)
+            entry["displayScale"] = scale;
+
+        return entry;
     }
 
     /// <summary>
@@ -223,18 +249,6 @@ internal static partial class DatasetsDocument
         return range is { } r && (r.Minimum is not null || r.Maximum is not null)
             ? new JsonObject { ["minimum"] = r.Minimum, ["maximum"] = r.Maximum }
             : null;
-    }
-
-    private static BoundingBox? GeographicExtent(IDatasetProcessor processor)
-    {
-        try
-        {
-            return processor.Metadata.GetGeographicExtent(Crs);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            return null;
-        }
     }
 
     /// <summary>The <c>id</c> the document gives each dataset of <paramref name="names"/> (file names, in input order).</summary>

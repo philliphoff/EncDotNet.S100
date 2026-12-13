@@ -41,6 +41,7 @@ await foreach (var line in input.ReadLinesAsync(cancellationToken))
 | `XdrSentence` | All of an `XDR`'s measurements, plus `AirTemperatureCelsius` and `PressureHectopascals`: the outside air temperature and barometric pressure, picked by type, unit, range and a name that doesn't mark them as an engine's, a tank's or a cabin's. |
 | `TrueWind` | True wind from apparent wind, over the ground (heading, SOG and COG) or through the water (heading and speed through water). |
 | `INmeaLineSource` | Where lines come from. `NmeaStreamLineSource` (any stream, such as a serial port's), `NmeaReplayFile` (a recording, optionally paced and looped), `NmeaUdpLineSource` and `NmeaTcpLineSource` (reconnects). Each enumeration opens the input and closes it when it ends. |
+| `INmeaConnectionSource` | An input that also reports when its connection opens, fails or drops: UDP and TCP. |
 
 ## True wind: over the ground or through the water
 

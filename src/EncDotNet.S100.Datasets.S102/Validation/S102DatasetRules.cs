@@ -37,22 +37,6 @@ public static class S102DatasetRules
     internal const float NoDataValue = 1_000_000f;
 
     /// <summary>
-    /// Hard-coded set of EPSG codes considered "known" for S-102
-    /// horizontal CRS conformance (<c>S102-R-3.1</c>).
-    /// Covers WGS-84 geographic (4326), NAD83 geographic (4269), and
-    /// the WGS-84 UTM band ranges (north 32601–32660, south 32701–32760).
-    /// </summary>
-    // TODO: replace with a centralised EPSG registry once one exists in
-    // the codebase (search for KnownEpsgCodes turned up no existing
-    // catalogue at the time of writing). The S-102 spec permits any
-    // CRS resolvable through the EPSG Geodetic Parameter Registry.
-    private static bool IsKnownEpsgCode(int code) =>
-        code == 4326
-        || code == 4269
-        || (code >= 32601 && code <= 32660)
-        || (code >= 32701 && code <= 32760);
-
-    /// <summary>
     /// <c>S102-R-1.1</c> — Every <see cref="BathymetryCoverage"/>'s
     /// <see cref="BathymetryCoverage.Values"/> array length equals
     /// <see cref="BathymetryCoverage.NumPointsLatitudinal"/> ×
@@ -154,26 +138,28 @@ public static class S102DatasetRules
 
     /// <summary>
     /// <c>S102-R-3.1</c> — When <see cref="S102Dataset.HorizontalCRS"/>
-    /// is set, it resolves to a known EPSG code.
+    /// is set, it is one of the CRSs S-102 Edition 3.0.0 lists.
     /// </summary>
     /// <remarks>
-    /// Spec reference: S-102 Edition 3.0.0 §10.2 root attribute
-    /// <c>horizontalCRS</c>. Severity is <em>Warning</em> per design
-    /// §6.1 — an unknown EPSG code typically reflects a producer
-    /// mistake but does not render the dataset unusable; consumers
-    /// may still be able to resolve the CRS through extended
-    /// catalogues. See <see cref="IsKnownEpsgCode"/> for the
-    /// recognised set.
+    /// Spec reference: S-102 Edition 3.0.0 §5.2, Table 5-1 (EPSG:4326,
+    /// the WGS 84 UTM zones 32601–32660 and 32701–32760, and WGS 84 UPS
+    /// 5041 and 5042; see <see cref="S102HorizontalCrs.IsAllowed"/>), and
+    /// Table 10-2 root attribute <c>horizontalCRS</c>, Note 2 (S-102
+    /// doesn't use user-defined CRSs). It's the same list
+    /// <see cref="Writing.S102DatasetWriter"/> writes. Severity is
+    /// <em>Warning</em>: a file on another CRS, such as NAD83, is still
+    /// read and drawn when the CRS can be resolved, but it doesn't
+    /// conform.
     /// </remarks>
     public static IValidationRule<S102Dataset> HorizontalCrsIsKnownEpsg { get; } =
         ValidationRuleBuilder.RuleFor<S102Dataset>("S102-R-3.1")
-            .WithDescription("HorizontalCRS, when set, must resolve to a known EPSG code.")
+            .WithDescription("HorizontalCRS, when set, must be a CRS from S-102 Edition 3.0.0 Table 5-1.")
             .WithSeverity(ValidationSeverity.Warning)
             .Yield((dataset, _) =>
             {
                 if (dataset.HorizontalCRS is not int crs)
                     return Array.Empty<ValidationFinding>();
-                if (IsKnownEpsgCode(crs))
+                if (S102HorizontalCrs.IsAllowed(crs))
                     return Array.Empty<ValidationFinding>();
 
                 return new[]
@@ -183,8 +169,8 @@ public static class S102DatasetRules
                         RuleId = "S102-R-3.1",
                         Severity = ValidationSeverity.Warning,
                         Message =
-                            $"HorizontalCRS EPSG:{crs} is not in the recognised S-102 V-1 EPSG set " +
-                            "(WGS-84 geographic, NAD83 geographic, or WGS-84 UTM zones 1–60 N/S).",
+                            $"HorizontalCRS EPSG:{crs} isn't a CRS S-102 Edition 3.0.0 allows: " +
+                            $"{S102HorizontalCrs.AllowedDescription} (Table 5-1).",
                     },
                 };
             })

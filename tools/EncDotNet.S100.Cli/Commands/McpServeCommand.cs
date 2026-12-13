@@ -66,7 +66,10 @@ namespace EncDotNet.S100.Cli.Commands;
 /// </para>
 /// <para>
 /// Over stdio, standard output carries the MCP protocol, so every human-readable message
-/// (startup banner, load warnings, errors) is written to standard error.
+/// (startup banner, load warnings, errors) is written to standard error. Over
+/// HTTP, informational lines (the banner, endpoint and health-check URLs) go
+/// to standard output and only warnings and errors to standard error
+/// (<see cref="ServeOutput"/>).
 /// The server runs until the client disconnects (stdin EOF) or Ctrl-C.
 /// </para>
 /// </remarks>
@@ -165,6 +168,11 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         public IReadOnlyList<string>? SelectedToolsets =>
             McpToolsets.TryParse(Toolsets ?? McpToolsets.AllName, out var toolsets, out _) ? toolsets : null;
 
+        [CommandOption(CatalogueVersionOption.Template)]
+        [Description(CatalogueVersionOption.Description + " set_catalogue_version changes it for the session.")]
+        [DefaultValue(CatalogueVersionOption.Default)]
+        public string CatalogueVersion { get; init; } = CatalogueVersionOption.Default;
+
         [CommandOption(LuaEngineOption.Template)]
         [Description(LuaEngineOption.Description)]
         [DefaultValue(LuaEngineOption.Default)]
@@ -212,6 +220,8 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                 return ValidationResult.Error("--current-station-reach applies only with --tide-predictions.");
             if (LuaEngineOption.Validate(LuaEngine) is { Successful: false } luaEngineError)
                 return luaEngineError;
+            if (CatalogueVersionOption.Validate(CatalogueVersion) is { Successful: false } catalogueVersionError)
+                return catalogueVersionError;
             if (Toolsets is not null && !McpToolsets.TryParse(Toolsets, out _, out var toolsetError))
                 return ValidationResult.Error($"--toolsets: {toolsetError}");
 
@@ -231,8 +241,10 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
 
     public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
-        // stdout is the MCP protocol channel — never write human-readable text
-        // to it here. All diagnostics go to stderr.
+        // Over stdio, stdout is the MCP protocol channel, so every message goes
+        // to stderr. Over HTTP, information goes to stdout and only warnings and
+        // errors to stderr, which container platforms log as errors (#1942).
+        var output = settings.IsHttp ? ServeOutput.ForHttp() : ServeOutput.ForStdioProtocol();
         IDisposable? exchangeSetResolution = null;
         var warnings = new List<string>();
         var temporaryDataDir = settings.DataDir is null
@@ -245,13 +257,13 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                 warnings, out exchangeSetResolution);
 
             foreach (var warning in warnings)
-                Console.Error.WriteLine(warning);
+                output.Problem(warning);
 
             var askedForDatasets = !string.IsNullOrWhiteSpace(settings.Input) || settings.Layers.Length > 0
                 || !string.IsNullOrWhiteSpace(settings.ExchangeSet);
             if (askedForDatasets && inputs.Count == 0)
             {
-                Console.Error.WriteLine("No datasets could be resolved to serve.");
+                output.Problem("No datasets could be resolved to serve.");
                 return 2;
             }
 
@@ -259,7 +271,8 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
             // it holds each dataset both as a projected LoadedDataset (read tools)
             // and an open render handle (headless renderer), and is what
             // open_dataset / close_dataset and the Library's loads mutate.
-            using var processors = BundledDatasetProcessorFactory.Create(LuaEngineOption.Resolve(settings.LuaEngine));
+            using var processors = BundledDatasetProcessorFactory.Create(
+                LuaEngineOption.Resolve(settings.LuaEngine), CatalogueVersionOption.Resolve(settings.CatalogueVersion));
             using var catalog = new HeadlessMutableCatalog(new ProjNetCrsTransformFactory(), processors);
 
             // Ownership of any exchange-set extraction transfers to the catalog,
@@ -271,7 +284,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
 
             if (askedForDatasets && catalog.Datasets.Count == 0)
             {
-                Console.Error.WriteLine("No datasets loaded successfully to serve.");
+                output.Problem("No datasets loaded successfully to serve.");
                 return 2;
             }
 
@@ -299,7 +312,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
 
             foreach (var collection in settings.Collections)
             {
-                if (!await AddCollectionAsync(collection, adder, services.Library).ConfigureAwait(false))
+                if (!await AddCollectionAsync(collection, adder, services.Library, output).ConfigureAwait(false))
                     return 2;
             }
 
@@ -320,13 +333,13 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
             {
                 if (SourceArgument.TryParse(text, out var parseError) is not { } source)
                 {
-                    Console.Error.WriteLine(parseError);
+                    output.Problem(parseError ?? $"--source {text}: not a source.");
                     return 2;
                 }
                 var added = liveSources.Add(source.Id, source.Options);
                 if (added.TryGetError(out var error))
                 {
-                    Console.Error.WriteLine($"--source {text}: {error!.Message}");
+                    output.Problem($"--source {text}: {error!.Message}");
                     return 2;
                 }
             }
@@ -337,8 +350,8 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                     .Select(s => s.Definition)
                     .OfType<EncDotNet.S100.Collections.LiveFeedSource>()
                     .Select(f => (f.RegistrationId, f.Options));
-                var added = liveSources.AddFeeds(feeds, message => Console.Error.WriteLine(message));
-                Console.Error.WriteLine($"Added {added} live feed(s) from the Library; they run once set_viewport narrows the view to their range.");
+                var added = liveSources.AddFeeds(feeds, output.Problem);
+                output.Info($"Added {added} live feed(s) from the Library; they run once set_viewport narrows the view to their range.");
             }
             var additionalTools = S100MutableTools.Create(
                 presentation: new StaticCapabilityAccessor<IPresentationController>(session),
@@ -347,7 +360,9 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                 catalog: allowChanges ? catalog : null,
                 viewport: new StaticCapabilityAccessor<IViewportController>(session),
                 // Adding a source fetches from the network or opens a port, like opening a path.
-                liveSources: allowChanges ? liveSources : null)
+                liveSources: allowChanges ? liveSources : null,
+                catalogueEditions: new StaticCapabilityAccessor<ICatalogueEditionController>(
+                    new HeadlessCatalogueEditions(processors.CatalogueEditions, catalog)))
                 .Concat(LibraryMcpTools.Create(
                     library,
                     allowChanges ? library : null,
@@ -360,11 +375,11 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
             var collections = services.Library.Collections.Count(c => !c.IsSession);
             var mode = settings.IsHttp ? "over HTTP" : "over stdio";
             var changes = allowChanges ? "changes allowed" : "no dataset or Library changes; --allow-changes allows them";
-            Console.Error.WriteLine(
+            output.Info(
                 $"s100 mcp serve: serving {catalog.Datasets.Count} dataset(s) and a Library of {collections} collection(s) {mode} ({changes}). Ctrl-C to stop.");
             if (settings.SelectedToolsets is { } selectedToolsets)
-                Console.Error.WriteLine($"Toolsets: {string.Join(", ", selectedToolsets)}.");
-            Console.Error.WriteLine(temporaryDataDir is null
+                output.Info($"Toolsets: {string.Join(", ", selectedToolsets)}.");
+            output.Info(temporaryDataDir is null
                 ? $"Library data: {root}"
                 : $"Library data: {root} (temporary; pass --data-dir to keep it)");
 
@@ -376,7 +391,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                 var stations = await TideCli.Source(tidePath).GetAsync(cancellationToken).ConfigureAwait(false);
                 if (stations is null)
                 {
-                    Console.Error.WriteLine($"--tide-predictions: no tide station catalogue. {TideCli.MissingHint(tidePath)}");
+                    output.Problem($"--tide-predictions: no tide station catalogue. {TideCli.MissingHint(tidePath)}");
                     return 2;
                 }
 
@@ -386,22 +401,22 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
                         TidePredictions = stations,
                         MaxCurrentStationDistanceMeters = settings.CurrentStationReach ?? RouteCheckSourceOptions.Default.MaxCurrentStationDistanceMeters,
                     });
-                Console.Error.WriteLine($"Tide predictions fill S-104 gaps: {stations.Stations.Count} stations from {tidePath}.");
+                output.Info($"Tide predictions fill S-104 gaps: {stations.Stations.Count} stations from {tidePath}.");
                 if (stations.CurrentStations.Count > 0)
-                    Console.Error.WriteLine($"Current predictions fill S-111 gaps: {stations.CurrentStations.Count} current stations, each within {routeCheckSources.Options.MaxCurrentStationDistanceMeters:0} m by water.");
+                    output.Info($"Current predictions fill S-111 gaps: {stations.CurrentStations.Count} current stations, each within {routeCheckSources.Options.MaxCurrentStationDistanceMeters:0} m by water.");
             }
 
             if (settings.IsHttp)
-                return await ServeHttpAsync(settings, catalog, additionalTools, routeCheckSources, cancellationToken).ConfigureAwait(false);
+                return await ServeHttpAsync(settings, catalog, additionalTools, routeCheckSources, output, cancellationToken).ConfigureAwait(false);
 
             await S100McpStdioHost.RunAsync(catalog, additionalTools, routeCheckSources, settings.SelectedToolsets, cancellationToken);
             return 0;
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"Error: {ex.Message}");
+            output.Problem($"Error: {ex.Message}");
             if (settings.Debug)
-                Console.Error.WriteLine(ex);
+                output.Problem(ex.ToString());
             return 1;
         }
         finally
@@ -411,7 +426,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
             // from the dataset directory on describe_feature calls.
             exchangeSetResolution?.Dispose();
             if (temporaryDataDir is not null)
-                TryDelete(temporaryDataDir);
+                TryDelete(temporaryDataDir, output);
         }
     }
 
@@ -421,6 +436,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         HeadlessMutableCatalog catalog,
         IReadOnlyList<ModelContextProtocol.Server.McpServerTool> additionalTools,
         RouteCheckSourceCache? routeCheckSources,
+        ServeOutput output,
         CancellationToken cancellationToken)
     {
         var address = System.Net.IPAddress.Parse(settings.HttpHost);
@@ -432,14 +448,14 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         await using var server = await McpHttpServer.StartAsync(tools, address, settings.HttpPort, token, cancellationToken).ConfigureAwait(false);
         var shownAddresses = ServeHost.DisplayAddresses(address);
         foreach (var shown in shownAddresses)
-            Console.Error.WriteLine($"MCP endpoint: {McpHttpServer.EndpointUri(shown, server.Port)}");
+            output.Info($"MCP endpoint: {McpHttpServer.EndpointUri(shown, server.Port)}");
         // A token given with --token isn't echoed, so it stays out of logs.
-        Console.Error.WriteLine(token is null
+        output.Info(token is null
             ? "No token: any client that can reach the endpoint can use it."
             : settings.Token is null
                 ? $"Bearer token: {token} (send 'Authorization: Bearer {token}')"
                 : "Clients must send the --token value as 'Authorization: Bearer <token>'.");
-        Console.Error.WriteLine($"Health check: {new Uri(ServeHost.BaseUri(shownAddresses[0], server.Port, null), ServeHost.HealthPath.TrimStart('/'))}");
+        output.Info($"Health check: {new Uri(ServeHost.BaseUri(shownAddresses[0], server.Port, null), ServeHost.HealthPath.TrimStart('/'))}");
 
         await server.WaitForShutdownAsync(cancellationToken).ConfigureAwait(false);
         return 0;
@@ -449,19 +465,23 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
     /// Adds the <c>--collection</c> source <paramref name="value"/> to the
     /// Library in a new collection, unless the Library already has it.
     /// </summary>
-    /// <returns>False (after saying why on standard error) when it cannot be added.</returns>
-    internal static async Task<bool> AddCollectionAsync(string value, LibrarySourceAdder adder, CollectionLibrary library)
+    /// <param name="value">The <c>--collection</c> value.</param>
+    /// <param name="adder">Drafts the source.</param>
+    /// <param name="library">The Library to add it to.</param>
+    /// <param name="output">Where the outcome is reported.</param>
+    /// <returns>False (after saying why as a problem) when it cannot be added.</returns>
+    internal static async Task<bool> AddCollectionAsync(string value, LibrarySourceAdder adder, CollectionLibrary library, ServeOutput output)
     {
         var (draft, error) = await adder.DraftAsync(CollectionRequest(value)).ConfigureAwait(false);
         if (error is not null)
         {
-            Console.Error.WriteLine($"--collection {value}: {error.Message}");
+            output.Problem($"--collection {value}: {error.Message}");
             return false;
         }
 
         if (!draft!.CanBuild)
         {
-            Console.Error.WriteLine($"--collection {value}: nothing to add; check the choices after '#'.");
+            output.Problem($"--collection {value}: nothing to add; check the choices after '#'.");
             return false;
         }
 
@@ -469,12 +489,12 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         var candidate = Canonical(draft.Build(name));
         if (library.Collections.SelectMany(c => c.Sources).Any(s => Canonical(s.Definition) == candidate))
         {
-            Console.Error.WriteLine($"--collection {value}: already in the Library.");
+            output.Info($"--collection {value}: already in the Library.");
             return true;
         }
 
         draft.AddTo(library, collectionName: name);
-        Console.Error.WriteLine($"--collection {value}: added as '{name}'.");
+        output.Info($"--collection {value}: added as '{name}'.");
         return true;
     }
 
@@ -541,7 +561,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         JsonSerializer.Serialize(source with { Id = Guid.Empty },
             (JsonTypeInfo<CollectionSource>)CollectionJson.StoreOptions.GetTypeInfo(typeof(CollectionSource)));
 
-    private static void TryDelete(string directory)
+    private static void TryDelete(string directory, ServeOutput output)
     {
         try
         {
@@ -550,7 +570,7 @@ internal sealed class McpServeCommand : AsyncCommand<McpServeCommand.Settings>
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Console.Error.WriteLine($"Could not remove the temporary Library data in {directory}: {ex.Message}");
+            output.Problem($"Could not remove the temporary Library data in {directory}: {ex.Message}");
         }
     }
 }

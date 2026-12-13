@@ -283,6 +283,42 @@ foreach (var feature in processor.EnumerateFeatures().Take(5))
 Keep the factory alive while you use its processors; it owns the catalogue
 caches they share.
 
+### Disposal ordering and shared catalogue caching
+
+The facade and the processor factory handle catalogue caching and disposal
+differently:
+
+- **Isolated vs. shared caches.** Every `S100Dataset` lazily creates and owns
+  its own internal pipeline host (a private `FeatureCatalogueManager` and
+  `PortrayalCatalogueManager`) on first access to `Spec`, `Validate()`,
+  `AxisOrder`, or `AvailableTimes`. When you open many charts in one process,
+  share one `BundledDatasetProcessorFactory` instead so every processor reuses
+  one `FeatureCatalogueManager` and one `PortrayalCatalogueManager`.
+- **Thread-safe catalogue caching.** `FeatureCatalogueManager` caches parsed
+  `FeatureCatalogue` and `FeatureCatalogueDecoder` instances per `SpecRef`
+  (product name and edition) in a `ConcurrentDictionary<SpecRef, Lazy<...>>`.
+  When multiple threads process charts concurrently through one shared
+  `BundledDatasetProcessorFactory`, each `(product, edition)` feature catalogue
+  XML is parsed at most once.
+- **Per-instance concurrency limits.** Don't share one `S100Dataset` instance
+  across concurrent first-access calls, and don't call `RenderAsync`
+  concurrently on a single `PngS100DatasetRenderer`. On processors,
+  `S101DatasetProcessor.BuildVectorPortrayalAsync` serializes renders
+  internally, and `S104DatasetProcessor` / `S111DatasetProcessor` snapshot
+  their coverage sources at each requested time step so picks never race
+  renders.
+- **Dispose processors before their factory and sources.** `IDatasetProcessor`
+  doesn't inherit `IDisposable`, because only some processors (such as
+  `S102DatasetProcessor`, `S111DatasetProcessor`, and weather grid processors)
+  hold open handles. Always dispose every processor with
+  `(processor as IDisposable)?.Dispose()` — or manage a set of processors with
+  `DatasetProcessorOwner` — **before** disposing
+  `BundledDatasetProcessorFactory`, `FeatureCatalogueManager`,
+  `PortrayalCatalogueManager`, or any borrowed `IAssetSource` /
+  `S100ExchangeSet`. Note that the lower-level `ExchangeSet` (in
+  `EncDotNet.S100.ExchangeSets`) disposes its `IAssetSource` when disposed,
+  whereas `S100ExchangeSet.OpenAsync(source)` borrows it.
+
 For full control over the catalogues, the Lua engine or the CRS transforms,
 construct a `DatasetPipelineFactory` yourself. The
 [`EncDotNet.S100.Datasets.Pipelines` README](../src/EncDotNet.S100.Datasets.Pipelines/README.md)
@@ -290,6 +326,10 @@ describes it, and `ExchangeSetLoader`, which loads a whole exchange set.
 
 ## Next steps
 
+- [Validating datasets in C#](validation.md): single-cell and exchange-set
+  validation, product caveats, and custom rules.
+- [Headless feature inspection and spatial queries](headless-api.md): zero-Skia
+  dependency graph, feature representations, spatial picking, and S-98 queries.
 - [Reading protected exchange sets](protected-exchange-sets.md): S-100 Part 15
   permits, decryption and signature verification.
 - [Reading product data](reading-product-data.md): each product's own types for

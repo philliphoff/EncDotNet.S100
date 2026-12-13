@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Datasets.S101;
+using EncDotNet.S100.Datasets.S57.Diagnostics;
 using EncDotNet.S57;
 
 namespace EncDotNet.S100.Datasets.S57;
@@ -579,6 +580,7 @@ public sealed partial class S57ToS101Translator
     private const string S101AttrHorizontalDistanceUncertainty = "horizontalDistanceUncertainty";
     private const string S101AttrVerticalDatum = "verticalDatum";
     private const string S101ClassSoundingDatum = "SoundingDatum";
+    private const string S101ClassVerticalDatumOfData = "VerticalDatumOfData";
     private const string S101AttrScaleMinimum = "scaleMinimum";
     private const string S101AttrCategoryOfLandmark = "categoryOfLandmark";
     private const string S101AttrVisualProminence = "visualProminence";
@@ -702,8 +704,9 @@ public sealed partial class S57ToS101Translator
 
     // ── ORIENT → orientation ────────────────────────────────────────────
     // ORIENT resolves to `orientationValue`, which some classes bind directly
-    // (e.g. RecommendedTrack, RadarLine). NavigationLine, CurrentNonGravitational,
-    // TidalStreamFloodEbb, Crane (and S-401 Daymark) bind it only inside the
+    // (e.g. RecommendedTrack, RadarLine, and from S-101 FC 2.1.0
+    // CurrentNonGravitational and TidalStreamFloodEbb). NavigationLine, Crane,
+    // the two streams in FC 2.0.0 (and S-401 Daymark) bind it only inside the
     // `orientation` complex, so there ORIENT is assembled into that complex
     // (S-65 Annex B clauses 3.3.1, 3.4, 10.1.1; IEHG S-57 ENC to S-401 Conversion
     // Guidance 3.27, 3.28, 3.32).
@@ -724,12 +727,11 @@ public sealed partial class S57ToS101Translator
     private const string S101AttrSpeedMaximum = "speedMaximum";
 
     // S-57 MLTYLT (Multiplicity of lights, ATTL 110) maps to the S-101
-    // `multiplicityOfFeatures` complex attribute, which the bundled FC binds on
-    // the light classes (LightAllAround, LightSectored, LightAirObstruction).
-    // The complex carries a mandatory `multiplicityKnown` [1..1] boolean and an
-    // optional `numberOfFeatures` [0..1] integer. The S-57 MLTYLT integer (the
-    // number of lights exhibited) is carried verbatim into `numberOfFeatures`
-    // with `multiplicityKnown` set true.
+    // `numberOfFeatures` integer, carried verbatim (the number of lights
+    // exhibited). S-101 FC 2.1.0 binds it directly on the light classes
+    // (LightAllAround, LightSectored, LightAirObstruction); FC 2.0.0 nests it in
+    // the `multiplicityOfFeatures` complex with a mandatory `multiplicityKnown`
+    // boolean, which is then set true.
     private const ushort S57AttrMltylt = 110;  // MLTYLT — multiplicity of lights
     private const string S101AttrMultiplicityOfFeatures = "multiplicityOfFeatures";
     private const string S101AttrMultiplicityKnown = "multiplicityKnown";
@@ -903,13 +905,28 @@ public sealed partial class S57ToS101Translator
                 nameof(s57));
         }
 
+        using var activity = Telemetry.ActivitySource.StartActivity("s100.s57.translate");
+        activity?.SetTag("s100.s57.dataset", s57.DataSetIdentification?.DataSetName);
+        activity?.SetTag("s100.s57.target", $"{_target.Spec} {_target.Edition}");
+        activity?.SetTag("s100.s57.feature.count", s57.FeatureRecords.Count);
+
         var ctx = new TranslationContext(
             s57, _mapping, _allowedEnumValues, _featureBindings, diagnostics, _target.InlineTextualInformation);
-        ctx.IndexVectorRecords();
-        ctx.TranslateNodes();
-        ctx.TranslateEdges();
-        ctx.TranslateFeatures();
-        ctx.FinishRecords();
+        using (Telemetry.ActivitySource.StartActivity("s100.s57.translate.spatial"))
+        {
+            ctx.IndexVectorRecords();
+            ctx.TranslateNodes();
+            ctx.TranslateEdges();
+        }
+        using (Telemetry.ActivitySource.StartActivity("s100.s57.translate.features"))
+        {
+            ctx.TranslateFeatures();
+        }
+        using (Telemetry.ActivitySource.StartActivity("s100.s57.translate.finish"))
+        {
+            ctx.FinishRecords();
+        }
+        activity?.SetTag("s100.s101.feature.count", ctx.Features.Count);
 
         // S57Document.CoordinateMultiplicationFactor / SoundingMultiplicationFactor
         // already supply the documented defaults (10_000_000 and 10).
@@ -936,6 +953,7 @@ public sealed partial class S57ToS101Translator
                 CoordinateMultiplicationFactorY = cmf,
                 CoordinateMultiplicationFactorZ = somf,
             },
+            CoordinateReferenceSystems = ctx.BuildCoordinateReferenceSystems(),
             FeatureTypeCatalogue = ctx.FeatureTypeCatalogue,
             AttributeTypeCatalogue = ctx.AttributeTypeCatalogue,
             Points = ctx.Points,
@@ -1144,9 +1162,10 @@ public sealed partial class S57ToS101Translator
 
             // S-57 TOPMAR objects are folded into the `topmark` complex attribute
             // of their master buoy/beacon (the master's FFPT slave pointer), so
-            // an absorbed TOPMAR emits no feature of its own. See
-            // BuildTopmarkGroups.
-            var (absorbedTopmarks, topmarkByMaster) = BuildTopmarkGroups(featureRecords);
+            // an absorbed TOPMAR emits no feature of its own. A TOPMAR whose
+            // master can't carry a topmark is not converted (S-65 Annex B
+            // §12.6). See BuildTopmarkGroups.
+            var (absorbedTopmarks, droppedTopmarks, topmarkByMaster) = BuildTopmarkGroups(featureRecords);
 
             // C_AGGR collection objects are deferred to a second pass: their
             // members are referenced by LNAM and may be emitted after the
@@ -1176,10 +1195,11 @@ public sealed partial class S57ToS101Translator
             }
 
             // Coverage-available M_COVR objects and whether the cell carries an
-            // explicit M_SDAT, for the dataset-level sounding datum fallback.
-            // See EmitDatasetSoundingDatum.
+            // explicit M_SDAT or M_VDAT, for the dataset-level sounding and
+            // vertical datum fallbacks. See EmitDatasetDatum.
             var coverageFeatures = new List<(EncDotNet.S57.S57FeatureRecord Record, IReadOnlyList<S101SpatialAssociation> Spatials)>();
             var emittedSoundingDatum = false;
+            var emittedVerticalDatum = false;
             var coveragePlan = PlanCoverage(featureRecords);
 
             for (int fi = 0; fi < featureRecords.Count; fi++)
@@ -1205,6 +1225,17 @@ public sealed partial class S57ToS101Translator
                 if (absorbedTopmarks.Contains(fi))
                 {
                     if (_diagnostics is not null) _diagnostics.TopmarksAbsorbed++;
+                    continue;
+                }
+
+                // S-65 Annex B §12.6: a TOPMAR becomes the `topmark` of its
+                // structure, so one whose master's class doesn't bind
+                // `topmark` (Pile, InstallationBuoy, LightVessel, MooringBuoy)
+                // is not converted. Kept as an S57UnknownObject it would draw a
+                // "?" beside the structure.
+                if (droppedTopmarks.Contains(fi))
+                {
+                    if (_diagnostics is not null) _diagnostics.TopmarksDropped++;
                     continue;
                 }
 
@@ -1342,6 +1373,7 @@ public sealed partial class S57ToS101Translator
                     FeatureIdentificationSubdivision = (ushort)feat.RecordName.FeatureSubdivision,
                     Attributes = attributes,
                     SpatialAssociations = spatials,
+                    Masks = TranslateMasks(feat.SpatialPointers, spatials),
                     FeatureAssociations = featureAssociations,
                     InformationAssociations = infoAssociations,
                 });
@@ -1356,10 +1388,14 @@ public sealed partial class S57ToS101Translator
                     coverageFeatures.Add((feat, spatials));
                 else if (resolved.S101Code == S101ClassSoundingDatum)
                     emittedSoundingDatum = true;
+                else if (resolved.S101Code == S101ClassVerticalDatumOfData)
+                    emittedVerticalDatum = true;
             }
 
             if (!emittedSoundingDatum)
-                EmitDatasetSoundingDatum(coverageFeatures);
+                EmitDatasetDatum(S101ClassSoundingDatum, _s57.DataSetParameters?.SoundingDatum, coverageFeatures);
+            if (!emittedVerticalDatum)
+                EmitDatasetDatum(S101ClassVerticalDatumOfData, _s57.DataSetParameters?.VerticalDatum, coverageFeatures);
 
             EmitBridgeAggregations(bridgePlan);
             EmitUnjoinedBridgeEquipment(bridgePlan);
@@ -1437,35 +1473,40 @@ public sealed partial class S57ToS101Translator
             return new S57HazardDepths(areas);
         }
 
-        // ── Dataset sounding datum (DSPM SDAT) ──────────────────────────
+        // ── Dataset datums (DSPM SDAT and VDAT) ─────────────────────────
 
-        // S-57 states a cell's sounding datum once, in the DSPM SDAT subfield
-        // (S-57 Part 3 §7.3.1.1), and uses M_SDAT meta objects only where the
-        // producer chooses to encode it as an area; most ENCs (NOAA's among
-        // them) carry no M_SDAT at all. S-101 has no dataset-level sounding
-        // datum: it is the verticalDatum of SoundingDatum meta features, which
-        // cover the dataset's data coverage. So when the cell has no M_SDAT,
-        // emit one SoundingDatum per coverage-available M_COVR, sharing its
-        // geometry and carrying SDAT, so the translated dataset still states
-        // the datum its depths are referred to. An explicit M_SDAT wins: the
-        // fallback is skipped as soon as one is translated.
-        private void EmitDatasetSoundingDatum(
+        // S-57 states a cell's sounding and vertical datums once, in the DSPM
+        // SDAT and VDAT subfields (S-57 Part 3 §7.3.1.1), and uses M_SDAT and
+        // M_VDAT meta objects only where the producer chooses to encode them
+        // as areas; most ENCs (NOAA's among them) carry neither. S-101 has no
+        // dataset-level datum for attribute depths and heights: they take it
+        // from the verticalDatum of SoundingDatum and VerticalDatumOfData meta
+        // features, which cover the dataset's data coverage (S-101 §5.1,
+        // note; DCEG §3.9, §3.10). So, as S-65 Annex B (Ed 2.0.1) §2.1.2 and
+        // §2.1.3 direct, emit one SoundingDatum carrying SDAT and one
+        // VerticalDatumOfData carrying VDAT per coverage-available M_COVR,
+        // sharing its geometry. An explicit M_SDAT or M_VDAT wins: Annex B
+        // cookie-cuts the default around it, which needs polygon clipping, so
+        // the fallback for that class is skipped as soon as one is translated.
+        private void EmitDatasetDatum(
+            string s101Class,
+            int? s57Datum,
             IReadOnlyList<(EncDotNet.S57.S57FeatureRecord Record, IReadOnlyList<S101SpatialAssociation> Spatials)> coverage)
         {
             if (coverage.Count == 0
-                || !_featureBindings.Binds(S101ClassSoundingDatum, S101AttrVerticalDatum)
-                || _s57.DataSetParameters?.SoundingDatum is not { } sdat
-                || sdat <= 0)
+                || !_featureBindings.Binds(s101Class, S101AttrVerticalDatum)
+                || s57Datum is not { } datum
+                || datum <= 0)
                 return;
 
-            var value = sdat.ToString(CultureInfo.InvariantCulture);
+            var value = datum.ToString(CultureInfo.InvariantCulture);
             if (_allowedEnumValues is not null && !_allowedEnumValues.IsAllowed(S101AttrVerticalDatum, value))
             {
                 _diagnostics?.RecordDroppedEnumValue(S101AttrVerticalDatum, value);
                 return;
             }
 
-            var typeCode = GetOrAssignFeatureTypeCode(S101ClassSoundingDatum);
+            var typeCode = GetOrAssignFeatureTypeCode(s101Class);
             IReadOnlyList<S101Attribute> attributes =
                 [new S101Attribute(GetOrAssignAttributeCode(S101AttrVerticalDatum), 1, value)];
             foreach (var (record, spatials) in coverage)
@@ -1484,10 +1525,61 @@ public sealed partial class S57ToS101Translator
                     FeatureIdentificationSubdivision = (ushort)record.RecordName.FeatureSubdivision,
                     Attributes = attributes,
                     SpatialAssociations = spatials,
+                    Masks = TranslateMasks(record.SpatialPointers, spatials),
                     FeatureAssociations = [],
                     InformationAssociations = [],
                 });
             }
+        }
+
+        // ── Coordinate reference systems (CSID) ─────────────────────────
+
+        // S-101 §5 and Annex B-5.1.9 to B-5.1.12: the CSID record holds the
+        // WGS 84 horizontal CRS (CRIX 1) and the vertical CRS that sounding
+        // depths in Z coordinates refer to. S-65 Annex B (Ed 2.0.1) §2.1.1
+        // takes the horizontal datum from DSPM HDAT, which S-57 and S-101
+        // both require to be WGS 84, and §2.1.3 puts DSPM SDAT in the DTID of
+        // the vertical CRS's VDAT field. The names follow the IHO S-101 test
+        // datasets: CRNM "Depth - <datum>", DTNM the lower-case datum label.
+        // Without a usable SDAT only the horizontal CRS is written.
+        public IReadOnlyList<S101CoordinateReferenceSystem> BuildCoordinateReferenceSystems()
+        {
+            var horizontal = new S101CoordinateReferenceSystem
+            {
+                Index = 1,
+                Type = S101CoordinateReferenceSystem.GeographicType,
+                CoordinateSystemType = 1, // ellipsoidal
+                Name = "WGS84",
+                Identifier = "4326",
+                Source = 2, // EPSG
+            };
+
+            if (_s57.DataSetParameters?.SoundingDatum is not { } sdat || sdat <= 0)
+                return [horizontal];
+
+            var value = sdat.ToString(CultureInfo.InvariantCulture);
+            if (_allowedEnumValues is not null && !_allowedEnumValues.IsAllowed(S101AttrVerticalDatum, value))
+                return [horizontal];
+
+            var datumName = _allowedEnumValues?.TryGetLabel(S101AttrVerticalDatum, value, out var label) == true
+                ? label.ToLowerInvariant()
+                : "";
+            var vertical = new S101CoordinateReferenceSystem
+            {
+                Index = 2,
+                Type = S101CoordinateReferenceSystem.VerticalType,
+                CoordinateSystemType = 3, // vertical
+                Name = datumName.Length > 0 ? $"Depth - {datumName}" : "Depth",
+                Source = 255, // not applicable
+                Axes = [new S101CoordinateAxis(AxisType: 12, UnitOfMeasure: 4)], // gravity-related depth, metres
+                VerticalDatum = new S101VerticalDatum
+                {
+                    Name = datumName,
+                    Identifier = value,
+                    Source = S101VerticalDatum.FeatureCatalogueSource,
+                },
+            };
+            return [horizontal, vertical];
         }
 
         // ── Bridges (S-65 Annex B §4.8.10) ──────────────────────────────
@@ -1711,6 +1803,7 @@ public sealed partial class S57ToS101Translator
                     FeatureIdentificationSubdivision = (ushort)group.Aggregation.RecordName.FeatureSubdivision,
                     Attributes = attributes,
                     SpatialAssociations = group.Spatials,
+                    Masks = TranslateMasks(members.SelectMany(m => m.SpatialPointers), group.Spatials),
                     FeatureAssociations = associations,
                     InformationAssociations = infoAssociations,
                 });
@@ -1881,6 +1974,7 @@ public sealed partial class S57ToS101Translator
                     FeatureIdentificationSubdivision = f.FeatureIdentificationSubdivision,
                     Attributes = f.Attributes,
                     SpatialAssociations = f.SpatialAssociations,
+                    Masks = f.Masks,
                     FeatureAssociations = [.. f.FeatureAssociations, .. links],
                     InformationAssociations = f.InformationAssociations,
                     RecordVersion = f.RecordVersion,
@@ -2241,6 +2335,7 @@ public sealed partial class S57ToS101Translator
                     FeatureIdentificationSubdivision = head.FeatureIdentificationSubdivision,
                     Attributes = head.Attributes,
                     SpatialAssociations = head.SpatialAssociations,
+                    Masks = head.Masks,
                     FeatureAssociations =
                     [
                         .. head.FeatureAssociations,
@@ -2319,6 +2414,7 @@ public sealed partial class S57ToS101Translator
                 FeatureIdentificationSubdivision = (ushort)feat.RecordName.FeatureSubdivision,
                 Attributes = span.Attributes,
                 SpatialAssociations = spatials,
+                Masks = TranslateMasks(feat.SpatialPointers, spatials),
                 FeatureAssociations = [],
                 InformationAssociations = [],
             };
@@ -2729,6 +2825,7 @@ public sealed partial class S57ToS101Translator
                 FeatureIdentificationSubdivision = (ushort)feat.RecordName.FeatureSubdivision,
                 Attributes = attributes,
                 SpatialAssociations = spatials,
+                Masks = TranslateMasks(feat.SpatialPointers, spatials),
                 FeatureAssociations = [],
                 InformationAssociations = [],
             });
@@ -2979,14 +3076,17 @@ public sealed partial class S57ToS101Translator
         // set of absorbed TOPMAR feature indices (which emit no feature of their
         // own) and, per master feature index, the TOPMAR record that supplies its
         // topmark. Only masters whose resolved S-101 class binds the `topmark`
-        // complex are grouped; a TOPMAR referenced by no such master falls through
-        // and is recorded as an unmapped object class as before. A master carries
-        // at most one topmark, so the first slave TOPMAR wins.
+        // complex are grouped. A slave TOPMAR whose masters all resolve to a
+        // class that doesn't bind it is returned as dropped: S-65 Annex B §12.6
+        // doesn't convert it. A TOPMAR with no resolvable master (an orphan, a
+        // peer link) falls through and is recorded as an unmapped object class.
+        // A master carries at most one topmark, so the first slave TOPMAR wins.
         // (IHO S-57→S-101 Conversion Guidance: TOPMAR → parent attribute.)
-        private (HashSet<int> Absorbed, Dictionary<int, EncDotNet.S57.S57FeatureRecord> ByMaster) BuildTopmarkGroups(
+        private (HashSet<int> Absorbed, HashSet<int> Dropped, Dictionary<int, EncDotNet.S57.S57FeatureRecord> ByMaster) BuildTopmarkGroups(
             IReadOnlyList<EncDotNet.S57.S57FeatureRecord> featureRecords)
         {
             var absorbed = new HashSet<int>();
+            var unconvertible = new HashSet<int>();
             var byMaster = new Dictionary<int, EncDotNet.S57.S57FeatureRecord>();
 
             // Index every feature by LNAM so a master's FFPT (which references its
@@ -3018,13 +3118,17 @@ public sealed partial class S57ToS101Translator
                         continue;
 
                     // Only fold the topmark onto masters whose S-101 class binds
-                    // the `topmark` complex; otherwise leave the TOPMAR unmapped.
+                    // the `topmark` complex; otherwise the TOPMAR is not
+                    // converted (S-65 Annex B §12.6).
                     var acronymView = _mapping.BuildAcronymView(master.Attributes);
                     var resolved = _mapping.ResolveFeature(
                         (ushort)(int)master.ObjectCode, acronymView, MapPrimitive(master.Primitive));
-                    if (resolved is null
-                        || !_featureBindings.Binds(resolved.S101Code, S101AttrTopmark))
+                    if (resolved is null) continue;
+                    if (!_featureBindings.Binds(resolved.S101Code, S101AttrTopmark))
+                    {
+                        unconvertible.Add(slaveIndex);
                         continue;
+                    }
 
                     // A master carries a single topmark — take the first slave.
                     byMaster[mi] = slave;
@@ -3033,7 +3137,8 @@ public sealed partial class S57ToS101Translator
                 }
             }
 
-            return (absorbed, byMaster);
+            unconvertible.ExceptWith(absorbed);
+            return (absorbed, unconvertible, byMaster);
         }
 
         // first spatial pointer to a connected/isolated node). Mirrors the lookup
@@ -3221,6 +3326,17 @@ public sealed partial class S57ToS101Translator
             string? catzocValue = null;
             string? posaccValue = null;
             string? souaccValue = null;
+            // verticalUncertainty source — SOUACC becomes the top-level
+            // complex's uncertaintyFixed (S-65 Annex B Ed 2.0.0 §2.2.3.4;
+            // reversed by Annex C §29.40) on the classes that bind it outside a
+            // zone of confidence: DredgedArea, and from S-101 2.1.0 the hazards
+            // Obstruction, Wreck and UnderwaterAwashRock. Annex B §6.1.2 /
+            // §6.2.1 / §6.2.2 send a hazard's SOUACC to a SpatialQuality
+            // instead, because S-101 2.0.0 binds no verticalUncertainty there;
+            // that path isn't implemented, so under 2.0.0 it stays unmapped.
+            bool bindsVerticalUncertainty = !bindsZoc
+                && _featureBindings.Binds(feature.S101Code, S101AttrVerticalUncertainty);
+            string? verticalUncertaintyValue = null;
             // topmark source — the TOPSHP/COLOUR/COLPAT of a master's slave TOPMAR
             // record (BuildTopmarkGroups), assembled into the `topmark` complex on
             // the buoy/beacon/light-float classes that bind it.
@@ -3277,6 +3393,8 @@ public sealed partial class S57ToS101Translator
             // multiplicityOfFeatures source — MLTYLT, assembled into the complex
             // on the light classes that bind it.
             bool bindsMultiplicityOfFeatures = _featureBindings.Binds(feature.S101Code, S101AttrMultiplicityOfFeatures);
+            bool bindsNumberOfFeatures = !bindsMultiplicityOfFeatures
+                && _featureBindings.Binds(feature.S101Code, S101AttrNumberOfFeatures);
             string? mltyltValue = null;
             // Bridge category source — CATBRG, assembled on the feature class
             // that binds `openingBridge` (Bridge).
@@ -3342,7 +3460,10 @@ public sealed partial class S57ToS101Translator
                     case S57AttrSurend: if (bindsSurveyDate && !string.IsNullOrEmpty(a.Value)) surendValue = a.Value; break;
                     case S57AttrCatzoc: if (bindsZoc && !string.IsNullOrEmpty(a.Value)) catzocValue = a.Value; break;
                     case S57AttrPosacc: if (bindsZoc && !string.IsNullOrEmpty(a.Value)) posaccValue = a.Value; break;
-                    case S57AttrSouacc: if (bindsZoc && !string.IsNullOrEmpty(a.Value)) souaccValue = a.Value; break;
+                    case S57AttrSouacc:
+                        if (bindsZoc && !string.IsNullOrEmpty(a.Value)) souaccValue = a.Value;
+                        else if (bindsVerticalUncertainty && !string.IsNullOrEmpty(a.Value)) verticalUncertaintyValue = a.Value;
+                        break;
                     case S57AttrNatsur: if (bindsSurfaceChar && !string.IsNullOrEmpty(a.Value)) natsurList = a.Value; break;
                     case S57AttrNatqua: if (bindsSurfaceChar && !string.IsNullOrEmpty(a.Value)) natquaList = a.Value; break;
                     case S57AttrHorclr: if (bindsHorClearance && !string.IsNullOrEmpty(a.Value)) horclrValue = a.Value; break;
@@ -3355,7 +3476,7 @@ public sealed partial class S57ToS101Translator
                         break;
                     case S57AttrRadwal: if (bindsRadarWaveLength && !string.IsNullOrEmpty(a.Value)) radwalValue = a.Value; break;
                     case S57AttrCurvel: if (bindsSpeed && !string.IsNullOrEmpty(a.Value)) curvelValue = a.Value; break;
-                    case S57AttrMltylt: if (bindsMultiplicityOfFeatures && !string.IsNullOrEmpty(a.Value)) mltyltValue = a.Value; break;
+                    case S57AttrMltylt: if ((bindsMultiplicityOfFeatures || bindsNumberOfFeatures) && !string.IsNullOrEmpty(a.Value)) mltyltValue = a.Value; break;
                     case S57AttrCatbrg: if (bindsOpeningBridge && !string.IsNullOrEmpty(a.Value)) catbrgValue = a.Value; break;
                     case S57AttrVeracc: if (bindsVerticalClearance && !isBridge && !string.IsNullOrEmpty(a.Value)) veraccValue = a.Value; break;
                     default:
@@ -3425,6 +3546,8 @@ public sealed partial class S57ToS101Translator
                     continue;
                 if (bindsZoc && !string.IsNullOrEmpty(a.Value) && a.AttributeCode is S57AttrPosacc or S57AttrSouacc)
                     continue;
+                if (bindsVerticalUncertainty && !string.IsNullOrEmpty(a.Value) && a.AttributeCode is S57AttrSouacc)
+                    continue;
 
                 // On SeabedArea, NATSUR/NATQUA are assembled into the
                 // `surfaceCharacteristics` complex below. SeabedArea does not
@@ -3476,7 +3599,7 @@ public sealed partial class S57ToS101Translator
                 // On the light classes that bind it, MLTYLT is assembled into
                 // the `multiplicityOfFeatures` complex below rather than passed
                 // through.
-                if (bindsMultiplicityOfFeatures && a.AttributeCode is S57AttrMltylt)
+                if ((bindsMultiplicityOfFeatures || bindsNumberOfFeatures) && a.AttributeCode is S57AttrMltylt)
                     continue;
 
                 // The shore-power attributes are assembled into the
@@ -3772,6 +3895,14 @@ public sealed partial class S57ToS101Translator
                 if (souaccValue is not null) _diagnostics?.RecordRuleDroppedAttribute(S57AttrSouacc);
             }
 
+            // Append the top-level `verticalUncertainty` complex carrying SOUACC
+            // as its fixed term (S-101 FC: uncertaintyFixed [1..1]).
+            if (verticalUncertaintyValue is not null)
+            {
+                builder.Add(new S101Attribute(GetOrAssignAttributeCode(S101AttrVerticalUncertainty), 1, string.Empty));
+                builder.Add(new S101Attribute(GetOrAssignAttributeCode(S101AttrUncertaintyFixed), 1, verticalUncertaintyValue));
+            }
+
             // Append the `topmark` complex-attribute instance from the master's
             // slave TOPMAR (BuildTopmarkGroups). The FC makes `topmarkDaymarkShape`
             // [1..1] mandatory, so the instance is only emitted when a valid TOPSHP
@@ -3859,12 +3990,16 @@ public sealed partial class S57ToS101Translator
                 AppendSpeedInstance(builder, curvelValue ?? string.Empty);
             }
 
-            // Append the `multiplicityOfFeatures` complex-attribute instance.
-            // MLTYLT (the number of lights) feeds the optional `numberOfFeatures`
-            // integer; the mandatory `multiplicityKnown` boolean is set true.
+            // Append MLTYLT (the number of lights) as `numberOfFeatures`: inside a
+            // `multiplicityOfFeatures` instance with `multiplicityKnown` true
+            // where the catalogue has that complex (FC 2.0.0), else directly.
             if (bindsMultiplicityOfFeatures && mltyltValue is not null)
             {
                 AppendMultiplicityOfFeaturesInstance(builder, mltyltValue);
+            }
+            else if (bindsNumberOfFeatures && mltyltValue is not null)
+            {
+                builder.Add(new S101Attribute(GetOrAssignAttributeCode(S101AttrNumberOfFeatures), 1, mltyltValue));
             }
 
             // Append the bridge category attributes assembled from CATBRG.
@@ -4842,6 +4977,84 @@ public sealed partial class S57ToS101Translator
             };
         }
 
+        // The S-101 MASK field of a feature from the FSPT pointers of its S-57
+        // object (S-101 PS §4.8.3 and Annex B B-5.1.33; S-65 Annex B §17 keeps
+        // the S-57 masking guidance, S-101 DCEG §2.5.10). S-57 says an edge is
+        // cut by the data limit with USAG 3 and that its portrayal is
+        // suppressed with MASK 1; S-101 says both with the mask indicator: MIND
+        // 1 truncated by the data coverage limit, MIND 2 suppress portrayal.
+        // Each edge became one curve (_edgeIdMap), so a mask names that curve;
+        // the composite curves of the feature's rings reference it, and only
+        // curves the feature's geometry still uses are kept (a merged bridge
+        // drops the edges its members share).
+        private IReadOnlyList<S101MaskedSpatialType> TranslateMasks(
+            IEnumerable<S57SpatialPointer> pointers,
+            IReadOnlyList<S101SpatialAssociation> spatials)
+        {
+            Dictionary<uint, S101MaskIndicator>? masks = null;
+            foreach (var ptr in pointers)
+            {
+                if (ptr.Name.RecordNameCode != S57RecordNameCodes.Edge) continue;
+                var indicator = ptr.Usage == S57UsageIndicator.ExteriorTruncated ? S101MaskIndicator.TruncatedByDatasetLimit
+                    : ptr.Mask == S57MaskingIndicator.Mask ? S101MaskIndicator.SuppressPortrayal
+                    : S101MaskIndicator.None;
+                if (indicator == S101MaskIndicator.None) continue;
+                if (!_edgeIdMap.TryGetValue(ptr.Name.RecordId, out var cid)) continue;
+
+                // An edge listed twice keeps the truncation, which says more.
+                masks ??= [];
+                if (!masks.TryGetValue(cid, out var existing) || existing == S101MaskIndicator.SuppressPortrayal)
+                    masks[cid] = indicator;
+            }
+            if (masks is null) return [];
+
+            var used = CurvesOf(spatials);
+            var result = new List<S101MaskedSpatialType>(masks.Count);
+            foreach (var (cid, indicator) in masks.OrderBy(m => m.Key))
+            {
+                if (used.Contains(cid))
+                    result.Add(new S101MaskedSpatialType(S101RcnmCurveSegment, cid, indicator, S101UpdateInstruction.Insert));
+            }
+            return result.Count == 0 ? [] : result;
+        }
+
+        // The curve segments a feature's spatial associations reach: curves
+        // directly, and through the composite curves of its surfaces' rings.
+        private HashSet<uint> CurvesOf(IReadOnlyList<S101SpatialAssociation> spatials)
+        {
+            var curves = new HashSet<uint>();
+            foreach (var spatial in spatials)
+            {
+                switch (spatial.RecordName)
+                {
+                    case S101RcnmCurveSegment:
+                        curves.Add(spatial.RecordId);
+                        break;
+                    case S101RcnmCompositeCurve:
+                        AddComposite(spatial.RecordId);
+                        break;
+                    case S101RcnmSurface when Surfaces.TryGetValue(spatial.RecordId, out var surface):
+                        foreach (var ring in surface.RingAssociations)
+                        {
+                            if (ring.RecordName == S101RcnmCompositeCurve) AddComposite(ring.RecordId);
+                            else if (ring.RecordName == S101RcnmCurveSegment) curves.Add(ring.RecordId);
+                        }
+                        break;
+                }
+            }
+            return curves;
+
+            void AddComposite(uint id)
+            {
+                if (!CompositeCurves.TryGetValue(id, out var composite)) return;
+                foreach (var component in composite.CurveComponents)
+                {
+                    if (component.RecordName == S101RcnmCurveSegment) curves.Add(component.RecordId);
+                    else if (component.RecordName == S101RcnmCompositeCurve && component.RecordId != id) AddComposite(component.RecordId);
+                }
+            }
+        }
+
         // Maps the S-57 wire primitive (1=Point, 2=Line, 3=Area, else None) to
         // the mapping layer's S57GeometryPrimitive, used to drive
         // geometry-conditional feature-class redirects (e.g. MORFAC).
@@ -5147,6 +5360,7 @@ public sealed partial class S57ToS101Translator
                     FeatureIdentificationSubdivision = fids,
                     Attributes = WithParentIndices(f.Attributes),
                     SpatialAssociations = f.SpatialAssociations,
+                    Masks = f.Masks,
                     FeatureAssociations = f.FeatureAssociations,
                     InformationAssociations = f.InformationAssociations,
                     RecordVersion = f.RecordVersion,

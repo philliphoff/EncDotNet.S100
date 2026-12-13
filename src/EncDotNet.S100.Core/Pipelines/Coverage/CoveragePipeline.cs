@@ -331,10 +331,17 @@ public class CoverageMetadata
     /// <summary>
     /// The full (level-0) grid footprint in the grid's native CRS
     /// (<see cref="HorizontalCRS"/>), derived from the grid origin, spacing
-    /// and point counts: from the origin to one spacing past the last grid
-    /// point on each axis.
+    /// and point counts.
     /// </summary>
     /// <remarks>
+    /// <para>
+    /// Every grid point stands for the cell around it, so the bundled
+    /// sources (S-102, S-104, S-111 and weather) report the outer cell edges:
+    /// half a spacing outside the outer grid points on each axis
+    /// (<see cref="GridMetadata.CellExtent"/>; S-102 Ed 3.0.0 §4.2.1.1.6,
+    /// S-104 and S-111 Ed 2.0.0 §7.9). That is the area the renderers draw
+    /// cells over and a pick finds a nearest grid point in.
+    /// </para>
     /// <para>
     /// <see cref="BoundingBox"/> is reused here as a plain axis-aligned
     /// rectangle: <see cref="BoundingBox.SouthLatitude"/> /
@@ -478,6 +485,67 @@ public class GridMetadata
 
     /// <summary>Distance between adjacent rows along the Y axis, in native CRS units (degrees or metres).</summary>
     public required double SpacingLatitudinal { get; init; }
+
+    /// <summary>
+    /// The area the grid's points represent, in the native CRS: half a spacing
+    /// outside the outer grid points on each axis (see
+    /// <see cref="GetCellExtent"/>).
+    /// </summary>
+    public BoundingBox CellExtent => GetCellExtent(
+        OriginLatitude, OriginLongitude,
+        SpacingLatitudinal, SpacingLongitudinal,
+        NumRows, NumColumns);
+
+    /// <summary>
+    /// The area a regular grid's points represent, from its georeferencing
+    /// attributes alone: from <c>origin − |spacing| / 2</c> to
+    /// <c>origin + (count − 1) × spacing + |spacing| / 2</c> on each axis.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Every point of an S-100 regular grid stands for the cell around it,
+    /// half a spacing in each direction, and the grid origin is a point, not a
+    /// cell corner. S-102 says so with <c>dataOffsetCode</c> 5 (S-102 Ed 3.0.0
+    /// §4.4.1, Figure 4-5, §4.2.1.1.6). S-104 and S-111 Ed 2.0.0 put values at
+    /// the grid points, the origin being the south-western point (§4.5.2), and
+    /// make each point the "sample point" of a neighbourhood extending half a
+    /// cell in each direction (§7.9, after S-100 Part 8 §8.2.5.8). CF and
+    /// GRIB2 values are at the grid points too. The coverage renderers draw
+    /// each cell centred on its point, and a pick finds the nearest point, so
+    /// this is the footprint they share.
+    /// </para>
+    /// <para>
+    /// The result is a plain rectangle in native units (degrees, or metres
+    /// for a projected grid). A negative spacing still gives south below north
+    /// and west below east. A grid with no rows or columns gives the box of
+    /// one cell around the origin.
+    /// </para>
+    /// </remarks>
+    /// <param name="originLatitude">Y of point <c>(0, 0)</c>: latitude, or northing.</param>
+    /// <param name="originLongitude">X of point <c>(0, 0)</c>: longitude, or easting.</param>
+    /// <param name="spacingLatitudinal">Distance between rows; may be negative.</param>
+    /// <param name="spacingLongitudinal">Distance between columns; may be negative.</param>
+    /// <param name="numRows">Number of rows (points along Y).</param>
+    /// <param name="numColumns">Number of columns (points along X).</param>
+    /// <returns>The outer cell edges.</returns>
+    public static BoundingBox GetCellExtent(
+        double originLatitude, double originLongitude,
+        double spacingLatitudinal, double spacingLongitudinal,
+        int numRows, int numColumns)
+    {
+        var (south, north) = CellRange(originLatitude, spacingLatitudinal, numRows);
+        var (west, east) = CellRange(originLongitude, spacingLongitudinal, numColumns);
+        return new BoundingBox(south, west, north, east);
+    }
+
+    // The outer cell edges on one axis: half a spacing outside the first and
+    // last grid points, whichever way the spacing runs.
+    private static (double Min, double Max) CellRange(double origin, double spacing, int count)
+    {
+        double half = Math.Abs(spacing) / 2;
+        double last = origin + (spacing * Math.Max(count - 1, 0));
+        return (Math.Min(origin, last) - half, Math.Max(origin, last) + half);
+    }
 }
 
 /// <summary>
@@ -613,21 +681,14 @@ public class GridRegion
         var (viewportNativeXMin, viewportNativeXMax, viewportNativeYMin, viewportNativeYMax) =
             ProjectViewportCorners(viewport, gridIsWgs84, wgs84ToNative);
 
-        // 2. Compute the node-centred grid's outer footprint in native
-        //    coordinates. Cell 0 is at Origin* and extends half a spacing
-        //    beyond it; the final cell does the same at the opposite edge.
-        //    Either axis's spacing may be negative (image-style top-down
-        //    grids), so use min/max rather than assuming a direction.
-        double gridXStart = grid.OriginLongitude;
-        double gridXEnd = grid.OriginLongitude + (grid.NumColumns - 1) * grid.SpacingLongitudinal;
-        double gridYStart = grid.OriginLatitude;
-        double gridYEnd = grid.OriginLatitude + (grid.NumRows - 1) * grid.SpacingLatitudinal;
-        double gridXHalfCell = Math.Abs(grid.SpacingLongitudinal) / 2;
-        double gridYHalfCell = Math.Abs(grid.SpacingLatitudinal) / 2;
-        double gridXMin = Math.Min(gridXStart, gridXEnd) - gridXHalfCell;
-        double gridXMax = Math.Max(gridXStart, gridXEnd) + gridXHalfCell;
-        double gridYMin = Math.Min(gridYStart, gridYEnd) - gridYHalfCell;
-        double gridYMax = Math.Max(gridYStart, gridYEnd) + gridYHalfCell;
+        // 2. The grid's outer footprint in native coordinates: each node is
+        //    the centre of its cell, so the footprint runs half a spacing
+        //    outside the outer nodes, whichever way the spacing runs.
+        var footprint = grid.CellExtent;
+        double gridXMin = footprint.WestLongitude;
+        double gridXMax = footprint.EastLongitude;
+        double gridYMin = footprint.SouthLatitude;
+        double gridYMax = footprint.NorthLatitude;
 
         // 3. Intersect.
         double interXMin = Math.Max(viewportNativeXMin, gridXMin);

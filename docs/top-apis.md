@@ -71,7 +71,7 @@ or more control over the pipeline.
 ## GML product packages
 
 - `SxxxDataset.Open(path)` or `SxxxDataset.Open(stream)` for S-122, S-124,
-  S-125, S-127, S-128, S-129, S-131, S-201, S-411 and S-421.
+  S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-412 and S-421.
 - A typed data model for each, built with
   `Sxxx{Root}.From(dataset, out diagnostics)`, for example `S421RoutePlan` and
   `S124NavigationalWarning`. See [Typed data models](typed-data-models.md).

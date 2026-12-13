@@ -23,25 +23,26 @@ It includes:
 
 ## Supported products
 
-| Standard | Subject | Encoding | Portrayal | Validation pack | Library |
-|---|---|---|---|---|---|
-| **S-101** | Electronic Navigational Charts | ISO 8211 | Lua (Part 9A) | ✅ | [Datasets.S101](../src/EncDotNet.S100.Datasets.S101/README.md) |
-| **S-102** | Bathymetric Surfaces | HDF5 | Coverage (Lua) | ✅ | [Datasets.S102](../src/EncDotNet.S100.Datasets.S102/README.md) |
-| **S-104** | Water Level Information | HDF5 | Coverage | ✅ | [Datasets.S104](../src/EncDotNet.S100.Datasets.S104/README.md) |
-| **S-111** | Surface Currents | HDF5 | Coverage arrows | ✅ | [Datasets.S111](../src/EncDotNet.S100.Datasets.S111/README.md) |
-| **S-122** | Marine Protected Areas | GML | XSLT | ✅ | [Datasets.S122](../src/EncDotNet.S100.Datasets.S122/README.md) |
-| **S-124** | Navigational Warnings | GML | XSLT | ✅ | [Datasets.S124](../src/EncDotNet.S100.Datasets.S124/README.md) |
-| **S-125** | Marine Aids to Navigation | GML | XSLT | ✅ | [Datasets.S125](../src/EncDotNet.S100.Datasets.S125/README.md) |
-| **S-127** | Marine Resources & Services | GML | XSLT | ✅ | [Datasets.S127](../src/EncDotNet.S100.Datasets.S127/README.md) |
-| **S-128** | Catalogue of Nautical Products | GML | XSLT | ✅ | [Datasets.S128](../src/EncDotNet.S100.Datasets.S128/README.md) |
-| **S-129** | Under Keel Clearance Management | GML | XSLT | ✅ | [Datasets.S129](../src/EncDotNet.S100.Datasets.S129/README.md) |
-| **S-131** | Marine Harbour Infrastructure | GML | Lua (Part 9A) | ✅ | [Datasets.S131](../src/EncDotNet.S100.Datasets.S131/README.md) |
-| **S-201** | Aids to Navigation Information (IALA) | GML | XSLT | ✅ | [Datasets.S201](../src/EncDotNet.S100.Datasets.S201/README.md) |
-| **S-411** | Sea Ice Information | GML | XSLT | ✅ | [Datasets.S411](../src/EncDotNet.S100.Datasets.S411/README.md) |
-| **S-412** *(draft)* | Marine Weather Warnings | GML | XSLT | ✅ | [Datasets.S412](../src/EncDotNet.S100.Datasets.S412/README.md) |
-| **S-421** | Route Plans | GML | XSLT | ✅ | [Datasets.S421](../src/EncDotNet.S100.Datasets.S421/README.md) |
-| **S-401** *(IEHG)* | Inland ENC | ISO 8211 | Lua (Part 9A) | — | [Specifications/content/S401](../src/EncDotNet.S100.Specifications/content/S401/README.md) |
-| **S-57** *(legacy)* | Electronic Navigational Charts (Ed 3.1) | ISO 8211 | via S-101 pipeline | ✅ (delegated) | [Datasets.S57](../src/EncDotNet.S100.Datasets.S57/README.md) |
+| Standard | Subject | Reader / Encoding | Feature catalogue & portrayal | Validation pack | S-57 translation / derivation | Library |
+|---|---|---|---|---|---|---|
+| **S-101** | Electronic Navigational Charts | ISO 8211 | Bundled FC & PC (Ed 2.0.0, 2.1.0); Lua (Part 9A) | ✅ (S-158:100 & S-158:101) | S-57 → S-101 & S-101 → S-57 (S-65 Annex B/C) | [Datasets.S101](../src/EncDotNet.S100.Datasets.S101/README.md) |
+| **S-102** | Bathymetric Surfaces | HDF5 | Bundled FC & PC; Coverage (Lua) | ✅ | — | [Datasets.S102](../src/EncDotNet.S100.Datasets.S102/README.md) |
+| **S-104** | Water Level Information | HDF5 | Bundled FC; SoundCharts portrayal (Ed 2.0.0 defines no PC) | ✅ (gridded & stations) | — | [Datasets.S104](../src/EncDotNet.S100.Datasets.S104/README.md) |
+| **S-111** | Surface Currents | HDF5 | Bundled FC & PC; Coverage arrows | ✅ (gridded & stations) | — | [Datasets.S111](../src/EncDotNet.S100.Datasets.S111/README.md) |
+| **S-122** | Marine Protected Areas | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S122](../src/EncDotNet.S100.Datasets.S122/README.md) |
+| **S-124** | Navigational Warnings | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S124](../src/EncDotNet.S100.Datasets.S124/README.md) |
+| **S-125** | Marine Aids to Navigation | GML | Bundled FC & PC (XSLT status flags) + S-101 Lua AtoN projection | ✅ | AtoN portrayal projection onto S-101 Lua rules | [Datasets.S125](../src/EncDotNet.S100.Datasets.S125/README.md) |
+| **S-127** | Marine Resources & Services | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S127](../src/EncDotNet.S100.Datasets.S127/README.md) |
+| **S-128** | Catalogue of Nautical Products | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S128](../src/EncDotNet.S100.Datasets.S128/README.md) |
+| **S-129** | Under Keel Clearance Management | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S129](../src/EncDotNet.S100.Datasets.S129/README.md) |
+| **S-131** | Marine Harbour Infrastructure | GML | Bundled FC & PC; Lua (Part 9A; no headless PNG) | ✅ | — | [Datasets.S131](../src/EncDotNet.S100.Datasets.S131/README.md) |
+| **S-201** | Aids to Navigation Information (IALA) | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S201](../src/EncDotNet.S100.Datasets.S201/README.md) |
+| **S-401** *(IEHG)* | Inland ENC | ISO 8211 (`S101Dataset`) | Bundled IEHG FC & draft PC (Ed 1.3.0); Lua (Part 9A) | — (`null`) | Target of S-57 IENC (`PRSP` = 10) translation | [Specifications/content/S401](../src/EncDotNet.S100.Specifications/content/S401/README.md) |
+| **S-411** | Sea Ice Information | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S411](../src/EncDotNet.S100.Datasets.S411/README.md) |
+| **S-412** *(draft)* | Marine Weather Warnings | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S412](../src/EncDotNet.S100.Datasets.S412/README.md) |
+| **S-421** | Route Plans | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S421](../src/EncDotNet.S100.Datasets.S421/README.md) |
+| **S-57** *(legacy)* | Electronic Navigational Charts (Ed 3.1) | S-57 ISO 8211 | Portrayed via S-101 (maritime) or S-401 (IENC) Lua pipeline (not S-52) | ✅ (native S-58 Ed 8.0.0) | Translates to S-101 or S-401 (`S57ToS101Translator`) | [Datasets.S57](../src/EncDotNet.S100.Datasets.S57/README.md) |
+| **AML** *(NATO, non-S-100)* | Additional Military Layers | S-57 ISO 8211 (`PRSP` 51–57) | SoundCharts overlay portrayal (RAL, CLB, MFF, ESB, NCD/LND; no headless PNG; not for navigation) | — (`null`) | Read directly via `EncDotNet.S57`; never translated to S-101 | [Datasets.Aml](../src/EncDotNet.S100.Datasets.Aml/README.md) |
 
 The same pipeline reads weather data that isn't S-100 and isn't for
 navigation, and draws it with its own styles. See
@@ -76,16 +77,21 @@ flowchart LR
 
 **Working with data**
 
-- [Loading datasets](loading-datasets.md): files, folders, ZIPs, exchange sets
-  and S-101 updates.
+- [Loading datasets](loading-datasets.md): files, folders, ZIPs, exchange sets,
+  S-101 updates, disposal ordering, and shared catalogue caching.
 - [Reading product data](reading-product-data.md): each product's features,
   typed models, grids and time series.
+- [Headless feature inspection and spatial queries](headless-api.md): zero-Skia
+  dependency graph, feature representations, spatial picking, and S-98 queries.
 - [Reading protected exchange sets](protected-exchange-sets.md): S-100 Part 15
-  permits, decryption and signatures.
+  permits, decryption and signature verification.
+- [Validating datasets in C#](validation.md): single-cell and exchange-set
+  validation (`CATALOG.XML` and `CATALOG.031`), product caveats, and custom
+  rules.
 - [Custom catalogues and validation](catalogues-and-validation.md): use your own
-  catalogues, and validate datasets.
-- [Bringing S-57 into the pipeline](s57-to-s101.md): read S-57 cells through the
-  S-101 portrayal.
+  feature and portrayal catalogues.
+- [Bringing S-57 into the pipeline](s57-to-s101.md): S-58 validation, S-57 to
+  S-101/S-401 translation, and `S57TranslationDiagnostics`.
 - [Converting S-101 to S-57](s101-to-s57.md): write S-101 data as S-57 cells for
   testing and S-57-only tools, following S-65 Annex C.
 - [Converting an NIS to S-57](nis-to-s57.md): read an Esri ArcGIS Maritime S-57

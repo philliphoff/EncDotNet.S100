@@ -290,7 +290,12 @@ internal sealed partial class DatasetEntry : ViewModelBase
     public bool IsLoaded
     {
         get => _isLoaded;
-        set => SetProperty(ref _isLoaded, value);
+        set
+        {
+            // An unload abandons a check that's still running.
+            if (SetProperty(ref _isLoaded, value) && !value && ValidationState == DatasetValidationState.Checking)
+                SetValidationState(DatasetValidationState.NotLoaded);
+        }
     }
 
     private bool _isLoading;
@@ -322,7 +327,7 @@ internal sealed partial class DatasetEntry : ViewModelBase
     /// when <see cref="HasVersionWarning"/> is false.
     /// </summary>
     public string? VersionWarningTooltip =>
-        HasVersionWarning ? VersionAssessment?.BuildMessage() : null;
+        HasVersionWarning ? EditionNotIncludedWarning ?? VersionAssessment?.BuildMessage() : null;
 
     private SpecVersionAssessment? _versionAssessment;
     private SpecVersionAssessment? VersionAssessment =>
@@ -841,22 +846,22 @@ internal sealed partial class DatasetEntry : ViewModelBase
     //
     // Surfaced in the Validation tab of the dataset properties panel.
     // Populated once per load by DatasetLoaderService after Render
-    // succeeds. A null Validation means the spec has no rule pack yet
-    // (S-101 / S-102 / S-104 / S-111 / S-201 / S-57); an empty Findings
-    // collection on a non-null Validation means the rules ran and
-    // found nothing.
+    // succeeds. ValidationState says why Validation is null; an empty
+    // Findings collection on a non-null Validation means the rules ran
+    // and found nothing.
 
     private ValidationReport? _validation;
     /// <summary>
     /// Aggregated validation findings for this dataset, or <c>null</c>
-    /// when the spec has no rule pack defined. Set once at load time
+    /// when <see cref="ValidationState"/> isn't
+    /// <see cref="DatasetValidationState.Ready"/>. Set once at load time
     /// by <see cref="Services.DatasetLoaderService"/> via
     /// <see cref="SetValidationReport"/>.
     /// </summary>
     public ValidationReport? Validation => _mapDataset?.Validation ?? _validation;
 
-    /// <summary><c>true</c> when a rule pack ran (regardless of finding count).</summary>
-    public bool HasValidationRulePack => Validation is not null;
+    /// <summary>Whether the dataset has been checked, and if not, why.</summary>
+    internal DatasetValidationState ValidationState { get; private set; } = DatasetValidationState.NotLoaded;
 
     /// <summary>
     /// Read-only display models for the report's findings, in the
@@ -931,15 +936,54 @@ internal sealed partial class DatasetEntry : ViewModelBase
         ValidationExpectedCount);
 
     /// <summary>
-    /// Localised tooltip and accessible name for the dataset row's Critical
-    /// badge, e.g. <c>"2 critical validation findings"</c>. The badge shows
-    /// only when <see cref="BadgeIsCritical"/>; the dataset still loads and
+    /// <c>true</c> when the dataset's row shows a findings badge: it has
+    /// unexpected Critical or Error findings. The dataset still loads and
     /// draws as normal.
     /// </summary>
-    public string ValidationCriticalBadgeTooltip => string.Format(
-        CultureInfo.CurrentCulture,
-        Strings.Tooltip_ValidationCriticalBadge,
-        ValidationCriticalCount);
+    public bool HasRowBadge => BadgeIsCritical || BadgeIsError;
+
+    /// <summary>
+    /// The row badge's number: the Critical count, or the Error count when
+    /// nothing is Critical. The two are never added together.
+    /// </summary>
+    public int RowBadgeCount => BadgeIsCritical ? ValidationCriticalCount : ValidationErrorCount;
+
+    /// <summary>
+    /// Localised tooltip and accessible name for the row badge, e.g.
+    /// <c>"2 critical findings"</c>; empty when there's no badge.
+    /// </summary>
+    public string RowBadgeTooltip
+    {
+        get
+        {
+            if (!HasRowBadge) return string.Empty;
+            var format = (BadgeIsCritical, RowBadgeCount) switch
+            {
+                (true, 1) => Strings.Tooltip_ValidationRowBadge_Critical_One,
+                (true, _) => Strings.Tooltip_ValidationRowBadge_Critical,
+                (false, 1) => Strings.Tooltip_ValidationRowBadge_Error_One,
+                (false, _) => Strings.Tooltip_ValidationRowBadge_Error,
+            };
+            return string.Format(CultureInfo.CurrentCulture, format, RowBadgeCount);
+        }
+    }
+
+    /// <summary>
+    /// The row badge's tooltip: its name, then what a click does, e.g.
+    /// "2 critical findings. Show them in Validation." (validation-findings-ux D15).
+    /// </summary>
+    public string RowBadgeHelp => HasRowBadge
+        ? string.Format(CultureInfo.CurrentCulture, Strings.Tooltip_ValidationRowBadgeShowFormat, RowBadgeTooltip)
+        : string.Empty;
+
+    /// <summary>
+    /// The inspector's Validation line (validation-findings-ux D14): the counts
+    /// that aren't zero, in words ("101 critical, 3 warnings"), or the state's
+    /// message (not checked yet, checking, failed, no rules, no findings).
+    /// </summary>
+    public string ValidationLine => ValidationState == DatasetValidationState.Ready && ValidationFindingCount > 0
+        ? ViewModels.Validation.ValidationSeverityKinds.CountsInWords(ValidationCounts)
+        : ValidationEmptyStateMessage;
 
     /// <summary>
     /// Localised counts summary shown above the findings list when
@@ -956,23 +1000,22 @@ internal sealed partial class DatasetEntry : ViewModelBase
         ValidationExpectedCount);
 
     /// <summary>
-    /// Localised message rendered when the Findings list is empty —
-    /// either "No findings." (rule pack ran clean) or
-    /// "Validation rules not yet defined for {spec}." (no rule pack).
+    /// Localised message shown when there are no findings to list, which says
+    /// whether the dataset is clean, unchecked, being checked, has no rules or
+    /// couldn't be checked.
     /// </summary>
-    public string ValidationEmptyStateMessage =>
-        HasValidationRulePack
-            ? Strings.Pane_Validation_NoFindings
-            : string.Format(CultureInfo.CurrentCulture, Strings.Pane_Validation_NoRulePack, ProductSpec);
+    public string ValidationEmptyStateMessage => ValidationState switch
+    {
+        DatasetValidationState.Ready => string.Format(
+            CultureInfo.CurrentCulture,
+            Validation?.RulesEvaluated == 1 ? Strings.Pane_Validation_NoFindings_One : Strings.Pane_Validation_NoFindings,
+            Validation?.RulesEvaluated ?? 0),
+        DatasetValidationState.NoRulePack => string.Format(CultureInfo.CurrentCulture, Strings.Pane_Validation_NoRulePack, ProductSpec),
+        DatasetValidationState.Checking => string.Format(CultureInfo.CurrentCulture, Strings.Pane_Validation_Checking, DisplayName),
+        DatasetValidationState.Failed => string.Format(CultureInfo.CurrentCulture, Strings.Pane_Validation_Failed, DisplayName),
+        _ => string.Format(CultureInfo.CurrentCulture, Strings.Pane_Validation_NotLoaded, DisplayName),
+    };
 
-    /// <summary>
-    /// Replaces the cached validation report and raises change
-    /// notifications for every derived property. Pass <c>null</c> to
-    /// reset (e.g. on reload), pass <see cref="ValidationReport.Empty"/>
-    /// or a report with findings to populate. Safe to call from any
-    /// thread; consumers are responsible for marshalling to the UI
-    /// thread when needed.
-    /// </summary>
     /// <summary>
     /// Optional callback that zooms the live map to a finding's
     /// extent. Set by <see cref="DatasetsViewModel"/> once the entry
@@ -985,9 +1028,44 @@ internal sealed partial class DatasetEntry : ViewModelBase
     /// </summary>
     internal Action<Mapsui.MRect>? ZoomDispatcher { get; set; }
 
-    public void SetValidationReport(ValidationReport? report)
+    /// <summary>
+    /// Marks the dataset as being checked. A dataset that already has a report
+    /// (a reload or a live feed's refresh) keeps showing it until
+    /// <see cref="SetValidationReport"/> replaces it.
+    /// </summary>
+    internal void BeginValidation()
+    {
+        if (Validation is null)
+            SetValidationState(DatasetValidationState.Checking);
+    }
+
+    /// <summary>
+    /// Records a finished check. <c>null</c> means the product has no rule
+    /// pack; <see cref="ValidationReport.Empty"/> or a report without findings
+    /// means the dataset is clean. Raises change notifications for every
+    /// derived property on the calling thread.
+    /// </summary>
+    public void SetValidationReport(ValidationReport? report) =>
+        SetValidation(report, report is null ? DatasetValidationState.NoRulePack : DatasetValidationState.Ready);
+
+    /// <summary>Records that the check itself failed, and drops any earlier report.</summary>
+    internal void FailValidation() => SetValidation(null, DatasetValidationState.Failed);
+
+    /// <summary>Returns the dataset to unchecked and drops any earlier report.</summary>
+    internal void ResetValidation() => SetValidation(null, DatasetValidationState.NotLoaded);
+
+    private void SetValidationState(DatasetValidationState state)
+    {
+        ValidationState = state;
+        OnPropertyChanged(nameof(ValidationState));
+        OnPropertyChanged(nameof(ValidationEmptyStateMessage));
+        OnPropertyChanged(nameof(ValidationLine));
+    }
+
+    private void SetValidation(ValidationReport? report, DatasetValidationState state)
     {
         _validation = report;
+        ValidationState = state;
         UpdateMapDataset();
         Findings = report is null || report.Findings.Count == 0
             ? Array.Empty<ValidationFindingViewModel>()
@@ -995,7 +1073,7 @@ internal sealed partial class DatasetEntry : ViewModelBase
 
         OnPropertyChanged(nameof(Validation));
         OnPropertyChanged(nameof(Findings));
-        OnPropertyChanged(nameof(HasValidationRulePack));
+        OnPropertyChanged(nameof(ValidationState));
         OnPropertyChanged(nameof(ValidationFindingCount));
         OnPropertyChanged(nameof(ValidationCounts));
         OnPropertyChanged(nameof(ValidationCriticalCount));
@@ -1009,9 +1087,13 @@ internal sealed partial class DatasetEntry : ViewModelBase
         OnPropertyChanged(nameof(BadgeIsWarning));
         OnPropertyChanged(nameof(BadgeIsInfo));
         OnPropertyChanged(nameof(ValidationBadgeTooltip));
-        OnPropertyChanged(nameof(ValidationCriticalBadgeTooltip));
+        OnPropertyChanged(nameof(HasRowBadge));
+        OnPropertyChanged(nameof(RowBadgeCount));
+        OnPropertyChanged(nameof(RowBadgeTooltip));
+        OnPropertyChanged(nameof(RowBadgeHelp));
         OnPropertyChanged(nameof(ValidationCountsSummary));
         OnPropertyChanged(nameof(ValidationEmptyStateMessage));
+        OnPropertyChanged(nameof(ValidationLine));
     }
 
     public DatasetEntry(string filePath, string productSpec)
@@ -1568,6 +1650,62 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
 
     private Action? _openSchemeAdministrators;
 
+    private Action? _showValidation;
+    private Func<bool>? _canShowValidation;
+    private RelayCommand<DatasetEntry>? _showFindingsCommand;
+    private RelayCommand? _showSelectedFindingsCommand;
+
+    /// <summary>
+    /// A dataset row's findings badge (validation-findings-ux D15): selects
+    /// the dataset and opens the dock's Validation tab. In a window too
+    /// narrow for the dock it only selects the dataset (D16).
+    /// </summary>
+    public IRelayCommand<DatasetEntry> ShowFindingsCommand => _showFindingsCommand ??= new RelayCommand<DatasetEntry>(entry =>
+    {
+        if (entry is null)
+            return;
+        if (!ReferenceEquals(SelectedEntry, entry))
+            SelectDataset(entry);
+        if (_canShowValidation?.Invoke() ?? false)
+            _showValidation?.Invoke();
+    });
+
+    /// <summary>
+    /// The inspector's <b>Show findings</b> (D14): opens the dock's
+    /// Validation tab on the selected dataset. Disabled in a window too narrow
+    /// for the dock (D16).
+    /// </summary>
+    public IRelayCommand ShowSelectedFindingsCommand => _showSelectedFindingsCommand ??= new RelayCommand(
+        () => _showValidation?.Invoke(),
+        () => _showValidation is not null && (_canShowValidation?.Invoke() ?? false));
+
+    /// <summary>Show findings' tooltip: what it does, or why it's disabled (D16).</summary>
+    public string ShowFindingsTooltip => _canShowValidation?.Invoke() ?? false
+        ? Strings.Tooltip_ValidationShowFindings
+        : Strings.Validation_WidenWindow;
+
+    /// <summary>
+    /// Connects <see cref="ShowFindingsCommand"/> and
+    /// <see cref="ShowSelectedFindingsCommand"/> to the dock's Validation tab.
+    /// </summary>
+    /// <param name="show">Opens the dock on the Validation tab.</param>
+    /// <param name="canShow">Whether the dock can be shown (the window is wide enough).</param>
+    internal void AttachValidation(Action show, Func<bool> canShow)
+    {
+        ArgumentNullException.ThrowIfNull(show);
+        ArgumentNullException.ThrowIfNull(canShow);
+        _showValidation = show;
+        _canShowValidation = canShow;
+        RefreshValidationAvailability();
+    }
+
+    /// <summary>Re-reads whether the dock can be shown, after the window's width class changes.</summary>
+    internal void RefreshValidationAvailability()
+    {
+        ShowSelectedFindingsCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ShowFindingsTooltip));
+    }
+
     /// <summary>Opens Settings → Keys &amp; certificates on the Scheme administrators tab (the inspector's link).</summary>
     public ICommand OpenSchemeAdministratorsCommand => _openSchemeAdministratorsCommand ??= new RelayCommand(() => _openSchemeAdministrators?.Invoke());
 
@@ -1607,7 +1745,7 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
     /// </summary>
     public string? SelectedDrawnWith =>
         _catalogueRegistry is { } registry && SelectedEntry is { } entry
-            ? CatalogueEntryPointText.DrawnWith(registry, entry.ProductSpec, entry.PortrayalSpec)
+            ? CatalogueEntryPointText.DrawnWith(registry, entry.ProductSpec, entry.PortrayalSpec, entry.CatalogueEdition?.Edition)
             : null;
 
     /// <summary>True when <see cref="SelectedDrawnWith"/> has a line to show.</summary>
@@ -1677,6 +1815,10 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
     {
         if (e.PropertyName == nameof(DatasetEntry.PortrayalSpec))
             EntryPortrayalSpecChanged?.Invoke(this, EventArgs.Empty);
+        // A redraw with another catalogue edition changes the selected
+        // dataset's Drawn with line (catalogue-versions-ux.md D9).
+        else if (e.PropertyName == nameof(DatasetEntry.CatalogueEdition) && ReferenceEquals(sender, SelectedEntry))
+            RaiseDrawnWithChanged();
     }
 
     public DatasetsViewModel(IDatasetLoaderService loader)

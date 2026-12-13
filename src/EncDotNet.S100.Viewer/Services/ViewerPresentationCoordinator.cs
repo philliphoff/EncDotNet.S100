@@ -24,6 +24,12 @@ internal sealed class ViewerPresentationCoordinator : IDisposable
     private readonly IDepthAdjustmentRequests _depthAdjustment;
     private readonly IAmlClbPresence _amlClb;
 
+    // One water level re-draw in flight per map (#1836); "the map" while
+    // none is open has its own.
+    private readonly Dictionary<MapViewId, DepthPasses> _depthPasses = [];
+    private readonly DepthPasses _detachedDepthPasses = new();
+    private bool _disposed;
+
     public ViewerPresentationCoordinator(
         ViewerSettingsService settings,
         EcdisDisplayState ecdisDisplay,
@@ -60,6 +66,7 @@ internal sealed class ViewerPresentationCoordinator : IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
         _settings.PaletteChanged -= OnPaletteChanged;
         _settings.DisplayScaleChanged -= OnPresentationChanged;
         _settings.TimeFormatChanged -= OnTimeFormatChanged;
@@ -102,8 +109,8 @@ internal sealed class ViewerPresentationCoordinator : IDisposable
     // cell.
     private void OnAmlClbChanged()
     {
-        foreach (var (map, adjustment) in Requests())
-            _ = ApplyDepthAdjustmentAsync(map, adjustment);
+        foreach (var (map, _) in Requests())
+            QueueDepthPass(map);
     }
 
     private async Task ApplyCurrentAsync(
@@ -125,8 +132,56 @@ internal sealed class ViewerPresentationCoordinator : IDisposable
     // Chart-wide water level adjustment (#1132), at each map's own time (split
     // map step 3 §2.5): only that map's depth layers re-draw, and its applied
     // state moves to the new time once they have.
-    private void OnDepthAdjustmentRequested(object? sender, MapViewId? map) =>
-        _ = ApplyDepthAdjustmentAsync(map, _depthAdjustment.Requested(map));
+    private void OnDepthAdjustmentRequested(object? sender, MapViewId? map) => QueueDepthPass(map);
+
+    // A re-draw re-portrays the depth features and can take many seconds, and
+    // the map's time can move several times meanwhile (a Live tick, a step,
+    // the other pane's linked time). Cancelling it for each new time meant
+    // none landed, so a map keeps one in flight and, when it lands, draws the
+    // latest request then (#1836). Runs on the UI thread.
+    private void QueueDepthPass(MapViewId? map)
+    {
+        if (_disposed)
+            return;
+
+        DepthPasses passes;
+        if (map is { } id)
+        {
+            if (!_depthPasses.TryGetValue(id, out var existing))
+                _depthPasses[id] = existing = new DepthPasses();
+            passes = existing;
+        }
+        else
+        {
+            passes = _detachedDepthPasses;
+        }
+
+        if (passes.Running)
+        {
+            passes.Again = true;
+            return;
+        }
+
+        _ = RunDepthPassesAsync(map, passes);
+    }
+
+    private async Task RunDepthPassesAsync(MapViewId? map, DepthPasses passes)
+    {
+        passes.Running = true;
+        try
+        {
+            do
+            {
+                passes.Again = false;
+                await ApplyDepthAdjustmentAsync(map, _depthAdjustment.Requested(map)).ConfigureAwait(true);
+            }
+            while (passes.Again && !_disposed);
+        }
+        finally
+        {
+            passes.Running = false;
+        }
+    }
 
     private async Task ApplyDepthAdjustmentAsync(MapViewId? map, IDepthAdjustment? adjustment)
     {
@@ -142,5 +197,12 @@ internal sealed class ViewerPresentationCoordinator : IDisposable
         {
             Console.Error.WriteLine($"Failed to apply water level adjustment:\n{ex}");
         }
+    }
+
+    private sealed class DepthPasses
+    {
+        public bool Running { get; set; }
+
+        public bool Again { get; set; }
     }
 }

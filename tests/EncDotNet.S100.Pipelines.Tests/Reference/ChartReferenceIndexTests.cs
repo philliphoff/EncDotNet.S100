@@ -26,12 +26,12 @@ public class ChartReferenceIndexTests
     }
 
     [Fact]
-    public async Task S101_links_at_least_152_of_190_feature_types()
+    public async Task S101_links_at_least_152_of_191_feature_types()
     {
         var index = await S101();
 
         var concrete = index.FeatureTypes.Where(f => !f.IsAbstract).ToList();
-        Assert.Equal(190, concrete.Count);
+        Assert.Equal(191, concrete.Count); // S-101 FC 2.1.0
         Assert.True(concrete.Count(f => f.IsPortrayed) >= 152, $"{concrete.Count(f => f.IsPortrayed)} linked");
     }
 

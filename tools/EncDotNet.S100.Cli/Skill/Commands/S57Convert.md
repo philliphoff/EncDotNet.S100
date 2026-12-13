@@ -21,3 +21,28 @@ The summary line names the product and edition written (`as S-401 1.3.0`). The
 `--report` JSON carries `product`, `productEdition` and `detectedProduct` (what
 `auto` would have chosen). The output file name is taken as given; `s100 info`
 on the result reports `S-401` or `S-101`.
+
+#### Update outcome
+
+Discovering an update file doesn't mean it applied. An update for another
+edition (DSID `EDTN`), one after a gap in `UPDN`, one whose records don't
+follow on (`RVER`), or anything after a cancelling update (`EDTN` = 0) isn't
+applied; the command prints why and still exits `0`. Read the outcome from the
+report's `updates` object, not from stdout:
+
+- `base` and `appliedThrough`: `{ "edition", "update" }` of the base cell and
+  of the last update applied.
+- `discovery`: `siblings`, or `off` with `--no-updates`.
+- `discovered`, `applied`: how many files were found, and how many applied.
+- `complete`: `true` when every discovered file is held and the cell isn't
+  cancelled. `cancelled` and `cancelledByUpdate` report a cancellation.
+- `files`: one entry per discovered file, in update order, with `file`,
+  `update`, `edition`, `outcome`, `applied` and `reason`. `outcome` is one of
+  `applied`, `alreadyIncluded` (a re-issue already holds it; `applied` is
+  `true`), `cancelsCell`, `otherEdition`, `gap`, `recordsOutOfSequence`,
+  `unnumbered`, `failed` or `notReached`.
+- `messages`: `{ "severity": "info" | "warning" | "error", "update", "text" }`.
+
+In a pipeline that must not convert a stale cell, pass `--strict-updates`: it
+exits `10` when `complete` would be `false`. The output and report are still
+written, so read `updates.files` to see which file stopped the chain.

@@ -22,6 +22,7 @@ public sealed class LuaPortrayalSession : IDisposable
     private readonly IFeatureAnchorProvider? _anchorProvider;
     private readonly ISpatialReferenceResolver? _spatialReferences;
     private int _emitted;
+    private CancellationToken _cancellation;
 
     internal LuaPortrayalSession(
         ILuaContext lua,
@@ -35,6 +36,7 @@ public sealed class LuaPortrayalSession : IDisposable
         _productTag = productTag;
         _anchorProvider = anchorProvider;
         _spatialReferences = spatialReferences;
+        LuaRuleExecutor.InstallCancellationCheck(lua, CheckCancelled);
     }
 
     /// <summary>Portrays features and returns their drawing instructions.</summary>
@@ -43,10 +45,19 @@ public sealed class LuaPortrayalSession : IDisposable
     /// them (<see cref="DrawingInstruction.FeatureReference"/>). Numeric ids
     /// are passed to Lua as numbers, as the S-101 host gives them.
     /// </param>
+    /// <param name="cancellationToken">
+    /// Cancels the call. It is checked as each feature's drawing instructions
+    /// are emitted, as a full portrayal checks it, so a cancelled call stops
+    /// after the feature it is on.
+    /// </param>
     /// <returns>Their drawing instructions, in emission order.</returns>
-    public IReadOnlyList<DrawingInstruction> Portray(IReadOnlyCollection<string> featureIds)
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public IReadOnlyList<DrawingInstruction> Portray(
+        IReadOnlyCollection<string> featureIds,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(featureIds);
+        cancellationToken.ThrowIfCancellationRequested();
         if (featureIds.Count == 0)
         {
             return [];
@@ -68,14 +79,25 @@ public sealed class LuaPortrayalSession : IDisposable
         }
 
         script.Append("})");
+        _cancellation = cancellationToken;
         try
         {
             _lua.Execute(script.ToString());
+        }
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
+        {
+            // What the cancelled call emitted isn't returned by the next one.
+            _emitted = _provider.EmittedInstructions.Count;
+            throw new OperationCanceledException(cancellationToken);
         }
         catch (Exception ex)
         {
             throw new InvalidOperationException(
                 $"{_productTag} Lua portrayal failed: {_lua.DescribeError(ex)}", ex);
+        }
+        finally
+        {
+            _cancellation = default;
         }
 
         var emitted = LuaRuleExecutor.Deduplicate(_provider.EmittedInstructions, _emitted);
@@ -92,4 +114,6 @@ public sealed class LuaPortrayalSession : IDisposable
 
     /// <inheritdoc />
     public void Dispose() => _lua.Dispose();
+
+    private void CheckCancelled() => _cancellation.ThrowIfCancellationRequested();
 }

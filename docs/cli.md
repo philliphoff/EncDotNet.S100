@@ -49,6 +49,21 @@ xattr -d com.apple.quarantine ./s100
 
 The Windows `s100.exe` is Authenticode-signed.
 
+### Verify a download
+
+Every release and nightly archive has a build provenance attestation: a
+signed record of the commit and workflow run that built it. To check that an
+archive was built by this repository's CI and hasn't changed since, verify it
+with the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify s100-<version>-<rid>.tar.gz --repo philliphoff/EncDotNet.S100
+```
+
+The same command works for the SoundCharts archives and DMG, and for the
+`.nupkg` files of the libraries. For the container image, see
+[Verify the image](docker.md#verify-the-image).
+
 On Linux, every command needs the ICU library for .NET globalization. Minimal
 and container images often leave it out, and without it `s100` stops at
 startup with a `Couldn't find a valid ICU package` error. On Ubuntu 24.04
@@ -139,7 +154,10 @@ dotnet run --project tools/EncDotNet.S100.Cli -- list-specs
 | [`health`](#health) | Checks that a `tiles serve`, `feed serve` or `mcp serve --transport http` on this computer answers, for container health checks. |
 | [`s57 convert`](#s57-convert) | Converts an S-57 cell to an S-101 dataset, or an inland ENC cell to S-401. |
 | [`s101 convert`](#s101-convert) | Converts an S-101 dataset to an S-57 cell or exchange set, for testing and S-57-only tools. |
+| [`s102 convert`](#s102-convert) | Converts a single-resolution BAG, a GeoTIFF, an ESRI ASCII grid or XYZ points to an S-102 dataset. |
 | [`nis convert`](#nis-convert) | Converts one cell of an Esri ArcGIS Maritime S-57 NIS (a file geodatabase) to an S-57 cell or exchange set, or to S-101. |
+| [`s104 convert`](#s104-convert) | Converts water level on a regular grid in a NetCDF-CF model file to an S-104 dataset, or regrids a curvilinear grid or mesh first with `--regrid --cell-size`. |
+| [`s111 convert`](#s111-convert) | Converts surface currents on a regular grid, curvilinear grid or unstructured mesh in a NetCDF-CF model file to an S-111 dataset. |
 | [`mcp serve`](#mcp-serve) | Serves the S-100 MCP tools for a set of datasets, over standard input and output or HTTP. |
 | [`feed serve`](#feed-serve) | Serves a folder, exchange set or dataset as an S-100 feed over HTTP. |
 | [`feed export`](#feed-export) | Writes a folder, exchange set or dataset as a static S-100 feed. |
@@ -182,6 +200,48 @@ COLUMNS=120 s100 info dataset.h5 > info.txt  # wraps at 120 columns
 
 A wide table can still abbreviate its column headers to fit, as it does in a
 terminal of that width. Use `--format json` where a command offers it.
+
+### Telemetry
+
+`s100` can export OpenTelemetry traces and metrics, for example to a collector
+in a hosted sandbox. Telemetry is off unless one of these variables turns an
+exporter on:
+
+| Variable | Effect |
+|---|---|
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Exports traces and metrics over OTLP to this endpoint. `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` or `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` turns on one signal only. The other standard `OTEL_EXPORTER_OTLP_*` variables, such as `OTEL_EXPORTER_OTLP_PROTOCOL` and `OTEL_EXPORTER_OTLP_HEADERS`, apply. |
+| `ENC_DOTNET_OTEL_FILE=<path>` | Writes traces and metrics to `<path>` as newline-delimited JSON. |
+| `ENC_DOTNET_OTEL_CONSOLE=1` | Writes traces and metrics to standard output. This mixes them into the command's output, so use it only to check the setup. |
+
+These standard variables also apply when telemetry is on:
+
+| Variable | Effect |
+|---|---|
+| `OTEL_SERVICE_NAME` | The `service.name` resource attribute. Defaults to `s100`. |
+| `OTEL_RESOURCE_ATTRIBUTES` | Extra resource attributes. |
+| `TRACEPARENT`, `TRACESTATE` | A W3C trace context. The command's root span joins this trace, so it appears under the caller's span. |
+| `OTEL_TRACES_SAMPLER` | The sampler. The default keeps the caller's sampling decision from `TRACEPARENT`. |
+
+Each run has one root span, named `s100` and the command, for example
+`s100 s57 convert`. Its tags give the command (`s100.cli.command`), its main
+inputs (`s100.cli.dataset`, or `s100.cli.input`, `s100.cli.output` and
+`s100.cli.target` for `s57 convert`) and the exit code (`process.exit.code`);
+a non-zero exit code sets the span's status to error. The library spans for
+reading, portraying and validating datasets sit under it. `s57 convert` adds
+`s100.cli.s57.convert`, with `s100.cli.s57.open`, `s100.s57.translate` and
+`s100.cli.s101.write` below it, and `validate` adds `s100.cli.validate`. The
+`s100.cli.command.duration` histogram records each command's duration.
+
+`s100` flushes telemetry before it exits, including after an error. Standard
+output, standard error and the exit code are the same with telemetry on or
+off, except for `ENC_DOTNET_OTEL_CONSOLE`.
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317 \
+  s100 s57 convert -o 101US00TEST.000 US5TEST.000
+```
+
+For the span names the libraries use, see [Observability](observability.md).
 
 ## render
 
@@ -229,7 +289,7 @@ other extension writes PNG, unless you set `--format`.
 | `--format <format>` | from the extension, else `png` | `png`, `jpeg` (or `jpg`), `webp` or `json`. A `--format` that contradicts a recognised output extension is an error. `json` works in the single-dataset form only. |
 | `--quality <1-100>` | `90` | Encoder quality for `jpeg` and `webp`. Ignored for `png`. |
 | `--palette <palette>` | `day` | `day`, `dusk` or `night`. |
-| `--national-language <code>` | the catalogue's, `eng` | ISO 639-2 language, such as `fra`, to prefer for chart text where the product's portrayal supports it (S-101, S-131). A feature with no name in that language shows its default name. |
+| `--national-language <code>` | the catalogue's, `eng` | ISO 639-2 language, such as `fra`, to prefer for chart text where the product's portrayal supports it (S-101, S-131). A bibliographic code such as `fre` is read as its terminology code. A feature with no name in that language shows its default name. |
 | `--symbol-scale <factor>` | `1.0` | Symbol scale factor. |
 | `--text-scale <factor>` | `1.0` | Text scale factor. |
 | `--time-step <index>` | `0` | Zero-based time step for time-series datasets (S-104, S-111, GRIB2, NetCDF, CAP). `s100 info` lists the steps. |
@@ -244,6 +304,7 @@ other extension writes PNG, unless you set `--format`.
 | `--show-layer <keys>` | none | Single-dataset form only. Draws sub-layers that are off by default, comma-separated by key, as the SoundCharts Display controls switches do: for example `weather.precipitation,weather.cape,weather.cloud`. `s100 info` lists a dataset's layer keys. |
 | `--no-updates` | off | Single-dataset form only. Renders an S-101 base cell without its update files. See [S-101 updates](#s-101-updates). |
 | `--lua-engine <engine>` | `luacsharp` | The Lua engine that runs the portrayal rules: `luacsharp` or `moonsharp`. See [Lua engine](#lua-engine). |
+| `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts: `latest`, `match` or a bundled version such as `2.0.0`. See [Catalogue version](#catalogue-version). |
 | `--debug` | off | Prints full stack traces on error, and portrayal and Lua diagnostics on standard error. |
 
 `--hide`, `--no-text` and `--basemap` apply to every layer of a composite.
@@ -631,7 +692,7 @@ the old file is left as it was.
 | `--format <format>` | `png` | `png`, `jpeg` (or `jpg`) or `webp`. |
 | `--quality <1-100>` | `90` | Encoder quality for `jpeg` and `webp`. Ignored for `png`. |
 | `--palette <palette>` | `day` | `day`, `dusk` or `night`. |
-| `--national-language <code>` | the catalogue's, `eng` | ISO 639-2 language, such as `fra`, to prefer for chart text where the product's portrayal supports it (S-101, S-131). A feature with no name in that language shows its default name. |
+| `--national-language <code>` | the catalogue's, `eng` | ISO 639-2 language, such as `fra`, to prefer for chart text where the product's portrayal supports it (S-101, S-131). A bibliographic code such as `fre` is read as its terminology code. A feature with no name in that language shows its default name. |
 | `--symbol-scale <factor>` | `1.0` | Symbol scale factor. |
 | `--text-scale <factor>` | `1.0` | Text scale factor. |
 | `--time-step <index>` | `0` | Zero-based time step for time-series datasets (S-104, S-111). |
@@ -660,6 +721,7 @@ the old file is left as it was.
 | `-y`, `--yes` | off | Writes a tile set of more than 100,000 tiles without asking. |
 | `--no-updates` | off | Tiles an S-101 base cell, given on its own, with `--layer` or loose in a folder, without its update files. |
 | `--lua-engine <engine>` | `luacsharp` | The Lua engine that runs the portrayal rules: `luacsharp` or `moonsharp`. See [Lua engine](#lua-engine). |
+| `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts: `latest`, `match` or a bundled version such as `2.0.0`. See [Catalogue version](#catalogue-version). |
 | `--debug` | off | Prints full stack traces on error, and portrayal and Lua diagnostics on standard error. |
 
 ### Tiles export examples
@@ -774,8 +836,21 @@ When it renders datasets, `tiles serve` renders the block of `--metatile` ×
 memory, up to `--cache-mb`, so neighbouring tiles come back at once. At most
 `--parallel` blocks render at a time. With `--verbose`, it prints a line for
 each block it renders: the zoom and tiles, the time spent waiting for a render
-slot, preparing the zoom level, drawing and encoding, and how many requests
-waited on it.
+slot, preparing the zoom level, drawing and encoding, the chart cells drawn and
+held open, and how many requests waited on it.
+
+Chart cells (S-57, S-101 and S-401) aren't portrayed when the server starts.
+It opens each one to index its extent, display scales and data coverage, then
+closes it, and it is listening once the index is built. A block opens and
+portrays only the cells whose extent comes within a tile of it and that draw at
+its zoom. The server keeps portrayed cells within `--dataset-memory-mb` and
+closes the least recently used ones past it. By default that is a third of the
+memory available to the process, which follows a container's limit. A block
+whose cells take more than the whole budget answers `503`, and the server
+prints how much they need and which option to raise. Other datasets
+(coverages, GML products, weather) are portrayed when the server starts, as
+before. The design is in
+[`docs/design/tiles-lazy-datasets.md`](design/tiles-lazy-datasets.md).
 
 While it serves datasets, `tiles serve` checks their files every `--refresh`
 seconds (default 10) and reopens them when they change: when you copy in a new
@@ -912,6 +987,7 @@ area, the tile format and display settings apply too; the output options
 | `--no-viewer` | off | Doesn't serve the preview page. |
 | `--ready-json` | off | When the server is listening, also prints one line of JSON with the bound port and URLs. See [Run under a supervising process](#run-under-a-supervising-process). |
 | `--cache-mb <megabytes>` | `256` | When rendering datasets, the most memory rendered tiles are kept in. |
+| `--dataset-memory-mb <megabytes>` | a third of the memory available | When rendering datasets, the most memory the open, portrayed chart cells take. The least recently used are closed past it; a block that needs more answers `503`. |
 | `--refresh <seconds>` | `10` | When rendering datasets, how often their files are checked for changes. `0` never checks. |
 | `--strict-time` | off | When rendering datasets, a time outside a time-varying dataset's validity (its own, or else the median interval between its steps) draws nothing for it, instead of holding its step however far away. See [Time selection](#time-selection). |
 | `--manage-datasets` | off | When rendering datasets, accepts requests to add and remove datasets while serving. See [Add and remove datasets](#add-and-remove-datasets). |
@@ -1497,6 +1573,9 @@ takes. For S-104, a **Portrayal** row says "SoundCharts portrayal: S-104 Ed
 2.0.0 defines no symbology", because what `render` draws for it is
 [SoundCharts' own](../src/EncDotNet.S100.Datasets.S104/README.md#portrayal).
 For an S-101 base cell, it applies the [update files](#s-101-updates) first.
+For S-101, **Drawn with** names the bundled catalogue edition that draws the
+chart and whether the chart was converted from an older edition; see
+[Catalogue version](#catalogue-version).
 For weather data, which isn't S-100, a **Notice** row says it isn't for
 navigation. For a weather grid (GRIB2 or NetCDF), **Model** and **Run (UTC)**
 give the model and its run, or say the steps are analyses when the file gives
@@ -1539,6 +1618,7 @@ s100 info al092022_5day_020.zip
 | Option | Default | Description |
 |---|---|---|
 | `--no-updates` | off | Reads an S-101 base cell without its update files. |
+| `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts: `latest`, `match` or a bundled version such as `2.0.0`. See [Catalogue version](#catalogue-version). |
 | `--debug` | off | Prints full stack traces on error. |
 
 ## identify
@@ -1621,7 +1701,8 @@ s100 validate <dataset-or-exchange-set> [options]
 
 **A dataset file** is checked against its product specification's rule pack.
 Each finding has a rule id that traces to the specification (for example
-`S127-R-2.1`), a severity, a message, and, where the rule can locate the
+`S127-R-2.1`) or to the IHO check it implements (`S158-101-101_1226` for an
+S-101 cell, `S58-1504a` for an S-57 cell), a severity, a message, and, where the rule can locate the
 problem, a feature id or position. The severities, from most to least severe,
 are `critical`, `error`, `warning` and `info`. The first three are the check
 classes of IHO S-58 and S-158. The result depends only on the dataset,
@@ -1629,36 +1710,52 @@ not on palette or time step. A specification with no rule pack, such as S-401,
 reports that no rules are available and exits with code `0`. That's different
 from a dataset that was checked and passed.
 
-An S-57 cell is checked twice: once against S-57 rules for the fields that
-don't survive translation, and once against the S-101 rule pack after
-translation. Findings from the second pass have rule ids prefixed with
-`S101-as-S57/`. See [Bringing S-57 into the pipeline](s57-to-s101.md#validate-a-cell).
+An S-57 cell is checked against the IHO S-58 checks (rule ids `S58-<check>`)
+on the cell itself. See [Bringing S-57 into the pipeline](s57-to-s101.md#validate-a-cell).
 
 **An exchange set** (a folder with `CATALOG.XML`, the `CATALOG.XML` file, or a
 `.zip`) has each file's digital signature and checksum verified (S-100
 Part 15). An S-57 or S-63 exchange set (`CATALOG.031`) has its CRCs
 verified. Its S-63 signatures aren't checked yet: each file shows
 `SignatureNotChecked` rather than `NotSigned`, and the summary says the
-signatures weren't checked. The datasets themselves aren't checked against rule
-packs; validate them one at a time.
+signatures weren't checked. The S-57 set is then checked against IHO S-58 Ed
+8.0.0: the §3.3 exchange-set checks (catalogue format, `ENC_ROOT` structure,
+volume names, CRCs, text and picture files, update numbers, lexical levels,
+agencies and limits) and the per-cell checks on every base cell with its
+updates applied. A second table lists those findings, with the file each one
+is about; in the JSON report they're under `validation`, in the same shape as a
+single dataset's report. `--suppress` and `--strict` apply to them. The
+S-101 cells of an S-100 exchange set are checked against IHO S-158:101 with
+their updates, their catalogue metadata (bounding box, bounding polygons,
+`updateNumber`) and the set's support files: a second table, or `validation`
+in the JSON report, lists those findings. Other products' datasets aren't
+checked against rule packs; validate them one at a time.
+
+An S-101 cell validated on its own is checked with its update files (unless
+`--no-updates`), so the S-158:101 update checks run: update numbers against
+file extensions, reference dates, the ISO 8211 update fields and the order of
+records.
 
 | Option | Default | Description |
 |---|---|---|
 | `--format <format>` | `text` | `text` prints a table. `json` prints a report for scripts and CI. |
-| `--suppress <patterns>` | none | Drops findings whose rule id matches, comma-separated, for example `--suppress S101-R-1.2,S101-R-3.2` or `--suppress "S101-*"`. |
+| `-o`, `--output <path>` | standard output | Writes the report to a file instead, in the `--format` you chose. See below. |
+| `--suppress <patterns>` | none | Drops findings whose rule id matches, comma-separated, for example `--suppress S158-101-101_1251,S158-100-100_0030` or `--suppress "S158-100-*"`. |
 | `--strict` | off | Fails on warnings as well as critical and error findings. For an exchange set, also fails unsigned files, files without a checksum, and signatures from a signer that isn't verified. |
 | `--trust-root <path>` | none | Trusts a Scheme Administrator root certificate, a DER or PEM file, when verifying an S-100 exchange set. Repeat it to trust several. See below. |
 | `--no-updates` | off | Validates an S-101 base cell without its update files. See [S-101 updates](#s-101-updates). |
+| `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts: `latest`, `match` or a bundled version such as `2.0.0`. See [Catalogue version](#catalogue-version). |
 | `--debug` | off | Prints full stack traces on error. |
 
 ```bash
 s100 validate warnings.gml
 s100 validate route.gml --strict
 s100 validate currents.h5 --format json
-s100 validate chart.000 --suppress S101-R-1.2,S101-R-3.2
-s100 validate chart.000 --suppress "S101-*"
+s100 validate chart.000 --suppress S158-101-101_1251,S158-100-100_0030
+s100 validate chart.000 --suppress "S158-100-*"
 s100 validate exchange-set/CATALOG.XML
 s100 validate exchange-set.zip --format json
+s100 validate exchange-set.zip --format json --output reports/validation.json
 s100 validate s57-set/CATALOG.031
 s100 validate exchange-set --trust-root iho-sa.crt --strict
 ```
@@ -1676,6 +1773,16 @@ root shows as `SignatureValidUntrusted`, and the summary reads "Signer not
 verified" rather than "Verified". The JSON report's `hasUnverifiedSigners` is
 `true`. With `--strict`, such a signature fails. `--trust-root` doesn't apply
 to S-57 exchange sets, whose signatures aren't checked yet.
+
+With `--output`, the report goes to the file and nothing goes to standard
+output. The file holds what standard output would have: the text table, or the
+JSON report, including the JSON error report (`error` and `message`) when the
+dataset can't be read or recognised, so the file exists whenever `validate`
+runs. Missing parent folders are created and an existing file is overwritten.
+A text report has no colours and wraps at 80 columns. Standard error gets a
+`Wrote validation report to <path>` line, and the exit code is the same as
+without `--output`. If the file can't be created, `validate` prints the reason
+to standard error and exits with code `1`.
 
 `--suppress` patterns match rule ids without regard to case. `*` matches any
 run of characters and is the only wildcard, so a pattern without `*` matches
@@ -1737,6 +1844,8 @@ S-421 have no squat. These options replace the file's value on every leg:
 | `--speed <knots>` | the file's | Speed over ground. Speeds give the ETAs that warnings, seasonal areas and S-104 water levels are judged at. |
 | `--departure <iso8601>` | the file's, else now | Departure time. A time without an offset is UTC. |
 | `--required-ukc <metres>` | the file's | Required under-keel clearance. |
+| `--air-draft <metres>` | none | Air draft. With `--air-gap` it is the S-101 2.1.0 Safety Height: a bridge span whose charted vertical clearance is at or below their sum is a Must review `route_check.overhead_on_route` finding. Without an air draft every span on the track is a Check finding. See [Bridge spans and air draft](route-checks.md#bridge-spans-and-air-draft). |
+| `--air-gap <metres>` | `0` | Clearance to keep above the air draft. |
 | `--corridor <metres>` | each leg's limits | The corridor's half-width: how far it reaches to port, and to starboard, of the track. A side without a limit uses 50 m. |
 
 Other options:
@@ -1763,6 +1872,7 @@ flag most coastal water. Set them to the vessel's values.
 ```bash
 s100 route check route.rtz exchange-set/ --safety-contour 10 --safety-depth 10
 s100 route check route.gml enc.000 bathy.h5 tides.h5 warnings.gml --draft 7 --required-ukc 1
+s100 route check route.rtz exchange-set/ --air-draft 32 --air-gap 2
 s100 route check route.rtz exchange-set.zip --corridor 100 --fail-on check
 s100 route check route.gml exchange-set/ --departure 2026-03-01T06:00Z --speed 8 --window --format json
 s100 route check route.rtz enc.000 gfs.t06z.pgrb2.0p25 gfswave.t06z.grib2 --max-wind 25 --max-wave 3
@@ -2219,13 +2329,22 @@ didn't.
 | `--target <target>` | `auto` | `auto` writes S-401 for an inland ENC and S-101 otherwise. `s101` or `s401` forces that product. |
 | `--report <path>` | off | Also writes the full translation diagnostics as JSON. |
 | `--no-updates` | off | Converts the base cell without its update files. |
+| `--strict-updates` | off | Exits with code `10` when an update file isn't applied or an update cancels the cell. The output and report are still written. |
 | `--debug` | off | Prints a full stack trace on error. |
 
 ```bash
 s100 s57 convert -o my-s101-dataset.000 my-s57-dataset.000
 s100 s57 convert -o my-s401-dataset.000 my-inland-s57-dataset.000
 s100 s57 convert --target s101 -o my-s101-dataset.000 my-inland-s57-dataset.000
+s100 s57 convert --strict-updates --report report.json -o my-s101-dataset.000 my-s57-dataset.000
 ```
+
+An update file can be found but not applied: it's for another edition, an
+update before it is missing, its records don't follow on, or an earlier one
+stopped the sequence. The command prints why and still exits `0`, unless you
+pass `--strict-updates`. The report's `updates` object says what happened to
+each file; see
+[What the report says about updates](s57-to-s101.md#what-the-report-says-about-updates).
 
 The output is an ordinary dataset: use `info`, `validate` and `render` on it.
 [Bringing S-57 into the pipeline](s57-to-s101.md) covers the summary, the
@@ -2245,8 +2364,11 @@ It warns when the dataset isn't S-101 Edition 2.0.0, the edition Annex C
 converts.
 
 The output is for testing and for tools that read only S-57, such as GDAL/OGR
-and OpenCPN. It isn't a production ENC: it isn't checked against S-58, and
-Annex C expects the producer to finish it by hand.
+and OpenCPN. It isn't a production ENC: Annex C expects the producer to finish
+it by hand. The command runs the S-58 checks the library implements on the
+cell and prints the results (with `--report`, as the `s58` object); see
+[Check the cell against S-58](s101-to-s57.md#check-the-cell-against-s-58).
+They don't change the exit code.
 
 | Option | Default | Description |
 |---|---|---|
@@ -2256,6 +2378,7 @@ Annex C expects the producer to finish it by hand.
 | `--cell-name <name>` | source file name | With `--exchange-set`, the cell's name without extension, such as `XX5CELL1`. |
 | `--report <path>` | off | Also writes the full translation diagnostics, with the Annex C clause of each drop, as JSON. |
 | `--no-updates` | off | Converts the base dataset without its update datasets. |
+| `--strict-updates` | off | Exits with code `10` when an update dataset isn't applied. The output and report are still written. |
 | `--no-optional-inform` | off | Skips the conversions to `INFORM` that Annex C marks optional. |
 | `--inform-separator <text>` | `;` | The separator between strings folded into one `INFORM` or `NINFOM`. |
 | `--max-inform-length <n>` | `300` | The recommended maximum length of `INFORM` and `NINFOM`. |
@@ -2268,11 +2391,239 @@ Annex C expects the producer to finish it by hand.
 s100 s101 convert --to s57 -o XX5CELL1.000 101XX00CELL1.000
 s100 s101 convert --to s57 -o XX5CELL1.000 101XX00CELL1.000 --report report.json
 s100 s101 convert --to s57 --exchange-set --cell-name XX5CELL1 -o s57set 101XX00CELL1.000
+s100 s101 convert --to s57 --strict-updates --report report.json -o XX5CELL1.000 101XX00CELL1.000
 ```
+
+An update dataset can be found but not applied: it can't be read, it isn't an
+update, it's for another edition, an update before it is missing, or an
+earlier one stopped the sequence. The command prints why and still exits `0`,
+unless you pass `--strict-updates`. The report's `updates` object says what
+happened to each file; see
+[What the report says about updates](s101-to-s57.md#what-the-report-says-about-updates).
 
 Read the cell back with `info`, and check an exchange set's catalogue with
 `validate`. [Converting S-101 to S-57](s101-to-s57.md) covers the summary,
 what Annex C drops, the options and what a producer still has to do.
+
+## s102 convert
+
+```text
+s100 s102 convert -o <output.h5> <source> [options]
+```
+
+`s102 convert` reads bathymetry and writes it as an S-102 Edition 3.0.0
+dataset with one bathymetry coverage. It reads a single-resolution BAG
+(Bathymetric Attributed Grid), one band of a GeoTIFF, an ESRI ASCII grid or
+an XYZ file of gridded or scattered points. It recognises the format by its
+content: a BAG is an HDF5 file with a `/BAG_root` group, a GeoTIFF starts
+with the TIFF or BigTIFF magic bytes, an ESRI ASCII grid starts with a header
+key such as `ncols`, and an XYZ file has lines of three or four numbers, so
+the extension doesn't matter. It refuses a variable-resolution BAG with exit
+code `4`.
+
+Each S-102 depth is the BAG's elevation negated, so depths are positive down.
+Uncertainties are copied. A BAG null (1,000,000) becomes the S-102 fill value.
+BAG grid points are cell centres with row 0 in the south, as in S-102, so the
+grid origin is the south-west cell centre.
+
+The command doesn't guess the CRS or the vertical datum:
+
+- The horizontal CRS comes from the BAG metadata's reference system: an EPSG
+  code, an EPSG `AUTHORITY` in the WKT, or a geographic CRS or standard UTM
+  zone on WGS 84, NAD83 or ETRS89 described by WKT or a PROJ string.
+- The vertical datum comes from the names in the metadata's vertical
+  reference system, such as `VERT_CS["MLLW",VERT_DATUM["MLLW",2000]]`, when
+  they name one S-100 datum that S-102 allows. `Chart Datum`, `Local Datum`
+  and geodetic datums such as `NAVD88` don't.
+
+When either can't be identified, the command stops with exit code `2` and
+names the option to give. An option overrides the metadata. The summary
+gives the CRS, datum and issue date it wrote and where each came from.
+
+An ESRI ASCII grid or an XYZ file states no sign, vertical datum or date, so:
+
+- `--positive up` or `--positive down` is required: `up` means z is an
+  elevation, and each depth is z negated; `down` means z is already a depth.
+  A BAG states its sign, so the command refuses `--positive` for one.
+- `--vertical-datum` is required.
+- The horizontal CRS comes from a `.prj` file next to the source (the same
+  name with the extension `.prj`) when the command can identify it, in the
+  same way as a BAG's WKT, including ESRI WKT such as
+  `WGS_1984_UTM_Zone_18N`. Otherwise `--horizontal-crs` is required.
+- The issue date is `--issue-date`, else today (UTC).
+- The S-102 uncertainty is the fill value, unless an XYZ file has a fourth
+  column, which is read as the uncertainty.
+
+An ESRI ASCII grid's header keys (`ncols`, `nrows`, `xllcorner` or
+`xllcenter`, `yllcorner` or `yllcenter`, `cellsize` or `dx` and `dy`, and
+`NODATA_value`) can be in any case. Its rows run north to south, so the
+command flips them, and a corner origin moves half a cell in to the
+south-west cell centre. A `NODATA_value` cell becomes the fill value.
+
+An XYZ line is `x y z` or `x y z uncertainty`, x being the easting or
+longitude, separated by spaces, tabs, commas or semicolons. Lines starting
+with `#` are comments, and the first line may be a header such as
+`x,y,z`. A point whose z is `NaN` is skipped. Every line must have as many
+numbers as the first; a ragged or non-numeric line stops the command with
+exit code `5`. The command reads the points in one of two ways:
+
+- **On a grid.** When the points lie on a regular grid, it writes that grid
+  as it is, with an empty node as the fill value. The points are on a grid
+  when each axis has at least two distinct values and every value is within
+  5% of a spacing of a grid node, there are at least as many nodes as points
+  but no more than ten times as many, and no two points share a node.
+- **Binned.** Otherwise it needs `--cell-size`, in the CRS's units (metres
+  for UTM, degrees for EPSG:4326), and bins the points into square cells
+  with `--statistic`: `shoalest` (the least depth, so the highest point; the
+  default), `mean` or `deepest`. The statistic applies to depths, after the
+  sign is applied. A cell without points is the fill value; nothing is
+  interpolated. With `shoalest` or `deepest` a cell's uncertainty is that of
+  the point kept; with `mean` it's the largest in the cell. When
+  `--cell-size` equals the spacing of points on a grid, the grid is written
+  as it is.
+
+Cell centres are whole multiples of the cell size: a point at x is in the
+column whose centre is `round(x / size) * size`, rounding a half up, and the
+same for y. The grid runs from the cell of the smallest x and y to the cell
+of the largest, so files binned with the same cell size line up. A cell size
+that would make more than 268,435,456 cells is refused. The command reads
+the file twice and keeps only the grid in memory, so a file of millions of
+points needs no more memory than its grid.
+
+A GeoTIFF is read with the library's own reader, without GDAL:
+
+- `--positive up` or `--positive down` is required: the command doesn't
+  take the sign from the file. If `VerticalCSTypeGeoKey` is an EPSG depth
+  CRS (axis down) or height CRS (axis up) that contradicts `--positive`, the
+  command stops with exit code `2`.
+- The horizontal CRS comes from `ProjectedCSTypeGeoKey` or
+  `GeographicTypeGeoKey`. Otherwise, or for a user-defined CRS,
+  `--horizontal-crs` is required.
+- The vertical datum comes from `VerticalCSTypeGeoKey` when it is an EPSG
+  tidal-datum CRS naming one S-102 datum: 5714 and 5715 (MSL), 5861 (LAT),
+  5862 (LLWLT), 5863 (ISLW), 5864 (MLLWS), 5865 (MLWS), 5866 (MLLW), 5867
+  (MLW), 5868 (MHW), 5869 (MHHW), 5870 (MHWS), 5871 (HHWLT) or 5872 (HAT).
+  Otherwise `--vertical-datum` is required. The option overrides the file.
+- The grid origin is the south-west pixel's centre. With
+  `GTRasterTypeGeoKey` `PixelIsArea` (the default), the tie point is a pixel's
+  outer corner, so the centre is half a pixel in; with `PixelIsPoint`, the
+  tie point is the centre. For 2 m pixels, 3 rows and a tie point at (0, 0)
+  → (500000, 4500000), the origin is (500001, 4499995) for `PixelIsArea` and
+  (500000, 4499996) for `PixelIsPoint`. The summary prints the raster type
+  and the origin.
+- NaN and the `GDAL_NODATA` value become the fill value. A GDAL scale and
+  offset are applied, and values in feet or US survey feet
+  (`VerticalUnitsGeoKey` 9002 or 9003) are converted to metres. The issue
+  date is `--issue-date`, else today (UTC). The uncertainty is the fill
+  value unless `--uncertainty-band` names a band of uncertainties.
+
+The reader takes classic TIFF and BigTIFF in either byte order, strips or
+tiles, no compression, LZW, Deflate or PackBits, predictors 1 to 3, and
+float16, float32, float64 or 8-, 16- or 32-bit integer samples. It reads one
+strip or tile at a time, so memory is the grid plus one block. It stops with
+exit code `4` for JPEG and other compressions, a ModelTransformation that
+rotates or shears the grid, ground control points or a geocentric CRS, and
+with exit code `5` for a corrupt TIFF or one without georeferencing. Convert
+those with GDAL first, for example `gdal_translate -co COMPRESS=DEFLATE` or
+`gdalwarp`.
+
+A GeoTIFF with more than one band (samples per pixel) needs `--band`, which
+numbers the bands from 1 as GDAL does: `--band 2` reads the band that
+`gdal_translate -b 2` would extract. Without it the command stops with exit
+code `4` and says how many bands the file has; a band the file doesn't have
+stops it with exit code `2`. The bands can be interleaved in each pixel
+(`PlanarConfiguration` 1) or stored one plane per band (2), with any of the
+compressions and predictors above. Only the chosen band's sample type has to
+be one of those listed, so an 8-bit alpha band (`ExtraSamples`) next to a
+float32 depth band is fine; interleaved bands must each be a whole number of
+bytes, and the same size when a predictor is used. The chosen band's GDAL
+scale, offset, unit type and description are used; `GDAL_NODATA` applies to
+every band. For a file with more than one band, the summary's `Source:` line
+names the band, such as `band 2 of 3 (depth)`.
+
+`--uncertainty-band` names a second band whose values are written as the
+S-102 uncertainty of each cell, in metres (S-102 Edition 3.0.0 §4.4.2.1,
+Table 10-3), such as the uncertainty band of a GeoTIFF exported from a BAG:
+
+- The band has its own GDAL scale, offset and unit type, and values in feet
+  or US survey feet are converted to metres as depths are.
+- `--positive` doesn't apply: an uncertainty isn't negated.
+- NaN and the `GDAL_NODATA` value have no uncertainty and become the fill
+  value, as does every cell without a depth.
+- S-102 uncertainties are positive. A negative uncertainty in a cell that
+  would be written stops the command with exit code `2` before anything is
+  written, naming the band, the number of cells and the first one. Check that
+  the option names the uncertainty band and that its scale and offset are
+  right.
+- A band the file doesn't have, or the band of depths (`--band`, or band 1
+  of a single-band file), stops the command with exit code `2`. On a file
+  with more than one band, `--band` is still required (exit code `4`).
+
+Both bands are read in one pass when the bands are interleaved; for a
+planar file each band's strips or tiles are read in turn. The summary's
+`Uncertainty:` line names the band, its description, its sample type and
+any unit conversion, and counts the cells with an uncertainty.
+
+| Option | Default | Description |
+|---|---|---|
+| `-o`, `--output <path>` | required | The S-102 HDF5 file to write. |
+| `--vertical-datum <code>` | from the BAG | The S-100 vertical datum code (1 to 30, or 44) or a name such as `MLLW` or `Lowest Astronomical Tide`. |
+| `--horizontal-crs <epsg>` | from the BAG | The EPSG code of the grid's CRS, such as `32618` or `EPSG:32618`: 4326, a WGS 84 UTM zone or WGS 84 UPS (5041, 5042). It relabels the grid and doesn't reproject or datum-shift it. |
+| `--bbox <W,S,E,N>` | whole grid | Writes only the cells that overlap the box, in decimal degrees on the grid's own datum. For a UTM grid the box is projected and the rectangle around it is kept. |
+| `--issue-date <YYYYMMDD>` | BAG date, else today | The issue date. Without it the command uses the BAG metadata's citation date, then its date stamp, then today (UTC). |
+| `--positive <up\|down>` | required for GeoTIFF, ASCII and XYZ | Whether the values are elevations (`up`, negated to a depth) or depths (`down`). Refused for a BAG. |
+| `--cell-size <size>` | grid as it is | Bins XYZ points into square cells this size, in the CRS's units. Required when the points aren't on a grid. Refused for a BAG, a GeoTIFF or an ESRI ASCII grid. |
+| `--statistic <name>` | `shoalest` | The depth of a binned cell: `shoalest`, `mean` or `deepest`. Needs `--cell-size`. |
+| `--band <n>` | the only band | The GeoTIFF band to read, numbered from 1 as GDAL numbers them. Required for a GeoTIFF with more than one band. Refused for a BAG, an ESRI ASCII grid or an XYZ file. |
+| `--uncertainty-band <n>` | none | The GeoTIFF band of uncertainties, numbered from 1, written as the S-102 uncertainty in metres. Not the `--band`; not negated by `--positive`; a negative value is refused. Refused for a BAG, an ESRI ASCII grid or an XYZ file. |
+| `--debug` | off | Prints a full stack trace on error. |
+
+```bash
+s100 s102 convert -o 102US00SURVEY.h5 survey.bag
+s100 s102 convert --vertical-datum 12 -o 102US00SURVEY.h5 survey.bag
+s100 s102 convert --horizontal-crs 32618 --bbox -75.6,38.9,-75.5,39.0 -o 102US00SURVEY.h5 survey.bag
+s100 s102 convert --positive up --vertical-datum 12 --horizontal-crs 32618 -o 102US00GRID.h5 grid.asc
+s100 s102 convert --positive up --vertical-datum MLLW -o 102US00GRID.h5 survey.tif
+s100 s102 convert --positive up --vertical-datum MLLW --band 1 -o 102US00GRID.h5 elevation-uncertainty.tif
+s100 s102 convert --positive up --vertical-datum MLLW --band 1 --uncertainty-band 2 -o 102US00GRID.h5 elevation-uncertainty.tif
+s100 s102 convert --positive down --vertical-datum MLLW --horizontal-crs 32618 --cell-size 4 -o 102US00SNDG.h5 soundings.xyz
+s100 s102 convert --positive down --vertical-datum MLLW --horizontal-crs 4326 --cell-size 0.0001 --statistic mean -o 102US00SNDG.h5 soundings.xyz
+```
+
+The output's CRS must be one that S-102 Edition 3.0.0 §5.2, Table 5-1 lists:
+EPSG:4326 (WGS 84), EPSG:32601 to 32660 and 32701 to 32760 (WGS 84 UTM zones
+1N to 60N and 1S to 60S), or EPSG:5041 and 5042 (WGS 84 UPS North and South).
+The command doesn't reproject, so it stops with exit code `2` on another CRS
+before writing anything. For a BAG on NAD83 or ETRS89, the message names the
+WGS 84 CRS with the same zone:
+
+```text
+Error: The BAG's horizontal CRS is EPSG:26918 (NAD83 / UTM zone 18N), which S-102 Edition 3.0.0 doesn't allow; Table 5-1 lists only [...]. s102 convert doesn't reproject. To label the grid with the matching WGS 84 CRS, pass --horizontal-crs 32618 (WGS 84 / UTM zone 18N). [...]
+```
+
+An ESRI ASCII grid or XYZ file whose `.prj` names such a CRS gets the same
+message, starting `The .prj file's horizontal CRS is EPSG:26918`. For an XYZ
+file the check comes before any binning.
+
+`--horizontal-crs 32618` then writes the grid's coordinates unchanged,
+labelled as WGS 84 / UTM zone 18N. For a BAG or a GeoTIFF the summary has a
+`Relabelled:` line naming the source's CRS; for an ASCII grid or XYZ file the
+CRS line says `(from the option; the .prj file gives 26918)`. There's no datum shift: NAD83 and ETRS89 differ from
+WGS 84 by about a metre, so decide whether that's acceptable for the data
+before relabelling it.
+
+The command exits `2` for a missing CRS or datum, a CRS that S-102 doesn't
+allow, a box outside the grid or an S-102 file as input, and for a missing or
+refused `--positive` or `--cell-size`, scattered points without
+`--cell-size`, or a cell size that gives too many cells, a
+`--positive` that contradicts a GeoTIFF's vertical CRS, a `--band` or
+`--uncertainty-band` the GeoTIFF doesn't have or given for another format,
+an `--uncertainty-band` that is the band of depths, or a negative
+uncertainty; `4` for an
+unsupported format, a variable-resolution BAG, a GeoTIFF with more than one
+band and no `--band`, or a GeoTIFF feature the reader doesn't support; and `5` for a BAG whose metadata or layers are
+missing or don't agree, or a malformed ESRI ASCII grid, XYZ file or GeoTIFF. Check the output with `validate` and look
+at it with `render`.
 
 ## nis convert
 
@@ -2324,6 +2675,272 @@ Check the cell with `validate`, look at it with `render`, and convert it on to
 S-101 with `s57 convert`. [Converting an NIS to S-57](nis-to-s57.md) covers
 what the NIS holds, how it's converted, and the limits.
 
+## s104 convert
+
+```text
+s100 s104 convert <input.nc> -o <output.h5> --vertical-datum <datum> [options]
+```
+
+`s104 convert` reads water level on a regular latitude/longitude grid from a
+NetCDF-CF model file (NetCDF-3 or NetCDF-4), such as Copernicus Marine `zos`
+or a regional ocean model's sea surface height, and writes it as an S-104
+Edition 2.0.0 dataset in data coding format 2 (regular grid), one time step
+per group. It prints a summary on standard error: the grid, the times, the
+variable and its units, the vertical datum and where the issue time came
+from.
+
+`--vertical-datum` is required, and the command doesn't guess it. It names
+the datum the written heights are relative to. Model output is usually
+relative to mean sea level or a geoid, not to a chart datum. Without
+`--datum-offset`, `--vertical-datum` must say what the file's heights are
+measured from, and the heights are written as the file gives them, converted
+to metres. A wrong datum gives a file that validates but reports wrong water
+levels, and moves depths by the wrong amount wherever S-104 adjusts a chart.
+
+`--datum-offset <metres>` moves the heights to `--vertical-datum` by a
+constant offset: the height of the file's own datum above `--vertical-datum`,
+negative when it lies below. Each height written is the file's height plus the
+offset. For example, model heights above mean sea level, where mean sea level
+lies 1.2 m above LAT, become heights above LAT with
+`--vertical-datum LAT --datum-offset 1.2`. Missing heights stay the fill
+value, and trends don't change. An offset that isn't a finite number of
+metres, or is over 20 m either way, is refused: offsets between mean sea level
+and chart datums are a few metres, so a larger one is almost certainly in the
+wrong units or of the wrong sign. The offset and the sign convention are
+printed in the summary and recorded in `methodWaterLevelProduct` (S-104
+Edition 2.0.0 Table 12-2), as S-104 has no attribute for it.
+
+`--datum-offset-grid <file>` moves the heights by an offset that varies over
+the area, such as a separation grid of mean sea level above LAT or MLLW. The
+file is NetCDF-CF with the offsets on a regular latitude/longitude grid, in
+metres, centimetres, millimetres or feet; units that aren't a length, or no
+units, are refused. The offset variable is the only one on the grid with
+length units; when there are several, name it with
+`--datum-offset-variable`. Each offset has the same sign convention as
+`--datum-offset`: the height of the file's datum above `--vertical-datum`, so
+each height written is the file's height plus the offset, interpolated
+bilinearly between the four offset grid nodes around the water level node.
+The offset grid can use longitudes from 0° to 360° or from −180° to 180°,
+whichever the water level file uses. Nothing is extrapolated or skipped: if a
+node written with a height lies outside the offset grid, or next to a missing
+offset, or gets an offset over 20 m either way, nothing is written and the
+message gives the number of such nodes and the first one. Use `--bbox` to
+keep only the nodes the offset grid covers. Nodes that are fill values at
+every time need no offset and stay fill values, and trends don't change. The
+summary and `methodWaterLevelProduct` name the file (without its folder) and
+the variable, and give the range of offsets applied. `--datum-offset` and
+`--datum-offset-grid` can't be given together.
+
+The water level variable is found by its CF `standard_name`:
+`sea_surface_height_above_geoid`, `sea_surface_height_above_mean_sea_level`,
+`sea_surface_height_above_geopotential_datum`,
+`sea_surface_height_above_reference_datum`,
+`water_surface_height_above_reference_datum` or `sea_surface_height`, in that
+order. Name another with `--variable`. Heights in m, cm, mm or ft are converted
+to metres; `scale_factor`, `add_offset`, `_FillValue` and `missing_value` are
+applied, and missing heights become the S-104 fill value. Rows running south
+and longitudes from 0 to 360 are reordered, as for
+[weather grids](weather.md).
+
+S-104 needs one even time step of whole seconds, at most 65,535 seconds
+(18 h 12 min). When the file's steps are uneven, the command stops and
+suggests `--step`. Trends (rising, falling, steady) are derived from the
+file's neighbouring heights: a level that changes by less than
+`--trend-threshold` metres in 60 minutes is steady.
+
+The result is model output, not an official product. Its
+`methodWaterLevelProduct` names the file and variable and says it isn't for
+navigation.
+
+| Option | Default | Description |
+|---|---|---|
+| `-o`, `--output <path>` | required | The S-104 file to write. |
+| `--vertical-datum <datum>` | required | The S-100 vertical datum the written heights are relative to: a code, such as `3` (mean sea level), `12` (MLLW) or `23` (LAT), or an abbreviation (`MSL`, `MLLW`, `LAT`, …). |
+| `--datum-offset <metres>` | `0` | The height of the file's datum above `--vertical-datum`, negative when it lies below; written height = file height + offset. At most 20 m either way. |
+| `--datum-offset-grid <file>` | none | A NetCDF-CF grid of offsets with the same convention, interpolated bilinearly at each node. It must cover every node written with a height, with no missing offset next to one and none over 20 m either way. Not with `--datum-offset`. |
+| `--datum-offset-variable <name>` | the only variable with length units | The offset variable of `--datum-offset-grid`. |
+| `--data-dynamicity <code>` | `5` | The S-104 `dataDynamicity`: `1` observation, `2` astronomical prediction, `3` analysis or hybrid, `5` hydrodynamic forecast. `4` (hindcast) was dropped in Edition 2.0.0 and is refused. |
+| `--variable <name>` | by standard name | The variable to read. |
+| `--bbox <W,S,E,N>` | whole grid | Keeps the grid nodes in a longitude/latitude box. With `--regrid`, regrids only this box. |
+| `--from <time>` | first time | The first time to keep: ISO 8601 or a date, UTC when it has no offset. |
+| `--to <time>` | last time | The last time to keep. |
+| `--step <step>` | every time | Keeps a time every step from the first: minutes, or with a unit (`30m`, `1h`). A multiple of the file's step. |
+| `--regrid` | off | Regrids a curvilinear grid or a mesh linearly to a regular grid. Required for those files, needs `--cell-size`, and refused for a regular grid. |
+| `--cell-size <degrees>` | none | With `--regrid`, the size of the regular grid's cells, in degrees. |
+| `--trend-threshold <m/h>` | `0.2` | The `waterLevelTrendThreshold`, in metres per hour. |
+| `--issue <time>` | from the file | The issue time. Without it: the file's `forecast_reference_time`, else its `date_issued` or `date_created` attribute, else now. |
+
+```bash
+s100 s104 convert zos.nc -o 104ZZ00ZOS.h5 --vertical-datum MSL
+s100 s104 convert model.nc -o out.h5 --vertical-datum 3 --variable zeta --bbox -1.5,50.0,-1.0,50.5
+s100 s104 convert model.nc -o out.h5 --vertical-datum MSL --from 2026-11-13T00:00Z --to 2026-11-14T00:00Z --step 1h
+s100 s104 convert roms_his.nc -o out.h5 --vertical-datum MSL --variable zeta --regrid --cell-size 0.005
+s100 s104 convert zos.nc -o 104ZZ00ZOS.h5 --vertical-datum LAT --datum-offset 1.2
+s100 s104 convert zos.nc -o 104ZZ00ZOS.h5 --vertical-datum LAT --datum-offset-grid msl_above_lat.nc
+```
+
+The command exits with `2` when the file can't be converted as asked:
+`--datum-offset` isn't a finite number of metres or is over 20 m either way,
+both `--datum-offset` and `--datum-offset-grid` are given,
+`--datum-offset-variable` is given without `--datum-offset-grid`, the offset
+grid can't be read or has no offset variable in length units, a node written
+with a height lies outside the offset grid or next to a missing offset or gets
+an offset over 20 m either way, the file isn't NetCDF, has no water level variable or units, its times are uneven, nothing
+is left after `--bbox`, `--from` and `--to`, `--regrid` is given without
+`--cell-size` or for a regular grid, `--cell-size` is given without
+`--regrid`, or the cell size makes more than 4096 × 4096 grid points. It
+exits with `4` for grids it doesn't read: curvilinear grids and meshes
+without `--regrid`,
+meshes without connectivity, projected grids, grids that cross 180°, and
+variables with several levels, and for a `--datum-offset-grid` that isn't a
+regular latitude/longitude grid or has several times or levels.
+
+### Regrid a curvilinear grid or a mesh
+
+S-104 Edition 2.0.0 allows only data coding format 2, a regular grid
+(Table 10-1), so a curvilinear grid (2-D latitude and longitude, as ROMS
+writes) or an unstructured mesh (FVCOM, ADCIRC, UGRID) can't be written at
+the model's own points as `s111 convert` does. Without `--regrid` the
+command refuses them and suggests `--regrid --cell-size <DEGREES>`.
+Regridding is opt-in because the heights written are then interpolated, not
+the model's, so `--cell-size` alone doesn't turn it on. With `--regrid` and
+`--cell-size`, the water level is interpolated linearly onto a regular grid
+with cells that size:
+
+- Grid points are the whole multiples of the cell size inside the model's
+  extent, or inside `--bbox`. Each stands for the cell around it.
+- Inside a curvilinear grid cell the height is bilinear between its four
+  corners; inside a mesh triangle it's barycentric between its three nodes.
+  The mesh's own triangles are used (FVCOM `nv`, ADCIRC `element`, UGRID
+  `face_node_connectivity`); a mesh without them is refused.
+- Nothing is extrapolated. Grid points outside the model, and grid points
+  whose cell or triangle has a corner on land (ROMS `mask_rho`) or a missing
+  height, get the S-104 fill value.
+- Trends are derived from the interpolated heights, as for a regular grid.
+- `methodWaterLevelProduct` says the heights were interpolated, how, and the
+  cell size; S-104 has no other attribute for it.
+
+Pick a cell size close to the model's own spacing near the area of interest:
+a smaller one adds points without adding detail, and a larger one smooths
+the model's features. The summary says how many grid points lie inside the
+model.
+
+Check the result with `validate`, and look at it with `info` or `render`.
+
+## s111 convert
+
+```text
+s100 s111 convert <input.nc> -o <output.h5> [options]
+```
+
+`s111 convert` reads surface currents from a NetCDF-CF model file (NetCDF-3
+or NetCDF-4), such as a regional ocean model's `uo`/`vo`, HYCOM's
+`water_u`/`water_v`, an HF radar total-vector file, ROMS `u`/`v` or FVCOM
+`u`/`v`, and writes them as an S-111 Edition 2.0.0 dataset, one time step per
+group. It prints a summary on standard error: the grid or points, the data
+coding format and why, the times, the variables and their units, the level
+and where the issue time came from.
+
+The data coding format follows the file's grid:
+
+| The file's grid | S-111 data coding format | Positions |
+|---|---|---|
+| Regular latitude/longitude grid (1-D latitude and longitude) | 2, regular grid | The grid's origin and spacing. |
+| Curvilinear grid (2-D latitude and longitude, as ROMS writes) | 3, ungeorectified grid | Each grid point in `Positioning/geometryValues`. |
+| Unstructured mesh (latitude and longitude along one node or element dimension, as FVCOM writes, or a UGRID `mesh_topology`) | 3, ungeorectified grid | Each node or element centre in `Positioning/geometryValues`. |
+
+S-111 Edition 2.0.0 defines format 3 for ungeorectified grids, which include
+curvilinear and triangular grids, and point sets (clause 3, Table 10-1), so
+the model's own points are written and nothing is interpolated. Points with no
+value at any time kept, such as land, are left out.
+
+On a curvilinear grid, velocity along the grid's axes (`standard_name`
+`sea_water_x_velocity` and `sea_water_y_velocity`) is turned to east and
+north by the grid's `angle` variable (in radians or degrees). ROMS `u` and
+`v` on their staggered points (`lat_u`/`lon_u` and `lat_v`/`lon_v`) are
+averaged to the inner rho points and turned the same way; the file must have
+`angle` on the rho grid, and a `mask_rho` of 0 leaves a point out. Variables
+on two different sets of points that aren't a ROMS staggered grid are
+refused, never mixed. FVCOM's `u` and `v` are read at the element centres
+(`lonc`, `latc`).
+
+The current is read from eastward and northward velocities, found by CF
+`standard_name` (`eastward_sea_water_velocity` and
+`northward_sea_water_velocity`, or their `surface_` forms), or from a speed
+and direction (`sea_water_speed` with `sea_water_velocity_to_direction` or
+`direction_of_sea_water_velocity`). Name other variables with `--u-variable`
+and `--v-variable`, or `--speed-variable` and `--direction-variable`. A
+direction must say by its `standard_name` whether it's the direction the
+current flows toward or comes from; one that comes from
+(`sea_water_velocity_from_direction`) is turned round by 180°.
+
+Speeds in m/s, cm/s, km/h or knots are converted to knots and rounded to
+0.01 kn. Directions are degrees clockwise from true north toward which the
+current flows, as S-111 defines them, rounded to 0.1°: from velocities,
+`atan2(u, v)`, so a current flowing north is 0° and one flowing east is 90°.
+A calm node has speed 0 and direction 0. A node missing either value is
+written as the S-111 fill value.
+
+The command doesn't guess the level. A file with one level is read at that
+level, and its depth comes from a length-1 vertical coordinate or scalar
+coordinate, or is 0 m when both variables have `surface_` standard names.
+When the file doesn't give the depth, the command stops and asks for
+`--depth`, in metres below the sea surface. A file with several z-levels
+(a vertical coordinate with a `positive` attribute or a depth or height
+`standard_name`, in units of length) is read at the shallowest level, or at
+the level `--depth` names. Terrain-following levels (sigma or s-levels, such
+as ROMS `s_rho` and FVCOM `siglay`) are refused, because their top layer is
+below the surface. A terrain-following coordinate with a level at s = 0, which
+CF defines as the sea surface, is read at that level as 0 m. The depth is
+written as `depthTypeIndex` 1 with a `surfaceCurrentDepth` that is negative
+below the sea surface, from vertical datum 48 (sea surface).
+
+S-111 needs one even time step of whole seconds, at most 65,535 seconds
+(18 h 12 min). When the file's steps are uneven, the command stops and
+suggests `--step`. FVCOM's float `time` loses minutes, so its exact integer
+`Itime` (days) and `Itime2` (milliseconds) are read instead when the file
+has them, then its `Times` strings.
+
+The result is model output, not an official product. Its
+`methodCurrentsProduct` names the file, variables and level and says it isn't
+for navigation.
+
+| Option | Default | Description |
+|---|---|---|
+| `-o`, `--output <path>` | required | The S-111 file to write. |
+| `--data-dynamicity <code>` | `5` | The S-111 `dataDynamicity`: `1` observation, `2` astronomical prediction, `3` analysis or hybrid, `4` hydrodynamic hindcast, `5` hydrodynamic forecast, `6` to `10` differences. |
+| `--u-variable <name>` | by standard name | The eastward velocity, or the velocity along the grid's x axis, with `--v-variable`. |
+| `--v-variable <name>` | by standard name | The northward velocity, or the velocity along the grid's y axis, with `--u-variable`. |
+| `--speed-variable <name>` | by standard name | The speed, with `--direction-variable`, in place of the velocities. |
+| `--direction-variable <name>` | by standard name | The direction, with `--speed-variable`. |
+| `--depth <metres>` | from the file | The depth of the level to read, in metres below the sea surface. |
+| `--bbox <W,S,E,N>` | whole grid | Keeps the grid nodes, or the points of a curvilinear grid or mesh, in a longitude/latitude box. |
+| `--from <time>` | first time | The first time to keep: ISO 8601 or a date, UTC when it has no offset. |
+| `--to <time>` | last time | The last time to keep. |
+| `--step <step>` | every time | Keeps a time every step from the first: minutes, or with a unit (`30m`, `1h`). A multiple of the file's step. |
+| `--issue <time>` | from the file | The issue time. Without it: the file's `forecast_reference_time`, else its `date_issued` or `date_created` attribute, else now. |
+
+```bash
+s100 s111 convert roms_his.nc -o out.h5 --depth 0
+s100 s111 convert mesh_surface.nc -o out.h5 --depth 0 --bbox -71.0,41.0,-70.0,42.0
+s100 s111 convert uv.nc -o 111ZZ00UV.h5
+s100 s111 convert model.nc -o out.h5 --u-variable water_u --v-variable water_v --depth 0 --bbox -1.5,50.0,-1.0,50.5
+s100 s111 convert radar.nc -o out.h5 --data-dynamicity 1 --from 2026-11-13T00:00Z --to 2026-11-14T00:00Z --step 1h
+```
+
+The command exits with `2` when the file can't be converted as asked: it isn't
+NetCDF, has no current variables, has missing or unconvertible units, doesn't
+give the depth of its only level, its times are uneven, a curvilinear grid's
+velocity doesn't say whether it's east/north or along the grid, or nothing is
+left after `--bbox`, `--from` and `--to`. It exits with `4` for grids and
+levels it doesn't read: staggered points that aren't a ROMS grid with
+`angle`, velocity along the grid with no grid angle, projected grids, grids
+and point sets that cross 180°, terrain-following (sigma or s-) levels with no
+level at s = 0, and variables with more than one dimension besides time,
+level and the horizontal ones.
+
+Check the result with `validate`, and look at it with `info` or `render`.
+
 ## mcp serve
 
 ```text
@@ -2371,6 +2988,7 @@ lists them all.
 | `--allow-changes` | off | HTTP only. Also serves the tools that open datasets by path and change the Library. |
 | `--toolsets <names>` | all | Serves only these toolsets, comma-separated: `query`, `datasets`, `presentation`, `routes`, `tides` and `library`, or a profile such as `route-planning`. See [Choose toolsets](mcp-server.md#choose-toolsets). An unknown name exits with code 2. |
 | `--lua-engine <engine>` | `luacsharp` | The Lua engine that runs the portrayal rules: `luacsharp` or `moonsharp`. See [Lua engine](#lua-engine). |
+| `--catalogue-version <version>` | `latest` | Which bundled catalogue edition draws S-101 charts at startup: `latest`, `match` or a bundled version such as `2.0.0`. The `set_catalogue_version` tool changes it. See [Catalogue version](#catalogue-version). |
 | `--debug` | off | Prints a full stack trace on error. |
 
 ```bash
@@ -2430,6 +3048,12 @@ Sources you add with `--collection` are in the Library either way.
 `/healthz` answers `200 OK` without a token, so `s100 health --port 8300`
 checks the server. See [`health`](#health).
 
+Over HTTP, standard output is free, so the startup messages, the endpoint
+URLs, the token notice and the health-check URL go to standard output. Only
+warnings and errors go to standard error, so a container platform that logs
+standard error as errors, such as Azure Container Apps, shows a healthy start
+as information.
+
 ## feed serve
 
 ```text
@@ -2444,7 +3068,8 @@ computer can browse and download it. A folder is scanned recursively.
 The path is indexed in place; nothing is loaded or copied. `feed serve`
 checks it again at most every `--refresh` seconds, so datasets you add or
 change while it runs appear in the feed. Files that can't be read are reported
-at startup and left out.
+on standard error at startup and left out. The feed URLs and the request log
+go to standard output.
 
 The server has these routes:
 
@@ -2584,6 +3209,32 @@ s100 reference export --spec S-101 --palette night --out s101-night
 s100 reference export --spec S-124 --out s124-reference
 ```
 
+## Catalogue version
+
+The S-101 feature and portrayal catalogues are bundled at Editions 2.0.0 and
+2.1.0. `render`, `tiles export`, `tiles serve`, `info`, `validate` and `mcp serve`
+draw every S-101 chart with the newest unless `--catalogue-version` says
+otherwise. Over MCP, the `set_catalogue_version` tool takes the same values. The
+values are the ones the SoundCharts **Edition** setting offers:
+
+| Value | Draws a chart with |
+|---|---|
+| `latest` (default) | The newest bundled edition. An older chart is converted forward. |
+| `match` | The bundled edition of the chart's own major.minor, so a 2.0.1 chart uses 2.0.0. The newest when that edition isn't bundled or the chart declares none. |
+| `2.0.0` | That edition. A newer chart is drawn as-is, not converted back: a feature type the edition doesn't have gets the question-mark symbol. |
+
+```bash
+s100 info chart.000 --catalogue-version match
+s100 render chart.000 chart.png --catalogue-version 2.0.0
+```
+
+`info` shows the choice in **Drawn with**, for example `S-101 2.1.0 (converted
+from 2.0.0)` or `S-101 2.0.0 (made for 2.1.0)`. `render` prints the same line
+when `--catalogue-version` isn't `latest`. A version that isn't bundled is an
+invalid argument: the command exits before reading the chart, and the message
+lists the bundled versions, newest first. `tiles serve --cache-dir` keeps the
+tiles of each catalogue version apart, so changing it never serves stale tiles.
+
 ## Lua engine
 
 S-101, S-57, S-401, S-131, S-125 and S-102 are portrayed by the Lua rules in
@@ -2614,14 +3265,15 @@ in its light description. Lua-CSharp lists them as reference Lua does.
 |---|---|
 | `0` | Success. |
 | `1` | Unexpected error. Run again with `--debug` for a stack trace. For `feed export`, some datasets couldn't be written. For `health`, the server didn't answer `200 OK`. |
-| `2` | The product specification couldn't be detected, or no datasets could be resolved or loaded from the inputs. An HDF5 file is detected only from its root `productSpecification` attribute, which S-100 requires; when that's missing, names a product the CLI doesn't read, or the file can't be read as HDF5 (for example an encrypted S-100 dataset outside its exchange set), the message says so. For `tiles export`, also: the datasets have no geometry, or the tile set is over 100,000 tiles without `--yes`. For `tiles serve`: the path isn't a raster tile set it can read, or, as for `tiles export`, the datasets can't be read or have no geometry. For `route check`: the route file can't be read. For `tides stations` and `tides predict`: there's no station catalogue, no station matches, or the station can't be predicted on the datum. |
+| `2` | The product specification couldn't be detected, or no datasets could be resolved or loaded from the inputs. An HDF5 file is detected only from its root `productSpecification` attribute, which S-100 requires; when that's missing, names a product the CLI doesn't read, or the file can't be read as HDF5 (for example an encrypted S-100 dataset outside its exchange set), the message says so. For `tiles export`, also: the datasets have no geometry, or the tile set is over 100,000 tiles without `--yes`. For `tiles serve`: the path isn't a raster tile set it can read, or, as for `tiles export`, the datasets can't be read or have no geometry. For `route check`: the route file can't be read. For `tides stations` and `tides predict`: there's no station catalogue, no station matches, or the station can't be predicted on the datum. For `s104 convert` and `s111 convert`: the input can't be converted as asked, including an `s104 convert --datum-offset` that isn't a finite number of metres or is over 20 m either way, both `--datum-offset` and `--datum-offset-grid`, or a `--datum-offset-grid` that can't be read, doesn't cover every node written or gives an offset over 20 m either way, `s104 convert --regrid` for a regular grid, `--regrid` without `--cell-size`, or `--cell-size` without `--regrid`. For `s102 convert`: the CRS, vertical datum, `--positive` or, for scattered XYZ points, `--cell-size` is missing, or the input can't be converted as asked. |
 | `3` | The product specification doesn't support headless rendering or display-list output. |
-| `4` | The dataset is recognised, but its structure or encoding isn't supported, such as an unsupported data coding format. |
-| `5` | The dataset is recognised but doesn't conform: a required attribute, dataset or group is missing or malformed. |
+| `4` | The dataset is recognised, but its structure or encoding isn't supported, such as an unsupported data coding format, or for `s104 convert` a grid that isn't a regular latitude/longitude grid (a curvilinear grid or mesh without `--regrid`, or a mesh without connectivity) or a `--datum-offset-grid` that isn't a regular latitude/longitude grid or has several times or levels, or for `s111 convert` a grid it can't read point by point or levels that aren't z-levels or a terrain-following level at s = 0. |
+| `5` | The dataset is recognised but doesn't conform: a required attribute, dataset or group is missing or malformed. For `s102 convert`, also a malformed ESRI ASCII grid or XYZ file. |
 | `6` | `validate` only: failing findings, or failed signature or checksum checks. |
 | `7` | `route check` only: findings at or above `--fail-on`. |
 | `8` | `tides update --check` only: NOAA or the mirror has newer data than the catalogue. |
 | `9` | `tides publish` only: the catalogue failed the publish check, and nothing was written. |
+| `10` | `s57 convert --strict-updates` and `s101 convert --strict-updates` only: an update file wasn't applied, or (S-57) an update cancelled the cell. The output and any report are still written. |
 | other non-zero | Invalid arguments, such as a missing file or an unknown palette. |
 
 ## See also

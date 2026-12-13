@@ -118,7 +118,9 @@ internal sealed class SourceDatasetService : IDisposable
                 // A source runs while some pane both shows it and is in range
                 // (split map step 2 §2.5).
                 map => map is { } view ? entry.IsVisibleIn(view) : entry.IsVisibleAnywhere,
-                logger: _logger);
+                logger: _logger,
+                timeProvider: _time,
+                watches: [.. attached.OfType<ISourceWatchArea>()]);
             onChanged = (_, _) => running.Refresh();
             entry.VisibilityChanged += onChanged;
 

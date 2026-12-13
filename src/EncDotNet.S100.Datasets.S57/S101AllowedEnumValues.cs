@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Specifications;
 
@@ -34,12 +35,13 @@ namespace EncDotNet.S100.Datasets.S57;
 /// </remarks>
 public sealed class S101AllowedEnumValues
 {
-    private readonly FrozenDictionary<string, FrozenSet<string>> _byAttributeCode;
+    // Attribute code → (listed value code → label).
+    private readonly FrozenDictionary<string, FrozenDictionary<string, string>> _byAttributeCode;
 
     private static readonly ConcurrentDictionary<string, Lazy<S101AllowedEnumValues>> BySpec =
         new(StringComparer.OrdinalIgnoreCase);
 
-    private S101AllowedEnumValues(FrozenDictionary<string, FrozenSet<string>> byAttributeCode)
+    private S101AllowedEnumValues(FrozenDictionary<string, FrozenDictionary<string, string>> byAttributeCode)
     {
         _byAttributeCode = byAttributeCode;
     }
@@ -72,7 +74,7 @@ public sealed class S101AllowedEnumValues
     {
         ArgumentNullException.ThrowIfNull(catalogue);
 
-        var dict = new Dictionary<string, FrozenSet<string>>(StringComparer.OrdinalIgnoreCase);
+        var dict = new Dictionary<string, FrozenDictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var sa in catalogue.SimpleAttributes)
         {
             if (!string.Equals(sa.ValueType, "enumeration", StringComparison.OrdinalIgnoreCase))
@@ -80,13 +82,13 @@ public sealed class S101AllowedEnumValues
             if (sa.ListedValues.Count == 0)
                 continue;
 
-            var values = new HashSet<string>(StringComparer.Ordinal);
+            var values = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var lv in sa.ListedValues)
             {
                 if (!string.IsNullOrEmpty(lv.Code))
-                    values.Add(lv.Code);
+                    values.TryAdd(lv.Code, lv.Label);
             }
-            dict[sa.Code] = values.ToFrozenSet(StringComparer.Ordinal);
+            dict[sa.Code] = values.ToFrozenDictionary(StringComparer.Ordinal);
         }
 
         return new S101AllowedEnumValues(dict.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase));
@@ -107,7 +109,24 @@ public sealed class S101AllowedEnumValues
             return true;
         if (!_byAttributeCode.TryGetValue(s101AttributeCode, out var allowed))
             return true; // not an enumerate attribute (or unknown) → no constraint
-        return allowed.Contains(value);
+        return allowed.ContainsKey(value);
+    }
+
+    /// <summary>
+    /// Gets the catalogue label of the listed value <paramref name="value"/>
+    /// of the enumerate attribute <paramref name="s101AttributeCode"/>, such as
+    /// <c>Mean Sea Level</c> for <c>verticalDatum</c> 3.
+    /// </summary>
+    /// <param name="s101AttributeCode">The S-101 simple attribute code.</param>
+    /// <param name="value">The listed value code.</param>
+    /// <param name="label">The value's label, or <see langword="null"/> when it isn't listed.</param>
+    /// <returns><see langword="true"/> when the attribute is enumerate-typed and lists <paramref name="value"/>.</returns>
+    public bool TryGetLabel(string s101AttributeCode, string value, [NotNullWhen(true)] out string? label)
+    {
+        label = null;
+        return !string.IsNullOrEmpty(s101AttributeCode)
+            && _byAttributeCode.TryGetValue(s101AttributeCode, out var allowed)
+            && allowed.TryGetValue(value, out label);
     }
 
     /// <summary>

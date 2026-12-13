@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Coverage;
 using EncDotNet.S100.Pipelines.Vector;
@@ -63,6 +64,14 @@ public sealed class VectorCompositeLayer : CompositeLayer
     /// <summary>Scenes smaller than this are drawn whole; indexing them gains nothing.</summary>
     private const int MinimumIndexedOps = 64;
 
+    /// <summary>
+    /// Each scene's spatial index, built on first use and shared by every
+    /// layer drawing that scene: a host that composes the same scenes into
+    /// many compositions (<c>s100 tiles serve</c>, one per block of tiles)
+    /// builds and keeps it once. It lives as long as the scene.
+    /// </summary>
+    private static readonly ConditionalWeakTable<VectorScene, Lazy<BaseSpatialIndex?>> Indexes = [];
+
     private readonly VectorScene _scene;
     private readonly RgbaColor _background;
     private readonly bool _honorScaleVisibility;
@@ -84,10 +93,16 @@ public sealed class VectorCompositeLayer : CompositeLayer
         // vector layer paints transparently over what is already there.
         _background = RgbaColor.Transparent;
         _honorScaleVisibility = honorScaleVisibility;
-        _index = new Lazy<BaseSpatialIndex?>(
-            () => scene.Ops.Count >= MinimumIndexedOps ? new BaseSpatialIndex(scene, indexAnchors: true) : null,
-            LazyThreadSafetyMode.ExecutionAndPublication);
+        _index = Indexes.GetValue(scene, s => new Lazy<BaseSpatialIndex?>(
+            () => s.Ops.Count >= MinimumIndexedOps ? new BaseSpatialIndex(s, indexAnchors: true) : null,
+            LazyThreadSafetyMode.ExecutionAndPublication));
     }
+
+    /// <summary>
+    /// Builds the scene's spatial index now rather than on the first draw, so
+    /// a host that measures what preparing a scene costs counts it.
+    /// </summary>
+    public void BuildIndex() => _ = _index.Value;
 
     /// <summary>
     /// The coarsest scale denominator the whole layer is drawn at, such as a

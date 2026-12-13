@@ -22,6 +22,19 @@ public sealed class CfTimeUnitsTests
         Assert.Equal(DateTime.Parse(expected, null, System.Globalization.DateTimeStyles.AdjustToUniversal), time);
     }
 
+    [Fact]
+    public void Day_counts_round_to_the_nearest_millisecond()
+    {
+        // FVCOM's modified Julian days in double precision: hourly steps
+        // aren't exact binary fractions of a day, but come out on the hour.
+        var units = CfTimeUnits.Parse("days since 1858-11-17 00:00:00");
+        var start = new DateTime(2026, 10, 25, 0, 0, 0, DateTimeKind.Utc);
+        double mjd = (start - units.Epoch).TotalDays;
+
+        for (int hour = 0; hour < 48; hour++)
+            Assert.Equal(start.AddHours(hour), units.ToUtc(mjd + hour / 24.0));
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("standard")]

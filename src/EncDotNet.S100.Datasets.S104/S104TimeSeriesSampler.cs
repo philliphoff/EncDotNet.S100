@@ -1,3 +1,5 @@
+using EncDotNet.S100.Pipelines.Coverage;
+
 namespace EncDotNet.S100.Datasets.S104;
 
 /// <summary>
@@ -167,9 +169,11 @@ public static class S104TimeSeriesSampler
     }
 
     /// <summary>
-    /// Tests whether the point falls within the node extent of
-    /// <paramref name="coverage"/>. Handles negative spacing (origin at the
-    /// north/east edge).
+    /// Tests whether the point falls within the cells of
+    /// <paramref name="coverage"/>: half a spacing past the outer grid points,
+    /// since each point stands for the cell around it (S-104 Ed 2.0.0 §7.9.1;
+    /// <see cref="GridMetadata.GetCellExtent"/>). Handles negative spacing
+    /// (origin at the north/east edge).
     /// </summary>
     /// <param name="coverage">The coverage grid.</param>
     /// <param name="latitude">Latitude of the query point in decimal degrees.</param>
@@ -179,21 +183,12 @@ public static class S104TimeSeriesSampler
     {
         ArgumentNullException.ThrowIfNull(coverage);
 
-        var minLat = coverage.OriginLatitude;
-        var maxLat = coverage.OriginLatitude + (coverage.NumPointsLatitudinal - 1) * coverage.SpacingLatitudinal;
-        var minLon = coverage.OriginLongitude;
-        var maxLon = coverage.OriginLongitude + (coverage.NumPointsLongitudinal - 1) * coverage.SpacingLongitudinal;
-        if (coverage.SpacingLatitudinal < 0)
-        {
-            (minLat, maxLat) = (maxLat, minLat);
-        }
-
-        if (coverage.SpacingLongitudinal < 0)
-        {
-            (minLon, maxLon) = (maxLon, minLon);
-        }
-
-        return latitude >= minLat && latitude <= maxLat && longitude >= minLon && longitude <= maxLon;
+        var cells = GridMetadata.GetCellExtent(
+            coverage.OriginLatitude, coverage.OriginLongitude,
+            coverage.SpacingLatitudinal, coverage.SpacingLongitudinal,
+            coverage.NumPointsLatitudinal, coverage.NumPointsLongitudinal);
+        return latitude >= cells.SouthLatitude && latitude <= cells.NorthLatitude
+            && longitude >= cells.WestLongitude && longitude <= cells.EastLongitude;
     }
 
     /// <summary>

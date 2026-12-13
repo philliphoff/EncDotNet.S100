@@ -21,21 +21,30 @@ internal static class SoundingDatumResolver
     /// <summary>The meta-feature's type.</summary>
     public const string FeatureType = "SoundingDatum";
 
+    /// <summary>
+    /// The meta-feature that declares the datum of heights and vertical
+    /// clearances encoded as attributes (S-101 §5.1 note; DCEG clause 3.10).
+    /// It carries <c>verticalDatum</c> like <see cref="FeatureType"/>, so
+    /// <see cref="Resolve"/> reads it too.
+    /// </summary>
+    public const string VerticalDatumOfDataFeatureType = "VerticalDatumOfData";
+
     private const string VerticalDatumAttribute = "verticalDatum";
 
     /// <summary>
-    /// Reads the <c>verticalDatum</c> code of a <c>SoundingDatum</c> surface
-    /// feature.
+    /// Reads the <c>verticalDatum</c> code of a <c>SoundingDatum</c> (or
+    /// <paramref name="featureType"/>) surface feature.
     /// </summary>
     /// <param name="feature">Any feature; others return <see langword="false"/>.</param>
     /// <param name="code">The S-100 vertical datum code.</param>
-    /// <returns><see langword="true"/> when the feature is a <c>SoundingDatum</c> surface with a code.</returns>
-    public static bool TryReadCode(Feature feature, out int code)
+    /// <param name="featureType">The meta-feature type to read.</param>
+    /// <returns><see langword="true"/> when the feature is such a surface with a code.</returns>
+    public static bool TryReadCode(Feature feature, out int code, string featureType = FeatureType)
     {
         ArgumentNullException.ThrowIfNull(feature);
         code = 0;
         if (feature.GeometryType != GeometryType.Surface
-            || !string.Equals(feature.FeatureType, FeatureType, StringComparison.Ordinal)
+            || !string.Equals(feature.FeatureType, featureType, StringComparison.Ordinal)
             || !feature.Attributes.TryGetValue(VerticalDatumAttribute, out var raw)
             || !ChartedDepthResolver.TryReadMeters(raw, out var value)
             || !double.IsFinite(value))
@@ -47,16 +56,17 @@ internal static class SoundingDatumResolver
         return true;
     }
 
-    /// <summary>Extracts every <c>SoundingDatum</c> area of a cell with its code.</summary>
+    /// <summary>Extracts every <c>SoundingDatum</c> (or <paramref name="featureType"/>) area of a cell with its code.</summary>
     /// <param name="features">The cell's resolved vector features (with geometry).</param>
+    /// <param name="featureType">The meta-feature type to read.</param>
     /// <returns>The areas, in feature order; empty when the cell declares none.</returns>
-    public static IReadOnlyList<SoundingDatumArea> Resolve(IEnumerable<Feature> features)
+    public static IReadOnlyList<SoundingDatumArea> Resolve(IEnumerable<Feature> features, string featureType = FeatureType)
     {
         ArgumentNullException.ThrowIfNull(features);
         var areas = new List<SoundingDatumArea>();
         foreach (var feature in features)
         {
-            if (feature.Coordinates.Count >= 3 && TryReadCode(feature, out var code))
+            if (feature.Coordinates.Count >= 3 && TryReadCode(feature, out var code, featureType))
             {
                 areas.Add(new SoundingDatumArea(
                     new CoverageArea { ExteriorRing = feature.Coordinates, InteriorRings = feature.InteriorRings },
@@ -106,7 +116,7 @@ internal static class SoundingDatumResolver
     }
 }
 
-/// <summary>One <c>SoundingDatum</c> area and the vertical datum code it declares.</summary>
+/// <summary>One <c>SoundingDatum</c> or <c>VerticalDatumOfData</c> area and the vertical datum code it declares.</summary>
 /// <param name="Area">The area's polygon, in degrees.</param>
 /// <param name="Code">The S-100 vertical datum code.</param>
 internal sealed record SoundingDatumArea(CoverageArea Area, int Code);

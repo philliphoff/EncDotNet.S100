@@ -14,12 +14,16 @@ namespace EncDotNet.S100.Mcp.Tools;
 /// <param name="Legs">The legs in order.</param>
 /// <param name="DefaultDeparture">Departure to use when the request has none (the route's departure, or the view time).</param>
 /// <param name="VesselLimits">The route's own wind and wave limits (RTZ <c>vesselMaxWind</c> and <c>vesselMaxWave</c>), or <c>null</c>; the request's replace them.</param>
+/// <param name="AirDraftMeters">The route's air draft in metres, or <c>null</c>; the request's replaces it.</param>
+/// <param name="RequiredAirGapMeters">The route's required air gap in metres, or <c>null</c>; the request's replaces it.</param>
 public sealed record PassageRouteSnapshot(
     string RouteId,
     string? Name,
     IReadOnlyList<PassageRouteLeg> Legs,
     DateTimeOffset DefaultDeparture,
-    WeatherLimits? VesselLimits = null);
+    WeatherLimits? VesselLimits = null,
+    double? AirDraftMeters = null,
+    double? RequiredAirGapMeters = null);
 
 /// <summary>One leg of a <see cref="PassageRouteSnapshot"/>, with the effective values the host knows.</summary>
 /// <param name="Points">The leg's points (at least two).</param>

@@ -1,3 +1,6 @@
+using System.Buffers;
+using System.Numerics;
+
 namespace EncDotNet.S100.Rendering.Scene;
 
 /// <summary>
@@ -176,44 +179,82 @@ internal sealed class BaseSpatialIndex
     /// </summary>
     public List<PaintOp> Query(double minX, double minY, double maxX, double maxY)
     {
-        var results = new List<PaintOp>();
         if (maxX < minX || maxY < minY)
-            return results;
+            return [];
 
-        var seen = new HashSet<int>();
-        foreach (var idx in _alwaysCandidates)
-            seen.Add(idx);
+        bool hitsGrid = !(maxX < _minX || minX > _maxX || maxY < _minY || minY > _maxY);
+        if (!hitsGrid && _alwaysCandidates.Count == 0)
+            return [];
 
-        int c0 = ColOf(minX), c1 = ColOf(maxX);
-        int r0 = RowOf(minY), r1 = RowOf(maxY);
-        for (int r = r0; r <= r1; r++)
+        int opCount = _ops.Count;
+        if (opCount == 0)
+            return [];
+
+        int wordCount = (opCount + 63) >> 6;
+        var bits = ArrayPool<ulong>.Shared.Rent(wordCount);
+        bits.AsSpan(0, wordCount).Clear();
+        try
         {
-            int rowBase = r * _cols;
-            for (int c = c0; c <= c1; c++)
+            foreach (var idx in _alwaysCandidates)
+                bits[idx >> 6] |= 1UL << (idx & 63);
+
+            if (hitsGrid)
             {
-                var bucket = _cells[rowBase + c];
-                if (bucket is null)
-                    continue;
-                // An op straddles multiple cells, so re-test its precise bbox to
-                // keep the candidate set tight (and naturally de-duplicate via the set).
-                foreach (var idx in bucket)
+                int c0 = ColOf(minX), c1 = ColOf(maxX);
+                int r0 = RowOf(minY), r1 = RowOf(maxY);
+                for (int r = r0; r <= r1; r++)
                 {
-                    if (_maxXs[idx] < minX || _minXs[idx] > maxX ||
-                        _maxYs[idx] < minY || _minYs[idx] > maxY)
-                        continue;
-                    seen.Add(idx);
+                    int rowBase = r * _cols;
+                    for (int c = c0; c <= c1; c++)
+                    {
+                        var bucket = _cells[rowBase + c];
+                        if (bucket is null)
+                            continue;
+                        // An op straddles multiple cells, so re-test its precise bbox to
+                        // keep the candidate set tight (and naturally de-duplicate via the bitset).
+                        for (int b = 0; b < bucket.Count; b++)
+                        {
+                            int idx = bucket[b];
+                            if (_maxXs[idx] < minX || _minXs[idx] > maxX ||
+                                _maxYs[idx] < minY || _minYs[idx] > maxY)
+                                continue;
+                            bits[idx >> 6] |= 1UL << (idx & 63);
+                        }
+                    }
                 }
             }
-        }
 
-        if (seen.Count == 0)
+            int matchCount = 0;
+            for (int w = 0; w < wordCount; w++)
+            {
+                ulong word = bits[w];
+                if (word != 0)
+                    matchCount += BitOperations.PopCount(word);
+            }
+
+            if (matchCount == 0)
+                return [];
+
+            var results = new List<PaintOp>(matchCount);
+            for (int w = 0; w < wordCount; w++)
+            {
+                ulong word = bits[w];
+                if (word == 0)
+                    continue;
+                int baseIdx = w << 6;
+                while (word != 0)
+                {
+                    int bit = BitOperations.TrailingZeroCount(word);
+                    results.Add(_ops[baseIdx + bit]);
+                    word &= word - 1;
+                }
+            }
             return results;
-
-        var ordered = new List<int>(seen);
-        ordered.Sort();
-        foreach (var idx in ordered)
-            results.Add(_ops[idx]);
-        return results;
+        }
+        finally
+        {
+            ArrayPool<ulong>.Shared.Return(bits);
+        }
     }
 
     /// <summary>

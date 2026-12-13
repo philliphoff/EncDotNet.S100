@@ -25,11 +25,17 @@ namespace EncDotNet.S100.Renderers.Mapsui;
 /// (<see cref="ValidationFinding.ExpectedBy"/>); it's drawn in
 /// <see cref="S100ValidationFindingStyle.ExpectedColor"/> instead of its severity's colour.
 /// </param>
+/// <param name="Selected">
+/// True for a finding the host has selected: its marker is drawn larger
+/// (<see cref="S100ValidationFindingStyle.SelectedPointMarkerScale"/>), its box
+/// with a heavier outline, and both above the unselected findings.
+/// </param>
 public readonly record struct S100ValidationFinding(
     ValidationSeverity Severity,
     GeoPosition? Point,
     BoundingBox? BoundingBox,
-    bool Expected = false);
+    bool Expected = false,
+    bool Selected = false);
 
 /// <summary>
 /// A reusable Mapsui overlay layer that plots a dataset's spatially-located
@@ -99,25 +105,27 @@ public sealed class S100ValidationFindingLayer
     /// box for its <see cref="S100ValidationFinding.BoundingBox"/> and a marker for
     /// its <see cref="S100ValidationFinding.Point"/>, so a finding carrying both
     /// yields two features; a finding with neither is skipped. An empty collection
-    /// clears the overlay.
+    /// clears the overlay. Selected findings
+    /// (<see cref="S100ValidationFinding.Selected"/>) are drawn emphasised, last.
     /// </summary>
     public void Show(IEnumerable<S100ValidationFinding> findings)
     {
         ArgumentNullException.ThrowIfNull(findings);
 
         var features = new List<IFeature>();
-        foreach (var finding in findings)
+        // Stable sort: unselected first, so the selected findings draw on top.
+        foreach (var finding in findings.OrderBy(f => f.Selected))
         {
             var accent = _style.FindingColor(finding);
             var color = new MapsuiColor(accent.R, accent.G, accent.B);
 
             if (finding.BoundingBox is { } bbox)
             {
-                features.Add(BuildBoundingBoxFeature(bbox, color));
+                features.Add(BuildBoundingBoxFeature(bbox, color, finding.Selected));
             }
             if (finding.Point is { } point)
             {
-                features.Add(BuildPointFeature(point, color));
+                features.Add(BuildPointFeature(point, color, finding.Selected));
             }
         }
 
@@ -133,14 +141,14 @@ public sealed class S100ValidationFindingLayer
         _layer.DataHasChanged();
     }
 
-    private IFeature BuildPointFeature(GeoPosition point, MapsuiColor color)
+    private IFeature BuildPointFeature(GeoPosition point, MapsuiColor color, bool selected)
     {
         var (mx, my) = SphericalMercator.FromLonLat(point.Longitude, point.Latitude);
         var feature = new GeometryFeature(new Point(mx, my));
         feature.Styles.Add(new SymbolStyle
         {
             SymbolType = SymbolType.Ellipse,
-            SymbolScale = _style.PointMarkerScale,
+            SymbolScale = selected ? _style.SelectedPointMarkerScale : _style.PointMarkerScale,
             Fill = new Brush { Color = color },
             Outline = new Pen
             {
@@ -151,7 +159,7 @@ public sealed class S100ValidationFindingLayer
         return feature;
     }
 
-    private IFeature BuildBoundingBoxFeature(BoundingBox bbox, MapsuiColor color)
+    private IFeature BuildBoundingBoxFeature(BoundingBox bbox, MapsuiColor color, bool selected)
     {
         var (minX, minY) = SphericalMercator.FromLonLat(bbox.WestLongitude, bbox.SouthLatitude);
         var (maxX, maxY) = SphericalMercator.FromLonLat(bbox.EastLongitude, bbox.NorthLatitude);
@@ -172,7 +180,11 @@ public sealed class S100ValidationFindingLayer
         feature.Styles.Add(new VectorStyle
         {
             Fill = new Brush { Color = fillColor },
-            Outline = new Pen { Color = color, Width = _style.BoundingBoxOutlineWidth },
+            Outline = new Pen
+            {
+                Color = color,
+                Width = selected ? _style.SelectedBoundingBoxOutlineWidth : _style.BoundingBoxOutlineWidth,
+            },
         });
         return feature;
     }

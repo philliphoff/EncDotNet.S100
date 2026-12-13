@@ -37,7 +37,7 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
 
     // Collected drawing instruction output
     private readonly List<EmittedInstruction> _emitted = new();
-    private readonly S101DepthShift? _depthShift;
+    private readonly S101VerticalShift? _verticalShift;
 
     /// <summary>
     /// Initialises the provider.
@@ -55,7 +55,7 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
     /// nor <c>defaultClearanceDepth</c>) from polluting console output.
     /// </param>
     public S101LuaDataProvider(S101Dataset dataset, FeatureCatalogue featureCatalogue, Action<string>? trace = null)
-        : this(dataset, featureCatalogue, depthShift: null, trace)
+        : this(dataset, featureCatalogue, verticalShift: null, trace)
     {
     }
 
@@ -65,11 +65,11 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
     /// </summary>
     /// <param name="dataset">The S-101 dataset.</param>
     /// <param name="featureCatalogue">The S-101 feature catalogue.</param>
-    /// <param name="depthShift">The water level to add to depth values, or <see langword="null"/> for charted depths.</param>
+    /// <param name="verticalShift">The water level to apply to depths and vertical clearances, or <see langword="null"/> for charted values.</param>
     /// <param name="trace">Optional trace sink.</param>
-    public S101LuaDataProvider(S101Dataset dataset, FeatureCatalogue featureCatalogue, S101DepthShift? depthShift, Action<string>? trace = null)
+    public S101LuaDataProvider(S101Dataset dataset, FeatureCatalogue featureCatalogue, S101VerticalShift? verticalShift, Action<string>? trace = null)
     {
-        _depthShift = depthShift;
+        _verticalShift = verticalShift;
         ArgumentNullException.ThrowIfNull(dataset);
         ArgumentNullException.ThrowIfNull(featureCatalogue);
         _doc = dataset.Document;
@@ -93,6 +93,7 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
         HostSpatialRelateShim,
         ContainsGuard,
         FeatureNamePatch,
+        SpanClearanceGuard,
     ];
 
     /// <summary>
@@ -225,17 +226,42 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
     /// <c>PortrayFeatureName</c> functions in <c>PortrayalModel.lua</c>. The
     /// upstream implementation requires both <c>name</c> AND <c>nameUsage</c>
     /// on every <c>featureName</c> entry, but the S-101 Feature Catalogue
-    /// (Edition 1.x) declares <c>nameUsage</c> with multiplicity <c>0..1</c>
-    /// — it is optional. FC-conformant ENCs that omit <c>nameUsage</c> for
-    /// a single default-display name currently get no label rendered at all.
+    /// (Editions 1.x to 2.1.0) declares <c>nameUsage</c> with multiplicity
+    /// <c>0..1</c> — it is optional. FC-conformant ENCs that omit
+    /// <c>nameUsage</c> for a single default-display name would get no label
+    /// rendered at all.
     /// <para/>
     /// This patch reimplements the global <c>GetFeatureName</c> (and the
     /// <c>PortrayFeatureName</c> helper that wraps it) so a missing
     /// <c>nameUsage</c> is treated as <c>1</c> (Default Name Display),
-    /// matching the FC's optional semantics. When <c>nameUsage</c> is
-    /// present, the original <c>1</c>/<c>2</c> branching is preserved.
+    /// matching the FC's optional semantics. It reads the language from
+    /// whichever parameter the catalogue declares: <c>PreferredLanguage</c>
+    /// (S-101 PC 2.1.0, an ordered comma-separated list of ISO 639-2/T codes,
+    /// tried in order) or <c>NationalLanguage</c> (S-101 PC 2.0.0 and S-401, a
+    /// single code). A name in a preferred language with <c>nameUsage</c> 1,
+    /// 2 or absent wins; otherwise the first default-display name is used, as
+    /// upstream does.
     /// </summary>
     internal const string FeatureNamePatch = """
+        local function _preferredLanguages(contextParameters)
+            local languages = {}
+            local raw = contextParameters._underlyingTable
+            local value = nil
+            if raw == nil then
+                return languages
+            elseif raw.PreferredLanguage ~= nil then
+                value = contextParameters.PreferredLanguage
+            elseif raw.NationalLanguage ~= nil then
+                value = contextParameters.NationalLanguage
+            end
+            if type(value) == 'string' then
+                for language in string.gmatch(value, '([^,%s]+)') do
+                    languages[#languages + 1] = language
+                end
+            end
+            return languages
+        end
+
         function GetFeatureName(feature, contextParameters)
             -- Match upstream featurePortrayal:GetFeatureName side effect so
             -- main.lua's fallback PortrayFeatureName guard sees this call and
@@ -248,24 +274,24 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
                 return nil
             end
 
-            local defaultName
-            for _, featureName in ipairs(feature.featureName) do
-                if featureName.name then
+            for _, language in ipairs(_preferredLanguages(contextParameters)) do
+                for _, featureName in ipairs(feature.featureName) do
                     local nameUsage = featureName.nameUsage
-                    local languageMatches = (featureName.language and featureName.language == contextParameters.NationalLanguage)
-
-                    if nameUsage == nil or nameUsage == 1 then
-                        if languageMatches then
-                            return featureName.name
-                        end
-                        defaultName = defaultName or featureName.name
-                    elseif nameUsage == 2 and languageMatches then
+                    if featureName.name and featureName.language == language
+                        and (nameUsage == nil or nameUsage == 1 or nameUsage == 2) then
                         return featureName.name
                     end
                 end
             end
 
-            return defaultName
+            for _, featureName in ipairs(feature.featureName) do
+                local nameUsage = featureName.nameUsage
+                if featureName.name and (nameUsage == nil or nameUsage == 1) then
+                    return featureName.name
+                end
+            end
+
+            return nil
         end
 
         function PortrayFeatureName(feature, featurePortrayal, contextParameters, textViewingGroup, textPriority, viewingGroup, priority, textStyleInstructions)
@@ -276,6 +302,54 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
                 featurePortrayal:AddTextInstruction(EncodeString(name, '%s'), textViewingGroup, textPriority, viewingGroup, priority)
             end
         end
+        """;
+
+    /// <summary>
+    /// Lua patch for the S-101 PC 2.1.0 <c>SpanFixed</c> and
+    /// <c>SpanOpening</c> rules, which compare
+    /// <c>feature.verticalClearanceFixed.verticalClearanceValue</c> (and
+    /// <c>verticalClearanceClosed</c>) with <c>SafetyHeight</c> without first
+    /// checking that the complex attribute is present. A span without it
+    /// fails the rule ("attempt to index a nil value") and falls back to
+    /// DEFAULT symbology. The FC binds these attributes <c>1..1</c>, so such a
+    /// span is non-conformant, but it is the case the rule's own comment
+    /// means to alert on ("If clearance is missing (nil) OR ...").
+    /// <para/>
+    /// The patch runs the rule on a view of the feature in which a missing
+    /// clearance reads as an empty complex attribute, so the rule draws the
+    /// span and raises <c>NavHazard</c>. Features that carry the attribute
+    /// reach the rule unchanged, and so does every span under a catalogue
+    /// whose rule doesn't index the attribute (2.0.0).
+    /// </summary>
+    internal const string SpanClearanceGuard = """
+        local function _guardSpanRule(ruleName, clearances)
+            if not pcall(require, ruleName) then
+                return
+            end
+            local rule = _G[ruleName]
+            if type(rule) ~= 'function' then
+                return
+            end
+            _G[ruleName] = function(feature, featurePortrayal, contextParameters)
+                local missing = nil
+                for _, clearance in ipairs(clearances) do
+                    -- '!' reads nil rather than erroring when the
+                    -- catalogue doesn't bind the attribute (PortrayalAPI).
+                    if feature['!' .. clearance] == nil then
+                        missing = missing or {}
+                        missing[clearance] = {}
+                    end
+                end
+                if missing == nil then
+                    return rule(feature, featurePortrayal, contextParameters)
+                end
+                local view = setmetatable(missing, { __index = feature })
+                return rule(view, featurePortrayal, contextParameters)
+            end
+        end
+
+        _guardSpanRule('SpanFixed', { 'verticalClearanceFixed' })
+        _guardSpanRule('SpanOpening', { 'verticalClearanceClosed', 'verticalClearanceOpen' })
         """;
 
     /// <summary>
@@ -400,15 +474,17 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
         var raw = _doc.FeatureTypeCatalogue.TryGetValue(feat.FeatureTypeCode, out var name)
             ? name : feat.FeatureTypeCode.ToString();
 
-        // Normalize legacy (pre-2.0.0) S-101 feature class names to their
-        // Edition 2.0.0 equivalents so the bundled 2.0.0 Portrayal Catalogue's
-        // Lua rule modules can be dispatched (S-100 Part 9A). Applied only here,
-        // at the portrayal boundary; names are left as-authored elsewhere.
+        // Normalize feature class names from earlier S-101 editions to the
+        // names the catalogue in use defines, so its Lua rule modules can be
+        // dispatched (S-100 Part 9A). Applied only here, at the portrayal
+        // boundary; names are left as-authored elsewhere. Only forward: a
+        // name the catalogue defines is never changed.
         return S101LegacyFeatureNames.Normalize(
             raw,
             attributeCode => GetSimpleAttributeValues(feat.Attributes, attributeCode)
                 .OfType<string>()
-                .FirstOrDefault());
+                .FirstOrDefault(),
+            FeatureTypeLookup().ContainsKey);
     }
 
     private List<object> HostFeatureGetSimpleAttribute(double featureId, string attributePath, string attributeCode)
@@ -416,12 +492,23 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
         var feat = GetFeature((uint)featureId);
         var attrs = ResolveAttributeScope(feat.Attributes, attributePath);
         var values = GetSimpleAttributeValues(attrs, attributeCode);
-        if (_depthShift?.ForFeature((uint)featureId) is { } height && S101DepthShift.DepthAttributes.Contains(attributeCode))
+        if (_verticalShift?.ForFeature((uint)featureId) is { } height && S101VerticalShift.DepthAttributes.Contains(attributeCode))
         {
             for (var i = 0; i < values.Count; i++)
             {
                 if (values[i] is string value)
-                    values[i] = S101DepthShift.Shift(value, height);
+                    values[i] = S101VerticalShift.Shift(value, height);
+            }
+        }
+        else if (string.Equals(attributeCode, S101VerticalShift.ClearanceValueAttribute, StringComparison.OrdinalIgnoreCase)
+            && S101VerticalShift.InnermostComplex(attributePath) is { } complex
+            && _verticalShift?.ForClearance((uint)featureId, complex) is { } aboveDatum)
+        {
+            // Clearance §2.5: more water, less clearance.
+            for (var i = 0; i < values.Count; i++)
+            {
+                if (values[i] is string value)
+                    values[i] = S101VerticalShift.Shift(value, -aboveDatum);
             }
         }
 
@@ -648,11 +735,11 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
         _featureById = _doc.Features.ToDictionary(f => f.RecordId);
     }
 
-    private void EnsureFeatureTypeLookup()
-    {
+    private void EnsureFeatureTypeLookup() => FeatureTypeLookup();
+
+    private Dictionary<string, FeatureType> FeatureTypeLookup() =>
         _featureTypeByCode ??= _fc.FeatureTypes
             .ToDictionary(ft => ft.Code, StringComparer.OrdinalIgnoreCase);
-    }
 
     private void EnsureInfoTypeLookup()
     {
@@ -982,7 +1069,7 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
             foreach (var (y, x, z) in mp.Points)
             {
                 var depth = z / cmfz;
-                if (_depthShift?.ForSounding(y / cmfy, x / cmfx) is { } height)
+                if (_verticalShift?.ForSounding(y / cmfy, x / cmfx) is { } height)
                     depth = Math.Round(depth + height, 2);
 
                 points.Add(new Dictionary<string, object?>

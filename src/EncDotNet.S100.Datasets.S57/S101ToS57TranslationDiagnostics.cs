@@ -1,3 +1,5 @@
+using EncDotNet.S100.Datasets.S57.Validation;
+
 namespace EncDotNet.S100.Datasets.S57;
 
 /// <summary>An S-101 feature class dropped by an S-65 Annex C rule.</summary>
@@ -19,6 +21,20 @@ public readonly record struct S101UnmappedAttribute(string S101FeatureCode, stri
 /// <param name="ObjectClass">The S-57 object class acronym.</param>
 /// <param name="Attribute">The S-57 attribute acronym.</param>
 public readonly record struct S57AttributeNulled(string ObjectClass, string Attribute);
+
+/// <summary>An enumerate value S-58 check 2000 doesn't allow on an S-57 object class, dropped by the translator.</summary>
+/// <param name="ObjectClass">The S-57 object class acronym.</param>
+/// <param name="Attribute">The S-57 attribute acronym.</param>
+/// <param name="Value">The value dropped.</param>
+public readonly record struct S58ValueDrop(string ObjectClass, string Attribute, string Value);
+
+/// <summary>
+/// A DSPM datum subfield written as 0 because nothing in the S-101 dataset
+/// states the datum.
+/// </summary>
+/// <param name="Subfield">The DSPM subfield: <c>SDAT</c> or <c>VDAT</c>.</param>
+/// <param name="Clause">The Annex C clause that converts the datum: 3.9 or 3.10.</param>
+public readonly record struct S57DatumNotStated(string Subfield, string Clause);
 
 /// <summary>
 /// Optional diagnostics for
@@ -47,6 +63,8 @@ public sealed class S101ToS57TranslationDiagnostics
     private readonly Dictionary<string, int> _skinOfTheEarthCuts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _movedToNational = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _unencodableText = new(StringComparer.Ordinal);
+    private readonly List<S57DatumNotStated> _datumsNotStated = [];
+    private readonly Dictionary<S58ValueDrop, int> _check2000Dropped = new();
 
     /// <summary>Number of S-101 feature records read.</summary>
     public int FeaturesRead { get; internal set; }
@@ -142,6 +160,17 @@ public sealed class S101ToS57TranslationDiagnostics
 
     private readonly Dictionary<S101FeatureDrop, int> _droppedInformationTypes = new();
 
+    /// <summary>
+    /// DSPM datums the translator wrote as 0 because the S-101 dataset states
+    /// none: no <c>SoundingDatum</c> feature or vertical CRS datum for
+    /// <c>SDAT</c> (S-65 Annex C §3.9), no <c>VerticalDatumOfData</c> feature
+    /// for <c>VDAT</c> (§3.10). The producer must set them; S-58 checks 1510a
+    /// and 1504a report them.
+    /// </summary>
+    public IReadOnlyList<S57DatumNotStated> DatumsNotStated => _datumsNotStated;
+
+    internal void RecordDatumNotStated(string subfield, string clause) => _datumsNotStated.Add(new S57DatumNotStated(subfield, clause));
+
     internal void RecordDroppedInformationType(string s101Code, string clause) => Increment(_droppedInformationTypes, new S101FeatureDrop(s101Code, clause));
 
     internal void RecordRestructured(string s101Code, string clause) => Increment(_restructured, new S101FeatureDrop(s101Code, clause));
@@ -171,6 +200,23 @@ public sealed class S101ToS57TranslationDiagnostics
     internal void RecordMovedToNational(string s57Acronym) => Increment(_movedToNational, s57Acronym);
 
     internal void RecordUnencodableText(string s57Acronym) => Increment(_unencodableText, s57Acronym);
+
+    /// <summary>
+    /// Values dropped because S-58 Ed 8.0.0 check 2000 (§3.5) doesn't allow
+    /// them on the S-57 object class and no S-65 Annex C clause tells
+    /// producers to keep them.
+    /// </summary>
+    public IReadOnlyDictionary<S58ValueDrop, int> Check2000Dropped => _check2000Dropped;
+
+    /// <summary>
+    /// The check 2000 findings the written cell will cause that an S-65
+    /// Annex C clause tells producers to ignore (for example <c>STATUS</c>
+    /// on a <c>RAILWY</c>, §6.14). Pass it to
+    /// <see cref="S58Rules.For(S58ExpectedFindings)"/> to mark them expected.
+    /// </summary>
+    public S58ExpectedFindings ExpectedS58Findings { get; } = new();
+
+    internal void RecordCheck2000Dropped(string objectClass, string attribute, string value) => Increment(_check2000Dropped, new S58ValueDrop(objectClass, attribute, value));
 
     private static void Increment<TKey>(Dictionary<TKey, int> map, TKey key) where TKey : notnull
         => map[key] = map.TryGetValue(key, out var n) ? n + 1 : 1;

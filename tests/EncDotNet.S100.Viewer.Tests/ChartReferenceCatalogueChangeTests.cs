@@ -40,7 +40,7 @@ public sealed class ChartReferenceCatalogueChangeTests : IDisposable
         _settings = new ViewerSettings { SettingsFilePath = Path.Combine(_files.Root, "settings.json") };
         _registry = new CatalogueRegistry(_settings, _features, _portrayals);
         _registry.Initialize(null, null);
-        _service = new ChartReferenceService(_features, _portrayals, () => [], bundledSpecs: ["S-101"]);
+        _service = new ChartReferenceService(_features, _portrayals, () => [], bundledSpecs: ["S-101"], editions: _registry.Editions);
     }
 
     public void Dispose()
@@ -102,6 +102,30 @@ public sealed class ChartReferenceCatalogueChangeTests : IDisposable
         Assert.Equal(BuiltInName, LateralBeacon(revertedIndex!).Name);
         Assert.Same(revertedIndex, vm.Index);
         Assert.Equal(BuiltInName, Row(vm).Name);
+    }
+
+    [Fact]
+    public async Task The_reference_follows_the_edition_policy()
+    {
+        // D15: pinned describes the pinned edition, Latest and Match the latest,
+        // and the product is listed once whichever it is.
+        var ct = TestContext.Current.CancellationToken;
+        var changes = new List<SpecRef>();
+        _service.Changed += (_, e) => changes.Add(e.Spec);
+        var latest = await _service.GetIndexAsync(S101, ct);
+        Assert.DoesNotContain(latest!.FeatureTypes, t => t.Code == "SweptArea");
+
+        _registry.SetEditionPolicy("S-101", CatalogueEditionPolicy.Pin(new SpecVersion(2, 0, 0)));
+        Assert.Contains(S101, changes);
+        var pinned = await _service.GetIndexAsync(S101, ct);
+        Assert.NotSame(latest, pinned);
+        Assert.Contains(pinned!.FeatureTypes, t => t.Code == "SweptArea");
+        Assert.Equal([S101], _service.Products.Select(p => p.Spec));
+
+        _registry.SetEditionPolicy("S-101", CatalogueEditionPolicy.MatchChart);
+        var match = await _service.GetIndexAsync(S101, ct);
+        Assert.DoesNotContain(match!.FeatureTypes, t => t.Code == "SweptArea");
+        Assert.Equal([S101], _service.Products.Select(p => p.Spec));
     }
 
     // A copy of the bundled S-101 feature catalogue with Lateral Beacon's

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EncDotNet.S100.Cli.Infrastructure;
 using EncDotNet.S57;
 using EncDotNet.S57.ExchangeSets;
@@ -113,9 +114,16 @@ public sealed class S101ConvertCommandTests : IDisposable
 
         Assert.True(forwardExit == 0, forward);
         Assert.True(reverseExit == 0, reverse);
-        Assert.DoesNotContain("Warning", reverse);
+        // The S-57 → S-101 translation carries DSPM SDAT and VDAT as
+        // SoundingDatum and VerticalDatumOfData features and SDAT as the
+        // vertical CRS, so the reverse conversion states both datums.
+        Assert.DoesNotContain("Warning", reverse, StringComparison.Ordinal);
         var original = S57DocumentReader.Read(File.ReadAllBytes(source));
         var roundTripped = S57DocumentReader.Read(File.ReadAllBytes(s57));
+        Assert.NotNull(original.DataSetParameters);
+        Assert.NotNull(roundTripped.DataSetParameters);
+        Assert.Equal(original.DataSetParameters.SoundingDatum, roundTripped.DataSetParameters.SoundingDatum);
+        Assert.Equal(original.DataSetParameters.VerticalDatum, roundTripped.DataSetParameters.VerticalDatum);
         Assert.Equal(original.CoordinateMultiplicationFactor, roundTripped.CoordinateMultiplicationFactor);
         Assert.InRange(roundTripped.FeatureRecords.Count, original.FeatureRecords.Count * 9 / 10, original.FeatureRecords.Count * 11 / 10);
     }
@@ -138,7 +146,7 @@ public sealed class S101ConvertCommandTests : IDisposable
         Assert.Equal("S-57", root.GetProperty("product").GetString());
         Assert.True(root.GetProperty("featuresRead").GetInt32() > 0);
         Assert.Equal(System.Text.Json.JsonValueKind.Array, root.GetProperty("droppedAttributes").ValueKind);
-        Assert.Equal(0, root.GetProperty("updatesApplied").GetArrayLength());
+        Assert.Equal(0, root.GetProperty("updates").GetProperty("discovered").GetInt32());
 
         var options = root.GetProperty("options");
         Assert.Equal(" | ", options.GetProperty("informSeparator").GetString());
@@ -170,8 +178,26 @@ public sealed class S101ConvertCommandTests : IDisposable
         Assert.NotNull(entry.SouthernmostLatitude);
         Assert.True(entry.NorthernmostLatitude > entry.SouthernmostLatitude);
 
-        var (validateExit, validate) = Run(["validate", catalogPath]);
-        Assert.True(validateExit == 0, validate);
+        // The catalogue verifies and passes the S-58 §3.3 exchange-set checks.
+        // The cell's own S-58 findings (converter gaps such as check 31) are
+        // reported too, so the exit code isn't asserted.
+        var original = Console.Out;
+        var buffer = new StringWriter();
+        Console.SetOut(buffer);
+        try
+        {
+            CliApp.Build().Run(["validate", catalogPath, "--format", "json"], TestContext.Current.CancellationToken);
+        }
+        finally
+        {
+            Console.SetOut(original);
+        }
+        var validate = buffer.ToString();
+        using var report = JsonDocument.Parse(validate);
+        Assert.True(report.RootElement.GetProperty("integrityVerified").GetBoolean(), validate);
+        Assert.DoesNotContain(
+            report.RootElement.GetProperty("validation").GetProperty("findings").EnumerateArray(),
+            f => f.GetProperty("ruleId").GetString()!.StartsWith("S58-10", StringComparison.Ordinal));
     }
 
     [Fact]

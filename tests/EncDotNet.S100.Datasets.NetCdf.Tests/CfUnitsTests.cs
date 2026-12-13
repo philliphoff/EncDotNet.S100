@@ -38,6 +38,17 @@ public class CfUnitsTests
     }
 
     [Theory]
+    [InlineData("m", 1)]
+    [InlineData("cm", 0.01)]
+    [InlineData("mm", 0.001)]
+    [InlineData("millimetres", 0.001)]
+    [InlineData("ft", 0.3048)]
+    public void Lengths_convert_to_metres(string units, double factor)
+    {
+        Assert.Equal(factor, CfUnits.FactorTo(units, WeatherUnit.Metres)!.Value, 12);
+    }
+
+    [Theory]
     [InlineData("K", WeatherUnit.JoulesPerKilogram)]
     [InlineData("m", WeatherUnit.KilogramsPerSquareMetrePerSecond)]
     [InlineData("okta", WeatherUnit.Percent)]

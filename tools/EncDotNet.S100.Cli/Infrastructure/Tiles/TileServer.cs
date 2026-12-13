@@ -105,7 +105,18 @@ internal sealed class TileServer : IAsyncDisposable
                 {
                     context.Response.Clear();
                     context.Response.Headers.AccessControlAllowOrigin = "*";
-                    context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                    if (e is DatasetMemoryBudgetException)
+                    {
+                        // The datasets don't fit the memory they're given (issue #1933):
+                        // say so, rather than an unexplained 500.
+                        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                        context.Response.ContentType = "text/plain; charset=utf-8";
+                        await context.Response.WriteAsync(e.Message, context.RequestAborted).ConfigureAwait(false);
+                    }
+                    else
+                    {
+                        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                    }
                 }
             }
         });
@@ -273,7 +284,8 @@ internal sealed class TileServer : IAsyncDisposable
             : null;
         var message = $"Error serving {request.Method} {request.Path}{request.QueryString}"
             + (string.IsNullOrEmpty(layer) ? string.Empty : $" (layer '{layer}')")
-            + $": {exception}";
+            // A budget too small is the operator's to fix, not a bug: its message alone.
+            + $": {(exception is DatasetMemoryBudgetException ? exception.Message : exception)}";
         lock (errors)
             errors.WriteLine(message);
     }

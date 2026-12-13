@@ -21,11 +21,13 @@ internal static class UnrecognizedDatasetMessage
 
     /// <summary>Writes the message to the console: the red line, then the reason.</summary>
     /// <param name="path">The dataset path as the user gave it.</param>
-    public static void Write(string path)
+    /// <param name="console">Where to write; defaults to <see cref="AnsiConsole.Console"/>.</param>
+    public static void Write(string path, IAnsiConsole? console = null)
     {
-        AnsiConsole.MarkupLineInterpolated($"[red]Could not detect an S-100 product specification for:[/] {path}");
+        console ??= AnsiConsole.Console;
+        console.MarkupLineInterpolated($"[red]Could not detect an S-100 product specification for:[/] {path}");
         if (DatasetPipelineFactory.DescribeUnrecognizedDataset(path) is { } reason)
-            AnsiConsole.MarkupLineInterpolated($"{reason}");
+            console.MarkupLineInterpolated($"{reason}");
     }
 
     /// <summary>The warning for a dataset skipped because no product claims it.</summary>

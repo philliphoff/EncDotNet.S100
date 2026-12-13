@@ -210,14 +210,7 @@ public sealed class VectorSceneBuilder
 
             if (instruction is LineInstruction keptLine && suppressed.TryGetValue(keptLine, out var keptPolylines))
             {
-                foreach (var polyline in keptPolylines)
-                {
-                    foreach (var op in BuildLine(keptLine, polyline))
-                    {
-                        op.Instruction = keptLine;
-                        ops.Add(op);
-                    }
-                }
+                AddLines(ops, keptLine, keptPolylines);
                 continue;
             }
 
@@ -226,6 +219,14 @@ public sealed class VectorSceneBuilder
             bool hasAugmentedLine = instruction is LineInstruction { CoordinatesOverride: not null };
             if (!hasAugmentedLine && (geom is null || geom.Coordinates.Count == 0))
                 continue;
+
+            // A geometry with masked curves strokes only the curves left
+            // (S-100 Part 9a §9a-11.2.1); its fill and symbols are unchanged.
+            if (!hasAugmentedLine && instruction is LineInstruction maskedLine && geom?.StrokeParts is { } strokeParts)
+            {
+                AddLines(ops, maskedLine, strokeParts);
+                continue;
+            }
 
             // A curve or surface with several parts fills, outlines and draws
             // each part on its own, so no segment is drawn across the gaps
@@ -276,6 +277,19 @@ public sealed class VectorSceneBuilder
         return new VectorScene(ops) { ScaleMinimumCap = OutOfBandMinDisplayScale, PreferLiveDrawing = PreferLiveDrawing };
     }
 
+    // Strokes each polyline with the line instruction.
+    private void AddLines(List<PaintOp> ops, LineInstruction line, IReadOnlyList<IReadOnlyList<GeoPosition>> polylines)
+    {
+        foreach (var polyline in polylines)
+        {
+            foreach (var op in BuildLine(line, polyline))
+            {
+                op.Instruction = line;
+                ops.Add(op);
+            }
+        }
+    }
+
     /// <summary>
     /// Sorts a display list into S-100 Part 9 draw order: display plane, then
     /// drawing priority, then the geometry rule within a priority (areas,
@@ -300,8 +314,9 @@ public sealed class VectorSceneBuilder
 
     /// <summary>
     /// The polylines a line instruction draws: its coordinates override, else
-    /// each part of its feature's geometry, or <see langword="null"/> when it
-    /// has none.
+    /// its feature's stroke parts when some of its curves are masked
+    /// (<see cref="FeatureGeometry.StrokeParts"/>), else each part of its
+    /// feature's geometry, or <see langword="null"/> when it has none.
     /// </summary>
     internal static IReadOnlyList<IReadOnlyList<GeoPosition>>? LinePolylines(
         LineInstruction line,
@@ -311,6 +326,8 @@ public sealed class VectorSceneBuilder
             return [coordinates];
         if (geometryProvider.GetGeometry(line.FeatureReference) is not { Coordinates.Count: > 0 } lineGeometry)
             return null;
+        if (lineGeometry.StrokeParts is { } strokeParts)
+            return strokeParts;
         return lineGeometry.Parts.Count > 1 ? lineGeometry.Parts : [lineGeometry.Coordinates];
     }
 

@@ -135,7 +135,7 @@ edited.
 |---|---|---|---|
 | `query` | Read the loaded datasets: list, describe, find, identify, query, search and sample | 12 tools, ~6,200 tokens | 12 tools, ~6,200 tokens |
 | `datasets` | Open and close datasets by path, and add live data sources | 3 tools, ~400 tokens | 5 tools, ~800 tokens |
-| `presentation` | Palette, display category and mode, time step, viewport and render to an image | 5 tools, ~1,100 tokens | 6 tools, ~1,700 tokens |
+| `presentation` | Palette, display category and mode, catalogue edition, time step, viewport and render to an image | 5 tools, ~1,100 tokens | 7 tools, ~2,000 tokens |
 | `routes` | Check and plan routes and map where a boat can go; in SoundCharts, also create, edit, import and export them | 24 tools, ~10,200 tokens | 3 tools, ~4,600 tokens |
 | `passage` | Check mode, departure, findings, clearance and route weather settings | 12 tools, ~2,900 tokens | none |
 | `tides` | Tide and current stations and their predictions | 4 tools, ~2,100 tokens | 4 tools, ~2,100 tokens |
@@ -145,14 +145,14 @@ edited.
 | `map` | Viewport, pick, timeline, dataset state, notifications, own ship, measure and range/bearing | 15 tools, ~5,200 tokens | none |
 | `ui` | Panels and app screenshots; with `--mcp-test-hooks`, the [test tools](#test-tools) too | 13 tools with test hooks, ~4,200 tokens | none |
 | `diagnostics` | Render and performance diagnostics and recent logs | 7 tools, ~1,700 tokens | none |
-| `all` | Every toolset | 131 tools with test hooks, ~44,400 tokens | 42 tools, ~20,100 tokens |
+| `all` | Every toolset | 131 tools with test hooks, ~44,400 tokens | 43 tools, ~20,300 tokens |
 
 Profiles name a set of toolsets for a kind of task:
 
 | Profile | Toolsets | SoundCharts | `s100 mcp serve` |
 |---|---|---|---|
 | `route-planning` | `query`, `datasets`, `routes`, `passage`, `tides` | 55 tools, ~21,800 tokens | 24 tools, ~14,500 tokens |
-| `visual-check` | `query`, `datasets`, `presentation`, `display`, `map`, `ui` | 63 tools, ~20,900 tokens | 23 tools, ~8,700 tokens |
+| `visual-check` | `query`, `datasets`, `presentation`, `display`, `map`, `ui` | 63 tools, ~20,900 tokens | 24 tools, ~8,900 tokens |
 
 Over HTTP, `s100 mcp serve` still leaves out the tools that open datasets by
 path and change the Library unless you pass `--allow-changes`, whatever the
@@ -215,7 +215,7 @@ Both hosts provide these tools.
 | `nearest_features` | No | Ranks vector features by true distance from a point, for questions such as "nearest light to my position?" or "is this point inside a restricted area?". An area that contains the point is returned at `distanceMeters` 0 with `containment` `inside`. Every other feature reports the distance to the nearest point on its geometry (on a segment, not only a vertex) and `bearingDegrees` toward it. Works for every vector product, including S-101. Filters: `spec`, `datasetId`, `featureType` and `maxDistanceMeters`. `limit` (default 10) caps the list and sets `truncated`. Each match has `depth`, the feature's depth values as numbers in metres where it has any, named as `sample`'s depth result names them: `depthRangeMinimumMeters` (DRVAL1), `depthRangeMaximumMeters` (DRVAL2), `valueOfSoundingMeters` (VALSOU) and the `waterLevelEffect` code (WATLEV). `includeAttributes: true` adds `attributes`, every attribute as encoded (`code` and `rawValue`; a complex attribute's parts as `complex.sub`); use `describe_feature` for decoded values and geometry. |
 | `search_features` | No | Finds vector features by name. Searches the `OBJNAM`, `NOBJNM` and `objectName` attributes (including S-101) and the `name` and `displayName` of the repeatable `featureName` complex attribute (GML products). Matches case-insensitive substrings by default; `exact` matches whole names and `caseSensitive` matches case. Scope with `spec`, `datasetId` and a spatial `query`. Overlapping chart cells of different usage bands each chart the same object, so a search returns one hit per cell. Set `finestOnly` to keep a chart-cell hit (S-101, S-401 or S-57) only where its cell is in the finest band at the feature's position, ranked as `check_route` ranks cells; cells of the same scale are peers and both copies stay. Each match reports `matchedName` and `matchedAttribute`. Paged. |
 | `sample` | No | Samples a `quantity` at a point (`latitude`, `longitude`) or along a `polyline`. `depth` is charted depth by the route check's rule: S-102 first, otherwise the finest overlapping S-101, S-401 or translated S-57 cell's dredged area, depth area or nearest sounding (within 250 m). The result has `waterMask` (`water`, `land` or `uncharted`) and `depth` with its `kind` (`bathymetry`, `dredged_area`, `depth_area` or `sounding`), `datasetId`, `featureId` (for `describe_feature`) or S-102 `gridCell`, an area's `depthRangeMinimumMeters` and `depthRangeMaximumMeters`, `verticalDatum` and `lowConfidence`; `depth` is `null` where nothing charts one. With a `time`, it adds `waterLevel` (S-104, otherwise a tide prediction where the host has them on; `status` `applied`, `datum_mismatch`, `no_coverage`, `before_start`, `after_end` or `no_data`) and `availableDepthMeters`, the depth plus the water level where it applies, as `check_route` computes clearance. `water_level` (S-104), `current` (S-111) and `weather` (a GRIB2 or NetCDF grid) sample the nearest grid cell or station: `time` (or a `times` envelope) picks the nearest time step of a dataset whose range contains it, and a time outside every covering dataset's range returns `time_out_of_range` by default; see [Times outside the data](#times-outside-the-data). Without a time, SoundCharts samples water level, current and weather at its map's view time, and with the map split `map` (an id from `list_maps`) names the map whose time to use (without it, the active map); `s100 mcp serve` takes the first time step and returns `map_not_found` for any `map`. Depth without a time stays charted only. A grid, or any other coverage product whose processor can be sampled, answers with a `value` of `$kind` `"fields"`: a `fields` list in which each entry has a `name`, the `quantity` it measures (such as `significant_wave_height` or `wind_speed`), its `unit` (such as `m` or `kn`) and its `value`, with a `period` (`start`, `end` and `statistic`, such as `accumulation`) when the value is a total or maximum over a time interval, plus the `sampleTime` and the cell or station read. A grid's fields are its parameters at the nearest grid point, such as `wave.hs` (m), `wave.period` (s), `wave.dir` (deg), `wind.u` and `wind.v` (m/s), `wind.speed` (m/s) and `wind.speed.kn` (kn), `wind.from_direction` (deg) and `pressure.msl`; wind speed and direction are worked out from U and V when the file has only those. `spec` pins one product (`S-102` for depth reads the bathymetry only); with a `spec`, `quantity` can be left out. A `polyline` returns `samples` in order, each with `legIndex`, `vertexIndex` (`null` between vertices), `distanceMeters` and its `result` (or `depth`), or an `error` (`code`, `message`) where that point has no value; `spacingMeters` adds points between the vertices along each rhumb-line leg, up to 2,000 samples. For depth, `shoalest` names the shallowest sample, by available depth when a time is given. When no point has a value because of the requested time, the call returns `time_out_of_range`. For depth at a point, `minDepthMeters` (with optional `clearanceMeters`, default 0, and `searchRadiusMeters`, default 5,000 and at most 20,000; it looks within 500 m on 5 m cells first, then widens on coarser ones) also checks whether the point is navigable: charted water at least that deep, with no danger in it and that much room from land, shoal water, dangers and uncharted water. The result adds `navigable`, and when it's false, `notNavigableReason` (`land`, `uncharted`, `shoal`, `hazard`, `no_depth` or `too_close`) and `nearestNavigable`: the nearest point that qualifies, with its `latitude`, `longitude`, `depthMeters` (the least round it), `depth` (as a depth sample gives it, the finest cell winning), `clearanceMeters`, and the `distanceMeters` and `bearingDegrees` from the point; or a `reason` when nothing in the radius qualifies. It searches the same grid `get_navigability_grid` builds. CAP has no coverage, so it returns `spec_not_supported_for_tool`; use `identify_features`. |
-| `check_route` | No | Checks a route against the loaded data: land, drying ground, chart coverage, restricted and S-122 protected areas, and S-124 warnings; with a safety contour and depth, also depths and charted dangers; with a draft, the under-keel clearance; with wind or wave limits, the weather forecast along the route at the ETAs. Returns the verdict, each check's status, the findings, the clearance and the weather. See [Check a route](#check-a-route). |
+| `check_route` | No | Checks a route against the loaded data: land, drying ground, chart coverage, restricted and S-122 protected areas, and S-124 warnings; with a safety contour and depth, also depths and charted dangers; with a draft, the under-keel clearance; with an air draft, bridge spans against it; with wind or wave limits, the weather forecast along the route at the ETAs. Returns the verdict, each check's status, the findings, the clearance and the weather. See [Check a route](#check-a-route). |
 | `plan_route` | Only with `routeName` | Suggests a route between stops (`from`, `to` and, for a whole itinerary in one call, `via`) for a `vessel` (the object `check_route` takes), and checks it. See [Plan a route](#plan-a-route). |
 | `get_navigability_grid` | No | Returns water, land and charted depth over a box on a regular grid, with overlapping chart cells resolved as `check_route` resolves them. The reply is a summary: cell counts by class, the shoalest navigable cell, the largest connected navigable area, and, with `connect`, whether two positions join through navigable water. The grid itself goes to a file for code to read, by path on the server's machine or as an `s100://grids/{id}` resource from any client; `includeImage` adds a PNG. See [Navigability over an area](#navigability-over-an-area). |
 
@@ -233,6 +233,7 @@ Both hosts provide these tools. They change the host's in-memory state only.
 | `set_palette` | Yes | Sets the palette to `Day`, `Dusk` or `Night` (case-insensitive). Calling it with the current palette does nothing. Returns the applied and previous palette. |
 | `set_display_category` | Yes | Sets the ECDIS display category to `DisplayBase`, `Standard`, `OtherInformation` or `All` (case-insensitive). Calling it with the current category does nothing. In SoundCharts it matches the `--display-category` startup option. `All` leaves out the S-101 shallow-water pattern, data-quality patterns and low-accuracy marker (viewing groups 90000, 90010 and 90011), which SoundCharts and `s100 mcp serve` hide by default. |
 | `set_display_mode` | Yes | Sets a product's display mode (S-100 Part 9 §11.7). Only S-411 sea ice has more than one: `ice-concentration` (default), `ice-sod` (stage of development) or `ice-navigational`, a provisional preview derived from concentration that isn't a POLARIS or RIO product. Accepts the same values as `s100 render --display-mode`, and the product's own mode ids. `spec` selects the product (default `S-411`). Returns the applied and previous mode ids and whether the applied mode is `provisional`. Independent of `set_display_category`. |
+| `set_catalogue_version` | Yes | Sets which bundled catalogue edition draws a product's charts: `catalogueVersion` is `latest` (the default; older charts are converted forward), `match` (each chart's own major.minor when it's bundled, otherwise the newest) or a bundled version such as `2.0.0` (drawn as-is; a newer chart isn't converted back). These are the values of `s100 --catalogue-version` and the SoundCharts **Edition** setting. `spec` selects the product (default `S-101`, the only one bundled at several editions). The product's open charts are reopened under the same ids; in the viewer the choice is saved as if made in **Catalogues**. Returns the applied and `previous` value, the `bundled` versions newest first, and `datasets`: each chart's `id`, the edition it's `drawnWith`, the edition it `declared`, the `reason` (`latest`, `matchedChart`, `matchFallback`, `noDeclaredEdition`, `pinned` or `pinUnavailable`), whether it was `converted` forward or is `olderThanChart`, `valuesNotInEdition` (for a converted chart, how many of its values the drawing edition doesn't have and leaves out), and a `description` such as `S-101 2.0.0 (made for 2.1.0)`. A version that isn't bundled is an `invalid_argument` error listing the bundled versions. `s100 mcp serve --catalogue-version` sets the starting value. |
 | `set_time_step` | Yes | Moves the time of time-aware datasets (S-104, S-111, S-411, and the weather formats GRIB2, NetCDF and CAP) to a sample. The samples are every loaded dataset's steps together, as `list_time_steps` lists them for each. Pass `index` (zero-based, from `list_time_steps`) or `timestamp` (ISO 8601, snapped to the nearest sample). Returns the resolved index and timestamp. In SoundCharts it matches the `--time-step` startup option. |
 | `set_viewport` | Yes | Sets the view. The two hosts take different arguments; see [set_viewport](#set_viewport). In SoundCharts with its map split, `map` names the map to move. |
 | `render_to_image` | No | Returns a PNG of the current view as an MCP image. In SoundCharts it shows what the user sees; in `s100 mcp serve` it renders the session's datasets. See [Images](#images). S-104 is drawn with SoundCharts' own gauges and isolines, not IHO symbology ([S-104 portrayal](../src/EncDotNet.S100.Datasets.S104/README.md#portrayal)). In SoundCharts with its map split, `map` (an id from `list_maps`) names the map to render; without it, the active map. `s100 mcp serve` returns `map_not_found` for any `map`. |
@@ -247,13 +248,13 @@ SoundCharts only.
 | `capture_app_screenshot` | No | Captures the whole app window, including panels, timeline and status bar, as a PNG with a JSON block (`imageFormat`, `byteLength`, `width`, `height`, and `displayCombinationId` and `displayCombinationModified` for the view the map shows). Use it to see the UI, for example to confirm that `set_panel` opened a panel. `scale` (device pixels per logical pixel, `0.5` to `3`, default `1`) gives a sharper image, such as `2` for a high-DPI capture. `panel` crops to one panel: an id from `list_panels` (its dock, while it is showing) or `map` (the map with its overlays, such as the Time HUD). A smaller image costs an agent fewer tokens. Returns `window_not_ready` before the window is shown, `panel_not_found` for an unknown id and `panel_not_showing` for a panel that isn't on screen. |
 | `list_panels` | No | Lists the activity panels in the left, right and bottom docks. Each reports `id`, `title`, `dock` (`Left`, `Right` or `Bottom`), `available` (some panels appear only in some states, such as `Vessels` while the AIS overlay is on and `Helm` while own-ship tracking is on), `selected` (the active tab in its dock), `dockOpen`, and `showing` (`available`, `selected` and `dockOpen` together, and the dock on screen: a window under 900 px wide hides the bottom dock, and Check passage can fold the right dock to its edge). Use it to find panel ids for `set_panel` and to confirm a change. |
 | `set_panel` | Yes | Shows or hides a panel. `panel` is an id from `list_panels` (case-insensitive), such as `Datasets`, `LayerStack`, `PickReport` or `Timeline`. `visible` defaults to `true`, which selects the panel's tab and opens its dock. `false` closes the dock if that panel is the one showing. A panel already in the requested state is left alone. Returns `showing`, `previousShowing` and `changed`. Errors: `panel_not_found` for an unknown id, and `panel_unavailable` for a panel that can't be shown now. |
-| `set_own_ship` | Yes | Positions and steers the simulated own ship. Pass any of `latitude` and `longitude` (together; `lat`/`lon` also work), `cog` (course over ground, degrees true, `[0, 360)`), `sog` (speed over ground, m/s, at least 0), `heading` (degrees true, applied only with a position) and `hold` (`true` stops the vessel, `false` resumes). At least one is required. Works whether or not the own-ship overlay is visible. Matches the `--own-ship-pos`, `--own-ship-cog` and `--own-ship-sog` startup options. |
+| `set_own_ship` | Yes | Positions and steers the simulated own ship. Pass any of `latitude` and `longitude` (together; `lat`/`lon` also work), `cog` (course over ground, degrees true, `[0, 360)`), `sog` (speed over ground, m/s, at least 0), `heading` (degrees true, applied only with a position) and `hold` (`true` holds the vessel, `false` resumes its last speed). At least one is required. With a position, `cog` applies at once; without one it is an ordered course that own ship turns toward at its turn rate. A `sog` ends a hold. Works whether or not the own-ship overlay is visible. Matches the `--own-ship-pos`, `--own-ship-cog` and `--own-ship-sog` startup options. |
 | `await_render_idle` | No | Waits until the live map settles, with no paint, refresh request or layer fetch for `quietPeriodMs` (default 250, `0` to `10000`), or until `timeoutMs` (default 5000, `50` to `120000`). Call it between `set_viewport` and `render_to_image` so the capture shows a settled view. It always waits at least the quiet period and watches the on-screen map, not the `render_to_image` copy. A layer that reports busy but stops painting doesn't hold the wait open. Returns `wentIdle`, `timedOut`, `waitedMs` and `paintsObserved`. With the map split it waits for every map; `map` waits for that map alone (only its paints, refreshes and busy layers count) and is echoed as `map`. |
 | `get_render_stats` | No | Reports the cost of the latest on-screen map paint: `frameDurationMs`, `intervalMs` since the previous paint, `totalDrawCalls`, and a breakdown by `style` (`calls`, `durationMs`, slowest first). A rolling `window` covers up to 4,096 recent paints, so an expensive frame isn't lost once the view settles: `count`, `firstSequence`/`lastSequence`, the maximum, mean, median and 95th percentile of frame time (`frameMaxMs`, `frameMeanMs`, `frameP50Ms`, `frameP95Ms`) and vector style time (`vectorMaxMs`, `vectorMeanMs`, `vectorP95Ms`), and `maxTotalDrawCalls`. `window.slowestFrame` gives the slowest paint's sequence, time, duration, instrumented and uninstrumented time and draw calls. Pass `resetWindow: true` to clear the window after reading, for example before and after an interaction. Returns `hasData = false` before the first paint. `totalDrawCalls` counts map style draws (basemap, overlays, untiled layers) but not chart content from the tile cache, so a count of 1 or 2 doesn't mean the chart is empty; check with `render_to_image`. With the map split it reports every map's paints together; `map` reports that map alone and is echoed as `map`. |
 | `await_settled` | No | Waits until the view is settled: every chart cell the load-as-you-pan coordinator ranks as visible for the current view is loaded (cells ahead of the view, covered by finer cells or without a footprint don't count), and every visible tile slot of every visible tiled layer shows its own target tile, not a fallback band, a replaced layer's tile, a tile held for a sibling layer or another scale class, with no visible tile work left. The state must hold for `confirmMs` (default 250, `0` to `10000`). Returns `settled`, `timedOut`, `settleMs` (from the last `set_viewport` to the frame that completed the view, not counting `confirmMs`), `waitedMs`, `hadTrigger`, and the last reading: `loads` (`evaluationPending`, `queuedVisible`, `runningVisible`, `queuedOther`, `runningOther`, `loaded`, `deferred`) and `tiles` (`layersConsidered`, `layersNotPainted`, `layersIncomplete`, `missingTiles`, `pendingVisibleTiles`). `timeoutMs` defaults to 60000 (`50` to `600000`). The tile renderer starts recording what each layer shows at the first `set_viewport` or `await_settled`. Used by PerfRunner's settle runs. With the map split it waits for the active map; `map` waits for that map's tiles instead (the chart cells every map needs must still be loaded). |
 | `get_process_metrics` | No | Reports process CPU, GC and memory for performance runs. `window` is `read` (default), `start` (open a window and sample peaks every 100 ms), `restart` (report and open the next window at the same reading) or `stop`. `window` in the reply gives `wallMs`, `cpuMs`, `coresBusy` (CPU ÷ wall), `cpuUtilisation` (÷ processor count), `gcPauseMs`, `gcPauseShare`, collections by generation, `allocatedBytes`, `allocationRateBytesPerSecond`, and sampled peaks of working set, GC heap, GC committed and tile-cache native bytes. `memory` gives the current `gcHeapBytes`, `gcCommittedBytes`, `workingSetBytes`, `privateBytes`, `tileNativeBytes`, `tileCount`, and `tileGpuBytes` and `tileGpuTextures` (GPU tile textures, each counted once however many maps draw it); `frames` the paint `p50Ms`, `p95Ms` and `maxMs` over `get_render_stats`' window; `environment` the `luaEngine`, GC mode, processor count, OS, runtime, `renderCacheDirectory` and whether the build is `optimized`; `scheduler` (while a window is open) the work scheduler's `workers`, `busyMs` and `coresBusy`, job waits by class (`visibleWait`, `predictedWait`, `backgroundWait`: `count`, `p50Ms`, `p95Ms`, `maxMs`), how long jobs held a worker (`visibleRun`, `run`), jobs `completed` and `cancelled`, `queuedNow` by class and the GC pause governor's `allocationHeavyLimit`. |
 | `portrayal_prewarm` | With `enabled` | Reads the background portrayal pre-warm, which portrays load-as-you-pan cells into the portrayal cache while the map is idle: `state` (`off`, `idle`, `working`, `paused`, `cache_full` or `complete`), `warm` and `total` cells, whether it's `enabled`, and `concurrencyLimit`, how many cells it may portray at once. That limit is the work scheduler's admission of allocation-heavy background jobs, which every such job shares: it grows while GC pauses take little of the wall time and halves when they climb, up to the processor count less two; `S100_PREWARM_CONCURRENCY=<n>` fixes it at `n`. `enabled: "on"` or `"off"` overrides the setting for this session without saving it; `"setting"` drops the override. |
-| `get_depth_basis` | No | Reports what the depths and safety contour drawn on the chart are relative to, as the status bar's **DEPTHS** indicator shows it. `kind` is `charted` (charted depths, relative to each dataset's vertical datum), `adjusted` (charted depth plus S-104 water level, when **Water level adjustment** is on; `waterLevelStepTime` is then the time the drawn layers are for, `coversWholeView` is false when part of the view isn't adjusted, and `datum` is `unknown` when water level is applied over an undeclared datum) or `none` (no active S-101, S-57 or S-102 dataset, so the indicator is hidden). `reason` is `not_applied` when an active S-104 dataset meets the view but isn't applied to the chart. It is `product_not_adjusted` when adjustment is on and water level is available, but every depth source in view is drawn as charted (translated S-57 cells): `display` then reads "Charted · S-57 not adjusted". `waterLevelStatus` uses the `check_route` codes (`no_coverage`, `before_start`, `after_end`, `no_data`, `datum_mismatch`). It also returns `viewTime`, `coversWholeView`, `datum` (`same`, `different` or `unknown` between the depth and water-level sources in view), `display` (the indicator's text as the user reads it, such as "Charted · water level not applied"), and the `depthSources` and `waterLevelSources` in view, each with its `id`, `spec`, `verticalDatum` code and `verticalDatumLabel`, and for S-104 its `kind` (`grid` or `station`), `start`, `end` and `run`. With tide predictions in use and stations in reach of the view, `waterLevelSources` also has one row with `spec` and `kind` `prediction`; `predicted` is `none`, `part` (S-104 covers the rest) or `all`, and `display` says so ("+ water level 14:20 · predicted"); `predictedStations` names the stations in reach; `offersPredictions` is true when the flyout offers **Use tide predictions** (they're off, no S-104 meets the view and a station is in reach); and `predictionsStale` is true when there's newer data than the station list. The indicator follows the active map's view; with the map split, `map` (an id from `list_maps`) reads another map's view, at that map's own time and with the water level adjustment it draws, without making it active. |
+| `get_depth_basis` | No | Reports what the depths and safety contour drawn on the chart are relative to, as the status bar's **DEPTHS** indicator shows it. `kind` is `charted` (charted depths, relative to each dataset's vertical datum), `adjusted` (charted depth plus S-104 water level, when **Water level adjustment** is on; `waterLevelStepTime` is then the time the drawn layers are for, `coversWholeView` is false when part of the view isn't adjusted, and `datum` is `unknown` when water level is applied over an undeclared datum) or `none` (no active S-101, S-57 or S-102 dataset, so the indicator is hidden). `reason` is `not_applied` when an active S-104 dataset meets the view but isn't applied to the chart. It is `product_not_adjusted` when adjustment is on and water level is available, but every depth source in view is drawn as charted (translated S-57 cells): `display` then reads "Charted · S-57 not adjusted". `waterLevelStatus` uses the `check_route` codes (`no_coverage`, `before_start`, `after_end`, `no_data`, `datum_mismatch`). It also returns `viewTime`, `coversWholeView`, `datum` (`same`, `different` or `unknown` between the depth and water-level sources in view), `display` (the indicator's text as the user reads it, such as "Charted · water level not applied"), and the `depthSources` and `waterLevelSources` in view, each with its `id`, `spec`, `verticalDatum` code and `verticalDatumLabel`, and for S-104 its `kind` (`grid` or `station`), `start`, `end` and `run`. With tide predictions in use and stations in reach of the view, `waterLevelSources` also has one row with `spec` and `kind` `prediction`; `predicted` is `none`, `part` (S-104 covers the rest) or `all`, and `display` says so ("+ water level 14:20 · predicted"); `predictedStations` names the stations in reach; `offersPredictions` is true when the flyout offers **Use tide predictions** (they're off, no S-104 meets the view and a station is in reach); and `predictionsStale` is true when there's newer data than the station list. `updating` is true while the map is still re-drawing its depths for a newer water level: `waterLevelStepTime` is then the time drawn so far, and `display` ends with "· updating". Wait until it's false before reading the adjusted time after moving a map's time. The indicator follows the active map's view; with the map split, `map` (an id from `list_maps`) reads another map's view, at that map's own time and with the water level adjustment it draws, without making it active. |
 | `get_legend` | No | Reads the legends of what the map draws: one section per product or overlay (several datasets of a product, such as seven S-102 tiles, make one section; each weather grid field, such as wave height, is its own), in draw order, top first. Each section gives its `id` (the spec, or a weather field's sub-layer key such as `weather.wave.height`), `spec`, `title`, `source` (the dataset's name or "7 datasets"), `datasets`, `inView` (whether one of its datasets meets the map view; the service updates it on pan end, and `get_legend` takes the current view), `expanded`, `timeState` (`none`, `data`, or `no_data` when none of its datasets has data at the view time) with `time`, the Datasets row's time text, `caption`, `marinerSettings`, and `groups` of `rows` per sub-layer (each with `kind`: `swatch`, `area`, `symbol`, `line` or `fill` (an area fill pattern), `label` and, for a swatch or area, `color` in the current palette). Only sections in view unless `all: true`; `notInViewCount` counts the rest. While Check route is on, the route check's section (`id` `RouteCheck`) is on top, always in view: "UKC at ETA" (when the checked route's clearance check ran), "Findings" (the marker shapes for Must review, Check and Info, a sleeve for a stretch of the route, and the cross-track corridor's dotted edge) and "Weather" (the storm at ETA); without a draft its `caption` says the line isn't coloured by clearance. Also returns `tabShown` (whether the Legend tab is showing) and the `palette`. The Legend follows the active map: the datasets it draws and its view. With the map split, `map` (an id from `list_maps`) reads another map's legend and position row, from the datasets that map draws and its view, without making it active. |
 | `set_legend` | Yes | Changes the Legend tab; every argument is optional and omitted ones are left as they are. `open: true` shows the tab (opening the right dock), `open: false` closes it (the dock goes back to the tab it showed before, or closes). `inView` sets the tab's scope (`true` In view, `false` All loaded). `section` with `expanded` expands or collapses that section (remembered per section); with `open: true` the tab also scrolls to the section, switching to All loaded or clearing the filter if they hide it. While the tab is shown, the Check route map card at the map's bottom left hides and the map's legend reserve drops to 0. `section` with `findRow` (a row label from `get_legend`) rings that row's features drawn in the map view, as hovering the row does (up to 100), or for a band of a colour or arrow ramp tints the band's area in view; the rings and tint clear when the map moves, and `findRow: ""` clears them. Returns the `scope` (`in_view` or `all_loaded`), as `legend` what `get_legend` returns for that scope, and as `find` what is ringed now (`section`, `row`, `kind` — `features`, `band` for a colour or arrow ramp band, or `none` — `matched` (for a band, the coverage layers that tint), `ringed`, the `rings` with their geometry kind and centre, and for a band `tint`: `viewPercent`, `areaSquareKilometres`, the tinted bounds and the mask size), or null. Replaces `get_map_legend` and `set_map_legend`; the card's fold to its "Legend" chip is kept per user but has no tool. |
 | `search_chart_reference` | No | Searches the chart reference: the feature types, symbols, line styles, area fills, attributes and display settings of a product's feature and portrayal catalogues, as SoundCharts has them loaded (a catalogue you add or replace is searched as it draws), with what each feature type's portrayal rule draws. `query` matches without regard to case. Hits are ranked: an exact code or S-57 acronym (`match` `exact_code`, so `BCNLAT` finds Lateral Beacon first), then a name or code prefix (`name_prefix`), then other text (`text`): names, definitions, symbol descriptions and the value labels rules test, so `red` finds Lateral Beacon. `spec` limits the search to one product (for example `S-101`); without it every product is searched. `kind` limits it to `feature_type`, `symbol`, `line_style`, `area_fill`, `attribute` or `display_setting`. `limit` (1 to 500, default 50) caps the hits and sets `truncated`. Each hit gives its `key` (`<spec>/<kind>/<code>`, such as `S-101/FeatureType/LateralBeacon`), `spec`, `kind`, `code`, `name`, `alias` (the S-57 acronym), `match` and a one-line `summary` ("Draws BCNLAT21, BCNLAT15 and 4 more · Display base", "Used by LateralBeacon", "Used inside AIRARE02" for a symbol only a line style or area fill places, "Not used by a rule", or "Family of" and the number of symbols for a family). Also returns the products `searched` and every `product` the chart reference describes, with `loaded` true for those with datasets open: loaded products first, then every other catalogue, S-401 included. The first search of a product builds its index, a few hundred milliseconds; later ones reuse it until the product's feature or portrayal catalogue changes. Returns `chart_reference_product_not_found` for a `spec` without a portrayal catalogue. |
@@ -328,7 +329,7 @@ SoundCharts only.
 | Tool | Changes state | What it does |
 |---|---|---|
 | `set_dataset_state` | Yes | Shows or hides a loaded dataset (`visible`), sets its `opacity` (0 to 1) and moves it in the draw order (`order`: `up`, `down`, `front` or `back`), as the Datasets list's eye icon, opacity control and move buttons do. With none of them, it only reports the state. Use it to show datasets that load hidden, such as gridded S-104 surfaces or duplicate exchange-set variants. With the map split, `map` (an id from `list_maps`) shows or hides the dataset in that map only, as a row's number chip does; without it, `visible` applies to every map. `opacity` and `order` are the same in every map, so pairing either with `map` returns `invalid_argument`. Returns the state before and after (`visible` and `previousVisible` are for the named map, else for any map; `position` and `previousPosition` are rows in the draw order, 0 on top), `changed`, `viewingGroups`: the dataset's own viewing-group filter (`shownOnly`, `hidden`), or null, and `shownIn`: the ids of the maps it's visible in afterwards, in reading order. Check route sets `shownOnly: [52270]` on a received S-421 route's dataset so only its action points draw. Returns `dataset_not_found` for an unknown id and `map_not_found` for an unknown map. |
-| `select_dataset` | Yes | Selects a loaded dataset in the Datasets panel, as clicking its row does, so the inspector and the map's validation overlay follow it. `tab` (`dataset`, `layers` or `validation`) switches the inspector tab; otherwise the tab is kept. It doesn't open the panel; call `set_panel Datasets` first to see it. Returns `id`, `spec`, `previousId`, the `tab` shown, `deferred`, and a `validation` summary: `state` (`ready`, `no_rule_pack` or `not_loaded`), `total`, `criticals`, `errors`, `warnings`, `infos`, `expected` (findings a standard says to expect, such as S-58 Check 2000 errors that S-65 Annex C says to ignore; they're not counted by severity), `located` (findings with a location, which the overlay draws) and `message` (the Validation tab's summary or empty-state text). Validation runs when a dataset loads, and `open_dataset` returns after it. For a dataset still loading, the tool waits up to `timeoutMs` (default 10000). An exchange-set cell that isn't loaded until it's in view reports `not_loaded`. Call `await_render_idle` before `capture_app_screenshot` so the overlay has painted. Returns `dataset_not_found` for an unknown id. |
+| `select_dataset` | Yes | Selects a loaded dataset in the Datasets panel, as clicking its row does, so the inspector and the map's validation overlay follow it. `tab` (`dataset` or `layers`) switches the inspector tab; otherwise the tab is kept. The findings themselves are in the bottom dock's Validation tab: `set_panel Validation` opens it, and the `ui_*` tools read its rows. It doesn't open the panel; call `set_panel Datasets` first to see it. Returns `id`, `spec`, `previousId`, the `tab` shown, `deferred`, and a `validation` summary: `state` (`ready`, `no_rule_pack`, `not_loaded`, `checking` while the check runs, or `failed` when the check itself failed), `total`, `criticals`, `errors`, `warnings`, `infos`, `expected` (findings a standard says to expect, such as S-58 Check 2000 errors that S-65 Annex C says to ignore; they're not counted by severity), `located` (findings with a location, which the overlay draws) and `message` (the inspector's Validation line: the counts in words, such as "101 critical, 3 warnings", or the check's state). Validation runs when a dataset loads, and `open_dataset` returns after it. For a dataset still loading or being checked, the tool waits up to `timeoutMs` (default 10000). An exchange-set cell that isn't loaded until it's in view reports `not_loaded`. Call `await_render_idle` before `capture_app_screenshot` so the overlay has painted. Returns `dataset_not_found` for an unknown id. |
 | `list_display_combinations` | No | Lists the display combinations, as the map's **View** menu does: the built-ins (`charted`, `charted-bathymetry`, `pilotage`, `passage-planning`, `all-loaded`) and the user's own views. Each has `id`, `label`, `origin` (`built_in` or `user`), `products` (`S-101` covers S-57 and S-401 cells, `Weather` covers GRIB2 and NetCDF; empty means every product), `loadedProducts`, `notLoadedProducts`, `category`, `description` and `ladderStep`. Also returns the `loadedProducts`, the `activeId` (null for **Custom**), whether it's `modified`, and the `changes` the Display controls show (`Changed: Display category Standard → All.`). |
 | `set_display_combination` | Yes | Applies a display combination by `id`, or the active one again with `reapply: true`, as the **View** menu and **Reapply** do. Datasets of products it leaves out are made inactive, which takes them out of the S-98 rules and pick, not only the drawing; datasets of products it includes are made active. It also sets the combination's display category, viewing groups, layers and sub-layers. It never changes mariner safety settings, the **Navigational warnings** switch, display planes, the palette, own ship, AIS or routes, and route checks still use every loaded dataset. Products it names that aren't loaded aren't fetched. Returns `previousId`, `activeId`, the `datasets` whose Active flag changed and the `notLoadedProducts`. There's no tool to save, rename or delete views. Returns `display_combination_not_found` or `no_active_display_combination`. |
 | `get_weather_display` | No | Returns the **Weather** section of **Display controls**: `isobars`, `windSpeedFill`, `waveArrows`, `isotherms`, `currents`, `airTemperature`, `precipitation`, `precipitationAmount`, `thunderstormRisk` and `cloudCover` for weather grids, and `windRadii`, `pastTrack` and `forecastTimes` for tropical cyclones, each `true` when drawn; `sectionShown` (a GRIB2, NetCDF, tropical cyclone or surface analysis dataset is loaded) and `cycloneSwitchesShown` (a tropical cyclone is). |
@@ -622,8 +623,8 @@ reports this as the dataset's `viewingGroups`.
 | `delete_waypoint` | Yes | Removes the waypoint at `index`, merging the legs either side. Returns the updated route. |
 | `set_leg_attributes` | Yes | Updates one leg (`legIndex`): its `geometryType` (`loxodrome` or `geodesic`), its passage overrides (`speedKnots`, `draftMeters`, `portCrossTrackDistanceLimitMeters`, `starboardCrossTrackDistanceLimitMeters`, `staticUnderKeelClearanceMeters`) and the rest of its navigational envelope (channel limits, safety contour and depth, minimum and maximum SOG and STW, dynamic UKC, safety margin, note; metres and knots as in S-421). Values you pass overwrite, and values you omit are unchanged. An override equal to the route's passage value isn't stored, so the leg keeps inheriting. `clear` lists parameter names to unset; clearing an override resets the leg to inherit. Returns the updated route. |
 | `set_route_info` | Yes | Updates route metadata (`name`, `author`, `description`, `departurePortId`, `arrivalPortId`, `validityStart`, `validityEnd`) and vessel particulars (`vesselName`, `vesselMmsi`, `vesselImo`, `vesselCallsign`, `vesselLengthMeters`, `vesselBeamMeters`; passing any vessel field creates the vessel block). Values you pass overwrite. Returns the updated route. |
-| `get_passage` | No | Returns a route's passage values: `draftMeters`, `squatMeters`, `speedKnots` (SOG), `departure`, `requiredUkcMeters`, `portCrossTrackMeters`, `starboardCrossTrackMeters` and `vessel`. Unset values are left out. With no `departure`, ETAs use the view time. `fields` says what each value is: its `kind` is `checkSetting` (draft, squat, required UKC, departure) or `route` (speed, cross-track); `fromFile` is true when a received route's value comes from its file; and `readOnly` is true for a received route's route values. |
-| `set_passage` | Yes | Updates a route's passage values: `draftMeters`, `squatMeters`, `speedKnots`, `departure`, `requiredUkcMeters`, and the cross-track limits (`crossTrackMeters` for both sides, or `portCrossTrackMeters` and `starboardCrossTrackMeters`). Values you pass overwrite, values you omit are unchanged, and names in `clear` are unset. Set the vessel with `set_route_info`. On a received route only the check settings (`draftMeters`, `squatMeters`, `requiredUkcMeters`, `departure`) can be set: each applies to every leg, and clearing one returns to the file's value. A route value fails with `route_read_only`. Returns the updated route. |
+| `get_passage` | No | Returns a route's passage values: `draftMeters`, `squatMeters`, `speedKnots` (SOG), `departure`, `requiredUkcMeters`, `airDraftMeters`, `requiredAirGapMeters`, `portCrossTrackMeters`, `starboardCrossTrackMeters` and `vessel`. Unset values are left out. With no `departure`, ETAs use the view time. `fields` says what each value is: its `kind` is `checkSetting` (draft, squat, required UKC, air draft, air gap, departure) or `route` (speed, cross-track); `fromFile` is true when a received route's value comes from its file; and `readOnly` is true for a received route's route values. |
+| `set_passage` | Yes | Updates a route's passage values: `draftMeters`, `squatMeters`, `speedKnots`, `departure`, `requiredUkcMeters`, `airDraftMeters`, `requiredAirGapMeters` (the route check reviews bridge spans at or below their sum), and the cross-track limits (`crossTrackMeters` for both sides, or `portCrossTrackMeters` and `starboardCrossTrackMeters`). Values you pass overwrite, values you omit are unchanged, and names in `clear` are unset. Set the vessel with `set_route_info`. On a received route only the check settings (`draftMeters`, `squatMeters`, `requiredUkcMeters`, `airDraftMeters`, `requiredAirGapMeters`, `departure`) can be set: each applies to every leg, and clearing one returns to the file's value. A route value fails with `route_read_only`. Returns the updated route. |
 | `undo_route_edit` | Yes | Undoes the most recent edit to a route, whether it was made in the viewer or by a route tool. Returns the updated route. Fails with `route_history_empty` when there is nothing to undo. |
 | `redo_route_edit` | Yes | Redoes the most recently undone edit. Any new edit clears what can be redone. Fails with `route_history_empty` when there is nothing to redo. |
 | `select_route_item` | Yes | Selects a waypoint (`waypointIndex`) or a leg (`legIndex`), as clicking its row in the **Routes** panel does, or clears the selection when you pass neither. The map highlights the selected waypoint, or haloes the selected leg and always shows its label. Selecting makes the route active. Returns the updated route. |
@@ -757,6 +758,13 @@ These `vessel` values override every leg's value:
 - `squatMeters`: a fixed allowance; it isn't modelled from speed.
 - `requiredUkcMeters`: when unset, the clearance check uses 0 m and sets
   `noMarginSet`.
+
+`vessel.airDraftMeters` and `vessel.requiredAirGapMeters` replace the route's
+own (SoundCharts' Passage card). Their sum is the S-101 2.1.0 Safety Height:
+a bridge span whose charted vertical clearance is at or below it is a
+`route_check.overhead_on_route` finding in `must_review`. Without an air draft
+every span on the track is listed in `check`. See
+[Bridge spans and air draft](route-checks.md#bridge-spans-and-air-draft).
 
 `window` sweeps departures for the departure window: from `from` to `to`
 every `stepMinutes` (default 5), or, as `{}`, across the S-104 range that
@@ -1006,8 +1014,10 @@ once, for planning a route or explaining one. Give the box (`south`, `west`,
   unknown depth; or with a structure standing in the water that `check_route`
   flags when a track cuts or passes it: one that raises the SafetyContour
   alert, such as a breakwater, pier, pontoon or hulk, or a pile, platform or
-  other structure (not an aid to navigation or a bridge). `includeHazards:
-  false` leaves dangers and structures out.
+  other structure (not an aid to navigation); or, when `safetyHeightMeters`
+  is set, an overhead bridge span whose charted vertical clearance is at or
+  below it. `includeHazards: false` leaves dangers, structures and overhead
+  clearances out.
 - **land**, **uncharted** (no loaded chart covers it), or **no_depth**
   (charted water without a charted depth).
 
@@ -1064,54 +1074,182 @@ second once the cells are loaded.
 `get_navigability_grid`, so a plan, the grid and `check_route` read the
 charts the same way.
 
-- **Depths.** `vessel` is the object `check_route` takes. Between the stops
-  the route keeps to charted water at least the larger of draft + squat +
-  required UKC and the safety contour deep, with no danger or structure in
-  the cell. Within `limits.berthRadiusMeters` (default 300 m) of a stop it
-  may use water down to draft + squat, so it can reach a berth or anchorage.
-  Give a draft, a safety contour or both.
+- **Depths, clearances and water level.** `vessel` is the object `check_route`
+  takes. Between the stops the route keeps to water at least the larger of
+  draft + squat + required UKC and the safety contour deep, with no danger or
+  structure in the cell. Within `limits.berthRadiusMeters` (default 300 m) of a
+  stop it may use water down to draft + squat and blocked regulated areas are
+  downgraded to a penalty, so it can reach a berth or anchorage. When
+  `vessel.airDraftMeters` is set, bridge spans whose charted vertical
+  clearance is at or below `airDraftMeters` + `requiredAirGapMeters` (default
+  0) block their cells too, matching `check_route`'s `must_review` rule for
+  overhead clearances. Give a draft, a safety contour or both. By default
+  (`useWaterLevel: false`) planning uses static charted depths. Set
+  `useWaterLevel: true` to adjust charted depths by loaded S-104 or
+  tide-prediction water levels: when `vessel.speedKnots` is set, the planner
+  applies the lowest water level over the estimated passage window from
+  `departure` (`basis: "lowest_over_period"`, S-98 Appendix D-2.5); without a
+  speed, it applies the water level at `departure` (`basis: "at_time"`).
+  Cells with missing coverage, `NoData`, or a mismatched vertical datum fall
+  back conservatively to static chart datum, and charted dangers and
+  structures always remain judged at static chart datum (matching
+  `check_route`).
 - **Stops.** A stop on land, in water too shallow, or on a structure moves to
   the nearest navigable water within `limits.snapRadiusMeters` (default
   5 km), as `sample`'s `nearestNavigable` finds it. `stops` gives where each
   stop was asked for, where the route uses it, and for one that `moved`, the
   `reason`, `movedMeters` and `bearingDegrees`.
+- **Areas and warnings.** Away from the stops, in-force S-101 entry-prohibited
+  areas (`restriction` 7), areas to be avoided (`restriction` 14) and traffic
+  separation zones are hard-blocked (respecting polygon holes and S-101
+  finest-cell precedence) unless their kind is turned off in
+  `limits.areaKindsOff` (the same S-101 `ProhAre` kind names `check_route`
+  takes, and forwarded to the trailing check). Active S-124 navigational
+  warning surfaces and curves are heavily penalised by default so routes
+  detour around them wherever a navigable way exists without stranding a stop
+  inside a broad harbour or NAVAREA advisory. `avoid` sets which soft kinds
+  to steer around: `warnings`, `caution_areas`, `restricted_areas`,
+  `anchorages` and `protected_areas` (S-122); it defaults to `["warnings"]`
+  (pass `[]` to turn warning avoidance off). Date ranges, seasons and S-124
+  validity and cancellations are judged at `departure` (default now).
+- **Caller avoid zones.** `avoidZones` lets callers add their own exclusion
+  polygons (`vertices`: at least 3 positions as `[lat, lon]` or
+  `{"latitude":…,"longitude":…}`) or circles (`center` and `radiusMeters`) in
+  a single call, each with `mode: "hard"` (default: impassable away from the
+  stops, downgraded to a penalty within `limits.berthRadiusMeters` so stops
+  stay reachable) or `mode: "soft"` (high penalty: detoured around whenever a
+  navigable way exists).
 - **The way.** A least-cost search through the grid: each step costs its
   length, more within `limits.comfortMeters` (default 200 m) of anything
   that isn't navigable, so the route keeps to open water where there's room.
   `clearanceMeters` sets a hard minimum room away from the stops (default
   0). `prefer` (`fairways`, `dredged_areas`, `recommended_tracks`) makes
   charted Fairway, DredgedArea and RecommendedTrack water cheaper, as a
-  dredged channel needs. Round each stop the grid has 5 m cells, for marina
+  dredged channel needs. Charted directed traffic lanes (S-101
+  `TrafficSeparationSchemeLanePart` and `RecommendedTrafficLanePart` with
+  `orientationValue`, and translated S-57 `TSSLPT`/`RCTLPT` with `ORIENT`)
+  are respected automatically: the route follows traffic flow rather than
+  running against a lane, and crosses lanes near-perpendicularly (COLREGs
+  Rule 10). Round each stop the grid has 5 m cells, for marina
   entrances; in between, 20 m cells (coarser on a long leg), and 5 m again
   where a channel is too narrow for those.
 - **Waypoints.** The way is cut to the turns a straight line can't skip. A
-  shortcut stays in navigable cells and keeps the room of the stretch it
-  replaces (up to half the comfort distance).
+  shortcut stays in navigable cells, respects directed lane flow, keeps the
+  room of the stretch it replaces (up to half the comfort distance), and does
+  not cut into blocked or higher-penalty areas or warnings. After
+  simplification, each leg is checked against the vector chart and regulated
+  areas: if a coarse cell or shortcut still clips a sub-cell rock, land spit,
+  structure or prohibited area farther than `limits.berthRadiusMeters` from the
+  stops, only the affected sub-segment is locally re-routed on a 5 m patch grid
+  with an exclusion buffer around the finding (capped at two passes per leg,
+  keeping only improvements).
 
 The result has `distanceNm`, the `legs` (each with its stops, `distanceNm`,
 `runningMinutes` at `vessel.speedKnots` with no current, the range of its
 waypoints, and its least depth and clearance away from the stops),
 `waypoints` in the shape `append_waypoint` takes (stops named `from`,
-`via 1`, … `to`), and `polyline`, the route as `check_route`'s `polyline`
-argument. With `check` (default true) it runs `check_route` with the same
-vessel and `departure` and adds a summary: the `verdict`, counts by group,
-`mustReviewAwayFromStops` (must-review findings farther than the berth
-radius from every stop: the ones the plan answers for), the five worst
-findings and any check that didn't fully run. Run `check_route` on
-`polyline` for the full report.
+`via 1`, … `to`), `polyline`, the route as `check_route`'s `polyline`
+argument, and when `useWaterLevel: true` applied water-level data,
+`waterLevel` (`basis`, `from`, `to`, and `sources`). With `check` (default
+true) it runs `check_route` with the same vessel, `departure` and
+`limits.areaKindsOff`, and adds a summary: the `verdict`, counts by group,
+`mustReviewAwayFromStops` (must-review findings farther than the berth radius
+from every stop: the ones the plan answers for), the five worst findings and
+any check that didn't fully run. Run `check_route` on `polyline` for the full
+report.
 
-In SoundCharts, `routeName` creates the route, makes it active and returns
-its `routeId`. Elsewhere it returns `invalid_argument`.
+- **Alternatives.** Pass `alternatives` (`1`–`3`, default `1`) to return
+  topologically distinct alternate corridors alongside the primary route
+  (for example, opposite sides of an island). Top-level fields always
+  describe the primary route; when `alternatives > 1` and distinct passages
+  exist, `alternatives` lists each ranked candidate (`rank`: `2`, `3`) with
+  its `distanceNm`, `deltaDistanceNm` relative to the primary, `legs`,
+  `waypoints`, `polyline`, and (when `check` is true) its `check` summary
+  against the same vessel, `departure`, `weather` and `window`. When `alternatives` is `1`
+  or no distinct passage exists within the detour cap, `alternatives` is
+  omitted.
+- **Departure window.** Pass `window` (the same `{from, to, stepMinutes, constraints}`
+  object `check_route` takes; `{}` sweeps the S-104 water-level range over the
+  route; requires `check: true`) to run an integrated departure sweep on the
+  primary route and every alternative in one call. When at least one sweep
+  (clearance, timing or weather) produces window data, `check.window` (and each
+  `alternatives[].check.window`) reports a compact `PlanRouteWindowSummary`:
+  `from`, `to`, `stepMinutes`, `clearanceWindows`, `nearestClearDeparture`,
+  `clearanceConfidence`, `timingWindows`, `currentsApplied`,
+  `plannedRunningMinutes`, `weatherWindows`, `combinedWindows` (exact
+  time-range intersection of every sweep that ran), and `bestDeparture`
+  (preferring the fastest `timingWindows[].best` inside `combinedWindows`,
+  else `nearestClearDeparture` inside `combinedWindows`, else the start of the
+  combined window closest to `departure` or the earliest combined window).
+  Omitted when `window` is not supplied or no sweep produced window data.
+- **Weather and tropical cyclones.** Pass `weather` (the same
+  `maxWindKnots`, `maxWaveHeightMeters` and `cyclones` object `check_route`
+  takes) to steer around loaded GRIB2/NetCDF wind and wave exceedances and
+  NHC tropical cyclone advisories during planning and include weather in the
+  trailing `check` summary (and `check.window.weatherWindows` when `window`
+  is set). Forecast wind/wave exceedances, cyclone cones and weaker tested
+  cyclone wind radii carry soft routing penalties so the route detours around
+  them where water exists; must-review cyclone wind radii
+  (`mustReviewInside`, default 50 kt) are hard-blocked away from the stops
+  (downgraded to a high penalty inside the berth radius). With
+  `vessel.speedKnots`, weather and cyclones are judged over the estimated
+  passage window from `departure`; without a speed, at `departure` alone.
+
+In SoundCharts, `routeName` creates the primary route, makes it active and
+returns its `routeId`. Elsewhere it returns `invalid_argument`.
 
 When there's no route it returns `no_route_planned` with `reason`
-`stop_not_navigable` (and `stopIndex`) or `no_navigable_way` (and
-`legIndex`). The route doesn't account for tides, tidal gates or currents:
-check timing with `check_route`'s `window.constraints`.
+`stop_not_navigable` (and `stopIndex`) or `no_navigable_way` (and `legIndex`,
+plus a structured `blockage` object naming `kind` — `land_barrier`,
+`shoal_bar`, `uncharted_gap`, `hazard_or_structure`, `bridge_clearance`,
+`prohibited_area`, `avoid_zone`, `weather_or_cyclone`, `clearance_too_wide`, or `mixed` — its
+`location`, `closestFrom` and `closestTo` reachable positions, and
+`controllingDepthMeters` for a shoal bar or `gapExtent` for an uncharted gap).
+Routing itself doesn't optimise around tidal gates or currents (even when
+`useWaterLevel: true` adjusts depths for a static snapshot or window
+minimum): pass `window.constraints` to evaluate tidal gates, opposing-current
+limits and arrival constraints across the planned primary and alternative
+corridors, or run `check_route` on `polyline` for the full per-departure table.
 
 On the 45 NOAA cells of the San Juan Islands, planning the seven-day loop
 from Cap Sante (1.1 m draft, 1.5 m safety contour) as one itinerary takes
 about 50 seconds, within about 10 % of hand-checked routes' distances, with
 no must-review finding away from the stops.
+
+## Repair a route
+
+`repair_route` surgically repairs an existing route — either a `polyline`
+(`{"vertices":[[lat,lon],...]}`) or a SoundCharts host route (`routeId`, or
+omitted with no `polyline` for the active route) — without replanning clean
+legs.
+
+- **Targets.** Away from the route's overall departure and arrival
+  (`limits.berthRadiusMeters`, default 300 m — intermediate waypoints are not
+  treated as berth ends), it checks the route against charts (land, shoals,
+  dangers, structures, and low bridges with `vessel.airDraftMeters`), in-force
+  S-101 entry-prohibited areas / areas to be avoided / traffic separation zones
+  (unless turned off in `limits.areaKindsOff`), active S-124 navigational
+  warning crossings (on by default via `avoid: ["warnings"]`), and any
+  caller-supplied `avoidZones` (polygons or circles, mode `"hard"` or
+  `"soft"`).
+- **Surgical patching.** Clean legs keep their exact original waypoints and
+  build zero grids. Only stretches with findings or `avoidZones` intersections
+  (including stretches bridging across an offending intermediate waypoint) are
+  locally detoured on a fine 5 m patch grid (or `limits.cellMeters`) and
+  spliced back, respecting `clearanceMeters`, `prefer`, `avoid`, `avoidZones`,
+  directed traffic lanes and optional `useWaterLevel: true`.
+- **Host defaults and persistence.** When repairing a SoundCharts host route,
+  any omitted `vessel` draft, squat, required UKC, speed, air draft or air gap
+  falls back to the host route's values, and `departure` defaults to the route's
+  departure. Pass `routeName` in SoundCharts to create a new active route from
+  the repaired waypoints and return its `routeId`.
+- **Result.** Returns `changed`, `distanceNm`, `deltaDistanceNm`,
+  `initialFindingCount`, `remainingFindingCount`, `minimumDepthMeters`,
+  `berthDepthMeters`, per-leg `legs` (`index`, `distanceNm`, `runningMinutes`,
+  `firstWaypoint`, `lastWaypoint`, `changed`, `initialFindings`,
+  `remainingFindings`), `waypoints`, `polyline`, optional `waterLevel`, and
+  with `check` (default `true`) a short `check_route` summary. Not for
+  navigation.
 
 ## Times outside the data
 

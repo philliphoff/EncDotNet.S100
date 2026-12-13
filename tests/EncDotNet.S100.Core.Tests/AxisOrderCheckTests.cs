@@ -276,5 +276,11 @@ public class AxisOrderCheckTests
         var flagged = AxisOrderFindings.Append(null, swapped, "S-104")!;
         Assert.Equal(1, flagged.RulesWithFindings);
         Assert.Single(flagged.Findings);
+        Assert.Equal("S104-PROJ-AXIS", Assert.Single(flagged.Rules).RuleId);
+
+        var earlier = new ValidationRuleInfo("S104-R-1", "Earlier");
+        var report = new ValidationReport([], 1, 0) { Rules = [earlier] };
+        Assert.Equal([earlier], AxisOrderFindings.Append(report, verified, "S-104")!.Rules);
+        Assert.Equal(["S104-R-1", "S104-PROJ-AXIS"], AxisOrderFindings.Append(report, swapped, "S-104")!.Rules.Select(r => r.RuleId));
     }
 }

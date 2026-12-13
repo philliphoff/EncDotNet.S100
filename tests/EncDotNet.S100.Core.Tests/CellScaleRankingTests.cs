@@ -23,6 +23,15 @@ public class CellScaleRankingTests
         int? compilation, int? minimumDisplay, int? maximumDisplay, int? expected) =>
         Assert.Equal(expected, CellScaleRanking.Rank(compilation, minimumDisplay, maximumDisplay)?.TieBreak);
 
+    [Theory]
+    [InlineData(null, null, 12_000, 12_000)]
+    [InlineData(null, null, 0, null)]
+    [InlineData(null, 22_000, 12_000, 22_000)]
+    [InlineData(10_000, null, 12_000, 10_000)]
+    public void Optimum_display_scale_ranks_a_cell_without_compilation_or_minimum_scale(
+        int? compilation, int? minimumDisplay, int? optimumDisplay, int? expected) =>
+        Assert.Equal(expected, CellScaleRanking.Rank(compilation, minimumDisplay, optimumDisplayScale: optimumDisplay)?.Scale);
+
     [Fact]
     public void Only_a_strictly_finer_rank_is_finer_and_unranked_is_coarsest()
     {

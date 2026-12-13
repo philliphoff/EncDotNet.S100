@@ -148,7 +148,11 @@ internal sealed class PirateModeController : IDisposable, IHelmStatusProvider
                 else
                 {
                     _exclusion.ExcludedId = _followedFeatureId;
-                    ApplyFixLocked();
+
+                    // Copy once: only a follow still waiting for its
+                    // vessel takes a fix from the newly attached source.
+                    if (_lastFixUtc is null)
+                        ApplyFixLocked();
                 }
             }
         }
@@ -173,6 +177,29 @@ internal sealed class PirateModeController : IDisposable, IHelmStatusProvider
     public DateTimeOffset? LastFixUtc
     {
         get { lock (_gate) return _lastFixUtc; }
+    }
+
+    /// <summary>
+    /// Re-attaches to <paramref name="mmsi"/> after a restart without
+    /// copying it again: own ship stays where it was restored (own-ship UX
+    /// design Q2) and the vessel stays hidden, as it was when the last
+    /// session ended. Later reports are ignored, as after a copy.
+    /// </summary>
+    /// <param name="mmsi">The vessel own ship started from.</param>
+    /// <param name="restoredUtc">When own ship was restored; reported as <see cref="LastFixUtc"/>.</param>
+    public void Reattach(uint mmsi, DateTimeOffset restoredUtc)
+    {
+        var featureId = AisDynamicFeatureSource.FeatureIdForMmsi(mmsi);
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            _active = true;
+            _followedMmsi = mmsi;
+            _followedFeatureId = featureId;
+            _lastFixUtc = restoredUtc;
+            if (_exclusion is not null)
+                _exclusion.ExcludedId = featureId;
+        }
     }
 
     /// <summary>

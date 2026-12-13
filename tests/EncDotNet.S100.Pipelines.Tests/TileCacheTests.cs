@@ -277,4 +277,72 @@ public class TileCacheTests
         cache.DrainPendingDisposals();
         Assert.True(cache.Contains(Key(1)));
     }
+
+    [Fact]
+    public void CollectBandRange_ReturnsMatchingKeysIncludingNegativeXAndMultiplePerSlot()
+    {
+        using var cache = new TileCache(TileCache.MinBudgetBytes * 4);
+        var negX = new TileKey(10, -2, 3);
+        var inRange0 = new TileKey(10, 0, 3, ScaleClass: 0);
+        var inRange1 = new TileKey(10, 0, 3, ScaleClass: 1);
+        var inRangeSlice = new TileKey(10, 0, 3, ScaleClass: 0, Slice: (UInt128)42);
+        var outOfRangeX = new TileKey(10, 5, 3);
+        var otherBand = new TileKey(11, 0, 3);
+
+        foreach (var k in new[] { negX, inRange0, inRange1, inRangeSlice, outOfRangeX, otherBand })
+        {
+            cache.Put(k, MakeImage(32));
+        }
+
+        // Small range vs small band (scans band slots)
+        var collected = new List<TileKey>();
+        cache.CollectBandRange(10, new TileRange(-3, 2, 2, 4, PerAxis: 1024), collected);
+        Assert.Equal(4, collected.Count);
+        Assert.Contains(negX, collected);
+        Assert.Contains(inRange0, collected);
+        Assert.Contains(inRange1, collected);
+        Assert.Contains(inRangeSlice, collected);
+
+        // Populating > range slots exercises the O(range) direct slot-probe branch.
+        for (var x = 10; x < 60; x++)
+        {
+            cache.Put(new TileKey(10, x, 3), MakeImage(32));
+        }
+
+        collected.Clear();
+        cache.CollectBandRange(10, new TileRange(-2, 0, 3, 3, PerAxis: 1024), collected);
+        Assert.Equal(4, collected.Count);
+        Assert.Contains(negX, collected);
+        Assert.Contains(inRange0, collected);
+        Assert.Contains(inRange1, collected);
+        Assert.Contains(inRangeSlice, collected);
+
+        // Clear removes everything from the band index too.
+        cache.Clear();
+        collected.Clear();
+        cache.CollectBandRange(10, new TileRange(-10, 100, 0, 10, PerAxis: 1024), collected);
+        Assert.Empty(collected);
+    }
+
+    [Fact]
+    public void TryPin_KeepsImageAliveAcrossReplaceAndClearUntilReleasePin()
+    {
+        using var cache = new TileCache(TileCache.MinBudgetBytes);
+        var first = MakeImage(32);
+        cache.Put(Key(0), first);
+
+        var pin = cache.TryPin(Key(0));
+        Assert.NotNull(pin);
+        Assert.Same(first, pin!.Image);
+
+        // Replace with a new image and clear the cache while pinned.
+        cache.Put(Key(0), MakeImage(64));
+        cache.Clear();
+        Assert.Equal(0, cache.Count);
+        // The pinned image stays alive while the reader holds the pin.
+        Assert.NotEqual(nint.Zero, first.Handle);
+
+        cache.ReleasePin(pin);
+        Assert.Equal(nint.Zero, first.Handle);
+    }
 }

@@ -57,4 +57,16 @@ public sealed class FeatureGeometry
     /// Empty for non-surface geometries.
     /// </summary>
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = [];
+
+    /// <summary>
+    /// The polylines a line instruction strokes along the feature's own
+    /// geometry, when they differ from <see cref="Coordinates"/> and
+    /// <see cref="Parts"/>: the geometry with its masked curves left out
+    /// (S-100 Part 9a §9a-11.2.1: the host suppresses masked spatial elements
+    /// when it executes a <c>LineInstruction</c>). Empty when every curve is
+    /// masked. <see langword="null"/>, the usual case, when nothing is masked:
+    /// lines then stroke <see cref="Coordinates"/> or <see cref="Parts"/>.
+    /// Fills, symbols, text and picking always use the whole geometry.
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<GeoPosition>>? StrokeParts { get; init; }
 }

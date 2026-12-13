@@ -17,7 +17,8 @@ public class S57ToS101TranslatorTests
         IEnumerable<EncDotNet.S57.S57FeatureRecord>? features = null,
         uint comf = 10_000_000,
         uint somf = 10,
-        int sdat = 0)
+        int sdat = 0,
+        int vdat = 0)
         => new()
         {
             DataSetIdentification = new EncDotNet.S57.S57DataSetIdentification
@@ -33,6 +34,7 @@ public class S57ToS101TranslatorTests
                 CoordinateMultiplicationFactor = (int)comf,
                 SoundingMultiplicationFactor = (int)somf,
                 SoundingDatum = sdat,
+                VerticalDatum = vdat,
             },
             VectorRecords = (vectorRecords ?? Array.Empty<EncDotNet.S57.S57VectorRecord>()).ToArray(),
             FeatureRecords = (features ?? Array.Empty<EncDotNet.S57.S57FeatureRecord>()).ToArray(),
@@ -647,6 +649,9 @@ public class S57ToS101TranslatorTests
 
     // A triangle cell with a coverage-available M_COVR, optional extra features.
     private static EncDotNet.S57.S57Document CoveredCell(int sdat, params EncDotNet.S57.S57FeatureRecord[] extra)
+        => CoveredCell(sdat, vdat: 0, extra);
+
+    private static EncDotNet.S57.S57Document CoveredCell(int sdat, int vdat, params EncDotNet.S57.S57FeatureRecord[] extra)
     {
         var coverage = Feat(
             recordId: 1, primitive: 3, objectClass: 302, // M_COVR
@@ -661,7 +666,8 @@ public class S57ToS101TranslatorTests
         return BuildDocument(
             vectorRecords: new[] { Node(1, 0, 0), Node(2, 0, 100), Node(3, 100, 50), Edge(10, 1, 2), Edge(11, 2, 3), Edge(12, 3, 1) },
             features: new[] { coverage }.Concat(extra),
-            sdat: sdat);
+            sdat: sdat,
+            vdat: vdat);
     }
 
     private static List<S101FeatureRecord> FeaturesOf(S101Document doc, string featureType)
@@ -709,6 +715,114 @@ public class S57ToS101TranslatorTests
         var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 0));
 
         Assert.Empty(FeaturesOf(s101, "SoundingDatum"));
+    }
+
+    // ── DSPM VDAT → VerticalDatumOfData when the cell has no M_VDAT ──
+    // S-65 Annex B (Ed 2.0.1) §2.1.2.
+
+    [Fact]
+    public void Translate_NoMVdat_DspmVdatBecomesVerticalDatumOfDataOverCoverage()
+    {
+        // NOAA ENCs state the vertical datum only in DSPM VDAT (16 = MHW).
+        var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 12, vdat: 16));
+
+        var coverage = Assert.Single(FeaturesOf(s101, "DataCoverage"));
+        var datum = Assert.Single(FeaturesOf(s101, "VerticalDatumOfData"));
+        Assert.Equal(["16"], AttributeValues(s101, datum)["verticalDatum"]);
+        Assert.Equal(coverage.SpatialAssociations, datum.SpatialAssociations);
+
+        // Same FIDN as the M_COVR it derives from; every derived feature has a FOID of its own.
+        Assert.Equal(coverage.FeatureIdentificationNumber, datum.FeatureIdentificationNumber);
+        var foids = s101.Features
+            .Select(f => (f.ProducingAgency, f.FeatureIdentificationNumber, f.FeatureIdentificationSubdivision))
+            .ToList();
+        Assert.Equal(foids.Count, foids.Distinct().Count());
+    }
+
+    [Fact]
+    public void Translate_ExplicitMVdat_WinsOverDspmVdat()
+    {
+        var mVdat = Feat(
+            recordId: 2, primitive: 3, objectClass: 312, // M_VDAT
+            featureIdentificationNumber: 2,
+            attributes: new[] { Attr(185, "3") },         // VERDAT = MSL
+            spatialPointers: new[]
+            {
+                Sp(RcnmEdge, 10, 1, 1, 0),
+                Sp(RcnmEdge, 11, 1, 1, 0),
+                Sp(RcnmEdge, 12, 1, 1, 0),
+            });
+
+        var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 12, vdat: 16, mVdat));
+
+        var datum = Assert.Single(FeaturesOf(s101, "VerticalDatumOfData"));
+        Assert.Equal(["3"], AttributeValues(s101, datum)["verticalDatum"]);
+    }
+
+    [Fact]
+    public void Translate_NoMVdat_NoDspmVdat_EmitsNoVerticalDatumOfData()
+    {
+        var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 12, vdat: 0));
+
+        Assert.Empty(FeaturesOf(s101, "VerticalDatumOfData"));
+    }
+
+    [Fact]
+    public void Translate_DspmVdatNotInTheCatalogue_IsDroppedAndCounted()
+    {
+        // 250 isn't listed by the S-101 verticalDatum enumeration.
+        var diagnostics = new S57TranslationDiagnostics();
+        var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 12, vdat: 250), diagnostics);
+
+        Assert.Empty(FeaturesOf(s101, "VerticalDatumOfData"));
+        Assert.Equal(1, diagnostics.DroppedEnumValues[new S57EnumValueDrop("verticalDatum", "250")]);
+    }
+
+    // ── DSPM SDAT → CSID vertical CRS (S-65 Annex B §2.1.3, S-101 §5.3) ──
+
+    [Fact]
+    public void Translate_DspmSdat_WritesWgs84AndTheSoundingDatumVerticalCrs()
+    {
+        var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 12));
+
+        Assert.Collection(
+            s101.CoordinateReferenceSystems,
+            horizontal =>
+            {
+                Assert.Equal((1, S101CoordinateReferenceSystem.GeographicType, "WGS84", "4326", 2),
+                    (horizontal.Index, horizontal.Type, horizontal.Name, horizontal.Identifier, horizontal.Source));
+                Assert.Null(horizontal.VerticalDatum);
+            },
+            vertical =>
+            {
+                Assert.Equal(2, vertical.Index);
+                Assert.True(vertical.IsVertical);
+                Assert.Equal("Depth - mean lower low water", vertical.Name);
+                Assert.Equal([new S101CoordinateAxis(12, 4)], vertical.Axes);
+                Assert.Equal("mean lower low water", vertical.VerticalDatum?.Name);
+            });
+        Assert.Equal(12, s101.SoundingVerticalDatum?.FeatureCatalogueCode);
+    }
+
+    [Fact]
+    public void Translate_NoDspmSdat_WritesOnlyTheHorizontalCrs()
+    {
+        var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 0));
+
+        var crs = Assert.Single(s101.CoordinateReferenceSystems);
+        Assert.False(crs.IsVertical);
+        Assert.Null(s101.SoundingVerticalDatum);
+    }
+
+    [Fact]
+    public void Translate_DspmSdat_SurvivesWritingAndReadingTheS101Cell()
+    {
+        var s101 = new S57ToS101Translator().Translate(CoveredCell(sdat: 12));
+
+        using var stream = new MemoryStream(S101DocumentWriter.Write(s101));
+        var read = S101Dataset.Open(stream).Document;
+
+        Assert.Equal(12, read.SoundingVerticalDatum?.FeatureCatalogueCode);
     }
 
     [Fact]
@@ -2182,18 +2296,25 @@ public class S57ToS101TranslatorTests
         Assert.Contains((ushort)144, diag.UnmappedObjectClasses.Keys);
     }
 
-    [Fact]
-    public void Translate_TopmarSlave_OnNonTopmarkBindingMaster_StaysUnmapped()
+    [Theory]
+    [InlineData((ushort)90, "Pile")]       // PILPNT (#1290)
+    [InlineData((ushort)77, "LightVessel")] // LITVES (Annex B §12.6)
+    public void Translate_TopmarSlave_OnNonTopmarkBindingMaster_IsNotConverted(ushort masterObjl, string masterClass)
     {
-        // DEPARE (OBJL 42) → DepthArea does not bind `topmark`; a Slave FFPT to a
-        // TOPMAR must not fold in, and the TOPMAR is left unmapped.
+        // The master's class doesn't bind `topmark`, so S-65 Annex B §12.6
+        // leaves the TOPMAR unconverted: no topmark, no feature of its own
+        // (not an S57UnknownObject drawn "?"), and no unmapped class.
         var diag = new S57TranslationDiagnostics();
         var s101 = new S57ToS101Translator().Translate(TopmarkScenario(
-            masterObjl: 42,
+            masterObjl: masterObjl,
             topmarkAttrs: new[] { Attr(171, "1"), Attr(75, "3") }), diag);
 
         Assert.Equal(0, diag.TopmarksAbsorbed);
-        Assert.Contains((ushort)144, diag.UnmappedObjectClasses.Keys);
+        Assert.Equal(1, diag.TopmarksDropped);
+        Assert.DoesNotContain((ushort)144, diag.UnmappedObjectClasses.Keys);
+        var feature = Assert.Single(s101.Features);
+        Assert.Equal(masterClass, s101.FeatureTypeCatalogue[feature.FeatureTypeCode]);
+        Assert.Empty(feature.FeatureAssociations);
     }
 
     [Fact]
@@ -4982,21 +5103,35 @@ public class S57ToS101TranslatorTests
 
     [Theory]
     [InlineData(85, "NavigationLine")]          // NAVLNE
-    [InlineData(36, "CurrentNonGravitational")] // CURENT
-    [InlineData(160, "TidalStreamFloodEbb")]    // TS_FEB
     public void Translate_OrientOnOrientationComplexClass_AssemblesOrientation(ushort objl, string s101Class)
     {
         var s101 = new S57ToS101Translator().Translate(
             LineFeatureWithS57Attributes(objl, Attr(AttlOrient, "123.5")));
 
         var feat = SingleOfClass(s101, s101Class);
-        // The streams also carry the mandatory speed complex, which ends the
-        // orientation instance.
-        var orientation = ComplexInstanceStrict(s101, feat.Attributes, "orientation", 1, "orientation", "speed").ToList();
+        var orientation = ComplexInstanceStrict(s101, feat.Attributes, "orientation", 1, "orientation").ToList();
         Assert.Equal(["orientation", "orientationValue"],
             orientation.Select(a => s101.AttributeTypeCatalogue[a.NumericCode]));
         Assert.Equal("123.5", orientation[1].Value);
         Assert.Equal(1, AttributeNames(s101, feat).Count(n => n == "orientationValue"));
+    }
+
+    // S-101 FC 2.1.0 binds orientationValue directly on the streams (2.0.0
+    // nested it in the orientation complex).
+    [Theory]
+    [InlineData(36, "CurrentNonGravitational")] // CURENT
+    [InlineData(160, "TidalStreamFloodEbb")]    // TS_FEB
+    public void Translate_OrientOnStream_IsOrientationValue(ushort objl, string s101Class)
+    {
+        var s101 = new S57ToS101Translator().Translate(
+            LineFeatureWithS57Attributes(objl, Attr(AttlOrient, "123.5")));
+
+        var feat = SingleOfClass(s101, s101Class);
+        var names = AttributeNames(s101, feat).ToList();
+        Assert.DoesNotContain("orientation", names);
+        var value = Assert.Single(feat.Attributes, a => s101.AttributeTypeCatalogue[a.NumericCode] == "orientationValue");
+        Assert.Equal("123.5", value.Value);
+        Assert.Equal(0, value.ParentIndex);
     }
 
     [Fact]
@@ -5205,7 +5340,7 @@ public class S57ToS101TranslatorTests
         Assert.Equal("20220407", attr.Value);
     }
 
-    // ── CURVEL → speed, MLTYLT → multiplicityOfFeatures ───────────────────
+    // ── CURVEL → speed, MLTYLT → numberOfFeatures ─────────────────────────
 
     [Fact]
     public void Translate_CurrentWithCurvel_AssemblesSpeedComplex()
@@ -5279,21 +5414,20 @@ public class S57ToS101TranslatorTests
     }
 
     [Fact]
-    public void Translate_LightWithMltylt_AssemblesMultiplicityOfFeatures()
+    public void Translate_LightWithMltylt_IsNumberOfFeatures()
     {
-        // LIGHTS (OBJL 75) → LightAllAround, which binds
-        // multiplicityOfFeatures. MLTYLT (ATTL 110) feeds numberOfFeatures with
-        // multiplicityKnown set true.
+        // LIGHTS (OBJL 75) → LightAllAround, which binds numberOfFeatures
+        // directly from S-101 FC 2.1.0. MLTYLT (ATTL 110) is carried verbatim.
         var s101 = new S57ToS101Translator().Translate(
             PointFeatureWithS57Attributes(75, Attr(110, "3")));
 
         var feat = Assert.Single(s101.Features);
         Assert.Equal("LightAllAround", s101.FeatureTypeCatalogue[feat.FeatureTypeCode]);
 
-        var instance = ComplexInstance(s101, feat.Attributes, "multiplicityOfFeatures", 1).ToList();
-        Assert.NotEmpty(instance);
-        Assert.Equal("true", GetSubAttribute(s101, instance, "multiplicityKnown"));
-        Assert.Equal("3", GetSubAttribute(s101, instance, "numberOfFeatures"));
+        Assert.Empty(ComplexInstance(s101, feat.Attributes, "multiplicityOfFeatures", 1).ToList());
+        var number = Assert.Single(feat.Attributes, a => s101.AttributeTypeCatalogue[a.NumericCode] == "numberOfFeatures");
+        Assert.Equal("3", number.Value);
+        Assert.Equal(0, number.ParentIndex);
     }
 
     [Fact]
@@ -5826,6 +5960,32 @@ public class S57ToS101TranslatorTests
         Assert.Empty(diag.UnmappedAttributes);
     }
 
+    // S-101 2.1.0 binds verticalUncertainty on the hazards, so their SOUACC
+    // becomes its uncertaintyFixed (S-65 Annex B §2.2.3.4) and comes back as
+    // SOUACC (S-65 Annex C §29.40).
+    [Theory]
+    [InlineData(86, "Obstruction")]     // OBSTRN
+    [InlineData(159, "Wreck")]          // WRECKS
+    [InlineData(153, "UnderwaterAwashRock")] // UWTROC
+    public void Translate_HazardSouacc_RoundTripsThroughVerticalUncertainty(int objl, string s101Class)
+    {
+        var diag = new S57TranslationDiagnostics();
+        var s101 = new S57ToS101Translator().Translate(
+            PointFeatureWithS57Attributes((ushort)objl, Attr(179, "4.2"), Attr(144, "0.1")), diag);
+
+        var feat = Assert.Single(s101.Features, f => s101.FeatureTypeCatalogue[f.FeatureTypeCode] == s101Class);
+        var sequence = AttributeSequence(s101, feat.Attributes);
+        var at = Array.IndexOf(sequence, ("verticalUncertainty", ""));
+        Assert.True(at >= 0, "verticalUncertainty missing");
+        Assert.Equal(("uncertaintyFixed", "0.1"), sequence[at + 1]);
+        Assert.DoesNotContain((ushort)144, diag.UnmappedAttributes.Keys.Select(k => k.AttributeCode));
+
+        var s57 = new S101ToS57Translator().Translate(s101);
+
+        var hazard = Assert.Single(s57.FeatureRecords, f => (int)f.ObjectCode == objl);
+        Assert.Equal("0.1", Assert.Single(hazard.Attributes, a => a.AttributeCode == 144).Value);
+    }
+
     // ZOC D has no table accuracy, but its own POSACC still has a home.
     [Fact]
     public void Translate_MQualPosacc_OnZocD_IsCarried()
@@ -6208,5 +6368,128 @@ public class S57ToS101TranslatorTests
                 maxSegment < spikeThresholdDegrees,
                 $"Interior ring contains a cross-hole spike segment of {maxSegment:G4} degrees.");
         }
+    }
+
+    // ── Masking (FSPT MASK / USAG 3 → S-101 MASK, S-101 PS §4.8.3) ─────
+
+    private const ushort ObjlLndare = 71;
+    private const ushort ObjlMcovr = 302;
+    private const ushort ObjlCoalne = 30;
+
+    // A square 0..1000 bounded by edges 10 (south), 11 (east), 12 (north)
+    // and 13 (west), and a hole 400..600 bounded by edges 20 and 21.
+    private static EncDotNet.S57.S57VectorRecord[] SquareWithHoleVectors() =>
+    [
+        Node(1, 0, 0), Node(2, 0, 1000), Node(3, 1000, 1000), Node(4, 1000, 0),
+        Edge(10, 1, 2), Edge(11, 2, 3), Edge(12, 3, 4), Edge(13, 4, 1),
+        Node(101, 400, 400), Node(102, 600, 600),
+        Edge(20, 101, 102, (400, 600)), Edge(21, 102, 101, (600, 400)),
+    ];
+
+    private static uint CurveOf(S101Document s101, S101FeatureRecord feature, int ringUsage, int component)
+    {
+        var surface = s101.Surfaces[Assert.Single(feature.SpatialAssociations).RecordId];
+        var ring = surface.RingAssociations.Single(r => r.Usage == ringUsage);
+        return s101.CompositeCurves[ring.RecordId].CurveComponents[component].RecordId;
+    }
+
+    [Fact]
+    public void Translate_AreaMasks_FollowUsageAndMask()
+    {
+        // South edge truncated by the data limit (USAG 3), east edge masked
+        // (MASK 1), north edge shown (MASK 2), west edge null (MASK 255); the
+        // hole's first edge is masked too.
+        var land = Feat(1, 3, ObjlLndare, spatialPointers:
+        [
+            Sp(RcnmEdge, 10, 1, 3, 255), Sp(RcnmEdge, 11, 1, 1, 1),
+            Sp(RcnmEdge, 12, 1, 1, 2), Sp(RcnmEdge, 13, 1, 1, 255),
+            Sp(RcnmEdge, 20, 1, 2, 1), Sp(RcnmEdge, 21, 1, 2, 255),
+        ]);
+        var s101 = new S57ToS101Translator().Translate(BuildDocument(SquareWithHoleVectors(), [land]));
+
+        var feature = Assert.Single(s101.Features);
+        var exterior = Enumerable.Range(0, 4).Select(i => CurveOf(s101, feature, 1, i)).ToList();
+        var interior = Enumerable.Range(0, 2).Select(i => CurveOf(s101, feature, 2, i)).ToList();
+        Assert.Equal(3, feature.Masks.Count);
+        Assert.All(feature.Masks, m =>
+        {
+            Assert.Equal(120, m.RecordName);
+            Assert.Equal(S101UpdateInstruction.Insert, m.UpdateInstruction);
+        });
+        var truncated = Assert.Single(feature.Masks, m => m.Indicator == S101MaskIndicator.TruncatedByDatasetLimit);
+        var suppressed = feature.Masks.Where(m => m.Indicator == S101MaskIndicator.SuppressPortrayal).Select(m => m.RecordId).ToList();
+        Assert.Contains(truncated.RecordId, exterior);
+        Assert.Equal(2, suppressed.Count);
+        Assert.Single(suppressed, exterior.Contains);
+        Assert.Single(suppressed, interior.Contains);
+
+        // The masks survive an ISO 8211 write and read.
+        var reread = S101Dataset.Open(new MemoryStream(S101DocumentWriter.Write(s101))).Document;
+        Assert.Equal(feature.Masks, Assert.Single(reread.Features).Masks);
+    }
+
+    [Fact]
+    public void Translate_EdgeBothTruncatedAndMasked_IsTruncated()
+    {
+        var land = Feat(1, 3, ObjlLndare, spatialPointers:
+        [
+            Sp(RcnmEdge, 10, 1, 3, 1), Sp(RcnmEdge, 11, 1, 1, 255),
+            Sp(RcnmEdge, 12, 1, 1, 255), Sp(RcnmEdge, 13, 1, 1, 255),
+        ]);
+        var s101 = new S57ToS101Translator().Translate(BuildDocument(SquareWithHoleVectors(), [land]));
+
+        var mask = Assert.Single(Assert.Single(s101.Features).Masks);
+        Assert.Equal(S101MaskIndicator.TruncatedByDatasetLimit, mask.Indicator);
+    }
+
+    [Fact]
+    public void Translate_LineMask_IsCarried()
+    {
+        var coastline = Feat(1, 2, ObjlCoalne, spatialPointers:
+        [
+            Sp(RcnmEdge, 10, 1, 255, 1), Sp(RcnmEdge, 11, 1, 255, 255),
+        ]);
+        var s101 = new S57ToS101Translator().Translate(BuildDocument(SquareWithHoleVectors(), [coastline]));
+
+        var feature = Assert.Single(s101.Features);
+        var mask = Assert.Single(feature.Masks);
+        Assert.Equal(S101MaskIndicator.SuppressPortrayal, mask.Indicator);
+        Assert.Equal(feature.SpatialAssociations[0].RecordId, mask.RecordId);
+    }
+
+    [Fact]
+    public void Translate_UnmaskedCell_HasNoMasks()
+    {
+        var s101 = new S57ToS101Translator().Translate(BuildTwoHoleArea());
+        Assert.All(s101.Features, f => Assert.Empty(f.Masks));
+    }
+
+    [Theory]
+    [InlineData(3, 0)]
+    [InlineData(1, 1)]
+    public void Translate_TruncatedEdges_SatisfyCheck0017(byte usage, int expected)
+    {
+        // A land area that fills the coverage: its edges lie on the data
+        // limit, so S-158:101 check 101_0017 wants them masked as truncated.
+        // The M_COVR's own edges aren't truncated (DataCoverage is left out).
+        var coverage = Feat(1, 3, ObjlMcovr, featureIdentificationNumber: 1, attributes: [Attr(18, "1")], spatialPointers:
+        [
+            Sp(RcnmEdge, 10, 1, 1, 255), Sp(RcnmEdge, 11, 1, 1, 255),
+            Sp(RcnmEdge, 12, 1, 1, 255), Sp(RcnmEdge, 13, 1, 1, 255),
+        ]);
+        var land = Feat(2, 3, ObjlLndare, featureIdentificationNumber: 2, spatialPointers:
+        [
+            Sp(RcnmEdge, 10, 1, usage, 255), Sp(RcnmEdge, 11, 1, usage, 255),
+            Sp(RcnmEdge, 12, 1, usage, 255), Sp(RcnmEdge, 13, 1, usage, 255),
+        ]);
+        var s101 = new S57ToS101Translator().Translate(BuildDocument(SquareWithHoleVectors(), [coverage, land]));
+        var view = EncDotNet.S100.Datasets.S101.Validation.S101DatasetView.From(s101, null);
+
+        var check0017 = EncDotNet.S100.Datasets.S101.Validation.S101DatasetRules.DataLimitCurvesMasked
+            .Evaluate(view, new EncDotNet.S100.Validation.ValidationContext()).ToList();
+        var check2002 = EncDotNet.S100.Datasets.S101.Validation.S101DatasetRules.SurfaceNotFullyMasked
+            .Evaluate(view, new EncDotNet.S100.Validation.ValidationContext()).ToList();
+        Assert.Equal(expected, check0017.Count);
+        Assert.Empty(check2002);
     }
 }

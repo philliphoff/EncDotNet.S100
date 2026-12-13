@@ -1,6 +1,44 @@
 # ENC validation checks (S-58 and S-158:101) — Design Note
 
-> Status: **Proposal.** Nothing here is implemented yet. This note scopes the
+> Status: **In progress.** Slices 0a–0c, 1–4b and 6 are implemented
+> (`S58Rules` with check 2000 and the §3.1, §3.2 and §3.4 Critical checks that
+> run on the parsed cell; Annex C expected findings on converter output; the
+> IHO test-cell harness; `S57DatasetProcessor.Validate()` runs S-58 only;
+> `S58Rules.ExchangeSetRules`, every live §3.3 check, on an `S58ExchangeSet`
+> and through `s100 validate CATALOG.031`;
+> `S101DatasetRules` keyed to S-158:101, with all 71 of its Critical checks,
+> the update, exchange-set and encoding ones reading `S101DatasetFiles` from
+> `ValidationContext.Services`;
+> `S158Part100Rules`, 64 S-158:100 Critical checks, replacing the `S101-R-*`
+> rules). Slice 5 has started: all 42 S-58 §3.1 Error checks, all 47
+> §3.2 Error checks, all 204 §3.4 Error checks (S-58 Errors 296 of 296),
+> all 113 S-58 Warnings,
+> all 214 S-158:101 Error checks: all 34 on depths and hazards (DCEG §11 and
+> §13), all 15 on tracks and routeing measures (DCEG §15), all 18 on
+> regulated and restricted areas and lights (DCEG §16, §17, §19), all 23
+> on attributes (DCEG §27–§29), all 17 on natural features (DCEG §5),
+> all 14 on cultural features and landmarks (DCEG §6–§7), all 14 on
+> ports (DCEG §8), all 9 on text placement and information types
+> (DCEG §23–§24), all 23 on the general encoding rules (DCEG §2), all 14
+> on datums and quality of survey (DCEG §3.9–§3.11 and `101_1043`), all 23
+> on buoyage and quality of bathymetric data (DCEG §3.7–§3.8), and the
+> rest of §3.3, §4.8, §10, §20 and §22. All 106 S-158:101 Warning checks
+> run: `101_0005`, all 22 on the general encoding rules (PS §4.8,
+> DCEG §2–§4), all 27 on natural features, cultural features, landmarks
+> and ports (DCEG §5–§8), all 17 on water turbulence, depths and the seabed
+> (DCEG §10–§12), all 17 on hazards, cables and pipelines (DCEG §13–§14),
+> all 21 of DCEG §15–§27 and `101_2002` (Annex B §5.1.33). `101_0017` and
+> `101_2002` read the feature records' `MASK` field.
+> The S-57 update and encoding Criticals (26a, 27, 29, 30, 32–36b, 38, 536,
+> 540b) run in `S58Rules.UpdateStepRules`, `UpdateFileRules` and
+> `EncodingRules`, and 23, 548a and 555a in `S58Rules.Default` (S-58
+> Criticals 141 of 143, with 547 from the generated S-57 Appendix A table). `EncodingRules` also holds 28, 90b, 90c and 520f;
+> it runs on `S58EncodedFile`, a validation-only pass over the ISO 8211
+> encoding that keeps the DDR, the DSSI counts and the subfield problems.
+> Still open on the S-57 side: 1518a/b
+> (S-62), the non-enumerated mandatory attributes of check 507, and retiring
+> `S57TopologyCheck` once the converters pass §3.1. The S-57 side of §3 below
+> describes the state before slice 1. This note scopes the
 > work to make the S-57 and S-101 validation rule packs follow the IHO's
 > published validation checks, and to check the cells the S-101 → S-57 and
 > NIS → S-57 converters write.
@@ -154,8 +192,14 @@ the IHO messages back.
   isn't a general interpreter for the S-58 check syntax.
 - Check 2000 is one table-driven rule built from the generated table. It
   comes first because Annex C depends on it (§4.5).
-- Exchange-set checks (§3.3) run on `S57ExchangeSet`, next to
-  `S57ExchangeSetVerifier`.
+- Exchange-set checks (§3.3) run on `S58ExchangeSet`, a model of the
+  catalogue, the files it lists and each base cell with its updates. It is
+  read from disk apart from `S57ExchangeSetVerifier`, because 1012 and 1014
+  need a set that the verifier can't open (no catalogue, or files outside
+  `ENC_ROOT`). Check 1024a compares the catalogue limits with all `M_COVR`
+  objects, to 10⁻⁶° at least: NOAA's limits include CATCOV 2 and are rounded
+  to six decimals. With CATCOV 1 alone and a 1/COMF tolerance, 676 of its
+  7,184 cells failed.
 - When `S58Rules` covers the Critical checks, `S57DatasetProcessor.Validate()`
   returns S-58 findings only and stops the `S101-as-S57/` relabelling.
   Translation problems stay in `S57TranslationDiagnostics`, which is where
@@ -174,9 +218,16 @@ the IHO messages back.
   arcs, Part 11 and Part 17. Parts 10b and 10c, and the per-product
   S-158:1xx lists, are in #1839.
 - The eight linked tables become generated lookup tables.
-- Some checks span more than one dataset, such as inter-dataset (S-158:101
-  §6 order 4) or S-158:98. These need `ValidationContext.Services` and
-  belong in a later slice.
+- Some checks span more than one file or dataset. The update and
+  exchange-set checks (an update against its base cell, a cell against its
+  catalogue entry) and the ISO 8211 update-field checks read an
+  `S101DatasetFiles` from `ValidationContext.Services`: the base cell and
+  update files, the catalogue's metadata for each and the support files.
+  S-158:101 Ed 1.1.0 §6 also names inter-dataset checks between adjacent or
+  intersecting cells (order 4), but its check list defines none yet (the
+  table still says `???`); they, and S-158:98, can use the same seam.
+  Catalogues write a bounding polygon's `posList` in either axis order (the
+  IHO test exchange sets put longitude first), so `101_0008` accepts both.
 
 ### 4.5 Annex C and converter output
 
@@ -255,3 +306,5 @@ common.
   count, and the overlay draws Critical findings apart from Errors. There's
   no dialog and no blocking: SoundCharts isn't an ECDIS, and it's used to
   inspect broken cells, including converter output.
+  Since 2026-12-06 the dataset row shows the Error count when nothing is
+  Critical ([Validation findings](validation-findings-ux.md) D3).

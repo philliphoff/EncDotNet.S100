@@ -97,7 +97,7 @@ antenna, or another aggregator is mechanical.
 │  ─ DynamicFeatureTracker<AisPositionReport> for snapshots   │
 │  ─ Per-MMSI ShipStaticData cache merged at projection time  │
 │  ─ 6-min aging sweep (ITU-R M.1371 longest interval)        │
-│  ─ UpdateArea(BoundingBox?) → TryUpdateArea or resubscribe  │
+│  ─ UpdateAreas(areas) → TryUpdateAreas or resubscribe       │
 └─────────────────────────────┬───────────────────────────────┘
                               │ IDynamicFeatureSource
                               ▼
@@ -216,7 +216,7 @@ Driver tests cover:
 2. Replay a fixture of ~15 messages (2-3 vessels, including one
    `ShipStaticData` per vessel) → assert the decoded
    `AisPositionReport` / `AisStaticVoyageData` sequence.
-3. `TryUpdateArea` sends a fresh subscribe frame on the same
+3. `TryUpdateAreas` sends a fresh subscribe frame on the same
    connection (per aisstream.io's documented "swap and replace, not
    merge" semantics).
 4. Reconnect after transport fault re-sends subscribe.
@@ -383,11 +383,13 @@ is properly the responsibility of a future
 ### 10.1 Viewport binding
 
 The viewer creates one `AisDynamicFeatureSource` whose subscription's
-`Area` is bound to the map viewport's bbox. Pan / zoom calls
-`AisDynamicFeatureSource.UpdateArea(BoundingBox?)`, which forwards
-to `IAisSubscription.TryUpdateArea` (the aisstream.io driver
+`Areas` hold the map viewport's bbox, and the water around own ship
+while close approach alerts are on (see
+[ais-traffic-ux.md](ais-traffic-ux.md)). Pan / zoom calls
+`AisDynamicFeatureSource.UpdateAreas`, which forwards
+to `IAisSubscription.TryUpdateAreas` (the aisstream.io driver
 returns `true` here — the protocol explicitly supports in-place
-updates). If `TryUpdateArea` returns `false` the source disposes the
+updates). If `TryUpdateAreas` returns `false` the source disposes the
 subscription and opens a fresh one.
 
 Viewport updates are debounced to 300 ms. Below that we'd hammer the
@@ -412,8 +414,8 @@ same xunit-based test conventions used elsewhere in the repo.
 ```csharp
 public sealed record AisSubscriptionRequest
 {
-    /// <summary>Spatial filter (EPSG:4326). null = no filter.</summary>
-    public BoundingBox? Area { get; init; }
+    /// <summary>Spatial filter (EPSG:4326), any of these boxes. null = no filter.</summary>
+    public IReadOnlyList<BoundingBox>? Areas { get; init; }
 
     /// <summary>Optional MMSI allow-list. null = all.</summary>
     public IReadOnlyCollection<uint>? Mmsis { get; init; }
@@ -451,7 +453,7 @@ public interface IAisSubscription : IAsyncDisposable
     /// down. Returns false when the driver cannot perform an
     /// in-place update; callers must dispose and resubscribe.
     /// </summary>
-    bool TryUpdateArea(BoundingBox? area);
+    bool TryUpdateAreas(IReadOnlyList<BoundingBox>? areas);
 }
 ```
 

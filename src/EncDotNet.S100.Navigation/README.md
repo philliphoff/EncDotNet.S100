@@ -328,7 +328,7 @@ leg's limits with one half-width.
 | `route_check.aid_to_navigation` | Check | An aid to navigation whose portrayal raises `NavHazard`, inside the limits (Info in the near band) |
 | `route_check.structure_on_track` | MustReview | A structure that raises `NavHazard` within `RouteCheckSettings.TrackClearance` (default 30 m) of the track line |
 | `route_check.structure_in_corridor` | Check | Such a structure elsewhere inside the limits (Info in the near band) |
-| `route_check.overhead_on_route` | Check | A bridge, span, overhead cable or pipeline, or conveyor inside the limits (Info in the near band) |
+| `route_check.overhead_on_route` | Check | A bridge, span, overhead cable or pipeline, or conveyor inside the limits (Info in the near band). MustReview for a span whose clearance (`HazardDetails.VerticalClearance`: at the water level at the ETA when `ClearanceAdjustment` is `Adjusted`, else charted) is at or below `PassagePlan.AirDraft` + `RequiredAirGap`; Check for one that clears it only at that water level |
 | `route_check.crosses_safety_contour` | MustReview | The track crosses depth, dredged or drying areas shallower than the safety contour, or another feature that raises the `SafetyContour` alert |
 | `route_check.safety_contour_in_corridor` | Check | Such areas reach inside the limits, but the track doesn't cross them |
 | `route_check.berth_structures` | Info | Structures that raise `SafetyContour` (except a breakwater or other non-berth structure the track line cuts) within `RouteCheckSettings.BerthRadius` (default 100 m) of the departure or arrival, one finding per end |
@@ -632,14 +632,25 @@ adjusted-area edge to be clipped to as well.
 
 `NavigabilityGrid.Build` lays a regular grid over a box and classes each
 cell from the route-check sources: navigable, shoal (shallower than the
-minimum depth), hazard (a charted danger or a structure in it), land, uncharted, or water
+minimum depth), hazard (a charted danger, a structure in it, or—when
+`SafetyHeightMeters` is set—an overhead feature whose charted vertical
+clearance is at or below it), land, uncharted, or water
 with no depth. A cell's depth is the least at its centre and corners, with
-the finest chart cell winning where cells overlap. The grid gives each
-navigable cell's clearance to the nearest cell that isn't, its connected
+the finest chart cell winning where cells overlap. Passing an optional
+`IWaterLevelField` on `NavigabilityGridRequest.WaterLevel` adjusts charted
+depths by the water-level height (sampled on a coarse sub-grid with vertical
+datum validation matching `ClearanceCheck`, then bilinearly interpolated)
+before classifying navigable vs shoal cells: positive tides can open a shoal
+bar and negative tides can close marginal water, while missing coverage,
+`NoData` or a vertical datum mismatch falls back conservatively to static
+charted depth (0 m). Charted dangers and structures always remain judged
+conservatively at static chart datum (matching `ChartCheck`). The grid gives
+each navigable cell's clearance to the nearest cell that isn't, its connected
 area, and whether two positions are joined by water.
 
 `NavigableSnap.Snap` answers "is this spot navigable, and if not, where is
-the nearest that is?" for a minimum depth and a clearance. It builds a grid
+the nearest that is?" for a minimum depth, clearance, optional safety height
+and optional `NavigableSnapRequest.WaterLevel`. It builds a grid
 round the point, or uses one you pass, and returns why the point fails
 (`land`, `uncharted`, `shoal`, `hazard`, `no_depth` or `too_close`) and the
 nearest qualifying cell's centre, depth, clearance, distance and bearing.
@@ -664,21 +675,127 @@ depth: each stop moved to navigable water as `NavigableSnap` moves a point
 least-cost way through the grid's navigable cells, costing distance and
 closeness to anything that isn't navigable, and cut to few waypoints by line
 of sight. Round each stop it searches 5 m cells; in between, 20 m cells
-(coarser on a long leg, finer when a narrow channel closes). Within
-`BerthRadiusMeters` of a stop, water down to `BerthDepthMeters` is allowed.
-`PreferredAreas` and `PreferredLines` (such as fairways and recommended
-tracks) cost less. The result is the `RoutePlan`, or a `RoutePlanFailure`
-saying which stop or leg failed. A plan isn't checked: run it through
-`RouteChecker`.
+(coarser on a long leg, snapped up to power-of-two tiers from 5 m so
+consecutive legs share tiles, and finer when a narrow channel closes). Within
+`BerthRadiusMeters` of a stop, water down to `BerthDepthMeters` is allowed
+and blocked regulated areas are downgraded to a high penalty so a stop stays
+reachable. Set `SafetyHeightMeters` (air draft plus required air gap) to block
+overhead bridge spans whose charted vertical clearance is at or below it.
+Setting `RoutePlanRequest.WaterLevel` forwards an `IWaterLevelField` (such as
+`WaterLevelSnapshot` or `WaterLevelPeriodMinimum`) to stop snapping and every
+navigability grid while keeping charted dangers and structures at static chart
+datum.
+
+When `sources.Areas` is present, in-force S-101 entry-prohibited areas
+(`restriction` 7), areas to be avoided (`restriction` 14) and traffic
+separation zones (`RouteAreaKind.SeparationZone`) block their cells away from
+the stops, respecting `AreaKindsOff`, polygon holes and S-101 finest-cell
+precedence (`CellScaleRanking`). Active S-124 navigational warning surfaces
+and curves from `sources.Warnings` are heavily penalised by default
+(`RoutePlanAvoidance.Warnings`) so routes detour around them whenever a
+navigable way exists without stranding a stop inside a broad advisory;
+`RoutePlanRequest.Avoid` can also softly avoid `CautionAreas`,
+`RestrictedAreas`, `Anchorages` and S-122 `ProtectedAreas` (or set `None` to
+turn warning avoidance off). Caller-supplied polygons and circles in
+`RoutePlanRequest.AvoidZones` (`RouteAvoidZone.FromSurface` /
+`RouteAvoidZone.FromCircle`) apply either as hard blocks
+(`RouteAvoidZoneMode.Hard`, downgraded to a high penalty inside the berth
+radius so stops stay reachable) or as high soft penalties
+(`RouteAvoidZoneMode.Soft`). Date ranges, seasons and S-124 validity and
+cancellations are judged at `RoutePlanRequest.At` (`DateTimeOffset.UtcNow`
+when omitted). `PreferredAreas` and `PreferredLines` (such as fairways and
+recommended tracks) cost less. `DirectedLanes` (`RouteDirectedLane`: a surface
+and its `OrientationDegrees`) respects one-way traffic separation and
+recommended traffic lanes (COLREGs Rule 10): steps against traffic are
+forbidden outside the berth radius, near-perpendicular crossings are allowed,
+aligned steps are mildly preferred, and line-of-sight simplification preserves
+lane flow around bends. With `RoutePlanRequest.RepairFindings` (on by default),
+when `sources.Charts` or `sources.Areas` is present, each simplified leg is
+checked with `ChartCheck` and `AreaCheck`; any `MustReview` finding farther
+than `BerthRadiusMeters` from the stops triggers up to two local repair passes
+on a 5 m patch grid with an exclusion buffer around each finding, keeping only
+strict improvements (clean legs return immediately with no extra grids built).
+The result is the `RoutePlan`, or a `RoutePlanFailure` saying which stop or leg
+failed; on `no_navigable_way`, `Failure.Blockage` (`RoutePlanBlockage`) reports
+the bottleneck `Kind` (`land_barrier`, `shoal_bar`, `uncharted_gap`,
+`hazard_or_structure`, `bridge_clearance`, `prohibited_area`, `avoid_zone`,
+`clearance_too_wide`, or `mixed`), its `Location`, the closest reachable
+positions (`ClosestFrom`, `ClosestTo`), and the shoal bar's
+`ControllingDepthMeters` or uncharted `GapExtent`. Run the full plan through
+`RouteChecker` for UKC, warnings, weather and timing checks.
+
+`RouteCheckSources` keeps a thread-safe, LRU-bounded (64 MB) cache of
+depth-independent water-mask and charted-depth tiles (and per-depth and
+safety-height hazard overlays) shared across `NavigableSnap` and `RoutePlanner`
+calls on the same sources bundle, so repeated plans, overlapping legs, depth
+or safety-height changes and different water-level snapshots reuse rasterized
+base tiles (water level is applied as a post-assembly overlay);
+`RoutePlanner.Plan` also prebuilds unique 5 m stop approaches and plans
+multi-stop legs in parallel across cores, reusing each stop's approach across
+adjacent legs while preserving deterministic leg order and earliest-leg failure
+reporting.
+
+Set `RoutePlanRequest.Alternatives` (in `1..RoutePlanRequest.MaxAlternatives`,
+default `1`, max `3`) to request topologically distinct alternative corridors
+in `RoutePlanResult.Alternatives` while keeping the optimal route in
+`RoutePlanResult.Plan`. Each candidate reuses the same built grids with
+inflated step costs along prior candidates' interior corridors (excluding stop
+approaches), keeping only candidates with less than 60 % interior overlap and
+within the detour cap (`1.85×` primary length, or `+2 km` on short legs). For
+multi-stop itineraries, per-leg alternatives are combined into distinct
+full-itinerary plans ordered by total distance; when no distinct alternate
+passage exists, `Alternatives` is empty.
+
+Set `RoutePlanRequest.Weather` (`RoutePlanWeather`: `MaxWindKnots`,
+`MaxWaveHeightMeters`, `Cyclones`, `ForecastEnd`) to avoid forecast wind/wave
+exceedances in `RouteCheckSources.Weather` and tropical cyclone wind radii and
+cones in `RouteCheckSources.Cyclones` over `[At, ForecastEnd]`: forecast wind
+and wave exceedances, cyclone cones and weaker tested cyclone radii apply soft
+routing penalties, while radii at or above `EffectiveMustReviewInside`
+hard-block cells away from stops (reporting `weather_or_cyclone` in
+`RoutePlanFailure.Blockage` when no detour exists).
 
 ```csharp
 var result = RoutePlanner.Plan(sources, new RoutePlanRequest(
     [new GeoPosition(48.5119, -122.6052), new GeoPosition(48.5393, -123.0135)],
-    MinimumDepthMeters: 1.5) { BerthDepthMeters = 1.1 });
+    MinimumDepthMeters: 1.5)
+{
+    BerthDepthMeters = 1.1,
+    At = DateTimeOffset.UtcNow,
+    Avoid = RoutePlanAvoidance.Warnings | RoutePlanAvoidance.CautionAreas,
+    WaterLevel = sources.WaterLevel is { } wl ? new WaterLevelSnapshot(wl, DateTime.UtcNow) : null,
+    Alternatives = 2,
+});
 if (result.Plan is { } plan)
 {
-    Console.WriteLine($"{plan.DistanceMeters / 1852:0.0} NM, {plan.Waypoints.Count} waypoints");
+    Console.WriteLine($"{plan.DistanceMeters / 1852:0.0} NM, {plan.Waypoints.Count} waypoints, {result.Alternatives.Count} alternatives");
 }
+```
+
+## Repair a route
+
+`RoutePlanner.Repair` surgically repairs an existing route without replanning
+clean legs. It evaluates the route away from its overall departure
+(`Waypoints[0]`) and arrival (`Waypoints[^1]`) against `ChartCheck`
+(`MustReview` findings), `AreaCheck` (`MustReview` findings), active S-124
+`WarningCheck` crossings (when `RoutePlanAvoidance.Warnings` is enabled), and
+caller `AvoidZones`. Clean legs keep their exact original waypoints and build
+zero grids; only stretches with findings or avoid-zone intersections (including
+stretches spanning across an offending intermediate waypoint) are locally
+re-routed on a 5 m patch grid (or `RouteRepairRequest.CellMeters`) for up to
+`MaxIterations` passes (default 2, max 5), keeping only strict reductions in
+finding count. `RouteRepairResult` returns the repaired `Waypoints`, per-leg
+`Legs` (`Changed`, `InitialFindings`, `RemainingFindings`, `DistanceMeters`),
+and total before/after finding counts.
+
+```csharp
+var repaired = RoutePlanner.Repair(sources, new RouteRepairRequest(existingWaypoints, MinimumDepthMeters: 1.5)
+{
+    BerthDepthMeters = 1.1,
+    At = DateTimeOffset.UtcNow,
+    AvoidZones = [RouteAvoidZone.FromCircle(new GeoPosition(48.52, -122.8), 300)],
+});
+Console.WriteLine($"Changed={repaired.Changed}, findings {repaired.InitialFindingCount} -> {repaired.RemainingFindingCount}");
 ```
 
 ## Water level across an area
@@ -692,6 +809,8 @@ or period, built on an `IWaterLevelSource`:
 - `WaterLevelPeriodMinimum` is the lowest water level at each point over a
   period, from the values at every step inside it and at its two ends (S-98
   Appendix D-2.5).
+- `WaterLevelPeriodMaximum` is the highest, by the same rules: the
+  conservative water level for overhead clearances, which more water reduces.
 
 `Resolve(position, depthDatum)` returns a `WaterLevelAtPoint` with a
 `WaterLevelStatus`, the `AppliedWaterLevel` read (height above the datum,
@@ -707,6 +826,45 @@ if (water is { Status: WaterLevelStatus.Applied, Sample: { } sample })
     Console.WriteLine($"{12.0 + sample.HeightMeters:F1} m ± {sample.UncertaintyMeters}");
 }
 ```
+
+## Water level and vertical clearances
+
+A vertical clearance is measured from its own vertical datum, usually a
+high-water datum, while S-104 heights are on the chart's sounding datum.
+`ClearanceDatumCheck.Relate(clearance, soundingDatum, waterLevelDatum)` says
+whether a water level can be applied to a clearance on a `ClearanceDatum`, and
+gives a `ClearanceDatumRelation`:
+
+- Water level on the clearance datum: applied as it is.
+- Water level on the sounding datum, and the chart gives the clearance
+  datum's height above it (`datumSeparationValue`, S-101 FC 2.1.0): the
+  separation is taken off first.
+- Anything else isn't adjusted, with a `ClearanceAdjustmentStatus` saying
+  why. There's no "apply anyway" for an undeclared datum.
+
+The separation is taken as positive when the clearance datum is above the
+sounding datum; a negative separation for a datum at or above mean sea level
+is refused as `SeparationInconsistent`. `ClearanceAdjustmentText.Reason`
+gives the words the pick report uses for each status.
+
+The chart check applies the same rule to bridge spans. The chart source
+gives each span's `RouteChartFeature.ClearanceDatum` and `SoundingDatum`;
+the check reads `RouteCheckSources.WaterLevel` at the ETA at the span, rounds
+the water level above the clearance datum up to 0.1 m and compares the
+clearance under it with the air draft plus air gap. `HazardDetails` keeps the
+charted clearance (`ChartedVerticalClearance`), the `WaterLevel` read, its
+`WaterLevelTime` and `WaterLevelAboveClearanceDatum`, and the
+`ClearanceAdjustment` status; `NoEta` when the leg has no speed. See
+[Bridge spans and air draft](../../docs/route-checks.md#bridge-spans-and-air-draft).
+
+```csharp
+// 23.0 m above MHWS (17); MHWS 4.6 m above LAT (23); water 3.2 m above LAT.
+var datum = new ClearanceDatum(17, 4.6, ClearanceDatumOrigin.DatumDifferenceInformation);
+var relation = ClearanceDatumCheck.Relate(datum, soundingDatum: 23, waterLevelDatum: 23);
+Console.WriteLine($"{relation.AdjustedClearance(23.0, 3.2):F1} m"); // 24.4 m
+```
+
+See [Water level adjustment of vertical clearances](../../docs/design/clearance-water-level-adjustment.md).
 
 ## Specification references
 

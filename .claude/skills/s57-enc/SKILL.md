@@ -77,9 +77,11 @@ description: |
   from the Annex C PDF — regenerate, never hand-edit.
 - Updates: `S57UpdateApplicator`; reports via `S57Dataset.UpdateReport` /
   `S57DatasetProcessor.UpdateReport`.
-- Validation: `Validation/S57PreTranslationRules.cs` on the raw cell, then the
-  S-101 pack on the translation (rule ids prefixed `S101-as-S57/`; skipped for
-  S-401). Exchange sets: `S57ExchangeSetCatalog`, `S57ExchangeSetVerification`.
+- Validation: `Validation/S58Rules.cs` (IHO S-58 Ed 8.0.0 checks, ids
+  `S58-<check>`, severity from the generated `S58Checks` class) on the raw
+  cell only; `S58Cell` indexes topology and geometry, and the rules are split
+  by section (`S58Rules.Structure.cs` §3.1, `S58Rules.Content.cs` §3.2/§3.4).
+  The translation isn't validated. Exchange sets: `S57ExchangeSetCatalog`, `S57ExchangeSetVerification`.
 
 ## Review checklist
 1. New forward mappings go in the rule tables and must still pass the FC
@@ -102,7 +104,10 @@ description: |
    cancels. First failure stops; earlier updates stay; the cell always opens.
    Translation target is chosen *after* updates apply.
 6. Reverse output is a base cell only (every record Insert, version 1); no
-   S-57 update cells are written; not S-58 checked and not for navigation.
+   S-57 update cells are written; not for navigation. S-58 check 2000 is
+   applied while writing (disallowed values dropped unless the Annex C clause
+   for the source feature type sanctions them, then recorded in
+   `ExpectedS58Findings`; `S101ToS57AnnexCCheck2000` is generated).
 
 ## Known pitfalls
 - **SCAMIN / display window**: S-57 has no minimum display scale. The cell's

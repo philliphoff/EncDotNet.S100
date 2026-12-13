@@ -124,7 +124,7 @@ public sealed class DescribeFeatureTypeTool
 
     /// <summary>
     /// Creates a tool backed by the bundled Feature Catalogues exposed
-    /// through <see cref="Specification.TryOpenFeatureCatalogue"/>.
+    /// through <see cref="Specification.TryOpenFeatureCatalogue(string)"/>.
     /// </summary>
     public DescribeFeatureTypeTool()
         : this(

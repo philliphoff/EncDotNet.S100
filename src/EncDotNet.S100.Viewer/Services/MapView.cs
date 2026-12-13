@@ -40,6 +40,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
 
     private readonly IServiceProvider _services;
     private readonly MapViewportNotifier _viewport = new();
+    private readonly DebouncedMapViewportNotifier _settledViewport;
     private readonly List<IDisposable> _dynamicSourceRegistrations = new();
 
     private MainViewModel? _viewModel;
@@ -61,10 +62,13 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
     private RoutesService? _routeStore;
     private PassageCheckService? _passageCheck;
     private RouteFindingsService? _routeFindings;
+    private RouteTraffic.RouteTrafficService? _routeTraffic;
+    private DynamicSources.Ais.VesselTrafficState? _vesselTraffic;
     private IMarinerSettingsProvider? _routeMariner;
     private ITimeFormatProvider? _routeTimeFormat;
     private float _routeCheckLegendReserve;
     private MapInteractionController? _interaction;
+    private IDatasetLoaderService? _layerStackLoader;
     private MapToolContext? _toolContext;
     private ToolOverlayController? _toolOverlay;
     private SplitMapOverlayController? _splitOverlay;
@@ -123,6 +127,9 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             _linkViewportChanged = (_, _) => ViewChanged?.Invoke(this, EventArgs.Empty);
             navigator.ViewportChanged += _linkViewportChanged;
         }
+        _settledViewport = new DebouncedMapViewportNotifier(
+            _viewport,
+            services.GetService<TimeProvider>() ?? TimeProvider.System);
     }
 
     /// <summary>The view's stable id.</summary>
@@ -253,7 +260,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         // all dataset layers for the currently-selected dataset. The
         // service subscribes to the datasets view-model and lives for
         // the lifetime of the view.
-        _validationOverlay = new ValidationOverlayService(Host, viewModel.Datasets);
+        _validationOverlay = new ValidationOverlayService(
+            Host, viewModel.Datasets, services.GetService<ViewModels.Validation.ValidationViewModel>());
 
         // Apply persisted scale-bar distance unit and react to changes.
         _viewerSettingsService = services.GetRequiredService<ViewerSettingsService>();
@@ -336,6 +344,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         {
             Map = Id,
             DepthBasis = services.GetService<DepthBasisService>(),
+            SettledViewport = _settledViewport,
             Viewport = Host,
             IsStatusMap = () => split.StatusFocus.IsCurrent(this),
             PointerOverMap = over =>
@@ -358,6 +367,11 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             Pane.ScaleBar,
             Pane.CompassRose);
         interactionController.PlainTapped += (_, tap) => _libraryCoverageController?.HandleTap(tap);
+
+        // A load, removal or hide changes which cells are overscaled, and an
+        // S-57 cell's compilation scale is known only once it renders (#694).
+        _layerStackLoader = loader;
+        loader.LayerStackChanged += OnLayerStackChanged;
 
         // Wire the map-tool controller to the map: tools are registered with
         // the view-model's controller and pointer events are forwarded by
@@ -483,7 +497,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             Host,
             services.GetRequiredService<LibraryPanelViewModel>(),
             viewModel.Layout,
-            _viewport,
+            _settledViewport,
             appearance,
             () => services.GetRequiredService<MapCapabilityAccessor<IMapViewportController>>().Current,
             UiThread.RunOrPost);
@@ -516,7 +530,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         _overscaleCurtainController = new OverscaleCurtainController(
             Host,
             DatasetSession,
-            _viewport,
+            _settledViewport,
             viewerSettingsService,
             UiThread.RunOrPost,
             UiThread.Post);
@@ -648,6 +662,12 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         if (_routeFindings is not null)
             _routeFindings.Changed += OnRouteStoreChanged;
 
+        // The vessels predicted to pass close along the active route.
+        _routeTraffic = services.GetService<RouteTraffic.RouteTrafficService>();
+        _vesselTraffic = services.GetService<DynamicSources.Ais.VesselTrafficState>();
+        if (_routeTraffic is not null)
+            _routeTraffic.Changed += OnRouteTrafficChanged;
+
         // #959 C6: clicking a finding's marker selects it; clicking a cluster zooms in.
         Pane.MapControl.AddHandler(InputElement.PointerPressedEvent, OnMapPointerPressedForCheck, RoutingStrategies.Tunnel);
 
@@ -707,6 +727,16 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             _passageCheck.SetCursor(distance);
     }
 
+    private void OnRouteTrafficChanged(object? sender, EventArgs e)
+    {
+        // It changes every few seconds, mostly with no vessel to draw before or after.
+        if (_routeTraffic is { Current.Vessels.Count: > 0 }
+            || (_routeOverlayLayer is { } layer && RouteOverlayLayer.SceneOf(layer).Traffic is not null))
+        {
+            OnRouteStoreChanged(sender, e);
+        }
+    }
+
     private void OnRouteStoreChanged(object? sender, EventArgs e) =>
         Dispatcher.UIThread.Post(RebuildRouteOverlay);
 
@@ -742,7 +772,13 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
                 ? check with { LegendReserve = _routeCheckLegendReserve }
                 : null,
             // Native-mode received routes are drawn by their dataset (#960).
-            route => ReceivedRoutesService.DrawsWithRouteRenderer(_routeStore, route));
+            route => ReceivedRoutesService.DrawsWithRouteRenderer(_routeStore, route),
+            RouteTrafficOverlay.Build(
+                _routeTraffic?.Current,
+                _routeTraffic?.SelectedMmsi,
+                TimeSpan.FromMinutes(_vesselTraffic?.Current.CourseVectorMinutes ?? 0),
+                _routeAppearance.Current,
+                _routeTimeFormat?.Current ?? TimeFormat.Local));
         Host.RequestRedraw();
     }
 
@@ -795,6 +831,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         return new Point(screen.X, screen.Y);
     }
 
+    private void OnLayerStackChanged() => _interaction?.RefreshOverscale();
+
     /// <summary>
     /// Detaches the probes, overlays, dynamic sources and subscriptions this
     /// view made, then disposes the map host.
@@ -813,6 +851,10 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
 
         _validationOverlay?.Dispose();
         _validationOverlay = null;
+
+        if (_layerStackLoader is not null)
+            _layerStackLoader.LayerStackChanged -= OnLayerStackChanged;
+        _layerStackLoader = null;
 
         // Detach this map's render-activity wiring; the window clears its
         // probes with the last map (MapViewProbes).
@@ -847,6 +889,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             _passageCheck.Changed -= OnRouteStoreChanged;
         if (_routeFindings is not null)
             _routeFindings.Changed -= OnRouteStoreChanged;
+        if (_routeTraffic is not null)
+            _routeTraffic.Changed -= OnRouteTrafficChanged;
 
         foreach (var reg in _dynamicSourceRegistrations) reg.Dispose();
         _dynamicSourceRegistrations.Clear();
@@ -873,6 +917,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         _overscaleCurtainController?.Dispose();
         _overscaleCurtainController = null;
 
+        _settledViewport.Dispose();
         _viewport.Dispose();
         Host.Dispose();
     }

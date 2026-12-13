@@ -327,6 +327,16 @@ time. So the adjustment is per map; the setting isn't.
   that pane's applied adjustment (D27).
 - The station the adjustment uses is the one in that pane's view
   (`TidePredictionsInViewSource.For(view)`), which is per pane already.
+- A pane's re-draw re-portrays its depth features and can take many
+  seconds. #1836 found that cancelling it for each new time meant no
+  re-draw landed while the time kept moving (a Live tick, linked steps),
+  and that a cancelled pass kept running in Lua. So
+  `ViewerPresentationCoordinator` keeps one re-draw in flight per map and
+  then draws that map's latest request. `MarkApplied` accepts any of a
+  map's requests newer than the one it last drew, so DEPTHS moves forward
+  with each re-draw and never back, and `IsUpdatingIn(map)` drives its
+  "· updating" suffix. `LuaPortrayalSession.Portray` takes a token, checked
+  per feature, so a superseded re-portrayal stops.
 
 With the adjustment on, a pane at low water and a pane at high water
 share no S-101 or S-102 tiles in the adjustment's footprint. That is the

@@ -441,4 +441,27 @@ public class PortrayalCatalogueManagerTests
         Assert.False(mgr.HasCatalogue(spec));
         Assert.Equal([spec], changes);
     }
+
+    [Fact]
+    public void A_lazy_source_is_registered_now_and_opened_on_first_use()
+    {
+        using var mgr = new PortrayalCatalogueManager();
+        var spec = new SpecRef("S-101", new SpecVersion(2, 0, 0));
+        var factoryCalls = 0;
+        var src = new CountingSource(MinimalPcXml);
+        var changes = new List<SpecRef>();
+        mgr.CataloguesChanged += (_, e) => changes.Add(e.Spec);
+
+        mgr.SetSource(spec, () => { factoryCalls++; return src; });
+
+        Assert.True(mgr.HasCatalogue(spec));
+        Assert.Equal(0, factoryCalls);
+        Assert.Equal([spec], changes);
+
+        var first = mgr.GetProvider(spec);
+        var second = mgr.GetProvider(spec);
+        Assert.Same(first, second);
+        Assert.Equal(1, factoryCalls);
+        Assert.False(mgr.HasCatalogue(new SpecRef("S-101", default)));
+    }
 }

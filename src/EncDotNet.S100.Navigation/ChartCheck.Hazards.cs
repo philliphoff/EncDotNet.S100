@@ -17,6 +17,10 @@ namespace EncDotNet.S100.Navigation;
 //    overhead features are worth checking; anything near is information.
 // 4. Only the finest cell counts (#947), and a hazard near the turn between
 //    two legs is reported once, on the leg it's closest to.
+// 5. Bridge spans (SpanFixed, SpanOpening) are found during the sweep but
+//    judged after it (ChartCheck.Spans.cs), against the plan's air draft
+//    plus air gap and the water level at the ETA at the span
+//    (clearance-water-level-adjustment.md §2.6).
 public sealed partial class ChartCheck
 {
     /// <summary>A hazard found near a leg, kept until every leg is swept.</summary>
@@ -28,7 +32,14 @@ public sealed partial class ChartCheck
         GeoPosition Position,
         RouteFindingCode Code,
         RouteFindingGroup Group,
-        HazardDetails Details);
+        HazardDetails Details,
+        SpanCandidate? Span = null);
+
+    /// <summary>
+    /// What the span step needs of a bridge span: how far into its leg it is,
+    /// for the ETA, and whether its portrayal raised <c>NavHazard</c>.
+    /// </summary>
+    private sealed record SpanCandidate(double AlongLegMeters, bool Alerted);
 
     /// <summary>The hazards found along the route: the closest leg's view of each.</summary>
     private sealed class HazardList
@@ -50,11 +61,21 @@ public sealed partial class ChartCheck
             }
         }
 
+        /// <summary>The bridge spans, for the span step, in the order they were found.</summary>
+        public IReadOnlyList<HazardCandidate> Spans() =>
+            _order.Select(k => _candidates[k]).Where(c => c.Span is not null).ToArray();
+
+        /// <summary>Adds every hazard but the bridge spans.</summary>
         public void AddTo(FindingList findings)
         {
             foreach (var key in _order)
             {
                 var c = _candidates[key];
+                if (c.Span is not null)
+                {
+                    continue;
+                }
+
                 findings.Add(c.Code, c.LegIndex, c.Distance, RouteFindingLocation.Point(c.Position, c.Distance), c.Feature, c.Details, c.Group);
             }
         }
@@ -66,8 +87,17 @@ public sealed partial class ChartCheck
         {
             foreach (var feature in features)
             {
-                if (feature.Kind != RouteChartFeatureKind.Alerted
-                    || !feature.Alerts.Any(a => a.Alert == RouteFindingAlert.NavHazard))
+                if (feature.Kind != RouteChartFeatureKind.Alerted)
+                {
+                    continue;
+                }
+
+                // A span is a candidate when it raised NavHazard, or when its
+                // charted clearance can be compared with the Safety Height: a
+                // span charted above it may be below it at the ETA (§2.6).
+                var alerted = feature.Alerts.Any(a => a.Alert == RouteFindingAlert.NavHazard);
+                var span = RouteHazardClasses.IsSpan(feature.FeatureType);
+                if (!alerted && !(span && feature.VerticalClearanceMeters is not null && _safetyHeight is not null))
                 {
                     continue;
                 }
@@ -92,6 +122,8 @@ public sealed partial class ChartCheck
                     : offset <= limit ? RouteFindingPosition.InCorridor
                     : RouteFindingPosition.Near;
                 var (code, group) = Classify(hazardClass, where);
+                var clearance = feature.VerticalClearanceMeters;
+
                 var details = new HazardDetails
                 {
                     FeatureType = feature.FeatureType,
@@ -99,8 +131,12 @@ public sealed partial class ChartCheck
                     Position = where,
                     Side = offset < 0.5 ? RouteFindingSide.OnTrack : projection.Offset > 0 ? RouteFindingSide.Port : RouteFindingSide.Starboard,
                     Offset = Quantities.Length.FromMetres(offset),
+                    VerticalClearance = clearance is { } c ? Quantities.Length.FromMetres(c) : null,
+                    ChartedVerticalClearance = clearance is { } charted ? Quantities.Length.FromMetres(charted) : null,
+                    SafetyHeight = hazardClass == RouteHazardClass.Overhead && _safetyHeight is { } h ? Quantities.Length.FromMetres(h) : null,
                 };
-                _hazards.Offer(new HazardCandidate(feature, _legIndex, projection.Distance, projection.Offset, position, code, group, details));
+                var spanCandidate = span ? new SpanCandidate(projection.Distance - _stations[0].Distance, alerted) : null;
+                _hazards.Offer(new HazardCandidate(feature, _legIndex, projection.Distance, projection.Offset, position, code, group, details, spanCandidate));
             }
         }
 

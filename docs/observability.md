@@ -10,7 +10,7 @@ any OpenTelemetry-compatible tool without changing their code.
 | Traces | [`System.Diagnostics.ActivitySource`](https://learn.microsoft.com/dotnet/api/system.diagnostics.activitysource) | Inert: `StartActivity` returns `null`. |
 | Metrics | [`System.Diagnostics.Metrics.Meter`](https://learn.microsoft.com/dotnet/core/diagnostics/metrics-instrumentation) | Inert until a `MeterListener` subscribes. |
 
-SoundCharts exports all three over OTLP, so a collector such as the .NET
+SoundCharts and the `s100` CLI export them over OTLP, so a collector such as the .NET
 Aspire dashboard, Jaeger, the OpenTelemetry Collector or a
 Prometheus, Tempo and Loki stack can receive them directly.
 
@@ -40,8 +40,10 @@ Wildcard names need OpenTelemetry SDK 1.10 or later.
 
 ## Collect telemetry from SoundCharts
 
-SoundCharts sets up OpenTelemetry in `ViewerObservability.AddS100Observability`.
-The OTLP exporter reads the standard environment variables:
+SoundCharts sets up OpenTelemetry in `ViewerObservability.AddS100Observability`,
+with the exporters `TelemetryExportOptions` in `EncDotNet.S100.Diagnostics.Export`
+reads from the environment. The `s100` CLI uses the same options. The OTLP
+exporter reads the standard environment variables:
 
 | Variable | Default |
 |---|---|
@@ -53,6 +55,14 @@ The OTLP exporter reads the standard environment variables:
 SoundCharts adds the OTLP exporter only when `OTEL_EXPORTER_OTLP_ENDPOINT`, or
 the signal's own `OTEL_EXPORTER_OTLP_{LOGS,TRACES,METRICS}_ENDPOINT`, is set.
 Without one, nothing is exported and nothing retries in the background.
+
+### Collect telemetry from the s100 CLI
+
+The `s100` CLI exports traces and metrics when `OTEL_EXPORTER_OTLP_ENDPOINT`,
+`ENC_DOTNET_OTEL_FILE` or `ENC_DOTNET_OTEL_CONSOLE` is set; its service name
+defaults to `s100`. It reads `TRACEPARENT` and `TRACESTATE`, so a command run
+by another traced process joins that process's trace. For the variables and
+the spans it adds, see [Telemetry](cli.md#telemetry).
 
 ### Use the Aspire AppHost
 
@@ -130,7 +140,8 @@ viewer over MCP would push everything else out of it.
   `ActivitySource`, `Meter` and instruments.
 - Source and meter names match the assembly name, for example
   `EncDotNet.S100.Datasets.S101` or `EncDotNet.S100.Renderers.Mapsui`.
-  SoundCharts publishes as `EncDotNet.S100.Viewer`.
+  SoundCharts publishes as `EncDotNet.S100.Viewer`, and the `s100` CLI as
+  `EncDotNet.S100.Cli`.
 - Activity, metric and tag names are lowercase and dotted, under `s100.`:
   `s100.dataset.open`, `s100.pipeline.vector.process`,
   `s100.hdf5.read.bytes`, `s100.viewport.zoom`.

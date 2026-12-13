@@ -76,6 +76,12 @@ internal enum DatasetValidationState
 
     /// <summary>The dataset has not loaded (still loading, deferred until it is in view, or failed).</summary>
     NotLoaded,
+
+    /// <summary>The dataset loaded and its first check is running.</summary>
+    Checking,
+
+    /// <summary>The check itself failed, so the dataset has no findings to show.</summary>
+    Failed,
 }
 
 /// <summary>A dataset selected in the Datasets panel, with its validation summary.</summary>
@@ -91,7 +97,7 @@ internal enum DatasetValidationState
 /// <param name="Infos">Info findings, not counting expected ones.</param>
 /// <param name="Expected">Findings a standard says to expect (<c>ValidationFinding.ExpectedBy</c>), of any severity.</param>
 /// <param name="Located">Findings with a location, drawn by the map's validation overlay.</param>
-/// <param name="Message">The Validation tab's heading: its counts summary, or its empty-state message.</param>
+/// <param name="Message">The inspector's Validation line: the counts in words, or the check's state.</param>
 internal sealed record DatasetSelectionOutcome(
     string Id,
     string Spec,
@@ -223,9 +229,9 @@ internal sealed class ViewerDatasetStateController : IViewerDatasetStateControll
         var validated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         PropertyChangedEventHandler onChanged = (_, e) =>
         {
-            // The loader sets IsLoaded and then the validation report; an
-            // unload clears IsLoaded first, so only a report on a loaded
-            // entry means validation finished.
+            // The loader sets IsLoaded, and raises Validation when the check
+            // finishes or fails but not when it starts. An unload clears
+            // IsLoaded first, so only a loaded entry has finished.
             if (e.PropertyName == nameof(DatasetEntry.Validation) && entry!.IsLoaded)
                 validated.TrySetResult();
         };
@@ -240,7 +246,9 @@ internal sealed class ViewerDatasetStateController : IViewerDatasetStateControll
             _datasets.SelectDataset(entry);
             if (tab is { } wanted)
                 _datasets.InspectorTab = wanted;
-            if (!entry.IsLoaded && !entry.IsDeferred && validationTimeout > TimeSpan.Zero)
+            var unfinished = !entry.IsLoaded
+                || entry.ValidationState is DatasetValidationState.NotLoaded or DatasetValidationState.Checking;
+            if (unfinished && !entry.IsDeferred && validationTimeout > TimeSpan.Zero)
             {
                 entry.PropertyChanged += onChanged;
                 waiting = true;
@@ -257,7 +265,7 @@ internal sealed class ViewerDatasetStateController : IViewerDatasetStateControll
             }
             catch (TimeoutException)
             {
-                // Report the dataset as not loaded yet.
+                // Report the dataset as not loaded, or still being checked.
             }
             finally
             {
@@ -276,14 +284,11 @@ internal sealed class ViewerDatasetStateController : IViewerDatasetStateControll
 
     private static DatasetSelectionOutcome Summarise(DatasetEntry entry, string? previousId, DatasetInspectorTab tab)
     {
-        var state = entry.HasValidationRulePack
-            ? DatasetValidationState.Ready
-            : entry.IsLoaded ? DatasetValidationState.NoRulePack : DatasetValidationState.NotLoaded;
+        var state = entry.ValidationState;
         var message = state switch
         {
             DatasetValidationState.NotLoaded => null,
-            _ when entry.HasValidationFindings => entry.ValidationCountsSummary,
-            _ => entry.ValidationEmptyStateMessage,
+            _ => entry.ValidationLine,
         };
         return new DatasetSelectionOutcome(
             entry.DisplayName,

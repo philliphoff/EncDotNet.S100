@@ -60,7 +60,9 @@ internal sealed record PassageDto(
     [property: Description("Required static under-keel clearance in metres, or null.")] double? RequiredUkcMeters,
     [property: Description("Port cross-track distance limit in metres, or null.")] double? PortCrossTrackMeters,
     [property: Description("Starboard cross-track distance limit in metres, or null.")] double? StarboardCrossTrackMeters,
-    [property: Description("The vessel (from the route info; set it with set_route_info), or null.")] VesselDto? Vessel);
+    [property: Description("The vessel (from the route info; set it with set_route_info), or null.")] VesselDto? Vessel,
+    [property: Description("Air draft in metres, or null. Judges bridge spans in the route check.")] double? AirDraftMeters = null,
+    [property: Description("Required static air gap above the air draft in metres, or null.")] double? RequiredAirGapMeters = null);
 
 /// <summary>What one passage value is (#960, decision 16).</summary>
 [Description("What one passage value is: a check setting or a route value, and where it comes from.")]
@@ -306,7 +308,9 @@ internal static class RouteProjection
             p.RequiredUkcMeters,
             p.PortCrossTrackMeters,
             p.StarboardCrossTrackMeters,
-            Vessel(route.Info.Vessel));
+            Vessel(route.Info.Vessel),
+            p.AirDraftMeters,
+            p.RequiredAirGapMeters);
     }
 
     /// <summary>What each of a route's passage values is (#960).</summary>
@@ -318,6 +322,8 @@ internal static class RouteProjection
             new("draftMeters", "checkSetting", route.IsCheckSettingFromFile(RoutePassageField.Draft), false),
             new("squatMeters", "checkSetting", route.IsCheckSettingFromFile(RoutePassageField.Squat), false),
             new("requiredUkcMeters", "checkSetting", route.IsCheckSettingFromFile(RoutePassageField.RequiredUkc), false),
+            new("airDraftMeters", "checkSetting", route.IsCheckSettingFromFile(RoutePassageField.AirDraft), false),
+            new("requiredAirGapMeters", "checkSetting", route.IsCheckSettingFromFile(RoutePassageField.RequiredAirGap), false),
             new("departure", "checkSetting", route.IsDepartureFromFile, false),
             new("speedKnots", "route", received, received),
             new("portCrossTrackMeters", "route", received, received),

@@ -518,7 +518,7 @@ public sealed class ReferenceTermTests : IDisposable
         var terms = host.FindAll<ReferenceTerm>("Reference.Term");
         Until(host, () => terms.All(t => t.IsTerm));
         Assert.Equal(
-            ["SafetyContour", "SafetyDepth", "ShallowContour", "DeepContour", "FourShades", "ShallowWaterDangers", "PlainBoundaries", "SimplifiedSymbols", "FullLightLines", "RadarOverlay", "IgnoreScaleMinimum", "NationalLanguage"],
+            ["SafetyContour", "SafetyDepth", "ShallowContour", "DeepContour", "SafetyHeight", "FourShades", "ShallowWaterDangers", "PlainBoundaries", "SimplifiedSymbols", "FullLightLines", "RadarOverlay", "IgnoreScaleMinimum", "PreferredLanguage"],
             terms.Select(t => t.Key!.Value.Code));
         Assert.All(terms, t => Assert.Equal(ReferenceKind.DisplaySetting, t.Key!.Value.Kind));
 

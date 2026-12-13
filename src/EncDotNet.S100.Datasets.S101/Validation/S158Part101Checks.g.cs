@@ -8,6 +8,8 @@
 // check messages, descriptions or solutions.
 // </auto-generated>
 
+using EncDotNet.S100.Validation;
+
 namespace EncDotNet.S100.Datasets.S101.Validation;
 
 internal static partial class S158Part101Checks

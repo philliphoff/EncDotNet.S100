@@ -53,8 +53,9 @@ public sealed class ApproachWithTideWindowTests(ApproachWithTideWindowFixture fi
         {
             var depth = Assert.IsType<ChartedDepth>(sample.Depth);
             Assert.Equal(ChartedDepthKind.Bathymetry, depth.Kind);
-            var row = (int)Math.Floor((sample.Position.Latitude - grid.OriginLatitude) / grid.SpacingLatitudinal);
-            var col = (int)Math.Floor((sample.Position.Longitude - grid.OriginLongitude) / grid.SpacingLongitudinal);
+            // Grid points are cell centres: the cell is the nearest node's (#1849).
+            var row = (int)Math.Floor(((sample.Position.Latitude - grid.OriginLatitude) / grid.SpacingLatitudinal) + 0.5);
+            var col = (int)Math.Floor(((sample.Position.Longitude - grid.OriginLongitude) / grid.SpacingLongitudinal) + 0.5);
             Assert.Equal(CoverageWriters.S102Depth(Definition.World, grid.Node(row, col)), depth.DepthMeters, 4);
             Assert.Equal("SYN-W", sample.WaterLevel.Source?.StationId);
         }

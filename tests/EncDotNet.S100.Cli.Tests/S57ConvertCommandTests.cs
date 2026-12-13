@@ -91,7 +91,7 @@ public sealed class S57ConvertCommandTests : IDisposable
         var root = doc.RootElement;
         Assert.True(root.TryGetProperty("featuresEmitted", out _));
         Assert.True(root.TryGetProperty("unmappedObjectClasses", out _));
-        Assert.Equal(0, root.GetProperty("updatesApplied").GetArrayLength());
+        Assert.Equal(0, root.GetProperty("updates").GetProperty("discovered").GetInt32());
     }
 
     [Fact]

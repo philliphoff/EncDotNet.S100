@@ -33,7 +33,9 @@ public class WeatherCoverageSourceTests
         Assert.Equal("wave.hs", field.Name);
         Assert.Equal("metres", field.Units);
         Assert.True(float.IsNaN(field.FillValue));
-        Assert.Equal(new EncDotNet.S100.Pipelines.BoundingBox(49, -160, 50.5, -158), metadata.NativeExtent);
+        // Points at 49–50 N and 160–158.5 W; the extent runs half a cell past
+        // them (CF §7.1, #1849), not one spacing past the north-east point.
+        Assert.Equal(new EncDotNet.S100.Pipelines.BoundingBox(48.75, -160.25, 50.25, -158.25), metadata.NativeExtent);
     }
 
     [Fact]

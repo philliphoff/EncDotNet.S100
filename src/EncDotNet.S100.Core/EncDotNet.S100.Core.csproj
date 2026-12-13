@@ -7,6 +7,10 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="EncDotNet.S100.Core.Tests" />
+    <!-- The S-158 check catalogues (Validation/S158*) are internal and shared
+         with the rule packs that implement them. -->
+    <InternalsVisibleTo Include="EncDotNet.S100.Datasets.S101" />
+    <InternalsVisibleTo Include="EncDotNet.S100.Datasets.S101.Tests" />
   </ItemGroup>
 
 </Project>

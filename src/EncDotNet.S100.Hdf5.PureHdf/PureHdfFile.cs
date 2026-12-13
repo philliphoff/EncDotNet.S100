@@ -51,12 +51,14 @@ public sealed class PureHdfFile : IHdf5File
     {
         private readonly IH5Group _group;
         private readonly Lazy<IReadOnlyList<string>> _groupNames;
+        private readonly Lazy<IReadOnlyList<string>> _datasetNames;
         private readonly Lazy<HashSet<string>> _attributeNames;
 
         internal PureHdfGroup(IH5Group group)
         {
             _group = group;
             _groupNames = new Lazy<IReadOnlyList<string>>(BuildGroupNames);
+            _datasetNames = new Lazy<IReadOnlyList<string>>(BuildDatasetNames);
             _attributeNames = new Lazy<HashSet<string>>(BuildAttributeNames);
         }
 
@@ -84,6 +86,19 @@ public sealed class PureHdfFile : IHdf5File
         // schema validation (e.g. S102DatasetReader.Read does 5 probes on the
         // root). HashSet lookup is O(1) vs the original O(N) attribute scan.
         public bool AttributeExists(string name) => _attributeNames.Value.Contains(name);
+
+        public IReadOnlyList<string> DatasetNames => _datasetNames.Value;
+
+        private IReadOnlyList<string> BuildDatasetNames()
+        {
+            var names = new List<string>();
+            foreach (var child in _group.Children())
+            {
+                if (child is IH5Dataset d)
+                    names.Add(d.Name);
+            }
+            return names;
+        }
 
         private IReadOnlyList<string> BuildGroupNames()
         {
@@ -236,6 +251,56 @@ public sealed class PureHdfFile : IHdf5File
             activity?.SetTag("s100.hdf5.read.bytes", bytes);
             activity?.SetTag("s100.hdf5.element.count", result.Length);
             return result;
+        }
+
+        public string ReadStringDataset(string name)
+        {
+            using var activity = Telemetry.ActivitySource.StartActivity("s100.hdf5.dataset.read");
+            activity?.SetTag("s100.hdf5.dataset", name);
+            var start = Stopwatch.GetTimestamp();
+            try
+            {
+                var dataset = _group.Dataset(name);
+                var type = dataset.Type;
+                bool scalar = dataset.Space.Dimensions.Length == 0;
+
+                // A one-dimensional array of single bytes (H5T_C_S1, as BAG
+                // writes its metadata, or 8-bit integers) is UTF-8 text:
+                // decode it whole, since one character may span several bytes.
+                bool characters = type.Size == 1 && !scalar &&
+                    (type.Class == H5DataTypeClass.String || type.Class == H5DataTypeClass.FixedPoint);
+                if (characters)
+                {
+                    var bytes = dataset.Read<byte[]>();
+                    Telemetry.ReadBytes.Add(bytes.LongLength);
+                    return TrimNullPadding(System.Text.Encoding.UTF8.GetString(bytes));
+                }
+
+                if (type.Class == H5DataTypeClass.String || type.Class == H5DataTypeClass.VariableLength)
+                {
+                    var text = scalar
+                        ? dataset.Read<string>()
+                        : string.Concat(dataset.Read<string[]>().Select(TrimNullPadding));
+                    return TrimNullPadding(text);
+                }
+
+                throw new NotSupportedException(
+                    $"Dataset '{name}' has class {type.Class} and size {type.Size}; expected text.");
+            }
+            finally
+            {
+                Telemetry.ReadDuration.Record(GetElapsedMs(start), new KeyValuePair<string, object?>("kind", "dataset"));
+            }
+        }
+
+        public IReadOnlyList<ulong>? TryGetDatasetShape(string name)
+        {
+            // Reads only the dataset's object header (its dataspace), never
+            // its data, so a reader can check a values array's shape cheaply.
+            if (!_group.LinkExists(name) || _group.Get(name) is not IH5Dataset dataset)
+                return null;
+
+            return dataset.Space.Dimensions;
         }
 
         public IReadOnlyList<double>? TryReadCompoundMember(string datasetName, string memberName)

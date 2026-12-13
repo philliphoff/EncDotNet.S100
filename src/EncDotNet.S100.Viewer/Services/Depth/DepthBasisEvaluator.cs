@@ -1,5 +1,6 @@
 using EncDotNet.S100.Collections;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Navigation;
 using EncDotNet.S100.Navigation;
 
@@ -24,7 +25,15 @@ internal sealed record DepthBasisDataset(
     DateTime? Start = null,
     DateTime? End = null,
     WaterLevelSourceKind? WaterLevelKind = null,
-    DateTime? Run = null);
+    DateTime? Run = null)
+{
+    /// <summary>
+    /// A chart cell's vertical clearances in the view, as last drawn with a
+    /// water level adjustment (<c>clearance-water-level-adjustment.md</c> §2.7);
+    /// <see langword="null"/> for any other dataset.
+    /// </summary>
+    public ClearanceAdjustmentCounts? Clearances { get; init; }
+}
 
 /// <summary>A snapshot of everything the depth basis depends on.</summary>
 /// <param name="Datasets">The loaded datasets.</param>
@@ -129,8 +138,12 @@ internal static class DepthBasisEvaluator
 
         var datum = Agreement(depthSources, waterLevelSources);
         var adjustment = inputs.Adjustment;
+        var clearances = depthDatasets
+            .Where(d => d.Clearances is not null && MeetsView(d.Footprint, inputs.View))
+            .Aggregate(ClearanceAdjustmentCounts.None, (sum, d) => sum.Plus(d.Clearances ?? ClearanceAdjustmentCounts.None));
         DepthBasis With(DepthBasis basis) => basis with
         {
+            Clearances = basis.Kind == DepthBasisKind.Adjusted ? clearances : ClearanceAdjustmentCounts.None,
             PredictedStations = predictions.InUse ? predictions.Stations : [],
             OffersPredictions = offers,
             PredictionsStale = predictions.InUse && predictions.Stale,

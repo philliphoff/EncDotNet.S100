@@ -122,10 +122,15 @@ public sealed class TilesServeTimeTests
             var early = session!.Prepare("day", Hours(1));
             var late = session.Prepare("day", Hours(20));
             var night = session.Prepare("night", Hours(1));
+            var layout = session.ResolveLayout(early)!;
 
-            // The chart's portrayal is shared across time steps, not across palettes.
-            Assert.Same(Assert.Single(early.VectorResults), Assert.Single(late.VectorResults));
-            Assert.NotSame(early.VectorResults[0], night.VectorResults[0]);
+            // The chart, a cell portrayed when a block draws it (issue #1933),
+            // keeps its portrayal across time steps, not across palettes.
+            using var earlyBlock = early.RendererFor(layout.MinZoom, layout, box: null);
+            using var lateBlock = late.RendererFor(layout.MinZoom, layout, box: null);
+            using var nightBlock = night.RendererFor(layout.MinZoom, layout, box: null);
+            Assert.Same(Assert.Single(earlyBlock.CellPortrayals), Assert.Single(lateBlock.CellPortrayals));
+            Assert.NotSame(earlyBlock.CellPortrayals[0], nightBlock.CellPortrayals[0]);
         }
     }
 

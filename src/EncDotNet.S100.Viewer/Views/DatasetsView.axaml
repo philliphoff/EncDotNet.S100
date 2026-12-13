@@ -85,12 +85,28 @@
 
 
         <!--
-          Severity badge that decorates the Validation tab header when
-          findings are present. Colour comes from severity-keyed
+          Severity badge on a dataset's row and, when findings are
+          present, on the Validation tab header. Colour comes from severity-keyed
           classes (Critical / Error / Warning / Info) which the view model
           toggles via four boolean properties — no value converter
           required.
         -->
+        <!-- The row badge's button (D15): no chrome of its own, the badge is the look. -->
+        <Style Selector="Button.ValidationBadgeButton">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.ValidationBadgeButton:pointerover /template/ ContentPresenter, Button.ValidationBadgeButton:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.ValidationBadgeButton:pointerover Border.ValidationBadge">
+            <Setter Property="Opacity" Value="0.85" />
+        </Style>
         <Style Selector="Border.ValidationBadge">
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="6,1,6,1" />
@@ -111,56 +127,11 @@
         <Style Selector="Border.ValidationBadge.Info">
             <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
         </Style>
-        <Style Selector="Border.ValidationBadge > TextBlock">
+        <Style Selector="Border.ValidationBadge > TextBlock, Border.ValidationBadge > StackPanel > TextBlock">
             <Setter Property="Foreground" Value="White" />
             <Setter Property="FontSize" Value="10" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="HorizontalAlignment" Value="Center" />
-        </Style>
-
-        <!--
-          Severity-keyed colour for the FluentIcon glyph rendered next
-          to each finding row. The icon name is set by the view model
-          (ShieldError / ErrorCircle / Warning / Info) and the class drives
-          colour. An expected finding is grey whatever its severity.
-        -->
-        <Style Selector="ic|FluentIcon.SeverityIcon.Critical">
-            <Setter Property="Foreground" Value="#750B1C" />
-        </Style>
-        <Style Selector="ic|FluentIcon.SeverityIcon.Error">
-            <Setter Property="Foreground" Value="#D13438" />
-        </Style>
-        <Style Selector="ic|FluentIcon.SeverityIcon.Warning">
-            <Setter Property="Foreground" Value="#CA5010" />
-        </Style>
-        <Style Selector="ic|FluentIcon.SeverityIcon.Info">
-            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-        </Style>
-        <Style Selector="ic|FluentIcon.SeverityIcon.Expected">
-            <Setter Property="Foreground" Value="#8A8886" />
-        </Style>
-
-        <!--
-          Clickable finding row: a borderless, transparent-background
-          Button that flashes a subtle hover highlight and switches to
-          the Hand cursor when enabled. Disabled rows (no spatial
-          location) stay flat with the default cursor.
-        -->
-        <Style Selector="Button.FindingRow">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="4,2,4,2" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-        </Style>
-        <Style Selector="Button.FindingRow:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListLowBrush}" />
-        </Style>
-        <Style Selector="Button.FindingRow:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundListMediumBrush}" />
-        </Style>
-        <Style Selector="Button.FindingRow:not(:disabled)">
-            <Setter Property="Cursor" Value="Hand" />
         </Style>
 
 
@@ -203,7 +174,13 @@
                     ToolTip.Tip="{x:Static loc:Strings.Tooltip_AddDataSource}"
                     HorizontalAlignment="Center">
                 <Button.Flyout>
-                    <MenuFlyout Placement="Bottom" />
+                    <MenuFlyout Placement="Bottom">
+                        <!-- Replaced as the menu opens; a menu that starts
+                             empty doesn't open, so the items added then
+                             never show. -->
+                        <MenuItem Header="{x:Static loc:Strings.Button_AddLiveFeed}"
+                                  AutomationProperties.AutomationId="Datasets.Empty.AddSource.Placeholder" />
+                    </MenuFlyout>
                 </Button.Flyout>
             </Button>
         </StackPanel>
@@ -382,7 +359,7 @@
                                 </TreeDataTemplate>
                                 <!-- Nested dataset row: per-item show/hide + spec tag. -->
                                 <DataTemplate DataType="vm:DatasetEntry">
-                                    <Grid ColumnDefinitions="Auto,*,Auto"
+                                    <Grid ColumnDefinitions="Auto,*,Auto,Auto"
                                           ColumnSpacing="6">
                                         <views:PaneChipStrip Grid.Column="0"
                                                              Chips="{Binding PaneChips}"
@@ -483,8 +460,28 @@
                                             </Panel>
                                         </Grid>
                                         </StackPanel>
+                                        <Button Grid.Column="2" Classes="ValidationBadgeButton"
+                                                IsVisible="{Binding HasRowBadge}"
+                                                AutomationProperties.AutomationId="Datasets.Source.Dataset.Findings"
+                                                AutomationProperties.Name="{Binding RowBadgeTooltip}"
+                                                AutomationProperties.HelpText="{Binding RowBadgeHelp}"
+                                                ToolTip.Tip="{Binding RowBadgeHelp}"
+                                                Command="{Binding $parent[UserControl].((vm:DatasetsViewModel)DataContext).ShowFindingsCommand}"
+                                                CommandParameter="{Binding}">
+                                            <Border Classes="ValidationBadge"
+                                                    Classes.Critical="{Binding BadgeIsCritical}"
+                                                    Classes.Error="{Binding BadgeIsError}">
+                                                <StackPanel Orientation="Horizontal" Spacing="3">
+                                                    <ic:FluentIcon Icon="ShieldError" IconVariant="Filled" FontSize="11" Foreground="White"
+                                                                   VerticalAlignment="Center" IsVisible="{Binding BadgeIsCritical}" />
+                                                    <ic:FluentIcon Icon="ErrorCircle" IconVariant="Filled" FontSize="11" Foreground="White"
+                                                                   VerticalAlignment="Center" IsVisible="{Binding BadgeIsError}" />
+                                                    <TextBlock Text="{Binding RowBadgeCount}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Button>
                                         <!-- The product tag (e.g. "S-101"), the Library's and the Legend's kind tag. -->
-                                        <Border Grid.Column="2" Classes="kindTag" IsVisible="{Binding ShowsSpecTag}">
+                                        <Border Grid.Column="3" Classes="kindTag" IsVisible="{Binding ShowsSpecTag}">
                                             <TextBlock Text="{Binding ProductSpec}" />
                                         </Border>
                                     </Grid>
@@ -656,9 +653,12 @@
                                                FontWeight="SemiBold"
                                                TextTrimming="CharacterEllipsis" />
                                     <!-- A file's product, or a live feed's status (data source design D8):
-                                         "Live · updated 3 min ago", "Waiting for zoom (below 25°)". -->
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Border Classes="HiddenTag"
+                                         "Live · updated 3 min ago", "Waiting for zoom (below 25°)". A Grid, so a long
+                                         one is trimmed and stays clear of the badges. -->
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <Border Grid.Column="0"
+                                                Classes="HiddenTag"
+                                                Margin="0,0,6,0"
                                                 IsVisible="{Binding HasSourceGroup}"
                                                 AutomationProperties.AutomationId="Datasets.Row.SourceGroup"
                                                 AutomationProperties.Name="{Binding SourceGroupLabel}">
@@ -666,7 +666,8 @@
                                                        FontSize="10"
                                                        FontWeight="SemiBold" />
                                         </Border>
-                                        <TextBlock Text="{Binding Subtitle}"
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding Subtitle}"
                                                    FontSize="11"
                                                    Opacity="0.6"
                                                    Classes.attention="{Binding NeedsAttention}"
@@ -674,7 +675,7 @@
                                                    ToolTip.Tip="{Binding SubtitleTooltip}"
                                                    AutomationProperties.AutomationId="Datasets.Row.Subtitle"
                                                    AutomationProperties.Name="{Binding Subtitle}" />
-                                    </StackPanel>
+                                    </Grid>
                                     <!-- Spec-version warning (catalogue-panels D10, §6.4): what's wrong and
                                          Catalogues… at the product, where a newer catalogue can be added. -->
                                     <StackPanel IsVisible="{Binding HasVersionWarning}"
@@ -748,16 +749,30 @@
                                 <StackPanel Grid.Column="2"
                                             Orientation="Horizontal"
                                             VerticalAlignment="Center">
-                                    <!-- Critical validation findings: a badge only; the
+                                    <!-- Critical findings, else Error findings: a badge only; the
                                          dataset still loads and draws (#1828). -->
-                                    <Border Classes="ValidationBadge Critical"
-                                            Margin="6,0,0,0"
-                                            IsVisible="{Binding BadgeIsCritical}"
-                                            AutomationProperties.AutomationId="Datasets.Row.CriticalFindings"
-                                            AutomationProperties.Name="{Binding ValidationCriticalBadgeTooltip}"
-                                            ToolTip.Tip="{Binding ValidationCriticalBadgeTooltip}">
-                                        <TextBlock Text="{Binding ValidationCriticalCount}" />
-                                    </Border>
+                                    <!-- The badge is a button (validation-findings-ux D15): it
+                                         selects the dataset and opens the dock's Validation tab. -->
+                                    <Button Margin="6,0,0,0" Classes="ValidationBadgeButton"
+                                            IsVisible="{Binding HasRowBadge}"
+                                            AutomationProperties.AutomationId="Datasets.Row.Findings"
+                                            AutomationProperties.Name="{Binding RowBadgeTooltip}"
+                                            AutomationProperties.HelpText="{Binding RowBadgeHelp}"
+                                            ToolTip.Tip="{Binding RowBadgeHelp}"
+                                            Command="{Binding $parent[UserControl].((vm:DatasetsViewModel)DataContext).ShowFindingsCommand}"
+                                            CommandParameter="{Binding}">
+                                        <Border Classes="ValidationBadge"
+                                                Classes.Critical="{Binding BadgeIsCritical}"
+                                                Classes.Error="{Binding BadgeIsError}">
+                                            <StackPanel Orientation="Horizontal" Spacing="3">
+                                                <ic:FluentIcon Icon="ShieldError" IconVariant="Filled" FontSize="11" Foreground="White"
+                                                               VerticalAlignment="Center" IsVisible="{Binding BadgeIsCritical}" />
+                                                <ic:FluentIcon Icon="ErrorCircle" IconVariant="Filled" FontSize="11" Foreground="White"
+                                                               VerticalAlignment="Center" IsVisible="{Binding BadgeIsError}" />
+                                                <TextBlock Text="{Binding RowBadgeCount}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Button>
                                     <ic:FluentIcon Icon="Warning"
                                                    IconVariant="Filled"
                                                    FontSize="16"
@@ -943,18 +958,28 @@
                                           VerticalScrollBarVisibility="Auto">
                                 <StackPanel Spacing="12" Margin="8,8,8,8">
                                     <!-- Spec + per-step time label (read-only). -->
-                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto"
+                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto"
                                           RowSpacing="4" ColumnSpacing="12">
                                         <TextBlock Grid.Row="0" Grid.Column="0"
                                                    Text="{x:Static loc:Strings.Pane_DatasetField_Spec}"
                                                    Opacity="0.6" />
                                         <TextBlock Grid.Row="0" Grid.Column="1"
                                                    Text="{Binding SelectedEntry.ProductSpec}" />
+                                        <!-- The edition the dataset declares (catalogue-versions-ux.md D9). -->
                                         <TextBlock Grid.Row="1" Grid.Column="0"
+                                                   Text="{x:Static loc:Strings.Pane_DatasetField_Edition}"
+                                                   Opacity="0.6"
+                                                   IsVisible="{Binding SelectedEntry.Edition, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1"
+                                                   Text="{Binding SelectedEntry.Edition}"
+                                                   IsVisible="{Binding SelectedEntry.Edition, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}"
+                                                   AutomationProperties.AutomationId="Datasets.Inspector.Edition"
+                                                   AutomationProperties.Name="{Binding SelectedEntry.Edition}" />
+                                        <TextBlock Grid.Row="2" Grid.Column="0"
                                                    Text="{x:Static loc:Strings.Pane_DatasetField_Time}"
                                                    Opacity="0.6"
                                                    IsVisible="{Binding SelectedEntry.HasTimeSteps, FallbackValue=False}" />
-                                        <TextBlock Grid.Row="1" Grid.Column="1"
+                                        <TextBlock Grid.Row="2" Grid.Column="1"
                                                    Text="{Binding SelectedEntry.CurrentTimeLabel}"
                                                    IsVisible="{Binding SelectedEntry.HasTimeSteps, FallbackValue=False}" />
                                     </Grid>
@@ -970,6 +995,14 @@
                                                        TextWrapping="Wrap"
                                                        AutomationProperties.AutomationId="Datasets.Inspector.DrawnWith"
                                                        AutomationProperties.Name="{Binding SelectedDrawnWith}" />
+                                            <!-- Converted forward when it loaded (catalogue-versions-ux.md D9). -->
+                                            <TextBlock Text="{Binding SelectedEntry.DrawnWithConversion}"
+                                                       FontSize="12"
+                                                       Opacity="0.6"
+                                                       TextWrapping="Wrap"
+                                                       IsVisible="{Binding SelectedEntry.HasDrawnWithConversion, FallbackValue=False}"
+                                                       AutomationProperties.AutomationId="Datasets.Inspector.DrawnWith.Conversion"
+                                                       AutomationProperties.Name="{Binding SelectedEntry.DrawnWithConversion}" />
                                             <Button Classes="Ghost"
                                                     Padding="0"
                                                     FontSize="12"
@@ -981,6 +1014,35 @@
                                                     AutomationProperties.HelpText="{x:Static loc:Strings.Catalogues_LinkTooltip}"
                                                     Command="{Binding ShowCataloguesCommand}"
                                                     CommandParameter="{Binding SelectedEntry}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <!--
+                                        Validation line (validation-findings-ux D14): the counts in
+                                        words or the check's state, and Show findings, which opens
+                                        the dock's Validation tab. Disabled in a narrow window (D16).
+                                    -->
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"
+                                          IsVisible="{Binding SelectedEntry.IsFile, FallbackValue=False}">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{x:Static loc:Strings.Label_ValidationLine}"
+                                                   Opacity="0.6" />
+                                        <StackPanel Grid.Column="1" Spacing="0">
+                                            <TextBlock Text="{Binding SelectedEntry.ValidationLine, FallbackValue=''}"
+                                                       TextWrapping="Wrap"
+                                                       AutomationProperties.AutomationId="Datasets.Inspector.Validation"
+                                                       AutomationProperties.Name="{Binding SelectedEntry.ValidationLine, FallbackValue=''}" />
+                                            <Button Classes="Ghost"
+                                                    Padding="0"
+                                                    FontSize="12"
+                                                    HorizontalAlignment="Left"
+                                                    Content="{x:Static loc:Strings.Validation_ShowFindings}"
+                                                    ToolTip.Tip="{Binding ShowFindingsTooltip}"
+                                                    ToolTip.ShowOnDisabled="True"
+                                                    AutomationProperties.AutomationId="Datasets.Inspector.ShowFindings"
+                                                    AutomationProperties.HelpText="{Binding ShowFindingsTooltip}"
+                                                    IsVisible="{Binding SelectedEntry.HasValidationFindings, FallbackValue=False}"
+                                                    Command="{Binding ShowSelectedFindingsCommand}" />
                                         </StackPanel>
                                     </Grid>
 
@@ -1093,108 +1155,6 @@
                             </ScrollViewer>
                         </TabItem>
 
-                        <!-- Validation findings (per-spec rule packs;
-                             empty-state for specs with no pack). The
-                             header carries a count badge when findings
-                             are present; severity drives the badge
-                             colour via three boolean classes on the
-                             view model. -->
-                        <TabItem HeaderTemplate="{x:Null}"
-                                 AutomationProperties.Name="{x:Static loc:Strings.Label_Tab_Validation}"
-                                 AutomationProperties.AutomationId="Datasets.Inspector.ValidationTab"
-                                 IsVisible="{Binding SelectedEntry.IsFile, FallbackValue=True}">
-                            <TabItem.Header>
-                                <StackPanel Orientation="Horizontal" Spacing="6"
-                                            VerticalAlignment="Center">
-                                    <TextBlock Text="{x:Static loc:Strings.Pane_DatasetTab_Validation}"
-                                               VerticalAlignment="Center" />
-                                    <Border Classes="ValidationBadge"
-                                            Classes.Critical="{Binding SelectedEntry.BadgeIsCritical, FallbackValue=False}"
-                                            Classes.Error="{Binding SelectedEntry.BadgeIsError, FallbackValue=False}"
-                                            Classes.Warning="{Binding SelectedEntry.BadgeIsWarning, FallbackValue=False}"
-                                            Classes.Info="{Binding SelectedEntry.BadgeIsInfo, FallbackValue=False}"
-                                            IsVisible="{Binding SelectedEntry.HasValidationFindings, FallbackValue=False}"
-                                            ToolTip.Tip="{Binding SelectedEntry.ValidationBadgeTooltip}">
-                                        <TextBlock Text="{Binding SelectedEntry.ValidationFindingCount}" />
-                                    </Border>
-                                </StackPanel>
-                            </TabItem.Header>
-                            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                                          VerticalScrollBarVisibility="Auto">
-                                <Panel Margin="8,8,8,8">
-                                    <!-- Empty state: either "no rule pack" or "no findings". -->
-                                    <TextBlock IsVisible="{Binding !SelectedEntry.HasValidationFindings, FallbackValue=True}"
-                                               Text="{Binding SelectedEntry.ValidationEmptyStateMessage}"
-                                               Opacity="0.6"
-                                               TextWrapping="Wrap"
-                                               HorizontalAlignment="Center"
-                                               TextAlignment="Center" />
-                                    <StackPanel Spacing="8"
-                                                IsVisible="{Binding SelectedEntry.HasValidationFindings, FallbackValue=False}">
-                                        <TextBlock Text="{Binding SelectedEntry.ValidationCountsSummary}"
-                                                   FontWeight="SemiBold"
-                                                   Opacity="0.8"
-                                                   FontSize="12" />
-                                        <ItemsControl ItemsSource="{Binding SelectedEntry.Findings}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <StackPanel Spacing="10" />
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate x:DataType="vm:ValidationFindingViewModel">
-                                                    <Button Classes="FindingRow"
-                                                            AutomationProperties.AutomationId="Datasets.Inspector.Finding"
-                                                            AutomationProperties.Name="{Binding ZoomTooltip}"
-                                                            Command="{Binding ZoomToFindingCommand}"
-                                                            IsEnabled="{Binding HasSpatialLocation}"
-                                                            ToolTip.Tip="{Binding ZoomTooltip}">
-                                                        <Grid ColumnDefinitions="Auto,*"
-                                                              RowDefinitions="Auto,Auto,Auto,Auto"
-                                                              ColumnSpacing="8"
-                                                              RowSpacing="2">
-                                                            <ic:FluentIcon Grid.Row="0" Grid.Column="0"
-                                                                           Grid.RowSpan="4"
-                                                                           Icon="{Binding SeverityIcon}"
-                                                                           IconVariant="Regular"
-                                                                           FontSize="16"
-                                                                           Classes="SeverityIcon"
-                                                                           Classes.Critical="{Binding IsCritical}"
-                                                                           Classes.Error="{Binding IsError}"
-                                                                           Classes.Warning="{Binding IsWarning}"
-                                                                           Classes.Info="{Binding IsInfo}"
-                                                                           Classes.Expected="{Binding IsExpected}"
-                                                                           VerticalAlignment="Top"
-                                                                           Margin="0,2,0,0"
-                                                                           ToolTip.Tip="{Binding SeverityLabel}" />
-                                                            <TextBlock Grid.Row="0" Grid.Column="1"
-                                                                       Text="{Binding RuleId}"
-                                                                       FontFamily="{StaticResource MonoFontFamily}"
-                                                                       FontSize="11"
-                                                                       Opacity="0.75" />
-                                                            <TextBlock Grid.Row="1" Grid.Column="1"
-                                                                       Text="{Binding Message}"
-                                                                       TextWrapping="Wrap"
-                                                                       FontSize="12" />
-                                                            <TextBlock Grid.Row="2" Grid.Column="1"
-                                                                       Text="{Binding RelatedFeatureLine}"
-                                                                       FontSize="11"
-                                                                       Opacity="0.6"
-                                                                       IsVisible="{Binding HasRelatedFeature}" />
-                                                            <TextBlock Grid.Row="3" Grid.Column="1"
-                                                                       Text="{Binding ExpectedByLine}"
-                                                                       FontSize="11"
-                                                                       Opacity="0.6"
-                                                                       IsVisible="{Binding IsExpected}" />
-                                                        </Grid>
-                                                    </Button>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </Panel>
-                            </ScrollViewer>
-                        </TabItem>
                     </TabControl>
                 </Panel>
             </Border>

@@ -59,9 +59,9 @@ public sealed class OverscaleReport
     public required IReadOnlyList<OverscaleCell> OverscaledCells { get; init; }
 
     /// <summary>
-    /// The total number of scale-bearing cells whose coverage intersects the
-    /// view (overscaled or not). Not surfaced in the current UI but retained
-    /// for diagnostics / tests.
+    /// The total number of scale-bearing cells whose coverage envelope
+    /// intersects the view (overscaled or not, visible or not). Not surfaced in
+    /// the current UI but retained for diagnostics / tests.
     /// </summary>
     public required int CellsInViewCount { get; init; }
 
@@ -98,13 +98,22 @@ public static class OverscaleEvaluator
     /// Evaluates overscale for the supplied <paramref name="cells"/> at the given
     /// EPSG:3857 <paramref name="viewport"/> extent and
     /// <paramref name="viewportResolution"/> (Web-Mercator metres per pixel).
-    /// Only cells whose coverage envelope intersects the viewport are counted;
-    /// each such cell's overscale factor is
+    /// Each cell's overscale factor is
     /// <c>DenominatorToResolution(compilationDenominator, φ) / viewportResolution</c>,
     /// where <c>φ</c> is the latitude of the cell's coverage-envelope centre (so
     /// the factor undoes Web-Mercator <c>1/cos φ</c> distortion, matching the
-    /// status-bar scale readout and the overlap-suppression cutoffs).
+    /// status-bar scale readout and the overlap-suppression cutoffs). An
+    /// overscaled cell is reported only when its visible region — its coverage
+    /// minus every strictly-finer coverage, the region
+    /// <see cref="OverscaleCurtain"/> paints — intersects the viewport, so a
+    /// coarse cell hidden under finer cells is not reported (issue #694).
     /// </summary>
+    /// <remarks>
+    /// This computes every region it needs from scratch. A caller that
+    /// evaluates repeatedly over the same cells should hold an
+    /// <see cref="OverscaleCurtainRegionCache"/> and call its
+    /// <see cref="OverscaleCurtainRegionCache.Evaluate"/> instead.
+    /// </remarks>
     /// <param name="cells">The loaded, drawing, scale-bearing cells.</param>
     /// <param name="viewport">The current view extent in EPSG:3857.</param>
     /// <param name="viewportResolution">
@@ -115,49 +124,6 @@ public static class OverscaleEvaluator
     public static OverscaleReport Evaluate(
         IReadOnlyList<OverscaleCellInput> cells,
         Envelope viewport,
-        double viewportResolution)
-    {
-        ArgumentNullException.ThrowIfNull(cells);
-        ArgumentNullException.ThrowIfNull(viewport);
-
-        if (double.IsNaN(viewportResolution) || viewportResolution <= 0 || viewport.IsNull)
-            return OverscaleReport.None;
-
-        List<OverscaleCell>? overscaled = null;
-        var inView = 0;
-        foreach (var cell in cells)
-        {
-            if (cell.Coverage is not { IsEmpty: false } coverage || cell.CompilationScaleDenominator <= 0)
-                continue;
-
-            var envelope = coverage.EnvelopeInternal;
-            if (!viewport.Intersects(envelope))
-                continue;
-
-            inView++;
-
-            var latitudeRadians = ScaleResolution.WebMercatorYToLatitudeRadians(
-                (envelope.MinY + envelope.MaxY) / 2.0);
-            var compilationResolution = ScaleResolution.DenominatorToResolution(
-                cell.CompilationScaleDenominator, latitudeRadians);
-            var factor = compilationResolution / viewportResolution;
-            if (factor <= OverscaleThreshold)
-                continue;
-
-            (overscaled ??= []).Add(new OverscaleCell(cell.Name, factor));
-        }
-
-        if (overscaled is null)
-            return new OverscaleReport { OverscaledCells = [], CellsInViewCount = inView };
-
-        // Worst offender first; break ties by name so the pill doesn't flicker
-        // between equal-factor cells as the view pans.
-        overscaled.Sort(static (a, b) =>
-        {
-            var byFactor = b.Factor.CompareTo(a.Factor);
-            return byFactor != 0 ? byFactor : string.CompareOrdinal(a.Name, b.Name);
-        });
-
-        return new OverscaleReport { OverscaledCells = overscaled, CellsInViewCount = inView };
-    }
+        double viewportResolution) =>
+        new OverscaleCurtainRegionCache().Evaluate(cells, viewport, viewportResolution);
 }

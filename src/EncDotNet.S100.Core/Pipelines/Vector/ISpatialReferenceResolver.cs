@@ -17,10 +17,15 @@ namespace EncDotNet.S100.Pipelines.Vector;
 public interface ISpatialReferenceResolver
 {
     /// <summary>
-    /// Returns the coordinates of the curve <paramref name="spatialId"/> in its
-    /// own (forward) direction, or <see langword="null"/> when the id names no
-    /// curve.
+    /// Returns the polylines to draw along the curve <paramref name="spatialId"/>
+    /// for the feature <paramref name="featureReference"/>, each in the curve's
+    /// own (forward) direction: the whole curve as one polyline, or the runs of
+    /// it the feature doesn't mask (S-100 Part 9a §9a-11.2.1: the host
+    /// suppresses masked spatial elements when it executes a
+    /// <c>LineInstruction</c>). Empty when the id names no curve or the feature
+    /// masks all of it.
     /// </summary>
+    /// <param name="featureReference">The feature whose rule emitted the reference.</param>
     /// <param name="spatialId">The spatial id the host gave the rule (DEF-decoded).</param>
-    IReadOnlyList<GeoPosition>? ResolveCurve(string spatialId);
+    IReadOnlyList<IReadOnlyList<GeoPosition>> ResolveCurve(string featureReference, string spatialId);
 }

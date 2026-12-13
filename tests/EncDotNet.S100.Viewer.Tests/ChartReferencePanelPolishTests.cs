@@ -242,6 +242,15 @@ public sealed class ChartReferencePanelPolishTests : IDisposable
         Assert.Equal(expected, ChartReferenceRowViewModel.SpaceAfterCommas(text));
     }
 
+    [Theory]
+    [InlineData("linestyle for inTheWater as part of feature SlopeTopline", "linestyle for in the water as part of feature SlopeTopline")]
+    [InlineData("valueOfSounding", "value of sounding")]
+    [InlineData("Swept area, depth 1,000 m", "Swept area, depth 1,000 m")]
+    public void An_attribute_code_in_a_description_reads_as_words(string text, string expected)
+    {
+        Assert.Equal(expected, ChartReferenceRowViewModel.SplitAttributeCodes(text));
+    }
+
     [Fact]
     public void A_symbol_named_by_its_description_has_its_commas_spaced()
     {

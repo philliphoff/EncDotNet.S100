@@ -1,3 +1,4 @@
+using System.Globalization;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
@@ -36,7 +37,7 @@ public sealed class S101LuaRuleExecutor : ILuaVectorRuleExecutor
         S101Dataset dataset,
         S101PortrayalCatalogue catalogue,
         FeatureCatalogue featureCatalogue)
-        : this(luaEngine, dataset, catalogue, featureCatalogue, depthShift: null)
+        : this(luaEngine, dataset, catalogue, featureCatalogue, verticalShift: null)
     {
     }
 
@@ -48,13 +49,13 @@ public sealed class S101LuaRuleExecutor : ILuaVectorRuleExecutor
     /// <param name="dataset">The S-101 dataset.</param>
     /// <param name="catalogue">The S-101 portrayal catalogue.</param>
     /// <param name="featureCatalogue">The S-101 feature catalogue.</param>
-    /// <param name="depthShift">The water level to add, or <see langword="null"/> for charted depths.</param>
+    /// <param name="verticalShift">The water level to apply to depths and vertical clearances, or <see langword="null"/> for charted values.</param>
     public S101LuaRuleExecutor(
         ILuaEngine luaEngine,
         S101Dataset dataset,
         S101PortrayalCatalogue catalogue,
         FeatureCatalogue featureCatalogue,
-        S101DepthShift? depthShift)
+        S101VerticalShift? verticalShift)
     {
         ArgumentNullException.ThrowIfNull(luaEngine);
         ArgumentNullException.ThrowIfNull(dataset);
@@ -64,7 +65,7 @@ public sealed class S101LuaRuleExecutor : ILuaVectorRuleExecutor
         _inner = new LuaRuleExecutor(
             luaEngine,
             catalogue,
-            new S101LuaDataProviderFactory(dataset, featureCatalogue, depthShift),
+            new S101LuaDataProviderFactory(dataset, featureCatalogue, verticalShift),
             "S-101",
             S101ContextParameterBindings.Build(),
             new S101FeatureAnchorProvider(dataset),
@@ -118,17 +119,17 @@ internal sealed class S101LuaDataProviderFactory : ILuaDataProviderFactory
     private readonly S101Dataset _dataset;
     private readonly FeatureCatalogue _featureCatalogue;
 
-    private readonly S101DepthShift? _depthShift;
+    private readonly S101VerticalShift? _verticalShift;
 
-    public S101LuaDataProviderFactory(S101Dataset dataset, FeatureCatalogue featureCatalogue, S101DepthShift? depthShift)
+    public S101LuaDataProviderFactory(S101Dataset dataset, FeatureCatalogue featureCatalogue, S101VerticalShift? verticalShift)
     {
         _dataset = dataset;
         _featureCatalogue = featureCatalogue;
-        _depthShift = depthShift;
+        _verticalShift = verticalShift;
     }
 
     public ILuaDataProvider Create(MarinerSettings mariner)
-        => new S101LuaDataProvider(_dataset, _featureCatalogue, _depthShift);
+        => new S101LuaDataProvider(_dataset, _featureCatalogue, _verticalShift);
 }
 
 /// <summary>
@@ -158,12 +159,66 @@ internal sealed class S101FeatureAnchorProvider : IFeatureAnchorProvider
 /// <summary>
 /// Resolves the curves S-101 portrayal rules name with <c>SpatialReference</c>
 /// (spatial ids <c>RCNM:RCID</c>) from the dataset's curve records, so edge
-/// lines such as the safety contour follow just those edges.
+/// lines such as the safety contour follow just those edges. A curve the
+/// referencing feature masks is left out (S-100 Part 9a §9a-11.2.1; S-101 PS
+/// §4.8.3).
 /// </summary>
 internal sealed class S101SpatialReferenceResolver(S101Dataset dataset) : ISpatialReferenceResolver
 {
-    public IReadOnlyList<GeoPosition>? ResolveCurve(string spatialId) =>
-        S101VectorSource.ResolveSpatialCurve(dataset.Document, spatialId);
+    // The masks of each feature that has any, by record id; built on first use.
+    // Null when no feature of the cell masks a curve.
+    private readonly Lazy<Dictionary<uint, S101CurveMasks>?> _masks = new(
+        () => MasksByFeature(dataset.Document),
+        LazyThreadSafetyMode.ExecutionAndPublication);
+
+    public IReadOnlyList<IReadOnlyList<GeoPosition>> ResolveCurve(string featureReference, string spatialId)
+    {
+        if (!S101VectorSource.TryParseCurveId(spatialId, out var rcnm, out var rcid))
+            return [];
+
+        if (S101VectorSource.ResolveSpatialCurve(dataset.Document, spatialId) is not { } curve)
+            return [];
+
+        if (_masks.Value is { } byFeature
+            && TryParseFeatureId(featureReference, out var featureId)
+            && byFeature.TryGetValue(featureId, out var masks))
+        {
+            var runs = new S101StrokeRuns(dataset.Document, masks, curve);
+            runs.Add(rcnm, rcid, orientation: 1);
+            if (!runs.Invalid)
+                return runs.Runs;
+        }
+
+        return [curve];
+    }
+
+    private static Dictionary<uint, S101CurveMasks>? MasksByFeature(S101Document document)
+    {
+        Dictionary<uint, S101CurveMasks>? byFeature = null;
+        foreach (var feature in document.Features)
+        {
+            if (feature.Masks.Count == 0)
+                continue;
+            var masks = S101CurveMasks.For(feature);
+            if (!masks.IsEmpty)
+                (byFeature ??= [])[feature.RecordId] = masks;
+        }
+        return byFeature;
+    }
+
+    // The Lua host names features by record id, as a number ("12" or "12.0").
+    private static bool TryParseFeatureId(string featureReference, out uint featureId)
+    {
+        if (uint.TryParse(featureReference, NumberStyles.None, CultureInfo.InvariantCulture, out featureId))
+            return true;
+        if (double.TryParse(featureReference, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
+            && number >= 0 && number <= uint.MaxValue && number == Math.Floor(number))
+        {
+            featureId = (uint)number;
+            return true;
+        }
+        return false;
+    }
 }
 
 /// <summary>
@@ -197,10 +252,18 @@ internal static class S101ContextParameterBindings
         new("FullLightLines", m => m.FullLightLines, LuaValueSerializers.Bool),
         new("RadarOverlay", m => m.RadarOverlay, LuaValueSerializers.Bool),
         new("IgnoreScaleMinimum", m => m.IgnoreScaleMinimum, LuaValueSerializers.Bool),
-        // NationalLanguage is only sent when explicitly chosen — a blank value
-        // leaves the catalogue's declared default (eng) in place.
+        // The language is only sent when explicitly chosen — a blank value
+        // leaves the catalogue's declared default (eng) in place. S-101 PC
+        // 2.0.0 (and S-401) declare NationalLanguage; PC 2.1.0 renamed it
+        // PreferredLanguage, an ordered comma-separated list.
         new("NationalLanguage",
-            m => string.IsNullOrWhiteSpace(m.NationalLanguage) ? null : m.NationalLanguage,
+            m => m.PreferredLanguages.First,
             LuaValueSerializers.Str),
+        new("PreferredLanguage",
+            m => m.PreferredLanguages.Count == 0 ? null : m.PreferredLanguages.ToString(),
+            LuaValueSerializers.Str),
+        // S-101 PC 2.1.0: the clearance at or below which a bridge span
+        // raises NavHazard (SpanFixed / SpanOpening).
+        new("SafetyHeight", m => m.SafetyHeight.TotalMetres, LuaValueSerializers.Number),
     ];
 }
