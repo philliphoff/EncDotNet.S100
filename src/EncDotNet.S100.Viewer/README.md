@@ -1830,7 +1830,7 @@ Not for navigation. See the
 ### Show the simulated own ship
 
 SoundCharts can show an own-ship position. It's simulated: a dead-reckoning
-model, which you steer from the **Helm** panel, the `set_own_ship` MCP tool or
+model, which you steer from the **Own ship** panel, the `set_own_ship` MCP tool or
 the `--own-ship-*` options. The first time, it starts in the Solent at course
 090° T and 9.7 kn. A future GPS or NMEA source can replace it without renderer changes;
 see [Dynamic feature sources](../../docs/design/dynamic-feature-source.md) and
@@ -1846,9 +1846,9 @@ If own ship's position isn't in the view when you turn it on, SoundCharts puts
 it at the centre of the view, held, on course 000°, and says so in a
 notification with **Open own ship** and **Undo**.
 
-SoundCharts saves own ship's position, ordered course and speed, turn rate and
-source as they change. At the next start own ship is back where it was, held:
-**Resume** gets it under way at its last speed.
+SoundCharts saves own ship's position, ordered course, engine order, turn rate
+and source as they change. At the next start own ship is back where it was,
+held: **Resume** gets it under way at its last engine order.
 
 When it's on and has a position, SoundCharts opens with the map centered on the
 own ship at harbor scale, instead of the whole world. `--bbox` or `--center`
@@ -1867,18 +1867,50 @@ Set the vessel's size and antenna position in **Settings** > **Vessels** >
 dimensions A to D. Changes take effect straight away. See
 [Own-ship symbology](../../docs/design/own-ship-symbology.md).
 
-### Steer with the Helm panel
+### Steer with the Own ship panel
 
-The **Helm** panel steers the simulated own ship. Its fields hold what you
-order, not the live values: **Course (°T)**, **Speed (kn)** in knots, and
-**Turn rate (°/s)**, how fast it turns toward the ordered course (3 °/s to
-start with). **Port 5°** and **Stbd 5°** change the ordered course. While own
-ship turns, **Course (°T)** keeps the course you ordered and the readout's COG
-follows the turn.
+The **Own ship** panel in the activity bar steers the simulated own ship. It's
+always there: while own ship is off, it says so and offers **Show own ship**.
+The **SIMULATED** chip says the position isn't real. The **⋯** menu has
+**Vessel dimensions…**, which opens **Settings** > **Vessels**, and **Copy
+position**.
 
-**Hold** orders speed 0 and remembers the speed; the panel shows **Held** and
-the speed **Resume** returns to. Ordering a speed also ends the hold. The
-readout shows the live position, COG, SOG and heading.
+- **Source**: **Simulated** steers own ship here. **AIS vessel** is chosen when
+  own ship started from a vessel; choose **Simulated** or **Release** to let
+  it go. **Position input** isn't available yet.
+- **Steer by**: **Heading**. **Track** isn't available yet.
+- **Heading dial**: a head-up card under a fixed lubber line, with the heading
+  now below it. Drag the orange bug round the card to set the heading, or type
+  a heading in the centre and press Enter (Esc puts it back). With the dial
+  focused, Left and Right change the set heading by 1°, and with Shift by 10°.
+  **‹ 10**, **‹ 1**, **1 ›** and **10 ›** change it to port and starboard.
+- **Engine telegraph**: **STOP**, **D SLOW**, **SLOW**, **HALF** and **FULL**
+  ahead. **−0.5** and **+0.5** trim the ordered speed. The panel shows the
+  order, any trim, and the speed over ground now, which ramps toward the
+  order. **STOP** holds own ship where it is; **Resume** returns to the order
+  you left.
+- **Turn**: **Gentle**, **Standard** and **Hard** set how fast own ship turns
+  toward the set heading. The bar shows the rate of turn now, in degrees per
+  minute, to port or starboard.
+- **Position**: own ship's position. **Pick on map** puts own ship where you
+  next click the chart; Esc cancels. **Move to** puts it at the centre of the
+  view, the start of the active route, the selected waypoint or the selected
+  vessel.
+- **Centre** centres the chart on own ship. **Follow** keeps it in view: the
+  chart re-centres when own ship leaves the middle third.
+
+Set the speeds of the engine orders (3, 6, 9 and 12 kn to start with) and the
+rates of the turn presets (60, 180 and 600 °/min) in **Settings** > **Vessels**
+> **Own Vessel**.
+
+While own ship is on, the status bar shows a cell with its glyph, **SIM** or
+**AIS**, and its course and speed, such as **057° 9.0 kn**, or **STOP 045°**
+while it's held. Its tooltip adds the position and the order. Choose it to open
+the **Own ship** panel. In a narrow window the cell shows only the glyph and the
+tag.
+
+Picking own ship shows **Simulated position** with the **SIMULATED** chip, its
+course, speed and size, and **Open own ship** and **Centre**.
 
 ### Show AIS vessels
 

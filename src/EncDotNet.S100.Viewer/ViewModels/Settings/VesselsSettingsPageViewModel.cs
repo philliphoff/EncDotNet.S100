@@ -78,6 +78,78 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
         set => Settings.OwnShipPortOffsetMetres = value;
     }
 
+    /// <summary>The fastest engine-order speed the page takes, in knots.</summary>
+    public static decimal MaxOrderKnots => (decimal)OwnShipHandling.MaxKnots;
+
+    /// <summary>The slowest rate of turn the page takes, in degrees per minute.</summary>
+    public static decimal MinTurnDegPerMin => (decimal)OwnShipHandling.MinTurnDegPerMin;
+
+    /// <summary>The fastest rate of turn the page takes, in degrees per minute.</summary>
+    public static decimal MaxTurnDegPerMin => (decimal)OwnShipHandling.MaxTurnDegPerMin;
+
+    /// <summary>The speed of DEAD SLOW, in knots (own-ship UX design Q7).</summary>
+    public decimal? DeadSlowKnots
+    {
+        get => (decimal)Settings.OwnShipHandling.DeadSlowKnots;
+        set => SetHandling(value, (h, v) => h with { DeadSlowKnots = v });
+    }
+
+    /// <summary>The speed of SLOW, in knots.</summary>
+    public decimal? SlowKnots
+    {
+        get => (decimal)Settings.OwnShipHandling.SlowKnots;
+        set => SetHandling(value, (h, v) => h with { SlowKnots = v });
+    }
+
+    /// <summary>The speed of HALF, in knots.</summary>
+    public decimal? HalfKnots
+    {
+        get => (decimal)Settings.OwnShipHandling.HalfKnots;
+        set => SetHandling(value, (h, v) => h with { HalfKnots = v });
+    }
+
+    /// <summary>The speed of FULL, in knots.</summary>
+    public decimal? FullKnots
+    {
+        get => (decimal)Settings.OwnShipHandling.FullKnots;
+        set => SetHandling(value, (h, v) => h with { FullKnots = v });
+    }
+
+    /// <summary>The Gentle rate of turn, in degrees per minute.</summary>
+    public decimal? GentleTurnDegPerMin
+    {
+        get => (decimal)Settings.OwnShipHandling.GentleTurnDegPerMin;
+        set => SetHandling(value, (h, v) => h with { GentleTurnDegPerMin = v });
+    }
+
+    /// <summary>The Standard rate of turn, in degrees per minute.</summary>
+    public decimal? StandardTurnDegPerMin
+    {
+        get => (decimal)Settings.OwnShipHandling.StandardTurnDegPerMin;
+        set => SetHandling(value, (h, v) => h with { StandardTurnDegPerMin = v });
+    }
+
+    /// <summary>The Hard rate of turn, in degrees per minute.</summary>
+    public decimal? HardTurnDegPerMin
+    {
+        get => (decimal)Settings.OwnShipHandling.HardTurnDegPerMin;
+        set => SetHandling(value, (h, v) => h with { HardTurnDegPerMin = v });
+    }
+
+    private void SetHandling(decimal? value, Func<OwnShipHandling, double, OwnShipHandling> with)
+    {
+        if (value is not { } v)
+            return;
+        Settings.OwnShipHandling = with(Settings.OwnShipHandling, (double)v);
+        OnPropertyChanged(nameof(DeadSlowKnots));
+        OnPropertyChanged(nameof(SlowKnots));
+        OnPropertyChanged(nameof(HalfKnots));
+        OnPropertyChanged(nameof(FullKnots));
+        OnPropertyChanged(nameof(GentleTurnDegPerMin));
+        OnPropertyChanged(nameof(StandardTurnDegPerMin));
+        OnPropertyChanged(nameof(HardTurnDegPerMin));
+    }
+
     /// <summary>The smallest distance <see cref="CloseApproachDistance"/> takes.</summary>
     public static decimal MinDistance => (decimal)VesselTrafficSettings.MinDistanceNauticalMiles;
 

@@ -16,7 +16,7 @@ internal static class ListPanelsMcpAdapter
         "Lists the live viewer's activity panels (the tabs in the left / right / bottom docks) and their "
         + "current visibility. Read-only — snapshots the activity bar without changing it. Each panel reports "
         + "'id', 'title', 'dock' (Left|Right|Bottom), 'available' (registered in the activity bar right now; "
-        + "some panels such as Vessels and Helm are conditionally available), 'selected' (active tab in its "
+        + "some panels such as Vessels are conditionally available), 'selected' (active tab in its "
         + "dock), 'dockOpen' (its dock is expanded), and 'showing' (actually visible = available && selected "
         + "&& dockOpen). Call this to discover valid panel ids for set_panel and to verify a show / hide took "
         + "effect. See docs/mcp-server.md for the read-only / mutating split.";

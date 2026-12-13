@@ -1436,6 +1436,9 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
             _viewModel.StatusBar.AmlMarking.ShowsLabel = StatusBarDock.Bounds.Width >= AmlMarkingLabelMinWidth;
         if (_viewModel.StatusBar.Traffic is { } traffic)
             StatusBarDock.SizeChanged += (_, _) => traffic.ShowsLabel = StatusBarDock.Bounds.Width >= AmlMarkingLabelMinWidth;
+        // A narrow window keeps the own-ship cell's glyph and tag (own-ship UX design P8).
+        if (_viewModel.StatusBar.OwnShip is { } ownShip)
+            StatusBarDock.SizeChanged += (_, _) => ownShip.ShowsValues = StatusBarDock.Bounds.Width >= AmlMarkingLabelMinWidth;
         StatusRightCluster.SizeChanged += (_, _) => FitDepthBasis();
         _viewModel.StatusBar.DepthBasis.PropertyChanged += (_, e) =>
         {

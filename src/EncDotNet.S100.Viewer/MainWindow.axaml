@@ -486,6 +486,10 @@
                     <views:AmlMarkingIndicatorView x:Name="AmlMarkingIndicator"
                                                    DataContext="{Binding StatusBar.AmlMarking}" />
 
+                    <!-- Own ship (own-ship UX design P8): its own compact cell while
+                         own ship is on, beside the close approaches it is the origin of. -->
+                    <views:OwnShipStatusView DataContext="{Binding StatusBar.OwnShip}" />
+
                     <!-- Close approaches. Right of the cells that come and go with
                          the pointer, so it stays in one place. -->
                     <views:TrafficIndicatorView DataContext="{Binding StatusBar.Traffic}" />

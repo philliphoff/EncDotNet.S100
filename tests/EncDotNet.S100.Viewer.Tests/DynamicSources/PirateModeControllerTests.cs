@@ -26,6 +26,10 @@ public sealed class PirateModeControllerTests
         public void SteerToward(double latitude, double longitude) { }
         public void Hold() { }
         public void Resume() { }
+        public void SetEngineOrder(EngineOrder order) { }
+        public void StepEngineOrder(int detents) { }
+        public void TrimSpeed(double deltaKnots) { }
+        public void SetEngineOrderSpeeds(EngineOrderSpeeds speeds) { }
     }
 
     private sealed class RecordingGeometryOverride : IOwnShipVesselGeometryOverride

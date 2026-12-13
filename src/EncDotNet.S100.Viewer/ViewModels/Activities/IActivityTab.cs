@@ -26,8 +26,8 @@ internal interface IActivityTab : System.ComponentModel.INotifyPropertyChanged
     /// <summary>
     /// Whether this tab is currently visible in the activity bar. Tabs
     /// registered with an <see cref="ITabVisibilitySource"/> toggle this
-    /// dynamically (e.g. the Helm tab is shown only while own-vessel
-    /// tracking is enabled); tabs without a source are always visible.
+    /// dynamically (e.g. the Vessels tab is shown only while an
+    /// AIS entry is loaded); tabs without a source are always visible.
     /// Implementations raise <see cref="System.ComponentModel.INotifyPropertyChanged.PropertyChanged"/>
     /// when this changes so the activity-bar binding and
     /// <see cref="MainViewModel"/> selection fix-up can react.

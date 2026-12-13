@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.OwnShipPickCardView"
+             x:DataType="vm:OwnShipPickCardViewModel">
+    <!-- Object information on own ship (own-ship UX design P8). -->
+    <StackPanel Spacing="8" Margin="0,4,0,0">
+        <Grid ColumnDefinitions="Auto,Auto,*">
+            <ic:FluentIcon Icon="VehicleShip" FontSize="18" Margin="0,0,8,0" VerticalAlignment="Center"
+                           Foreground="{DynamicResource OwnShipAccentBrush}" />
+            <TextBlock Grid.Column="1"
+                       Text="{x:Static loc:Strings.OwnShipCard_Title}"
+                       FontSize="15"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center"
+                       Margin="0,0,8,0" />
+            <Border Grid.Column="2"
+                    Classes="ownShipChip"
+                    IsVisible="{Binding IsSimulated}"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Simulated}">
+                <TextBlock Text="{x:Static loc:Strings.OwnShip_SimulatedChip}"
+                           AutomationProperties.AutomationId="PickReport.OwnShip.Simulated"
+                           FontSize="10"
+                           FontWeight="SemiBold"
+                           LetterSpacing="0.6" />
+            </Border>
+        </Grid>
+        <TextBlock Text="{Binding Sentence}"
+                   AutomationProperties.AutomationId="PickReport.OwnShip.Sentence"
+                   FontSize="12"
+                   Opacity="0.8"
+                   TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Columns="2" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:OwnShipPickCardRow">
+                    <StackPanel Margin="0,0,0,6">
+                        <TextBlock Text="{Binding Label}" FontSize="11" Opacity="0.6" />
+                        <TextBlock Text="{Binding Value}" FontSize="13" FontFeatures="+tnum" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button Classes="Outline"
+                    Content="{x:Static loc:Strings.OwnShipCard_Open}"
+                    Command="{Binding OpenOwnShipCommand}"
+                    FontSize="12"
+                    AutomationProperties.AutomationId="PickReport.OwnShip.Open"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipCard_Open}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipCard_Open}" />
+            <Button Classes="Outline"
+                    Command="{Binding CentreCommand}"
+                    FontSize="12"
+                    AutomationProperties.AutomationId="PickReport.OwnShip.Centre"
+                    AutomationProperties.Name="{x:Static loc:Strings.OwnShipPanel_Centre}"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_Centre}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Centre}">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <ic:FluentIcon Icon="CenterHorizontal" IconVariant="Regular" FontSize="14" VerticalAlignment="Center" />
+                    <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_Centre}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

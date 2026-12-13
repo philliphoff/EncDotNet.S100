@@ -6,6 +6,15 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Own ship panel.** The **Helm** panel is now **Own ship**, always in the
+  activity bar. It has a heading dial with a draggable set-heading bug, a
+  port and starboard keypad, an engine telegraph (**STOP** to **FULL**) with
+  trim, **Gentle**, **Standard** and **Hard** turns with a rate-of-turn bar,
+  **Pick on map**, **Move to**, and **Centre** and **Follow**. Own ship gathers
+  way and turns like a ship. The status bar shows own ship's course and speed,
+  and picking own ship shows **Simulated position**. Set the order speeds and
+  turn rates in **Settings** > **Vessels**.
+
 - **Add a live feed works again.** In an empty **Datasets** panel, **Add a live
   feed** didn't open its menu. It now lists the feeds you can add, such as
   **AIS targets** and **Tide stations · predicted**.

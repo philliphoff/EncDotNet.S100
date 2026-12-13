@@ -99,7 +99,9 @@ internal sealed class OwnShipStatePersistence : IDisposable
             var orderChanged = _saved is not { } saved
                 || saved.CourseDeg != snapshot.CourseDeg
                 || saved.SpeedMs != snapshot.SpeedMs
-                || saved.TurnRateDegPerSec != snapshot.TurnRateDegPerSec;
+                || saved.TurnRateDegPerSec != snapshot.TurnRateDegPerSec
+                || saved.ResumeOrder != snapshot.ResumeOrder
+                || saved.ResumeTrimKnots != snapshot.ResumeTrimKnots;
             var moved = _saved is not { } last
                 || last.Latitude != snapshot.Latitude
                 || last.Longitude != snapshot.Longitude;
@@ -121,7 +123,9 @@ internal sealed class OwnShipStatePersistence : IDisposable
                 state.Longitude,
                 double.IsFinite(state.CourseDegrees) ? state.CourseDegrees : 0.0,
                 double.IsFinite(state.SpeedMetresPerSecond) ? state.SpeedMetresPerSecond : 0.0,
-                state.TurnRateDegreesPerSecond);
+                state.TurnRateDegreesPerSecond,
+                Enum.TryParse<EngineOrder>(state.EngineOrder, ignoreCase: true, out var order) ? order : null,
+                double.IsFinite(state.TrimKnots) ? state.TrimKnots : 0.0);
 
     private static OwnShipStateSettings ToSettings(OwnShipHelmSnapshot snapshot) => new()
     {
@@ -130,6 +134,8 @@ internal sealed class OwnShipStatePersistence : IDisposable
         CourseDegrees = snapshot.CourseDeg,
         SpeedMetresPerSecond = snapshot.SpeedMs,
         TurnRateDegreesPerSecond = snapshot.TurnRateDegPerSec,
+        EngineOrder = snapshot.ResumeOrder?.ToString(),
+        TrimKnots = snapshot.ResumeTrimKnots,
     };
 
     /// <inheritdoc />
