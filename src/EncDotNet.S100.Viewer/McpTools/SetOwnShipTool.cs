@@ -29,18 +29,18 @@ namespace EncDotNet.S100.Viewer.McpTools;
 /// <param name="Join">Where to join the route: nearest or first_waypoint.</param>
 /// <param name="Turn">Turn rate preset: gentle, standard or hard.</param>
 internal sealed record SetOwnShipRequest(
-    double? Lat = null,
-    double? Lon = null,
-    double? Cog = null,
-    double? Sog = null,
-    double? Heading = null,
-    bool? Hold = null,
-    double? SogKnots = null,
-    string? Order = null,
-    string? SteerBy = null,
-    string? RouteId = null,
-    string? Join = null,
-    string? Turn = null);
+    [property: Description("WGS-84 latitude in decimal degrees [-90, 90]. Must be paired with lon.")] double? Lat = null,
+    [property: Description("WGS-84 longitude in decimal degrees [-180, 180]. Must be paired with lat.")] double? Lon = null,
+    [property: Description("Course over ground in degrees true.")] double? Cog = null,
+    [property: Description("Ordered speed over ground in metres per second.")] double? Sog = null,
+    [property: Description("Gyro heading in degrees true; only applied together with lat/lon.")] double? Heading = null,
+    [property: Description("true holds the vessel; false resumes it.")] bool? Hold = null,
+    [property: Description("Ordered speed over ground in knots.")] double? SogKnots = null,
+    [property: Description("Engine order: stop, dead_slow, slow, half or full.")] string? Order = null,
+    [property: Description("heading or track.")] string? SteerBy = null,
+    [property: Description("The route to follow by Track.")] string? RouteId = null,
+    [property: Description("Where to join the route: nearest or first_waypoint.")] string? Join = null,
+    [property: Description("Turn rate preset: gentle, standard or hard.")] string? Turn = null);
 
 /// <summary>Result of <see cref="SetOwnShipTool"/>: what was applied, and own ship's state after it.</summary>
 [Description("Result of set_own_ship: echoes the components that were applied to the helm, and own ship's state after them.")]

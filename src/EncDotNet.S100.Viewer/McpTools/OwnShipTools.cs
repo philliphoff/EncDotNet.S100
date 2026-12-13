@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using EncDotNet.S100.Datasets.Pipelines.Query;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
@@ -36,7 +37,10 @@ internal sealed class GetOwnShipTool
 /// <param name="Visible">Turns own ship on or off.</param>
 /// <param name="AtCentre">Places own ship at the centre of the active map's view, held.</param>
 /// <param name="CentreMap">Centres the active map on own ship.</param>
-internal sealed record ShowOwnShipRequest(bool Visible, bool? AtCentre = null, bool? CentreMap = null);
+internal sealed record ShowOwnShipRequest(
+    [property: Description("true turns own ship on, false turns it off.")] bool Visible,
+    [property: Description("true places own ship at the centre of the active map's view, held.")] bool? AtCentre = null,
+    [property: Description("true centres the active map on own ship.")] bool? CentreMap = null);
 
 /// <summary>
 /// <c>show_own_ship</c>: turns own ship on or off, as the right rail's Own
@@ -108,7 +112,9 @@ internal sealed class ShowOwnShipTool
 /// <summary>Request for <see cref="HelmVesselTool"/>.</summary>
 /// <param name="Mmsi">The AIS vessel.</param>
 /// <param name="Mode">start_from or shadow.</param>
-internal sealed record HelmVesselRequest(long Mmsi, string Mode);
+internal sealed record HelmVesselRequest(
+    [property: Description("The AIS vessel's MMSI.")] long Mmsi,
+    [property: Description("'start_from' or 'shadow'.")] string Mode);
 
 /// <summary>
 /// <c>helm_vessel</c>: starts own ship from an AIS vessel or shadows it, as
