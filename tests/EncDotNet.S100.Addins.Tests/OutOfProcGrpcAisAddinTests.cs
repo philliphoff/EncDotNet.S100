@@ -2,11 +2,14 @@ using EncDotNet.S100.Addins.Ais;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
+using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Pipelines;
 
 namespace EncDotNet.S100.Addins.Tests;
 
+[Collection(SampleAddinCollection.Name)]
 public sealed class OutOfProcGrpcAisAddinTests
 {
     internal static string FindSampleAddinDll()
@@ -50,18 +53,23 @@ public sealed class OutOfProcGrpcAisAddinTests
             var manifestJson = $$"""
                 {
                   "id": "sample.ais.simulator",
+                  "version": "1.0.0",
+                  "publisher": "SoundCharts Sample",
                   "displayName": "Sample Out-of-Proc AIS Simulator",
                   "executable": "dotnet",
                   "arguments": ["{{sampleDll.Replace("\\", "\\\\")}}"],
                   "capabilities": ["{{AddinCapabilities.AisProviderV1}}"],
-                  "priority": 80
+                  "options": [
+                    { "name": "IntervalMs", "label": "Update interval (ms)", "kind": "integer", "defaultValue": "200" },
+                    { "name": "ApiToken", "label": "Optional token", "kind": "secret" }
+                  ]
                 }
                 """;
             File.WriteAllText(Path.Combine(addinDir, "addin.json"), manifestJson);
 
             var manifestFile = Assert.Single(AddinDiscovery.Discover([tempDir], AddinCapabilities.AisProviderV1));
             Assert.Equal("sample.ais.simulator", manifestFile.Id);
-            Assert.Equal(80, manifestFile.Priority);
+            Assert.Equal("1.0.0", manifestFile.Version);
 
             await using var host = new OutOfProcAddinHost(manifestFile);
             Assert.True(AisEndpointProbe.IsAisProvider(await host.StartAsync(ct)));
@@ -69,7 +77,7 @@ public sealed class OutOfProcGrpcAisAddinTests
             {
                 ProviderId = manifestFile.Id,
                 MessageSource = new GrpcAisMessageSource(host, new Dictionary<string, string> { ["IntervalMs"] = "50" }),
-                Priority = manifestFile.Priority,
+                Priority = 80,
             };
             Assert.True(host.IsRunning);
             Assert.NotNull(host.RuntimeManifest);
@@ -89,40 +97,50 @@ public sealed class OutOfProcGrpcAisAddinTests
                 providers: [entry],
                 request: new AisSubscriptionRequest());
 
-            var gotBothVessels = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            aggregate.Changed += (_, _) =>
-            {
-                var features = aggregate.CurrentFeatures;
-                if (features.Any(f => f.Id == "ais:366900001" && f.Attributes.ContainsKey("vesselName"))
-                    && features.Any(f => f.Id == "ais:366900002"))
-                {
-                    gotBothVessels.TrySetResult();
-                }
-            };
-
-            await gotBothVessels.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
+            // Each check waits for batches rather than for a time, which a slow computer can't meet.
+            await WaitUntilAsync(
+                aggregate,
+                () => aggregate.CurrentFeatures.Any(f => f.Id == "ais:366900001" && f.Attributes.ContainsKey("vesselName"))
+                    && aggregate.CurrentFeatures.Any(f => f.Id == "ais:366900002"),
+                ct);
 
             var puget = aggregate.CurrentFeatures.Single(f => f.Id == "ais:366900001");
             Assert.Equal("PUGET SOUND SAMPLE", puget.Attributes["vesselName"]);
             Assert.Equal("sample.ais.simulator", puget.Attributes["lastSource"]);
 
             // Narrow spatial filter to Puget Sound only; SF Bay vessel 366900002 stops updating.
+            // Batches sent before the add-in reads the new area still carry it, so
+            // wait until the Puget Sound vessel has updated several times in a row
+            // while the SF Bay vessel hasn't.
             aggregate.UpdateArea(new BoundingBox(47.0, -123.0, 48.0, -122.0));
-            await Task.Delay(250, ct);
-            var sfBefore = aggregate.CurrentFeatures.Single(f => f.Id == "ais:366900002").LastUpdated;
-            var pugetBefore = aggregate.CurrentFeatures.Single(f => f.Id == "ais:366900001").LastUpdated;
+            const int updatesWithoutSf = 5;
+            var sfLast = LastUpdated(aggregate, "ais:366900002");
+            var pugetLast = LastUpdated(aggregate, "ais:366900001");
+            var pugetOnly = 0;
+            await WaitUntilAsync(
+                aggregate,
+                () =>
+                {
+                    var sf = LastUpdated(aggregate, "ais:366900002");
+                    var pugetNow = LastUpdated(aggregate, "ais:366900001");
+                    if (sf != sfLast)
+                    {
+                        pugetOnly = 0;
+                    }
+                    else if (pugetNow != pugetLast)
+                    {
+                        pugetOnly++;
+                    }
 
-            await Task.Delay(350, ct);
-            var sfAfter = aggregate.CurrentFeatures.Single(f => f.Id == "ais:366900002").LastUpdated;
-            var pugetAfter = aggregate.CurrentFeatures.Single(f => f.Id == "ais:366900001").LastUpdated;
-
-            Assert.True(pugetAfter > pugetBefore, "Puget Sound vessel should keep receiving updates.");
-            Assert.Equal(sfBefore, sfAfter);
+                    (sfLast, pugetLast) = (sf, pugetNow);
+                    return pugetOnly >= updatesWithoutSf;
+                },
+                ct);
+            var sfAfter = LastUpdated(aggregate, "ais:366900002");
 
             // Two separate areas: both vessels update again.
             aggregate.UpdateAreas([new BoundingBox(47.0, -123.0, 48.0, -122.0), new BoundingBox(37.0, -123.0, 38.5, -122.0)]);
-            await Task.Delay(350, ct);
-            Assert.True(aggregate.CurrentFeatures.Single(f => f.Id == "ais:366900002").LastUpdated > sfAfter);
+            await WaitUntilAsync(aggregate, () => LastUpdated(aggregate, "ais:366900002") > sfAfter, ct);
 
             var socketPath = host.SocketPath;
             await host.DisposeAsync();
@@ -148,11 +166,13 @@ public sealed class OutOfProcGrpcAisAddinTests
         var sampleDll = FindSampleAddinDll();
         var manifest = new AddinManifestFile
         {
-            Id = "sample.ais.crash-test",
+            Id = "sample.ais.simulator",
+            Version = "1.0.0",
             DisplayName = "Crash Test AIS Add-in",
             Executable = "dotnet",
             Arguments = [sampleDll],
             Capabilities = [AddinCapabilities.AisProviderV1],
+            Options = [new AddinManifestOption { Name = "ApiToken", Kind = SourceOptionKind.Secret }],
         };
 
         await using var host = new OutOfProcAddinHost(
@@ -192,16 +212,48 @@ public sealed class OutOfProcGrpcAisAddinTests
             }
         };
 
-        await firstBatch.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
+        await firstBatch.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
 
         // Simulate an abrupt add-in crash by sending Shutdown directly without telling the host supervisor.
         var hostClient = new AddinHost.AddinHostClient(host.Channel!);
         await hostClient.ShutdownAsync(new ShutdownRequest(), cancellationToken: ct);
 
-        await restarted.Task.WaitAsync(TimeSpan.FromSeconds(15), ct);
+        await restarted.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
         Assert.True(host.ConsecutiveRestarts >= 1);
 
         // GrpcAisMessageSource transparently reconnects to the restarted UDS channel and resumes streaming!
-        await postRestartBatch.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
+        await postRestartBatch.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
+    }
+
+    private static DateTimeOffset LastUpdated(AggregatedAisFeatureSource aggregate, string id) =>
+        aggregate.CurrentFeatures.Single(f => f.Id == id).LastUpdated;
+
+    /// <summary>Waits until <paramref name="condition"/> holds, checking it after each change.</summary>
+    private static async Task WaitUntilAsync(AggregatedAisFeatureSource aggregate, Func<bool> condition, CancellationToken ct)
+    {
+        var gate = new Lock();
+        var met = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Check()
+        {
+            lock (gate)
+            {
+                if (!met.Task.IsCompleted && condition())
+                {
+                    met.TrySetResult();
+                }
+            }
+        }
+
+        void OnChanged(object? sender, DynamicFeaturesChanged e) => Check();
+        aggregate.Changed += OnChanged;
+        try
+        {
+            Check();
+            await met.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
+        }
+        finally
+        {
+            aggregate.Changed -= OnChanged;
+        }
     }
 }

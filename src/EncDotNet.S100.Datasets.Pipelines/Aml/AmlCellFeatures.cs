@@ -31,7 +31,6 @@ public sealed class AmlCellFeatures
     public const string NotDrawnNote = "Not drawn. Picked from its position.";
 
     private readonly Dictionary<long, Feature> _byId;
-    private IReadOnlyList<Feature>? _pickable;
 
     /// <summary>Wraps the features read from an AML cell.</summary>
     /// <param name="info">The cell's AML facts.</param>
@@ -58,15 +57,10 @@ public sealed class AmlCellFeatures
     public IReadOnlyList<Feature> Features { get; }
 
     /// <summary>
-    /// The features a pick can find: every feature but those of meta classes
-    /// (<c>M_COVR</c>, <c>M_QUAL</c>, <c>m_clas</c>), which describe the cell
-    /// rather than a place in it. The coverage outline isn't pickable
-    /// (design decision 9).
+    /// Whether <paramref name="acronym"/> is a meta object class (<c>M_COVR</c>,
+    /// <c>M_QUAL</c>, <c>m_clas</c>). Its features describe the cell rather
+    /// than a place in it, so a pick doesn't find them (design decision 9).
     /// </summary>
-    public IReadOnlyList<Feature> PickableFeatures =>
-        _pickable ??= [.. Features.Where(f => !IsMetaClass(f.FeatureType))];
-
-    /// <summary>Whether <paramref name="acronym"/> is a meta object class (<c>M_COVR</c>, <c>m_clas</c>).</summary>
     /// <param name="acronym">The object class acronym.</param>
     public bool IsMetaClass(string acronym) =>
         Catalogue.TryGetObjectClass(acronym, out var definition) && definition is not null
@@ -111,7 +105,7 @@ public sealed class AmlCellFeatures
     /// AML ones marked), and its drawing priority.
     /// </summary>
     /// <param name="feature">One of <see cref="Features"/>.</param>
-    /// <param name="drawingPriority">The feature's drawing priority in the last portrayal, or <see langword="null"/> when it isn't drawn.</param>
+    /// <param name="drawingPriority">The feature's drawing priority in the portrayal picked, or <see langword="null"/> when it isn't drawn.</param>
     /// <returns>The feature's information.</returns>
     public FeatureInfo BuildFeatureInfo(Feature feature, int? drawingPriority)
     {

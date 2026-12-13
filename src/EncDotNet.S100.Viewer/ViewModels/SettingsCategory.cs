@@ -21,6 +21,9 @@ internal enum SettingsCategory
     /// <summary>The MCP server and Feature Catalogue eXaminer links.</summary>
     Integrations,
 
+    /// <summary>Local out-of-process add-ins, trust decisions, and search folders (#1999).</summary>
+    Addins,
+
     /// <summary>MCP identities, trusted authorities and system IDs (#845).</summary>
     KeysAndCertificates,
 

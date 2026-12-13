@@ -874,6 +874,11 @@
                                                   AutomationProperties.AutomationId="Routes.RowMenu.Reverse"
                                                   Command="{Binding $parent[ListBox].((vm:RoutesPanelViewModel)DataContext).ReverseRouteCommand}"
                                                   CommandParameter="{Binding}" />
+                                        <!-- Own ship follows the route by Track (#2015). -->
+                                        <MenuItem Header="{x:Static loc:Strings.Menu_OwnShipFollowsRoute}"
+                                                  AutomationProperties.AutomationId="Routes.RowMenu.OwnShipFollows"
+                                                  Command="{Binding $parent[ListBox].((vm:RoutesPanelViewModel)DataContext).OwnShipFollowsRouteCommand}"
+                                                  CommandParameter="{Binding}" />
                                         <!-- #960 (F1): Copy to edit (received) and Export… (both). -->
                                         <MenuItem Header="{x:Static loc:Strings.Menu_CopyToEdit}"
                                                   IsVisible="{Binding IsReceived}"

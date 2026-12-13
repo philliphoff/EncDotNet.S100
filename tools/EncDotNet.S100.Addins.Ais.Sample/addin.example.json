@@ -1,0 +1,28 @@
+{
+  "id": "sample.ais.simulator",
+  "version": "1.0.0",
+  "protocolVersion": 1,
+  "displayName": "Sample Out-of-Proc AIS Simulator",
+  "description": "Reference out-of-process gRPC AIS add-in streaming synthetic vessels over UDS.",
+  "publisher": "SoundCharts",
+  "executable": "dotnet",
+  "arguments": ["EncDotNet.S100.Addins.Ais.Sample.dll"],
+  "capabilities": ["ais.provider.v1"],
+  "options": [
+    {
+      "name": "IntervalMs",
+      "label": "Update interval (ms)",
+      "description": "Cadence between synthetic vessel batches.",
+      "kind": "integer",
+      "required": false,
+      "defaultValue": "200"
+    },
+    {
+      "name": "ApiToken",
+      "label": "Optional token",
+      "description": "Demonstrates host per-add-in secret-store resolution.",
+      "kind": "secret",
+      "required": false
+    }
+  ]
+}

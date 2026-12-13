@@ -7,7 +7,7 @@ namespace EncDotNet.S100.Datasets.Pipelines.Catalog;
 /// The catalog payload of a WPC coded surface bulletin: the bulletin and the
 /// dataset metadata the catalog entry is built from. Its features, for
 /// identify and pick, are those of the analysis the processor draws
-/// (<see cref="SurfaceAnalysisDatasetProcessor.DrawnAnalysis"/>).
+/// (<see cref="SurfaceAnalysisDatasetProcessor.AnalysisAt"/>).
 /// </summary>
 /// <param name="Bulletin">The bulletin.</param>
 /// <param name="DatasetMetadata">The spec (<c>CODSUS</c>), WPC's domain and the valid times.</param>

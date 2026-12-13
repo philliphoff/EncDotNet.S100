@@ -332,14 +332,18 @@ internal sealed class AisInputDialogViewModel : ViewModelBase
         Options.Clear();
         var saved = _input?.Settings.Options;
         var manifest = CurrentManifest;
+        var staticManifest = _kind == AisInputKind.Addin ? _input?.Addin?.Manifest : null;
         var fields = _kind switch
         {
             AisInputKind.AisStream => AisInputService.AisStreamFields,
             AisInputKind.Receiver => [],
             // An endpoint on another computer can't ask for this one's environment variables.
-            AisInputKind.Remote => [.. Fields(manifest).Select(f => f with { EnvironmentVariable = null })],
-            _ => Fields(manifest),
+            AisInputKind.Remote => Fields(manifest),
+            _ => staticManifest is { Options.Count: > 0 }
+                ? AddinOptionSchemaMapper.ToSourceOptionFields(staticManifest)
+                : Fields(manifest),
         };
+        var staticDefaults = staticManifest is null ? null : AddinOptionSchemaMapper.ToDefaultOptions(staticManifest);
 
         foreach (var field in fields)
         {
@@ -350,7 +354,7 @@ internal sealed class AisInputDialogViewModel : ViewModelBase
                     string.Empty,
                     hasSavedSecret: IsSavedOrigin && (!string.IsNullOrWhiteSpace(text) || (_kind == AisInputKind.AisStream && _service.HasEarlierKey)),
                     environmentSet: field.EnvironmentVariable is { } variable && _service.IsVariableSet(variable))
-                : new LiveFeedOptionViewModel(field, text ?? DefaultOf(field, manifest), false, false);
+                : new LiveFeedOptionViewModel(field, text ?? DefaultOf(field, manifest, staticDefaults), false, false);
             option.AutomationId = "AisInputDialog.Option." + field.Name;
             Options.Add(option);
         }
@@ -363,11 +367,12 @@ internal sealed class AisInputDialogViewModel : ViewModelBase
     }
 
     private static IReadOnlyList<SourceOptionField> Fields(AddinManifest? manifest) =>
-        manifest is null ? [] : AddinOptionSchemaMapper.ToSourceOptionFields(manifest);
+        manifest is null ? [] : AddinOptionSchemaMapper.ToSourceOptionFields(manifest, allowManifestEnvironmentVariable: false);
 
-    private static string DefaultOf(SourceOptionField field, AddinManifest? manifest) =>
-        field.Name == AisInputService.SpanOption && manifest is null
+    private static string DefaultOf(SourceOptionField field, AddinManifest? manifest, IReadOnlyDictionary<string, string>? staticDefaults) =>
+        field.Name == AisInputService.SpanOption && manifest is null && staticDefaults is null
             ? AisFeedOptions.DefaultActivationSpanDegrees.ToString(CultureInfo.InvariantCulture)
+            : staticDefaults?.GetValueOrDefault(field.Name) is { } staticDefault ? staticDefault
             : manifest?.DefaultOptions.GetValueOrDefault(field.Name) is { } text && !SecretReference.IsReference(text) ? text : string.Empty;
 
     private async Task TestAsync()

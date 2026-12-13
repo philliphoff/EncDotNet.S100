@@ -31,11 +31,11 @@ public sealed class MapsuiIssueStalenessTests
     {
         var now = nowHours is { } n ? Issued.AddHours(n) : (DateTime?)null;
 
-        var age = MapsuiTimeSupersession.StaleAgeFromIssue(Issued, Issued.AddHours(mapHours), now, TimeSpan.FromHours(7));
+        var age = TimeSemantics.StaleAgeFromIssue(Issued, Issued.AddHours(mapHours), now, TimeSpan.FromHours(7));
 
         Assert.Equal(expected is { } h ? TimeSpan.FromHours(h) : null, age);
-        Assert.Null(MapsuiTimeSupersession.StaleAgeFromIssue(null, Issued.AddHours(mapHours), now, TimeSpan.FromHours(7)));
-        Assert.Null(MapsuiTimeSupersession.StaleAgeFromIssue(Issued, Issued.AddHours(mapHours), now, null));
+        Assert.Null(TimeSemantics.StaleAgeFromIssue(null, Issued.AddHours(mapHours), now, TimeSpan.FromHours(7)));
+        Assert.Null(TimeSemantics.StaleAgeFromIssue(Issued, Issued.AddHours(mapHours), now, null));
     }
 
     [Fact]

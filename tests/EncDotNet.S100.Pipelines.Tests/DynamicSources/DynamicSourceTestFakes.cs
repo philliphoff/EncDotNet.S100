@@ -5,16 +5,16 @@ using Mapsui.Layers;
 namespace EncDotNet.S100.Pipelines.Tests.DynamicSources;
 
 /// <summary>
-/// Test-only <see cref="IMapsuiOverlayLayerHost"/> that records overlay-band
+/// Test-only <see cref="IMapsuiDynamicFeatureLayerHost"/> that records dynamic-feature-band
 /// activity without spinning up a real Mapsui map.
 /// </summary>
-internal sealed class FakeOverlayLayerHost : IMapsuiOverlayLayerHost
+internal sealed class FakeDynamicFeatureLayerHost : IMapsuiDynamicFeatureLayerHost
 {
-    public List<ILayer> OverlayLayers { get; } = new();
+    public List<ILayer> Layers { get; } = new();
 
-    public void AddOverlayLayer(ILayer layer) => OverlayLayers.Add(layer);
+    public void AddDynamicFeatureLayer(ILayer layer) => Layers.Add(layer);
 
-    public void RemoveOverlayLayer(ILayer layer) => OverlayLayers.Remove(layer);
+    public void RemoveDynamicFeatureLayer(ILayer layer) => Layers.Remove(layer);
 }
 
 /// <summary>

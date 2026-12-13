@@ -1,3 +1,4 @@
+using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Viewer.Services.Secrets;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -24,7 +25,8 @@ internal static class AisInputsServiceCollectionExtensions
             sp.GetRequiredService<CollectionLibrary>(),
             sp.GetRequiredService<TimeProvider>(),
             sp.GetService<ILoggerFactory>(),
-            post: UiThread.RunOrPost));
+            post: UiThread.RunOrPost,
+            addinManager: sp.GetService<AddinHostManager>()));
         services.AddSingleton<IAisInputMonitor, AisInputMonitor>();
         services.AddSingleton<IAisInputsShell, AisInputsShell>();
         services.AddSingleton(sp => new AisInputsViewModel(

@@ -25,16 +25,23 @@ public sealed class AddinDiscoveryAndSchemaTests
             File.WriteAllText(Path.Combine(aisDir, "addin.json"), """
                 {
                   "id": "acme.ais",
+                  "version": "1.2.0",
+                  "publisher": "Acme Marine",
                   "displayName": "Acme AIS",
+                  "description": "Streams Acme AIS feeds",
                   "executable": "dotnet",
                   "arguments": ["acme.dll"],
                   "capabilities": ["ais.provider.v1"],
-                  "priority": 75
+                  "options": [
+                    { "name": "ApiKey", "label": "API Key", "kind": "secret", "required": true },
+                    { "name": "Region", "kind": "choice", "choices": ["Global", "EU"], "defaultValue": "Global" }
+                  ]
                 }
                 """);
             File.WriteAllText(Path.Combine(weatherDir, "addin.json"), """
                 {
                   "id": "acme.weather",
+                  "version": "0.5.0",
                   "displayName": "Acme Weather",
                   "executable": "./weather-addin",
                   "capabilities": ["weather.grid.v1"]
@@ -45,11 +52,22 @@ public sealed class AddinDiscoveryAndSchemaTests
             var all = AddinDiscovery.Discover([tempDir]);
             Assert.Equal(2, all.Count);
 
+            var allWithErrors = AddinDiscovery.DiscoverAll([tempDir]);
+            Assert.Equal(3, allWithErrors.Count);
+            Assert.Single(allWithErrors, d => !d.IsValid);
+
             var aisOnly = AddinDiscovery.Discover([tempDir], AddinCapabilities.AisProviderV1);
             var single = Assert.Single(aisOnly);
             Assert.Equal("acme.ais", single.Id);
-            Assert.Equal(75, single.Priority);
+            Assert.Equal("1.2.0", single.Version);
+            Assert.Equal("Acme Marine", single.Publisher);
+            Assert.Equal(2, single.Options.Count);
             Assert.Equal("dotnet", single.ResolveExecutablePath());
+
+            var staticFields = AddinOptionSchemaMapper.ToSourceOptionFields(single);
+            Assert.Equal(SourceOptionKind.Secret, staticFields[0].Kind);
+            Assert.Equal("S100_ADDIN_ACME_AIS_APIKEY", staticFields[0].EnvironmentVariable);
+            Assert.Equal("Global", AddinOptionSchemaMapper.ToDefaultOptions(single)["Region"]);
         }
         finally
         {
@@ -85,13 +103,17 @@ public sealed class AddinDiscoveryAndSchemaTests
         });
         manifest.DefaultOptions["Region"] = "Global";
 
-        var fields = AddinOptionSchemaMapper.ToSourceOptionFields(manifest);
+        var fields = AddinOptionSchemaMapper.ToSourceOptionFields(manifest, allowManifestEnvironmentVariable: true);
         Assert.Equal(2, fields.Count);
         Assert.Equal(SourceOptionKind.Secret, fields[0].Kind);
         Assert.True(fields[0].Required);
         Assert.Equal("SPIRE_API_KEY", fields[0].EnvironmentVariable);
         Assert.Equal(SourceOptionKind.Choice, fields[1].Kind);
         Assert.Equal(["Global", "NorthAmerica", "Europe"], fields[1].Choices);
+
+        // By default, arbitrary manifest environment variable names are stripped for safety.
+        var safeFields = AddinOptionSchemaMapper.ToSourceOptionFields(manifest);
+        Assert.Null(safeFields[0].EnvironmentVariable);
 
         var registration = new SourceRegistration
         {

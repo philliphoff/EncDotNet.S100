@@ -196,7 +196,8 @@ public sealed class AisInputsViewTests
             AisInputsTestContext.Remote("old", "http://192.0.2.7:7443"),
             AisInputsTestContext.Remote("gone", "http://localhost:1"),
             new AisInputSettings { Id = AisInputService.AisStreamInputId, Kind = AisInputKind.AisStream });
-        context.AddAddin("broken", "no-such-program-here", []);
+        context.AddAddin("broken", "no-such-program-here", [], allow: true);
+        context.AddAddin("unreviewed", "no-such-program-here", [], allow: false);
         var service = context.Start();
         context.LoadLayer();
         await context.WaitForAsync("gone", i => i.State == AisInputState.Retrying, ct);
@@ -213,6 +214,10 @@ public sealed class AisInputsViewTests
         Assert.Equal(["logs"], context.Asked);
         list.Select("broken");
         Assert.Equal(["StartAgain", "ShowInLogs"], Actions(host));
+        list.Select("unreviewed");
+        Assert.Equal(["Review"], Actions(host));
+        host.Click(host.Find<Button>("AisInputs.Details.Review"));
+        Assert.Equal("unreviewed", context.ReviewedAddin?.Id);
         list.Select(AisInputService.AisStreamInputId);
         Assert.Equal(["EnterKey"], Actions(host));
         host.Click(host.Find<Button>("AisInputs.Details.EnterKey"));

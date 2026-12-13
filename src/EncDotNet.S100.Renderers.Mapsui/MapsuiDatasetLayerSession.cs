@@ -1706,18 +1706,20 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         HashSet<string>? suppressed,
         List<(int StackRank, int PrimitiveRank, double Distance, S100Pick Pick)> ranked)
     {
-        var hits = processor.HitTestFeatures(latitude, longitude, radius);
+        // What this map drew (its time, hidden features and water level), when
+        // the render returned it; the processor may have drawn another map since.
+        var hits = drawn is not null
+            ? drawn.HitTestFeatures(latitude, longitude, radius)
+            : processor.HitTestFeatures(latitude, longitude, radius);
         if (suppressed is not null)
             hits = [.. hits.Where(hit => !suppressed.Contains(hit.FeatureRef))];
         if (hits.Count > 0)
         {
             foreach (var hit in hits)
             {
-                // The report of what this map drew (its time and water
-                // level), when the render returned one.
                 var info = drawn is not null
                     ? drawn.GetFeatureInfoAt(hit.Ordinal) ?? drawn.GetFeatureInfo(hit.FeatureRef)
-                    : processor.GetFeatureInfoAt(hit.Ordinal) ?? processor.GetFeatureInfo(hit.FeatureRef, currentTime);
+                    : processor.GetFeatureInfoAt(hit.Ordinal, currentTime) ?? processor.GetFeatureInfo(hit.FeatureRef, currentTime);
                 if (info is null)
                     continue;
                 info = PickContributorRegistry.Default.Apply(info, processor);
@@ -1729,7 +1731,9 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
                     {
                         DatasetId = id,
                         Info = info,
-                        Geometry = processor.GetFeatureGeometryAt(hit.Ordinal),
+                        Geometry = drawn is not null
+                            ? drawn.GetFeatureGeometryAt(hit.Ordinal)
+                            : processor.GetFeatureGeometryAt(hit.Ordinal),
                         IsCoverage = false,
                         FeatureType = hit.FeatureType,
                         Primitive = hit.Primitive,
@@ -2868,9 +2872,9 @@ public sealed partial class MapsuiDatasetLayerSession : IDisposable
         if (_time.Current is not { } clock || selectedTime is null)
             return null;
         if (entry.TimePolicy is { StaleAfterIssue: { } fromIssue })
-            return MapsuiTimeSupersession.StaleAgeFromIssue(entry.IssueTime, clock, Clock.GetUtcNow().UtcDateTime, fromIssue);
+            return TimeSemantics.StaleAgeFromIssue(entry.IssueTime, clock, Clock.GetUtcNow().UtcDateTime, fromIssue);
         return entry.TimePolicy is { StaleAfter: { } limit }
-            ? MapsuiTimeSupersession.StaleAge(selectedTime, clock, limit)
+            ? TimeSemantics.StaleAge(selectedTime, clock, limit)
             : null;
     }
 

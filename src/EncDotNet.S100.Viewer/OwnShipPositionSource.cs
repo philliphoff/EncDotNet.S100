@@ -18,11 +18,18 @@ internal enum OwnShipPositionSource
     Simulated,
 
     /// <summary>
-    /// "Pirate mode": own-ship adopts a selected live AIS target's
-    /// position, course, speed, and dimensions, dead-reckoning between
-    /// the target's reports. See
-    /// <see cref="ViewerSettings.OwnShipFollowMmsi"/> for the selected
-    /// target.
+    /// Own ship started from an AIS vessel: it copied the vessel's
+    /// position, course, speed and size once and is steered from there
+    /// (own-ship UX design P7). See
+    /// <see cref="ViewerSettings.OwnShipFollowMmsi"/> for the vessel.
     /// </summary>
     FollowAisTarget,
+
+    /// <summary>
+    /// Own ship shadows an AIS vessel: it takes each of the vessel's
+    /// reports and dead-reckons while the vessel is lost (own-ship UX
+    /// design P7). See <see cref="ViewerSettings.OwnShipFollowMmsi"/> for
+    /// the vessel.
+    /// </summary>
+    ShadowAisTarget,
 }

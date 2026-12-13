@@ -266,10 +266,10 @@ resolves each hit to a full `FeatureInfo` with its pick sections (such as an
 S-411 egg code), and samples coverage datasets that
 have no vector hit at the session's current time. Results are ordered topmost
 first by the S-98 paint order, then within a dataset by geometry (point, then
-curve, then area) and distance. A feature is described as this session last
-drew it (`VectorPortrayalResult.DrawnFeatures`): its drawing priority and any
-water level adjustment are this map's, even when another map has rendered the
-same processor since.
+curve, then area) and distance. Features are hit and described as this session
+last drew them (`VectorPortrayalResult.DrawnFeatures`): the warnings in force,
+a storm's position, the drawing priorities and any water level adjustment are
+this map's, even when another map has rendered the same processor since.
 
 - `RadiusMeters` (default 50 m) sets the tolerance for points and curves.
 - `MaxResults` limits the number of picks returned.
@@ -316,16 +316,19 @@ dimming the chart, is up to your application.
 ## Add your own layers
 
 `session.Layers` (`IS100MapLayerHost`) holds your layers in bands that keep
-their order as datasets come and go: basemap, then datasets, then overlays, then
-tools.
+their order as datasets come and go: basemap, then datasets, overlays, routes,
+dynamic features and tools. Dynamic features such as own ship draw above routes,
+so a waypoint marker never covers the vessel.
 
 ```csharp
 session.Layers.SetBasemapLayer(basemap);
 session.Layers.AddOverlayLayer(validationLayer);
+session.Layers.AddRouteLayer(routeLayer);
 session.Layers.AddToolLayer(measureLayer);
 ```
 
-`RemoveOverlayLayer` and `RemoveToolLayer` remove them. The dataset band isn't
+`RemoveOverlayLayer`, `RemoveRouteLayer` and `RemoveToolLayer` remove them.
+`session.DynamicSources` adds and removes the dynamic-feature layers. The dataset band isn't
 on this interface; the session manages it through `AddDatasetAsync`,
 `RemoveDataset` and `SetOrder`.
 
@@ -446,18 +449,18 @@ gestures, switch threads, invalidate a control or zoom after a load.
 ## Show dynamic features
 
 The `EncDotNet.S100.Renderers.Mapsui.DynamicSources` namespace draws live
-features from an `IDynamicFeatureSource`, such as own ship or AIS targets, on
-the overlay band. Renderers turn each `DynamicFeature` into Mapsui features and
+features from an `IDynamicFeatureSource`, such as own ship, on the
+dynamic-feature band, above routes and below tools. Renderers turn each `DynamicFeature` into Mapsui features and
 styles. For the source model, see the
 [dynamic feature source](../../docs/design/dynamic-feature-source.md) design
 note.
 
-- **`S100DynamicSourceHost`** registers sources as overlay layers, picks a
+- **`S100DynamicSourceHost`** registers sources as dynamic-feature layers, picks a
   renderer for each source, rebuilds layers when a source changes (coalescing
   frequent updates), and hit-tests features geographically. It implements
   `IS100DynamicSourceRegistry` (registration, per-source visibility and
   hit-testing) and depends only on Mapsui. It takes:
-  - an `IMapsuiOverlayLayerHost` to add layers to (`MapsuiLayerBands`
+  - an `IMapsuiDynamicFeatureLayerHost` to add layers to (`MapsuiLayerBands`
     implements it);
   - an `Action<Action>` to run updates on the UI thread (default: run inline);
   - a `Func<string?, IDynamicFeatureRenderer?>` to resolve renderers (default:
@@ -556,13 +559,15 @@ renderers and process restarts.
 ### Order layers in bands
 
 `MapsuiLayerBands` keeps a map's layers in band order (basemap, datasets,
-overlays, tools) without a UI control:
+overlays, routes, dynamic features, tools) without a UI control:
 
 ```csharp
 var bands = new MapsuiLayerBands(map);
 bands.SetBasemapLayer(basemap);
 bands.AddDatasetLayer(datasetLayer);
 bands.AddOverlayLayer(validationLayer);
+bands.AddRouteLayer(routeLayer);
+bands.AddDynamicFeatureLayer(ownShipLayer);
 bands.AddToolLayer(measureLayer);
 ```
 

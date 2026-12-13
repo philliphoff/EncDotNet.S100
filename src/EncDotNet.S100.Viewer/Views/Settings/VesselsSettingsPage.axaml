@@ -73,6 +73,93 @@
                                HorizontalAlignment="Left" />
             </StackPanel>
 
+            <!-- Own-ship UX design Q7: the engine orders' speeds and the turn rates belong to the vessel. -->
+            <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_OwnVessel_EngineOrders}" />
+            <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_OwnVessel_EngineOrders_Help}" />
+            <StackPanel Spacing="6">
+                <TextBlock Text="{x:Static loc:Strings.Settings_OwnVessel_DeadSlow}" FontSize="12" />
+                <NumericUpDown Value="{Binding DeadSlowKnots}"
+                               AutomationProperties.AutomationId="Settings.OwnShipDeadSlowKnots"
+                               AutomationProperties.Name="{x:Static loc:Strings.Settings_OwnVessel_DeadSlow}"
+                               Minimum="0.5"
+                               Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxOrderKnots}"
+                               Increment="0.5"
+                               FormatString="0.0"
+                               ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_OrderSpeed_Tooltip}"
+                               MinWidth="120"
+                               HorizontalAlignment="Left" />
+                <TextBlock Text="{x:Static loc:Strings.Settings_OwnVessel_Slow}" FontSize="12" />
+                <NumericUpDown Value="{Binding SlowKnots}"
+                               AutomationProperties.AutomationId="Settings.OwnShipSlowKnots"
+                               AutomationProperties.Name="{x:Static loc:Strings.Settings_OwnVessel_Slow}"
+                               Minimum="0.5"
+                               Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxOrderKnots}"
+                               Increment="0.5"
+                               FormatString="0.0"
+                               ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_OrderSpeed_Tooltip}"
+                               MinWidth="120"
+                               HorizontalAlignment="Left" />
+                <TextBlock Text="{x:Static loc:Strings.Settings_OwnVessel_Half}" FontSize="12" />
+                <NumericUpDown Value="{Binding HalfKnots}"
+                               AutomationProperties.AutomationId="Settings.OwnShipHalfKnots"
+                               AutomationProperties.Name="{x:Static loc:Strings.Settings_OwnVessel_Half}"
+                               Minimum="0.5"
+                               Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxOrderKnots}"
+                               Increment="0.5"
+                               FormatString="0.0"
+                               ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_OrderSpeed_Tooltip}"
+                               MinWidth="120"
+                               HorizontalAlignment="Left" />
+                <TextBlock Text="{x:Static loc:Strings.Settings_OwnVessel_Full}" FontSize="12" />
+                <NumericUpDown Value="{Binding FullKnots}"
+                               AutomationProperties.AutomationId="Settings.OwnShipFullKnots"
+                               AutomationProperties.Name="{x:Static loc:Strings.Settings_OwnVessel_Full}"
+                               Minimum="0.5"
+                               Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxOrderKnots}"
+                               Increment="0.5"
+                               FormatString="0.0"
+                               ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_OrderSpeed_Tooltip}"
+                               MinWidth="120"
+                               HorizontalAlignment="Left" />
+            </StackPanel>
+            <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_OwnVessel_TurnRates}" />
+            <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_OwnVessel_TurnRates_Help}" />
+            <StackPanel Spacing="6">
+                <TextBlock Text="{x:Static loc:Strings.Settings_OwnVessel_Gentle}" FontSize="12" />
+                <NumericUpDown Value="{Binding GentleTurnDegPerMin}"
+                               AutomationProperties.AutomationId="Settings.OwnShipGentleTurnDegPerMin"
+                               AutomationProperties.Name="{x:Static loc:Strings.Settings_OwnVessel_Gentle}"
+                               Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinTurnDegPerMin}"
+                               Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxTurnDegPerMin}"
+                               Increment="10"
+                               FormatString="0"
+                               ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_TurnRate_Tooltip}"
+                               MinWidth="120"
+                               HorizontalAlignment="Left" />
+                <TextBlock Text="{x:Static loc:Strings.Settings_OwnVessel_Standard}" FontSize="12" />
+                <NumericUpDown Value="{Binding StandardTurnDegPerMin}"
+                               AutomationProperties.AutomationId="Settings.OwnShipStandardTurnDegPerMin"
+                               AutomationProperties.Name="{x:Static loc:Strings.Settings_OwnVessel_Standard}"
+                               Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinTurnDegPerMin}"
+                               Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxTurnDegPerMin}"
+                               Increment="10"
+                               FormatString="0"
+                               ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_TurnRate_Tooltip}"
+                               MinWidth="120"
+                               HorizontalAlignment="Left" />
+                <TextBlock Text="{x:Static loc:Strings.Settings_OwnVessel_Hard}" FontSize="12" />
+                <NumericUpDown Value="{Binding HardTurnDegPerMin}"
+                               AutomationProperties.AutomationId="Settings.OwnShipHardTurnDegPerMin"
+                               AutomationProperties.Name="{x:Static loc:Strings.Settings_OwnVessel_Hard}"
+                               Minimum="{x:Static vm:VesselsSettingsPageViewModel.MinTurnDegPerMin}"
+                               Maximum="{x:Static vm:VesselsSettingsPageViewModel.MaxTurnDegPerMin}"
+                               Increment="10"
+                               FormatString="0"
+                               ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_TurnRate_Tooltip}"
+                               MinWidth="120"
+                               HorizontalAlignment="Left" />
+            </StackPanel>
+
             <Separator Margin="0,8,0,0" />
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_CloseApproach_Section}"

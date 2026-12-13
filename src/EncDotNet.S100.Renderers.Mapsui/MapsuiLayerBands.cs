@@ -1,24 +1,35 @@
-using EncDotNet.S100.Renderers.Mapsui.DynamicSources;
 using Mapsui;
 using Mapsui.Layers;
 
 namespace EncDotNet.S100.Renderers.Mapsui;
 
 /// <summary>
-/// Owns the ordered basemap, dataset, overlay, and tool layer bands of a
-/// <see cref="Map"/>.
+/// Owns the ordered layer bands of a <see cref="Map"/>, bottom to top: basemap,
+/// datasets, overlays, routes, dynamic features and tools.
 /// </summary>
 /// <remarks>
+/// <para>
+/// Own ship and other dynamic features draw above the route band so a waypoint
+/// marker or leg never covers the vessel it is planned for; selection rings,
+/// handles and measure tools draw above them all.
+/// </para>
+/// <para>
 /// The component mutates the supplied map directly and does not marshal calls
 /// to a UI thread. UI-framework hosts remain responsible for invoking it from
 /// the thread required by their map control.
+/// </para>
 /// </remarks>
-public sealed class MapsuiLayerBands : IMapsuiOverlayLayerHost, IS100MapLayerHost
+public sealed class MapsuiLayerBands : IS100MapLayerHost
 {
     private readonly Map _map;
     private readonly HashSet<ILayer> _datasetLayers = [];
     private readonly HashSet<ILayer> _overlayLayers = [];
+    private readonly HashSet<ILayer> _routeLayers = [];
+    private readonly HashSet<ILayer> _dynamicFeatureLayers = [];
     private readonly HashSet<ILayer> _toolLayers = [];
+
+    // The bands above the datasets, bottom to top.
+    private readonly HashSet<ILayer>[] _upperBands;
     private ILayer? _basemapLayer;
 
     /// <summary>
@@ -32,6 +43,7 @@ public sealed class MapsuiLayerBands : IMapsuiOverlayLayerHost, IS100MapLayerHos
     {
         ArgumentNullException.ThrowIfNull(map);
         _map = map;
+        _upperBands = [_overlayLayers, _routeLayers, _dynamicFeatureLayers, _toolLayers];
     }
 
     /// <summary>
@@ -116,7 +128,8 @@ public sealed class MapsuiLayerBands : IMapsuiOverlayLayerHost, IS100MapLayerHos
     /// <paramref name="orderedDatasetLayers"/> is <see langword="null"/>.
     /// </exception>
     /// <exception cref="ArgumentException">
-    /// The sequence contains a null, duplicate, basemap, overlay, tool, or
+    /// The sequence contains a null, duplicate, basemap, overlay, route,
+    /// dynamic-feature, tool, or
     /// unmanaged layer already present in the map.
     /// </exception>
     public void ReplaceDatasetLayers(IReadOnlyList<ILayer> orderedDatasetLayers)
@@ -233,19 +246,7 @@ public sealed class MapsuiLayerBands : IMapsuiOverlayLayerHost, IS100MapLayerHos
     /// <paramref name="layer"/> belongs to another managed band or is already
     /// present in the map.
     /// </exception>
-    public void AddOverlayLayer(ILayer layer)
-    {
-        ArgumentNullException.ThrowIfNull(layer);
-        if (_overlayLayers.Contains(layer))
-        {
-            return;
-        }
-
-        EnsureAvailable(layer);
-        var insertAt = FindInsertAfter(_overlayLayers, _datasetLayers, _basemapLayer);
-        _map.Layers.Insert(insertAt, layer, 0);
-        _overlayLayers.Add(layer);
-    }
+    public void AddOverlayLayer(ILayer layer) => AddUpperLayer(_overlayLayers, layer);
 
     /// <summary>
     /// Removes a layer from the overlay band.
@@ -254,14 +255,53 @@ public sealed class MapsuiLayerBands : IMapsuiOverlayLayerHost, IS100MapLayerHos
     /// <exception cref="ArgumentNullException">
     /// <paramref name="layer"/> is <see langword="null"/>.
     /// </exception>
-    public void RemoveOverlayLayer(ILayer layer)
-    {
-        ArgumentNullException.ThrowIfNull(layer);
-        if (_overlayLayers.Remove(layer))
-        {
-            _map.Layers.Remove(layer);
-        }
-    }
+    public void RemoveOverlayLayer(ILayer layer) => RemoveUpperLayer(_overlayLayers, layer);
+
+    /// <summary>
+    /// Adds a layer to the route band, above the overlays and below dynamic
+    /// features such as own ship.
+    /// </summary>
+    /// <param name="layer">The route layer to add.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="layer"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="layer"/> belongs to another managed band or is already
+    /// present in the map.
+    /// </exception>
+    public void AddRouteLayer(ILayer layer) => AddUpperLayer(_routeLayers, layer);
+
+    /// <summary>
+    /// Removes a layer from the route band.
+    /// </summary>
+    /// <param name="layer">The route layer to remove.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="layer"/> is <see langword="null"/>.
+    /// </exception>
+    public void RemoveRouteLayer(ILayer layer) => RemoveUpperLayer(_routeLayers, layer);
+
+    /// <summary>
+    /// Adds a layer to the dynamic-feature band, above the routes and below the
+    /// tools.
+    /// </summary>
+    /// <param name="layer">The dynamic-feature layer to add.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="layer"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="layer"/> belongs to another managed band or is already
+    /// present in the map.
+    /// </exception>
+    public void AddDynamicFeatureLayer(ILayer layer) => AddUpperLayer(_dynamicFeatureLayers, layer);
+
+    /// <summary>
+    /// Removes a layer from the dynamic-feature band.
+    /// </summary>
+    /// <param name="layer">The dynamic-feature layer to remove.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="layer"/> is <see langword="null"/>.
+    /// </exception>
+    public void RemoveDynamicFeatureLayer(ILayer layer) => RemoveUpperLayer(_dynamicFeatureLayers, layer);
 
     /// <summary>
     /// Adds a layer to the topmost tool band.
@@ -274,18 +314,7 @@ public sealed class MapsuiLayerBands : IMapsuiOverlayLayerHost, IS100MapLayerHos
     /// <paramref name="layer"/> belongs to another managed band or is already
     /// present in the map.
     /// </exception>
-    public void AddToolLayer(ILayer layer)
-    {
-        ArgumentNullException.ThrowIfNull(layer);
-        if (_toolLayers.Contains(layer))
-        {
-            return;
-        }
-
-        EnsureAvailable(layer);
-        _map.Layers.Add(layer);
-        _toolLayers.Add(layer);
-    }
+    public void AddToolLayer(ILayer layer) => AddUpperLayer(_toolLayers, layer);
 
     /// <summary>
     /// Removes a layer from the tool band.
@@ -294,13 +323,61 @@ public sealed class MapsuiLayerBands : IMapsuiOverlayLayerHost, IS100MapLayerHos
     /// <exception cref="ArgumentNullException">
     /// <paramref name="layer"/> is <see langword="null"/>.
     /// </exception>
-    public void RemoveToolLayer(ILayer layer)
+    public void RemoveToolLayer(ILayer layer) => RemoveUpperLayer(_toolLayers, layer);
+
+    private void AddUpperLayer(HashSet<ILayer> band, ILayer layer)
     {
         ArgumentNullException.ThrowIfNull(layer);
-        if (_toolLayers.Remove(layer))
+        if (band.Contains(layer))
+        {
+            return;
+        }
+
+        EnsureAvailable(layer);
+        _map.Layers.Insert(FindUpperInsertIndex(band), layer, 0);
+        band.Add(layer);
+    }
+
+    private void RemoveUpperLayer(HashSet<ILayer> band, ILayer layer)
+    {
+        ArgumentNullException.ThrowIfNull(layer);
+        if (band.Remove(layer))
         {
             _map.Layers.Remove(layer);
         }
+    }
+
+    // A new layer goes on top of its band: just above the last layer of that
+    // band or of any band below it.
+    private int FindUpperInsertIndex(HashSet<ILayer> band)
+    {
+        var top = Array.IndexOf(_upperBands, band);
+        var lastIndex = -1;
+        var index = 0;
+        foreach (var layer in _map.Layers)
+        {
+            if (ReferenceEquals(layer, _basemapLayer) || _datasetLayers.Contains(layer) || IsInUpperBand(layer, top))
+            {
+                lastIndex = index;
+            }
+
+            index++;
+        }
+
+        return lastIndex + 1;
+    }
+
+    private bool IsInUpperBand(ILayer layer, int top)
+    {
+        for (var i = 0; i <= top; i++)
+        {
+            if (_upperBands[i].Contains(layer))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private int FindFirstDatasetIndex()
@@ -319,18 +396,13 @@ public sealed class MapsuiLayerBands : IMapsuiOverlayLayerHost, IS100MapLayerHos
         return FindInsertAfter(_basemapLayer);
     }
 
-    private int FindInsertAfter(
-        HashSet<ILayer> upperBand,
-        HashSet<ILayer>? lowerBand = null,
-        ILayer? bottomLayer = null)
+    private int FindInsertAfter(HashSet<ILayer> band, ILayer? bottomLayer)
     {
         var lastIndex = -1;
         var index = 0;
         foreach (var layer in _map.Layers)
         {
-            if (upperBand.Contains(layer)
-                || (lowerBand?.Contains(layer) ?? false)
-                || ReferenceEquals(layer, bottomLayer))
+            if (band.Contains(layer) || ReferenceEquals(layer, bottomLayer))
             {
                 lastIndex = index;
             }
@@ -371,8 +443,7 @@ public sealed class MapsuiLayerBands : IMapsuiOverlayLayerHost, IS100MapLayerHos
 
         if (ReferenceEquals(layer, _basemapLayer)
             || _datasetLayers.Contains(layer)
-            || _overlayLayers.Contains(layer)
-            || _toolLayers.Contains(layer)
+            || IsInUpperBand(layer, _upperBands.Length - 1)
             || _map.Layers.Contains(layer))
         {
             throw new ArgumentException(
@@ -386,8 +457,7 @@ public sealed class MapsuiLayerBands : IMapsuiOverlayLayerHost, IS100MapLayerHos
         IReadOnlyList<ILayer> orderedDatasetLayers)
     {
         if (ReferenceEquals(layer, _basemapLayer)
-            || _overlayLayers.Contains(layer)
-            || _toolLayers.Contains(layer)
+            || IsInUpperBand(layer, _upperBands.Length - 1)
             || (!_datasetLayers.Contains(layer) && _map.Layers.Contains(layer)))
         {
             throw new ArgumentException(

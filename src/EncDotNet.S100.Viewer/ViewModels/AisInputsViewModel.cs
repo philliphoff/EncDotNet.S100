@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Addins.Ais;
+using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
@@ -63,6 +64,7 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
             () => ShowDialog(_selected!.Input.Kind, _selected.Input), () => _selected?.CanEdit == true);
         RemoveCommand = new RelayCommand(RemoveSelected, () => _selected?.CanRemove == true);
         RetryCommand = new RelayCommand(() => WithSelected(_service.Retry));
+        ReviewCommand = new RelayCommand(ReviewSelected, () => _selected?.CanReview == true);
         SwitchOnCommand = new RelayCommand(() => WithSelected(id => _service.SetOn(id, true)));
         ShowLogsCommand = new RelayCommand(_shell.ShowLogs);
         ZoomToOwnShipCommand = new RelayCommand(_shell.ZoomToOwnShip);
@@ -153,6 +155,9 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
     /// <summary>Connects the selected input again at once, or starts its add-in again.</summary>
     public RelayCommand RetryCommand { get; }
 
+    /// <summary>Opens the consent review dialog for the selected local add-in.</summary>
+    public RelayCommand ReviewCommand { get; }
+
     /// <summary>Switches the selected input on.</summary>
     public RelayCommand SwitchOnCommand { get; }
 
@@ -230,7 +235,7 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
             var item = Items.FirstOrDefault(x => x.Id == inputs[i].Id);
             if (item is null)
             {
-                Items.Insert(i, new AisInputItemViewModel(inputs[i], now, TimeFormat, _service.SetOn));
+                Items.Insert(i, new AisInputItemViewModel(inputs[i], now, TimeFormat, _service.SetOn, ReviewAddin));
                 continue;
             }
 
@@ -266,6 +271,7 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
         MoveDownCommand.NotifyCanExecuteChanged();
         EditCommand.NotifyCanExecuteChanged();
         RemoveCommand.NotifyCanExecuteChanged();
+        ReviewCommand.NotifyCanExecuteChanged();
     }
 
     private void AddAisStream() =>
@@ -321,6 +327,32 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
             action(item.Id);
             Sync();
         }
+    }
+
+    private void ReviewSelected()
+    {
+        if (_selected is { CanReview: true } item)
+        {
+            ReviewAddin(item.Input);
+        }
+    }
+
+    private void ReviewAddin(AisInput input)
+    {
+        if (input.Addin is not { Manifest: not null } addin)
+        {
+            return;
+        }
+
+        _shell.ShowAddinReview(addin, decision =>
+        {
+            if (decision == AddinTrustDecision.Allowed)
+            {
+                _service.SetOn(addin.Id, true);
+            }
+
+            Sync();
+        });
     }
 
     private static string Format(string format, params object?[] values) => string.Format(CultureInfo.CurrentCulture, format, values);

@@ -28,13 +28,17 @@ public sealed class AisInputServiceTests
                 new AisRemoteEndpointSettings { Id = "high", Endpoint = "https://high.example:1", Priority = 90, Options = new() { ["A"] = "1" } },
             ],
         };
-        context.AddAddin("broken", "no-such-program-here", [], priority: 60);
+        context.AddAddin("broken", "no-such-program-here", []);
         context.Environment[AisFeedOptions.NmeaInputEnvironmentVariable] = "tcp://127.0.0.1:1";
 
         var service = context.Start();
 
-        Assert.Equal(["nmea-ais", "high", "broken", AisInputService.AisStreamInputId, "low"], service.Inputs.Select(i => i.Id));
-        Assert.All(service.Inputs, i => Assert.True(i.IsOn));
+        Assert.Equal(["nmea-ais", "high", AisInputService.AisStreamInputId, "low", "broken"], service.Inputs.Select(i => i.Id));
+        // Built-in / remote inputs start on; newly discovered unreviewed add-in stays off until reviewed.
+        Assert.All(service.Inputs.Where(i => i.Kind != AisInputKind.Addin), i => Assert.True(i.IsOn));
+        var broken = service.Inputs.Single(i => i.Id == "broken");
+        Assert.False(broken.IsOn);
+        Assert.Equal(AisInputState.NeedsReview, broken.State);
         Assert.Equal(12.5, service.WidestArea);
         Assert.Equal("plain-key", context.Secrets.Read(KeyName));
         Assert.DoesNotContain("plain-key", context.SettingsText, StringComparison.Ordinal);
@@ -236,8 +240,13 @@ public sealed class AisInputServiceTests
     public async Task An_add_in_that_cannot_start_stays_in_the_list_and_can_be_started_again()
     {
         await using var context = new AisInputsTestContext();
-        context.AddAddin("broken", "no-such-program-here", []);
+        context.AddAddin("broken", "no-such-program-here", [], allow: true);
         var service = context.Start();
+        // Lazy loading: allowed add-in does not spawn until the AIS layer is loaded on the map.
+        await service.WhenIdleAsync();
+        Assert.Equal(AisInputState.NotOnMap, Assert.Single(service.Inputs).State);
+
+        context.LoadLayer();
         await service.WhenIdleAsync();
 
         var input = Assert.Single(service.Inputs);
@@ -252,30 +261,56 @@ public sealed class AisInputServiceTests
     }
 
     [Fact]
-    public async Task The_sample_add_in_runs_only_while_it_is_on()
+    public async Task The_sample_add_in_requires_opt_in_approval_and_runs_lazily_only_while_layer_and_input_are_on()
     {
         var ct = TestContext.Current.CancellationToken;
         await using var context = new AisInputsTestContext();
         var service = context.Start();
-        var layer = context.LoadLayer();
         Assert.Empty(service.FindAddins());
 
-        context.AddSampleAddin();
+        // Discovery lists the new add-in without starting it.
+        context.AddSampleAddin(allow: false);
         Assert.Equal([SampleId], service.FindAddins());
+        await service.WhenIdleAsync();
+        var unreviewed = Assert.Single(service.Inputs);
+        Assert.False(unreviewed.IsOn);
+        Assert.Equal(AisInputState.NeedsReview, unreviewed.State);
+        Assert.False(service.AddinManager.Get(SampleId)!.IsRunning);
+
+        // Switching on an unreviewed add-in is ignored until approved.
+        service.SetOn(SampleId, true);
+        Assert.False(service.Inputs[0].IsOn);
+
+        // Allowing it while AIS is NOT on the map keeps it idle (NotOnMap, no process).
+        service.AddinManager.Allow(SampleId);
+        service.SetOn(SampleId, true);
+        await service.WhenIdleAsync();
+        Assert.Equal(AisInputState.NotOnMap, service.Inputs[0].State);
+        Assert.False(service.AddinManager.Get(SampleId)!.IsRunning);
+
+        // Loading the AIS layer starts the approved add-in lazily.
+        var layer = context.LoadLayer();
         var receiving = await context.WaitForAsync(SampleId, i => i.State == AisInputState.Receiving, ct);
         Assert.Equal("Sample Out-of-Proc AIS Simulator", receiving.Name);
         Assert.NotEmpty(layer.CurrentFeatures);
 
-        // Its options are its own to check.
+        // Its options are its own to check, and secrets live under addin.<id>.<option>.
         Assert.NotEmpty(await service.ValidateAddinOptionsAsync(SampleId, new Dictionary<string, string> { ["IntervalMs"] = "2" }, ct));
         Assert.Empty(await service.ValidateAddinOptionsAsync(SampleId, new Dictionary<string, string> { ["IntervalMs"] = "20" }, ct));
         service.Save(
             receiving.Settings with { Options = new() { ["IntervalMs"] = "20", ["ApiToken"] = "a-token" } },
-            AddinOptionSchemaMapper.ToSourceOptionFields(receiving.Manifest!));
-        Assert.Equal("a-token", context.Secrets.Read($"ais.input.{SampleId}.ApiToken"));
+            AddinOptionSchemaMapper.ToSourceOptionFields(receiving.Addin!.Manifest!));
+        Assert.Equal("a-token", context.Secrets.Read(AddinSecretScope.SecretName(SampleId, "ApiToken")));
         var restarted = await context.WaitForAsync(SampleId, i => i.State == AisInputState.Receiving, ct);
         Assert.True(restarted.Status.MessageCount >= receiving.Status.MessageCount);
 
+        // Detaching the AIS layer releases the lease and stops the child process.
+        context.Session.Detach(layer);
+        await service.WhenIdleAsync();
+        Assert.Equal(AisInputState.NotOnMap, service.Inputs[0].State);
+        Assert.False(service.AddinManager.Get(SampleId)!.IsRunning);
+
+        // Switching off keeps it off.
         service.SetOn(SampleId, false);
         await service.WhenIdleAsync();
         Assert.Equal(AisInputState.Off, service.Inputs[0].State);

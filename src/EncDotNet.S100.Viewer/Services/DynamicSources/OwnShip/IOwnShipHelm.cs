@@ -23,9 +23,10 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 /// </para>
 /// <para>
 /// Course and speed commands set <em>ordered</em> values (own-ship UX
-/// design P5): an ordered speed takes effect at once, and the vessel turns
-/// toward an ordered course at its turn rate. <see cref="SetState"/> is the
-/// exception: it places the vessel, so its course applies at once.
+/// design P5, P5a): the vessel's speed ramps toward an ordered speed and it
+/// turns toward an ordered course at its turn rate. An ordered speed is an
+/// <see cref="EngineOrder"/> and a trim. <see cref="SetState"/> is the
+/// exception: it places the vessel, so its course and speed apply at once.
 /// </para>
 /// <para>
 /// Angles are degrees true in [0, 360); the implementation normalises
@@ -75,13 +76,40 @@ internal interface IOwnShipHelm
     void NudgeCourse(double deltaDeg);
 
     /// <summary>Orders a speed over ground (metres per second; clamped
-    /// to be non-negative). Ends a hold.</summary>
+    /// to be non-negative): the nearest engine order and a trim. A positive
+    /// speed ends a hold; zero is <see cref="EngineOrder.Stop"/>.</summary>
     void SetSpeed(double speedMs);
 
     /// <summary>Changes the ordered speed by a relative delta
     /// (metres per second; the result is clamped to be
-    /// non-negative). Ends a hold.</summary>
+    /// non-negative), as <see cref="SetSpeed"/> does.</summary>
     void NudgeSpeed(double deltaMs);
+
+    /// <summary>
+    /// Puts the engine telegraph to <paramref name="order"/> with no trim.
+    /// <see cref="EngineOrder.Stop"/> is <see cref="Hold"/>.
+    /// </summary>
+    void SetEngineOrder(EngineOrder order);
+
+    /// <summary>
+    /// Moves the telegraph <paramref name="detents"/> detents (positive is
+    /// faster), stopping at <see cref="EngineOrder.Stop"/> and
+    /// <see cref="EngineOrder.Full"/>.
+    /// </summary>
+    void StepEngineOrder(int detents);
+
+    /// <summary>
+    /// Trims the ordered speed by <paramref name="deltaKnots"/> (the panel's
+    /// −/+ buttons trim by 0.5 kn), as <see cref="SetSpeed"/> does with the
+    /// result.
+    /// </summary>
+    void TrimSpeed(double deltaKnots);
+
+    /// <summary>
+    /// Sets the speed of each engine order, the vessel's (own-ship UX design
+    /// Q7). The current order and trim keep, so its speed changes with them.
+    /// </summary>
+    void SetEngineOrderSpeeds(EngineOrderSpeeds speeds);
 
     /// <summary>
     /// Sets how fast the vessel turns toward an ordered course, in degrees
@@ -99,14 +127,69 @@ internal interface IOwnShipHelm
     void SteerToward(double latitude, double longitude);
 
     /// <summary>
-    /// Holds the vessel: orders speed 0, remembering the last speed so
-    /// <see cref="Resume"/> can restore it. A no-op when already held.
+    /// Holds the vessel: orders <see cref="EngineOrder.Stop"/>, remembering
+    /// the order and trim left so <see cref="Resume"/> can restore them. A
+    /// no-op when already held.
     /// </summary>
     void Hold();
 
     /// <summary>
-    /// Ends a hold, ordering the speed it remembered. A no-op when the
-    /// vessel isn't held.
+    /// Ends a hold, returning to the order and trim it remembered
+    /// (<see cref="EngineOrder.DeadSlow"/> when there is none). A no-op when
+    /// the vessel isn't held. Held in Track (<see cref="FollowTrackHeld"/>),
+    /// it gets under way along the track from the nearest point ahead, at the
+    /// leg's speed; otherwise it steers by Heading.
     /// </summary>
     void Resume();
+
+    /// <summary>
+    /// Steers by Track along <paramref name="track"/> (own-ship UX design P6):
+    /// the course follows the legs, the speed is each leg's passage speed
+    /// (else the speed ordered now, or the speed Resume would give when held),
+    /// the vessel turns at waypoints at its turn rate and stops, held, at the
+    /// last one, steering by Heading again.
+    /// </summary>
+    /// <param name="track">The route to follow.</param>
+    /// <param name="join">
+    /// Where to join it: the nearest point ahead, or the first waypoint, where
+    /// the vessel is put on the first leg's course.
+    /// </param>
+    void FollowTrack(OwnShipTrack track, OwnShipTrackJoin join);
+
+    /// <summary>
+    /// Steers by Track along <paramref name="track"/> from the nearest point
+    /// ahead without getting under way (own-ship UX design P2, #2032): a held
+    /// vessel stays held where it is, on its course, with the lever locked and
+    /// the cross-track readout showing, and <see cref="Resume"/> sets off
+    /// along the track. Restoring a saved Track on launch comes here.
+    /// </summary>
+    /// <param name="track">The route to follow.</param>
+    void FollowTrackHeld(OwnShipTrack track);
+
+    /// <summary>
+    /// Replaces the track being followed with an edited copy of the same
+    /// route, rejoining it at the nearest point ahead. A no-op when steering
+    /// by Heading.
+    /// </summary>
+    /// <param name="track">The edited route.</param>
+    void UpdateTrack(OwnShipTrack track);
+
+    /// <summary>
+    /// Steers by Heading again, taking control at the current heading and the
+    /// speed ordered now (decision Q8). A no-op when already steering by
+    /// Heading.
+    /// </summary>
+    /// <remarks>
+    /// Ordering a course or speed (<see cref="SetCourse"/>,
+    /// <see cref="NudgeCourse"/>, <see cref="SteerToward"/>,
+    /// <see cref="SetSpeed"/>, <see cref="NudgeSpeed"/>,
+    /// <see cref="SetEngineOrder"/>, <see cref="StepEngineOrder"/>,
+    /// <see cref="TrimSpeed"/>, <see cref="Hold"/>, <see cref="Resume"/> when
+    /// not held in Track, or
+    /// <see cref="SetState"/> with a course or speed) does this first, so a
+    /// caller outside the panel (MCP, start from an AIS vessel) always takes
+    /// the helm. The panel and the map lock their course and speed controls
+    /// in Track instead.
+    /// </remarks>
+    void SteerByHeading();
 }

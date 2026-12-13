@@ -1,3 +1,4 @@
+using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol.V1;
 using EncDotNet.S100.DynamicSources.Ais;
 
@@ -41,6 +42,15 @@ internal enum AisInputState
 
     /// <summary>Its address is unencrypted and on another computer, so it's never tried.</summary>
     NeedsHttps,
+
+    /// <summary>A newly discovered local add-in that has not been reviewed and allowed yet.</summary>
+    NeedsReview,
+
+    /// <summary>A previously allowed local add-in whose files changed on disk and must be reviewed again.</summary>
+    Changed,
+
+    /// <summary>A local add-in the user explicitly chose not to run.</summary>
+    Blocked,
 }
 
 /// <summary>An AIS input at one moment: how it's set up and how it's doing.</summary>
@@ -63,6 +73,9 @@ internal sealed record AisInput
 
     /// <summary>What the add-in or endpoint says about itself, once it has answered this session.</summary>
     public AddinManifest? Manifest { get; init; }
+
+    /// <summary>Static discovery, fingerprint, and trust metadata for a local add-in, if present on disk.</summary>
+    public DiscoveredAddin? Addin { get; init; }
 
     /// <summary>The address in use: the saved one, or the environment variable's.</summary>
     public string? Address { get; init; }

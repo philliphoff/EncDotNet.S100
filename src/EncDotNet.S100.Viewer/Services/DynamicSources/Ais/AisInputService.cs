@@ -10,6 +10,7 @@ using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.Addins;
 using EncDotNet.S100.Viewer.Services.Secrets;
 using Grpc.Net.Client;
 using Microsoft.Extensions.Logging;
@@ -24,14 +25,16 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Each input connects on its own, so one that takes long to start holds up
-/// nothing else. A change replaces only that input's connection; a new order
-/// replaces none.
+/// Local out-of-process add-ins are discovered and supervised by the generic
+/// <see cref="AddinHostManager"/>. An add-in must be reviewed and allowed before
+/// it can run, and its process is started lazily only while the AIS map layer
+/// is loaded and the input is switched on.
 /// </para>
 /// <para>
-/// Secrets go to the secret store and the settings keep references. Where
-/// there's no store a secret isn't saved, except one an earlier version had
-/// already saved as plain text, which stays where it was.
+/// Secrets go to the secret store and the settings keep references. Local
+/// add-ins use their own secret scope (<c>addin.&lt;id&gt;.&lt;option&gt;</c>)
+/// and cannot read secrets or arbitrary environment variables belonging to
+/// other inputs or the host.
 /// </para>
 /// <para>Call the methods from one thread. <see cref="Changed"/> is raised on any.</para>
 /// </remarks>
@@ -58,17 +61,18 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
     private readonly ViewerSettings _settings;
     private readonly AisProviderRegistry _registry;
     private readonly AisLayerSession _session;
+    private readonly AddinHostManager _addinManager;
+    private readonly bool _ownsAddinManager;
     private readonly ISecretStore? _secrets;
     private readonly CollectionLibrary? _library;
     private readonly TimeProvider _time;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger _logger;
     private readonly Func<string, string?> _environment;
-    private readonly OutOfProcAddinOptions _addinOptions;
     private readonly Action<Action> _post;
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Connection> _connections = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, AddinManifestFile> _addins = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DiscoveredAddin> _addins = new(StringComparer.OrdinalIgnoreCase);
     private List<AisInputSettings> _inputs = [];
     private volatile AisInput[] _snapshot = [];
     private ITimer? _timer;
@@ -84,8 +88,9 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
     /// <param name="timeProvider">The clock.</param>
     /// <param name="loggerFactory">The loggers.</param>
     /// <param name="environment">Reads an environment variable; <see langword="null"/> for the process's.</param>
-    /// <param name="addinOptions">How add-in processes are started and restarted.</param>
+    /// <param name="addinOptions">How add-in processes are started and restarted when <paramref name="addinManager"/> is not supplied.</param>
     /// <param name="post">Runs an action on the thread that changes and saves the settings; <see langword="null"/> to run it at once.</param>
+    /// <param name="addinManager">Generic local add-in host manager; when <see langword="null"/>, creates a private one.</param>
     public AisInputService(
         ViewerDataPaths paths,
         ViewerSettings settings,
@@ -97,7 +102,8 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         ILoggerFactory? loggerFactory = null,
         Func<string, string?>? environment = null,
         OutOfProcAddinOptions? addinOptions = null,
-        Action<Action>? post = null)
+        Action<Action>? post = null,
+        AddinHostManager? addinManager = null)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(settings);
@@ -113,18 +119,38 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
         _logger = _loggerFactory.CreateLogger<AisInputService>();
         _environment = environment ?? Environment.GetEnvironmentVariable;
-        _addinOptions = addinOptions ?? OutOfProcAddinOptions.Default;
         _post = post ?? (static action => action());
+
+        if (addinManager is not null)
+        {
+            _addinManager = addinManager;
+            _ownsAddinManager = false;
+        }
+        else
+        {
+            _addinManager = new AddinHostManager(
+                () => AddinsServiceCollectionExtensions.CollectSearchDirectories(_paths, _settings),
+                new JsonAddinTrustStore(_paths.AddinTrustFilePath, isReadOnly: _settings.IsReadOnly, logger: _loggerFactory.CreateLogger<JsonAddinTrustStore>()),
+                UnverifiedAddinVerifier.Instance,
+                addinOptions ?? OutOfProcAddinOptions.Default,
+                dataRootDirectory: _paths.AddinDataDirectory,
+                timeProvider: _time,
+                loggerFactory: _loggerFactory);
+            _ownsAddinManager = true;
+        }
     }
 
     /// <summary>The inputs, highest first, as of the last change or second.</summary>
     public IReadOnlyList<AisInput> Inputs => _snapshot;
 
-    /// <summary>Whether AIS targets are on the map, so connected inputs are used.</summary>
+    /// <summary>Whether AIS targets are on the map, so connected inputs and local add-ins are used.</summary>
     public bool IsLayerLoaded => _session.Current is not null;
 
     /// <summary>The folder where add-ins are found.</summary>
     public string AddinsDirectory => _paths.AddinsDirectory;
+
+    /// <summary>The generic add-in host manager backing local AIS add-ins.</summary>
+    public AddinHostManager AddinManager => _addinManager;
 
     /// <summary>Whether the <c>ENCDOTNET_AIS_NMEA_INPUT</c> variable gives a receiver its address.</summary>
     public bool HasReceiverVariable => IsVariableSet(AisFeedOptions.NmeaInputEnvironmentVariable);
@@ -161,9 +187,10 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
     /// <summary>Raised after <see cref="Inputs"/> or <see cref="IsLayerLoaded"/> changes, on any thread.</summary>
     public event EventHandler? Changed;
 
-    /// <summary>Moves what earlier versions saved into the list, finds add-ins, and connects the inputs that are on.</summary>
+    /// <summary>Moves what earlier versions saved into the list, discovers add-ins (without launching them), and connects ready inputs.</summary>
     public void Start()
     {
+        RefreshAddinCatalog();
         lock (_gate)
         {
             if (_timer is not null || _disposed)
@@ -172,7 +199,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
             }
 
             _timer = _time.CreateTimer(_ => Refresh(), null, RefreshInterval, RefreshInterval);
-            DiscoverAddinsLocked();
+            SyncDiscoveredAddinsLocked();
             _inputs = [.. (_settings.AisOverlay?.Inputs ?? []).Where(i => !string.IsNullOrWhiteSpace(i.Id)).DistinctBy(i => i.Id)];
             var saved = _inputs.ToArray();
             if (_settings.AisOverlay?.Inputs is null)
@@ -197,6 +224,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         }
 
         _session.CurrentChanged += OnLayerChanged;
+        _addinManager.Changed += OnAddinManagerChanged;
         Refresh();
     }
 
@@ -224,7 +252,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         Refresh();
     }
 
-    /// <summary>Switches an input on or off.</summary>
+    /// <summary>Switches an input on or off. An unapproved local add-in cannot be switched on until reviewed and allowed.</summary>
     /// <param name="id">The input.</param>
     /// <param name="on">Whether it's used.</param>
     public void SetOn(string id, bool on)
@@ -233,6 +261,14 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         {
             var index = IndexOfLocked(id);
             if (index < 0 || _inputs[index].IsOn == on)
+            {
+                return;
+            }
+
+            if (on
+                && _inputs[index].Kind == AisInputKind.Addin
+                && _addins.TryGetValue(id, out var addin)
+                && !addin.IsAllowed)
             {
                 return;
             }
@@ -284,6 +320,14 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         input = StoreSecrets(input, fields);
         lock (_gate)
         {
+            if (input.Kind == AisInputKind.Addin
+                && input.IsOn
+                && _addins.TryGetValue(input.Id, out var addin)
+                && !addin.IsAllowed)
+            {
+                input = input with { IsOn = false };
+            }
+
             var index = IndexOfLocked(input.Id);
             if (index < 0)
             {
@@ -343,6 +387,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
     /// <param name="id">The input.</param>
     public void Retry(string id)
     {
+        RefreshAddinCatalog();
         lock (_gate)
         {
             if (IndexOfLocked(id) < 0)
@@ -350,24 +395,35 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
                 return;
             }
 
-            DiscoverAddinsLocked();
+            SyncDiscoveredAddinsLocked();
             ReconnectLocked(id);
         }
 
         Refresh();
     }
 
-    /// <summary>Looks for add-ins again, adds the new ones at the end of the list and starts them.</summary>
-    /// <returns>The ids of the new ones.</returns>
+    /// <summary>
+    /// Scans for new AIS add-ins and adds them to the list without starting
+    /// unapproved processes. Already-allowed add-ins are switched on and start
+    /// when the AIS layer is loaded.
+    /// </summary>
+    /// <returns>The ids of the newly discovered AIS add-ins.</returns>
     public IReadOnlyList<string> FindAddins()
     {
+        HashSet<string> existingIds;
+        lock (_gate)
+        {
+            existingIds = [.. _inputs.Select(i => i.Id)];
+        }
+
+        RefreshAddinCatalog();
+
         string[] added;
         lock (_gate)
         {
-            DiscoverAddinsLocked();
-            var before = _inputs.Count;
+            SyncDiscoveredAddinsLocked();
             AddMissingAddinsLocked();
-            added = [.. _inputs.Skip(before).Select(i => i.Id)];
+            added = [.. _inputs.Where(i => !existingIds.Contains(i.Id)).Select(i => i.Id)];
             if (added.Length > 0)
             {
                 SaveLocked();
@@ -392,13 +448,13 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
     public async Task<IReadOnlyList<string>> ValidateAddinOptionsAsync(
         string id, IReadOnlyDictionary<string, string> options, CancellationToken cancellationToken = default)
     {
-        OutOfProcAddinHost? host;
+        IAddinLease? lease;
         lock (_gate)
         {
-            host = _connections.GetValueOrDefault(id)?.Host;
+            lease = _connections.GetValueOrDefault(id)?.Lease;
         }
 
-        if (host is not { IsRunning: true, RuntimeManifest: { } manifest })
+        if (lease is null || !lease.Host.IsRunning)
         {
             return [];
         }
@@ -407,7 +463,9 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             deadline.CancelAfter(TimeSpan.FromSeconds(5));
-            var response = await host.ValidateConfigAsync(AddinConfig(manifest, options), deadline.Token).ConfigureAwait(false);
+            var response = await lease.Host.ValidateConfigAsync(
+                ResolveAddinConfig(lease.ManifestFile, options),
+                deadline.Token).ConfigureAwait(false);
             return response.IsValid ? [] : [.. response.Errors];
         }
         catch (Exception ex) when (ex is Grpc.Core.RpcException or OperationCanceledException or InvalidOperationException)
@@ -487,7 +545,13 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         }
 
         _session.CurrentChanged -= OnLayerChanged;
+        _addinManager.Changed -= OnAddinManagerChanged;
         await Task.WhenAll(connections.Select(c => c.Work)).ConfigureAwait(false);
+
+        if (_ownsAddinManager)
+        {
+            await _addinManager.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     /// <inheritdoc />
@@ -496,9 +560,89 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
 
     private void OnLayerChanged(object? sender, EventArgs e)
     {
+        lock (_gate)
+        {
+            if (!_disposed)
+            {
+                // Lazy add-in lifecycle: start allowed on-inputs when the AIS layer
+                // enters the map, and release their leases when the layer is removed.
+                foreach (var input in _inputs)
+                {
+                    if (input.Kind == AisInputKind.Addin && (input.IsOn || _connections.GetValueOrDefault(input.Id)?.Lease is not null))
+                    {
+                        ReconnectLocked(input.Id);
+                    }
+                }
+            }
+        }
+
         Refresh();
         // The layer coming or going changes what IsLayerLoaded says even when no input changed.
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnAddinManagerChanged(object? sender, EventArgs e)
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            var current = _addinManager.GetByCapability(AddinCapabilities.AisProviderV1);
+            var previousStates = _addins.ToDictionary(kv => kv.Key, kv => kv.Value.TrustState, StringComparer.OrdinalIgnoreCase);
+            _addins.Clear();
+            foreach (var addin in current)
+            {
+                _addins[addin.Id] = addin;
+            }
+
+            var addedAny = false;
+            foreach (var addin in current)
+            {
+                if (IndexOfLocked(addin.Id) < 0)
+                {
+                    _inputs.Add(new AisInputSettings
+                    {
+                        Id = addin.Id,
+                        Kind = AisInputKind.Addin,
+                        IsOn = addin.IsAllowed,
+                    });
+                    addedAny = true;
+                }
+            }
+
+            if (addedAny)
+            {
+                SaveLocked();
+            }
+
+            foreach (var input in _inputs)
+            {
+                if (input.Kind != AisInputKind.Addin)
+                {
+                    continue;
+                }
+
+                var had = previousStates.TryGetValue(input.Id, out var prevState);
+                var nowAllowed = _addins.TryGetValue(input.Id, out var now) && now.IsAllowed;
+                var hasLease = _connections.GetValueOrDefault(input.Id)?.Lease is not null;
+
+                if (!nowAllowed && hasLease)
+                {
+                    // Trust revoked, denied, or files changed: tear down immediately.
+                    ReconnectLocked(input.Id);
+                }
+                else if (nowAllowed && input.IsOn && IsLayerLoaded && !hasLease && (!had || prevState != AddinTrustState.Allowed))
+                {
+                    ReconnectLocked(input.Id);
+                }
+            }
+        }
+
+        ApplyOrder();
+        Refresh();
     }
 
     private Dictionary<string, AisProviderStatus> LayerStatuses() =>
@@ -552,7 +696,8 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
 
         _ = connection.Cancellation.CancelAsync();
         connection.Cancellation = new CancellationTokenSource();
-        connection.IsBusy = _inputs.Any(i => i.Id == id && i.IsOn);
+        var input = _inputs.FirstOrDefault(i => i.Id == id);
+        connection.IsBusy = input is { IsOn: true } && (input.Kind != AisInputKind.Addin || IsLayerLoaded);
         connection.Problem = null;
         connection.Work = ReconnectAsync(id, connection, connection.Work, connection.Cancellation.Token);
     }
@@ -580,6 +725,12 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             // What replaced this ends whatever it started.
+        }
+        catch (AddinNotTrustedException ex)
+        {
+            _logger.LogInformation("Blocked launch of untrusted add-in {Id} ({State}).", id, ex.TrustState);
+            var state = MapTrustState(ex.TrustState);
+            SetProblem(connection, cancellationToken, new Problem(state, ex.Message));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -681,36 +832,54 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
 
     private async Task<IAisMessageSource?> StartAddinAsync(AisInputSettings input, Connection connection, CancellationToken cancellationToken)
     {
-        AddinManifestFile? file;
-        lock (_gate)
+        // Lazy instantiation: never start a local add-in until AIS targets are on the map.
+        if (!IsLayerLoaded)
         {
-            file = _addins.GetValueOrDefault(input.Id);
+            return null;
         }
 
-        if (file is null)
+        DiscoveredAddin? discovered;
+        lock (_gate)
+        {
+            discovered = _addins.GetValueOrDefault(input.Id);
+        }
+
+        if (discovered is null || discovered.Manifest is null)
         {
             SetProblem(connection, cancellationToken, new Problem(AisInputState.Stopped, Strings.AisInput_AddinMissing));
             return null;
         }
 
-        var host = new OutOfProcAddinHost(file, _addinOptions, _loggerFactory);
-        lock (_gate)
+        if (!discovered.IsAllowed)
         {
-            connection.Host = host;
-        }
-
-        var manifest = await host.StartAsync(cancellationToken).ConfigureAwait(false);
-        if (!AisEndpointProbe.IsAisProvider(manifest))
-        {
-            await host.StopAsync(cancellationToken).ConfigureAwait(false);
-            SetProblem(connection, cancellationToken, new Problem(AisInputState.Stopped, Strings.AisInput_AddinNoAis));
+            var state = MapTrustState(discovered.TrustState);
+            SetProblem(connection, cancellationToken, new Problem(state, ProblemTextForTrustState(discovered.TrustState)));
             return null;
         }
 
+        // Validate required static options before launching the child process.
+        var staticConfig = ResolveAddinConfig(discovered.Manifest, input.Options);
+        if (AddinOptionSchemaMapper.ToSourceOptionFields(discovered.Manifest)
+                .FirstOrDefault(f => f.Required && string.IsNullOrWhiteSpace(staticConfig.GetValueOrDefault(f.Name))) is { } missingStatic)
+        {
+            SetProblem(connection, cancellationToken, new Problem(
+                missingStatic.Kind == SourceOptionKind.Secret ? AisInputState.KeyNeeded : AisInputState.NeedsSettings,
+                string.Format(CultureInfo.CurrentCulture, Strings.AisInput_OptionMissingFormat, missingStatic.Label)));
+            return null;
+        }
+
+        var lease = await _addinManager.AcquireAsync(input.Id, AddinCapabilities.AisProviderV1, cancellationToken).ConfigureAwait(false);
+        lock (_gate)
+        {
+            connection.Lease = lease;
+        }
+
+        var manifest = lease.RuntimeManifest;
         LearnManifest(input.Id, connection, manifest);
-        var config = AddinConfig(manifest, input.Options);
-        if (AddinOptionSchemaMapper.ToSourceOptionFields(manifest)
-                .FirstOrDefault(f => f.Required && string.IsNullOrWhiteSpace(config.GetValueOrDefault(f.Name))) is { } missing)
+
+        var config = ResolveAddinConfig(lease.ManifestFile, input.Options);
+        var runtimeFields = AddinOptionSchemaMapper.ToSourceOptionFields(manifest, allowManifestEnvironmentVariable: false);
+        if (runtimeFields.FirstOrDefault(f => f.Required && string.IsNullOrWhiteSpace(config.GetValueOrDefault(f.Name))) is { } missing)
         {
             SetProblem(connection, cancellationToken, new Problem(
                 missing.Kind == SourceOptionKind.Secret ? AisInputState.KeyNeeded : AisInputState.NeedsSettings,
@@ -719,7 +888,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         }
 
         return new GrpcAisMessageSource(
-            host, config, _loggerFactory, metadata: new AisSourceMetadata { DisplayName = NameOf(input, manifest) });
+            lease.Host, config, _loggerFactory, metadata: new AisSourceMetadata { DisplayName = NameOf(input, manifest) });
     }
 
     private async Task DisconnectAsync(string id, Connection connection)
@@ -736,17 +905,17 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
             }
         }
 
-        OutOfProcAddinHost? host;
+        IAddinLease? lease;
         lock (_gate)
         {
             connection.ConnectedSince = null;
-            host = connection.Host;
-            connection.Host = null;
+            lease = connection.Lease;
+            connection.Lease = null;
         }
 
-        if (host is not null)
+        if (lease is not null)
         {
-            await host.DisposeAsync().ConfigureAwait(false);
+            await lease.DisposeAsync().ConfigureAwait(false);
         }
 
         connection.Channel?.Dispose();
@@ -764,7 +933,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
             connection.Manifest = manifest;
         }
 
-        var fields = AddinOptionSchemaMapper.ToSourceOptionFields(manifest);
+        var fields = AddinOptionSchemaMapper.ToSourceOptionFields(manifest, allowManifestEnvironmentVariable: false);
         if (fields.Any(f => f.Kind == SourceOptionKind.Secret))
         {
             // The settings are saved on the thread that changes them.
@@ -824,12 +993,14 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
     private AisInput ReadLocked(AisInputSettings input, int priority, Dictionary<string, AisProviderStatus> statuses)
     {
         var connection = _connections.GetValueOrDefault(input.Id);
+        var addin = input.Kind == AisInputKind.Addin ? _addins.GetValueOrDefault(input.Id) : null;
         var live = connection is { IsRegistered: true } ? statuses.GetValueOrDefault(input.Id) : null;
+        var hostStatus = connection?.Lease?.Host.Status;
         var link = !input.IsOn ? AisConnectionStatus.NotStarted
-            : connection?.Problem is { } problem ? problem.ToConnection(connection.Host?.Status)
-            : live?.Connection ?? HostConnection(connection?.Host?.Status)
+            : connection?.Problem is { } problem ? problem.ToConnection(hostStatus)
+            : live?.Connection ?? HostConnection(hostStatus)
                 ?? (connection is { IsBusy: true } ? AisConnectionStatus.Connecting : AisConnectionStatus.NotStarted);
-        var state = StateOf(input, connection, live, link);
+        var state = StateOf(input, addin, connection, live, link);
 
         if (connection is not null)
         {
@@ -851,6 +1022,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
             State = state,
             Address = AddressOf(input),
             Manifest = connection?.Manifest,
+            Addin = addin,
             ConnectedSince = connection?.ConnectedSince,
             CanRemove = CanRemoveLocked(input),
             Status = new AisProviderStatus
@@ -867,8 +1039,20 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         };
     }
 
-    private AisInputState StateOf(AisInputSettings input, Connection? connection, AisProviderStatus? live, AisConnectionStatus link)
+    private AisInputState StateOf(
+        AisInputSettings input,
+        DiscoveredAddin? addin,
+        Connection? connection,
+        AisProviderStatus? live,
+        AisConnectionStatus link)
     {
+        // Surface unapproved/changed/blocked trust states for local add-ins immediately,
+        // even when switched off, so the user sees "New add-in · not run yet" with Review….
+        if (input.Kind == AisInputKind.Addin && addin is not null && !addin.IsAllowed)
+        {
+            return MapTrustState(addin.TrustState);
+        }
+
         if (!input.IsOn)
         {
             return AisInputState.Off;
@@ -884,6 +1068,11 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
             return AisInputState.KeyNeeded;
         }
 
+        if (input.Kind == AisInputKind.Addin && !IsLayerLoaded)
+        {
+            return AisInputState.NotOnMap;
+        }
+
         return link.State switch
         {
             AisConnectionState.Connected when live is null => IsLayerLoaded ? AisInputState.Connecting : AisInputState.NotOnMap,
@@ -897,6 +1086,22 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
                 : AisInputState.Connecting,
         };
     }
+
+    private static AisInputState MapTrustState(AddinTrustState trustState) => trustState switch
+    {
+        AddinTrustState.PendingReview => AisInputState.NeedsReview,
+        AddinTrustState.Changed => AisInputState.Changed,
+        AddinTrustState.Denied => AisInputState.Blocked,
+        _ => AisInputState.Stopped,
+    };
+
+    private static string ProblemTextForTrustState(AddinTrustState trustState) => trustState switch
+    {
+        AddinTrustState.PendingReview => Strings.AisInputs_Problem_NeedsReview,
+        AddinTrustState.Changed => Strings.AisInputs_Problem_Changed,
+        AddinTrustState.Denied => Strings.AisInputs_Problem_Blocked,
+        _ => Strings.AisInput_AddinMissing,
+    };
 
     private static AisConnectionStatus? HostConnection(OutOfProcAddinStatus? status) => status?.State switch
     {
@@ -1002,39 +1207,27 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         return resolved;
     }
 
-    /// <summary>What an add-in on this computer is sent: its defaults, the user's options, and its secrets.</summary>
-    private Dictionary<string, string> AddinConfig(AddinManifest manifest, IReadOnlyDictionary<string, string>? options)
+    /// <summary>
+    /// Resolves configuration for a local add-in with strict per-add-in secret
+    /// scoping and host-scoped environment variables only.
+    /// </summary>
+    private Dictionary<string, string> ResolveAddinConfig(AddinManifestFile manifestFile, IReadOnlyDictionary<string, string>? options)
     {
-        var config = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (name, value) in manifest.DefaultOptions)
-        {
-            // An add-in can't name another input's secret as its default.
-            if (!SecretReference.IsReference(value))
-            {
-                config[name] = value;
-            }
-        }
-
-        foreach (var (name, value) in ResolveSecrets(options))
-        {
-            config[name] = value;
-        }
-
-        foreach (var field in AddinOptionSchemaMapper.ToSourceOptionFields(manifest))
-        {
-            if (field is { Kind: SourceOptionKind.Secret, EnvironmentVariable: { } variable } && EnvironmentValue(variable) is { } secret)
-            {
-                config[field.Name] = secret;
-            }
-        }
-
-        return config;
+        var legacyPrefix = $"{SecretPrefix}{manifestFile.Id}.";
+        return AddinSecretScope.ResolveConfig(
+            manifestFile,
+            options,
+            readSecret: name => _secrets?.Read(name),
+            readEnvironment: EnvironmentValue,
+            allowLegacySecretName: name => name.StartsWith(legacyPrefix, StringComparison.Ordinal) && name.Length > legacyPrefix.Length);
     }
 
-    private static string SecretName(AisInputSettings input, string option) =>
-        input.Kind == AisInputKind.AisStream && option == ApiKeyOption
-            ? ViewerSettingsService.AisApiKeySecretName
-            : $"{SecretPrefix}{input.Id}.{option}";
+    private static string SecretName(AisInputSettings input, string option) => input.Kind switch
+    {
+        AisInputKind.AisStream when option == ApiKeyOption => ViewerSettingsService.AisApiKeySecretName,
+        AisInputKind.Addin => AddinSecretScope.SecretName(input.Id, option),
+        _ => $"{SecretPrefix}{input.Id}.{option}",
+    };
 
     /// <summary>Moves secrets in the input's options to the store.</summary>
     /// <returns>The input with references, or the same instance when it holds no plain secret.</returns>
@@ -1083,7 +1276,8 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         {
             // A reference typed into settings.json may name a secret something else uses.
             if (SecretReference.NameOf(value) is { } name
-                && name == SecretName(input, option)
+                && (name == SecretName(input, option)
+                    || (input.Kind == AisInputKind.Addin && name == $"{SecretPrefix}{input.Id}.{option}"))
                 && keep?.Options?.ContainsValue(value) != true)
             {
                 store.Delete(name);
@@ -1208,9 +1402,14 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
             }));
         }
 
-        foreach (var addin in _addins.Values)
+        foreach (var addin in _addins.Values.OrderBy(a => a.Id, StringComparer.OrdinalIgnoreCase))
         {
-            found.Add((addin.Priority, new AisInputSettings { Id = addin.Id, Kind = AisInputKind.Addin }));
+            found.Add((0, new AisInputSettings
+            {
+                Id = addin.Id,
+                Kind = AisInputKind.Addin,
+                IsOn = addin.IsAllowed,
+            }));
         }
 
         if (overlay is not null)
@@ -1239,26 +1438,35 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
 
     private void AddMissingAddinsLocked()
     {
-        foreach (var addin in _addins.Values.Where(a => IndexOfLocked(a.Id) < 0).OrderByDescending(a => a.Priority))
+        foreach (var addin in _addins.Values.Where(a => IndexOfLocked(a.Id) < 0).OrderBy(a => a.Id, StringComparer.OrdinalIgnoreCase))
         {
-            _inputs.Add(new AisInputSettings { Id = addin.Id, Kind = AisInputKind.Addin });
+            _inputs.Add(new AisInputSettings
+            {
+                Id = addin.Id,
+                Kind = AisInputKind.Addin,
+                IsOn = addin.IsAllowed,
+            });
         }
     }
 
-    private void DiscoverAddinsLocked()
+    private void RefreshAddinCatalog()
     {
-        _addins.Clear();
         try
         {
-            string[] directories = [_paths.AddinsDirectory, .. _settings.AisOverlay?.AddinDirectories ?? []];
-            foreach (var addin in AddinDiscovery.Discover(directories, AddinCapabilities.AisProviderV1, _logger))
-            {
-                _addins[addin.Id] = addin;
-            }
+            _addinManager.Refresh();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _logger.LogWarning(ex, "The add-ins folder couldn't be read.");
+        }
+    }
+
+    private void SyncDiscoveredAddinsLocked()
+    {
+        _addins.Clear();
+        foreach (var addin in _addinManager.GetByCapability(AddinCapabilities.AisProviderV1))
+        {
+            _addins[addin.Id] = addin;
         }
     }
 
@@ -1283,7 +1491,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         public bool IsBusy { get; set; }
         public Problem? Problem { get; set; }
         public bool IsRegistered { get; set; }
-        public OutOfProcAddinHost? Host { get; set; }
+        public IAddinLease? Lease { get; set; }
         public GrpcChannel? Channel { get; set; }
         public GrpcChannel? AskedChannel { get; set; }
         public AddinManifest? Manifest { get; set; }

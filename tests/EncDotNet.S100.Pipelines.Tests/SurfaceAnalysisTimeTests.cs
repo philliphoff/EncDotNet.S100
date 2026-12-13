@@ -63,12 +63,17 @@ public sealed class SurfaceAnalysisTimeTests
 
         var result = await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStep = Forecast24 }, TestContext.Current.CancellationToken);
 
-        Assert.Same(processor.Bulletin.Analyses[1], processor.DrawnAnalysis);
         Assert.All(result.SubLayers[0].Instructions, i => Assert.StartsWith("+24h ", i.FeatureReference, StringComparison.Ordinal));
         var later = processor.EnumerateFeatures().First(f => f.FeatureRef == "+24h COLD 1");
         var line = processor.GetFeatureGeometryAt(later.Ordinal)!.Curves[0];
         var middle = line[line.Count / 2];
-        Assert.Contains(processor.HitTestFeatures(middle.Latitude, middle.Longitude, 2_000), h => h.FeatureRef == "+24h COLD 1");
+        var picks = result.DrawnFeatures!;
+        var hit = Assert.Single(picks.HitTestFeatures(middle.Latitude, middle.Longitude, 2_000), h => h.FeatureRef == "+24h COLD 1");
+
+        // The hit's ordinal is the bulletin's, not the drawn analysis's (#1809).
+        Assert.Equal(later.Ordinal, hit.Ordinal);
+        Assert.Equal("+24h COLD 1", picks.GetFeatureInfoAt(hit.Ordinal)!.FeatureRef);
+        Assert.Equal(line, picks.GetFeatureGeometryAt(hit.Ordinal)!.Curves[0]);
         Assert.Equal(1.0, result.SubLayers[0].Opacity);
     }
 
@@ -83,12 +88,11 @@ public sealed class SurfaceAnalysisTimeTests
         var layer = Assert.Single(stale.SubLayers);
         Assert.Equal(SurfaceAnalysisStyle.StaleOpacity, layer.Opacity);
         var ages = layer.Instructions.OfType<TextInstruction>().Where(t => t.Text == "9 h old").ToArray();
-        Assert.Equal(2 * processor.DrawnAnalysis!.PressureCentres.Count, ages.Length);
-        Assert.Equal(TimeSpan.FromHours(9), processor.DrawnAge);
+        Assert.Equal(2 * processor.AnalysisAt(Analysis)!.PressureCentres.Count, ages.Length);
         Assert.Contains("(stale)", stale.Info, StringComparison.Ordinal);
 
         var low = processor.EnumerateFeatures().First(f => f.FeatureRef == "LOW 1");
-        var attributes = processor.GetFeatureInfoAt(low.Ordinal)!.Attributes;
+        var attributes = stale.DrawnFeatures!.GetFeatureInfoAt(low.Ordinal)!.Attributes;
         Assert.True(attributes[0].IsNavigationNotice);
         Assert.True(attributes[1].IsStaleNotice);
         Assert.Equal("This analysis is 9 h old. A newer one is likely.", attributes[1].DisplayValue);
@@ -97,7 +101,9 @@ public sealed class SurfaceAnalysisTimeTests
 
         Assert.Equal(1.0, current.SubLayers[0].Opacity);
         Assert.DoesNotContain(current.SubLayers[0].Instructions.OfType<TextInstruction>(), t => t.Text.EndsWith(" h old", StringComparison.Ordinal));
-        Assert.DoesNotContain(processor.GetFeatureInfoAt(low.Ordinal)!.Attributes, a => a.IsStaleNotice);
+        Assert.DoesNotContain(current.DrawnFeatures!.GetFeatureInfoAt(low.Ordinal)!.Attributes, a => a.IsStaleNotice);
+        // The stale render still says so after the current one (#1809).
+        Assert.Contains(stale.DrawnFeatures!.GetFeatureInfoAt(low.Ordinal)!.Attributes, a => a.IsStaleNotice);
         Assert.NotEqual(stale.ContentScope, current.ContentScope);
     }
 
@@ -109,8 +115,38 @@ public sealed class SurfaceAnalysisTimeTests
         var result = await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStep = Analysis.AddHours(-1) }, TestContext.Current.CancellationToken);
 
         Assert.Empty(result.SubLayers[0].Instructions);
-        Assert.Null(processor.DrawnAnalysis);
-        Assert.Empty(processor.HitTestFeatures(45, -50, 50_000));
+        Assert.Empty(result.DrawnFeatures!.HitTestFeatures(45, -50, 50_000));
+    }
+
+    [Fact]
+    public async Task A_pick_on_one_render_finds_its_analysis_after_a_render_at_another_time()
+    {
+        var processor = new SurfaceAnalysisDatasetProcessor(Fixture(Forecast));
+        var first = await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStep = Forecast12 }, TestContext.Current.CancellationToken);
+        var second = await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStep = Forecast24 }, TestContext.Current.CancellationToken);
+
+        foreach (var (picks, featureRef) in new[] { (first.DrawnFeatures!, "COLD 1"), (second.DrawnFeatures!, "+24h COLD 1") })
+        {
+            var feature = processor.EnumerateFeatures().First(f => f.FeatureRef == featureRef);
+            var line = processor.GetFeatureGeometryAt(feature.Ordinal)!.Curves[0];
+            var hits = picks.HitTestFeatures(line[line.Count / 2].Latitude, line[line.Count / 2].Longitude, 2_000);
+
+            Assert.Contains(hits, h => h.FeatureRef == featureRef);
+            Assert.All(hits, h => Assert.Equal(featureRef[0] == '+', h.FeatureRef[0] == '+'));
+            Assert.All(hits, h => Assert.Equal(h.FeatureRef, picks.GetFeatureInfoAt(h.Ordinal)!.FeatureRef));
+        }
+    }
+
+    [Fact]
+    public void A_lookup_at_a_time_says_the_analysis_is_stale_by_then()
+    {
+        IDatasetProcessor processor = new SurfaceAnalysisDatasetProcessor(Fixture(HighResolution));
+        var low = processor.EnumerateFeatures().First(f => f.FeatureRef == "LOW 1");
+
+        Assert.Contains(processor.GetFeatureInfo("LOW 1", Analysis.AddHours(9))!.Attributes, a => a.IsStaleNotice);
+        Assert.Contains(processor.GetFeatureInfoAt(low.Ordinal, Analysis.AddHours(9))!.Attributes, a => a.IsStaleNotice);
+        Assert.DoesNotContain(processor.GetFeatureInfo("LOW 1", Analysis.AddHours(3))!.Attributes, a => a.IsStaleNotice);
+        Assert.DoesNotContain(processor.GetFeatureInfo("LOW 1", null)!.Attributes, a => a.IsStaleNotice);
     }
 
     [Fact]

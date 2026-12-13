@@ -1,3 +1,4 @@
+using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
@@ -11,6 +12,11 @@ internal interface IAisInputsShell
     /// <summary>Shows the add or edit dialog, until it raises <see cref="AisInputDialogViewModel.Closed"/>.</summary>
     /// <param name="dialog">The dialog.</param>
     void Show(AisInputDialogViewModel dialog);
+
+    /// <summary>Shows the shared local add-in consent review dialog.</summary>
+    /// <param name="addin">The discovered add-in to review.</param>
+    /// <param name="onDecided">Invoked after the user allows or blocks the add-in.</param>
+    void ShowAddinReview(DiscoveredAddin addin, Action<AddinTrustDecision>? onDecided = null);
 
     /// <summary>Asks before removing an input.</summary>
     /// <param name="name">The input's name.</param>

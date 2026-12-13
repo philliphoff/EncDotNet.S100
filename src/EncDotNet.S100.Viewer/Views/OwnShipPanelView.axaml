@@ -1,0 +1,497 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.OwnShipPanelView"
+             x:DataType="vm:OwnShipPanelViewModel">
+
+    <!--
+      The Own ship panel (own-ship UX design P4, P5a), in Helm's old place:
+      header, Source, Steer by, the helm instruments (heading dial, autopilot
+      keypad, engine telegraph, turn presets, rate-of-turn bar), Position and
+      Keep in view. With own ship off it shows one line and Show own ship.
+    -->
+    <UserControl.Styles>
+        <Style Selector="TextBlock.ownShipHeader">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="0.5" />
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="TextBlock.lost">
+            <Setter Property="Foreground" Value="{DynamicResource WarningColor}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="12,8,12,12" Spacing="14">
+
+            <!-- Own ship off. -->
+            <StackPanel Spacing="8" IsVisible="{Binding !IsOn}">
+                <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_Off}"
+                           AutomationProperties.AutomationId="OwnShip.Off"
+                           TextWrapping="Wrap"
+                           Opacity="0.8" />
+                <Button Classes="Primary"
+                        Content="{x:Static loc:Strings.OwnShipPanel_Show}"
+                        Command="{Binding ShowOwnShipCommand}"
+                        HorizontalAlignment="Left"
+                        AutomationProperties.AutomationId="OwnShip.Show"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_Show}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Show}" />
+            </StackPanel>
+
+            <StackPanel Spacing="14" IsVisible="{Binding IsOn}">
+
+                <!-- Header: SIMULATED and ⋯. -->
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Border Classes="ownShipChip"
+                            VerticalAlignment="Center"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Simulated}">
+                        <TextBlock Text="{x:Static loc:Strings.OwnShip_SimulatedChip}"
+                                   AutomationProperties.AutomationId="OwnShip.Simulated"
+                                   FontSize="10"
+                                   FontWeight="SemiBold"
+                                   LetterSpacing="0.6" />
+                    </Border>
+                    <Button Grid.Column="2"
+                            Classes="Ghost"
+                            Padding="6,2"
+                            AutomationProperties.AutomationId="OwnShip.More"
+                            AutomationProperties.Name="{x:Static loc:Strings.Label_OwnShipPanel_More}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_More}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_More}">
+                        <ic:FluentIcon Icon="MoreHorizontal" IconVariant="Regular" FontSize="16" />
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem Header="{x:Static loc:Strings.OwnShipPanel_VesselDimensions}"
+                                          Command="{Binding OpenVesselSettingsCommand}"
+                                          AutomationProperties.AutomationId="OwnShip.More.VesselDimensions" />
+                                <MenuItem Header="{x:Static loc:Strings.OwnShipPanel_CopyPosition}"
+                                          Command="{Binding CopyPositionCommand}"
+                                          AutomationProperties.AutomationId="OwnShip.More.CopyPosition" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </Grid>
+
+                <!-- Source. -->
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="ownShipHeader" Text="{x:Static loc:Strings.OwnShipPanel_SourceHeader}" />
+                    <Border Classes="segmentTrack">
+                        <Grid ColumnDefinitions="*,*,*">
+                            <RadioButton Grid.Column="0" Classes="segment" GroupName="OwnShipSource"
+                                         HorizontalAlignment="Stretch"
+                                         Content="{x:Static loc:Strings.OwnShipPanel_Source_Simulated}"
+                                         IsChecked="{Binding IsSourceSimulated}"
+                                         AutomationProperties.AutomationId="OwnShip.Source.Simulated"
+                                         AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_Source_Simulated}"
+                                         ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Source_Simulated}" />
+                            <RadioButton Grid.Column="1" Classes="segment" GroupName="OwnShipSource"
+                                         HorizontalAlignment="Stretch"
+                                         Content="{x:Static loc:Strings.OwnShipPanel_Source_Ais}"
+                                         IsChecked="{Binding IsSourceAis}"
+                                         IsEnabled="{Binding IsSourceAis}"
+                                         AutomationProperties.AutomationId="OwnShip.Source.Ais"
+                                         AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_Source_Ais}"
+                                         ToolTip.ShowOnDisabled="True"
+                                         ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Source_Ais}" />
+                            <RadioButton Grid.Column="2" Classes="segment" GroupName="OwnShipSource"
+                                         HorizontalAlignment="Stretch"
+                                         Content="{x:Static loc:Strings.OwnShipPanel_Source_Input}"
+                                         IsEnabled="False"
+                                         AutomationProperties.AutomationId="OwnShip.Source.Input"
+                                         AutomationProperties.HelpText="{x:Static loc:Strings.OwnShipPanel_NoPositionInput}"
+                                         ToolTip.ShowOnDisabled="True"
+                                         ToolTip.Tip="{x:Static loc:Strings.OwnShipPanel_NoPositionInput}" />
+                        </Grid>
+                    </Border>
+                    <StackPanel Spacing="4" IsVisible="{Binding IsSourceAis}">
+                        <TextBlock Text="{Binding FollowedVesselText}"
+                                   AutomationProperties.AutomationId="OwnShip.Source.Vessel"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding VesselStateText}"
+                                   IsVisible="{Binding HasVesselState}"
+                                   Classes.lost="{Binding IsVesselLost}"
+                                   AutomationProperties.AutomationId="OwnShip.Source.VesselState"
+                                   FontSize="11"
+                                   Opacity="0.75"
+                                   TextWrapping="Wrap" />
+                        <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+                            <Button Classes="Outline"
+                                    Content="{x:Static loc:Strings.OwnShipPanel_ShadowIt}"
+                                    Command="{Binding ShadowVesselCommand}"
+                                    IsVisible="{Binding IsStartedFrom}"
+                                    AutomationProperties.AutomationId="OwnShip.Source.Shadow"
+                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_ShadowIt}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_ShadowIt}" />
+                            <Button Classes="Outline"
+                                    Content="{x:Static loc:Strings.OwnShipPanel_StartFromIt}"
+                                    Command="{Binding StartFromVesselCommand}"
+                                    IsVisible="{Binding IsShadowing}"
+                                    AutomationProperties.AutomationId="OwnShip.Source.StartFrom"
+                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_StartFromIt}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_StartFromIt}" />
+                            <Button Classes="Outline"
+                                    Content="{x:Static loc:Strings.OwnShipPanel_Release}"
+                                    Command="{Binding ReleaseCommand}"
+                                    AutomationProperties.AutomationId="OwnShip.Source.Release"
+                                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_Release}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Release}" />
+                        </WrapPanel>
+                    </StackPanel>
+                    <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_NoPositionInput}"
+                               FontSize="11"
+                               Opacity="0.65"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+
+                <!-- Steer by: Track follows the active route (P6); the lever locks (Q8). -->
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="ownShipHeader" Text="{x:Static loc:Strings.OwnShipPanel_SteerByHeader}" />
+                    <Border Classes="segmentTrack">
+                        <Grid ColumnDefinitions="*,*">
+                            <RadioButton Grid.Column="0" Classes="segment" GroupName="OwnShipSteerBy"
+                                         HorizontalAlignment="Stretch"
+                                         Content="{x:Static loc:Strings.OwnShipPanel_SteerBy_Heading}"
+                                         IsChecked="{Binding IsSteerByHeading}"
+                                         AutomationProperties.AutomationId="OwnShip.SteerBy.Heading"
+                                         AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_SteerBy_Heading}"
+                                         ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_SteerBy_Heading}" />
+                            <RadioButton Grid.Column="1" Classes="segment" GroupName="OwnShipSteerBy"
+                                         HorizontalAlignment="Stretch"
+                                         Content="{x:Static loc:Strings.OwnShipPanel_SteerBy_Track}"
+                                         IsChecked="{Binding IsSteerByTrack}"
+                                         IsEnabled="{Binding CanSteerByTrack}"
+                                         AutomationProperties.AutomationId="OwnShip.SteerBy.Track"
+                                         AutomationProperties.HelpText="{Binding SteerByTrackTooltip}"
+                                         ToolTip.ShowOnDisabled="True"
+                                         ToolTip.Tip="{Binding SteerByTrackTooltip}" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Join prompt: own ship is outside the route's cross-track limit. -->
+                    <Border
+                            IsVisible="{Binding HasJoinPrompt}"
+                            Padding="10,8"
+                            CornerRadius="6"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource BorderColor}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{Binding JoinPromptText}"
+                                       AutomationProperties.AutomationId="OwnShip.Join.Text"
+                                       TextWrapping="Wrap" />
+                            <WrapPanel ItemSpacing="6" LineSpacing="6">
+                                <Button Classes="Primary"
+                                        Content="{x:Static loc:Strings.OwnShipPanel_JoinNearest}"
+                                        Command="{Binding JoinNearestCommand}"
+                                        AutomationProperties.AutomationId="OwnShip.Join.Nearest"
+                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_JoinNearest}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_JoinNearest}" />
+                                <Button Classes="Outline"
+                                        Content="{x:Static loc:Strings.OwnShipPanel_JoinStart}"
+                                        Command="{Binding JoinStartCommand}"
+                                        AutomationProperties.AutomationId="OwnShip.Join.Start"
+                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_JoinStart}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_JoinStart}" />
+                                <Button Classes="Ghost"
+                                        Content="{x:Static loc:Strings.OwnShipPanel_JoinCancel}"
+                                        Command="{Binding JoinCancelCommand}"
+                                        AutomationProperties.AutomationId="OwnShip.Join.Cancel"
+                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_JoinCancel}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_JoinCancel}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Track readout: the route, XTE, the next waypoint and the distance and time to it. -->
+                    <StackPanel Spacing="2" IsVisible="{Binding IsTracking}">
+                        <TextBlock Text="{Binding TrackText}"
+                                   AutomationProperties.AutomationId="OwnShip.Track.Route"
+                                   FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding XteText}"
+                                   AutomationProperties.AutomationId="OwnShip.Track.Xte"
+                                   FontFeatures="+tnum" />
+                        <TextBlock Text="{Binding NextWaypointText}"
+                                   AutomationProperties.AutomationId="OwnShip.Track.Next"
+                                   FontFeatures="+tnum"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Heading dial with the typed entry in its centre, and the autopilot keypad; locked in Track. -->
+                <StackPanel Spacing="8" IsEnabled="{Binding IsHelmEnabled}">
+                    <Panel Width="190" Height="190" HorizontalAlignment="Center">
+                        <views:HeadingDial Value="{Binding SetHeading}"
+                                           Heading="{Binding Heading}"
+                                           AutomationProperties.AutomationId="OwnShip.HeadingDial"
+                                           AutomationProperties.Name="{x:Static loc:Strings.Label_OwnShipPanel_HeadingDial}"
+                                           AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_HeadingDial}"
+                                           ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_HeadingDial}" />
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="2">
+                            <TextBox Text="{Binding SetHeadingEntry}"
+                                     Width="64"
+                                     FontSize="18"
+                                     FontWeight="SemiBold"
+                                     FontFeatures="+tnum"
+                                     HorizontalContentAlignment="Center"
+                                     MaxLength="5"
+                                     LostFocus="OnSetHeadingLostFocus"
+                                     AutomationProperties.AutomationId="OwnShip.SetHeading"
+                                     AutomationProperties.Name="{x:Static loc:Strings.Label_OwnShipPanel_SetHeading}"
+                                     AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_SetHeading}"
+                                     ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_SetHeading}">
+                                <TextBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter" Command="{Binding CommitSetHeadingCommand}" />
+                                    <KeyBinding Gesture="Escape" Command="{Binding CancelSetHeadingCommand}" />
+                                </TextBox.KeyBindings>
+                            </TextBox>
+                            <TextBlock Text="{Binding HeadingText}"
+                                       AutomationProperties.AutomationId="OwnShip.Heading"
+                                       HorizontalAlignment="Center"
+                                       FontSize="11"
+                                       FontFeatures="+tnum"
+                                       Opacity="0.7" />
+                        </StackPanel>
+                    </Panel>
+                    <UniformGrid Columns="4" HorizontalAlignment="Stretch">
+                        <Button Classes="keypadPort" Margin="0,0,3,0"
+                                Command="{Binding PortTenCommand}"
+                                AutomationProperties.AutomationId="OwnShip.Keypad.Port10"
+                                AutomationProperties.Name="{x:Static loc:Strings.Label_OwnShipPanel_Port10}"
+                                AutomationProperties.AcceleratorKey="Shift+Left"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Port10}">
+                            <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_Key_Port10}" />
+                        </Button>
+                        <Button Classes="keypadPort" Margin="0,0,3,0"
+                                Command="{Binding PortOneCommand}"
+                                AutomationProperties.AutomationId="OwnShip.Keypad.Port1"
+                                AutomationProperties.Name="{x:Static loc:Strings.Label_OwnShipPanel_Port1}"
+                                AutomationProperties.AcceleratorKey="Left"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Port1}">
+                            <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_Key_Port1}" />
+                        </Button>
+                        <Button Classes="keypadStarboard" Margin="0,0,3,0"
+                                Command="{Binding StarboardOneCommand}"
+                                AutomationProperties.AutomationId="OwnShip.Keypad.Starboard1"
+                                AutomationProperties.Name="{x:Static loc:Strings.Label_OwnShipPanel_Starboard1}"
+                                AutomationProperties.AcceleratorKey="Right"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Starboard1}">
+                            <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_Key_Starboard1}" />
+                        </Button>
+                        <Button Classes="keypadStarboard"
+                                Command="{Binding StarboardTenCommand}"
+                                AutomationProperties.AutomationId="OwnShip.Keypad.Starboard10"
+                                AutomationProperties.Name="{x:Static loc:Strings.Label_OwnShipPanel_Starboard10}"
+                                AutomationProperties.AcceleratorKey="Shift+Right"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Starboard10}">
+                            <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_Key_Starboard10}" />
+                        </Button>
+                    </UniformGrid>
+                </StackPanel>
+
+                <!-- Engine telegraph: the lever's detents, FULL at the top, and the order, trim and SOG. -->
+                <StackPanel Spacing="6" IsEnabled="{Binding CanSteer}">
+                    <TextBlock Classes="ownShipHeader" Text="{x:Static loc:Strings.OwnShipPanel_EngineHeader}" />
+                    <Grid ColumnDefinitions="120,*" ColumnSpacing="12" IsEnabled="{Binding IsHelmEnabled}">
+                        <Panel>
+                            <Border Width="3" HorizontalAlignment="Left" Margin="9.5,10,0,10"
+                                    CornerRadius="1.5"
+                                    Background="{DynamicResource BorderColor}" />
+                            <ItemsControl ItemsSource="{Binding Detents}"
+                                          AutomationProperties.AutomationId="OwnShip.Telegraph">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:EngineOrderDetentViewModel">
+                                        <RadioButton Classes="telegraphDetent"
+                                                     GroupName="OwnShipEngineOrder"
+                                                     IsChecked="{Binding IsSelected}"
+                                                     AutomationProperties.AutomationId="{Binding AutomationId}"
+                                                     AutomationProperties.Name="{Binding Name}"
+                                                     AutomationProperties.HelpText="{Binding Tooltip}"
+                                                     ToolTip.Tip="{Binding Tooltip}">
+                                            <TextBlock Text="{Binding Label}"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       LetterSpacing="0.4" />
+                                        </RadioButton>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Panel>
+                        <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding OrderText}"
+                                       AutomationProperties.AutomationId="OwnShip.Order"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       FontFeatures="+tnum" />
+                            <TextBlock Text="{Binding TrimText}"
+                                       AutomationProperties.AutomationId="OwnShip.Trim"
+                                       IsVisible="{Binding TrimText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       FontSize="11"
+                                       Opacity="0.7" />
+                            <TextBlock Text="{Binding SogText}"
+                                       AutomationProperties.AutomationId="OwnShip.Sog"
+                                       FontSize="12"
+                                       FontFeatures="+tnum"
+                                       Opacity="0.85" />
+                            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,4,0,0">
+                                <Button Classes="Outline"
+                                        Content="{x:Static loc:Strings.OwnShipPanel_TrimDown}"
+                                        Command="{Binding TrimDownCommand}"
+                                        MinWidth="44"
+                                        AutomationProperties.AutomationId="OwnShip.Trim.Down"
+                                        AutomationProperties.Name="{x:Static loc:Strings.Label_OwnShipPanel_TrimDown}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_TrimDown}" />
+                                <Button Classes="Outline"
+                                        Content="{x:Static loc:Strings.OwnShipPanel_TrimUp}"
+                                        Command="{Binding TrimUpCommand}"
+                                        MinWidth="44"
+                                        AutomationProperties.AutomationId="OwnShip.Trim.Up"
+                                        AutomationProperties.Name="{x:Static loc:Strings.Label_OwnShipPanel_TrimUp}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_TrimUp}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_LeverLocked}"
+                               AutomationProperties.AutomationId="OwnShip.LeverLocked"
+                               IsVisible="{Binding IsTracking}"
+                               FontSize="11"
+                               Opacity="0.7"
+                               TextWrapping="Wrap" />
+                    <Button Classes="Primary"
+                            Content="{Binding ResumeText}"
+                            Command="{Binding ResumeCommand}"
+                            IsVisible="{Binding IsHeld}"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            AutomationProperties.AutomationId="OwnShip.Resume"
+                            AutomationProperties.Name="{x:Static loc:Strings.Label_OwnShipPanel_Resume}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_Resume}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Resume}" />
+                </StackPanel>
+
+                <!-- Turn: Gentle, Standard, Hard; and the rate-of-turn bar. -->
+                <StackPanel Spacing="6" IsEnabled="{Binding CanSteer}">
+                    <TextBlock Classes="ownShipHeader" Text="{x:Static loc:Strings.OwnShipPanel_TurnHeader}" />
+                    <Border Classes="segmentTrack">
+                        <ItemsControl ItemsSource="{Binding TurnPresets}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Rows="1" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TurnPresetViewModel">
+                                    <RadioButton Classes="segment"
+                                                 GroupName="OwnShipTurn"
+                                                 HorizontalAlignment="Stretch"
+                                                 Content="{Binding Label}"
+                                                 IsChecked="{Binding IsSelected}"
+                                                 AutomationProperties.AutomationId="{Binding AutomationId}"
+                                                 AutomationProperties.HelpText="{Binding Tooltip}"
+                                                 ToolTip.Tip="{Binding Tooltip}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <views:RateOfTurnBar Height="8"
+                                             VerticalAlignment="Center"
+                                             Value="{Binding RateOfTurn}"
+                                             Maximum="{Binding RateOfTurnScale}"
+                                             AutomationProperties.AutomationId="OwnShip.RateOfTurn"
+                                             AutomationProperties.Name="{Binding TurnBarName}"
+                                             ToolTip.Tip="{Binding RateOfTurnText}" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding RateOfTurnText}"
+                                   AutomationProperties.AutomationId="OwnShip.RateOfTurn.Text"
+                                   FontSize="11"
+                                   FontFeatures="+tnum"
+                                   MinWidth="72"
+                                   TextAlignment="Right"
+                                   Opacity="0.75" />
+                    </Grid>
+                </StackPanel>
+
+                <!-- Position: Pick on map and Move to. -->
+                <StackPanel Spacing="6" IsEnabled="{Binding CanSteer}">
+                    <TextBlock Classes="ownShipHeader" Text="{x:Static loc:Strings.OwnShipPanel_PositionHeader}" />
+                    <SelectableTextBlock Text="{Binding PositionText}"
+                                         AutomationProperties.AutomationId="OwnShip.Position"
+                                         FontFamily="{StaticResource MonoFontFamily}"
+                                         FontSize="12" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <ToggleButton Classes="Outline"
+                                      IsChecked="{Binding IsPickingOnMap}"
+                                      AutomationProperties.AutomationId="OwnShip.PickOnMap"
+                                      AutomationProperties.Name="{x:Static loc:Strings.OwnShipPanel_PickOnMap}"
+                                      AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_PickOnMap}"
+                                      AutomationProperties.AcceleratorKey="Escape"
+                                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_PickOnMap}">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <ic:FluentIcon Icon="Target" IconVariant="Regular" FontSize="14" VerticalAlignment="Center" />
+                                <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_PickOnMap}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <Button Classes="Outline"
+                                AutomationProperties.AutomationId="OwnShip.MoveTo"
+                                AutomationProperties.Name="{x:Static loc:Strings.OwnShipPanel_MoveTo}"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_MoveTo}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_MoveTo}">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_MoveTo}" VerticalAlignment="Center" />
+                                <ic:FluentIcon Icon="ChevronDown" IconVariant="Regular" FontSize="12" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                    <MenuItem Header="{x:Static loc:Strings.OwnShipPanel_MoveTo_ViewCentre}"
+                                              Command="{Binding MoveToViewCentreCommand}"
+                                              AutomationProperties.AutomationId="OwnShip.MoveTo.ViewCentre" />
+                                    <MenuItem Header="{x:Static loc:Strings.OwnShipPanel_MoveTo_RouteStart}"
+                                              Command="{Binding MoveToRouteStartCommand}"
+                                              AutomationProperties.AutomationId="OwnShip.MoveTo.RouteStart" />
+                                    <MenuItem Header="{x:Static loc:Strings.OwnShipPanel_MoveTo_Waypoint}"
+                                              Command="{Binding MoveToWaypointCommand}"
+                                              AutomationProperties.AutomationId="OwnShip.MoveTo.Waypoint" />
+                                    <MenuItem Header="{x:Static loc:Strings.OwnShipPanel_MoveTo_Vessel}"
+                                              Command="{Binding MoveToVesselCommand}"
+                                              AutomationProperties.AutomationId="OwnShip.MoveTo.Vessel" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Keep in view. -->
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Classes="Outline"
+                            Command="{Binding CentreCommand}"
+                            AutomationProperties.AutomationId="OwnShip.Centre"
+                            AutomationProperties.Name="{x:Static loc:Strings.OwnShipPanel_Centre}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_Centre}"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Centre}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <ic:FluentIcon Icon="CenterHorizontal" IconVariant="Regular" FontSize="14" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_Centre}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <ToggleButton Classes="Outline"
+                                  IsChecked="{Binding IsFollowing}"
+                                  AutomationProperties.AutomationId="OwnShip.Follow"
+                                  AutomationProperties.Name="{x:Static loc:Strings.OwnShipPanel_Follow}"
+                                  AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_Follow}"
+                                  ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Follow}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <ic:FluentIcon Icon="LocationArrow" IconVariant="Regular" FontSize="14" VerticalAlignment="Center" />
+                            <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_Follow}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ToggleButton>
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

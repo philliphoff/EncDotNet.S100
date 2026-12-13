@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using Avalonia.Controls;
-using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.ViewModels.Activities;
 
 namespace EncDotNet.S100.Viewer.Tests;
@@ -83,35 +82,6 @@ public sealed class ActivityTabVisibilityTests
 
         Assert.True(tab.IsVisible); // unchanged after dispose
         Assert.Equal(0, raised);
-    }
-}
-
-public sealed class OwnShipTrackingVisibilitySourceTests
-{
-    [Fact]
-    public void IsVisible_ReflectsOverlayEnabled()
-    {
-        var settings = new ViewerSettings { OwnShipOverlayEnabled = true };
-        var svm = new ViewerSettingsService(settings);
-        using var source = new OwnShipTrackingVisibilitySource(svm);
-
-        Assert.True(source.IsVisible);
-    }
-
-    [Fact]
-    public void VisibilityChanged_RaisedOnOverlayToggle()
-    {
-        var settings = new ViewerSettings { OwnShipOverlayEnabled = false };
-        var svm = new ViewerSettingsService(settings);
-        using var source = new OwnShipTrackingVisibilitySource(svm);
-
-        bool? last = null;
-        source.VisibilityChanged += v => last = v;
-
-        svm.OwnShipOverlayEnabled = true;
-
-        Assert.True(source.IsVisible);
-        Assert.Equal(true, last);
     }
 }
 

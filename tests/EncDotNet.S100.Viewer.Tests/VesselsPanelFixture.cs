@@ -257,5 +257,13 @@ internal sealed class VesselsPanelFixture : IDisposable
         public uint? FollowedMmsi { get; set; }
 
         public DateTimeOffset? LastFixUtc { get; set; }
+
+        public HelmVesselMode Mode { get; set; }
+
+        public TimeSpan? LostFor { get; set; }
+
+        public HelmVesselStatus? Status => FollowedMmsi is { } mmsi
+            ? new HelmVesselStatus(mmsi, null, Mode, LastFixUtc, Mode == HelmVesselMode.Shadow ? LostFor : null)
+            : null;
     }
 }

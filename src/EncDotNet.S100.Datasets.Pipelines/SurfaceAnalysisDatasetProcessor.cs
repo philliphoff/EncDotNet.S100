@@ -56,8 +56,8 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// <item><description>
 /// <b>Picking (V24).</b> The notice, the analysis time, the time of the next
 /// analysis, the intensity when the bulletin gives one, and the bulletin's
-/// own points (<see cref="GetFeatureInfoAt"/>). Only the drawn analysis is
-/// hit.
+/// own points (<see cref="GetFeatureInfoAt(int)"/>). A pick on a
+/// render hits only the analysis it drew (<see cref="VectorPortrayalResult.DrawnFeatures"/>).
 /// </description></item>
 /// </list>
 /// <para>
@@ -117,7 +117,6 @@ public sealed class SurfaceAnalysisDatasetProcessor :
     private readonly SurfaceAnalysisFeature[][] _byAnalysis;
     private readonly DatasetMetadata _metadata;
     private readonly string? _contentHash;
-    private volatile Drawn _current;
 
     /// <summary>
     /// Reads the bulletin at <paramref name="path"/>. A bulletin without an
@@ -166,7 +165,6 @@ public sealed class SurfaceAnalysisDatasetProcessor :
             DrawWindow,
             StaleAfter,
             SupersessionKey);
-        _current = Draw(bulletin.Analyses.Count > 0 ? 0 : -1, age: null);
     }
 
     /// <inheritdoc />
@@ -180,17 +178,6 @@ public sealed class SurfaceAnalysisDatasetProcessor :
 
     /// <summary>The bulletin, with its analyses.</summary>
     public CodedSurfaceBulletin Bulletin { get; }
-
-    /// <summary>
-    /// The analysis last drawn, and hit: the one at the last portrayal's time
-    /// step, the bulletin's first before any (the analysis, or a forecast
-    /// bulletin's earliest forecast); <see langword="null"/> for a bulletin
-    /// with none.
-    /// </summary>
-    public SurfaceAnalysis? DrawnAnalysis => _current.Analysis;
-
-    /// <summary>How old <see cref="DrawnAnalysis"/> was when last drawn, once stale; null while current.</summary>
-    public TimeSpan? DrawnAge => _current.Age;
 
     /// <inheritdoc />
     /// <remarks>The valid time of every analysis or forecast in the bulletin.</remarks>
@@ -298,6 +285,7 @@ public sealed class SurfaceAnalysisDatasetProcessor :
             LayerNames = [SurfaceAnalysisStyle.LayerKey],
             GeographicExtent = DrawnExtent(drawn.Features),
             PreferLiveDrawing = true,
+            DrawnFeatures = new DrawnFeatureInfo(this, drawn),
         });
     }
 
@@ -360,9 +348,19 @@ public sealed class SurfaceAnalysisDatasetProcessor :
     public FeatureInfo? GetFeatureInfo(string featureRef)
     {
         ArgumentNullException.ThrowIfNull(featureRef);
-        var index = Array.FindIndex(_features, f => string.Equals(f.Id, featureRef, StringComparison.OrdinalIgnoreCase));
-        return index < 0 ? null : GetFeatureInfoAt(index);
+        return GetFeatureInfoAt(OrdinalOf(featureRef));
     }
+
+    /// <inheritdoc />
+    /// <remarks>Says the analysis is stale when it's the one drawn at <paramref name="time"/> and old by then.</remarks>
+    public FeatureInfo? GetFeatureInfo(string featureRef, DateTime? time)
+    {
+        ArgumentNullException.ThrowIfNull(featureRef);
+        return GetFeatureInfoAt(OrdinalOf(featureRef), time);
+    }
+
+    private int OrdinalOf(string featureRef) =>
+        Array.FindIndex(_features, f => string.Equals(f.Id, featureRef, StringComparison.OrdinalIgnoreCase));
 
     /// <inheritdoc />
     /// <remarks>
@@ -375,14 +373,27 @@ public sealed class SurfaceAnalysisDatasetProcessor :
     /// value every point in the bulletin's order), or for a pressure centre
     /// its pressure and position.
     /// </remarks>
-    public FeatureInfo? GetFeatureInfoAt(int ordinal)
+    public FeatureInfo? GetFeatureInfoAt(int ordinal) => InfoOf(ordinal, drawn: null, age: null);
+
+    /// <inheritdoc />
+    /// <remarks>As <see cref="GetFeatureInfo(string, DateTime?)"/>.</remarks>
+    public FeatureInfo? GetFeatureInfoAt(int ordinal, DateTime? time)
+    {
+        if (time is not { } t || AnalysisAt(t) is not { } drawn)
+            return GetFeatureInfoAt(ordinal);
+        return InfoOf(ordinal, drawn, TimeSemantics.StaleAge(drawn.ValidTime.UtcDateTime, ToUtc(t), StaleAfter));
+    }
+
+    // The feature's report, with the stale line when it's in the analysis
+    // drawn and that has an age.
+    private FeatureInfo? InfoOf(int ordinal, SurfaceAnalysis? drawn, TimeSpan? age)
     {
         if (ordinal < 0 || ordinal >= _features.Length)
             return null;
         var feature = _features[ordinal];
         var attributes = Describe(feature);
-        if (_current is { Age: { } age } current && ReferenceEquals(feature.Analysis, current.Analysis))
-            attributes.Insert(1, PickAttribute.StaleNotice(StaleText(feature.Analysis, age)));
+        if (age is { } old && ReferenceEquals(feature.Analysis, drawn))
+            attributes.Insert(1, PickAttribute.StaleNotice(StaleText(feature.Analysis, old)));
         return new FeatureInfo
         {
             FeatureRef = feature.Id,
@@ -404,9 +415,20 @@ public sealed class SurfaceAnalysisDatasetProcessor :
     }
 
     /// <inheritdoc />
-    /// <remarks>Only the features of <see cref="DrawnAnalysis"/>, on the lines as drawn (smoothed).</remarks>
+    /// <remarks>Only the features of the first analysis, the one drawn without a time step, on the lines as drawn (smoothed).</remarks>
     public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters) =>
-        FeatureHitTester.HitTest(_current.Features, latitude, longitude, radiusMeters);
+        HitTest(IndexAt(timeStep: null), latitude, longitude, radiusMeters);
+
+    // Hits on one analysis, with the ordinals of the whole bulletin's features,
+    // which list the analyses one after the other.
+    private IReadOnlyList<FeatureGeometryHit> HitTest(int index, double latitude, double longitude, double radiusMeters)
+    {
+        if (index < 0)
+            return [];
+        var first = _byAnalysis.Take(index).Sum(features => features.Length);
+        return [.. FeatureHitTester.HitTest(_byAnalysis[index], latitude, longitude, radiusMeters)
+            .Select(hit => hit with { Ordinal = first + hit.Ordinal })];
+    }
 
     /// <inheritdoc />
     public IEnumerable<FeatureSummary> EnumerateFeatures()
@@ -472,7 +494,7 @@ public sealed class SurfaceAnalysisDatasetProcessor :
             return -1;
         if (timeStep is not { } t)
             return 0;
-        var utc = t.Kind == DateTimeKind.Local ? t.ToUniversalTime() : t;
+        var utc = ToUtc(t);
         var best = -1;
         for (var i = 0; i < bulletin.Analyses.Count; i++)
         {
@@ -484,22 +506,14 @@ public sealed class SurfaceAnalysisDatasetProcessor :
         return best;
     }
 
-    // What the last portrayal drew: picked by the context's time step, with
-    // the age the host passes once stale.
+    private static DateTime ToUtc(DateTime time) => time.Kind == DateTimeKind.Local ? time.ToUniversalTime() : time;
+
+    // What a portrayal draws: picked by the context's time step, with the age
+    // the host passes once stale.
     private Drawn Select(RenderContext? context)
     {
         var index = IndexAt(context?.TimeStep);
         var age = index >= 0 ? context?.TimeStepAge : null;
-        var current = _current;
-        if (current.Index == index && current.Age == age)
-            return current;
-        var drawn = Draw(index, age);
-        _current = drawn;
-        return drawn;
-    }
-
-    private Drawn Draw(int index, TimeSpan? age)
-    {
         var features = index >= 0 ? _byAnalysis[index] : [];
         return new Drawn(index, index >= 0 ? Bulletin.Analyses[index] : null, age, features, BuildInstructions(features, age));
     }
@@ -510,6 +524,23 @@ public sealed class SurfaceAnalysisDatasetProcessor :
         TimeSpan? Age,
         SurfaceAnalysisFeature[] Features,
         IReadOnlyList<DrawingInstruction> Instructions);
+
+    /// <summary>The picks of one render: the analysis it drew, with its age (<see cref="VectorPortrayalResult.DrawnFeatures"/>).</summary>
+    private sealed class DrawnFeatureInfo(SurfaceAnalysisDatasetProcessor owner, Drawn drawn) : IDrawnFeatureInfoSource
+    {
+        /// <inheritdoc />
+        public IReadOnlyList<FeatureGeometryHit> HitTestFeatures(double latitude, double longitude, double radiusMeters) =>
+            owner.HitTest(drawn.Index, latitude, longitude, radiusMeters);
+
+        /// <inheritdoc />
+        public FeatureInfo? GetFeatureInfo(string featureRef) => GetFeatureInfoAt(owner.OrdinalOf(featureRef));
+
+        /// <inheritdoc />
+        public FeatureInfo? GetFeatureInfoAt(int ordinal) => owner.InfoOf(ordinal, drawn.Analysis, drawn.Age);
+
+        /// <inheritdoc />
+        public S100FeatureGeometry? GetFeatureGeometryAt(int ordinal) => owner.GetFeatureGeometryAt(ordinal);
+    }
 
     /// <summary>A front kind's name, for example "Cold front" or "Trough".</summary>
     /// <param name="type">The kind of front.</param>

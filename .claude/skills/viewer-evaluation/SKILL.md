@@ -157,14 +157,17 @@ Core read-only/mutating tools (full table in `docs/mcp-server.md`):
 | `set_palette {palette}` | Day / Dusk / Night — full re-render. |
 | `set_display_category {category}` | DisplayBase / Standard / OtherInformation / All. |
 | `set_time_step {index|timestamp}` | S-104 / S-111 / S-411 time-aware datasets. |
-| `set_own_ship {lat,lon,cog,sog,heading,hold}` | Position/steer simulated own-ship. |
+| `get_own_ship` | Read-only — on/off, source (`simulated`/`ais`), steerBy, position, actual and ordered cog/sog (m/s + knots), engine order, held, turn rate/preset, followed route (leg, next WP, XTE, DTG/TTG) or vessel (mmsi, mode, lost). |
+| `set_own_ship {latitude,longitude,cog,sog\|sogKnots\|order,heading,hold,turn,steerBy,routeId,join}` | Position/steer simulated own ship. `order`: stop/dead_slow/slow/half/full. `routeId` (or `steerBy: track` = active route) follows a route by Track; outside the cross-track limit pass `join: nearest\|first_waypoint` or get `join_required`. Fails `own_ship_shadowing` while shadowing. |
+| `show_own_ship {visible, atCentre?, centreMap?}` | Turn own ship on/off; `atCentre` puts it held at the view centre, `centreMap` centres the map on it. |
+| `helm_vessel {mmsi, mode: start_from\|shadow}` / `release_vessel` | Start from / shadow an AIS vessel (`waiting` until it reports) and let go. |
 | `await_render_idle {quietPeriodMs,timeoutMs}` | Block until the live map settles — the harness clock. |
 | `render_to_image` | Capture the framebuffer (PNG `ImageContentBlock`) for visual eval / diffing. Map surface only. |
 | `capture_app_screenshot` | Capture the **whole app window** (chart + docks/panels/timeline/status bar) as a PNG. Use to *see* non-render UX, e.g. verify `set_panel` opened a panel. |
 | `get_render_stats` | Last on-screen paint: `frameDurationMs`, draw calls, per-style breakdown. |
 | `close_dataset {id}` / `close_all_datasets` | Unload (retention loops without restarting). |
 | `list_panels` | Read-only — enumerate activity panels (left/right/bottom dock tabs) + `available`/`selected`/`dockOpen`/`showing` state. |
-| `set_panel {panel, visible?}` | Show/hide a panel by id (`Datasets`, `LayerStack`, `PickReport`, `Timeline`, …) to drive & verify non-render UX. |
+| `set_panel {panel, visible?}` | Show/hide a panel by id (`Datasets`, `LayerStack`, `PickReport`, `Timeline`, `OwnShip`, …) to drive & verify non-render UX. |
 | `get_timeline_state` | Read-only (with the dock closed the Time HUD shows the same readout at the bottom of the map; `set_panel Timeline` opens the dock) — Timeline mode (`live`/`pinned`), now, view time, coverage gaps, runs, and per layer the sample it draws (null = hidden, no data near the view time). |
 | `set_view_time {time, snap?}` | `now`, an ISO-8601 time, or an offset (`+6h`); `snap: exact` (default) can land between samples, unlike `set_time_step`. `await_render_idle` before reading layer times. |
 | `step_time {direction, unit?, count?}` / `set_timeline_view {preset|zoom|start,end, inMapView?, showOnline?, layout?}` | Step the Timeline by 10min/1h/6h/1d, driver samples, boundaries or data clusters; change the axis window (presets incl. `in_view`, zoom, custom), the In map view lane filter, Show online (Library data not loaded), and lanes vs strip. `get_timeline_state.lanes` lists what the lanes show, with Library item ids for `library_action`. |
