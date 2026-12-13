@@ -47,7 +47,31 @@ internal interface IViewerDatasetStateController
     /// <param name="ct">A cancellation token.</param>
     /// <returns>The selection and its validation summary, or null when no dataset has that id.</returns>
     Task<DatasetSelectionOutcome?> SelectAsync(string id, DatasetInspectorTab? tab, TimeSpan validationTimeout, CancellationToken ct = default);
+
+    /// <summary>
+    /// Reads a dataset's validation findings and the rules that emitted them,
+    /// for <c>get_validation_groups</c>. Doesn't change the selection.
+    /// </summary>
+    /// <param name="id">The dataset id, as <c>list_datasets</c> reports it, or null for the selected dataset.</param>
+    /// <param name="ct">A cancellation token.</param>
+    /// <returns>The findings, or null when no dataset has that id (or none is selected).</returns>
+    Task<DatasetValidationSnapshot?> GetValidationAsync(string? id, CancellationToken ct = default);
 }
+
+/// <summary>A dataset's validation findings, as the Validation tab groups them.</summary>
+/// <param name="Id">The dataset id.</param>
+/// <param name="Spec">The product specification, e.g. <c>S-57</c>.</param>
+/// <param name="State">Whether validation has run.</param>
+/// <param name="Message">The inspector's Validation line, or null when not loaded.</param>
+/// <param name="Findings">The findings.</param>
+/// <param name="Rules">What the report keeps about the rules that had findings.</param>
+internal sealed record DatasetValidationSnapshot(
+    string Id,
+    string Spec,
+    DatasetValidationState State,
+    string? Message,
+    IReadOnlyList<ValidationFindingViewModel> Findings,
+    IReadOnlyList<EncDotNet.S100.Validation.ValidationRuleInfo> Rules);
 
 /// <summary>A move in the Datasets list's draw order: the top row paints over the rest.</summary>
 internal enum DatasetOrderMove
@@ -276,6 +300,28 @@ internal sealed class ViewerDatasetStateController : IViewerDatasetStateControll
         DatasetSelectionOutcome? outcome = null;
         await _dispatch(() => outcome = Summarise(entry, previousId, _datasets.InspectorTab)).ConfigureAwait(false);
         return outcome;
+    }
+
+    /// <inheritdoc />
+    public async Task<DatasetValidationSnapshot?> GetValidationAsync(string? id, CancellationToken ct = default)
+    {
+        ct.ThrowIfCancellationRequested();
+        DatasetValidationSnapshot? snapshot = null;
+        await _dispatch(() =>
+        {
+            var entry = id is null ? _datasets.SelectedEntry : Find(id);
+            if (entry is null)
+                return;
+            var state = entry.ValidationState;
+            snapshot = new DatasetValidationSnapshot(
+                entry.DisplayName,
+                entry.ProductSpec,
+                state,
+                state == DatasetValidationState.NotLoaded ? null : entry.ValidationLine,
+                entry.Findings,
+                entry.Validation?.Rules ?? []);
+        }).ConfigureAwait(false);
+        return snapshot;
     }
 
     private DatasetEntry? Find(string id) =>

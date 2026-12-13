@@ -292,6 +292,13 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         // Wire validation finding click-to-zoom: each finding view-model
         // routes its <c>ZoomToFindingCommand</c> through this dispatcher.
         _viewModel.Datasets.ZoomDispatcher = extent => ActiveView?.Host.ZoomToExtent(extent);
+        // The Validation tab's Zoom to stops at the cell's compilation scale
+        // (validation-findings-ux D21).
+        _viewModel.Datasets.FindingZoomDispatcher = (extent, entry) =>
+        {
+            if (ActiveView is { } view)
+                ScaleLimitedZoom.Zoom(view.Host, extent, view.DatasetSession.GetDataset(entry.Id)?.EffectiveCompilationScale);
+        };
         // Open the maps: the saved split with each pane's view (D2), or one
         // map. A view set on the command line wins over the saved views.
         _split.Restore(

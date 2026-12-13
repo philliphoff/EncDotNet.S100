@@ -1469,10 +1469,14 @@ is clean, it isn't loaded yet, it's being checked, the check failed (the
   class, attribute, position and the check it comes from. Selecting doesn't
   move the map, so you can step through findings with the arrow keys. Press
   Enter, double-click, or select **Zoom to** (**Zoom to all** for a kind) to
-  zoom the map to it.
+  zoom the map to it. The map zooms no closer than the cell's compilation
+  scale.
 - Findings with a location are marked on the map, colored by severity. While
   the **Validation** tab is shown, the map marks only the findings that pass
   the filters, and the selected finding or kind gets larger markers.
+- Select a marker on the map to open the **Validation** tab at that finding.
+  If the filters hide it, they're cleared. Select the same spot again to step
+  through the findings under it.
 - **Copy all** copies the findings shown, and Ctrl+C (⌘C) copies the selected
   finding or kind, as tab-separated text with a header row.
 - Below 900 pixels wide the bottom dock is hidden. The inspector still gives the

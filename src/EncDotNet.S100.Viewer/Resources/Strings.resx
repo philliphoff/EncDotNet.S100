@@ -12608,9 +12608,6 @@
   <data name="Tooltip_ValidationCopySelected" xml:space="preserve">
     <value>Copy the selection as tab-separated text</value>
   </data>
-  <data name="Label_ValidationCopySelected" xml:space="preserve">
-    <value>Copy</value>
-  </data>
   <data name="Validation_CopyHeader" xml:space="preserve">
     <value>Severity&#x9;Rule&#x9;Class&#x9;Attribute&#x9;Feature&#x9;Latitude&#x9;Longitude&#x9;Message</value>
     <comment>Tab-separated column headers of copied findings; keep the tabs.</comment>

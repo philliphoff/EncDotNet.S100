@@ -186,7 +186,7 @@ internal sealed record DatasetViewingGroupsDto(
 }
 
 /// <summary>A dataset's validation findings, as the inspector's Validation line counts them.</summary>
-[Description("A dataset's validation findings, as the inspector's Validation line counts them. The findings themselves are in the bottom dock's Validation tab (set_panel 'Validation').")]
+[Description("A dataset's validation findings, as the inspector's Validation line counts them. get_validation_groups lists them grouped; on screen they're in the bottom dock's Validation tab (set_panel 'Validation').")]
 internal sealed record ValidationSummaryDto(
     [property: Description("'ready' (the rule pack ran; the counts are its findings), 'no_rule_pack' (the spec has no rules yet), 'not_loaded' (the dataset is still loading, deferred until it is in view, or failed to load), 'checking' (it loaded and its check is still running) or 'failed' (the check itself failed; see the logs). Counts are 0 unless 'ready'.")] string State,
     [property: Description("Total findings, expected ones included.")] int Total,
@@ -608,6 +608,16 @@ internal sealed class SelectDatasetTool(IViewerDatasetStateController datasets)
         _ => null,
     };
 
+    /// <summary>The MCP name of a validation state.</summary>
+    internal static string StateName(DatasetValidationState state) => state switch
+    {
+        DatasetValidationState.Ready => "ready",
+        DatasetValidationState.NoRulePack => "no_rule_pack",
+        DatasetValidationState.Checking => "checking",
+        DatasetValidationState.Failed => "failed",
+        _ => "not_loaded",
+    };
+
     internal static DatasetSelectionDto ToDto(DatasetSelectionOutcome outcome) => new(
         outcome.Id,
         outcome.Spec,
@@ -615,14 +625,7 @@ internal sealed class SelectDatasetTool(IViewerDatasetStateController datasets)
         outcome.Tab.ToString().ToLowerInvariant(),
         outcome.Deferred,
         new ValidationSummaryDto(
-            outcome.ValidationState switch
-            {
-                DatasetValidationState.Ready => "ready",
-                DatasetValidationState.NoRulePack => "no_rule_pack",
-                DatasetValidationState.Checking => "checking",
-                DatasetValidationState.Failed => "failed",
-                _ => "not_loaded",
-            },
+            StateName(outcome.ValidationState),
             outcome.Criticals + outcome.Errors + outcome.Warnings + outcome.Infos + outcome.Expected,
             outcome.Criticals,
             outcome.Errors,

@@ -6,6 +6,14 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Validation findings from the map.** In SoundCharts, selecting a
+  validation marker on the map opens the **Validation** tab at that finding,
+  and selecting the same spot again steps through the findings under it.
+  **Zoom to** no longer zooms past the cell's compilation scale, and it moves
+  into the details pane's header. The new MCP tool `get_validation_groups`
+  lists a dataset's findings grouped as the tab groups them, with the same
+  search syntax.
+
 - **Own ship follows a route.** Choose **Steer by** > **Track** in the **Own
   ship** panel, **Follow route…** on own ship's context menu, or **Own ship
   follows this route** on a route's **⋯** menu. Own ship joins at the nearest

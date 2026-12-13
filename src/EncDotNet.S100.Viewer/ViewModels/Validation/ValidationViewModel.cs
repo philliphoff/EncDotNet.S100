@@ -286,6 +286,46 @@ internal sealed class ValidationViewModel : ViewModelBase, IActivityTabShown
         return false;
     }
 
+    /// <summary>The finding the selection stands for: the selected finding, or a group of one's finding; null otherwise.</summary>
+    public ValidationFinding? SelectedFinding => _selectedRow switch
+    {
+        ValidationFindingRowViewModel f => f.Finding.Finding,
+        ValidationGroupRowViewModel { Single: { } single } => single.Finding,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Selects <paramref name="finding"/>, as a click on its map marker does
+    /// (validation-findings-ux D20): opens its group and selects its row,
+    /// clearing the filters first when they hide it. Doesn't move the map.
+    /// False when the followed dataset has no such finding.
+    /// </summary>
+    public bool SelectFinding(ValidationFinding finding)
+    {
+        ArgumentNullException.ThrowIfNull(finding);
+        foreach (var group in _groups)
+        {
+            foreach (var item in group.Group.Findings)
+            {
+                if (!ReferenceEquals(item.Finding, finding))
+                    continue;
+                if (!group.VisibleFindings.Contains(item))
+                    ClearFilters();
+                if (group.IsSingle)
+                {
+                    SelectedRow = group;
+                }
+                else
+                {
+                    SetExpanded(group, true);
+                    SelectedRow = group.RowFor(item);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>Opens or closes <paramref name="group"/>, keeping it open across datasets (D2).</summary>
     internal void SetExpanded(ValidationGroupRowViewModel group, bool expanded)
     {
@@ -490,7 +530,12 @@ internal sealed class ValidationViewModel : ViewModelBase, IActivityTabShown
             ValidationGroupRowViewModel g => g.VisibleFindings,
             _ => [],
         };
-        if (ExtentOf(findings) is { } extent)
+        if (ExtentOf(findings) is not { } extent)
+            return;
+        // No closer than the cell's compilation scale (D21).
+        if (_datasets.FindingZoomDispatcher is { } zoom && _entry is { } entry)
+            zoom(extent, entry);
+        else
             _datasets.ZoomDispatcher?.Invoke(extent);
     }
 

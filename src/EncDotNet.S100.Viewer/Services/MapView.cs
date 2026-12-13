@@ -367,7 +367,13 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             Pane.ZoomToExtentButton,
             Pane.ScaleBar,
             Pane.CompassRose);
-        interactionController.PlainTapped += (_, tap) => _libraryCoverageController?.HandleTap(tap);
+        // A click on a validation marker selects its finding (validation-findings-ux
+        // D20); anything else is the Library coverage's.
+        interactionController.PlainTapped += (_, tap) =>
+        {
+            if (_validationOverlay?.HandleTap(tap) != true)
+                _libraryCoverageController?.HandleTap(tap);
+        };
 
         // A load, removal or hide changes which cells are overscaled, and an
         // S-57 cell's compilation scale is known only once it renders (#694).
