@@ -696,6 +696,13 @@ internal sealed partial class ViewerSettings
     public AisOverlaySettings? AisOverlay { get; set; }
 
     /// <summary>
+    /// Generic settings for local out-of-process add-ins across all
+    /// capabilities (extra search directories). Trust decisions live in
+    /// <c>addins-trust.json</c> alongside <c>settings.json</c>.
+    /// </summary>
+    public AddinSettings? Addins { get; set; }
+
+    /// <summary>
     /// How vessels are drawn and which close approaches alert;
     /// <see langword="null"/> until the user changes something.
     /// </summary>

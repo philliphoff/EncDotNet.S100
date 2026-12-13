@@ -147,6 +147,27 @@ internal sealed class ViewerDataPaths
             : Path.Combine(DefaultSettingsDirectory, "addins");
 
     /// <summary>
+    /// Absolute path of <c>addins-trust.json</c>, recording explicit user
+    /// allow/deny decisions bound to each add-in's path and SHA-256 fingerprint.
+    /// Re-rooted under <c>--data-dir</c> alongside <see cref="SettingsFilePath"/>.
+    /// </summary>
+    public string AddinTrustFilePath =>
+        _baseDirectory is { } b
+            ? Path.Combine(b, "addins-trust.json")
+            : Path.Combine(DefaultSettingsDirectory, "addins-trust.json");
+
+    /// <summary>
+    /// Root directory under which each local add-in receives its own writable
+    /// data directory (<c>S100_ADDIN_DATA_DIR</c>), kept outside
+    /// <see cref="AddinsDirectory"/> so add-in runtime state does not
+    /// invalidate its integrity fingerprint.
+    /// </summary>
+    public string AddinDataDirectory =>
+        _baseDirectory is { } b
+            ? Path.Combine(b, "addin-data")
+            : Path.Combine(DefaultLocalDataDirectory, "AddinData");
+
+    /// <summary>
     /// The folder of the viewer's content store for derived data that belongs
     /// with the profile: <c>caches</c> under the base directory, or the
     /// per-user local data folder. The dataset-metadata and S-57 catalogue

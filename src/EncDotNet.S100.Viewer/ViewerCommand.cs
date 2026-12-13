@@ -71,6 +71,10 @@ internal sealed class ViewerCommandSettings : CommandSettings
     [Description("Run against a throwaway settings file that is never persisted, leaving the user's profile untouched.")]
     public bool Ephemeral { get; set; }
 
+    [CommandOption("--allow-addin <ID>")]
+    [Description("Allow the local out-of-process add-in with this id to run for this session only, without prompting or persisting to addins-trust.json. May be specified multiple times. Intended for headless or automated runs.")]
+    public string[]? AllowAddins { get; set; }
+
     // ── Viewport ─────────────────────────────────────────────────────
 
     [CommandOption("--center <LATLON>")]

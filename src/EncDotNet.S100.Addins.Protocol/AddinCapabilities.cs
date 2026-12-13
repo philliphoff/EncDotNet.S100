@@ -19,6 +19,19 @@ public static class AddinCapabilities
     public const string UnixSocketEnvironmentVariable = "S100_ADDIN_UDS_PATH";
 
     /// <summary>
+    /// Standard environment variable passed to local child-process add-ins
+    /// specifying a dedicated writable data directory outside the add-in's
+    /// install folder, so runtime state does not invalidate its integrity hash.
+    /// </summary>
+    public const string DataDirectoryEnvironmentVariable = "S100_ADDIN_DATA_DIR";
+
+    /// <summary>
+    /// Prefix for host-scoped environment variables that may supply secrets or
+    /// configuration for a specific add-in (<c>S100_ADDIN_&lt;ID&gt;_&lt;OPTION&gt;</c>).
+    /// </summary>
+    public const string ScopedEnvironmentVariablePrefix = "S100_ADDIN_";
+
+    /// <summary>
     /// Standard readiness prefix printed on stdout by a child-process add-in
     /// once its gRPC listener is accepting connections.
     /// </summary>

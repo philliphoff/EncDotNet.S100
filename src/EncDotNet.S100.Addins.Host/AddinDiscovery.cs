@@ -4,8 +4,28 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace EncDotNet.S100.Addins.Host;
 
 /// <summary>
+/// One <c>addin.json</c> file encountered during discovery, either parsed into
+/// an <see cref="AddinManifestFile"/> or recorded with its validation error so
+/// callers and UIs can report invalid manifests instead of silently ignoring them.
+/// </summary>
+public sealed record DiscoveredAddinManifest
+{
+    /// <summary>Canonical full path to the <c>addin.json</c> file.</summary>
+    public required string ManifestPath { get; init; }
+
+    /// <summary>The parsed manifest, or <see langword="null"/> when <see cref="Error"/> is set.</summary>
+    public AddinManifestFile? Manifest { get; init; }
+
+    /// <summary>Why the manifest could not be loaded or validated, or <see langword="null"/> when valid.</summary>
+    public string? Error { get; init; }
+
+    /// <summary>Whether the manifest is valid.</summary>
+    public bool IsValid => Manifest is not null && Error is null;
+}
+
+/// <summary>
 /// Discovers drop-in out-of-process add-in manifests (<c>addin.json</c>) under
-/// one or more search directories.
+/// one or more search directories without launching any processes.
 /// </summary>
 public static class AddinDiscovery
 {
@@ -19,17 +39,56 @@ public static class AddinDiscovery
     /// are logged and skipped rather than aborting discovery.
     /// </summary>
     /// <param name="searchDirectories">Directories to scan.</param>
-    /// <param name="capabilityFilter">Optional capability identifier filter (e.g. <c>"ais.provider.v1"</c>).</param>
+    /// <param name="capabilityFilter">
+    /// Optional capability identifier filter (for example <c>"ais.provider.v1"</c>).
+    /// Only manifests that explicitly declare this capability are returned.
+    /// </param>
     /// <param name="logger">Optional logger for malformed manifests.</param>
     public static IReadOnlyList<AddinManifestFile> Discover(
         IEnumerable<string> searchDirectories,
         string? capabilityFilter = null,
         ILogger? logger = null)
     {
+        var all = DiscoverAll(searchDirectories, logger);
+        var valid = new List<AddinManifestFile>();
+        foreach (var item in all)
+        {
+            if (item.Manifest is not { } manifest)
+            {
+                continue;
+            }
+
+            if (capabilityFilter is not null && !manifest.SupportsCapability(capabilityFilter))
+            {
+                continue;
+            }
+
+            valid.Add(manifest);
+        }
+
+        return valid;
+    }
+
+    /// <summary>
+    /// Scans <paramref name="searchDirectories"/> and returns both valid and
+    /// invalid <c>addin.json</c> files found, deduplicating valid manifests by
+    /// <see cref="AddinManifestFile.Id"/> (first search directory wins).
+    /// </summary>
+    /// <param name="searchDirectories">Directories to scan.</param>
+    /// <param name="logger">Optional logger for malformed or duplicate manifests.</param>
+    public static IReadOnlyList<DiscoveredAddinManifest> DiscoverAll(
+        IEnumerable<string> searchDirectories,
+        ILogger? logger = null)
+    {
         ArgumentNullException.ThrowIfNull(searchDirectories);
         logger ??= NullLogger.Instance;
 
-        var discovered = new Dictionary<string, AddinManifestFile>(StringComparer.OrdinalIgnoreCase);
+        var seenPaths = new HashSet<string>(
+            OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+                ? StringComparer.OrdinalIgnoreCase
+                : StringComparer.Ordinal);
+        var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var results = new List<DiscoveredAddinManifest>();
 
         foreach (var root in searchDirectories)
         {
@@ -42,39 +101,62 @@ public static class AddinDiscovery
             var direct = Path.Combine(root, ManifestFileName);
             if (File.Exists(direct))
             {
-                candidateFiles.Add(direct);
+                candidateFiles.Add(Path.GetFullPath(direct));
             }
 
-            foreach (var subDir in Directory.EnumerateDirectories(root))
+            try
             {
-                var nested = Path.Combine(subDir, ManifestFileName);
-                if (File.Exists(nested))
+                foreach (var subDir in Directory.EnumerateDirectories(root).OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
                 {
-                    candidateFiles.Add(nested);
+                    var nested = Path.Combine(subDir, ManifestFileName);
+                    if (File.Exists(nested))
+                    {
+                        candidateFiles.Add(Path.GetFullPath(nested));
+                    }
                 }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(ex, "Could not enumerate add-in directory {Directory}.", root);
             }
 
             foreach (var file in candidateFiles)
             {
+                if (!seenPaths.Add(file))
+                {
+                    continue;
+                }
+
                 try
                 {
                     var manifest = AddinManifestFile.Load(file);
-                    if (capabilityFilter is not null
-                        && manifest.Capabilities.Count > 0
-                        && !manifest.Capabilities.Contains(capabilityFilter, StringComparer.OrdinalIgnoreCase))
+                    if (!seenIds.Add(manifest.Id))
                     {
+                        logger.LogWarning(
+                            "Ignoring duplicate add-in id '{Id}' at {Path}; an earlier search directory already provides it.",
+                            manifest.Id,
+                            file);
                         continue;
                     }
 
-                    discovered.TryAdd(manifest.Id, manifest);
+                    results.Add(new DiscoveredAddinManifest
+                    {
+                        ManifestPath = file,
+                        Manifest = manifest,
+                    });
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
                     logger.LogWarning(ex, "Skipping invalid add-in manifest at {Path}.", file);
+                    results.Add(new DiscoveredAddinManifest
+                    {
+                        ManifestPath = file,
+                        Error = ex.Message,
+                    });
                 }
             }
         }
 
-        return [.. discovered.Values.OrderBy(m => m.Id, StringComparer.OrdinalIgnoreCase)];
+        return [.. results.OrderBy(r => r.Manifest?.Id ?? r.ManifestPath, StringComparer.OrdinalIgnoreCase)];
     }
 }

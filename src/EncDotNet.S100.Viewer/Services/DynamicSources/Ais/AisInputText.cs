@@ -54,6 +54,9 @@ internal static class AisInputText
         AisInputState.KeyNeeded => Strings.AisInputs_State_KeyNeeded,
         AisInputState.NeedsSettings => Strings.AisInputs_State_NeedsSettings,
         AisInputState.NeedsHttps => Strings.AisInputs_State_NeedsHttps,
+        AisInputState.NeedsReview => Strings.AisInputs_State_NeedsReview,
+        AisInputState.Changed => Strings.AisInputs_State_Changed,
+        AisInputState.Blocked => Strings.AisInputs_State_Blocked,
         _ => Strings.AisInputs_State_Off,
     };
 
@@ -70,6 +73,12 @@ internal static class AisInputText
                 return Strings.AisInput_KeyRefused;
             case AisInputState.KeyNeeded or AisInputState.NeedsSettings or AisInputState.NeedsHttps:
                 return link.Error;
+            case AisInputState.NeedsReview:
+                return Strings.AisInputs_Problem_NeedsReview;
+            case AisInputState.Changed:
+                return Strings.AisInputs_Problem_Changed;
+            case AisInputState.Blocked:
+                return Strings.AisInputs_Problem_Blocked;
             case AisInputState.Retrying or AisInputState.Restarting or AisInputState.Stopped:
                 return link.Failure == AisConnectionFailure.UntrustedCertificate
                     ? Strings.AisInputs_Problem_Certificate
@@ -162,9 +171,10 @@ internal static class AisInputText
     public static bool IsFailing(AisInputState state) =>
         state is AisInputState.Retrying or AisInputState.Restarting or AisInputState.Stopped or AisInputState.NeedsHttps;
 
-    /// <summary>Whether it waits for the user to set something.</summary>
+    /// <summary>Whether it waits for the user to set something or review a local add-in.</summary>
     /// <param name="state">The state.</param>
-    public static bool NeedsAttention(AisInputState state) => state is AisInputState.KeyNeeded or AisInputState.NeedsSettings;
+    public static bool NeedsAttention(AisInputState state) =>
+        state is AisInputState.KeyNeeded or AisInputState.NeedsSettings or AisInputState.NeedsReview or AisInputState.Changed;
 
     /// <summary>A time span in its largest unit, down to seconds: "12 s", "6 min", "2 h".</summary>
     private static string Duration(TimeSpan span) => span < TimeSpan.FromMinutes(1)

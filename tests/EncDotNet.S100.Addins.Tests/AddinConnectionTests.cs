@@ -1,5 +1,7 @@
 using EncDotNet.S100.Addins.Ais;
 using EncDotNet.S100.Addins.Host;
+using EncDotNet.S100.Addins.Protocol;
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.DynamicSources.Ais;
 
 namespace EncDotNet.S100.Addins.Tests;
@@ -62,7 +64,9 @@ public sealed class AddinConnectionTests
         await using var host = new OutOfProcAddinHost(new AddinManifestFile
         {
             Id = "missing",
+            Version = "1.0.0",
             Executable = "no-such-add-in-executable",
+            Capabilities = [AddinCapabilities.AisProviderV1],
         });
 
         await Assert.ThrowsAnyAsync<Exception>(() => host.StartAsync(TestContext.Current.CancellationToken));
@@ -88,7 +92,15 @@ public sealed class AddinConnectionTests
                 exec dotnet "{{OutOfProcGrpcAisAddinTests.FindSampleAddinDll()}}" "$@"
                 """);
             await using var host = new OutOfProcAddinHost(
-                new AddinManifestFile { Id = "once", Executable = "/bin/sh", Arguments = [script] },
+                new AddinManifestFile
+                {
+                    Id = "sample.ais.simulator",
+                    Version = "1.0.0",
+                    Executable = "/bin/sh",
+                    Arguments = [script],
+                    Capabilities = [AddinCapabilities.AisProviderV1],
+                    Options = [new AddinManifestOption { Name = "ApiToken", Kind = SourceOptionKind.Secret }],
+                },
                 new OutOfProcAddinOptions
                 {
                     MaxConsecutiveRestarts = 2,
@@ -129,7 +141,15 @@ public sealed class AddinConnectionTests
     {
         var ct = TestContext.Current.CancellationToken;
         await using var host = new OutOfProcAddinHost(
-            new AddinManifestFile { Id = "sample", Executable = "dotnet", Arguments = [OutOfProcGrpcAisAddinTests.FindSampleAddinDll()] },
+            new AddinManifestFile
+            {
+                Id = "sample.ais.simulator",
+                Version = "1.0.0",
+                Executable = "dotnet",
+                Arguments = [OutOfProcGrpcAisAddinTests.FindSampleAddinDll()],
+                Capabilities = [AddinCapabilities.AisProviderV1],
+                Options = [new AddinManifestOption { Name = "ApiToken", Kind = SourceOptionKind.Secret }],
+            },
             new OutOfProcAddinOptions
             {
                 InitialRestartBackoff = TimeSpan.FromMilliseconds(10),
