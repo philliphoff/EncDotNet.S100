@@ -11,7 +11,7 @@ using EncDotNet.S100.DynamicSources.Ais;
 namespace EncDotNet.S100.Addins.Tests;
 
 /// <summary><see cref="AisEndpointProbe"/> against real servers on this computer.</summary>
-[Collection(SampleAddinProcesses.Name)]
+[Collection(SampleAddinCollection.Name)]
 public sealed class AisEndpointProbeTests
 {
     [Fact]
@@ -23,7 +23,7 @@ public sealed class AisEndpointProbeTests
         // else can take the port between choosing it and listening on it.
         using var sample = Process.Start(new ProcessStartInfo("dotnet")
         {
-            ArgumentList = { SampleAddinProcesses.FindSampleAddinDll(), "--port", "0" },
+            ArgumentList = { OutOfProcGrpcAisAddinTests.FindSampleAddinDll(), "--port", "0" },
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -32,12 +32,12 @@ public sealed class AisEndpointProbeTests
         sample.BeginErrorReadLine();
         try
         {
-            var ready = await sample.StandardOutput.ReadLineAsync(ct).AsTask().WaitAsync(SampleAddinProcesses.StartupTimeout, ct);
+            var ready = await sample.StandardOutput.ReadLineAsync(ct).AsTask().WaitAsync(SampleAddinCollection.WaitTimeout, ct);
             Assert.NotNull(ready);
             Assert.StartsWith("READY http://127.0.0.1:", ready, StringComparison.Ordinal);
             var address = new Uri(ready["READY ".Length..]);
 
-            var result = await AisEndpointProbe.TryAsync(address, SampleAddinProcesses.StartupTimeout, ct);
+            var result = await AisEndpointProbe.TryAsync(address, cancellationToken: ct);
 
             Assert.True(result.Manifest is not null, $"The probe failed: {result.Failure}, {result.Error}");
             Assert.Equal("sample.ais.simulator", result.Manifest.Id);

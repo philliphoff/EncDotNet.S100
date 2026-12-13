@@ -23,4 +23,14 @@ public sealed class OwnShipStateSettings
 
     /// <summary>How fast own ship turns toward an ordered course, in degrees per second.</summary>
     public double TurnRateDegreesPerSecond { get; set; }
+
+    /// <summary>
+    /// The engine order Resume returns to (<c>DeadSlow</c>, <c>Slow</c>,
+    /// <c>Half</c> or <c>Full</c>), or <see langword="null"/> to take the order
+    /// nearest <see cref="SpeedMetresPerSecond"/>.
+    /// </summary>
+    public string? EngineOrder { get; set; }
+
+    /// <summary>The trim on <see cref="EngineOrder"/>, in knots.</summary>
+    public double TrimKnots { get; set; }
 }

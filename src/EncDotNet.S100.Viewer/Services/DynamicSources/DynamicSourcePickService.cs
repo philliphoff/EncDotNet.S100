@@ -45,15 +45,21 @@ internal sealed class DynamicSourcePickService : IDynamicSourcePickService
     {
         ArgumentNullException.ThrowIfNull(hit);
         var info = DynamicSourceProcessor.Describe(hit.Source, hit.Feature, CultureInfo.CurrentCulture);
+        var isOwnShip = hit.Source is OwnShip.OwnShipSource;
+        // Own ship is simulated until there is a position input (own-ship UX
+        // design P8): its vessel section becomes the own-ship card.
+        IReadOnlyList<PickSection> sections = isOwnShip
+            ? [.. info.Sections.Select(s => s is VesselSection vessel ? OwnShip.OwnShipSection.From(vessel, isSimulated: true) : s)]
+            : info.Sections;
         var context = new PickContext
         {
-            // An overlay source has no product of its own; own-ship's position
-            // and motion come from the ship's instruments.
-            Spec = new SpecRef(SpecName.Nmea, default),
+            // An overlay source has no product of its own: own ship is
+            // SoundCharts' own, not an instrument's NMEA data.
+            Spec = new SpecRef(isOwnShip ? SpecName.OwnShip : SpecName.Nmea, default),
             FeatureRef = info.FeatureRef,
             FeatureType = info.FeatureType,
             Attributes = info.Attributes,
-            Sections = info.Sections,
+            Sections = sections,
         };
         return new PickHit
         {
@@ -62,7 +68,7 @@ internal sealed class DynamicSourcePickService : IDynamicSourcePickService
             FeatureRef = info.FeatureRef,
             Attributes = info.Attributes,
             Geometry = info.Geometry,
-            Sections = info.Sections,
+            Sections = sections,
             Actions = PickActionRegistry.Default.ActionsFor(context),
         };
     }

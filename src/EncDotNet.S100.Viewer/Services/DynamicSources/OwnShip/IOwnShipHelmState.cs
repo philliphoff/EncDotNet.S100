@@ -39,20 +39,49 @@ internal interface IOwnShipHelmState
     double OrderedCourseDeg { get; }
 
     /// <summary>
-    /// The ordered speed over ground in metres per second: zero while
-    /// <see cref="IsHeld"/>.
+    /// The ordered speed over ground in metres per second: the speed of
+    /// <see cref="EngineOrder"/> plus <see cref="TrimKnots"/>, zero while
+    /// <see cref="IsHeld"/>. The actual speed in
+    /// <see cref="IOwnShipPositionProvider.Current"/> ramps toward it.
     /// </summary>
     double OrderedSpeedMs { get; }
 
     /// <summary>
     /// The speed <see cref="IOwnShipHelm.Resume"/> restores, in metres per
-    /// second: the last non-zero ordered speed.
+    /// second: the speed of <see cref="ResumeEngineOrder"/> and its trim.
     /// </summary>
     double ResumeSpeedMs { get; }
+
+    /// <summary>The engine telegraph's order; <see cref="EngineOrder.Stop"/> while held.</summary>
+    EngineOrder EngineOrder { get; }
+
+    /// <summary>The trim on <see cref="EngineOrder"/>, in knots (zero at a detent).</summary>
+    double TrimKnots { get; }
+
+    /// <summary>The order <see cref="IOwnShipHelm.Resume"/> returns to.</summary>
+    EngineOrder ResumeEngineOrder { get; }
+
+    /// <summary>The speed of each engine order.</summary>
+    EngineOrderSpeeds EngineOrderSpeeds { get; }
+
+    /// <summary>
+    /// The rate of turn now, in degrees per minute: positive to starboard,
+    /// negative to port, zero on the ordered course.
+    /// </summary>
+    double RateOfTurnDegPerMin { get; }
 
     /// <summary>
     /// How fast the vessel turns toward <see cref="OrderedCourseDeg"/>, in
     /// degrees per second (always positive).
     /// </summary>
     double TurnRateDegPerSec { get; }
+
+    /// <summary>Whether the vessel steers by Heading or along a route by Track.</summary>
+    OwnShipSteerBy SteerBy { get; }
+
+    /// <summary>
+    /// Progress along the followed route while steering by Track, or
+    /// <see langword="null"/> when steering by Heading.
+    /// </summary>
+    OwnShipTrackStatus? Track { get; }
 }

@@ -41,7 +41,7 @@ public sealed class OwnShipStatePersistenceTests : IDisposable
         Assert.Equal(1.5, restored.TurnRateDegPerSec);
 
         restored.Resume();
-        Assert.Equal(6.5, restored.Current!.SpeedOverGround!.Value.TotalKnots, 6);
+        Assert.Equal(6.5, Speed.FromMetresPerSecond(restored.OrderedSpeedMs).TotalKnots, 6);
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed class OwnShipStatePersistenceTests : IDisposable
         OwnShipStatePersistence.Restore(restored, ViewerSettings.Load(_path));
         restored.Resume();
 
-        Assert.Equal(5.0, restored.Current!.SpeedOverGround!.Value.TotalMetresPerSecond, 9);
+        Assert.Equal(5.0, restored.OrderedSpeedMs, 9);
     }
 
     [Fact]

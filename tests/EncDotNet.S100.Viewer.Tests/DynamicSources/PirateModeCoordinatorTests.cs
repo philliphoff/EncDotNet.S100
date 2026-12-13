@@ -23,6 +23,13 @@ public sealed class PirateModeCoordinatorTests
         public void SteerToward(double latitude, double longitude) { }
         public void Hold() { }
         public void Resume() { }
+        public void SetEngineOrder(EngineOrder order) { }
+        public void StepEngineOrder(int detents) { }
+        public void TrimSpeed(double deltaKnots) { }
+        public void FollowTrack(OwnShipTrack track, OwnShipTrackJoin join) { }
+        public void UpdateTrack(OwnShipTrack track) { }
+        public void SteerByHeading() { }
+        public void SetEngineOrderSpeeds(EngineOrderSpeeds speeds) { }
     }
 
     private sealed class StubGeometryOverride : IOwnShipVesselGeometryOverride
@@ -53,7 +60,7 @@ public sealed class PirateModeCoordinatorTests
             new DynamicSourceMetadata { DisplayName = "AIS targets", RendererKey = "vessel.ais" });
         raw.SetFeatures(features);
         var exclusion = new ExcludingAisFeatureSource(raw);
-        var controller = new PirateModeController(exclusion, helm, new StubGeometryOverride());
+        var controller = new PirateModeController(exclusion, helm, new StubGeometryOverride(), Clock);
         return (controller, exclusion);
     }
 
@@ -68,7 +75,7 @@ public sealed class PirateModeCoordinatorTests
         var coordinator = new PirateModeCoordinator(
             controller, settings, e => copiedBeforeTurnedOn = e && helm.SetStateCalls == 1, Clock);
 
-        var outcome = coordinator.Engage(123456789u);
+        var outcome = coordinator.Engage(123456789u, HelmVesselMode.StartFrom);
 
         Assert.Equal(PirateFollowOutcome.AppliedFix, outcome);
         Assert.True(copiedBeforeTurnedOn); // so it isn't placed at the view centre
@@ -80,15 +87,15 @@ public sealed class PirateModeCoordinatorTests
     }
 
     [Fact]
-    public void Disengage_StopsController_AndRevertsSettings()
+    public void Release_StopsController_AndRevertsSettings()
     {
         var (controller, _) = Build(Target("ais:123456789"));
         var settings = new ViewerSettings { IsReadOnly = true };
 
         var coordinator = new PirateModeCoordinator(controller, settings, _ => { }, Clock);
 
-        coordinator.Engage(123456789u);
-        coordinator.Disengage();
+        coordinator.Engage(123456789u, HelmVesselMode.StartFrom);
+        coordinator.Release();
 
         Assert.False(controller.IsActive);
         Assert.Equal(OwnShipPositionSource.Simulated.ToString(), settings.OwnShipPositionSource);
@@ -145,5 +152,49 @@ public sealed class PirateModeCoordinatorTests
 
         Assert.False(coordinator.RestoreFromSettings());
         Assert.False(controller.IsActive);
+    }
+
+    [Fact]
+    public void Engage_Shadow_PersistsTheShadowSource_AndRaisesChanged()
+    {
+        var (controller, exclusion) = Build(Target("ais:123456789"));
+        var settings = new ViewerSettings { IsReadOnly = true };
+        var coordinator = new PirateModeCoordinator(controller, settings, _ => { }, Clock);
+        var changes = 0;
+        coordinator.Changed += (_, _) => changes++;
+
+        coordinator.Engage(123456789u, HelmVesselMode.Shadow);
+
+        Assert.Equal(OwnShipPositionSource.ShadowAisTarget.ToString(), settings.OwnShipPositionSource);
+        Assert.Equal(HelmVesselMode.Shadow, coordinator.Status?.Mode);
+        Assert.Equal("ais:123456789", exclusion.ExcludedId);
+        Assert.True(changes > 0);
+
+        changes = 0;
+        coordinator.Release();
+        Assert.Null(coordinator.Status);
+        Assert.Null(exclusion.ExcludedId);
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
+    public void RestoreFromSettings_Shadow_TakesTheVesselsLatestReport()
+    {
+        var helm = new StubHelm();
+        var (controller, exclusion) = Build(helm, Target("ais:555"));
+        var settings = new ViewerSettings
+        {
+            IsReadOnly = true,
+            OwnShipOverlayEnabled = true,
+            OwnShipPositionSource = "ShadowAisTarget",
+            OwnShipFollowMmsi = 555u,
+        };
+
+        var coordinator = new PirateModeCoordinator(controller, settings, _ => { }, Clock);
+
+        Assert.True(coordinator.RestoreFromSettings());
+        Assert.Equal(HelmVesselMode.Shadow, controller.Mode);
+        Assert.Equal("ais:555", exclusion.ExcludedId);
+        Assert.Equal(1, helm.SetStateCalls); // a shadow sits on the vessel
     }
 }

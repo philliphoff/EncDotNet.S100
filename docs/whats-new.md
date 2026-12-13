@@ -6,6 +6,39 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Own ship follows a route.** Choose **Steer by** > **Track** in the **Own
+  ship** panel, **Follow route…** on own ship's context menu, or **Own ship
+  follows this route** on a route's **⋯** menu. Own ship joins at the nearest
+  point ahead, or asks how to join when it's outside the cross-track limit,
+  then follows the legs at their passage speeds, turns at the waypoints and
+  stops at the last one. The panel shows the cross-track error, the next
+  waypoint and the distance and time to it, and the status bar shows **TRK**
+  and the cross-track error. The helm is locked in Track; choose **Heading**
+  to take control.
+
+- **Own ship panel.** The **Helm** panel is now **Own ship**, always in the
+  activity bar. It has a heading dial with a draggable set-heading bug, a
+  port and starboard keypad, an engine telegraph (**STOP** to **FULL**) with
+  trim, **Gentle**, **Standard** and **Hard** turns with a rate-of-turn bar,
+  **Pick on map**, **Move to**, and **Centre** and **Follow**. Own ship gathers
+  way and turns like a ship. The status bar shows own ship's course and speed,
+  and picking own ship shows **Simulated position**. Set the order speeds and
+  turn rates in **Settings** > **Vessels**.
+
+- **Shadow an AIS vessel.** Besides **Start from this vessel**, which copies
+  a vessel once, **Shadow this vessel** keeps own ship on the vessel with each
+  of its reports. If the vessel goes quiet, own ship dead-reckons and the
+  **Own ship** panel says how long ago it was lost. **Release** is in the
+  **Own ship** panel, **Object information**, the **Vessels** panel and the
+  map's context menu.
+- **Place and steer own ship on the map.** An **Own ship** button on the map's
+  right rail turns the simulated own ship on and off, and its popover has
+  **Centre**, **Follow** and **Open own ship**. Click own ship to select it,
+  then drag the hull to move it or the tip of its course vector to set course
+  and speed (Shift snaps to 5° and 0.5 kn). While it's selected the arrow keys
+  steer it, Space holds or resumes it and Ctrl+Z (⌘Z) undoes the last change.
+  Right-click the map for **Put own ship here**, **Steer own ship toward
+  here** or **Show own ship here**.
 - **Add a live feed works again.** In an empty **Datasets** panel, **Add a live
   feed** didn't open its menu. It now lists the feeds you can add, such as
   **AIS targets** and **Tide stations · predicted**.

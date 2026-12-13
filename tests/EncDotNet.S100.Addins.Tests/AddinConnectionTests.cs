@@ -4,7 +4,7 @@ using EncDotNet.S100.DynamicSources.Ais;
 
 namespace EncDotNet.S100.Addins.Tests;
 
-[Collection(SampleAddinProcesses.Name)]
+[Collection(SampleAddinCollection.Name)]
 public sealed class AddinConnectionTests
 {
     [Theory]
@@ -86,11 +86,15 @@ public sealed class AddinConnectionTests
                 #!/bin/sh
                 if [ -e "{{directory.FullName}}/ran" ]; then exit 3; fi
                 touch "{{directory.FullName}}/ran"
-                exec dotnet "{{SampleAddinProcesses.FindSampleAddinDll()}}" "$@"
+                exec dotnet "{{OutOfProcGrpcAisAddinTests.FindSampleAddinDll()}}" "$@"
                 """);
             await using var host = new OutOfProcAddinHost(
                 new AddinManifestFile { Id = "once", Executable = "/bin/sh", Arguments = [script] },
-                SampleAddinProcesses.Options(initialRestartBackoff: TimeSpan.FromMilliseconds(10), maxConsecutiveRestarts: 2));
+                new OutOfProcAddinOptions
+                {
+                    MaxConsecutiveRestarts = 2,
+                    InitialRestartBackoff = TimeSpan.FromMilliseconds(10),
+                });
             var attempts = new List<int>();
             var faulted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             host.StatusChanged += (_, _) =>
@@ -108,7 +112,7 @@ public sealed class AddinConnectionTests
             await new Protocol.V1.AddinHost.AddinHostClient(channel)
                 .ShutdownAsync(new Protocol.V1.ShutdownRequest(), cancellationToken: ct);
 
-            await faulted.Task.WaitAsync(SampleAddinProcesses.Timeout, ct);
+            await faulted.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
             Assert.Equal([1, 2], attempts);
             Assert.Equal(2, host.Status.RestartAttempt);
             Assert.Equal(2, host.Status.MaxRestartAttempts);
@@ -126,10 +130,12 @@ public sealed class AddinConnectionTests
     {
         var ct = TestContext.Current.CancellationToken;
         await using var host = new OutOfProcAddinHost(
-            new AddinManifestFile { Id = "sample", Executable = "dotnet", Arguments = [SampleAddinProcesses.FindSampleAddinDll()] },
-            SampleAddinProcesses.Options(
-                initialRestartBackoff: TimeSpan.FromMilliseconds(10),
-                stableAfter: TimeSpan.FromSeconds(stableSeconds)));
+            new AddinManifestFile { Id = "sample", Executable = "dotnet", Arguments = [OutOfProcGrpcAisAddinTests.FindSampleAddinDll()] },
+            new OutOfProcAddinOptions
+            {
+                InitialRestartBackoff = TimeSpan.FromMilliseconds(10),
+                StableAfter = TimeSpan.FromSeconds(stableSeconds),
+            });
         await host.StartAsync(ct);
 
         Assert.Equal(1, await ExitAndRestartAsync());
@@ -143,7 +149,7 @@ public sealed class AddinConnectionTests
             Assert.NotNull(host.Channel);
             await new Protocol.V1.AddinHost.AddinHostClient(host.Channel)
                 .ShutdownAsync(new Protocol.V1.ShutdownRequest(), cancellationToken: ct);
-            await restarted.Task.WaitAsync(SampleAddinProcesses.Timeout, ct);
+            await restarted.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
             host.Restarted -= OnRestarted;
             return host.ConsecutiveRestarts;
         }

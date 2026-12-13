@@ -8,14 +8,41 @@ using EncDotNet.S100.Pipelines;
 
 namespace EncDotNet.S100.Addins.Tests;
 
-[Collection(SampleAddinProcesses.Name)]
+[Collection(SampleAddinCollection.Name)]
 public sealed class OutOfProcGrpcAisAddinTests
 {
+    internal static string FindSampleAddinDll()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "EncDotNet.S100.slnx")))
+            {
+                foreach (var config in new[] { "Debug", "Release" })
+                {
+                    var candidate = Path.Combine(
+                        dir.FullName,
+                        "tools",
+                        "EncDotNet.S100.Addins.Ais.Sample",
+                        "bin",
+                        config,
+                        "net10.0",
+                        "EncDotNet.S100.Addins.Ais.Sample.dll");
+                    if (File.Exists(candidate))
+                    {
+                        return candidate;
+                    }
+                }
+            }
+        }
+
+        throw new FileNotFoundException("Could not locate built EncDotNet.S100.Addins.Ais.Sample.dll.");
+    }
+
     [Fact]
     public async Task OutOfProcAddinHost_launches_sample_over_uds_streams_into_AggregatedAisFeatureSource_and_filters_area()
     {
         var ct = TestContext.Current.CancellationToken;
-        var sampleDll = SampleAddinProcesses.FindSampleAddinDll();
+        var sampleDll = FindSampleAddinDll();
         var tempDir = Path.Combine(Path.GetTempPath(), $"s100-addin-e2e-{Guid.NewGuid():N}");
         var addinDir = Path.Combine(tempDir, "sample-ais");
         Directory.CreateDirectory(addinDir);
@@ -38,7 +65,7 @@ public sealed class OutOfProcGrpcAisAddinTests
             Assert.Equal("sample.ais.simulator", manifestFile.Id);
             Assert.Equal(80, manifestFile.Priority);
 
-            await using var host = new OutOfProcAddinHost(manifestFile, SampleAddinProcesses.Options());
+            await using var host = new OutOfProcAddinHost(manifestFile);
             Assert.True(AisEndpointProbe.IsAisProvider(await host.StartAsync(ct)));
             var entry = new AisProviderEntry
             {
@@ -130,7 +157,7 @@ public sealed class OutOfProcGrpcAisAddinTests
     public async Task OutOfProcAddinHost_restarts_crashed_addin_and_GrpcAisMessageSource_resumes_streaming()
     {
         var ct = TestContext.Current.CancellationToken;
-        var sampleDll = SampleAddinProcesses.FindSampleAddinDll();
+        var sampleDll = FindSampleAddinDll();
         var manifest = new AddinManifestFile
         {
             Id = "sample.ais.crash-test",
@@ -146,7 +173,6 @@ public sealed class OutOfProcGrpcAisAddinTests
             {
                 InitialRestartBackoff = TimeSpan.FromMilliseconds(100),
                 MaxConsecutiveRestarts = 3,
-                StartupTimeout = SampleAddinProcesses.StartupTimeout,
             });
 
         await host.StartAsync(ct);
@@ -178,17 +204,17 @@ public sealed class OutOfProcGrpcAisAddinTests
             }
         };
 
-        await firstBatch.Task.WaitAsync(SampleAddinProcesses.Timeout, ct);
+        await firstBatch.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
 
         // Simulate an abrupt add-in crash by sending Shutdown directly without telling the host supervisor.
         var hostClient = new AddinHost.AddinHostClient(host.Channel!);
         await hostClient.ShutdownAsync(new ShutdownRequest(), cancellationToken: ct);
 
-        await restarted.Task.WaitAsync(SampleAddinProcesses.Timeout, ct);
+        await restarted.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
         Assert.True(host.ConsecutiveRestarts >= 1);
 
         // GrpcAisMessageSource transparently reconnects to the restarted UDS channel and resumes streaming!
-        await postRestartBatch.Task.WaitAsync(SampleAddinProcesses.Timeout, ct);
+        await postRestartBatch.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
     }
 
     private static DateTimeOffset LastUpdated(AggregatedAisFeatureSource aggregate, string id) =>
@@ -215,7 +241,7 @@ public sealed class OutOfProcGrpcAisAddinTests
         try
         {
             Check();
-            await met.Task.WaitAsync(SampleAddinProcesses.Timeout, ct);
+            await met.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
         }
         finally
         {
