@@ -13,12 +13,14 @@ Two complementary controls close the gap:
 - **Steerable mock ("helm mode")** — keep dead-reckoning, but expose
   position / course / speed / heading / turn-rate as mutable state driven
   by a helm panel, the `set_own_ship` MCP tool, and CLI flags.
-- **"Pirate mode"** (shown as **Start from this vessel**) — own-ship copies
-  a live AIS target's position, COG, SOG and dimensions once, then
-  dead-reckons on its own: later reports from the target are ignored. It is
-  realised *as* helm mode: the copy is one `SetState` correction into the
-  same dead-reckoning integrator. Following each report ("Shadow") is
-  #2016 in [Own ship without GPS](own-ship-ux.md).
+- **"Pirate mode"** — own ship uses a live AIS vessel, in one of two
+  `HelmVesselMode`s ([Own ship without GPS](own-ship-ux.md) P7):
+  **Start from this vessel** copies the vessel's position, COG, SOG and
+  dimensions once, then dead-reckons on its own: later reports are ignored.
+  **Shadow this vessel** applies each new report until released, and
+  dead-reckons while the vessel is lost. Both are realised *as* helm mode:
+  each report is one `SetState` correction into the same dead-reckoning
+  integrator.
 
 ## The seam
 
@@ -144,38 +146,94 @@ cannot deadlock.
 - Target loss (AIS sweep / `TargetLost`) keeps dead-reckoning rather than
   freezing or jumping.
 
+### Start from and Shadow
+
+`Follow(mmsi, mode)` takes a `HelmVesselMode`:
+
+- **StartFrom** applies the first report, then ignores the vessel's
+  reports (only its name is still read, for display), so the user's helm
+  orders aren't overwritten.
+- **Shadow** applies each *new* report: one whose `LastUpdated` differs from
+  the last one taken. A change event that carries no new report (a source
+  re-publishing predictions) is ignored, so own ship dead-reckons smoothly
+  between reports instead of jumping back to the last one.
+
+`Status` (a `HelmVesselStatus`) gives the MMSI, the vessel's name once
+known, the mode, when the last report was taken and, while shadowing,
+`LostFor`.
+
+**Lost.** A shadowed vessel is lost once it has been silent for
+`LostAfter(lastSog)`: 1 minute when its last report had it above 2 kn, else
+6 minutes. ITU-R M.1371-5 has Class A report every 2–10 s under way and
+Class B "CS" every 30 s above 2 kn, so a minute is two missed Class B
+reports; slow, anchored and moored vessels report every 3 minutes, and 6
+minutes is two of those, the same as `AisDynamicFeatureSource`'s retention
+window. Silence is measured on the injected `TimeProvider` from when the
+report *arrived*, not from its time stamp, so a replayed feed isn't lost at
+once. While lost, own ship keeps dead-reckoning on the last course and
+speed; the next report recovers it. A `TimeProvider` timer
+(`LostCheckInterval`, 5 s) raises `StatusChanged` when the vessel becomes
+lost and on each check while it stays lost, so "Lost N min ago" counts up
+without a report. A shadow still waiting for its first report is never lost.
+
+**Release.** `Stop` shows the vessel again and drops the geometry
+override. The helm is left where the last report or dead-reckoning put it,
+on its course and speed: own ship is simulated from there, at the user's
+configured size.
+
 ### Application glue
 
 `PirateModeCoordinator` holds the app-level side effects that don't belong
 in the controller:
 
-- **Engage(mmsi)** — persist `OwnShipPositionSource = FollowAisTarget` +
+- **Engage(mmsi, mode)** — persist `OwnShipPositionSource`
+  (`FollowAisTarget` for Start from, `ShadowAisTarget` for Shadow) +
   `OwnShipFollowMmsi`; `controller.Follow`; then turn own ship on through
-  the one gate. Copying first keeps the placement from moving own ship to
-  the view centre.
-- **Disengage()** — `controller.Stop()` and revert the source to
+  the one gate. Taking the report first keeps the placement from moving own
+  ship to the view centre.
+- **Release()** — `controller.Stop()` and revert the source to
   `Simulated`. Wired to fire automatically when the user turns the
-  own-ship overlay off, so the followed (hidden) AIS target can never be
+  own-ship overlay off, so the linked (hidden) AIS vessel can never be
   left invisible with no own-ship drawn in its place.
 - **RestoreFromSettings()** — at launch, when own ship is on and the saved
-  source is `FollowAisTarget`, `controller.Reattach` hides the vessel again
-  without copying it: own ship stays where it was restored, held.
+  source is `FollowAisTarget` or `ShadowAisTarget`, `controller.Reattach`
+  hides the vessel again. Own ship stays where it was restored, held; a
+  shadowed vessel's next report moves it onto the vessel, a vessel own ship
+  started from isn't copied again.
+
+The coordinator is the app's `IOwnShipVesselLink` (a DI singleton): every
+Start from, Shadow and Release goes through it, and its `Changed` event
+(forwarded from `PirateModeController.StatusChanged`, any thread) refreshes
+the Own ship panel, the status cell and the Vessels panel.
 
 ### Entry point
 
-`TakeHelmPickAction` is a pick action on any picked vessel with an MMSI
-(the `"ais:{mmsi}"` feature-id convention from
-`AisDynamicFeatureSource.FeatureIdForMmsi`), and the Vessels panel's
-detail raises `TakeHelmRequested(mmsi)`. The app routes both to
-`PirateModeCoordinator.Engage`. The button reads **Start from this
-vessel**.
+`TakeHelmPickAction` registers two pick actions on any picked vessel with
+an MMSI (the `"ais:{mmsi}"` feature-id convention from
+`AisDynamicFeatureSource.FeatureIdForMmsi`): **Start from this vessel**
+(`own-ship.take-helm`) and **Shadow this vessel** (`own-ship.shadow`). The
+Vessels panel's detail has the same two buttons and raises
+`HelmRequested(mmsi, mode)`. The app routes all of them to
+`IOwnShipVesselLink.Engage`.
+
+Release is offered wherever own ship or the vessel is shown, all through
+`IOwnShipVesselLink.Release`:
+
+| Place | How |
+|---|---|
+| Own ship panel | **Release**, or choosing **Simulated**, in **Source** |
+| Object information on own ship | **Release** on `OwnShipPickCardViewModel` |
+| Vessels panel | **Release** on own ship's detail (and on the vessel's pick card, which own ship replaces) |
+| Map context menu on own ship | **Release NAME** (`OwnShipMapMenu.ReleaseId`, via `OwnShipMapEditor.VesselLink`) |
 
 ## Known limitations / follow-ups
 
-- **Waiting / error state.** When the AIS source is disabled or not yet
-  active, `Follow` returns `ArmedWaiting` and own-ship stays where it was
-  until the first fix arrives. There is no explicit "waiting for
-  target" indicator yet; a helm-panel status line is a natural follow-up.
+- **Waiting state.** When the AIS source is disabled or not yet active,
+  `Follow` returns `ArmedWaiting` and own ship stays where it was until the
+  first report arrives; the Own ship panel and Vessels row say so.
+- **Steering while shadowing.** The Own ship panel greys its helm while
+  shadowing, but the map's drag handles and keys still act on the helm;
+  the next report overrides them.
 - **Map gestures.** "Steer here" / "place own-ship here" right-click
   gestures and a draggable heading vector are own-ship UX slice 2 (#2013).
 - **CLI `--own-ship-follow MMSI`.** Pirate mode from the command line

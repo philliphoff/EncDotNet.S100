@@ -7,6 +7,7 @@ using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
@@ -65,7 +66,7 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
     private string _resumeText = string.Empty;
     private bool _isHeld;
     private string _positionText = LatLonFormatter.Placeholder;
-    private string? _followedVessel;
+    private HelmVesselStatus? _vessel;
 
     /// <summary>Creates the panel over own ship's helm.</summary>
     /// <param name="provider">The live fix.</param>
@@ -112,7 +113,9 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         CentreCommand = new RelayCommand(() => _services.MapEditor.Centre());
         OpenVesselSettingsCommand = new RelayCommand(_services.OpenVesselSettings);
         CopyPositionCommand = new RelayCommand(CopyPosition);
-        ReleaseCommand = new RelayCommand(() => ReleaseRequested?.Invoke(this, EventArgs.Empty));
+        ReleaseCommand = new RelayCommand(() => _services.VesselLink.Release());
+        StartFromVesselCommand = new RelayCommand(() => Relink(HelmVesselMode.StartFrom));
+        ShadowVesselCommand = new RelayCommand(() => Relink(HelmVesselMode.Shadow));
 
         var viewCentre = new RelayCommand(() => MoveTo(_services.ViewCentre()), () => _services.ViewCentre() is not null);
         var routeStart = new RelayCommand(() => MoveTo(_services.RouteStart()), () => _services.RouteStart() is not null);
@@ -129,6 +132,7 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         _settings.OwnShipHandlingChanged += OnHandlingChanged;
         _services.Picker.Changed += OnPickerChanged;
         _services.MapEditor.Changed += OnMapEditorChanged;
+        _services.VesselLink.Changed += OnVesselLinkChanged;
 
         if (Application.Current is not null)
         {
@@ -146,9 +150,6 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
 
     /// <summary>Raised when the user asks to copy text (Copy position); the view puts it on the clipboard.</summary>
     public event EventHandler<string>? CopyRequested;
-
-    /// <summary>Raised by Release: own ship stops following the AIS vessel it started from.</summary>
-    public event EventHandler? ReleaseRequested;
 
     // ---- On / off ------------------------------------------------------
 
@@ -169,33 +170,59 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
     // ---- Source ----------------------------------------------------------
 
     /// <summary>
-    /// Whether own ship is steered here, not started from an AIS vessel.
-    /// Choosing it while following a vessel releases the vessel.
+    /// Whether own ship is simulated, not linked to an AIS vessel. Choosing
+    /// it while linked releases the vessel: own ship stays where it is, on
+    /// its current course and speed.
     /// </summary>
     public bool IsSourceSimulated
     {
-        get => _followedVessel is null;
+        get => _vessel is null;
         set
         {
-            if (value && !_suppress && _followedVessel is not null)
-                ReleaseRequested?.Invoke(this, EventArgs.Empty);
+            if (value && !_suppress && _vessel is not null)
+                _services.VesselLink.Release();
         }
     }
 
-    /// <summary>Whether own ship started from an AIS vessel.</summary>
+    /// <summary>Whether own ship started from or shadows an AIS vessel.</summary>
     public bool IsSourceAis
     {
-        get => _followedVessel is not null;
+        get => _vessel is not null;
         set { }
     }
 
-    /// <summary>"Started from NORTHERN PETREL", or empty.</summary>
-    public string FollowedVesselText => _followedVessel is { } name
-        ? string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_StartedFromFormat, name)
-        : string.Empty;
+    /// <summary>"Shadowing NORTHERN PETREL", "Started from NORTHERN PETREL", or empty.</summary>
+    public string FollowedVesselText => _vessel is { } vessel ? OwnShipText.VesselSource(vessel) : string.Empty;
 
-    /// <summary>Stops following the AIS vessel.</summary>
+    /// <summary>"Lost 3 min ago, dead-reckoning", "Waiting for its first report", or empty.</summary>
+    public string VesselStateText => _vessel is { } vessel ? OwnShipText.VesselState(vessel) : string.Empty;
+
+    /// <summary>Whether <see cref="VesselStateText"/> has something to say.</summary>
+    public bool HasVesselState => VesselStateText.Length > 0;
+
+    /// <summary>Whether a shadowed vessel is lost and own ship dead-reckons.</summary>
+    public bool IsVesselLost => _vessel?.IsLost == true;
+
+    /// <summary>
+    /// Whether own ship shadows a vessel. Its reports move own ship, so the
+    /// helm instruments are greyed until it is released.
+    /// </summary>
+    public bool IsShadowing => _vessel?.IsShadowing == true;
+
+    /// <summary>Whether own ship started from a vessel, so Shadow it is offered.</summary>
+    public bool IsStartedFrom => _vessel is { IsShadowing: false };
+
+    /// <summary>Whether the helm instruments take orders: not while shadowing.</summary>
+    public bool CanSteer => !IsShadowing;
+
+    /// <summary>Lets go of the AIS vessel; own ship stays simulated where it is.</summary>
     public ICommand ReleaseCommand { get; }
+
+    /// <summary>Stops shadowing and copies the vessel once more, so the user steers from there.</summary>
+    public ICommand StartFromVesselCommand { get; }
+
+    /// <summary>Shadows the vessel own ship started from.</summary>
+    public ICommand ShadowVesselCommand { get; }
 
     // ---- Heading dial and keypad ----------------------------------------
 
@@ -416,10 +443,16 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         _suppress = true;
         try
         {
-            _followedVessel = _services.FollowedVessel();
+            _vessel = _services.VesselLink.Status;
             OnPropertyChanged(nameof(IsSourceSimulated));
             OnPropertyChanged(nameof(IsSourceAis));
             OnPropertyChanged(nameof(FollowedVesselText));
+            OnPropertyChanged(nameof(VesselStateText));
+            OnPropertyChanged(nameof(HasVesselState));
+            OnPropertyChanged(nameof(IsVesselLost));
+            OnPropertyChanged(nameof(IsShadowing));
+            OnPropertyChanged(nameof(IsStartedFrom));
+            OnPropertyChanged(nameof(CanSteer));
             OnPropertyChanged(nameof(IsOn));
 
             SetHeading = Math.Round(_state.OrderedCourseDeg, 1);
@@ -504,6 +537,19 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
             CopyRequested?.Invoke(this, LatLonFormatter.Format(fix.Latitude, fix.Longitude));
     }
 
+    private void Relink(HelmVesselMode mode)
+    {
+        if (_vessel is { } vessel)
+            _services.VesselLink.Engage(vessel.Mmsi, mode);
+    }
+
+    private void OnVesselLinkChanged(object? sender, EventArgs e)
+    {
+        Interlocked.Exchange(ref _dirty, 1);
+        if (_timer is null)
+            Refresh();
+    }
+
     private void OnProviderUpdated(object? sender, OwnShipPosition position)
     {
         Interlocked.Exchange(ref _dirty, 1);
@@ -530,6 +576,7 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         _settings.OwnShipHandlingChanged -= OnHandlingChanged;
         _services.Picker.Changed -= OnPickerChanged;
         _services.MapEditor.Changed -= OnMapEditorChanged;
+        _services.VesselLink.Changed -= OnVesselLinkChanged;
         _timer?.Stop();
     }
 }

@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
@@ -13,7 +14,7 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 /// <summary>
 /// The status bar's own-ship cell (own-ship UX design P8, decision Q5): a
 /// compact cell, shown whenever own ship is on, with the ship glyph, a source
-/// tag (SIM, or AIS after starting from a vessel) and two values: "057°
+/// tag (SIM, or AIS while shadowing a vessel, P7) and two values: "057°
 /// 9.0 kn" under way, "STOP 045°" when held. Position, COG, SOG and the
 /// engine order are in its tooltip; clicking it opens the Own ship panel. In
 /// a narrow status bar only the glyph and tag show.
@@ -25,7 +26,7 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
     private readonly IOwnShipPositionProvider _provider;
     private readonly IOwnShipHelmState _state;
     private readonly ViewerSettingsService _settings;
-    private readonly Func<string?> _followedVessel;
+    private readonly IOwnShipVesselLink _vesselLink;
     private readonly DispatcherTimer? _timer;
     private int _dirty;
     private bool _showsValues = true;
@@ -37,27 +38,28 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
     /// <param name="provider">Own ship's live fix.</param>
     /// <param name="state">Its engine order and ordered course.</param>
     /// <param name="settings">Whether own ship is on.</param>
-    /// <param name="followedVessel">The AIS vessel own ship started from, or <see langword="null"/>.</param>
+    /// <param name="vesselLink">The AIS vessel own ship started from or shadows.</param>
     /// <param name="openPanel">Opens the Own ship panel.</param>
     public OwnShipStatusViewModel(
         IOwnShipPositionProvider provider,
         IOwnShipHelmState state,
         ViewerSettingsService settings,
-        Func<string?> followedVessel,
+        IOwnShipVesselLink vesselLink,
         Action openPanel)
     {
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(settings);
-        ArgumentNullException.ThrowIfNull(followedVessel);
+        ArgumentNullException.ThrowIfNull(vesselLink);
         ArgumentNullException.ThrowIfNull(openPanel);
         _provider = provider;
         _state = state;
         _settings = settings;
-        _followedVessel = followedVessel;
+        _vesselLink = vesselLink;
         OpenCommand = new RelayCommand(openPanel);
 
         _provider.Updated += OnUpdated;
+        _vesselLink.Changed += OnVesselLinkChanged;
         _settings.OwnShipOverlayEnabledChanged += OnEnabledChanged;
         if (Application.Current is not null)
         {
@@ -82,7 +84,7 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
         set => SetProperty(ref _showsValues, value);
     }
 
-    /// <summary>"SIM" or "AIS".</summary>
+    /// <summary>"SIM", or "AIS" while shadowing a vessel.</summary>
     public string Tag
     {
         get => _tag;
@@ -119,8 +121,8 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
     {
         Interlocked.Exchange(ref _dirty, 0);
         OnPropertyChanged(nameof(IsVisible));
-        var vessel = _followedVessel();
-        Tag = vessel is null ? Strings.OwnShipStatus_TagSimulated : Strings.OwnShipStatus_TagAis;
+        var vessel = _vesselLink.Status;
+        Tag = vessel is { IsShadowing: true } ? Strings.OwnShipStatus_TagAis : Strings.OwnShipStatus_TagSimulated;
 
         var fix = _provider.Current;
         var order = _state.EngineOrder;
@@ -132,7 +134,12 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
 
         var title = vessel is null
             ? Strings.OwnShipStatus_TooltipSimulated
-            : string.Format(CultureInfo.CurrentCulture, Strings.OwnShipStatus_TooltipStartedFromFormat, vessel);
+            : string.Format(
+                CultureInfo.CurrentCulture,
+                vessel.IsShadowing ? Strings.OwnShipStatus_TooltipShadowingFormat : Strings.OwnShipStatus_TooltipStartedFromFormat,
+                VesselText.Name(vessel.Name, vessel.Mmsi));
+        if (vessel is not null && OwnShipText.VesselState(vessel) is { Length: > 0 } state)
+            title = string.Format(CultureInfo.CurrentCulture, Strings.OwnShipStatus_TooltipVesselStateFormat, title, state);
         var position = fix is null ? LatLonFormatter.Placeholder : LatLonFormatter.Format(fix.Latitude, fix.Longitude);
         Tooltip = string.Format(
             CultureInfo.CurrentCulture,
@@ -144,12 +151,14 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
             OwnShipText.Order(order));
     }
 
-    private void OnUpdated(object? sender, OwnShipPosition position)
+    private void OnUpdated(object? sender, OwnShipPosition? position)
     {
         Interlocked.Exchange(ref _dirty, 1);
         if (_timer is null)
             Refresh();
     }
+
+    private void OnVesselLinkChanged(object? sender, EventArgs e) => OnUpdated(sender, null);
 
     private void OnEnabledChanged(bool enabled) => OnPropertyChanged(nameof(IsVisible));
 
@@ -157,6 +166,7 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
     public void Dispose()
     {
         _provider.Updated -= OnUpdated;
+        _vesselLink.Changed -= OnVesselLinkChanged;
         _settings.OwnShipOverlayEnabledChanged -= OnEnabledChanged;
         _timer?.Stop();
     }

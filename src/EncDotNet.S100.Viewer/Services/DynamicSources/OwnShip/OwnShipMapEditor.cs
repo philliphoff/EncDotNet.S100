@@ -144,6 +144,13 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// <summary>Whether own ship is on.</summary>
     public bool IsShown => _isShown();
 
+    /// <summary>
+    /// Own ship's link to an AIS vessel, so the context menu on own ship
+    /// can offer Release (own-ship UX design P7), or <see langword="null"/>
+    /// when there is no AIS support.
+    /// </summary>
+    public IOwnShipVesselLink? VesselLink { get; set; }
+
     /// <summary>Whether own ship is selected on the map: its handles show and the keys steer it.</summary>
     public bool IsSelected => _isSelected;
 

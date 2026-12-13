@@ -1,5 +1,6 @@
 using System.Globalization;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
@@ -54,4 +55,34 @@ internal static class OwnShipText
     /// <param name="degrees">Degrees true.</param>
     public static int Whole(double degrees) =>
         (int)Math.Round(SteerableOwnShipPositionProvider.Normalize360(degrees), MidpointRounding.AwayFromZero) % 360;
+
+    /// <summary>
+    /// The vessel own ship uses (own-ship UX design P7): "Shadowing NORTHERN
+    /// PETREL" or "Started from NORTHERN PETREL".
+    /// </summary>
+    /// <param name="vessel">The linked vessel.</param>
+    public static string VesselSource(HelmVesselStatus vessel)
+    {
+        ArgumentNullException.ThrowIfNull(vessel);
+        return string.Format(
+            CultureInfo.CurrentCulture,
+            vessel.IsShadowing ? Strings.OwnShipPanel_ShadowingFormat : Strings.OwnShipPanel_StartedFromFormat,
+            VesselText.Name(vessel.Name, vessel.Mmsi));
+    }
+
+    /// <summary>
+    /// How a shadowed vessel is doing: "Lost 3 min ago, dead-reckoning",
+    /// "Waiting for its first report", or empty while it reports (and
+    /// always after Start from, once copied).
+    /// </summary>
+    /// <param name="vessel">The linked vessel.</param>
+    public static string VesselState(HelmVesselStatus vessel)
+    {
+        ArgumentNullException.ThrowIfNull(vessel);
+        if (vessel.IsWaiting)
+            return Strings.OwnShipPanel_VesselWaiting;
+        if (vessel.LostFor is { } lost)
+            return string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_VesselLostFormat, Math.Max(1, (int)lost.TotalMinutes));
+        return string.Empty;
+    }
 }

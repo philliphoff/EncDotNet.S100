@@ -1097,11 +1097,11 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
 
         ReleaseSections();
         _sections = [.. hit.Sections.Where(s => !ShownByOwnPanel(s)).Select(PickSectionPresenters.Default.Present)];
-        // A vessel's card has its own button to take the helm.
+        // A vessel's card has its own Start from and Shadow buttons.
         _actions =
         [
             .. hit.Actions
-                .Where(a => !HasVesselCard || a.Id != TakeHelmPickAction.Id)
+                .Where(a => !HasVesselCard || !TakeHelmPickAction.IsHelmAction(a.Id))
                 .Select(a => new PickActionViewModel(a)),
         ];
         OnPropertyChanged(nameof(SelectedActions));

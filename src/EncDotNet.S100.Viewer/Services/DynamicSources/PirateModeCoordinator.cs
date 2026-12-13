@@ -1,23 +1,23 @@
 namespace EncDotNet.S100.Viewer.Services.DynamicSources;
 
 /// <summary>
-/// Application-level glue for "Start from this vessel" (own ship copies a
-/// live AIS vessel once, then dead-reckons). It wraps
-/// <see cref="PirateModeController"/> with the side effects that belong
-/// to the app rather than the controller: persisting the chosen
+/// Application-level glue for own ship's link to an AIS vessel (own-ship UX
+/// design P7): Start from this vessel, Shadow this vessel and Release. It
+/// wraps <see cref="PirateModeController"/> with the side effects that
+/// belong to the app rather than the controller: persisting the chosen
 /// position source + MMSI to <see cref="ViewerSettings"/> and turning own
 /// ship on through its one gate, the Settings switch (the Layer Stack row
 /// mirrors it, see <c>OwnShipLayerMirror</c>).
 /// </summary>
 /// <remarks>
-/// Kept separate from <see cref="PirateModeController"/> so the
-/// controller stays focused on AIS→helm kinematics and remains testable
-/// without settings/registry doubles. The overlay-enable side effect is
+/// Every Release (Own ship panel, Object information, Vessels panel, map
+/// context menu) and every Start from / Shadow goes through this one
+/// <see cref="IOwnShipVesselLink"/>. The overlay-enable side effect is
 /// injected as a delegate so it can route through
 /// <c>ViewerSettingsService.OwnShipOverlayEnabled</c> (which persists and
 /// raises the wired change event) rather than poking the source directly.
 /// </remarks>
-internal sealed class PirateModeCoordinator
+internal sealed class PirateModeCoordinator : IOwnShipVesselLink
 {
     private readonly PirateModeController _controller;
     private readonly ViewerSettings _settings;
@@ -25,10 +25,10 @@ internal sealed class PirateModeCoordinator
     private readonly TimeProvider _time;
 
     /// <summary>Creates the coordinator.</summary>
-    /// <param name="controller">Copies the vessel into the helm.</param>
+    /// <param name="controller">Takes the vessel's reports into the helm.</param>
     /// <param name="settings">Where the source is saved.</param>
     /// <param name="setOverlayEnabled">Turns own ship on or off through the Settings switch.</param>
-    /// <param name="time">The clock a restored follow is stamped with.</param>
+    /// <param name="time">The clock a restored link is stamped with.</param>
     public PirateModeCoordinator(
         PirateModeController controller,
         ViewerSettings settings,
@@ -44,37 +44,48 @@ internal sealed class PirateModeCoordinator
         _settings = settings;
         _setOverlayEnabled = setOverlayEnabled;
         _time = time;
+        _controller.StatusChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <inheritdoc />
+    public HelmVesselStatus? Status => _controller.Status;
+
+    /// <inheritdoc />
+    public event EventHandler? Changed;
+
     /// <summary>
-    /// Starts own ship from <paramref name="mmsi"/>: persists the source
-    /// selection, copies the vessel (or arms to copy its first report) and
-    /// turns own ship on. Copying first means own ship is already at the
-    /// vessel when it turns on, so it isn't placed at the view centre. Returns the controller's
-    /// follow outcome (<see cref="PirateFollowOutcome.AppliedFix"/> when
-    /// the target is already present, or
-    /// <see cref="PirateFollowOutcome.ArmedWaiting"/> when the AIS source
-    /// has not yet reported it — e.g. a zoom-gated source that is not
-    /// active at the current viewport).
+    /// Starts from or shadows <paramref name="mmsi"/>: persists the source
+    /// selection, takes the vessel's report (or arms to take its first one)
+    /// and turns own ship on. Taking the report first means own ship is
+    /// already at the vessel when it turns on, so it isn't placed at the
+    /// view centre.
     /// </summary>
-    public PirateFollowOutcome Engage(uint mmsi)
+    /// <param name="mmsi">The vessel.</param>
+    /// <param name="mode">Start from it once, or shadow it.</param>
+    /// <returns>
+    /// <see cref="PirateFollowOutcome.AppliedFix"/> when the vessel is
+    /// already present, or <see cref="PirateFollowOutcome.ArmedWaiting"/>
+    /// when the AIS source has not yet reported it — e.g. a zoom-gated
+    /// source that is not active at the current viewport.
+    /// </returns>
+    public PirateFollowOutcome Engage(uint mmsi, HelmVesselMode mode)
     {
-        _settings.OwnShipPositionSource = OwnShipPositionSource.FollowAisTarget.ToString();
+        _settings.OwnShipPositionSource = SourceOf(mode).ToString();
         _settings.OwnShipFollowMmsi = mmsi;
         TrySave();
 
-        var outcome = _controller.Follow(mmsi);
+        var outcome = _controller.Follow(mmsi, mode);
         _setOverlayEnabled(true);
         return outcome;
     }
 
     /// <summary>
-    /// Disengages pirate mode and reverts the persisted source to
-    /// <see cref="OwnShipPositionSource.Simulated"/>. The helm is left at
-    /// the last adopted fix (no teleport) so the steerable provider keeps
-    /// dead-reckoning from there.
+    /// Releases the vessel and reverts the persisted source to
+    /// <see cref="OwnShipPositionSource.Simulated"/>. Own ship stays at its
+    /// current position, course and speed (no teleport) and the steerable
+    /// provider keeps dead-reckoning from there.
     /// </summary>
-    public void Disengage()
+    public void Release()
     {
         _controller.Stop();
         _settings.OwnShipPositionSource = OwnShipPositionSource.Simulated.ToString();
@@ -83,11 +94,12 @@ internal sealed class PirateModeCoordinator
     }
 
     /// <summary>
-    /// Re-attaches at startup to the vessel own ship last started from, when
-    /// own ship is on and the saved source is
-    /// <see cref="OwnShipPositionSource.FollowAisTarget"/> with an MMSI. It
-    /// doesn't copy the vessel again: own ship stays where it was restored,
-    /// held (own-ship UX design Q2).
+    /// Re-attaches at startup to the vessel own ship last started from or
+    /// shadowed, when own ship is on and the saved source is
+    /// <see cref="OwnShipPositionSource.FollowAisTarget"/> or
+    /// <see cref="OwnShipPositionSource.ShadowAisTarget"/> with an MMSI.
+    /// Own ship stays where it was restored, held (own-ship UX design Q2); a
+    /// shadowed vessel's next report moves it onto the vessel.
     /// </summary>
     /// <returns>Whether it re-attached.</returns>
     public bool RestoreFromSettings()
@@ -95,20 +107,24 @@ internal sealed class PirateModeCoordinator
         if (!_settings.OwnShipOverlayEnabled)
             return false;
 
-        if (!string.Equals(
-                _settings.OwnShipPositionSource,
-                OwnShipPositionSource.FollowAisTarget.ToString(),
-                StringComparison.Ordinal))
-        {
+        HelmVesselMode mode;
+        if (string.Equals(_settings.OwnShipPositionSource, OwnShipPositionSource.FollowAisTarget.ToString(), StringComparison.Ordinal))
+            mode = HelmVesselMode.StartFrom;
+        else if (string.Equals(_settings.OwnShipPositionSource, OwnShipPositionSource.ShadowAisTarget.ToString(), StringComparison.Ordinal))
+            mode = HelmVesselMode.Shadow;
+        else
             return false;
-        }
 
         if (_settings.OwnShipFollowMmsi is not uint mmsi || mmsi == 0)
             return false;
 
-        _controller.Reattach(mmsi, _time.GetUtcNow());
+        _controller.Reattach(mmsi, mode, _time.GetUtcNow());
         return true;
     }
+
+    private static OwnShipPositionSource SourceOf(HelmVesselMode mode) => mode == HelmVesselMode.Shadow
+        ? OwnShipPositionSource.ShadowAisTarget
+        : OwnShipPositionSource.FollowAisTarget;
 
     private void TrySave()
     {
