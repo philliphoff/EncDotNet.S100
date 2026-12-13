@@ -98,12 +98,20 @@
       href: EncDotNet.S100.Renderers.Mapsui/README.md
     - name: EncDotNet.S100.Renderers.Mapsui.Avalonia
       href: EncDotNet.S100.Renderers.Mapsui.Avalonia/README.md
-- name: Dynamic feature sources
+- name: Dynamic feature sources and tracking
   items:
+    - name: EncDotNet.S100.Tracking
+      href: EncDotNet.S100.Tracking/README.md
     - name: EncDotNet.S100.DynamicSources.Ais
       href: EncDotNet.S100.DynamicSources.Ais/README.md
     - name: EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo
       href: EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo/README.md
+    - name: EncDotNet.S100.Addins.Protocol
+      href: EncDotNet.S100.Addins.Protocol/README.md
+    - name: EncDotNet.S100.Addins.Host
+      href: EncDotNet.S100.Addins.Host/README.md
+    - name: EncDotNet.S100.Addins.Ais
+      href: EncDotNet.S100.Addins.Ais/README.md
     - name: EncDotNet.S100.DynamicSources.Ndbc
       href: EncDotNet.S100.DynamicSources.Ndbc/README.md
     - name: EncDotNet.S100.DynamicSources.Nmea

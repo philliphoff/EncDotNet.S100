@@ -36,6 +36,9 @@ or more control over the pipeline.
   blocks.
 - `ProjectionDiagnostic` and `GeoPosition`: shared types for the typed data
   models. See [Typed data models](typed-data-models.md).
+- `IDynamicFeatureSource`, `DynamicFeature`, `DynamicFeatureTracker<TInbound>`,
+  `IStartableDynamicSource`, `IPausableDynamicSource` and
+  `IAreaFilteredDynamicSource`: push-driven live feature sources.
 
 ## EncDotNet.S100.ExchangeSets
 
@@ -54,6 +57,11 @@ or more control over the pipeline.
 - `DatasetPipelineFactory`: detect a file's product specification and create
   its `IDatasetProcessor`, including S-101 and S-57 update application.
 - `ExchangeSetLoader`: load every dataset in an exchange set.
+- `CatalogRouteCheckSources` and `RouteCheckSourceCache`: build and cache the
+  `RouteCheckSources` bundle for route planning and route checks.
+- `SourceRegistry`, `S100Sources` (`AisStream`, `NdbcObservations`,
+  `NmeaWeather`) and `DynamicSourceProcessor`: register live sources and host
+  them as dataset processors.
 
 ## EncDotNet.S100.Datasets.S101
 
@@ -111,10 +119,59 @@ below for the data itself. See [Show wind and waves on the chart](weather.md).
   (`EncDotNet.S100.Features`): S-100 Part 5 feature catalogues.
 - `PortrayalCatalogueReader` and `PortrayalCatalogueManager`
   (`EncDotNet.S100.Portrayals`): S-100 Part 9 portrayal catalogues.
+- `VesselPortrayal` (`EncDotNet.S100.Portrayals.Application`): code-defined
+  S-100 Part 9 portrayal for own-ship and AIS vessel targets.
 - `Specification` (`EncDotNet.S100.Specifications`): the bundled official
   catalogues.
 
 See [Custom catalogues and validation](catalogues-and-validation.md).
+
+## Navigation and route planning
+
+- `RoutePlanner.Plan`, `RoutePlanner.Repair`, `NavigabilityGrid.Build` and
+  `NavigableSnap.Snap` (`EncDotNet.S100.Navigation`): build navigability grids,
+  snap stops to navigable water, plan routes around land, shoals, hazards,
+  regulated areas, warnings, forecast weather/cyclones and directed traffic
+  lanes, and surgically repair existing routes. See
+  [Route planning and navigability](route-planning.md).
+- `RouteChecker`, `ChartCheck`, `AreaCheck`, `WarningCheck`, `ClearanceCheck`,
+  `WeatherCheck` and `TimingCheck` (`EncDotNet.S100.Navigation`): check a
+  `PassagePlan` against loaded datasets, tides and weather. See
+  [How a route check works](how-a-route-check-works.md) and
+  [Route checks and under-keel clearance](route-checks.md).
+- `WaterLevelSnapshot`, `WaterLevelPeriodMinimum`, `WaterLevelPeriodMaximum`
+  and `ClearanceDatumCheck` (`EncDotNet.S100.Navigation`): instant and period
+  water-level fields (`IWaterLevelField`) and vertical-clearance adjustments
+  shared by route planning, route checks and picking.
+- `RtzReader`, `RtzWriter` and `ToPassagePlan` (`EncDotNet.S100.Routes.Rtz`):
+  read and write IEC 61174 Annex S RTZ routes (1.0, 1.1 and 1.2) and convert
+  them to a `PassagePlan`.
+
+## Dynamic feature sources, target tracking and AIS
+
+- `AggregatedAisFeatureSource`, `AisDynamicFeatureSource`,
+  `NmeaAisMessageSource`, `IAisMessageSource`, `IAisSubscription`,
+  `AisSubscriptionRequest`, `AisPositionReport` and `AisStaticVoyageData`
+  (`EncDotNet.S100.DynamicSources.Ais`): track live AIS targets from one or
+  more prioritized feeds (including built-in NMEA `!AIVDM`/`!AIVDO`), merge
+  static and voyage data, dead-reckon targets and evaluate own-ship encounters.
+- `TargetTracker`, `TargetKinematics`, `EncounterAnalyzer`,
+  `EncounterThresholds` and `EncounterAlertTracker` (`EncDotNet.S100.Tracking`):
+  source-agnostic multi-feed target fusion, past-track history, WGS-84 dead
+  reckoning and CPA/TCPA/BCR/COLREGs encounter analysis.
+- `AisStreamIoMessageSource`, `AisStreamIoOptions` and
+  `ClientWebSocketTransport`
+  (`EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo`): WebSocket driver
+  for aisstream.io.
+- `GrpcAisMessageSource` and `AisEndpointProbe` (`EncDotNet.S100.Addins.Ais`),
+  with `AddinDiscovery`, `AddinHostManager` and `OutOfProcAddinHost`
+  (`EncDotNet.S100.Addins.Host`): out-of-process and remote gRPC AIS add-ins.
+- `NdbcObservationSource` (`EncDotNet.S100.DynamicSources.Ndbc`),
+  `NmeaWeatherSource` (`EncDotNet.S100.DynamicSources.Nmea`) and `NmeaDecoder`
+  (`EncDotNet.S100.Nmea`): live buoy observations and NMEA 0183 instrument
+  streams.
+
+See [AIS vessel tracking](ais-tracking.md).
 
 ## Renderers
 

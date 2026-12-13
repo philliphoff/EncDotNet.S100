@@ -1,10 +1,13 @@
 # EncDotNet.S100.Navigation
 
-`EncDotNet.S100.Navigation` holds passage-planning calculations that combine
-S-100 products and weather data: leg distances and ETAs, and `RouteChecker`,
-which checks a route against the chart, navigational warnings, restricted
-and protected areas, the under-keel clearance (UKC), and forecast wind, waves
-and tropical cyclones. The UKC check computes, at each sample's ETA:
+`EncDotNet.S100.Navigation` holds route-planning and passage-checking
+calculations that combine S-100 products and weather data: navigability grids
+(`NavigabilityGrid`), navigable-water snapping (`NavigableSnap`), A* route
+planning (`RoutePlanner`), leg distances and ETAs, tidal-gate timing checks
+(`TimingCheck`), and `RouteChecker`, which checks a route against the chart,
+navigational warnings, restricted and protected areas, the under-keel
+clearance (UKC), and forecast wind, waves and tropical cyclones. The UKC check
+computes, at each sample's ETA:
 
 ```text
 UKC = charted depth + water level − draft − squat
@@ -282,7 +285,7 @@ its kind of area, `SafetyContour`). Features of no other kind that raise one,
 such as buoys and piles, come back as `RouteChartFeatureKind.Alerted`. A
 source built from processors (the viewer, `s100 mcp serve`) can always
 portray; `FileDatasetCatalog.Build` and `LoadedDatasetProjector.Project` need
-a Lua engine for it. The checks start using the alerts with #1127.
+a Lua engine for it.
 
 ```csharp
 var sources = CatalogRouteCheckSources.FromDatasets(catalog.Datasets, new ProjNetCrsTransformFactory());
@@ -517,7 +520,7 @@ vessel is there. It reads the areas through `IRouteAreaSource`
 var outcome = new AreaCheck().Run(new RouteCheckContext(plan, new RouteCheckSettings { At = viewTime }, sources));
 ```
 
-The S-101 areas are those whose portrayal raises the `ProhAre` alert (#1127):
+The S-101 areas are those whose portrayal raises the `ProhAre` alert:
 restricted, military practice, caution, anchorage and mooring, traffic
 separation, inshore traffic, submarine transit, offshore production,
 seaplane landing and marine farm areas and discoloured water, plus
@@ -628,7 +631,27 @@ uncharted ground counts as water, so with no chart the distance is a
 straight line. `RouteCheckSources.WaterMask` carries the mask, for the
 adjusted-area edge to be clipped to as well.
 
+## Check departure timing and tidal gates
+
+`TimingCheck` (an opt-in `IRouteCheck<PassageTimingResult>`, not in
+`RouteChecker`'s default set) evaluates a departure sweep against tidal gates
+and current limits when `RouteCheckSettings.Timing`
+(`PassageTimingSettings`) is set and `sources.Currents`
+(`IRouteCurrentSource`, built from S-111 with current-station predictions as
+fallback) is available. With `ApplyCurrents = true`, leg speeds are treated as
+speeds through the water and each leg's running time and ETAs integrate the
+predicted along-track current in 500 m stretches (`TimingCheck.StretchMeters`).
+Constraints include `TimingGate` (slack within a window, maximum current or
+fair current only), `LegCurrentLimit` (maximum opposing current), arrival
+bounds (`ArriveBy`, `ArriveNotBefore`) and `ArrivalTide` (`ArrivalTideRange`).
+Pass `new TimingCheck()` in `additionalChecks` to include it in a
+`RouteChecker` run, or run it on its own with `new TimingCheck().Run(context)`.
+
 ## Navigable water
+
+For a full conceptual walkthrough and practical examples of navigability
+grids, stop snapping and route planning, see
+[Route planning and navigability](../../docs/route-planning.md).
 
 `NavigabilityGrid.Build` lays a regular grid over a box and classes each
 cell from the route-check sources: navigable, shoal (shallower than the

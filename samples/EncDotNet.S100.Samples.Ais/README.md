@@ -75,10 +75,13 @@ Program.cs                     prints each Changed event to the console
 
 The driver is in `EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo`.
 [`Program.cs`](https://github.com/philliphoff/EncDotNet.S100/blob/main/samples/EncDotNet.S100.Samples.Ais/Program.cs)
-subscribes to the source's `Changed` event and reads `CurrentFeatures` for the
-added and updated vessels.
+subscribes to the source's `Changed` event, reads `CurrentFeatures` for added
+and updated vessels, and calls `Sweep` once a second to drop stale targets.
 
-SoundCharts uses the same `AisDynamicFeatureSource` for its AIS overlay. To
-turn it on, open **Settings** > **Vessels**, select **Enable AIS overlay**, and
-enter your **API key** or set the same environment variable. The change takes
-effect when you restart SoundCharts.
+SoundCharts uses the same `AisDynamicFeatureSource` for its AIS feed. To add
+it, choose **Add a live feed** in the Datasets panel and select **AIS
+targets**, then enter your API key in the Library under **Live feeds** > **AIS
+targets** or set `ENCDOTNET_AIS_STREAM_KEY`.
+
+For rendering AIS targets over charts, filtering, and writing your own driver,
+see [AIS vessel tracking](../../docs/ais-tracking.md).

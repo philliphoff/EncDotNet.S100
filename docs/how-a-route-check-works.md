@@ -10,7 +10,9 @@ builds from loaded datasets. SoundCharts, the MCP `check_route` tool and
 This page explains which data each check reads, which time and keel it
 judges at, and how the report's verdict and check status are formed. Every
 finding code, what it means and the thresholds behind it are in
-[Route checks and under-keel clearance](route-checks.md). The results are an
+[Route checks and under-keel clearance](route-checks.md). To plan a route
+through navigable water before checking it, see
+[Route planning and navigability](route-planning.md). The results are an
 aid for exploring the data, not for navigation.
 
 ```mermaid

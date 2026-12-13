@@ -92,7 +92,11 @@ Console.WriteLine($"Connected to aisstream.io, listening on {bboxLabel}. Press C
 
 try
 {
-    await Task.Delay(Timeout.Infinite, cts.Token);
+    using var sweepTimer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+    while (await sweepTimer.WaitForNextTickAsync(cts.Token))
+    {
+        source.Sweep(DateTimeOffset.UtcNow);
+    }
 }
 catch (OperationCanceledException)
 {

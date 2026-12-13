@@ -16,3 +16,6 @@ To run a local add-in, find it with `AddinDiscovery` and start it with
 `OutOfProcAddinHost`, both in
 [`EncDotNet.S100.Addins.Host`](../EncDotNet.S100.Addins.Host/README.md), then
 give its channel to a `GrpcAisMessageSource`.
+
+See [AIS vessel tracking](../../docs/ais-tracking.md) for how gRPC add-ins
+plug into `AggregatedAisFeatureSource` and `AisDynamicFeatureSource`.
