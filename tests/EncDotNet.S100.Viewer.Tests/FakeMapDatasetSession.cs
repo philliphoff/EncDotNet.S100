@@ -41,6 +41,9 @@ internal sealed class FakeMapDatasetSession : IMapDatasetSession
     /// </summary>
     public List<(string Call, IDepthAdjustment? Adjustment)> Adjustments { get; } = [];
 
+    /// <summary>The <see cref="MapPresentationState.MapId"/> of each presentation the session was given, in order.</summary>
+    public List<string?> MapIds { get; } = [];
+
     /// <summary>The last clock set.</summary>
     public DateTime? CurrentTime { get; private set; }
 
@@ -151,6 +154,7 @@ internal sealed class FakeMapDatasetSession : IMapDatasetSession
     {
         Calls.Add($"Render({datasetId.Value})");
         Adjustments.Add(($"Render({datasetId.Value})", presentation.DepthAdjustment));
+        MapIds.Add(presentation.MapId);
         if (RenderFailure is { } failure)
             throw failure;
         if (!_datasets.ContainsKey(datasetId))
@@ -171,6 +175,7 @@ internal sealed class FakeMapDatasetSession : IMapDatasetSession
     {
         Calls.Add("Refresh");
         Adjustments.Add(("Refresh", presentation.DepthAdjustment));
+        MapIds.Add(presentation.MapId);
         LastRefreshViewport = viewport;
         return Task.FromResult(true);
     }
@@ -180,6 +185,7 @@ internal sealed class FakeMapDatasetSession : IMapDatasetSession
     {
         Calls.Add("RefreshDepthAdjusted");
         Adjustments.Add(("RefreshDepthAdjusted", presentation.DepthAdjustment));
+        MapIds.Add(presentation.MapId);
         return Task.FromResult(true);
     }
 
@@ -195,6 +201,7 @@ internal sealed class FakeMapDatasetSession : IMapDatasetSession
     {
         Calls.Add("RefreshTime");
         Adjustments.Add(("RefreshTime", presentation.DepthAdjustment));
+        MapIds.Add(presentation.MapId);
         return Task.CompletedTask;
     }
 

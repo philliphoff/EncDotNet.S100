@@ -583,9 +583,10 @@ public sealed class AggregatedAisFeatureSource :
     /// <inheritdoc />
     /// <remarks>
     /// A time up to <see cref="LiveTimeTolerance"/> before now draws the
-    /// vessels at now, as a live map means it.
+    /// vessels at now, as a live map means it. Every map draws every vessel:
+    /// <paramref name="mapId"/> isn't used.
     /// </remarks>
-    public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time)
+    public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time, string? mapId = null)
     {
         var now = _timeProvider.GetUtcNow();
         if (time < now && now - time <= LiveTimeTolerance)

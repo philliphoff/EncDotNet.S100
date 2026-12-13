@@ -73,6 +73,7 @@ internal sealed class CurrentStationSource : IPredictedStationSource, ITimeDepen
     private IReadOnlyList<CurrentStationState> _inView = [];
     private readonly StationFeaturesAtCache _at = new();
     private MapViewportSnapshot? _view;
+    private IReadOnlyDictionary<string, MapViewportSnapshot> _maps = new Dictionary<string, MapViewportSnapshot>(StringComparer.Ordinal);
     private bool _isActive;
 
     /// <summary>Creates the source.</summary>
@@ -205,12 +206,24 @@ internal sealed class CurrentStationSource : IPredictedStationSource, ITimeDepen
     }
 
     /// <summary>Sets the viewport and recomputes.</summary>
-    /// <param name="view">The viewport.</param>
-    public void UpdateView(MapViewportSnapshot? view)
+    /// <param name="view">
+    /// The viewport of the active map: what <see cref="CurrentFeatures"/>,
+    /// <see cref="StationsInView"/> and a render without a map id show.
+    /// </param>
+    /// <param name="maps">
+    /// Each map's own viewport by map id (<see cref="MapViewId.Value"/>), so a
+    /// split map's panes each draw the stations in their own view (#1836);
+    /// <see langword="null"/> keeps the ones set before.
+    /// </param>
+    public void UpdateView(MapViewportSnapshot? view, IReadOnlyDictionary<string, MapViewportSnapshot>? maps = null)
     {
         lock (_gate)
         {
             _view = view;
+            if (maps is not null)
+            {
+                _maps = maps;
+            }
         }
 
         Refresh();
@@ -244,11 +257,19 @@ internal sealed class CurrentStationSource : IPredictedStationSource, ITimeDepen
     public void Refresh()
     {
         var time = _viewTime();
-        var (inView, features) = Build(time);
+        MapViewportSnapshot? view;
+        lock (_gate)
+        {
+            view = _view;
+        }
+
+        var (inView, features) = Build(time, view);
         bool changed;
         lock (_gate)
         {
-            changed = _snapshot.Count != 0 || features.Count != 0;
+            // With the map split, another map may draw stations where this
+            // view has none, so it redraws too.
+            changed = _snapshot.Count != 0 || features.Count != 0 || _maps.Count > 1;
             _snapshot = features;
             _snapshotTime = time;
             _inView = inView;
@@ -266,22 +287,25 @@ internal sealed class CurrentStationSource : IPredictedStationSource, ITimeDepen
 
     /// <inheritdoc />
     /// <remarks>
-    /// The stations are the ones in the current view, each with its current
-    /// at <paramref name="time"/>: a map at another time draws its own (split
-    /// map step 3 §2.7, D27).
+    /// The stations are the ones in map <paramref name="mapId"/>'s view (the
+    /// active map's when it's not known), each with its current at
+    /// <paramref name="time"/>: a map at another time or showing another area
+    /// draws its own (split map step 3 §2.7, D27; #1836).
     /// </remarks>
-    public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time)
+    public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time, string? mapId)
     {
         var utc = time.UtcDateTime;
+        MapViewportSnapshot? view;
         long generation;
         lock (_gate)
         {
-            if (_snapshotTime == utc)
+            view = mapId is not null && _maps.TryGetValue(mapId, out var own) ? own : _view;
+            if (_snapshotTime == utc && Equals(view, _view))
             {
                 return _snapshot;
             }
 
-            if (_at.TryGet(utc, out var cached))
+            if (_at.TryGet(view, utc, out var cached))
             {
                 return cached;
             }
@@ -289,26 +313,24 @@ internal sealed class CurrentStationSource : IPredictedStationSource, ITimeDepen
             generation = _generation;
         }
 
-        var (_, features) = Build(utc);
+        var (_, features) = Build(utc, view);
         lock (_gate)
         {
             // A refresh in between (a new view or list) may have made these stale.
             if (generation == _generation)
             {
-                _at.Add(utc, features);
+                _at.Add(view, utc, features);
             }
         }
 
         return features;
     }
 
-    private (IReadOnlyList<CurrentStationState> InView, IReadOnlyList<DynamicFeature> Features) Build(DateTime time)
+    private (IReadOnlyList<CurrentStationState> InView, IReadOnlyList<DynamicFeature> Features) Build(DateTime time, MapViewportSnapshot? view)
     {
-        MapViewportSnapshot? view;
         bool active;
         lock (_gate)
         {
-            view = _view;
             active = _isActive;
         }
 

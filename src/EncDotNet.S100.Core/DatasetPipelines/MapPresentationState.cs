@@ -92,12 +92,19 @@ public sealed class MapPresentationState
         DepthAdjustment = source.DepthAdjustment;
         DisplayTimeZone = source.DisplayTimeZone;
         SafetyContourHalo = source.SafetyContourHalo;
+        MapId = source.MapId;
     }
 
     private MapPresentationState(MapPresentationState source, IDepthAdjustment? depthAdjustment)
         : this(source)
     {
         DepthAdjustment = depthAdjustment;
+    }
+
+    private MapPresentationState(MapPresentationState source, string? mapId)
+        : this(source)
+    {
+        MapId = mapId;
     }
 
     private MapPresentationState(MapPresentationState source, TimeZoneInfo displayTimeZone)
@@ -210,6 +217,19 @@ public sealed class MapPresentationState
         safetyContourHalo == SafetyContourHalo ? this : new(this, safetyContourHalo);
 
     /// <summary>
+    /// The host's id of the map this presentation is for
+    /// (<see cref="RenderContext.MapId"/>), or <see langword="null"/> for a
+    /// presentation shared by every map.
+    /// </summary>
+    public string? MapId { get; }
+
+    /// <summary>Returns a copy with <see cref="MapId"/> replaced.</summary>
+    /// <param name="mapId">The map's id, or <see langword="null"/> for none.</param>
+    /// <returns>A new presentation state, or this one when it is unchanged.</returns>
+    public MapPresentationState WithMapId(string? mapId) =>
+        string.Equals(mapId, MapId, StringComparison.Ordinal) ? this : new(this, mapId);
+
+    /// <summary>
     /// Returns a copy of this snapshot with <see cref="Mariner"/> replaced.
     /// </summary>
     /// <param name="mariner">The mariner-configurable portrayal settings.</param>
@@ -258,6 +278,7 @@ public sealed class MapPresentationState
             DepthAdjustment = DepthAdjustment,
             DisplayTimeZone = DisplayTimeZone,
             SafetyContourHalo = SafetyContourHalo,
+            MapId = MapId,
         };
 
         var displayModeId = EcdisDisplay.ActiveDisplayModes.GetValueOrDefault(

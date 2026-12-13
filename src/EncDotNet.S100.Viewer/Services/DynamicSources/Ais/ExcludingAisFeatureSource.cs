@@ -129,10 +129,10 @@ internal sealed class ExcludingAisFeatureSource :
     public IReadOnlyList<DynamicFeature> CurrentFeatures => FilterExcluded(_inner.CurrentFeatures);
 
     /// <inheritdoc />
-    public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time)
+    public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time, string? mapId = null)
     {
         var snapshot = _inner is ITimeDependentDynamicSource timed
-            ? timed.FeaturesAt(time)
+            ? timed.FeaturesAt(time, mapId)
             : _inner.CurrentFeatures;
         return FilterExcluded(snapshot);
     }

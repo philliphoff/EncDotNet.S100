@@ -144,7 +144,23 @@ public sealed class DynamicSourceProcessorTests
         var atEvening = await processor.BuildVectorPortrayalAsync(new RenderContext { PortrayalTime = PortrayalTime.At(evening) }, TestContext.Current.CancellationToken);
         Assert.Equal(["at 08:00"], FeatureRefs(atMorning));
         Assert.Equal(["at 18:00"], FeatureRefs(atEvening));
-        Assert.Equal([morning, evening], source.Asked);
+        Assert.Equal([(morning, (string?)null), (evening, (string?)null)], source.Asked);
+    }
+
+    [Fact]
+    public async Task A_time_dependent_source_is_asked_for_the_render_contexts_map()
+    {
+        var source = new TimedSource();
+        using var processor = new DynamicSourceProcessor(source, new StubPortrayal(), Spec);
+        var time = new DateTimeOffset(2026, 11, 29, 8, 0, 0, TimeSpan.Zero);
+
+        // Each map draws the features in its own view (#1836).
+        var presentation = MapPresentationState.Default.WithMapId("map-2");
+        var context = presentation.ApplyTo(new RenderContext { PortrayalTime = PortrayalTime.At(time) }, Spec);
+        await processor.BuildVectorPortrayalAsync(context, TestContext.Current.CancellationToken);
+
+        Assert.Equal("map-2", context.MapId);
+        Assert.Equal([(time, (string?)"map-2")], source.Asked);
     }
 
     private static string[] FeatureRefs(EncDotNet.S100.Datasets.Pipelines.Portrayal.VectorPortrayalResult result) =>
@@ -255,7 +271,7 @@ public sealed class DynamicSourceProcessorTests
     // A source whose one feature is named after the time it's drawn at.
     private sealed class TimedSource : ITimeDependentDynamicSource
     {
-        public List<DateTimeOffset> Asked { get; } = [];
+        public List<(DateTimeOffset Time, string? MapId)> Asked { get; } = [];
 
         public string Id => "timed";
 
@@ -265,9 +281,9 @@ public sealed class DynamicSourceProcessorTests
 
         public event EventHandler<DynamicFeaturesChanged>? Changed { add { } remove { } }
 
-        public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time)
+        public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time, string? mapId)
         {
-            Asked.Add(time);
+            Asked.Add((time, mapId));
             return [Point(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"at {time:HH:mm}"), 42, -70)];
         }
     }

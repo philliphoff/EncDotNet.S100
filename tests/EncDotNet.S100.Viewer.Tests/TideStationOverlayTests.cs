@@ -46,9 +46,9 @@ public sealed class TideStationOverlayTests
         source.UpdateView(View(47.6, -122.4, 400_000));
         var later = new DateTimeOffset(ViewTime.AddHours(6));
 
-        Assert.Same(source.CurrentFeatures, source.FeaturesAt(new DateTimeOffset(ViewTime)));
-        var atLater = source.FeaturesAt(later);
-        Assert.Same(atLater, source.FeaturesAt(later)); // held for the next render
+        Assert.Same(source.CurrentFeatures, source.FeaturesAt(new DateTimeOffset(ViewTime), mapId: null));
+        var atLater = source.FeaturesAt(later, mapId: null);
+        Assert.Same(atLater, source.FeaturesAt(later, mapId: null)); // held for the next render
         Assert.Equal(source.CurrentFeatures.Select(f => f.Id), atLater.Select(f => f.Id));
         var now = TideStationSource.GetState(source.CurrentFeatures.Single(f => f.Id == TideStationSource.FeatureIdFor("9447130")))!;
         var then = TideStationSource.GetState(atLater.Single(f => f.Id == TideStationSource.FeatureIdFor("9447130")))!;
@@ -58,9 +58,51 @@ public sealed class TideStationOverlayTests
 
         // A new view drops what was held; off, nothing is drawn at any time.
         source.UpdateView(View(47.6, -122.4, 300_000));
-        Assert.NotSame(atLater, source.FeaturesAt(later));
+        Assert.NotSame(atLater, source.FeaturesAt(later, mapId: null));
         source.IsActive = false;
-        Assert.Empty(source.FeaturesAt(later));
+        Assert.Empty(source.FeaturesAt(later, mapId: null));
+    }
+
+    [Fact]
+    public async Task Each_map_draws_the_stations_in_its_own_view()
+    {
+        // #1836: a pane that isn't active draws the stations in its own view,
+        // not the active pane's.
+        var source = await Source((_, _) => false);
+        var seattle = View(47.6, -122.4, 400_000);
+        var ocean = View(45.0, -127.0, 400_000);
+        var changes = 0;
+        source.Changed += (_, _) => changes++;
+        source.UpdateView(ocean, new Dictionary<string, MapViewportSnapshot>(StringComparer.Ordinal)
+        {
+            ["map-1"] = seattle,
+            ["map-2"] = ocean,
+        });
+        var time = new DateTimeOffset(ViewTime);
+
+        Assert.Empty(source.CurrentFeatures); // the active map, map-2
+        Assert.True(changes > 0); // map-1 has stations to redraw
+        Assert.Empty(source.FeaturesAt(time, "map-2"));
+        var inMap1 = source.FeaturesAt(time, "map-1");
+        Assert.Contains(inMap1, f => f.Id == TideStationSource.FeatureIdFor("9447130"));
+        Assert.Same(inMap1, source.FeaturesAt(time, "map-1")); // held for the next render
+
+        // A map the source doesn't know draws the active map's view.
+        Assert.Empty(source.FeaturesAt(time, "map-3"));
+
+        // Panning map-1 away drops its stations; the active map's stay.
+        source.UpdateView(ocean, new Dictionary<string, MapViewportSnapshot>(StringComparer.Ordinal)
+        {
+            ["map-1"] = ocean,
+            ["map-2"] = ocean,
+        });
+        Assert.Empty(source.FeaturesAt(time, "map-1"));
+
+        // Without new map views the ones set before are kept.
+        source.UpdateView(seattle, new Dictionary<string, MapViewportSnapshot>(StringComparer.Ordinal) { ["map-1"] = seattle, ["map-2"] = ocean });
+        source.UpdateView(seattle);
+        Assert.Empty(source.FeaturesAt(time, "map-2"));
+        Assert.NotEmpty(source.FeaturesAt(time, "map-1"));
     }
 
     [Fact]
@@ -104,6 +146,26 @@ public sealed class TideStationOverlayTests
             distance: 500);
 
         Assert.Equal(["H1", "S1"], kept.Select(s => s.StationId));
+    }
+
+    [Fact]
+    public async Task The_overlay_gives_the_sources_every_maps_own_view()
+    {
+        // #1836: the station sources follow each map's viewport, not only the active map's.
+        var list = TideTestLists.At(Fixture);
+        await list.EnsureLoadedAsync();
+        var maps = new FakeViewportSet { View = View(45.0, -127.0, 400_000) };
+        maps.Publish(new MapViewId("map-2"), View(47.6, -122.4, 400_000));
+        using var overlay = new TideStationsOverlay(
+            list, notifier: null, new FixedViewTime(ViewTime), new NoWaterLevel(), TimeProvider.System, () => TimeFormat.Utc, () => [], maps);
+        overlay.Source.IsActive = true;
+        await list.EnsureAvailableAsync();
+
+        overlay.Attach();
+
+        var time = new DateTimeOffset(ViewTime);
+        Assert.Empty(overlay.Source.FeaturesAt(time, "map-1"));
+        Assert.Contains(overlay.Source.FeaturesAt(time, "map-2"), f => f.Id == TideStationSource.FeatureIdFor("9447130"));
     }
 
     [Fact]

@@ -10,8 +10,14 @@ namespace EncDotNet.S100.Viewer.Services.Tides;
 /// (data source design note D8, slice 7d): its Datasets entry turns it on and off.
 /// </summary>
 /// <remarks>
+/// <para>
 /// While a source is on and the clock is Live it's refreshed every minute, so
 /// the glyphs follow the tide.
+/// </para>
+/// <para>
+/// With the map split, the sources also get every map's own viewport, so each
+/// pane draws the stations in its own view, not the active pane's (#1836).
+/// </para>
 /// </remarks>
 internal sealed class TideStationsOverlay : IDisposable
 {
@@ -19,6 +25,7 @@ internal sealed class TideStationsOverlay : IDisposable
     public static readonly TimeSpan ViewportDebounce = DebouncedMapViewportNotifier.DefaultDelay;
 
     private readonly IMapViewportNotifier? _notifier;
+    private readonly IMapViewportSet? _maps;
     private readonly ViewportDebouncer<MapViewportSnapshot>? _debouncer;
     private readonly IViewTime _viewTime;
     private readonly IWaterLevelCatalog _waterLevel;
@@ -29,12 +36,16 @@ internal sealed class TideStationsOverlay : IDisposable
 
     /// <summary>Creates the overlay and its source.</summary>
     /// <param name="list">The station list.</param>
-    /// <param name="notifier">The viewport notifier (settled in production); <c>null</c> leaves the view unset.</param>
+    /// <param name="notifier">The active map's viewport notifier (settled in production); <c>null</c> leaves the view unset.</param>
     /// <param name="viewTime">The view time.</param>
     /// <param name="waterLevel">The loaded water level, to leave out stations S-104 covers.</param>
     /// <param name="time">The clock of the minute tick.</param>
     /// <param name="timeFormat">The Local/UTC setting of the current stations' slack labels.</param>
     /// <param name="datasets">The loaded datasets, to leave out current stations S-111 covers.</param>
+    /// <param name="maps">
+    /// Every map's viewport (settled in production), so each pane draws its
+    /// own stations; <c>null</c> for the active map's only.
+    /// </param>
     public TideStationsOverlay(
         TideStationListService list,
         IMapViewportNotifier? notifier,
@@ -42,7 +53,8 @@ internal sealed class TideStationsOverlay : IDisposable
         IWaterLevelCatalog waterLevel,
         TimeProvider time,
         Func<TimeFormat> timeFormat,
-        Func<IReadOnlyList<EncDotNet.S100.Datasets.Pipelines.Catalog.LoadedDataset>> datasets)
+        Func<IReadOnlyList<EncDotNet.S100.Datasets.Pipelines.Catalog.LoadedDataset>> datasets,
+        IMapViewportSet? maps = null)
     {
         ArgumentNullException.ThrowIfNull(timeFormat);
         ArgumentNullException.ThrowIfNull(datasets);
@@ -52,6 +64,7 @@ internal sealed class TideStationsOverlay : IDisposable
         ArgumentNullException.ThrowIfNull(waterLevel);
         ArgumentNullException.ThrowIfNull(time);
         _notifier = notifier;
+        _maps = maps;
         if (notifier is not null and not ISettledMapViewportNotifier)
             _debouncer = new ViewportDebouncer<MapViewportSnapshot>(ViewportDebounce, time, ApplyViewport);
         _viewTime = viewTime;
@@ -87,8 +100,16 @@ internal sealed class TideStationsOverlay : IDisposable
         if (_notifier is not null)
         {
             _notifier.ViewportChanged += OnViewportChanged;
-            Source.UpdateView(_notifier.Current);
-            Currents.UpdateView(_notifier.Current);
+        }
+
+        if (_maps is not null)
+        {
+            _maps.ViewportsChanged += OnViewportsChanged;
+        }
+
+        if (_notifier is not null || _maps is not null)
+        {
+            UpdateViews(_notifier?.Current);
         }
     }
 
@@ -108,6 +129,11 @@ internal sealed class TideStationsOverlay : IDisposable
         if (_notifier is not null)
         {
             _notifier.ViewportChanged -= OnViewportChanged;
+        }
+
+        if (_maps is not null)
+        {
+            _maps.ViewportsChanged -= OnViewportsChanged;
         }
     }
 
@@ -186,7 +212,36 @@ internal sealed class TideStationsOverlay : IDisposable
             return;
         }
 
-        Source.UpdateView(snapshot);
-        Currents.UpdateView(snapshot);
+        UpdateViews(snapshot);
+    }
+
+    // A map that isn't active moved (or one was added or removed): its pane
+    // draws the stations in its new view.
+    private void OnViewportsChanged(object? sender, IReadOnlyList<MapViewViewport> viewports)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        UpdateViews(_notifier?.Current);
+    }
+
+    private void UpdateViews(MapViewportSnapshot? active)
+    {
+        IReadOnlyDictionary<string, MapViewportSnapshot>? maps = null;
+        if (_maps is not null)
+        {
+            var byId = new Dictionary<string, MapViewportSnapshot>(StringComparer.Ordinal);
+            foreach (var map in _maps.Current)
+            {
+                byId[map.View.Value] = map.Snapshot;
+            }
+
+            maps = byId;
+        }
+
+        Source.UpdateView(active, maps);
+        Currents.UpdateView(active, maps);
     }
 }

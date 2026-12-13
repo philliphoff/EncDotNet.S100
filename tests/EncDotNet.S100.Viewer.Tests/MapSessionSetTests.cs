@@ -189,6 +189,23 @@ public sealed class MapSessionSetTests
     }
 
     [Fact]
+    public async Task Each_map_renders_with_its_own_map_id()
+    {
+        // #1836: a live source reads the map id to draw that map's own view.
+        var (set, first, second) = await TwoAsync();
+        SetEverywhere(set, Dataset("a"), null, null);
+
+        await set.RenderAsync(new MapDatasetId("a"), Presentation, Ct);
+        Assert.True(await set.RefreshAsync(Presentation, Ct));
+        await set.RefreshTimeAsync(new MapViewId("map-2"), Presentation, Ct);
+
+        Assert.NotEmpty(first.MapIds);
+        Assert.All(first.MapIds, id => Assert.Equal("map-1", id));
+        Assert.All(second.MapIds, id => Assert.Equal("map-2", id));
+        Assert.Null(Presentation.MapId);
+    }
+
+    [Fact]
     public async Task A_map_that_joins_catches_up_with_its_recorded_depth_adjustment()
     {
         var set = new MapSessionSet(NullLogger.Instance);
