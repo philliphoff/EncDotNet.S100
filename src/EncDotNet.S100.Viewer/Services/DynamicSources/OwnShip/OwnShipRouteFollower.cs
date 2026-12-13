@@ -21,6 +21,12 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 /// removing it, or leaving it with no leg, hands own ship back to Heading.
 /// Use it on the UI thread.
 /// </para>
+/// <para>
+/// On launch <see cref="RestoreTrack"/> puts back the Track saved with own
+/// ship's state (#2032): held, on the route, until Resume. A route that isn't
+/// loaded yet (an S-421 dataset route arrives with the Library) is waited
+/// for while own ship stays held by Heading; any other order ends the wait.
+/// </para>
 /// </remarks>
 internal sealed class OwnShipRouteFollower : IDisposable
 {
@@ -32,6 +38,7 @@ internal sealed class OwnShipRouteFollower : IDisposable
     private readonly Action<bool> _show;
     private readonly Action _openPanel;
     private OwnShipTrack? _followed;
+    private string? _restoring;
 
     /// <summary>Creates the follower.</summary>
     /// <param name="routes">The routes.</param>
@@ -73,8 +80,57 @@ internal sealed class OwnShipRouteFollower : IDisposable
     /// <summary>Raised when <see cref="Pending"/> or <see cref="CanFollowActiveRoute"/> may have changed.</summary>
     public event EventHandler? Changed;
 
+    /// <summary>
+    /// The route a saved Track waits for (<see cref="RestoreTrack"/>), or
+    /// <see langword="null"/>: none waits, or own ship has since been given
+    /// another order (it isn't held by Heading any more).
+    /// </summary>
+    public string? RestoringRouteId =>
+        _restoring is not null && _state.IsHeld && _state.SteerBy == OwnShipSteerBy.Heading ? _restoring : null;
+
     /// <summary>Whether there is an active route with a leg to follow.</summary>
     public bool CanFollowActiveRoute => _routes.Routes.ActiveRoute is { Legs.Count: > 0 };
+
+    /// <summary>
+    /// Puts back the Track saved with own ship's state on launch (own-ship UX
+    /// design P2, #2032): own ship, held, steers by Track along
+    /// <paramref name="routeId"/> from the nearest point ahead, with the lever
+    /// locked and the cross-track readout showing, and Resume sets off along
+    /// it (<see cref="Resume"/>). The route isn't made active. When the route
+    /// isn't loaded, own ship keeps steering by Heading and the route is
+    /// waited for (<see cref="RestoringRouteId"/>); one that never comes, or
+    /// has no leg, leaves it on Heading without a message.
+    /// </summary>
+    /// <param name="routeId">The id of the route own ship followed.</param>
+    /// <returns>Whether Track was restored now.</returns>
+    public bool RestoreTrack(string routeId)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(routeId);
+        _restoring = routeId;
+        return TryRestore();
+    }
+
+    /// <summary>
+    /// Resume, from the Own ship panel: held in Track, sets off along the
+    /// route from the nearest point ahead when own ship is within the
+    /// cross-track limit, and otherwise asks how to join (<see cref="Pending"/>)
+    /// as <see cref="Follow(Route)"/> does; otherwise resumes the remembered
+    /// order.
+    /// </summary>
+    public void Resume()
+    {
+        if (_state.IsHeld && _state.SteerBy == OwnShipSteerBy.Track
+            && _followed is { } track && JoinPromptFor(track) is { } prompt)
+        {
+            Pending = prompt;
+            Changed?.Invoke(this, EventArgs.Empty);
+            _openPanel();
+            return;
+        }
+
+        _restoring = null;
+        _helm.Resume();
+    }
 
     /// <summary>Follows the active route, if there is one with a leg.</summary>
     public void FollowActiveRoute()
@@ -171,19 +227,42 @@ internal sealed class OwnShipRouteFollower : IDisposable
     public void SteerByHeading()
     {
         Pending = null;
+        _restoring = null;
         _helm.SteerByHeading();
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
     private void Start(OwnShipTrack track, OwnShipTrackJoin join)
     {
+        _restoring = null;
         _followed = track;
         _helm.FollowTrack(track, join);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    private bool TryRestore()
+    {
+        if (RestoringRouteId is not { } routeId)
+        {
+            _restoring = null;
+            return false;
+        }
+        // A route still being filled in (no leg yet) is waited for too.
+        if (_routes.Routes.FindById(routeId) is not { } route || OwnShipTrack.From(route) is not { } track)
+            return false;
+
+        _restoring = null;
+        _followed = track;
+        _helm.FollowTrackHeld(track);
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
     private void OnRoutesChanged(object? sender, EventArgs e)
     {
+        if (_restoring is not null && TryRestore())
+            return;
+
         if (Pending is { } pending && _routes.Routes.FindById(pending.Track.RouteId) is null)
             Pending = null;
 

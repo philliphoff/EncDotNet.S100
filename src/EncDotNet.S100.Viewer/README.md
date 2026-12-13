@@ -1968,8 +1968,14 @@ start from, shadow and let go of an AIS vessel. See
 [MCP server](../../docs/mcp-server.md).
 
 Because own ship is on the route, [Traffic ahead](#see-the-traffic-ahead-on-a-route)
-reports while it follows it. Own ship's Track isn't saved: at the next start it
-comes back held, steering by heading.
+reports while it follows it. Own ship's Track is saved with the rest of its
+state: at the next start it comes back held on the same route, still in Track,
+with the helm locked and the cross-track error showing. **Resume** sets off
+along the route from the nearest point ahead, or asks how to join when own ship
+is outside the cross-track limit. If the route is gone, own ship comes back
+steering by heading. A route from a dataset that the Library loads after
+start-up is followed once it arrives, unless own ship has been given another
+order by then.
 
 ### Place and steer own ship on the map
 

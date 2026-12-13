@@ -253,8 +253,8 @@ internal sealed class SteerableOwnShipPositionProvider
 
     /// <summary>
     /// What the helm needs to come back after a restart (own-ship UX
-    /// design P2): position, ordered course, the speed to resume and the
-    /// turn rate.
+    /// design P2): position, ordered course, the speed to resume, the
+    /// turn rate and the route followed by Track.
     /// </summary>
     /// <returns>The current helm state.</returns>
     public OwnShipHelmSnapshot Capture()
@@ -271,7 +271,8 @@ internal sealed class SteerableOwnShipPositionProvider
                 _speeds.MetresPerSecond(order, trim),
                 _turnRateDegPerSec,
                 order,
-                trim);
+                trim,
+                _track?.RouteId);
         }
     }
 
@@ -526,11 +527,26 @@ internal sealed class SteerableOwnShipPositionProvider
     public void Resume()
         => MutateAndPublish(() =>
         {
+            if (_track is { } track && _order == EngineOrder.Stop)
+            {
+                // Held in Track (a restored Track, #2032): set off along it
+                // from the nearest point ahead at the leg's speed.
+                _legIndex = track.Nearest(new GeoPosition(_lat, _lon)).LegIndex;
+                ResumeLocked();
+                SteerTrackLocked();
+                return;
+            }
             HeadingLocked();
-            if (_order != EngineOrder.Stop) return;
-            _order = _resumeOrder == EngineOrder.Stop ? EngineOrder.DeadSlow : _resumeOrder;
-            _trimKn = _resumeOrder == EngineOrder.Stop ? 0.0 : _resumeTrimKn;
+            ResumeLocked();
         });
+
+    /// <summary>Ends a hold, returning to the order and trim it remembered. A no-op when not held.</summary>
+    private void ResumeLocked()
+    {
+        if (_order != EngineOrder.Stop) return;
+        _order = _resumeOrder == EngineOrder.Stop ? EngineOrder.DeadSlow : _resumeOrder;
+        _trimKn = _resumeOrder == EngineOrder.Stop ? 0.0 : _resumeTrimKn;
+    }
 
     /// <inheritdoc />
     public void FollowTrack(OwnShipTrack track, OwnShipTrackJoin join)
@@ -538,15 +554,8 @@ internal sealed class SteerableOwnShipPositionProvider
         ArgumentNullException.ThrowIfNull(track);
         MutateAndPublish(() =>
         {
-            // A leg without a passage speed goes at the speed ordered now,
-            // or at the speed Resume would give when held.
-            var fallback = _order == EngineOrder.Stop
-                ? _speeds.MetresPerSecond(_resumeOrder, _resumeTrimKn)
-                : OrderedSpeedLocked();
-            _trackFallbackKnots = fallback > 0.0
-                ? Speed.FromMetresPerSecond(fallback).TotalKnots
-                : _speeds.KnotsFor(EngineOrder.DeadSlow);
-            _track = track;
+            StartTrackLocked(track);
+            ResumeLocked();
             if (join == OwnShipTrackJoin.FirstWaypoint)
             {
                 var first = track.Legs[0];
@@ -562,6 +571,34 @@ internal sealed class SteerableOwnShipPositionProvider
             }
             SteerTrackLocked();
         });
+    }
+
+    /// <inheritdoc />
+    public void FollowTrackHeld(OwnShipTrack track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        MutateAndPublish(() =>
+        {
+            StartTrackLocked(track);
+            _legIndex = track.Nearest(new GeoPosition(_lat, _lon)).LegIndex;
+            SteerTrackLocked();
+        });
+    }
+
+    /// <summary>
+    /// Starts steering by <paramref name="track"/>, remembering the speed for
+    /// a leg without a passage speed: the speed ordered now, or the speed
+    /// Resume would give when held.
+    /// </summary>
+    private void StartTrackLocked(OwnShipTrack track)
+    {
+        var fallback = _order == EngineOrder.Stop
+            ? _speeds.MetresPerSecond(_resumeOrder, _resumeTrimKn)
+            : OrderedSpeedLocked();
+        _trackFallbackKnots = fallback > 0.0
+            ? Speed.FromMetresPerSecond(fallback).TotalKnots
+            : _speeds.KnotsFor(EngineOrder.DeadSlow);
+        _track = track;
     }
 
     /// <inheritdoc />
@@ -621,6 +658,11 @@ internal sealed class SteerableOwnShipPositionProvider
             HoldLocked();
             return;
         }
+
+        // Held in Track (restored on launch, #2032): keep the course and the
+        // hold until Resume.
+        if (_order == EngineOrder.Stop)
+            return;
 
         var lookahead = Math.Max(MinTrackLookaheadMetres, _speedMs * TrackLookaheadSeconds);
         var intercept = Math.Clamp(

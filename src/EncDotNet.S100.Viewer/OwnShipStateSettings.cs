@@ -33,4 +33,14 @@ public sealed class OwnShipStateSettings
 
     /// <summary>The trim on <see cref="EngineOrder"/>, in knots.</summary>
     public double TrimKnots { get; set; }
+
+    /// <summary>
+    /// How own ship steers: <c>Heading</c>, or <c>Track</c> along
+    /// <see cref="RouteId"/> (own-ship UX design P6, #2032). <see langword="null"/>
+    /// (settings saved before Track was saved) is Heading.
+    /// </summary>
+    public string? SteerBy { get; set; }
+
+    /// <summary>The id of the route own ship follows by Track, or <see langword="null"/>.</summary>
+    public string? RouteId { get; set; }
 }

@@ -19,7 +19,7 @@ public sealed class OwnShipStatePersistenceTests : IDisposable
         var settings = ViewerSettings.Load(_path);
         using (var provider = Seed())
         using (var persistence = new OwnShipStatePersistence(
-            provider, settings, new FakeTimeProvider(), post: a => a(), OwnShipStatePersistence.DefaultSaveInterval))
+            provider, settings, new FakeTimeProvider(), post: a => a(), OwnShipStatePersistence.DefaultSaveInterval, () => null))
         {
             provider.SetState(47.6, -122.3, courseOverGroundDeg: 10.0);
             provider.SetCourse(45.0);
@@ -50,7 +50,7 @@ public sealed class OwnShipStatePersistenceTests : IDisposable
         var settings = ViewerSettings.Load(_path);
         using (var provider = Seed())
         using (var persistence = new OwnShipStatePersistence(
-            provider, settings, new FakeTimeProvider(), post: a => a(), OwnShipStatePersistence.DefaultSaveInterval))
+            provider, settings, new FakeTimeProvider(), post: a => a(), OwnShipStatePersistence.DefaultSaveInterval, () => null))
         {
             provider.Hold();
             persistence.Flush();
@@ -81,7 +81,7 @@ public sealed class OwnShipStatePersistenceTests : IDisposable
         var saves = 0;
         using var provider = Seed();
         using var persistence = new OwnShipStatePersistence(
-            provider, settings, clock, post: a => { saves++; a(); }, TimeSpan.FromSeconds(30));
+            provider, settings, clock, post: a => { saves++; a(); }, TimeSpan.FromSeconds(30), () => null);
 
         provider.SetCourse(180.0);
         Assert.Equal(1, saves);

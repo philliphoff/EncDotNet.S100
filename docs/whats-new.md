@@ -14,7 +14,8 @@ month. For package versions and release assets, see
   stops at the last one. The panel shows the cross-track error, the next
   waypoint and the distance and time to it, and the status bar shows **TRK**
   and the cross-track error. The helm is locked in Track; choose **Heading**
-  to take control.
+  to take control. Track is saved: after a restart own ship comes back held on
+  the same route, and **Resume** carries on along it.
 
 - **Own ship panel.** The **Helm** panel is now **Own ship**, always in the
   activity bar. It has a heading dial with a draggable set-heading bug, a
