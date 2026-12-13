@@ -1,3 +1,4 @@
+using System.Net;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Ais.V1;
 using EncDotNet.S100.Addins.Protocol.V1;
@@ -6,6 +7,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 
 // SoundCharts starts an add-in with a socket. With --port, it's a remote endpoint
 // on this computer instead, to add by its address (http://localhost:<port>).
+// --port 0 listens on a free port of 127.0.0.1, and READY gives its address.
 var port = int.TryParse(ArgumentAfter(args, "--port"), out var number) ? number : (int?)null;
 var socketPath = ArgumentAfter(args, "--uds") ?? Environment.GetEnvironmentVariable(AddinCapabilities.UnixSocketEnvironmentVariable);
 if (port is null && string.IsNullOrWhiteSpace(socketPath))
@@ -24,7 +26,12 @@ builder.Logging.ClearProviders();
 builder.Logging.AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace);
 builder.WebHost.ConfigureKestrel(options =>
 {
-    if (port is { } tcp)
+    if (port == 0)
+    {
+        // Kestrel picks a free port only on an explicit address, not on localhost.
+        options.Listen(IPAddress.Loopback, 0, listenOptions => listenOptions.Protocols = HttpProtocols.Http2);
+    }
+    else if (port is { } tcp)
     {
         options.ListenLocalhost(tcp, listenOptions => listenOptions.Protocols = HttpProtocols.Http2);
     }
@@ -59,7 +66,13 @@ _ = Task.Run(async () =>
 });
 
 await app.StartAsync().ConfigureAwait(false);
-Console.Out.WriteLine($"{AddinCapabilities.ReadyPrefix} {(port is { } listening ? $"http://localhost:{listening}" : socketPath)}");
+var address = port switch
+{
+    0 => app.Urls.First(),
+    { } listening => $"http://localhost:{listening}",
+    null => socketPath,
+};
+Console.Out.WriteLine($"{AddinCapabilities.ReadyPrefix} {address}");
 await Console.Out.FlushAsync().ConfigureAwait(false);
 
 await app.WaitForShutdownAsync().ConfigureAwait(false);
