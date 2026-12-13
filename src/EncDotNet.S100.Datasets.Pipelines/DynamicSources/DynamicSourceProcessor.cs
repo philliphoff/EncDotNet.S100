@@ -214,9 +214,11 @@ public sealed class DynamicSourceProcessor :
     {
         cancellationToken.ThrowIfCancellationRequested();
         // A source whose values depend on the time draws at the map's own
-        // time, so two maps at two times each draw theirs (S-98 §12.8.1).
+        // time, so two maps at two times each draw theirs (S-98 §12.8.1),
+        // and in the map's own view, so a map showing another area draws
+        // its own features (#1836).
         var features = context?.PortrayalTime is { } time && _source is ITimeDependentDynamicSource timed
-            ? timed.FeaturesAt(time.Start)
+            ? timed.FeaturesAt(time.Start, context.MapId)
             : _source.CurrentFeatures;
         var portrayal = _portrayal;
         var instructions = new List<DrawingInstruction>();

@@ -2849,10 +2849,13 @@ differs. `FollowPassageService` records the map active when it's turned on
 (`FollowedMap`) and sets that map's time. Predicted tide and current stations
 are `ITimeDependentDynamicSource`s: `DateDependentDrawingService` gives their
 live entries each map's `PortrayalTimeIn` (re-set on a move to another
-minute), and `DynamicSourceProcessor` draws `FeaturesAt(portrayal time)`, so
-each session draws its own map's values; `CurrentFeatures` (picks, Legend,
-MCP) stays at the active map's time. The stations in view still follow the
-active map's viewport.
+minute), and `DynamicSourceProcessor` draws `FeaturesAt(portrayal time, map
+id)`, so each session draws its own map's values. The map id comes from
+`MapSessionSet`, which gives each session a presentation with its map's
+`MapId`; `TideStationsOverlay` gives both sources every map's own viewport
+from `IMapViewportSet`, so each pane draws the stations in its own view
+(#1836). `CurrentFeatures` (picks, Legend, MCP) stays at the active map's
+time and view.
 
 `MapTimeViewModel` is one pane's time (#1801): the header chip's text and
 **LW**/**HW** tag, its menu (`BuildMenu`; the tide jumps use

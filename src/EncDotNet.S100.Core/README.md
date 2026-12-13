@@ -375,9 +375,13 @@ types don't depend on any graphics library.
   implements it describes a feature for a pick report as a title and
   labelled values with units (`DynamicFeatureDescription`).
 - `ITimeDependentDynamicSource` is an optional capability for a source whose
-  features are values at a time, such as predicted tide stations:
-  `FeaturesAt(time)` gives them at any time, so each map draws them at its
-  own portrayal time (S-98 §12.8.1).
+  features are values at a time and depend on what a map shows, such as
+  predicted tide stations: `FeaturesAt(time, mapId)` gives the features in
+  that map's view at any time, so each map draws them at its own portrayal
+  time (S-98 §12.8.1) in its own view. The map id is
+  `RenderContext.MapId`, which a host sets with
+  `MapPresentationState.WithMapId`; a source that doesn't know the map uses
+  its own view.
 - `DynamicFeatureGeometryProvider` is an `IFeatureGeometryProvider` over
   dynamic features, so drawing instructions built for them (feature
   reference = id) go through the vector renderers.
