@@ -6,6 +6,10 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Add a live feed works again.** In an empty **Datasets** panel, **Add a live
+  feed** didn't open its menu. It now lists the feeds you can add, such as
+  **AIS targets** and **Tide stations · predicted**.
+
 - **Close approach alerts.** SoundCharts notifies you when an AIS vessel is
   predicted to pass close to the own ship, with limits in **Settings** >
   **Vessels** and a **TRAFFIC** indicator in the status bar. AIS is followed
