@@ -217,6 +217,10 @@ internal sealed class RouteTrafficFixture : IAsyncDisposable
         {
         }
 
+        public void FollowTrackHeld(OwnShipTrack track)
+        {
+        }
+
         public void UpdateTrack(OwnShipTrack track)
         {
         }

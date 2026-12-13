@@ -126,7 +126,9 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         StarboardTenCommand = new RelayCommand(() => _helm.NudgeCourse(10.0));
         TrimDownCommand = new RelayCommand(() => _helm.TrimSpeed(-TrimStepKnots));
         TrimUpCommand = new RelayCommand(() => _helm.TrimSpeed(TrimStepKnots));
-        ResumeCommand = new RelayCommand(_helm.Resume);
+        // Through the follower: held in Track (restored, #2032) it asks how to
+        // join when own ship is off the route.
+        ResumeCommand = new RelayCommand(_services.RouteFollower.Resume);
         CommitSetHeadingCommand = new RelayCommand(CommitSetHeading);
         CancelSetHeadingCommand = new RelayCommand(CancelSetHeading);
         CentreCommand = new RelayCommand(() => _services.MapEditor.Centre());

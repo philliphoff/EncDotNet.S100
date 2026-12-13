@@ -568,13 +568,20 @@ public partial class App : Application
             // the managed runtime can begin destroying libSkiaSharp while a
             // worker is mid-rasterise → native SIGSEGV.
             // Own ship's position and orders are saved as they change and on
-            // the way out, so the next launch puts it back held (P2, Q2).
+            // the way out, so the next launch puts it back held (P2, Q2), still
+            // in Track when it followed a route (#2032). The saved routes are
+            // loaded by now; a dataset route that comes later is waited for.
+            var ownShipFollower = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipRouteFollower>();
+            if (EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence.SavedTrackRouteId(
+                    _services.GetRequiredService<ViewerSettings>()) is { } ownShipRouteId)
+                ownShipFollower.RestoreTrack(ownShipRouteId);
             var ownShipState = new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence(
                 _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>(),
                 _services.GetRequiredService<ViewerSettings>(),
                 _services.GetRequiredService<TimeProvider>(),
                 UiThread.Post,
-                EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence.DefaultSaveInterval);
+                EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipStatePersistence.DefaultSaveInterval,
+                () => ownShipFollower.RestoringRouteId);
 
             desktop.ShutdownRequested += (_, _) =>
             {

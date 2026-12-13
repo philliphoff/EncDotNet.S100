@@ -27,6 +27,7 @@ public sealed class PirateModeCoordinatorTests
         public void StepEngineOrder(int detents) { }
         public void TrimSpeed(double deltaKnots) { }
         public void FollowTrack(OwnShipTrack track, OwnShipTrackJoin join) { }
+        public void FollowTrackHeld(OwnShipTrack track) { }
         public void UpdateTrack(OwnShipTrack track) { }
         public void SteerByHeading() { }
         public void SetEngineOrderSpeeds(EngineOrderSpeeds speeds) { }

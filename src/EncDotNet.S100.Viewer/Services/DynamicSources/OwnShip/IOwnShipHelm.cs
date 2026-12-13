@@ -136,7 +136,9 @@ internal interface IOwnShipHelm
     /// <summary>
     /// Ends a hold, returning to the order and trim it remembered
     /// (<see cref="EngineOrder.DeadSlow"/> when there is none). A no-op when
-    /// the vessel isn't held.
+    /// the vessel isn't held. Held in Track (<see cref="FollowTrackHeld"/>),
+    /// it gets under way along the track from the nearest point ahead, at the
+    /// leg's speed; otherwise it steers by Heading.
     /// </summary>
     void Resume();
 
@@ -153,6 +155,16 @@ internal interface IOwnShipHelm
     /// the vessel is put on the first leg's course.
     /// </param>
     void FollowTrack(OwnShipTrack track, OwnShipTrackJoin join);
+
+    /// <summary>
+    /// Steers by Track along <paramref name="track"/> from the nearest point
+    /// ahead without getting under way (own-ship UX design P2, #2032): a held
+    /// vessel stays held where it is, on its course, with the lever locked and
+    /// the cross-track readout showing, and <see cref="Resume"/> sets off
+    /// along the track. Restoring a saved Track on launch comes here.
+    /// </summary>
+    /// <param name="track">The route to follow.</param>
+    void FollowTrackHeld(OwnShipTrack track);
 
     /// <summary>
     /// Replaces the track being followed with an edited copy of the same
@@ -172,7 +184,8 @@ internal interface IOwnShipHelm
     /// <see cref="NudgeCourse"/>, <see cref="SteerToward"/>,
     /// <see cref="SetSpeed"/>, <see cref="NudgeSpeed"/>,
     /// <see cref="SetEngineOrder"/>, <see cref="StepEngineOrder"/>,
-    /// <see cref="TrimSpeed"/>, <see cref="Hold"/>, <see cref="Resume"/>, or
+    /// <see cref="TrimSpeed"/>, <see cref="Hold"/>, <see cref="Resume"/> when
+    /// not held in Track, or
     /// <see cref="SetState"/> with a course or speed) does this first, so a
     /// caller outside the panel (MCP, start from an AIS vessel) always takes
     /// the helm. The panel and the map lock their course and speed controls
