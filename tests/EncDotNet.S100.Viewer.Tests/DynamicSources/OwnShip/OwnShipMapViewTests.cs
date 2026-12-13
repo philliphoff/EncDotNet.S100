@@ -225,4 +225,50 @@ public sealed class OwnShipMapViewTests
         labels = features.SelectMany(f => f.Styles.OfType<Mapsui.Styles.LabelStyle>().Select(l => l.GetLabelText(f) ?? string.Empty)).ToArray();
         Assert.Contains(map.Editor.DragLabel, labels);
     }
+
+    private static OwnShipTrack EastboundTrack() => new(
+        "route-1",
+        "Approach",
+        [new OwnShipTrackLeg(
+            new GeoPosition(OwnShipMapHarness.Latitude, OwnShipMapHarness.Longitude - 0.05),
+            new GeoPosition(OwnShipMapHarness.Latitude, OwnShipMapHarness.Longitude + 0.1),
+            IsGreatCircle: false,
+            463.0,
+            463.0,
+            9.0)],
+        ["WP 1", "WP 2"]);
+
+    [AvaloniaFact]
+    public void OnOwnShip_FollowRoute_IsOfferedWithAnActiveRoute()
+    {
+        using var map = new OwnShipMapHarness { CanFollowRoute = true };
+        var (host, _) = Open(map.Editor, onOwnShip: true);
+        using var __ = host;
+
+        var item = host.Find<MenuItem>(OwnShipMapMenu.FollowRouteId);
+        Assert.True(item.IsEnabled);
+        host.Click(item);
+
+        Assert.Equal(1, map.FollowedRoute);
+    }
+
+    [AvaloniaFact]
+    public void InTrack_SteerByHeading_TakesThePlaceOfHoldAndFollowRoute_AndSteerTowardIsNotOffered()
+    {
+        using var map = new OwnShipMapHarness { CanFollowRoute = true };
+        map.Provider.FollowTrack(EastboundTrack(), OwnShipTrackJoin.NearestPoint);
+
+        var (chart, chartMenu) = Open(map.Editor, onOwnShip: false);
+        using (chart)
+            Assert.Equal([OwnShipMapMenu.PutHereId], Ids(chartMenu));
+
+        var (host, menu) = Open(map.Editor, onOwnShip: true);
+        using var _ = host;
+        Assert.Equal(
+            [OwnShipMapMenu.SteerByHeadingId, OwnShipMapMenu.CentreId, OwnShipMapMenu.FollowId, OwnShipMapMenu.OpenId],
+            Ids(menu));
+
+        host.Click(host.Find<MenuItem>(OwnShipMapMenu.SteerByHeadingId));
+        Assert.Equal(OwnShipSteerBy.Heading, map.Provider.SteerBy);
+    }
 }

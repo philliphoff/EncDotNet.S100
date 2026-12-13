@@ -35,6 +35,9 @@ public sealed class OwnShipPanelViewTests : IDisposable
     private GeoPosition? _viewCentre = new GeoPosition(51.0, -2.0);
     private int _settingsOpened;
     private readonly FakeVesselLink _link = new();
+    private readonly RoutesService _routes = new(new ClockViewTime(TimeProvider.System));
+    private readonly OwnShipRouteFollower _follower;
+    private int _panelOpened;
 
     public OwnShipPanelViewTests()
     {
@@ -46,6 +49,14 @@ public sealed class OwnShipPanelViewTests : IDisposable
             SettingsFilePath = Path.Combine(_directory.FullName, "settings.json"),
             OwnShipOverlayEnabled = true,
         });
+        _follower = new OwnShipRouteFollower(
+            _routes,
+            _provider,
+            _provider,
+            _provider,
+            () => _settings.OwnShipOverlayEnabled,
+            shown => _settings.OwnShipOverlayEnabled = shown,
+            () => _panelOpened++);
         _mapEditor = new OwnShipMapEditor(
             _provider,
             _provider,
@@ -56,11 +67,14 @@ public sealed class OwnShipPanelViewTests : IDisposable
             () => null,
             () => _viewport,
             () => { },
+            () => _follower.CanFollowActiveRoute,
+            () => _follower.FollowActiveRoute(),
             action => action());
     }
 
     public void Dispose()
     {
+        _follower.Dispose();
         _mapEditor.Dispose();
         _provider.Dispose();
         CultureInfo.CurrentCulture = _culture;
@@ -76,6 +90,7 @@ public sealed class OwnShipPanelViewTests : IDisposable
         SelectedWaypoint = () => null,
         SelectedVessel = () => null,
         VesselLink = _link,
+        RouteFollower = _follower,
         OpenVesselSettings = () => _settingsOpened++,
     });
 
@@ -425,5 +440,132 @@ public sealed class OwnShipPanelViewTests : IDisposable
         Refresh(host, vm);
         host.Click(host.Find<RadioButton>("OwnShip.Source.Simulated"));
         Assert.Equal(2, _link.Releases);
+    }
+
+    [AvaloniaFact]
+    public void Shadowing_greys_Track_until_the_vessel_is_released()
+    {
+        AddRoute(new GeoPosition(50.8, -1.35), new GeoPosition(50.8, -1.2));
+        _link.Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.Shadow, DateTimeOffset.UnixEpoch, null);
+        using var vm = Panel();
+        using var host = Show(vm);
+
+        Assert.False(host.Find<RadioButton>("OwnShip.SteerBy.Track").IsEffectivelyEnabled);
+
+        _link.Release();
+        Refresh(host, vm);
+        Assert.True(host.Find<RadioButton>("OwnShip.SteerBy.Track").IsEffectivelyEnabled);
+    }
+
+    // ---- Steer by Track (#2015) ---------------------------------------------
+
+    private Routing.Route AddRoute(params GeoPosition[] waypoints)
+    {
+        var route = _routes.Routes.CreateRoute("Approach");
+        foreach (var waypoint in waypoints)
+            route.AppendWaypoint(waypoint);
+        route.SetPassageValue(Routing.RoutePassageField.Speed, 9.0);
+        return route;
+    }
+
+    [AvaloniaFact]
+    public void Track_is_disabled_until_there_is_an_active_route()
+    {
+        using var vm = Panel();
+        using var host = Show(vm);
+
+        Assert.False(host.Find<RadioButton>("OwnShip.SteerBy.Track").IsEffectivelyEnabled);
+
+        AddRoute(new GeoPosition(50.8, -1.35), new GeoPosition(50.8, -1.2));
+        Refresh(host, vm);
+
+        Assert.True(host.Find<RadioButton>("OwnShip.SteerBy.Track").IsEffectivelyEnabled);
+    }
+
+    [AvaloniaFact]
+    public void Track_on_the_route_joins_at_once_locks_the_lever_and_Heading_takes_control()
+    {
+        // Own ship (50.8° N, 1.3° W, 090°) sits on this eastbound leg.
+        AddRoute(new GeoPosition(50.8, -1.35), new GeoPosition(50.8, -1.2));
+        using var vm = Panel();
+        using var host = Show(vm);
+
+        host.Click(host.Find<RadioButton>("OwnShip.SteerBy.Track"));
+        Refresh(host, vm);
+
+        Assert.Equal(OwnShipSteerBy.Track, _provider.SteerBy);
+        Assert.False(host.IsShown("OwnShip.Join.Text"));
+        Assert.True(host.Find<RadioButton>("OwnShip.SteerBy.Track").IsChecked);
+        Assert.Equal("Following Approach", host.Find<TextBlock>("OwnShip.Track.Route").Text);
+        Assert.StartsWith("XTE 0.00 NM", host.Find<TextBlock>("OwnShip.Track.Xte").Text);
+        Assert.StartsWith("Next WP 2 · ", host.Find<TextBlock>("OwnShip.Track.Next").Text);
+        Assert.True(host.IsShown("OwnShip.LeverLocked"));
+        Assert.False(host.Find<Button>("OwnShip.Keypad.Port10").IsEffectivelyEnabled);
+        Assert.False(host.Find<RadioButton>("OwnShip.Telegraph.Full").IsEffectivelyEnabled);
+        Assert.False(host.Find<Button>("OwnShip.Trim.Up").IsEffectivelyEnabled);
+        Assert.Equal("Cross-track error", AutomationProperties.GetName(host.Find<RateOfTurnBar>("OwnShip.RateOfTurn")));
+        Assert.Equal(EngineOrder.Half, _provider.EngineOrder);
+
+        host.Click(host.Find<RadioButton>("OwnShip.SteerBy.Heading"));
+        Refresh(host, vm);
+
+        Assert.Equal(OwnShipSteerBy.Heading, _provider.SteerBy);
+        Assert.Equal(EngineOrder.Half, _provider.EngineOrder);
+        Assert.True(host.Find<Button>("OwnShip.Keypad.Port10").IsEffectivelyEnabled);
+        Assert.False(host.IsShown("OwnShip.Track.Route"));
+    }
+
+    [AvaloniaFact]
+    public void Track_off_the_route_asks_how_to_join_and_Start_at_WP_1_puts_own_ship_there()
+    {
+        AddRoute(new GeoPosition(50.5, -1.5), new GeoPosition(50.5, -1.4), new GeoPosition(50.55, -1.4));
+        using var vm = Panel();
+        using var host = Show(vm);
+
+        host.Click(host.Find<RadioButton>("OwnShip.SteerBy.Track"));
+        Refresh(host, vm);
+
+        Assert.True(host.IsShown("OwnShip.Join.Text"));
+        Assert.StartsWith("Own ship is 1", host.Find<TextBlock>("OwnShip.Join.Text").Text);
+        Assert.EndsWith("NM from Approach, outside its cross-track limit.", host.Find<TextBlock>("OwnShip.Join.Text").Text);
+        Assert.Equal(OwnShipSteerBy.Heading, _provider.SteerBy);
+        // Track stays chosen while the prompt waits.
+        Assert.True(host.Find<RadioButton>("OwnShip.SteerBy.Track").IsChecked);
+
+        host.Click(host.Find<Button>("OwnShip.Join.Start"));
+        Refresh(host, vm);
+
+        Assert.False(host.IsShown("OwnShip.Join.Text"));
+        Assert.Equal(OwnShipSteerBy.Track, _provider.SteerBy);
+        Assert.Equal(50.5, _provider.Current!.Latitude, 9);
+        Assert.Equal(-1.5, _provider.Current.Longitude, 9);
+        Assert.True(host.Find<RadioButton>("OwnShip.SteerBy.Track").IsChecked);
+    }
+
+    [AvaloniaFact]
+    public void The_join_prompt_joins_at_the_nearest_point_or_cancels()
+    {
+        AddRoute(new GeoPosition(50.5, -1.5), new GeoPosition(50.5, -1.1));
+        using var vm = Panel();
+        using var host = Show(vm);
+
+        host.Click(host.Find<RadioButton>("OwnShip.SteerBy.Track"));
+        Refresh(host, vm);
+        host.Click(host.Find<Button>("OwnShip.Join.Cancel"));
+        Refresh(host, vm);
+
+        Assert.False(host.IsShown("OwnShip.Join.Text"));
+        Assert.Equal(OwnShipSteerBy.Heading, _provider.SteerBy);
+        Assert.True(host.Find<RadioButton>("OwnShip.SteerBy.Heading").IsChecked);
+
+        host.Click(host.Find<RadioButton>("OwnShip.SteerBy.Track"));
+        Refresh(host, vm);
+        host.Click(host.Find<Button>("OwnShip.Join.Nearest"));
+        Refresh(host, vm);
+
+        Assert.Equal(OwnShipSteerBy.Track, _provider.SteerBy);
+        Assert.Equal(50.8, _provider.Current!.Latitude, 9);
+        // It heads back toward the leg, at most 60° off it.
+        Assert.InRange(_provider.OrderedCourseDeg, 150.0, 180.0);
     }
 }

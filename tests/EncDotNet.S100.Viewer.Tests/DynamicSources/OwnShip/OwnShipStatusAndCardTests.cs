@@ -195,4 +195,33 @@ public sealed class OwnShipStatusAndCardTests : IDisposable
         Assert.Equal((decimal)OwnShipHandling.MaxKnots, page.FullKnots);
         Assert.Equal((decimal)OwnShipHandling.MinTurnDegPerMin, page.GentleTurnDegPerMin);
     }
+
+    [AvaloniaFact]
+    public void In_Track_the_cell_shows_TRK_and_the_cross_track_error()
+    {
+        // An eastbound leg about 0.03 NM south of own ship: it is to port of the leg.
+        var south = EncDotNet.S100.Geodesy.Wgs84Geodesy.GeodesicDestination(new DataModel.GeoPosition(50.8, -1.3), 180.0, 56.0);
+        _provider.FollowTrack(
+            new OwnShipTrack(
+                "route-1",
+                "Approach",
+                [new OwnShipTrackLeg(
+                    new DataModel.GeoPosition(south.Latitude, -1.4),
+                    new DataModel.GeoPosition(south.Latitude, -1.1),
+                    IsGreatCircle: false,
+                    463.0,
+                    463.0,
+                    9.0)],
+                ["WP 1", "Fairway"]),
+            OwnShipTrackJoin.NearestPoint);
+        using var status = Status();
+
+        Assert.Equal("TRK", status.Tag);
+        Assert.Equal("XTE 0.03 P", status.Text);
+        Assert.Contains("Following Approach · next Fairway, ", status.Tooltip);
+
+        _provider.SteerByHeading();
+        status.Refresh();
+        Assert.Equal("SIM", status.Tag);
+    }
 }

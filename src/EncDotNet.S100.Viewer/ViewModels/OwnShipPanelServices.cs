@@ -34,6 +34,9 @@ internal sealed record OwnShipPanelServices
     /// </summary>
     public required IOwnShipVesselLink VesselLink { get; init; }
 
+    /// <summary>Steer by Track: follows the active route and asks how to join it.</summary>
+    public required OwnShipRouteFollower RouteFollower { get; init; }
+
     /// <summary>Opens Settings › Vessels.</summary>
     public required Action OpenVesselSettings { get; init; }
 }

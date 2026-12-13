@@ -21,6 +21,15 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 /// </summary>
 /// <remarks>
 /// <para>
+/// Steer by Track follows the active route (P6): the keypad, heading dial
+/// and telegraph lock (decision Q8), the turn bar shows the cross-track
+/// error within the leg's limit, and a readout gives the route, XTE, the next
+/// waypoint and the distance and time to it. When own ship is outside the
+/// route's cross-track limit the panel asks how to join it.
+/// </para>
+/// </remarks>
+/// <remarks>
+/// <para>
 /// The instruments show what the user <em>ordered</em>, read from
 /// <see cref="IOwnShipHelmState"/>, beside what the ship is doing, read from
 /// the live fix: the ship answers, so the heading swings toward the set
@@ -67,6 +76,16 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
     private bool _isHeld;
     private string _positionText = LatLonFormatter.Placeholder;
     private HelmVesselStatus? _vessel;
+    private bool _isTracking;
+    private bool _canSteerByTrack;
+    private string _steerByTrackTooltip = string.Empty;
+    private string _trackText = string.Empty;
+    private string _xteText = string.Empty;
+    private string _nextWaypointText = string.Empty;
+    private string _joinPromptText = string.Empty;
+    private bool _hasJoinPrompt;
+    private double _rateOfTurnScale = 1.0;
+    private string _turnBarName = string.Empty;
 
     /// <summary>Creates the panel over own ship's helm.</summary>
     /// <param name="provider">The live fix.</param>
@@ -116,6 +135,9 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         ReleaseCommand = new RelayCommand(() => _services.VesselLink.Release());
         StartFromVesselCommand = new RelayCommand(() => Relink(HelmVesselMode.StartFrom));
         ShadowVesselCommand = new RelayCommand(() => Relink(HelmVesselMode.Shadow));
+        JoinNearestCommand = new RelayCommand(() => _services.RouteFollower.Join(OwnShipTrackJoin.NearestPoint));
+        JoinStartCommand = new RelayCommand(() => _services.RouteFollower.Join(OwnShipTrackJoin.FirstWaypoint));
+        JoinCancelCommand = new RelayCommand(_services.RouteFollower.Cancel);
 
         var viewCentre = new RelayCommand(() => MoveTo(_services.ViewCentre()), () => _services.ViewCentre() is not null);
         var routeStart = new RelayCommand(() => MoveTo(_services.RouteStart()), () => _services.RouteStart() is not null);
@@ -133,6 +155,7 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         _services.Picker.Changed += OnPickerChanged;
         _services.MapEditor.Changed += OnMapEditorChanged;
         _services.VesselLink.Changed += OnVesselLinkChanged;
+        _services.RouteFollower.Changed += OnRouteFollowerChanged;
 
         if (Application.Current is not null)
         {
@@ -223,6 +246,127 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
 
     /// <summary>Shadows the vessel own ship started from.</summary>
     public ICommand ShadowVesselCommand { get; }
+
+    // ---- Steer by -----------------------------------------------------------
+
+    /// <summary>
+    /// Whether own ship steers by Heading, and no join prompt waits. Choosing
+    /// it takes control at the current heading and speed, or cancels the prompt.
+    /// </summary>
+    public bool IsSteerByHeading
+    {
+        get => !IsSteerByTrack;
+        set
+        {
+            if (value && !_suppress && IsSteerByTrack)
+                _services.RouteFollower.SteerByHeading();
+        }
+    }
+
+    /// <summary>
+    /// Whether own ship follows the active route by Track, or Track was chosen
+    /// and the join prompt waits. Choosing it starts following, or asks how
+    /// to join when own ship is off the route.
+    /// </summary>
+    public bool IsSteerByTrack
+    {
+        get => _isTracking || _hasJoinPrompt;
+        set
+        {
+            if (value && !_suppress && !IsSteerByTrack)
+            {
+                _services.RouteFollower.FollowActiveRoute();
+                Refresh();
+            }
+        }
+    }
+
+    /// <summary>Whether Track can be chosen: there is an active route, or own ship already follows one.</summary>
+    public bool CanSteerByTrack
+    {
+        get => _canSteerByTrack;
+        private set => SetProperty(ref _canSteerByTrack, value);
+    }
+
+    /// <summary>What Track does, or why it can't be chosen.</summary>
+    public string SteerByTrackTooltip
+    {
+        get => _steerByTrackTooltip;
+        private set => SetProperty(ref _steerByTrackTooltip, value);
+    }
+
+    /// <summary>Whether own ship follows a route by Track.</summary>
+    public bool IsTracking
+    {
+        get => _isTracking;
+        private set
+        {
+            if (SetProperty(ref _isTracking, value))
+            {
+                OnPropertyChanged(nameof(IsHelmEnabled));
+                OnPropertyChanged(nameof(IsSteerByHeading));
+                OnPropertyChanged(nameof(IsSteerByTrack));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether the keypad, dial and telegraph take orders: not in Track, where
+    /// they lock (decision Q8), nor while shadowing a vessel, whose reports
+    /// steer (P7).
+    /// </summary>
+    public bool IsHelmEnabled => !_isTracking && CanSteer;
+
+    /// <summary>"Following Solent approach", or empty.</summary>
+    public string TrackText
+    {
+        get => _trackText;
+        private set => SetProperty(ref _trackText, value);
+    }
+
+    /// <summary>"XTE 0.03 NM S", or empty.</summary>
+    public string XteText
+    {
+        get => _xteText;
+        private set => SetProperty(ref _xteText, value);
+    }
+
+    /// <summary>"Next WP 3 · 1.24 NM · 8 min", or empty.</summary>
+    public string NextWaypointText
+    {
+        get => _nextWaypointText;
+        private set => SetProperty(ref _nextWaypointText, value);
+    }
+
+    /// <summary>Whether the join prompt shows: own ship is outside the route's cross-track limit.</summary>
+    public bool HasJoinPrompt
+    {
+        get => _hasJoinPrompt;
+        private set
+        {
+            if (SetProperty(ref _hasJoinPrompt, value))
+            {
+                OnPropertyChanged(nameof(IsSteerByHeading));
+                OnPropertyChanged(nameof(IsSteerByTrack));
+            }
+        }
+    }
+
+    /// <summary>"Own ship is 1.20 NM from Solent approach, outside its cross-track limit."</summary>
+    public string JoinPromptText
+    {
+        get => _joinPromptText;
+        private set => SetProperty(ref _joinPromptText, value);
+    }
+
+    /// <summary>Joins the route at the nearest point and follows it.</summary>
+    public ICommand JoinNearestCommand { get; }
+
+    /// <summary>Puts own ship at the first waypoint and follows the route.</summary>
+    public ICommand JoinStartCommand { get; }
+
+    /// <summary>Keeps steering by heading.</summary>
+    public ICommand JoinCancelCommand { get; }
 
     // ---- Heading dial and keypad ----------------------------------------
 
@@ -346,17 +490,31 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
     /// <summary>Gentle, Standard and Hard: each a rate of turn of the vessel.</summary>
     public IReadOnlyList<TurnPresetViewModel> TurnPresets { get; }
 
-    /// <summary>The rate of turn now, degrees per minute: positive to starboard.</summary>
+    /// <summary>
+    /// The turn bar's value: the rate of turn now, degrees per minute, or in
+    /// Track the cross-track error, metres; positive to starboard.
+    /// </summary>
     public double RateOfTurn
     {
         get => _rateOfTurn;
         private set => SetProperty(ref _rateOfTurn, value);
     }
 
-    /// <summary>The rate-of-turn bar's full scale, degrees per minute: the Hard rate.</summary>
-    public double RateOfTurnScale => _settings.OwnShipHandling.HardTurnDegPerMin;
+    /// <summary>The turn bar's full scale: the Hard rate, degrees per minute, or in Track the leg's cross-track limit, metres.</summary>
+    public double RateOfTurnScale
+    {
+        get => _rateOfTurnScale;
+        private set => SetProperty(ref _rateOfTurnScale, value);
+    }
 
-    /// <summary>"180°/min S", "0°/min".</summary>
+    /// <summary>"Rate of turn", or "Cross-track error" in Track: the bar's accessible name.</summary>
+    public string TurnBarName
+    {
+        get => _turnBarName;
+        private set => SetProperty(ref _turnBarName, value);
+    }
+
+    /// <summary>"180°/min S", "0°/min", or in Track "XTE 0.03 NM S".</summary>
     public string RateOfTurnText
     {
         get => _rateOfTurnText;
@@ -453,6 +611,7 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
             OnPropertyChanged(nameof(IsShadowing));
             OnPropertyChanged(nameof(IsStartedFrom));
             OnPropertyChanged(nameof(CanSteer));
+            OnPropertyChanged(nameof(IsHelmEnabled));
             OnPropertyChanged(nameof(IsOn));
 
             SetHeading = Math.Round(_state.OrderedCourseDeg, 1);
@@ -484,9 +643,53 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
             foreach (var preset in TurnPresets)
                 preset.Update(Math.Abs(RateFor(preset.Preset) - turnRatePerMin) < 0.5);
             var rot = _state.RateOfTurnDegPerMin;
-            RateOfTurn = rot;
-            OnPropertyChanged(nameof(RateOfTurnScale));
-            RateOfTurnText = rot == 0.0
+            var track = _state.Track;
+            IsTracking = track is not null;
+            OnPropertyChanged(nameof(IsSteerByHeading));
+            OnPropertyChanged(nameof(IsSteerByTrack));
+            var follower = _services.RouteFollower;
+            // A shadowed vessel's reports steer, so Track waits for Release.
+            CanSteerByTrack = CanSteer && (IsTracking || follower.CanFollowActiveRoute);
+            SteerByTrackTooltip = CanSteerByTrack
+                ? Strings.Tooltip_OwnShipPanel_SteerBy_Track
+                : Strings.Tooltip_OwnShipPanel_SteerBy_TrackNone;
+            if (follower.Pending is { } pending)
+            {
+                HasJoinPrompt = true;
+                JoinPromptText = string.Format(
+                    CultureInfo.CurrentCulture,
+                    Strings.OwnShipPanel_JoinPromptFormat,
+                    Length.FromMetres(pending.OffTrackMetres).TotalNauticalMiles,
+                    OwnShipText.RouteName(pending.Track.RouteName));
+            }
+            else
+            {
+                HasJoinPrompt = false;
+                JoinPromptText = string.Empty;
+            }
+
+            if (track is not null)
+            {
+                TrackText = string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_FollowingFormat, OwnShipText.RouteName(track.RouteName));
+                XteText = OwnShipText.CrossTrack(Strings.OwnShipPanel_XteFormat, track.CrossTrackMetres);
+                NextWaypointText = string.Format(
+                    CultureInfo.CurrentCulture,
+                    Strings.OwnShipPanel_NextWaypointFormat,
+                    track.NextWaypointLabel,
+                    Length.FromMetres(track.DistanceToNextMetres).TotalNauticalMiles,
+                    OwnShipText.TimeToGo(track.TimeToNext));
+                RateOfTurn = Math.Clamp(track.CrossTrackMetres, -track.CrossTrackLimitMetres, track.CrossTrackLimitMetres);
+                RateOfTurnScale = Math.Max(1.0, track.CrossTrackLimitMetres);
+                TurnBarName = Strings.Label_OwnShipPanel_CrossTrack;
+            }
+            else
+            {
+                TrackText = XteText = NextWaypointText = string.Empty;
+                RateOfTurn = rot;
+                RateOfTurnScale = _settings.OwnShipHandling.HardTurnDegPerMin;
+                TurnBarName = Strings.Label_OwnShipPanel_RateOfTurn;
+            }
+            RateOfTurnText = track is not null ? XteText : rot == 0.0
                 ? string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_RotSteadyFormat, 0)
                 : string.Format(
                     CultureInfo.CurrentCulture,
@@ -565,6 +768,8 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
 
     private void OnMapEditorChanged(object? sender, EventArgs e) => OnPropertyChanged(nameof(IsFollowing));
 
+    private void OnRouteFollowerChanged(object? sender, EventArgs e) => Refresh();
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -577,6 +782,7 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         _services.Picker.Changed -= OnPickerChanged;
         _services.MapEditor.Changed -= OnMapEditorChanged;
         _services.VesselLink.Changed -= OnVesselLinkChanged;
+        _services.RouteFollower.Changed -= OnRouteFollowerChanged;
         _timer?.Stop();
     }
 }

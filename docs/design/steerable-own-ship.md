@@ -176,6 +176,12 @@ speed; the next report recovers it. A `TimeProvider` timer
 lost and on each check while it stays lost, so "Lost N min ago" counts up
 without a report. A shadow still waiting for its first report is never lost.
 
+**Track.** A report's `SetState` carries course and speed, so taking one
+(Start from or Shadow) ends Track and hands back to Heading. While
+shadowing, the Own ship panel greys **Track** with the rest of the helm
+(`IsHelmEnabled`, `CanSteerByTrack`), so the user can't start following a
+route that the next report would cancel.
+
 **Release.** `Stop` shows the vessel again and drops the geometry
 override. The helm is left where the last report or dead-reckoning put it,
 on its course and speed: own ship is simulated from there, at the user's

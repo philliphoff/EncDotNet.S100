@@ -14,8 +14,9 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 /// <summary>
 /// The status bar's own-ship cell (own-ship UX design P8, decision Q5): a
 /// compact cell, shown whenever own ship is on, with the ship glyph, a source
-/// tag (SIM, or AIS while shadowing a vessel, P7) and two values: "057°
-/// 9.0 kn" under way, "STOP 045°" when held. Position, COG, SOG and the
+/// tag (SIM, TRK while following a route, or AIS while shadowing a vessel,
+/// P7) and two values: "057° 9.0 kn" under way, "STOP 045°" when held,
+/// "XTE 0.03 S" in Track. Position, COG, SOG and the
 /// engine order are in its tooltip; clicking it opens the Own ship panel. In
 /// a narrow status bar only the glyph and tag show.
 /// </summary>
@@ -84,14 +85,14 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
         set => SetProperty(ref _showsValues, value);
     }
 
-    /// <summary>"SIM", or "AIS" while shadowing a vessel.</summary>
+    /// <summary>"SIM", "TRK" while following a route, or "AIS" while shadowing a vessel.</summary>
     public string Tag
     {
         get => _tag;
         private set => SetProperty(ref _tag, value);
     }
 
-    /// <summary>"057° 9.0 kn" or "STOP 045°".</summary>
+    /// <summary>"057° 9.0 kn", "STOP 045°" or "XTE 0.03 S".</summary>
     public string Text
     {
         get => _text;
@@ -122,13 +123,18 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
         Interlocked.Exchange(ref _dirty, 0);
         OnPropertyChanged(nameof(IsVisible));
         var vessel = _vesselLink.Status;
-        Tag = vessel is { IsShadowing: true } ? Strings.OwnShipStatus_TagAis : Strings.OwnShipStatus_TagSimulated;
+        var track = _state.Track;
+        Tag = vessel is { IsShadowing: true } ? Strings.OwnShipStatus_TagAis
+            : track is not null ? Strings.OwnShipStatus_TagTrack
+            : Strings.OwnShipStatus_TagSimulated;
 
         var fix = _provider.Current;
         var order = _state.EngineOrder;
         var cog = fix?.CourseOverGround?.TotalDegrees ?? _state.OrderedCourseDeg;
         var sog = (fix?.SpeedOverGround ?? Speed.Zero).TotalKnots;
-        Text = order == EngineOrder.Stop && sog < 0.05
+        Text = track is not null
+            ? OwnShipText.CrossTrack(Strings.OwnShipStatus_TrackFormat, track.CrossTrackMetres)
+            : order == EngineOrder.Stop && sog < 0.05
             ? string.Format(CultureInfo.CurrentCulture, Strings.OwnShipStatus_StoppedFormat, OwnShipText.Order(EngineOrder.Stop), OwnShipText.Degrees(_state.OrderedCourseDeg))
             : string.Format(CultureInfo.CurrentCulture, Strings.OwnShipStatus_UnderWayFormat, OwnShipText.Degrees(cog), sog);
 
@@ -149,6 +155,18 @@ internal sealed class OwnShipStatusViewModel : ViewModelBase, IDisposable
             SteerableOwnShipPositionProvider.Normalize360(cog),
             sog,
             OwnShipText.Order(order));
+        if (track is not null)
+        {
+            Tooltip = string.Join(
+                Environment.NewLine,
+                Tooltip,
+                string.Format(
+                    CultureInfo.CurrentCulture,
+                    Strings.OwnShipStatus_TooltipTrackFormat,
+                    OwnShipText.RouteName(track.RouteName),
+                    track.NextWaypointLabel,
+                    Quantities.Length.FromMetres(track.DistanceToNextMetres).TotalNauticalMiles));
+        }
     }
 
     private void OnUpdated(object? sender, OwnShipPosition? position)

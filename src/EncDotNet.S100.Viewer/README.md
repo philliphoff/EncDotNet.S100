@@ -1879,10 +1879,14 @@ position**.
 - **Source**: **Simulated** steers own ship here. **AIS vessel** is chosen when
   own ship started from or shadows a vessel, and names it: **Started from**
   or **Shadowing** and the vessel's name. **Shadow it** and **Start from it**
-  switch between the two. While shadowing, the helm is greyed, and a lost
-  vessel shows **Lost N min ago, dead-reckoning**. Choose **Simulated** or
-  **Release** to let the vessel go. **Position input** isn't available yet.
-- **Steer by**: **Heading**. **Track** isn't available yet.
+  switch between the two. While shadowing, the helm and **Track** are greyed,
+  and a lost vessel shows **Lost N min ago, dead-reckoning**. Choose
+  **Simulated** or **Release** to let the vessel go. **Position input** isn't
+  available yet.
+- **Steer by**: **Heading** steers to the set heading and engine order.
+  **Track** follows the active route; see
+  [Follow a route by Track](#follow-a-route-by-track). Starting from or
+  shadowing a vessel switches back to **Heading**.
 - **Heading dial**: a head-up card under a fixed lubber line, with the heading
   now below it. Drag the orange bug round the card to set the heading, or type
   a heading in the centre and press Enter (Esc puts it back). With the dial
@@ -1907,14 +1911,59 @@ Set the speeds of the engine orders (3, 6, 9 and 12 kn to start with) and the
 rates of the turn presets (60, 180 and 600 °/min) in **Settings** > **Vessels**
 > **Own Vessel**.
 
-While own ship is on, the status bar shows a cell with its glyph, **SIM** or
-**AIS**, and its course and speed, such as **057° 9.0 kn**, or **STOP 045°**
-while it's held. Its tooltip adds the position and the order. Choose it to open
+While own ship is on, the status bar shows a cell with its glyph, **SIM**,
+**TRK** or **AIS**, and its course and speed, such as **057° 9.0 kn**, or
+**STOP 045°** while it's held. In Track it shows the cross-track error, such as
+**XTE 0.03 S** (S to starboard of the leg, P to port). Its tooltip adds the
+position and the order, and in Track the route and the next waypoint. Choose it to open
 the **Own ship** panel. In a narrow window the cell shows only the glyph and the
 tag.
 
 Picking own ship shows **Simulated position** with the **SIMULATED** chip, its
 course, speed and size, and **Open own ship** and **Centre**.
+
+### Follow a route by Track
+
+Own ship can follow a route like an autopilot in Track. Start it in any of
+these ways:
+
+- In the **Own ship** panel, choose **Steer by** > **Track**. It follows the
+  active route.
+- Right-click own ship on the map and choose **Follow route…**.
+- In the **Routes** panel, open a route's **⋯** menu and choose **Own ship
+  follows this route**. The route becomes the active route.
+
+If own ship is within the cross-track limit of the nearest leg (0.25 NM where
+the route sets none), it joins at the nearest point ahead. Otherwise the panel
+says how far off it is and asks: **Join at nearest point** steers back to the
+route at up to 60° to the leg, **Start at WP 1** puts own ship at the first
+waypoint on the first leg's course, and **Cancel** keeps steering by heading.
+
+In Track:
+
+- Own ship goes at each leg's passage speed, or the route's when the leg sets
+  none, or the speed it was ordered when neither does. It turns onto the next
+  leg at the turn rate, starting before the waypoint so it rolls out on the
+  leg.
+- The heading dial, keypad, engine telegraph and trim are locked: the set
+  heading follows the leg and the telegraph the leg's speed. On the map, the
+  arrow keys and Space do nothing, the course-vector handle is hidden, and
+  **Steer own ship toward here** isn't offered. Dragging the hull or **Put own
+  ship here** still moves own ship, and it steers back to the route from there.
+- The turn bar shows the cross-track error within the leg's limit. The panel
+  shows the route, **XTE**, the next waypoint and the distance and time to it.
+- Editing the route changes what own ship follows. Removing it hands back to
+  heading.
+- At the last waypoint own ship stops there, held, and steers by heading again.
+  **Resume** gets it under way at the last leg's order.
+
+Choose **Steer by** > **Heading**, or **Steer by heading** on own ship's
+context menu, to take control at the present heading and speed. A course or
+speed ordered through the `set_own_ship` MCP tool also takes control.
+
+Because own ship is on the route, [Traffic ahead](#see-the-traffic-ahead-on-a-route)
+reports while it follows it. Own ship's Track isn't saved: at the next start it
+comes back held, steering by heading.
 
 ### Place and steer own ship on the map
 
@@ -1940,14 +1989,18 @@ While own ship is selected and the map has focus:
 | Ctrl+Z (⌘Z) | Undo the last move or course or speed change made on the map |
 | Esc | Deselect own ship |
 
+While own ship follows a route by Track, the steering keys do nothing: choose
+**Steer by heading** to take control.
+
 Right-click the map (or press Shift+F10) for own ship's commands:
 
 - On the chart, with own ship on: **Put own ship here** (course and speed stay)
   and **Steer own ship toward here** (orders the course toward that point).
 - With own ship off: **Show own ship here**, which turns it on there, held.
 - On own ship: **Hold** or **Resume**, **Centre**, **Follow**, **Follow
-  route…** (not available yet) and **Open own ship**, which opens the **Helm**
-  panel.
+  route…** (follows the active route by Track) and **Open own ship**, which
+  opens the **Own ship** panel. In Track, **Steer by heading** replaces **Hold**
+  and **Follow route…**, and **Steer own ship toward here** isn't offered.
 
 The chevron at the corner of the right rail's **Own ship** button opens a
 popover. It says own ship is **SIMULATED**, shows the ordered course and speed

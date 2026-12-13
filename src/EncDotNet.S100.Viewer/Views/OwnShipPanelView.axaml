@@ -149,7 +149,7 @@
                                TextWrapping="Wrap" />
                 </StackPanel>
 
-                <!-- Steer by: Track follows a route (#2015). -->
+                <!-- Steer by: Track follows the active route (P6); the lever locks (Q8). -->
                 <StackPanel Spacing="6">
                     <TextBlock Classes="ownShipHeader" Text="{x:Static loc:Strings.OwnShipPanel_SteerByHeader}" />
                     <Border Classes="segmentTrack">
@@ -157,24 +157,74 @@
                             <RadioButton Grid.Column="0" Classes="segment" GroupName="OwnShipSteerBy"
                                          HorizontalAlignment="Stretch"
                                          Content="{x:Static loc:Strings.OwnShipPanel_SteerBy_Heading}"
-                                         IsChecked="True"
+                                         IsChecked="{Binding IsSteerByHeading}"
                                          AutomationProperties.AutomationId="OwnShip.SteerBy.Heading"
                                          AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_SteerBy_Heading}"
                                          ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_SteerBy_Heading}" />
                             <RadioButton Grid.Column="1" Classes="segment" GroupName="OwnShipSteerBy"
                                          HorizontalAlignment="Stretch"
                                          Content="{x:Static loc:Strings.OwnShipPanel_SteerBy_Track}"
-                                         IsEnabled="False"
+                                         IsChecked="{Binding IsSteerByTrack}"
+                                         IsEnabled="{Binding CanSteerByTrack}"
                                          AutomationProperties.AutomationId="OwnShip.SteerBy.Track"
-                                         AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_SteerBy_Track}"
+                                         AutomationProperties.HelpText="{Binding SteerByTrackTooltip}"
                                          ToolTip.ShowOnDisabled="True"
-                                         ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_SteerBy_Track}" />
+                                         ToolTip.Tip="{Binding SteerByTrackTooltip}" />
                         </Grid>
                     </Border>
+
+                    <!-- Join prompt: own ship is outside the route's cross-track limit. -->
+                    <Border
+                            IsVisible="{Binding HasJoinPrompt}"
+                            Padding="10,8"
+                            CornerRadius="6"
+                            BorderThickness="1"
+                            BorderBrush="{DynamicResource BorderColor}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="{Binding JoinPromptText}"
+                                       AutomationProperties.AutomationId="OwnShip.Join.Text"
+                                       TextWrapping="Wrap" />
+                            <WrapPanel ItemSpacing="6" LineSpacing="6">
+                                <Button Classes="Primary"
+                                        Content="{x:Static loc:Strings.OwnShipPanel_JoinNearest}"
+                                        Command="{Binding JoinNearestCommand}"
+                                        AutomationProperties.AutomationId="OwnShip.Join.Nearest"
+                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_JoinNearest}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_JoinNearest}" />
+                                <Button Classes="Outline"
+                                        Content="{x:Static loc:Strings.OwnShipPanel_JoinStart}"
+                                        Command="{Binding JoinStartCommand}"
+                                        AutomationProperties.AutomationId="OwnShip.Join.Start"
+                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_JoinStart}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_JoinStart}" />
+                                <Button Classes="Ghost"
+                                        Content="{x:Static loc:Strings.OwnShipPanel_JoinCancel}"
+                                        Command="{Binding JoinCancelCommand}"
+                                        AutomationProperties.AutomationId="OwnShip.Join.Cancel"
+                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_JoinCancel}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_JoinCancel}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Track readout: the route, XTE, the next waypoint and the distance and time to it. -->
+                    <StackPanel Spacing="2" IsVisible="{Binding IsTracking}">
+                        <TextBlock Text="{Binding TrackText}"
+                                   AutomationProperties.AutomationId="OwnShip.Track.Route"
+                                   FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding XteText}"
+                                   AutomationProperties.AutomationId="OwnShip.Track.Xte"
+                                   FontFeatures="+tnum" />
+                        <TextBlock Text="{Binding NextWaypointText}"
+                                   AutomationProperties.AutomationId="OwnShip.Track.Next"
+                                   FontFeatures="+tnum"
+                                   TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
                 </StackPanel>
 
-                <!-- Heading dial with the typed entry in its centre, and the autopilot keypad. -->
-                <StackPanel Spacing="8" IsEnabled="{Binding CanSteer}">
+                <!-- Heading dial with the typed entry in its centre, and the autopilot keypad; locked in Track. -->
+                <StackPanel Spacing="8" IsEnabled="{Binding IsHelmEnabled}">
                     <Panel Width="190" Height="190" HorizontalAlignment="Center">
                         <views:HeadingDial Value="{Binding SetHeading}"
                                            Heading="{Binding Heading}"
@@ -247,7 +297,7 @@
                 <!-- Engine telegraph: the lever's detents, FULL at the top, and the order, trim and SOG. -->
                 <StackPanel Spacing="6" IsEnabled="{Binding CanSteer}">
                     <TextBlock Classes="ownShipHeader" Text="{x:Static loc:Strings.OwnShipPanel_EngineHeader}" />
-                    <Grid ColumnDefinitions="120,*" ColumnSpacing="12">
+                    <Grid ColumnDefinitions="120,*" ColumnSpacing="12" IsEnabled="{Binding IsHelmEnabled}">
                         <Panel>
                             <Border Width="3" HorizontalAlignment="Left" Margin="9.5,10,0,10"
                                     CornerRadius="1.5"
@@ -306,6 +356,12 @@
                             </StackPanel>
                         </StackPanel>
                     </Grid>
+                    <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_LeverLocked}"
+                               AutomationProperties.AutomationId="OwnShip.LeverLocked"
+                               IsVisible="{Binding IsTracking}"
+                               FontSize="11"
+                               Opacity="0.7"
+                               TextWrapping="Wrap" />
                     <Button Classes="Primary"
                             Content="{Binding ResumeText}"
                             Command="{Binding ResumeCommand}"
@@ -348,7 +404,7 @@
                                              Value="{Binding RateOfTurn}"
                                              Maximum="{Binding RateOfTurnScale}"
                                              AutomationProperties.AutomationId="OwnShip.RateOfTurn"
-                                             AutomationProperties.Name="{x:Static loc:Strings.Label_OwnShipPanel_RateOfTurn}"
+                                             AutomationProperties.Name="{Binding TurnBarName}"
                                              ToolTip.Tip="{Binding RateOfTurnText}" />
                         <TextBlock Grid.Column="1"
                                    Text="{Binding RateOfTurnText}"

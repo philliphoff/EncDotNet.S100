@@ -40,6 +40,14 @@ internal enum OwnShipHandle
 /// <see cref="IOwnShipPositionProvider.Updated"/> may fire on any thread;
 /// Follow marshals through the <c>marshal</c> delegate.
 /// </para>
+/// <para>
+/// While own ship steers by Track the map's steering is locked like the
+/// panel's lever (decision Q8): ←/→, ↑/↓ and Space do nothing, the vector
+/// handle is hidden and "Steer own ship toward here" isn't offered. Moving
+/// the hull keeps Track: own ship steers back to the route from where it is
+/// put. "Steer by heading" in own ship's menu, or in the panel, takes
+/// control.
+/// </para>
 /// </remarks>
 internal sealed class OwnShipMapEditor : IDisposable
 {
@@ -81,6 +89,8 @@ internal sealed class OwnShipMapEditor : IDisposable
     private readonly Func<MapViewportSnapshot?> _view;
     private readonly Func<IMapViewportController?> _viewport;
     private readonly Action _openOwnShip;
+    private readonly Func<bool> _canFollowRoute;
+    private readonly Action _followRoute;
     private readonly Action<Action> _marshal;
     private readonly Stack<Snapshot> _undo = new();
 
@@ -102,6 +112,8 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// <param name="view">The active map's view, or <see langword="null"/> before there is one.</param>
     /// <param name="viewport">Moves the active map, or <see langword="null"/> before there is one.</param>
     /// <param name="openOwnShip">Opens own ship's panel.</param>
+    /// <param name="canFollowRoute">Whether there is an active route to follow.</param>
+    /// <param name="followRoute">Starts following the active route (<see cref="OwnShipRouteFollower.FollowActiveRoute"/>).</param>
     /// <param name="marshal">Runs work on the UI thread.</param>
     public OwnShipMapEditor(
         IOwnShipPositionProvider provider,
@@ -113,6 +125,8 @@ internal sealed class OwnShipMapEditor : IDisposable
         Func<MapViewportSnapshot?> view,
         Func<IMapViewportController?> viewport,
         Action openOwnShip,
+        Func<bool> canFollowRoute,
+        Action followRoute,
         Action<Action> marshal)
     {
         ArgumentNullException.ThrowIfNull(provider);
@@ -124,6 +138,8 @@ internal sealed class OwnShipMapEditor : IDisposable
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(viewport);
         ArgumentNullException.ThrowIfNull(openOwnShip);
+        ArgumentNullException.ThrowIfNull(canFollowRoute);
+        ArgumentNullException.ThrowIfNull(followRoute);
         ArgumentNullException.ThrowIfNull(marshal);
         _provider = provider;
         _helm = helm;
@@ -134,6 +150,8 @@ internal sealed class OwnShipMapEditor : IDisposable
         _view = view;
         _viewport = viewport;
         _openOwnShip = openOwnShip;
+        _canFollowRoute = canFollowRoute;
+        _followRoute = followRoute;
         _marshal = marshal;
         _provider.Updated += OnUpdated;
     }
@@ -172,6 +190,12 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// <summary>Whether own ship is held (stopped, with a speed to resume).</summary>
     public bool IsHeld => _state.IsHeld;
 
+    /// <summary>Whether own ship follows a route by Track, so its steering on the map is locked.</summary>
+    public bool IsTracking => _state.SteerBy == OwnShipSteerBy.Track;
+
+    /// <summary>Whether there is an active route own ship can follow.</summary>
+    public bool CanFollowRoute => _canFollowRoute();
+
     /// <summary>The handle being dragged, or <see cref="OwnShipHandle.None"/>.</summary>
     public OwnShipHandle Dragging => _drag;
 
@@ -204,9 +228,10 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// <see cref="MinVectorHandlePx"/> at <paramref name="metresPerPixel"/>.
     /// </summary>
     /// <param name="metresPerPixel">Ground metres per screen pixel at own ship.</param>
+    /// <returns>The handle's position, or <see langword="null"/> while own ship is off or steers by Track.</returns>
     public GeoPosition? VectorTip(double metresPerPixel)
     {
-        if (Position is not { } position)
+        if (Position is not { } position || IsTracking)
             return null;
         var (course, speed) = OrderedVector;
         var metres = Math.Max(speed * VectorTime.TotalSeconds, MinVectorHandlePx * metresPerPixel);
@@ -337,7 +362,8 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// Handles a key while own ship is selected: ←/→ course ±1° (Shift
     /// ±10°), ↑/↓ the engine order up or down a detent (Shift: trim ±0.5 kn,
     /// own-ship UX design P5a), Space hold or resume, Esc
-    /// deselects, Ctrl+Z (⌘Z) undoes the last map edit.
+    /// deselects, Ctrl+Z (⌘Z) undoes the last map edit. In Track the
+    /// steering keys are taken and do nothing (the lever is locked).
     /// </summary>
     /// <param name="key">The key.</param>
     /// <param name="modifiers">The modifiers held.</param>
@@ -364,6 +390,9 @@ internal sealed class OwnShipMapEditor : IDisposable
             Undo();
             return true;
         }
+
+        if (IsTracking && key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Space)
+            return true;
 
         switch (key)
         {
@@ -419,6 +448,20 @@ internal sealed class OwnShipMapEditor : IDisposable
     {
         PushUndo();
         _helm.SetState(at.Latitude, at.Longitude);
+        OnChanged();
+    }
+
+    /// <summary>"Follow route…": own ship follows the active route by Track.</summary>
+    public void FollowRoute()
+    {
+        _followRoute();
+        OnChanged();
+    }
+
+    /// <summary>"Steer by heading": takes control at the current heading and speed.</summary>
+    public void SteerByHeading()
+    {
+        _helm.SteerByHeading();
         OnChanged();
     }
 

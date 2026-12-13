@@ -85,4 +85,33 @@ internal static class OwnShipText
             return string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_VesselLostFormat, Math.Max(1, (int)lost.TotalMinutes));
         return string.Empty;
     }
+
+    /// <summary>The followed route's name, or "the route" when it has none.</summary>
+    /// <param name="name">The route's name.</param>
+    public static string RouteName(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? Strings.OwnShipTrack_UnnamedRoute : name.Trim();
+
+    /// <summary>
+    /// A cross-track error in nautical miles and its side, "0.03 NM S": the
+    /// side is S to starboard of the leg and P to port.
+    /// </summary>
+    /// <param name="format">The format, with the miles as {0} and the side as {1}.</param>
+    /// <param name="crossTrackMetres">The cross-track error, in metres, positive to starboard.</param>
+    public static string CrossTrack(string format, double crossTrackMetres) => string.Format(
+        CultureInfo.CurrentCulture,
+        format,
+        Math.Abs(Quantities.Length.FromMetres(crossTrackMetres).TotalNauticalMiles),
+        crossTrackMetres < 0.0 ? Strings.OwnShip_SidePort : Strings.OwnShip_SideStarboard);
+
+    /// <summary>A time to go, "8 min" or "1 h 05 min", or "–" when unknown.</summary>
+    /// <param name="time">The time, or <see langword="null"/>.</param>
+    public static string TimeToGo(TimeSpan? time)
+    {
+        if (time is not { } t)
+            return Strings.OwnShipPanel_TimeUnknown;
+        var minutes = (long)Math.Round(t.TotalMinutes, MidpointRounding.AwayFromZero);
+        return minutes < 60
+            ? string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_TimeMinutesFormat, minutes)
+            : string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_TimeHoursFormat, minutes / 60, minutes % 60);
+    }
 }

@@ -139,4 +139,44 @@ internal interface IOwnShipHelm
     /// the vessel isn't held.
     /// </summary>
     void Resume();
+
+    /// <summary>
+    /// Steers by Track along <paramref name="track"/> (own-ship UX design P6):
+    /// the course follows the legs, the speed is each leg's passage speed
+    /// (else the speed ordered now, or the speed Resume would give when held),
+    /// the vessel turns at waypoints at its turn rate and stops, held, at the
+    /// last one, steering by Heading again.
+    /// </summary>
+    /// <param name="track">The route to follow.</param>
+    /// <param name="join">
+    /// Where to join it: the nearest point ahead, or the first waypoint, where
+    /// the vessel is put on the first leg's course.
+    /// </param>
+    void FollowTrack(OwnShipTrack track, OwnShipTrackJoin join);
+
+    /// <summary>
+    /// Replaces the track being followed with an edited copy of the same
+    /// route, rejoining it at the nearest point ahead. A no-op when steering
+    /// by Heading.
+    /// </summary>
+    /// <param name="track">The edited route.</param>
+    void UpdateTrack(OwnShipTrack track);
+
+    /// <summary>
+    /// Steers by Heading again, taking control at the current heading and the
+    /// speed ordered now (decision Q8). A no-op when already steering by
+    /// Heading.
+    /// </summary>
+    /// <remarks>
+    /// Ordering a course or speed (<see cref="SetCourse"/>,
+    /// <see cref="NudgeCourse"/>, <see cref="SteerToward"/>,
+    /// <see cref="SetSpeed"/>, <see cref="NudgeSpeed"/>,
+    /// <see cref="SetEngineOrder"/>, <see cref="StepEngineOrder"/>,
+    /// <see cref="TrimSpeed"/>, <see cref="Hold"/>, <see cref="Resume"/>, or
+    /// <see cref="SetState"/> with a course or speed) does this first, so a
+    /// caller outside the panel (MCP, start from an AIS vessel) always takes
+    /// the helm. The panel and the map lock their course and speed controls
+    /// in Track instead.
+    /// </remarks>
+    void SteerByHeading();
 }
