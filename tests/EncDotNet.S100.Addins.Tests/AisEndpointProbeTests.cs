@@ -18,10 +18,12 @@ public sealed class AisEndpointProbeTests
     public async Task A_working_endpoint_returns_its_manifest()
     {
         var ct = TestContext.Current.CancellationToken;
-        var port = FreePort();
+
+        // Port 0: the add-in takes a free port itself and says which, so nothing
+        // else can take the port between choosing it and listening on it.
         using var sample = Process.Start(new ProcessStartInfo("dotnet")
         {
-            ArgumentList = { OutOfProcGrpcAisAddinTests.FindSampleAddinDll(), "--port", port.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+            ArgumentList = { OutOfProcGrpcAisAddinTests.FindSampleAddinDll(), "--port", "0" },
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -30,11 +32,14 @@ public sealed class AisEndpointProbeTests
         sample.BeginErrorReadLine();
         try
         {
-            Assert.Equal($"READY http://localhost:{port}", await sample.StandardOutput.ReadLineAsync(ct));
+            var ready = await sample.StandardOutput.ReadLineAsync(ct).AsTask().WaitAsync(SampleAddinCollection.WaitTimeout, ct);
+            Assert.NotNull(ready);
+            Assert.StartsWith("READY http://127.0.0.1:", ready, StringComparison.Ordinal);
+            var address = new Uri(ready["READY ".Length..]);
 
-            var result = await AisEndpointProbe.TryAsync(new Uri($"http://localhost:{port}"), cancellationToken: ct);
+            var result = await AisEndpointProbe.TryAsync(address, cancellationToken: ct);
 
-            Assert.NotNull(result.Manifest);
+            Assert.True(result.Manifest is not null, $"The probe failed: {result.Failure}, {result.Error}");
             Assert.Equal("sample.ais.simulator", result.Manifest.Id);
             Assert.Equal(2, AddinOptionSchemaMapper.ToSourceOptionFields(result.Manifest).Count);
         }

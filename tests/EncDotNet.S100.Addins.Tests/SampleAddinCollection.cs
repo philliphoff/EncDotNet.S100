@@ -27,6 +27,13 @@ public sealed class SampleAddinCollection : ICollectionFixture<SampleAddinWarmup
 {
     /// <summary>The collection's name.</summary>
     public const string Name = "Sample add-in process";
+
+    /// <summary>
+    /// How long a test waits for something that needs the sample to start, such as a restart:
+    /// longer than <see cref="OutOfProcAddinOptions.StartupTimeout"/> allows a start, so the
+    /// host's own limit decides whether a start was too slow, not the test's wait.
+    /// </summary>
+    public static readonly TimeSpan WaitTimeout = new OutOfProcAddinOptions().StartupTimeout + TimeSpan.FromSeconds(15);
 }
 
 /// <summary>Starts and stops the sample add-in once before the tests in <see cref="SampleAddinCollection"/>.</summary>
