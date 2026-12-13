@@ -23,24 +23,36 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 internal interface IOwnShipHelmState
 {
     /// <summary>
-    /// <see langword="true"/> when the vessel is stopped via
-    /// <see cref="IOwnShipHelm.Hold"/> with a remembered speed to restore
-    /// (i.e. speed is zero but a non-zero speed was captured for
-    /// <see cref="IOwnShipHelm.Resume"/>).
+    /// <see langword="true"/> while the vessel is held: stopped by
+    /// <see cref="IOwnShipHelm.Hold"/> with <see cref="ResumeSpeedMs"/>
+    /// remembered for <see cref="IOwnShipHelm.Resume"/>. Ordering a speed
+    /// ends the hold.
     /// </summary>
     bool IsHeld { get; }
 
     /// <summary>
-    /// Current constant rate of turn in degrees per second (negative for a
-    /// port turn, zero for a steady course).
+    /// The ordered course over ground in degrees true [0, 360). The actual
+    /// course in <see cref="IOwnShipPositionProvider.Current"/> turns
+    /// toward it at <see cref="TurnRateDegPerSec"/>, so the two differ
+    /// during a turn.
     /// </summary>
-    double TurnRateDegPerSec { get; }
+    double OrderedCourseDeg { get; }
 
     /// <summary>
-    /// The commanded (ordered) speed over ground in metres per second.
-    /// While <see cref="IsHeld"/> this is the speed that
-    /// <see cref="IOwnShipHelm.Resume"/> would restore; otherwise it is
-    /// the current speed.
+    /// The ordered speed over ground in metres per second: zero while
+    /// <see cref="IsHeld"/>.
     /// </summary>
-    double CommandedSpeedMs { get; }
+    double OrderedSpeedMs { get; }
+
+    /// <summary>
+    /// The speed <see cref="IOwnShipHelm.Resume"/> restores, in metres per
+    /// second: the last non-zero ordered speed.
+    /// </summary>
+    double ResumeSpeedMs { get; }
+
+    /// <summary>
+    /// How fast the vessel turns toward <see cref="OrderedCourseDeg"/>, in
+    /// degrees per second (always positive).
+    /// </summary>
+    double TurnRateDegPerSec { get; }
 }

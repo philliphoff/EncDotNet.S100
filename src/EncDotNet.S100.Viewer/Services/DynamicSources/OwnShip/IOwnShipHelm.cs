@@ -22,6 +22,12 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 /// thread, and the pirate-mode controller's AIS callback thread.
 /// </para>
 /// <para>
+/// Course and speed commands set <em>ordered</em> values (own-ship UX
+/// design P5): an ordered speed takes effect at once, and the vessel turns
+/// toward an ordered course at its turn rate. <see cref="SetState"/> is the
+/// exception: it places the vessel, so its course applies at once.
+/// </para>
+/// <para>
 /// Angles are degrees true in [0, 360); the implementation normalises
 /// out-of-range inputs. Speeds are metres per second and are clamped to
 /// be non-negative.
@@ -34,7 +40,8 @@ internal interface IOwnShipHelm
     /// component replaces the corresponding state; <see langword="null"/>
     /// components are left unchanged. Used for teleport / placement
     /// (position only) and for pirate-mode AIS corrections (all
-    /// components). Passing <paramref name="headingDeg"/> as
+    /// components). A course sets both the ordered and the actual course; a
+    /// speed is ordered and ends a hold. Passing <paramref name="headingDeg"/> as
     /// <see langword="null"/> leaves heading mirroring course; pass a
     /// value to set an independent gyro heading.
     /// </summary>
@@ -59,50 +66,47 @@ internal interface IOwnShipHelm
         double? speedOverGroundMs = null,
         double? headingDeg = null);
 
-    /// <summary>Sets the course over ground to an absolute bearing
-    /// (degrees true).</summary>
+    /// <summary>Orders a course over ground (degrees true); the vessel
+    /// turns toward it at its turn rate.</summary>
     void SetCourse(double courseDeg);
 
-    /// <summary>Adjusts the course over ground by a relative delta
-    /// (degrees; may be negative).</summary>
+    /// <summary>Changes the ordered course by a relative delta
+    /// (degrees; negative is to port).</summary>
     void NudgeCourse(double deltaDeg);
 
-    /// <summary>Sets the speed over ground (metres per second; clamped
-    /// to be non-negative).</summary>
+    /// <summary>Orders a speed over ground (metres per second; clamped
+    /// to be non-negative). Ends a hold.</summary>
     void SetSpeed(double speedMs);
 
-    /// <summary>Adjusts the speed over ground by a relative delta
+    /// <summary>Changes the ordered speed by a relative delta
     /// (metres per second; the result is clamped to be
-    /// non-negative).</summary>
+    /// non-negative). Ends a hold.</summary>
     void NudgeSpeed(double deltaMs);
 
     /// <summary>
-    /// Sets a constant rate of turn (degrees per second; may be
-    /// negative for a port turn). The integrator rotates the course at
-    /// this rate on each tick. Zero (the default) steers a steady
-    /// course.
+    /// Sets how fast the vessel turns toward an ordered course, in degrees
+    /// per second. The sign is ignored, the rate is clamped to [0.1, 30],
+    /// and zero or a non-finite rate means the default, 3.
     /// </summary>
     void SetTurnRate(double degreesPerSecond);
 
     /// <summary>
-    /// Sets the course over ground to the initial great-circle bearing
-    /// from the current position toward the supplied point. Does not
-    /// alter speed.
+    /// Orders the initial great-circle bearing from the current position
+    /// toward the supplied point as the course. Does not alter speed.
     /// </summary>
     /// <param name="latitude">Target WGS-84 latitude in decimal degrees.</param>
     /// <param name="longitude">Target WGS-84 longitude in decimal degrees.</param>
     void SteerToward(double latitude, double longitude);
 
     /// <summary>
-    /// Stops the vessel, remembering the current speed so
-    /// <see cref="Resume"/> can restore it. A no-op when already
-    /// stopped.
+    /// Holds the vessel: orders speed 0, remembering the last speed so
+    /// <see cref="Resume"/> can restore it. A no-op when already held.
     /// </summary>
     void Hold();
 
     /// <summary>
-    /// Restores the speed captured by the most recent <see cref="Hold"/>.
-    /// A no-op when the vessel is already moving or was never held.
+    /// Ends a hold, ordering the speed it remembered. A no-op when the
+    /// vessel isn't held.
     /// </summary>
     void Resume();
 }

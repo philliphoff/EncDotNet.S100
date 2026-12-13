@@ -3428,11 +3428,11 @@
     <value>Dynamic-source feature picked from the live overlay.</value>
   </data>
   <data name="PickReport_TakeHelm" xml:space="preserve">
-    <value>Take the helm</value>
-    <comment>Button on an AIS pick hit: own-ship impersonates this target (pirate mode).</comment>
+    <value>Start from this vessel</value>
+    <comment>Button on an AIS pick hit: own ship copies this vessel once, then dead-reckons.</comment>
   </data>
   <data name="Tooltip_TakeHelm" xml:space="preserve">
-    <value>Own-ship adopts this AIS target's position, course, speed, and dimensions, updating as the target reports.</value>
+    <value>Own ship starts where this vessel is, on its course and speed and at its size, then sails on its own. Later reports from the vessel don't move it.</value>
   </data>
   <data name="Pane_Vessels" xml:space="preserve">
     <value>VESSELS</value>
@@ -3468,15 +3468,15 @@
     <comment>{0} = the target's name or MMSI. Shown on the own-ship row while armed for pirate mode but before the target's first report has been adopted.</comment>
   </data>
   <data name="Vessels_TakeHelm" xml:space="preserve">
-    <value>Take the helm</value>
-    <comment>Button in the Vessels detail pane: own-ship impersonates the selected AIS target (pirate mode).</comment>
+    <value>Start from this vessel</value>
+    <comment>Button in the Vessels detail pane: own ship copies the selected vessel once, then dead-reckons.</comment>
   </data>
   <data name="Vessels_ReleaseHelm" xml:space="preserve">
     <value>Release the helm</value>
     <comment>Button in the Vessels detail pane: stop impersonating; own-ship reverts to simulated control at the target's last fix.</comment>
   </data>
   <data name="Tooltip_VesselTakeHelm" xml:space="preserve">
-    <value>Own-ship adopts this AIS target's position, course, speed, and dimensions, updating as the target reports.</value>
+    <value>Own ship starts where this vessel is, on its course and speed and at its size, then sails on its own. Later reports from the vessel don't move it.</value>
   </data>
   <data name="Tooltip_VesselReleaseHelm" xml:space="preserve">
     <value>Stop impersonating the target. Own-ship keeps its current position and course under your manual control.</value>
@@ -4070,16 +4070,13 @@
     <value>Speed (kn)</value>
   </data>
   <data name="Helm_TurnRate" xml:space="preserve">
-    <value>Rate of turn (°/s)</value>
+    <value>Turn rate (°/s)</value>
   </data>
   <data name="Helm_Hold" xml:space="preserve">
     <value>Hold</value>
   </data>
   <data name="Helm_Resume" xml:space="preserve">
     <value>Resume</value>
-  </data>
-  <data name="Helm_Steady" xml:space="preserve">
-    <value>Steady</value>
   </data>
   <data name="Helm_Port" xml:space="preserve">
     <value>Port 5°</value>
@@ -4106,19 +4103,35 @@
     <value>{0:0.0} kn</value>
   </data>
   <data name="Tooltip_Helm_Course" xml:space="preserve">
-    <value>Set the ordered course over ground (degrees true)</value>
+    <value>Set the ordered course (degrees true). Own ship turns toward it at the turn rate.</value>
   </data>
   <data name="Tooltip_Helm_Speed" xml:space="preserve">
-    <value>Set the ordered speed over ground (metres per second)</value>
+    <value>Set the ordered speed in knots</value>
   </data>
   <data name="Tooltip_Helm_TurnRate" xml:space="preserve">
-    <value>Set a constant rate of turn (degrees per second; negative turns to port)</value>
+    <value>How fast own ship turns toward the ordered course, in degrees per second</value>
   </data>
   <data name="Tooltip_Helm_HoldResume" xml:space="preserve">
-    <value>Stop the vessel, or resume the previous speed</value>
+    <value>Stop own ship, or resume the speed it had before</value>
   </data>
-  <data name="Tooltip_Helm_Steady" xml:space="preserve">
-    <value>Stop turning — hold a steady course</value>
+  <data name="Helm_HeldFormat" xml:space="preserve">
+    <value>Held · {0:0.0} kn on resume</value>
+    <comment>Below the Helm speed field while own ship is held. {0} = the speed Resume restores, in knots.</comment>
+  </data>
+  <data name="OwnShip_PlacedTitle" xml:space="preserve">
+    <value>Own ship placed in view</value>
+  </data>
+  <data name="OwnShip_PlacedMessage" xml:space="preserve">
+    <value>Own ship placed at the centre of the view. Drag it or set a course to get under way.</value>
+    <comment>Shown when own ship is turned on and its last position isn't in the view.</comment>
+  </data>
+  <data name="OwnShip_PlacedOpen" xml:space="preserve">
+    <value>Open own ship</value>
+    <comment>Action on the placed-in-view notification: opens the Helm panel.</comment>
+  </data>
+  <data name="OwnShip_PlacedUndo" xml:space="preserve">
+    <value>Undo</value>
+    <comment>Action on the placed-in-view notification: puts own ship back where it was.</comment>
   </data>
   <data name="Tooltip_Helm_Port" xml:space="preserve">
     <value>Alter course 5° to port</value>

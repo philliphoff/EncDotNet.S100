@@ -1,3 +1,4 @@
+using System.Globalization;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Pipelines.Vector;
@@ -98,7 +99,7 @@ public class VesselPortrayalTests
 
         // 50 m over 22 px of 0.28 mm.
         var switchScale = 50 / 22.0 / 0.00028;
-        var outline = instructions.OfType<LineInstruction>().Single();
+        var outline = instructions.OfType<LineInstruction>().Single(l => l.LineColor == "VSLOWN");
         Assert.Equal(6, outline.CoordinatesOverride!.Count);
         Assert.Equal(outline.CoordinatesOverride[0], outline.CoordinatesOverride[^1]);
         Assert.Equal(switchScale, outline.ScaleMinimum!.Value, 6);
@@ -113,9 +114,9 @@ public class VesselPortrayalTests
     public void The_outline_is_turned_to_the_heading()
     {
         var north = VesselPortrayal.OwnShip.Portray(Vessel(headingDegrees: 0, knots: 0, geometry: Hull()))
-            .OfType<LineInstruction>().Single().CoordinatesOverride!;
+            .OfType<LineInstruction>().Single(l => l.LineColor == "VSLOWN").CoordinatesOverride!;
         var east = VesselPortrayal.OwnShip.Portray(Vessel(headingDegrees: 90, knots: 0, geometry: Hull()))
-            .OfType<LineInstruction>().Single().CoordinatesOverride!;
+            .OfType<LineInstruction>().Single(l => l.LineColor == "VSLOWN").CoordinatesOverride!;
 
         // The bow (first vertex) is north of the antenna heading north, east of it heading east.
         Assert.True(north[0].Latitude > 50.8);
@@ -198,5 +199,79 @@ public class VesselPortrayalTests
         var lines = instructions.OfType<LineInstruction>().ToList();
         Assert.Equal(["VSLDEF", "VSLALERT"], lines.Select(l => l.LineColor)); // the vector, then the link
         Assert.All(lines, l => Assert.NotNull(l.Dashes));
+    }
+
+    [Theory]
+    [InlineData(PaletteType.Day, "#E38039", "#FFFFFF")]
+    [InlineData(PaletteType.Dusk, "#E38039", "#101418")]
+    [InlineData(PaletteType.Night, "#7C461F", "#000000")]
+    public void Own_ship_is_orange_on_a_halo_in_each_palette(PaletteType palette, string ink, string halo)
+    {
+        var colours = VesselPortrayal.VesselPalette.GetColorPalette(palette);
+
+        Assert.True(colours.TryResolve("VSLOWN", out var stroke));
+        Assert.True(colours.TryResolve("VSLOWNH", out var haloColour));
+        Assert.Equal(ink, stroke);
+        Assert.Equal(halo, haloColour);
+        Assert.True(Contrast(stroke, haloColour) >= 2.5, $"{palette}: {Contrast(stroke, haloColour):0.0}");
+    }
+
+    [Fact]
+    public void Own_ship_draws_its_outline_and_disc_on_a_halo()
+    {
+        var instructions = VesselPortrayal.OwnShip.Portray(Vessel(knots: 10, geometry: Hull()));
+
+        // The halo goes under the outline: wider, the same ring, the same scales.
+        var lines = instructions.OfType<LineInstruction>().ToList();
+        var halo = lines.Single(l => l.LineColor == "VSLOWNH");
+        var outline = lines.Single(l => l.LineColor == "VSLOWN" && l.ScaleMinimum is not null);
+        Assert.True(lines.IndexOf(halo) < lines.IndexOf(outline));
+        Assert.True(halo.LineWidth > outline.LineWidth);
+        Assert.Equal(outline.CoordinatesOverride, halo.CoordinatesOverride);
+        Assert.Equal(outline.ScaleMinimum, halo.ScaleMinimum);
+
+        // The disc carries its own halo ring; the arrowhead and CCRP cross don't.
+        Assert.Contains("sVSLOWNH", VesselPortrayal.OwnShip.SymbolProvider("VSLDISC_OWN"));
+        Assert.DoesNotContain("VSLOWNH", VesselPortrayal.OwnShip.SymbolProvider("VSLARRW_OWN"));
+        Assert.DoesNotContain("VSLOWNH", VesselPortrayal.OwnShip.SymbolProvider("VSLCCRP_OWN"));
+
+        var feature = Vessel(knots: 10, geometry: Hull());
+        foreach (var palette in new[] { PaletteType.Day, PaletteType.Dusk, PaletteType.Night })
+        {
+            Assert.NotEmpty(HeadlessVectorRenderer.BuildScene(
+                VesselPortrayal.OwnShip.Portray(feature),
+                new DynamicFeatureGeometryProvider([feature]),
+                VesselPortrayal.VesselPalette.GetColorPalette(palette),
+                VesselPortrayal.OwnShip.SymbolProvider,
+                lineStyleProvider: null,
+                symbolScale: 1.0,
+                textScale: 1.0).Ops);
+        }
+    }
+
+    [Fact]
+    public void Ais_targets_have_no_own_ship_halo()
+    {
+        var instructions = VesselPortrayal.Ais.Portray(Vessel("vessel.ais.cargo", knots: 10, geometry: Hull()));
+
+        Assert.DoesNotContain(instructions.OfType<LineInstruction>(), l => l.LineColor == "VSLOWNH");
+        Assert.DoesNotContain("VSLOWNH", VesselPortrayal.Ais.SymbolProvider("VSLDISC_DEF"));
+        Assert.True(VesselPortrayal.VesselPalette.GetColorPalette(PaletteType.Day).TryResolve("VSLDEF", out var green));
+        Assert.Equal("#00A040", green);
+    }
+
+    // WCAG 2 contrast ratio of two #RRGGBB colours.
+    private static double Contrast(string a, string b)
+    {
+        var (la, lb) = (Luminance(a), Luminance(b));
+        return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
+
+        static double Luminance(string hex) => (0.2126 * Linear(hex, 1)) + (0.7152 * Linear(hex, 3)) + (0.0722 * Linear(hex, 5));
+
+        static double Linear(string hex, int at)
+        {
+            var v = int.Parse(hex.AsSpan(at, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture) / 255.0;
+            return v <= 0.04045 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4);
+        }
     }
 }

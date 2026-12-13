@@ -1834,16 +1834,25 @@ Not for navigation. See the
 ### Show the simulated own ship
 
 SoundCharts can show an own-ship position. It's simulated: a dead-reckoning
-model that starts in the Solent at course 090° T and 5 m/s, which you steer
-from the **Helm** panel, the `set_own_ship` MCP tool or the `--own-ship-*`
-options. A future GPS or NMEA source can replace it without renderer changes;
+model, which you steer from the **Helm** panel, the `set_own_ship` MCP tool or
+the `--own-ship-*` options. The first time, it starts in the Solent at course
+090° T and 9.7 kn. A future GPS or NMEA source can replace it without renderer changes;
 see [Dynamic feature sources](../../docs/design/dynamic-feature-source.md) and
 [Steerable own ship](../../docs/design/steerable-own-ship.md).
 
 Because the position is simulated, it's off by default. Turn on **Settings** >
 **Vessels** > **Own Vessel** > **Show simulated own-ship position**. The change
 takes effect straight away. While it's off, SoundCharts publishes no own-ship
-position, whatever the layer's visibility.
+position. The own-ship row in the **Dynamic arrows** plane of the **Layer
+stack** panel is the same switch: turning one on or off turns the other.
+
+If own ship's position isn't in the view when you turn it on, SoundCharts puts
+it at the centre of the view, held, on course 000°, and says so in a
+notification with **Open own ship** and **Undo**.
+
+SoundCharts saves own ship's position, ordered course and speed, turn rate and
+source as they change. At the next start own ship is back where it was, held:
+**Resume** gets it under way at its last speed.
 
 When it's on and has a position, SoundCharts opens with the map centered on the
 own ship at harbor scale, instead of the whole world. `--bbox` or `--center`
@@ -1862,15 +1871,18 @@ Set the vessel's size and antenna position in **Settings** > **Vessels** >
 dimensions A to D. Changes take effect straight away. See
 [Own-ship symbology](../../docs/design/own-ship-symbology.md).
 
-Show or hide the own ship with its row in the **Dynamic arrows** plane of the
-**Layer stack** panel.
-
 ### Steer with the Helm panel
 
-The **Helm** panel steers the simulated own ship: **Course (°T)**, **Speed
-(kn)** and **Rate of turn (°/s)**, with **Port 5°**, **Stbd 5°**, **Steady**,
-and **Hold** or **Resume**. Its readout shows the position, COG, SOG and
-heading.
+The **Helm** panel steers the simulated own ship. Its fields hold what you
+order, not the live values: **Course (°T)**, **Speed (kn)** in knots, and
+**Turn rate (°/s)**, how fast it turns toward the ordered course (3 °/s to
+start with). **Port 5°** and **Stbd 5°** change the ordered course. While own
+ship turns, **Course (°T)** keeps the course you ordered and the readout's COG
+follows the turn.
+
+**Hold** orders speed 0 and remembers the speed; the panel shows **Held** and
+the speed **Resume** returns to. Ordering a speed also ends the hold. The
+readout shows the live position, COG, SOG and heading.
 
 ### Show AIS vessels
 
@@ -2077,20 +2089,22 @@ ship's bow within the distance. **Include vessels at anchor, moored or
 stopped** is off by default. For the design, see
 [AIS inputs, vessels and close approaches](../../docs/design/ais-traffic-ux.md).
 
-### Follow an AIS target
+### Start from an AIS vessel
 
-The own ship can follow a live AIS target. Select a vessel and choose **Take
-the helm**, in the **Object information** panel or in the **Vessels** panel's
-detail pane. The own ship then takes on the target's position, course, speed,
-heading and dimensions, and dead-reckons smoothly between the target's reports.
+The own ship can start from a live AIS vessel. Select a vessel and choose
+**Start from this vessel**, in the **Object information** panel or in the
+**Vessels** panel's detail pane. The own ship copies the vessel's position,
+course, speed and dimensions once and then sails on its own: later reports
+from the vessel don't move it.
 
-- The **Own ship** row shows **Helming** and the target's name, or **Waiting for**
-  and the target's name until the target's first report arrives.
+- The **Own ship** row shows **Helming** and the vessel's name, or **Waiting for**
+  and the vessel's name until its first report arrives.
 - The followed target is hidden from the AIS overlay, so it isn't drawn twice.
-- Taking the helm selects the own-ship row, so **Release the helm** is in
-  reach. Releasing it, or turning off the own ship, stops following. The own
-  ship keeps the target's last position and course.
-- The choice is saved and resumes at the next start.
+- Starting from a vessel selects the own-ship row, so **Release the helm** is
+  in reach. Releasing it, or turning off the own ship, shows the vessel again.
+  The own ship stays where it is.
+- The choice is saved. At the next start own ship is back where it was, held,
+  and the vessel stays hidden; it isn't copied again.
 
 See [Steerable own ship](../../docs/design/steerable-own-ship.md).
 
@@ -2253,8 +2267,8 @@ folder in your per-user application-data folder. Saved settings include:
 - Your saved views and the current view.
 - Hidden viewing groups, display-plane toggles and the ice display mode.
 - Mariner settings, depth and distance units.
-- The own-ship overlay, its visibility, vessel dimensions and any AIS target
-  it follows.
+- Whether own ship is on, its position, ordered course and speed, turn rate,
+  vessel dimensions and any AIS vessel it started from.
 - Close approach alert limits.
 - The basemap and the base-plane rendering settings.
 - Update-check preferences.
@@ -2480,8 +2494,8 @@ a run, stop the process from the operating system; SoundCharts ignores
 | `--display-category <CATEGORY>` | `DisplayBase`, `Standard`, `OtherInformation` or `All`. |
 | `--basemap <MODE>` | `None`, `Offline` or `Online`. The older values `true` and `false` mean `Online` and `None`. |
 | `--time-step <STEP>` | Go to this time step: a zero-based index or an ISO 8601 UTC timestamp. |
-| `--own-ship-pos <LAT,LON>` | Place the simulated own ship here. |
-| `--own-ship-cog <DEG>` | Own-ship course over ground, in degrees true, from 0 up to (but not including) 360. |
+| `--own-ship-pos <LAT,LON>` | Turn on the simulated own ship and place it here. It keeps its speed, so after a restart it stays held unless you also pass `--own-ship-sog`. |
+| `--own-ship-cog <DEG>` | Own-ship course over ground, in degrees true, from 0 up to (but not including) 360. Without `--own-ship-pos` it is an ordered course that own ship turns toward. |
 | `--own-ship-sog <MS>` | Own-ship speed over ground, in metres per second, 0 or more. |
 | `--log-file <PATH>` | Append structured logs to this file. |
 | `--crash-log <PATH>` | Write the crash log here instead of `viewer-crash.log` in the system temp folder. |
@@ -2531,8 +2545,8 @@ SoundCharts is running, use the `set_palette`, `set_display_category` and
 `--basemap` sets the basemap for the run. Use `None` or `Offline` to work
 offline, or to measure dataset rendering without basemap tile activity.
 
-The `--own-ship-*` options apply after the datasets load, whether or not the
-own ship is shown. To move or steer it later, use `set_own_ship`.
+The `--own-ship-*` options apply after the datasets load. `--own-ship-pos`
+also turns the own ship on. To move or steer it later, use `set_own_ship`.
 
 ### Capture images
 

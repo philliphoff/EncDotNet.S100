@@ -113,7 +113,9 @@ catalogue does:
   screen, the true-scale outline from `DynamicFeature.VesselGeometry` with a
   cross at the antenna. The outline and disc switch by scale denominator, so
   the switch is the same at every latitude, and the outline is drawn as a
-  line, as S-52 draws it. An alerting target (`isDangerous`) keeps its colour
+  line, as S-52 draws it. Own-ship is orange (the S-52 orange by day,
+  dimmed at night), with a white halo by day and a dark one at dusk and
+  night under its outline and disc. An alerting target (`isDangerous`) keeps its colour
   and gets a ring, its name or MMSI, the predicted distance and time, and a
   labelled link between the two predicted positions.
 - `VesselPortrayalOptions` sets the length of the course vectors (six minutes
