@@ -18,7 +18,7 @@ public static class FeatureHitTester
     /// <paramref name="radiusMeters"/> of it (point/curve features), in
     /// enumeration order. Each hit's <see cref="FeatureGeometryHit.Ordinal"/>
     /// is the feature's zero-based position in <paramref name="features"/>, so
-    /// it aligns with <see cref="IDatasetProcessor.GetFeatureInfoAt"/> when the
+    /// it aligns with <see cref="IDatasetProcessor.GetFeatureInfoAt(int)"/> when the
     /// caller enumerates the features in the same order that method indexes.
     /// </summary>
     /// <param name="features">The dataset's features, in ordinal order.</param>

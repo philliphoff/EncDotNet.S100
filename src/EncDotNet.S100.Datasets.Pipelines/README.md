@@ -323,7 +323,8 @@ codes name. It implements:
 - **Picks.** The notice "Weather warning (CAP), not an S-100 product and not
   for navigation.", then the headline, event, severity, urgency, certainty,
   times, sender, area, zones and zone codes not found, description,
-  instruction and identifier. A hit test only finds what the last render drew.
+  instruction and identifier. A pick on a render
+  (`DrawnFeatures`) only finds the areas in force at its time.
 - **Metadata** and the catalog payload (`CapDatasetData`): the areas' extent
   and the warnings' time coverage. `Warnings` lists every area for
   `s100 info`, including zone codes the zone layer doesn't have.
@@ -807,16 +808,22 @@ Mapsui layers. Instead they return renderer-neutral portrayal output:
   the scale at which the cell goes out of its scale band, the cell's coverage
   areas (`CoverageAreas`, EPSG:4326 polygons from its `DataCoverage` surfaces,
   used to suppress overlap between cells), and the S-98 display plane
-  metadata. It also carries what that render drew for its pick report:
-  `DrawnFeatures` (`IDrawnFeatureInfoSource`) gives each feature's drawing
-  priority in the render's display list and, for S-101, the water level
-  adjustment it applied (S-98 Appendix D-3), including what that water level
-  does to each vertical clearance (the clearance on its datum, the water
-  level above that datum, and the adjusted clearance or why it isn't
-  adjusted), and `PortrayalTimeIntervals`
-  lists its date-dependent intervals. One processor can render a cell for
+  metadata. It also carries what that render drew, for picks:
+  `DrawnFeatures` (`IDrawnFeatureInfoSource`) hit-tests the features as that
+  render drew them and gives their geometry and report. It finds only the
+  S-412 and CAP warnings in force at the render's time, the S-124 parts it
+  didn't hide, the surface analysis it drew and a tropical cyclone where it
+  drew it. It reports each AML and S-101 feature's drawing priority and, for
+  S-101, the water level adjustment applied (S-98 Appendix D-3), including
+  what that water level does to each vertical clearance (the clearance on its
+  datum, the water level above that datum, and the adjusted clearance or why
+  it isn't adjusted). `PortrayalTimeIntervals` lists its date-dependent
+  intervals. One processor can render a cell for
   several maps at different times and water levels, so a host that keeps
-  per-map results picks through the result of the map it picks in. The S-101
+  per-map results picks through the result of the map it picks in. A
+  processor's own `HitTestFeatures` and lookups answer for the dataset drawn
+  with no time step, or at the time passed to `GetFeatureInfo` and
+  `GetFeatureInfoAt`. The S-101
   processor keeps the last four adjusted display lists, so maps at different
   water levels don't re-run the depth re-portrayal on each render, and its own
   `GetFeatureInfo` reports the charted feature, with no map's adjustment.

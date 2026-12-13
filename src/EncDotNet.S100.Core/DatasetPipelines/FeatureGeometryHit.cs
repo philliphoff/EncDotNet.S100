@@ -7,7 +7,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// <see cref="IDatasetProcessor.HitTestFeatures"/> — the reusable,
 /// renderer-neutral unit of a geographic pick. Carries just enough to rank the
 /// hit and to resolve the full <see cref="FeatureInfo"/> from the same
-/// processor via <see cref="IDatasetProcessor.GetFeatureInfoAt"/>
+/// processor via <see cref="IDatasetProcessor.GetFeatureInfoAt(int)"/>
 /// (collision-free) or <see cref="IDatasetProcessor.GetFeatureInfo(string)"/>.
 /// </summary>
 public sealed record FeatureGeometryHit
@@ -17,7 +17,7 @@ public sealed record FeatureGeometryHit
 
     /// <summary>
     /// The feature's position within the processor's feature enumeration — the
-    /// same index accepted by <see cref="IDatasetProcessor.GetFeatureInfoAt"/>
+    /// same index accepted by <see cref="IDatasetProcessor.GetFeatureInfoAt(int)"/>
     /// and reported by <see cref="FeatureSummary.Ordinal"/>. Prefer it over
     /// <see cref="FeatureRef"/> when resolving, so a producer that reuses a
     /// <c>gml:id</c> across features still routes to the hit feature.

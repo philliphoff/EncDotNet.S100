@@ -117,7 +117,6 @@ public sealed class S124DatasetProcessor : GmlDatasetProcessorBase<S124Feature>
     protected override IFeatureXmlSource CreateFeatureXmlSource(RenderContext? context)
     {
         var undrawn = UndrawnFeatures(context?.HiddenFeatures);
-        _undrawn = undrawn;
         return undrawn.Count == 0
             ? CreateFeatureXmlSource()
             : new GmlFeatureXmlSource<S124Feature>([.. _dataset.Features.Where(f => !undrawn.Contains(f.Id))]);
@@ -133,15 +132,11 @@ public sealed class S124DatasetProcessor : GmlDatasetProcessorBase<S124Feature>
     protected override string? GetSuppressionInfo(RenderContext? context)
     {
         if (context?.HiddenFeatures is not { Count: > 0 } hidden)
-        {
-            _undrawn = Empty;
             return null;
-        }
 
         if (!HidesEveryPart(_dataset, hidden))
             return null;
 
-        _undrawn = _dataset.Features.Select(f => f.Id).ToHashSet(StringComparer.Ordinal);
         return $"S-124 Navigational Warnings — {FileName}\nHidden (no warning drawn)";
     }
 
@@ -216,7 +211,9 @@ public sealed class S124DatasetProcessor : GmlDatasetProcessorBase<S124Feature>
     }
 
     /// <inheritdoc />
-    protected override bool IsPickable(S124Feature feature) => !_undrawn.Contains(feature.Id);
+    /// <remarks>The parts in <see cref="RenderContext.HiddenFeatures"/> and what only they reference.</remarks>
+    protected override IReadOnlySet<string> GetUndrawnFeatures(RenderContext? context) =>
+        UndrawnFeaturesOf(_dataset, context?.HiddenFeatures);
 
     /// <summary>
     /// The features a render with <paramref name="hidden"/> leaves out: the
@@ -288,9 +285,6 @@ public sealed class S124DatasetProcessor : GmlDatasetProcessorBase<S124Feature>
         string.Equals(feature.FeatureType, "NavwarnPart", StringComparison.Ordinal);
 
     private static readonly IReadOnlySet<string> Empty = new HashSet<string>();
-
-    // What the last portrayal left out; read by picking on other threads.
-    private volatile IReadOnlySet<string> _undrawn = Empty;
 
     /// <inheritdoc />
     protected override NavigationalWarningInfo? BuildNavigationalWarning(S124Feature feature)

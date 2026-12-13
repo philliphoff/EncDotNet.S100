@@ -183,8 +183,8 @@ public sealed record MapsuiMapTimedDataset(string Name, DateTime First, DateTime
     public TimeSpan? StaleAgeAt(DateTime time, DateTime? now = null)
     {
         if (StaleAfterIssue is not null)
-            return SampleAt(time) is null ? null : MapsuiTimeSupersession.StaleAgeFromIssue(IssueTime, time, now, StaleAfterIssue);
-        return MapsuiTimeSupersession.StaleAge(SampleAt(time), time, StaleAfter);
+            return SampleAt(time) is null ? null : TimeSemantics.StaleAgeFromIssue(IssueTime, time, now, StaleAfterIssue);
+        return TimeSemantics.StaleAge(SampleAt(time), time, StaleAfter);
     }
 
     private MapsuiTimeCandidate Candidate(DateTime? sample) => new(DatasetId ?? Name, Supersession, StepKind, sample);

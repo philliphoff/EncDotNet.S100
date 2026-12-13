@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Renderers.Mapsui;
 using EncDotNet.S100.Viewer.Resources;
 
@@ -161,7 +162,7 @@ internal static class LayerTimes
     {
         if (dataset.Samples.Count == 0)
             return new LayerTime(Strings.LayerTime_NoData, LayerTimeState.NoData, null);
-        var staleAge = MapsuiTimeSupersession.StaleAgeFromIssue(dataset.IssueTime, viewTime, now, dataset.StaleAfterIssue);
+        var staleAge = TimeSemantics.StaleAgeFromIssue(dataset.IssueTime, viewTime, now, dataset.StaleAfterIssue);
         var synoptic = dataset.Samples[0];
         var last = dataset.Samples[^1];
         if (viewTime < dataset.First || viewTime > last || dataset.SampleAt(viewTime) is not { } at)

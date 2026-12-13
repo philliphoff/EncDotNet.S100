@@ -1,5 +1,6 @@
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
+using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
@@ -34,6 +35,9 @@ public class S412TimeStepTests
         var result = await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStep = timeStep }, TestContext.Current.CancellationToken);
         return result.SubLayers.SelectMany(l => l.Instructions).Select(i => i.FeatureReference).ToHashSet(StringComparer.Ordinal);
     }
+
+    private static async Task<IDrawnFeatureInfoSource> PicksAt(S412DatasetProcessor processor, DateTime? timeStep) =>
+        (await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStep = timeStep }, TestContext.Current.CancellationToken)).DrawnFeatures!;
 
     [Fact]
     public void Steps_AreTheInstantsTheWarningsInForceChange()
@@ -73,14 +77,14 @@ public class S412TimeStepTests
         var processor = CreateProcessor();
 
         var drawn = await DrawnFeatures(processor, MidWarning);
+        var mid = await PicksAt(processor, MidWarning);
+        var undated = await PicksAt(processor, timeStep: null);
 
         Assert.Equal(new HashSet<string> { "WIND1", "WAVE1", "ICE1" }, drawn);
         // The thunderstorm area (around 51.5 N, 25 W) ended at midnight.
-        Assert.DoesNotContain(processor.HitTestFeatures(51.5, -25.0, 1000), h => h.FeatureRef == "TS1");
-        Assert.Contains(processor.HitTestFeatures(61.0, -23.0, 1000), h => h.FeatureRef == "ICE1");
-
-        await DrawnFeatures(processor, timeStep: null);
-        Assert.Contains(processor.HitTestFeatures(51.5, -25.0, 1000), h => h.FeatureRef == "TS1");
+        Assert.DoesNotContain(mid.HitTestFeatures(51.5, -25.0, 1000), h => h.FeatureRef == "TS1");
+        Assert.Contains(mid.HitTestFeatures(61.0, -23.0, 1000), h => h.FeatureRef == "ICE1");
+        Assert.Contains(undated.HitTestFeatures(51.5, -25.0, 1000), h => h.FeatureRef == "TS1");
     }
 
     [Fact]
@@ -93,7 +97,7 @@ public class S412TimeStepTests
 
         Assert.Empty(result.SubLayers);
         Assert.Contains("no warning in force", result.Info, StringComparison.Ordinal);
-        Assert.Empty(processor.HitTestFeatures(61.0, -23.0, 1000));
+        Assert.Empty(result.DrawnFeatures!.HitTestFeatures(61.0, -23.0, 1000));
     }
 
     [Fact]

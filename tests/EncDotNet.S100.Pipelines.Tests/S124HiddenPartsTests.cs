@@ -126,21 +126,18 @@ public class S124HiddenPartsTests
         var result = await processor.BuildVectorPortrayalAsync(new RenderContext { HiddenFeatures = hidden }, TestContext.Current.CancellationToken);
 
         Assert.Empty(result.SubLayers);
-        Assert.Empty(processor.HitTestFeatures(-16.50, 146.00, 500));
+        Assert.Empty(result.DrawnFeatures!.HitTestFeatures(-16.50, 146.00, 500));
     }
 
     [Fact]
     public async Task Hidden_parts_are_not_picked()
     {
         var processor = CreateProcessor(Parts);
-        Assert.Contains(processor.HitTestFeatures(-16.50, 146.00, 500), h => h.FeatureRef == InForcePart);
+        var hiding = await processor.BuildVectorPortrayalAsync(new RenderContext { HiddenFeatures = new HashSet<string> { InForcePart } }, TestContext.Current.CancellationToken);
+        var showing = await processor.BuildVectorPortrayalAsync(new RenderContext(), TestContext.Current.CancellationToken);
 
-        await processor.BuildVectorPortrayalAsync(new RenderContext { HiddenFeatures = new HashSet<string> { InForcePart } }, TestContext.Current.CancellationToken);
-
-        Assert.DoesNotContain(processor.HitTestFeatures(-16.50, 146.00, 500), h => h.FeatureRef == InForcePart);
-
-        await processor.BuildVectorPortrayalAsync(new RenderContext(), TestContext.Current.CancellationToken);
-
-        Assert.Contains(processor.HitTestFeatures(-16.50, 146.00, 500), h => h.FeatureRef == InForcePart);
+        // Each render answers for what it hid, whichever came last (#1809).
+        Assert.DoesNotContain(hiding.DrawnFeatures!.HitTestFeatures(-16.50, 146.00, 500), h => h.FeatureRef == InForcePart);
+        Assert.Contains(showing.DrawnFeatures!.HitTestFeatures(-16.50, 146.00, 500), h => h.FeatureRef == InForcePart);
     }
 }

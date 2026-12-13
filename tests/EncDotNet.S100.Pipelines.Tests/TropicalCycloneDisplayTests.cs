@@ -96,15 +96,16 @@ public sealed class TropicalCycloneDisplayTests : IDisposable
     public async Task A_stale_storms_card_says_its_age_under_the_notice_until_its_current_again()
     {
         var processor = Ian();
-        await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStepAge = TimeSpan.FromHours(9) }, Ct);
+        var old = (await processor.BuildVectorPortrayalAsync(new RenderContext { TimeStepAge = TimeSpan.FromHours(9) }, Ct)).DrawnFeatures!;
 
-        var stale = processor.GetFeatureInfo("AL092022")!.Attributes;
+        var stale = old.GetFeatureInfo("AL092022")!.Attributes;
         Assert.True(stale[0].IsNavigationNotice);
         Assert.True(stale[1].IsStaleNotice);
         Assert.Equal("Advisory 20 is 9 h old. NHC has probably issued a newer one.", stale[1].RawValue);
 
-        await processor.BuildVectorPortrayalAsync(new RenderContext(), Ct);
-        Assert.DoesNotContain(processor.GetFeatureInfo("AL092022")!.Attributes, a => a.IsStaleNotice);
+        var current = (await processor.BuildVectorPortrayalAsync(new RenderContext(), Ct)).DrawnFeatures!;
+        Assert.DoesNotContain(current.GetFeatureInfo("AL092022")!.Attributes, a => a.IsStaleNotice);
+        Assert.Contains(old.GetFeatureInfo("AL092022")!.Attributes, a => a.IsStaleNotice);
     }
 
     [Fact]

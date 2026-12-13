@@ -88,6 +88,44 @@ public sealed record TimeSemantics(
     /// behaviour of a processor that does not say.
     /// </summary>
     public static TimeSemantics Default { get; } = new(TimeStepKind.Forecast, TimeStepSelection.Nearest);
+
+    /// <summary>
+    /// How old <paramref name="sample"/> is at <paramref name="time"/>, to the
+    /// nearest hour as the panels round a layer's offset, once past
+    /// <paramref name="staleAfter"/>; else null (also when there is no limit or
+    /// no sample).
+    /// </summary>
+    /// <param name="sample">The step drawn.</param>
+    /// <param name="time">The map time.</param>
+    /// <param name="staleAfter">The dataset's <see cref="StaleAfter"/>.</param>
+    public static TimeSpan? StaleAge(DateTime? sample, DateTime time, TimeSpan? staleAfter)
+    {
+        if (sample is not { } drawn || staleAfter is not { } limit)
+            return null;
+        var age = time - drawn;
+        return age > limit ? TimeSpan.FromHours(Math.Round(age.TotalHours, MidpointRounding.AwayFromZero)) : null;
+    }
+
+    /// <summary>
+    /// How old a dataset issued at <paramref name="issued"/> is when looked at
+    /// at <paramref name="time"/>, to the nearest hour, once past
+    /// <paramref name="staleAfterIssue"/> (<see cref="StaleAfterIssue"/>);
+    /// else null. The age is taken at <paramref name="time"/>, or at
+    /// <paramref name="now"/> when that's earlier, so looking ahead through a
+    /// forecast doesn't make the dataset older than it is.
+    /// </summary>
+    /// <param name="issued">When the dataset was issued, if known.</param>
+    /// <param name="time">The map time.</param>
+    /// <param name="now">The host's clock, or null to take the age at the map time.</param>
+    /// <param name="staleAfterIssue">The limit.</param>
+    public static TimeSpan? StaleAgeFromIssue(DateTime? issued, DateTime time, DateTime? now, TimeSpan? staleAfterIssue)
+    {
+        if (issued is not { } issue || staleAfterIssue is not { } limit)
+            return null;
+        var at = now is { } clock && clock < time ? clock : time;
+        var age = at - issue;
+        return age > limit ? TimeSpan.FromHours(Math.Round(age.TotalHours, MidpointRounding.AwayFromZero)) : null;
+    }
 }
 
 /// <summary>
