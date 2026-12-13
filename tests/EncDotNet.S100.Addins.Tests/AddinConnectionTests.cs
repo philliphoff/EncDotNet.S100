@@ -4,6 +4,7 @@ using EncDotNet.S100.DynamicSources.Ais;
 
 namespace EncDotNet.S100.Addins.Tests;
 
+[Collection(SampleAddinCollection.Name)]
 public sealed class AddinConnectionTests
 {
     [Theory]
