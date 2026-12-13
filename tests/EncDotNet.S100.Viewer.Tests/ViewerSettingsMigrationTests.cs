@@ -1,26 +1,26 @@
 namespace EncDotNet.S100.Viewer.Tests;
 
 /// <summary>
-/// PR-D2.1: legacy <c>OwnShipVisible</c> bool migrates into the
-/// <see cref="ViewerSettings.DynamicSourceVisibility"/> dictionary
-/// on first load, and downgrade compat is preserved on save.
+/// Settings-file migrations and the own-ship gate: the Layer Stack's
+/// own-ship row mirrors <see cref="ViewerSettings.OwnShipOverlayEnabled"/>
+/// (own-ship UX design P1), and the own-ship state round-trips (P2).
 /// </summary>
 public class ViewerSettingsMigrationTests
 {
-    [Fact]
-    public void Load_LegacyOwnShipVisibleFalse_MigratesIntoDict()
+    [Theory]
+    [InlineData("{\"OwnShipOverlayEnabled\":true,\"DynamicSourceVisibility\":{\"ownship\":false,\"ais\":true}}", true)]
+    [InlineData("{\"OwnShipOverlayEnabled\":false,\"DynamicSourceVisibility\":{\"ownship\":true}}", false)]
+    [InlineData("{}", false)]
+    public void Load_OwnShipRow_MirrorsTheSwitch(string json, bool expected)
     {
         var path = Path.Combine(Path.GetTempPath(), $"viewer-settings-{Path.GetRandomFileName()}.json");
-        File.WriteAllText(path, "{\"OwnShipVisible\":false}");
-
+        File.WriteAllText(path, json);
         try
         {
             var s = ViewerSettings.Load(path);
 
-            Assert.True(s.DynamicSourceVisibility.TryGetValue(
-                ViewerSettings.OwnShipVisibilityKey, out var v));
-            Assert.False(v);
-            Assert.False(s.OwnShipVisible);
+            Assert.Equal(expected, s.OwnShipOverlayEnabled);
+            Assert.Equal(expected, s.DynamicSourceVisibility[ViewerSettings.OwnShipVisibilityKey]);
         }
         finally
         {
@@ -29,18 +29,13 @@ public class ViewerSettingsMigrationTests
     }
 
     [Fact]
-    public void Load_NewFormatPresent_PreservesDictAndDoesNotOverwrite()
+    public void Load_KeepsOtherSourcesVisibility()
     {
         var path = Path.Combine(Path.GetTempPath(), $"viewer-settings-{Path.GetRandomFileName()}.json");
-        File.WriteAllText(path,
-            "{\"OwnShipVisible\":true,\"DynamicSourceVisibility\":{\"ownship\":false,\"ais\":true}}");
-
+        File.WriteAllText(path, "{\"DynamicSourceVisibility\":{\"tides\":false}}");
         try
         {
-            var s = ViewerSettings.Load(path);
-
-            Assert.False(s.DynamicSourceVisibility["ownship"]);
-            Assert.True(s.DynamicSourceVisibility["ais"]);
+            Assert.False(ViewerSettings.Load(path).DynamicSourceVisibility["tides"]);
         }
         finally
         {
@@ -49,18 +44,19 @@ public class ViewerSettingsMigrationTests
     }
 
     [Fact]
-    public void Save_MirrorsDictBackToLegacyField()
+    public void Save_WritesTheOwnShipRowFromTheSwitch()
     {
         var path = Path.Combine(Path.GetTempPath(), $"viewer-settings-{Path.GetRandomFileName()}.json");
         try
         {
             var s = ViewerSettings.Load(path);
+            s.OwnShipOverlayEnabled = true;
             s.DynamicSourceVisibility[ViewerSettings.OwnShipVisibilityKey] = false;
             s.Save();
 
             var reloaded = ViewerSettings.Load(path);
-            Assert.False(reloaded.OwnShipVisible);
-            Assert.False(reloaded.DynamicSourceVisibility[ViewerSettings.OwnShipVisibilityKey]);
+            Assert.True(reloaded.OwnShipOverlayEnabled);
+            Assert.True(reloaded.DynamicSourceVisibility[ViewerSettings.OwnShipVisibilityKey]);
         }
         finally
         {

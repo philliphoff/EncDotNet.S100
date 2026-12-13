@@ -153,10 +153,39 @@ public sealed class SteerableOwnShipPositionProviderTests
             Start(cog: 10.0, sogMs: 1.0));
 
         provider.SetCourse(370.0);
-        Assert.Equal(10.0, provider.Current!.CourseOverGround!.Value.TotalDegrees, 1e-9);
+        Assert.Equal(10.0, provider.OrderedCourseDeg, 1e-9);
 
         provider.NudgeCourse(-20.0);
-        Assert.Equal(350.0, provider.Current!.CourseOverGround!.Value.TotalDegrees, 1e-9);
+        Assert.Equal(350.0, provider.OrderedCourseDeg, 1e-9);
+    }
+
+    [Fact]
+    public void SetCourse_TurnsTowardOrderedCourse_AtTheTurnRate()
+    {
+        using var provider = SteerableOwnShipPositionProvider.CreateManual(
+            Start(cog: 0.0, sogMs: 1.0));
+
+        provider.SetCourse(90.0);
+        Assert.Equal(0.0, provider.Current!.CourseOverGround!.Value.TotalDegrees, 1e-9);
+
+        provider.Tick(TimeSpan.FromSeconds(10)); // default 3 °/s
+        Assert.Equal(30.0, provider.Current!.CourseOverGround!.Value.TotalDegrees, 1e-6);
+        Assert.Equal(90.0, provider.OrderedCourseDeg, 1e-9);
+
+        provider.Tick(TimeSpan.FromSeconds(60)); // settles, no overshoot
+        Assert.Equal(90.0, provider.Current!.CourseOverGround!.Value.TotalDegrees, 1e-6);
+    }
+
+    [Fact]
+    public void Turn_TakesTheShorterWay_ThroughNorth()
+    {
+        using var provider = SteerableOwnShipPositionProvider.CreateManual(
+            Start(cog: 350.0, sogMs: 0.0));
+
+        provider.SetCourse(20.0);
+        provider.Tick(TimeSpan.FromSeconds(5)); // +15° → 005°
+
+        Assert.Equal(5.0, provider.Current!.CourseOverGround!.Value.TotalDegrees, 1e-6);
     }
 
     [Fact]
@@ -207,15 +236,16 @@ public sealed class SteerableOwnShipPositionProviderTests
             Start(cog: 90.0, sogMs: 6.0));
 
         Assert.False(provider.IsHeld);
-        Assert.Equal(6.0, provider.CommandedSpeedMs);
+        Assert.Equal(6.0, provider.OrderedSpeedMs);
 
         provider.Hold();
         Assert.True(provider.IsHeld);
-        Assert.Equal(6.0, provider.CommandedSpeedMs); // remembered for Resume
+        Assert.Equal(0.0, provider.OrderedSpeedMs);
+        Assert.Equal(6.0, provider.ResumeSpeedMs); // remembered for Resume
 
         provider.Resume();
         Assert.False(provider.IsHeld);
-        Assert.Equal(6.0, provider.CommandedSpeedMs);
+        Assert.Equal(6.0, provider.OrderedSpeedMs);
     }
 
     [Fact]
@@ -225,8 +255,55 @@ public sealed class SteerableOwnShipPositionProviderTests
             Start(cog: 90.0, sogMs: 6.0));
 
         provider.SetSpeed(3.5);
-        Assert.Equal(3.5, provider.CommandedSpeedMs);
+        Assert.Equal(3.5, provider.OrderedSpeedMs);
         Assert.False(provider.IsHeld);
+    }
+
+    [Fact]
+    public void Hold_WhenAlreadyStopped_IsStillHeld()
+    {
+        using var provider = SteerableOwnShipPositionProvider.CreateManual(
+            Start(cog: 90.0, sogMs: 0.0));
+
+        provider.Hold();
+
+        Assert.True(provider.IsHeld);
+    }
+
+    [Fact]
+    public void OrderingASpeed_EndsTheHold()
+    {
+        using var provider = SteerableOwnShipPositionProvider.CreateManual(
+            Start(cog: 90.0, sogMs: 6.0));
+        provider.Hold();
+
+        provider.SetSpeed(2.0);
+
+        Assert.False(provider.IsHeld);
+        Assert.Equal(2.0, provider.Current!.SpeedOverGround?.TotalMetresPerSecond);
+    }
+
+    [Fact]
+    public void CaptureAndRestoreHeld_RoundTrip()
+    {
+        using var source = SteerableOwnShipPositionProvider.CreateManual(
+            Start(cog: 0.0, sogMs: 4.0, lat: 47.6, lon: -122.3));
+        source.SetCourse(135.0);
+        source.SetTurnRate(1.0);
+        var snapshot = source.Capture();
+
+        using var restored = SteerableOwnShipPositionProvider.CreateManual(Start());
+        restored.RestoreHeld(snapshot);
+
+        Assert.True(restored.IsHeld);
+        Assert.Equal(47.6, restored.Current!.Latitude, 9);
+        Assert.Equal(-122.3, restored.Current!.Longitude, 9);
+        Assert.Equal(135.0, restored.Current!.CourseOverGround!.Value.TotalDegrees, 9);
+        Assert.Equal(0.0, restored.Current!.SpeedOverGround?.TotalMetresPerSecond);
+        Assert.Equal(1.0, restored.TurnRateDegPerSec);
+
+        restored.Resume();
+        Assert.Equal(4.0, restored.Current!.SpeedOverGround?.TotalMetresPerSecond);
     }
 
     [Fact]
@@ -235,10 +312,13 @@ public sealed class SteerableOwnShipPositionProviderTests
         using var provider = SteerableOwnShipPositionProvider.CreateManual(
             Start(cog: 0.0, sogMs: 0.0));
 
-        Assert.Equal(0.0, provider.TurnRateDegPerSec);
+        Assert.Equal(SteerableOwnShipPositionProvider.DefaultTurnRateDegPerSec, provider.TurnRateDegPerSec);
 
         provider.SetTurnRate(2.5);
         Assert.Equal(2.5, provider.TurnRateDegPerSec);
+
+        provider.SetTurnRate(-100.0); // sign ignored, clamped
+        Assert.Equal(SteerableOwnShipPositionProvider.MaxTurnRateDegPerSec, provider.TurnRateDegPerSec);
     }
 
     [Fact]
@@ -249,36 +329,26 @@ public sealed class SteerableOwnShipPositionProviderTests
 
         // A point due east on the equator → bearing 90°.
         provider.SteerToward(latitude: 0.0, longitude: 10.0);
-        Assert.Equal(90.0, provider.Current!.CourseOverGround!.Value.TotalDegrees, 1e-3);
+        Assert.Equal(90.0, provider.OrderedCourseDeg, 1e-3);
 
         // A point due north → bearing 0°.
         provider.SteerToward(latitude: 10.0, longitude: 0.0);
-        Assert.Equal(0.0, provider.Current!.CourseOverGround!.Value.TotalDegrees, 1e-3);
+        Assert.Equal(0.0, provider.OrderedCourseDeg, 1e-3);
     }
 
     // ---- Turn rate ----------------------------------------------------
 
     [Fact]
-    public void SetTurnRate_RotatesCourseOverTime()
+    public void SetTurnRate_SetsHowFastTheTurnIs()
     {
         using var provider = SteerableOwnShipPositionProvider.CreateManual(
             Start(cog: 0.0, sogMs: 0.0));
 
-        provider.SetTurnRate(3.0); // 3°/s
+        provider.SetTurnRate(1.0);
+        provider.SetCourse(180.0);
         provider.Tick(TimeSpan.FromSeconds(10));
 
-        Assert.Equal(30.0, provider.Current!.CourseOverGround!.Value.TotalDegrees, 1e-6);
-    }
-
-    [Fact]
-    public void TurnRate_WrapsThrough360()
-    {
-        using var provider = SteerableOwnShipPositionProvider.CreateManual(
-            Start(cog: 350.0, sogMs: 0.0));
-
-        provider.SetTurnRate(2.0);
-        provider.Tick(TimeSpan.FromSeconds(10)); // +20° → 370° → 10°
-
+        // 180° away both ways: the starboard turn wins the tie.
         Assert.Equal(10.0, provider.Current!.CourseOverGround!.Value.TotalDegrees, 1e-6);
     }
 

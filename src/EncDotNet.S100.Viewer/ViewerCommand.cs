@@ -106,7 +106,7 @@ internal sealed class ViewerCommandSettings : CommandSettings
     // ── Own-ship helm ────────────────────────────────────────────────
 
     [CommandOption("--own-ship-pos <LATLON>")]
-    [Description("Place the simulated own-ship at this WGS-84 latitude,longitude after loading (e.g. 47.6,-122.3).")]
+    [Description("Turn on the simulated own ship and place it at this WGS-84 latitude,longitude after loading (e.g. 47.6,-122.3).")]
     public string? OwnShipPosition { get; set; }
 
     [CommandOption("--own-ship-cog <DEG>")]

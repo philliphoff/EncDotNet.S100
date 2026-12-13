@@ -3,6 +3,7 @@ using System.Windows.Input;
 using Avalonia;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 
@@ -11,15 +12,18 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 /// <summary>
 /// View-model for the Helm panel — the on-screen bridge to
 /// <see cref="IOwnShipHelm"/> that lets the user steer the simulated
-/// own-ship (course, speed, rate of turn, hold/resume) and shows a live
-/// readout of the resulting fix. The panel is only surfaced while
-/// own-vessel tracking is enabled.
+/// own-ship (course, speed in knots, turn rate, hold/resume) and shows a
+/// live readout of the resulting fix. The panel is only surfaced while
+/// own ship is on.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The editable course/speed/turn-rate fields and the hold toggle are
-/// two-way bound. A user edit calls the matching <see cref="IOwnShipHelm"/>
-/// method; programmatic refreshes from the live fix are guarded by
+/// The fields hold what the user <em>ordered</em> (own-ship UX design P5),
+/// read from <see cref="IOwnShipHelmState"/>, never the live fix: during a
+/// turn the Course field keeps the ordered course while the readout's COG
+/// swings toward it, and on Hold the Speed field shows 0 with the speed
+/// Resume restores beside it (<see cref="HeldText"/>). A user edit calls the
+/// matching <see cref="IOwnShipHelm"/> method; refreshes are guarded by
 /// <see cref="_suppressHelmWrite"/> so re-seeding the fields never issues a
 /// helm command (which would otherwise feed back on itself).
 /// </para>
@@ -49,14 +53,19 @@ internal sealed class HelmViewModel : ViewModelBase, IDisposable
     private bool _disposed;
 
     private double _courseDeg;
-    private double _speedMs;
+    private double _speedKn;
     private double _turnRateDegPerSec;
     private bool _isHeld;
+    private string _heldText = string.Empty;
     private string _positionText = LatLonFormatter.Placeholder;
     private string _courseText = string.Empty;
     private string _speedText = string.Empty;
     private string _headingText = string.Empty;
 
+    /// <summary>Creates the view-model over own ship's helm.</summary>
+    /// <param name="provider">The live fix, for the readout.</param>
+    /// <param name="helm">Where edits go.</param>
+    /// <param name="state">The ordered values the fields show.</param>
     public HelmViewModel(
         IOwnShipPositionProvider provider,
         IOwnShipHelm helm,
@@ -71,7 +80,6 @@ internal sealed class HelmViewModel : ViewModelBase, IDisposable
         _state = state;
 
         HoldResumeCommand = new RelayCommand(() => IsHeld = !IsHeld);
-        SteadyCommand = new RelayCommand(() => TurnRateDegPerSec = 0.0);
         PortCommand = new RelayCommand(() => _helm.NudgeCourse(-CourseNudgeDeg));
         StarboardCommand = new RelayCommand(() => _helm.NudgeCourse(CourseNudgeDeg));
 
@@ -106,20 +114,20 @@ internal sealed class HelmViewModel : ViewModelBase, IDisposable
         }
     }
 
-    /// <summary>Ordered speed over ground in metres per second (>= 0).</summary>
-    public double SpeedMs
+    /// <summary>Ordered speed over ground in knots (>= 0); 0 while held.</summary>
+    public double SpeedKn
     {
-        get => _speedMs;
+        get => _speedKn;
         set
         {
-            if (SetProperty(ref _speedMs, value) && !_suppressHelmWrite)
+            if (SetProperty(ref _speedKn, value) && !_suppressHelmWrite)
             {
-                _helm.SetSpeed(value);
+                _helm.SetSpeed(Speed.FromKnots(Math.Max(0.0, value)).TotalMetresPerSecond);
             }
         }
     }
 
-    /// <summary>Ordered rate of turn in degrees per second (negative = port).</summary>
+    /// <summary>How fast own ship turns toward the ordered course, in degrees per second.</summary>
     public double TurnRateDegPerSec
     {
         get => _turnRateDegPerSec;
@@ -132,7 +140,7 @@ internal sealed class HelmViewModel : ViewModelBase, IDisposable
         }
     }
 
-    /// <summary>Whether the vessel is currently held (stopped, ready to resume).</summary>
+    /// <summary>Whether the vessel is held (ordered speed 0, ready to resume).</summary>
     public bool IsHeld
     {
         get => _isHeld;
@@ -150,6 +158,16 @@ internal sealed class HelmViewModel : ViewModelBase, IDisposable
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// While held, what Resume will do, e.g. <c>"Held · 6.5 kn on resume"</c>;
+    /// empty otherwise.
+    /// </summary>
+    public string HeldText
+    {
+        get => _heldText;
+        private set => SetProperty(ref _heldText, value);
     }
 
     /// <summary>Live position readout in degrees-decimal-minutes.</summary>
@@ -180,9 +198,13 @@ internal sealed class HelmViewModel : ViewModelBase, IDisposable
         private set => SetProperty(ref _headingText, value);
     }
 
+    /// <summary>Holds own ship, or resumes the remembered speed.</summary>
     public ICommand HoldResumeCommand { get; }
-    public ICommand SteadyCommand { get; }
+
+    /// <summary>Changes the ordered course 5° to port.</summary>
     public ICommand PortCommand { get; }
+
+    /// <summary>Changes the ordered course 5° to starboard.</summary>
     public ICommand StarboardCommand { get; }
 
     private void OnProviderUpdated(object? sender, OwnShipPosition position)
@@ -198,35 +220,40 @@ internal sealed class HelmViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>
-    /// Re-reads the live fix and helm state into the bound properties.
-    /// Runs on the UI thread (timer tick) in the running app. Guards the
-    /// editable-field writes so seeding does not re-issue helm commands.
+    /// Re-reads the ordered helm state into the fields and the live fix
+    /// into the readout. Runs on the UI thread (timer tick) in the running
+    /// app. Guards the field writes so seeding does not re-issue helm
+    /// commands.
     /// </summary>
     internal void Refresh()
     {
         Interlocked.Exchange(ref _dirty, 0);
 
         var fix = _provider.Current;
-        var commandedSpeed = _state.CommandedSpeedMs;
-        var turnRate = _state.TurnRateDegPerSec;
         var held = _state.IsHeld;
 
         _suppressHelmWrite = true;
         try
         {
+            CourseDeg = Math.Round(_state.OrderedCourseDeg, 1);
+            SpeedKn = Math.Round(Speed.FromMetresPerSecond(_state.OrderedSpeedMs).TotalKnots, 2);
+            TurnRateDegPerSec = Math.Round(_state.TurnRateDegPerSec, 2);
+            IsHeld = held;
+            HeldText = held
+                ? string.Format(
+                    CultureInfo.InvariantCulture,
+                    Strings.Helm_HeldFormat,
+                    Speed.FromMetresPerSecond(_state.ResumeSpeedMs).TotalKnots)
+                : string.Empty;
+
             if (fix is not null)
             {
                 var cog = fix.CourseOverGround?.TotalDegrees ?? 0.0;
-                CourseDeg = Math.Round(cog, 1);
                 PositionText = LatLonFormatter.Format(fix.Latitude, fix.Longitude);
                 CourseText = FormatBearing(cog);
-                SpeedText = FormatSpeed(fix.SpeedOverGround?.TotalMetresPerSecond ?? 0.0);
+                SpeedText = FormatSpeed(fix.SpeedOverGround ?? Speed.Zero);
                 HeadingText = FormatBearing(fix.Heading?.TotalDegrees ?? cog);
             }
-
-            SpeedMs = Math.Round(commandedSpeed, 2);
-            TurnRateDegPerSec = Math.Round(turnRate, 2);
-            IsHeld = held;
         }
         finally
         {
@@ -240,12 +267,13 @@ internal sealed class HelmViewModel : ViewModelBase, IDisposable
             Strings.Helm_BearingFormat,
             SteerableOwnShipPositionProvider.Normalize360(degrees));
 
-    private static string FormatSpeed(double metresPerSecond)
+    private static string FormatSpeed(Speed speed)
         => string.Format(
             CultureInfo.InvariantCulture,
             Strings.Helm_SpeedFormat,
-            metresPerSecond * 1.943_844_492); // m/s -> knots
+            speed.TotalKnots);
 
+    /// <inheritdoc />
     public void Dispose()
     {
         if (_disposed) return;

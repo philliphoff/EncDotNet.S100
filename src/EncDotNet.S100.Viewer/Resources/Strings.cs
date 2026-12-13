@@ -1147,7 +1147,6 @@ internal static partial class Strings
     public static string Helm_TurnRate => Get(nameof(Helm_TurnRate));
     public static string Helm_Hold => Get(nameof(Helm_Hold));
     public static string Helm_Resume => Get(nameof(Helm_Resume));
-    public static string Helm_Steady => Get(nameof(Helm_Steady));
     public static string Helm_Port => Get(nameof(Helm_Port));
     public static string Helm_Starboard => Get(nameof(Helm_Starboard));
     public static string Helm_Readout_Position => Get(nameof(Helm_Readout_Position));
@@ -1160,7 +1159,11 @@ internal static partial class Strings
     public static string Tooltip_Helm_Speed => Get(nameof(Tooltip_Helm_Speed));
     public static string Tooltip_Helm_TurnRate => Get(nameof(Tooltip_Helm_TurnRate));
     public static string Tooltip_Helm_HoldResume => Get(nameof(Tooltip_Helm_HoldResume));
-    public static string Tooltip_Helm_Steady => Get(nameof(Tooltip_Helm_Steady));
+    public static string Helm_HeldFormat => Get(nameof(Helm_HeldFormat));
+    public static string OwnShip_PlacedTitle => Get(nameof(OwnShip_PlacedTitle));
+    public static string OwnShip_PlacedMessage => Get(nameof(OwnShip_PlacedMessage));
+    public static string OwnShip_PlacedOpen => Get(nameof(OwnShip_PlacedOpen));
+    public static string OwnShip_PlacedUndo => Get(nameof(OwnShip_PlacedUndo));
     public static string Tooltip_Helm_Port => Get(nameof(Tooltip_Helm_Port));
     public static string Tooltip_Helm_Starboard => Get(nameof(Tooltip_Helm_Starboard));
 

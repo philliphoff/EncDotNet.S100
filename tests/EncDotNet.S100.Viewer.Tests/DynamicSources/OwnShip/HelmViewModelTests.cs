@@ -21,8 +21,10 @@ public sealed class HelmViewModelTests
     private sealed class FakeHelmState : IOwnShipHelmState
     {
         public bool IsHeld { get; set; }
+        public double OrderedCourseDeg { get; set; }
+        public double OrderedSpeedMs { get; set; }
+        public double ResumeSpeedMs { get; set; }
         public double TurnRateDegPerSec { get; set; }
-        public double CommandedSpeedMs { get; set; }
     }
 
     private sealed record HelmCall(string Method, double A = 0, double B = 0);
@@ -49,19 +51,92 @@ public sealed class HelmViewModelTests
             heading is { } h ? Angle.FromDegrees(h) : null);
 
     [Fact]
-    public void Constructor_SeedsFromCurrentFix()
+    public void Constructor_SeedsFieldsFromOrderedState()
     {
         var provider = new FakeProvider();
-        provider.Push(Fix(cog: 123.0, sogMs: 4.0));
-        var state = new FakeHelmState { CommandedSpeedMs = 4.0, TurnRateDegPerSec = 1.5, IsHeld = false };
+        provider.Push(Fix(cog: 100.0, sogMs: 2.0));
+        var state = new FakeHelmState
+        {
+            OrderedCourseDeg = 123.0,
+            OrderedSpeedMs = Speed.FromKnots(8.0).TotalMetresPerSecond,
+            TurnRateDegPerSec = 1.5,
+        };
 
         using var vm = new HelmViewModel(provider, new RecordingHelm(), state);
 
         Assert.Equal(123.0, vm.CourseDeg, 3);
-        Assert.Equal(4.0, vm.SpeedMs, 3);
+        Assert.Equal(8.0, vm.SpeedKn, 3);
         Assert.Equal(1.5, vm.TurnRateDegPerSec, 3);
         Assert.False(vm.IsHeld);
-        Assert.NotEqual(string.Empty, vm.CourseText);
+        Assert.Contains("100", vm.CourseText);
+    }
+
+    [Fact]
+    public void SpeedField_IsInKnots_AndOrdersMetresPerSecond()
+    {
+        var provider = new FakeProvider();
+        provider.Push(Fix(sogMs: 5.0));
+        var helm = new RecordingHelm();
+        var state = new FakeHelmState { OrderedSpeedMs = 5.0 };
+
+        using var vm = new HelmViewModel(provider, helm, state);
+
+        // 5 m/s is 9.7 kn: the field and the readout agree.
+        Assert.Equal(9.72, vm.SpeedKn, 2);
+        Assert.Equal("9.7 kn", vm.SpeedText);
+
+        helm.Calls.Clear();
+        vm.SpeedKn = 6.0;
+        var call = Assert.Single(helm.Calls, c => c.Method == nameof(IOwnShipHelm.SetSpeed));
+        Assert.Equal(Speed.FromKnots(6.0).TotalMetresPerSecond, call.A, 9);
+    }
+
+    [Fact]
+    public void DuringATurn_CourseFieldKeepsOrderedCourse_ReadoutIsLive()
+    {
+        using var provider = SteerableOwnShipPositionProvider.CreateManual(Fix(cog: 0.0, sogMs: 5.0));
+        using var vm = new HelmViewModel(provider, provider, provider);
+
+        vm.CourseDeg = 90.0;            // ordered: turn to 090 at 3 °/s
+        provider.Tick(TimeSpan.FromSeconds(10)); // 30° into the turn
+
+        Assert.Equal(90.0, vm.CourseDeg, 3);
+        Assert.Contains("030", vm.CourseText);
+        Assert.Equal(30.0, provider.Current!.CourseOverGround!.Value.TotalDegrees, 6);
+    }
+
+    [Fact]
+    public void Hold_ShowsZeroOrderedSpeed_AndTheSpeedToResume()
+    {
+        using var provider = SteerableOwnShipPositionProvider.CreateManual(
+            Fix(cog: 90.0, sogMs: Speed.FromKnots(6.5).TotalMetresPerSecond));
+        using var vm = new HelmViewModel(provider, provider, provider);
+
+        vm.HoldResumeCommand.Execute(null);
+
+        Assert.True(vm.IsHeld);
+        Assert.Equal(0.0, vm.SpeedKn, 3);
+        Assert.Contains("6.5", vm.HeldText);
+        Assert.Equal("0.0 kn", vm.SpeedText);
+
+        vm.HoldResumeCommand.Execute(null);
+
+        Assert.False(vm.IsHeld);
+        Assert.Equal(6.5, vm.SpeedKn, 2);
+        Assert.Equal(string.Empty, vm.HeldText);
+    }
+
+    [Fact]
+    public void TypingASpeedWhileHeld_EndsTheHold()
+    {
+        using var provider = SteerableOwnShipPositionProvider.CreateManual(Fix(cog: 90.0, sogMs: 3.0));
+        using var vm = new HelmViewModel(provider, provider, provider);
+        vm.HoldResumeCommand.Execute(null);
+
+        vm.SpeedKn = 4.0;
+
+        Assert.False(vm.IsHeld);
+        Assert.Equal(4.0, Speed.FromMetresPerSecond(provider.OrderedSpeedMs).TotalKnots, 6);
     }
 
     [Fact]
@@ -119,7 +194,7 @@ public sealed class HelmViewModelTests
         var provider = new FakeProvider();
         provider.Push(Fix(cog: 90.0, sogMs: 5.0));
         var helm = new RecordingHelm();
-        var state = new FakeHelmState { CommandedSpeedMs = 5.0 };
+        var state = new FakeHelmState { OrderedSpeedMs = 5.0 };
 
         using var vm = new HelmViewModel(provider, helm, state);
         helm.Calls.Clear();
@@ -127,12 +202,13 @@ public sealed class HelmViewModelTests
         // An external actor (MCP/gesture/pirate) drives the helm and a new
         // fix is published; seeding the bound fields must not re-issue
         // helm commands.
-        state.CommandedSpeedMs = 9.0;
+        state.OrderedCourseDeg = 270.0;
+        state.OrderedSpeedMs = Speed.FromKnots(9.0).TotalMetresPerSecond;
         state.TurnRateDegPerSec = 3.0;
         provider.Push(Fix(cog: 270.0, sogMs: 9.0));
 
         Assert.Equal(270.0, vm.CourseDeg, 3);
-        Assert.Equal(9.0, vm.SpeedMs, 3);
+        Assert.Equal(9.0, vm.SpeedKn, 3);
         Assert.Equal(3.0, vm.TurnRateDegPerSec, 3);
         Assert.Empty(helm.Calls);
     }
