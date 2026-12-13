@@ -1873,6 +1873,10 @@
                         <DataTemplate DataType="vm:VesselDetailViewModel">
                             <views:VesselDetailView Margin="0,8,0,0" />
                         </DataTemplate>
+                        <!-- Own ship (own-ship UX design P8): "Simulated position", Open own ship, Centre. -->
+                        <DataTemplate DataType="vm:OwnShipPickCardViewModel">
+                            <views:OwnShipPickCardView />
+                        </DataTemplate>
                         <DataTemplate DataType="vm:EggCodeViewModel">
                             <Border BorderBrush="{DynamicResource BorderColor}"
                                     BorderThickness="0,1,0,0"

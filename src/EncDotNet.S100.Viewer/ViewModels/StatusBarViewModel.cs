@@ -19,11 +19,13 @@ internal sealed class StatusBarViewModel : ViewModelBase
     /// <param name="notifications">Shows the MCP port-conflict notification.</param>
     /// <param name="post">Posts MCP server changes, which arrive on background threads, to the UI thread.</param>
     /// <param name="traffic">The TRAFFIC cell, or <see langword="null"/> for none.</param>
+    /// <param name="ownShip">The own-ship cell, or <see langword="null"/> for none.</param>
     public StatusBarViewModel(
         McpServerHost? mcpServerHost,
         INotificationService notifications,
         Action<Action> post,
-        TrafficIndicatorViewModel? traffic = null)
+        TrafficIndicatorViewModel? traffic = null,
+        OwnShipStatusViewModel? ownShip = null)
     {
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(post);
@@ -32,6 +34,7 @@ internal sealed class StatusBarViewModel : ViewModelBase
         _post = post;
         _mcpServerHost = mcpServerHost;
         Traffic = traffic;
+        OwnShip = ownShip;
 
         if (mcpServerHost is { } host)
         {
@@ -205,6 +208,9 @@ internal sealed class StatusBarViewModel : ViewModelBase
 
     /// <summary>The TRAFFIC cell, after MARKING and before MCP.</summary>
     public TrafficIndicatorViewModel? Traffic { get; }
+
+    /// <summary>The own-ship cell (own-ship UX design P8), just before TRAFFIC.</summary>
+    public OwnShipStatusViewModel? OwnShip { get; }
 
     /// <summary>
     /// Applies a freshly-computed depth <paramref name="basis"/> to the

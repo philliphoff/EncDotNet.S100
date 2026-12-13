@@ -2,11 +2,9 @@ using EncDotNet.S100.DataModel;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Quantities;
-using EncDotNet.S100.Renderers.Mapsui.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
-using Mapsui;
 
 namespace EncDotNet.S100.Viewer.Tests.DynamicSources;
 
@@ -14,7 +12,9 @@ public sealed class PirateModeCoordinatorTests
 {
     private sealed class StubHelm : IOwnShipHelm
     {
-        public void SetState(double latitude, double longitude, double? courseOverGroundDeg = null, double? speedOverGroundMs = null, double? headingDeg = null) { }
+        public int SetStateCalls { get; private set; }
+
+        public void SetState(double latitude, double longitude, double? courseOverGroundDeg = null, double? speedOverGroundMs = null, double? headingDeg = null) => SetStateCalls++;
         public void SetCourse(double courseDeg) { }
         public void NudgeCourse(double deltaDeg) { }
         public void SetSpeed(double speedMs) { }
@@ -23,25 +23,19 @@ public sealed class PirateModeCoordinatorTests
         public void SteerToward(double latitude, double longitude) { }
         public void Hold() { }
         public void Resume() { }
+        public void SetEngineOrder(EngineOrder order) { }
+        public void StepEngineOrder(int detents) { }
+        public void TrimSpeed(double deltaKnots) { }
+        public void FollowTrack(OwnShipTrack track, OwnShipTrackJoin join) { }
+        public void UpdateTrack(OwnShipTrack track) { }
+        public void SteerByHeading() { }
+        public void SetEngineOrderSpeeds(EngineOrderSpeeds speeds) { }
     }
 
     private sealed class StubGeometryOverride : IOwnShipVesselGeometryOverride
     {
         public void SetOverride(DynamicVesselGeometry? geometry) { }
         public void ClearOverride() { }
-    }
-
-    private sealed class FakeRegistry : IS100DynamicSourceRegistry
-    {
-        public Dictionary<string, bool> Visible { get; } = new();
-
-        public IDisposable Register(IDynamicFeatureSource source) => throw new NotSupportedException();
-        public IReadOnlyList<DynamicSourceRegistrationInfo> Sources => Array.Empty<DynamicSourceRegistrationInfo>();
-        public bool GetVisible(string sourceId) => Visible.TryGetValue(sourceId, out var v) ? v : true;
-        public IReadOnlyList<IDynamicFeatureSource> GetVisibleSourceInstances() => Array.Empty<IDynamicFeatureSource>();
-        public IReadOnlyList<DynamicSourceHit> HitTest(MPoint mapPoint, double resolution) => Array.Empty<DynamicSourceHit>();
-        public void SetVisible(string sourceId, bool visible) => Visible[sourceId] = visible;
-        public event Action? SourcesChanged { add { } remove { } }
     }
 
     private static DynamicFeature Target(string id = "ais:123") => new()
@@ -54,34 +48,37 @@ public sealed class PirateModeCoordinatorTests
         LastUpdated = DateTimeOffset.UnixEpoch,
     };
 
+    private static readonly TimeProvider Clock = TimeProvider.System;
+
     private static (PirateModeController Controller, ExcludingAisFeatureSource Exclusion) Build(params DynamicFeature[] features)
+        => Build(new StubHelm(), features);
+
+    private static (PirateModeController Controller, ExcludingAisFeatureSource Exclusion) Build(StubHelm helm, params DynamicFeature[] features)
     {
         var raw = new FakeDynamicFeatureSource(
             "ais",
             new DynamicSourceMetadata { DisplayName = "AIS targets", RendererKey = "vessel.ais" });
         raw.SetFeatures(features);
         var exclusion = new ExcludingAisFeatureSource(raw);
-        var controller = new PirateModeController(exclusion, new StubHelm(), new StubGeometryOverride());
+        var controller = new PirateModeController(exclusion, helm, new StubGeometryOverride(), Clock);
         return (controller, exclusion);
     }
 
     [Fact]
-    public void Engage_OpensBothGates_PersistsSettings_AndFollows()
+    public void Engage_CopiesTheVessel_TurnsOwnShipOn_AndPersists()
     {
-        var (controller, exclusion) = Build(Target("ais:123456789"));
-        var registry = new FakeRegistry();
+        var helm = new StubHelm();
+        var (controller, exclusion) = Build(helm, Target("ais:123456789"));
         var settings = new ViewerSettings { IsReadOnly = true };
-        var overlayEnabled = false;
+        var copiedBeforeTurnedOn = false;
 
         var coordinator = new PirateModeCoordinator(
-            controller, registry, settings, e => overlayEnabled = e);
+            controller, settings, e => copiedBeforeTurnedOn = e && helm.SetStateCalls == 1, Clock);
 
-        var outcome = coordinator.Engage(123456789u);
+        var outcome = coordinator.Engage(123456789u, HelmVesselMode.StartFrom);
 
         Assert.Equal(PirateFollowOutcome.AppliedFix, outcome);
-        Assert.True(overlayEnabled);
-        Assert.True(registry.GetVisible(OwnShipSource.FeatureId));
-        Assert.True(settings.DynamicSourceVisibility[ViewerSettings.OwnShipVisibilityKey]);
+        Assert.True(copiedBeforeTurnedOn); // so it isn't placed at the view centre
         Assert.Equal(OwnShipPositionSource.FollowAisTarget.ToString(), settings.OwnShipPositionSource);
         Assert.Equal(123456789u, settings.OwnShipFollowMmsi);
         Assert.True(controller.IsActive);
@@ -90,17 +87,15 @@ public sealed class PirateModeCoordinatorTests
     }
 
     [Fact]
-    public void Disengage_StopsController_AndRevertsSettings()
+    public void Release_StopsController_AndRevertsSettings()
     {
         var (controller, _) = Build(Target("ais:123456789"));
-        var registry = new FakeRegistry();
         var settings = new ViewerSettings { IsReadOnly = true };
 
-        var coordinator = new PirateModeCoordinator(
-            controller, registry, settings, _ => { });
+        var coordinator = new PirateModeCoordinator(controller, settings, _ => { }, Clock);
 
-        coordinator.Engage(123456789u);
-        coordinator.Disengage();
+        coordinator.Engage(123456789u, HelmVesselMode.StartFrom);
+        coordinator.Release();
 
         Assert.False(controller.IsActive);
         Assert.Equal(OwnShipPositionSource.Simulated.ToString(), settings.OwnShipPositionSource);
@@ -108,44 +103,98 @@ public sealed class PirateModeCoordinatorTests
     }
 
     [Fact]
-    public void RestoreFromSettings_WhenFollowConfigured_ReArmsAndOpensGates()
+    public void RestoreFromSettings_ReattachesWithoutCopyingAgain()
+    {
+        var helm = new StubHelm();
+        var (controller, exclusion) = Build(helm, Target("ais:555"));
+        var settings = new ViewerSettings
+        {
+            IsReadOnly = true,
+            OwnShipOverlayEnabled = true,
+            OwnShipPositionSource = "FollowAisTarget",
+            OwnShipFollowMmsi = 555u,
+        };
+
+        var coordinator = new PirateModeCoordinator(controller, settings, _ => { }, Clock);
+
+        Assert.True(coordinator.RestoreFromSettings());
+        Assert.True(controller.IsActive);
+        Assert.Equal(555u, controller.FollowedMmsi);
+        Assert.NotNull(controller.LastFixUtc);
+        Assert.Equal("ais:555", exclusion.ExcludedId);
+        Assert.Equal(0, helm.SetStateCalls); // own ship stays where it was restored
+    }
+
+    [Fact]
+    public void RestoreFromSettings_WhenOwnShipOff_DoesNothing()
     {
         var (controller, _) = Build(Target("ais:555"));
-        var registry = new FakeRegistry();
         var settings = new ViewerSettings
         {
             IsReadOnly = true,
             OwnShipPositionSource = "FollowAisTarget",
             OwnShipFollowMmsi = 555u,
         };
-        var overlayEnabled = false;
 
-        var coordinator = new PirateModeCoordinator(
-            controller, registry, settings, e => overlayEnabled = e);
+        var coordinator = new PirateModeCoordinator(controller, settings, _ => { }, Clock);
 
-        var outcome = coordinator.RestoreFromSettings();
-
-        Assert.Equal(PirateFollowOutcome.AppliedFix, outcome);
-        Assert.True(overlayEnabled);
-        Assert.True(controller.IsActive);
-        Assert.Equal(555u, controller.FollowedMmsi);
+        Assert.False(coordinator.RestoreFromSettings());
+        Assert.False(controller.IsActive);
     }
 
     [Fact]
     public void RestoreFromSettings_WhenSimulated_DoesNothing()
     {
         var (controller, _) = Build(Target("ais:555"));
-        var registry = new FakeRegistry();
-        var settings = new ViewerSettings { IsReadOnly = true, OwnShipPositionSource = "Simulated" };
-        var overlayEnabled = false;
+        var settings = new ViewerSettings { IsReadOnly = true, OwnShipOverlayEnabled = true, OwnShipPositionSource = "Simulated" };
 
-        var coordinator = new PirateModeCoordinator(
-            controller, registry, settings, e => overlayEnabled = e);
+        var coordinator = new PirateModeCoordinator(controller, settings, _ => { }, Clock);
 
-        var outcome = coordinator.RestoreFromSettings();
-
-        Assert.Null(outcome);
-        Assert.False(overlayEnabled);
+        Assert.False(coordinator.RestoreFromSettings());
         Assert.False(controller.IsActive);
+    }
+
+    [Fact]
+    public void Engage_Shadow_PersistsTheShadowSource_AndRaisesChanged()
+    {
+        var (controller, exclusion) = Build(Target("ais:123456789"));
+        var settings = new ViewerSettings { IsReadOnly = true };
+        var coordinator = new PirateModeCoordinator(controller, settings, _ => { }, Clock);
+        var changes = 0;
+        coordinator.Changed += (_, _) => changes++;
+
+        coordinator.Engage(123456789u, HelmVesselMode.Shadow);
+
+        Assert.Equal(OwnShipPositionSource.ShadowAisTarget.ToString(), settings.OwnShipPositionSource);
+        Assert.Equal(HelmVesselMode.Shadow, coordinator.Status?.Mode);
+        Assert.Equal("ais:123456789", exclusion.ExcludedId);
+        Assert.True(changes > 0);
+
+        changes = 0;
+        coordinator.Release();
+        Assert.Null(coordinator.Status);
+        Assert.Null(exclusion.ExcludedId);
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
+    public void RestoreFromSettings_Shadow_TakesTheVesselsLatestReport()
+    {
+        var helm = new StubHelm();
+        var (controller, exclusion) = Build(helm, Target("ais:555"));
+        var settings = new ViewerSettings
+        {
+            IsReadOnly = true,
+            OwnShipOverlayEnabled = true,
+            OwnShipPositionSource = "ShadowAisTarget",
+            OwnShipFollowMmsi = 555u,
+        };
+
+        var coordinator = new PirateModeCoordinator(controller, settings, _ => { }, Clock);
+
+        Assert.True(coordinator.RestoreFromSettings());
+        Assert.Equal(HelmVesselMode.Shadow, controller.Mode);
+        Assert.Equal("ais:555", exclusion.ExcludedId);
+        Assert.Equal(1, helm.SetStateCalls); // a shadow sits on the vessel
     }
 }

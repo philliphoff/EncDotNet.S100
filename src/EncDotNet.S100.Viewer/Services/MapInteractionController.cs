@@ -112,6 +112,13 @@ internal sealed class MapInteractionController
     public required MapViewId Map { get; init; }
 
 
+    /// <summary>
+    /// Own ship's gestures on this map (own-ship UX design P3): select, drag
+    /// the hull or the vector, and its context menu items. Null in hosts
+    /// without own ship.
+    /// </summary>
+    public OwnShipMapGestures? OwnShip { get; set; }
+
     private bool IsStatus => IsStatusMap?.Invoke() ?? true;
 
     /// <summary>The context menu shown last, while it may still be open.</summary>
@@ -703,6 +710,21 @@ internal sealed class MapInteractionController
         // Mapsui tap event doesn't carry keyboard modifiers).
         _lastPressedModifiers = e.KeyModifiers;
 
+        // Own ship (P3): a click on it selects it, and once selected its hull
+        // and vector handle drag. Only with no map tool on, and never for a
+        // modifier-click, which picks.
+        if (OwnShip is { } ownShip
+            && _toolController?.ActiveTool is null
+            && !IsPickModifierActive()
+            && ownShip.Pressed(e.GetPosition(_mapControl)))
+        {
+            e.Pointer.Capture(_mapControl);
+            _pressOrigin = null;
+            CancelLongPress();
+            e.Handled = true;
+            return;
+        }
+
         // Remember where the press started: a press that then moves beyond
         // the tap size is a pan, never a tap.
         _pressOrigin = e.GetPosition(_mapControl);
@@ -735,6 +757,11 @@ internal sealed class MapInteractionController
         // the lat/lon readout updated above. In a split the tools follow the
         // pointer into any map, so the rubber band follows it there (D12).
         if (_toolController?.OnPointerMoved(_toolContext!, e) == true)
+        {
+            e.Handled = true;
+        }
+        else if (OwnShip is { } ownShip && _mapControl is not null
+            && ownShip.Moved(e.GetPosition(_mapControl), (e.KeyModifiers & KeyModifiers.Shift) != 0))
         {
             e.Handled = true;
         }
@@ -840,6 +867,12 @@ internal sealed class MapInteractionController
         {
             e.Handled = true;
         }
+        else if (OwnShip is { } ownShip && _mapControl is not null
+            && ownShip.Released(e.GetPosition(_mapControl), (e.KeyModifiers & KeyModifiers.Shift) != 0))
+        {
+            e.Pointer.Capture(null);
+            e.Handled = true;
+        }
 
         TrackPressMovement(e);
         CancelLongPress();
@@ -857,6 +890,7 @@ internal sealed class MapInteractionController
 
     private void OnMapPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {
+        OwnShip?.Cancel();
         CancelLongPress();
     }
 
@@ -890,7 +924,7 @@ internal sealed class MapInteractionController
 
     private void OnMapContextRequested(object? sender, ContextRequestedEventArgs e)
     {
-        if (ReferenceMenu is null || _mapControl is null)
+        if ((ReferenceMenu is null && OwnShip is null) || _mapControl is null)
             return;
         e.Handled = true;
         // A tool that uses the right button (Measure ends a path with it)
@@ -908,27 +942,50 @@ internal sealed class MapInteractionController
     }
 
     /// <summary>
-    /// Opens the map's context menu at <paramref name="screen"/>, for the
-    /// features drawn there; nothing opens when none can be looked up.
+    /// Opens the map's context menu at <paramref name="screen"/>: own ship's
+    /// items (P3), then <b>Look up in reference</b> for the features drawn
+    /// there; nothing opens when there is neither.
     /// </summary>
     /// <param name="screen">The point on the map, in its own coordinates.</param>
     /// <returns>A task that completes once the menu is open, or isn't.</returns>
     internal async Task ShowContextMenuAsync(Point screen)
     {
-        if (ReferenceMenu is not { } builder || _mapControl?.Map?.Navigator is not { } navigator)
+        if (_mapControl?.Map?.Navigator is not { } navigator)
             return;
         var viewport = navigator.Viewport;
         var world = viewport.ScreenToWorld(screen.X, screen.Y);
-        ContextMenu? menu;
-        try
+
+        // Own ship's items come first, built before the query so they
+        // describe own ship where it was when the menu was asked for.
+        IReadOnlyList<MenuItem> ownShipItems = [];
+        if (OwnShip is { } ownShip && ownShip.ToGeo(screen) is { } at)
         {
-            var hits = await _pickService.QueryAsync(Map, world, viewport.Resolution).ConfigureAwait(true);
-            menu = await builder.BuildAsync(hits).ConfigureAwait(true);
+            ownShipItems = Services.DynamicSources.OwnShip.OwnShipMapMenu.Build(
+                ownShip.Editor, at, ownShip.HitTest(screen) != Services.DynamicSources.OwnShip.OwnShipHandle.None);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+
+        ContextMenu? menu = null;
+        if (ReferenceMenu is { } builder)
         {
-            // A dataset that can't be read leaves the click without a menu.
-            return;
+            try
+            {
+                var hits = await _pickService.QueryAsync(Map, world, viewport.Resolution).ConfigureAwait(true);
+                menu = await builder.BuildAsync(hits).ConfigureAwait(true);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // A dataset that can't be read leaves the click without a lookup.
+            }
+        }
+
+        if (ownShipItems.Count > 0)
+        {
+            menu ??= ChartReference.MapReferenceMenu.CreateMenu();
+            var index = 0;
+            foreach (var item in ownShipItems)
+                menu.Items.Insert(index++, item);
+            if (menu.Items.Count > index)
+                menu.Items.Insert(index, new Separator());
         }
 
         if (menu is null || _mapControl is not { } map)

@@ -10,6 +10,7 @@ namespace EncDotNet.S100.Addins.Tests;
 /// persistence, session-only allowances, secret/environment isolation, and
 /// lazy lease-based process supervision in <see cref="AddinHostManager"/>.
 /// </summary>
+[Collection(SampleAddinCollection.Name)]
 public sealed class AddinTrustAndHostManagerTests : IDisposable
 {
     private readonly DirectoryInfo _temp = Directory.CreateTempSubdirectory("s100-addin-trust-");

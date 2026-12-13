@@ -605,30 +605,22 @@ internal sealed partial class ViewerSettings
     public BasemapMode BasemapMode { get; set; } = BasemapMode.Offline;
 
     /// <summary>
-    /// Whether the own-ship overlay (PR-D2) is visible. The synthetic
-    /// driver is always running; this flag controls whether the
-    /// source publishes the glyph to the dynamic-source overlay tier.
-    /// </summary>
-    /// <remarks>
-    /// PR-D2.1 supersedes this field with the per-source
-    /// <see cref="DynamicSourceVisibility"/> dictionary. The field is
-    /// kept on the POCO so a downgrade still reads the user's choice;
-    /// <see cref="Load"/> migrates its value into the dictionary on
-    /// first load, and <see cref="Save"/> mirrors the dictionary
-    /// entry back so the legacy field stays in sync for one release.
-    /// </remarks>
-    public bool OwnShipVisible { get; set; } = true;
-
-    /// <summary>
-    /// Whether the simulated ("mocked") own-ship position overlay is
-    /// active. When <see langword="false"/> (the default) the
-    /// <c>OwnShipSource</c> publishes no features so the synthetic
-    /// own-location glyph never appears. Distinct from the per-source
-    /// layer visibility tracked in <see cref="DynamicSourceVisibility"/>:
-    /// this gate is authoritative for the synthetic source — when it is
-    /// off, nothing is published regardless of layer visibility.
+    /// Whether own ship is on: Settings › Vessels › "Show simulated
+    /// own-ship position" (off by default). When <see langword="false"/>
+    /// the <c>OwnShipSource</c> publishes no features. This is the one
+    /// gate (own-ship UX design P1): the Layer Stack's <c>ownship</c> row
+    /// in <see cref="DynamicSourceVisibility"/> mirrors it, and
+    /// <see cref="Load"/> and <see cref="Save"/> keep that entry equal to it.
     /// </summary>
     public bool OwnShipOverlayEnabled { get; set; } = false;
+
+    /// <summary>
+    /// Where own ship was and what it was ordered, saved so a restart puts
+    /// it back held at its last position (own-ship UX design P2, Q2);
+    /// <see langword="null"/> until own ship has run once, when it starts
+    /// at the built-in seed.
+    /// </summary>
+    public OwnShipStateSettings? OwnShipState { get; set; }
 
     /// <summary>
     /// Show NEW only on navigational warnings received within this many
@@ -908,14 +900,9 @@ internal sealed partial class ViewerSettings
                 }
                 settings.BasemapEnabled = settings.BasemapMode != BasemapMode.None;
 
-                // PR-D2.1: migrate legacy OwnShipVisible bool into the
-                // per-source DynamicSourceVisibility dictionary so the
-                // own-ship row in the Layer Stack picks up the user's
-                // pre-PR-D2.1 choice on first load.
-                if (!settings.DynamicSourceVisibility.ContainsKey(OwnShipVisibilityKey))
-                {
-                    settings.DynamicSourceVisibility[OwnShipVisibilityKey] = settings.OwnShipVisible;
-                }
+                // One gate (own-ship UX design P1): the Layer Stack's own-ship
+                // row mirrors the Settings switch, whatever an older version saved.
+                settings.DynamicSourceVisibility[OwnShipVisibilityKey] = settings.OwnShipOverlayEnabled;
 
                 // Slice 7 (data source design D3): NDBC observations moved
                 // from a Layer Stack overlay to a data source in the Datasets
@@ -951,13 +938,8 @@ internal sealed partial class ViewerSettings
         if (!string.IsNullOrEmpty(dir))
             Directory.CreateDirectory(dir);
 
-        // PR-D2.1: keep legacy OwnShipVisible in sync with the
-        // per-source visibility dictionary so a downgrade still
-        // picks up the user's current choice.
-        if (DynamicSourceVisibility.TryGetValue(OwnShipVisibilityKey, out var ownShipVisible))
-        {
-            OwnShipVisible = ownShipVisible;
-        }
+        // One gate (own-ship UX design P1): the own-ship row mirrors the switch.
+        DynamicSourceVisibility[OwnShipVisibilityKey] = OwnShipOverlayEnabled;
 
         // Keep legacy BasemapEnabled consistent with BasemapMode for
         // forward/backward compatibility (issue #295).
@@ -969,8 +951,9 @@ internal sealed partial class ViewerSettings
 
     /// <summary>
     /// Source id of the own-ship dynamic source (matches
-    /// <c>OwnShipSource.FeatureId</c>). Used by the PR-D2.1
-    /// migration / mirror logic.
+    /// <c>OwnShipSource.FeatureId</c>): its key in
+    /// <see cref="DynamicSourceVisibility"/>, which mirrors
+    /// <see cref="OwnShipOverlayEnabled"/>.
     /// </summary>
     internal const string OwnShipVisibilityKey = "ownship";
 

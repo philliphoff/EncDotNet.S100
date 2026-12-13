@@ -101,6 +101,13 @@
                     ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselTakeHelm}"
                     Command="{Binding TakeHelmCommand}" />
             <Button Classes="Outline"
+                    Content="{x:Static loc:Strings.Vessels_Shadow}"
+                    IsVisible="{Binding CanShadow}"
+                    AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Shadow'}"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselShadow}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselShadow}"
+                    Command="{Binding ShadowCommand}" />
+            <Button Classes="Outline"
                     Content="{x:Static loc:Strings.Vessels_ReleaseHelm}"
                     IsVisible="{Binding CanReleaseHelm}"
                     AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.ReleaseHelm'}"

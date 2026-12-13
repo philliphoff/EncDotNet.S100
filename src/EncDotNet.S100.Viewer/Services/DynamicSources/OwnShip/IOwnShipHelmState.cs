@@ -23,24 +23,65 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 internal interface IOwnShipHelmState
 {
     /// <summary>
-    /// <see langword="true"/> when the vessel is stopped via
-    /// <see cref="IOwnShipHelm.Hold"/> with a remembered speed to restore
-    /// (i.e. speed is zero but a non-zero speed was captured for
-    /// <see cref="IOwnShipHelm.Resume"/>).
+    /// <see langword="true"/> while the vessel is held: stopped by
+    /// <see cref="IOwnShipHelm.Hold"/> with <see cref="ResumeSpeedMs"/>
+    /// remembered for <see cref="IOwnShipHelm.Resume"/>. Ordering a speed
+    /// ends the hold.
     /// </summary>
     bool IsHeld { get; }
 
     /// <summary>
-    /// Current constant rate of turn in degrees per second (negative for a
-    /// port turn, zero for a steady course).
+    /// The ordered course over ground in degrees true [0, 360). The actual
+    /// course in <see cref="IOwnShipPositionProvider.Current"/> turns
+    /// toward it at <see cref="TurnRateDegPerSec"/>, so the two differ
+    /// during a turn.
+    /// </summary>
+    double OrderedCourseDeg { get; }
+
+    /// <summary>
+    /// The ordered speed over ground in metres per second: the speed of
+    /// <see cref="EngineOrder"/> plus <see cref="TrimKnots"/>, zero while
+    /// <see cref="IsHeld"/>. The actual speed in
+    /// <see cref="IOwnShipPositionProvider.Current"/> ramps toward it.
+    /// </summary>
+    double OrderedSpeedMs { get; }
+
+    /// <summary>
+    /// The speed <see cref="IOwnShipHelm.Resume"/> restores, in metres per
+    /// second: the speed of <see cref="ResumeEngineOrder"/> and its trim.
+    /// </summary>
+    double ResumeSpeedMs { get; }
+
+    /// <summary>The engine telegraph's order; <see cref="EngineOrder.Stop"/> while held.</summary>
+    EngineOrder EngineOrder { get; }
+
+    /// <summary>The trim on <see cref="EngineOrder"/>, in knots (zero at a detent).</summary>
+    double TrimKnots { get; }
+
+    /// <summary>The order <see cref="IOwnShipHelm.Resume"/> returns to.</summary>
+    EngineOrder ResumeEngineOrder { get; }
+
+    /// <summary>The speed of each engine order.</summary>
+    EngineOrderSpeeds EngineOrderSpeeds { get; }
+
+    /// <summary>
+    /// The rate of turn now, in degrees per minute: positive to starboard,
+    /// negative to port, zero on the ordered course.
+    /// </summary>
+    double RateOfTurnDegPerMin { get; }
+
+    /// <summary>
+    /// How fast the vessel turns toward <see cref="OrderedCourseDeg"/>, in
+    /// degrees per second (always positive).
     /// </summary>
     double TurnRateDegPerSec { get; }
 
+    /// <summary>Whether the vessel steers by Heading or along a route by Track.</summary>
+    OwnShipSteerBy SteerBy { get; }
+
     /// <summary>
-    /// The commanded (ordered) speed over ground in metres per second.
-    /// While <see cref="IsHeld"/> this is the speed that
-    /// <see cref="IOwnShipHelm.Resume"/> would restore; otherwise it is
-    /// the current speed.
+    /// Progress along the followed route while steering by Track, or
+    /// <see langword="null"/> when steering by Heading.
     /// </summary>
-    double CommandedSpeedMs { get; }
+    OwnShipTrackStatus? Track { get; }
 }

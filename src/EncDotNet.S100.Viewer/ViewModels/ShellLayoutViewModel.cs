@@ -775,8 +775,8 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
 
     private void RouteSelection(IActivityTab tab)
     {
-        // Never route selection to a hidden tab (e.g. the Helm tab while
-        // own-vessel tracking is disabled). The activity-bar button is
+        // Never route selection to a hidden tab (e.g. the Vessels tab while
+        // no AIS entry is loaded). The activity-bar button is
         // hidden by binding, but selection can also be driven
         // programmatically (restore, default, content auto-open).
         if (!tab.IsVisible) return;
@@ -1195,7 +1195,7 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
         LeftDockBottomTabs = LeftTabs.Where(t => t.ShowsInActivityBar && t.Order >= 1000).ToArray();
 
         // Watch for tabs whose visibility toggles dynamically (e.g. the
-        // Helm tab, shown only while own-vessel tracking is enabled). When
+        // Vessels tab, shown only while an AIS entry is loaded). When
         // the currently-selected tab becomes hidden we move selection to
         // another visible tab (or close the dock). ActivityTab marshals the
         // PropertyChanged onto the UI thread, so this handler is UI-safe.

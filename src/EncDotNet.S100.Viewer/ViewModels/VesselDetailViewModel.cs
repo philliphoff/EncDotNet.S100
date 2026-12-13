@@ -52,8 +52,8 @@ internal sealed record VesselDetailActions
     /// <summary>The alerts, to acknowledge and mute.</summary>
     public ITrafficAlertService? Alerts { get; init; }
 
-    /// <summary>Makes own ship follow a vessel.</summary>
-    public Action<uint>? TakeHelm { get; init; }
+    /// <summary>Makes own ship start from or shadow a vessel (own-ship UX design P7).</summary>
+    public Action<uint, HelmVesselMode>? TakeHelm { get; init; }
 
     /// <summary>Stops own ship following a vessel.</summary>
     public Action? ReleaseHelm { get; init; }
@@ -81,6 +81,7 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
     private bool _canMute;
     private bool _canUnmute;
     private bool _canTakeHelm;
+    private bool _canShadow;
     private bool _canReleaseHelm;
 
     /// <summary>Creates an empty detail.</summary>
@@ -101,7 +102,8 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         MuteCommand = new RelayCommand<int>(minutes =>
             WithMmsi(m => _actions.Alerts?.Mute(m, TimeSpan.FromMinutes(minutes))));
         UnmuteCommand = new RelayCommand(() => WithMmsi(m => _actions.Alerts?.Unmute(m)));
-        TakeHelmCommand = new RelayCommand(() => WithMmsi(m => _actions.TakeHelm?.Invoke(m)));
+        TakeHelmCommand = new RelayCommand(() => WithMmsi(m => _actions.TakeHelm?.Invoke(m, HelmVesselMode.StartFrom)));
+        ShadowCommand = new RelayCommand(() => WithMmsi(m => _actions.TakeHelm?.Invoke(m, HelmVesselMode.Shadow)));
         ReleaseHelmCommand = new RelayCommand(() => _actions.ReleaseHelm?.Invoke());
         ShowInVesselsCommand = new RelayCommand(() => WithMmsi(m => _actions.ShowInVessels?.Invoke(m)));
     }
@@ -172,11 +174,18 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         private set => SetActions(ref _canUnmute, value, nameof(CanUnmute));
     }
 
-    /// <summary>Whether own ship can follow the vessel.</summary>
+    /// <summary>Whether own ship can start from the vessel.</summary>
     public bool CanTakeHelm
     {
         get => _canTakeHelm;
         private set => SetActions(ref _canTakeHelm, value, nameof(CanTakeHelm));
+    }
+
+    /// <summary>Whether own ship can shadow the vessel.</summary>
+    public bool CanShadow
+    {
+        get => _canShadow;
+        private set => SetActions(ref _canShadow, value, nameof(CanShadow));
     }
 
     /// <summary>Whether own ship is following a vessel.</summary>
@@ -187,7 +196,7 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
     }
 
     /// <summary>Whether any button shows.</summary>
-    public bool HasActions => CanAcknowledge || CanMute || CanUnmute || CanTakeHelm || CanReleaseHelm;
+    public bool HasActions => CanAcknowledge || CanMute || CanUnmute || CanTakeHelm || CanShadow || CanReleaseHelm;
 
     /// <summary>Acknowledges the vessel's alert.</summary>
     public RelayCommand AcknowledgeCommand { get; }
@@ -198,8 +207,11 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
     /// <summary>Ends the vessel's mute.</summary>
     public RelayCommand UnmuteCommand { get; }
 
-    /// <summary>Makes own ship follow the vessel.</summary>
+    /// <summary>Makes own ship start from the vessel: copy it once, then steer.</summary>
     public RelayCommand TakeHelmCommand { get; }
+
+    /// <summary>Makes own ship shadow the vessel: take each of its reports.</summary>
+    public RelayCommand ShadowCommand { get; }
 
     /// <summary>Stops own ship following a vessel.</summary>
     public RelayCommand ReleaseHelmCommand { get; }
@@ -241,6 +253,7 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         CanMute = canRespond && mutedUntil is null;
         CanUnmute = canRespond && mutedUntil is not null;
         CanTakeHelm = _actions.TakeHelm is not null && vessel.Mmsi is not null && !item.IsLost;
+        CanShadow = CanTakeHelm;
         CanReleaseHelm = false;
         ResponseText = ResponseOf(item, mutedUntil, context);
 
@@ -300,6 +313,7 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         CanMute = false;
         CanUnmute = false;
         CanTakeHelm = false;
+        CanShadow = false;
         CanReleaseHelm = _actions.ReleaseHelm is not null && isFollowing;
         SetSections(Section(Strings.Vessels_Detail_Motion, MotionRows(own)));
     }

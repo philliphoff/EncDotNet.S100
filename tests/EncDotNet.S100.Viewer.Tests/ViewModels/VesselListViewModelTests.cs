@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Tracking;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.ViewModels;
 using static EncDotNet.S100.Viewer.Tests.VesselsPanelFixture;
@@ -486,16 +487,16 @@ public sealed class VesselListViewModelTests : IDisposable
     {
         var panel = _fixture.Create(Vessel(1, "ONE", 1), Vessel(2, "TWO", 2));
         panel.SetAisSource(_fixture.Ais, _fixture.Ais);
-        uint? taken = null;
+        VesselHelmRequest? taken = null;
         var released = false;
-        panel.TakeHelmRequested += (_, mmsi) => taken = mmsi;
+        panel.HelmRequested += (_, request) => taken = request;
         panel.ReleaseHelmRequested += (_, _) => released = true;
         panel.SelectedRow = panel.Vessels[0];
         var card = panel.CreateCard(1);
 
         Assert.True(panel.Detail.CanTakeHelm);
         panel.Detail.TakeHelmCommand.Execute(null);
-        Assert.Equal(1u, taken);
+        Assert.Equal(new VesselHelmRequest(1, HelmVesselMode.StartFrom), taken);
 
         // The layer hides the vessel own ship follows.
         var all = new DynamicSources.FakeDynamicFeatureSource("raw", _fixture.Ais.Metadata);
@@ -513,7 +514,44 @@ public sealed class VesselListViewModelTests : IDisposable
 
         _fixture.Helm.LastFixUtc = Start;
         _fixture.Refresh(panel);
-        Assert.Equal("Helming ONE", panel.Detail.Subtitle);
+        Assert.Equal("Started from ONE", panel.Detail.Subtitle);
+        panel.Detail.ReleaseHelmCommand.Execute(null);
+        Assert.True(released);
+    }
+
+    [Fact]
+    public void Shadowing_a_vessel_says_so_and_when_it_is_lost()
+    {
+        var panel = _fixture.Create(Vessel(1, "ONE", 1), Vessel(2, "TWO", 2));
+        panel.SetAisSource(_fixture.Ais, _fixture.Ais);
+        VesselHelmRequest? taken = null;
+        var released = false;
+        panel.HelmRequested += (_, request) => taken = request;
+        panel.ReleaseHelmRequested += (_, _) => released = true;
+        panel.SelectedRow = panel.Vessels[0];
+
+        Assert.True(panel.Detail.CanShadow);
+        panel.Detail.ShadowCommand.Execute(null);
+        Assert.Equal(new VesselHelmRequest(1, HelmVesselMode.Shadow), taken);
+
+        var all = new DynamicSources.FakeDynamicFeatureSource("raw", _fixture.Ais.Metadata);
+        all.SetFeatures(_fixture.Ais.CurrentFeatures);
+        _fixture.Ais.SetFeatures([Vessel(2, "TWO", 2)]);
+        panel.SetAisSource(_fixture.Ais, all);
+        _fixture.Helm.FollowedMmsi = 1;
+        _fixture.Helm.Mode = HelmVesselMode.Shadow;
+        _fixture.Helm.LastFixUtc = Start;
+        panel.HandleHelmEngaged();
+
+        Assert.Equal(["TWO"], Names(panel));
+        Assert.Equal("Shadowing ONE", panel.Detail.Subtitle);
+        Assert.False(panel.Detail.CanShadow);
+
+        _fixture.Helm.LostFor = TimeSpan.FromMinutes(3);
+        _fixture.Refresh(panel);
+        Assert.Equal("Shadowing ONE · Lost 3 min ago, dead-reckoning", panel.Detail.Subtitle);
+
+        // Release from the Vessels panel's own ship.
         panel.Detail.ReleaseHelmCommand.Execute(null);
         Assert.True(released);
     }

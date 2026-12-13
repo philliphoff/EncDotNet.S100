@@ -4,8 +4,7 @@ namespace EncDotNet.S100.Viewer.ViewModels.Activities;
 
 /// <summary>
 /// <see cref="ITabVisibilitySource"/> that shows the Vessels tab only while
-/// an AIS entry is loaded in the Datasets panel (data source design note D8),
-/// mirroring <see cref="OwnShipTrackingVisibilitySource"/> for the Helm tab.
+/// an AIS entry is loaded in the Datasets panel (data source design note D8).
 /// </summary>
 internal sealed class AisOverlayVisibilitySource : ITabVisibilitySource, IDisposable
 {

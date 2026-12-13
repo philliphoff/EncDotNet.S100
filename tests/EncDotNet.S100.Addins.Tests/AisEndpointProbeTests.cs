@@ -11,6 +11,7 @@ using EncDotNet.S100.DynamicSources.Ais;
 namespace EncDotNet.S100.Addins.Tests;
 
 /// <summary><see cref="AisEndpointProbe"/> against real servers on this computer.</summary>
+[Collection(SampleAddinCollection.Name)]
 public sealed class AisEndpointProbeTests
 {
     [Fact]

@@ -37,4 +37,25 @@ public sealed class OwnShipSettings
 
     /// <summary>GPS antenna distance starboard of port side in metres. Default 5 (centreline).</summary>
     public double PortOffsetMetres { get; set; } = 5.0;
+
+    /// <summary>The speed of the DEAD SLOW engine order, in knots. Default 3 (own-ship UX design Q7).</summary>
+    public double DeadSlowKnots { get; set; } = 3.0;
+
+    /// <summary>The speed of the SLOW engine order, in knots. Default 6.</summary>
+    public double SlowKnots { get; set; } = 6.0;
+
+    /// <summary>The speed of the HALF engine order, in knots. Default 9.</summary>
+    public double HalfKnots { get; set; } = 9.0;
+
+    /// <summary>The speed of the FULL engine order, in knots. Default 12.</summary>
+    public double FullKnots { get; set; } = 12.0;
+
+    /// <summary>The Gentle rate of turn, in degrees per minute. Default 60 (1°/s).</summary>
+    public double GentleTurnDegreesPerMinute { get; set; } = 60.0;
+
+    /// <summary>The Standard rate of turn, in degrees per minute. Default 180 (3°/s).</summary>
+    public double StandardTurnDegreesPerMinute { get; set; } = 180.0;
+
+    /// <summary>The Hard rate of turn, in degrees per minute. Default 600 (10°/s).</summary>
+    public double HardTurnDegreesPerMinute { get; set; } = 600.0;
 }

@@ -8,6 +8,7 @@ using EncDotNet.S100.Pipelines;
 
 namespace EncDotNet.S100.Addins.Tests;
 
+[Collection(SampleAddinCollection.Name)]
 public sealed class OutOfProcGrpcAisAddinTests
 {
     internal static string FindSampleAddinDll()
