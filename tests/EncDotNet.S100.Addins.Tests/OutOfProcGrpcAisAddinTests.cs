@@ -80,7 +80,7 @@ public sealed class OutOfProcGrpcAisAddinTests
             // wait until the Puget Sound vessel has updated several times in a row
             // while the SF Bay vessel hasn't.
             aggregate.UpdateArea(new BoundingBox(47.0, -123.0, 48.0, -122.0));
-            const int UpdatesWithoutSf = 5;
+            const int updatesWithoutSf = 5;
             var sfLast = LastUpdated(aggregate, "ais:366900002");
             var pugetLast = LastUpdated(aggregate, "ais:366900001");
             var pugetOnly = 0;
@@ -100,7 +100,7 @@ public sealed class OutOfProcGrpcAisAddinTests
                     }
 
                     (sfLast, pugetLast) = (sf, pugetNow);
-                    return pugetOnly >= UpdatesWithoutSf;
+                    return pugetOnly >= updatesWithoutSf;
                 },
                 ct);
             var sfAfter = LastUpdated(aggregate, "ais:366900002");
