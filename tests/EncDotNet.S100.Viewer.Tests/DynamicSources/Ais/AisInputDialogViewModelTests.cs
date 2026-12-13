@@ -222,7 +222,7 @@ public sealed class AisInputDialogViewModelTests
     {
         var ct = TestContext.Current.CancellationToken;
         await using var context = new AisInputsTestContext();
-        context.AddSampleAddin();
+        context.AddSampleAddin(allow: true);
         var service = context.Start();
         context.LoadLayer();
         var input = await context.WaitForAsync("sample.ais.simulator", i => i.State == AisInputState.Receiving, ct);

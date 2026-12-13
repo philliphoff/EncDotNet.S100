@@ -1,7 +1,7 @@
 namespace EncDotNet.S100.Addins.Host;
 
 /// <summary>
-/// Lifecycle, handshake, and restart-supervision options for
+/// Lifecycle, handshake, isolation, and restart-supervision options for
 /// <see cref="OutOfProcAddinHost"/>.
 /// </summary>
 public sealed record OutOfProcAddinOptions
@@ -32,4 +32,26 @@ public sealed record OutOfProcAddinOptions
 
     /// <summary>Optional directory where Unix Domain Socket files are created; defaults to <see cref="Path.GetTempPath"/>.</summary>
     public string? SocketDirectory { get; init; }
+
+    /// <summary>
+    /// Optional dedicated writable data directory passed to the add-in via
+    /// <c>S100_ADDIN_DATA_DIR</c> so runtime state stays outside its hashed
+    /// install directory.
+    /// </summary>
+    public string? DataDirectory { get; init; }
+
+    /// <summary>
+    /// Whether the child process inherits the full parent environment.
+    /// Defaults to <see langword="false"/> so host secrets (such as API keys
+    /// or credentials in environment variables) are not leaked to add-ins;
+    /// only OS/runtime essentials plus manifest-declared environment variables
+    /// are passed.
+    /// </summary>
+    public bool InheritEnvironment { get; init; }
+
+    /// <summary>
+    /// Additional parent environment variable names explicitly allowed through
+    /// when <see cref="InheritEnvironment"/> is <see langword="false"/>.
+    /// </summary>
+    public IReadOnlyCollection<string> AllowedParentEnvironmentVariables { get; init; } = [];
 }

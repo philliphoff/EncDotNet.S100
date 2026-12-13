@@ -317,6 +317,11 @@
                         </Grid>
 
                         <WrapPanel Classes="actions">
+                            <Button Classes="Primary" IsVisible="{Binding Selected.CanReview, FallbackValue=False}"
+                                    Content="{x:Static loc:Strings.AisInputs_Review}" Command="{Binding ReviewCommand}"
+                                    ToolTip.Tip="{x:Static loc:Strings.AisInputs_ReviewTooltip}"
+                                    AutomationProperties.AutomationId="AisInputs.Details.Review"
+                                    AutomationProperties.Name="{x:Static loc:Strings.AisInputs_Review}" />
                             <Button Classes="Primary" IsVisible="{Binding Selected.CanTryNow, FallbackValue=False}"
                                     Content="{x:Static loc:Strings.AisInputs_TryNow}" Command="{Binding RetryCommand}"
                                     ToolTip.Tip="{x:Static loc:Strings.AisInputs_TryNow}"

@@ -2,7 +2,9 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
+using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.Addins;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.ViewModels;
 using Mapsui;
@@ -32,6 +34,10 @@ internal sealed class AisInputsShell(IServiceProvider services) : IAisInputsShel
         dialog.Closed += (_, _) => dialogs.Close(dialog);
         dialogs.CreateDialog(dialog).Dismissible().WithMaxWidth(DialogWidth).Show();
     }
+
+    /// <inheritdoc />
+    public void ShowAddinReview(DiscoveredAddin addin, Action<AddinTrustDecision>? onDecided = null) =>
+        services.GetRequiredService<IAddinReviewShell>().ShowReview(addin, onDecided);
 
     /// <inheritdoc />
     public void ConfirmRemove(string name, Action remove) =>

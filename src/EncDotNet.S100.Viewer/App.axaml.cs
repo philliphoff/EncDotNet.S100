@@ -264,6 +264,7 @@ public partial class App : Application
             .Register<Views.AddOnlineCatalogueWizardView, ViewModels.AddOnlineCatalogueWizardViewModel>()
             .Register<Views.SharedFeedDialogView, ViewModels.SharedFeedDialogViewModel>()
             .Register<Views.AisInputDialogView, ViewModels.AisInputDialogViewModel>()
+            .Register<Views.AddinReviewDialogView, ViewModels.Addins.AddinReviewDialogViewModel>()
             .Register<Views.AddCollectionManifestDialogView, ViewModels.AddCollectionManifestDialogViewModel>()
             .Register<Views.ImportIdentityDialogView, ViewModels.Keys.ImportIdentityDialogViewModel>()
             .Register<Views.RouteCopyDialogView, ViewModels.RouteCopyDialogViewModel>()
@@ -558,6 +559,7 @@ public partial class App : Application
             // the map is idle (map rendering slice 4, #1276 item 1).
             var idleCompactor = StartIdleCompactor(_services.GetService<ILogger<App>>());
 
+            var addinHostManager = _services.GetRequiredService<EncDotNet.S100.Addins.Host.AddinHostManager>();
             var aisInputs = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputService>();
             aisInputs.Start();
 
@@ -591,6 +593,7 @@ public partial class App : Application
                 ownShipState.Flush();
                 ownShipState.Dispose();
                 aisInputs.Dispose();
+                Task.Run(async () => await addinHostManager.DisposeAsync().ConfigureAwait(false)).GetAwaiter().GetResult();
                 portrayalWarmer.Dispose();
                 idleCompactor?.Dispose();
                 library.Dispose();
@@ -1527,6 +1530,7 @@ public partial class App : Application
             sp.GetRequiredService<AboutDialogViewModel>);
 
         services.AddSingleton<DatasetProcessorOwner>();
+        EncDotNet.S100.Viewer.Services.Addins.AddinsServiceCollectionExtensions.AddAddinHost(services, StartupOptions?.AllowAddins);
         services.AddAisInputs();
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTrafficState>();
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>();

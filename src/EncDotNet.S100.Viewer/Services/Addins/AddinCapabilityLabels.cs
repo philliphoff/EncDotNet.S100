@@ -1,0 +1,43 @@
+using System.Globalization;
+using EncDotNet.S100.Addins.Host;
+using EncDotNet.S100.Addins.Protocol;
+using EncDotNet.S100.Viewer.Resources;
+
+namespace EncDotNet.S100.Viewer.Services.Addins;
+
+/// <summary>Human-readable labels for add-in capabilities and verification states.</summary>
+internal static class AddinCapabilityLabels
+{
+    /// <summary>Returns a user-facing description of <paramref name="capability"/>.</summary>
+    /// <param name="capability">The protocol capability identifier (for example <c>"ais.provider.v1"</c>).</param>
+    public static string Describe(string capability) => capability.ToLowerInvariant() switch
+    {
+        AddinCapabilities.AisProviderV1 => $"{Strings.Addins_Capability_AisProviderV1} ({capability})",
+        _ => capability,
+    };
+
+    /// <summary>Returns a short user-facing list of offered services.</summary>
+    /// <param name="capabilities">The declared capability identifiers.</param>
+    public static string Summarize(IReadOnlyList<string> capabilities) =>
+        capabilities.Count == 0
+            ? string.Empty
+            : string.Join(", ", capabilities.Select(c => c.ToLowerInvariant() switch
+            {
+                AddinCapabilities.AisProviderV1 => Strings.Addins_Capability_AisProviderV1,
+                _ => c,
+            }));
+
+    /// <summary>Formats the publisher string shown in review dialogs and settings rows.</summary>
+    /// <param name="verification">The verification outcome from <see cref="IAddinVerifier"/>.</param>
+    public static string FormatPublisher(AddinVerificationResult? verification)
+    {
+        if (verification is null || string.IsNullOrWhiteSpace(verification.Publisher))
+        {
+            return Strings.Addins_PublisherNotVerified;
+        }
+
+        return verification.Status == AddinVerificationStatus.Verified
+            ? verification.Publisher
+            : string.Format(CultureInfo.CurrentCulture, Strings.Addins_PublisherUnverifiedFormat, verification.Publisher);
+    }
+}

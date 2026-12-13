@@ -1,4 +1,6 @@
 using EncDotNet.S100.Addins.Host;
+using EncDotNet.S100.Addins.Protocol;
+using EncDotNet.S100.Datasets.Pipelines;
 
 namespace EncDotNet.S100.Addins.Tests;
 
@@ -51,9 +53,12 @@ public sealed class SampleAddinWarmup : IAsyncLifetime
         await using var host = new OutOfProcAddinHost(
             new AddinManifestFile
             {
-                Id = "sample.warmup",
+                Id = "sample.ais.simulator",
+                Version = "1.0.0",
                 Executable = "dotnet",
                 Arguments = [OutOfProcGrpcAisAddinTests.FindSampleAddinDll()],
+                Capabilities = [AddinCapabilities.AisProviderV1],
+                Options = [new AddinManifestOption { Name = "ApiToken", Kind = SourceOptionKind.Secret }],
             },
             new OutOfProcAddinOptions { StartupTimeout = FirstStartTimeout });
         await host.StartAsync(TestContext.Current.CancellationToken);

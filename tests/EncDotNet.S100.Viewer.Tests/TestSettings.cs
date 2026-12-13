@@ -1,5 +1,7 @@
+using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Collections.Secom;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.Addins;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Secom;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -27,8 +29,20 @@ internal static class TestSettings
         yield return new ChartSettingsPageViewModel(settings, new TideStationListViewModel(TideTestLists.Missing()));
         yield return new VesselsSettingsPageViewModel(settings, Traffic());
         yield return new IntegrationsSettingsPageViewModel(settings);
+        var addinPaths = new ViewerDataPaths(baseDirectory: Path.Combine(Path.GetTempPath(), $"settings-addins-{Guid.NewGuid():N}"));
+        yield return new AddinsSettingsPageViewModel(
+            new AddinHostManager([addinPaths.AddinsDirectory], new InMemoryAddinTrustStore()),
+            new NoopAddinReviewShell(),
+            addinPaths,
+            dispatch: static a => a());
         if (keys is not null)
             yield return keys;
+    }
+
+    private sealed class NoopAddinReviewShell : IAddinReviewShell
+    {
+        public void ShowReview(DiscoveredAddin addin, Action<AddinTrustDecision>? onDecided = null) { }
+        public void OpenFolder(string path) { }
     }
 
     /// <summary>Vessel settings saved to a temporary file.</summary>

@@ -12740,6 +12740,162 @@
   <data name="Label_ValidationLine" xml:space="preserve">
     <value>Validation</value>
   </data>
+  <data name="Settings_Category_Addins" xml:space="preserve">
+    <value>Add-ins</value>
+  </data>
+  <data name="Settings_Category_Addins_Help" xml:space="preserve">
+    <value>Local out-of-process add-ins discovered on this computer. Each add-in must be reviewed and allowed before SoundCharts runs it, and starts only when a service it provides is active.</value>
+  </data>
+  <data name="Addins_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Addins_RefreshTooltip" xml:space="preserve">
+    <value>Scan add-in folders for new or changed manifests</value>
+  </data>
+  <data name="Addins_OpenFolder" xml:space="preserve">
+    <value>Open add-ins folder</value>
+  </data>
+  <data name="Addins_OpenFolderTooltip" xml:space="preserve">
+    <value>Open the folder SoundCharts scans for addin.json manifests</value>
+  </data>
+  <data name="Addins_EmptyTitle" xml:space="preserve">
+    <value>No add-ins found</value>
+  </data>
+  <data name="Addins_EmptyTextFormat" xml:space="preserve">
+    <value>Place each add-in in its own subfolder with an addin.json manifest under {0}, then click Refresh.</value>
+  </data>
+  <data name="Addins_NeedsReviewStatusOne" xml:space="preserve">
+    <value>1 needs review</value>
+  </data>
+  <data name="Addins_NeedsReviewStatusFormat" xml:space="preserve">
+    <value>{0} need review</value>
+  </data>
+  <data name="Addins_Capability_AisProviderV1" xml:space="preserve">
+    <value>AIS traffic provider</value>
+  </data>
+  <data name="Addins_PublisherNotVerified" xml:space="preserve">
+    <value>Not verified</value>
+  </data>
+  <data name="Addins_PublisherUnverifiedFormat" xml:space="preserve">
+    <value>{0} (not verified)</value>
+  </data>
+  <data name="Addins_State_PendingReview" xml:space="preserve">
+    <value>New add-in · not run yet</value>
+  </data>
+  <data name="Addins_State_Changed" xml:space="preserve">
+    <value>Files changed · review again</value>
+  </data>
+  <data name="Addins_State_Denied" xml:space="preserve">
+    <value>Blocked · don't run</value>
+  </data>
+  <data name="Addins_State_Invalid" xml:space="preserve">
+    <value>Invalid manifest</value>
+  </data>
+  <data name="Addins_State_AllowedIdle" xml:space="preserve">
+    <value>Allowed · starts when needed</value>
+  </data>
+  <data name="Addins_State_AllowedRunning" xml:space="preserve">
+    <value>Allowed · running</value>
+  </data>
+  <data name="Addins_State_AllowedSession" xml:space="preserve">
+    <value>Allowed for this session</value>
+  </data>
+  <data name="Addins_Action_Review" xml:space="preserve">
+    <value>Review…</value>
+  </data>
+  <data name="Addins_Action_Revoke" xml:space="preserve">
+    <value>Revoke</value>
+  </data>
+  <data name="Addins_Action_Details" xml:space="preserve">
+    <value>Details…</value>
+  </data>
+  <data name="Addins_FolderLabel" xml:space="preserve">
+    <value>Add-ins folder</value>
+  </data>
+  <data name="Addins_ServicesLabel" xml:space="preserve">
+    <value>Services</value>
+  </data>
+  <data name="Addins_VersionFormat" xml:space="preserve">
+    <value>v{0}</value>
+  </data>
+  <data name="AddinReview_Title" xml:space="preserve">
+    <value>Review add-in</value>
+  </data>
+  <data name="AddinReview_ChangedWarning" xml:space="preserve">
+    <value>Files in this add-in changed since you last allowed it. Review the details below before running it again.</value>
+  </data>
+  <data name="AddinReview_SecurityNote" xml:space="preserve">
+    <value>An add-in runs as a separate program with your user account's access to files and the network. Only allow add-ins you trust.</value>
+  </data>
+  <data name="AddinReview_PublisherLabel" xml:space="preserve">
+    <value>Publisher</value>
+  </data>
+  <data name="AddinReview_VersionLabel" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="AddinReview_IdLabel" xml:space="preserve">
+    <value>Identifier</value>
+  </data>
+  <data name="AddinReview_ServicesLabel" xml:space="preserve">
+    <value>Services offered</value>
+  </data>
+  <data name="AddinReview_CommandLabel" xml:space="preserve">
+    <value>Program</value>
+  </data>
+  <data name="AddinReview_LocationLabel" xml:space="preserve">
+    <value>Location</value>
+  </data>
+  <data name="AddinReview_FingerprintLabel" xml:space="preserve">
+    <value>SHA-256</value>
+  </data>
+  <data name="AddinReview_OptionsLabel" xml:space="preserve">
+    <value>Settings requested</value>
+  </data>
+  <data name="AddinReview_OptionsNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="AddinReview_OptionSecretTag" xml:space="preserve">
+    <value>secret</value>
+  </data>
+  <data name="AddinReview_OptionRequiredTag" xml:space="preserve">
+    <value>required</value>
+  </data>
+  <data name="AddinReview_EnvLabel" xml:space="preserve">
+    <value>Environment variables</value>
+  </data>
+  <data name="AddinReview_SigningNote" xml:space="preserve">
+    <value>Code signing is not yet enforced; publisher names are self-declared. SoundCharts isolates the add-in's secrets and parent environment variables.</value>
+  </data>
+  <data name="AddinReview_DontRun" xml:space="preserve">
+    <value>Don't run</value>
+  </data>
+  <data name="AddinReview_Allow" xml:space="preserve">
+    <value>Run add-in</value>
+  </data>
+  <data name="AisInputs_State_NeedsReview" xml:space="preserve">
+    <value>New add-in · not run yet</value>
+  </data>
+  <data name="AisInputs_State_Changed" xml:space="preserve">
+    <value>Files changed · review again</value>
+  </data>
+  <data name="AisInputs_State_Blocked" xml:space="preserve">
+    <value>Blocked · don't run</value>
+  </data>
+  <data name="AisInputs_Problem_NeedsReview" xml:space="preserve">
+    <value>This add-in has not been reviewed yet. Review and allow it before SoundCharts can start it.</value>
+  </data>
+  <data name="AisInputs_Problem_Changed" xml:space="preserve">
+    <value>Files in this add-in changed since it was last allowed. Review it again before SoundCharts can start it.</value>
+  </data>
+  <data name="AisInputs_Problem_Blocked" xml:space="preserve">
+    <value>You chose not to run this add-in. Review it if you want to allow it.</value>
+  </data>
+  <data name="AisInputs_Review" xml:space="preserve">
+    <value>Review…</value>
+  </data>
+  <data name="AisInputs_ReviewTooltip" xml:space="preserve">
+    <value>Review this add-in's publisher, program, and requested settings before running it</value>
+  </data>
   <data name="Pane_OwnShip" xml:space="preserve">
     <value>Own ship</value>
   </data>

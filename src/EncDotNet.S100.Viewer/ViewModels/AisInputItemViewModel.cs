@@ -9,6 +9,7 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 internal sealed class AisInputItemViewModel : ViewModelBase
 {
     private readonly Action<string, bool> _setOn;
+    private readonly Action<AisInput>? _review;
     private AisInput _input;
     private string _stateText;
     private string _lastMessage;
@@ -20,12 +21,19 @@ internal sealed class AisInputItemViewModel : ViewModelBase
     /// <param name="now">The current time.</param>
     /// <param name="timeFormat">How times are shown.</param>
     /// <param name="setOn">Switches an input on or off by id.</param>
-    public AisInputItemViewModel(AisInput input, DateTimeOffset now, TimeFormat timeFormat, Action<string, bool> setOn)
+    /// <param name="review">Opens the add-in review dialog when toggling an unapproved add-in on.</param>
+    public AisInputItemViewModel(
+        AisInput input,
+        DateTimeOffset now,
+        TimeFormat timeFormat,
+        Action<string, bool> setOn,
+        Action<AisInput>? review = null)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(setOn);
         _input = input;
         _setOn = setOn;
+        _review = review;
         _stateText = AisInputText.State(input, now);
         _lastMessage = LastMessageText(input, now, timeFormat);
     }
@@ -60,6 +68,14 @@ internal sealed class AisInputItemViewModel : ViewModelBase
         {
             if (value != _input.IsOn)
             {
+                if (value && CanReview && _review is not null)
+                {
+                    // Toggling an unapproved/changed/blocked add-in on opens Review instead of starting it.
+                    OnPropertyChanged(nameof(IsOn));
+                    _review(_input);
+                    return;
+                }
+
                 _setOn(Id, value);
             }
         }
@@ -94,10 +110,15 @@ internal sealed class AisInputItemViewModel : ViewModelBase
         AisInputKind.Receiver => WithAddress(Strings.AisInputs_Kind_Receiver),
         AisInputKind.AisStream => Strings.AisInputs_Kind_AisStream,
         AisInputKind.Remote => WithAddress(Strings.AisInputs_Kind_Remote),
-        _ => string.IsNullOrWhiteSpace(_input.Manifest?.Version)
+        _ => AddinVersion is null
             ? Strings.AisInputs_Kind_Addin
-            : Format(Strings.AisInputs_Kind_AddinVersionFormat, _input.Manifest.Version),
+            : Format(Strings.AisInputs_Kind_AddinVersionFormat, AddinVersion),
     };
+
+    private string? AddinVersion =>
+        !string.IsNullOrWhiteSpace(_input.Manifest?.Version) ? _input.Manifest.Version
+        : !string.IsNullOrWhiteSpace(_input.Addin?.Manifest?.Version) ? _input.Addin.Manifest.Version
+        : null;
 
     /// <summary>What's wrong and what to do about it, or <see langword="null"/>.</summary>
     public string? Problem => AisInputText.Problem(_input);
@@ -124,8 +145,13 @@ internal sealed class AisInputItemViewModel : ViewModelBase
     /// <summary>Whether it can be removed.</summary>
     public bool CanRemove => _input.CanRemove;
 
-    /// <summary>Whether it has anything to edit. An add-in's options are known once it has started.</summary>
-    public bool CanEdit => !IsAddin || _input.Manifest?.Options.Count > 0;
+    /// <summary>Whether it has anything to edit. An add-in's static options from <c>addin.json</c> are available even before launch.</summary>
+    public bool CanEdit => !IsAddin || _input.Addin?.Manifest?.Options.Count > 0 || _input.Manifest?.Options.Count > 0;
+
+    /// <summary>Whether Review… is the primary action (new, changed, or blocked local add-in).</summary>
+    public bool CanReview => IsAddin
+        && _input.Addin?.Manifest is not null
+        && _input.State is AisInputState.NeedsReview or AisInputState.Changed or AisInputState.Blocked;
 
     /// <summary>Whether Try now connects it again.</summary>
     public bool CanTryNow => _input.State == AisInputState.Retrying;
@@ -142,8 +168,8 @@ internal sealed class AisInputItemViewModel : ViewModelBase
     /// <summary>Whether Edit is one action among others.</summary>
     public bool MayEdit => CanEdit && !CanEnterKey && !MustEdit;
 
-    /// <summary>Whether it's off and can be switched on.</summary>
-    public bool CanSwitchOn => !IsOn;
+    /// <summary>Whether it's off and can be switched on directly (allowed add-ins or built-in inputs).</summary>
+    public bool CanSwitchOn => !IsOn && !CanReview;
 
     /// <summary>Whether it waits for a narrower view.</summary>
     public bool IsWaitingForZoom => _input.State == AisInputState.WaitingForZoom;
@@ -167,7 +193,7 @@ internal sealed class AisInputItemViewModel : ViewModelBase
 
     /// <summary>A manifest's name and version, such as "Boat AIS bridge 2.1", or <see langword="null"/>.</summary>
     /// <param name="manifest">The manifest.</param>
-    public static string? DescribeManifest(Addins.Protocol.V1.AddinManifest? manifest)
+    public static string? DescribeManifest(EncDotNet.S100.Addins.Protocol.V1.AddinManifest? manifest)
     {
         var name = string.IsNullOrWhiteSpace(manifest?.DisplayName) ? manifest?.Id : manifest.DisplayName;
         return string.IsNullOrWhiteSpace(name) ? null : $"{name} {manifest?.Version}".Trim();

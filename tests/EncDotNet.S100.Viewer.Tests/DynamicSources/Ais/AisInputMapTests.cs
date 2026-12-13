@@ -22,7 +22,7 @@ public sealed class AisInputMapTests
         var ct = TestContext.Current.CancellationToken;
         S100MapsuiRendering.Register();
         await using var context = new AisInputsTestContext();
-        context.AddSampleAddin();
+        context.AddSampleAddin(allow: true);
         context.Start();
 
         // Loaded before anything is received, as in SoundCharts.

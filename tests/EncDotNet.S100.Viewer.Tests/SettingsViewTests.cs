@@ -90,7 +90,7 @@ public sealed class SettingsViewTests : IDisposable
         using var host = ViewHost.Show(new SettingsView { DataContext = vm });
 
         Assert.Equal(
-            ["Settings.Category.General", "Settings.Category.Appearance", "Settings.Category.Chart", "Settings.Category.Vessels", "Settings.Category.Integrations", "Settings.Category.Advanced"],
+            ["Settings.Category.General", "Settings.Category.Appearance", "Settings.Category.Chart", "Settings.Category.Vessels", "Settings.Category.Integrations", "Settings.Category.Addins", "Settings.Category.Advanced"],
             host.All<TabItem>().Select(AutomationProperties.GetAutomationId));
         Assert.Equal(vm.Pages.Select(p => p.Title), host.All<TabItem>().Select(AutomationProperties.GetName));
         Assert.Equal(SettingsCategory.General, vm.SelectedCategory);

@@ -58,6 +58,10 @@ internal sealed class AisInputsTestContext : IAsyncDisposable, IAisInputsShell
 
     public AisInputDialogViewModel? Dialog { get; private set; }
 
+    public DiscoveredAddin? ReviewedAddin { get; private set; }
+
+    public Action<AddinTrustDecision>? ReviewCallback { get; private set; }
+
     public bool HasOwnShip { get; set; } = true;
 
     public string SettingsText => File.ReadAllText(Paths.SettingsFilePath);
@@ -112,24 +116,58 @@ internal sealed class AisInputsTestContext : IAsyncDisposable, IAisInputsShell
     public void SetInputs(params AisInputSettings[] inputs) => Settings.AisOverlay = new AisOverlaySettings { Inputs = [.. inputs] };
 
     /// <summary>Puts an add-in in the add-ins folder.</summary>
-    public void AddAddin(string id, string executable, string[] arguments, int priority = 0)
+    public void AddAddin(
+        string id,
+        string executable,
+        string[] arguments,
+        bool allow = false,
+        string? optionsJson = null)
     {
         var folder = Directory.CreateDirectory(Path.Combine(Paths.AddinsDirectory, id));
+        var optionsSegment = string.IsNullOrWhiteSpace(optionsJson) ? string.Empty : $",\n  \"options\": {optionsJson}";
         File.WriteAllText(
             Path.Combine(folder.FullName, "addin.json"),
             $$"""
             {
               "id": "{{id}}",
+              "version": "1.0.0",
+              "publisher": "Test Publisher",
               "displayName": "{{id}} from disk",
               "executable": "{{executable}}",
               "arguments": [{{string.Join(", ", arguments.Select(a => "\"" + a.Replace("\\", "\\\\", StringComparison.Ordinal) + "\""))}}],
-              "capabilities": ["{{AddinCapabilities.AisProviderV1}}"],
-              "priority": {{priority.ToString(CultureInfo.InvariantCulture)}}
+              "capabilities": ["{{AddinCapabilities.AisProviderV1}}"]{{optionsSegment}}
             }
             """);
+
+        if (allow)
+        {
+            var manifest = AddinManifestFile.Load(Path.Combine(folder.FullName, "addin.json"));
+            var hash = AddinFingerprint.Compute(manifest);
+            new JsonAddinTrustStore(Paths.AddinTrustFilePath).Save(new AddinTrustRecord
+            {
+                Id = manifest.Id,
+                ManifestPath = manifest.ManifestPath!,
+                Executable = manifest.ResolveExecutablePath(),
+                ContentHash = hash,
+                Version = manifest.Version,
+                Capabilities = manifest.Capabilities,
+                Decision = AddinTrustDecision.Allowed,
+                DecidedAt = Time.GetUtcNow(),
+            });
+        }
     }
 
-    public void AddSampleAddin(int priority = 0) => AddAddin("sample.ais.simulator", "dotnet", [SampleDll], priority);
+    public void AddSampleAddin(bool allow = false) => AddAddin(
+        "sample.ais.simulator",
+        "dotnet",
+        [SampleDll],
+        allow: allow,
+        optionsJson: """
+            [
+              { "name": "IntervalMs", "label": "Update interval (ms)", "kind": "integer", "defaultValue": "200" },
+              { "name": "ApiToken", "label": "Optional token", "kind": "secret" }
+            ]
+            """);
 
     /// <summary>A manifest with an optional number, a choice and a required password.</summary>
     public static AddinManifest Manifest(string name = "Coastal relay") => new()
@@ -201,6 +239,13 @@ internal sealed class AisInputsTestContext : IAsyncDisposable, IAisInputsShell
     {
         Dialog = dialog;
         dialog.Closed += (_, _) => Dialog = null;
+    }
+
+    void IAisInputsShell.ShowAddinReview(DiscoveredAddin addin, Action<AddinTrustDecision>? onDecided)
+    {
+        ReviewedAddin = addin;
+        ReviewCallback = onDecided;
+        Asked.Add("review " + addin.Id);
     }
 
     void IAisInputsShell.ConfirmRemove(string name, Action remove)

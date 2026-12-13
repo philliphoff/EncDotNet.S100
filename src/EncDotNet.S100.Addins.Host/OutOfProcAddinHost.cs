@@ -1,7 +1,9 @@
+using System.Collections;
 using System.Diagnostics;
 using System.Globalization;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
+using EncDotNet.S100.Datasets.Pipelines;
 using Grpc.Net.Client;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -239,12 +241,8 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
 
         startInfo.ArgumentList.Add("--uds");
         startInfo.ArgumentList.Add(socketPath);
-        startInfo.Environment[AddinCapabilities.UnixSocketEnvironmentVariable] = socketPath;
 
-        foreach (var (key, value) in _manifestFile.Environment)
-        {
-            startInfo.Environment[key] = value;
-        }
+        ConfigureChildEnvironment(startInfo, socketPath);
 
         var process = new Process
         {
@@ -302,11 +300,7 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
                 deadline: DateTime.UtcNow + _options.StartupTimeout,
                 cancellationToken: timeoutCts.Token).ConfigureAwait(false);
 
-            if (manifest.ProtocolVersion != AddinCapabilities.CurrentProtocolVersion)
-            {
-                throw new InvalidOperationException(
-                    $"Add-in '{_manifestFile.Id}' reported protocol version {manifest.ProtocolVersion}, expected {AddinCapabilities.CurrentProtocolVersion}.");
-            }
+            ValidateRuntimeManifest(_manifestFile, manifest);
 
             _process = process;
             _channel = channel;
@@ -574,6 +568,150 @@ public sealed class OutOfProcAddinHost : IAsyncDisposable
         finally
         {
             process.Dispose();
+        }
+    }
+
+    private static readonly HashSet<string> SafeParentEnvironmentVariables = new(StringComparer.OrdinalIgnoreCase)
+    {
+        // Universal OS / locale / proxy
+        "PATH",
+        "LANG",
+        "LC_ALL",
+        "LC_CTYPE",
+        "TZ",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "NO_PROXY",
+        "ALL_PROXY",
+        // POSIX / macOS / Linux essentials
+        "HOME",
+        "USER",
+        "LOGNAME",
+        "TMPDIR",
+        "XDG_CONFIG_HOME",
+        "XDG_CACHE_HOME",
+        "XDG_RUNTIME_DIR",
+        "SSL_CERT_FILE",
+        "SSL_CERT_DIR",
+        "DYLD_FALLBACK_LIBRARY_PATH",
+        "LD_LIBRARY_PATH",
+        // Windows essentials
+        "SYSTEMROOT",
+        "WINDIR",
+        "COMSPEC",
+        "PATHEXT",
+        "TEMP",
+        "TMP",
+        "USERPROFILE",
+        "APPDATA",
+        "LOCALAPPDATA",
+        "PROGRAMFILES",
+        "PROGRAMFILES(X86)",
+        "COMMONPROGRAMFILES",
+        "HOMEDRIVE",
+        "HOMEPATH",
+        // Common language runtimes (.NET, Python, Node)
+        "DOTNET_ROOT",
+        "DOTNET_HOST_PATH",
+        "DOTNET_MULTILEVEL_LOOKUP",
+        "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT",
+        "DOTNET_CLI_HOME",
+        "PYTHONHOME",
+        "VIRTUAL_ENV",
+    };
+
+    private void ConfigureChildEnvironment(ProcessStartInfo startInfo, string socketPath)
+    {
+        if (!_options.InheritEnvironment)
+        {
+            startInfo.Environment.Clear();
+            var extraAllowed = _options.AllowedParentEnvironmentVariables.Count > 0
+                ? new HashSet<string>(_options.AllowedParentEnvironmentVariables, StringComparer.OrdinalIgnoreCase)
+                : null;
+
+            foreach (DictionaryEntry entry in Environment.GetEnvironmentVariables())
+            {
+                if (entry.Key is string key
+                    && entry.Value is string value
+                    && (SafeParentEnvironmentVariables.Contains(key) || extraAllowed?.Contains(key) == true))
+                {
+                    startInfo.Environment[key] = value;
+                }
+            }
+        }
+
+        foreach (var (key, value) in _manifestFile.Environment)
+        {
+            if (!AddinManifestFile.IsReservedHostEnvironmentVariable(key))
+            {
+                startInfo.Environment[key] = value;
+            }
+        }
+
+        startInfo.Environment[AddinCapabilities.UnixSocketEnvironmentVariable] = socketPath;
+
+        if (!string.IsNullOrWhiteSpace(_options.DataDirectory))
+        {
+            Directory.CreateDirectory(_options.DataDirectory);
+            startInfo.Environment[AddinCapabilities.DataDirectoryEnvironmentVariable] = _options.DataDirectory;
+        }
+    }
+
+    /// <summary>
+    /// Verifies that the runtime manifest returned by <c>AddinHost.GetManifest</c>
+    /// matches the static <c>addin.json</c> manifest and does not escalate
+    /// capabilities or introduce undeclared secret options.
+    /// </summary>
+    /// <param name="staticManifest">The static drop-in manifest approved by the user.</param>
+    /// <param name="runtimeManifest">The runtime manifest returned by the add-in process.</param>
+    public static void ValidateRuntimeManifest(AddinManifestFile staticManifest, AddinManifest runtimeManifest)
+    {
+        ArgumentNullException.ThrowIfNull(staticManifest);
+        ArgumentNullException.ThrowIfNull(runtimeManifest);
+        if (runtimeManifest.ProtocolVersion != AddinCapabilities.CurrentProtocolVersion)
+        {
+            throw new InvalidOperationException(
+                $"Add-in '{staticManifest.Id}' reported protocol version {runtimeManifest.ProtocolVersion}, expected {AddinCapabilities.CurrentProtocolVersion}.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(runtimeManifest.Id)
+            && !string.Equals(runtimeManifest.Id.Trim(), staticManifest.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                $"Add-in '{staticManifest.Id}' reported mismatched runtime id '{runtimeManifest.Id}'.");
+        }
+
+        if (staticManifest.Capabilities.Count > 0)
+        {
+            foreach (var cap in runtimeManifest.Capabilities)
+            {
+                if (!staticManifest.SupportsCapability(cap))
+                {
+                    throw new InvalidOperationException(
+                        $"Add-in '{staticManifest.Id}' reported undeclared capability '{cap}' at runtime.");
+                }
+            }
+
+            if (runtimeManifest.Capabilities.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    $"Add-in '{staticManifest.Id}' reported no capabilities at runtime.");
+            }
+        }
+
+        var declaredOptions = staticManifest.Options.ToDictionary(o => o.Name, StringComparer.Ordinal);
+        foreach (var option in runtimeManifest.Options)
+        {
+            if (AddinOptionSchemaMapper.MapKind(option.Kind) != SourceOptionKind.Secret)
+            {
+                continue;
+            }
+
+            if (!declaredOptions.TryGetValue(option.Name, out var declared) || declared.Kind != SourceOptionKind.Secret)
+            {
+                throw new InvalidOperationException(
+                    $"Add-in '{staticManifest.Id}' requested undeclared secret option '{option.Name}' at runtime.");
+            }
         }
     }
 

@@ -2,6 +2,7 @@ using EncDotNet.S100.Addins.Ais;
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.V1;
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Pipelines;
@@ -52,18 +53,23 @@ public sealed class OutOfProcGrpcAisAddinTests
             var manifestJson = $$"""
                 {
                   "id": "sample.ais.simulator",
+                  "version": "1.0.0",
+                  "publisher": "SoundCharts Sample",
                   "displayName": "Sample Out-of-Proc AIS Simulator",
                   "executable": "dotnet",
                   "arguments": ["{{sampleDll.Replace("\\", "\\\\")}}"],
                   "capabilities": ["{{AddinCapabilities.AisProviderV1}}"],
-                  "priority": 80
+                  "options": [
+                    { "name": "IntervalMs", "label": "Update interval (ms)", "kind": "integer", "defaultValue": "200" },
+                    { "name": "ApiToken", "label": "Optional token", "kind": "secret" }
+                  ]
                 }
                 """;
             File.WriteAllText(Path.Combine(addinDir, "addin.json"), manifestJson);
 
             var manifestFile = Assert.Single(AddinDiscovery.Discover([tempDir], AddinCapabilities.AisProviderV1));
             Assert.Equal("sample.ais.simulator", manifestFile.Id);
-            Assert.Equal(80, manifestFile.Priority);
+            Assert.Equal("1.0.0", manifestFile.Version);
 
             await using var host = new OutOfProcAddinHost(manifestFile);
             Assert.True(AisEndpointProbe.IsAisProvider(await host.StartAsync(ct)));
@@ -71,7 +77,7 @@ public sealed class OutOfProcGrpcAisAddinTests
             {
                 ProviderId = manifestFile.Id,
                 MessageSource = new GrpcAisMessageSource(host, new Dictionary<string, string> { ["IntervalMs"] = "50" }),
-                Priority = manifestFile.Priority,
+                Priority = 80,
             };
             Assert.True(host.IsRunning);
             Assert.NotNull(host.RuntimeManifest);
@@ -160,11 +166,13 @@ public sealed class OutOfProcGrpcAisAddinTests
         var sampleDll = FindSampleAddinDll();
         var manifest = new AddinManifestFile
         {
-            Id = "sample.ais.crash-test",
+            Id = "sample.ais.simulator",
+            Version = "1.0.0",
             DisplayName = "Crash Test AIS Add-in",
             Executable = "dotnet",
             Arguments = [sampleDll],
             Capabilities = [AddinCapabilities.AisProviderV1],
+            Options = [new AddinManifestOption { Name = "ApiToken", Kind = SourceOptionKind.Secret }],
         };
 
         await using var host = new OutOfProcAddinHost(
