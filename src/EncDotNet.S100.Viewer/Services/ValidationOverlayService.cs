@@ -1,8 +1,10 @@
 using System.ComponentModel;
 using EncDotNet.S100.Renderers.Mapsui;
+using EncDotNet.S100.Validation;
 using EncDotNet.S100.Viewer.ViewModels;
 using EncDotNet.S100.Viewer.ViewModels.Validation;
 using Mapsui.Layers;
+using Mapsui.Projections;
 
 namespace EncDotNet.S100.Viewer.Services;
 
@@ -16,6 +18,8 @@ namespace EncDotNet.S100.Viewer.Services;
 /// While the Validation tab is shown it draws only the findings that pass the
 /// tab's filters and emphasises the selection
 /// (<see cref="ValidationViewModel.Markers"/>, validation-findings-ux D12).
+/// A plain click on a marker selects its finding in the tab
+/// (<see cref="HandleTap"/>, D20).
 /// </summary>
 internal sealed class ValidationOverlayService : IDisposable
 {
@@ -24,7 +28,12 @@ internal sealed class ValidationOverlayService : IDisposable
     private readonly ValidationViewModel? _validation;
     private DatasetEntry? _trackedEntry;
     private S100ValidationFindingLayer? _overlay;
+    private IReadOnlyList<ValidationFinding> _shown = [];
+    private MapTap? _lastTap;
     private bool _disposed;
+
+    // Mapsui draws a SymbolStyle ellipse 32 pixels across at scale 1.
+    private const double MarkerDiameterAtScaleOne = 32;
 
     /// <param name="layers">The map's layers.</param>
     /// <param name="datasets">The datasets, whose selected entry's findings are drawn.</param>
@@ -92,14 +101,16 @@ internal sealed class ValidationOverlayService : IDisposable
         var entry = _trackedEntry;
         // The tab's markers apply only once it follows the same entry; until
         // then (mid selection change) every finding is drawn.
-        var spatial = entry is not null && _validation is { Markers: { } markers } && ReferenceEquals(_validation.Entry, entry)
+        var shown = entry is not null && _validation is { Markers: { } markers } && ReferenceEquals(_validation.Entry, entry)
             ? markers
-                .Select(m => new S100ValidationFinding(m.Finding.Severity, m.Finding.Point, m.Finding.BoundingBox, m.Finding.IsExpected, m.Selected))
-                .ToArray()
             : entry?.Findings
                 .Where(f => f.HasSpatialLocation)
-                .Select(f => new S100ValidationFinding(f.Severity, f.Point, f.BoundingBox, f.IsExpected))
+                .Select(f => (f.Finding, Selected: false))
                 .ToArray();
+        _shown = shown?.Select(m => m.Finding).ToArray() ?? [];
+        var spatial = shown?
+            .Select(m => new S100ValidationFinding(m.Finding.Severity, m.Finding.Point, m.Finding.BoundingBox, m.Finding.IsExpected, m.Selected))
+            .ToArray();
 
         if (spatial is not { Length: > 0 })
         {
@@ -113,6 +124,86 @@ internal sealed class ValidationOverlayService : IDisposable
             _layers.AddOverlayLayer(_overlay.Layer);
         }
         _overlay.Show(spatial);
+    }
+
+    /// <summary>
+    /// A plain click on the map (D20): when it lands on a finding's marker or
+    /// inside its box, opens the Validation tab (when the window is wide
+    /// enough) and selects the finding there, without moving the map. A
+    /// repeat click on the same spot steps through the findings under it.
+    /// </summary>
+    /// <returns>True when the click selected a finding.</returns>
+    public bool HandleTap(MapTap tap)
+    {
+        ArgumentNullException.ThrowIfNull(tap);
+        if (_validation is null || _overlay is null || _shown.Count == 0)
+            return false;
+        var hits = FindingsAt(_shown, tap, _validation.IsTabShown ? _validation.SelectedFinding : null);
+        if (hits.Count == 0)
+        {
+            _lastTap = null;
+            return false;
+        }
+
+        var pick = hits[0];
+        if (MapTap.IsSameSpot(_lastTap, tap) && _validation.SelectedFinding is { } current)
+        {
+            var index = hits.ToList().FindIndex(f => ReferenceEquals(f, current));
+            if (index >= 0)
+                pick = hits[(index + 1) % hits.Count];
+        }
+        _lastTap = tap;
+
+        _datasets.TryShowValidation();
+        return _validation.SelectFinding(pick);
+    }
+
+    /// <summary>
+    /// The findings under <paramref name="tap"/>: markers within their drawn
+    /// radius plus the tap size, nearest first, then boxes that contain the
+    /// tap, smallest first. Ties go by severity, most severe first.
+    /// </summary>
+    /// <param name="findings">The findings drawn.</param>
+    /// <param name="tap">The click.</param>
+    /// <param name="selected">The selected finding, whose marker is drawn larger.</param>
+    internal static IReadOnlyList<ValidationFinding> FindingsAt(IEnumerable<ValidationFinding> findings, MapTap tap, ValidationFinding? selected)
+    {
+        ArgumentNullException.ThrowIfNull(findings);
+        ArgumentNullException.ThrowIfNull(tap);
+        if (tap.Resolution <= 0)
+            return [];
+        var style = S100ValidationFindingStyle.Default;
+        List<(ValidationFinding Finding, int Tier, double Measure)> hits = [];
+        foreach (var finding in findings)
+        {
+            if (finding.Point is { } point)
+            {
+                var (x, y) = SphericalMercator.FromLonLat(point.Longitude, point.Latitude);
+                var dx = (x - tap.WorldX) / tap.Resolution;
+                var dy = (y - tap.WorldY) / tap.Resolution;
+                var distance = Math.Sqrt(dx * dx + dy * dy);
+                var scale = ReferenceEquals(finding, selected) ? style.SelectedPointMarkerScale : style.PointMarkerScale;
+                var radius = MarkerDiameterAtScaleOne * scale / 2 + style.PointHaloWidth;
+                if (distance <= radius + tap.TapSize)
+                {
+                    hits.Add((finding, 0, distance));
+                    continue;
+                }
+            }
+            if (finding.BoundingBox is { } box)
+            {
+                var (minX, minY) = SphericalMercator.FromLonLat(box.WestLongitude, box.SouthLatitude);
+                var (maxX, maxY) = SphericalMercator.FromLonLat(box.EastLongitude, box.NorthLatitude);
+                if (tap.WorldX >= minX && tap.WorldX <= maxX && tap.WorldY >= minY && tap.WorldY <= maxY)
+                    hits.Add((finding, 1, (maxX - minX) * (maxY - minY)));
+            }
+        }
+        return hits
+            .OrderBy(h => h.Tier)
+            .ThenBy(h => h.Measure)
+            .ThenBy(h => ValidationSeverityKinds.Of(h.Finding))
+            .Select(h => h.Finding)
+            .ToArray();
     }
 
     private void TeardownLayer()

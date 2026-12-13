@@ -218,6 +218,34 @@ shown) give tab-separated text with a header row: severity, rule, class,
 attribute, feature, latitude, longitude, message. A later **Export…** writes
 the JSON that `s100 validate --format json` writes.
 
+### Slice 3
+
+**D20. A marker selects its finding.** A plain click on a finding's marker, or
+inside its box, opens the Validation tab (when the window is wide enough) and
+selects the finding there: its group opens and its row scrolls into view. The
+map doesn't move (D10). When the tab's filters hide the finding, they are
+cleared first, so the selection is never hidden. Clicking the same spot again
+steps through the findings under it, markers nearest first, then boxes smallest
+first, with the more severe first on a tie. In a narrow window the finding is
+still selected, ready for when the tab opens. Pick Mode and the pick modifier
+keep their meaning: only a plain click reaches the markers, and one that misses
+them goes to the Library coverage as before.
+
+**D21. Zoom to stops at the compilation scale.** Zooming to a point finding
+went to about 1:7,800, past the cell's 1:25,000 and into overscale. **Zoom to**
+and **Zoom to all** now fit the extent, then back out to the cell's compilation
+scale when that is smaller, around the extent's centre. A cell with no known
+scale zooms to the extent. **Zoom to** moves into the details pane's header, so
+it stays in view in a short dock; the header's copy button, named after what it
+copies, replaces the second copy button below the fields.
+
+**D22. An MCP tool for the groups.** `get_validation_groups` returns a dataset's
+findings grouped as the tab groups them, in the tab's order, with the rule's
+description, the published check and counts, and optionally the findings. It
+takes the tab's search syntax and a severity list, but leaves the tab, the
+selection and the map alone: an agent summarising a cell shouldn't change what
+the user is looking at. Without a dataset id it reads the selected dataset.
+
 ## 4. Layout
 
 ```
@@ -310,9 +338,10 @@ No text is parsed out of messages. Everything below is in
    *Validate datasets* section. Done: the tab follows the selected dataset;
    View › Validation, the row badge and the inspector's **Show findings** open
    it; `select_dataset` no longer takes `validation` as a tab.
-3. **Later.** *All open datasets*, **Export…**, selecting a finding from its map
-   marker, opening the feature in Object information, and an MCP tool that
-   returns the groups (`get_findings` is already the route tool).
+3. **The map and agents.** D20 to D22: selecting a finding from its marker,
+   **Zoom to** stopping at the compilation scale, and `get_validation_groups`.
+4. **Later.** *All open datasets*, **Export…**, and opening the feature in
+   Object information.
 
 Out of scope: ignoring or suppressing findings permanently, fixing data,
 turning rules on and off, running validation again on request, exchange-set
@@ -320,9 +349,10 @@ level checks, and grouping in `s100 validate` output.
 
 ## 8. Open questions
 
-1. Can a cell's markers get too dense to read without clustering? The sample's
-   most is now 67 in a cell, so wait for a cell that shows the problem.
-2. Should a click zoom, as in Routes? D10 says no. Try it with real cells before
-   slice 2 is final.
+1. Can a cell's markers get too dense to read without clustering? US5WA31M,
+   the busiest NOAA cell checked (401 findings), stays readable at 1:40,000, so
+   wait for a cell that shows the problem.
+2. Should a click zoom, as in Routes? Tried with US5WA31M: stepping through
+   rows without the map moving reads better, so D10 stands.
 3. Who writes the remaining S-58 descriptions, about 500? The XML comments on
    the rules are a starting point, and the "For example:" fallback covers the gap.

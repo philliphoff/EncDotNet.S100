@@ -6,6 +6,14 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Validation findings from the map.** In SoundCharts, selecting a
+  validation marker on the map opens the **Validation** tab at that finding,
+  and selecting the same spot again steps through the findings under it.
+  **Zoom to** no longer zooms past the cell's compilation scale, and it moves
+  into the details pane's header. The new MCP tool `get_validation_groups`
+  lists a dataset's findings grouped as the tab groups them, with the same
+  search syntax.
+
 - **Close approach alerts.** SoundCharts notifies you when an AIS vessel is
   predicted to pass close to the own ship, with limits in **Settings** >
   **Vessels** and a **TRAFFIC** indicator in the status bar. AIS is followed

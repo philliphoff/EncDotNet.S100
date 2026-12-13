@@ -6,7 +6,7 @@ namespace EncDotNet.S100.Viewer.McpTools.Groups;
 
 /// <summary>The viewer's own state: the Timeline (<c>get_timeline_state</c>,
 /// <c>set_view_time</c>, <c>step_time</c>, <c>set_time_link</c>, <c>set_timeline_view</c>), dataset
-/// state and selection, notifications, and own ship.</summary>
+/// state, selection and validation groups, notifications, and own ship.</summary>
 internal sealed class ViewerStateMcpToolGroup : IViewerMcpToolGroup
 {
     private readonly IViewerTimelineController _timeline;
@@ -46,6 +46,7 @@ internal sealed class ViewerStateMcpToolGroup : IViewerMcpToolGroup
         yield return ViewerStateMcpAdapters.Create(new SetTimelineViewTool(_timeline));
         yield return ViewerStateMcpAdapters.Create(new SetDatasetStateTool(_datasetState));
         yield return ViewerStateMcpAdapters.Create(new SelectDatasetTool(_datasetState));
+        yield return ViewerStateMcpAdapters.Create(new GetValidationGroupsTool(_datasetState));
         yield return ViewerStateMcpAdapters.Create(new ListNotificationsTool(_notifications));
         yield return ViewerStateMcpAdapters.Create(new DismissNotificationTool(_notifications));
         yield return SetOwnShipMcpAdapter.Create(new SetOwnShipTool(_ownShipHelm));

@@ -425,9 +425,18 @@
                                     Orientation="Horizontal"
                                     VerticalAlignment="Top"
                                     Spacing="2">
+                            <!-- In the header so it stays in view in a short dock. -->
+                            <Button Classes="Outline validationTool"
+                                    Margin="0,0,4,0"
+                                    AutomationProperties.AutomationId="Validation.Details.ZoomTo"
+                                    AutomationProperties.HelpText="{Binding ZoomTooltip}"
+                                    ToolTip.Tip="{Binding ZoomTooltip}"
+                                    Content="{Binding ZoomText}"
+                                    IsVisible="{Binding CanZoom}"
+                                    Command="{Binding $parent[UserControl].((vv:ValidationViewModel)DataContext).ZoomSelectedCommand}" />
                             <Button Classes="Ghost validationDetailsTool"
                                     AutomationProperties.AutomationId="Validation.Details.Copy"
-                                    AutomationProperties.Name="{x:Static loc:Strings.Label_ValidationCopySelected}"
+                                    AutomationProperties.Name="{Binding CopyText}"
                                     AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ValidationCopySelected}"
                                     ToolTip.Tip="{x:Static loc:Strings.Tooltip_ValidationCopySelected}"
                                     Command="{Binding $parent[UserControl].((vv:ValidationViewModel)DataContext).CopySelectedCommand}">
@@ -495,21 +504,6 @@
                                        IsVisible="{Binding HasLocationNote}"
                                        FontSize="11.5"
                                        TextWrapping="Wrap" />
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Button Classes="Outline validationTool"
-                                        AutomationProperties.AutomationId="Validation.Details.ZoomTo"
-                                        AutomationProperties.HelpText="{Binding ZoomTooltip}"
-                                        ToolTip.Tip="{Binding ZoomTooltip}"
-                                        Content="{Binding ZoomText}"
-                                        IsVisible="{Binding CanZoom}"
-                                        Command="{Binding $parent[UserControl].((vv:ValidationViewModel)DataContext).ZoomSelectedCommand}" />
-                                <Button Classes="Ghost validationTool"
-                                        AutomationProperties.AutomationId="Validation.Details.CopyText"
-                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_ValidationCopySelected}"
-                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_ValidationCopySelected}"
-                                        Content="{Binding CopyText}"
-                                        Command="{Binding $parent[UserControl].((vv:ValidationViewModel)DataContext).CopySelectedCommand}" />
-                            </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                 </DockPanel>

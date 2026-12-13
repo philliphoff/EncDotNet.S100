@@ -2362,7 +2362,6 @@ internal static partial class Strings
     public static string Validation_CopyAll => Get(nameof(Validation_CopyAll));
     public static string Tooltip_ValidationCopyAll => Get(nameof(Tooltip_ValidationCopyAll));
     public static string Tooltip_ValidationCopySelected => Get(nameof(Tooltip_ValidationCopySelected));
-    public static string Label_ValidationCopySelected => Get(nameof(Label_ValidationCopySelected));
     public static string Validation_CopyHeader => Get(nameof(Validation_CopyHeader));
     public static string Validation_Field_Feature => Get(nameof(Validation_Field_Feature));
     public static string Validation_Field_Class => Get(nameof(Validation_Field_Class));

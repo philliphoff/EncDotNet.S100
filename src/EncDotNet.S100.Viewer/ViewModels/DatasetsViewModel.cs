@@ -1569,6 +1569,13 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
         }
     }
 
+    /// <summary>
+    /// Zooms the map to a Validation tab selection's extent, no closer than
+    /// the dataset's compilation scale (validation-findings-ux D21). Falls back
+    /// to <see cref="ZoomDispatcher"/> when unset.
+    /// </summary>
+    internal Action<Mapsui.MRect, DatasetEntry>? FindingZoomDispatcher { get; set; }
+
     public ICommand AddCommand { get; }
     public ICommand RemoveCommand { get; }
 
@@ -1690,6 +1697,18 @@ internal sealed partial class DatasetsViewModel : ViewModelBase
     /// </summary>
     /// <param name="show">Opens the dock on the Validation tab.</param>
     /// <param name="canShow">Whether the dock can be shown (the window is wide enough).</param>
+    /// <summary>
+    /// Opens the dock's Validation tab when the window is wide enough (D16),
+    /// as a click on a finding's map marker does (D20). False when it can't.
+    /// </summary>
+    internal bool TryShowValidation()
+    {
+        if (_showValidation is null || !(_canShowValidation?.Invoke() ?? false))
+            return false;
+        _showValidation();
+        return true;
+    }
+
     internal void AttachValidation(Action show, Func<bool> canShow)
     {
         ArgumentNullException.ThrowIfNull(show);
