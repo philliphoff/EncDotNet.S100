@@ -8,7 +8,7 @@ namespace EncDotNet.S100.Viewer.Tools;
 
 /// <summary>
 /// Own ship's keys while it's selected on the map (own-ship UX design P3):
-/// ←/→ course ±1° (Shift ±10°), ↑/↓ speed ±0.5 kn (Shift ±5 kn), Space hold
+/// ←/→ course ±1° (Shift ±10°), ↑/↓ engine order a detent (Shift trim ±0.5 kn), Space hold
 /// or resume, Esc deselects, Ctrl+Z (⌘Z) undoes the last map edit.
 /// </summary>
 /// <remarks>

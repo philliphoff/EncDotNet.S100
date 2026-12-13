@@ -152,8 +152,8 @@ internal sealed class OwnShipMapViewModel : ViewModelBase, IDisposable
         IsHeld = _state.IsHeld;
         HoldResumeText = IsHeld ? Strings.Map_OwnShip_Resume : Strings.Map_OwnShip_Hold;
         OrderText = IsHeld
-            ? string.Format(CultureInfo.InvariantCulture, Strings.Helm_HeldFormat,
-                Speed.FromMetresPerSecond(_state.ResumeSpeedMs).TotalKnots)
+            ? string.Format(CultureInfo.CurrentCulture, Strings.Map_OwnShip_HeldFormat,
+                OwnShipText.OrderWithSpeed(_state.ResumeEngineOrder, Speed.FromMetresPerSecond(_state.ResumeSpeedMs).TotalKnots))
             : OwnShipMapEditor.CourseSpeed(
                 _state.OrderedCourseDeg,
                 Math.Round(Speed.FromMetresPerSecond(_state.OrderedSpeedMs).TotalKnots, 1));

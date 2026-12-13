@@ -38,14 +38,19 @@ components (null = "keep current"). **No renderer, overlay-host, or
 layer-stack change is needed** — every piece is a new implementation
 behind the seam plus new control surfaces.
 
-The helm holds **ordered** values (own-ship UX design P5). `SetSpeed`
-orders a speed, which takes effect at once. `SetCourse`, `NudgeCourse` and
+The helm holds **ordered** values (own-ship UX design P5, P5a). Speed is
+an engine order (`EngineOrder`: STOP, DEAD SLOW, SLOW, HALF, FULL ahead)
+plus a trim in knots; the vessel's `EngineOrderSpeeds` (default 3/6/9/12
+kn, decision Q7) give each order its speed. `SetEngineOrder`,
+`StepEngineOrder` and `TrimSpeed` order it; `SetSpeed` maps a speed to the
+nearest order and a trim. The actual speed ramps toward the ordered one at
+0.15 m/s²; `SetState` with a speed sets both at once. `SetCourse`, `NudgeCourse` and
 `SteerToward` order a course, and the actual course turns toward it the
 shorter way round at the turn rate (`SetTurnRate`, 0.1–30 °/s, default
 3 °/s). `SetState` places the vessel, so its course applies at once. `Hold`
-orders speed 0 and remembers the last speed; `Resume` restores it, and
+is STOP and remembers the order and trim; `Resume` restores them, and
 ordering any speed ends the hold. `IsHeld` is explicit state, not inferred
-from a zero speed.
+from a zero speed. `RateOfTurnDegPerMin` is the signed rate of turn now.
 
 `OwnShipStatePersistence` saves position, ordered course, the speed to
 resume and the turn rate to `ViewerSettings.OwnShipState` when an ordered
@@ -61,11 +66,19 @@ targets whose heading differs from their course made good.
 
 ## Control surfaces
 
-- **Helm panel** (`HelmView` / `HelmViewModel`) — an activity-bar panel,
-  visible only while own ship is on (`OwnShipTrackingVisibilitySource`
-  bridges the settings flag to tab visibility). Binds to `IOwnShipHelm` /
-  `IOwnShipHelmState`; the fields show ordered values, speed in knots, and
-  the readout shows the live fix.
+- **Own ship panel** (`OwnShipPanelView` / `OwnShipPanelViewModel`, own-ship
+  UX design P4, P5a) — an activity-bar panel that is always there; with own
+  ship off it offers Show own ship. Heading dial (`HeadingDial`), keypad,
+  engine telegraph with trim, turn presets and rate-of-turn bar
+  (`RateOfTurnBar`), Pick on map (`OwnShipMapPicker` / `OwnShipPlaceTool`),
+  Move to, and Centre/Follow (shared with the map through `OwnShipMapEditor`). The order speeds and turn
+  rates (`OwnShipHandling`) are set in Settings › Vessels.
+- **Status cell** (`OwnShipStatusView` / `OwnShipStatusViewModel`, Q5) — glyph,
+  SIM/AIS tag and course and speed (or STOP and the set heading) in the status
+  bar; it opens the panel.
+- **Pick card** — own ship's pick hit carries an `OwnShipSection` (spec
+  `SpecName.OwnShip`), presented as "Simulated position" with Open own ship
+  and Centre (P8).
 - **One gate** — `ViewerSettings.OwnShipOverlayEnabled` (Settings ›
   Vessels › "Show simulated own-ship position") turns own ship on.
   `OwnShipLayerMirror` makes the Layer Stack's `ownship` row mirror it, and

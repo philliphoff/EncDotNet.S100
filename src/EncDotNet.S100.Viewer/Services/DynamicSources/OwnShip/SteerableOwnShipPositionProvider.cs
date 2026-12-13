@@ -22,13 +22,16 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 /// nudge, or an AIS fix in pirate mode).
 /// </para>
 /// <para>
-/// The helm holds <em>ordered</em> values (own-ship UX design P5): an
-/// ordered course, an ordered speed and a turn rate. Speed changes take
-/// effect at once; the actual course turns toward the ordered course the
-/// shorter way round at the turn rate, so a fix read mid-turn shows the
-/// actual course while <see cref="OrderedCourseDeg"/> keeps what was
-/// ordered. <see cref="Hold"/> orders speed 0 and remembers the last speed
-/// for <see cref="Resume"/>; <see cref="IsHeld"/> says so explicitly.
+/// The helm holds <em>ordered</em> values (own-ship UX design P5, P5a): an
+/// ordered course, an engine order with a trim, and a turn rate. The ship
+/// answers: its speed ramps toward the ordered speed at
+/// <see cref="AccelerationMs2"/>, and its course turns toward the ordered
+/// course the shorter way round at the turn rate, so a fix read mid-turn
+/// shows the actual course and speed while <see cref="OrderedCourseDeg"/>
+/// and <see cref="OrderedSpeedMs"/> keep what was ordered.
+/// <see cref="Hold"/> is the <see cref="EngineOrder.Stop"/> order and
+/// remembers the order left for <see cref="Resume"/>; <see cref="IsHeld"/>
+/// says so explicitly.
 /// </para>
 /// <para>
 /// The timer path measures real elapsed wall-clock time via the
@@ -51,6 +54,12 @@ internal sealed class SteerableOwnShipPositionProvider
     /// <summary>The fastest turn rate the helm accepts, in degrees per second.</summary>
     public const double MaxTurnRateDegPerSec = 30.0;
 
+    /// <summary>
+    /// How fast the actual speed ramps toward the ordered speed, in metres
+    /// per second squared: about 40 s from stopped to 12 kn.
+    /// </summary>
+    public const double AccelerationMs2 = 0.15;
+
     private readonly object _gate = new();
     private readonly TimeProvider _time;
     private readonly Timer? _timer;
@@ -62,8 +71,11 @@ internal sealed class SteerableOwnShipPositionProvider
     private double _speedMs;
     private double _turnRateDegPerSec = DefaultTurnRateDegPerSec;
     private double? _headingDeg;
-    private double _resumeSpeedMs;
-    private bool _held;
+    private EngineOrderSpeeds _speeds = EngineOrderSpeeds.Default;
+    private EngineOrder _order;
+    private double _trimKn;
+    private EngineOrder _resumeOrder = EngineOrder.DeadSlow;
+    private double _resumeTrimKn;
     private OwnShipPosition _current;
     private DateTimeOffset _lastAdvanceUtc;
     private int _disposed;
@@ -101,7 +113,7 @@ internal sealed class SteerableOwnShipPositionProvider
         _orderedCourseDeg = _courseDeg;
         _speedMs = Math.Max(0.0, start.SpeedOverGround?.TotalMetresPerSecond ?? 0.0);
         _headingDeg = start.Heading is { } h ? Normalize360(h.TotalDegrees) : null;
-        _resumeSpeedMs = _speedMs;
+        OrderSpeedLocked(_speedMs);
         _current = Snapshot(start.Timestamp);
         _lastAdvanceUtc = start.Timestamp;
 
@@ -136,7 +148,7 @@ internal sealed class SteerableOwnShipPositionProvider
     /// <inheritdoc />
     public bool IsHeld
     {
-        get { lock (_gate) return _held; }
+        get { lock (_gate) return _order == EngineOrder.Stop; }
     }
 
     /// <inheritdoc />
@@ -148,13 +160,50 @@ internal sealed class SteerableOwnShipPositionProvider
     /// <inheritdoc />
     public double OrderedSpeedMs
     {
-        get { lock (_gate) return _speedMs; }
+        get { lock (_gate) return OrderedSpeedLocked(); }
     }
 
     /// <inheritdoc />
     public double ResumeSpeedMs
     {
-        get { lock (_gate) return _resumeSpeedMs; }
+        get { lock (_gate) return _speeds.MetresPerSecond(_resumeOrder, _resumeTrimKn); }
+    }
+
+    /// <inheritdoc />
+    public EngineOrder EngineOrder
+    {
+        get { lock (_gate) return _order; }
+    }
+
+    /// <inheritdoc />
+    public double TrimKnots
+    {
+        get { lock (_gate) return _trimKn; }
+    }
+
+    /// <inheritdoc />
+    public EngineOrder ResumeEngineOrder
+    {
+        get { lock (_gate) return _resumeOrder; }
+    }
+
+    /// <inheritdoc />
+    public EngineOrderSpeeds EngineOrderSpeeds
+    {
+        get { lock (_gate) return _speeds; }
+    }
+
+    /// <inheritdoc />
+    public double RateOfTurnDegPerMin
+    {
+        get
+        {
+            lock (_gate)
+            {
+                var turn = SignedDifference(_courseDeg, _orderedCourseDeg);
+                return turn == 0.0 ? 0.0 : Math.CopySign(_turnRateDegPerSec * 60.0, turn);
+            }
+        }
     }
 
     /// <inheritdoc />
@@ -173,12 +222,17 @@ internal sealed class SteerableOwnShipPositionProvider
     {
         lock (_gate)
         {
+            var held = _order == EngineOrder.Stop;
+            var order = held ? _resumeOrder : _order;
+            var trim = held ? _resumeTrimKn : _trimKn;
             return new OwnShipHelmSnapshot(
                 _lat,
                 _lon,
                 _orderedCourseDeg,
-                _speedMs > 0.0 ? _speedMs : _resumeSpeedMs,
-                _turnRateDegPerSec);
+                _speeds.MetresPerSecond(order, trim),
+                _turnRateDegPerSec,
+                order,
+                trim);
         }
     }
 
@@ -199,9 +253,17 @@ internal sealed class SteerableOwnShipPositionProvider
             _courseDeg = _orderedCourseDeg = Normalize360(snapshot.CourseDeg);
             _headingDeg = null;
             _turnRateDegPerSec = ClampTurnRate(snapshot.TurnRateDegPerSec);
-            _resumeSpeedMs = Math.Max(0.0, snapshot.SpeedMs);
+            if (snapshot.ResumeOrder is { } order && order != EngineOrder.Stop)
+            {
+                _order = order;
+                _trimKn = snapshot.ResumeTrimKnots;
+            }
+            else
+            {
+                OrderSpeedLocked(Math.Max(0.0, snapshot.SpeedMs));
+            }
+            HoldLocked();
             _speedMs = 0.0;
-            _held = true;
         });
     }
 
@@ -248,9 +310,11 @@ internal sealed class SteerableOwnShipPositionProvider
     }
 
     /// <summary>
-    /// Integrates one step under the lock: turns the actual course toward
-    /// the ordered course at the turn rate, advances the position along the resulting course, and
-    /// updates the cached fix and dead-reckoning clock. Returns the new
+    /// Integrates one step under the lock: ramps the actual speed toward the
+    /// ordered speed, turns the actual course toward the ordered course at the
+    /// turn rate, advances the position along the resulting course at the
+    /// mean speed of the step, and updates the cached fix and dead-reckoning
+    /// clock. Returns the new
     /// fix; the caller raises <see cref="Updated"/> outside the lock.
     /// </summary>
     private OwnShipPosition AdvanceLocked(TimeSpan elapsed, DateTimeOffset timestamp)
@@ -266,7 +330,16 @@ internal sealed class SteerableOwnShipPositionProvider
                 : Normalize360(_courseDeg + Math.CopySign(step, turn));
         }
 
-        var distanceMetres = _speedMs * seconds;
+        var startSpeed = _speedMs;
+        var ordered = OrderedSpeedLocked();
+        var change = ordered - _speedMs;
+        if (change != 0.0)
+        {
+            var step = AccelerationMs2 * seconds;
+            _speedMs = Math.Abs(change) <= step ? ordered : _speedMs + Math.CopySign(step, change);
+        }
+
+        var distanceMetres = (startSpeed + _speedMs) / 2.0 * seconds;
         if (distanceMetres > 0.0)
         {
             (_lat, _lon) = GeodeticDestination(_lat, _lon, _courseDeg, distanceMetres);
@@ -300,7 +373,11 @@ internal sealed class SteerableOwnShipPositionProvider
             _lat = latitude;
             _lon = longitude;
             if (courseOverGroundDeg is { } cog) _courseDeg = _orderedCourseDeg = Normalize360(cog);
-            if (speedOverGroundMs is { } sog) OrderSpeedLocked(sog);
+            if (speedOverGroundMs is { } sog)
+            {
+                OrderSpeedLocked(sog);
+                _speedMs = OrderedSpeedLocked();
+            }
             _headingDeg = headingDeg is { } h ? Normalize360(h) : null;
         });
 
@@ -318,7 +395,41 @@ internal sealed class SteerableOwnShipPositionProvider
 
     /// <inheritdoc />
     public void NudgeSpeed(double deltaMs)
-        => MutateAndPublish(() => OrderSpeedLocked(_speedMs + deltaMs));
+        => MutateAndPublish(() => OrderSpeedLocked(OrderedSpeedLocked() + deltaMs));
+
+    /// <inheritdoc />
+    public void SetEngineOrder(EngineOrder order)
+        => MutateAndPublish(() => EngineOrderLocked(order));
+
+    /// <inheritdoc />
+    public void StepEngineOrder(int detents)
+        => MutateAndPublish(() => EngineOrderLocked(
+            (EngineOrder)Math.Clamp((int)_order + detents, (int)EngineOrder.Stop, (int)EngineOrder.Full)));
+
+    /// <inheritdoc />
+    public void TrimSpeed(double deltaKnots)
+        => MutateAndPublish(() =>
+        {
+            if (!double.IsFinite(deltaKnots) || deltaKnots == 0.0)
+                return;
+            if (_order == EngineOrder.Stop)
+            {
+                OrderKnotsLocked(deltaKnots);
+                return;
+            }
+            var trim = Math.Round(_trimKn + deltaKnots, 2);
+            if (_speeds.KnotsFor(_order) + trim <= 0.0)
+                HoldLocked();
+            else
+                _trimKn = trim;
+        });
+
+    /// <inheritdoc />
+    public void SetEngineOrderSpeeds(EngineOrderSpeeds speeds)
+    {
+        ArgumentNullException.ThrowIfNull(speeds);
+        MutateAndPublish(() => _speeds = speeds);
+    }
 
     /// <inheritdoc />
     public void SetTurnRate(double degreesPerSecond)
@@ -330,34 +441,57 @@ internal sealed class SteerableOwnShipPositionProvider
             _orderedCourseDeg = InitialBearing(_lat, _lon, latitude, longitude));
 
     /// <inheritdoc />
-    public void Hold()
-        => MutateAndPublish(() =>
-        {
-            if (_held) return;
-            if (_speedMs > 0.0) _resumeSpeedMs = _speedMs;
-            _speedMs = 0.0;
-            _held = true;
-        });
+    public void Hold() => MutateAndPublish(HoldLocked);
 
     /// <inheritdoc />
     public void Resume()
         => MutateAndPublish(() =>
         {
-            if (!_held) return;
-            _held = false;
-            _speedMs = _resumeSpeedMs;
+            if (_order != EngineOrder.Stop) return;
+            _order = _resumeOrder == EngineOrder.Stop ? EngineOrder.DeadSlow : _resumeOrder;
+            _trimKn = _resumeOrder == EngineOrder.Stop ? 0.0 : _resumeTrimKn;
         });
 
+    private double OrderedSpeedLocked() => _speeds.MetresPerSecond(_order, _trimKn);
+
+    /// <summary>Puts the telegraph to STOP, remembering the order left. A no-op when held.</summary>
+    private void HoldLocked()
+    {
+        if (_order == EngineOrder.Stop) return;
+        _resumeOrder = _order;
+        _resumeTrimKn = _trimKn;
+        _order = EngineOrder.Stop;
+        _trimKn = 0.0;
+    }
+
+    private void EngineOrderLocked(EngineOrder order)
+    {
+        if (order == EngineOrder.Stop)
+        {
+            HoldLocked();
+            return;
+        }
+        _order = order;
+        _trimKn = 0.0;
+    }
+
     /// <summary>
-    /// Orders a speed (clamped to be non-negative). Any ordered speed ends
-    /// a hold; a non-zero one becomes the speed <see cref="Resume"/>
-    /// restores.
+    /// Orders a speed (clamped to be non-negative) as the nearest engine
+    /// order and a trim. Zero is STOP, which holds.
     /// </summary>
     private void OrderSpeedLocked(double speedMs)
+        => OrderKnotsLocked(Speed.FromMetresPerSecond(Math.Max(0.0, speedMs)).TotalKnots);
+
+    private void OrderKnotsLocked(double knots)
     {
-        _speedMs = Math.Max(0.0, speedMs);
-        _held = false;
-        if (_speedMs > 0.0) _resumeSpeedMs = _speedMs;
+        var (order, trim) = _speeds.Nearest(knots);
+        if (order == EngineOrder.Stop)
+        {
+            HoldLocked();
+            return;
+        }
+        _order = order;
+        _trimKn = trim;
     }
 
     private static double ClampTurnRate(double degreesPerSecond)

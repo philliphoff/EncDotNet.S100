@@ -31,6 +31,16 @@ public class SpecNameTests
         Assert.False(SpecName.TryNormalize(raw, out _));
     }
 
+    [Theory]
+    [InlineData("OWNSHIP")]
+    [InlineData(" ownship ")]
+    public void Own_ship_is_a_non_S100_format(string raw)
+    {
+        Assert.Contains(SpecName.OwnShip, SpecName.NonS100Formats);
+        Assert.True(SpecName.IsNonS100Format(raw));
+        Assert.Equal(SpecName.OwnShip, SpecName.Normalize(raw));
+    }
+
     [Fact]
     public void TryNormalize_rejects_null()
     {

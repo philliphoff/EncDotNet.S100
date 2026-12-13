@@ -1261,6 +1261,7 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
         _ownShipBeam = own.BeamMetres;
         _ownShipBowOffset = own.BowOffsetMetres;
         _ownShipPortOffset = own.PortOffsetMetres;
+        _ownShipHandling = OwnShipHandling.From(own);
 
 
         var ais = settings.AisOverlay ?? new AisOverlaySettings();
@@ -1512,6 +1513,37 @@ internal sealed class ViewerSettingsService : ObservableObject, Depth.IWaterLeve
                 _settings.Save();
                 OwnShipGeometryChanged?.Invoke();
             }
+        }
+    }
+
+    /// <summary>
+    /// Raised after own ship's engine-order speeds or turn rates change and
+    /// the settings file has been saved. The viewer passes the new speeds to
+    /// the helm.
+    /// </summary>
+    public event Action? OwnShipHandlingChanged;
+
+    private OwnShipHandling _ownShipHandling = OwnShipHandling.Default;
+
+    /// <summary>
+    /// Own ship's engine-order speeds and turn rates, the vessel's
+    /// (own-ship UX design Q7). Persisted in <see cref="ViewerSettings.OwnShip"/>.
+    /// </summary>
+    public OwnShipHandling OwnShipHandling
+    {
+        get => _ownShipHandling;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            value = value.Clamped();
+            if (value == _ownShipHandling)
+                return;
+            _ownShipHandling = value;
+            EnsureOwnShipSettings();
+            value.WriteTo(_settings.OwnShip!);
+            _settings.Save();
+            OnPropertyChanged();
+            OwnShipHandlingChanged?.Invoke();
         }
     }
 

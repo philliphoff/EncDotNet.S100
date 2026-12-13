@@ -146,16 +146,20 @@ public sealed class OwnShipMapEditorTests
         Assert.True(map.Editor.HandleKey(Key.Left, KeyModifiers.Shift));
         Assert.Equal(81.0, map.Provider.OrderedCourseDeg, 6);
 
+        // ↑/↓ step the engine telegraph (SLOW → HALF); Shift trims 0.5 kn.
         Assert.True(map.Editor.HandleKey(Key.Up, KeyModifiers.None));
-        Assert.Equal(6.5, Knots(map.Provider.OrderedSpeedMs), 6);
+        Assert.Equal(EngineOrder.Half, map.Provider.EngineOrder);
+        Assert.Equal(9.0, Knots(map.Provider.OrderedSpeedMs), 6);
         Assert.True(map.Editor.HandleKey(Key.Down, KeyModifiers.Shift));
-        Assert.Equal(1.5, Knots(map.Provider.OrderedSpeedMs), 6);
+        Assert.Equal(8.5, Knots(map.Provider.OrderedSpeedMs), 6);
 
         Assert.True(map.Editor.HandleKey(Key.Space, KeyModifiers.None));
         Assert.True(map.Provider.IsHeld);
         Assert.True(map.Editor.HandleKey(Key.Space, KeyModifiers.None));
         Assert.False(map.Provider.IsHeld);
-        Assert.Equal(1.5, Knots(map.Provider.OrderedSpeedMs), 6);
+        Assert.Equal(8.5, Knots(map.Provider.OrderedSpeedMs), 6);
+        Assert.True(map.Editor.HandleKey(Key.Down, KeyModifiers.None));
+        Assert.Equal(EngineOrder.Slow, map.Provider.EngineOrder);
 
         Assert.False(map.Editor.HandleKey(Key.A, KeyModifiers.None));
         Assert.True(map.Editor.HandleKey(Key.Escape, KeyModifiers.None));

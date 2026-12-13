@@ -748,7 +748,7 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     /// Whether the attribute table shows inline: not when a station chart
     /// or a Warning card leads, where it folds into an expander.
     /// </summary>
-    public bool ShowInlineAttributes => !HasStationSeries && !Warnings.HasCard && !HasVesselCard;
+    public bool ShowInlineAttributes => !HasStationSeries && !Warnings.HasCard && !HasVesselCard && !HasOwnShipCard;
 
     /// <summary>
     /// Whether the attributes folded beneath a Warning card are open. Closed
@@ -1257,8 +1257,17 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     /// <summary>True when <see cref="VesselCard"/> is non-null.</summary>
     public bool HasVesselCard => VesselCard is not null;
 
+    /// <summary>
+    /// The card of own ship among <see cref="SelectedSections"/> (own-ship UX
+    /// design P8), which has its own title in place of the identity block.
+    /// </summary>
+    public OwnShipPickCardViewModel? OwnShipCard => _sections.OfType<OwnShipPickCardViewModel>().FirstOrDefault();
+
+    /// <summary>True when <see cref="OwnShipCard"/> is non-null.</summary>
+    public bool HasOwnShipCard => OwnShipCard is not null;
+
     /// <summary>Whether the identity block shows.</summary>
-    public bool ShowIdentity => HasDatasetPick && !HasVesselCard;
+    public bool ShowIdentity => HasDatasetPick && !HasVesselCard && !HasOwnShipCard;
 
     /// <summary>The selected hit's pick actions (data source design note P4), as buttons.</summary>
     public IReadOnlyList<PickActionViewModel> SelectedActions => _actions;
@@ -1288,6 +1297,8 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     {
         OnPropertyChanged(nameof(VesselCard));
         OnPropertyChanged(nameof(HasVesselCard));
+        OnPropertyChanged(nameof(OwnShipCard));
+        OnPropertyChanged(nameof(HasOwnShipCard));
         OnPropertyChanged(nameof(ShowIdentity));
     }
 

@@ -42,6 +42,11 @@
                     <!-- Close approaches: the fill white text sits on, and text and outlines on the chrome. -->
                     <SolidColorBrush x:Key="TrafficAlertBrush" Color="#B91C1C" />
                     <SolidColorBrush x:Key="TrafficAlertForegroundBrush" Color="#B91C1C" />
+                    <!-- Own ship (own-ship UX design P5a, P9): its orange ink, and port red / starboard green keys. -->
+                    <SolidColorBrush x:Key="OwnShipAccentBrush" Color="#EA580C" />
+                    <SolidColorBrush x:Key="OwnShipChipBackgroundBrush" Color="#1FEA580C" />
+                    <SolidColorBrush x:Key="OwnShipPortBrush" Color="#DC2626" />
+                    <SolidColorBrush x:Key="OwnShipStarboardBrush" Color="#15803D" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <!-- #750B1C is about 1.75:1 on dark chrome; this red reads (D17). -->
@@ -64,6 +69,11 @@
                     <!-- Close approaches: the fill white text sits on, and text and outlines on the chrome. -->
                     <SolidColorBrush x:Key="TrafficAlertBrush" Color="#B91C1C" />
                     <SolidColorBrush x:Key="TrafficAlertForegroundBrush" Color="#FCA5A5" />
+                    <!-- Own ship (own-ship UX design P5a, P9): its orange ink, and port red / starboard green keys. -->
+                    <SolidColorBrush x:Key="OwnShipAccentBrush" Color="#FB923C" />
+                    <SolidColorBrush x:Key="OwnShipChipBackgroundBrush" Color="#2EFB923C" />
+                    <SolidColorBrush x:Key="OwnShipPortBrush" Color="#F87171" />
+                    <SolidColorBrush x:Key="OwnShipStarboardBrush" Color="#4ADE80" />
                 </ResourceDictionary>
                 <!--
                   S-100 Night chrome variant. Inherits from ShadUI's
@@ -235,6 +245,7 @@
 
         <!-- Segmented controls, kind tags and toolbar icon buttons, shared across the viewer. -->
         <StyleInclude Source="avares://SoundCharts/Views/PanelStyles.axaml" />
+        <StyleInclude Source="avares://SoundCharts/Views/OwnShipStyles.axaml" />
         <StyleInclude Source="avares://SoundCharts/Views/ReferenceTerm.axaml" />
 
         <!--

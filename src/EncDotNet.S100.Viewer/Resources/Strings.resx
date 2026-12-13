@@ -4051,73 +4051,6 @@
     <value>Custom</value>
     <comment>Close approach limits.</comment>
   </data>
-  <data name="Pane_Helm" xml:space="preserve">
-    <value>Helm</value>
-  </data>
-  <data name="Tooltip_Helm" xml:space="preserve">
-    <value>Helm — steer the simulated own-ship</value>
-  </data>
-  <data name="Helm_ControlsHeader" xml:space="preserve">
-    <value>CONTROLS</value>
-  </data>
-  <data name="Helm_ReadoutHeader" xml:space="preserve">
-    <value>READOUT</value>
-  </data>
-  <data name="Helm_OrderedCourse" xml:space="preserve">
-    <value>Course (°T)</value>
-  </data>
-  <data name="Helm_OrderedSpeed" xml:space="preserve">
-    <value>Speed (kn)</value>
-  </data>
-  <data name="Helm_TurnRate" xml:space="preserve">
-    <value>Turn rate (°/s)</value>
-  </data>
-  <data name="Helm_Hold" xml:space="preserve">
-    <value>Hold</value>
-  </data>
-  <data name="Helm_Resume" xml:space="preserve">
-    <value>Resume</value>
-  </data>
-  <data name="Helm_Port" xml:space="preserve">
-    <value>Port 5°</value>
-  </data>
-  <data name="Helm_Starboard" xml:space="preserve">
-    <value>Stbd 5°</value>
-  </data>
-  <data name="Helm_Readout_Position" xml:space="preserve">
-    <value>Position</value>
-  </data>
-  <data name="Helm_Readout_Course" xml:space="preserve">
-    <value>COG</value>
-  </data>
-  <data name="Helm_Readout_Speed" xml:space="preserve">
-    <value>SOG</value>
-  </data>
-  <data name="Helm_Readout_Heading" xml:space="preserve">
-    <value>Heading</value>
-  </data>
-  <data name="Helm_BearingFormat" xml:space="preserve">
-    <value>{0:000.0}°T</value>
-  </data>
-  <data name="Helm_SpeedFormat" xml:space="preserve">
-    <value>{0:0.0} kn</value>
-  </data>
-  <data name="Tooltip_Helm_Course" xml:space="preserve">
-    <value>Set the ordered course (degrees true). Own ship turns toward it at the turn rate.</value>
-  </data>
-  <data name="Tooltip_Helm_Speed" xml:space="preserve">
-    <value>Set the ordered speed in knots</value>
-  </data>
-  <data name="Tooltip_Helm_TurnRate" xml:space="preserve">
-    <value>How fast own ship turns toward the ordered course, in degrees per second</value>
-  </data>
-  <data name="Tooltip_Helm_HoldResume" xml:space="preserve">
-    <value>Stop own ship, or resume the speed it had before</value>
-  </data>
-  <data name="Helm_HeldFormat" xml:space="preserve">
-    <value>Held · {0:0.0} kn on resume</value>
-    <comment>Below the Helm speed field while own ship is held. {0} = the speed Resume restores, in knots.</comment>
-  </data>
   <data name="OwnShip_PlacedTitle" xml:space="preserve">
     <value>Own ship placed in view</value>
   </data>
@@ -4219,17 +4152,15 @@
   <data name="Map_OwnShip_Resume" xml:space="preserve">
     <value>Resume</value>
   </data>
+  <data name="Map_OwnShip_HeldFormat" xml:space="preserve">
+    <value>Held · resumes {0}</value>
+    <comment>{0}: the engine order and its speed, e.g. HALF 9.0 kn</comment>
+  </data>
   <data name="Map_OwnShip_FollowRoute" xml:space="preserve">
     <value>Follow route…</value>
   </data>
   <data name="Tooltip_Map_OwnShip_FollowRoute" xml:space="preserve">
     <value>Following a route isn't available yet</value>
-  </data>
-  <data name="Tooltip_Helm_Port" xml:space="preserve">
-    <value>Alter course 5° to port</value>
-  </data>
-  <data name="Tooltip_Helm_Starboard" xml:space="preserve">
-    <value>Alter course 5° to starboard</value>
   </data>
   <data name="Menu_About" xml:space="preserve">
     <value>About SoundCharts</value>
@@ -4759,9 +4690,6 @@
   <data name="Label_Activity_EcdisDisplay" xml:space="preserve">
     <value>Display controls</value>
   </data>
-  <data name="Label_Activity_Helm" xml:space="preserve">
-    <value>Helm</value>
-  </data>
   <data name="Label_Activity_LayerStack" xml:space="preserve">
     <value>Layer stack</value>
   </data>
@@ -4806,9 +4734,6 @@
   </data>
   <data name="Label_CopyText" xml:space="preserve">
     <value>Copy text</value>
-  </data>
-  <data name="Label_HoldResume" xml:space="preserve">
-    <value>Hold or resume</value>
   </data>
   <data name="Label_MeasureMode" xml:space="preserve">
     <value>Measure</value>
@@ -12775,5 +12700,383 @@
   </data>
   <data name="Label_ValidationLine" xml:space="preserve">
     <value>Validation</value>
+  </data>
+  <data name="Pane_OwnShip" xml:space="preserve">
+    <value>Own ship</value>
+  </data>
+  <data name="Label_Activity_OwnShip" xml:space="preserve">
+    <value>Own ship</value>
+  </data>
+  <data name="Tooltip_OwnShip" xml:space="preserve">
+    <value>Own ship: place and steer the simulated own ship</value>
+  </data>
+  <data name="OwnShip_SimulatedChip" xml:space="preserve">
+    <value>SIMULATED</value>
+  </data>
+  <data name="OwnShip_Order_Stop" xml:space="preserve">
+    <value>STOP</value>
+  </data>
+  <data name="OwnShip_Order_DeadSlow" xml:space="preserve">
+    <value>D SLOW</value>
+  </data>
+  <data name="OwnShip_Order_Slow" xml:space="preserve">
+    <value>SLOW</value>
+  </data>
+  <data name="OwnShip_Order_Half" xml:space="preserve">
+    <value>HALF</value>
+  </data>
+  <data name="OwnShip_Order_Full" xml:space="preserve">
+    <value>FULL</value>
+  </data>
+  <data name="Label_OwnShip_Order_Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Label_OwnShip_Order_DeadSlow" xml:space="preserve">
+    <value>Dead slow</value>
+  </data>
+  <data name="Label_OwnShip_Order_Slow" xml:space="preserve">
+    <value>Slow</value>
+  </data>
+  <data name="Label_OwnShip_Order_Half" xml:space="preserve">
+    <value>Half</value>
+  </data>
+  <data name="Label_OwnShip_Order_Full" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="OwnShip_DegreesFormat" xml:space="preserve">
+    <value>{0:000}°</value>
+  </data>
+  <data name="OwnShip_KnotsFormat" xml:space="preserve">
+    <value>{0:0.0} kn</value>
+  </data>
+  <data name="OwnShip_OrderWithSpeedFormat" xml:space="preserve">
+    <value>{0} {1:0.0} kn</value>
+  </data>
+  <data name="OwnShipPanel_Off" xml:space="preserve">
+    <value>Own ship is off. Distances and closest approaches need it.</value>
+  </data>
+  <data name="OwnShipPanel_Show" xml:space="preserve">
+    <value>Show own ship</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Show" xml:space="preserve">
+    <value>Show own ship on the chart, at the centre of the view if it is out of sight.</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Simulated" xml:space="preserve">
+    <value>There is no position input: own ship is simulated. Distances and closest approaches are measured from it.</value>
+  </data>
+  <data name="Label_OwnShipPanel_More" xml:space="preserve">
+    <value>More</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_More" xml:space="preserve">
+    <value>More own ship actions</value>
+  </data>
+  <data name="OwnShipPanel_VesselDimensions" xml:space="preserve">
+    <value>Vessel dimensions…</value>
+  </data>
+  <data name="OwnShipPanel_CopyPosition" xml:space="preserve">
+    <value>Copy position</value>
+  </data>
+  <data name="OwnShipPanel_SourceHeader" xml:space="preserve">
+    <value>SOURCE</value>
+  </data>
+  <data name="OwnShipPanel_Source_Simulated" xml:space="preserve">
+    <value>Simulated</value>
+  </data>
+  <data name="OwnShipPanel_Source_Ais" xml:space="preserve">
+    <value>AIS vessel</value>
+  </data>
+  <data name="OwnShipPanel_Source_Input" xml:space="preserve">
+    <value>Position input</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Source_Simulated" xml:space="preserve">
+    <value>Steer own ship yourself.</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Source_Ais" xml:space="preserve">
+    <value>Own ship started from an AIS vessel. Choose Start from this vessel on a vessel's card.</value>
+  </data>
+  <data name="OwnShipPanel_NoPositionInput" xml:space="preserve">
+    <value>No position input. Add one in Library › Live feeds.</value>
+  </data>
+  <data name="OwnShipPanel_StartedFromFormat" xml:space="preserve">
+    <value>Started from {0}</value>
+  </data>
+  <data name="OwnShipPanel_Release" xml:space="preserve">
+    <value>Release</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Release" xml:space="preserve">
+    <value>Stop following the vessel and steer own ship yourself.</value>
+  </data>
+  <data name="OwnShipPanel_SteerByHeader" xml:space="preserve">
+    <value>STEER BY</value>
+  </data>
+  <data name="OwnShipPanel_SteerBy_Heading" xml:space="preserve">
+    <value>Heading</value>
+  </data>
+  <data name="OwnShipPanel_SteerBy_Track" xml:space="preserve">
+    <value>Track</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_SteerBy_Heading" xml:space="preserve">
+    <value>Steer to the set heading with the dial and the keypad.</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_SteerBy_Track" xml:space="preserve">
+    <value>Follow the active route's legs. Not available yet.</value>
+  </data>
+  <data name="Label_OwnShipPanel_HeadingDial" xml:space="preserve">
+    <value>Set heading dial</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_HeadingDial" xml:space="preserve">
+    <value>Drag the orange bug to set the heading. With the dial focused, ←/→ change it by 1°, Shift+←/→ by 10°.</value>
+  </data>
+  <data name="Label_OwnShipPanel_SetHeading" xml:space="preserve">
+    <value>Set heading</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_SetHeading" xml:space="preserve">
+    <value>Type a heading in degrees true and press Enter.</value>
+  </data>
+  <data name="OwnShipPanel_HeadingFormat" xml:space="preserve">
+    <value>HDG {0:000}°</value>
+  </data>
+  <data name="OwnShipPanel_Key_Port10" xml:space="preserve">
+    <value>‹ 10</value>
+  </data>
+  <data name="OwnShipPanel_Key_Port1" xml:space="preserve">
+    <value>‹ 1</value>
+  </data>
+  <data name="OwnShipPanel_Key_Starboard1" xml:space="preserve">
+    <value>1 ›</value>
+  </data>
+  <data name="OwnShipPanel_Key_Starboard10" xml:space="preserve">
+    <value>10 ›</value>
+  </data>
+  <data name="Label_OwnShipPanel_Port10" xml:space="preserve">
+    <value>10° to port</value>
+  </data>
+  <data name="Label_OwnShipPanel_Port1" xml:space="preserve">
+    <value>1° to port</value>
+  </data>
+  <data name="Label_OwnShipPanel_Starboard1" xml:space="preserve">
+    <value>1° to starboard</value>
+  </data>
+  <data name="Label_OwnShipPanel_Starboard10" xml:space="preserve">
+    <value>10° to starboard</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Port10" xml:space="preserve">
+    <value>Change the set heading 10° to port</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Port1" xml:space="preserve">
+    <value>Change the set heading 1° to port</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Starboard1" xml:space="preserve">
+    <value>Change the set heading 1° to starboard</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Starboard10" xml:space="preserve">
+    <value>Change the set heading 10° to starboard</value>
+  </data>
+  <data name="OwnShipPanel_EngineHeader" xml:space="preserve">
+    <value>ENGINE</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Stop" xml:space="preserve">
+    <value>Stop: hold own ship where it is. Resume returns to the order you left.</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_OrderFormat" xml:space="preserve">
+    <value>{0} ahead: {1:0.#} kn</value>
+  </data>
+  <data name="OwnShipPanel_TrimFormat" xml:space="preserve">
+    <value>{0:+0.0;−0.0} kn trim</value>
+  </data>
+  <data name="OwnShipPanel_SogFormat" xml:space="preserve">
+    <value>SOG {0:0.0} kn</value>
+  </data>
+  <data name="OwnShipPanel_TrimDown" xml:space="preserve">
+    <value>−0.5</value>
+  </data>
+  <data name="OwnShipPanel_TrimUp" xml:space="preserve">
+    <value>+0.5</value>
+  </data>
+  <data name="Label_OwnShipPanel_TrimDown" xml:space="preserve">
+    <value>Trim down</value>
+  </data>
+  <data name="Label_OwnShipPanel_TrimUp" xml:space="preserve">
+    <value>Trim up</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_TrimDown" xml:space="preserve">
+    <value>Trim the ordered speed by −0.5 kn</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_TrimUp" xml:space="preserve">
+    <value>Trim the ordered speed by +0.5 kn</value>
+  </data>
+  <data name="OwnShipPanel_ResumeFormat" xml:space="preserve">
+    <value>Resume · {0}</value>
+  </data>
+  <data name="Label_OwnShipPanel_Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Resume" xml:space="preserve">
+    <value>Return to the engine order you left at STOP.</value>
+  </data>
+  <data name="OwnShipPanel_TurnHeader" xml:space="preserve">
+    <value>TURN</value>
+  </data>
+  <data name="OwnShipPanel_Turn_Gentle" xml:space="preserve">
+    <value>Gentle</value>
+  </data>
+  <data name="OwnShipPanel_Turn_Standard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="OwnShipPanel_Turn_Hard" xml:space="preserve">
+    <value>Hard</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_TurnFormat" xml:space="preserve">
+    <value>Turn at {0:0}°/min</value>
+  </data>
+  <data name="Label_OwnShipPanel_RateOfTurn" xml:space="preserve">
+    <value>Rate of turn</value>
+  </data>
+  <data name="OwnShipPanel_RotSteadyFormat" xml:space="preserve">
+    <value>{0:0}°/min</value>
+  </data>
+  <data name="OwnShipPanel_RotPortFormat" xml:space="preserve">
+    <value>{0:0}°/min P</value>
+  </data>
+  <data name="OwnShipPanel_RotStarboardFormat" xml:space="preserve">
+    <value>{0:0}°/min S</value>
+  </data>
+  <data name="OwnShipPanel_PositionHeader" xml:space="preserve">
+    <value>POSITION</value>
+  </data>
+  <data name="OwnShipPanel_PickOnMap" xml:space="preserve">
+    <value>Pick on map</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_PickOnMap" xml:space="preserve">
+    <value>Click the chart to put own ship there. Esc cancels.</value>
+  </data>
+  <data name="OwnShipPanel_MoveTo" xml:space="preserve">
+    <value>Move to</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_MoveTo" xml:space="preserve">
+    <value>Move own ship to the centre of the view, the active route's start, the selected waypoint or the selected vessel</value>
+  </data>
+  <data name="OwnShipPanel_MoveTo_ViewCentre" xml:space="preserve">
+    <value>Centre of view</value>
+  </data>
+  <data name="OwnShipPanel_MoveTo_RouteStart" xml:space="preserve">
+    <value>Start of active route</value>
+  </data>
+  <data name="OwnShipPanel_MoveTo_Waypoint" xml:space="preserve">
+    <value>Selected waypoint</value>
+  </data>
+  <data name="OwnShipPanel_MoveTo_Vessel" xml:space="preserve">
+    <value>Selected vessel</value>
+  </data>
+  <data name="OwnShipPanel_Centre" xml:space="preserve">
+    <value>Centre</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Centre" xml:space="preserve">
+    <value>Centre the chart on own ship</value>
+  </data>
+  <data name="OwnShipPanel_Follow" xml:space="preserve">
+    <value>Follow</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Follow" xml:space="preserve">
+    <value>Keep own ship in view: the chart re-centres when it leaves the middle of the view</value>
+  </data>
+  <data name="OwnShipStatus_TagSimulated" xml:space="preserve">
+    <value>SIM</value>
+  </data>
+  <data name="OwnShipStatus_TagAis" xml:space="preserve">
+    <value>AIS</value>
+  </data>
+  <data name="OwnShipStatus_UnderWayFormat" xml:space="preserve">
+    <value>{0} {1:0.0} kn</value>
+  </data>
+  <data name="OwnShipStatus_StoppedFormat" xml:space="preserve">
+    <value>{0} {1}</value>
+  </data>
+  <data name="OwnShipStatus_AccessibleNameFormat" xml:space="preserve">
+    <value>Own ship: {0}</value>
+  </data>
+  <data name="OwnShipStatus_TooltipSimulated" xml:space="preserve">
+    <value>Own ship · simulated</value>
+  </data>
+  <data name="OwnShipStatus_TooltipStartedFromFormat" xml:space="preserve">
+    <value>Own ship · started from {0}</value>
+  </data>
+  <data name="OwnShipStatus_TooltipFormat" xml:space="preserve">
+    <value>{0}
+{1}
+COG {2:000.0}°T · SOG {3:0.0} kn · {4}
+Click to open Own ship.</value>
+  </data>
+  <data name="OwnShipCard_Title" xml:space="preserve">
+    <value>Own ship</value>
+  </data>
+  <data name="OwnShipCard_SimulatedSentence" xml:space="preserve">
+    <value>Simulated position. Distances and closest approaches are measured from here.</value>
+  </data>
+  <data name="OwnShipCard_Sentence" xml:space="preserve">
+    <value>Distances and closest approaches are measured from here.</value>
+  </data>
+  <data name="OwnShipCard_Cog" xml:space="preserve">
+    <value>COG</value>
+  </data>
+  <data name="OwnShipCard_Sog" xml:space="preserve">
+    <value>SOG</value>
+  </data>
+  <data name="OwnShipCard_Length" xml:space="preserve">
+    <value>Length</value>
+  </data>
+  <data name="OwnShipCard_Beam" xml:space="preserve">
+    <value>Beam</value>
+  </data>
+  <data name="OwnShipCard_BearingFormat" xml:space="preserve">
+    <value>{0:000.0}°T</value>
+  </data>
+  <data name="OwnShipCard_MetresFormat" xml:space="preserve">
+    <value>{0:0.#} m</value>
+  </data>
+  <data name="OwnShipCard_Open" xml:space="preserve">
+    <value>Open own ship</value>
+  </data>
+  <data name="Tooltip_OwnShipCard_Open" xml:space="preserve">
+    <value>Open the Own ship panel</value>
+  </data>
+  <data name="Settings_OwnVessel_EngineOrders" xml:space="preserve">
+    <value>Engine orders</value>
+  </data>
+  <data name="Settings_OwnVessel_EngineOrders_Help" xml:space="preserve">
+    <value>The speed of each engine-telegraph order in the Own ship panel, in knots.</value>
+  </data>
+  <data name="Settings_OwnVessel_DeadSlow" xml:space="preserve">
+    <value>Dead slow (kn)</value>
+  </data>
+  <data name="Settings_OwnVessel_Slow" xml:space="preserve">
+    <value>Slow (kn)</value>
+  </data>
+  <data name="Settings_OwnVessel_Half" xml:space="preserve">
+    <value>Half (kn)</value>
+  </data>
+  <data name="Settings_OwnVessel_Full" xml:space="preserve">
+    <value>Full (kn)</value>
+  </data>
+  <data name="Settings_OwnVessel_OrderSpeed_Tooltip" xml:space="preserve">
+    <value>The speed own ship ramps to at this engine order</value>
+  </data>
+  <data name="Settings_OwnVessel_TurnRates" xml:space="preserve">
+    <value>Rates of turn</value>
+  </data>
+  <data name="Settings_OwnVessel_TurnRates_Help" xml:space="preserve">
+    <value>How fast own ship turns at the Own ship panel's Gentle, Standard and Hard settings, in degrees per minute.</value>
+  </data>
+  <data name="Settings_OwnVessel_Gentle" xml:space="preserve">
+    <value>Gentle (°/min)</value>
+  </data>
+  <data name="Settings_OwnVessel_Standard" xml:space="preserve">
+    <value>Standard (°/min)</value>
+  </data>
+  <data name="Settings_OwnVessel_Hard" xml:space="preserve">
+    <value>Hard (°/min)</value>
+  </data>
+  <data name="Settings_OwnVessel_TurnRate_Tooltip" xml:space="preserve">
+    <value>How fast own ship turns toward the set heading at this setting</value>
   </data>
 </root>

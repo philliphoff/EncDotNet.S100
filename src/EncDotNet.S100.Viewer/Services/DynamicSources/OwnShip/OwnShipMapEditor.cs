@@ -61,11 +61,8 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// <summary>Course step for Shift+← and Shift+→, in degrees.</summary>
     internal const double CourseBigStepDeg = 10.0;
 
-    /// <summary>Speed step for ↑ and ↓, in knots.</summary>
-    internal const double SpeedStepKn = 0.5;
-
-    /// <summary>Speed step for Shift+↑ and Shift+↓, in knots.</summary>
-    internal const double SpeedBigStepKn = 5.0;
+    /// <summary>Shift+↑ and Shift+↓ trim the ordered speed by this many knots.</summary>
+    internal const double TrimStepKn = 0.5;
 
     /// <summary>Shift snaps a dragged course to this many degrees.</summary>
     internal const double CourseSnapDeg = 5.0;
@@ -331,7 +328,8 @@ internal sealed class OwnShipMapEditor : IDisposable
 
     /// <summary>
     /// Handles a key while own ship is selected: ←/→ course ±1° (Shift
-    /// ±10°), ↑/↓ speed ±0.5 kn (Shift ±5 kn), Space hold or resume, Esc
+    /// ±10°), ↑/↓ the engine order up or down a detent (Shift: trim ±0.5 kn,
+    /// own-ship UX design P5a), Space hold or resume, Esc
     /// deselects, Ctrl+Z (⌘Z) undoes the last map edit.
     /// </summary>
     /// <param name="key">The key.</param>
@@ -368,8 +366,11 @@ internal sealed class OwnShipMapEditor : IDisposable
                 return true;
             case Key.Up or Key.Down:
                 PushUndo();
-                var knots = (key == Key.Down ? -1 : 1) * (shift ? SpeedBigStepKn : SpeedStepKn);
-                NudgeSpeedKnots(knots);
+                var step = key == Key.Down ? -1 : 1;
+                if (shift)
+                    _helm.TrimSpeed(step * TrimStepKn);
+                else
+                    _helm.StepEngineOrder(step);
                 return true;
             case Key.Space when !shift:
                 PushUndo();
@@ -381,15 +382,6 @@ internal sealed class OwnShipMapEditor : IDisposable
             default:
                 return false;
         }
-    }
-
-    private void NudgeSpeedKnots(double knots)
-    {
-        // From a hold, ↑ starts from a standstill: the speed it resumes at is
-        // the Space key's (and the vector handle's) business.
-        var current = Speed.FromMetresPerSecond(_state.OrderedSpeedMs).TotalKnots;
-        var next = Math.Max(0.0, Math.Round((current + knots) / SpeedStepKn) * SpeedStepKn);
-        _helm.SetSpeed(Speed.FromKnots(next).TotalMetresPerSecond);
     }
 
     /// <summary>Holds own ship, or resumes it when held.</summary>

@@ -212,6 +212,22 @@ internal sealed class RouteTrafficFixture : IAsyncDisposable
         public void Resume()
         {
         }
+
+        public void SetEngineOrder(EngineOrder order)
+        {
+        }
+
+        public void StepEngineOrder(int detents)
+        {
+        }
+
+        public void TrimSpeed(double deltaKnots)
+        {
+        }
+
+        public void SetEngineOrderSpeeds(EngineOrderSpeeds speeds)
+        {
+        }
     }
 
     internal sealed class Monitor : IAisInputMonitor

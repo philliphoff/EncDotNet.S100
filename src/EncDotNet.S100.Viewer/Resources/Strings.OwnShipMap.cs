@@ -30,6 +30,7 @@ internal static partial class Strings
     public static string Map_OwnShip_ShowHere => Get(nameof(Map_OwnShip_ShowHere));
     public static string Map_OwnShip_Hold => Get(nameof(Map_OwnShip_Hold));
     public static string Map_OwnShip_Resume => Get(nameof(Map_OwnShip_Resume));
+    public static string Map_OwnShip_HeldFormat => Get(nameof(Map_OwnShip_HeldFormat));
     public static string Map_OwnShip_FollowRoute => Get(nameof(Map_OwnShip_FollowRoute));
     public static string Tooltip_Map_OwnShip_FollowRoute => Get(nameof(Tooltip_Map_OwnShip_FollowRoute));
 }

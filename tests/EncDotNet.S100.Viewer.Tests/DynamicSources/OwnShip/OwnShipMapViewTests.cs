@@ -176,7 +176,7 @@ public sealed class OwnShipMapViewTests
 
         host.Click(host.Find<Button>("OwnShipPopover.HoldResume"));
         Assert.True(map.Provider.IsHeld);
-        Assert.Contains("6.0", host.Find<TextBlock>("OwnShipPopover.Order").Text);
+        Assert.Contains("resumes SLOW", host.Find<TextBlock>("OwnShipPopover.Order").Text);
 
         host.Click(host.Find<Button>("OwnShipPopover.Open"));
         Assert.Equal(1, map.Opened);
