@@ -1067,6 +1067,13 @@
                             <ic:FluentIcon Icon="Flow" IconVariant="Regular" FontSize="16" />
                         </Button>
                         <!--
+                          Own ship (own-ship UX design P1): turns the simulated
+                          own ship on and off; its chevron opens the popover.
+                          The view-model is set from code-behind, and the
+                          button hides in hosts without own ship.
+                        -->
+                        <views:OwnShipRailView x:Name="OwnShipRail" IsVisible="False" />
+                        <!--
                           Consolidated display-settings button. Replaces the
                           former Display category / Text / Palette pills with a
                           single overlay panel that exposes all three as
