@@ -90,6 +90,16 @@ click can't move it.
   the last move or course/speed change.
 - With own ship off, the context menu offers "Show own ship here", which turns
   it on at that point, held.
+- **While shadowing an AIS vessel** (P7), waiting for it or dead-reckoning
+  after losing it, the map can't move or steer own ship, matching the panel's
+  greyed helm: the vessel's next report would put it straight back. Own ship
+  can still be selected, but the vector handle is hidden, the hull doesn't
+  drag, ←/→, ↑/↓, Space and Ctrl+Z do nothing, and right-clicking the chart
+  offers nothing for own ship. Own ship's menu keeps Centre, Follow,
+  Release NAME and Open own ship. Hull drag is off rather than asking
+  "Release NAME and move own ship here?": a question in the middle of a drag
+  breaks the gesture, and Release is one right-click away on the same hull,
+  so the lock is the same as Track's (Q8) and needs no new prompt.
 
 ### P4. An Own ship panel instead of Helm
 
@@ -186,6 +196,8 @@ copy promised becomes a second option (see Q1).
   3 min ago, dead-reckoning".
 - Release is offered in the panel, Object information, Vessels and the
   context menu, not only Vessels.
+- While shadowing, the map's gestures and keys don't steer own ship (see P3);
+  Release first to take control. Start from leaves own ship steerable.
 
 ### P8. Say it's simulated where people look
 

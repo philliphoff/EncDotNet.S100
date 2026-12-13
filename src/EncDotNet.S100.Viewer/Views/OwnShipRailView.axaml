@@ -97,7 +97,7 @@
 
                             <WrapPanel IsVisible="{Binding IsShown}" ItemSpacing="6" LineSpacing="6">
                                 <Button Content="{Binding HoldResumeText}"
-                                        IsVisible="{Binding !IsTracking}"
+                                        IsVisible="{Binding CanHold}"
                                         AutomationProperties.AutomationId="OwnShipPopover.HoldResume"
                                         Command="{Binding HoldResumeCommand}"
                                         ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipMap_HoldResume}" />

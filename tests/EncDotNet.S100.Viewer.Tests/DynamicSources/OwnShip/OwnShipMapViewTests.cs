@@ -102,25 +102,63 @@ public sealed class OwnShipMapViewTests
         Assert.True(map.Provider.IsHeld);
     }
 
-    [AvaloniaFact]
-    public void OnOwnShip_while_shadowing_a_vessel_offers_Release()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhileShadowing_OwnShipOffersCentreFollowReleaseAndOpen_AndTheChartNothing(bool lost)
     {
-        using var map = new OwnShipMapHarness();
+        using var map = new OwnShipMapHarness { CanFollowRoute = true };
         var link = new FakeVesselLink
         {
-            Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.Shadow, DateTimeOffset.UnixEpoch, null),
+            Status = new HelmVesselStatus(
+                123, "NORTHERN PETREL", HelmVesselMode.Shadow, DateTimeOffset.UnixEpoch, lost ? TimeSpan.FromMinutes(3) : null),
         };
         map.Editor.VesselLink = link;
+
+        Assert.Empty(OwnShipMapMenu.Build(map.Editor, Here, onOwnShip: false));
+
         var (host, menu) = Open(map.Editor, onOwnShip: true);
         using var _ = host;
-
         Assert.Equal(
-            [OwnShipMapMenu.HoldResumeId, OwnShipMapMenu.CentreId, OwnShipMapMenu.FollowId, OwnShipMapMenu.FollowRouteId, OwnShipMapMenu.ReleaseId, OwnShipMapMenu.OpenId],
+            [OwnShipMapMenu.CentreId, OwnShipMapMenu.FollowId, OwnShipMapMenu.ReleaseId, OwnShipMapMenu.OpenId],
             Ids(menu));
         Assert.Equal("Release NORTHERN PETREL", host.Find<MenuItem>(OwnShipMapMenu.ReleaseId).Header);
 
         host.Click(host.Find<MenuItem>(OwnShipMapMenu.ReleaseId));
         Assert.Equal(1, link.Releases);
+    }
+
+    [AvaloniaFact]
+    public void AfterStartingFromAVessel_OwnShipOffersTheUsualItemsAndRelease()
+    {
+        using var map = new OwnShipMapHarness();
+        map.Editor.VesselLink = new FakeVesselLink
+        {
+            Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.StartFrom, DateTimeOffset.UnixEpoch, null),
+        };
+
+        Assert.Equal(2, OwnShipMapMenu.Build(map.Editor, Here, onOwnShip: false).Count);
+        var (host, menu) = Open(map.Editor, onOwnShip: true);
+        using var _ = host;
+        Assert.Equal(
+            [OwnShipMapMenu.HoldResumeId, OwnShipMapMenu.CentreId, OwnShipMapMenu.FollowId, OwnShipMapMenu.FollowRouteId, OwnShipMapMenu.ReleaseId, OwnShipMapMenu.OpenId],
+            Ids(menu));
+    }
+
+    [AvaloniaFact]
+    public void WhileShadowing_ThePopoverHidesHold_AndSaysWhichVessel()
+    {
+        using var map = new OwnShipMapHarness();
+        using var vm = new OwnShipMapViewModel(map.Editor, map.Provider, map.Provider);
+        Assert.True(vm.CanHold);
+
+        map.Editor.VesselLink = new FakeVesselLink
+        {
+            Status = new HelmVesselStatus(123, "NORTHERN PETREL", HelmVesselMode.Shadow, DateTimeOffset.UnixEpoch, null),
+        };
+
+        Assert.False(vm.CanHold);
+        Assert.Equal("Shadowing NORTHERN PETREL", vm.SteerByText);
     }
 
     [AvaloniaFact]

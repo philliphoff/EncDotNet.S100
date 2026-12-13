@@ -3,6 +3,7 @@ using Avalonia.Input;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Services;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Tools;
 
@@ -322,5 +323,113 @@ public sealed class OwnShipMapEditorTests
 
         Assert.Equal(OwnShipSteerBy.Track, map.Provider.SteerBy);
         Assert.NotEqual(before, map.Hull);
+    }
+
+    private static FakeVesselLink Shadow(OwnShipMapHarness map, bool lost)
+    {
+        var link = new FakeVesselLink
+        {
+            Status = new HelmVesselStatus(
+                235001234, "NORTHERN PETREL", HelmVesselMode.Shadow, DateTimeOffset.UnixEpoch, lost ? TimeSpan.FromMinutes(3) : null),
+        };
+        map.Editor.VesselLink = link;
+        return link;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void WhileShadowing_TheHullDragVectorHandleAndSteeringKeysAreLocked(bool lost)
+    {
+        using var map = new OwnShipMapHarness();
+        map.Click(map.Hull);
+        map.Drag(map.Hull, new Point(map.Hull.X + 20, map.Hull.Y)); // an edit before shadowing, to undo
+        Assert.True(map.Editor.CanUndo);
+        Shadow(map, lost);
+        var before = map.Provider.Current!;
+        var course = map.Provider.OrderedCourseDeg;
+        var order = map.Provider.EngineOrder;
+
+        Assert.True(map.Editor.IsShadowing);
+        Assert.True(map.Editor.IsSelected);
+        Assert.Null(map.Editor.VectorTip(map.Gestures.MetresPerPixel));
+
+        // The hull is still own ship (selection, context menu) but doesn't drag,
+        // and the press doesn't pan the map either.
+        Assert.Equal(OwnShipHandle.Hull, map.Gestures.HitTest(map.Hull));
+        var from = map.Hull;
+        map.Gestures.Pressed(from);
+        Assert.True(map.Gestures.Moved(new Point(from.X + 60, from.Y + 30), snap: false));
+        Assert.False(map.Gestures.IsPanning);
+        map.Gestures.Released(new Point(from.X + 60, from.Y + 30), snap: false);
+        Assert.False(map.Editor.BeginDrag(OwnShipHandle.VectorTip, new GeoPosition(OwnShipMapHarness.Latitude, OwnShipMapHarness.Longitude)));
+
+        // The steering keys are taken and do nothing; undo isn't offered.
+        Assert.True(map.Editor.HandleKey(Key.Left, KeyModifiers.None));
+        Assert.True(map.Editor.HandleKey(Key.Right, KeyModifiers.Shift));
+        Assert.True(map.Editor.HandleKey(Key.Up, KeyModifiers.None));
+        Assert.True(map.Editor.HandleKey(Key.Down, KeyModifiers.Shift));
+        Assert.True(map.Editor.HandleKey(Key.Space, KeyModifiers.None));
+        Assert.False(map.Editor.CanUndo);
+        Assert.False(map.Editor.HandleKey(Key.Z, KeyModifiers.Control));
+
+        // Nor do the context menu's commands, should one be reached.
+        map.Editor.PutHere(new GeoPosition(OwnShipMapHarness.Latitude + 0.01, OwnShipMapHarness.Longitude));
+        map.Editor.SteerToward(new GeoPosition(OwnShipMapHarness.Latitude + 0.01, OwnShipMapHarness.Longitude));
+        map.Editor.ToggleHold();
+
+        var after = map.Provider.Current!;
+        Assert.Equal(before.Latitude, after.Latitude, 9);
+        Assert.Equal(before.Longitude, after.Longitude, 9);
+        Assert.Equal(course, map.Provider.OrderedCourseDeg, 6);
+        Assert.Equal(order, map.Provider.EngineOrder);
+        Assert.False(map.Provider.IsHeld);
+        Assert.Equal(OwnShipHandle.None, map.Editor.Dragging);
+
+        // Esc still deselects.
+        Assert.True(map.Editor.HandleKey(Key.Escape, KeyModifiers.None));
+        Assert.False(map.Editor.IsSelected);
+    }
+
+    [Fact]
+    public void StartingToShadow_EndsADragInProgress_AndReleasingUnlocks()
+    {
+        using var map = new OwnShipMapHarness();
+        map.Click(map.Hull);
+        var changes = 0;
+        map.Editor.Changed += (_, _) => changes++;
+        map.Gestures.Pressed(map.Tip);
+        map.Gestures.Moved(new Point(map.Tip.X + 30, map.Tip.Y), snap: false);
+        Assert.Equal(OwnShipHandle.VectorTip, map.Editor.Dragging);
+
+        changes = 0;
+        var link = Shadow(map, lost: false);
+        Assert.Equal(OwnShipHandle.None, map.Editor.Dragging);
+        Assert.Null(map.Editor.DragLabel);
+        Assert.True(changes > 0); // the overlay redraws without the handle
+
+        link.Release();
+        Assert.False(map.Editor.IsShadowing);
+        Assert.NotNull(map.Editor.VectorTip(map.Gestures.MetresPerPixel));
+        var course = map.Provider.OrderedCourseDeg;
+        Assert.True(map.Editor.HandleKey(Key.Right, KeyModifiers.None));
+        Assert.Equal(course + OwnShipMapEditor.CourseStepDeg, map.Provider.OrderedCourseDeg, 6);
+    }
+
+    [Fact]
+    public void AfterStartingFromAVessel_OwnShipSteersAsUsual()
+    {
+        using var map = new OwnShipMapHarness();
+        map.Editor.VesselLink = new FakeVesselLink
+        {
+            Status = new HelmVesselStatus(235001234, "NORTHERN PETREL", HelmVesselMode.StartFrom, DateTimeOffset.UnixEpoch, null),
+        };
+        map.Click(map.Hull);
+
+        Assert.False(map.Editor.IsShadowing);
+        Assert.NotNull(map.Editor.VectorTip(map.Gestures.MetresPerPixel));
+        var from = map.Hull;
+        map.Drag(from, new Point(from.X + 40, from.Y));
+        Assert.NotEqual(from, map.Hull);
     }
 }

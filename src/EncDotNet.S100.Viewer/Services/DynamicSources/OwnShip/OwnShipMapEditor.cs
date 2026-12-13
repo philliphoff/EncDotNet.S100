@@ -48,6 +48,15 @@ internal enum OwnShipHandle
 /// put. "Steer by heading" in own ship's menu, or in the panel, takes
 /// control.
 /// </para>
+/// <para>
+/// While own ship shadows an AIS vessel (own-ship UX design P7), waiting for
+/// it or dead-reckoning after losing it, the map can't move or steer it
+/// either, like the panel's greyed helm: the vessel's next report would put
+/// it straight back. The vector handle is hidden, the hull can be selected
+/// but not dragged, ←/→, ↑/↓, Space and undo do nothing, and the context
+/// menu offers only Centre, Follow, Release and Open own ship. Release first
+/// to take control.
+/// </para>
 /// </remarks>
 internal sealed class OwnShipMapEditor : IDisposable
 {
@@ -101,6 +110,8 @@ internal sealed class OwnShipMapEditor : IDisposable
     private bool _isFollowing;
     private int _followPosted;
     private bool _disposed;
+    private IOwnShipVesselLink? _vesselLink;
+    private int _linkPosted;
 
     /// <summary>Creates the editor.</summary>
     /// <param name="provider">Own ship's live fix.</param>
@@ -167,7 +178,31 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// can offer Release (own-ship UX design P7), or <see langword="null"/>
     /// when there is no AIS support.
     /// </summary>
-    public IOwnShipVesselLink? VesselLink { get; set; }
+    public IOwnShipVesselLink? VesselLink
+    {
+        get => _vesselLink;
+        set
+        {
+            if (ReferenceEquals(_vesselLink, value))
+                return;
+            if (_vesselLink is not null)
+                _vesselLink.Changed -= OnVesselLinkChanged;
+            _vesselLink = value;
+            if (_vesselLink is not null)
+                _vesselLink.Changed += OnVesselLinkChanged;
+            OnVesselLinkSettled();
+        }
+    }
+
+    /// <summary>
+    /// Whether own ship shadows an AIS vessel (waiting for it, taking its
+    /// reports or dead-reckoning after losing it), so the map can't move or
+    /// steer it: each report would put it back (own-ship UX design P7).
+    /// </summary>
+    public bool IsShadowing => _vesselLink?.Status is { IsShadowing: true };
+
+    /// <summary>Whether own ship's steering on the map is locked: it follows a route by Track, or shadows a vessel.</summary>
+    public bool IsSteeringLocked => IsTracking || IsShadowing;
 
     /// <summary>Whether own ship is selected on the map: its handles show and the keys steer it.</summary>
     public bool IsSelected => _isSelected;
@@ -206,7 +241,7 @@ internal sealed class OwnShipMapEditor : IDisposable
     public GeoPosition? DragLabelAt { get; private set; }
 
     /// <summary>Whether there is a map edit to undo.</summary>
-    public bool CanUndo => _undo.Count > 0;
+    public bool CanUndo => _undo.Count > 0 && !IsShadowing;
 
     /// <summary>Own ship's position, or <see langword="null"/> while it's off or has no fix.</summary>
     public GeoPosition? Position =>
@@ -228,10 +263,10 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// <see cref="MinVectorHandlePx"/> at <paramref name="metresPerPixel"/>.
     /// </summary>
     /// <param name="metresPerPixel">Ground metres per screen pixel at own ship.</param>
-    /// <returns>The handle's position, or <see langword="null"/> while own ship is off or steers by Track.</returns>
+    /// <returns>The handle's position, or <see langword="null"/> while own ship is off or its steering is locked (Track, or shadowing).</returns>
     public GeoPosition? VectorTip(double metresPerPixel)
     {
-        if (Position is not { } position || IsTracking)
+        if (Position is not { } position || IsSteeringLocked)
             return null;
         var (course, speed) = OrderedVector;
         var metres = Math.Max(speed * VectorTime.TotalSeconds, MinVectorHandlePx * metresPerPixel);
@@ -281,10 +316,12 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// </summary>
     /// <param name="handle">The handle grabbed.</param>
     /// <param name="pointer">Where the pointer is.</param>
-    /// <returns>Whether a drag started.</returns>
+    /// <returns>Whether a drag started: not while shadowing a vessel, nor the vector handle in Track.</returns>
     public bool BeginDrag(OwnShipHandle handle, GeoPosition pointer)
     {
-        if (!_isSelected || handle == OwnShipHandle.None || Position is not { } position)
+        if (!_isSelected || handle == OwnShipHandle.None || Position is not { } position || IsShadowing)
+            return false;
+        if (handle == OwnShipHandle.VectorTip && IsTracking)
             return false;
         PushUndo();
         _drag = handle;
@@ -362,8 +399,9 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// Handles a key while own ship is selected: ←/→ course ±1° (Shift
     /// ±10°), ↑/↓ the engine order up or down a detent (Shift: trim ±0.5 kn,
     /// own-ship UX design P5a), Space hold or resume, Esc
-    /// deselects, Ctrl+Z (⌘Z) undoes the last map edit. In Track the
-    /// steering keys are taken and do nothing (the lever is locked).
+    /// deselects, Ctrl+Z (⌘Z) undoes the last map edit. In Track and while
+    /// shadowing a vessel the steering keys are taken and do nothing (the
+    /// lever is locked), and undo isn't offered while shadowing.
     /// </summary>
     /// <param name="key">The key.</param>
     /// <param name="modifiers">The modifiers held.</param>
@@ -391,7 +429,7 @@ internal sealed class OwnShipMapEditor : IDisposable
             return true;
         }
 
-        if (IsTracking && key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Space)
+        if (IsSteeringLocked && key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Space)
             return true;
 
         switch (key)
@@ -423,6 +461,8 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// <summary>Holds own ship, or resumes it when held.</summary>
     public void ToggleHold()
     {
+        if (IsShadowing)
+            return;
         if (_state.IsHeld)
             _helm.Resume();
         else
@@ -433,7 +473,7 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// <summary>Undoes the last map edit: own ship goes back to where it was, with its orders.</summary>
     public void Undo()
     {
-        if (_undo.Count == 0)
+        if (!CanUndo)
             return;
         var before = _undo.Pop();
         _helm.SetState(before.Latitude, before.Longitude, before.CourseDeg, before.SpeedMs);
@@ -446,6 +486,8 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// <summary>"Put own ship here": moves it to <paramref name="at"/>, keeping course and speed.</summary>
     public void PutHere(GeoPosition at)
     {
+        if (IsShadowing)
+            return;
         PushUndo();
         _helm.SetState(at.Latitude, at.Longitude);
         OnChanged();
@@ -468,6 +510,8 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// <summary>"Steer own ship toward here": orders the course toward <paramref name="at"/>.</summary>
     public void SteerToward(GeoPosition at)
     {
+        if (IsSteeringLocked)
+            return;
         PushUndo();
         _helm.SteerToward(at.Latitude, at.Longitude);
         OnChanged();
@@ -553,6 +597,27 @@ internal sealed class OwnShipMapEditor : IDisposable
         });
     }
 
+    // The link may report on any thread.
+    private void OnVesselLinkChanged(object? sender, EventArgs e)
+    {
+        if (Interlocked.Exchange(ref _linkPosted, 1) != 0)
+            return;
+        _marshal(() =>
+        {
+            Volatile.Write(ref _linkPosted, 0);
+            if (!_disposed)
+                OnVesselLinkSettled();
+        });
+    }
+
+    // Shadowing ends any drag in progress; either way the handles redraw.
+    private void OnVesselLinkSettled()
+    {
+        if (IsShadowing)
+            ClearDrag();
+        OnChanged();
+    }
+
     private void PushUndo()
     {
         if (_provider.Current is not { } fix)
@@ -597,6 +662,8 @@ internal sealed class OwnShipMapEditor : IDisposable
             return;
         _disposed = true;
         _provider.Updated -= OnUpdated;
+        if (_vesselLink is not null)
+            _vesselLink.Changed -= OnVesselLinkChanged;
     }
 
     private readonly record struct Snapshot(

@@ -2004,6 +2004,15 @@ While own ship is selected and the map has focus:
 While own ship follows a route by Track, the steering keys do nothing: choose
 **Steer by heading** to take control.
 
+While own ship shadows an AIS vessel, including while it waits for the vessel
+or dead-reckons after losing it, the map doesn't move or steer it, because the
+vessel's next report would put it back. Own ship can be selected, but the
+round handle is hidden, the hull doesn't drag, the arrow keys, Space and
+Ctrl+Z (⌘Z) do nothing, and the context menu on the chart offers nothing for
+own ship. On own ship it offers **Centre**, **Follow**, **Release** and the
+vessel's name, and **Open own ship**. The own-ship popover hides **Hold** and
+says **Shadowing** and the vessel's name. Release the vessel to take control.
+
 Right-click the map (or press Shift+F10) for own ship's commands:
 
 - On the chart, with own ship on: **Put own ship here** (course and speed stay)

@@ -17,6 +17,10 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 /// (P7) and <b>Open own ship</b>. While own ship follows a route its steering
 /// is locked (decision Q8): <b>Steer own ship toward here</b> isn't offered,
 /// and <b>Steer by heading</b> takes the place of Hold and Follow route.
+/// While own ship shadows an AIS vessel (P7), waiting for it or lost, the
+/// vessel's reports move it, so nothing on the chart is offered and own ship
+/// offers only <b>Centre</b>, <b>Follow</b>, <b>Release NAME</b> and
+/// <b>Open own ship</b>.
 /// </summary>
 internal static class OwnShipMapMenu
 {
@@ -61,6 +65,20 @@ internal static class OwnShipMapMenu
         if (!editor.IsShown)
             return [Item(ShowHereId, Strings.Map_OwnShip_ShowHere, () => editor.ShowHere(at))];
 
+        if (editor.IsShadowing)
+        {
+            if (!onOwnShip)
+                return [];
+            var following = Follow(editor);
+            return
+            [
+                Item(CentreId, Strings.OwnShipMap_Centre, editor.Centre),
+                following,
+                .. Release(editor),
+                Item(OpenId, Strings.OwnShipMap_Open, editor.OpenOwnShip),
+            ];
+        }
+
         if (!onOwnShip)
         {
             return editor.IsTracking
@@ -72,9 +90,7 @@ internal static class OwnShipMapMenu
                 ];
         }
 
-        var follow = Item(FollowId, Strings.OwnShipMap_Follow, () => editor.IsFollowing = !editor.IsFollowing);
-        follow.ToggleType = MenuItemToggleType.CheckBox;
-        follow.IsChecked = editor.IsFollowing;
+        var follow = Follow(editor);
         if (editor.IsTracking)
         {
             return
@@ -102,6 +118,14 @@ internal static class OwnShipMapMenu
             .. Release(editor),
             Item(OpenId, Strings.OwnShipMap_Open, editor.OpenOwnShip),
         ];
+    }
+
+    private static MenuItem Follow(OwnShipMapEditor editor)
+    {
+        var follow = Item(FollowId, Strings.OwnShipMap_Follow, () => editor.IsFollowing = !editor.IsFollowing);
+        follow.ToggleType = MenuItemToggleType.CheckBox;
+        follow.IsChecked = editor.IsFollowing;
+        return follow;
     }
 
     // Release NAME, while own ship started from or shadows an AIS vessel (P7).
