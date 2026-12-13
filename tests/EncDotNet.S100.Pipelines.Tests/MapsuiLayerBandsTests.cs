@@ -1,4 +1,7 @@
+using EncDotNet.S100.DynamicSources;
+using EncDotNet.S100.Pipelines.Tests.DynamicSources;
 using EncDotNet.S100.Renderers.Mapsui;
+using EncDotNet.S100.Renderers.Mapsui.DynamicSources;
 using Mapsui;
 using Mapsui.Layers;
 
@@ -7,7 +10,7 @@ namespace EncDotNet.S100.Pipelines.Tests;
 public sealed class MapsuiLayerBandsTests
 {
     [Fact]
-    public void AddLayers_MixedBandOrder_OrdersBasemapDatasetsOverlaysAndTools()
+    public void AddLayers_MixedBandOrder_OrdersEveryBandBottomToTop()
     {
         using var map = new Map();
         var bands = new MapsuiLayerBands(map);
@@ -16,20 +19,52 @@ public sealed class MapsuiLayerBandsTests
         var dataset2 = Layer("dataset-2");
         var overlay1 = Layer("overlay-1");
         var overlay2 = Layer("overlay-2");
+        var route1 = Layer("route-1");
+        var route2 = Layer("route-2");
+        var dynamic1 = Layer("dynamic-1");
+        var dynamic2 = Layer("dynamic-2");
         var tool1 = Layer("tool-1");
         var tool2 = Layer("tool-2");
 
         bands.AddToolLayer(tool1);
+        bands.AddDynamicFeatureLayer(dynamic1);
+        bands.AddRouteLayer(route1);
         bands.AddOverlayLayer(overlay1);
         bands.AddDatasetLayer(dataset1);
         bands.SetBasemapLayer(basemap);
         bands.AddToolLayer(tool2);
+        bands.AddDynamicFeatureLayer(dynamic2);
+        bands.AddRouteLayer(route2);
         bands.AddOverlayLayer(overlay2);
         bands.AddDatasetLayer(dataset2);
 
         Assert.Equal(
-            [basemap, dataset1, dataset2, overlay1, overlay2, tool1, tool2],
+            [basemap, dataset1, dataset2, overlay1, overlay2, route1, route2, dynamic1, dynamic2, tool1, tool2],
             map.Layers);
+    }
+
+    [Fact]
+    public void AddLayers_OwnShipAndRoute_OwnShipDrawsAboveRouteAndBelowTools()
+    {
+        // #2031: a waypoint marker drew over own ship when the route overlay
+        // shared the tool band. Own ship's dynamic-source layer goes in the
+        // dynamic-feature band, above the routes and below the selection ring
+        // and measure tools, whichever registers first.
+        using var map = new Map();
+        var bands = new MapsuiLayerBands(map);
+        using var dynamicSources = new S100DynamicSourceHost(bands);
+        var selection = Layer("own-ship-selection");
+        var route = Layer("routes");
+        var highlight = Layer("pick-highlight");
+        bands.AddToolLayer(selection);
+        using var ownShip = dynamicSources.Register(new FakeDynamicFeatureSource(
+            "ownship",
+            new DynamicSourceMetadata { DisplayName = "Own ship" }));
+        bands.AddRouteLayer(route);
+        bands.AddOverlayLayer(highlight);
+
+        var ownShipLayer = Assert.Single(map.Layers, layer => layer.Name == "Dynamic Source: Own ship");
+        Assert.Equal([highlight, route, ownShipLayer, selection], map.Layers);
     }
 
     [Fact]
@@ -94,6 +129,8 @@ public sealed class MapsuiLayerBandsTests
             (bands, layer) => bands.SetBasemapLayer(layer),
             (bands, layer) => bands.AddDatasetLayer(layer),
             (bands, layer) => bands.AddOverlayLayer(layer),
+            (bands, layer) => bands.AddRouteLayer(layer),
+            (bands, layer) => bands.AddDynamicFeatureLayer(layer),
             (bands, layer) => bands.AddToolLayer(layer),
         ];
 

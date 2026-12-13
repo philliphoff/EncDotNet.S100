@@ -26,7 +26,7 @@ namespace EncDotNet.S100.Viewer.Services;
 /// </remarks>
 internal sealed class MapsuiMapHost :
     IMapLayerCollection,
-    IMapsuiOverlayLayerHost,
+    IMapsuiDynamicFeatureLayerHost,
     IMapViewportController,
     IMapCoordinateConverter,
     IImageRenderer,
@@ -76,6 +76,14 @@ internal sealed class MapsuiMapHost :
     public void AddOverlayLayer(ILayer layer) => _session.Layers.AddOverlayLayer(layer);
 
     public void RemoveOverlayLayer(ILayer layer) => _session.Layers.RemoveOverlayLayer(layer);
+
+    public void AddRouteLayer(ILayer layer) => _session.Layers.AddRouteLayer(layer);
+
+    public void RemoveRouteLayer(ILayer layer) => _session.Layers.RemoveRouteLayer(layer);
+
+    public void AddDynamicFeatureLayer(ILayer layer) => _session.Layers.AddDynamicFeatureLayer(layer);
+
+    public void RemoveDynamicFeatureLayer(ILayer layer) => _session.Layers.RemoveDynamicFeatureLayer(layer);
 
     public void AddToolLayer(ILayer layer) => _session.Layers.AddToolLayer(layer);
 

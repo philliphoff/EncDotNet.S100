@@ -19,6 +19,8 @@ internal sealed class FakeMapHost :
     public void AddOverlayLayer(ILayer layer) => OverlayLayers.Add(layer);
     public void RemoveOverlayLayer(ILayer layer) => OverlayLayers.Remove(layer);
     public void SetBasemapLayer(ILayer? layer) { }
+    public void AddRouteLayer(ILayer layer) { }
+    public void RemoveRouteLayer(ILayer layer) { }
     public void AddToolLayer(ILayer layer) { }
     public void RemoveToolLayer(ILayer layer) { }
 
