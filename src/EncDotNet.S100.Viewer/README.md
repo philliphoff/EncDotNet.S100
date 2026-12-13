@@ -1961,6 +1961,12 @@ Choose **Steer by** > **Heading**, or **Steer by heading** on own ship's
 context menu, to take control at the present heading and speed. A course or
 speed ordered through the `set_own_ship` MCP tool also takes control.
 
+The MCP tools follow the panel: `get_own_ship` reads own ship's state,
+`set_own_ship` steers it (with `routeId` and `join` to follow a route),
+`show_own_ship` turns it on or off, and `helm_vessel` and `release_vessel`
+start from, shadow and let go of an AIS vessel. See
+[MCP server](../../docs/mcp-server.md).
+
 Because own ship is on the route, [Traffic ahead](#see-the-traffic-ahead-on-a-route)
 reports while it follows it. Own ship's Track isn't saved: at the next start it
 comes back held, steering by heading.

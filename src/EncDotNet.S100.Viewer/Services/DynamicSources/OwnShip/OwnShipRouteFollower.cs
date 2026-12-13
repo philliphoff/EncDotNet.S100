@@ -98,18 +98,54 @@ internal sealed class OwnShipRouteFollower : IDisposable
         if (!_isShown())
             _show(true);
 
-        var at = _provider.Current is { } fix ? new GeoPosition(fix.Latitude, fix.Longitude) : track.Legs[0].Start;
-        var nearest = track.Nearest(at);
-        if (nearest.OffTrackMetres <= track.Legs[nearest.LegIndex].LimitMetres(nearest.CrossTrackMetres))
+        if (JoinPromptFor(track) is not { } prompt)
         {
             Pending = null;
             Start(track, OwnShipTrackJoin.NearestPoint);
             return;
         }
 
-        Pending = new OwnShipJoinPrompt(track, nearest.OffTrackMetres);
+        Pending = prompt;
         Changed?.Invoke(this, EventArgs.Empty);
         _openPanel();
+    }
+
+    /// <summary>
+    /// Follows <paramref name="route"/> joining as <paramref name="join"/>
+    /// says, with no prompt: makes it active, turns own ship on if it's off
+    /// and starts. The MCP <c>set_own_ship</c> tool comes here.
+    /// </summary>
+    /// <param name="route">A route in the collection, with at least one leg.</param>
+    /// <param name="join">Where to join it.</param>
+    /// <returns>Whether the route has a leg to follow.</returns>
+    public bool Follow(Route route, OwnShipTrackJoin join)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        if (OwnShipTrack.From(route) is not { } track)
+            return false;
+        _routes.Routes.SetActiveRoute(route);
+        if (!_isShown())
+            _show(true);
+        Pending = null;
+        Start(track, join);
+        return true;
+    }
+
+    /// <summary>
+    /// The join prompt <see cref="Follow(Route)"/> would raise for
+    /// <paramref name="track"/>: <see langword="null"/> when own ship is
+    /// within the cross-track limit of the nearest leg (or has no fix).
+    /// </summary>
+    /// <param name="track">The route to follow.</param>
+    /// <returns>The prompt, or <see langword="null"/> when own ship can join at the nearest point.</returns>
+    public OwnShipJoinPrompt? JoinPromptFor(OwnShipTrack track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        var at = _provider.Current is { } fix ? new GeoPosition(fix.Latitude, fix.Longitude) : track.Legs[0].Start;
+        var nearest = track.Nearest(at);
+        return nearest.OffTrackMetres <= track.Legs[nearest.LegIndex].LimitMetres(nearest.CrossTrackMetres)
+            ? null
+            : new OwnShipJoinPrompt(track, nearest.OffTrackMetres);
     }
 
     /// <summary>Answers the join prompt: joins as asked.</summary>
