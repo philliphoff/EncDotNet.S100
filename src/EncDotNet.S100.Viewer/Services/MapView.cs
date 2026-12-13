@@ -71,6 +71,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
     private IDatasetLoaderService? _layerStackLoader;
     private MapToolContext? _toolContext;
     private ToolOverlayController? _toolOverlay;
+    private OwnShipSelectionOverlayController? _ownShipOverlay;
     private SplitMapOverlayController? _splitOverlay;
     private Navigator? _linkNavigator;
     private Navigator.ViewportChangedEventHandler? _linkViewportChanged;
@@ -615,6 +616,27 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             UiThread.RunOrPost,
             Host.RequestRedraw);
 
+        // Own ship on the map (own-ship UX design P3): select, drag and the
+        // context menu, with its handles drawn on every map.
+        if (_services.GetService<DynamicSources.OwnShip.OwnShipMapEditor>() is { } ownShipEditor)
+        {
+            var gestures = new OwnShipMapGestures(
+                ownShipEditor,
+                ScreenToLatLon,
+                LatLonToScreen,
+                () => Pane.MapControl.Map?.Navigator?.Viewport.Resolution ?? 1.0);
+            interactionController.OwnShip = gestures;
+            _ownShipOverlay = new OwnShipSelectionOverlayController(
+                Host,
+                ownShipEditor,
+                _services.GetRequiredService<DynamicSources.OwnShip.IOwnShipPositionProvider>(),
+                gestures,
+                _services.GetRequiredService<IMeasureOverlayAppearanceProvider>(),
+                Pane.MapControl.Map?.Navigator,
+                UiThread.RunOrPost,
+                Host.RequestRedraw);
+        }
+
         // The route overlay is persistent (unlike the measure overlay, which
         // only exists while its tool is active): routes stay visible whether
         // or not the editor tool is engaged. The view owns the layer and
@@ -900,6 +922,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         _dynamicSourceOverlayHost = null;
         _toolOverlay?.Dispose();
         _toolOverlay = null;
+        _ownShipOverlay?.Dispose();
+        _ownShipOverlay = null;
         _splitOverlay?.Dispose();
         _splitOverlay = null;
         _pickHighlightController?.Dispose();

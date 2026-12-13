@@ -1621,6 +1621,30 @@ public partial class App : Application
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(sp =>
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>());
 
+        // Own ship on the map (own-ship UX design P1, P3): the selection,
+        // drags, keys, undo, context menu, Centre and Follow, shared by every
+        // map of a split and by the right rail's Own ship button.
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>(sp =>
+        {
+            var settings = sp.GetRequiredService<ViewerSettingsService>();
+            var traffic = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTrafficState>();
+            var viewport = sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>();
+            var editor = new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(),
+                () => settings.OwnShipOverlayEnabled,
+                shown => settings.OwnShipOverlayEnabled = shown,
+                () => TimeSpan.FromMinutes(traffic.Current.CourseVectorMinutes),
+                () => sp.GetService<IMapViewportNotifier>()?.Current,
+                () => viewport.Current,
+                () => sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(HelmTabId),
+                UiThread.RunOrPost);
+            settings.OwnShipOverlayEnabledChanged += editor.NotifyShownChanged;
+            return editor;
+        });
+        services.AddSingleton<OwnShipMapViewModel>();
+
         // Vessel geometry provider — reads user-configured dimensions
         // from ViewerSettings.OwnShip and pushes them onto every
         // DynamicFeature so VesselPortrayal.OwnShip can draw a true-scale hull.
