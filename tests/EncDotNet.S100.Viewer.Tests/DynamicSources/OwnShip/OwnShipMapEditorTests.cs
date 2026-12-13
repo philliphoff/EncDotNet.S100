@@ -287,4 +287,40 @@ public sealed class OwnShipMapEditorTests
             nauticalMiles * 1852.0);
         return OwnShipMapHarness.ToScreen(to)!.Value;
     }
+
+    private static OwnShipTrack EastboundTrack() => new(
+        "route-1",
+        "Approach",
+        [new OwnShipTrackLeg(
+            new GeoPosition(OwnShipMapHarness.Latitude, OwnShipMapHarness.Longitude - 0.05),
+            new GeoPosition(OwnShipMapHarness.Latitude, OwnShipMapHarness.Longitude + 0.1),
+            IsGreatCircle: false,
+            463.0,
+            463.0,
+            9.0)],
+        ["WP 1", "WP 2"]);
+
+    [Fact]
+    public void InTrack_TheSteeringKeysAndVectorHandleAreLocked_AndMovingTheHullKeepsTrack()
+    {
+        using var map = new OwnShipMapHarness();
+        map.Provider.FollowTrack(EastboundTrack(), OwnShipTrackJoin.NearestPoint);
+        map.Editor.Select();
+        var course = map.Provider.OrderedCourseDeg;
+
+        Assert.True(map.Editor.HandleKey(Key.Right, KeyModifiers.Shift));
+        Assert.True(map.Editor.HandleKey(Key.Up, KeyModifiers.None));
+        Assert.True(map.Editor.HandleKey(Key.Space, KeyModifiers.None));
+
+        Assert.Equal(OwnShipSteerBy.Track, map.Provider.SteerBy);
+        Assert.Equal(course, map.Provider.OrderedCourseDeg, 6);
+        Assert.Equal(EngineOrder.Half, map.Provider.EngineOrder);
+        Assert.Null(map.Editor.VectorTip(map.Gestures.MetresPerPixel));
+
+        var before = map.Hull;
+        map.Drag(before, new Point(before.X, before.Y + 20));
+
+        Assert.Equal(OwnShipSteerBy.Track, map.Provider.SteerBy);
+        Assert.NotEqual(before, map.Hull);
+    }
 }

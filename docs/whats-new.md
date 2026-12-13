@@ -6,6 +6,16 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Own ship follows a route.** Choose **Steer by** > **Track** in the **Own
+  ship** panel, **Follow route…** on own ship's context menu, or **Own ship
+  follows this route** on a route's **⋯** menu. Own ship joins at the nearest
+  point ahead, or asks how to join when it's outside the cross-track limit,
+  then follows the legs at their passage speeds, turns at the waypoints and
+  stops at the last one. The panel shows the cross-track error, the next
+  waypoint and the distance and time to it, and the status bar shows **TRK**
+  and the cross-track error. The helm is locked in Track; choose **Heading**
+  to take control.
+
 - **Own ship panel.** The **Helm** panel is now **Own ship**, always in the
   activity bar. It has a heading dial with a draggable set-heading bug, a
   port and starboard keypad, an engine telegraph (**STOP** to **FULL**) with

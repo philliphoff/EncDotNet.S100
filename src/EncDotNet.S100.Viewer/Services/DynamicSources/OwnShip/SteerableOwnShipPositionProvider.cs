@@ -34,6 +34,14 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 /// says so explicitly.
 /// </para>
 /// <para>
+/// <see cref="FollowTrack"/> steers by Track (own-ship UX design P6): each
+/// step orders the leg's course, aiming <see cref="TrackLookaheadSeconds"/>
+/// ahead along it to close the cross-track error, and the leg's speed; the
+/// vessel moves on to the next leg at the wheel-over point and orders STOP in
+/// time to stop at the last waypoint. Any other course or speed order hands
+/// back to Heading first.
+/// </para>
+/// <para>
 /// The timer path measures real elapsed wall-clock time via the
 /// injected <see cref="TimeProvider"/>; the <see cref="Tick(TimeSpan)"/>
 /// seam advances by an explicit interval for deterministic tests.
@@ -60,6 +68,21 @@ internal sealed class SteerableOwnShipPositionProvider
     /// </summary>
     public const double AccelerationMs2 = 0.15;
 
+    /// <summary>
+    /// In Track, how far ahead along the leg the vessel aims, in seconds at
+    /// its speed: the larger, the gentler it closes the cross-track error.
+    /// </summary>
+    public const double TrackLookaheadSeconds = 60.0;
+
+    /// <summary>In Track, the shortest distance ahead along the leg the vessel aims, in metres.</summary>
+    public const double MinTrackLookaheadMetres = 200.0;
+
+    /// <summary>In Track, the widest angle at which the vessel closes a leg, in degrees.</summary>
+    public const double MaxTrackInterceptDeg = 60.0;
+
+    /// <summary>In Track, how close to a waypoint counts as reaching it, in metres.</summary>
+    public const double WaypointReachedMetres = 10.0;
+
     private readonly object _gate = new();
     private readonly TimeProvider _time;
     private readonly Timer? _timer;
@@ -76,6 +99,10 @@ internal sealed class SteerableOwnShipPositionProvider
     private double _trimKn;
     private EngineOrder _resumeOrder = EngineOrder.DeadSlow;
     private double _resumeTrimKn;
+    private OwnShipTrack? _track;
+    private int _legIndex;
+    private double _trackFallbackKnots;
+    private OwnShipTrackStatus? _trackStatus;
     private OwnShipPosition _current;
     private DateTimeOffset _lastAdvanceUtc;
     private int _disposed;
@@ -212,6 +239,18 @@ internal sealed class SteerableOwnShipPositionProvider
         get { lock (_gate) return _turnRateDegPerSec; }
     }
 
+    /// <inheritdoc />
+    public OwnShipSteerBy SteerBy
+    {
+        get { lock (_gate) return _track is null ? OwnShipSteerBy.Heading : OwnShipSteerBy.Track; }
+    }
+
+    /// <inheritdoc />
+    public OwnShipTrackStatus? Track
+    {
+        get { lock (_gate) return _trackStatus; }
+    }
+
     /// <summary>
     /// What the helm needs to come back after a restart (own-ship UX
     /// design P2): position, ordered course, the speed to resume and the
@@ -248,6 +287,7 @@ internal sealed class SteerableOwnShipPositionProvider
         ArgumentNullException.ThrowIfNull(snapshot);
         MutateAndPublish(() =>
         {
+            HeadingLocked();
             _lat = snapshot.Latitude;
             _lon = snapshot.Longitude;
             _courseDeg = _orderedCourseDeg = Normalize360(snapshot.CourseDeg);
@@ -320,6 +360,7 @@ internal sealed class SteerableOwnShipPositionProvider
     private OwnShipPosition AdvanceLocked(TimeSpan elapsed, DateTimeOffset timestamp)
     {
         var seconds = elapsed.TotalSeconds;
+        SteerTrackLocked();
 
         var turn = SignedDifference(_courseDeg, _orderedCourseDeg);
         if (turn != 0.0)
@@ -346,6 +387,7 @@ internal sealed class SteerableOwnShipPositionProvider
         }
 
         _lastAdvanceUtc = timestamp;
+        UpdateTrackStatusLocked();
         _current = Snapshot(timestamp);
         return _current;
     }
@@ -370,8 +412,12 @@ internal sealed class SteerableOwnShipPositionProvider
         double? headingDeg = null)
         => MutateAndPublish(() =>
         {
+            if (courseOverGroundDeg is not null || speedOverGroundMs is not null)
+                HeadingLocked();
             _lat = latitude;
             _lon = longitude;
+            if (_track is { } track)
+                _legIndex = track.Nearest(new GeoPosition(_lat, _lon)).LegIndex;
             if (courseOverGroundDeg is { } cog) _courseDeg = _orderedCourseDeg = Normalize360(cog);
             if (speedOverGroundMs is { } sog)
             {
@@ -383,28 +429,52 @@ internal sealed class SteerableOwnShipPositionProvider
 
     /// <inheritdoc />
     public void SetCourse(double courseDeg)
-        => MutateAndPublish(() => _orderedCourseDeg = Normalize360(courseDeg));
+        => MutateAndPublish(() =>
+        {
+            HeadingLocked();
+            _orderedCourseDeg = Normalize360(courseDeg);
+        });
 
     /// <inheritdoc />
     public void NudgeCourse(double deltaDeg)
-        => MutateAndPublish(() => _orderedCourseDeg = Normalize360(_orderedCourseDeg + deltaDeg));
+        => MutateAndPublish(() =>
+        {
+            HeadingLocked();
+            _orderedCourseDeg = Normalize360(_orderedCourseDeg + deltaDeg);
+        });
 
     /// <inheritdoc />
     public void SetSpeed(double speedMs)
-        => MutateAndPublish(() => OrderSpeedLocked(speedMs));
+        => MutateAndPublish(() =>
+        {
+            HeadingLocked();
+            OrderSpeedLocked(speedMs);
+        });
 
     /// <inheritdoc />
     public void NudgeSpeed(double deltaMs)
-        => MutateAndPublish(() => OrderSpeedLocked(OrderedSpeedLocked() + deltaMs));
+        => MutateAndPublish(() =>
+        {
+            HeadingLocked();
+            OrderSpeedLocked(OrderedSpeedLocked() + deltaMs);
+        });
 
     /// <inheritdoc />
     public void SetEngineOrder(EngineOrder order)
-        => MutateAndPublish(() => EngineOrderLocked(order));
+        => MutateAndPublish(() =>
+        {
+            HeadingLocked();
+            EngineOrderLocked(order);
+        });
 
     /// <inheritdoc />
     public void StepEngineOrder(int detents)
-        => MutateAndPublish(() => EngineOrderLocked(
-            (EngineOrder)Math.Clamp((int)_order + detents, (int)EngineOrder.Stop, (int)EngineOrder.Full)));
+        => MutateAndPublish(() =>
+        {
+            HeadingLocked();
+            EngineOrderLocked(
+                (EngineOrder)Math.Clamp((int)_order + detents, (int)EngineOrder.Stop, (int)EngineOrder.Full));
+        });
 
     /// <inheritdoc />
     public void TrimSpeed(double deltaKnots)
@@ -412,6 +482,7 @@ internal sealed class SteerableOwnShipPositionProvider
         {
             if (!double.IsFinite(deltaKnots) || deltaKnots == 0.0)
                 return;
+            HeadingLocked();
             if (_order == EngineOrder.Stop)
             {
                 OrderKnotsLocked(deltaKnots);
@@ -438,19 +509,163 @@ internal sealed class SteerableOwnShipPositionProvider
     /// <inheritdoc />
     public void SteerToward(double latitude, double longitude)
         => MutateAndPublish(() =>
-            _orderedCourseDeg = InitialBearing(_lat, _lon, latitude, longitude));
+        {
+            HeadingLocked();
+            _orderedCourseDeg = InitialBearing(_lat, _lon, latitude, longitude);
+        });
 
     /// <inheritdoc />
-    public void Hold() => MutateAndPublish(HoldLocked);
+    public void Hold()
+        => MutateAndPublish(() =>
+        {
+            HeadingLocked();
+            HoldLocked();
+        });
 
     /// <inheritdoc />
     public void Resume()
         => MutateAndPublish(() =>
         {
+            HeadingLocked();
             if (_order != EngineOrder.Stop) return;
             _order = _resumeOrder == EngineOrder.Stop ? EngineOrder.DeadSlow : _resumeOrder;
             _trimKn = _resumeOrder == EngineOrder.Stop ? 0.0 : _resumeTrimKn;
         });
+
+    /// <inheritdoc />
+    public void FollowTrack(OwnShipTrack track, OwnShipTrackJoin join)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        MutateAndPublish(() =>
+        {
+            // A leg without a passage speed goes at the speed ordered now,
+            // or at the speed Resume would give when held.
+            var fallback = _order == EngineOrder.Stop
+                ? _speeds.MetresPerSecond(_resumeOrder, _resumeTrimKn)
+                : OrderedSpeedLocked();
+            _trackFallbackKnots = fallback > 0.0
+                ? Speed.FromMetresPerSecond(fallback).TotalKnots
+                : _speeds.KnotsFor(EngineOrder.DeadSlow);
+            _track = track;
+            if (join == OwnShipTrackJoin.FirstWaypoint)
+            {
+                var first = track.Legs[0];
+                _lat = first.Start.Latitude;
+                _lon = first.Start.Longitude;
+                _courseDeg = _orderedCourseDeg = Normalize360(first.InitialCourseDeg);
+                _headingDeg = null;
+                _legIndex = 0;
+            }
+            else
+            {
+                _legIndex = track.Nearest(new GeoPosition(_lat, _lon)).LegIndex;
+            }
+            SteerTrackLocked();
+        });
+    }
+
+    /// <inheritdoc />
+    public void UpdateTrack(OwnShipTrack track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        MutateAndPublish(() =>
+        {
+            if (_track is null)
+                return;
+            _track = track;
+            _legIndex = track.Nearest(new GeoPosition(_lat, _lon)).LegIndex;
+            SteerTrackLocked();
+        });
+    }
+
+    /// <inheritdoc />
+    public void SteerByHeading() => MutateAndPublish(HeadingLocked);
+
+    /// <summary>
+    /// Leaves Track, if in it, taking control at the current heading; the
+    /// engine order and trim keep the leg's speed (decision Q8).
+    /// </summary>
+    private void HeadingLocked()
+    {
+        if (_track is null)
+            return;
+        _track = null;
+        _trackStatus = null;
+        _orderedCourseDeg = _courseDeg;
+    }
+
+    /// <summary>
+    /// In Track, orders the course and speed of the leg: moves on to the next
+    /// leg at the wheel-over point, where a turn at the turn rate meets it,
+    /// aims ahead along the leg to close the cross-track error, and at the
+    /// last waypoint orders STOP so the vessel stops there and steers by
+    /// Heading again.
+    /// </summary>
+    private void SteerTrackLocked()
+    {
+        if (_track is not { } track)
+            return;
+        var position = new GeoPosition(_lat, _lon);
+        var fix = track.Locate(_legIndex, position);
+        while (_legIndex + 1 < track.Legs.Count
+            && (fix.IsPastEnd || fix.DistanceToEndMetres <= WheelOverMetres(track, _legIndex)))
+        {
+            _legIndex++;
+            fix = track.Locate(_legIndex, position);
+        }
+
+        if (_legIndex == track.Legs.Count - 1
+            && (fix.IsPastEnd || fix.DistanceToEndMetres <= StoppingMetres()))
+        {
+            HeadingLocked();
+            HoldLocked();
+            return;
+        }
+
+        var lookahead = Math.Max(MinTrackLookaheadMetres, _speedMs * TrackLookaheadSeconds);
+        var intercept = Math.Clamp(
+            Math.Atan2(fix.CrossTrackMetres, lookahead) * 180.0 / Math.PI,
+            -MaxTrackInterceptDeg,
+            MaxTrackInterceptDeg);
+        _orderedCourseDeg = Normalize360(fix.LegCourseDeg - intercept);
+        OrderKnotsLocked(track.Legs[_legIndex].SpeedKnots ?? _trackFallbackKnots);
+    }
+
+    /// <summary>
+    /// How far before a waypoint the vessel starts turning onto the next leg:
+    /// the distance at which a turn at the turn rate and the speed now meets
+    /// it, <c>r · tan(Δ / 2)</c>.
+    /// </summary>
+    private double WheelOverMetres(OwnShipTrack track, int legIndex)
+    {
+        var turn = Math.Abs(SignedDifference(
+            track.Legs[legIndex].FinalCourseDeg, track.Legs[legIndex + 1].InitialCourseDeg));
+        var radius = _speedMs / (_turnRateDegPerSec * Math.PI / 180.0);
+        return Math.Max(WaypointReachedMetres, radius * Math.Tan(Math.Min(turn, 170.0) * Math.PI / 360.0));
+    }
+
+    /// <summary>How far the vessel runs while slowing from its speed now to a stop, plus a margin.</summary>
+    private double StoppingMetres() =>
+        (_speedMs * _speedMs / (2.0 * AccelerationMs2)) + WaypointReachedMetres;
+
+    private void UpdateTrackStatusLocked()
+    {
+        if (_track is not { } track)
+        {
+            _trackStatus = null;
+            return;
+        }
+        var fix = track.Locate(_legIndex, new GeoPosition(_lat, _lon));
+        _trackStatus = new OwnShipTrackStatus(
+            track.RouteId,
+            track.RouteName,
+            _legIndex,
+            track.WaypointLabels[_legIndex + 1],
+            fix.CrossTrackMetres,
+            track.Legs[_legIndex].LimitMetres(fix.CrossTrackMetres),
+            fix.DistanceToEndMetres,
+            _speedMs > 0.05 ? TimeSpan.FromSeconds(fix.DistanceToEndMetres / _speedMs) : null);
+    }
 
     private double OrderedSpeedLocked() => _speeds.MetresPerSecond(_order, _trimKn);
 
@@ -513,6 +728,7 @@ internal sealed class SteerableOwnShipPositionProvider
         lock (_gate)
         {
             mutate();
+            UpdateTrackStatusLocked();
             var now = _time.GetUtcNow();
             _lastAdvanceUtc = now;
             _current = Snapshot(now);
