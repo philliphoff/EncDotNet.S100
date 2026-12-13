@@ -27,6 +27,8 @@ public class ValidationOverlayTests
         public List<ILayer> Overlays { get; } = new();
 
         public void SetBasemapLayer(ILayer? layer) { }
+        public void AddRouteLayer(ILayer layer) { }
+        public void RemoveRouteLayer(ILayer layer) { }
         public void AddToolLayer(ILayer layer) { }
         public void RemoveToolLayer(ILayer layer) { }
         public void ZoomToExtent(MRect extent) => ZoomCalls.Add(extent);

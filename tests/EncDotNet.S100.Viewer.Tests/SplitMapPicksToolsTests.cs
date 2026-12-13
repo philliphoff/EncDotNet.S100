@@ -41,6 +41,10 @@ public sealed class SplitMapPicksToolsTests
 
         public void RemoveOverlayLayer(ILayer layer) => Overlays.Remove(layer);
 
+        public void AddRouteLayer(ILayer layer) { }
+
+        public void RemoveRouteLayer(ILayer layer) { }
+
         public void AddToolLayer(ILayer layer) => Tools.Add(layer);
 
         public void RemoveToolLayer(ILayer layer) => Tools.Remove(layer);
