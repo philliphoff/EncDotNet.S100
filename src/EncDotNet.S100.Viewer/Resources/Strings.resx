@@ -4066,6 +4066,102 @@
     <value>Undo</value>
     <comment>Action on the placed-in-view notification: puts own ship back where it was.</comment>
   </data>
+  <data name="Label_OwnShipButton" xml:space="preserve">
+    <value>Own ship</value>
+  </data>
+  <data name="Tooltip_OwnShipButton" xml:space="preserve">
+    <value>Show or hide the simulated own ship. Click it on the map to select it, then drag it or its course vector.</value>
+  </data>
+  <data name="Label_OwnShipMore" xml:space="preserve">
+    <value>Own ship options</value>
+  </data>
+  <data name="Tooltip_OwnShipMore" xml:space="preserve">
+    <value>Own ship options: centre, follow, hold or open own ship</value>
+  </data>
+  <data name="OwnShipMap_Title" xml:space="preserve">
+    <value>Own ship</value>
+    <comment>Heading of the own-ship popover on the map's right rail.</comment>
+  </data>
+  <data name="OwnShipMap_Simulated" xml:space="preserve">
+    <value>SIMULATED</value>
+    <comment>Chip in the own-ship popover: own ship has no real position input.</comment>
+  </data>
+  <data name="OwnShipMap_SimTag" xml:space="preserve">
+    <value>SIM</value>
+    <comment>Small tag beside the selected own ship on the map.</comment>
+  </data>
+  <data name="OwnShipMap_CourseSpeedFormat" xml:space="preserve">
+    <value>{0:000}° · {1:0.0} kn</value>
+    <comment>Ordered course and speed. {0} = course in degrees true, {1} = speed in knots.</comment>
+  </data>
+  <data name="OwnShipMap_Off" xml:space="preserve">
+    <value>Own ship is off.</value>
+  </data>
+  <data name="OwnShipMap_SteerByHeading" xml:space="preserve">
+    <value>Steer by heading</value>
+    <comment>How own ship is steered; following a route comes later.</comment>
+  </data>
+  <data name="OwnShipMap_Centre" xml:space="preserve">
+    <value>Centre</value>
+  </data>
+  <data name="OwnShipMap_Follow" xml:space="preserve">
+    <value>Follow</value>
+  </data>
+  <data name="OwnShipMap_Open" xml:space="preserve">
+    <value>Open own ship</value>
+  </data>
+  <data name="OwnShipMap_Hide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="OwnShipMap_Show" xml:space="preserve">
+    <value>Show own ship</value>
+  </data>
+  <data name="Tooltip_OwnShipMap_HoldResume" xml:space="preserve">
+    <value>Stop own ship, or resume the speed it had before</value>
+  </data>
+  <data name="Tooltip_OwnShipMap_Centre" xml:space="preserve">
+    <value>Centre the map on own ship once</value>
+  </data>
+  <data name="Tooltip_OwnShipMap_Follow" xml:space="preserve">
+    <value>Keep own ship in view: the map re-centres when it leaves the middle third. Panning the map stops following.</value>
+  </data>
+  <data name="Tooltip_OwnShipMap_Open" xml:space="preserve">
+    <value>Open the Helm panel</value>
+  </data>
+  <data name="Tooltip_OwnShipMap_Hide" xml:space="preserve">
+    <value>Turn own ship off</value>
+  </data>
+  <data name="Tooltip_OwnShipMap_Show" xml:space="preserve">
+    <value>Turn own ship on</value>
+  </data>
+  <data name="Map_OwnShip_PutHere" xml:space="preserve">
+    <value>Put own ship here</value>
+    <comment>Map context menu: moves own ship to the clicked point, keeping course and speed.</comment>
+  </data>
+  <data name="Map_OwnShip_SteerToward" xml:space="preserve">
+    <value>Steer own ship toward here</value>
+    <comment>Map context menu: orders the course toward the clicked point.</comment>
+  </data>
+  <data name="Map_OwnShip_ShowHere" xml:space="preserve">
+    <value>Show own ship here</value>
+    <comment>Map context menu with own ship off: turns it on at the clicked point, held.</comment>
+  </data>
+  <data name="Map_OwnShip_Hold" xml:space="preserve">
+    <value>Hold</value>
+  </data>
+  <data name="Map_OwnShip_Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Map_OwnShip_HeldFormat" xml:space="preserve">
+    <value>Held · resumes {0}</value>
+    <comment>{0}: the engine order and its speed, e.g. HALF 9.0 kn</comment>
+  </data>
+  <data name="Map_OwnShip_FollowRoute" xml:space="preserve">
+    <value>Follow route…</value>
+  </data>
+  <data name="Tooltip_Map_OwnShip_FollowRoute" xml:space="preserve">
+    <value>Following a route isn't available yet</value>
+  </data>
   <data name="Menu_About" xml:space="preserve">
     <value>About SoundCharts</value>
   </data>

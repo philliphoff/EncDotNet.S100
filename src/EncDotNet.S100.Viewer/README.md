@@ -1836,9 +1836,10 @@ the `--own-ship-*` options. The first time, it starts in the Solent at course
 see [Dynamic feature sources](../../docs/design/dynamic-feature-source.md) and
 [Steerable own ship](../../docs/design/steerable-own-ship.md).
 
-Because the position is simulated, it's off by default. Turn on **Settings** >
-**Vessels** > **Own Vessel** > **Show simulated own-ship position**. The change
-takes effect straight away. While it's off, SoundCharts publishes no own-ship
+Because the position is simulated, it's off by default. Turn it on with the
+**Own ship** button on the map's right rail, or with **Settings** >
+**Vessels** > **Own Vessel** > **Show simulated own-ship position**: they're the
+same switch, and the change takes effect straight away. While it's off, SoundCharts publishes no own-ship
 position. The own-ship row in the **Dynamic arrows** plane of the **Layer
 stack** panel is the same switch: turning one on or off turns the other.
 
@@ -1911,6 +1912,49 @@ tag.
 
 Picking own ship shows **Simulated position** with the **SIMULATED** chip, its
 course, speed and size, and **Open own ship** and **Centre**.
+
+### Place and steer own ship on the map
+
+Own ship is selected first, then edited, so a stray click can't move it.
+
+1. Click own ship to select it. It gets a ring, a square handle on the hull, a
+   round handle at the tip of the course vector and a small **SIM** tag.
+2. Drag the hull to move own ship. Course and speed stay as they were.
+3. Drag the round handle to set course and speed together: the direction is
+   the course, and the length is the speed times the course vector time
+   (**Vessel display** in the **Vessels** panel; 6 minutes while vectors are
+   off). A label beside the pointer shows them, such as `045° · 6.5 kn`. Hold
+   Shift to snap to 5° and 0.5 kn. From a hold, this gets own ship under way.
+4. Click the empty map, or press Esc, to deselect it.
+
+While own ship is selected and the map has focus:
+
+| Key | Does |
+|---|---|
+| ← / → | Ordered course 1° to port or starboard; with Shift, 10° |
+| ↑ / ↓ | Engine order up or down a detent, such as **SLOW** to **HALF**; with Shift, trim the ordered speed 0.5 kn |
+| Space | **Hold**, or **Resume** |
+| Ctrl+Z (⌘Z) | Undo the last move or course or speed change made on the map |
+| Esc | Deselect own ship |
+
+Right-click the map (or press Shift+F10) for own ship's commands:
+
+- On the chart, with own ship on: **Put own ship here** (course and speed stay)
+  and **Steer own ship toward here** (orders the course toward that point).
+- With own ship off: **Show own ship here**, which turns it on there, held.
+- On own ship: **Hold** or **Resume**, **Centre**, **Follow**, **Follow
+  route…** (not available yet) and **Open own ship**, which opens the **Helm**
+  panel.
+
+The chevron at the corner of the right rail's **Own ship** button opens a
+popover. It says own ship is **SIMULATED**, shows the ordered course and speed
+(or the speed **Resume** returns to while held), and has **Hold** or
+**Resume**, **Centre**, **Follow**, **Open own ship** and **Hide** (**Show own
+ship** while it's off).
+
+**Centre** centres the map on own ship once, at the same scale. **Follow**
+keeps it in view: the map re-centres on own ship when it leaves the middle
+third of the view. Panning the map turns **Follow** off.
 
 ### Show AIS vessels
 

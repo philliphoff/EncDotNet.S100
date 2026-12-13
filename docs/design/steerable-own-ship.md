@@ -71,7 +71,7 @@ targets whose heading differs from their course made good.
   ship off it offers Show own ship. Heading dial (`HeadingDial`), keypad,
   engine telegraph with trim, turn presets and rate-of-turn bar
   (`RateOfTurnBar`), Pick on map (`OwnShipMapPicker` / `OwnShipPlaceTool`),
-  Move to, and Centre/Follow (`OwnShipKeepInView`). The order speeds and turn
+  Move to, and Centre/Follow (shared with the map through `OwnShipMapEditor`). The order speeds and turn
   rates (`OwnShipHandling`) are set in Settings › Vessels.
 - **Status cell** (`OwnShipStatusView` / `OwnShipStatusViewModel`, Q5) — glyph,
   SIM/AIS tag and course and speed (or STOP and the set heading) in the status

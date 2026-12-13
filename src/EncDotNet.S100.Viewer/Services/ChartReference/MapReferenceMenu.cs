@@ -20,8 +20,9 @@ internal sealed record MapReferenceItem(ReferenceKey Key, string Name);
 /// shows them.
 /// </summary>
 /// <remarks>
-/// A feature type the chart reference doesn't hold gets no item, and with
-/// none to offer there is no menu: it holds nothing else yet.
+/// A feature type the chart reference doesn't hold gets no item. With none
+/// to offer, the menu holds only own ship's items, if any
+/// (<see cref="DynamicSources.OwnShip.OwnShipMapMenu"/>).
 /// </remarks>
 internal sealed class MapReferenceMenu
 {
@@ -97,7 +98,15 @@ internal sealed class MapReferenceMenu
             }
         }
 
-        var menu = new ContextMenu { Items = { lookUp } };
+        var menu = CreateMenu();
+        menu.Items.Add(lookUp);
+        return menu;
+    }
+
+    /// <summary>An empty map context menu, named for automation; other items (own ship's) go in it too.</summary>
+    public static ContextMenu CreateMenu()
+    {
+        var menu = new ContextMenu();
         AutomationProperties.SetAutomationId(menu, MenuAutomationId);
         AutomationProperties.SetName(menu, Strings.Map_ContextMenuName);
         return menu;

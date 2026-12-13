@@ -511,7 +511,7 @@ public partial class App : Application
                 ? new OwnShipPickCardViewModel(
                     ownShip,
                     () => _services.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId),
-                    () => _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipKeepInView>().Centre())
+                    () => _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>().Centre())
                 : null);
 
         // The vessel's engine-order speeds (own-ship UX design Q7) follow Settings › Vessels.
@@ -1646,6 +1646,30 @@ public partial class App : Application
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>());
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(sp =>
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>());
+
+        // Own ship on the map (own-ship UX design P1, P3): the selection,
+        // drags, keys, undo, context menu, Centre and Follow, shared by every
+        // map of a split and by the right rail's Own ship button.
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>(sp =>
+        {
+            var settings = sp.GetRequiredService<ViewerSettingsService>();
+            var traffic = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTrafficState>();
+            var viewport = sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>();
+            var editor = new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(),
+                () => settings.OwnShipOverlayEnabled,
+                shown => settings.OwnShipOverlayEnabled = shown,
+                () => TimeSpan.FromMinutes(traffic.Current.CourseVectorMinutes),
+                () => sp.GetService<IMapViewportNotifier>()?.Current,
+                () => viewport.Current,
+                () => sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId),
+                UiThread.RunOrPost);
+            settings.OwnShipOverlayEnabledChanged += editor.NotifyShownChanged;
+            return editor;
+        });
+        services.AddSingleton<OwnShipMapViewModel>();
 
         // Vessel geometry provider — reads user-configured dimensions
         // from ViewerSettings.OwnShip and pushes them onto every
@@ -2898,11 +2922,6 @@ public partial class App : Application
     /// </summary>
     private static void AddOwnShipPanel(IServiceCollection services)
     {
-        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipKeepInView(
-            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
-            () => sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current,
-            () => sp.GetService<IMapViewportNotifier>()?.Current,
-            UiThread.Post));
         services.AddSingleton(sp => new OwnShipPanelViewModel(
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(),
@@ -2913,7 +2932,7 @@ public partial class App : Application
                 Picker = new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapPicker(
                     sp.GetRequiredService<MapToolsViewModel>().Tools,
                     sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>()),
-                KeepInView = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipKeepInView>(),
+                MapEditor = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>(),
                 ViewCentre = () => sp.GetService<IMapViewportNotifier>()?.Current is { } view
                     ? ToGeo(EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPlacement.Centre(view))
                     : null,

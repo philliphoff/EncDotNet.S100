@@ -15,6 +15,14 @@ month. For package versions and release assets, see
   and picking own ship shows **Simulated position**. Set the order speeds and
   turn rates in **Settings** > **Vessels**.
 
+- **Place and steer own ship on the map.** An **Own ship** button on the map's
+  right rail turns the simulated own ship on and off, and its popover has
+  **Centre**, **Follow** and **Open own ship**. Click own ship to select it,
+  then drag the hull to move it or the tip of its course vector to set course
+  and speed (Shift snaps to 5° and 0.5 kn). While it's selected the arrow keys
+  steer it, Space holds or resumes it and Ctrl+Z (⌘Z) undoes the last change.
+  Right-click the map for **Put own ship here**, **Steer own ship toward
+  here** or **Show own ship here**.
 - **Add a live feed works again.** In an empty **Datasets** panel, **Add a live
   feed** didn't open its menu. It now lists the feeds you can add, such as
   **AIS targets** and **Tide stations · predicted**.

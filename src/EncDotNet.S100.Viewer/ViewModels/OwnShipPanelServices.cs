@@ -12,8 +12,8 @@ internal sealed record OwnShipPanelServices
     /// <summary>"Pick on map".</summary>
     public required IOwnShipMapPicker Picker { get; init; }
 
-    /// <summary>Centre and Follow.</summary>
-    public required OwnShipKeepInView KeepInView { get; init; }
+    /// <summary>Centre and Follow, shared with the map's Own ship button.</summary>
+    public required OwnShipMapEditor MapEditor { get; init; }
 
     /// <summary>The centre of the chart's view, or <see langword="null"/> before there is one.</summary>
     public required Func<GeoPosition?> ViewCentre { get; init; }

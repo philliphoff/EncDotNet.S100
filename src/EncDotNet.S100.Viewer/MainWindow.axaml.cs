@@ -135,6 +135,18 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
         _exchangeSetService = exchangeSetService;
         _updateNotificationCoordinator = updateNotificationCoordinator;
 
+        // Own ship (own-ship UX design P1, P3): the right rail's button, and
+        // its keys while it's selected on the map. Attached ahead of the
+        // Timeline's and the route editor's keys so ←/→ and Ctrl+Z steer and
+        // undo own ship while it's selected.
+        if (App.Services.GetService<OwnShipMapViewModel>() is { } ownShipRail)
+        {
+            OwnShipRail.DataContext = ownShipRail;
+            OwnShipRail.IsVisible = true;
+        }
+        if (App.Services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>() is { } ownShipEditor)
+            Tools.OwnShipKeys.Attach(this, ownShipEditor, IsMapKeyScope);
+
         // Timeline keys (#708 C8): ←/→ step, Home/End, N, +/−/0 and T, while
         // the map, the Timeline or nothing has focus (never while typing).
         AddHandler(KeyDownEvent, OnTimelineKeyDown, RoutingStrategies.Tunnel);

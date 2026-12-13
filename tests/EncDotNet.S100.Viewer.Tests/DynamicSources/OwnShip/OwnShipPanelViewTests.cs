@@ -30,7 +30,7 @@ public sealed class OwnShipPanelViewTests : IDisposable
     private readonly ViewerSettingsService _settings;
     private readonly MapToolController _tools = new();
     private readonly RecordingViewport _viewport = new();
-    private readonly OwnShipKeepInView _keepInView;
+    private readonly OwnShipMapEditor _mapEditor;
     private GeoPosition? _viewCentre = new GeoPosition(51.0, -2.0);
     private int _settingsOpened;
 
@@ -44,12 +44,22 @@ public sealed class OwnShipPanelViewTests : IDisposable
             SettingsFilePath = Path.Combine(_directory.FullName, "settings.json"),
             OwnShipOverlayEnabled = true,
         });
-        _keepInView = new OwnShipKeepInView(_provider, () => _viewport, () => null, action => action());
+        _mapEditor = new OwnShipMapEditor(
+            _provider,
+            _provider,
+            _provider,
+            () => _settings.OwnShipOverlayEnabled,
+            shown => _settings.OwnShipOverlayEnabled = shown,
+            () => TimeSpan.FromMinutes(6),
+            () => null,
+            () => _viewport,
+            () => { },
+            action => action());
     }
 
     public void Dispose()
     {
-        _keepInView.Dispose();
+        _mapEditor.Dispose();
         _provider.Dispose();
         CultureInfo.CurrentCulture = _culture;
         _directory.Delete(recursive: true);
@@ -58,7 +68,7 @@ public sealed class OwnShipPanelViewTests : IDisposable
     private OwnShipPanelViewModel Panel() => new(_provider, _provider, _provider, _settings, new OwnShipPanelServices
     {
         Picker = new OwnShipMapPicker(_tools, _provider),
-        KeepInView = _keepInView,
+        MapEditor = _mapEditor,
         ViewCentre = () => _viewCentre,
         RouteStart = () => new GeoPosition(50.5, -1.5),
         SelectedWaypoint = () => null,
@@ -246,7 +256,7 @@ public sealed class OwnShipPanelViewTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Centre_centres_the_chart_and_Follow_keeps_it_there()
+    public void Centre_centres_the_chart_and_Follow_is_the_maps_Follow()
     {
         using var vm = Panel();
         using var host = Show(vm);
@@ -255,8 +265,13 @@ public sealed class OwnShipPanelViewTests : IDisposable
         Assert.Single(_viewport.Centres);
 
         host.Click(host.Find<ToggleButton>("OwnShip.Follow"));
-        Assert.True(_keepInView.IsFollowing);
+        Assert.True(_mapEditor.IsFollowing);
         Assert.Equal(2, _viewport.Centres.Count);
+
+        // A pan stops following, on the map and in the panel alike.
+        _mapEditor.NotifyUserPanned();
+        host.Settle();
+        Assert.False(host.Find<ToggleButton>("OwnShip.Follow").IsChecked);
     }
 
     [AvaloniaFact]

@@ -109,7 +109,7 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         ResumeCommand = new RelayCommand(_helm.Resume);
         CommitSetHeadingCommand = new RelayCommand(CommitSetHeading);
         CancelSetHeadingCommand = new RelayCommand(CancelSetHeading);
-        CentreCommand = new RelayCommand(() => _services.KeepInView.Centre());
+        CentreCommand = new RelayCommand(() => _services.MapEditor.Centre());
         OpenVesselSettingsCommand = new RelayCommand(_services.OpenVesselSettings);
         CopyPositionCommand = new RelayCommand(CopyPosition);
         ReleaseCommand = new RelayCommand(() => ReleaseRequested?.Invoke(this, EventArgs.Empty));
@@ -128,7 +128,7 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         _settings.OwnShipOverlayEnabledChanged += OnOwnShipOverlayEnabledChanged;
         _settings.OwnShipHandlingChanged += OnHandlingChanged;
         _services.Picker.Changed += OnPickerChanged;
-        _services.KeepInView.Changed += OnKeepInViewChanged;
+        _services.MapEditor.Changed += OnMapEditorChanged;
 
         if (Application.Current is not null)
         {
@@ -383,8 +383,8 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
     /// <summary>Whether the chart follows own ship.</summary>
     public bool IsFollowing
     {
-        get => _services.KeepInView.IsFollowing;
-        set => _services.KeepInView.IsFollowing = value;
+        get => _services.MapEditor.IsFollowing;
+        set => _services.MapEditor.IsFollowing = value;
     }
 
     // ---- Refresh -------------------------------------------------------------
@@ -517,7 +517,7 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
 
     private void OnPickerChanged(object? sender, EventArgs e) => OnPropertyChanged(nameof(IsPickingOnMap));
 
-    private void OnKeepInViewChanged(object? sender, EventArgs e) => OnPropertyChanged(nameof(IsFollowing));
+    private void OnMapEditorChanged(object? sender, EventArgs e) => OnPropertyChanged(nameof(IsFollowing));
 
     /// <inheritdoc />
     public void Dispose()
@@ -529,7 +529,7 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         _settings.OwnShipOverlayEnabledChanged -= OnOwnShipOverlayEnabledChanged;
         _settings.OwnShipHandlingChanged -= OnHandlingChanged;
         _services.Picker.Changed -= OnPickerChanged;
-        _services.KeepInView.Changed -= OnKeepInViewChanged;
+        _services.MapEditor.Changed -= OnMapEditorChanged;
         _timer?.Stop();
     }
 }
