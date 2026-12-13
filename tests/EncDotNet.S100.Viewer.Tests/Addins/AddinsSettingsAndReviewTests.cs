@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using EncDotNet.S100.Addins.Host;
-using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Addins;
 using EncDotNet.S100.Viewer.Tests.Headless;

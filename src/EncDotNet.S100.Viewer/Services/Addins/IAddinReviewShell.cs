@@ -1,5 +1,4 @@
 using EncDotNet.S100.Addins.Host;
-using EncDotNet.S100.Viewer.ViewModels.Addins;
 
 namespace EncDotNet.S100.Viewer.Services.Addins;
 
