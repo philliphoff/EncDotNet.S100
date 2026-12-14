@@ -278,6 +278,23 @@ public sealed class ChartWatchFeatureSourceTests
     }
 
     [Fact]
+    public void A_new_area_over_an_anchorage_or_fairway_starts_at_harbour_limits()
+    {
+        var source = ChartWatchFeatureSource.FromDatasets([S101Cell()]);
+
+        // Reaches into the anchorage (50.0–50.03 N, 0.0–0.03 E).
+        var overAnchorage = new WatchArea("a", "Over the anchorage", Box(50.02, 0.02, 50.04, 0.04));
+        // Wholly inside the fairway (50.05–50.07 N), no fairway corner inside it.
+        var inFairway = new WatchArea("b", "In the fairway", Box(50.055, 0.05, 50.065, 0.06));
+        // Open water south of the cell.
+        var open = new WatchArea("c", "Open water", Box(49.0, 0.0, 49.1, 0.1));
+
+        Assert.Equal(WatchLimits.Harbour, source.SuggestLimits(overAnchorage));
+        Assert.Equal(WatchLimits.Harbour, source.SuggestLimits(inFairway));
+        Assert.Equal(WatchLimits.Standard, source.SuggestLimits(open));
+    }
+
+    [Fact]
     public void Other_products_are_ignored()
     {
         var source = ChartWatchFeatureSource.FromDatasets([]);

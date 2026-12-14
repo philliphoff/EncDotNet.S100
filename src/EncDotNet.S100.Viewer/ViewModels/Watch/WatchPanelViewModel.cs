@@ -1,0 +1,216 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using CommunityToolkit.Mvvm.Input;
+using EncDotNet.S100.Tracking.Watch;
+using EncDotNet.S100.Viewer.Resources;
+using EncDotNet.S100.Viewer.Services.Watch;
+
+namespace EncDotNet.S100.Viewer.ViewModels.Watch;
+
+/// <summary>What the Watch panel's buttons do outside it.</summary>
+internal sealed class WatchPanelActions
+{
+    /// <summary>The drawing New area, Edit and Draw a sector start.</summary>
+    public required WatchAreaEditor Editor { get; init; }
+
+    /// <summary>Turns Pick on, so a charted area can be picked and watched from Object information.</summary>
+    public Action PickOnChart { get; init; } = static () => { };
+
+    /// <summary>Shows a whole area on the map.</summary>
+    public Action<WatchArea> ShowArea { get; init; } = static _ => { };
+}
+
+/// <summary>
+/// A tab header of the Watch panel: its label, and a count of new items
+/// shown only above zero (shore watch design note P2). Later slices set
+/// <see cref="Count"/>: new encounters, overdue reports, dragging anchors.
+/// </summary>
+internal sealed class WatchTabHeader : ViewModelBase
+{
+    private int _count;
+
+    /// <summary>Creates the header.</summary>
+    /// <param name="label">The tab's label.</param>
+    public WatchTabHeader(string label) => Label = label;
+
+    /// <summary>The tab's label.</summary>
+    public string Label { get; }
+
+    /// <summary>The new items in the tab.</summary>
+    public int Count
+    {
+        get => _count;
+        set
+        {
+            var count = Math.Max(0, value);
+            if (SetProperty(ref _count, count))
+            {
+                OnPropertyChanged(nameof(HasCount));
+                OnPropertyChanged(nameof(CountText));
+                OnPropertyChanged(nameof(Name));
+            }
+        }
+    }
+
+    /// <summary>Whether the count shows: only above zero.</summary>
+    public bool HasCount => _count > 0;
+
+    /// <summary>The count as shown.</summary>
+    public string CountText => _count.ToString(CultureInfo.CurrentCulture);
+
+    /// <summary>The tab's accessible name: "Encounters" or "Encounters, 2 new".</summary>
+    public string Name => HasCount
+        ? string.Format(CultureInfo.CurrentCulture, Strings.Watch_TabCountNameFormat, Label, _count)
+        : Label;
+}
+
+/// <summary>
+/// The Watch activity panel (shore watch design note P2, mocks N4, B4, B5):
+/// in the activity bar whenever AIS is on, with Encounters, Reports,
+/// Anchored and Areas tabs. With nothing watched it says so and offers both
+/// ways in: New area, and picking a charted area to watch from Object
+/// information. The Encounters, Reports and Anchored tabs say what will
+/// appear in them; later slices fill them.
+/// </summary>
+internal sealed class WatchPanelViewModel : ViewModelBase
+{
+    /// <summary>The Encounters tab's index.</summary>
+    public const int EncountersTab = 0;
+
+    /// <summary>The Reports tab's index.</summary>
+    public const int ReportsTab = 1;
+
+    /// <summary>The Anchored tab's index.</summary>
+    public const int AnchoredTab = 2;
+
+    /// <summary>The Areas tab's index.</summary>
+    public const int AreasTab = 3;
+
+    private readonly WatchAreaState _state;
+    private readonly WatchPanelActions _actions;
+    private readonly Action<Action> _post;
+    private int _selectedTab = AreasTab;
+    private bool _wasEmpty;
+
+    /// <summary>Creates the panel.</summary>
+    /// <param name="state">The watch areas.</param>
+    /// <param name="actions">What its buttons do outside it.</param>
+    /// <param name="post">Runs an action on the UI thread; inline when omitted (tests).</param>
+    public WatchPanelViewModel(WatchAreaState state, WatchPanelActions actions, Action<Action>? post = null)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(actions);
+        _state = state;
+        _actions = actions;
+        _post = post ?? (a => a());
+        NewAreaCommand = new RelayCommand(() => _actions.Editor.BeginNewArea());
+        PickOnChartCommand = new RelayCommand(() => _actions.PickOnChart());
+        _wasEmpty = state.Current.IsEmpty;
+        _state.Changed += (_, _) => _post(Refresh);
+        Refresh();
+    }
+
+    /// <summary>The Encounters tab's header.</summary>
+    public WatchTabHeader Encounters { get; } = new(Strings.Watch_Tab_Encounters);
+
+    /// <summary>The Reports tab's header.</summary>
+    public WatchTabHeader Reports { get; } = new(Strings.Watch_Tab_Reports);
+
+    /// <summary>The Anchored tab's header.</summary>
+    public WatchTabHeader Anchored { get; } = new(Strings.Watch_Tab_Anchored);
+
+    /// <summary>The Areas tab's header; it never counts.</summary>
+    public WatchTabHeader AreasHeader { get; } = new(Strings.Watch_Tab_Areas);
+
+    /// <summary>The selected tab.</summary>
+    public int SelectedTab
+    {
+        get => _selectedTab;
+        set
+        {
+            if (!SetProperty(ref _selectedTab, Math.Clamp(value, EncountersTab, AreasTab)))
+                return;
+            RaiseShows();
+        }
+    }
+
+    /// <summary>Whether the Encounters tab's content shows.</summary>
+    public bool ShowsEncounters => !IsEmpty && _selectedTab == EncountersTab;
+
+    /// <summary>Whether the Reports tab's content shows.</summary>
+    public bool ShowsReports => !IsEmpty && _selectedTab == ReportsTab;
+
+    /// <summary>Whether the Anchored tab's content shows.</summary>
+    public bool ShowsAnchored => !IsEmpty && _selectedTab == AnchoredTab;
+
+    /// <summary>Whether the Areas tab's content shows.</summary>
+    public bool ShowsAreas => !IsEmpty && _selectedTab == AreasTab;
+
+    /// <summary>Whether nothing is watched: the panel shows "Nothing watched" and the tabs are off.</summary>
+    public bool IsEmpty => _state.Current.IsEmpty;
+
+    /// <summary>Whether an area is watched.</summary>
+    public bool HasAreas => !IsEmpty;
+
+    /// <summary>The watch areas.</summary>
+    public ObservableCollection<WatchAreaRowViewModel> Areas { get; } = [];
+
+    /// <summary>"2 areas watched" under the Areas tab's buttons.</summary>
+    public string AreasSummary => string.Format(CultureInfo.CurrentCulture, Strings.Watch_AreasSummaryFormat, Areas.Count);
+
+    /// <summary>Starts drawing a new area on the map.</summary>
+    public IRelayCommand NewAreaCommand { get; }
+
+    /// <summary>Turns Pick on to choose a charted area.</summary>
+    public IRelayCommand PickOnChartCommand { get; }
+
+    /// <summary>Shows an area's row in the Areas tab, such as one just watched.</summary>
+    /// <param name="areaId">The area's id.</param>
+    public void ShowArea(string areaId)
+    {
+        Refresh();
+        if (Areas.Any(a => a.Id == areaId))
+            SelectedTab = AreasTab;
+    }
+
+    private void Refresh()
+    {
+        var snapshot = _state.Current;
+        var rows = Areas.ToDictionary(a => a.Id);
+        var next = snapshot.Entries
+            .Select(e =>
+            {
+                if (rows.TryGetValue(e.Area.Id, out var row))
+                {
+                    row.Update(e, snapshot.MySectors);
+                    return row;
+                }
+
+                return new WatchAreaRowViewModel(e, snapshot.MySectors, _state, _actions);
+            })
+            .ToList();
+        if (!next.SequenceEqual(Areas))
+        {
+            Areas.Clear();
+            foreach (var row in next)
+                Areas.Add(row);
+        }
+
+        // The first area opens the Areas tab; the last one gone leaves "Nothing watched".
+        if (_wasEmpty && !snapshot.IsEmpty)
+            SelectedTab = AreasTab;
+        _wasEmpty = snapshot.IsEmpty;
+        OnPropertyChanged(nameof(IsEmpty));
+        RaiseShows();
+        OnPropertyChanged(nameof(HasAreas));
+        OnPropertyChanged(nameof(AreasSummary));
+    }
+
+    private void RaiseShows()
+    {
+        OnPropertyChanged(nameof(ShowsEncounters));
+        OnPropertyChanged(nameof(ShowsReports));
+        OnPropertyChanged(nameof(ShowsAnchored));
+        OnPropertyChanged(nameof(ShowsAreas));
+    }
+}

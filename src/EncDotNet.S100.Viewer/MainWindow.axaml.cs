@@ -165,6 +165,10 @@ public partial class MainWindow : ShadUI.Window, IMapPaneHost
             _viewModel.MapTools.MeasureCard,
             IsMapKeyScope);
 
+        // Watch-area drawing (shore watch P1): Delete removes the selected corner.
+        if (App.Services.GetService<EncDotNet.S100.Viewer.Services.Watch.WatchAreaEditor>() is { } watchEditor)
+            Tools.WatchAreaKeys.Attach(this, watchEditor, IsMapKeyScope);
+
         // Range & bearing keys (#1130 D20): G geometry, Delete clears, Ctrl+C
         // (⌘C) copies; only while the tool is on and never while typing.
         Tools.RangeBearingKeys.Attach(

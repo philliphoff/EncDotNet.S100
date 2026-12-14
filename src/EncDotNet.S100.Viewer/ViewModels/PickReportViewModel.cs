@@ -1275,6 +1275,28 @@ internal sealed class PickReportViewModel : ViewModelBase, EncDotNet.S100.Viewer
     /// <summary>True when <see cref="SelectedActions"/> isn't empty.</summary>
     public bool HasActions => _actions.Count > 0;
 
+    /// <summary>
+    /// Asks the pick actions again for the selected hit, after carrying one
+    /// out changed which apply (Watch this area becomes Stop watching).
+    /// </summary>
+    public void RefreshActions()
+    {
+        if (SelectedHit is not { OwningProcessor: { } processor } hit
+            || processor.GetFeatureInfo(hit.FeatureRef) is not { } info)
+        {
+            return;
+        }
+
+        _actions =
+        [
+            .. PickActionRegistry.Default.ActionsFor(PickContext.For(info, processor))
+                .Where(a => !HasVesselCard || !TakeHelmPickAction.IsHelmAction(a.Id))
+                .Select(a => new PickActionViewModel(a)),
+        ];
+        OnPropertyChanged(nameof(SelectedActions));
+        OnPropertyChanged(nameof(HasActions));
+    }
+
     /// <summary>Carries out a pick action on the selected hit: raises <see cref="PickActionRequested"/>.</summary>
     public ICommand InvokeActionCommand { get; }
 

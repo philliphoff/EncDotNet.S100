@@ -6,6 +6,15 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Watch areas.** SoundCharts has a **Watch** panel for a shore watch.
+  Its **Areas** tab lists the areas you watch, made with **Watch this area**
+  on a charted VTS area, ship reporting area or anchorage, or drawn on the map
+  with **New area** or **Draw watch area here**. Each area has encounter
+  limits, and sectors you can tick as **My sectors**; areas are outlined on
+  the map, kept between sessions, and AIS is asked for vessels in them at any
+  zoom. `ChartWatchFeatureSource.SuggestLimits` gives a new area's starting
+  limits from the chart.
+
 - **AIS without aisstream.io.** aisstream.io stops issuing API keys and shuts
   down on 31 December 2026. The new
   `EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters` package streams AIS

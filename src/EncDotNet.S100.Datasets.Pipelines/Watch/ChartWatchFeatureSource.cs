@@ -97,6 +97,40 @@ public sealed class ChartWatchFeatureSource
         return Near(area.Bounds, kind).Where(f => f.Positions().Any(area.Contains)).ToList();
     }
 
+    /// <summary>
+    /// The limits a new watch area starts at, from the water it covers:
+    /// <see cref="WatchLimits.Harbour"/> when it reaches into an anchorage
+    /// area or a fairway, or lies inside one, since those are confined
+    /// waters; otherwise <see cref="WatchLimits.Standard"/>.
+    /// </summary>
+    /// <remarks>
+    /// The shore watch design note (<c>vts-watch-ux.md</c>, P3) has a new area
+    /// drawn over a harbour start at Harbour. The charts have no single
+    /// harbour feature that every product carries, so anchorages and fairways
+    /// stand for it. The operator can change the limits afterwards.
+    /// </remarks>
+    /// <param name="area">The new watch area.</param>
+    /// <returns>The limits to start at.</returns>
+    public WatchLimits SuggestLimits(WatchArea area)
+    {
+        ArgumentNullException.ThrowIfNull(area);
+        foreach (var feature in Near(area.Bounds))
+        {
+            if (feature.Kind is not (ChartWatchFeatureKind.AnchorageArea or ChartWatchFeatureKind.Fairway))
+            {
+                continue;
+            }
+
+            if (feature.Positions().Any(area.Contains)
+                || (feature.Surfaces.Count > 0 && area.Surfaces.Any(s => s.ExteriorRing.Any(p => GeoGeometry.Contains(feature.Surfaces, p)))))
+            {
+                return WatchLimits.Harbour;
+            }
+        }
+
+        return WatchLimits.Standard;
+    }
+
     /// <summary>A watch feature by its dataset and feature ids, such as a picked feature's.</summary>
     /// <param name="datasetId">The loaded dataset's id.</param>
     /// <param name="featureId">The feature's id in it.</param>
