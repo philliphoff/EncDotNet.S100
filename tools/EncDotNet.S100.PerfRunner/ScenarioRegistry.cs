@@ -29,6 +29,9 @@ public static class ScenarioRegistry
         Register(() => new Scenarios.S101PickWarmScenario());
         Register(() => new Scenarios.S102RealWarmScenario());
         Register(() => new Scenarios.S111RealWarmScenario());
+#if HAS_AREA_ENCOUNTER_MONITOR
+        Register(() => new Scenarios.AreaEncountersScenario());
+#endif
     }
 
     /// <summary>Registers a scenario factory keyed by its <see cref="IPerfScenario.Name"/>.</summary>

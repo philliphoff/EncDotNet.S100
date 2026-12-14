@@ -203,6 +203,15 @@ namespace EncDotNet.S100.Tracking
         public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
         public required System.DateTimeOffset Timestamp { get; init; }
     }
+    public readonly struct TargetPair : System.IEquatable<EncDotNet.S100.Tracking.TargetPair>
+    {
+        public TargetPair(EncDotNet.S100.Tracking.TargetId a, EncDotNet.S100.Tracking.TargetId b) { }
+        public EncDotNet.S100.Tracking.TargetId First { get; }
+        public EncDotNet.S100.Tracking.TargetId Second { get; }
+        public bool Contains(EncDotNet.S100.Tracking.TargetId id) { }
+        public EncDotNet.S100.Tracking.TargetId Other(EncDotNet.S100.Tracking.TargetId id) { }
+        public override string ToString() { }
+    }
     public sealed class TargetSweepResult
     {
         public TargetSweepResult(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TargetId> transitionedIds, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.TargetId> expiredIds) { }
@@ -318,6 +327,57 @@ namespace EncDotNet.S100.Tracking
 }
 namespace EncDotNet.S100.Tracking.Watch
 {
+    public sealed class AreaEncounter : System.IEquatable<EncDotNet.S100.Tracking.Watch.AreaEncounter>
+    {
+        public AreaEncounter() { }
+        public EncDotNet.S100.Tracking.Watch.WatchArea Area { get; }
+        public required EncDotNet.S100.Tracking.EncounterAssessment Assessment { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition ClosestApproachPosition { get; init; }
+        public bool IsAlerting { get; }
+        public EncDotNet.S100.Tracking.Watch.WatchLimits Limits { get; }
+        public required EncDotNet.S100.Tracking.Watch.WatchLocation Location { get; init; }
+        public required EncDotNet.S100.Tracking.TargetPair Pair { get; init; }
+        public EncDotNet.S100.Tracking.Watch.AreaEncounterQuiet Quiet { get; init; }
+        public EncDotNet.S100.Tracking.Watch.WatchSector? Sector { get; }
+        public required EncDotNet.S100.Tracking.EncounterAlertState State { get; init; }
+        public System.DateTimeOffset? TriggeredAt { get; init; }
+    }
+    public sealed class AreaEncounterMonitor
+    {
+        public AreaEncounterMonitor(EncDotNet.S100.Tracking.Watch.WatchAreaSet areas, EncDotNet.S100.Tracking.Watch.AreaEncounterOptions? options = null) { }
+        public EncDotNet.S100.Tracking.Watch.WatchAreaSet Areas { get; set; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.AreaEncounter> Encounters { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.IgnoredPair> IgnoredPairs { get; }
+        public EncDotNet.S100.Tracking.Watch.AreaEncounterOptions Options { get; set; }
+        public void Clear() { }
+        public bool IgnorePair(EncDotNet.S100.Tracking.TargetPair pair, System.DateTimeOffset now, System.TimeSpan? duration = default) { }
+        public void Remove(EncDotNet.S100.Tracking.TargetId id) { }
+        public bool UnignorePair(EncDotNet.S100.Tracking.TargetPair pair) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.AreaEncounter> Update(System.DateTimeOffset now, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.WatchVessel> vessels) { }
+    }
+    public sealed class AreaEncounterOptions : System.IEquatable<EncDotNet.S100.Tracking.Watch.AreaEncounterOptions>
+    {
+        public AreaEncounterOptions() { }
+        public bool IncludeStationary { get; init; }
+        public EncDotNet.S100.Tracking.TargetTrackerOptions? KinematicsOptions { get; init; }
+        public bool QuietServicePairs { get; init; }
+        public System.Collections.Generic.IReadOnlySet<int> ServiceShipTypes { get; init; }
+        public static EncDotNet.S100.Tracking.Watch.AreaEncounterOptions Default { get; }
+        public static System.Collections.Generic.IReadOnlySet<int> DefaultServiceShipTypes { get; }
+    }
+    public enum AreaEncounterQuiet
+    {
+        None = 0,
+        ServiceCraft = 1,
+        Ignored = 2,
+    }
+    public sealed class IgnoredPair : System.IEquatable<EncDotNet.S100.Tracking.Watch.IgnoredPair>
+    {
+        public IgnoredPair(EncDotNet.S100.Tracking.TargetPair Pair, string AreaId, System.DateTimeOffset? Until) { }
+        public string AreaId { get; init; }
+        public EncDotNet.S100.Tracking.TargetPair Pair { get; init; }
+        public System.DateTimeOffset? Until { get; init; }
+    }
     public enum ReportAnswer
     {
         Reported = 0,
@@ -549,5 +609,13 @@ namespace EncDotNet.S100.Tracking.Watch
         public bool IsOperators(EncDotNet.S100.Tracking.Watch.WatchArea area, EncDotNet.S100.DataModel.GeoPosition position) { }
         public bool IsTicked(EncDotNet.S100.Tracking.Watch.WatchArea area, EncDotNet.S100.Tracking.Watch.WatchSector sector) { }
         public EncDotNet.S100.Tracking.Watch.WatchSectorSelection With(EncDotNet.S100.Tracking.Watch.WatchSectorKey key, bool ticked) { }
+    }
+    public sealed class WatchVessel : System.IEquatable<EncDotNet.S100.Tracking.Watch.WatchVessel>
+    {
+        public WatchVessel() { }
+        public EncDotNet.S100.Tracking.TargetId Id { get; }
+        public bool IsStationary { get; init; }
+        public required EncDotNet.S100.Tracking.EncounterParticipant Participant { get; init; }
+        public int? ShipType { get; init; }
     }
 }
