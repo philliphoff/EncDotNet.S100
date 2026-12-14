@@ -94,8 +94,8 @@ description: |
 
 ## Known pitfalls
 - **Geodesy:** WGS-84 via `PassageGeodesy`/`Wgs84Geodesy` (GeographicLib); great-circle
-  legs follow the ellipsoidal geodesic. Don't use `PlanarGeometry` for distances
-  along the route.
+  legs follow the ellipsoidal geodesic. Don't use Core's planar `GeoGeometry` (containment,
+  crossings) for distances along the route.
 - **Units:** use `Length`/`Depth`/`Speed` quantities. RTZ cross-track limits are
   nautical miles (converted in `RtzPassagePlan.cs`); everything else is metres. RTZ
   leg `i` is read from waypoint `i+1`; draft is the deeper of fwd/aft; neither format

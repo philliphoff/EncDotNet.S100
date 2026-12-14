@@ -2726,7 +2726,7 @@ public static class RoutePlanner
 
     private static bool IsInsideAvoidZone(RouteAvoidZone zone, GeoPosition pos) =>
         zone.Surface is { } surface
-            ? PlanarGeometry.Contains([surface], pos)
+            ? GeoGeometry.Contains(surface, pos)
             : PassageGeodesy.GreatCircleDistanceMeters(zone.Center!.Value, pos) <= zone.RadiusMeters!.Value;
 
     private static void AddTargetExclusions(
@@ -4356,7 +4356,7 @@ public static class RoutePlanner
             {
                 for (var c = c0; c <= c1; c++)
                 {
-                    if (PlanarGeometry.Contains([surface], centres.PositionAt(r, c)))
+                    if (GeoGeometry.Contains(surface, centres.PositionAt(r, c)))
                     {
                         ApplyAvoidZoneCell((r * _cols) + c, mode);
                     }
@@ -4905,7 +4905,7 @@ public static class RoutePlanner
                 for (var c = c0; c <= c1; c++)
                 {
                     var centre = centres.PositionAt(r, c);
-                    if (!PlanarGeometry.Contains([surface], centre) || IsSuperseded(cell, finerCells, centre))
+                    if (!GeoGeometry.Contains(surface, centre) || IsSuperseded(cell, finerCells, centre))
                     {
                         continue;
                     }
@@ -5171,7 +5171,7 @@ public static class RoutePlanner
             {
                 for (var c = c0; c <= c1; c++)
                 {
-                    if (PlanarGeometry.Contains([surface], centres.PositionAt(r, c)))
+                    if (GeoGeometry.Contains(surface, centres.PositionAt(r, c)))
                     {
                         _preferred[(r * _cols) + c] = true;
                         any = true;
@@ -5205,7 +5205,7 @@ public static class RoutePlanner
                 {
                     for (var c = c0; c <= c1; c++)
                     {
-                        if (PlanarGeometry.Contains([lane.Surface], centres.PositionAt(r, c)))
+                        if (GeoGeometry.Contains(lane.Surface, centres.PositionAt(r, c)))
                         {
                             _laneEast ??= new float[_rows * _cols];
                             _laneNorth ??= new float[_rows * _cols];

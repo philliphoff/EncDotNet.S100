@@ -353,7 +353,7 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
                 var cell = _cellIndex[feature.Cell];
                 var edges = new EdgeBuckets(this, AreaEdges(feature));
                 var inside = new bool[_stations.Count];
-                var state = PlanarGeometry.Contains(feature.Surfaces, _stations[0].Centre);
+                var state = GeoGeometry.Contains(feature.Surfaces, _stations[0].Centre);
                 var crossings = new List<double>();
                 for (var k = 0; k < _stations.Count; k++)
                 {
@@ -395,7 +395,7 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
                         }
 
                         var middle = Lerp(a.Centre, b.Centre, (from + to) / 2);
-                        state = PlanarGeometry.Contains(feature.Surfaces, middle);
+                        state = GeoGeometry.Contains(feature.Surfaces, middle);
                         if (state && counts)
                         {
                             pieces.Add(new Piece(Lerp(a.Distance, b.Distance, from), Lerp(a.Distance, b.Distance, to), feature));
@@ -869,7 +869,7 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
 
                 foreach (var (p, q) in bucket)
                 {
-                    if (PlanarGeometry.Intersect(a, b, p, q) is { } u)
+                    if (GeoGeometry.Crossing(a, b, p, q)?.Fraction is { } u)
                     {
                         result.Add(u);
                     }
@@ -886,7 +886,7 @@ public sealed partial class ChartCheck : IRouteCheck<ChartCheckResult>
 
                 foreach (var (p, q) in bucket)
                 {
-                    if (PlanarGeometry.Intersect(port, starboard, p, q) is not null)
+                    if (GeoGeometry.Crossing(port, starboard, p, q) is not null)
                     {
                         return true;
                     }

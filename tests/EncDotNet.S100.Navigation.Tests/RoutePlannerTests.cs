@@ -1,6 +1,7 @@
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
 
@@ -469,7 +470,7 @@ public sealed class RoutePlannerTests
             var inLane = false;
             for (var i = 0; i <= n; i++)
             {
-                if (PlanarGeometry.Contains([lane], PassageGeodesy.RhumbInterpolate(a, b, (double)i / n)))
+                if (GeoGeometry.Contains(lane, PassageGeodesy.RhumbInterpolate(a, b, (double)i / n)))
                 {
                     inLane = true;
                     break;
@@ -779,8 +780,8 @@ public sealed class RoutePlannerTests
         };
         var sources = new RouteCheckSources
         {
-            WaterMask = new FakeMask(p => PlanarGeometry.Contains([spit], p) ? WaterMaskClass.Land : WaterMaskClass.Water),
-            Depth = new FakeDepth((lat, lon) => PlanarGeometry.Contains([spit], new GeoPosition(lat, lon)) ? null : FakeDepth.DepthArea(10)),
+            WaterMask = new FakeMask(p => GeoGeometry.Contains(spit, p) ? WaterMaskClass.Land : WaterMaskClass.Water),
+            Depth = new FakeDepth((lat, lon) => GeoGeometry.Contains(spit, new GeoPosition(lat, lon)) ? null : FakeDepth.DepthArea(10)),
             Charts = new FakeCharts([chartCell], [landFeature, depthFeature]),
         };
 
@@ -1569,8 +1570,8 @@ public sealed class RoutePlannerTests
         var area = Area(RouteAreaKind.RestrictedArea, prohibited, restrictions: [7], areaKind: RouteAreaKinds.RestrictedArea);
         var sources = new RouteCheckSources
         {
-            WaterMask = new FakeMask(p => PlanarGeometry.Contains([island], p) ? WaterMaskClass.Land : WaterMaskClass.Water),
-            Depth = new FakeDepth((lat, lon) => PlanarGeometry.Contains([island], new GeoPosition(lat, lon)) ? null : FakeDepth.DepthArea(10)),
+            WaterMask = new FakeMask(p => GeoGeometry.Contains(island, p) ? WaterMaskClass.Land : WaterMaskClass.Water),
+            Depth = new FakeDepth((lat, lon) => GeoGeometry.Contains(island, new GeoPosition(lat, lon)) ? null : FakeDepth.DepthArea(10)),
             Charts = new FakeCharts([chartCell], [landFeature, depthFeature]),
             Areas = new FakeAreas([area], [chartCell]),
         };
@@ -1854,7 +1855,7 @@ public sealed class RoutePlannerTests
             for (var i = 0; i <= n; i++)
             {
                 var p = PassageGeodesy.RhumbInterpolate(points[k - 1], points[k], (double)i / n);
-                Assert.False(PlanarGeometry.Contains([surface], p), $"Route entered forbidden surface at ({p.Latitude:0.#####}, {p.Longitude:0.#####}).");
+                Assert.False(GeoGeometry.Contains(surface, p), $"Route entered forbidden surface at ({p.Latitude:0.#####}, {p.Longitude:0.#####}).");
             }
         }
     }

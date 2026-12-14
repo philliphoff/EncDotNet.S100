@@ -14,7 +14,9 @@ namespace EncDotNet.S100.Navigation;
 /// </summary>
 /// <remarks>
 /// Within a piece the track, the shapes and the corridor are compared in a
-/// local plane, so crossings are exact to the piece's straightness. A line
+/// local plane, so crossings are exact to the piece's straightness. Crossings
+/// and containment come from <see cref="GeoGeometry"/>, whose fractions are
+/// the same in that plane. A line
 /// or area crosses when it touches the track or comes within the leg's
 /// cross-track limit on its side.
 /// </remarks>
@@ -150,7 +152,7 @@ internal static class RouteCorridor
                 }
 
                 Edge(local[i - 1], local[i]);
-                if (Intersect(origin, bLocal, local[i - 1], local[i]) is { } t)
+                if (GeoGeometry.Crossing(a.Position, b.Position, line[i - 1], line[i])?.Fraction is { } t)
                 {
                     acc.AddCrossing(a.Distance + t * length, area: false);
                 }
@@ -159,17 +161,16 @@ internal static class RouteCorridor
 
         foreach (var area in shapes.Areas)
         {
-            var rings = area.Select(ring => ring.Select(frame.ToLocal).ToArray()).ToArray();
             var crossings = new List<double> { 0, 1 };
-            foreach (var ring in rings)
+            foreach (var ring in area.InteriorRings.Prepend(area.ExteriorRing))
             {
-                for (var i = 0; i < ring.Length; i++)
+                var local = ring.Select(frame.ToLocal).ToArray();
+                for (var i = 0; i < local.Length; i++)
                 {
-                    var p = ring[i];
-                    var q = ring[(i + 1) % ring.Length];
-                    Vertex(p, isPoint: false);
-                    Edge(p, q);
-                    if (Intersect(origin, bLocal, p, q) is { } t)
+                    var j = (i + 1) % local.Length;
+                    Vertex(local[i], isPoint: false);
+                    Edge(local[i], local[j]);
+                    if (GeoGeometry.Crossing(a.Position, b.Position, ring[i], ring[j])?.Fraction is { } t)
                     {
                         crossings.Add(t);
                     }
@@ -183,7 +184,7 @@ internal static class RouteCorridor
                 var from = crossings[c - 1];
                 var to = crossings[c];
                 var middle = (from + to) / 2;
-                if (to - from < 1e-12 || !Inside(rings, (bLocal.X * middle, bLocal.Y * middle)))
+                if (to - from < 1e-12 || !GeoGeometry.Contains(area, Along(a.Position, b.Position, middle)))
                 {
                     continue;
                 }
@@ -204,47 +205,10 @@ internal static class RouteCorridor
         return (t, (a.X + t * dx, a.Y + t * dy));
     }
 
-    // Where a–b crosses p–q, as a fraction along a–b, or null.
-    private static double? Intersect((double X, double Y) a, (double X, double Y) b, (double X, double Y) p, (double X, double Y) q)
-    {
-        var rx = b.X - a.X;
-        var ry = b.Y - a.Y;
-        var sx = q.X - p.X;
-        var sy = q.Y - p.Y;
-        var denominator = rx * sy - ry * sx;
-        if (Math.Abs(denominator) < 1e-12)
-        {
-            return null;
-        }
-
-        var qx = p.X - a.X;
-        var qy = p.Y - a.Y;
-        var t = (qx * sy - qy * sx) / denominator;
-        var u = (qx * ry - qy * rx) / denominator;
-        const double epsilon = 1e-9;
-        return t is >= -epsilon and <= 1 + epsilon && u is >= -epsilon and <= 1 + epsilon ? Math.Clamp(t, 0, 1) : null;
-    }
-
-    // Even-odd over every ring, so holes are outside.
-    private static bool Inside((double X, double Y)[][] rings, (double X, double Y) point)
-    {
-        var inside = false;
-        foreach (var ring in rings)
-        {
-            for (int i = 0, j = ring.Length - 1; i < ring.Length; j = i++)
-            {
-                var a = ring[i];
-                var b = ring[j];
-                if ((a.Y > point.Y) != (b.Y > point.Y)
-                    && point.X < (b.X - a.X) * (point.Y - a.Y) / (b.Y - a.Y) + a.X)
-                {
-                    inside = !inside;
-                }
-            }
-        }
-
-        return inside;
-    }
+    // The point a fraction along a–b, the short way round in longitude.
+    private static GeoPosition Along(GeoPosition a, GeoPosition b, double fraction) => new(
+        a.Latitude + fraction * (b.Latitude - a.Latitude),
+        a.Longitude + fraction * LocalFrame.Wrap(b.Longitude - a.Longitude));
 
     /// <summary>A point on the track.</summary>
     internal readonly record struct Sample(GeoPosition Position, double Distance, int Leg);
@@ -444,9 +408,7 @@ internal static class RouteCorridor
                     continue;
                 }
 
-                var rings = new List<IReadOnlyList<GeoPosition>> { Open(exterior) };
-                rings.AddRange(holes.Where(r => r.Count >= 3).Select(Open));
-                Areas.Add(rings);
+                Areas.Add(new SurfacePart(Open(exterior), [.. holes.Where(r => r.Count >= 3).Select(Open)]));
                 Add(exterior);
             }
 
@@ -465,7 +427,7 @@ internal static class RouteCorridor
 
         public List<IReadOnlyList<GeoPosition>> Lines { get; } = [];
 
-        public List<List<IReadOnlyList<GeoPosition>>> Areas { get; } = [];
+        public List<SurfacePart> Areas { get; } = [];
 
         /// <summary>Whether the piece a–b may come within <paramref name="reach"/> metres of the shapes.</summary>
         public bool Near(GeoPosition a, GeoPosition b, double reach)
