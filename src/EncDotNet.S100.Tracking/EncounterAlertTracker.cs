@@ -9,7 +9,7 @@ public sealed class EncounterAlertTracker
 {
     private EncounterThresholds _thresholds;
     private readonly Lock _lock = new();
-    private readonly Dictionary<(TargetId ReferenceId, TargetId TargetId), Entry> _entries = [];
+    private readonly Dictionary<(TargetId ReferenceId, TargetId TargetId), EncounterAlertEntry> _entries = [];
 
     /// <summary>Creates an alert tracker with the supplied hysteresis thresholds.</summary>
     /// <param name="thresholds">Optional enter/exit and debounce thresholds.</param>
@@ -57,7 +57,7 @@ public sealed class EncounterAlertTracker
                 var list = new List<EncounterAlert>();
                 foreach (var entry in _entries.Values)
                 {
-                    if (entry.State is EncounterAlertState.Alerting or EncounterAlertState.PendingClear)
+                    if (entry.IsActive)
                     {
                         list.Add(entry.ToAlert());
                     }
@@ -97,11 +97,11 @@ public sealed class EncounterAlertTracker
                         continue;
                     }
 
-                    entry = new Entry(assessment);
+                    entry = new EncounterAlertEntry(assessment);
                     _entries[key] = entry;
                 }
 
-                AdvanceEntry(entry, assessment, now);
+                entry.Advance(assessment, now, _thresholds);
                 if (entry.State == EncounterAlertState.Clear)
                 {
                     _entries.Remove(key);
@@ -117,7 +117,7 @@ public sealed class EncounterAlertTracker
                     continue;
                 }
 
-                AdvanceMissing(entry, now);
+                entry.AdvanceMissing(now, _thresholds);
                 if (entry.State == EncounterAlertState.Clear)
                 {
                     (toRemove ??= []).Add(key);
@@ -135,7 +135,7 @@ public sealed class EncounterAlertTracker
             var active = new List<EncounterAlert>();
             foreach (var entry in _entries.Values)
             {
-                if (entry.State is EncounterAlertState.Alerting or EncounterAlertState.PendingClear)
+                if (entry.IsActive)
                 {
                     active.Add(entry.ToAlert());
                 }
@@ -165,146 +165,5 @@ public sealed class EncounterAlertTracker
         {
             _entries.Clear();
         }
-    }
-
-    private void AdvanceEntry(Entry entry, EncounterAssessment assessment, DateTimeOffset now)
-    {
-        entry.Latest = assessment;
-        var shouldEnter = assessment.IsDangerous;
-        var shouldExit = IsOutsideExitBand(assessment);
-
-        switch (entry.State)
-        {
-            case EncounterAlertState.Clear:
-                if (shouldEnter)
-                {
-                    if (_thresholds.AlertDebounce <= TimeSpan.Zero)
-                    {
-                        entry.State = EncounterAlertState.Alerting;
-                        entry.TriggeredAt = now;
-                        entry.TransitionStartedAt = now;
-                    }
-                    else
-                    {
-                        entry.State = EncounterAlertState.PendingAlert;
-                        entry.TransitionStartedAt = now;
-                    }
-                }
-
-                break;
-
-            case EncounterAlertState.PendingAlert:
-                if (!shouldEnter)
-                {
-                    entry.State = EncounterAlertState.Clear;
-                }
-                else if (now - entry.TransitionStartedAt >= _thresholds.AlertDebounce)
-                {
-                    entry.State = EncounterAlertState.Alerting;
-                    entry.TriggeredAt = now;
-                }
-
-                break;
-
-            case EncounterAlertState.Alerting:
-                if (shouldExit)
-                {
-                    if (_thresholds.AlertDebounce <= TimeSpan.Zero)
-                    {
-                        entry.State = EncounterAlertState.Clear;
-                        entry.TriggeredAt = null;
-                    }
-                    else
-                    {
-                        entry.State = EncounterAlertState.PendingClear;
-                        entry.TransitionStartedAt = now;
-                    }
-                }
-
-                break;
-
-            case EncounterAlertState.PendingClear:
-                if (!shouldExit)
-                {
-                    entry.State = EncounterAlertState.Alerting;
-                }
-                else if (now - entry.TransitionStartedAt >= _thresholds.AlertDebounce)
-                {
-                    entry.State = EncounterAlertState.Clear;
-                    entry.TriggeredAt = null;
-                }
-
-                break;
-        }
-    }
-
-    private void AdvanceMissing(Entry entry, DateTimeOffset now)
-    {
-        switch (entry.State)
-        {
-            case EncounterAlertState.PendingAlert:
-                entry.State = EncounterAlertState.Clear;
-                break;
-
-            case EncounterAlertState.Alerting:
-                if (_thresholds.AlertDebounce <= TimeSpan.Zero)
-                {
-                    entry.State = EncounterAlertState.Clear;
-                    entry.TriggeredAt = null;
-                }
-                else
-                {
-                    entry.State = EncounterAlertState.PendingClear;
-                    entry.TransitionStartedAt = now;
-                }
-
-                break;
-
-            case EncounterAlertState.PendingClear:
-                if (now - entry.TransitionStartedAt >= _thresholds.AlertDebounce)
-                {
-                    entry.State = EncounterAlertState.Clear;
-                    entry.TriggeredAt = null;
-                }
-
-                break;
-        }
-    }
-
-    private bool IsOutsideExitBand(EncounterAssessment assessment)
-    {
-        if (assessment.IsDangerous)
-        {
-            return false;
-        }
-
-        if (!assessment.IsApproaching && assessment.CurrentRange > _thresholds.ExitCpa)
-        {
-            return true;
-        }
-
-        var effectiveCpa = _thresholds.UseHullClearance && assessment.HullClearanceCpa is { } hullCpa
-            ? hullCpa
-            : assessment.Cpa;
-
-        return effectiveCpa > _thresholds.ExitCpa || assessment.Tcpa > _thresholds.ExitTcpa;
-    }
-
-    private sealed class Entry(EncounterAssessment latest)
-    {
-        public EncounterAssessment Latest { get; set; } = latest;
-        public EncounterAlertState State { get; set; } = EncounterAlertState.Clear;
-        public DateTimeOffset TransitionStartedAt { get; set; }
-        public DateTimeOffset? TriggeredAt { get; set; }
-
-        public EncounterAlert ToAlert() =>
-            new()
-            {
-                ReferenceId = Latest.ReferenceId,
-                TargetId = Latest.TargetId,
-                State = State,
-                LatestAssessment = Latest,
-                TriggeredAt = TriggeredAt,
-            };
     }
 }

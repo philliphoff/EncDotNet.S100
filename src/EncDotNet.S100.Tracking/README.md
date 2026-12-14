@@ -81,6 +81,61 @@ var sector = port.SectorAt(vessel);          // "outer"
 var counts = mine.IsOperators(port, vessel); // false: a colleague's sector
 ```
 
+## Example: close approaches between vessels in a watch area
+
+`AreaEncounterMonitor` evaluates all pairs of moving vessels and keeps a pair
+when its predicted closest approach falls inside a watch area. Call `Update`
+once a second with every vessel the watch sees. Continuing from the area above:
+
+```csharp
+using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Tracking;
+
+var now = DateTimeOffset.UtcNow;
+var monitor = new AreaEncounterMonitor(new WatchAreaSet([port]));
+
+WatchVessel Vessel(string id, double lat, double lon, double course, int shipType) => new()
+{
+    Participant = new EncounterParticipant
+    {
+        Id = new TargetId(id),
+        Position = new GeoPosition(lat, lon),
+        CourseOverGround = Angle.FromDegrees(course),
+        SpeedOverGround = Speed.FromKnots(10),
+    },
+    ShipType = shipType, // AIS ship type; 31, 32, 50, 52 and 53 are service craft
+};
+
+var encounters = monitor.Update(now,
+[
+    Vessel("ais:235000001", 50.05, 0.07, 90, 70),
+    Vessel("ais:235000002", 50.05, 0.13, 270, 80),
+]);
+
+foreach (var e in encounters)
+{
+    // e.Pair, e.Area, e.Sector, e.Assessment.Cpa / Tcpa, e.State, e.Quiet
+}
+
+monitor.IgnorePair(encounters[0].Pair, now, TimeSpan.FromMinutes(30));
+```
+
+- **Overlapping areas.** A pair is listed once, in the area with the tightest
+  limits at its closest-approach position, and in that area's sector there.
+- **Alerts.** Each pair has one alert state, with the same 5-second dwell to
+  alert and to clear as `EncounterAlertTracker`. `TargetPair` is the key, the
+  same whichever way round the two vessels are given.
+- **Stationary vessels** (`WatchVessel.IsStationary`) take part only with
+  `AreaEncounterOptions.IncludeStationary`.
+- **Quiet pairs** never alert. A pair is quiet when exactly one of the two is
+  a service craft (`AreaEncounterOptions.QuietServicePairs`, on by default),
+  or when the operator ignored it with `IgnorePair`: until either vessel
+  leaves the area, or until the time given passes.
+
+At 300 moving vessels within 15 NM of each other (all 44,850 pairs), one
+`Update` takes about 155 ms on an Apple M-series laptop; see the
+`area-encounters` PerfRunner scenario.
+
 Watch areas made from chart features (VTS areas, ship reporting services,
 anchorages) come from `ChartWatchFeatureSource` in
 [`EncDotNet.S100.Datasets.Pipelines`](../EncDotNet.S100.Datasets.Pipelines/README.md#shore-watch-features).
@@ -104,6 +159,10 @@ anchorages) come from `ChartWatchFeatureSource` in
 | `Watch.WatchLimits` | An area's close-approach limits: the `Harbour`, `Standard` and `Coastal` presets or `Custom` thresholds. |
 | `Watch.WatchSectorSelection` | The operator's ticked sectors ("My sectors") and the rule that, with no sector of an area ticked, the whole area is theirs. |
 | `Watch.WatchAreaSet` | The watch's areas, with `Locate`, `Contains` and `IsOperators` across all of them. |
+| `Watch.AreaEncounterMonitor` | Close approaches between pairs of vessels in watch areas: all pairs, the closest-approach-inside test, the tightest limits where areas overlap, quiet and ignored pairs, and one alert state per pair. |
+| `Watch.WatchVessel` / `Watch.AreaEncounterOptions` | A vessel as the monitor sees it (kinematics, stationary, AIS ship type), and the monitor's settings. |
+| `Watch.AreaEncounter` | One pair's close approach: `Pair`, `Location` (area and sector), `Assessment`, alert `State` and `Quiet` reason. |
+| `TargetPair` | An unordered pair of target ids, the key of an encounter between two vessels. |
 | `Watch.TrafficFlow` | The `trafficFlow` of a reporting point (inbound, outbound, one way, two way). |
 
 ## See also

@@ -151,19 +151,6 @@ public static class EncounterAnalyzer
         var colregs = ClassifyColregs(reference, target, trueBearingDeg, isApproaching);
         var cpa = Length.FromMetres(cpaMetres);
         var tcpa = TimeSpan.FromSeconds(tcpaSeconds);
-        var effectiveCpa = limits.UseHullClearance && hullClearanceCpa is { } hullCpa ? hullCpa : cpa;
-
-        var isCpaDangerous = isApproaching
-            && effectiveCpa <= limits.MaxCpa
-            && tcpa <= limits.MaxTcpa;
-        var isAlreadyInside = currentRangeMetres <= limits.MaxCpa.TotalMetres
-            && (isApproaching || effectiveCpa <= limits.MaxCpa);
-        var isBcrDangerous = limits.MinBowCrossingRange is { } minBcr
-            && bcr is { } bcrVal
-            && tbcr is { } tbcrVal
-            && bcrVal.TotalMetres >= 0.0
-            && bcrVal <= minBcr
-            && tbcrVal <= limits.MaxTcpa;
 
         return new EncounterAssessment
         {
@@ -185,8 +172,53 @@ public static class EncounterAnalyzer
             ReferenceTimeToCrossing = refTimeToCross,
             TargetTimeToCrossing = targetTimeToCross,
             ColregsKind = colregs,
-            IsDangerous = isCpaDangerous || isAlreadyInside || isBcrDangerous,
+            IsDangerous = IsDangerous(
+                limits, isApproaching, Length.FromMetres(currentRangeMetres), cpa, hullClearanceCpa, tcpa, bcr, tbcr),
         };
+    }
+
+    /// <summary>
+    /// Whether an assessment is dangerous by <paramref name="limits"/>: the
+    /// closest approach is within the distance and time limits, the target is
+    /// already within the distance limit, or it crosses ahead too close.
+    /// Valid for limits with the lookahead horizon the assessment was made with.
+    /// </summary>
+    internal static bool IsDangerous(EncounterAssessment assessment, EncounterThresholds limits) =>
+        IsDangerous(
+            limits,
+            assessment.IsApproaching,
+            assessment.CurrentRange,
+            assessment.Cpa,
+            assessment.HullClearanceCpa,
+            assessment.Tcpa,
+            assessment.BowCrossingRange,
+            assessment.TimeToBowCrossing);
+
+    private static bool IsDangerous(
+        EncounterThresholds limits,
+        bool isApproaching,
+        Length currentRange,
+        Length cpa,
+        Length? hullClearanceCpa,
+        TimeSpan tcpa,
+        Length? bowCrossingRange,
+        TimeSpan? timeToBowCrossing)
+    {
+        var effectiveCpa = limits.UseHullClearance && hullClearanceCpa is { } hullCpa ? hullCpa : cpa;
+
+        var isCpaDangerous = isApproaching
+            && effectiveCpa <= limits.MaxCpa
+            && tcpa <= limits.MaxTcpa;
+        var isAlreadyInside = currentRange <= limits.MaxCpa
+            && (isApproaching || effectiveCpa <= limits.MaxCpa);
+        var isBcrDangerous = limits.MinBowCrossingRange is { } minBcr
+            && bowCrossingRange is { } bcrVal
+            && timeToBowCrossing is { } tbcrVal
+            && bcrVal.TotalMetres >= 0.0
+            && bcrVal <= minBcr
+            && tbcrVal <= limits.MaxTcpa;
+
+        return isCpaDangerous || isAlreadyInside || isBcrDangerous;
     }
 
     /// <summary>
