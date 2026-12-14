@@ -56,6 +56,35 @@ var participants = projected.Select(p => EncounterParticipant.FromProjected(p));
 var encounters = EncounterAnalyzer.EvaluateAgainstReference(ownShip, participants, t0);
 ```
 
+## Example: watch an area of water
+
+```csharp
+using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Tracking.Watch;
+
+GeoPosition[] Box(double s, double w, double n, double e) =>
+    [new(s, w), new(n, w), new(n, e), new(s, e), new(s, w)];
+
+var port = new WatchArea("port", "Port", Box(50.0, 0.0, 50.1, 0.2))
+{
+    Limits = WatchLimits.Harbour,
+    Sectors =
+    [
+        new WatchSector("inner", "Inner harbour", Box(50.0, 0.0, 50.1, 0.1)),
+        new WatchSector("outer", "Outer harbour", Box(50.0, 0.1, 50.1, 0.2)),
+    ],
+};
+
+var mine = WatchSectorSelection.None.With(new WatchSectorKey("port", "inner"), ticked: true);
+var vessel = new GeoPosition(50.05, 0.15);
+var sector = port.SectorAt(vessel);          // "outer"
+var counts = mine.IsOperators(port, vessel); // false: a colleague's sector
+```
+
+Watch areas made from chart features (VTS areas, ship reporting services,
+anchorages) come from `ChartWatchFeatureSource` in
+[`EncDotNet.S100.Datasets.Pipelines`](../EncDotNet.S100.Datasets.Pipelines/README.md#shore-watch-features).
+
 ## Main entry points
 
 | Type | Purpose |
@@ -70,6 +99,12 @@ var encounters = EncounterAnalyzer.EvaluateAgainstReference(ownShip, participant
 | `RouteProgress` / `EncounterRouteLeg` | Where a vessel is on the route it follows, by position and course, for `EncounterAnalyzer.EvaluateAgainstRoute`, which predicts whom it meets on the rest of it. |
 | `EncounterThresholds` | The limits of a dangerous encounter: the default, `Harbour` and `Coastal` sets, or `ForLimits` for a distance and time. |
 | `EncounterAlertTracker` | Schmitt-trigger hysteresis and debounce tracker over encounter assessments. |
+| `Watch.WatchArea` | A shore watch's area of water: polygon with holes (or several), `Sectors`, `Limits` and, for an area made from a chart feature, its `Source`. `Contains`, `SectorAt` and `Locate` answer where a position is. |
+| `Watch.WatchSector` | A part of a watch area one operator covers. Sectors that share an edge never both claim a position on it. |
+| `Watch.WatchLimits` | An area's close-approach limits: the `Harbour`, `Standard` and `Coastal` presets or `Custom` thresholds. |
+| `Watch.WatchSectorSelection` | The operator's ticked sectors ("My sectors") and the rule that, with no sector of an area ticked, the whole area is theirs. |
+| `Watch.WatchAreaSet` | The watch's areas, with `Locate`, `Contains` and `IsOperators` across all of them. |
+| `Watch.TrafficFlow` | The `trafficFlow` of a reporting point (inbound, outbound, one way, two way). |
 
 ## See also
 

@@ -43,7 +43,9 @@ foreach (var diagnostic in diagnostics)
   geometry without running portrayal. The extent is `null` when no feature has
   geometry.
 - **`S127Feature`**: a feature with its type code, geometry, simple attributes
-  and complex attributes. **`S127ComplexAttribute`** holds a complex
+  and complex attributes. `Attributes` keeps one value per code (the last);
+  `AttributeValues` keeps every value of an attribute that repeats, such as
+  `communicationChannel` or `categoryOfVessel` on a `RadioCallingInPoint`. **`S127ComplexAttribute`** holds a complex
   attribute's sub-attributes.
 - **`S127InformationType`**: an information type. S-127 Edition 2.0.0 declares
   none, but the reader keeps any `imember` content so later editions aren't

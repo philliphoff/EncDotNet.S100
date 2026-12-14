@@ -103,6 +103,7 @@ internal static class S127DatasetReader
             ExteriorRing = exteriorRing,
             InteriorRings = interiorRings,
             Attributes = simpleAttrs,
+            AttributeValues = SimpleValues(element),
             ComplexAttributes = complexAttrs,
             FeatureReferences = featureRefs,
         };
@@ -187,6 +188,36 @@ internal static class S127DatasetReader
                  e.Name.Namespace == S100Ns1 ||
                  e.Name.NamespaceName.Contains("s100gml/", StringComparison.OrdinalIgnoreCase)));
     }
+    // Every value of each simple attribute, in document order: a
+    // multi-valued attribute (S-127 FC 2.0.0 multiplicity 0..*, such as
+    // communicationChannel or categoryOfVessel) repeats its element.
+    private static IReadOnlyDictionary<string, IReadOnlyList<string>> SimpleValues(XElement element)
+    {
+        var values = new Dictionary<string, List<string>>();
+        foreach (var child in element.Elements())
+        {
+            if (child.Name.LocalName is "geometry" or "boundedBy"
+                || child.Name.Namespace == GmlNamespaces.Gml
+                || child.Name.Namespace == S100Ns5
+                || child.Name.Namespace == S100Ns1
+                || child.Attribute(XlinkNs + "href") is not null
+                || child.HasElements
+                || string.IsNullOrEmpty(child.Value))
+            {
+                continue;
+            }
+
+            if (!values.TryGetValue(child.Name.LocalName, out var list))
+            {
+                values[child.Name.LocalName] = list = [];
+            }
+
+            list.Add(child.Value);
+        }
+
+        return values.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<string>)kv.Value);
+    }
+
     private static (IReadOnlyDictionary<string, string>, IReadOnlyList<S127ComplexAttribute>, IReadOnlyList<S127FeatureReference>) ParseAttributes(XElement element)
     {
         var simple = new Dictionary<string, string>();

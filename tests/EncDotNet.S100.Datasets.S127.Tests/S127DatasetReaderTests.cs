@@ -249,4 +249,20 @@ public class S127DatasetReaderTests
             S100GeometryType.Surface,
             ds.Features.First(f => f.Id == "f2").GeometryType);
     }
+
+    [Fact]
+    public void Repeated_simple_attributes_keep_every_value()
+    {
+        // S-127 FC 2.0.0: communicationChannel, categoryOfVessel and
+        // orientationValue on a RadioCallingInPoint may repeat.
+        var ds = LoadTestData("watch_vts.gml");
+        var point = ds.Features.Single(f => f.Id == "rcp1");
+
+        Assert.Equal(["14", "16"], point.AttributeValues["communicationChannel"]);
+        Assert.Equal(["3", "5"], point.AttributeValues["categoryOfVessel"]);
+        Assert.Equal(["45", "225"], point.AttributeValues["orientationValue"]);
+        Assert.Equal(["SYNTH VTS"], point.AttributeValues["callSign"]);
+        Assert.Equal("16", point.Attributes["communicationChannel"]);
+        Assert.False(point.AttributeValues.ContainsKey("featureName"));
+    }
 }

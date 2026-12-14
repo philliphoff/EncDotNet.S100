@@ -316,3 +316,98 @@ namespace EncDotNet.S100.Tracking
         public EncDotNet.S100.Tracking.ProjectedTargetState ProjectAt(System.DateTimeOffset time, EncDotNet.S100.Tracking.TargetTrackerOptions? options = null) { }
     }
 }
+namespace EncDotNet.S100.Tracking.Watch
+{
+    public enum TrafficFlow
+    {
+        Inbound = 1,
+        Outbound = 2,
+        OneWay = 3,
+        TwoWay = 4,
+    }
+    public sealed class WatchArea
+    {
+        public WatchArea(EncDotNet.S100.Tracking.Watch.WatchArea other) { }
+        public WatchArea(string id, string name, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> surfaces) { }
+        public WatchArea(string id, string name, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> exteriorRing, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>>? holes = null) { }
+        public EncDotNet.S100.Pipelines.BoundingBox Bounds { get; }
+        public string Id { get; }
+        public EncDotNet.S100.Tracking.Watch.WatchLimits Limits { get; init; }
+        public string Name { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.WatchSector> Sectors { get; init; }
+        public EncDotNet.S100.Tracking.Watch.WatchFeatureLink? Source { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces { get; }
+        public bool Contains(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public EncDotNet.S100.Tracking.Watch.WatchSector? FindSector(string sectorId) { }
+        public EncDotNet.S100.Tracking.Watch.WatchLocation? Locate(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public EncDotNet.S100.Tracking.Watch.WatchSector? SectorAt(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public override string ToString() { }
+    }
+    public sealed class WatchAreaSet
+    {
+        public WatchAreaSet(System.Collections.Generic.IEnumerable<EncDotNet.S100.Tracking.Watch.WatchArea> areas) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.WatchArea> Areas { get; }
+        public static EncDotNet.S100.Tracking.Watch.WatchAreaSet Empty { get; }
+        public bool Contains(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public EncDotNet.S100.Tracking.Watch.WatchArea? Find(string areaId) { }
+        public bool IsOperators(EncDotNet.S100.DataModel.GeoPosition position, EncDotNet.S100.Tracking.Watch.WatchSectorSelection selection) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.WatchLocation> Locate(EncDotNet.S100.DataModel.GeoPosition position) { }
+    }
+    public sealed class WatchFeatureLink : System.IEquatable<EncDotNet.S100.Tracking.Watch.WatchFeatureLink>
+    {
+        public WatchFeatureLink(string DatasetId, string FeatureId, string FeatureType) { }
+        public string DatasetId { get; init; }
+        public string FeatureId { get; init; }
+        public string FeatureType { get; init; }
+    }
+    public sealed class WatchLimits : System.IEquatable<EncDotNet.S100.Tracking.Watch.WatchLimits>
+    {
+        public EncDotNet.S100.Tracking.Watch.WatchLimitsPreset Preset { get; }
+        public EncDotNet.S100.Tracking.EncounterThresholds Thresholds { get; }
+        public static EncDotNet.S100.Tracking.Watch.WatchLimits Coastal { get; }
+        public static EncDotNet.S100.Tracking.Watch.WatchLimits Harbour { get; }
+        public static EncDotNet.S100.Tracking.Watch.WatchLimits Standard { get; }
+        public static EncDotNet.S100.Tracking.Watch.WatchLimits Custom(EncDotNet.S100.Tracking.EncounterThresholds thresholds) { }
+        public static EncDotNet.S100.Tracking.Watch.WatchLimits FromPreset(EncDotNet.S100.Tracking.Watch.WatchLimitsPreset preset) { }
+    }
+    public enum WatchLimitsPreset
+    {
+        Harbour = 0,
+        Standard = 1,
+        Coastal = 2,
+        Custom = 3,
+    }
+    public readonly struct WatchLocation : System.IEquatable<EncDotNet.S100.Tracking.Watch.WatchLocation>
+    {
+        public WatchLocation(EncDotNet.S100.Tracking.Watch.WatchArea Area, EncDotNet.S100.Tracking.Watch.WatchSector? Sector) { }
+        public EncDotNet.S100.Tracking.Watch.WatchArea Area { get; init; }
+        public EncDotNet.S100.Tracking.Watch.WatchSector? Sector { get; init; }
+    }
+    public sealed class WatchSector
+    {
+        public WatchSector(string id, string name, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> surfaces) { }
+        public WatchSector(string id, string name, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> exteriorRing, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>>? holes = null) { }
+        public EncDotNet.S100.Pipelines.BoundingBox Bounds { get; }
+        public string Id { get; }
+        public string Name { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces { get; }
+        public bool Contains(EncDotNet.S100.DataModel.GeoPosition position) { }
+    }
+    public readonly struct WatchSectorKey : System.IEquatable<EncDotNet.S100.Tracking.Watch.WatchSectorKey>
+    {
+        public WatchSectorKey(string AreaId, string SectorId) { }
+        public string AreaId { get; init; }
+        public string SectorId { get; init; }
+    }
+    public sealed class WatchSectorSelection
+    {
+        public WatchSectorSelection(System.Collections.Generic.IEnumerable<EncDotNet.S100.Tracking.Watch.WatchSectorKey> ticked) { }
+        public System.Collections.Generic.IReadOnlySet<EncDotNet.S100.Tracking.Watch.WatchSectorKey> Ticked { get; }
+        public static EncDotNet.S100.Tracking.Watch.WatchSectorSelection None { get; }
+        public bool HasTicksIn(EncDotNet.S100.Tracking.Watch.WatchArea area) { }
+        public bool IsOperators(EncDotNet.S100.Tracking.Watch.WatchLocation location) { }
+        public bool IsOperators(EncDotNet.S100.Tracking.Watch.WatchArea area, EncDotNet.S100.DataModel.GeoPosition position) { }
+        public bool IsTicked(EncDotNet.S100.Tracking.Watch.WatchArea area, EncDotNet.S100.Tracking.Watch.WatchSector sector) { }
+        public EncDotNet.S100.Tracking.Watch.WatchSectorSelection With(EncDotNet.S100.Tracking.Watch.WatchSectorKey key, bool ticked) { }
+    }
+}

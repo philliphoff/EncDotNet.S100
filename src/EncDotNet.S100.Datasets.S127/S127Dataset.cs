@@ -124,8 +124,21 @@ public sealed class S127Feature : IS100Feature
     /// <summary>Surface interior ring coordinates (holes).</summary>
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = [];
 
-    /// <summary>Simple attributes keyed by code.</summary>
+    /// <summary>
+    /// Simple attributes keyed by code. A multi-valued attribute keeps its
+    /// last value here; <see cref="AttributeValues"/> has every value.
+    /// </summary>
     public required IReadOnlyDictionary<string, string> Attributes { get; init; }
+
+    /// <summary>
+    /// Every value of each simple attribute, keyed by code, in document
+    /// order. A multi-valued attribute (FC multiplicity 0..*, such as
+    /// <c>communicationChannel</c>, <c>categoryOfVessel</c> or
+    /// <c>orientationValue</c> on a <c>RadioCallingInPoint</c>, S-127 FC
+    /// 2.0.0) repeats its element in the GML, and each repeat is kept.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> AttributeValues { get; init; } =
+        new Dictionary<string, IReadOnlyList<string>>();
 
     /// <summary>Complex attribute groups keyed by code, each containing sub-attribute dictionaries.</summary>
     public required IReadOnlyList<IS100ComplexAttribute> ComplexAttributes { get; init; }
