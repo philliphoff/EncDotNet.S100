@@ -140,6 +140,49 @@ Watch areas made from chart features (VTS areas, ship reporting services,
 anchorages) come from `ChartWatchFeatureSource` in
 [`EncDotNet.S100.Datasets.Pipelines`](../EncDotNet.S100.Datasets.Pipelines/README.md#shore-watch-features).
 
+## Example: reporting lines and the traffic log
+
+A watch area's reporting lines make report items when a vessel that must
+report crosses one in a direction its traffic flow allows. The monitor also
+logs area entries and exits; the log is kept in memory only.
+
+```csharp
+using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Tracking;
+using EncDotNet.S100.Tracking.Watch;
+
+// A calling-in point charted as a point: a line across its orientation,
+// half a nautical mile each side. Inbound traffic heads north.
+var alpha = new ReportingLine(ReportingLine.FromPoint("alpha", "Alpha", new(50.0, 0.0), Angle.FromDegrees(0)))
+{
+    TrafficFlow = TrafficFlow.Inbound,
+    Rule = new ReportingRule(Length.FromMetres(50), [80, 81, 82, 83, 84]),
+    OverdueAfter = TimeSpan.FromMinutes(5),
+};
+GeoPosition[] box = [new(49.9, -0.1), new(50.1, -0.1), new(50.1, 0.1), new(49.9, 0.1), new(49.9, -0.1)];
+var approach = new WatchArea("approach", "Approach", box)
+{
+    ReportingLines = [alpha],
+};
+
+var monitor = new ReportingMonitor(new WatchAreaSet([approach]));
+var tanker = new ReportingVessel(TargetId.ForMmsi(235000001)) { Length = Length.FromMetres(180), ShipType = 80 };
+var t0 = DateTimeOffset.UtcNow;
+monitor.Observe(tanker, new GeoPosition(49.99, 0.0), t0);
+monitor.Observe(tanker, new GeoPosition(50.01, 0.0), t0.AddMinutes(2));
+
+monitor.Update(t0.AddMinutes(7));                    // the item is now Overdue
+var item = monitor.Items[0];
+monitor.Answer(item.Id, ReportAnswer.Reported, t0.AddMinutes(8));
+File.WriteAllText("traffic-log.csv", monitor.Log.ToCsv());
+```
+
+`ChartWatchFeature.ToReportingLines()` in
+[`EncDotNet.S100.Datasets.Pipelines`](../EncDotNet.S100.Datasets.Pipelines/README.md#shore-watch-features)
+makes these lines from charted calling-in points, with their rule seeded from
+`categoryOfVessel` and `categoryOfCargo`.
+
 ## Main entry points
 
 | Type | Purpose |
@@ -164,6 +207,11 @@ anchorages) come from `ChartWatchFeatureSource` in
 | `Watch.AreaEncounter` | One pair's close approach: `Pair`, `Location` (area and sector), `Assessment`, alert `State` and `Quiet` reason. |
 | `TargetPair` | An unordered pair of target ids, the key of an encounter between two vessels. |
 | `Watch.TrafficFlow` | The `trafficFlow` of a reporting point (inbound, outbound, one way, two way). |
+| `Watch.ReportingLine` | A line vessels report on: a curve, or `FromPoint` across a calling-in point's orientation (half a nautical mile each side by default, `IsFromPoint` for a dashed line). `Directions` and `TrafficFlow` decide which crossings report; `Rule`, `OverdueAfter`, `CommunicationChannels` and `CallSign` go with it. `Cross` finds a track step's crossing. |
+| `Watch.ReportingRule` | Who must report: `All`, or a `MinimumLength` plus included AIS `ShipTypes` (ITU-R M.1371-5 Table 53). An unknown length or type counts. |
+| `Watch.ReportingMonitor` | Finds crossings and area entries and exits from consecutive vessel positions (`Observe`), keeps `ReportItem`s that go Due → Overdue (`Update`) → Reported or Not required (`Answer`), and raises `ItemsChanged`. |
+| `Watch.ReportItem` | A report the operator expects: vessel, area, line, crossing time and place, course, `State` and `DueBy`. |
+| `Watch.TrafficLog` | The session's crossings, area entries and exits and answers, in memory only, with `WriteCsv` / `ToCsv`. |
 
 ## See also
 

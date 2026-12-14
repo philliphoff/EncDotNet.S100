@@ -913,7 +913,7 @@ other:
 | `.Spec` | `FeatureDescriberRegistry`, which `DescribeFeatureService` uses to describe a feature per product, and the `FeatureAccessor`, `FeatureGeometryQuery` and `FeatureNames` helpers. |
 | `.Time` | `FeatureValidity` and the time window query helpers. |
 | `.Navigation` | `CatalogRouteCheckSources`, which builds the `RouteCheckSources` every route check in `EncDotNet.S100.Navigation` reads (S-101 charts and areas, S-102 depth with S-101 fallback, S-104 water level with harmonic tide predictions after it when `RouteCheckSourceOptions.TidePredictions` is set, the charts' water mask, S-122 protected areas, S-124 warnings, and wind and waves from GRIB2 and NetCDF weather grids) from a catalog snapshot, and `RouteCheckSourceCache`, which keeps one per snapshot and lets a host switch tide predictions on and off; `TidePredictionWaterLevelSource`, the predicted water level of an `EncDotNet.S100.Tides.Stations` catalogue, nearest station by water; and `PassagePlaceNames`, which labels a point on a passage from named S-101 water and land areas ("Thorn Channel · off Calshot"). |
-| `.Watch` | `ChartWatchFeatureSource`, which finds the charted features a shore watch uses in a catalog snapshot, as `ChartWatchFeature`s: VTS areas, S-127 ship reporting services, calling-in points (with orientation, traffic flow, channels, call sign and the vessel and cargo categories that must report), anchorages, fairways and TSS parts. See [Shore watch features](#shore-watch-features). |
+| `.Watch` | `ChartWatchFeatureSource`, which finds the charted features a shore watch uses in a catalog snapshot, as `ChartWatchFeature`s: VTS areas, S-127 ship reporting services, calling-in points (with orientation, traffic flow, channels, call sign and the vessel and cargo categories that must report, and the `ReportingLine`s they make), anchorages, fairways and TSS parts; and `ChartReportingRules`, which maps those categories to AIS ship types. See [Shore watch features](#shore-watch-features). |
 
 SoundCharts' `ViewerDatasetCatalog` and the headless `FileDatasetCatalog` both
 use `LoadedDatasetProjector`, so a pick from `s100` produces the same catalog
@@ -944,6 +944,35 @@ Calling-in points carry every `orientationValue`, their `trafficFlow` (as
 `WatchArea` from a feature with a surface, named after it and linked back to
 it; `In(area)` lists the features that reach into a watch area, such as the
 calling-in points its reporting lines come from.
+
+`ToReportingLines()` makes a calling-in point's `ReportingLine`s: a solid
+line per curve, and per point a line across its first `orientationValue`,
+half a nautical mile each side, flagged `IsFromPoint`. Each line takes the
+feature's orientations, traffic flow, channels, call sign and link, and a
+`ReportingRule` from `ChartReportingRules.FromCategories`, which maps
+`categoryOfVessel` (S-127 FC 2.0.0) and `categoryOfCargo` (S-127 FC 2.0.0,
+S-101 FC 2.0.0/2.1.0) to AIS ship types (ITU-R M.1371-5 Table 53):
+
+| Category | AIS ship types |
+|---|---|
+| Vessel 1, 2, 4, 7, 16 (general cargo, container, bulk, refrigerated, livestock) | 70–79 cargo |
+| Vessel 3 (tanker) | 80–89 tanker |
+| Vessel 5 (passenger) | 60–69 passenger |
+| Vessel 6 (roll-on roll-off) | 60–79 passenger and cargo |
+| Vessel 8 (fishing) | 30 |
+| Vessel 9 (service) | 31–33 towing, dredging; 52 tug; 53 port tender |
+| Vessel 10 (warship) | 35 military operations |
+| Vessel 11, 12 (towed or pushed unit, tug and tow) | 31–32 towing; 52 tug for tug and tow |
+| Vessel 13 (light recreational), 17 (sport fishing) | 36–37 sailing and pleasure; 37 |
+| Cargo 1 (bulk) | 70–89 cargo and tanker |
+| Cargo 2, 3, 6, 8, 10, 12–15 | 70–79 cargo |
+| Cargo 4, 11 (liquid, liquid bulk) | 80–89 tanker |
+| Cargo 5 (passenger) | 60–69 passenger |
+| Cargo 7 (dangerous or hazardous) | second digit 1–4 (IMO category X, Y, Z, OS) of 2x, 4x, 6x, 7x, 8x, 9x |
+| Vessel 14, 15 (offshore installations), cargo 9 (ballast) | none |
+
+The rule takes the union of both lists. With no category, or none that maps,
+it is `ReportingRule.All`.
 
 ```csharp
 using EncDotNet.S100.Datasets.Pipelines.Watch;

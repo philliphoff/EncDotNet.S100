@@ -172,6 +172,83 @@ public sealed class ChartWatchFeatureSourceTests
     }
 
     [Fact]
+    public void An_S127_calling_in_point_makes_a_dashed_reporting_line_with_its_charted_rule()
+    {
+        // Issue #2046: a point becomes a line across its first orientation;
+        // categoryOfVessel 3 (tanker), 5 (passenger) and categoryOfCargo 7
+        // (dangerous) seed the rule's AIS ship types.
+        var point = ChartWatchFeatureSource.FromDatasets([S127Watch()]).Find("s127", "rcp1");
+        Assert.NotNull(point);
+
+        var line = Assert.Single(point.ToReportingLines());
+
+        Assert.Equal("s127/rcp1", line.Id);
+        Assert.Equal("Calling-in point Alpha", line.Name);
+        Assert.True(line.IsFromPoint);
+        Assert.Equal([45.0, 225.0], line.Directions.Select(d => d.TotalDegrees));
+        Assert.Equal(TrafficFlow.Inbound, line.TrafficFlow);
+        Assert.Equal(["14", "16"], line.CommunicationChannels);
+        Assert.Equal("SYNTH VTS", line.CallSign);
+        Assert.Equal(point.Link, line.Source);
+        Assert.Null(line.Rule.MinimumLength);
+        Assert.Equal(
+            [21, 22, 23, 24, 41, 42, 43, 44, .. Enumerable.Range(60, 10), 71, 72, 73, 74, .. Enumerable.Range(80, 10), 91, 92, 93, 94],
+            line.Rule.ShipTypes);
+        Assert.True(line.Rule.Applies(null, 84));
+        Assert.False(line.Rule.Applies(null, 70));
+    }
+
+    [Fact]
+    public void An_S127_calling_in_curve_makes_a_solid_line_for_all_vessels()
+    {
+        var curve = ChartWatchFeatureSource.FromDatasets([S127Watch()]).Find("s127", "rcp2");
+        Assert.NotNull(curve);
+
+        var line = Assert.Single(curve.ToReportingLines("gate"));
+
+        Assert.Equal("gate", line.Id);
+        Assert.False(line.IsFromPoint);
+        Assert.Equal(curve.Curves[0], line.Positions);
+        Assert.Same(ReportingRule.All, line.Rule);
+        Assert.Equal(TrafficFlow.TwoWay, line.TrafficFlow);
+    }
+
+    [Fact]
+    public void Only_calling_in_points_make_reporting_lines()
+    {
+        var area = ChartWatchFeatureSource.FromDatasets([S127Watch()]).Find("s127", "srs1");
+        Assert.NotNull(area);
+
+        Assert.Empty(area.ToReportingLines());
+    }
+
+    [Theory]
+    [InlineData(3, new[] { 80, 81, 82, 83, 84, 85, 86, 87, 88, 89 })]
+    [InlineData(8, new[] { 30 })]
+    [InlineData(10, new[] { 35 })]
+    [InlineData(12, new[] { 31, 32, 52 })]
+    [InlineData(13, new[] { 36, 37 })]
+    [InlineData(14, new int[0])]
+    [InlineData(99, new int[0])]
+    public void CategoryOfVessel_maps_to_ais_ship_types(int code, int[] expected) =>
+        Assert.Equal(expected, ChartReportingRules.ShipTypesForCategoryOfVessel(code));
+
+    [Theory]
+    [InlineData(4, new[] { 80, 81, 82, 83, 84, 85, 86, 87, 88, 89 })]
+    [InlineData(5, new[] { 60, 61, 62, 63, 64, 65, 66, 67, 68, 69 })]
+    [InlineData(9, new int[0])]
+    public void CategoryOfCargo_maps_to_ais_ship_types(int code, int[] expected) =>
+        Assert.Equal(expected, ChartReportingRules.ShipTypesForCategoryOfCargo(code));
+
+    [Fact]
+    public void Categories_that_dont_map_leave_the_rule_at_all_vessels()
+    {
+        Assert.Same(ReportingRule.All, ChartReportingRules.FromCategories([], []));
+        Assert.Same(ReportingRule.All, ChartReportingRules.FromCategories([14, 15], [9]));
+        Assert.Equal([30, 35], ChartReportingRules.FromCategories([10, 8, 14], []).ShipTypes);
+    }
+
+    [Fact]
     public void A_ship_reporting_service_makes_a_watch_area_and_finds_its_calling_in_point()
     {
         var source = ChartWatchFeatureSource.FromDatasets([S127Watch()]);

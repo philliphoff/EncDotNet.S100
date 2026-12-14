@@ -36,6 +36,7 @@ public sealed class WatchArea
 {
     private readonly IReadOnlyList<WatchSector> _sectors = [];
     private readonly WatchLimits _limits = WatchLimits.Standard;
+    private readonly IReadOnlyList<ReportingLine> _reportingLines = [];
 
     /// <summary>An area of one or more surfaces.</summary>
     /// <param name="id">The area's id, unique among the watch's areas.</param>
@@ -73,6 +74,7 @@ public sealed class WatchArea
         Bounds = other.Bounds;
         _sectors = other._sectors;
         _limits = other._limits;
+        _reportingLines = other._reportingLines;
         Source = other.Source;
     }
 
@@ -125,6 +127,32 @@ public sealed class WatchArea
         {
             ArgumentNullException.ThrowIfNull(value);
             _limits = value;
+        }
+    }
+
+    /// <summary>
+    /// The area's reporting lines (design note P4): the charted calling-in
+    /// points inside it and the lines the operator drew, in the operator's
+    /// order; empty when it has none. Line ids are unique within the area.
+    /// </summary>
+    /// <exception cref="ArgumentException">Two lines share an id.</exception>
+    public IReadOnlyList<ReportingLine> ReportingLines
+    {
+        get => _reportingLines;
+        init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var line in value)
+            {
+                ArgumentNullException.ThrowIfNull(line, nameof(value));
+                if (!ids.Add(line.Id))
+                {
+                    throw new ArgumentException($"Two reporting lines share the id '{line.Id}'.", nameof(value));
+                }
+            }
+
+            _reportingLines = value.ToArray();
         }
     }
 
