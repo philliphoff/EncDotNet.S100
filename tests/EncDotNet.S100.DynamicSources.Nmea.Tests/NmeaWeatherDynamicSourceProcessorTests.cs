@@ -1,3 +1,4 @@
+using System.Globalization;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.DynamicSources;
@@ -52,7 +53,8 @@ public sealed class NmeaWeatherDynamicSourceProcessorTests : IAsyncLifetime
         var info = processor.GetFeatureInfo(hit.FeatureRef);
 
         Assert.NotNull(info);
-        var expected = source.Describe(feature)!;
+        // The processor formats the pick for the user, in the current culture.
+        var expected = source.Describe(feature, CultureInfo.CurrentCulture)!;
         Assert.Equal(expected.Title, info!.FeatureTypeName);
         Assert.Equal(expected.Properties.Select(p => p.Value), info.Attributes.Select(a => a.RawValue));
     }
