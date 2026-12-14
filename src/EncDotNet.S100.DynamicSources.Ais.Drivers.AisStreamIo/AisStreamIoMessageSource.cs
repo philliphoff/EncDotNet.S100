@@ -5,7 +5,8 @@ namespace EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
 
 /// <summary>
 /// <see cref="IAisMessageSource"/> backed by the aisstream.io
-/// WebSocket service. Each call to <see cref="Subscribe"/> opens an
+/// WebSocket service, or another service that speaks its protocol
+/// (<see cref="AisStreamIoOptions.Endpoint"/>). Each call to <see cref="Subscribe"/> opens an
 /// independent transport and runs its own receive loop.
 /// </summary>
 /// <remarks>
@@ -25,35 +26,46 @@ namespace EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
 public sealed class AisStreamIoMessageSource : IAisMessageSource
 {
     private readonly AisStreamIoOptions _options;
-    private readonly Func<IAisStreamIoTransport> _transportFactory;
+    private readonly Func<IWebSocketTextTransport> _transportFactory;
     private readonly ILoggerFactory _loggerFactory;
 
     /// <summary>Creates the source.</summary>
-    /// <param name="options">The connection options, with the API key.</param>
+    /// <param name="options">The connection options.</param>
     /// <param name="transportFactory">
     /// Opens a transport per subscription (the app passes a
-    /// <see cref="ClientWebSocketTransport"/>).
+    /// <see cref="ClientWebSocketTextTransport"/>).
     /// </param>
     /// <param name="loggerFactory">Creates loggers; <see langword="null"/> for none.</param>
     public AisStreamIoMessageSource(
         AisStreamIoOptions options,
-        Func<IAisStreamIoTransport> transportFactory,
+        Func<IWebSocketTextTransport> transportFactory,
         ILoggerFactory? loggerFactory = null)
     {
         ArgumentNullException.ThrowIfNull(options);
-        ArgumentException.ThrowIfNullOrEmpty(options.ApiKey);
+        ArgumentNullException.ThrowIfNull(options.Endpoint);
+        if (!options.Endpoint.IsAbsoluteUri || options.Endpoint.Scheme is not ("ws" or "wss"))
+            throw new ArgumentException($"The endpoint '{options.Endpoint}' isn't a ws:// or wss:// address.", nameof(options));
         ArgumentNullException.ThrowIfNull(transportFactory);
         _options = options;
         _transportFactory = transportFactory;
         _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
+        var name = ServiceName(options.Endpoint);
+        Metadata = new AisSourceMetadata
+        {
+            DisplayName = name,
+            Description = $"AIS targets streamed live from {name}.",
+        };
     }
 
     /// <inheritdoc />
-    public AisSourceMetadata Metadata { get; } = new()
-    {
-        DisplayName = "aisstream.io",
-        Description = "AIS targets streamed live from aisstream.io (BETA service).",
-    };
+    public AisSourceMetadata Metadata { get; }
+
+    /// <summary>The name of the service at <paramref name="endpoint"/>: aisstream.io, or the endpoint's host.</summary>
+    /// <param name="endpoint">The endpoint.</param>
+    internal static string ServiceName(Uri endpoint) =>
+        endpoint.Host.Equals(AisStreamIoOptions.DefaultEndpoint.Host, StringComparison.OrdinalIgnoreCase)
+            ? "aisstream.io"
+            : endpoint.Host;
 
     /// <inheritdoc />
     public IAisSubscription Subscribe(AisSubscriptionRequest request)
@@ -62,6 +74,7 @@ public sealed class AisStreamIoMessageSource : IAisMessageSource
         var subscription = new AisStreamIoSubscription(
             _options,
             _transportFactory,
+            Metadata.DisplayName,
             request,
             _loggerFactory.CreateLogger<AisStreamIoSubscription>());
         subscription.Start();

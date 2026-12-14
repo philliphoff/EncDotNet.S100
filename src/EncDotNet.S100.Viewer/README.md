@@ -2041,7 +2041,8 @@ third of the view. Panning the map turns **Follow** off.
 
 **AIS targets** shows live vessels. They're a live feed, like NDBC
 observations, and can combine several inputs: your own receiver,
-[aisstream.io](https://aisstream.io), another computer and add-ins.
+[Open Waters](https://openwaters.io/ais/), [aisstream.io](https://aisstream.io)
+or a service that speaks its protocol, another computer and add-ins.
 
 1. In the **Library**, choose **Add** and then, under **Live feeds**,
    **AIS targets**. In an empty Library, choose **Add a live feed** instead.
@@ -2050,7 +2051,16 @@ observations, and can combine several inputs: your own receiver,
    - **Receiver on this network**: NMEA 0183. Enter `udp:10110` to listen on a
      port, `tcp://192.168.1.20:10110` to connect to a receiver, or the path of
      a recording to replay.
-   - **aisstream.io**: an internet feed. Enter your free API key.
+   - **Open Waters**: an internet feed that needs no key. Without a token it
+     covers up to 100 square degrees, so it runs in views up to 10° wide. A
+     token, entered as **Open Waters token**, raises that. While an Open Waters
+     input is on, the AIS targets layer and its vessels' details credit Open
+     Waters, as its terms ask.
+   - **aisstream.io**: an internet feed. Enter your API key. To use another
+     service that speaks its protocol, enter its address as **Endpoint**, such
+     as `wss://ais.openwaters.io/v0/stream`; the key is then optional, and the
+     input is named after the service's host. aisstream.io stops issuing keys
+     and shuts down on 31 December 2026.
    - **Remote endpoint**: another computer that serves AIS to SoundCharts, such
      as `https://boat-pi.local:7443`. **Test connection** asks what it offers,
      without sending any keys, and shows its options.
@@ -2081,8 +2091,9 @@ Keys and passwords are saved in the computer's secret store: Credential Manager
 on Windows, the Keychain on macOS, or the Secret Service (libsecret, through
 `secret-tool`) on Linux. The settings file has only a reference to them. On a
 computer without a secret store they can't be saved; set the
-`ENCDOTNET_AIS_STREAM_KEY` environment variable for the aisstream.io key. That
-variable takes precedence over a saved key. `ENCDOTNET_AIS_NMEA_INPUT` gives
+`ENCDOTNET_AIS_STREAM_KEY` environment variable for the aisstream.io key, or
+`ENCDOTNET_OPENWATERS_TOKEN` for the Open Waters token. Those variables take
+precedence over a saved key. `ENCDOTNET_AIS_NMEA_INPUT` gives
 the address of a receiver whose own address is empty.
 
 A remote endpoint must use `https`, with a certificate this computer trusts.
@@ -2093,9 +2104,11 @@ SoundCharts looks for new add-ins when it starts and when you choose
 **Add-in on this computer**. An add-in that stops is restarted a few times;
 after that its row says **Stopped**, with the error and **Start again**.
 
-aisstream.io isn't connected until you zoom in: the map view's latitude and
+Internet feeds aren't connected until you zoom in: the map view's latitude and
 longitude spans must both be at or below **Runs in views narrower than
-(degrees)** in its settings, 50° by default. Its subscription follows the view
+(degrees)** in their settings, 50° by default for aisstream.io and 10° for
+Open Waters. With both on, the wider limit applies, and Open Waters gets the
+area around the middle of the view that its limit allows. Its subscription follows the view
 as you pan and zoom. While you're zoomed out it stops following the view, and
 the targets you have stay. If the own ship is on and either
 [close approach alerts](#close-approach-alerts) are on or a route is active, it

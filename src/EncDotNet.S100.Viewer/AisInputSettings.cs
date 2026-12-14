@@ -8,7 +8,7 @@ internal enum AisInputKind
     /// <summary>NMEA 0183 over UDP or TCP, or a recording.</summary>
     Receiver,
 
-    /// <summary>The aisstream.io internet feed.</summary>
+    /// <summary>The aisstream.io internet feed, or another service that speaks its protocol.</summary>
     AisStream,
 
     /// <summary>Another computer that serves AIS to SoundCharts.</summary>
@@ -16,6 +16,9 @@ internal enum AisInputKind
 
     /// <summary>An add-in that runs on this computer.</summary>
     Addin,
+
+    /// <summary>The Open Waters internet feed, which needs no key.</summary>
+    OpenWaters,
 }
 
 /// <summary>One AIS input as saved in <see cref="AisOverlaySettings.Inputs"/>.</summary>

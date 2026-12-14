@@ -86,6 +86,7 @@ internal sealed class AisInputDialogViewModel : ViewModelBase
         {
             AisInputKind.Receiver => Strings.AisInputDialog_AddReceiver,
             AisInputKind.AisStream => Strings.AisInputDialog_AddAisStream,
+            AisInputKind.OpenWaters => Strings.AisInputDialog_AddOpenWaters,
             _ => Strings.AisInputDialog_AddRemote,
         };
 
@@ -212,7 +213,7 @@ internal sealed class AisInputDialogViewModel : ViewModelBase
     public bool HasOptions => Options.Count > 0;
 
     /// <summary>The heading over options the add-in or endpoint describes, or <see langword="null"/> for SoundCharts' own.</summary>
-    public string? OptionsHeader => _kind != AisInputKind.AisStream && _known is { Manifest: var manifest }
+    public string? OptionsHeader => !AisInputService.IsInternetFeed(_kind) && _known is { Manifest: var manifest }
         ? Format(
             Strings.AisInputDialog_OptionsHeaderFormat,
             (string.IsNullOrWhiteSpace(manifest.DisplayName) ? manifest.Id : manifest.DisplayName).ToUpper(CultureInfo.CurrentCulture))
@@ -336,6 +337,7 @@ internal sealed class AisInputDialogViewModel : ViewModelBase
         var fields = _kind switch
         {
             AisInputKind.AisStream => AisInputService.AisStreamFields,
+            AisInputKind.OpenWaters => AisInputService.OpenWatersFields,
             AisInputKind.Receiver => [],
             // An endpoint on another computer can't ask for this one's environment variables.
             AisInputKind.Remote => Fields(manifest),
@@ -354,7 +356,7 @@ internal sealed class AisInputDialogViewModel : ViewModelBase
                     string.Empty,
                     hasSavedSecret: IsSavedOrigin && (!string.IsNullOrWhiteSpace(text) || (_kind == AisInputKind.AisStream && _service.HasEarlierKey)),
                     environmentSet: field.EnvironmentVariable is { } variable && _service.IsVariableSet(variable))
-                : new LiveFeedOptionViewModel(field, text ?? DefaultOf(field, manifest, staticDefaults), false, false);
+                : new LiveFeedOptionViewModel(field, text ?? DefaultOf(_kind, field, manifest, staticDefaults), false, false);
             option.AutomationId = "AisInputDialog.Option." + field.Name;
             Options.Add(option);
         }
@@ -369,9 +371,9 @@ internal sealed class AisInputDialogViewModel : ViewModelBase
     private static IReadOnlyList<SourceOptionField> Fields(AddinManifest? manifest) =>
         manifest is null ? [] : AddinOptionSchemaMapper.ToSourceOptionFields(manifest, allowManifestEnvironmentVariable: false);
 
-    private static string DefaultOf(SourceOptionField field, AddinManifest? manifest, IReadOnlyDictionary<string, string>? staticDefaults) =>
+    private static string DefaultOf(AisInputKind kind, SourceOptionField field, AddinManifest? manifest, IReadOnlyDictionary<string, string>? staticDefaults) =>
         field.Name == AisInputService.SpanOption && manifest is null && staticDefaults is null
-            ? AisFeedOptions.DefaultActivationSpanDegrees.ToString(CultureInfo.InvariantCulture)
+            ? AisInputService.DefaultSpanOf(kind).ToString(CultureInfo.InvariantCulture)
             : staticDefaults?.GetValueOrDefault(field.Name) is { } staticDefault ? staticDefault
             : manifest?.DefaultOptions.GetValueOrDefault(field.Name) is { } text && !SecretReference.IsReference(text) ? text : string.Empty;
 
@@ -444,6 +446,15 @@ internal sealed class AisInputDialogViewModel : ViewModelBase
             Error = Format(
                 bad.Field.Required && string.IsNullOrWhiteSpace(bad.Text) ? Strings.AisInput_OptionMissingFormat : Strings.LiveFeed_InvalidFormat,
                 bad.Field.Label);
+            return;
+        }
+
+        if (AisInputService.IsInternetFeed(_kind)
+            && Options.FirstOrDefault(o => o.Field.Name == AisInputService.EndpointOption) is { Text: { } endpoint }
+            && !string.IsNullOrWhiteSpace(endpoint)
+            && !AisFeedOptions.TryParseEndpoint(endpoint, out _))
+        {
+            Error = Strings.AisInput_EndpointInvalid;
             return;
         }
 

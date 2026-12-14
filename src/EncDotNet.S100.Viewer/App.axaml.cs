@@ -561,6 +561,14 @@ public partial class App : Application
 
             var addinHostManager = _services.GetRequiredService<EncDotNet.S100.Addins.Host.AddinHostManager>();
             var aisInputs = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputService>();
+            // The AIS targets layer carries the credit its inputs ask for, such as
+            // Open Waters' attribution, to its inspector and pick reports.
+            var aisDatasets = _services.GetRequiredService<DatasetsViewModel>();
+            aisInputs.Changed += (_, _) => UiThread.Post(() =>
+            {
+                if (aisDatasets.FindSource(S100Sources.AisStreamId) is { } aisEntry)
+                    aisEntry.Credit = aisInputs.Credit;
+            });
             aisInputs.Start();
 
             // Drain the tiled renderer's background Skia workers before the
@@ -1544,6 +1552,8 @@ public partial class App : Application
             // wrappers: AIS for pirate mode + multi-provider aggregation, and
             // the tide and current stations.
             var registry = EncDotNet.S100.Datasets.Pipelines.SourceRegistry.CreateDefault();
+            // Open Waters is one of the AIS layer's inputs here, not a layer of its own.
+            registry.Remove(EncDotNet.S100.Datasets.Pipelines.S100Sources.OpenWatersId);
             registry.AddDataSource(EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisSource.Registration(
                 () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputService>().WidestArea), replace: true);
             var tides = new Lazy<EncDotNet.S100.Viewer.Services.Tides.TideStationsOverlay>(

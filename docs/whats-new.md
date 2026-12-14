@@ -6,6 +6,21 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **AIS without aisstream.io.** aisstream.io stops issuing API keys and shuts
+  down on 31 December 2026. The new
+  `EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters` package streams AIS
+  from [Open Waters](https://openwaters.io/ais/) with no key
+  (`OpenWatersMessageSource`), and `S100Sources.OpenWaters` (`ais.openwaters`)
+  makes it a live source for `s100` and the MCP server. The aisstream.io
+  driver now connects to any service that speaks its protocol
+  (`AisStreamIoOptions.Endpoint`, `AisFeedOptions.Endpoint`), with the key
+  optional. In SoundCharts, **Open Waters** is a new AIS input, and the
+  aisstream.io input has an **Endpoint**. Breaking: `IAisStreamIoTransport`
+  and `ClientWebSocketTransport` are now `IWebSocketTextTransport` and
+  `ClientWebSocketTextTransport` in `EncDotNet.S100.DynamicSources.Ais`, and
+  take request headers; `SourceRegistry.Remove` takes a built-in source out of
+  a registry.
+
 - **Tags and notes on vessels.** In SoundCharts, **Edit tags and note…** in a
   vessel's detail tags it **Dangerous cargo**, **Watch**, **Deep draught**,
   **Pilot required**, **Tow** or a tag you make, and adds a note. Tags show as

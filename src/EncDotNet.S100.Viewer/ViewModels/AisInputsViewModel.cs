@@ -54,7 +54,8 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
         _probe = probe ?? (static (address, cancellation) => AisEndpointProbe.TryAsync(address, cancellationToken: cancellation));
 
         AddReceiverCommand = new RelayCommand(() => ShowDialog(AisInputKind.Receiver, null));
-        AddAisStreamCommand = new RelayCommand(AddAisStream);
+        AddAisStreamCommand = new RelayCommand(() => AddSingle(AisInputKind.AisStream));
+        AddOpenWatersCommand = new RelayCommand(() => AddSingle(AisInputKind.OpenWaters));
         AddRemoteCommand = new RelayCommand(() => ShowDialog(AisInputKind.Remote, null));
         AddAddinCommand = new RelayCommand(AddAddin);
         ShowFolderCommand = new RelayCommand(() => _shell.OpenFolder(_service.AddinsDirectory));
@@ -130,6 +131,9 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
 
     /// <summary>Adds aisstream.io, or edits it when it's there.</summary>
     public RelayCommand AddAisStreamCommand { get; }
+
+    /// <summary>Adds Open Waters, or edits it when it's there.</summary>
+    public RelayCommand AddOpenWatersCommand { get; }
 
     /// <summary>Adds a remote endpoint.</summary>
     public RelayCommand AddRemoteCommand { get; }
@@ -274,8 +278,9 @@ internal sealed class AisInputsViewModel : ViewModelBase, IDisposable
         ReviewCommand.NotifyCanExecuteChanged();
     }
 
-    private void AddAisStream() =>
-        ShowDialog(AisInputKind.AisStream, _service.Inputs.FirstOrDefault(i => i.Kind == AisInputKind.AisStream));
+    /// <summary>Adds an input there's only one of, or edits it when it's there.</summary>
+    private void AddSingle(AisInputKind kind) =>
+        ShowDialog(kind, _service.Inputs.FirstOrDefault(i => i.Kind == kind));
 
     private void AddAddin()
     {

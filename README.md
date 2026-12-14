@@ -243,7 +243,8 @@ offline basemap (Natural Earth land; OpenStreetMap optional). Headline features:
 - **Live overlays** through the dynamic-feature-source abstraction —
   an own-ship glyph with true-scale hull + arrowhead + CCRP cross at
   zoom, plus an **AIS-target overlay** that combines your own receiver,
-  [aisstream.io](https://aisstream.io), remote endpoints and add-ins,
+  [Open Waters](https://openwaters.io/ais/), [aisstream.io](https://aisstream.io),
+  remote endpoints and add-ins,
   rendered with a per-class palette using the same hull/arrowhead vocabulary.
 - **Optional MCP server** (off by default) exposing the loaded
   datasets to AI agents.
@@ -430,7 +431,8 @@ the plan.
 | Package | Description |
 |---|---|
 | **EncDotNet.S100.DynamicSources.Ais** | Decoder-agnostic AIS dynamic feature source: per-MMSI cache, ITU-R M.1371-aligned aging, projection to `DynamicFeature` with sentinel-collapsed motion. See [its README](src/EncDotNet.S100.DynamicSources.Ais/README.md) and [AIS vessel tracking](docs/ais-tracking.md). |
-| **EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo** | Production driver implementing `IAisMessageSource` over [aisstream.io](https://aisstream.io)'s WebSocket service, a third-party service that needs your own API key. BCL-only (no third-party AIS or WebSocket deps). See [its README](src/EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo/README.md). |
+| **EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo** | Driver implementing `IAisMessageSource` over [aisstream.io](https://aisstream.io)'s WebSocket protocol, for aisstream.io (which needs an API key and shuts down on 31 December 2026) or another service that speaks it. BCL-only (no third-party AIS or WebSocket deps). See [its README](src/EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo/README.md). |
+| **EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters** | Driver implementing `IAisMessageSource` over the [Open Waters](https://openwaters.io/ais/) AIS stream, a third-party service that needs no key. BCL-only. See [its README](src/EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters/README.md). |
 | **EncDotNet.S100.DynamicSources.Ndbc** | NOAA NDBC buoy and C-MAN observations as a dynamic feature source: station table, `realtime2` parser, viewport-gated polling with backoff and ageing, and a station-model glyph (wind barb and wave height) built with the portrayal toolkit. Not for navigation. See [its README](src/EncDotNet.S100.DynamicSources.Ndbc/README.md). |
 | **EncDotNet.S100.DynamicSources.Nmea** | Own-ship wind, water and air temperature and pressure from NMEA 0183 as a dynamic feature source: true wind from `MWD` or derived from apparent wind and the vessel's motion, drawn as a wind barb next to own ship; relative wind labelled as such. Not for navigation. See [its README](src/EncDotNet.S100.DynamicSources.Nmea/README.md). |
 | **EncDotNet.S100.Nmea** | Minimal NMEA 0183 reader: checksums, talker-agnostic `MWV`, `MWD`, `MTW`, `XDR`, `HDT`, `HDG`, `VHW`, `RMC` and `VTG`, true wind from apparent, and stream, replay-file, TCP and UDP line sources. See [its README](src/EncDotNet.S100.Nmea/README.md). |

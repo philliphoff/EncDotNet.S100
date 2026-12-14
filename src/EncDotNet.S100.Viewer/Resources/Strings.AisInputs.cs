@@ -5,9 +5,11 @@ internal static partial class Strings
 {
     public static string AisInput_ReceiverName => Get(nameof(AisInput_ReceiverName));
     public static string AisInput_AisStreamName => Get(nameof(AisInput_AisStreamName));
+    public static string AisInput_OpenWatersName => Get(nameof(AisInput_OpenWatersName));
     public static string AisInput_AddressMissing => Get(nameof(AisInput_AddressMissing));
     public static string AisInput_KeyMissing => Get(nameof(AisInput_KeyMissing));
     public static string AisInput_KeyRefused => Get(nameof(AisInput_KeyRefused));
+    public static string AisInput_EndpointInvalid => Get(nameof(AisInput_EndpointInvalid));
     public static string AisInput_HttpsNeeded => Get(nameof(AisInput_HttpsNeeded));
     public static string AisInput_AddinMissing => Get(nameof(AisInput_AddinMissing));
     public static string AisInput_AddinNoAis => Get(nameof(AisInput_AddinNoAis));
@@ -25,6 +27,7 @@ internal static partial class Strings
     public static string AisInputs_Receiver => Get(nameof(AisInputs_Receiver));
     public static string AisInputs_ReceiverText => Get(nameof(AisInputs_ReceiverText));
     public static string AisInputs_AisStreamText => Get(nameof(AisInputs_AisStreamText));
+    public static string AisInputs_OpenWatersText => Get(nameof(AisInputs_OpenWatersText));
     public static string AisInputs_Remote => Get(nameof(AisInputs_Remote));
     public static string AisInputs_RemoteText => Get(nameof(AisInputs_RemoteText));
     public static string AisInputs_Addin => Get(nameof(AisInputs_Addin));
@@ -95,6 +98,7 @@ internal static partial class Strings
     public static string AisInputs_Problem_Unknown => Get(nameof(AisInputs_Problem_Unknown));
     public static string AisInputDialog_AddReceiver => Get(nameof(AisInputDialog_AddReceiver));
     public static string AisInputDialog_AddAisStream => Get(nameof(AisInputDialog_AddAisStream));
+    public static string AisInputDialog_AddOpenWaters => Get(nameof(AisInputDialog_AddOpenWaters));
     public static string AisInputDialog_AddRemote => Get(nameof(AisInputDialog_AddRemote));
     public static string AisInputDialog_EditFormat => Get(nameof(AisInputDialog_EditFormat));
     public static string AisInputDialog_Name => Get(nameof(AisInputDialog_Name));

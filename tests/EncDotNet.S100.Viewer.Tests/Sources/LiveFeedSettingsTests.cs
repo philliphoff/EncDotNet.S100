@@ -74,7 +74,6 @@ public sealed class LiveFeedSettingsTests
         var page = Page(store);
         var (collection, source) = Feed(Ais.Id);
         page.Show(collection, source);
-        Assert.True(page.NeedsSettings);
 
         var key = page.Options.Single(o => o.IsSecret);
         key.Text = "my-key";
@@ -159,16 +158,14 @@ public sealed class LiveFeedSettingsTests
     }
 
     [Theory]
-    [InlineData(null, null, "Key needed")]
-    [InlineData("sc-secret:ais.aisstream.apiKey", null, null)]
-    [InlineData(null, "from-env", null)]
-    public void AIS_needs_a_key_from_its_settings_or_the_environment(string? saved, string? environment, string? status)
+    [InlineData(null, null)]
+    [InlineData("sc-secret:ais.aisstream.apiKey", null)]
+    [InlineData(null, "from-env")]
+    public void AIS_settings_dont_need_a_key_since_another_endpoint_may_not(string? saved, string? environment)
     {
         var values = saved is null ? new Dictionary<string, string>() : new Dictionary<string, string> { ["ApiKey"] = saved };
 
-        var missing = EncDotNet.S100.Viewer.Services.Sources.SourceStatus.MissingOption(Ais, values, _ => environment);
-
-        Assert.Equal(status, missing is null ? null : EncDotNet.S100.Viewer.Services.Sources.SourceStatus.NeedsSettings(missing).Text);
+        Assert.Null(EncDotNet.S100.Viewer.Services.Sources.SourceStatus.MissingOption(Ais, values, _ => environment));
     }
 
     [Fact]

@@ -4,19 +4,23 @@ using Microsoft.Extensions.Logging;
 namespace EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
 
 /// <summary>
-/// One running aisstream.io subscription. Owns a transport, a
-/// background receive loop, and a reconnect controller.
+/// One running subscription to aisstream.io, or another service
+/// that speaks its protocol. Owns a transport, a background receive
+/// loop, and a reconnect controller.
 /// </summary>
 internal sealed class AisStreamIoSubscription : IAisSubscription
 {
     private readonly AisStreamIoOptions _options;
-    private readonly Func<IAisStreamIoTransport> _transportFactory;
+    private readonly Func<IWebSocketTextTransport> _transportFactory;
+    private readonly string _service;
     private readonly ILogger _logger;
     private readonly CancellationTokenSource _cts = new();
     private readonly object _stateLock = new();
 
+    private static readonly IReadOnlyDictionary<string, string> NoHeaders = new Dictionary<string, string>();
+
     private AisSubscriptionRequest _activeRequest;
-    private IAisStreamIoTransport? _transport;
+    private IWebSocketTextTransport? _transport;
     private Task? _loop;
     // Completed when the areas change, so they're sent without waiting for a message.
     private TaskCompletionSource _areasChanged = NewSignal();
@@ -26,12 +30,14 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
 
     public AisStreamIoSubscription(
         AisStreamIoOptions options,
-        Func<IAisStreamIoTransport> transportFactory,
+        Func<IWebSocketTextTransport> transportFactory,
+        string service,
         AisSubscriptionRequest initialRequest,
         ILogger logger)
     {
         _options = options;
         _transportFactory = transportFactory;
+        _service = service;
         _logger = logger;
         _activeRequest = initialRequest;
     }
@@ -88,19 +94,19 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
                 lock (_stateLock) _transport = transport;
                 try
                 {
-                    await transport.ConnectAsync(_options.Endpoint, connectCts.Token).ConfigureAwait(false);
+                    await transport.ConnectAsync(_options.Endpoint, NoHeaders, connectCts.Token).ConfigureAwait(false);
 
                     await SendSubscribeAsync(transport, connectCts.Token).ConfigureAwait(false);
                     // A refused key connects and is then closed, so only a message proves it works again.
                     if (!_connectionStatus.IsAuthenticationFailure)
                         SetStatus(AisConnectionStatus.Connected);
                     // The API key travels in the subscribe frame, never the URI.
-                    _logger.LogInformation("Connected to aisstream.io at {Endpoint}.", _options.Endpoint);
+                    _logger.LogInformation("Connected to {Service} at {Endpoint}.", _service, _options.Endpoint);
 
                     await ReceiveUntilDoneAsync(transport, cancellationToken).ConfigureAwait(false);
                     if (!cancellationToken.IsCancellationRequested)
                     {
-                        _logger.LogInformation("aisstream.io closed the connection; reconnecting after {Backoff}.", backoff);
+                        _logger.LogInformation("{Service} closed the connection; reconnecting after {Backoff}.", _service, backoff);
                     }
                 }
                 finally
@@ -116,7 +122,7 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
             catch (Exception ex)
             {
                 error = ex;
-                _logger.LogWarning(ex, "aisstream.io transport error; reconnecting after {Backoff}.", backoff);
+                _logger.LogWarning(ex, "{Service} transport error; reconnecting after {Backoff}.", _service, backoff);
             }
 
             // Connecting isn't proof of service: a refused key connects and is then closed.
@@ -142,7 +148,7 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
         }
     }
 
-    private async Task SendSubscribeAsync(IAisStreamIoTransport transport, CancellationToken cancellationToken)
+    private async Task SendSubscribeAsync(IWebSocketTextTransport transport, CancellationToken cancellationToken)
     {
         AisSubscriptionRequest snapshot;
         lock (_stateLock) snapshot = _activeRequest;
@@ -154,11 +160,11 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
 
         if (_logger.IsEnabled(LogLevel.Debug))
         {
-            _logger.LogDebug("aisstream.io subscribe sent: {Frame}", AisStreamIoJson.RedactApiKey(frame, _options.ApiKey));
+            _logger.LogDebug("{Service} subscribe sent: {Frame}", _service, AisStreamIoJson.RedactApiKey(frame, _options.ApiKey));
         }
     }
 
-    private async Task ReceiveUntilDoneAsync(IAisStreamIoTransport transport, CancellationToken cancellationToken)
+    private async Task ReceiveUntilDoneAsync(IWebSocketTextTransport transport, CancellationToken cancellationToken)
     {
         Task<string?>? receive = null;
         try
@@ -209,7 +215,7 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
         if (AisStreamIoJson.ReadError(frame) is { } error)
         {
             _serverError = AisStreamIoJson.RedactApiKey(error, _options.ApiKey);
-            _logger.LogWarning("aisstream.io reported an error: {Error}", _serverError);
+            _logger.LogWarning("{Service} reported an error: {Error}", _service, _serverError);
             return;
         }
 
@@ -232,7 +238,7 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
                 }
                 break;
             default:
-                _logger.LogTrace("Ignoring inbound aisstream.io frame ({Length} bytes).", frame.Length);
+                _logger.LogTrace("Ignoring inbound {Service} frame ({Length} bytes).", _service, frame.Length);
                 break;
         }
         _ = TargetLost; // suppress unused-event warning; populated only by future drivers.
@@ -254,7 +260,7 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
             if (_loop is not null) await _loop.ConfigureAwait(false);
         }
         catch (OperationCanceledException) { /* normal shutdown */ }
-        IAisStreamIoTransport? transport;
+        IWebSocketTextTransport? transport;
         lock (_stateLock)
         {
             transport = _transport;
@@ -264,7 +270,7 @@ internal sealed class AisStreamIoSubscription : IAisSubscription
         {
             await transport.DisposeAsync().ConfigureAwait(false);
         }
-        _logger.LogInformation("Disconnected from aisstream.io.");
+        _logger.LogInformation("Disconnected from {Service}.", _service);
         _cts.Dispose();
     }
 }

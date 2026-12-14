@@ -8,6 +8,7 @@ using EncDotNet.S100.Collections.Library;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
+using EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.Addins;
@@ -43,15 +44,28 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
     /// <summary>The id of the aisstream.io input; there's only one.</summary>
     public const string AisStreamInputId = "aisstream.io";
 
+    /// <summary>The id of the Open Waters input; there's only one.</summary>
+    public const string OpenWatersInputId = "openwaters";
+
     /// <summary>The name of the aisstream.io key in <see cref="AisInputSettings.Options"/>.</summary>
     public const string ApiKeyOption = nameof(AisFeedOptions.ApiKey);
 
-    /// <summary>The name of the aisstream.io zoom limit in <see cref="AisInputSettings.Options"/>.</summary>
+    /// <summary>The name of the Open Waters token in <see cref="AisInputSettings.Options"/>.</summary>
+    public const string TokenOption = nameof(OpenWatersFeedOptions.Token);
+
+    /// <summary>The name of an internet feed's endpoint in <see cref="AisInputSettings.Options"/>.</summary>
+    public const string EndpointOption = nameof(AisFeedOptions.Endpoint);
+
+    /// <summary>The name of an internet feed's zoom limit in <see cref="AisInputSettings.Options"/>.</summary>
     public const string SpanOption = nameof(AisFeedOptions.ActivationSpanDegrees);
 
     /// <summary>The options of the aisstream.io input.</summary>
     public static IReadOnlyList<SourceOptionField> AisStreamFields { get; } =
-        [.. SourceOptionsForm.Fields(S100Sources.AisStream).Where(f => f.Name is ApiKeyOption or SpanOption)];
+        [.. SourceOptionsForm.Fields(S100Sources.AisStream).Where(f => f.Name is ApiKeyOption or EndpointOption or SpanOption)];
+
+    /// <summary>The options of the Open Waters input.</summary>
+    public static IReadOnlyList<SourceOptionField> OpenWatersFields { get; } =
+        [.. SourceOptionsForm.Fields(S100Sources.OpenWaters).Where(f => f.Name is TokenOption or EndpointOption or SpanOption)];
 
     private const string ReceiverIdPrefix = "nmea-ais";
     private const string SecretPrefix = "ais.input.";
@@ -169,7 +183,8 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
 
     /// <summary>
     /// The widest view, in degrees, whose area is sent to the inputs, or
-    /// <see langword="null"/> for any. Only aisstream.io has a limit.
+    /// <see langword="null"/> for any: the widest limit of the internet feeds
+    /// that are on, which are the only inputs with one.
     /// </summary>
     public double? WidestArea
     {
@@ -177,11 +192,39 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         {
             lock (_gate)
             {
-                return _inputs.FirstOrDefault(i => i is { Kind: AisInputKind.AisStream, IsOn: true }) is { } input && SpanOf(input) is > 0 and var span
-                    ? span
-                    : null;
+                double? widest = null;
+                foreach (var input in _inputs.Where(i => i.IsOn && IsInternetFeed(i.Kind)))
+                {
+                    if (SpanOf(input) is not (> 0 and var span))
+                    {
+                        return null;
+                    }
+
+                    widest = Math.Max(widest ?? 0, span);
+                }
+
+                return widest;
             }
         }
+    }
+
+    /// <summary>Whether inputs of <paramref name="kind"/> are internet feeds, asked only for the area in view.</summary>
+    /// <param name="kind">The kind.</param>
+    public static bool IsInternetFeed(AisInputKind kind) => kind is AisInputKind.AisStream or AisInputKind.OpenWaters;
+
+    /// <summary>
+    /// The credit the inputs that are on ask to be shown with their targets,
+    /// such as Open Waters' attribution; <see langword="null"/> when none does.
+    /// </summary>
+    public string? Credit => CreditOf(_snapshot.Select(i => i.Settings));
+
+    /// <summary>The credit <paramref name="inputs"/> ask for, when they're on.</summary>
+    /// <param name="inputs">The inputs' settings.</param>
+    /// <returns>Open Waters' attribution when an Open Waters input is on; otherwise <see langword="null"/>.</returns>
+    public static string? CreditOf(IEnumerable<AisInputSettings> inputs)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        return inputs.Any(i => i.IsOn && i.Kind == AisInputKind.OpenWaters) ? OpenWatersMessageSource.Attribution : null;
     }
 
     /// <summary>Raised after <see cref="Inputs"/> or <see cref="IsLayerLoaded"/> changes, on any thread.</summary>
@@ -291,6 +334,8 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
             {
                 case AisInputKind.AisStream:
                     return AisStreamInputId;
+                case AisInputKind.OpenWaters:
+                    return OpenWatersInputId;
                 case AisInputKind.Receiver:
                     var id = ReceiverIdPrefix;
                     for (var n = 2; IndexOfLocked(id) >= 0; n++)
@@ -781,15 +826,48 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
                 break;
 
             case AisInputKind.AisStream:
-                if (ResolveKey(input) is not { } key)
                 {
-                    SetProblem(connection, cancellationToken, new Problem(AisInputState.KeyNeeded, Strings.AisInput_KeyMissing));
-                    return;
+                    if (!TryEndpointOf(input, out var endpoint))
+                    {
+                        SetProblem(connection, cancellationToken, new Problem(AisInputState.NeedsSettings, Strings.AisInput_EndpointInvalid));
+                        return;
+                    }
+
+                    // aisstream.io needs a key; another service that speaks its protocol may not.
+                    var key = ResolveKey(input);
+                    if (key is null && endpoint is null)
+                    {
+                        SetProblem(connection, cancellationToken, new Problem(AisInputState.KeyNeeded, Strings.AisInput_KeyMissing));
+                        return;
+                    }
+
+                    source = new AisStreamIoMessageSource(
+                        new AisStreamIoOptions { ApiKey = key, Endpoint = endpoint ?? AisStreamIoOptions.DefaultEndpoint },
+                        () => new ClientWebSocketTextTransport(),
+                        _loggerFactory);
+                    areaUse = AisAreaUse.Required;
+                    break;
                 }
 
-                source = new AisStreamIoMessageSource(new AisStreamIoOptions { ApiKey = key }, () => new ClientWebSocketTransport(), _loggerFactory);
-                areaUse = AisAreaUse.Required;
-                break;
+            case AisInputKind.OpenWaters:
+                {
+                    if (!TryEndpointOf(input, out var endpoint))
+                    {
+                        SetProblem(connection, cancellationToken, new Problem(AisInputState.NeedsSettings, Strings.AisInput_EndpointInvalid));
+                        return;
+                    }
+
+                    source = new OpenWatersMessageSource(
+                        new OpenWatersOptions
+                        {
+                            Token = ResolveOption(input, TokenOption, OpenWatersFeedOptions.TokenEnvironmentVariable),
+                            Endpoint = endpoint ?? OpenWatersOptions.DefaultEndpoint,
+                        },
+                        () => new ClientWebSocketTextTransport(),
+                        _loggerFactory);
+                    areaUse = AisAreaUse.Required;
+                    break;
+                }
 
             case AisInputKind.Remote:
                 if (!Uri.TryCreate(AddressOf(input), UriKind.Absolute, out var address))
@@ -1082,7 +1160,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
             AisConnectionState.Restarting => AisInputState.Restarting,
             AisConnectionState.Stopped => AisInputState.Stopped,
             _ => !IsLayerLoaded ? AisInputState.NotOnMap
-                : input.Kind == AisInputKind.AisStream ? AisInputState.WaitingForZoom
+                : IsInternetFeed(input.Kind) ? AisInputState.WaitingForZoom
                 : AisInputState.Connecting,
         };
     }
@@ -1143,7 +1221,13 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
             case AisInputKind.Receiver:
                 return Strings.AisInput_ReceiverName;
             case AisInputKind.AisStream:
-                return Strings.AisInput_AisStreamName;
+                // Another service that speaks aisstream.io's protocol goes by its host.
+                return TryEndpointOf(input, out var endpoint) && endpoint is not null
+                    && !endpoint.Host.Equals(AisStreamIoOptions.DefaultEndpoint.Host, StringComparison.OrdinalIgnoreCase)
+                    ? endpoint.Host
+                    : Strings.AisInput_AisStreamName;
+            case AisInputKind.OpenWaters:
+                return Strings.AisInput_OpenWatersName;
             case AisInputKind.Remote:
                 return Uri.TryCreate(input.Address, UriKind.Absolute, out var address) ? address.Host : input.Id;
             default:
@@ -1159,11 +1243,43 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         }
     }
 
-    /// <summary>The widest view the aisstream.io input is used in, in degrees; 0 or less for any.</summary>
+    /// <summary>The widest view an internet feed is used in, in degrees; 0 or less for any.</summary>
     internal static double SpanOf(AisInputSettings input) =>
         double.TryParse(input.Options?.GetValueOrDefault(SpanOption), NumberStyles.Float, CultureInfo.InvariantCulture, out var span) && double.IsFinite(span)
             ? span
-            : AisFeedOptions.DefaultActivationSpanDegrees;
+            : DefaultSpanOf(input.Kind);
+
+    /// <summary>
+    /// The widest view an internet feed of <paramref name="kind"/> is used in
+    /// unless its settings say otherwise, in degrees.
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    internal static double DefaultSpanOf(AisInputKind kind) => kind == AisInputKind.OpenWaters
+        ? OpenWatersFeedOptions.DefaultActivationSpanDegrees
+        : AisFeedOptions.DefaultActivationSpanDegrees;
+
+    /// <summary>
+    /// The endpoint an internet feed's settings give: <see langword="true"/>
+    /// with <see langword="null"/> when there's none, <see langword="false"/>
+    /// when it isn't a <c>ws://</c> or <c>wss://</c> address.
+    /// </summary>
+    private static bool TryEndpointOf(AisInputSettings input, out Uri? endpoint)
+    {
+        endpoint = null;
+        var text = input.Options?.GetValueOrDefault(EndpointOption);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return true;
+        }
+
+        if (!AisFeedOptions.TryParseEndpoint(text, out var uri))
+        {
+            return false;
+        }
+
+        endpoint = uri;
+        return true;
+    }
 
     // ---- Options and secrets ----
 
@@ -1190,6 +1306,18 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         }
 
         return string.IsNullOrWhiteSpace(saved) ? null : SecretReference.IsReference(saved) ? ReadSecret(saved) : saved;
+    }
+
+    /// <summary>An option's value: the environment variable's, ahead of the saved one, whose reference is resolved.</summary>
+    private string? ResolveOption(AisInputSettings input, string option, string environmentVariable)
+    {
+        if (EnvironmentValue(environmentVariable) is { } variable)
+        {
+            return variable;
+        }
+
+        var saved = input.Options?.GetValueOrDefault(option);
+        return string.IsNullOrWhiteSpace(saved) ? null : SecretReference.IsReference(saved) ? ReadSecret(saved) : saved.Trim();
     }
 
     /// <summary>The options with references replaced by their secrets; one whose secret is gone is left out.</summary>
@@ -1250,9 +1378,12 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
 
             if (_secrets is not { IsAvailable: true } store)
             {
-                throw new SecretStoreException(input.Kind == AisInputKind.AisStream
-                    ? string.Format(CultureInfo.CurrentCulture, Strings.AisInput_NoSecretStoreFormat, AisFeedOptions.KeyEnvironmentVariable)
-                    : Strings.AisInput_NoSecretStore);
+                throw new SecretStoreException(input.Kind switch
+                {
+                    AisInputKind.AisStream => string.Format(CultureInfo.CurrentCulture, Strings.AisInput_NoSecretStoreFormat, AisFeedOptions.KeyEnvironmentVariable),
+                    AisInputKind.OpenWaters => string.Format(CultureInfo.CurrentCulture, Strings.AisInput_NoSecretStoreFormat, OpenWatersFeedOptions.TokenEnvironmentVariable),
+                    _ => Strings.AisInput_NoSecretStore,
+                });
             }
 
             var name = SecretName(input, field.Name);

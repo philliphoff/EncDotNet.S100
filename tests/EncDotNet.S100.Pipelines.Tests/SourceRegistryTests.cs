@@ -28,7 +28,7 @@ public sealed class SourceRegistryTests
         registry.AddDataSource(wrapped, replace: true);
 
         Assert.Equal(
-            [S100Sources.NdbcObservationsId, S100Sources.NmeaWeatherId, S100Sources.AisStreamId, "acme.ice-feed"],
+            [S100Sources.NdbcObservationsId, S100Sources.NmeaWeatherId, S100Sources.AisStreamId, S100Sources.OpenWatersId, "acme.ice-feed"],
             registry.Registrations.Select(r => r.Id));
         Assert.Same(wrapped, registry.Resolve(S100Sources.AisStreamId));
         Assert.Throws<ArgumentException>(() => registry.AddDataSource(Registration("acme.ice-feed")));
@@ -37,7 +37,7 @@ public sealed class SourceRegistryTests
     }
 
     [Fact]
-    public void AIS_needs_a_key_and_runs_where_its_options_say()
+    public async Task AIS_needs_a_key_only_for_aisstream_io_and_runs_where_its_options_say()
     {
         var ais = S100Sources.AisStream;
 
@@ -47,10 +47,18 @@ public sealed class SourceRegistryTests
         Assert.Same(SourceActivation.Always, ais.ActivationFor(new AisFeedOptions { ActivationSpanDegrees = 0 }));
         var key = Assert.Single(SourceOptionsForm.Fields(ais), f => f.Kind == SourceOptionKind.Secret);
         Assert.Equal(AisFeedOptions.KeyEnvironmentVariable, key.EnvironmentVariable);
+        Assert.Null(SourceOptionsForm.MissingRequired(ais, null, _ => null));
 
-        Assert.Equal(key.Name, SourceOptionsForm.MissingRequired(ais, null, _ => null)?.Name);
-        Assert.Null(SourceOptionsForm.MissingRequired(ais, null, _ => "from-env"));
-        Assert.Null(SourceOptionsForm.MissingRequired(ais, new Dictionary<string, string> { ["ApiKey"] = "k" }, _ => null));
+        // Another service at its own endpoint may need no key.
+        var keyless = Assert.IsAssignableFrom<IHostedDatasetProcessor>(ais.Create(new SourceCreationContext
+        {
+            Options = new AisFeedOptions { Endpoint = "wss://ais.example/v0/stream" },
+        }));
+        await keyless.DisposeAsync();
+        Assert.Throws<ArgumentException>(() => ais.Create(new SourceCreationContext
+        {
+            Options = new AisFeedOptions { Endpoint = "https://ais.example/v0/stream" },
+        }));
 
         if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(AisFeedOptions.KeyEnvironmentVariable)))
             return; // A real key on this machine would start a subscription.
@@ -60,12 +68,45 @@ public sealed class SourceRegistryTests
     }
 
     [Fact]
+    public async Task Open_Waters_needs_no_token_and_runs_in_views_the_anonymous_stream_covers()
+    {
+        var openWaters = S100Sources.OpenWaters;
+
+        Assert.Equal(SpecName.Ais, openWaters.Spec);
+        Assert.Equal(SourceGroup.Vessels, openWaters.Group);
+        Assert.Equal(10, openWaters.ActivationFor(null).MaxViewportSpanDegrees);
+        Assert.Same(SourceActivation.Always, openWaters.ActivationFor(new OpenWatersFeedOptions { ActivationSpanDegrees = 0 }));
+        var token = Assert.Single(SourceOptionsForm.Fields(openWaters), f => f.Kind == SourceOptionKind.Secret);
+        Assert.Equal(OpenWatersFeedOptions.TokenEnvironmentVariable, token.EnvironmentVariable);
+        Assert.Null(SourceOptionsForm.MissingRequired(openWaters, null, _ => null));
+        var processor = Assert.IsAssignableFrom<IHostedDatasetProcessor>(openWaters.Create(new SourceCreationContext()));
+        await processor.DisposeAsync();
+        Assert.Throws<ArgumentException>(() => openWaters.Create(new SourceCreationContext
+        {
+            Options = new OpenWatersFeedOptions { Endpoint = "not an address" },
+        }));
+    }
+
+    [Fact]
     public void The_default_registry_has_the_built_in_sources()
     {
         var ids = SourceRegistry.Default.Registrations.Select(r => r.Id).ToList();
 
-        Assert.Equal([S100Sources.NdbcObservationsId, S100Sources.NmeaWeatherId, S100Sources.AisStreamId], ids);
+        Assert.Equal([S100Sources.NdbcObservationsId, S100Sources.NmeaWeatherId, S100Sources.AisStreamId, S100Sources.OpenWatersId], ids);
         Assert.All(SourceRegistry.Default.Registrations, r => Assert.False(r.IsS100));
+    }
+
+    [Fact]
+    public void A_host_can_remove_a_built_in_source()
+    {
+        var registry = SourceRegistry.CreateDefault();
+
+        Assert.True(registry.Remove("AIS.OpenWaters"));
+        Assert.False(registry.Remove(S100Sources.OpenWatersId));
+
+        Assert.False(registry.TryResolve(S100Sources.OpenWatersId, out _));
+        Assert.DoesNotContain(registry.Registrations, r => r.Id == S100Sources.OpenWatersId);
+        Assert.Contains(SourceRegistry.Default.Registrations, r => r.Id == S100Sources.OpenWatersId);
     }
 
     [Fact]

@@ -57,7 +57,7 @@ navigation, and draws it with its own styles. See
 | Surface analyses | WPC coded surface bulletins (`CODSUS`) | [Datasets.Weather](../src/EncDotNet.S100.Datasets.Weather/README.md#surface-analyses) |
 | Buoy and coastal station observations | NOAA NDBC, fetched live | [DynamicSources.Ndbc](../src/EncDotNet.S100.DynamicSources.Ndbc/README.md) |
 | Own-ship wind | NMEA 0183 | [DynamicSources.Nmea](../src/EncDotNet.S100.DynamicSources.Nmea/README.md) |
-| Live vessel targets | AIS (aisstream.io or custom driver) | [DynamicSources.Ais](../src/EncDotNet.S100.DynamicSources.Ais/README.md) |
+| Live vessel targets | AIS (Open Waters, aisstream.io or custom driver) | [DynamicSources.Ais](../src/EncDotNet.S100.DynamicSources.Ais/README.md) |
 
 ## How the pieces fit
 
@@ -110,8 +110,8 @@ flowchart LR
   and the RTZ and S-421 route formats.
 - [How a route check works](how-a-route-check-works.md): which dataset feeds
   each check, the time and keel rules, the verdict and each check's status.
-- [AIS vessel tracking](ais-tracking.md): live AIS targets (aisstream.io,
-  local NMEA `!AIVDM`/`!AIVDO`, and gRPC add-ins), multi-source target
+- [AIS vessel tracking](ais-tracking.md): live AIS targets (Open Waters,
+  aisstream.io, local NMEA `!AIVDM`/`!AIVDO`, and gRPC add-ins), multi-source target
   tracking, dead reckoning, CPA/TCPA encounters, headless and Mapsui
   rendering, and writing custom AIS drivers.
 

@@ -14,23 +14,25 @@ dotnet add package EncDotNet.S100.DynamicSources.Ais
 ```
 
 You also need a driver, such as
+[`EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters`](../EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters/README.md),
+which needs no key, or
 [`EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo`](../EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo/README.md).
 
 ## Example: track vessels in an area
 
 ```csharp
 using EncDotNet.S100.DynamicSources.Ais;
-using EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
+using EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters;
 using EncDotNet.S100.Pipelines;
 
-var driver = new AisStreamIoMessageSource(
-    new AisStreamIoOptions { ApiKey = apiKey },
-    () => new ClientWebSocketTransport());
+var driver = new OpenWatersMessageSource(
+    new OpenWatersOptions(),
+    () => new ClientWebSocketTextTransport());
 
 await using var ais = new AisDynamicFeatureSource(
     "ais",
     driver,
-    new AisSubscriptionRequest { Areas = [new BoundingBox(47.0, -123.0, 48.5, -122.0)] });
+    new AisSubscriptionRequest { Areas = [new BoundingBox(58.5, 9.5, 60.0, 11.0)] });
 
 ais.Changed += (_, _) => Console.WriteLine($"{ais.CurrentFeatures.Count} targets");
 
@@ -39,7 +41,8 @@ ais.Sweep(DateTimeOffset.UtcNow);
 ```
 
 The `BoundingBox` arguments are south latitude, west longitude, north latitude
-and east longitude.
+and east longitude. This one covers the Oslofjord, within the 100 square
+degrees Open Waters serves without a token.
 
 ## Main entry points
 
@@ -51,7 +54,8 @@ and east longitude.
 | `AisTrafficOptions` | The close approach limits, whether alerts are on and include stationary targets, and the length of predicted paths and past tracks. Set `AggregatedAisFeatureSource.TrafficOptions` to change them while it runs. |
 | `AisTargetAttributes` / `AisTargetSourceReport` | The names of the attributes each target carries, and which providers report it. |
 | `AisConnectionStatus` / `AisConnectionFailure` | What an `IAisSubscription`'s connection is doing, its last error and the kind of failure, and when it's tried again. |
-| `IAisMessageSource` / `IAisSubscription` | The subscription interface over a source of decoded AIS messages. Drivers implement it, for example for the aisstream.io WebSocket service, a local antenna's NMEA output, a gRPC add-in, or a recorded-log replay. |
+| `IAisMessageSource` / `IAisSubscription` | The subscription interface over a source of decoded AIS messages. Drivers implement it, for example for the Open Waters or aisstream.io WebSocket services, a local antenna's NMEA output, a gRPC add-in, or a recorded-log replay. |
+| `IWebSocketTextTransport` / `ClientWebSocketTextTransport` | The WebSocket connection the internet drivers use, exchanging text frames: an interface tests can fake, and the implementation over `ClientWebSocket`, which sends request headers such as `Authorization` and reassembles fragmented frames. |
 | `NmeaAisMessageSource` / `NmeaAisDecoder` | Built-in `IAisMessageSource` and ITU-R M.1371-5 6-bit armored `!AIVDM`/`!AIVDO` decoder (types 1/2/3, 5, 18, 24) reading from any `INmeaLineSource`. |
 | `AisSubscriptionRequest` / `AisMessageKinds` | Filters by one or more areas, MMSI and ship-type class, and selects the message families. An area across the antimeridian is split, so a driver never sees one. |
 | `AisPositionReport` / `AisStaticVoyageData` / `AisTargetLost` | Decoded AIS payloads, with fields named so callers don't need AIS message-type numbers. |
@@ -87,7 +91,7 @@ Wrap the source in `DynamicSourceProcessor`
 (`EncDotNet.S100.Portrayals.Application`) to render AIS targets headless or in
 a Mapsui `IS100MapSession` with S-98 plane ordering (`S98DisplayPlane.Vessels`)
 and feature picking. Hosts that use `SourceRegistry` can use the built-in
-`S100Sources.AisStream` registration directly.
+`S100Sources.OpenWaters` or `S100Sources.AisStream` registration directly.
 
 If you host the source through `IS100MapSession.DynamicSources` instead, the
 source sets `RendererKey = "vessel.ais"`: register a

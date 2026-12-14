@@ -1,14 +1,14 @@
 using System.Net.WebSockets;
 using System.Text;
 
-namespace EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
+namespace EncDotNet.S100.DynamicSources.Ais;
 
 /// <summary>
-/// Production transport — a thin wrapper around
-/// <see cref="ClientWebSocket"/>. Reassembles fragmented text
-/// frames before yielding them.
+/// The <see cref="IWebSocketTextTransport"/> of a real connection: a thin
+/// wrapper around <see cref="ClientWebSocket"/> that reassembles fragmented
+/// text frames before yielding them.
 /// </summary>
-public sealed class ClientWebSocketTransport : IAisStreamIoTransport
+public sealed class ClientWebSocketTextTransport : IWebSocketTextTransport
 {
     private readonly Func<ClientWebSocket> _factory;
     private ClientWebSocket? _socket;
@@ -18,32 +18,47 @@ public sealed class ClientWebSocketTransport : IAisStreamIoTransport
     /// <see cref="ClientWebSocket"/> on each
     /// <see cref="ConnectAsync"/>.
     /// </summary>
-    public ClientWebSocketTransport()
+    public ClientWebSocketTextTransport()
         : this(() => new ClientWebSocket())
     {
     }
 
     /// <summary>
-    /// Creates a transport with a caller-supplied factory — used
-    /// by tests that want to set proxies, headers, or fault
-    /// injection.
+    /// Creates a transport with a caller-supplied factory, such as
+    /// one that sets a proxy.
     /// </summary>
-    public ClientWebSocketTransport(Func<ClientWebSocket> factory)
+    /// <param name="factory">Creates the socket for each connect.</param>
+    public ClientWebSocketTextTransport(Func<ClientWebSocket> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
         _factory = factory;
     }
 
     /// <inheritdoc />
-    public async Task ConnectAsync(Uri endpoint, CancellationToken cancellationToken)
+    public async Task ConnectAsync(Uri endpoint, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
+        ArgumentNullException.ThrowIfNull(headers);
         if (_socket is { State: WebSocketState.Open or WebSocketState.Connecting })
         {
             throw new InvalidOperationException("Transport is already connected.");
         }
         var socket = _factory();
-        await socket.ConnectAsync(endpoint, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            foreach (var (name, value) in headers)
+            {
+                socket.Options.SetRequestHeader(name, value);
+            }
+
+            await socket.ConnectAsync(endpoint, cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+
         _socket = socket;
     }
 

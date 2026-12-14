@@ -9,6 +9,7 @@
     <Project Path="src/EncDotNet.S100.Diagnostics.Export/EncDotNet.S100.Diagnostics.Export.csproj" />
     <Project Path="src/EncDotNet.S100.DynamicSources.Ais/EncDotNet.S100.DynamicSources.Ais.csproj" />
     <Project Path="src/EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo/EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo.csproj" />
+    <Project Path="src/EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters/EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters.csproj" />
     <Project Path="src/EncDotNet.S100.DynamicSources.Ndbc/EncDotNet.S100.DynamicSources.Ndbc.csproj" />
     <Project Path="src/EncDotNet.S100.DynamicSources.Nmea/EncDotNet.S100.DynamicSources.Nmea.csproj" />
     <Project Path="src/EncDotNet.S100.Nmea/EncDotNet.S100.Nmea.csproj" />
@@ -88,6 +89,7 @@
     <Project Path="tests/EncDotNet.S100.Datasets.S421.Tests/EncDotNet.S100.Datasets.S421.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.DynamicSources.Ais.Tests/EncDotNet.S100.DynamicSources.Ais.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo.Tests/EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo.Tests.csproj" />
+    <Project Path="tests/EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters.Tests/EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.DynamicSources.Ndbc.Tests/EncDotNet.S100.DynamicSources.Ndbc.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.DynamicSources.Nmea.Tests/EncDotNet.S100.DynamicSources.Nmea.Tests.csproj" />
     <Project Path="tests/EncDotNet.S100.Nmea.Tests/EncDotNet.S100.Nmea.Tests.csproj" />

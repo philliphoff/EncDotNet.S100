@@ -87,6 +87,8 @@
                       AutomationProperties.AutomationId="AisInputs.AddMenu.Receiver" />
             <MenuItem Header="{x:Static loc:Strings.AisInput_AisStreamName}" Command="{Binding AddAisStreamCommand}"
                       AutomationProperties.AutomationId="AisInputs.AddMenu.AisStream" />
+            <MenuItem Header="{x:Static loc:Strings.AisInput_OpenWatersName}" Command="{Binding AddOpenWatersCommand}"
+                      AutomationProperties.AutomationId="AisInputs.AddMenu.OpenWaters" />
             <MenuItem Header="{x:Static loc:Strings.AisInputs_Remote}" Command="{Binding AddRemoteCommand}"
                       AutomationProperties.AutomationId="AisInputs.AddMenu.Remote" />
             <MenuItem Header="{x:Static loc:Strings.AisInputs_Addin}" Command="{Binding AddAddinCommand}"
@@ -150,6 +152,19 @@
                             <StackPanel Grid.Column="1" Spacing="2">
                                 <TextBlock Classes="title" Text="{x:Static loc:Strings.AisInput_AisStreamName}" />
                                 <TextBlock Classes="text" Text="{x:Static loc:Strings.AisInputs_AisStreamText}" />
+                            </StackPanel>
+                        </Grid>
+                    </Button>
+                    <Button Classes="Outline choice" Command="{Binding AddOpenWatersCommand}"
+                            ToolTip.Tip="{x:Static loc:Strings.AisInput_OpenWatersName}"
+                            AutomationProperties.AutomationId="AisInputs.FirstRun.OpenWaters"
+                            AutomationProperties.Name="{x:Static loc:Strings.AisInput_OpenWatersName}"
+                            AutomationProperties.HelpText="{x:Static loc:Strings.AisInputs_OpenWatersText}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <ic:FluentIcon Icon="Globe" FontSize="18" VerticalAlignment="Top" />
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Classes="title" Text="{x:Static loc:Strings.AisInput_OpenWatersName}" />
+                                <TextBlock Classes="text" Text="{x:Static loc:Strings.AisInputs_OpenWatersText}" />
                             </StackPanel>
                         </Grid>
                     </Button>
@@ -234,7 +249,7 @@
                                         </Border>
                                         <Panel Grid.Column="1" VerticalAlignment="Center">
                                             <ic:FluentIcon Classes="kind" Icon="Live" FontSize="18" IsVisible="{Binding IsReceiver}" />
-                                            <ic:FluentIcon Classes="kind" Icon="Globe" FontSize="18" IsVisible="{Binding IsAisStream}" />
+                                            <ic:FluentIcon Classes="kind" Icon="Globe" FontSize="18" IsVisible="{Binding IsInternetFeed}" />
                                             <ic:FluentIcon Classes="kind" Icon="Server" FontSize="18" IsVisible="{Binding IsRemote}" />
                                             <ic:FluentIcon Classes="kind" Icon="PuzzlePiece" FontSize="18" IsVisible="{Binding IsAddin}" />
                                         </Panel>

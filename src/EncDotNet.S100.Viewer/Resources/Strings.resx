@@ -10319,7 +10319,7 @@
     <value>AIS targets</value>
   </data>
   <data name="Ais_SourceDescription" xml:space="preserve">
-    <value>Live vessel targets from your own receiver, aisstream.io, another computer or an add-in. Not for navigation.</value>
+    <value>Live vessel targets from your own receiver, an internet feed such as Open Waters, another computer or an add-in. Not for navigation.</value>
   </data>
   <data name="Library_LiveFeedsCollection" xml:space="preserve">
     <value>Live feeds</value>
@@ -10374,14 +10374,21 @@
     <value>aisstream.io</value>
     <comment>A product name.</comment>
   </data>
+  <data name="AisInput_OpenWatersName" xml:space="preserve">
+    <value>Open Waters</value>
+    <comment>A product name.</comment>
+  </data>
   <data name="AisInput_AddressMissing" xml:space="preserve">
     <value>Enter the address it listens on or connects to.</value>
   </data>
   <data name="AisInput_KeyMissing" xml:space="preserve">
-    <value>aisstream.io needs an API key. It's free, from aisstream.io.</value>
+    <value>aisstream.io needs an API key. Enter one, or the endpoint of another service that speaks its protocol.</value>
   </data>
   <data name="AisInput_KeyRefused" xml:space="preserve">
     <value>The key was refused. Enter another one.</value>
+  </data>
+  <data name="AisInput_EndpointInvalid" xml:space="preserve">
+    <value>Enter a ws:// or wss:// address for the endpoint, or leave it empty.</value>
   </data>
   <data name="AisInput_HttpsNeeded" xml:space="preserve">
     <value>Use https for another computer. http works only with localhost.</value>
@@ -10437,7 +10444,10 @@
     <value>NMEA 0183 over UDP or TCP, or a recording. No account needed.</value>
   </data>
   <data name="AisInputs_AisStreamText" xml:space="preserve">
-    <value>Internet feed. Needs a free API key.</value>
+    <value>Internet feed, or a service that speaks its protocol. aisstream.io needs an API key.</value>
+  </data>
+  <data name="AisInputs_OpenWatersText" xml:space="preserve">
+    <value>Internet feed. No key needed; a token covers a wider area.</value>
   </data>
   <data name="AisInputs_Remote" xml:space="preserve">
     <value>Remote endpoint</value>
@@ -10676,6 +10686,9 @@
   </data>
   <data name="AisInputDialog_AddAisStream" xml:space="preserve">
     <value>Add aisstream.io</value>
+  </data>
+  <data name="AisInputDialog_AddOpenWaters" xml:space="preserve">
+    <value>Add Open Waters</value>
   </data>
   <data name="AisInputDialog_AddRemote" xml:space="preserve">
     <value>Add a remote endpoint</value>

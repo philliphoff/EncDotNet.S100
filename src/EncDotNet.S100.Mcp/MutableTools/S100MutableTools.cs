@@ -426,7 +426,7 @@ public static class S100MutableTools
 
     private const string ListDataSourcesDescription =
         "Lists the live data sources this server can add to the catalog, such as NDBC buoy observations ('ndbc.realtime'), "
-        + "own-ship weather from NMEA ('nmea.weather') or AIS targets ('ais.aisstream'): each one's id, what it shows, the widest "
+        + "own-ship weather from NMEA ('nmea.weather') or AIS targets ('ais.openwaters', which needs no key, or 'ais.aisstream'): each one's id, what it shows, the widest "
         + "viewport it runs in, its options, what it still needs (such as a key's environment variable), and the copies already "
         + "added with their status. Add one with add_data_source.";
 
