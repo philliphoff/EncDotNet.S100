@@ -118,6 +118,61 @@ public sealed class ChartWatchFeature
         return new WatchArea(id ?? $"{DatasetId}/{FeatureId}", Name ?? FeatureType, Surfaces) { Source = Link };
     }
 
+    /// <summary>
+    /// The reporting lines of a calling-in point (design note
+    /// <c>vts-watch-ux.md</c>, P4): one per curve, solid, and one per point,
+    /// across its first <see cref="Orientations"/> value, half a nautical mile
+    /// each side, with <see cref="ReportingLine.IsFromPoint"/> set.
+    /// </summary>
+    /// <remarks>
+    /// Each line takes the feature's name (or its type), its
+    /// <see cref="Orientations"/> as <see cref="ReportingLine.Directions"/>,
+    /// <see cref="TrafficFlow"/>, <see cref="CommunicationChannels"/>,
+    /// <see cref="CallSign"/> and <see cref="Link"/>, and the rule
+    /// <see cref="ChartReportingRules.FromCategories"/> makes from
+    /// <see cref="CategoriesOfVessel"/> and <see cref="CategoriesOfCargo"/>.
+    /// </remarks>
+    /// <param name="id">The id of the first line, or <see langword="null"/> for <c>"{DatasetId}/{FeatureId}"</c>; later lines add <c>"#2"</c>, <c>"#3"</c> and so on.</param>
+    /// <returns>The lines; empty unless <see cref="Kind"/> is <see cref="ChartWatchFeatureKind.RadioCallingInPoint"/>.</returns>
+    public IReadOnlyList<ReportingLine> ToReportingLines(string? id = null)
+    {
+        if (Kind != ChartWatchFeatureKind.RadioCallingInPoint)
+        {
+            return [];
+        }
+
+        var baseId = id ?? $"{DatasetId}/{FeatureId}";
+        var name = Name ?? FeatureType;
+        var rule = ChartReportingRules.FromCategories(CategoriesOfVessel, CategoriesOfCargo);
+        Angle? orientation = Orientations.Count > 0 ? Orientations[0] : null;
+        var lines = new List<ReportingLine>();
+        string NextId() => lines.Count == 0 ? baseId : $"{baseId}#{lines.Count + 1}";
+        ReportingLine Complete(ReportingLine line) => new(line)
+        {
+            Directions = Orientations,
+            TrafficFlow = TrafficFlow,
+            Rule = rule,
+            CommunicationChannels = CommunicationChannels,
+            CallSign = CallSign,
+            Source = Link,
+        };
+
+        foreach (var curve in Curves)
+        {
+            if (curve.Count >= 2)
+            {
+                lines.Add(Complete(new ReportingLine(NextId(), name, curve)));
+            }
+        }
+
+        foreach (var point in Points)
+        {
+            lines.Add(Complete(ReportingLine.FromPoint(NextId(), name, point, orientation)));
+        }
+
+        return lines;
+    }
+
     /// <summary>Every position of the feature's geometry: points, curve vertices and exterior-ring vertices.</summary>
     internal IEnumerable<GeoPosition> Positions() =>
         Points.Concat(Curves.SelectMany(c => c)).Concat(Surfaces.SelectMany(s => s.ExteriorRing));

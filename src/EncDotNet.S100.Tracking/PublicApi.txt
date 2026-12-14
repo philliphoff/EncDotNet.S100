@@ -318,12 +318,151 @@ namespace EncDotNet.S100.Tracking
 }
 namespace EncDotNet.S100.Tracking.Watch
 {
+    public enum ReportAnswer
+    {
+        Reported = 0,
+        NotRequired = 1,
+    }
+    public sealed class ReportItem : System.IEquatable<EncDotNet.S100.Tracking.Watch.ReportItem>
+    {
+        public ReportItem() { }
+        public System.DateTimeOffset? AnsweredAt { get; init; }
+        public required EncDotNet.S100.Tracking.Watch.WatchArea Area { get; init; }
+        public required EncDotNet.S100.Quantities.Angle Course { get; init; }
+        public required System.DateTimeOffset CrossedAt { get; init; }
+        public System.DateTimeOffset DueBy { get; }
+        public required EncDotNet.S100.Geodesy.LineSide From { get; init; }
+        public required string Id { get; init; }
+        public bool IsOpen { get; }
+        public required EncDotNet.S100.Tracking.Watch.ReportingLine Line { get; init; }
+        public required EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public EncDotNet.S100.Tracking.Watch.WatchSector? Sector { get; init; }
+        public required EncDotNet.S100.Tracking.Watch.ReportItemState State { get; init; }
+        public required EncDotNet.S100.Tracking.Watch.ReportingVessel Vessel { get; init; }
+    }
+    public enum ReportItemState
+    {
+        Due = 0,
+        Overdue = 1,
+        Reported = 2,
+        NotRequired = 3,
+    }
+    public sealed class ReportItemsChangedEventArgs : System.EventArgs
+    {
+        public ReportItemsChangedEventArgs(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ReportItem> added, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ReportItem> changed, System.Collections.Generic.IReadOnlyList<string> removed) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ReportItem> Added { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ReportItem> Changed { get; }
+        public System.Collections.Generic.IReadOnlyList<string> Removed { get; }
+    }
+    public sealed class ReportingLine
+    {
+        public static readonly EncDotNet.S100.Quantities.Length DefaultHalfLength;
+        public static readonly System.TimeSpan DefaultOverdueAfter;
+        public ReportingLine(EncDotNet.S100.Tracking.Watch.ReportingLine other) { }
+        public ReportingLine(string id, string name, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> positions) { }
+        public EncDotNet.S100.Pipelines.BoundingBox Bounds { get; }
+        public string? CallSign { get; init; }
+        public System.Collections.Generic.IReadOnlyList<string> CommunicationChannels { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Quantities.Angle> Directions { get; init; }
+        public string Id { get; }
+        public bool IsDirectional { get; }
+        public bool IsFromPoint { get; init; }
+        public string Name { get; init; }
+        public System.TimeSpan OverdueAfter { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Positions { get; init; }
+        public EncDotNet.S100.Tracking.Watch.ReportingRule Rule { get; init; }
+        public EncDotNet.S100.Tracking.Watch.WatchFeatureLink? Source { get; init; }
+        public EncDotNet.S100.Tracking.Watch.TrafficFlow? TrafficFlow { get; init; }
+        public EncDotNet.S100.Tracking.Watch.ReportingLineCrossing? Cross(EncDotNet.S100.DataModel.GeoPosition from, EncDotNet.S100.DataModel.GeoPosition to) { }
+        public override string ToString() { }
+        public static EncDotNet.S100.Tracking.Watch.ReportingLine FromPoint(string id, string name, EncDotNet.S100.DataModel.GeoPosition point, EncDotNet.S100.Quantities.Angle? orientation, EncDotNet.S100.Quantities.Length? halfLength = default) { }
+    }
+    public readonly struct ReportingLineCrossing : System.IEquatable<EncDotNet.S100.Tracking.Watch.ReportingLineCrossing>
+    {
+        public ReportingLineCrossing(double Fraction, EncDotNet.S100.DataModel.GeoPosition Position, EncDotNet.S100.Geodesy.LineSide From, EncDotNet.S100.Quantities.Angle Course, bool Reports) { }
+        public EncDotNet.S100.Quantities.Angle Course { get; init; }
+        public double Fraction { get; init; }
+        public EncDotNet.S100.Geodesy.LineSide From { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public bool Reports { get; init; }
+    }
+    public sealed class ReportingMonitor
+    {
+        public static readonly System.TimeSpan DefaultMaximumGap;
+        public ReportingMonitor(EncDotNet.S100.Tracking.Watch.WatchAreaSet? areas = null, EncDotNet.S100.Tracking.Watch.TrafficLog? log = null) { }
+        public EncDotNet.S100.Tracking.Watch.WatchAreaSet Areas { get; set; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ReportItem> Items { get; }
+        public EncDotNet.S100.Tracking.Watch.TrafficLog Log { get; }
+        public System.TimeSpan MaximumGap { get; set; }
+        public event System.EventHandler<EncDotNet.S100.Tracking.Watch.ReportItemsChangedEventArgs>? ItemsChanged;
+        public EncDotNet.S100.Tracking.Watch.ReportItem? Answer(string itemId, EncDotNet.S100.Tracking.Watch.ReportAnswer answer, System.DateTimeOffset time) { }
+        public EncDotNet.S100.Tracking.Watch.ReportItem? Find(string itemId) { }
+        public void Forget(EncDotNet.S100.Tracking.TargetId vesselId) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.TrafficLogEntry> Observe(EncDotNet.S100.Tracking.Watch.ReportingVessel vessel, EncDotNet.S100.DataModel.GeoPosition position, System.DateTimeOffset time) { }
+        public int RemoveAnswered() { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ReportItem> Update(System.DateTimeOffset now) { }
+    }
+    public sealed class ReportingRule
+    {
+        public ReportingRule(EncDotNet.S100.Quantities.Length? minimumLength, System.Collections.Generic.IEnumerable<int> shipTypes) { }
+        public bool IsAll { get; }
+        public EncDotNet.S100.Quantities.Length? MinimumLength { get; }
+        public System.Collections.Generic.IReadOnlyList<int> ShipTypes { get; }
+        public static EncDotNet.S100.Tracking.Watch.ReportingRule All { get; }
+        public bool Applies(EncDotNet.S100.Quantities.Length? length, int? shipType) { }
+        public override string ToString() { }
+    }
+    public sealed class ReportingVessel : System.IEquatable<EncDotNet.S100.Tracking.Watch.ReportingVessel>
+    {
+        public ReportingVessel(EncDotNet.S100.Tracking.TargetId Id) { }
+        public EncDotNet.S100.Tracking.TargetId Id { get; init; }
+        public EncDotNet.S100.Quantities.Length? Length { get; init; }
+        public string? Name { get; init; }
+        public int? ShipType { get; init; }
+    }
     public enum TrafficFlow
     {
         Inbound = 1,
         Outbound = 2,
         OneWay = 3,
         TwoWay = 4,
+    }
+    public sealed class TrafficLog
+    {
+        public static readonly System.Collections.Generic.IReadOnlyList<string> CsvColumns;
+        public TrafficLog() { }
+        public int Count { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.TrafficLogEntry> Entries { get; }
+        public event System.EventHandler<EncDotNet.S100.Tracking.Watch.TrafficLogEntry>? EntryAdded;
+        public void Add(EncDotNet.S100.Tracking.Watch.TrafficLogEntry entry) { }
+        public void Clear() { }
+        public string ToCsv() { }
+        public void WriteCsv(System.IO.TextWriter writer) { }
+    }
+    public sealed class TrafficLogEntry : System.IEquatable<EncDotNet.S100.Tracking.Watch.TrafficLogEntry>
+    {
+        public TrafficLogEntry() { }
+        public EncDotNet.S100.Tracking.Watch.ReportAnswer? Answer { get; init; }
+        public required string AreaId { get; init; }
+        public required string AreaName { get; init; }
+        public EncDotNet.S100.Quantities.Angle? Course { get; init; }
+        public required EncDotNet.S100.Tracking.Watch.TrafficLogEntryKind Kind { get; init; }
+        public string? LineId { get; init; }
+        public string? LineName { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition? Position { get; init; }
+        public string? ReportItemId { get; init; }
+        public bool? ReportRequired { get; init; }
+        public string? SectorName { get; init; }
+        public required System.DateTimeOffset Time { get; init; }
+        public required EncDotNet.S100.Tracking.TargetId VesselId { get; init; }
+        public string? VesselName { get; init; }
+    }
+    public enum TrafficLogEntryKind
+    {
+        LineCrossed = 0,
+        AreaEntered = 1,
+        AreaExited = 2,
+        ReportAnswered = 3,
     }
     public sealed class WatchArea
     {
@@ -334,6 +473,7 @@ namespace EncDotNet.S100.Tracking.Watch
         public string Id { get; }
         public EncDotNet.S100.Tracking.Watch.WatchLimits Limits { get; init; }
         public string Name { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.ReportingLine> ReportingLines { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.WatchSector> Sectors { get; init; }
         public EncDotNet.S100.Tracking.Watch.WatchFeatureLink? Source { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces { get; }
