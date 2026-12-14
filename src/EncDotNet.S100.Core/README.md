@@ -320,7 +320,24 @@ bearings, solves the direct problem, and places points along geodesics and
 rhumb lines on the WGS-84 ellipsoid. `GeodesicHelper` uses it to draw the
 arcs and rays of augmented line geometry (S-100 Part 9A §11.5).
 
-Both are built on [GeographicLib.NET](https://github.com/noelex/GeographicLib.NET),
+`GeoGeometry` (same namespace) does planar tests on `GeoPosition`s, treating
+longitude and latitude as plane coordinates:
+
+- `RingContains(ring, point)` and `Contains(exteriorRing, interiorRings, point)`
+  (or a `SurfacePart`, or a list of them) test whether a position is inside a
+  ring or a polygon with holes, by the even-odd rule. A point on an edge or
+  vertex shared by two polygons is inside exactly one of them, so the areas of
+  a tiling never both claim it.
+- `Crossing(from, to, lineStart, lineEnd)` returns a `SegmentCrossing`: the
+  fraction along each segment and the `LineSide` of the line that `from` was
+  on, so a caller can tell which way a track crossed a line.
+- `Bounds(positions)` returns a `BoundingBox`. A box across the antimeridian
+  has its west edge east of its east edge.
+
+Each step along a ring or segment is taken the short way round, so shapes may
+cross the antimeridian and longitudes may be in −180..180 or 0..360.
+
+`Wgs84Geodesy` and `GeodesicHelper` are built on [GeographicLib.NET](https://github.com/noelex/GeographicLib.NET),
 a C# port of Charles Karney's [GeographicLib](https://geographiclib.sourceforge.io/)
 (MIT; see [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md)).
 
