@@ -1,0 +1,122 @@
+---
+import Permalink from './Permalink.astro';
+import Shot from './Shot.astro';
+import { docs, withBase } from '../data/content';
+
+const sizes = '(max-width: 900px) 100vw, 690px';
+const miniSizes = '(max-width: 900px) 100vw, 540px';
+---
+<section id="traffic" aria-labelledby="traffic-title">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Traffic</span>
+      <div class="anchored"><h2 id="traffic-title">Who else is out there.</h2><Permalink to="traffic" label="Traffic" /></div>
+      <p class="lede">
+        SoundCharts draws live AIS traffic over the chart and puts a simulated own ship among it. Steer it by hand,
+        let it follow your route, or ride along with a real vessel, and see close approaches before they happen.
+      </p>
+    </div>
+
+    <div class="features">
+      <div id="traffic-ais" class="feature">
+        <div class="feature-copy">
+          <span class="eyebrow">AIS</span>
+          <div class="anchored"><h3>Live vessels, from any feed.</h3><Permalink to="traffic-ais" label="AIS" /></div>
+          <p>
+            Bring in AIS from your own receiver, an internet feed such as Open Waters (no key needed), another computer or
+            an add-in. Feeds are merged into one picture, each vessel tracked and dead-reckoned between reports.
+          </p>
+          <ul>
+            <li>Every input in one list: switch on, reorder and see which are receiving</li>
+            <li>The Vessels panel, with course vectors and past tracks on the map</li>
+            <li>Tags such as Dangerous cargo, Deep draught and Tow, set from AIS or by you, with notes</li>
+          </ul>
+        </div>
+        <Shot
+          id="T1"
+          alt="AIS vessels over a harbour chart, with the Vessels panel open and a tagged vessel ringed on the map"
+          title="AIS traffic"
+          detail="Busy harbour · Vessels panel · tag chips + ringed vessel · replayed AIS"
+          sizes={sizes}
+        />
+      </div>
+
+      <div id="traffic-own-ship" class="feature flip">
+        <div class="feature-copy">
+          <span class="eyebrow">Own ship</span>
+          <div class="anchored"><h3>An own ship, no GPS required.</h3><Permalink to="traffic-own-ship" label="Own ship" /></div>
+          <p>
+            Put own ship anywhere on the chart and drive it. Drag the hull to move it and the course vector to set course
+            and speed, or take the helm: a heading dial, an engine telegraph and turns that gather way like a ship.
+          </p>
+          <ul>
+            <li>Follow the active route, with cross-track error and the next waypoint</li>
+            <li>Start from an AIS vessel, or shadow it report by report</li>
+            <li>Arrow keys to steer, Space to hold, undo for the last change</li>
+          </ul>
+        </div>
+        <Shot
+          id="T2"
+          alt="Own ship following a route, with the Own ship panel showing the heading dial, telegraph and cross-track error"
+          title="Own ship"
+          detail="Own ship on Track along a route · Own ship panel: dial, telegraph, XTE · TRK in status bar"
+          sizes={sizes}
+        />
+      </div>
+
+      <div id="traffic-encounters" class="feature">
+        <div class="feature-copy">
+          <span class="eyebrow">Close approaches</span>
+          <div class="anchored"><h3>See the close call coming.</h3><Permalink to="traffic-encounters" label="Close approaches" /></div>
+          <p>
+            SoundCharts predicts where each vessel will pass own ship and alerts you inside the limits you set. The map
+            rings the vessel and links the two points where you'll pass, labelled with the distance and time.
+          </p>
+          <ul>
+            <li>Traffic ahead lists vessels that will pass close along your active route</li>
+            <li>A TRAFFIC indicator in the status bar</li>
+          </ul>
+        </div>
+        <Shot
+          id="T3"
+          alt="A close approach alert: a vessel ringed on the chart, linked to own ship with the predicted distance and time"
+          title="Close approach"
+          detail="Ringed vessel + labelled CPA link · Traffic ahead in Routes · TRAFFIC indicator"
+          sizes={sizes}
+        />
+      </div>
+    </div>
+
+    <div class="minis">
+      <div id="traffic-watch" class="mini">
+        <Shot
+          id="T4"
+          alt="The Watch panel listing watch areas, with a VTS area outlined on the chart"
+          title="Watch areas"
+          detail="Watch panel, Areas tab · VTS area outlined · My sectors"
+          sizes={miniSizes}
+        />
+        <div class="body">
+          <div class="anchored"><h3>Keep watch from shore</h3><Permalink to="traffic-watch" label="Keep watch from shore" /></div>
+          <p>
+            Watch a charted VTS area, reporting area or anchorage, or draw your own. Each area has its own encounter
+            limits and sectors, and AIS follows it at any zoom.
+          </p>
+        </div>
+      </div>
+      <div id="traffic-developers" class="mini">
+        <div class="body">
+          <div class="anchored"><h3>The same tracking in your code</h3><Permalink to="traffic-developers" label="The same tracking in your code" /></div>
+          <p>
+            Target tracking, CPA/TCPA and AIS drivers are .NET packages. Fuse several feeds, plug in your own over gRPC, or draw live vessels with <code>s100</code>.
+          </p>
+          <pre><span class="c"># AIS targets drawn over a chart</span>
+s100 render --layer chart.000 -o traffic.png \
+  --bbox -122.45,47.55,-122.3,47.65 \
+  --source ais.openwaters</pre>
+          <a class="more" href={withBase(docs.ais)}>AIS tracking guide</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

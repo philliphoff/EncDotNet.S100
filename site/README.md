@@ -70,8 +70,9 @@ a `Permalink`.
 | Section | Section id | Rows and cards |
 |---|---|---|
 | S-100 products | `data` | one per product, by spec: `s-101`, `s-102`, `s-104`, … |
-| The viewer | `viewer` | `viewer-layers`, `viewer-timeline`, `viewer-inspect` |
+| The viewer | `viewer` | `viewer-layers`, `viewer-timeline`, `viewer-inspect`, `viewer-split`, `viewer-reference` |
 | Passage planning | `passage` | `passage-plan`, `passage-check`, `passage-warnings`, `passage-warning-findings`, `passage-ci` |
+| Traffic | `traffic` | `traffic-ais`, `traffic-own-ship`, `traffic-encounters`, `traffic-watch`, `traffic-developers` |
 | Weather | `weather` | `weather-wind-waves`, `weather-ocean`, `weather-hazards`, `weather-cyclones`, `weather-surface-analysis`, `weather-route`, `weather-fog`, `weather-rain`, `weather-sources` |
 | Library | `library` | `library-browse`, `library-catalogues`, `library-validation`, `library-ecdis` |
 | Palettes | `palettes` | |

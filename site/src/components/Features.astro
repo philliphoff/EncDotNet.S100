@@ -3,6 +3,7 @@ import Permalink from './Permalink.astro';
 import Shot from './Shot.astro';
 
 const sizes = '(max-width: 900px) 100vw, 690px';
+const miniSizes = '(max-width: 900px) 100vw, 540px';
 ---
 <section id="viewer" aria-labelledby="viewer-title" style="padding-top: 0">
   <div class="wrap">
@@ -51,6 +52,7 @@ const sizes = '(max-width: 900px) 100vw, 690px';
             <li>Move through time across forecast data</li>
             <li>Zoom, presets and jump-to-data</li>
             <li>Fetch updated forecasts with a single click</li>
+            <li>Depths and bridge clearances on the chart adjusted for the water level</li>
           </ul>
         </div>
         <Shot id="F2" alt="Timeline animating surface currents over Chesapeake Bay" sizes={sizes} />
@@ -72,6 +74,41 @@ const sizes = '(max-width: 900px) 100vw, 690px';
           detail="Lit buoy off Alki Point, decoded attributes · F3b: S-104 station time-series chart"
           sizes={sizes}
         />
+      </div>
+    </div>
+
+    <div class="minis">
+      <div id="viewer-split" class="mini">
+        <Shot
+          id="F14"
+          alt="The map split in two, low water on the left and high water on the right"
+          title="Split map"
+          detail="Two maps · LW / HW time chips · per-map cursors on the Timeline"
+          sizes={miniSizes}
+        />
+        <div class="body">
+          <div class="anchored"><h3>Split the map</h3><Permalink to="viewer-split" label="Split the map" /></div>
+          <p>
+            Two maps side by side, each with its own view, time and datasets. Compare low water with high, or an S-57
+            chart with its S-101 translation.
+          </p>
+        </div>
+      </div>
+      <div id="viewer-reference" class="mini">
+        <Shot
+          id="F15"
+          alt="The Chart reference panel listing S-101 symbols, with Why this symbol open in Object information"
+          title="Chart reference"
+          detail="Chart reference activity · Why this symbol under Drawn as"
+          sizes={miniSizes}
+        />
+        <div class="body">
+          <div class="anchored"><h3>Why this symbol?</h3><Permalink to="viewer-reference" label="Why this symbol?" /></div>
+          <p>
+            A built-in chart reference lists every symbol by Chart 1 section. Pick a feature and it tells you which rule
+            drew it, and which setting would change it.
+          </p>
+        </div>
       </div>
     </div>
   </div>

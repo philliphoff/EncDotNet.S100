@@ -204,7 +204,8 @@ as a desktop app.
 - **International angle:** also show the IC-ENC local collection with its
   20 country groups (group names only; nothing rendered) ⚖ check.
 
-### F6 · Live overlays: own-ship and AIS (deferred)
+### F6 · Live overlays: own-ship and AIS (replaced by T1–T4)
+- **Replaced (2026-12-14):** own ship and AIS now have their own Traffic section; see [T: Traffic section](#t-traffic-section). The notes below fed into it.
 - **Deferred (2026-10-03):** left off the page for now while own-ship and AIS are still experimental.
 - **Location:** Elliott Bay ferry lanes, or the Strait of Singapore for a
   much busier and more international scene.
@@ -280,6 +281,50 @@ as a desktop app.
   European inland ENC catalogues), the SECOM registry button and Add a
   catalogue by URL. No data is downloaded.
 - **Light twin:** yes (`--theme light`).
+
+### F14 · Split map (Viewer section, mini)
+- **To capture.** Two maps of the same tidal harbour with **Split map**, the left
+  at low water and the right at high water (each map's time chip shows **LW** /
+  **HW**), with S-104 and S-102 loaded so the water-level-adjusted depths
+  differ. Timeline open to show a cursor per map.
+- **Alternative:** S-57 in one map and its S-101 translation in the other
+  (dataset subset per map).
+
+### F15 · Chart reference / Why this symbol (Viewer section, mini)
+- **To capture.** **Chart reference** activity open on S-101, a Chart 1 section
+  expanded, and Object information for a picked beacon or buoy with
+  **Why this symbol** unfolded under **Drawn as**.
+
+## T: Traffic section
+
+AIS and own ship. Live AIS is real vessel data: don't capture from a live feed.
+Replay a recorded or synthetic NMEA `!AIVDM` log through a local NMEA AIS input
+(`NmeaAisMessageSource`) so the shot is repeatable and no real names or MMSIs
+appear. Pin `set_test_clock` to the log's time. Own ship is simulated, so place
+it with the MCP own-ship tools.
+
+### T1 · AIS traffic
+- **To capture.** A busy harbour (Elliott Bay ferry lanes) with 20–40 replayed
+  targets, course vectors on, the **Vessels** panel open, and one vessel tagged
+  (**Dangerous cargo** or **Tow**) so its ring and label show on the map and its
+  chip in the list. Selected vessel shows its past track.
+
+### T2 · Own ship
+- **To capture.** Own ship on **Track** along an active route (reuse the F4
+  route), the **Own ship** panel open with the heading dial, telegraph and the
+  cross-track error and next waypoint, and **TRK** in the status bar (status bar
+  on for this shot).
+
+### T3 · Close approach
+- **To capture.** A replayed vessel crossing own ship's course inside the
+  **Close approach limits**: the vessel's ring, name, predicted distance and
+  time, and the labelled link between the two passing points. **Traffic ahead**
+  in the **Routes** panel and the **TRAFFIC** indicator visible.
+
+### T4 · Watch areas (mini)
+- **To capture.** **Watch** panel, **Areas** tab, with an area made from a
+  charted VTS area (**Watch this area**) outlined on the map, a sector ticked
+  under **My sectors**, and replayed traffic inside it.
 
 ## W: Weather section
 
@@ -421,5 +466,5 @@ still draw at the frame's scale).
 2. Write the capture script and take H1–H3, P02/P03/P05/P11 and F1/F3/F4/F7. All of
    these use public-domain data and shipped UI.
 3. Take F5 now. Take F2 after #710/#711.
-4. F6 needs an AIS replay source; D2 needs a screen recording.
+4. T1–T4 need an AIS replay (a recorded or synthetic NMEA log); D2 needs a screen recording. F14 and F15 need only shipped UI and NOAA data.
 5. Brand assets (B1–B4) can be done alongside all of the above.

@@ -52,11 +52,11 @@ docker run -p 8200:8200 \
         <span class="eyebrow">MCP</span>
         <div class="anchored"><h3>Let agents read the chart.</h3><Permalink to="developers-mcp" label="The MCP server" /></div>
         <p>
-          An optional MCP server lets AI agents query features, sample depths and currents, plan routes and drive the
-          viewer. <code>s100 mcp serve</code> runs the same tools without the app, locally or over HTTP.
+          An optional MCP server lets AI agents query features, sample depths and currents, plan and repair routes
+          around shoals, warnings and weather, and drive the viewer, own ship included. <code>s100 mcp serve</code> runs the same tools without the app, locally or over HTTP.
         </p>
         <Clip id="D2" alt="An AI agent plans a route in SoundCharts over MCP, finds a shoal with S-102 depths and moves two waypoints" title="Agent planning a route" detail="Transcript next to the viewer" sizes="(max-width: 960px) 100vw, 330px" />
-        <div class="links"><a href={withBase(docs.mcp)}>MCP server docs</a></div>
+        <div class="links"><a href={withBase(docs.mcp)}>MCP server docs</a><a href={withBase(docs.routePlanning)}>Route planning</a></div>
       </div>
     </div>
 
