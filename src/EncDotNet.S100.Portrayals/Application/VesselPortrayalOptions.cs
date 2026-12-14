@@ -24,6 +24,13 @@ public sealed record VesselPortrayalOptions
     /// <summary>The selected vessel's <see cref="DynamicFeature.Id"/>, for <see cref="VesselPastTracks.SelectedAndAlerts"/>.</summary>
     public string? SelectedFeatureId { get; init; }
 
+    /// <summary>
+    /// Gives the vessels the user marked, such as with tags: each gets a ring
+    /// in its mark's colour and the mark's label after its name.
+    /// <see langword="null"/> marks none. A new provider redraws every vessel.
+    /// </summary>
+    public VesselMarkProvider? Marks { get; init; }
+
     /// <summary>The text of a vessel with a close approach alert.</summary>
     public VesselAlertText AlertText { get; init; } = new();
 }

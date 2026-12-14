@@ -16,6 +16,9 @@ internal sealed record VesselListServices
     /// <summary>The vessel display and close approach settings.</summary>
     public VesselTrafficState? Traffic { get; init; }
 
+    /// <summary>The tags and notes on vessels. Without them, rows have no chips and there's no tag filter.</summary>
+    public VesselTagState? Tags { get; init; }
+
     /// <summary>The vessel the map draws the past track of.</summary>
     public SelectedVessel? Selection { get; init; }
 

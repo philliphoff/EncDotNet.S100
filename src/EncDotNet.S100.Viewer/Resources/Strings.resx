@@ -13349,4 +13349,142 @@ Click to open Own ship.</value>
   <data name="Settings_OwnVessel_TurnRate_Tooltip" xml:space="preserve">
     <value>How fast own ship turns toward the set heading at this setting</value>
   </data>
+  <data name="Settings_Tags_AutomaticDangerousCargo" xml:space="preserve">
+    <value>Automatic Dangerous cargo</value>
+  </data>
+  <data name="Settings_Tags_AutomaticDangerousCargo_Help" xml:space="preserve">
+    <value>Ship types whose second digit is 1 to 4 carry dangerous goods, harmful substances or marine pollutants (hazard categories X, Y, Z and OS).</value>
+  </data>
+  <data name="Settings_Tags_AutomaticDeepDraught" xml:space="preserve">
+    <value>Automatic Deep draught</value>
+  </data>
+  <data name="Settings_Tags_AutomaticDeepDraught_Help" xml:space="preserve">
+    <value>Vessels that report at least this draught are tagged Deep draught.</value>
+  </data>
+  <data name="Settings_Tags_AutomaticTow" xml:space="preserve">
+    <value>Automatic Tow</value>
+  </data>
+  <data name="Settings_Tags_AutomaticTow_Help" xml:space="preserve">
+    <value>Ship types 31 and 32 (towing), and navigation status 11 or 12 (towing astern, pushing ahead or alongside).</value>
+  </data>
+  <data name="Settings_Tags_DeepDraught" xml:space="preserve">
+    <value>Deep from</value>
+  </data>
+  <data name="Settings_Tags_Help" xml:space="preserve">
+    <value>Tags mark vessels in Vessels and on the map. Automatic tags come from what a vessel sends over AIS; you can turn any of them off for one vessel in its Tags and note.</value>
+  </data>
+  <data name="Settings_Tags_HourUnit" xml:space="preserve">
+    <value>h</value>
+  </data>
+  <data name="Settings_Tags_MetresUnit" xml:space="preserve">
+    <value>m</value>
+  </data>
+  <data name="Settings_Tags_Section" xml:space="preserve">
+    <value>Tags</value>
+  </data>
+  <data name="Settings_Tags_ShiftChange" xml:space="preserve">
+    <value>Shift changes at</value>
+  </data>
+  <data name="Settings_Tags_ShiftChange_Help" xml:space="preserve">
+    <value>Shifts are twelve hours, starting at this hour and twelve hours later, local time. Tags set to expire at the end of the shift go at the next change.</value>
+  </data>
+  <data name="Tooltip_VesselTagAdd" xml:space="preserve">
+    <value>Make a tag with this name and give it to this vessel</value>
+  </data>
+  <data name="Tooltip_VesselTagCancel" xml:space="preserve">
+    <value>Close without changing the tags or note</value>
+  </data>
+  <data name="Tooltip_VesselTagEdit" xml:space="preserve">
+    <value>Tag this vessel, turn off its automatic tags, or write a note</value>
+  </data>
+  <data name="Tooltip_VesselTagSave" xml:space="preserve">
+    <value>Save the tags and note</value>
+  </data>
+  <data name="VesselTag_AutomaticDraughtFormat" xml:space="preserve">
+    <value>automatic · draught {0:0.0} m</value>
+  </data>
+  <data name="VesselTag_AutomaticStatus" xml:space="preserve">
+    <value>automatic · navigation status</value>
+  </data>
+  <data name="VesselTag_AutomaticTypeFormat" xml:space="preserve">
+    <value>automatic · type {0}</value>
+  </data>
+  <data name="VesselTag_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="VesselTag_DangerousCargo" xml:space="preserve">
+    <value>Dangerous cargo</value>
+  </data>
+  <data name="VesselTag_DangerousCargo_Short" xml:space="preserve">
+    <value>DG</value>
+  </data>
+  <data name="VesselTag_DeepDraught" xml:space="preserve">
+    <value>Deep draught</value>
+  </data>
+  <data name="VesselTag_DeepDraught_Map" xml:space="preserve">
+    <value>Deep</value>
+  </data>
+  <data name="VesselTag_Edit" xml:space="preserve">
+    <value>Edit tags and note…</value>
+  </data>
+  <data name="VesselTag_EditorTitleFormat" xml:space="preserve">
+    <value>Tags and note · {0}</value>
+  </data>
+  <data name="VesselTag_Expires" xml:space="preserve">
+    <value>Expires</value>
+  </data>
+  <data name="VesselTag_ExpiresAtFormat" xml:space="preserve">
+    <value>Tags and note expire at {0}.</value>
+  </data>
+  <data name="VesselTag_ExpiresEndOfShiftFormat" xml:space="preserve">
+    <value>Tags and note expire at the end of the shift ({0}).</value>
+  </data>
+  <data name="VesselTag_Expires_EndOfShift" xml:space="preserve">
+    <value>End of shift</value>
+  </data>
+  <data name="VesselTag_Expires_Never" xml:space="preserve">
+    <value>Never</value>
+  </data>
+  <data name="VesselTag_Expires_TwelveHours" xml:space="preserve">
+    <value>12 hours</value>
+  </data>
+  <data name="VesselTag_FilterFormat" xml:space="preserve">
+    <value>Tag: {0}</value>
+  </data>
+  <data name="VesselTag_Filter_Any" xml:space="preserve">
+    <value>Any tag</value>
+  </data>
+  <data name="VesselTag_Filter_Name" xml:space="preserve">
+    <value>Tag filter</value>
+  </data>
+  <data name="VesselTag_KeptUntilCleared" xml:space="preserve">
+    <value>Tags and note are kept until you clear them.</value>
+  </data>
+  <data name="VesselTag_NewTag_Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="VesselTag_NewTag_Name" xml:space="preserve">
+    <value>New tag</value>
+  </data>
+  <data name="VesselTag_NewTag_Placeholder" xml:space="preserve">
+    <value>New tag…</value>
+  </data>
+  <data name="VesselTag_Note" xml:space="preserve">
+    <value>Note</value>
+  </data>
+  <data name="VesselTag_PilotRequired" xml:space="preserve">
+    <value>Pilot required</value>
+  </data>
+  <data name="VesselTag_PilotRequired_Map" xml:space="preserve">
+    <value>Pilot</value>
+  </data>
+  <data name="VesselTag_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="VesselTag_Tow" xml:space="preserve">
+    <value>Tow</value>
+  </data>
+  <data name="VesselTag_Watch" xml:space="preserve">
+    <value>Watch</value>
+  </data>
 </root>

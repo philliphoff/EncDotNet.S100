@@ -37,6 +37,9 @@ internal sealed class VesselListItem(string id) : ViewModelBase
     private string? _timeText;
     private string? _noteText;
     private VesselAlertMark _mark;
+    private IReadOnlyList<VesselTag> _tags = [];
+    private IReadOnlyList<VesselTagChip> _chips = [];
+    private string? _tagNote;
 
     /// <summary>The vessel's feature id, <c>ais:&lt;mmsi&gt;</c>.</summary>
     public string Id { get; } = id;
@@ -119,6 +122,35 @@ internal sealed class VesselListItem(string id) : ViewModelBase
         }
     }
 
+    /// <summary>The tags it carries, in order of importance.</summary>
+    public IReadOnlyList<VesselTag> Tags
+    {
+        get => _tags;
+        private set
+        {
+            _tags = value;
+            Chips = VesselTagChip.From(value);
+        }
+    }
+
+    /// <summary>The chips after the name. A new list only when a tag comes, goes or changes.</summary>
+    public IReadOnlyList<VesselTagChip> Chips
+    {
+        get => _chips;
+        private set
+        {
+            if (!_chips.SequenceEqual(value))
+                Set(ref _chips, value);
+        }
+    }
+
+    /// <summary>The user's note on the vessel, shown when the pointer is over the row.</summary>
+    public string? TagNote
+    {
+        get => _tagNote;
+        private set => Set(ref _tagNote, value);
+    }
+
     /// <summary>Whether it has an alert, whatever the user did about it.</summary>
     public bool HasAlert => Mark != VesselAlertMark.None;
 
@@ -135,7 +167,14 @@ internal sealed class VesselListItem(string id) : ViewModelBase
     public bool IsUrgent => IsNew || IsAcknowledged;
 
     /// <summary>Everything the row says besides the name, marks included, for a screen reader.</summary>
-    public string HelpText => VesselText.Join(MarkText, ClosestText, TimeText, NoteText, Summary);
+    public string HelpText => VesselText.Join(
+        MarkText,
+        ClosestText,
+        TimeText,
+        NoteText,
+        Summary,
+        Chips.Count == 0 ? null : string.Join(", ", Chips.Select(c => c.Name)),
+        TagNote);
 
     private string? MarkText => Mark switch
     {
@@ -173,6 +212,16 @@ internal sealed class VesselListItem(string id) : ViewModelBase
             NoteText = VesselText.Format(Strings.Vessels_BeyondHorizonFormat, context.Horizon.TotalMinutes);
         else
             NoteText = NoteOf(vessel);
+    }
+
+    /// <summary>Shows the vessel's tags and the user's note.</summary>
+    /// <param name="tags">The tags, in order of importance.</param>
+    /// <param name="note">The note.</param>
+    public void SetTags(IReadOnlyList<VesselTag> tags, string? note)
+    {
+        ArgumentNullException.ThrowIfNull(tags);
+        Tags = tags;
+        TagNote = note;
     }
 
     /// <summary>Says the vessel is no longer tracked.</summary>

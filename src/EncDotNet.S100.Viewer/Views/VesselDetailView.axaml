@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
              xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
              x:Class="EncDotNet.S100.Viewer.Views.VesselDetailView"
              x:DataType="vm:VesselDetailViewModel">
 
@@ -42,6 +43,45 @@
                    FontSize="12"
                    FontWeight="SemiBold"
                    TextWrapping="Wrap" />
+
+        <!-- Tags and note (shore watch design C1): chips, the note, when they expire, and the editor. -->
+        <Border Margin="0,6,0,0"
+                Padding="10,8"
+                CornerRadius="6"
+                Background="{DynamicResource MutedBackgroundColor}"
+                IsVisible="{Binding HasTags}"
+                AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.Tags'}">
+            <StackPanel Spacing="4">
+                <views:VesselTagChips Chips="{Binding Chips}"
+                                      HorizontalAlignment="Left" />
+                <SelectableTextBlock Text="{Binding TagNote}"
+                                     IsVisible="{Binding TagNote, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                     AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.TagNote'}"
+                                     AutomationProperties.HelpText="{x:Static loc:Strings.VesselTag_Note}"
+                                     FontSize="12"
+                                     TextWrapping="Wrap" />
+                <TextBlock Text="{Binding TagExpiryText}"
+                           IsVisible="{Binding TagExpiryText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                           FontSize="11"
+                           Foreground="{DynamicResource MutedColor}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+        <Button Name="EditTagsButton"
+                Classes="panelLink"
+                HorizontalAlignment="Left"
+                IsVisible="{Binding CanEditTags}"
+                Content="{x:Static loc:Strings.VesselTag_Edit}"
+                Command="{Binding EditTagsCommand}"
+                AutomationProperties.AutomationId="{Binding IdPrefix, StringFormat='{}{0}.EditTags'}"
+                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselTagEdit}"
+                ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselTagEdit}">
+            <Button.Flyout>
+                <Flyout Placement="BottomEdgeAlignedLeft">
+                    <views:VesselTagEditorView DataContext="{Binding Editor}" Margin="4" />
+                </Flyout>
+            </Button.Flyout>
+        </Button>
 
         <WrapPanel Classes="actions"
                    Orientation="Horizontal"

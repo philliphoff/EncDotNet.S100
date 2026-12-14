@@ -701,6 +701,12 @@ internal sealed partial class ViewerSettings
     public VesselTrafficSettings? VesselTraffic { get; set; }
 
     /// <summary>
+    /// Tags and notes on vessels, kept by MMSI, and which tags are automatic;
+    /// <see langword="null"/> until the user tags a vessel or changes a tag setting.
+    /// </summary>
+    public VesselTagSettings? VesselTags { get; set; }
+
+    /// <summary>
     /// User preference for whether the bottom timeline panel is shown.
     /// When true the panel surfaces (in either an empty state or with
     /// a global slider, depending on whether any time-varying dataset

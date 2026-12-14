@@ -45,6 +45,14 @@ internal sealed class VesselsPanelFixture : IDisposable
 
     public VesselTrafficState Traffic { get; } = new(new ViewerSettings { IsReadOnly = true });
 
+    /// <summary>The settings the tags are kept in, so a test can make a second state over them.</summary>
+    public ViewerSettings TagSettings { get; } = new() { IsReadOnly = true };
+
+    private VesselTagState? _tags;
+
+    /// <summary>The tags, on <see cref="Clock"/> in UTC.</summary>
+    public VesselTagState Tags => _tags ??= new VesselTagState(TagSettings, Clock, TimeZoneInfo.Utc);
+
     public FakeMapHost Map { get; } = new();
 
     /// <summary>What the panel asked the app to do.</summary>
@@ -67,6 +75,7 @@ internal sealed class VesselsPanelFixture : IDisposable
                 Alerts = hasAlerts ? Alerts : null,
                 Inputs = Inputs,
                 Traffic = Traffic,
+                Tags = Tags,
                 Selection = Selection,
                 Helm = Helm,
                 TimeFormat = new TestStationCharts.FixedTimeFormat(TimeFormat.Utc),

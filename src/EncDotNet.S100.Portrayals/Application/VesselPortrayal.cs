@@ -20,7 +20,10 @@ namespace EncDotNet.S100.Portrayals.Application;
 /// <item><description>a disc when it has no geometry;</description></item>
 /// <item><description>for a vessel with a close approach alert, a ring, a label
 /// with its name and the predicted distance and time, and a labelled line
-/// between the two vessels' predicted positions.</description></item>
+/// between the two vessels' predicted positions;</description></item>
+/// <item><description>for a vessel <see cref="VesselPortrayalOptions.Marks"/>
+/// marks, a ring in the mark's colour and its label after the vessel's
+/// name.</description></item>
 /// </list>
 /// </summary>
 /// <remarks>
@@ -48,7 +51,9 @@ namespace EncDotNet.S100.Portrayals.Application;
 /// Each vessel class has its own pair of palette tokens, <c>VSL{class}</c>
 /// for the stroke and <c>VSL{class}F</c> for the fill, and its own symbols:
 /// <c>VSLDISC_{class}</c>, <c>VSLARRW_{class}</c> and <c>VSLCCRP_{class}</c>.
-/// Alerts use <c>VSLALERT</c> on a <c>VSLALERTH</c> halo.
+/// Alerts use <c>VSLALERT</c> on a <c>VSLALERTH</c> halo. A mark uses
+/// <c>VSLMK{colour}</c> and the symbol <c>VSLMARK_{colour}</c>, with
+/// <c>{colour}</c> the upper-case <see cref="VesselMarkColour"/> name.
 /// </para>
 /// <para>
 /// Own-ship is orange, the Day value of the S-52 orange tokens (<c>NINFO</c>,
@@ -86,7 +91,10 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
     private const string AlertHaloToken = "VSLALERTH";
     private const string AlertRingSymbol = "VSLRING";
     private const string PredictedPositionSymbol = "VSLPRED";
+    private const string MarkTokenPrefix = "VSLMK";
+    private const string MarkSymbolPrefix = "VSLMARK_";
 
+    private const int MarkLabelPriority = 3;
     private const int LinkLabelPriority = 3;
     private const int AlertLabelPriority = 4;
     private const double MaxLabelMinutes = 60;
@@ -102,6 +110,18 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
             ["PAS"] = ("#008080", "#66C2C2"),
             ["HSC"] = ("#8033CC", "#C299E6"),
             ["UNK"] = ("#666666", "#B3B3B3"),
+        };
+
+    // Day, then a lighter tone for the dark Dusk and Night charts.
+    private static readonly IReadOnlyDictionary<VesselMarkColour, (string Day, string Dark)> MarkColours =
+        new Dictionary<VesselMarkColour, (string, string)>
+        {
+            [VesselMarkColour.Teal] = ("#0F766E", "#2DD4BF"),
+            [VesselMarkColour.Violet] = ("#7C3AED", "#A78BFA"),
+            [VesselMarkColour.Blue] = ("#1D4ED8", "#60A5FA"),
+            [VesselMarkColour.Slate] = ("#475569", "#94A3B8"),
+            [VesselMarkColour.Olive] = ("#4D7C0F", "#A3E635"),
+            [VesselMarkColour.Sky] = ("#0369A1", "#38BDF8"),
         };
 
     private static readonly Func<string, string?> Symbols = ResolveSymbol;
@@ -121,6 +141,11 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
     private static readonly TextInstructionStyle ApproachStyle = NameStyle with
     {
         VerticalAlignment = TextVerticalAlignment.Top,
+    };
+
+    private static readonly TextInstructionStyle MarkStyle = NameStyle with
+    {
+        FontWeight = TextFontWeight.Medium,
     };
 
     private static readonly TextInstructionStyle LinkStyle = NameStyle with
@@ -228,6 +253,8 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
 
         if (isAlerting)
             AddAlert(instructions, feature, vector, stroke);
+        if (Options.Marks?.Invoke(feature) is { } mark)
+            AddMark(instructions, feature, mark, isAlerting);
 
         if (feature.VesselGeometry is { LengthMetres: > 0, BeamMetres: > 0 } geometry)
         {
@@ -324,6 +351,38 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
             instructions.Add(labels.Text(feature.Id, approach, ApproachStyle));
         }
     }
+
+    // The ring goes under the vessel. Beside an alert's name the label goes
+    // on the other side, so the two don't collide.
+    private void AddMark(List<DrawingInstruction> instructions, DynamicFeature feature, VesselMark mark, bool isAlerting)
+    {
+        var name = Name(mark.Colour);
+        instructions.Add(_vessel.Point(feature.Id, MarkSymbolPrefix + name));
+        if (string.IsNullOrWhiteSpace(mark.Label))
+            return;
+        var style = MarkStyle with { FontColor = MarkTokenPrefix + name };
+        var labels = _vessel with { DrawingPriority = MarkLabelPriority };
+        if (isAlerting)
+        {
+            instructions.Add(labels.Text(feature.Id, mark.Label, style with
+            {
+                HorizontalAlignment = TextHorizontalAlignment.End,
+                VerticalAlignment = TextVerticalAlignment.Center,
+                OffsetX = -4.8,
+            }));
+        }
+        else
+        {
+            var text = NameOf(feature) is { } vesselName ? vesselName + "  " + mark.Label : mark.Label;
+            instructions.Add(labels.Text(feature.Id, text, style));
+        }
+    }
+
+    /// <summary>The palette token of a mark colour, <c>VSLMK{COLOUR}</c>, for a host that shows the same colour elsewhere.</summary>
+    /// <param name="colour">The colour.</param>
+    public static string MarkColourToken(VesselMarkColour colour) => MarkTokenPrefix + Name(colour);
+
+    private static string Name(VesselMarkColour colour) => colour.ToString().ToUpperInvariant();
 
     private string? NameOf(DynamicFeature feature)
     {
@@ -465,6 +524,9 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         tokens[AlertToken] = PaletteColors.FromHex(day: "#C8102E", dusk: "#FF5A5F", night: "#B23A44");
         tokens[AlertHaloToken] = PaletteColors.FromHex(day: "#FFFFFF", dusk: "#101418", night: "#000000");
 
+        foreach (var (colour, (day, dark)) in MarkColours)
+            tokens[MarkTokenPrefix + Name(colour)] = PaletteColors.FromHex(day: day, dusk: dark, night: Dim(dark));
+
         // Own-ship's halo separates its outline and disc from the depth areas: white on the pale Day
         // chart, dark on the dark Dusk and Night charts, where the orange itself stands out.
         tokens[OwnShipHaloToken] = PaletteColors.FromHex(day: "#FFFFFF", dusk: "#101418", night: "#000000");
@@ -490,6 +552,14 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
                 return Svg(name, 5, $"""<circle class="s{AlertHaloToken}" fill="none" stroke-width="1.3" cx="0" cy="0" r="3.8"/><circle class="s{AlertToken}" fill="none" stroke-width="0.7" cx="0" cy="0" r="3.8"/>""");
             case PredictedPositionSymbol:
                 return Svg(name, 3, $"""<circle class="f{AlertHaloToken} s{AlertToken}" stroke-width="0.4" cx="0" cy="0" r="0.8"/>""");
+        }
+
+        if (name.StartsWith(MarkSymbolPrefix, StringComparison.Ordinal))
+        {
+            var token = MarkTokenPrefix + name[MarkSymbolPrefix.Length..];
+            return MarkColours.Keys.Any(c => MarkTokenPrefix + Name(c) == token)
+                ? Svg(name, 5, $"""<circle class="s{AlertHaloToken}" fill="none" stroke-width="1.6" cx="0" cy="0" r="3.3"/><circle class="s{token}" fill="none" stroke-width="0.9" cx="0" cy="0" r="3.3"/>""")
+                : null;
         }
 
         var separator = name.IndexOf('_', StringComparison.Ordinal);

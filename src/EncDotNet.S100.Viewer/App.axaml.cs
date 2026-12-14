@@ -1533,6 +1533,9 @@ public partial class App : Application
         EncDotNet.S100.Viewer.Services.Addins.AddinsServiceCollectionExtensions.AddAddinHost(services, StartupOptions?.AllowAddins);
         services.AddAisInputs();
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTrafficState>();
+        services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTagState(
+            sp.GetRequiredService<ViewerSettings>(),
+            sp.GetService<TimeProvider>()));
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisLayerSession>();
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.SelectedVessel>();
         services.AddSingleton(sp =>

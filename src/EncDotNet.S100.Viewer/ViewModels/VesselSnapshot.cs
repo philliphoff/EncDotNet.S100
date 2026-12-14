@@ -3,6 +3,7 @@ using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Tracking;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -33,6 +34,9 @@ internal sealed record VesselSnapshot
 
     /// <summary>The kind of ship.</summary>
     public AisShipTypeClass ShipType { get; init; }
+
+    /// <summary>The raw ship type code it sends, if any (ITU-R M.1371-5 Table 53).</summary>
+    public int? ShipTypeCode { get; init; }
 
     /// <summary>The navigation status it sends, if any.</summary>
     public AisNavigationStatus? Status { get; init; }
@@ -100,6 +104,9 @@ internal sealed record VesselSnapshot
     /// <summary>The predicted encounter; <see langword="null"/> while own ship is off.</summary>
     public VesselEncounter? Encounter { get; init; }
 
+    /// <summary>What automatic tags read.</summary>
+    public VesselTagFacts TagFacts => new(ShipTypeCode, Status, DraughtMetres);
+
     /// <summary>The vessel after it stopped reporting: nothing is predicted from its last values.</summary>
     public VesselSnapshot AsLost() => this with
     {
@@ -138,7 +145,8 @@ internal sealed record VesselSnapshot
         {
             Mmsi = Get<uint>(feature, AisTargetAttributes.Mmsi),
             Name = GetText(feature, "vesselName"),
-            ShipType = Get<AisShipTypeClass>(feature, "shipTypeClass") ?? AisShipTypeClass.Unknown,
+            ShipType = Get<AisShipTypeClass>(feature, AisTargetAttributes.ShipTypeClass) ?? AisShipTypeClass.Unknown,
+            ShipTypeCode = Get<int>(feature, AisTargetAttributes.ShipType),
             Status = status,
             IsStationary = Get<bool>(feature, AisTargetAttributes.IsStationary) ?? LooksStationary(status, speed),
             State = Get<TargetLifecycleState>(feature, AisTargetAttributes.LifecycleState) ?? TargetLifecycleState.Active,
@@ -152,7 +160,7 @@ internal sealed record VesselSnapshot
             Imo = Get<uint>(feature, "imoNumber") is { } imo and not 0 ? imo : null,
             Destination = GetText(feature, "destination"),
             Eta = Get<DateTimeOffset>(feature, "eta"),
-            DraughtMetres = Get<double>(feature, "draughtMetres") is { } draught and > 0 ? draught : null,
+            DraughtMetres = Get<double>(feature, AisTargetAttributes.DraughtMetres) is { } draught and > 0 ? draught : null,
             LengthMetres = hull?.LengthMetres,
             BeamMetres = hull?.BeamMetres,
             LastHeard = reports.Count > 0 ? reports.Max(r => r.LastReceivedAt) : feature.LastUpdated,

@@ -12,20 +12,26 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
 {
     private readonly VesselTrafficState _traffic;
     private readonly ITrafficAlertService? _alerts;
+    private readonly VesselTagState? _tags;
 
     /// <summary>Creates the page.</summary>
     /// <param name="settings">The settings service.</param>
     /// <param name="traffic">The vessel settings.</param>
     /// <param name="alerts">The alerts, to say how many the limits give now.</param>
+    /// <param name="tags">The tags on vessels, for which ones are automatic.</param>
     public VesselsSettingsPageViewModel(
         ViewerSettingsService settings,
         VesselTrafficState traffic,
-        ITrafficAlertService? alerts = null)
+        ITrafficAlertService? alerts = null,
+        VesselTagState? tags = null)
         : base(settings)
     {
         ArgumentNullException.ThrowIfNull(traffic);
         _traffic = traffic;
         _alerts = alerts;
+        _tags = tags;
+        if (_tags is not null)
+            _tags.Changed += (_, _) => OnTagsChanged();
         _traffic.Changed += (_, _) => OnCloseApproachChanged();
         if (_alerts is not null)
             _alerts.Changed += (_, _) => OnPropertyChanged(nameof(CloseApproachSummary));
@@ -42,6 +48,58 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
 
     /// <inheritdoc />
     public override string AutomationId => "Settings.Category.Vessels";
+
+    /// <summary>Whether the page shows the Tags section.</summary>
+    public bool HasTags => _tags is not null;
+
+    /// <summary>The shallowest deep-draught setting the page takes, in metres.</summary>
+    public static decimal MinDeepDraughtMetres => (decimal)VesselTagSettings.MinDeepDraughtMetres;
+
+    /// <summary>The deepest deep-draught setting the page takes, in metres.</summary>
+    public static decimal MaxDeepDraughtMetres => (decimal)VesselTagSettings.MaxDeepDraughtMetres;
+
+    /// <inheritdoc cref="VesselTagSettings.AutomaticDangerousCargo" />
+    public bool AutomaticDangerousCargo
+    {
+        get => _tags?.Current.Settings.AutomaticDangerousCargo ?? false;
+        set => _tags?.Update(s => s with { AutomaticDangerousCargo = value });
+    }
+
+    /// <inheritdoc cref="VesselTagSettings.AutomaticDeepDraught" />
+    public bool AutomaticDeepDraught
+    {
+        get => _tags?.Current.Settings.AutomaticDeepDraught ?? false;
+        set => _tags?.Update(s => s with { AutomaticDeepDraught = value });
+    }
+
+    /// <inheritdoc cref="VesselTagSettings.AutomaticTow" />
+    public bool AutomaticTow
+    {
+        get => _tags?.Current.Settings.AutomaticTow ?? false;
+        set => _tags?.Update(s => s with { AutomaticTow = value });
+    }
+
+    /// <summary>The draught from which a vessel is tagged Deep draught, in metres.</summary>
+    public decimal? DeepDraughtMetres
+    {
+        get => (decimal)(_tags?.Current.Settings.DeepDraught ?? 12);
+        set
+        {
+            if (value is { } metres)
+                _tags?.Update(s => s with { DeepDraughtMetres = (double)metres });
+        }
+    }
+
+    /// <summary>The local hour a shift changes, 0–23.</summary>
+    public decimal? ShiftChangeHour
+    {
+        get => _tags?.Current.Settings.ShiftChangeHour ?? 6;
+        set
+        {
+            if (value is { } hour)
+                _tags?.Update(s => s with { ShiftChangeHour = Math.Clamp((int)hour, 0, 23) });
+        }
+    }
 
     /// <inheritdoc cref="ViewerSettingsService.OwnShipOverlayEnabled" />
     public bool OwnShipOverlayEnabled
@@ -314,5 +372,14 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
         OnPropertyChanged(nameof(CrossingAheadHelp));
         OnPropertyChanged(nameof(IncludeStationary));
         OnPropertyChanged(nameof(CloseApproachSummary));
+    }
+
+    private void OnTagsChanged()
+    {
+        OnPropertyChanged(nameof(AutomaticDangerousCargo));
+        OnPropertyChanged(nameof(AutomaticDeepDraught));
+        OnPropertyChanged(nameof(AutomaticTow));
+        OnPropertyChanged(nameof(DeepDraughtMetres));
+        OnPropertyChanged(nameof(ShiftChangeHour));
     }
 }

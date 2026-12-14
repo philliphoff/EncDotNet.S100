@@ -15,7 +15,8 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources;
 /// <summary>
 /// Keeps the vessels on the map drawn as the user's vessel settings and the
 /// selected vessel ask for: the course vectors of own ship and of the loaded
-/// AIS layer, and the layer's past tracks. A change redraws both at once.
+/// AIS layer, the layer's past tracks, and the halos and labels of tagged
+/// vessels. A change redraws both at once.
 /// </summary>
 internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
 {
@@ -23,20 +24,24 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
     private readonly SelectedVessel _selected;
     private readonly PortrayedDynamicFeatureRenderer? _ownShipRenderer;
     private readonly OwnShipSource? _ownShip;
+    private readonly VesselTagState? _tags;
     private readonly Lock _gate = new();
     private readonly List<DynamicSourceProcessor> _layers = [];
     private VesselPortrayalOptions _options;
+    private VesselMarkProvider? _marks;
 
     /// <summary>Creates the link and draws own ship as the settings ask for.</summary>
     /// <param name="traffic">The user's vessel settings.</param>
     /// <param name="selected">The selected vessel.</param>
     /// <param name="ownShipRenderer">What draws own ship, or <see langword="null"/> when nothing does.</param>
     /// <param name="ownShip">The own ship layer.</param>
+    /// <param name="tags">The tags on vessels, which the map marks; none without them.</param>
     public VesselPortrayalLink(
         VesselTrafficState traffic,
         SelectedVessel selected,
         PortrayedDynamicFeatureRenderer? ownShipRenderer = null,
-        OwnShipSource? ownShip = null)
+        OwnShipSource? ownShip = null,
+        VesselTagState? tags = null)
     {
         ArgumentNullException.ThrowIfNull(traffic);
         ArgumentNullException.ThrowIfNull(selected);
@@ -44,10 +49,14 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
         _selected = selected;
         _ownShipRenderer = ownShipRenderer;
         _ownShip = ownShip;
+        _tags = tags;
+        _marks = tags?.Current.ToMarkProvider(tags.Time);
         _options = ToOptions();
         DrawOwnShip(_options);
         _traffic.Changed += OnChanged;
         _selected.Changed += OnChanged;
+        if (_tags is not null)
+            _tags.Changed += OnTagsChanged;
     }
 
     /// <inheritdoc />
@@ -73,6 +82,14 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
 
         layer.Portrayal = portrayal;
         return new Attachment(this, layer);
+    }
+
+    // A new provider reads the new tags, and redraws every vessel.
+    private void OnTagsChanged(object? sender, EventArgs e)
+    {
+        if (_tags is not null)
+            _marks = _tags.Current.ToMarkProvider(_tags.Time);
+        OnChanged(sender, e);
     }
 
     private void OnChanged(object? sender, EventArgs e)
@@ -122,6 +139,7 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
             SelectedFeatureId = tracks == VesselPastTracks.SelectedAndAlerts && _selected.Mmsi is { } mmsi
                 ? TargetId.ForMmsi(mmsi).Value
                 : null,
+            Marks = _marks,
             AlertText = new VesselAlertText
             {
                 MmsiFormat = Strings.RouteTraffic_MmsiFormat,
@@ -138,6 +156,8 @@ internal sealed class VesselPortrayalLink : ISourceHostExtension, IDisposable
     {
         _traffic.Changed -= OnChanged;
         _selected.Changed -= OnChanged;
+        if (_tags is not null)
+            _tags.Changed -= OnTagsChanged;
     }
 
     private sealed class Attachment(VesselPortrayalLink link, DynamicSourceProcessor layer) : IDisposable

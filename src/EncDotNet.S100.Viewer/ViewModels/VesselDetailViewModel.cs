@@ -60,6 +60,9 @@ internal sealed record VesselDetailActions
 
     /// <summary>Selects a vessel in the Vessels panel.</summary>
     public Action<uint>? ShowInVessels { get; init; }
+
+    /// <summary>The tags and notes, to edit a vessel's.</summary>
+    public VesselTagState? Tags { get; init; }
 }
 
 /// <summary>
@@ -83,6 +86,12 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
     private bool _canTakeHelm;
     private bool _canShadow;
     private bool _canReleaseHelm;
+    private IReadOnlyList<VesselTagChip> _chips = [];
+    private string? _tagNote;
+    private string? _tagExpiryText;
+    private bool _canEditTags;
+    private VesselTagEditorViewModel? _editor;
+    private VesselTagFacts _facts;
 
     /// <summary>Creates an empty detail.</summary>
     /// <param name="actions">What it can do.</param>
@@ -106,7 +115,11 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         ShadowCommand = new RelayCommand(() => WithMmsi(m => _actions.TakeHelm?.Invoke(m, HelmVesselMode.Shadow)));
         ReleaseHelmCommand = new RelayCommand(() => _actions.ReleaseHelm?.Invoke());
         ShowInVesselsCommand = new RelayCommand(() => WithMmsi(m => _actions.ShowInVessels?.Invoke(m)));
+        EditTagsCommand = new RelayCommand(BeginEditTags);
     }
+
+    /// <summary>Raised when the Tags and note editor is done, so the view closes it.</summary>
+    public event EventHandler? EditorClosed;
 
     /// <summary>What its controls' automation ids start with: the panel and the pick report can show at once.</summary>
     public string IdPrefix { get; }
@@ -145,6 +158,58 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         get => _note;
         private set => SetProperty(ref _note, value);
     }
+
+    /// <summary>The vessel's tags as chips.</summary>
+    public IReadOnlyList<VesselTagChip> Chips
+    {
+        get => _chips;
+        private set
+        {
+            if (_chips.SequenceEqual(value))
+                return;
+            _chips = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasTags));
+        }
+    }
+
+    /// <summary>Whether the vessel has a tag or a note.</summary>
+    public bool HasTags => Chips.Count > 0 || TagNote is not null;
+
+    /// <summary>The user's note on the vessel.</summary>
+    public string? TagNote
+    {
+        get => _tagNote;
+        private set
+        {
+            if (SetProperty(ref _tagNote, value))
+                OnPropertyChanged(nameof(HasTags));
+        }
+    }
+
+    /// <summary>"Tags and note expire at the end of the shift (18:00)."; <see langword="null"/> without either.</summary>
+    public string? TagExpiryText
+    {
+        get => _tagExpiryText;
+        private set => SetProperty(ref _tagExpiryText, value);
+    }
+
+    /// <summary>Whether the vessel's tags and note can be edited.</summary>
+    public bool CanEditTags
+    {
+        get => _canEditTags;
+        private set => SetProperty(ref _canEditTags, value);
+    }
+
+    /// <summary>The Tags and note editor while it's open.</summary>
+    public VesselTagEditorViewModel? Editor
+    {
+        get => _editor;
+        private set => SetProperty(ref _editor, value);
+    }
+
+    /// <summary>Opens the Tags and note editor on the vessel's tags as they are now.</summary>
+    public RelayCommand EditTagsCommand { get; }
 
     /// <summary>The sections. A new list only when a row comes or goes; otherwise the rows' values change.</summary>
     public IReadOnlyList<VesselDetailSection> Sections
@@ -245,6 +310,7 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         else
             Subtitle = VesselText.Join(type, VesselText.Activity(vessel));
         Notice = notice;
+        ShowTags(item, context);
 
         // A vessel can be muted before it alerts, such as one that keeps company.
         var mutedUntil = vessel.Mmsi is { } mmsi ? _actions.Alerts?.MutedUntil(mmsi) : null;
@@ -305,6 +371,10 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         ArgumentNullException.ThrowIfNull(own);
         _mmsi = null;
         Name = Strings.Vessels_OwnShip_Name;
+        Chips = [];
+        TagNote = null;
+        TagExpiryText = null;
+        CanEditTags = false;
         Subtitle = subtitle;
         Notice = null;
         ResponseText = null;
@@ -316,6 +386,40 @@ internal sealed class VesselDetailViewModel : ViewModelBase, IDynamicPickCard
         CanShadow = false;
         CanReleaseHelm = _actions.ReleaseHelm is not null && isFollowing;
         SetSections(Section(Strings.Vessels_Detail_Motion, MotionRows(own)));
+    }
+
+    private void ShowTags(VesselListItem item, VesselTextContext context)
+    {
+        _facts = item.Vessel.TagFacts;
+        Chips = item.Chips;
+        TagNote = item.TagNote;
+        CanEditTags = _actions.Tags is not null && _mmsi is not null;
+        var entry = _mmsi is { } mmsi ? _actions.Tags?.Entry(mmsi) : null;
+        TagExpiryText = entry is null || (entry.Tags.Count == 0 && entry.Note is null)
+            ? null
+            : entry.ExpiresAt is not { } at
+                ? Strings.VesselTag_KeptUntilCleared
+                : VesselText.Format(
+                    entry.Expiry == VesselTagExpiry.EndOfShift ? Strings.VesselTag_ExpiresEndOfShiftFormat : Strings.VesselTag_ExpiresAtFormat,
+                    TimeFormatting.FormatClock(at.UtcDateTime, context.TimeFormat));
+    }
+
+    private void BeginEditTags()
+    {
+        if (_actions.Tags is not { } tags || _mmsi is not { } mmsi)
+            return;
+        if (Editor is { } previous)
+            previous.Closed -= OnEditorClosed;
+        var editor = new VesselTagEditorViewModel(tags, mmsi, Name, _facts);
+        editor.Closed += OnEditorClosed;
+        Editor = editor;
+    }
+
+    private void OnEditorClosed(object? sender, EventArgs e)
+    {
+        if (sender is VesselTagEditorViewModel editor)
+            editor.Closed -= OnEditorClosed;
+        EditorClosed?.Invoke(this, EventArgs.Empty);
     }
 
     private static IEnumerable<VesselDetailRow?> EncounterRows(VesselListItem item, VesselTextContext context)

@@ -1103,9 +1103,9 @@ public sealed class AggregatedAisFeatureSource :
                 if (staticData.ImoNumber is { } imo) attributes["imoNumber"] = imo;
                 if (staticData.Destination is { } destination) attributes["destination"] = destination;
                 if (staticData.Eta is { } eta) attributes["eta"] = eta;
-                if (staticData.DraughtMetres is { } draught) attributes["draughtMetres"] = draught;
-                attributes["shipType"] = (int)staticData.ShipType;
-                attributes["shipTypeClass"] = cls;
+                if (staticData.DraughtMetres is { } draught) attributes[AisTargetAttributes.DraughtMetres] = draught;
+                attributes[AisTargetAttributes.ShipType] = (int)staticData.ShipType;
+                attributes[AisTargetAttributes.ShipTypeClass] = cls;
             }
 
             if (_encountersByMmsi.TryGetValue(mmsi, out var encounter))

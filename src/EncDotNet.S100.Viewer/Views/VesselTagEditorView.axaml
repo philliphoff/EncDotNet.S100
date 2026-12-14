@@ -1,0 +1,121 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:conv="using:EncDotNet.S100.Viewer"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.VesselTagEditorView"
+             x:DataType="vm:VesselTagEditorViewModel"
+             Width="300">
+
+    <!--
+      Tags and note (shore watch design C2). Automatic tags say where they came
+      from; unchecking one turns it off for this vessel only.
+    -->
+    <StackPanel Spacing="10">
+        <TextBlock Text="{Binding Title}"
+                   FontSize="13"
+                   FontWeight="SemiBold"
+                   TextTrimming="CharacterEllipsis" />
+
+        <ItemsControl ItemsSource="{Binding Options}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:VesselTagOption">
+                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,1">
+                        <CheckBox IsChecked="{Binding IsChecked}"
+                                  AutomationProperties.AutomationId="Tags.Editor.Tag"
+                                  AutomationProperties.Name="{Binding Name}"
+                                  AutomationProperties.HelpText="{Binding AutomaticSource}"
+                                  ToolTip.Tip="{Binding AutomaticSource}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Ellipse Width="8" Height="8"
+                                         VerticalAlignment="Center"
+                                         Fill="{Binding Colour, Converter={x:Static conv:VesselMarkColourBrushConverter.Instance}}" />
+                                <TextBlock Text="{Binding Name}" FontSize="12" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </CheckBox>
+                        <TextBlock Grid.Column="2"
+                                   Text="{Binding AutomaticSource}"
+                                   IsVisible="{Binding IsAutomatic}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource MutedColor}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+            <TextBox Text="{Binding NewTagName, Mode=TwoWay}"
+                     PlaceholderText="{x:Static loc:Strings.VesselTag_NewTag_Placeholder}"
+                     AutomationProperties.AutomationId="Tags.Editor.NewTagName"
+                     AutomationProperties.Name="{x:Static loc:Strings.VesselTag_NewTag_Name}"
+                     AutomationProperties.HelpText="{x:Static loc:Strings.VesselTag_NewTag_Placeholder}">
+                <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding AddTagCommand}" />
+                </TextBox.KeyBindings>
+            </TextBox>
+            <Button Grid.Column="1"
+                    Classes="Outline"
+                    Height="28" MinHeight="28" Padding="10,0" FontSize="12"
+                    Content="{x:Static loc:Strings.VesselTag_NewTag_Add}"
+                    Command="{Binding AddTagCommand}"
+                    AutomationProperties.AutomationId="Tags.Editor.AddTag"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselTagAdd}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselTagAdd}" />
+        </Grid>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="{x:Static loc:Strings.VesselTag_Note}" FontSize="12" FontWeight="SemiBold" />
+            <TextBox Text="{Binding Note, Mode=TwoWay}"
+                     AcceptsReturn="True"
+                     TextWrapping="Wrap"
+                     MinHeight="56"
+                     MaxLength="500"
+                     AutomationProperties.AutomationId="Tags.Editor.Note"
+                     AutomationProperties.Name="{x:Static loc:Strings.VesselTag_Note}" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+            <TextBlock Text="{x:Static loc:Strings.VesselTag_Expires}" FontSize="12" FontWeight="SemiBold" />
+            <Border Classes="segmentTrack">
+                <Grid ColumnDefinitions="*,*,*">
+                    <RadioButton Grid.Column="0"
+                                 Classes="segment" GroupName="VesselTagExpiry" Padding="4,0"
+                                 IsChecked="{Binding IsEndOfShift, Mode=TwoWay}"
+                                 Content="{x:Static loc:Strings.VesselTag_Expires_EndOfShift}"
+                                 AutomationProperties.AutomationId="Tags.Editor.Expires.EndOfShift"
+                                 AutomationProperties.Name="{x:Static loc:Strings.VesselTag_Expires_EndOfShift}" />
+                    <RadioButton Grid.Column="1"
+                                 Classes="segment" GroupName="VesselTagExpiry" Padding="4,0"
+                                 IsChecked="{Binding IsTwelveHours, Mode=TwoWay}"
+                                 Content="{x:Static loc:Strings.VesselTag_Expires_TwelveHours}"
+                                 AutomationProperties.AutomationId="Tags.Editor.Expires.TwelveHours"
+                                 AutomationProperties.Name="{x:Static loc:Strings.VesselTag_Expires_TwelveHours}" />
+                    <RadioButton Grid.Column="2"
+                                 Classes="segment" GroupName="VesselTagExpiry" Padding="4,0"
+                                 IsChecked="{Binding IsNever, Mode=TwoWay}"
+                                 Content="{x:Static loc:Strings.VesselTag_Expires_Never}"
+                                 AutomationProperties.AutomationId="Tags.Editor.Expires.Never"
+                                 AutomationProperties.Name="{x:Static loc:Strings.VesselTag_Expires_Never}" />
+                </Grid>
+            </Border>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+            <Button Classes="Outline"
+                    Height="28" MinHeight="28" Padding="12,0" FontSize="12"
+                    Content="{x:Static loc:Strings.VesselTag_Cancel}"
+                    Command="{Binding CancelCommand}"
+                    AutomationProperties.AutomationId="Tags.Editor.Cancel"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselTagCancel}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselTagCancel}" />
+            <Button Classes="Primary"
+                    Height="28" MinHeight="28" Padding="12,0" FontSize="12"
+                    Content="{x:Static loc:Strings.VesselTag_Save}"
+                    Command="{Binding SaveCommand}"
+                    AutomationProperties.AutomationId="Tags.Editor.Save"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselTagSave}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselTagSave}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>
