@@ -23,7 +23,9 @@ using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
 using EncDotNet.S100.Pipelines;
 
-var driver = new AisStreamIoMessageSource(new AisStreamIoOptions { ApiKey = apiKey });
+var driver = new AisStreamIoMessageSource(
+    new AisStreamIoOptions { ApiKey = apiKey },
+    () => new ClientWebSocketTransport());
 
 await using var ais = new AisDynamicFeatureSource(
     "ais",
@@ -43,7 +45,7 @@ and east longitude.
 
 | Type | Purpose |
 | --- | --- |
-| `AisDynamicFeatureSource` | Single-driver `IDynamicFeatureSource`. Turns each position report into a `DynamicFeature`, merges each MMSI's static and voyage data, and removes stale targets when you call `Sweep`. `UpdateAreas` changes the area filter. |
+| `AisDynamicFeatureSource` | Single-driver `IDynamicFeatureSource`, `IStartableDynamicSource` and `IAreaFilteredDynamicSource`. Turns each position report into a `DynamicFeature`, merges each MMSI's static and voyage data, and removes stale targets (6 minutes by default) when you call `Sweep`. Pass `deferSubscription: true` to wait until `Start()` is called; `UpdateAreas` changes the area filter. |
 | `AggregatedAisFeatureSource` | Multi-provider `IDynamicFeatureSource` and `ITimeDependentDynamicSource` backed by `EncDotNet.S100.Tracking`. Fuses `0..N` prioritized `IAisMessageSource` drivers, merges static metadata across feeds, keeps past-track trails, dead-reckons via `FeaturesAt` (a time up to a minute before now is drawn at now, since a live map's time moves by the minute), and evaluates own-ship encounters (CPA/TCPA/BCR/COLREGs). |
 | `AisProviderEntry` / `AisProviderStatus` | A named, prioritized provider of `AggregatedAisFeatureSource`, and its connection, messages in the last 60 seconds and last arrival. `SetProviderPriority` ranks a provider while the source runs. `AreaUse` says what the provider does with the area in view: ignore it, filter by it, or wait for it before connecting. |
 | `AisTrafficOptions` | The close approach limits, whether alerts are on and include stationary targets, and the length of predicted paths and past tracks. Set `AggregatedAisFeatureSource.TrafficOptions` to change them while it runs. |
@@ -79,12 +81,24 @@ without wire-format fixtures.
 
 ## Draw the targets
 
-The source sets `RendererKey = "vessel.ais"`. To draw its features, register a
+Wrap the source in `DynamicSourceProcessor`
+(`EncDotNet.S100.Datasets.Pipelines.DynamicSources`) with `VesselPortrayal.Ais`
+(`EncDotNet.S100.Portrayals.Application`) to render AIS targets headless or in
+a Mapsui `IS100MapSession` with S-98 plane ordering (`S98DisplayPlane.Vessels`)
+and feature picking. Hosts that use `SourceRegistry` can use the built-in
+`S100Sources.AisStream` registration directly.
+
+If you host the source through `IS100MapSession.DynamicSources` instead, the
+source sets `RendererKey = "vessel.ais"`: register a
 `PortrayedDynamicFeatureRenderer` (`EncDotNet.S100.Renderers.Mapsui`) over
-`VesselPortrayal.Ais` (`EncDotNet.S100.Portrayals`) under that key.
+`VesselPortrayal.Ais` under that key.
 
 ## See also
 
+- [AIS vessel tracking](../../docs/ais-tracking.md): practical and conceptual
+  guide to streaming, filtering, rendering and writing custom AIS drivers.
+- [AIS console sample](../../samples/EncDotNet.S100.Samples.Ais/README.md):
+  runnable console app.
 - [AIS dynamic feature source](../../docs/design/ais-source.md): the design
   note.
 - [Dynamic feature sources](../../docs/design/dynamic-feature-source.md): the

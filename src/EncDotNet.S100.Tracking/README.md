@@ -70,3 +70,9 @@ var encounters = EncounterAnalyzer.EvaluateAgainstReference(ownShip, participant
 | `RouteProgress` / `EncounterRouteLeg` | Where a vessel is on the route it follows, by position and course, for `EncounterAnalyzer.EvaluateAgainstRoute`, which predicts whom it meets on the rest of it. |
 | `EncounterThresholds` | The limits of a dangerous encounter: the default, `Harbour` and `Coastal` sets, or `ForLimits` for a distance and time. |
 | `EncounterAlertTracker` | Schmitt-trigger hysteresis and debounce tracker over encounter assessments. |
+
+## See also
+
+- [AIS vessel tracking](../../docs/ais-tracking.md): practical and conceptual
+  guide to live AIS feeds, multi-source target tracking, dead reckoning and
+  CPA/TCPA encounter analysis.

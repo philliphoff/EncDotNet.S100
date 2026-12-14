@@ -24,10 +24,14 @@
       href: s101-to-s57.md
     - name: Converting an NIS to S-57
       href: nis-to-s57.md
+    - name: Route planning and navigability
+      href: route-planning.md
     - name: Route checks and under-keel clearance
       href: route-checks.md
     - name: How a route check works
       href: how-a-route-check-works.md
+    - name: AIS vessel tracking
+      href: ais-tracking.md
 - name: Tasks
   items:
     - name: Render S-102 to PNG

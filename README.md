@@ -88,8 +88,10 @@ checks a passage against synthetic charts, depths, water levels, areas and
 warnings with `RouteChecker`.
 
 For non-visual C# services and QA pipelines, start with
-[Validating datasets in C#](docs/validation.md) and
-[Headless feature inspection and spatial queries](docs/headless-api.md).
+[Validating datasets in C#](docs/validation.md),
+[Headless feature inspection and spatial queries](docs/headless-api.md),
+[Route planning and navigability](docs/route-planning.md) and
+[AIS vessel tracking](docs/ais-tracking.md).
 
 ## Choosing an entry point
 
@@ -402,7 +404,7 @@ split into focused packages.
 
 | Package | Description |
 |---|---|
-| **EncDotNet.S100.Navigation** | Leg ETAs and `RouteChecker`, which checks a route against the chart, navigational warnings, regulated areas, the under-keel clearance (charted depth from S-102 or S-101 plus S-104 or predicted water level, minus draft and squat, at each sample's ETA), and forecast wind, waves and tropical cyclone wind radii. Depends only on Core. |
+| **EncDotNet.S100.Navigation** | Route planning (`RoutePlanner`, `NavigabilityGrid`, `NavigableSnap`), leg ETAs, tidal-gate timing checks (`TimingCheck`) and `RouteChecker` (chart, navigational warnings, regulated areas, under-keel clearance from S-102/S-101 plus S-104 or predicted water level, forecast wind, waves and tropical cyclone wind radii). Depends only on Core. See [Route planning and navigability](docs/route-planning.md) and [How a route check works](docs/how-a-route-check-works.md). |
 | **EncDotNet.S100.Routes.Rtz** | RTZ route plan reader and writer (IEC 61174 Annex S, versions 1.0, 1.1 and 1.2), keeping unknown attributes and vendor extensions for round trips. Depends only on Core. |
 | **EncDotNet.S100.Tides** | Harmonic tide prediction at a station: height at a time, a series at a fixed step, and high and low waters, for NOAA's 37 standard constituents and the 83 further ones it lists at some stations. Equilibrium arguments and node factors from Schureman (SP 98). No dependencies. Not for navigation. |
 | **EncDotNet.S100.Tides.Stations** | Tide station catalogue for `EncDotNet.S100.Tides`: NOAA CO-OPS reference and subordinate stations with constituents, offsets and datums (MLLW, MLW, MHW, MHHW, LAT, HAT), a cheap check for newer NOAA data, an offline JSON cache that is also the format for your own stations, stations near a point or in a box, and predictions on an S-100 vertical datum with their provenance. Not for navigation. |
@@ -427,7 +429,7 @@ the plan.
 
 | Package | Description |
 |---|---|
-| **EncDotNet.S100.DynamicSources.Ais** | Decoder-agnostic AIS dynamic feature source: per-MMSI cache, ITU-R M.1371-aligned aging, projection to `DynamicFeature` with sentinel-collapsed motion. See [its README](src/EncDotNet.S100.DynamicSources.Ais/README.md). |
+| **EncDotNet.S100.DynamicSources.Ais** | Decoder-agnostic AIS dynamic feature source: per-MMSI cache, ITU-R M.1371-aligned aging, projection to `DynamicFeature` with sentinel-collapsed motion. See [its README](src/EncDotNet.S100.DynamicSources.Ais/README.md) and [AIS vessel tracking](docs/ais-tracking.md). |
 | **EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo** | Production driver implementing `IAisMessageSource` over [aisstream.io](https://aisstream.io)'s WebSocket service, a third-party service that needs your own API key. BCL-only (no third-party AIS or WebSocket deps). See [its README](src/EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo/README.md). |
 | **EncDotNet.S100.DynamicSources.Ndbc** | NOAA NDBC buoy and C-MAN observations as a dynamic feature source: station table, `realtime2` parser, viewport-gated polling with backoff and ageing, and a station-model glyph (wind barb and wave height) built with the portrayal toolkit. Not for navigation. See [its README](src/EncDotNet.S100.DynamicSources.Ndbc/README.md). |
 | **EncDotNet.S100.DynamicSources.Nmea** | Own-ship wind, water and air temperature and pressure from NMEA 0183 as a dynamic feature source: true wind from `MWD` or derived from apparent wind and the vessel's motion, drawn as a wind barb next to own ship; relative wind labelled as such. Not for navigation. See [its README](src/EncDotNet.S100.DynamicSources.Nmea/README.md). |

@@ -21,7 +21,9 @@ third-party AIS or WebSocket libraries.
 ```csharp
 using EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
 
-var driver = new AisStreamIoMessageSource(new AisStreamIoOptions { ApiKey = apiKey });
+var driver = new AisStreamIoMessageSource(
+    new AisStreamIoOptions { ApiKey = apiKey },
+    () => new ClientWebSocketTransport());
 ```
 
 Pass the driver to `AisDynamicFeatureSource`; see the
@@ -70,5 +72,7 @@ need an update.
 
 ## See also
 
+- [AIS vessel tracking](../../docs/ais-tracking.md): practical and conceptual
+  guide to streaming, rendering and writing custom AIS drivers.
 - [AIS dynamic feature source](../../docs/design/ais-source.md): the design
   note; section 12 covers the aisstream.io protocol.
