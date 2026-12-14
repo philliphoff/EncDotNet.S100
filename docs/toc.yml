@@ -110,6 +110,8 @@
           href: design/own-ship-symbology.md
         - name: Own ship without GPS
           href: design/own-ship-ux.md
+        - name: "Shore watch: VTS areas and reporting points"
+          href: design/vts-watch-ux.md
         - name: AIS dynamic feature source
           href: design/ais-source.md
         - name: Dynamic source pick
