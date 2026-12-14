@@ -7,6 +7,15 @@
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
   </PropertyGroup>
 
+  <!--
+    The perf gate builds this harness against the PR's base library code too.
+    The area-encounters scenario needs AreaEncounterMonitor (#2044), so it is
+    compiled only where the library has it. Drop the guard once every base has it.
+  -->
+  <PropertyGroup Condition="Exists('..\..\src\EncDotNet.S100.Tracking\Watch\AreaEncounterMonitor.cs')">
+    <DefineConstants>$(DefineConstants);HAS_AREA_ENCOUNTER_MONITOR</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="EncDotNet.S100.PerfRunner.Tests" />
   </ItemGroup>
@@ -35,6 +44,7 @@
     <ProjectReference Include="..\..\src\EncDotNet.S100.Scripting.LuaCSharp\EncDotNet.S100.Scripting.LuaCSharp.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Scripting.MoonSharp\EncDotNet.S100.Scripting.MoonSharp.csproj" />
     <ProjectReference Include="..\..\src\EncDotNet.S100.Specifications\EncDotNet.S100.Specifications.csproj" />
+    <ProjectReference Include="..\..\src\EncDotNet.S100.Tracking\EncDotNet.S100.Tracking.csproj" />
   </ItemGroup>
 
 </Project>

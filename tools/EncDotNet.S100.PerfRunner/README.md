@@ -71,6 +71,7 @@ real-corpus scenarios.
 | `s124-vector` | S-124 navigational warnings: the XSLT vector pipeline. |
 | `s201-vector` | S-201 aids to navigation information: the XSLT vector pipeline. |
 | `exchange-set-open` | Open a synthetic exchange set and walk all its datasets. |
+| `area-encounters` | Shore watch: one `AreaEncounterMonitor.Update` over 300 moving vessels in two overlapping watch areas. |
 | `s101-real-cold` | Cold start on a real S-101 cell. |
 | `s101-real-warm` | Warm pipeline and headless layer build on a real S-101 cell. |
 | `s101-pick-warm` | Warm identify (pick) on a real S-101 cell. |
