@@ -126,9 +126,9 @@ internal sealed class CatalogRouteAreaSource : IRouteAreaSource
     }
 
     // One attribute row: its code, value and parent row (1-based; 0 for top level).
-    private readonly record struct Row(string Code, string Value, int Parent);
+    internal readonly record struct Row(string Code, string Value, int Parent);
 
-    private static List<Row> Rows(S101Document document, S101FeatureRecord record) =>
+    internal static List<Row> Rows(S101Document document, S101FeatureRecord record) =>
         record.Attributes
             .Select(a => new Row(
                 document.AttributeTypeCatalogue.TryGetValue(a.NumericCode, out var name) ? name : a.NumericCode.ToString(CultureInfo.InvariantCulture),
@@ -136,7 +136,7 @@ internal sealed class CatalogRouteAreaSource : IRouteAreaSource
                 a.ParentIndex))
             .ToList();
 
-    private static string? Name(List<Row> rows)
+    internal static string? Name(List<Row> rows)
     {
         for (var i = 0; i < rows.Count; i++)
         {

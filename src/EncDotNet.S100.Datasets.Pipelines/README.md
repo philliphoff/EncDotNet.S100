@@ -913,6 +913,7 @@ other:
 | `.Spec` | `FeatureDescriberRegistry`, which `DescribeFeatureService` uses to describe a feature per product, and the `FeatureAccessor`, `FeatureGeometryQuery` and `FeatureNames` helpers. |
 | `.Time` | `FeatureValidity` and the time window query helpers. |
 | `.Navigation` | `CatalogRouteCheckSources`, which builds the `RouteCheckSources` every route check in `EncDotNet.S100.Navigation` reads (S-101 charts and areas, S-102 depth with S-101 fallback, S-104 water level with harmonic tide predictions after it when `RouteCheckSourceOptions.TidePredictions` is set, the charts' water mask, S-122 protected areas, S-124 warnings, and wind and waves from GRIB2 and NetCDF weather grids) from a catalog snapshot, and `RouteCheckSourceCache`, which keeps one per snapshot and lets a host switch tide predictions on and off; `TidePredictionWaterLevelSource`, the predicted water level of an `EncDotNet.S100.Tides.Stations` catalogue, nearest station by water; and `PassagePlaceNames`, which labels a point on a passage from named S-101 water and land areas ("Thorn Channel · off Calshot"). |
+| `.Watch` | `ChartWatchFeatureSource`, which finds the charted features a shore watch uses in a catalog snapshot, as `ChartWatchFeature`s: VTS areas, S-127 ship reporting services, calling-in points (with orientation, traffic flow, channels, call sign and the vessel and cargo categories that must report), anchorages, fairways and TSS parts. See [Shore watch features](#shore-watch-features). |
 
 SoundCharts' `ViewerDatasetCatalog` and the headless `FileDatasetCatalog` both
 use `LoadedDatasetProjector`, so a pick from `s100` produces the same catalog
@@ -921,6 +922,39 @@ cells from their loaded `S57DatasetProcessor`, so its entries include any
 exchange-set updates the processor applied. The MCP `identify_features`,
 `sample` and `describe_feature` tools map `ToolResult<T>` onto the MCP
 protocol.
+
+### Shore watch features
+
+`ChartWatchFeatureSource.FromDatasets` reads the features a shore watch
+(`EncDotNet.S100.Tracking.Watch`) uses from loaded datasets into
+`ChartWatchFeature`, which keeps the feature's dataset and feature ids, its
+geometry and the attributes a watch reads:
+
+| Kind | S-101 FC 2.0.0 / 2.1.0 (and S-57 through it) | S-127 FC 2.0.0 |
+|---|---|---|
+| `VesselTrafficServiceArea` | `VesselTrafficServiceArea` | `VesselTrafficServiceArea`, with the ids its `consistsOf` role names |
+| `ShipReportingService` | — | `ShipReportingService`, with its `consistsOf` ids |
+| `RadioCallingInPoint` | `RadioCallingInPoint` (`RDOCAL`), point or curve | `RadioCallingInPoint`, point or curve, with `callSign`, `categoryOfVessel` and `categoryOfCargo` |
+| `AnchorageArea` | `AnchorageArea` (`ACHARE`), point or surface | — |
+| `Fairway` | `Fairway` (`FAIRWY`) | — |
+| `TrafficSeparationSchemePart` | `TrafficSeparationSchemeLanePart`, `SeparationZoneOrLine` surfaces, `TrafficSeparationSchemeCrossing`, `TrafficSeparationSchemeRoundabout` | — |
+
+Calling-in points carry every `orientationValue`, their `trafficFlow` (as
+`TrafficFlow`) and their `communicationChannel`s. `ToWatchArea()` makes a
+`WatchArea` from a feature with a surface, named after it and linked back to
+it; `In(area)` lists the features that reach into a watch area, such as the
+calling-in points its reporting lines come from.
+
+```csharp
+using EncDotNet.S100.Datasets.Pipelines.Watch;
+
+var features = ChartWatchFeatureSource.FromDatasets(catalog.Datasets);
+var vts = features.Find(datasetId, featureId)?.ToWatchArea();
+if (vts is not null)
+{
+    var callingInPoints = features.In(vts, ChartWatchFeatureKind.RadioCallingInPoint);
+}
+```
 
 ### Coverage sampling
 
