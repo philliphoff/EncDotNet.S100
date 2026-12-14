@@ -59,8 +59,8 @@ or more control over the pipeline.
 - `ExchangeSetLoader`: load every dataset in an exchange set.
 - `CatalogRouteCheckSources` and `RouteCheckSourceCache`: build and cache the
   `RouteCheckSources` bundle for route planning and route checks.
-- `SourceRegistry`, `S100Sources` (`AisStream`, `NdbcObservations`,
-  `NmeaWeather`) and `DynamicSourceProcessor`: register live sources and host
+- `SourceRegistry`, `S100Sources` (`OpenWaters`, `AisStream`,
+  `NdbcObservations`, `NmeaWeather`) and `DynamicSourceProcessor`: register live sources and host
   them as dataset processors.
 
 ## EncDotNet.S100.Datasets.S101
@@ -159,10 +159,13 @@ See [Custom catalogues and validation](catalogues-and-validation.md).
   `EncounterThresholds` and `EncounterAlertTracker` (`EncDotNet.S100.Tracking`):
   source-agnostic multi-feed target fusion, past-track history, WGS-84 dead
   reckoning and CPA/TCPA/BCR/COLREGs encounter analysis.
-- `AisStreamIoMessageSource`, `AisStreamIoOptions` and
-  `ClientWebSocketTransport`
+- `OpenWatersMessageSource` and `OpenWatersOptions`
+  (`EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters`): WebSocket driver
+  for the Open Waters AIS stream, which needs no key.
+- `AisStreamIoMessageSource` and `AisStreamIoOptions`
   (`EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo`): WebSocket driver
-  for aisstream.io.
+  for aisstream.io and services that speak its protocol. Both drivers use
+  `ClientWebSocketTextTransport` (`EncDotNet.S100.DynamicSources.Ais`).
 - `GrpcAisMessageSource` and `AisEndpointProbe` (`EncDotNet.S100.Addins.Ais`),
   with `AddinDiscovery`, `AddinHostManager` and `OutOfProcAddinHost`
   (`EncDotNet.S100.Addins.Host`): out-of-process and remote gRPC AIS add-ins.

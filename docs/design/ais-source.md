@@ -5,6 +5,14 @@
 > opened by PR-D1 (#124), continued in PR-D2 (#130, own-ship singleton
 > source), PR-D2.1 (#131, layer-stack wiring), and PR-D2/Q2 (#136,
 > own-ship symbology).
+>
+> Update, December 2026: the transport seam is now the public
+> `IWebSocketTextTransport` / `ClientWebSocketTextTransport` in
+> `EncDotNet.S100.DynamicSources.Ais`, with request headers on
+> `ConnectAsync`, shared by this driver and the Open Waters driver
+> (`EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters`). The API key is
+> optional and the endpoint configurable, because aisstream.io shuts down
+> on 31 December 2026. The names below are the original ones.
 
 ## 0. Scope
 

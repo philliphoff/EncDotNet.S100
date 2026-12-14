@@ -1,10 +1,19 @@
 # EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo
 
 `EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo` is an
-`IAisMessageSource` driver for [aisstream.io](https://aisstream.io), a free
-WebSocket AIS streaming service. Reference it with
+`IAisMessageSource` driver for [aisstream.io](https://aisstream.io), a
+WebSocket AIS streaming service, and for other services that speak its
+protocol, such as Open Waters at `wss://ais.openwaters.io/v0/stream`.
+Reference it with
 [`EncDotNet.S100.DynamicSources.Ais`](../EncDotNet.S100.DynamicSources.Ais/README.md)
-to show live AIS targets from aisstream.io. You need an aisstream.io API key.
+to show live AIS targets from one of them. aisstream.io needs an API key; set
+`AisStreamIoOptions.Endpoint` to use another service.
+
+> [!IMPORTANT]
+> aisstream.io stops issuing API keys and shuts down on 31 December 2026.
+> Point the driver at another service that speaks its protocol, or use the
+> [Open Waters driver](../EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters/README.md),
+> which needs no key.
 
 ## Install
 
@@ -19,12 +28,21 @@ third-party AIS or WebSocket libraries.
 ## Example: create the driver
 
 ```csharp
+using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
 
 var driver = new AisStreamIoMessageSource(
-    new AisStreamIoOptions { ApiKey = apiKey },
-    () => new ClientWebSocketTransport());
+    new AisStreamIoOptions
+    {
+        ApiKey = token,
+        Endpoint = new Uri("wss://ais.openwaters.io/v0/stream"),
+    },
+    () => new ClientWebSocketTextTransport());
 ```
+
+Leave out `Endpoint` to connect to aisstream.io. Leave out `ApiKey` for a
+service that needs none: the subscribe frame then has no `APIKey` field.
+Open Waters' `/v0/stream` needs an Open Waters token.
 
 Pass the driver to `AisDynamicFeatureSource`; see the
 [`EncDotNet.S100.DynamicSources.Ais` example](../EncDotNet.S100.DynamicSources.Ais/README.md#example-track-vessels-in-an-area).
@@ -33,10 +51,11 @@ Pass the driver to `AisDynamicFeatureSource`; see the
 
 | Type | Purpose |
 | --- | --- |
-| `AisStreamIoMessageSource` | The `IAisMessageSource` backed by aisstream.io. |
-| `AisStreamIoOptions` | The API key, endpoint URI, subscribe deadline and reconnect backoff. |
-| `IAisStreamIoTransport` | A test seam over `ClientWebSocket` that exchanges JSON text frames. |
-| `ClientWebSocketTransport` | The production transport. It wraps `System.Net.WebSockets.ClientWebSocket` and reassembles fragmented frames. |
+| `AisStreamIoMessageSource` | The `IAisMessageSource` backed by aisstream.io or another service that speaks its protocol. Its display name is aisstream.io, or the endpoint's host. |
+| `AisStreamIoOptions` | The optional API key, the endpoint (`DefaultEndpoint` is aisstream.io's), subscribe deadline and reconnect backoff. |
+
+The transport, `IWebSocketTextTransport` and `ClientWebSocketTextTransport`,
+is in `EncDotNet.S100.DynamicSources.Ais`, shared with the Open Waters driver.
 
 Two internal types do the rest:
 

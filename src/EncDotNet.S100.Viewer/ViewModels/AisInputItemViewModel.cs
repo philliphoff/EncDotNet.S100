@@ -83,7 +83,8 @@ internal sealed class AisInputItemViewModel : ViewModelBase
 
     public bool IsReceiver => _input.Kind == AisInputKind.Receiver;
 
-    public bool IsAisStream => _input.Kind == AisInputKind.AisStream;
+    /// <summary>Whether it's an internet feed: a globe.</summary>
+    public bool IsInternetFeed => AisInputService.IsInternetFeed(_input.Kind);
 
     public bool IsRemote => _input.Kind == AisInputKind.Remote;
 
@@ -108,7 +109,7 @@ internal sealed class AisInputItemViewModel : ViewModelBase
     public string KindText => _input.Kind switch
     {
         AisInputKind.Receiver => WithAddress(Strings.AisInputs_Kind_Receiver),
-        AisInputKind.AisStream => Strings.AisInputs_Kind_AisStream,
+        AisInputKind.AisStream or AisInputKind.OpenWaters => Strings.AisInputs_Kind_AisStream,
         AisInputKind.Remote => WithAddress(Strings.AisInputs_Kind_Remote),
         _ => AddinVersion is null
             ? Strings.AisInputs_Kind_Addin

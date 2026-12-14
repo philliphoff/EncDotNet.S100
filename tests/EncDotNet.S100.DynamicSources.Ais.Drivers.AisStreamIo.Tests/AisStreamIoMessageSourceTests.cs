@@ -6,12 +6,14 @@ namespace EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo.Tests;
 // The subscription's receive loop runs on a thread-pool thread, so these
 // tests never poll state it writes. They await signals from the fake
 // transport/factory (or a channel fed by the subscription's events), each
-// bounded by FakeAisStreamIoTransport.WaitTimeout.
+// bounded by FakeWebSocketTextTransport.WaitTimeout.
 public class AisStreamIoMessageSourceTests
 {
+    private const string Key = "TEST-KEY";
+
     private static AisStreamIoOptions Options() => new()
     {
-        ApiKey = "TEST-KEY",
+        ApiKey = Key,
         Endpoint = new Uri("ws://test.invalid/v0/stream"),
         SubscribeDeadline = TimeSpan.FromSeconds(5),
         InitialReconnectBackoff = TimeSpan.FromMilliseconds(10),
@@ -26,12 +28,12 @@ public class AisStreamIoMessageSourceTests
     }
 
     private static Task<AisPositionReport> NextAsync(ChannelReader<AisPositionReport> reader) =>
-        reader.ReadAsync().AsTask().WaitAsync(FakeAisStreamIoTransport.WaitTimeout);
+        reader.ReadAsync().AsTask().WaitAsync(FakeWebSocketTextTransport.WaitTimeout);
 
     [Fact]
     public async Task Subscribe_sends_subscribe_frame_and_dispatches_position()
     {
-        var factory = new FakeAisStreamIoTransportFactory();
+        var factory = new FakeWebSocketTextTransportFactory();
         var source = new AisStreamIoMessageSource(Options(), factory.Create);
 
         await using var sub = source.Subscribe(new AisSubscriptionRequest
@@ -56,7 +58,7 @@ public class AisStreamIoMessageSourceTests
     [Fact]
     public async Task A_refused_key_is_reported_without_the_key()
     {
-        var factory = new FakeAisStreamIoTransportFactory();
+        var factory = new FakeWebSocketTextTransportFactory();
         var source = new AisStreamIoMessageSource(
             Options() with { InitialReconnectBackoff = TimeSpan.FromMinutes(1), MaxReconnectBackoff = TimeSpan.FromMinutes(1) },
             factory.Create);
@@ -73,7 +75,7 @@ public class AisStreamIoMessageSourceTests
         transport.EnqueueInbound("""{"error":"Api Key TEST-KEY Is Not Valid"}""");
         transport.ScriptClose();
 
-        var status = await refused.Task.WaitAsync(FakeAisStreamIoTransport.WaitTimeout, TestContext.Current.CancellationToken);
+        var status = await refused.Task.WaitAsync(FakeWebSocketTextTransport.WaitTimeout, TestContext.Current.CancellationToken);
         Assert.True(status.IsAuthenticationFailure);
         Assert.Equal("Api Key ***REDACTED*** Is Not Valid", status.Error);
         Assert.NotNull(status.RetryAt);
@@ -82,7 +84,7 @@ public class AisStreamIoMessageSourceTests
     [Fact]
     public async Task TryUpdateAreas_resends_subscribe_at_once_while_the_old_areas_are_quiet()
     {
-        var factory = new FakeAisStreamIoTransportFactory();
+        var factory = new FakeWebSocketTextTransportFactory();
         var source = new AisStreamIoMessageSource(Options(), factory.Create);
 
         await using var sub = source.Subscribe(new AisSubscriptionRequest
@@ -112,7 +114,7 @@ public class AisStreamIoMessageSourceTests
     [Fact]
     public async Task Driver_reconnects_after_peer_close()
     {
-        var factory = new FakeAisStreamIoTransportFactory();
+        var factory = new FakeWebSocketTextTransportFactory();
         var source = new AisStreamIoMessageSource(Options(), factory.Create);
 
         await using var sub = source.Subscribe(new AisSubscriptionRequest());
@@ -133,7 +135,7 @@ public class AisStreamIoMessageSourceTests
     [Fact]
     public async Task Subscribe_filters_messages_by_mmsi_allowlist()
     {
-        var factory = new FakeAisStreamIoTransportFactory();
+        var factory = new FakeWebSocketTextTransportFactory();
         var source = new AisStreamIoMessageSource(Options(), factory.Create);
         await using var sub = source.Subscribe(new AisSubscriptionRequest
         {
@@ -162,7 +164,7 @@ public class AisStreamIoMessageSourceTests
     [Fact]
     public async Task DisposeAsync_stops_loop_and_cleans_up_transport()
     {
-        var factory = new FakeAisStreamIoTransportFactory();
+        var factory = new FakeWebSocketTextTransportFactory();
         var source = new AisStreamIoMessageSource(Options(), factory.Create);
         var sub = source.Subscribe(new AisSubscriptionRequest());
         var transport = await factory.NextAsync();
@@ -174,19 +176,47 @@ public class AisStreamIoMessageSourceTests
     }
 
     [Fact]
-    public void Constructor_rejects_missing_api_key()
+    public void Constructor_rejects_an_endpoint_that_is_not_a_websocket()
     {
         Assert.Throws<ArgumentException>(() => new AisStreamIoMessageSource(new AisStreamIoOptions
         {
-            ApiKey = "",
-        }, transportFactory: () => new ClientWebSocketTransport()));
+            Endpoint = new Uri("https://ais.example/v0/stream"),
+        }, transportFactory: () => new ClientWebSocketTextTransport()));
+    }
+
+    [Fact]
+    public async Task Without_a_key_it_subscribes_to_another_endpoint_without_one()
+    {
+        var factory = new FakeWebSocketTextTransportFactory();
+        var source = new AisStreamIoMessageSource(
+            Options() with { ApiKey = null, Endpoint = new Uri("wss://ais.example/v0/stream") },
+            factory.Create);
+        await using var sub = source.Subscribe(new AisSubscriptionRequest
+        {
+            Areas = [new BoundingBox(30, -120, 40, -110)],
+        });
+
+        var transport = await factory.NextAsync();
+        var frames = await transport.WaitForOutboundFramesAsync(1);
+
+        Assert.Equal(new Uri("wss://ais.example/v0/stream"), transport.Endpoint);
+        Assert.DoesNotContain("APIKey", frames[0], StringComparison.Ordinal);
+        Assert.Equal("ais.example", source.Metadata.DisplayName);
+    }
+
+    [Fact]
+    public void Its_name_is_aisstream_io_at_the_default_endpoint()
+    {
+        var source = new AisStreamIoMessageSource(new AisStreamIoOptions(), () => new ClientWebSocketTextTransport());
+
+        Assert.Equal("aisstream.io", source.Metadata.DisplayName);
     }
 
     [Fact]
     public async Task Outgoing_frames_never_log_api_key_in_redacted_form()
     {
         // Sanity test paralleling docs/design/ais-source.md §15: the redactor must hide the key.
-        var factory = new FakeAisStreamIoTransportFactory();
+        var factory = new FakeWebSocketTextTransportFactory();
         var options = Options();
         var source = new AisStreamIoMessageSource(options, factory.Create);
         await using var sub = source.Subscribe(new AisSubscriptionRequest());
@@ -194,9 +224,9 @@ public class AisStreamIoMessageSourceTests
         var frames = await transport.WaitForOutboundFramesAsync(1);
 
         var raw = frames[0];
-        Assert.Contains(options.ApiKey, raw, StringComparison.Ordinal);
+        Assert.Contains(Key, raw, StringComparison.Ordinal);
 
-        var redacted = AisStreamIoJson.RedactApiKey(raw, options.ApiKey);
-        Assert.DoesNotContain(options.ApiKey, redacted, StringComparison.Ordinal);
+        var redacted = AisStreamIoJson.RedactApiKey(raw, Key);
+        Assert.DoesNotContain(Key, redacted, StringComparison.Ordinal);
     }
 }

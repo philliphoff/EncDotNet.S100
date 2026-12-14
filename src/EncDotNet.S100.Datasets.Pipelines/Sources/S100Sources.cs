@@ -1,7 +1,9 @@
+using System.Diagnostics.CodeAnalysis;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
+using EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters;
 using EncDotNet.S100.DynamicSources.Ndbc;
 using EncDotNet.S100.DynamicSources.Nmea;
 using EncDotNet.S100.Nmea;
@@ -21,13 +23,17 @@ public static class S100Sources
     /// <summary>The id of <see cref="AisStream"/>.</summary>
     public const string AisStreamId = "ais.aisstream";
 
+    /// <summary>The id of <see cref="OpenWaters"/>.</summary>
+    public const string OpenWatersId = "ais.openwaters";
+
     /// <summary>
-    /// AIS targets from aisstream.io (data source design note D9, slice 11a),
-    /// subscribed for the area in view while the view is narrower than
-    /// <see cref="AisFeedOptions.ActivationSpanDegrees"/>. Needs an API key:
-    /// <see cref="AisFeedOptions.ApiKey"/>, or the
-    /// <c>ENCDOTNET_AIS_STREAM_KEY</c> environment variable. A host can wrap
-    /// it, as SoundCharts does for pirate mode, with <see cref="CreateAisSource"/>.
+    /// AIS targets from aisstream.io, or another service that speaks its
+    /// protocol at <see cref="AisFeedOptions.Endpoint"/> (data source design
+    /// note D9, slice 11a), subscribed for the area in view while the view is
+    /// narrower than <see cref="AisFeedOptions.ActivationSpanDegrees"/>.
+    /// aisstream.io needs an API key: <see cref="AisFeedOptions.ApiKey"/>, or
+    /// the <c>ENCDOTNET_AIS_STREAM_KEY</c> environment variable. A host can
+    /// wrap it, as SoundCharts does for pirate mode, with <see cref="CreateAisSource"/>.
     /// </summary>
     public static SourceRegistration AisStream { get; } = AisRegistration(new AisFeedOptions());
 
@@ -43,7 +49,7 @@ public static class S100Sources
         {
             Id = AisStreamId,
             DisplayName = "AIS targets",
-            Description = "Live vessel positions from aisstream.io for the area in view. Needs a free API key.",
+            Description = "Live vessel positions for the area in view from aisstream.io, which needs an API key, or another service that speaks its protocol.",
             Spec = SpecName.Ais,
             Group = SourceGroup.Vessels,
             // Targets report every few seconds to 3 minutes (ITU-R M.1371-5 §4.2.1).
@@ -67,22 +73,47 @@ public static class S100Sources
     /// </summary>
     /// <param name="context">The host's context, for the key and loggers.</param>
     /// <param name="options">The options.</param>
-    /// <exception cref="InvalidOperationException">There's no key.</exception>
+    /// <exception cref="ArgumentException"><see cref="AisFeedOptions.Endpoint"/> isn't a <c>ws://</c> or <c>wss://</c> address.</exception>
+    /// <exception cref="InvalidOperationException">It's for aisstream.io, and there's no key.</exception>
     public static AisDynamicFeatureSource CreateAisSource(SourceCreationContext context, AisFeedOptions options)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(options);
-        var key = context.ResolveSecret(options.ApiKey, AisFeedOptions.KeyEnvironmentVariable)
-            ?? throw new InvalidOperationException(
-                $"AIS targets need an aisstream.io API key: set the {AisFeedOptions.KeyEnvironmentVariable} environment variable.");
         return new AisDynamicFeatureSource(
             id: "ais",
-            messageSource: new AisStreamIoMessageSource(
-                new AisStreamIoOptions { ApiKey = key },
-                () => new ClientWebSocketTransport(),
-                context.LoggerFactory),
+            messageSource: CreateAisStreamMessageSource(context, options),
             request: new AisSubscriptionRequest(),
             deferSubscription: true);
+    }
+
+    /// <summary>
+    /// The driver of <paramref name="options"/>: aisstream.io, or the service
+    /// at <see cref="AisFeedOptions.Endpoint"/>, with the key if there's one.
+    /// </summary>
+    /// <param name="context">The host's context, for the key and loggers.</param>
+    /// <param name="options">The options.</param>
+    /// <exception cref="ArgumentException"><see cref="AisFeedOptions.Endpoint"/> isn't a <c>ws://</c> or <c>wss://</c> address.</exception>
+    /// <exception cref="InvalidOperationException">It's for aisstream.io, and there's no key.</exception>
+    public static AisStreamIoMessageSource CreateAisStreamMessageSource(SourceCreationContext context, AisFeedOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(options);
+        var endpoint = AisFeedOptions.ParseEndpoint(options.Endpoint, nameof(options));
+        var key = context.ResolveSecret(options.ApiKey, AisFeedOptions.KeyEnvironmentVariable);
+        if (endpoint is null && key is null)
+        {
+            throw new InvalidOperationException(
+                $"AIS targets from aisstream.io need an API key: set the {AisFeedOptions.KeyEnvironmentVariable} environment variable, or give the endpoint of another service.");
+        }
+
+        return new AisStreamIoMessageSource(
+            new AisStreamIoOptions
+            {
+                ApiKey = key,
+                Endpoint = endpoint ?? AisStreamIoOptions.DefaultEndpoint,
+            },
+            () => new ClientWebSocketTextTransport(),
+            context.LoggerFactory);
     }
 
     /// <summary>
@@ -124,15 +155,14 @@ public static class S100Sources
             });
         }
 
-        if (context.ResolveSecret(options.ApiKey, AisFeedOptions.KeyEnvironmentVariable) is { } key)
+        // aisstream.io needs a key; another service at its own endpoint may not.
+        if (context.ResolveSecret(options.ApiKey, AisFeedOptions.KeyEnvironmentVariable) is not null
+            || !string.IsNullOrWhiteSpace(options.Endpoint))
         {
             providers.Add(new AisProviderEntry
             {
                 ProviderId = "aisstream.io",
-                MessageSource = new AisStreamIoMessageSource(
-                    new AisStreamIoOptions { ApiKey = key },
-                    () => new ClientWebSocketTransport(),
-                    context.LoggerFactory),
+                MessageSource = CreateAisStreamMessageSource(context, options),
                 Priority = 50,
             });
         }
@@ -145,7 +175,7 @@ public static class S100Sources
         if (providers.Count == 0)
         {
             throw new InvalidOperationException(
-                $"AIS targets need at least one provider: set the {AisFeedOptions.KeyEnvironmentVariable} API key, a local NMEA AIS input, or an AIS add-in.");
+                $"AIS targets need at least one provider: set the {AisFeedOptions.KeyEnvironmentVariable} API key, an endpoint, a local NMEA AIS input, or an AIS add-in.");
         }
 
         return new AggregatedAisFeatureSource(
@@ -155,6 +185,63 @@ public static class S100Sources
             timeProvider: context.TimeProvider,
             deferSubscription: deferSubscription);
     }
+
+    /// <summary>
+    /// AIS targets from the Open Waters stream
+    /// (<c>wss://ais.openwaters.io/v1/stream</c>) for the area in view, while
+    /// the view is narrower than <see cref="OpenWatersFeedOptions.ActivationSpanDegrees"/>.
+    /// It needs no token: without one it runs within the service's anonymous
+    /// limits, and areas larger than they allow are shrunk about their centres.
+    /// A token, <see cref="OpenWatersFeedOptions.Token"/> or the
+    /// <c>ENCDOTNET_OPENWATERS_TOKEN</c> environment variable, raises them.
+    /// </summary>
+    public static SourceRegistration OpenWaters { get; } = new()
+    {
+        Id = OpenWatersId,
+        DisplayName = "AIS targets (Open Waters)",
+        Description = $"Live vessel positions for the area in view from {OpenWatersMessageSource.Attribution}. Needs no key.",
+        Spec = SpecName.Ais,
+        Group = SourceGroup.Vessels,
+        // Targets report every few seconds to 3 minutes (ITU-R M.1371-5 §4.2.1).
+        StaleAfter = TimeSpan.FromMinutes(5),
+        Activation = OpenWatersActivation(new OpenWatersFeedOptions()),
+        ActivationFromOptions = options => OpenWatersActivation(options as OpenWatersFeedOptions ?? new OpenWatersFeedOptions()),
+        OptionsType = typeof(OpenWatersFeedOptions),
+        DefaultOptions = new OpenWatersFeedOptions(),
+        Create = context => new DynamicSourceProcessor(
+            new AisDynamicFeatureSource(
+                id: OpenWatersId,
+                messageSource: CreateOpenWatersMessageSource(context, context.GetOptions(new OpenWatersFeedOptions())),
+                request: new AisSubscriptionRequest(),
+                deferSubscription: true),
+            EncDotNet.S100.Portrayals.Application.VesselPortrayal.Ais,
+            new SpecRef(SpecName.Ais, default),
+            ownsSource: true,
+            timeProvider: context.TimeProvider),
+    };
+
+    /// <summary>The Open Waters driver of <paramref name="options"/>, with the token if there's one.</summary>
+    /// <param name="context">The host's context, for the token and loggers.</param>
+    /// <param name="options">The options.</param>
+    /// <exception cref="ArgumentException"><see cref="OpenWatersFeedOptions.Endpoint"/> isn't a <c>ws://</c> or <c>wss://</c> address.</exception>
+    public static OpenWatersMessageSource CreateOpenWatersMessageSource(SourceCreationContext context, OpenWatersFeedOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(options);
+        return new OpenWatersMessageSource(
+            new OpenWatersOptions
+            {
+                Token = context.ResolveSecret(options.Token, OpenWatersFeedOptions.TokenEnvironmentVariable),
+                Endpoint = AisFeedOptions.ParseEndpoint(options.Endpoint, nameof(options)) ?? OpenWatersOptions.DefaultEndpoint,
+            },
+            () => new ClientWebSocketTextTransport(),
+            context.LoggerFactory);
+    }
+
+    private static SourceActivation OpenWatersActivation(OpenWatersFeedOptions options) =>
+        options.ActivationSpanDegrees is > 0 and var span && double.IsFinite(span)
+            ? SourceActivation.BelowViewportSpan(span)
+            : SourceActivation.Always;
 
     private static SourceActivation AisActivation(AisFeedOptions options) =>
         options.ActivationSpanDegrees is > 0 and var span && double.IsFinite(span)
@@ -275,10 +362,21 @@ public sealed record AisFeedOptions
     /// <summary>The default widest view, in degrees.</summary>
     public const double DefaultActivationSpanDegrees = 50;
 
-    /// <summary>The aisstream.io API key, or a <c>sc-secret:</c> reference to it.</summary>
-    [SourceOption("aisstream.io API key", Required = true, Description = "Get a free key at aisstream.io.")]
+    /// <summary>
+    /// The API key, or a <c>sc-secret:</c> reference to it. aisstream.io needs
+    /// one; a service at another <see cref="Endpoint"/> may not.
+    /// </summary>
+    [SourceOption("API key", Description = "aisstream.io needs a key. Another service may not.")]
     [Secret(EnvironmentVariable = KeyEnvironmentVariable)]
     public string? ApiKey { get; init; }
+
+    /// <summary>
+    /// The <c>ws://</c> or <c>wss://</c> address of a service that speaks the
+    /// aisstream.io protocol, such as Open Waters'
+    /// <c>wss://ais.openwaters.io/v0/stream</c>; empty for aisstream.io.
+    /// </summary>
+    [SourceOption("Endpoint", Description = "Address of a service that speaks the aisstream.io protocol, such as wss://ais.openwaters.io/v0/stream. Empty for aisstream.io.")]
+    public string? Endpoint { get; init; }
 
     /// <summary>Optional local NMEA 0183 <c>!AIVDM</c>/<c>!AIVDO</c> input aggregated alongside other AIS feeds.</summary>
     [SourceOption("Local NMEA AIS input", Description = "Optional local receiver or replay: udp:PORT, tcp://HOST:PORT, or a recording path.")]
@@ -286,5 +384,62 @@ public sealed record AisFeedOptions
 
     /// <summary>The widest view, in degrees of latitude and longitude, it runs in; 0 or less for any view.</summary>
     [SourceOption("Runs in views narrower than (degrees)", Description = "Wider views would subscribe to an ocean's worth of targets. 0 runs it in any view.")]
+    public double ActivationSpanDegrees { get; init; } = DefaultActivationSpanDegrees;
+
+    /// <summary>
+    /// Reads an endpoint option: <see langword="null"/> when it's empty, or the
+    /// <c>ws://</c> or <c>wss://</c> address it holds.
+    /// </summary>
+    /// <param name="endpoint">The option's text.</param>
+    /// <param name="paramName">The parameter to name when it's not an address.</param>
+    /// <exception cref="ArgumentException">It isn't a <c>ws://</c> or <c>wss://</c> address.</exception>
+    public static Uri? ParseEndpoint(string? endpoint, string paramName)
+    {
+        if (string.IsNullOrWhiteSpace(endpoint))
+            return null;
+        return TryParseEndpoint(endpoint, out var uri)
+            ? uri
+            : throw new ArgumentException($"'{endpoint}' isn't a ws:// or wss:// address.", paramName);
+    }
+
+    /// <summary>Whether <paramref name="endpoint"/> is a <c>ws://</c> or <c>wss://</c> address.</summary>
+    /// <param name="endpoint">The text.</param>
+    /// <param name="uri">The address, when it is one.</param>
+    public static bool TryParseEndpoint(string? endpoint, [NotNullWhen(true)] out Uri? uri)
+    {
+        if (Uri.TryCreate(endpoint?.Trim(), UriKind.Absolute, out var parsed) && parsed.Scheme is "ws" or "wss")
+        {
+            uri = parsed;
+            return true;
+        }
+
+        uri = null;
+        return false;
+    }
+}
+
+/// <summary>The options of <see cref="S100Sources.OpenWaters"/>: an optional token, the endpoint, and the widest view it runs in.</summary>
+public sealed record OpenWatersFeedOptions
+{
+    /// <summary>The environment variable that supplies the token ahead of a stored one.</summary>
+    public const string TokenEnvironmentVariable = "ENCDOTNET_OPENWATERS_TOKEN";
+
+    /// <summary>
+    /// The default widest view, in degrees: the anonymous stream takes 100
+    /// square degrees, a 10° by 10° view.
+    /// </summary>
+    public const double DefaultActivationSpanDegrees = 10;
+
+    /// <summary>An Open Waters token, or a <c>sc-secret:</c> reference to it; empty to connect anonymously.</summary>
+    [SourceOption("Open Waters token", Description = "Optional. Without one the stream covers up to 100 square degrees; a free personal token from openwaters.io raises that.")]
+    [Secret(EnvironmentVariable = TokenEnvironmentVariable)]
+    public string? Token { get; init; }
+
+    /// <summary>The <c>ws://</c> or <c>wss://</c> address of the stream; empty for <c>wss://ais.openwaters.io/v1/stream</c>.</summary>
+    [SourceOption("Endpoint", Description = "Empty for wss://ais.openwaters.io/v1/stream.")]
+    public string? Endpoint { get; init; }
+
+    /// <summary>The widest view, in degrees of latitude and longitude, it runs in; 0 or less for any.</summary>
+    [SourceOption("Runs in views narrower than (degrees)", Description = "Wider views are shrunk to the area the stream allows. 0 runs it in any view.")]
     public double ActivationSpanDegrees { get; init; } = DefaultActivationSpanDegrees;
 }

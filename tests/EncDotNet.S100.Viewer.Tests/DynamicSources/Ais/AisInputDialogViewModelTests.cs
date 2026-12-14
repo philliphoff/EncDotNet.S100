@@ -200,6 +200,62 @@ public sealed class AisInputDialogViewModelTests
     }
 
     [Fact]
+    public async Task Open_Waters_is_added_without_a_token_with_its_own_zoom_limit()
+    {
+        await using var context = new AisInputsTestContext();
+        var dialog = new AisInputDialogViewModel(context.Service, AisInputKind.OpenWaters, null, NoProbe) { UseInput = false };
+
+        Assert.Equal(Strings.AisInputDialog_AddOpenWaters, dialog.Title);
+        Assert.Equal(
+            [AisInputService.TokenOption, AisInputService.EndpointOption, AisInputService.SpanOption],
+            dialog.Options.Select(o => o.Field.Name));
+        Assert.True(Option(dialog, AisInputService.TokenOption).IsSecret);
+        Assert.Equal("10", Option(dialog, AisInputService.SpanOption).Text);
+
+        await dialog.SaveCommand.ExecuteAsync(null);
+
+        var input = Assert.Single(context.Service.Inputs);
+        Assert.Equal(AisInputService.OpenWatersInputId, input.Id);
+        Assert.Equal(AisInputKind.OpenWaters, input.Kind);
+    }
+
+    [Fact]
+    public async Task A_token_goes_to_the_secret_store()
+    {
+        await using var context = new AisInputsTestContext();
+        var dialog = new AisInputDialogViewModel(context.Service, AisInputKind.OpenWaters, null, NoProbe) { UseInput = false };
+        Option(dialog, AisInputService.TokenOption).Text = "ak1-token";
+
+        await dialog.SaveCommand.ExecuteAsync(null);
+
+        var name = $"ais.input.{AisInputService.OpenWatersInputId}.{AisInputService.TokenOption}";
+        Assert.Equal("ak1-token", context.Secrets.Read(name));
+        Assert.Equal("sc-secret:" + name, Assert.Single(context.Service.Inputs).Settings.Options?[AisInputService.TokenOption]);
+        Assert.DoesNotContain("ak1-token", context.SettingsText, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_endpoint_must_be_a_websocket_address(bool openWaters)
+    {
+        await using var context = new AisInputsTestContext();
+        var kind = openWaters ? AisInputKind.OpenWaters : AisInputKind.AisStream;
+        var dialog = new AisInputDialogViewModel(context.Service, kind, null, NoProbe) { UseInput = false };
+        Option(dialog, AisInputService.EndpointOption).Text = "https://ais.openwaters.io/v0/stream";
+
+        await dialog.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal(Strings.AisInput_EndpointInvalid, dialog.Error);
+        Assert.Empty(context.Service.Inputs);
+
+        Option(dialog, AisInputService.EndpointOption).Text = "wss://ais.openwaters.io/v0/stream";
+        await dialog.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("wss://ais.openwaters.io/v0/stream", Assert.Single(context.Service.Inputs).Settings.Options?[AisInputService.EndpointOption]);
+    }
+
+    [Fact]
     public async Task A_receiver_needs_an_address_that_is_understood()
     {
         await using var context = new AisInputsTestContext();

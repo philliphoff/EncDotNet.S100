@@ -14,19 +14,23 @@ EncDotNet.S100 tracks live AIS vessels through three cooperating layers:
   lifecycle states, and encounter analysis (CPA/TCPA, BCR/TBCR, COLREGs
   classification, planned-route encounters and alert hysteresis).
 - Driver and add-in packages supply wire protocols behind `IAisMessageSource`:
+  `EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters` for the
+  [Open Waters](https://openwaters.io/ais/) stream, which needs no key,
   `EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo` for
-  [aisstream.io](https://aisstream.io) and `EncDotNet.S100.Addins.Ais`
-  (`GrpcAisMessageSource`) for out-of-process or remote gRPC AIS add-ins.
+  [aisstream.io](https://aisstream.io) and services that speak its protocol,
+  and `EncDotNet.S100.Addins.Ais` (`GrpcAisMessageSource`) for out-of-process
+  or remote gRPC AIS add-ins.
 
 AIS targets and encounter assessments are a situational awareness aid for
 exploring data, not for navigation or collision avoidance.
 
 ```mermaid
 flowchart LR
-  W1[aisstream.io WebSocket] --> D1[AisStreamIoMessageSource]
+  W0[Open Waters WebSocket] --> D0[OpenWatersMessageSource]
+  W1[aisstream.io-protocol WebSocket] --> D1[AisStreamIoMessageSource]
   W2[Local VHF / TCP / UDP / log] --> D2[NmeaAisMessageSource]
   W3[Out-of-proc or remote gRPC add-in] --> D3[GrpcAisMessageSource]
-  D1 & D2 & D3 --> S[AisDynamicFeatureSource or AggregatedAisFeatureSource]
+  D0 & D1 & D2 & D3 --> S[AisDynamicFeatureSource or AggregatedAisFeatureSource]
   T[EncDotNet.S100.Tracking] --> S
   S --> P[DynamicSourceProcessor + VesselPortrayal.Ais]
   P --> H[Your app / PNG / Mapsui / s100 / SoundCharts]
@@ -34,13 +38,16 @@ flowchart LR
 
 ## Install the packages
 
-For single-feed or multi-feed AIS tracking with aisstream.io and local NMEA
-streams:
+For single-feed or multi-feed AIS tracking with an internet feed and local
+NMEA streams:
 
 ```bash
 dotnet add package EncDotNet.S100.DynamicSources.Ais
-dotnet add package EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo
+dotnet add package EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters
 ```
+
+For aisstream.io, or another service that speaks its protocol, add
+`EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo` instead.
 
 `EncDotNet.S100.DynamicSources.Ais` pulls in `EncDotNet.S100.Tracking` and
 `EncDotNet.S100.Nmea`. Add these packages when you need them:
@@ -63,21 +70,19 @@ pattern from the command line.
 ```csharp
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
-using EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
+using EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters;
 using EncDotNet.S100.Pipelines;
 
-var apiKey = Environment.GetEnvironmentVariable("ENCDOTNET_AIS_STREAM_KEY")
-    ?? throw new InvalidOperationException("Set ENCDOTNET_AIS_STREAM_KEY.");
+var driver = new OpenWatersMessageSource(
+    new OpenWatersOptions(),
+    () => new ClientWebSocketTextTransport());
 
-var driver = new AisStreamIoMessageSource(
-    new AisStreamIoOptions { ApiKey = apiKey },
-    () => new ClientWebSocketTransport());
-
+// The Oslofjord. Without a token, Open Waters serves up to 100 square degrees.
 var area = new BoundingBox(
-    southLatitude: 47.4,
-    westLongitude: -122.7,
-    northLatitude: 47.9,
-    eastLongitude: -122.2);
+    southLatitude: 58.5,
+    westLongitude: 9.5,
+    northLatitude: 60.0,
+    eastLongitude: 11.0);
 
 await using var ais = new AisDynamicFeatureSource(
     id: "ais",
@@ -112,8 +117,21 @@ while (await sweepTimer.WaitForNextTickAsync(cts.Token))
 }
 ```
 
+Show `OpenWatersMessageSource.Attribution` wherever you show its targets.
+To use aisstream.io, or another service that speaks its protocol, swap the
+driver for `AisStreamIoMessageSource`:
+
+```csharp
+using EncDotNet.S100.DynamicSources.Ais;
+using EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
+
+var driver = new AisStreamIoMessageSource(
+    new AisStreamIoOptions { ApiKey = apiKey },
+    () => new ClientWebSocketTextTransport());
+```
+
 To read from a local VHF receiver, UDP/TCP multiplexer or recorded NMEA log
-instead of aisstream.io, swap the driver for `NmeaAisMessageSource`:
+instead of an internet feed, swap the driver for `NmeaAisMessageSource`:
 
 ```csharp
 using EncDotNet.S100.DynamicSources.Ais;
@@ -131,25 +149,25 @@ var driver = new NmeaAisMessageSource(input);
 
 ## Fuse multiple AIS feeds with tracking and CPA/TCPA
 
-When you combine feeds (for example a local VHF receiver and aisstream.io), or
+When you combine feeds (for example a local VHF receiver and an internet feed), or
 want past-track trails, dead reckoning and own-ship collision-avoidance
 analysis, use `AggregatedAisFeatureSource`:
 
 ```csharp
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.DynamicSources.Ais;
-using EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
+using EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking;
 
 var vhf = new NmeaAisMessageSource(NmeaInput.Parse("udp:10110")!);
-var web = new AisStreamIoMessageSource(
-    new AisStreamIoOptions { ApiKey = apiKey },
-    () => new ClientWebSocketTransport());
+var web = new OpenWatersMessageSource(
+    new OpenWatersOptions(),
+    () => new ClientWebSocketTextTransport());
 
-var area = new BoundingBox(47.4, -122.7, 47.9, -122.2);
+var area = new BoundingBox(58.5, 9.5, 60.0, 11.0);
 
 await using var aggregated = new AggregatedAisFeatureSource(
     id: "ais",
@@ -164,7 +182,7 @@ await using var aggregated = new AggregatedAisFeatureSource(
         },
         new AisProviderEntry
         {
-            ProviderId = "aisstream",
+            ProviderId = "openwaters",
             MessageSource = web,
             Priority = 50,
             AreaUse = AisAreaUse.Required, // wait for an area before connecting
@@ -181,7 +199,7 @@ await using var aggregated = new AggregatedAisFeatureSource(
 var ownShip = new EncounterParticipant
 {
     Id = TargetId.OwnShip,
-    Position = new GeoPosition(47.62, -122.42),
+    Position = new GeoPosition(59.20, 10.50),
     CourseOverGround = Angle.FromDegrees(90),
     SpeedOverGround = Speed.FromKnots(10),
 };
@@ -452,15 +470,15 @@ using EncDotNet.S100;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
-using EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
+using EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Portrayals.Application;
 
-var area = new BoundingBox(47.55, -122.45, 47.66, -122.30);
+var area = new BoundingBox(59.85, 10.60, 59.95, 10.80);
 
-var driver = new AisStreamIoMessageSource(
-    new AisStreamIoOptions { ApiKey = apiKey },
-    () => new ClientWebSocketTransport());
+var driver = new OpenWatersMessageSource(
+    new OpenWatersOptions(),
+    () => new ClientWebSocketTextTransport());
 
 await using var ais = new AisDynamicFeatureSource(
     "ais",
@@ -513,12 +531,12 @@ It also participates in S-98 plane ordering and `MapView.PickAsync`:
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Pipelines;
 
-// Build the built-in AIS processor from S100Sources.AisStream.
-// Reads ENCDOTNET_AIS_STREAM_KEY first, or falls back to AisFeedOptions.ApiKey.
-var registration = S100Sources.AisStream;
+// Build the built-in AIS processor from S100Sources.OpenWaters, which needs no key.
+// A token in ENCDOTNET_OPENWATERS_TOKEN or OpenWatersFeedOptions.Token raises its limits.
+var registration = S100Sources.OpenWaters;
 var context = new SourceCreationContext
 {
-    Options = new AisFeedOptions { ApiKey = apiKey, ActivationSpanDegrees = 50 },
+    Options = new OpenWatersFeedOptions { ActivationSpanDegrees = 10 },
 };
 
 var processor = registration.Create(context);
@@ -535,7 +553,7 @@ if (!await MapView.Session.AddDatasetAsync(dataset, processor))
 else if (processor is IHostedDatasetProcessor hosted)
 {
     // Point the subscription at the visible map extent, then start streaming.
-    hosted.UpdateArea(new GeographicBounds(-122.7, 47.4, -122.2, 47.9));
+    hosted.UpdateArea(new GeographicBounds(9.5, 58.5, 11.0, 60.0));
     hosted.Start();
 }
 ```
@@ -653,47 +671,65 @@ true)`.
 
 ## Use AIS from `s100`, MCP and SoundCharts
 
-The built-in `ais.aisstream` source (`S100Sources.AisStream`) is registered in
-`SourceRegistry.Default` and available once `ENCDOTNET_AIS_STREAM_KEY` is set:
+Two built-in AIS sources are registered in `SourceRegistry.Default`:
+
+- `ais.openwaters` (`S100Sources.OpenWaters`, options `OpenWatersFeedOptions`)
+  streams from Open Waters and needs no key. It runs in views up to 10° wide,
+  the area the anonymous stream serves; set `ENCDOTNET_OPENWATERS_TOKEN` to
+  use a token.
+- `ais.aisstream` (`S100Sources.AisStream`, options `AisFeedOptions`) streams
+  from aisstream.io once `ENCDOTNET_AIS_STREAM_KEY` is set, or from another
+  service that speaks its protocol at `AisFeedOptions.Endpoint`, which may
+  need no key.
+
+Use them from these hosts:
 
 - **`s100` CLI:** list sources with `s100 sources`, draw AIS targets over a
-  chart with `s100 render --layer chart.000 --bbox ... --source ais.aisstream`,
+  chart with `s100 render --layer chart.000 --bbox ... --source ais.openwaters`,
   or pick targets near a point with
-  `s100 identify --source ais.aisstream --lat ... --lon ...`. See
+  `s100 identify --source ais.openwaters --lat ... --lon ...`. See
   [`sources`](cli.md#sources) and
   [Live sources in a render](cli.md#live-sources-in-a-render).
-- **MCP server:** pass `--source ais.aisstream` to `s100 mcp serve` or call
-  `add_data_source` with `id: "ais.aisstream"`, then set the area with
+- **MCP server:** pass `--source ais.openwaters` to `s100 mcp serve` or call
+  `add_data_source` with `id: "ais.openwaters"`, then set the area with
   `set_viewport`. Targets then answer `identify_features`, `describe_feature`
   and `render_to_image`.
 - **SoundCharts:** choose **Add a live feed** in the Datasets panel and select
   **AIS targets** to show the aggregated AIS layer, with multiple inputs
-  (aisstream.io, local NMEA `!AIVDM`/`!AIVDO`, and gRPC add-ins), close
-  approach alerts, the Vessels panel and route traffic. Configure your
-  aisstream.io key in the Library under **Live feeds** > **AIS targets** (keys
-  are saved in the operating system's secret store, and
-  `ENCDOTNET_AIS_STREAM_KEY` takes precedence when set).
+  (Open Waters, aisstream.io or a service that speaks its protocol, local
+  NMEA `!AIVDM`/`!AIVDO`, and gRPC add-ins), close approach alerts, the
+  Vessels panel and route traffic. Add and configure inputs in the Library
+  under **Live feeds** > **AIS targets**. Keys and tokens are saved in the
+  operating system's secret store; `ENCDOTNET_AIS_STREAM_KEY` and
+  `ENCDOTNET_OPENWATERS_TOKEN` take precedence when set.
 
 ## API keys and service behaviour
 
 - **Key redaction:** `AisStreamIoMessageSource` sends the API key in the
   WebSocket subscribe frame (never in the URL) and passes every outgoing frame
-  through `AisStreamIoJson.RedactApiKey` before logging.
+  through `AisStreamIoJson.RedactApiKey` before logging. Without a key it
+  sends no `APIKey` field. `OpenWatersMessageSource` sends its token as a
+  bearer token when it connects and never logs it.
 - **Reconnect and deadlines:** `AisStreamIoSubscription` sends the subscribe
   frame within `AisStreamIoOptions.SubscribeDeadline` (default 3 seconds). On
   disconnect or transport error it reconnects with truncated exponential
   backoff from `InitialReconnectBackoff` (250 ms) up to
   `MaxReconnectBackoff` (30 s), keeping the same `IAisSubscription` instance
   and reporting state through `ConnectionStatus`.
-- **Third-party service:** [aisstream.io](https://aisstream.io) is an
-  external beta service not affiliated with EncDotNet.S100. Obtain your own
-  API key under their terms and keep subscriptions bounded to a geographic
-  area within their fair-use limits.
+- **Area limits:** Open Waters states each connection's limits when it
+  connects: without a token, 100 square degrees and 10 MMSIs. The driver
+  shrinks larger areas about their centres to fit.
+- **Third-party services:** [Open Waters](https://openwaters.io/ais/) and
+  [aisstream.io](https://aisstream.io) are external services not affiliated
+  with EncDotNet.S100. Use them under their terms, and show the attribution
+  Open Waters asks for (`OpenWatersMessageSource.Attribution`). aisstream.io
+  stops issuing API keys and shuts down on 31 December 2026.
 
 ## See also
 
 - [`EncDotNet.S100.DynamicSources.Ais` README](../src/EncDotNet.S100.DynamicSources.Ais/README.md)
 - [`EncDotNet.S100.Tracking` README](../src/EncDotNet.S100.Tracking/README.md)
+- [`EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters` README](../src/EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters/README.md)
 - [`EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo` README](../src/EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo/README.md)
 - [`EncDotNet.S100.Addins.Ais` README](../src/EncDotNet.S100.Addins.Ais/README.md)
 - [`EncDotNet.S100.Addins.Host` README](../src/EncDotNet.S100.Addins.Host/README.md)

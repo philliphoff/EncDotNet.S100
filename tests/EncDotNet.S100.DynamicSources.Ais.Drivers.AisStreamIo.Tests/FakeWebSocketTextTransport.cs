@@ -1,9 +1,9 @@
 using System.Threading.Channels;
 
-namespace EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo.Tests;
+namespace EncDotNet.S100.DynamicSources.Ais.Testing;
 
 /// <summary>
-/// In-process <see cref="IAisStreamIoTransport"/> for tests. Records
+/// In-process <see cref="IWebSocketTextTransport"/> for tests. Records
 /// every outgoing JSON frame and yields scripted inbound frames in
 /// order. Closes (yields <see langword="null"/>) when the script
 /// runs out and <see cref="ScriptClose"/> has been called.
@@ -14,7 +14,7 @@ namespace EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo.Tests;
 /// recorded state is guarded and tests wait on signals rather than
 /// polling unsynchronized collections.
 /// </remarks>
-internal sealed class FakeAisStreamIoTransport : IAisStreamIoTransport
+internal sealed class FakeWebSocketTextTransport : IWebSocketTextTransport
 {
     /// <summary>
     /// Upper bound on any single wait. Only reached when the
@@ -37,7 +37,18 @@ internal sealed class FakeAisStreamIoTransport : IAisStreamIoTransport
 
     public bool Disposed => _disposed.Task.IsCompleted;
 
-    public Task ConnectAsync(Uri endpoint, CancellationToken cancellationToken) => Task.CompletedTask;
+    /// <summary>The endpoint of the last connect, if any.</summary>
+    public Uri? Endpoint { get; private set; }
+
+    /// <summary>The headers of the last connect, if any.</summary>
+    public IReadOnlyDictionary<string, string>? Headers { get; private set; }
+
+    public Task ConnectAsync(Uri endpoint, IReadOnlyDictionary<string, string> headers, CancellationToken cancellationToken)
+    {
+        Endpoint = endpoint;
+        Headers = headers;
+        return Task.CompletedTask;
+    }
 
     public Task SendTextAsync(string payload, CancellationToken cancellationToken)
     {
@@ -102,22 +113,22 @@ internal sealed class FakeAisStreamIoTransport : IAisStreamIoTransport
 }
 
 /// <summary>
-/// Transport factory handed to <see cref="AisStreamIoMessageSource"/>.
+/// Transport factory handed to a WebSocket AIS driver.
 /// Hands each created transport to the test through a channel, so the
 /// test never reads a collection the receive loop is writing to.
 /// </summary>
-internal sealed class FakeAisStreamIoTransportFactory
+internal sealed class FakeWebSocketTextTransportFactory
 {
-    private readonly Channel<FakeAisStreamIoTransport> _created = Channel.CreateUnbounded<FakeAisStreamIoTransport>();
+    private readonly Channel<FakeWebSocketTextTransport> _created = Channel.CreateUnbounded<FakeWebSocketTextTransport>();
 
-    public IAisStreamIoTransport Create()
+    public IWebSocketTextTransport Create()
     {
-        var transport = new FakeAisStreamIoTransport();
+        var transport = new FakeWebSocketTextTransport();
         _created.Writer.TryWrite(transport);
         return transport;
     }
 
     /// <summary>Returns the next transport the source creates, in creation order.</summary>
-    public async Task<FakeAisStreamIoTransport> NextAsync() =>
-        await _created.Reader.ReadAsync().AsTask().WaitAsync(FakeAisStreamIoTransport.WaitTimeout).ConfigureAwait(false);
+    public async Task<FakeWebSocketTextTransport> NextAsync() =>
+        await _created.Reader.ReadAsync().AsTask().WaitAsync(FakeWebSocketTextTransport.WaitTimeout).ConfigureAwait(false);
 }

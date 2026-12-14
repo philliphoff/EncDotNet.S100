@@ -178,6 +178,96 @@ public sealed class AisInputServiceTests
     }
 
     [Fact]
+    public void Open_Waters_attribution_is_the_credit_only_while_an_Open_Waters_input_is_on()
+    {
+        var openWaters = new AisInputSettings { Id = AisInputService.OpenWatersInputId, Kind = AisInputKind.OpenWaters };
+        var aisStream = new AisInputSettings { Id = "aisstream", Kind = AisInputKind.AisStream };
+
+        Assert.Equal(
+            EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters.OpenWatersMessageSource.Attribution,
+            AisInputService.CreditOf([aisStream, openWaters]));
+        Assert.Null(AisInputService.CreditOf([aisStream]));
+        Assert.Null(AisInputService.CreditOf([aisStream, openWaters with { IsOn = false }]));
+    }
+
+    [Fact]
+    public async Task Open_Waters_needs_no_key_and_waits_for_a_view_within_its_narrower_limit()
+    {
+        await using var context = new AisInputsTestContext();
+        context.SetInputs(new AisInputSettings { Id = AisInputService.OpenWatersInputId, Kind = AisInputKind.OpenWaters });
+        var service = context.Start();
+        context.LoadLayer();
+        await service.WhenIdleAsync();
+
+        var input = Assert.Single(service.Inputs);
+        Assert.Equal(AisInputState.WaitingForZoom, input.State);
+        Assert.Equal("Open Waters", input.Name);
+        Assert.Equal(AisInputService.OpenWatersInputId, Assert.Single(context.Registry.Providers).ProviderId);
+        Assert.Equal(OpenWatersFeedOptions.DefaultActivationSpanDegrees, service.WidestArea);
+    }
+
+    [Fact]
+    public async Task The_widest_internet_feed_sets_the_view_the_layer_runs_in()
+    {
+        await using var context = new AisInputsTestContext();
+        context.SetInputs(
+            new AisInputSettings { Id = AisInputService.OpenWatersInputId, Kind = AisInputKind.OpenWaters },
+            new AisInputSettings
+            {
+                Id = AisInputService.AisStreamInputId,
+                Kind = AisInputKind.AisStream,
+                Options = new() { [AisInputService.ApiKeyOption] = "test-key", [AisInputService.SpanOption] = "30" },
+            });
+        var service = context.Start();
+
+        Assert.Equal(30, service.WidestArea);
+        service.SetOn(AisInputService.AisStreamInputId, false);
+        Assert.Equal(OpenWatersFeedOptions.DefaultActivationSpanDegrees, service.WidestArea);
+        service.Save(
+            service.Inputs[0].Settings with { Options = new() { [AisInputService.SpanOption] = "0" } },
+            AisInputService.OpenWatersFields);
+        Assert.Null(service.WidestArea);
+    }
+
+    [Fact]
+    public async Task Aisstream_at_another_endpoint_needs_no_key_and_goes_by_its_host()
+    {
+        await using var context = new AisInputsTestContext();
+        context.SetInputs(new AisInputSettings
+        {
+            Id = AisInputService.AisStreamInputId,
+            Kind = AisInputKind.AisStream,
+            Options = new() { [AisInputService.EndpointOption] = "wss://ais.openwaters.io/v0/stream" },
+        });
+        var service = context.Start();
+        context.LoadLayer();
+        await service.WhenIdleAsync();
+
+        var input = Assert.Single(service.Inputs);
+        Assert.Equal(AisInputState.WaitingForZoom, input.State);
+        Assert.Equal("ais.openwaters.io", input.Name);
+        Assert.Single(context.Registry.Providers);
+    }
+
+    [Fact]
+    public async Task An_endpoint_that_isnt_a_websocket_needs_settings()
+    {
+        await using var context = new AisInputsTestContext();
+        context.SetInputs(new AisInputSettings
+        {
+            Id = AisInputService.OpenWatersInputId,
+            Kind = AisInputKind.OpenWaters,
+            Options = new() { [AisInputService.EndpointOption] = "https://ais.openwaters.io/v1/stream" },
+        });
+        var service = context.Start();
+        context.LoadLayer();
+        await service.WhenIdleAsync();
+
+        Assert.Equal(AisInputState.NeedsSettings, Assert.Single(service.Inputs).State);
+        Assert.Empty(context.Registry.Providers);
+    }
+
+    [Fact]
     public async Task Aisstream_needs_a_key_and_then_an_area_but_a_receiver_waits_for_neither()
     {
         await using var context = new AisInputsTestContext();

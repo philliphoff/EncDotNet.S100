@@ -40,6 +40,15 @@ public class AisStreamIoJsonTests
     }
 
     [Fact]
+    public void Subscribe_frame_has_no_api_key_without_one()
+    {
+        var frame = AisStreamIoJson.BuildSubscribeFrame(null, new AisSubscriptionRequest());
+
+        using var doc = JsonDocument.Parse(frame);
+        Assert.False(doc.RootElement.TryGetProperty("APIKey", out _));
+    }
+
+    [Fact]
     public void Subscribe_frame_uses_world_box_when_area_is_null()
     {
         var frame = AisStreamIoJson.BuildSubscribeFrame("KEY", new AisSubscriptionRequest());

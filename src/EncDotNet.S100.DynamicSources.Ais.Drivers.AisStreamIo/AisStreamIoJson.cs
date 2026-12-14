@@ -24,18 +24,21 @@ internal static class AisStreamIoJson
     /// Builds the subscribe frame per
     /// <c>https://aisstream.io/documentation</c>. Bounding boxes
     /// are sent as <c>[[ [lat, lon], [lat, lon] ]]</c> (south-west
-    /// then north-east), one pair per area.
+    /// then north-east), one pair per area. Without a key there's no
+    /// <c>APIKey</c> field.
     /// </summary>
-    public static string BuildSubscribeFrame(string apiKey, AisSubscriptionRequest request)
+    public static string BuildSubscribeFrame(string? apiKey, AisSubscriptionRequest request)
     {
-        ArgumentException.ThrowIfNullOrEmpty(apiKey);
         ArgumentNullException.ThrowIfNull(request);
 
         using var ms = new MemoryStream();
         using (var writer = new Utf8JsonWriter(ms))
         {
             writer.WriteStartObject();
-            writer.WriteString("APIKey", apiKey);
+            if (!string.IsNullOrEmpty(apiKey))
+            {
+                writer.WriteString("APIKey", apiKey);
+            }
 
             writer.WritePropertyName("BoundingBoxes");
             writer.WriteStartArray();
@@ -381,7 +384,7 @@ internal static class AisStreamIoJson
     /// raw key and its JSON-escaped form (as <see cref="BuildSubscribeFrame"/>
     /// writes it, e.g. <c>+</c> as <c>\u002B</c>) are replaced.
     /// </summary>
-    public static string RedactApiKey(string frame, string apiKey)
+    public static string RedactApiKey(string frame, string? apiKey)
     {
         if (string.IsNullOrEmpty(apiKey)) return frame;
         const string marker = "***REDACTED***";

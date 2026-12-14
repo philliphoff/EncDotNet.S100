@@ -1,34 +1,31 @@
-// PR-D3 sample app: connects to aisstream.io, prints decoded AIS
-// messages projected through AisDynamicFeatureSource. Demonstrates
-// the three-layer split (driver → IAisMessageSource → dynamic
-// feature source) without a UI dependency.
+// PR-D3 sample app: streams live AIS from Open Waters, or from
+// aisstream.io when a key is set, and prints decoded AIS messages
+// projected through AisDynamicFeatureSource. Demonstrates the
+// three-layer split (driver → IAisMessageSource → dynamic feature
+// source) without a UI dependency.
 //
 // Usage:
-//   export ENCDOTNET_AIS_STREAM_KEY=<your-aisstream.io-key>
 //   dotnet run --project samples/EncDotNet.S100.Samples.Ais
 //
 // Optional: pass "minLat,minLon,maxLat,maxLon" as the first arg to
-// constrain the area (default = world).
+// choose the area (default = the Oslofjord for Open Waters, the world
+// for aisstream.io). Set ENCDOTNET_AIS_STREAM_KEY to use aisstream.io.
 
 using System.Globalization;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.DynamicSources;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.DynamicSources.Ais.Drivers.AisStreamIo;
+using EncDotNet.S100.DynamicSources.Ais.Drivers.OpenWaters;
 using EncDotNet.S100.Pipelines;
 
 const string envVarName = "ENCDOTNET_AIS_STREAM_KEY";
 
 var apiKey = Environment.GetEnvironmentVariable(envVarName);
-if (string.IsNullOrWhiteSpace(apiKey))
-{
-    Console.Error.WriteLine($"error: environment variable '{envVarName}' is not set.");
-    Console.Error.WriteLine($"Get a free API key from https://aisstream.io and run:");
-    Console.Error.WriteLine($"  export {envVarName}=<key>");
-    return 1;
-}
+var useAisStream = !string.IsNullOrWhiteSpace(apiKey);
 
-BoundingBox? area = null;
+// Open Waters takes 100 square degrees without a token; the Oslofjord is well covered.
+BoundingBox? area = useAisStream ? null : new BoundingBox(58.5, 9.5, 60, 11);
 if (args.Length > 0)
 {
     var parts = args[0].Split(',', StringSplitOptions.TrimEntries);
@@ -52,7 +49,9 @@ Console.CancelKeyPress += (_, e) =>
     cts.Cancel();
 };
 
-var driver = new AisStreamIoMessageSource(new AisStreamIoOptions { ApiKey = apiKey }, transportFactory: () => new ClientWebSocketTransport());
+IAisMessageSource driver = useAisStream
+    ? new AisStreamIoMessageSource(new AisStreamIoOptions { ApiKey = apiKey }, transportFactory: () => new ClientWebSocketTextTransport())
+    : new OpenWatersMessageSource(new OpenWatersOptions(), transportFactory: () => new ClientWebSocketTextTransport());
 await using var source = new AisDynamicFeatureSource(
     id: "ais",
     messageSource: driver,
@@ -88,7 +87,9 @@ source.Changed += (sender, change) =>
 };
 
 var bboxLabel = area is null ? "world" : $"[{area.SouthLatitude:F2},{area.WestLongitude:F2} → {area.NorthLatitude:F2},{area.EastLongitude:F2}]";
-Console.WriteLine($"Connected to aisstream.io, listening on {bboxLabel}. Press Ctrl+C to exit.");
+Console.WriteLine($"Connected to {driver.Metadata.DisplayName}, listening on {bboxLabel}. Press Ctrl+C to exit.");
+if (!useAisStream)
+    Console.WriteLine($"Data: {OpenWatersMessageSource.Attribution}.");
 
 try
 {
