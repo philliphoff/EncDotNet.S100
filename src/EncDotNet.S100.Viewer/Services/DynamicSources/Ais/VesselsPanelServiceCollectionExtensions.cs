@@ -29,6 +29,7 @@ internal static class VesselsPanelServiceCollectionExtensions
                     Alerts = sp.GetService<ITrafficAlertService>(),
                     Inputs = sp.GetService<IAisInputMonitor>(),
                     Traffic = sp.GetService<VesselTrafficState>(),
+                    Tags = sp.GetService<VesselTagState>(),
                     Selection = sp.GetService<SelectedVessel>(),
                     Helm = sp.GetService<PirateModeController>(),
                     TimeFormat = sp.GetService<ITimeFormatProvider>(),

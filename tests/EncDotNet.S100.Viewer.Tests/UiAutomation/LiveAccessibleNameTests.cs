@@ -79,6 +79,23 @@ public sealed partial class LiveAccessibleNameTests
     }
 
     [AvaloniaFact]
+    public async Task Vessel_tag_editor_and_filter_have_real_names()
+    {
+        using var fixture = new VesselsPanelFixture();
+        fixture.Tags.SetVessel(1, [EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTagSnapshot.Watch], [], "note", VesselTagExpiry.Never);
+        var panel = fixture.Create(VesselsPanelFixture.Vessel(1, "ONE", 1), VesselsPanelFixture.Vessel(2, "TWO", 2));
+        using var host = ViewHost.Show(new VesselListView { DataContext = panel }, width: 340, height: 900);
+        host.Click(host.Find<Avalonia.Controls.ListBoxItem>(r => ReferenceEquals(r.DataContext, panel.Vessels[0])));
+
+        host.Click(host.Find<Avalonia.Controls.Button>("Vessels.EditTags"));
+        await AssertRealNamesAsync(host, minimumRows: 2);
+        host.Click(host.Find<Avalonia.Controls.Button>("Tags.Editor.Cancel"));
+
+        host.Click(host.Find<Avalonia.Controls.Button>("Tags.Filter"));
+        await AssertRealNamesAsync(host, minimumRows: 2);
+    }
+
+    [AvaloniaFact]
     public async Task Exchange_set_tree_items_have_real_names()
     {
         var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());

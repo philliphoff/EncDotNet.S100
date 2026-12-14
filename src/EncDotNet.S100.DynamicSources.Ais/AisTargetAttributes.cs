@@ -10,6 +10,15 @@ public static class AisTargetAttributes
     /// <summary>The MMSI, a <see cref="uint"/>.</summary>
     public const string Mmsi = "mmsi";
 
+    /// <summary>The raw ship type code (ITU-R M.1371-5 Table 53), an <see cref="int"/>; see <see cref="AisShipTypeFacts"/>.</summary>
+    public const string ShipType = "shipType";
+
+    /// <summary>The <see cref="AisShipTypeClass"/> of <see cref="ShipType"/>.</summary>
+    public const string ShipTypeClass = "shipTypeClass";
+
+    /// <summary>The maximum present static draught in metres, a <see cref="double"/>.</summary>
+    public const string DraughtMetres = "draughtMetres";
+
     /// <summary>The last reported <see cref="AisNavigationStatus"/>.</summary>
     public const string NavigationStatus = "navigationStatus";
 

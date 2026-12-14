@@ -54,6 +54,7 @@ and east longitude.
 | `AisSubscriptionRequest` / `AisMessageKinds` | Filters by one or more areas, MMSI and ship-type class, and selects the message families. An area across the antimeridian is split, so a driver never sees one. |
 | `AisPositionReport` / `AisStaticVoyageData` / `AisTargetLost` | Decoded AIS payloads, with fields named so callers don't need AIS message-type numbers. |
 | `AisShipType` / `AisShipTypeClass` (with `ToClass` and `ToKindToken`) | Raw ship-type codes and the display classes from ITU-R M.1371-5 Table 53, used in `DynamicFeature.Kind`. |
+| `AisShipTypeFacts` / `AisHazardCategory` / `AisServiceCraft` | Facts from a ship type, navigation status and draught: the hazard or pollutant category in the second digit of types 2x and 4x–9x (`HazardCategory`, `IsHazardous`), the harbour service of types 31, 32, 50, 52 and 53 (`ServiceCraft`, `IsServiceCraft`), whether a vessel tows (`IsTowing`, from types 31–32 or status 11–12), and `IsDeepDraught` against a given draught. Use them to tag, filter or quiet vessels. |
 | `AisNavigationStatus` | Navigation status, per ITU-R M.1371-5 §3.3.7.2.1. |
 | `AisDimensions` | Hull dimensions A, B, C and D, converted to length, beam, bow offset and port offset. |
 

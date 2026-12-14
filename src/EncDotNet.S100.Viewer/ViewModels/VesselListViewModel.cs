@@ -94,9 +94,15 @@ internal sealed class VesselListViewModel : ViewModelBase
             TakeHelm = _services.Helm is null ? null : (mmsi, mode) => HelmRequested?.Invoke(this, new VesselHelmRequest(mmsi, mode)),
             ReleaseHelm = _services.Helm is null ? null : () => ReleaseHelmRequested?.Invoke(this, EventArgs.Empty),
             ShowInVessels = ShowVessel,
+            Tags = _services.Tags,
         };
         Detail = new VesselDetailViewModel(_detailActions, "Vessels");
         Display = _services.Traffic is { } traffic ? new VesselDisplayViewModel(traffic, _services.EditLimits) : null;
+        if (_services.Tags is { } tags)
+        {
+            TagFilter = new VesselTagFilterViewModel(tags);
+            TagFilter.Changed += (_, _) => Arrange(isAsked: true);
+        }
 
         UpdateOrderCommand = new RelayCommand(() => Arrange(isAsked: true));
         SelectOwnShipCommand = new RelayCommand(() =>
@@ -115,6 +121,8 @@ internal sealed class VesselListViewModel : ViewModelBase
             settings.Changed += (_, _) => RefreshIfNeeded();
         if (_services.Selection is { } selection)
             selection.Changed += (_, _) => FollowSelection(selection.Mmsi);
+        if (_services.Tags is { } tagState)
+            tagState.Changed += (_, _) => Refresh();
 
         _context = CreateContext();
         Refresh();
@@ -137,6 +145,9 @@ internal sealed class VesselListViewModel : ViewModelBase
 
     /// <summary>The Vessel display flyout, or <see langword="null"/> without its settings.</summary>
     public VesselDisplayViewModel? Display { get; }
+
+    /// <summary>The tag filter beside the search, or <see langword="null"/> without tags.</summary>
+    public VesselTagFilterViewModel? TagFilter { get; }
 
     /// <summary>Puts the rows in order now, although the order is held.</summary>
     public RelayCommand UpdateOrderCommand { get; }
@@ -457,6 +468,7 @@ internal sealed class VesselListViewModel : ViewModelBase
             if (!item.IsExpired && !Matches(item))
             {
                 Filter = VesselFilter.All;
+                TagFilter?.Clear();
                 SearchText = string.Empty;
             }
 
@@ -612,7 +624,9 @@ internal sealed class VesselListViewModel : ViewModelBase
                 mark = MarkOf(alert.Response);
             else if (_services.Alerts is null && vessel.IsDangerous)
                 mark = VesselAlertMark.New;
-            ItemFor(feature.Id).Update(vessel, alert, mark, _context);
+            var item = ItemFor(feature.Id);
+            item.Update(vessel, alert, mark, _context);
+            UpdateTags(item);
         }
 
         // The layer drops a vessel two minutes after losing it, but its alert
@@ -630,7 +644,9 @@ internal sealed class VesselListViewModel : ViewModelBase
                     Name = alert.Name.All(char.IsAsciiDigit) ? null : alert.Name,
                     LastHeard = alert.Assessment.EvaluatedAt,
                 };
-            ItemFor(id).Update(vessel.AsLost(), alert, MarkOf(alert.Response), _context);
+            var lost = ItemFor(id);
+            lost.Update(vessel.AsLost(), alert, MarkOf(alert.Response), _context);
+            UpdateTags(lost);
         }
 
         foreach (var (id, item) in _items)
@@ -638,6 +654,16 @@ internal sealed class VesselListViewModel : ViewModelBase
             if (!seen.Contains(id))
                 item.Expire();
         }
+    }
+
+    private void UpdateTags(VesselListItem item)
+    {
+        if (_services.Tags is not { } tags)
+            return;
+        var vessel = item.Vessel;
+        item.SetTags(
+            tags.TagsOf(vessel.Mmsi, vessel.TagFacts),
+            vessel.Mmsi is { } mmsi ? tags.Entry(mmsi)?.Note : null);
     }
 
     private VesselListItem ItemFor(string id)
@@ -664,7 +690,7 @@ internal sealed class VesselListViewModel : ViewModelBase
 
     private bool Matches(VesselListItem item)
     {
-        if (!IsIn(item, Filter))
+        if (!IsIn(item, Filter) || TagFilter?.Matches(item.Tags) == false)
             return false;
         var search = SearchText.Trim();
         if (search.Length == 0 || item.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase))
@@ -798,7 +824,7 @@ internal sealed class VesselListViewModel : ViewModelBase
     {
         if (item.IsExpired)
             return Strings.Vessels_NoLongerTracked;
-        if (!IsIn(item, Filter))
+        if (!IsIn(item, Filter) || TagFilter?.Matches(item.Tags) == false)
             return Strings.Vessels_NotInFilter;
         return Matches(item) ? null : Strings.Vessels_NotInSearch;
     }

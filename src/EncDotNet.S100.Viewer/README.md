@@ -2164,6 +2164,8 @@ one. Its activity-bar icon appears only while AIS targets are added.
 - **A vessel that stops reporting** shows as **Estimated**, then as **Signal
   lost**, with when it was last heard, and then leaves the list. One with an
   alert stays until the alert goes.
+- **Tags** are chips after the name. The tag button next to the search lists
+  only vessels with one tag.
 
 While the pointer or the keyboard focus is in the list, values change but rows
 keep their place. The panel says **Order held** and how many vessels would
@@ -2194,6 +2196,32 @@ isn't connecting, with a link to the inputs in the Library.
 The **Vessel display** button next to the search sets the length of course
 vectors, which vessels draw their past track and how long it is, and the close
 approach limits. **Edit limits…** opens **Settings › Vessels**.
+
+### Tag vessels and add notes
+
+A vessel can carry tags: **Dangerous cargo** (DG), **Watch**, **Deep
+draught**, **Pilot required**, **Tow**, and tags you make. A tagged vessel is
+ringed on the map in its first tag's colour, with its tags after its name
+(such as "NORDIC STAR  DG · Pilot"). Tag colours are never the red or amber
+of an alert.
+
+1. Select the vessel in the **Vessels** panel, or pick it on the map.
+2. Choose **Edit tags and note…** in its detail.
+3. Check the tags, or type a name under them and choose **Add** to make one.
+4. Write a **Note** if you like. It shows in the detail, in **Object
+   information**, and when the pointer rests on the vessel's row.
+5. Choose when they **Expires**: **End of shift**, **12 hours** or **Never**,
+   then **Save**.
+
+Some tags are automatic, from what the vessel sends over AIS: **Dangerous
+cargo** from a ship type with a hazard category (such as 81), **Deep draught**
+from a reported draught of 12 m or more, and **Tow** from ship type 31 or 32
+or a towing navigation status. The editor says where each came from; uncheck
+one to turn it off for that vessel. To turn one off for every vessel, set the
+deep draught, or change when a shift ends (06:00 and 18:00 by default), use
+**Settings › Vessels › Tags**.
+
+Tags and notes are kept by MMSI and saved between sessions until they expire.
 
 ### Close approach alerts
 
@@ -2444,6 +2472,8 @@ folder in your per-user application-data folder. Saved settings include:
 - Whether own ship is on, its position, ordered course and speed, turn rate,
   vessel dimensions and any AIS vessel it started from.
 - Close approach alert limits.
+- Tags and notes on vessels until they expire, tags you made, and which tags
+  are automatic.
 - The basemap and the base-plane rendering settings.
 - Update-check preferences.
 - Whether the MCP server is on, and its port.

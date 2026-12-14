@@ -58,6 +58,37 @@ public sealed class VesselPortrayalLinkTests
     }
 
     [Fact]
+    public async Task Tagging_a_vessel_redraws_the_layer_with_its_mark()
+    {
+        await using var f = new RouteTrafficFixture();
+        var tags = new Services.DynamicSources.Ais.VesselTagState(new ViewerSettings { IsReadOnly = true }, f.Clock, TimeZoneInfo.Utc);
+        using var link = new VesselPortrayalLink(f.Traffic, new(), tags: tags);
+        using var layer = Layer(f);
+        link.Attach(layer);
+        var before = OptionsOf(layer.Portrayal).Marks;
+        Assert.NotNull(before);
+        var redraws = 0;
+        layer.Changed += (_, _) => redraws++;
+
+        tags.SetVessel(2, [Services.DynamicSources.Ais.VesselTagSnapshot.Watch], [], null, VesselTagExpiry.Never);
+
+        Assert.Equal(1, redraws);
+        var marks = OptionsOf(layer.Portrayal).Marks;
+        Assert.NotNull(marks);
+        Assert.NotSame(before, marks);
+        var vessel = new S100.DynamicSources.DynamicFeature
+        {
+            Id = "ais:2",
+            Kind = "vessel.ais.cargo",
+            GeometryType = S100.Pipelines.Vector.GeometryType.Point,
+            Coordinates = [new S100.DataModel.GeoPosition(0, 0)],
+            Attributes = new Dictionary<string, object?> { [S100.DynamicSources.Ais.AisTargetAttributes.Mmsi] = 2u },
+            LastUpdated = f.Clock.GetUtcNow(),
+        };
+        Assert.Equal(new VesselMark(VesselMarkColour.Violet, "Watch"), marks(vessel));
+    }
+
+    [Fact]
     public async Task A_removed_layer_is_let_go()
     {
         await using var f = new RouteTrafficFixture();

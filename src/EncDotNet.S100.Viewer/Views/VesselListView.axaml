@@ -81,7 +81,7 @@
                     Margin="12,8,12,6"
                     Spacing="8"
                     IsVisible="{Binding HasAis}">
-            <Grid ColumnDefinitions="*,Auto">
+            <Grid ColumnDefinitions="*,Auto,Auto">
                 <TextBox Text="{Binding SearchText, Mode=TwoWay}"
                          AutomationProperties.AutomationId="Vessels.Search"
                          AutomationProperties.Name="{x:Static loc:Strings.Vessels_Search_Name}"
@@ -91,7 +91,12 @@
                         <ic:FluentIcon Icon="Search" FontSize="14" Opacity="0.6" Margin="8,0,0,0" VerticalAlignment="Center" />
                     </TextBox.InnerLeftContent>
                 </TextBox>
-                <Button Grid.Column="1"
+                <Panel Grid.Column="1"
+                       Margin="4,0,0,0"
+                       IsVisible="{Binding TagFilter, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <views:VesselTagFilterView DataContext="{Binding TagFilter}" />
+                </Panel>
+                <Button Grid.Column="2"
                         Classes="Icon panelIcon"
                         Margin="4,0,0,0"
                         IsVisible="{Binding Display, Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -373,7 +378,10 @@
                             </ListBox.Styles>
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:VesselListItem">
-                                    <Grid ColumnDefinitions="11,Auto,*,Auto" Background="Transparent">
+                                    <!-- The note shows when the pointer rests on the row; the row's help text has it too. -->
+                                    <Grid ColumnDefinitions="11,Auto,*,Auto"
+                                          Background="Transparent"
+                                          ToolTip.Tip="{Binding TagNote}">
                                         <Border Classes="alertBar"
                                                 Classes.urgent="{Binding IsUrgent}"
                                                 IsVisible="{Binding HasAlert}"
@@ -388,7 +396,20 @@
                                                        Foreground="{Binding ShipType,
                                                            Converter={x:Static conv:VesselClassBrushConverter.Instance}}" />
                                         <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center">
-                                            <TextBlock Classes="rowTitle accentListTitle" Text="{Binding Name}" />
+                                            <!--
+                                              Tags are chips after the name (shore watch design C1). The
+                                              name (at most 20 characters in AIS) keeps its width and the
+                                              chips take what's left, clipped: the row's help text and
+                                              the detail list them all.
+                                            -->
+                                            <Grid ColumnDefinitions="Auto,*">
+                                                <TextBlock Classes="rowTitle accentListTitle" Text="{Binding Name}" />
+                                                <views:VesselTagChips Grid.Column="1"
+                                                                      Margin="6,0,0,0"
+                                                                      HorizontalAlignment="Left"
+                                                                      ClipToBounds="True"
+                                                                      Chips="{Binding Chips}" />
+                                            </Grid>
                                             <TextBlock Classes="rowDetail" Text="{Binding Summary}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="3" Margin="8,0,12,0" Spacing="1" VerticalAlignment="Center">

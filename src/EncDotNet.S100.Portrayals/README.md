@@ -117,10 +117,15 @@ catalogue does:
   dimmed at night), with a white halo by day and a dark one at dusk and
   night under its outline and disc. An alerting target (`isDangerous`) keeps its colour
   and gets a ring, its name or MMSI, the predicted distance and time, and a
-  labelled link between the two predicted positions.
+  labelled link between the two predicted positions. A vessel the host marks
+  gets a ring in the mark's colour and the mark's label after its name.
 - `VesselPortrayalOptions` sets the length of the course vectors (six minutes
   by default, zero for none), which vessels have a past track
-  (`VesselPastTracks`) and the alert texts (`VesselAlertText`).
+  (`VesselPastTracks`), the alert texts (`VesselAlertText`) and the marked
+  vessels (`Marks`, a `VesselMarkProvider` that returns a `VesselMark`: one
+  of the `VesselMarkColour` values, none of which is the alert red or amber,
+  and a short label). `VesselPortrayal.MarkColourToken` names a mark colour's
+  palette token, so a host can show the same colour elsewhere.
   `VesselPortrayal.With` returns a portrayal with other options. A vector
   always reaches where the vessel will be after the whole time, however fast
   it is.

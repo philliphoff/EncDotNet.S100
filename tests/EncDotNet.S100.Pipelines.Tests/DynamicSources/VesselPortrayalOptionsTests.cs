@@ -220,6 +220,56 @@ public class VesselPortrayalOptionsTests
         Assert.Same(off, processor.Portrayal);
     }
 
+    [Fact]
+    public void A_marked_vessel_gets_a_ring_and_its_label_after_its_name()
+    {
+        var portrayal = VesselPortrayal.Ais.With(new()
+        {
+            Marks = f => f.Id == "ais:2" ? new VesselMark(VesselMarkColour.Teal, "DG") : null,
+        });
+        var named = new Dictionary<string, object?> { ["vesselName"] = "NORDIC STAR" };
+
+        var marked = portrayal.Portray(Vessel("ais:2", attributes: named));
+        var plain = portrayal.Portray(Vessel("ais:1", attributes: named));
+
+        var ring = Assert.Single(marked.OfType<PointInstruction>(), p => p.SymbolReference == "VSLMARK_TEAL");
+        Assert.Contains("sVSLMKTEAL", portrayal.SymbolProvider(ring.SymbolReference!));
+        var label = Assert.Single(marked.OfType<TextInstruction>());
+        Assert.Equal("NORDIC STAR  DG", label.Text);
+        Assert.Equal("VSLMKTEAL", label.FontColor);
+        Assert.DoesNotContain(plain.OfType<PointInstruction>(), p => p.SymbolReference?.StartsWith("VSLMARK_", StringComparison.Ordinal) == true);
+        Assert.Empty(plain.OfType<TextInstruction>());
+    }
+
+    [Fact]
+    public void An_alerting_marked_vessel_keeps_its_alert_labels_and_puts_the_mark_on_the_other_side()
+    {
+        var portrayal = VesselPortrayal.Ais.With(new() { Marks = _ => new VesselMark(VesselMarkColour.Violet, "Watch") });
+
+        var instructions = portrayal.Portray(Alerting());
+
+        Assert.Contains("NORDIC HALO", Labels(instructions));
+        var mark = Assert.Single(instructions.OfType<TextInstruction>(), t => t.Text == "Watch");
+        Assert.Equal(TextHorizontalAlignment.End, mark.HorizontalAlignment);
+    }
+
+    [Theory]
+    [InlineData(PaletteType.Day)]
+    [InlineData(PaletteType.Dusk)]
+    [InlineData(PaletteType.Night)]
+    public void Every_mark_colour_resolves_and_is_not_the_alert_red(PaletteType palette)
+    {
+        var colours = VesselPortrayal.VesselPalette.GetColorPalette(palette);
+        Assert.True(colours.TryResolve("VSLALERT", out var alert));
+        foreach (var colour in Enum.GetValues<VesselMarkColour>())
+        {
+            var name = colour.ToString().ToUpperInvariant();
+            Assert.True(colours.TryResolve("VSLMK" + name, out var ink), name);
+            Assert.NotEqual(alert, ink);
+            Assert.NotNull(VesselPortrayal.Ais.SymbolProvider("VSLMARK_" + name));
+        }
+    }
+
     private static List<LineInstruction> Lines(VesselPortrayal portrayal, DynamicFeature vessel) =>
         [.. portrayal.Portray(vessel).OfType<LineInstruction>()];
 

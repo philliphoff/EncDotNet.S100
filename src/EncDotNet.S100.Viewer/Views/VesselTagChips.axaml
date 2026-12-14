@@ -1,0 +1,44 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+        xmlns:conv="using:EncDotNet.S100.Viewer"
+        xmlns:views="using:EncDotNet.S100.Viewer.Views">
+
+    <!--
+      Tag chips (shore watch design C1): the tag's colour on a faint fill of
+      itself, never alert red or amber. Not focusable: a row's help text says
+      the same for a screen reader.
+    -->
+    <Style Selector="views|VesselTagChips">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <ItemsControl ItemsSource="{TemplateBinding Chips}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="4" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:VesselTagChip">
+                            <Border CornerRadius="4"
+                                    Padding="5,0"
+                                    Height="17"
+                                    BorderThickness="1"
+                                    Background="{Binding Colour, Converter={x:Static conv:VesselMarkColourBrushConverter.Instance}, ConverterParameter=fill}"
+                                    BorderBrush="{Binding Colour, Converter={x:Static conv:VesselMarkColourBrushConverter.Instance}, ConverterParameter=border}"
+                                    ToolTip.Tip="{Binding ToolTip}">
+                                <TextBlock Text="{Binding Text}"
+                                           FontSize="10.5"
+                                           FontWeight="SemiBold"
+                                           VerticalAlignment="Center"
+                                           Foreground="{Binding Colour, Converter={x:Static conv:VesselMarkColourBrushConverter.Instance}}" />
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

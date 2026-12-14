@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.VesselTagFilterView"
+             x:DataType="vm:VesselTagFilterViewModel">
+
+    <!--
+      The tag filter (shore watch design C1): a tag icon beside a panel's
+      search, accented while it hides vessels. Vessels has one; Watch can
+      put one beside its own search.
+    -->
+    <UserControl.Styles>
+        <Style Selector="Button.tagFilter.active ic|FluentIcon">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <Button Classes="Icon panelIcon tagFilter"
+            Classes.active="{Binding IsActive}"
+            AutomationProperties.AutomationId="Tags.Filter"
+            AutomationProperties.Name="{x:Static loc:Strings.VesselTag_Filter_Name}"
+            AutomationProperties.HelpText="{Binding Text}"
+            ToolTip.Tip="{Binding Text}">
+        <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedRight" ItemsSource="{Binding Options}">
+                <MenuFlyout.ItemContainerTheme>
+                    <ControlTheme TargetType="MenuItem"
+                                  BasedOn="{StaticResource {x:Type MenuItem}}"
+                                  x:DataType="vm:VesselTagFilterOption">
+                        <Setter Property="Header" Value="{Binding Name}" />
+                        <Setter Property="ToggleType" Value="Radio" />
+                        <Setter Property="IsChecked" Value="{Binding IsChosen}" />
+                        <Setter Property="Command" Value="{Binding ChooseCommand}" />
+                        <Setter Property="AutomationProperties.AutomationId" Value="Tags.Filter.Option" />
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                    </ControlTheme>
+                </MenuFlyout.ItemContainerTheme>
+            </MenuFlyout>
+        </Button.Flyout>
+        <ic:FluentIcon Icon="Tag" IconVariant="Regular" FontSize="18" />
+    </Button>
+</UserControl>

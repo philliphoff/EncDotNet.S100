@@ -6,6 +6,17 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Tags and notes on vessels.** In SoundCharts, **Edit tags and note…** in a
+  vessel's detail tags it **Dangerous cargo**, **Watch**, **Deep draught**,
+  **Pilot required**, **Tow** or a tag you make, and adds a note. Tags show as
+  chips in the **Vessels** panel, which can list only vessels with one tag,
+  and as a coloured ring and label on the map. Dangerous cargo, Deep draught
+  and Tow are also automatic from AIS, and each can be turned off. Tags and
+  notes are kept by MMSI until the end of the shift, for 12 hours or for good.
+  In the libraries, `AisShipTypeFacts` gives a ship type's hazard category,
+  harbour service craft and towing, and a deep-draught test, and
+  `VesselPortrayalOptions.Marks` rings and labels marked vessels.
+
 - **Validation findings from the map.** In SoundCharts, selecting a
   validation marker on the map opens the **Validation** tab at that finding,
   and selecting the same spot again steps through the findings under it.
