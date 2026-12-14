@@ -943,7 +943,9 @@ Calling-in points carry every `orientationValue`, their `trafficFlow` (as
 `TrafficFlow`) and their `communicationChannel`s. `ToWatchArea()` makes a
 `WatchArea` from a feature with a surface, named after it and linked back to
 it; `In(area)` lists the features that reach into a watch area, such as the
-calling-in points its reporting lines come from.
+calling-in points its reporting lines come from. `SuggestLimits(area)` gives
+the encounter limits a new area should start at: **Harbour** when it overlaps
+an anchorage or fairway, otherwise **Standard**.
 
 ```csharp
 using EncDotNet.S100.Datasets.Pipelines.Watch;

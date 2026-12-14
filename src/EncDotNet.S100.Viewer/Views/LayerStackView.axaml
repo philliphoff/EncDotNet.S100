@@ -198,6 +198,31 @@
                                                 </StackPanel>
                                             </Grid>
                                         </DataTemplate>
+                                        <!-- The viewer's own overlays (watch areas): name, a line about it, show or hide. -->
+                                        <DataTemplate DataType="vm:LayerStackOverlayEntryViewModel">
+                                            <Grid ColumnDefinitions="Auto,*"
+                                                  ColumnSpacing="8"
+                                                  Margin="24,3,8,3">
+                                                <CheckBox Grid.Column="0"
+                                                          AutomationProperties.Name="{Binding DisplayName}"
+                                                          AutomationProperties.AutomationId="{Binding AutomationId}"
+                                                          IsChecked="{Binding IsActive, Mode=TwoWay}"
+                                                          ToolTip.Tip="{x:Static loc:Strings.LayerStack_DynamicEntry_VisibilityTooltip}"
+                                                          VerticalAlignment="Center" />
+                                                <StackPanel Grid.Column="1"
+                                                            VerticalAlignment="Center"
+                                                            Spacing="0">
+                                                    <TextBlock Text="{Binding DisplayName}"
+                                                               FontSize="12"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Description}"
+                                                               IsVisible="{Binding HasDescription}"
+                                                               FontSize="10"
+                                                               Opacity="0.65"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
                                     </ItemsControl.DataTemplates>
                                 </ItemsControl>
                                 <!-- TODO PR-L4 (TBD-11): unify ordering UX with DatasetsViewModel drag-reorder -->

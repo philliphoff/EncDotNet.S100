@@ -71,6 +71,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
     private IDatasetLoaderService? _layerStackLoader;
     private MapToolContext? _toolContext;
     private ToolOverlayController? _toolOverlay;
+    private Watch.WatchAreaOverlayController? _watchOverlay;
     private OwnShipSelectionOverlayController? _ownShipOverlay;
     private SplitMapOverlayController? _splitOverlay;
     private Navigator? _linkNavigator;
@@ -359,6 +360,7 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             ReferenceMenu = services.GetService<ChartReference.ReferenceTerms>() is { } terms
                 ? new ChartReference.MapReferenceMenu(terms)
                 : null,
+            MenuContributors = services.GetServices<IMapMenuContributor>().ToArray(),
         };
         interactionController.Attach(
             mapControl,
@@ -528,6 +530,19 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
             appearance,
             UiThread.RunOrPost,
             Host.RequestRedraw);
+
+        // Watch areas and the one being drawn (#2043): every map draws them.
+        if (services.GetService<Watch.WatchAreaState>() is { } watchState
+            && services.GetService<Watch.WatchAreaEditor>() is { } watchEditor)
+        {
+            _watchOverlay = new Watch.WatchAreaOverlayController(
+                Host,
+                watchState,
+                watchEditor,
+                services.GetRequiredService<IMeasureOverlayAppearanceProvider>(),
+                UiThread.RunOrPost,
+                Host.RequestRedraw);
+        }
 
         // On-chart overscale curtain: paint a subtle vertical-line pattern over
         // the region of each cell displayed beyond its compilation scale (#441).
@@ -928,6 +943,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
         _dynamicSourceOverlayHost = null;
         _toolOverlay?.Dispose();
         _toolOverlay = null;
+        _watchOverlay?.Dispose();
+        _watchOverlay = null;
         _ownShipOverlay?.Dispose();
         _ownShipOverlay = null;
         _splitOverlay?.Dispose();

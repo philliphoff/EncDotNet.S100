@@ -13500,4 +13500,268 @@ Click to open Own ship.</value>
   <data name="VesselTag_Watch" xml:space="preserve">
     <value>Watch</value>
   </data>
+  <data name="Pane_Watch" xml:space="preserve">
+    <value>WATCH</value>
+  </data>
+  <data name="Label_Activity_Watch" xml:space="preserve">
+    <value>Watch</value>
+  </data>
+  <data name="Tooltip_Watch" xml:space="preserve">
+    <value>Watch areas, encounters and reports</value>
+  </data>
+  <data name="Watch_Tab_Encounters" xml:space="preserve">
+    <value>Encounters</value>
+  </data>
+  <data name="Watch_Tab_Reports" xml:space="preserve">
+    <value>Reports</value>
+  </data>
+  <data name="Watch_Tab_Anchored" xml:space="preserve">
+    <value>Anchored</value>
+  </data>
+  <data name="Watch_Tab_Areas" xml:space="preserve">
+    <value>Areas</value>
+  </data>
+  <data name="Watch_TabCountNameFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Tooltip_Watch_Encounters" xml:space="preserve">
+    <value>Close approaches between vessels in your sectors</value>
+  </data>
+  <data name="Tooltip_Watch_Reports" xml:space="preserve">
+    <value>Vessels entering or leaving your watch areas</value>
+  </data>
+  <data name="Tooltip_Watch_Anchored" xml:space="preserve">
+    <value>Vessels at anchor in your watch areas</value>
+  </data>
+  <data name="Tooltip_Watch_Areas" xml:space="preserve">
+    <value>The areas and sectors you watch, and their limits</value>
+  </data>
+  <data name="Watch_Empty_Title" xml:space="preserve">
+    <value>Nothing watched</value>
+  </data>
+  <data name="Watch_Empty_Body" xml:space="preserve">
+    <value>Watch an area to see encounters, reports and anchored vessels inside it. Draw one on the map, or pick a VTS area, reporting area or anchorage on the chart.</value>
+  </data>
+  <data name="Watch_Empty_Hint" xml:space="preserve">
+    <value>You can also right-click the map and choose Draw watch area here.</value>
+  </data>
+  <data name="Watch_NewArea" xml:space="preserve">
+    <value>New area</value>
+  </data>
+  <data name="Tooltip_Watch_NewArea" xml:space="preserve">
+    <value>Draw a watch area on the map</value>
+  </data>
+  <data name="Watch_PickOnChart" xml:space="preserve">
+    <value>Pick one on the chart</value>
+  </data>
+  <data name="Label_Watch_FromChart" xml:space="preserve">
+    <value>From the chart</value>
+  </data>
+  <data name="Tooltip_Watch_PickOnChart" xml:space="preserve">
+    <value>Turn on Pick, then click a VTS area, reporting area or anchorage and choose Watch this area</value>
+  </data>
+  <data name="Watch_Encounters_EmptyTitle" xml:space="preserve">
+    <value>No encounters</value>
+  </data>
+  <data name="Watch_Encounters_EmptyBody" xml:space="preserve">
+    <value>Close approaches between vessels in your sectors will show here, nearest first.</value>
+  </data>
+  <data name="Watch_Reports_EmptyTitle" xml:space="preserve">
+    <value>No reports</value>
+  </data>
+  <data name="Watch_Reports_EmptyBody" xml:space="preserve">
+    <value>Vessels entering, leaving or crossing between your sectors will show here.</value>
+  </data>
+  <data name="Watch_Anchored_EmptyTitle" xml:space="preserve">
+    <value>No anchored vessels</value>
+  </data>
+  <data name="Watch_Anchored_EmptyBody" xml:space="preserve">
+    <value>Vessels at anchor in your watch areas will show here, with how long they have been there.</value>
+  </data>
+  <data name="Watch_AreasSummaryFormat" xml:space="preserve">
+    <value>Areas watched: {0}</value>
+  </data>
+  <data name="Watch_FromChartFormat" xml:space="preserve">
+    <value>{0} from {1}</value>
+  </data>
+  <data name="Watch_Drawn" xml:space="preserve">
+    <value>Drawn on the map</value>
+  </data>
+  <data name="Watch_Kind_Vts" xml:space="preserve">
+    <value>VTS area</value>
+  </data>
+  <data name="Watch_Kind_ShipReporting" xml:space="preserve">
+    <value>Reporting area</value>
+  </data>
+  <data name="Watch_Kind_Anchorage" xml:space="preserve">
+    <value>Anchorage</value>
+  </data>
+  <data name="Watch_ShowAreaNameFormat" xml:space="preserve">
+    <value>Show {0} on the map</value>
+  </data>
+  <data name="Tooltip_Watch_ShowArea" xml:space="preserve">
+    <value>Zoom the map to this area</value>
+  </data>
+  <data name="Watch_EditAreaNameFormat" xml:space="preserve">
+    <value>Edit {0}</value>
+  </data>
+  <data name="Tooltip_Watch_EditArea" xml:space="preserve">
+    <value>Move the area's corners on the map</value>
+  </data>
+  <data name="Watch_RemoveAreaNameFormat" xml:space="preserve">
+    <value>Stop watching {0}</value>
+  </data>
+  <data name="Tooltip_Watch_RemoveArea" xml:space="preserve">
+    <value>Stop watching this area</value>
+  </data>
+  <data name="Watch_LimitsHeader" xml:space="preserve">
+    <value>LIMITS</value>
+  </data>
+  <data name="Label_Watch_Limits" xml:space="preserve">
+    <value>Limits</value>
+  </data>
+  <data name="Watch_LimitsNameFormat" xml:space="preserve">
+    <value>Limits for {0}</value>
+  </data>
+  <data name="Tooltip_Watch_Limits" xml:space="preserve">
+    <value>How close, and how soon, two vessels must pass for an encounter</value>
+  </data>
+  <data name="Watch_Limits_Harbour" xml:space="preserve">
+    <value>Harbour</value>
+  </data>
+  <data name="Watch_Limits_Standard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="Watch_Limits_Coastal" xml:space="preserve">
+    <value>Coastal</value>
+  </data>
+  <data name="Watch_Limits_Custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="Watch_LimitsSummaryFormat" xml:space="preserve">
+    <value>{0} · {1:0.00} NM, {2:0} min</value>
+  </data>
+  <data name="Label_Watch_Cpa" xml:space="preserve">
+    <value>CPA (NM)</value>
+  </data>
+  <data name="Tooltip_Watch_Cpa" xml:space="preserve">
+    <value>Closest point of approach to alert at, in nautical miles</value>
+  </data>
+  <data name="Label_Watch_Tcpa" xml:space="preserve">
+    <value>TCPA (min)</value>
+  </data>
+  <data name="Tooltip_Watch_Tcpa" xml:space="preserve">
+    <value>Time to the closest point of approach to alert within, in minutes</value>
+  </data>
+  <data name="Watch_MySectorsHeader" xml:space="preserve">
+    <value>MY SECTORS</value>
+  </data>
+  <data name="Tooltip_Watch_MySectors" xml:space="preserve">
+    <value>Tick the sectors you cover. With none ticked, the whole area counts.</value>
+  </data>
+  <data name="Watch_NoSectors" xml:space="preserve">
+    <value>No sectors. The whole area counts.</value>
+  </data>
+  <data name="Watch_SectorCounted" xml:space="preserve">
+    <value>Counted and alerted</value>
+  </data>
+  <data name="Watch_SectorNotCounted" xml:space="preserve">
+    <value>Shown in grey, not counted</value>
+  </data>
+  <data name="Watch_RemoveSectorNameFormat" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Tooltip_Watch_RemoveSector" xml:space="preserve">
+    <value>Remove this sector</value>
+  </data>
+  <data name="Watch_DrawSector" xml:space="preserve">
+    <value>Draw a sector</value>
+  </data>
+  <data name="Tooltip_Watch_DrawSector" xml:space="preserve">
+    <value>Draw a sector inside this area on the map</value>
+  </data>
+  <data name="Watch_NewAreaNameFormat" xml:space="preserve">
+    <value>Watch area {0}</value>
+  </data>
+  <data name="Watch_NewSectorNameFormat" xml:space="preserve">
+    <value>Sector {0}</value>
+  </data>
+  <data name="Watch_WatchThisArea" xml:space="preserve">
+    <value>Watch this area</value>
+  </data>
+  <data name="Watch_StopWatching" xml:space="preserve">
+    <value>Stop watching</value>
+  </data>
+  <data name="Watch_CannotWatchTitle" xml:space="preserve">
+    <value>Can't watch this area</value>
+  </data>
+  <data name="Watch_CannotWatchMessage" xml:space="preserve">
+    <value>The chart feature has no area to watch, or its chart is no longer loaded.</value>
+  </data>
+  <data name="Watch_WatchingAnnouncement" xml:space="preserve">
+    <value>Watching {0}</value>
+  </data>
+  <data name="Watch_DrawHere" xml:space="preserve">
+    <value>Draw watch area here</value>
+  </data>
+  <data name="Watch_LayerStackName" xml:space="preserve">
+    <value>Watch areas</value>
+  </data>
+  <data name="Watch_LayerStackDescription" xml:space="preserve">
+    <value>Areas watched: {0}</value>
+  </data>
+  <data name="Watch_Colour_Indigo" xml:space="preserve">
+    <value>Indigo</value>
+  </data>
+  <data name="Watch_Colour_Magenta" xml:space="preserve">
+    <value>Magenta</value>
+  </data>
+  <data name="Watch_Colour_Brown" xml:space="preserve">
+    <value>Brown</value>
+  </data>
+  <data name="Watch_Colour_Rose" xml:space="preserve">
+    <value>Rose</value>
+  </data>
+  <data name="Watch_Draw_NewTitle" xml:space="preserve">
+    <value>Draw watch area</value>
+  </data>
+  <data name="Watch_Draw_EditTitleFormat" xml:space="preserve">
+    <value>Edit {0}</value>
+  </data>
+  <data name="Watch_Draw_SectorTitle" xml:space="preserve">
+    <value>Draw a sector</value>
+  </data>
+  <data name="Watch_Draw_NewHint" xml:space="preserve">
+    <value>Click to add a corner. Double-click or press Enter to finish. Esc cancels.</value>
+  </data>
+  <data name="Watch_Draw_EditHint" xml:space="preserve">
+    <value>Drag a corner to move it, or a midpoint to add one. Delete removes the selected corner.</value>
+  </data>
+  <data name="Watch_Draw_Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Tooltip_Watch_DrawDone" xml:space="preserve">
+    <value>Save the area (Enter). It needs at least three corners.</value>
+  </data>
+  <data name="Watch_Draw_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Tooltip_Watch_DrawCancel" xml:space="preserve">
+    <value>Stop drawing without saving (Esc)</value>
+  </data>
+  <data name="Label_Watch_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Label_Watch_Colour" xml:space="preserve">
+    <value>Colour</value>
+  </data>
+  <data name="Watch_LimitsSuggestedFormat" xml:space="preserve">
+    <value>Starts at {0} because it overlaps an anchorage or fairway on the chart.</value>
+  </data>
+  <data name="Label_Watch_Increase" xml:space="preserve">
+    <value>Increase</value>
+  </data>
+  <data name="Label_Watch_Decrease" xml:space="preserve">
+    <value>Decrease</value>
+  </data>
 </root>

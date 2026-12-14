@@ -119,6 +119,12 @@ internal sealed class MapInteractionController
     /// </summary>
     public OwnShipMapGestures? OwnShip { get; set; }
 
+    /// <summary>
+    /// What else the map's context menu offers at a place, such as the shore
+    /// watch's Draw watch area here; none in hosts without them.
+    /// </summary>
+    public IReadOnlyList<IMapMenuContributor> MenuContributors { get; init; } = [];
+
     private bool IsStatus => IsStatusMap?.Invoke() ?? true;
 
     /// <summary>The context menu shown last, while it may still be open.</summary>
@@ -924,7 +930,7 @@ internal sealed class MapInteractionController
 
     private void OnMapContextRequested(object? sender, ContextRequestedEventArgs e)
     {
-        if ((ReferenceMenu is null && OwnShip is null) || _mapControl is null)
+        if ((ReferenceMenu is null && OwnShip is null && MenuContributors.Count == 0) || _mapControl is null)
             return;
         e.Handled = true;
         // A tool that uses the right button (Measure ends a path with it)
@@ -963,6 +969,13 @@ internal sealed class MapInteractionController
             ownShipItems = Services.DynamicSources.OwnShip.OwnShipMapMenu.Build(
                 ownShip.Editor, at, ownShip.HitTest(screen) != Services.DynamicSources.OwnShip.OwnShipHandle.None);
         }
+
+        // Then the contributors' items (the shore watch's), for the same place.
+        var (lon, lat) = SphericalMercator.ToLonLat(world.X, world.Y);
+        var contributed = double.IsFinite(lat) && double.IsFinite(lon) && Math.Abs(lat) <= 90
+            ? MenuContributors.SelectMany(c => c.ItemsAt(new EncDotNet.S100.DataModel.GeoPosition(lat, lon))).ToList()
+            : [];
+        ownShipItems = [.. ownShipItems, .. contributed];
 
         ContextMenu? menu = null;
         if (ReferenceMenu is { } builder)

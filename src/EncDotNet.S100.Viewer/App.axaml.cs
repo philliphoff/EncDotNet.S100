@@ -438,6 +438,33 @@ public partial class App : Application
         // service, so the checkbox + persisted flag stay in sync.
         var pirateController = _services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>();
         var pickReport = _services.GetService<PickReportViewModel>();
+
+        // Shore watch (#2043, mocks A2 and A3): Watch this area and Stop
+        // watching on a charted VTS area, ship reporting area or anchorage.
+        if (pickReport is not null
+            && _services.GetService<EncDotNet.S100.Viewer.Services.Watch.WatchAreaWorkflow>() is { } watchWorkflow)
+        {
+            EncDotNet.S100.Viewer.Services.Watch.WatchAreaPickActions.Register(
+                EncDotNet.S100.Datasets.Pipelines.PickActionRegistry.Default,
+                _services.GetRequiredService<EncDotNet.S100.Viewer.Services.Watch.WatchAreaState>());
+            pickReport.PickActionRequested += (_, request) =>
+            {
+                var hit = request.Hit;
+                switch (request.Action.Id)
+                {
+                    case EncDotNet.S100.Viewer.Services.Watch.WatchAreaPickActions.WatchId:
+                        watchWorkflow.Watch(hit.DatasetFileName, hit.FeatureRef, hit.FeatureType);
+                        break;
+                    case EncDotNet.S100.Viewer.Services.Watch.WatchAreaPickActions.StopId:
+                        watchWorkflow.StopWatching(hit.FeatureRef, hit.FeatureType);
+                        break;
+                    default:
+                        return;
+                }
+
+                pickReport.RefreshActions();
+            };
+        }
         if (pirateController is not null)
         {
             var vesselLink = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeCoordinator>();
@@ -1803,6 +1830,8 @@ public partial class App : Application
         });
 
         EncDotNet.S100.Viewer.Services.DynamicSources.Ais.TrafficAlertsServiceCollectionExtensions.AddTrafficAlerts(services);
+        // Shore watch (#2043): watch areas, their drawing and the Watch panel.
+        EncDotNet.S100.Viewer.Services.Watch.WatchServiceCollectionExtensions.AddWatch(services);
         EncDotNet.S100.Viewer.Services.RouteTraffic.RouteTrafficServiceCollectionExtensions
             .AddVesselPortrayalAndRouteTraffic(services);
 
@@ -2570,7 +2599,8 @@ public partial class App : Application
             sp.GetRequiredService<EncDotNet.S100.Viewer.ViewModels.MeasureCardViewModel>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Tools.RangeBearingState>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.RoutesService>(),
-            sp.GetRequiredService<ViewerSettingsService>()));
+            sp.GetRequiredService<ViewerSettingsService>(),
+            sp.GetService<EncDotNet.S100.Viewer.Services.Watch.WatchAreaEditor>()));
         services.AddSingleton(sp => new StatusBarViewModel(
             sp.GetRequiredService<McpServerHost>(),
             sp.GetRequiredService<INotificationService>(),
@@ -2716,6 +2746,19 @@ public partial class App : Application
             badgeFactory: static sp =>
                 new EncDotNet.S100.Viewer.ViewModels.Activities.TrafficAlertBadge(
                     sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.ITrafficAlertService>()));
+        // Watch (shore watch design note P2, #2043): next to Vessels, shown
+        // whenever AIS is on, so "Nothing watched" has a home.
+        services.AddActivityTab<EncDotNet.S100.Viewer.ViewModels.Watch.WatchPanelViewModel, EncDotNet.S100.Viewer.Views.WatchPanelView>(
+            id: EncDotNet.S100.Viewer.Services.Watch.WatchServiceCollectionExtensions.PanelId,
+            order: 62,
+            title: Strings.Pane_Watch,
+            name: Strings.Label_Activity_Watch,
+            tooltip: Strings.Tooltip_Watch,
+            iconFactory: static () => new FluentIcon { Icon = Icon.Radar, IconVariant = IconVariant.Regular, FontSize = 22 },
+            persistAsLastSelected: false,
+            visibilitySourceFactory: static sp =>
+                new EncDotNet.S100.Viewer.ViewModels.Activities.AisOverlayVisibilitySource(
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisPresence>()));
         // Own ship tab (own-ship UX design P4) — always there: with own ship
         // off it says so and offers to show it.
         services.AddActivityTab<OwnShipPanelViewModel, OwnShipPanelView>(

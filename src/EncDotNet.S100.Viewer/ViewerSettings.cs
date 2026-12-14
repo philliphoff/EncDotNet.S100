@@ -707,6 +707,12 @@ internal sealed partial class ViewerSettings
     public VesselTagSettings? VesselTags { get; set; }
 
     /// <summary>
+    /// The shore watch's areas, sectors and My sectors (shore watch design
+    /// note P1); <see langword="null"/> until the user watches an area.
+    /// </summary>
+    public WatchAreaSettings? Watch { get; set; }
+
+    /// <summary>
     /// User preference for whether the bottom timeline panel is shown.
     /// When true the panel surfaces (in either an empty state or with
     /// a global slider, depending on whether any time-varying dataset

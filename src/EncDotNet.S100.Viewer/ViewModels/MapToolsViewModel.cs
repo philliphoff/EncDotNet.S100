@@ -23,7 +23,8 @@ internal sealed class MapToolsViewModel : ViewModelBase
         MeasureCardViewModel measureCard,
         RangeBearingState rangeBearing,
         RoutesService routes,
-        ViewerSettingsService settings)
+        ViewerSettingsService settings,
+        Services.Watch.WatchAreaEditor? watchEditor = null)
     {
         ArgumentNullException.ThrowIfNull(measure);
         ArgumentNullException.ThrowIfNull(measureCard);
@@ -43,6 +44,20 @@ internal sealed class MapToolsViewModel : ViewModelBase
         Tools.Register(new PickTool());
         Tools.Register(new MeasureTool(_measure));
         Tools.Register(new RouteEditTool(_routes));
+        // Drawing a watch area (shore watch P1): started from the Watch panel
+        // or the map's context menu, never from a rail button.
+        if (watchEditor is not null)
+        {
+            Tools.Register(new WatchAreaDrawTool(watchEditor));
+            WatchDraw = new Watch.WatchDrawViewModel(watchEditor);
+            watchEditor.ActivationRequested += (_, _) => Tools.Activate(WatchAreaDrawTool.ToolId);
+            watchEditor.Changed += (_, _) =>
+            {
+                // Done and Cancel close the drawing; the tool follows.
+                if (!watchEditor.IsActive && IsWatchDrawActive)
+                    Tools.Activate(null);
+            };
+        }
         _rangeBearingTool = new RangeBearingTool(rangeBearing, () => settings.DistanceUnit);
         Tools.Register(_rangeBearingTool);
         RangeBearing = new RangeBearingViewModel(
@@ -98,6 +113,7 @@ internal sealed class MapToolsViewModel : ViewModelBase
             OnPropertyChanged(nameof(IsMeasureModeActive));
             OnPropertyChanged(nameof(IsRouteEditModeActive));
             OnPropertyChanged(nameof(IsRangeBearingModeActive));
+            OnPropertyChanged(nameof(IsWatchDrawActive));
             OnPropertyChanged(nameof(IsToolSummaryVisible));
             // Switching away clears the tool (D19).
             if (!IsRangeBearingModeActive && RangeBearing.State.IsToolActive)
@@ -207,6 +223,15 @@ internal sealed class MapToolsViewModel : ViewModelBase
     /// <see cref="IsMeasureModeActive"/>.
     /// </summary>
     public bool IsRouteEditModeActive => Tools.IsActive(RouteEditTool.ToolId);
+
+    /// <summary>
+    /// The Done / Cancel strip and popover of the watch-area drawing, or
+    /// <see langword="null"/> in hosts without a shore watch.
+    /// </summary>
+    public Watch.WatchDrawViewModel? WatchDraw { get; }
+
+    /// <summary>True while a watch area or sector is being drawn on the map.</summary>
+    public bool IsWatchDrawActive => Tools.IsActive(WatchAreaDrawTool.ToolId);
 
     /// <summary>
     /// True when the tool-owned status summary should be shown — i.e. while

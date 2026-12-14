@@ -5,6 +5,7 @@
         xmlns:ic="using:FluentIcons.Avalonia"
         xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
         xmlns:activities="using:EncDotNet.S100.Viewer.ViewModels.Activities"
+        xmlns:wvm="using:EncDotNet.S100.Viewer.ViewModels.Watch"
         xmlns:pp="using:EncDotNet.S100.Datasets.Pipelines"
         xmlns:views="using:EncDotNet.S100.Viewer.Views"
         xmlns:notify="using:EncDotNet.S100.Viewer.Views.Notifications"
@@ -843,6 +844,115 @@
                                    Foreground="{DynamicResource MutedColor}"
                                    TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+                <!-- Drawing a watch area (#2043): what is being drawn, Done and
+                     Cancel, and the area's name, colour and limits. It sits where
+                     the route editing chip does; the two never show together. -->
+                <Border HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Margin="12,44,64,0"
+                        MaxWidth="380"
+                        DataContext="{Binding MapTools.WatchDraw}"
+                        x:DataType="wvm:WatchDrawViewModel"
+                        IsVisible="{Binding IsActive, FallbackValue=False}"
+                        AutomationProperties.AutomationId="Watch.Draw"
+                        Background="{DynamicResource MapOverlaySurfaceBrush}"
+                        BorderBrush="{DynamicResource BorderColor}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="10,8">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{Binding Title}"
+                                           AutomationProperties.AutomationId="Watch.Draw.Title"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource ForegroundColor}" />
+                                <TextBlock Text="{Binding Hint}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource MutedColor}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="10,0,0,0" VerticalAlignment="Top">
+                                <Button Classes="Outline"
+                                        Content="{x:Static loc:Strings.Watch_Draw_Cancel}"
+                                        Command="{Binding CancelCommand}"
+                                        Padding="10,3"
+                                        AutomationProperties.AutomationId="Watch.Draw.Cancel"
+                                        AutomationProperties.AcceleratorKey="Escape"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_DrawCancel}" />
+                                <Button Classes="Primary"
+                                        Content="{x:Static loc:Strings.Watch_Draw_Done}"
+                                        Command="{Binding DoneCommand}"
+                                        Padding="10,3"
+                                        AutomationProperties.AutomationId="Watch.Draw.Done"
+                                        AutomationProperties.AcceleratorKey="Enter"
+                                        ToolTip.ShowOnDisabled="True"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_DrawDone}" />
+                            </StackPanel>
+                        </Grid>
+                        <!-- Name: the area's, or the new sector's. -->
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="{x:Static loc:Strings.Label_Watch_Name}" FontSize="11" Foreground="{DynamicResource MutedColor}" />
+                            <TextBox Text="{Binding Name, Mode=TwoWay}"
+                                     FontSize="12"
+                                     AutomationProperties.AutomationId="Watch.Draw.Name"
+                                     AutomationProperties.Name="{x:Static loc:Strings.Label_Watch_Name}" />
+                        </StackPanel>
+                        <!-- Colour and limits belong to the area, not to a sector. -->
+                        <StackPanel Spacing="3" IsVisible="{Binding ShowsDetails}">
+                            <TextBlock Text="{x:Static loc:Strings.Label_Watch_Colour}" FontSize="11" Foreground="{DynamicResource MutedColor}" />
+                            <ItemsControl ItemsSource="{Binding Colours}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="6" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="wvm:WatchColourOption">
+                                        <ToggleButton IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                      Command="{Binding ChooseCommand}"
+                                                      Width="26" Height="26" MinHeight="26" Padding="3"
+                                                      CornerRadius="13"
+                                                      AutomationProperties.AutomationId="Watch.Draw.Colour"
+                                                      AutomationProperties.Name="{Binding Name}"
+                                                      ToolTip.Tip="{Binding Name}">
+                                            <Ellipse Width="16" Height="16" Fill="{Binding Brush}" />
+                                        </ToggleButton>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <StackPanel Spacing="3"
+                                    IsVisible="{Binding $parent[Border].((wvm:WatchDrawViewModel)DataContext).ShowsDetails, FallbackValue=False}"
+                                    DataContext="{Binding Limits}"
+                                    x:DataType="wvm:WatchLimitsChoice">
+                            <TextBlock Text="{x:Static loc:Strings.Label_Watch_Limits}" FontSize="11" Foreground="{DynamicResource MutedColor}" />
+                            <ComboBox HorizontalAlignment="Stretch"
+                                      FontSize="12"
+                                      ItemsSource="{Binding Options}"
+                                      SelectedItem="{Binding Selected, Mode=TwoWay}"
+                                      AutomationProperties.AutomationId="Watch.Draw.Limits"
+                                      AutomationProperties.Name="{x:Static loc:Strings.Label_Watch_Limits}"
+                                      AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_Limits}"
+                                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_Limits}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="wvm:WatchLimitsOption">
+                                        <TextBlock Text="{Binding Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Text="{Binding Summary}" FontSize="11" Foreground="{DynamicResource MutedColor}" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding LimitsHint}"
+                                   IsVisible="{Binding HasLimitsHint}"
+                                   AutomationProperties.AutomationId="Watch.Draw.LimitsHint"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource MutedColor}" />
                     </StackPanel>
                 </Border>
                 <!-- View pill (#1192): the active display combination, left

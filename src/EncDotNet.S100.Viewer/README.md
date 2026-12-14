@@ -2283,6 +2283,50 @@ ship's bow within the distance. **Include vessels at anchor, moored or
 stopped** is off by default. For the design, see
 [AIS inputs, vessels and close approaches](../../docs/design/ais-traffic-ux.md).
 
+### Watch areas
+
+A shore watch looks after areas rather than one ship. The **Watch** panel
+(the radar icon in the activity bar) shows while AIS targets are added. Its
+tabs are **Encounters**, **Reports**, **Anchored** and **Areas**; a tab shows a
+count only when it has something. This version fills **Areas**; the other
+three say what they will hold.
+
+To watch an area, do one of these:
+
+- **Pick one on the chart.** Turn on Pick, click a VTS area, a ship reporting
+  area or an anchorage, and choose **Watch this area** in **Object
+  information**. The area takes the feature's name and outline, and the row
+  says which chart it came from. **Stop watching** in the same place removes
+  it.
+- **Draw one.** Choose **New area** in the panel, or, while the panel is open,
+  right-click the map and choose **Draw watch area here**. Click to add
+  corners, then double-click, press Enter or choose **Done**. Esc or
+  **Cancel** stops without saving. The strip at the top of the map sets the
+  **Name**, **Colour** and **Limits**.
+
+Each row in **Areas** has:
+
+- **Limits**: **Harbour**, **Standard**, **Coastal** or **Custom**, the CPA
+  and TCPA an encounter in the area needs. A drawn area over an anchorage or
+  fairway on the chart starts at **Harbour**.
+- **My sectors**: the area's sectors, each with a check box. Tick the sectors
+  you cover; the others are drawn in grey and aren't counted. With none
+  ticked, the whole area counts. **Draw a sector** adds one inside the area.
+- Buttons to zoom the map to the area, to **Edit** its corners (drag a corner
+  to move it, drag a midpoint to add one, Delete removes the selected
+  corner), and to stop watching it.
+
+Watch areas are drawn on every map as thin outlines in their colour, with
+their names along the inside of the top edge and their sectors dashed inside.
+The colours stay clear of the vessel tag colours and of alert red and amber in
+Day, Dusk and Night. **Watch areas** in the layer stack's mariner overlay
+plane hides them from the map without forgetting them.
+
+Areas, sectors, limits and **My sectors** are saved in your settings and come
+back when SoundCharts starts. SoundCharts asks the AIS sources for vessels in
+every watch area, at any zoom, as it does for the map's view. For the design,
+see [Shore watch (VTS)](../../docs/design/vts-watch-ux.md).
+
 ### Start from or shadow an AIS vessel
 
 Own ship can use a live AIS vessel in two ways. Select a vessel and choose
