@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia.Controls;
 using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
@@ -223,5 +224,119 @@ public sealed class OwnShipStatusAndCardTests : IDisposable
         _provider.SteerByHeading();
         status.Refresh();
         Assert.Equal("SIM", status.Tag);
+    }
+
+    [AvaloniaFact]
+    public void In_PositionInput_mode_status_shows_NO_FIX_GPS_and_STALE_with_source_and_accuracy_in_tooltip()
+    {
+        var now = new DateTimeOffset(2026, 6, 1, 12, 0, 10, TimeSpan.Zero);
+        var clock = new FixedTimeProvider(now);
+        var controller = new FakeSourceController
+        {
+            IsPositionInput = true,
+            HasConfiguredProviders = true,
+            ConnectionState = PositionConnectionState.AcquiringFix,
+            ActiveProviderName = "Boat NMEA",
+            IsLiveFixStale = true,
+        };
+
+        using var status = new OwnShipStatusViewModel(_provider, _provider, _settings, _link, () => _opened++, controller, clock);
+        using var host = ViewHost.Show(new OwnShipStatusView { DataContext = status }, width: 220, height: 40);
+
+        Assert.Equal("NO FIX", host.Find<TextBlock>("Map.OwnShip.Tag").Text);
+        Assert.True(status.IsWarningTag);
+        Assert.Contains("Boat NMEA", status.Tooltip);
+
+        controller.LastLiveFix = new PositionFix
+        {
+            Latitude = 47.6062,
+            Longitude = -122.3321,
+            CourseOverGround = Angle.FromDegrees(185),
+            SpeedOverGround = Speed.FromKnots(8.5),
+            Quality = PositionFixQuality.Differential,
+            HorizontalAccuracy = Length.FromMetres(3.2),
+            SatellitesInUse = 11,
+            Hdop = 0.8,
+            Timestamp = now.AddSeconds(-4),
+            ReceivedAt = now.AddSeconds(-4),
+            ProviderId = "nmea-pos",
+        };
+        controller.LastLiveFixReceivedAt = now.AddSeconds(-4);
+        controller.IsLiveFixStale = false;
+        controller.ConnectionState = PositionConnectionState.Connected;
+        controller.RaiseChanged();
+        status.Refresh();
+        host.Settle();
+
+        Assert.Equal("GPS", host.Find<TextBlock>("Map.OwnShip.Tag").Text);
+        Assert.False(status.IsWarningTag);
+        Assert.Equal("185° 8.5 kn", host.Find<TextBlock>("Map.OwnShip.Text").Text);
+        Assert.Contains("Boat NMEA", status.Tooltip);
+        Assert.Contains("DGPS", status.Tooltip);
+        Assert.Contains("±3.2 m", status.Tooltip);
+
+        controller.IsLiveFixStale = true;
+        controller.RaiseChanged();
+        status.Refresh();
+        host.Settle();
+
+        Assert.Equal("STALE", host.Find<TextBlock>("Map.OwnShip.Tag").Text);
+        Assert.True(status.IsWarningTag);
+        Assert.Contains("Stale", status.Tooltip);
+    }
+
+    [AvaloniaFact]
+    public void Live_pick_card_shows_source_quality_accuracy_age_and_removes_Simulated_wording()
+    {
+        var now = new DateTimeOffset(2026, 6, 1, 12, 0, 10, TimeSpan.Zero);
+        var section = OwnShipSection.From(
+            new VesselSection("OWN SHIP", null, 185.0, 182.0, 8.5, 12.0, 4.0),
+            isSimulated: false,
+            sourceName: "Boat NMEA",
+            fixQuality: nameof(PositionFixQuality.RtkFixed),
+            horizontalAccuracyMetres: 0.4,
+            isStale: false,
+            fixReceivedAtUtc: now.AddSeconds(-5),
+            satellitesInUse: 14,
+            hdop: 0.6);
+
+        var vm = new OwnShipPickCardViewModel(section, () => _opened++, () => { }, _link, new FixedTimeProvider(now));
+        using var host = ViewHost.Show(new OwnShipPickCardView { DataContext = vm }, width: 320, height: 420);
+
+        Assert.False(host.IsShown("PickReport.OwnShip.Simulated"));
+        Assert.True(host.IsShown("PickReport.OwnShip.Live"));
+        Assert.Equal("LIVE", host.Find<TextBlock>("PickReport.OwnShip.Live").Text);
+        Assert.Equal("Live from Boat NMEA", host.Find<TextBlock>("PickReport.OwnShip.LiveSource").Text);
+        Assert.DoesNotContain("Simulated position", host.Find<TextBlock>("PickReport.OwnShip.Sentence").Text);
+        Assert.Contains(vm.Rows, r => r.Label == "Fix quality" && r.Value == "RTK Fixed");
+        Assert.Contains(vm.Rows, r => r.Label == "Accuracy" && r.Value == "±0.4 m");
+        Assert.Contains(vm.Rows, r => r.Label == "Fix age" && r.Value == "5 s ago");
+        Assert.Contains(vm.Rows, r => r.Label == "Satellites" && r.Value == "14");
+        Assert.Contains(vm.Rows, r => r.Label == "HDOP" && r.Value == "0.6");
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
+    }
+
+    private sealed class FakeSourceController : IOwnShipSourceController
+    {
+        public bool IsPositionInput { get; set; }
+        public bool IsLiveFixStale { get; set; }
+        public bool HasConfiguredProviders { get; set; }
+        public PositionConnectionState ConnectionState { get; set; }
+        public string? ActiveProviderId { get; set; }
+        public string? ActiveProviderName { get; set; }
+        public PositionFix? LastLiveFix { get; set; }
+        public string? LastLiveFixProviderName => ActiveProviderName;
+        public DateTimeOffset? LastLiveFixReceivedAt { get; set; }
+        public event EventHandler? SourceChanged;
+        public void UseSimulated() { IsPositionInput = false; RaiseChanged(); }
+        public void UsePositionInput(bool persist = true) { IsPositionInput = true; RaiseChanged(); }
+        public bool RestoreFromSettings() => false;
+        public void OnOverlayEnabledChanged(bool enabled) { }
+        public Task<PositionFix?> GetCurrentPositionAsync(CancellationToken cancellationToken = default) => Task.FromResult(LastLiveFix);
+        public void RaiseChanged() => SourceChanged?.Invoke(this, EventArgs.Empty);
     }
 }

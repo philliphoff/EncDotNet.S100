@@ -1,6 +1,9 @@
 using EncDotNet.S100.DynamicSources;
+using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Renderers.Mapsui.DynamicSources;
+using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 
 namespace EncDotNet.S100.Viewer.Tests.DynamicSources.OwnShip;
@@ -221,4 +224,65 @@ public sealed class OwnShipSourceTests
         Assert.Equal("ownship", src.Id);
     }
 
+    [Fact]
+    public void Projection_PropagatesLiveFixMetadata_AndPickCreatesLiveOwnShipSection()
+    {
+        var receivedAt = new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
+        var provider = new LiveStubProvider();
+        using var src = new OwnShipSource(provider);
+
+        provider.Push(new OwnShipPosition(
+            Latitude: 47.6062,
+            Longitude: -122.3321,
+            CourseOverGround: Angle.FromDegrees(185.0),
+            SpeedOverGround: Speed.FromKnots(8.5),
+            Timestamp: receivedAt.AddSeconds(-1),
+            Heading: Angle.FromDegrees(182.0),
+            Quality: PositionFixQuality.Differential,
+            HorizontalAccuracy: Length.FromMetres(3.2),
+            ProviderId: "nmea-pos",
+            IsStale: true,
+            SatellitesInUse: 11,
+            Hdop: 0.8,
+            RateOfTurnDegPerMin: -4.5,
+            ReceivedAt: receivedAt,
+            ProviderName: "Boat NMEA"));
+
+        var feature = Assert.Single(src.CurrentFeatures);
+        Assert.Equal(false, feature.Attributes["isSimulated"]);
+        Assert.Equal("Differential", feature.Attributes["quality"]);
+        Assert.Equal(3.2, (double)feature.Attributes["horizontalAccuracyMetres"]!, 6);
+        Assert.Equal(true, feature.Attributes["isStale"]);
+        Assert.Equal("nmea-pos", feature.Attributes["providerId"]);
+        Assert.Equal("Boat NMEA", feature.Attributes["providerName"]);
+        Assert.Equal(11, feature.Attributes["satellitesInUse"]);
+        Assert.Equal(0.8, (double)feature.Attributes["hdop"]!, 6);
+        Assert.Equal(receivedAt, feature.Attributes["receivedAtUtc"]);
+
+        var hit = DynamicSourcePickService.ToPickHit(new DynamicSourceHit(src, feature, 0.0));
+        var section = Assert.Single(hit.Sections.OfType<OwnShipSection>());
+        Assert.False(section.IsSimulated);
+        Assert.Equal("Boat NMEA", section.SourceName);
+        Assert.Equal("Differential", section.FixQuality);
+        Assert.Equal(3.2, section.HorizontalAccuracyMetres!.Value, 6);
+        Assert.True(section.IsStale);
+        Assert.Equal(11, section.SatellitesInUse);
+        Assert.Equal(0.8, section.Hdop!.Value, 6);
+        Assert.Equal(receivedAt, section.FixReceivedAtUtc);
+    }
+
+    private sealed class LiveStubProvider : IOwnShipPositionProvider
+    {
+        public OwnShipPosition? Current { get; private set; }
+
+        public bool IsSimulated => false;
+
+        public event EventHandler<OwnShipPosition>? Updated;
+
+        public void Push(OwnShipPosition fix)
+        {
+            Current = fix;
+            Updated?.Invoke(this, fix);
+        }
+    }
 }

@@ -36,6 +36,8 @@ internal sealed class OwnShipMapViewModel : ViewModelBase, IDisposable
     private string _holdResumeText = Strings.Map_OwnShip_Hold;
     private bool _isTracking;
     private bool _canHold = true;
+    private bool _canCentreOnMyLocation;
+    private string _sourceBadgeText = Strings.OwnShipMap_Simulated;
     private string _steerByText = Strings.OwnShipMap_SteerByHeading;
     private bool _disposed;
 
@@ -56,6 +58,7 @@ internal sealed class OwnShipMapViewModel : ViewModelBase, IDisposable
         ShowCommand = new RelayCommand(() => _editor.SetShown(true));
         HideCommand = new RelayCommand(() => _editor.SetShown(false));
         CentreCommand = new RelayCommand(_editor.Centre);
+        CentreOnMyLocationCommand = new AsyncRelayCommand(() => _editor.CentreOnMyLocationAsync());
         OpenCommand = new RelayCommand(_editor.OpenOwnShip);
         HoldResumeCommand = new RelayCommand(_editor.ToggleHold);
 
@@ -124,7 +127,21 @@ internal sealed class OwnShipMapViewModel : ViewModelBase, IDisposable
         private set => SetProperty(ref _canHold, value);
     }
 
-    /// <summary>"Steer by heading", "Following Solent approach" in Track, or "Shadowing NORTHERN PETREL".</summary>
+    /// <summary>Whether one-shot "My location" centering is available.</summary>
+    public bool CanCentreOnMyLocation
+    {
+        get => _canCentreOnMyLocation;
+        private set => SetProperty(ref _canCentreOnMyLocation, value);
+    }
+
+    /// <summary>"SIM", "GPS", "STALE", or "NO FIX" badge shown in the popover header.</summary>
+    public string SourceBadgeText
+    {
+        get => _sourceBadgeText;
+        private set => SetProperty(ref _sourceBadgeText, value);
+    }
+
+    /// <summary>"Steer by heading", "Following Solent approach" in Track, "Shadowing …", or active live source.</summary>
     public string SteerByText
     {
         get => _steerByText;
@@ -149,6 +166,9 @@ internal sealed class OwnShipMapViewModel : ViewModelBase, IDisposable
 
     /// <summary>Centres the map on own ship once.</summary>
     public ICommand CentreCommand { get; }
+
+    /// <summary>Centres the map on the user's current position once without switching to continuous live mode.</summary>
+    public ICommand CentreOnMyLocationCommand { get; }
 
     /// <summary>Opens own ship's panel.</summary>
     public ICommand OpenCommand { get; }
@@ -180,6 +200,29 @@ internal sealed class OwnShipMapViewModel : ViewModelBase, IDisposable
         var track = _state.Track;
         IsTracking = track is not null;
         CanHold = !_editor.IsSteeringLocked;
+        CanCentreOnMyLocation = _editor.CanCentreOnMyLocation;
+        if (_editor.IsPositionInput && _editor.SourceController is { } controller)
+        {
+            var liveFix = controller.LastLiveFix;
+            var sourceName = controller.ActiveProviderName ?? controller.LastLiveFixProviderName;
+            SourceBadgeText = liveFix is null
+                ? Strings.OwnShipStatus_TagNoFix
+                : controller.IsLiveFixStale
+                    ? Strings.OwnShipStatus_TagStale
+                    : Strings.OwnShipStatus_TagGps;
+            SteerByText = !string.IsNullOrWhiteSpace(sourceName)
+                ? string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_LiveFromFormat, sourceName)
+                : Strings.OwnShipMap_LivePositionInput;
+            OrderText = liveFix is null
+                ? Strings.OwnShipStatus_NoFixText
+                : OwnShipMapEditor.CourseSpeed(
+                    liveFix.CourseOverGround?.TotalDegrees ?? liveFix.Heading?.TotalDegrees ?? 0.0,
+                    Math.Round((liveFix.SpeedOverGround ?? Speed.Zero).TotalKnots, 1));
+            HoldResumeText = Strings.Map_OwnShip_Hold;
+            return;
+        }
+
+        SourceBadgeText = Strings.OwnShipMap_Simulated;
         SteerByText = _editor.IsShadowing && _editor.VesselLink?.Status is { } vessel
             ? string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_ShadowingFormat, VesselText.Name(vessel.Name, vessel.Mmsi))
             : track is null

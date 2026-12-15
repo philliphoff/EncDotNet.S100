@@ -70,6 +70,7 @@ namespace EncDotNet.S100.Viewer.McpTools;
 [JsonSerializable(typeof(PanelUnavailable))]
 [JsonSerializable(typeof(RouteNotFound))]
 [JsonSerializable(typeof(OwnShipShadowing))]
+[JsonSerializable(typeof(OwnShipPositionInputActive))]
 [JsonSerializable(typeof(OwnShipJoinRequired))]
 [JsonSerializable(typeof(OwnShipRouteHasNoLeg))]
 [JsonSerializable(typeof(RouteReadOnly))]

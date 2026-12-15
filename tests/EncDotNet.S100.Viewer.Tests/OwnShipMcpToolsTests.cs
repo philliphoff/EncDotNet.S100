@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.McpTools;
 using EncDotNet.S100.Viewer.Routing;
@@ -455,5 +456,104 @@ public sealed class OwnShipMcpToolsTests : IDisposable
         Assert.True(result.TryGetError(out var error));
         Assert.Equal(parameter, Assert.IsType<InvalidArgument>(error).Parameter);
         Assert.Empty(_vessel.Engaged);
+    }
+
+    // ---- Live PositionInput metadata & guards (#2065) ----------------------
+
+    [Fact]
+    public async Task Get_reports_live_position_input_metadata_and_set_own_ship_is_rejected()
+    {
+        var now = new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
+        var controller = new FakeMcpSourceController
+        {
+            IsPositionInput = true,
+            HasConfiguredProviders = true,
+            ActiveProviderId = "gpsd",
+            ActiveProviderName = "Pi gpsd",
+            ConnectionState = PositionConnectionState.Connected,
+            IsLiveFixStale = false,
+            LastLiveFix = new PositionFix
+            {
+                Latitude = 47.6062,
+                Longitude = -122.3321,
+                CourseOverGround = Angle.FromDegrees(185),
+                SpeedOverGround = Speed.FromKnots(8.5),
+                Quality = PositionFixQuality.RtkFixed,
+                HorizontalAccuracy = Length.FromMetres(0.5),
+                SatellitesInUse = 15,
+                Hdop = 0.6,
+                Timestamp = now.AddSeconds(-1),
+                ReceivedAt = now,
+                ProviderId = "gpsd",
+            },
+            LastLiveFixReceivedAt = now,
+        };
+        var services = new OwnShipMcpServices(
+            _ship, _ship, _ship, _routes, _follower, _vessel,
+            () => _shown,
+            shown => _shown = shown,
+            () => _view,
+            () => _centred++,
+            () => OwnShipHandling.Default,
+            action =>
+            {
+                action();
+                return Task.CompletedTask;
+            },
+            controller);
+
+        var result = await new GetOwnShipTool(services).InvokeAsync(Ct);
+        Assert.True(result.TryGetValue(out var state));
+        Assert.Equal("position_input", state!.Source);
+        Assert.False(state.IsSimulated);
+        Assert.NotNull(state.PositionInput);
+        Assert.Equal("gpsd", state.PositionInput!.ProviderId);
+        Assert.Equal("Pi gpsd", state.PositionInput.ProviderName);
+        Assert.Equal("connected", state.PositionInput.ConnectionState);
+        Assert.False(state.PositionInput.IsStale);
+        Assert.Equal("rtk_fixed", state.PositionInput.Quality);
+        Assert.Equal(0.5, state.PositionInput.HorizontalAccuracyMetres!.Value, 6);
+        Assert.Equal(15, state.PositionInput.SatellitesInUse);
+        Assert.Equal(0.6, state.PositionInput.Hdop!.Value, 6);
+        Assert.Equal(now, state.PositionInput.ReceivedAtUtc);
+
+        // Wire JSON preserves existing fields and adds isSimulated + positionInput cleanly.
+        var wire = McpAdapterShared.Translate(result);
+        Assert.False(wire.IsError);
+        var json = JsonNode.Parse(Assert.IsType<TextContentBlock>(wire.Content[0]).Text)!;
+        Assert.Equal("position_input", (string?)json["source"]);
+        Assert.Equal(false, (bool?)json["isSimulated"]);
+        Assert.Equal("rtk_fixed", (string?)json["positionInput"]!["quality"]);
+        Assert.Equal("Pi gpsd", (string?)json["positionInput"]!["providerName"]);
+        Assert.Equal("slow", (string?)json["order"]);
+
+        // Steering / moving while live position input is active returns a structured error.
+        var setResult = await new SetOwnShipTool(services).InvokeAsync(new SetOwnShipRequest(Cog: 45.0), Ct);
+        Assert.True(setResult.TryGetError(out var setError));
+        var activeErr = Assert.IsType<OwnShipPositionInputActive>(setError);
+        Assert.Equal("own_ship_position_input_active", activeErr.Code);
+
+        var setWire = McpAdapterShared.Translate(setResult);
+        Assert.True(setWire.IsError);
+        Assert.Contains("own_ship_position_input_active", Assert.IsType<TextContentBlock>(setWire.Content[0]).Text, StringComparison.Ordinal);
+    }
+
+    private sealed class FakeMcpSourceController : IOwnShipSourceController
+    {
+        public bool IsPositionInput { get; set; }
+        public bool IsLiveFixStale { get; set; }
+        public bool HasConfiguredProviders { get; set; }
+        public PositionConnectionState ConnectionState { get; set; }
+        public string? ActiveProviderId { get; set; }
+        public string? ActiveProviderName { get; set; }
+        public PositionFix? LastLiveFix { get; set; }
+        public string? LastLiveFixProviderName => ActiveProviderName;
+        public DateTimeOffset? LastLiveFixReceivedAt { get; set; }
+        public event EventHandler? SourceChanged { add { } remove { } }
+        public void UseSimulated() => IsPositionInput = false;
+        public void UsePositionInput(bool persist = true) => IsPositionInput = true;
+        public bool RestoreFromSettings() => false;
+        public void OnOverlayEnabledChanged(bool enabled) { }
+        public Task<PositionFix?> GetCurrentPositionAsync(CancellationToken cancellationToken = default) => Task.FromResult(LastLiveFix);
     }
 }

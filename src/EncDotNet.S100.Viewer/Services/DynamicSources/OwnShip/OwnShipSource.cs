@@ -259,6 +259,43 @@ internal sealed class OwnShipSource : IDynamicFeatureSource, INotifyPropertyChan
                     SpeedOverGround = fix.SpeedOverGround,
                 };
 
+        var attributes = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            ["isSimulated"] = _provider.IsSimulated,
+            ["quality"] = fix.Quality.ToString(),
+            ["isStale"] = fix.IsStale,
+        };
+        if (fix.HorizontalAccuracy is { } accuracy
+            && double.IsFinite(accuracy.TotalMetres)
+            && accuracy.TotalMetres >= 0.0)
+        {
+            attributes["horizontalAccuracyMetres"] = accuracy.TotalMetres;
+        }
+        if (!string.IsNullOrWhiteSpace(fix.ProviderId))
+        {
+            attributes["providerId"] = fix.ProviderId;
+        }
+        if (!string.IsNullOrWhiteSpace(fix.ProviderName))
+        {
+            attributes["providerName"] = fix.ProviderName;
+        }
+        if (fix.SatellitesInUse is { } satellites)
+        {
+            attributes["satellitesInUse"] = satellites;
+        }
+        if (fix.Hdop is { } hdop && double.IsFinite(hdop))
+        {
+            attributes["hdop"] = hdop;
+        }
+        if (fix.RateOfTurnDegPerMin is { } rot && double.IsFinite(rot))
+        {
+            attributes["rateOfTurnDegPerMin"] = rot;
+        }
+        if (fix.ReceivedAt is { } receivedAt)
+        {
+            attributes["receivedAtUtc"] = receivedAt;
+        }
+
         return new DynamicFeature
         {
             Id = FeatureId,
@@ -267,6 +304,7 @@ internal sealed class OwnShipSource : IDynamicFeatureSource, INotifyPropertyChan
             Coordinates = new[] { new GeoPosition(fix.Latitude, fix.Longitude) },
             Motion = motion,
             VesselGeometry = _geometryProvider?.Current,
+            Attributes = attributes,
             LastUpdated = fix.Timestamp,
         };
     }

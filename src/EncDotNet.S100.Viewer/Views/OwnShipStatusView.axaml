@@ -26,7 +26,10 @@
             <ic:FluentIcon Icon="VehicleShip" IconVariant="Regular" FontSize="13"
                            Foreground="{DynamicResource OwnShipAccentBrush}"
                            VerticalAlignment="Center" />
-            <Border Classes="ownShipChip" Padding="3,0" VerticalAlignment="Center">
+            <Border Classes="ownShipChip"
+                    Classes.warning="{Binding IsWarningTag}"
+                    Padding="3,0"
+                    VerticalAlignment="Center">
                 <TextBlock Text="{Binding Tag}"
                            AutomationProperties.AutomationId="Map.OwnShip.Tag"
                            FontSize="10"

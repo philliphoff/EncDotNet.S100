@@ -2,6 +2,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.ChartReference;
@@ -308,5 +309,104 @@ public sealed class OwnShipMapViewTests
 
         host.Click(host.Find<MenuItem>(OwnShipMapMenu.SteerByHeadingId));
         Assert.Equal(OwnShipSteerBy.Heading, map.Provider.SteerBy);
+    }
+
+    [AvaloniaFact]
+    public async Task InPositionInputMode_MapLocksDragAndSteer_KeepsCentreAndFollow_AndSupportsCentreOnMyLocation()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var map = new OwnShipMapHarness();
+        var warnings = new List<(string Title, string Message)>();
+        var controller = new FakeMapSourceController
+        {
+            HasConfiguredProviders = true,
+            ActiveProviderName = "Boat NMEA",
+            LastLiveFix = new PositionFix
+            {
+                Latitude = 48.25,
+                Longitude = -123.5,
+                CourseOverGround = Angle.FromDegrees(270),
+                SpeedOverGround = Speed.FromKnots(7.0),
+                Timestamp = DateTimeOffset.UtcNow,
+            },
+            OneShotFix = new PositionFix
+            {
+                Latitude = 49.0,
+                Longitude = -124.0,
+                Timestamp = DateTimeOffset.UtcNow,
+            },
+        };
+        map.Editor.SourceController = controller;
+        map.Editor.NotifyWarning = (title, message) => warnings.Add((title, message));
+
+        // Simulated mode with configured providers offers Centre on my location without switching to PositionInput.
+        var (chartSim, chartSimMenu) = Open(map.Editor, onOwnShip: false);
+        using (chartSim)
+            Assert.Contains(OwnShipMapMenu.CentreOnMyLocationId, Ids(chartSimMenu));
+
+        Assert.True(await map.Editor.CentreOnMyLocationAsync(ct));
+        Assert.False(controller.IsPositionInput);
+        Assert.Contains(new GeoPosition(49.0, -124.0), map.Viewport.Centred);
+        Assert.Empty(warnings);
+
+        // When one-shot returns null, NotifyWarning fires cleanly.
+        controller.OneShotFix = null;
+        Assert.False(await map.Editor.CentreOnMyLocationAsync(ct));
+        Assert.Single(warnings);
+
+        // Engage live PositionInput mode: drag/steer/put/hold lock; Centre and Follow remain active.
+        controller.IsPositionInput = true;
+        controller.RaiseChanged();
+
+        Assert.True(map.Editor.IsSteeringLocked);
+        Assert.Null(map.Editor.VectorTip(map.Gestures.MetresPerPixel));
+        map.Editor.Select();
+        Assert.False(map.Editor.BeginDrag(OwnShipHandle.Hull, Here));
+        var before = map.Provider.Current!;
+        map.Editor.PutHere(Here);
+        Assert.Equal(before.Latitude, map.Provider.Current!.Latitude, 9);
+
+        var (chartLive, chartLiveMenu) = Open(map.Editor, onOwnShip: false);
+        using (chartLive)
+            Assert.Equal([OwnShipMapMenu.CentreOnMyLocationId], Ids(chartLiveMenu));
+
+        var (shipLive, shipLiveMenu) = Open(map.Editor, onOwnShip: true);
+        using (shipLive)
+            Assert.Equal([OwnShipMapMenu.CentreId, OwnShipMapMenu.FollowId, OwnShipMapMenu.OpenId], Ids(shipLiveMenu));
+
+        // Selection overlay uses GPS tag and omits the move handle.
+        var appearance = new MeasureOverlayAppearance((227, 128, 57), IsDarkTheme: false);
+        var overlayFeatures = OwnShipSelectionOverlayLayer.Build(map.Editor, map.Gestures.MetresPerPixel, appearance);
+        var labels = overlayFeatures.SelectMany(f => f.Styles.OfType<Mapsui.Styles.LabelStyle>().Select(l => l.GetLabelText(f) ?? string.Empty)).ToArray();
+        Assert.Contains("GPS", labels);
+        Assert.DoesNotContain("SIM", labels);
+
+        // Popover shows GPS badge, source name, My location button, and hides Hold.
+        using var popoverVm = new OwnShipMapViewModel(map.Editor, map.Provider, map.Provider);
+        Assert.Equal("GPS", popoverVm.SourceBadgeText);
+        Assert.Equal("From Boat NMEA", popoverVm.SteerByText);
+        Assert.False(popoverVm.CanHold);
+        Assert.True(popoverVm.CanCentreOnMyLocation);
+    }
+
+    private sealed class FakeMapSourceController : IOwnShipSourceController
+    {
+        public bool IsPositionInput { get; set; }
+        public bool IsLiveFixStale { get; set; }
+        public bool HasConfiguredProviders { get; set; }
+        public PositionConnectionState ConnectionState { get; set; } = PositionConnectionState.Connected;
+        public string? ActiveProviderId { get; set; } = "nmea-pos";
+        public string? ActiveProviderName { get; set; }
+        public PositionFix? LastLiveFix { get; set; }
+        public string? LastLiveFixProviderName => ActiveProviderName;
+        public DateTimeOffset? LastLiveFixReceivedAt { get; set; }
+        public PositionFix? OneShotFix { get; set; }
+        public event EventHandler? SourceChanged;
+        public void UseSimulated() { IsPositionInput = false; RaiseChanged(); }
+        public void UsePositionInput(bool persist = true) { IsPositionInput = true; RaiseChanged(); }
+        public bool RestoreFromSettings() => false;
+        public void OnOverlayEnabledChanged(bool enabled) { }
+        public Task<PositionFix?> GetCurrentPositionAsync(CancellationToken cancellationToken = default) => Task.FromResult(OneShotFix);
+        public void RaiseChanged() => SourceChanged?.Invoke(this, EventArgs.Empty);
     }
 }

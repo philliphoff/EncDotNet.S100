@@ -279,6 +279,73 @@ public class VesselPortrayalTests
         Assert.Equal("#00A040", green);
     }
 
+    [Fact]
+    public void Own_ship_with_horizontal_accuracy_emits_a_scale_gated_accuracy_ring()
+    {
+        var feature = Vessel(knots: 0) with
+        {
+            Attributes = new Dictionary<string, object?> { ["horizontalAccuracyMetres"] = 45.0 },
+        };
+
+        var instructions = VesselPortrayal.OwnShip.Portray(feature);
+        var ring = Assert.Single(instructions.OfType<LineInstruction>(), l => l.LineColor == "VSLOWNACC");
+        Assert.Equal(0, ring.DrawingPriority);
+        Assert.Null(ring.Dashes);
+        Assert.Equal(49, ring.CoordinatesOverride!.Count);
+        Assert.Equal(ring.CoordinatesOverride[0], ring.CoordinatesOverride[^1]);
+        Assert.Equal(45.0 / VesselPortrayal.MinAccuracyRingPixels / 0.00028, ring.ScaleMinimum!.Value, 6);
+
+        foreach (var palette in new[] { PaletteType.Day, PaletteType.Dusk, PaletteType.Night })
+        {
+            Assert.NotEmpty(HeadlessVectorRenderer.BuildScene(
+                instructions,
+                new DynamicFeatureGeometryProvider([feature]),
+                VesselPortrayal.VesselPalette.GetColorPalette(palette),
+                VesselPortrayal.OwnShip.SymbolProvider,
+                lineStyleProvider: null,
+                symbolScale: 1.0,
+                textScale: 1.0).Ops);
+        }
+    }
+
+    [Fact]
+    public void Stale_own_ship_uses_dimmed_dashed_outline_vector_ring_and_disc()
+    {
+        var feature = Vessel(knots: 8, geometry: Hull()) with
+        {
+            Attributes = new Dictionary<string, object?>
+            {
+                ["isStale"] = true,
+                ["horizontalAccuracyMetres"] = 25.0,
+            },
+        };
+
+        var instructions = VesselPortrayal.OwnShip.Portray(feature);
+        var lines = instructions.OfType<LineInstruction>().ToList();
+        Assert.All(lines, l => Assert.NotNull(l.Dashes));
+        Assert.Contains(lines, l => l.LineColor == "VSLOWNST" && l.DrawingPriority == 0); // stale accuracy ring
+        Assert.Contains(lines, l => l.LineColor == "VSLOWNST" && l.DrawingPriority == 1); // stale vector
+        Assert.Contains(lines, l => l.LineColor == "VSLOWNST" && l.DrawingPriority == 2); // stale hull outline
+
+        var points = instructions.OfType<PointInstruction>().Select(p => p.SymbolReference).ToList();
+        Assert.Contains("VSLDISC_OWN_STALE", points);
+        Assert.Contains("VSLARRW_OWN_STALE", points);
+        Assert.Contains("VSLCCRP_OWN_STALE", points);
+        Assert.Contains("stroke-dasharray", VesselPortrayal.OwnShip.SymbolProvider("VSLDISC_OWN_STALE"));
+
+        foreach (var palette in new[] { PaletteType.Day, PaletteType.Dusk, PaletteType.Night })
+        {
+            Assert.NotEmpty(HeadlessVectorRenderer.BuildScene(
+                instructions,
+                new DynamicFeatureGeometryProvider([feature]),
+                VesselPortrayal.VesselPalette.GetColorPalette(palette),
+                VesselPortrayal.OwnShip.SymbolProvider,
+                lineStyleProvider: null,
+                symbolScale: 1.0,
+                textScale: 1.0).Ops);
+        }
+    }
+
     // WCAG 2 contrast ratio of two #RRGGBB colours.
     private static double Contrast(string a, string b)
     {

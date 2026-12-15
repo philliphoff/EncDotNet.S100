@@ -68,10 +68,18 @@ internal static class OwnShipSelectionOverlayLayer
             features.Add(Symbol(tip, SymbolType.Ellipse, 0.42, new MapsuiColor(255, 255, 255), accent));
         }
 
-        // The ring, then the move handle on the hull.
+        // The ring, then the move handle on the hull (omitted when locked).
         features.Add(Symbol(position, SymbolType.Ellipse, 1.25, null, accent));
-        features.Add(Symbol(position, SymbolType.Rectangle, 0.28, new MapsuiColor(255, 255, 255), accent));
-        features.Add(Label(position, Strings.OwnShipMap_SimTag, labelBg, labelFg, accent, offsetX: 30, offsetY: -18, size: 10));
+        if (!editor.IsShadowing && !editor.IsPositionInput)
+            features.Add(Symbol(position, SymbolType.Rectangle, 0.28, new MapsuiColor(255, 255, 255), accent));
+        var tag = editor.IsPositionInput
+            ? editor.SourceController?.LastLiveFix is null
+                ? Strings.OwnShipStatus_TagNoFix
+                : editor.SourceController.IsLiveFixStale
+                    ? Strings.OwnShipStatus_TagStale
+                    : Strings.OwnShipStatus_TagGps
+            : Strings.OwnShipMap_SimTag;
+        features.Add(Label(position, tag, labelBg, labelFg, accent, offsetX: 30, offsetY: -18, size: 10));
 
         if (editor.DragLabel is { } text && editor.DragLabelAt is { } at)
             features.Add(Label(at, text, labelBg, labelFg, accent, offsetX: 0, offsetY: -24, size: 12));

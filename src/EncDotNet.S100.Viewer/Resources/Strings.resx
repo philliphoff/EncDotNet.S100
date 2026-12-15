@@ -13917,4 +13917,169 @@ Click to open Own ship.</value>
   <data name="PositionInputs_State_NeedsHttps" xml:space="preserve">
     <value>HTTPS required</value>
   </data>
+  <data name="OwnShip_LiveChip" xml:space="preserve">
+    <value>LIVE</value>
+  </data>
+  <data name="OwnShip_StaleChip" xml:space="preserve">
+    <value>STALE</value>
+  </data>
+  <data name="OwnShip_NoFixChip" xml:space="preserve">
+    <value>NO FIX</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Live" xml:space="preserve">
+    <value>Own ship is driven by live position inputs. Helm controls are locked.</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_Source_Input" xml:space="preserve">
+    <value>Drive own ship from your configured live position inputs (GPS, NMEA 0183, gpsd, or add-in).</value>
+  </data>
+  <data name="OwnShipPanel_ConfigurePositionInputs" xml:space="preserve">
+    <value>Configure position inputs…</value>
+  </data>
+  <data name="Tooltip_OwnShipPanel_ConfigurePositionInputs" xml:space="preserve">
+    <value>Open Settings › Vessels to add or enable a position input</value>
+  </data>
+  <data name="OwnShipPanel_ManagePositionInputs" xml:space="preserve">
+    <value>Position inputs…</value>
+  </data>
+  <data name="OwnShipPanel_LiveFromFormat" xml:space="preserve">
+    <value>From {0}</value>
+  </data>
+  <data name="OwnShipPanel_LiveWaiting" xml:space="preserve">
+    <value>Waiting for a position fix</value>
+  </data>
+  <data name="OwnShipPanel_LiveNoEnabledInputs" xml:space="preserve">
+    <value>No enabled position inputs</value>
+  </data>
+  <data name="OwnShipPanel_LiveStatusLiveFormat" xml:space="preserve">
+    <value>Live · {0}</value>
+  </data>
+  <data name="OwnShipPanel_LiveStatusStaleFormat" xml:space="preserve">
+    <value>Stale · frozen · {0}</value>
+  </data>
+  <data name="OwnShipPanel_LiveStatusStale" xml:space="preserve">
+    <value>Stale · frozen at last known fix</value>
+  </data>
+  <data name="OwnShipPanel_FixAgeJustNow" xml:space="preserve">
+    <value>just now</value>
+  </data>
+  <data name="OwnShipPanel_FixAgeSecondsFormat" xml:space="preserve">
+    <value>{0} s ago</value>
+  </data>
+  <data name="OwnShipPanel_FixAgeMinutesFormat" xml:space="preserve">
+    <value>{0} min ago</value>
+  </data>
+  <data name="OwnShipPanel_FixAgeHoursFormat" xml:space="preserve">
+    <value>{0} h ago</value>
+  </data>
+  <data name="OwnShipPanel_AccuracyMetresFormat" xml:space="preserve">
+    <value>±{0:0.0} m</value>
+  </data>
+  <data name="OwnShipPanel_AccuracyMetresWholeFormat" xml:space="preserve">
+    <value>±{0:0} m</value>
+  </data>
+  <data name="OwnShipPanel_SatellitesFormat" xml:space="preserve">
+    <value>{0} sats</value>
+  </data>
+  <data name="OwnShipPanel_HdopFormat" xml:space="preserve">
+    <value>HDOP {0:0.0}</value>
+  </data>
+  <data name="OwnShipPanel_MoveTo_MyLocation" xml:space="preserve">
+    <value>My location</value>
+  </data>
+  <data name="OwnShip_Quality_Gps" xml:space="preserve">
+    <value>GPS</value>
+  </data>
+  <data name="OwnShip_Quality_Dgps" xml:space="preserve">
+    <value>DGPS</value>
+  </data>
+  <data name="OwnShip_Quality_RtkFloat" xml:space="preserve">
+    <value>RTK Float</value>
+  </data>
+  <data name="OwnShip_Quality_RtkFixed" xml:space="preserve">
+    <value>RTK Fixed</value>
+  </data>
+  <data name="OwnShip_Quality_Network" xml:space="preserve">
+    <value>Wi-Fi / Network</value>
+  </data>
+  <data name="OwnShip_Quality_DeadReckoned" xml:space="preserve">
+    <value>Dead-reckoned</value>
+  </data>
+  <data name="OwnShip_Quality_Simulated" xml:space="preserve">
+    <value>Simulated</value>
+  </data>
+  <data name="OwnShip_Quality_NoFix" xml:space="preserve">
+    <value>No fix</value>
+  </data>
+  <data name="OwnShipStatus_TagGps" xml:space="preserve">
+    <value>GPS</value>
+  </data>
+  <data name="OwnShipStatus_TagNoFix" xml:space="preserve">
+    <value>NO FIX</value>
+  </data>
+  <data name="OwnShipStatus_TagStale" xml:space="preserve">
+    <value>STALE</value>
+  </data>
+  <data name="OwnShipStatus_NoFixText" xml:space="preserve">
+    <value>No fix</value>
+  </data>
+  <data name="OwnShipStatus_TooltipLiveFormat" xml:space="preserve">
+    <value>Own ship · {0}</value>
+  </data>
+  <data name="OwnShipStatus_TooltipLiveDefault" xml:space="preserve">
+    <value>Own ship · position input</value>
+  </data>
+  <data name="OwnShipStatus_TooltipLiveBodyFormat" xml:space="preserve">
+    <value>{0}
+{1}
+COG {2:000}° · SOG {3:0.0} kn</value>
+  </data>
+  <data name="OwnShipStatus_TooltipLiveNoFixFormat" xml:space="preserve">
+    <value>{0}
+{1}</value>
+  </data>
+  <data name="OwnShipCard_LiveSourceFormat" xml:space="preserve">
+    <value>Live from {0}</value>
+  </data>
+  <data name="OwnShipCard_StaleSourceFormat" xml:space="preserve">
+    <value>Stale fix from {0}</value>
+  </data>
+  <data name="OwnShipCard_LiveSourceDefault" xml:space="preserve">
+    <value>Live position input</value>
+  </data>
+  <data name="OwnShipCard_StaleSourceDefault" xml:space="preserve">
+    <value>Stale position fix</value>
+  </data>
+  <data name="OwnShipCard_FixQuality" xml:space="preserve">
+    <value>Fix quality</value>
+  </data>
+  <data name="OwnShipCard_Accuracy" xml:space="preserve">
+    <value>Accuracy</value>
+  </data>
+  <data name="OwnShipCard_FixAge" xml:space="preserve">
+    <value>Fix age</value>
+  </data>
+  <data name="OwnShipCard_Satellites" xml:space="preserve">
+    <value>Satellites</value>
+  </data>
+  <data name="OwnShipCard_Hdop" xml:space="preserve">
+    <value>HDOP</value>
+  </data>
+  <data name="OwnShipMap_LivePositionInput" xml:space="preserve">
+    <value>Position input</value>
+  </data>
+  <data name="OwnShipMap_MyLocation" xml:space="preserve">
+    <value>My location</value>
+  </data>
+  <data name="Tooltip_OwnShipMap_MyLocation" xml:space="preserve">
+    <value>Centre the chart on your current position without switching to live mode</value>
+  </data>
+  <data name="Map_OwnShip_CentreOnMyLocation" xml:space="preserve">
+    <value>Centre on my location</value>
+  </data>
+  <data name="OwnShip_LocationUnavailableTitle" xml:space="preserve">
+    <value>Location unavailable</value>
+  </data>
+  <data name="OwnShip_LocationUnavailableMessage" xml:space="preserve">
+    <value>No position fix was received from your enabled position inputs.</value>
+  </data>
 </root>

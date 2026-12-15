@@ -80,6 +80,11 @@ internal sealed class ShowOwnShipTool
         {
             if (request.AtCentre == true)
             {
+                if (_services.SourceController is { IsPositionInput: true })
+                {
+                    error = new OwnShipPositionInputActive();
+                    return;
+                }
                 if (_services.VesselLink.Status is { Mode: HelmVesselMode.Shadow } shadowed)
                 {
                     error = new OwnShipShadowing(shadowed.Mmsi);

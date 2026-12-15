@@ -1,4 +1,5 @@
 using System.Globalization;
+using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
@@ -113,5 +114,97 @@ internal static class OwnShipText
         return minutes < 60
             ? string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_TimeMinutesFormat, minutes)
             : string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_TimeHoursFormat, minutes / 60, minutes % 60);
+    }
+
+    /// <summary>Formats a <see cref="PositionFixQuality"/> for display ("GPS", "DGPS", "RTK Fixed", "Wi-Fi / Network", …).</summary>
+    /// <param name="quality">The fix quality.</param>
+    public static string? FixQuality(PositionFixQuality quality) => quality switch
+    {
+        PositionFixQuality.Autonomous => Strings.OwnShip_Quality_Gps,
+        PositionFixQuality.Differential => Strings.OwnShip_Quality_Dgps,
+        PositionFixQuality.RtkFloat => Strings.OwnShip_Quality_RtkFloat,
+        PositionFixQuality.RtkFixed => Strings.OwnShip_Quality_RtkFixed,
+        PositionFixQuality.Network => Strings.OwnShip_Quality_Network,
+        PositionFixQuality.DeadReckoned => Strings.OwnShip_Quality_DeadReckoned,
+        PositionFixQuality.Simulated => Strings.OwnShip_Quality_Simulated,
+        PositionFixQuality.NoFix => Strings.OwnShip_Quality_NoFix,
+        _ => null,
+    };
+
+    /// <summary>Formats a serialized <see cref="PositionFixQuality"/> enum name for display.</summary>
+    /// <param name="qualityName">The quality name, or <see langword="null"/>.</param>
+    public static string? FixQuality(string? qualityName) =>
+        Enum.TryParse<PositionFixQuality>(qualityName, ignoreCase: true, out var quality)
+            ? FixQuality(quality)
+            : string.IsNullOrWhiteSpace(qualityName) ? null : qualityName.Trim();
+
+    /// <summary>Formats a horizontal accuracy radius in metres ("±3.2 m" or "±120 m").</summary>
+    /// <param name="metres">Radius in metres.</param>
+    public static string Accuracy(double metres)
+    {
+        var clamped = Math.Max(0.0, metres);
+        return string.Format(
+            CultureInfo.CurrentCulture,
+            clamped >= 100.0 ? Strings.OwnShipPanel_AccuracyMetresWholeFormat : Strings.OwnShipPanel_AccuracyMetresFormat,
+            clamped);
+    }
+
+    /// <summary>Formats the age of a fix relative to <paramref name="now"/> ("just now", "4 s ago", "2 min ago", "1 h ago").</summary>
+    /// <param name="receivedAtUtc">When the fix was received.</param>
+    /// <param name="now">Current UTC time.</param>
+    public static string FixAge(DateTimeOffset receivedAtUtc, DateTimeOffset now)
+    {
+        var elapsed = now - receivedAtUtc;
+        if (elapsed < TimeSpan.FromSeconds(2))
+            return Strings.OwnShipPanel_FixAgeJustNow;
+        if (elapsed < TimeSpan.FromMinutes(1))
+            return string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_FixAgeSecondsFormat, (int)elapsed.TotalSeconds);
+        if (elapsed < TimeSpan.FromHours(1))
+            return string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_FixAgeMinutesFormat, (int)elapsed.TotalMinutes);
+        return string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_FixAgeHoursFormat, (int)elapsed.TotalHours);
+    }
+
+    /// <summary>Formats the satellite count ("11 sats").</summary>
+    /// <param name="satellites">Satellites in use.</param>
+    public static string Satellites(int satellites) =>
+        string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_SatellitesFormat, satellites);
+
+    /// <summary>Formats HDOP ("HDOP 0.8").</summary>
+    /// <param name="hdop">Horizontal dilution of precision.</param>
+    public static string Hdop(double hdop) =>
+        string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_HdopFormat, hdop);
+
+    /// <summary>Formats a live connection state when waiting for a fix.</summary>
+    /// <param name="state">The connection state.</param>
+    public static string LiveConnectionState(PositionConnectionState state) => state switch
+    {
+        PositionConnectionState.Connecting => Strings.PositionInputs_State_Connecting,
+        PositionConnectionState.AcquiringFix => Strings.PositionInputs_State_AcquiringFix,
+        PositionConnectionState.NoFix => Strings.PositionInputs_State_NoFix,
+        PositionConnectionState.PermissionDenied => Strings.PositionInputs_State_PermissionDenied,
+        PositionConnectionState.Unavailable => Strings.PositionInputs_State_Unavailable,
+        PositionConnectionState.WaitingToRetry => Strings.PositionInputs_State_Retrying,
+        PositionConnectionState.Restarting => Strings.PositionInputs_State_Restarting,
+        PositionConnectionState.Stopped => Strings.PositionInputs_State_Stopped,
+        _ => Strings.OwnShipPanel_LiveWaiting,
+    };
+
+    /// <summary>Formats a compact detail line for a live fix ("DGPS · ±2.4 m · 11 sats · HDOP 0.8").</summary>
+    public static string LiveFixDetails(
+        PositionFixQuality quality,
+        double? horizontalAccuracyMetres,
+        int? satellitesInUse,
+        double? hdop)
+    {
+        var parts = new List<string>(4);
+        if (FixQuality(quality) is { } q)
+            parts.Add(q);
+        if (horizontalAccuracyMetres is { } acc && double.IsFinite(acc) && acc >= 0.0)
+            parts.Add(Accuracy(acc));
+        if (satellitesInUse is { } sats && sats > 0)
+            parts.Add(Satellites(sats));
+        if (hdop is { } h && double.IsFinite(h) && h > 0.0)
+            parts.Add(Hdop(h));
+        return string.Join(" · ", parts);
     }
 }

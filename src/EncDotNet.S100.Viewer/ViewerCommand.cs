@@ -3,6 +3,7 @@ using System.Globalization;
 using Avalonia;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Rendering.Engine;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
 using Spectre.Console.Cli;
 
 namespace EncDotNet.S100.Viewer;
@@ -121,6 +122,10 @@ internal sealed class ViewerCommandSettings : CommandSettings
     [Description("Set the simulated own-ship speed over ground in metres per second (>= 0).")]
     public double? OwnShipSpeed { get; set; }
 
+    [CommandOption("--own-ship-input <SPEC>")]
+    [Description("Turn on own ship in live Position input mode using this input for this run only (also via SOUNDCHARTS_POSITION_INPUT): e.g. nmea:udp://0.0.0.0:10110, udp:10110, tcp://host:10110, gpsd:localhost:2947, or https://host:port.")]
+    public string? OwnShipInput { get; set; }
+
     // ── Logging / diagnostics ────────────────────────────────────────
 
     [CommandOption("--log-file <PATH>")]
@@ -186,9 +191,25 @@ internal sealed class ViewerCommandSettings : CommandSettings
     public GeoPosition? ParsedOwnShipPosition =>
         TryParseLatLon(OwnShipPosition, out var lat, out var lon) ? new GeoPosition(lat, lon) : null;
 
-    /// <summary>True when any own-ship helm option was supplied.</summary>
+    /// <summary>True when any simulated own-ship helm option was supplied.</summary>
     public bool HasOwnShipOption =>
         OwnShipPosition is not null || OwnShipCourse.HasValue || OwnShipSpeed.HasValue;
+
+    /// <summary>
+    /// Resolves the live position input spec from <see cref="OwnShipInput"/> or
+    /// <see cref="PositionInputService.InputEnvironmentVariable"/>. Explicit
+    /// simulated CLI helm options (<see cref="HasOwnShipOption"/>) take
+    /// precedence over the environment variable.
+    /// </summary>
+    public string? ResolveOwnShipInput(Func<string, string?>? environment = null)
+    {
+        if (!string.IsNullOrWhiteSpace(OwnShipInput))
+            return OwnShipInput.Trim();
+        if (HasOwnShipOption)
+            return null;
+        var env = (environment ?? Environment.GetEnvironmentVariable)(PositionInputService.InputEnvironmentVariable);
+        return string.IsNullOrWhiteSpace(env) ? null : env.Trim();
+    }
 
     public override Spectre.Console.ValidationResult Validate()
     {
@@ -239,6 +260,14 @@ internal sealed class ViewerCommandSettings : CommandSettings
 
         if (OwnShipSpeed is { } sog && (double.IsNaN(sog) || double.IsInfinity(sog) || sog < 0))
             return Spectre.Console.ValidationResult.Error("--own-ship-sog must be a non-negative number of metres per second.");
+
+        if (OwnShipInput is not null)
+        {
+            if (HasOwnShipOption)
+                return Spectre.Console.ValidationResult.Error("--own-ship-input cannot be combined with --own-ship-pos, --own-ship-cog, or --own-ship-sog.");
+            if (!PositionInputService.TryParseStartupSpec(OwnShipInput, out _, out var inputError))
+                return Spectre.Console.ValidationResult.Error($"--own-ship-input: {inputError}");
+        }
 
         if (CatalogueVersion is not null && CatalogueVersionError(CatalogueVersion) is { } versionError)
             return Spectre.Console.ValidationResult.Error(versionError);

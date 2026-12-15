@@ -59,4 +59,6 @@ internal sealed record OwnShipPosition(
     bool IsStale = false,
     int? SatellitesInUse = null,
     double? Hdop = null,
-    double? RateOfTurnDegPerMin = null);
+    double? RateOfTurnDegPerMin = null,
+    DateTimeOffset? ReceivedAt = null,
+    string? ProviderName = null);

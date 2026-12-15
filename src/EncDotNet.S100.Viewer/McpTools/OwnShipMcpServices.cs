@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using EncDotNet.S100.Datasets.Pipelines.Query;
+using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Viewer.Routing;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
@@ -28,6 +29,7 @@ internal sealed class OwnShipMcpServices
     /// <param name="centre">Centres the active map on own ship.</param>
     /// <param name="handling">The vessel's handling: the turn presets' rates.</param>
     /// <param name="dispatch">Runs an action on the UI thread.</param>
+    /// <param name="sourceController">Optional live position source controller.</param>
     public OwnShipMcpServices(
         IOwnShipPositionProvider provider,
         IOwnShipHelm helm,
@@ -40,7 +42,8 @@ internal sealed class OwnShipMcpServices
         Func<MapViewportSnapshot?> view,
         Action centre,
         Func<OwnShipHandling> handling,
-        Func<Action, Task> dispatch)
+        Func<Action, Task> dispatch,
+        IOwnShipSourceController? sourceController = null)
     {
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentNullException.ThrowIfNull(helm);
@@ -66,6 +69,7 @@ internal sealed class OwnShipMcpServices
         Centre = centre;
         Handling = handling;
         Dispatch = dispatch;
+        SourceController = sourceController;
     }
 
     /// <summary>Own ship's live fix.</summary>
@@ -104,12 +108,17 @@ internal sealed class OwnShipMcpServices
     /// <summary>Runs an action on the UI thread.</summary>
     public Func<Action, Task> Dispatch { get; }
 
+    /// <summary>Controls live position input mode and reports live fix provenance, or <see langword="null"/>.</summary>
+    public IOwnShipSourceController? SourceController { get; }
+
     /// <summary>Reads own ship's state as <c>get_own_ship</c> reports it. Call on the UI thread.</summary>
     public OwnShipStateDto Snapshot()
     {
+        var isPositionInput = SourceController?.IsPositionInput == true;
+        var isSimulated = !isPositionInput && Provider.IsSimulated;
         var fix = Provider.Current;
-        var vessel = VesselLink.Status;
-        var track = State.SteerBy == OwnShipSteerBy.Track ? State.Track : null;
+        var vessel = isPositionInput ? null : VesselLink.Status;
+        var track = !isPositionInput && State.SteerBy == OwnShipSteerBy.Track ? State.Track : null;
         var turnRatePerMin = State.TurnRateDegPerSec * 60.0;
         var handling = Handling();
         string? preset = null;
@@ -127,9 +136,30 @@ internal sealed class OwnShipMcpServices
             }
         }
 
+        OwnShipPositionInputDto? positionInput = null;
+        if (isPositionInput && SourceController is { } controller)
+        {
+            var liveFix = controller.LastLiveFix;
+            positionInput = new OwnShipPositionInputDto(
+                ProviderId: controller.ActiveProviderId ?? liveFix?.ProviderId,
+                ProviderName: controller.ActiveProviderName ?? controller.LastLiveFixProviderName,
+                ConnectionState: OwnShipMcpNames.ConnectionState(controller.ConnectionState),
+                IsStale: controller.IsLiveFixStale,
+                Quality: liveFix is null ? null : OwnShipMcpNames.FixQuality(liveFix.Quality),
+                HorizontalAccuracyMetres: liveFix?.HorizontalAccuracy?.TotalMetres,
+                SatellitesInUse: liveFix?.SatellitesInUse,
+                Hdop: liveFix?.Hdop,
+                TimestampUtc: liveFix?.Timestamp,
+                ReceivedAtUtc: controller.LastLiveFixReceivedAt);
+        }
+
+        var rateOfTurn = isPositionInput && fix?.RateOfTurnDegPerMin is { } liveRot
+            ? liveRot
+            : State.RateOfTurnDegPerMin;
+
         return new OwnShipStateDto(
             Visible: IsShown(),
-            Source: vessel is { Mode: HelmVesselMode.Shadow } ? "ais" : "simulated",
+            Source: isPositionInput ? "position_input" : vessel is { Mode: HelmVesselMode.Shadow } ? "ais" : "simulated",
             SteerBy: State.SteerBy == OwnShipSteerBy.Track ? "track" : "heading",
             Latitude: fix?.Latitude,
             Longitude: fix?.Longitude,
@@ -146,7 +176,7 @@ internal sealed class OwnShipMcpServices
             ResumeOrder: State.IsHeld ? OwnShipMcpNames.Order(State.ResumeEngineOrder) : null,
             TurnRateDegPerMin: turnRatePerMin,
             TurnPreset: preset,
-            RateOfTurnDegPerMin: State.RateOfTurnDegPerMin,
+            RateOfTurnDegPerMin: rateOfTurn,
             Route: track is null ? null : new OwnShipRouteDto(
                 track.RouteId,
                 track.RouteName,
@@ -164,7 +194,9 @@ internal sealed class OwnShipMcpServices
                 vessel.LastReportUtc,
                 vessel.IsWaiting,
                 vessel.IsLost,
-                vessel.LostFor?.TotalSeconds));
+                vessel.LostFor?.TotalSeconds),
+            IsSimulated: isSimulated,
+            PositionInput: positionInput);
     }
 
     /// <summary>The route <paramref name="routeId"/>, or the active route when it is <see langword="null"/>.</summary>
@@ -206,13 +238,42 @@ internal static class OwnShipMcpNames
         "shadow" => HelmVesselMode.Shadow,
         _ => null,
     };
+
+    /// <summary>The wire name of a live position connection state.</summary>
+    public static string ConnectionState(PositionConnectionState state) => state switch
+    {
+        PositionConnectionState.Connecting => "connecting",
+        PositionConnectionState.AcquiringFix => "acquiring_fix",
+        PositionConnectionState.Connected => "connected",
+        PositionConnectionState.NoFix => "no_fix",
+        PositionConnectionState.PermissionDenied => "permission_denied",
+        PositionConnectionState.Unavailable => "unavailable",
+        PositionConnectionState.WaitingToRetry => "waiting_to_retry",
+        PositionConnectionState.Restarting => "restarting",
+        PositionConnectionState.Stopped => "stopped",
+        _ => "not_started",
+    };
+
+    /// <summary>The wire name of a position fix quality class.</summary>
+    public static string FixQuality(PositionFixQuality quality) => quality switch
+    {
+        PositionFixQuality.NoFix => "no_fix",
+        PositionFixQuality.Network => "network",
+        PositionFixQuality.Autonomous => "autonomous",
+        PositionFixQuality.Differential => "differential",
+        PositionFixQuality.RtkFloat => "rtk_float",
+        PositionFixQuality.RtkFixed => "rtk_fixed",
+        PositionFixQuality.DeadReckoned => "dead_reckoned",
+        PositionFixQuality.Simulated => "simulated",
+        _ => "unknown",
+    };
 }
 
 /// <summary>Own ship's state, as <c>get_own_ship</c> returns it (own-ship UX design P10).</summary>
-[Description("Own ship's state: on/off, source, steer-by mode, position, actual and ordered course and speed, engine order, turn rate, and the followed route or vessel.")]
+[Description("Own ship's state: on/off, source, steer-by mode, position, actual and ordered course and speed, engine order, turn rate, and the followed route, vessel, or live position input.")]
 internal sealed record OwnShipStateDto(
     [property: Description("Whether own ship is shown on the map (the right rail's Own ship button).")] bool Visible,
-    [property: Description("'simulated' (the helm sails it, including after starting from an AIS vessel) or 'ais' (it shadows an AIS vessel's reports).")] string Source,
+    [property: Description("'simulated' (the helm sails it, including after starting from an AIS vessel), 'ais' (it shadows an AIS vessel's reports), or 'position_input' (live external/local position input).")] string Source,
     [property: Description("'heading' (the ordered course and engine order) or 'track' (along a route).")] string SteerBy,
     [property: Description("WGS-84 latitude in decimal degrees, or null before the first fix.")] double? Latitude,
     [property: Description("WGS-84 longitude in decimal degrees, or null before the first fix.")] double? Longitude,
@@ -231,7 +292,23 @@ internal sealed record OwnShipStateDto(
     [property: Description("'gentle', 'standard' or 'hard' when the turn rate is that preset's, else null.")] string? TurnPreset,
     [property: Description("Rate of turn now, degrees per minute; positive to starboard.")] double RateOfTurnDegPerMin,
     [property: Description("The route followed by Track, or null when steering by heading.")] OwnShipRouteDto? Route,
-    [property: Description("The AIS vessel own ship started from or shadows, or null.")] OwnShipVesselDto? Vessel);
+    [property: Description("The AIS vessel own ship started from or shadows, or null.")] OwnShipVesselDto? Vessel,
+    [property: Description("Whether own ship is currently simulated (true) rather than fed by a live position input (false).")] bool IsSimulated = true,
+    [property: Description("Live position input metadata when source is 'position_input', else null.")] OwnShipPositionInputDto? PositionInput = null);
+
+/// <summary>Live position input metadata reported on <see cref="OwnShipStateDto"/>.</summary>
+[Description("Live position input metadata: active provider, connection state, staleness, fix quality, horizontal accuracy, satellites, HDOP, and timestamps.")]
+internal sealed record OwnShipPositionInputDto(
+    [property: Description("Identifier of the active (or last) position provider, or null.")] string? ProviderId,
+    [property: Description("Display name of the active (or last) position provider, or null.")] string? ProviderName,
+    [property: Description("Connection state: not_started, connecting, acquiring_fix, connected, no_fix, permission_denied, unavailable, waiting_to_retry, restarting, or stopped.")] string ConnectionState,
+    [property: Description("True while waiting for the first fix or when all enabled sources are lost/stale (frozen at last known fix).")] bool IsStale,
+    [property: Description("Fix quality class: unknown, no_fix, network, autonomous, differential, rtk_float, rtk_fixed, dead_reckoned, or simulated; null before the first fix.")] string? Quality,
+    [property: Description("Estimated horizontal accuracy radius in metres, or null when unknown.")] double? HorizontalAccuracyMetres,
+    [property: Description("Number of GNSS satellites used in the fix, or null when unknown.")] int? SatellitesInUse,
+    [property: Description("Horizontal dilution of precision (HDOP), or null when unknown.")] double? Hdop,
+    [property: Description("Sensor/UTC fix observation timestamp, or null before the first fix.")] DateTimeOffset? TimestampUtc,
+    [property: Description("Host wall-clock UTC timestamp when the fix was received, or null before the first fix.")] DateTimeOffset? ReceivedAtUtc);
 
 /// <summary>Own ship's progress along the route it follows by Track.</summary>
 [Description("Own ship's progress along the route it follows by Track.")]
@@ -273,6 +350,13 @@ internal sealed record HelmVesselResultDto(
 internal sealed record OwnShipShadowing(
     [property: Description("The MMSI of the vessel own ship shadows.")] uint Mmsi)
     : ToolError("own_ship_shadowing", $"Own ship shadows vessel {Mmsi}; call release_vessel before steering it.");
+
+/// <summary>
+/// Own ship is driven by live position inputs, so the simulated helm cannot steer it.
+/// </summary>
+[Description("Raised when set_own_ship or show_own_ship atCentre is asked to steer or move own ship while live position input is active; switch own ship back to Simulated first.")]
+internal sealed record OwnShipPositionInputActive()
+    : ToolError("own_ship_position_input_active", "Own ship is driven by live position inputs; switch to Simulated before steering or repositioning it.");
 
 /// <summary>
 /// Own ship is outside the cross-track limit of the route it was asked to

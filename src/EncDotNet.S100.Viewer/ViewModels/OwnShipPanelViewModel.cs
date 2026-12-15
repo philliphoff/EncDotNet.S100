@@ -9,6 +9,7 @@ using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
+using EncDotNet.S100.Viewer.Services.Notifications;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -57,10 +58,13 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
     private readonly OwnShipPanelServices _services;
     private readonly DispatcherTimer? _timer;
     private readonly RelayCommand[] _moveCommands;
+    private readonly AsyncRelayCommand _moveToMyLocationCommand;
 
     private int _dirty;
+    private int _liveTickCounter;
     private bool _disposed;
     private bool _suppress;
+    private bool _isLocating;
 
     private double _heading;
     private double _setHeading;
@@ -86,6 +90,12 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
     private bool _hasJoinPrompt;
     private double _rateOfTurnScale = 1.0;
     private string _turnBarName = string.Empty;
+    private string _liveChipText = Strings.OwnShip_LiveChip;
+    private bool _isLiveWarning;
+    private string _liveSourceNameText = string.Empty;
+    private string _liveStateText = string.Empty;
+    private string _liveDetailsText = string.Empty;
+    private bool _isLiveFixStale;
 
     /// <summary>Creates the panel over own ship's helm.</summary>
     /// <param name="provider">The live fix.</param>
@@ -150,6 +160,8 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         MoveToWaypointCommand = waypoint;
         MoveToVesselCommand = vessel;
         _moveCommands = [viewCentre, routeStart, waypoint, vessel];
+        _moveToMyLocationCommand = new AsyncRelayCommand(MoveToMyLocationAsync, CanMoveToMyLocation);
+        MoveToMyLocationCommand = _moveToMyLocationCommand;
 
         _provider.Updated += OnProviderUpdated;
         _settings.OwnShipOverlayEnabledChanged += OnOwnShipOverlayEnabledChanged;
@@ -158,13 +170,20 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         _services.MapEditor.Changed += OnMapEditorChanged;
         _services.VesselLink.Changed += OnVesselLinkChanged;
         _services.RouteFollower.Changed += OnRouteFollowerChanged;
+        if (_services.SourceController is not null)
+            _services.SourceController.SourceChanged += OnSourceControllerChanged;
+        if (_services.PositionInputs is not null)
+            _services.PositionInputs.Changed += OnPositionInputsChanged;
 
         if (Application.Current is not null)
         {
             _timer = new DispatcherTimer { Interval = RefreshInterval };
             _timer.Tick += (_, _) =>
             {
-                if (Interlocked.Exchange(ref _dirty, 0) == 1)
+                var shouldTickAge = IsSourcePositionInput && ++_liveTickCounter >= 4;
+                if (shouldTickAge)
+                    _liveTickCounter = 0;
+                if (Interlocked.Exchange(ref _dirty, 0) == 1 || shouldTickAge)
                     Refresh();
             };
             _timer.Start();
@@ -195,16 +214,20 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
     // ---- Source ----------------------------------------------------------
 
     /// <summary>
-    /// Whether own ship is simulated, not linked to an AIS vessel. Choosing
-    /// it while linked releases the vessel: own ship stays where it is, on
-    /// its current course and speed.
+    /// Whether own ship is simulated, not linked to an AIS vessel or live
+    /// position input. Choosing it releases the AIS vessel or leaves live
+    /// Position input mode, seeding the helm at the last known position.
     /// </summary>
     public bool IsSourceSimulated
     {
-        get => _vessel is null;
+        get => !IsSourcePositionInput && _vessel is null;
         set
         {
-            if (value && !_suppress && _vessel is not null)
+            if (!value || _suppress)
+                return;
+            if (IsSourcePositionInput)
+                _services.SourceController?.UseSimulated();
+            else if (_vessel is not null)
                 _services.VesselLink.Release();
         }
     }
@@ -212,9 +235,92 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
     /// <summary>Whether own ship started from or shadows an AIS vessel.</summary>
     public bool IsSourceAis
     {
-        get => _vessel is not null;
+        get => !IsSourcePositionInput && _vessel is not null;
         set { }
     }
+
+    /// <summary>Whether own ship is driven by live configured position inputs.</summary>
+    public bool IsSourcePositionInput
+    {
+        get => _services.SourceController?.IsPositionInput == true;
+        set
+        {
+            if (value && !_suppress && !IsSourcePositionInput && CanUsePositionInput)
+                _services.SourceController?.UsePositionInput();
+        }
+    }
+
+    /// <summary>Whether at least one enabled position input is configured.</summary>
+    public bool HasEnabledPositionInputs =>
+        _services.PositionInputs?.HasEnabledInputs == true
+        || _services.SourceController?.HasConfiguredProviders == true;
+
+    /// <summary>Whether the Position input segment can be selected.</summary>
+    public bool CanUsePositionInput =>
+        _services.SourceController is not null && (HasEnabledPositionInputs || IsSourcePositionInput);
+
+    /// <summary>Whether the "no position input configured" prompt with a Settings link is shown.</summary>
+    public bool ShowNoPositionInputPrompt => !HasEnabledPositionInputs && !IsSourcePositionInput;
+
+    /// <summary>Tooltip for the Position input segment.</summary>
+    public string PositionInputTooltip =>
+        CanUsePositionInput ? Strings.Tooltip_OwnShipPanel_Source_Input : Strings.OwnShipPanel_NoPositionInput;
+
+    /// <summary>Header chip text in live mode: "LIVE", "STALE", or "NO FIX".</summary>
+    public string LiveChipText
+    {
+        get => _liveChipText;
+        private set => SetProperty(ref _liveChipText, value);
+    }
+
+    /// <summary>Whether the live header chip should show warning styling (STALE or NO FIX).</summary>
+    public bool IsLiveWarning
+    {
+        get => _isLiveWarning;
+        private set => SetProperty(ref _isLiveWarning, value);
+    }
+
+    /// <summary>Active live source name ("From Boat NMEA") or waiting message.</summary>
+    public string LiveSourceNameText
+    {
+        get => _liveSourceNameText;
+        private set => SetProperty(ref _liveSourceNameText, value);
+    }
+
+    /// <summary>Live status / fix age line ("Live · 2 s ago", "Stale · frozen · 20 s ago", "Acquiring fix…").</summary>
+    public string LiveStateText
+    {
+        get => _liveStateText;
+        private set
+        {
+            if (SetProperty(ref _liveStateText, value))
+                OnPropertyChanged(nameof(HasLiveState));
+        }
+    }
+
+    /// <summary>Whether <see cref="LiveStateText"/> has text to show.</summary>
+    public bool HasLiveState => _liveStateText.Length > 0;
+
+    /// <summary>Whether live positioning is currently stale or waiting for a fix.</summary>
+    public bool IsLiveFixStale
+    {
+        get => _isLiveFixStale;
+        private set => SetProperty(ref _isLiveFixStale, value);
+    }
+
+    /// <summary>Fix quality, horizontal accuracy, satellites and HDOP ("DGPS · ±2.4 m · 11 sats · HDOP 0.8").</summary>
+    public string LiveDetailsText
+    {
+        get => _liveDetailsText;
+        private set
+        {
+            if (SetProperty(ref _liveDetailsText, value))
+                OnPropertyChanged(nameof(HasLiveDetails));
+        }
+    }
+
+    /// <summary>Whether <see cref="LiveDetailsText"/> has text to show.</summary>
+    public bool HasLiveDetails => _liveDetailsText.Length > 0;
 
     /// <summary>"Shadowing NORTHERN PETREL", "Started from NORTHERN PETREL", or empty.</summary>
     public string FollowedVesselText => _vessel is { } vessel ? OwnShipText.VesselSource(vessel) : string.Empty;
@@ -232,13 +338,13 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
     /// Whether own ship shadows a vessel. Its reports move own ship, so the
     /// helm instruments are greyed until it is released.
     /// </summary>
-    public bool IsShadowing => _vessel?.IsShadowing == true;
+    public bool IsShadowing => !IsSourcePositionInput && _vessel?.IsShadowing == true;
 
     /// <summary>Whether own ship started from a vessel, so Shadow it is offered.</summary>
-    public bool IsStartedFrom => _vessel is { IsShadowing: false };
+    public bool IsStartedFrom => !IsSourcePositionInput && _vessel is { IsShadowing: false };
 
-    /// <summary>Whether the helm instruments take orders: not while shadowing.</summary>
-    public bool CanSteer => !IsShadowing;
+    /// <summary>Whether the helm instruments take orders: not while shadowing or in live Position input mode.</summary>
+    public bool CanSteer => !IsShadowing && !IsSourcePositionInput;
 
     /// <summary>Lets go of the AIS vessel; own ship stays simulated where it is.</summary>
     public ICommand ReleaseCommand { get; }
@@ -562,6 +668,9 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
     /// <summary>Moves own ship to the selected vessel.</summary>
     public ICommand MoveToVesselCommand { get; }
 
+    /// <summary>Queries the highest-priority enabled position input once and moves the simulated own ship there.</summary>
+    public IAsyncRelayCommand MoveToMyLocationCommand { get; }
+
     // ---- Keep in view ------------------------------------------------------------
 
     /// <summary>Centres the chart on own ship.</summary>
@@ -606,6 +715,11 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
             _vessel = _services.VesselLink.Status;
             OnPropertyChanged(nameof(IsSourceSimulated));
             OnPropertyChanged(nameof(IsSourceAis));
+            OnPropertyChanged(nameof(IsSourcePositionInput));
+            OnPropertyChanged(nameof(HasEnabledPositionInputs));
+            OnPropertyChanged(nameof(CanUsePositionInput));
+            OnPropertyChanged(nameof(ShowNoPositionInputPrompt));
+            OnPropertyChanged(nameof(PositionInputTooltip));
             OnPropertyChanged(nameof(FollowedVesselText));
             OnPropertyChanged(nameof(VesselStateText));
             OnPropertyChanged(nameof(HasVesselState));
@@ -615,6 +729,8 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
             OnPropertyChanged(nameof(CanSteer));
             OnPropertyChanged(nameof(IsHelmEnabled));
             OnPropertyChanged(nameof(IsOn));
+
+            RefreshLiveMetadata();
 
             SetHeading = Math.Round(_state.OrderedCourseDeg, 1);
             if (!_isEditingHeading)
@@ -644,7 +760,9 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
             var turnRatePerMin = _state.TurnRateDegPerSec * 60.0;
             foreach (var preset in TurnPresets)
                 preset.Update(Math.Abs(RateFor(preset.Preset) - turnRatePerMin) < 0.5);
-            var rot = _state.RateOfTurnDegPerMin;
+            var rot = IsSourcePositionInput && fix?.RateOfTurnDegPerMin is { } liveRot
+                ? liveRot
+                : _state.RateOfTurnDegPerMin;
             var track = _state.Track;
             IsTracking = track is not null;
             OnPropertyChanged(nameof(IsSteerByHeading));
@@ -703,11 +821,135 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
 
             foreach (var command in _moveCommands)
                 command.NotifyCanExecuteChanged();
+            _moveToMyLocationCommand.NotifyCanExecuteChanged();
         }
         finally
         {
             _suppress = false;
         }
+    }
+
+    private void RefreshLiveMetadata()
+    {
+        if (!IsSourcePositionInput || _services.SourceController is not { } controller)
+        {
+            LiveChipText = Strings.OwnShip_LiveChip;
+            IsLiveWarning = false;
+            IsLiveFixStale = false;
+            LiveSourceNameText = string.Empty;
+            LiveStateText = string.Empty;
+            LiveDetailsText = string.Empty;
+            return;
+        }
+
+        var liveFix = controller.LastLiveFix;
+        var isStale = controller.IsLiveFixStale;
+        var sourceName = controller.ActiveProviderName ?? controller.LastLiveFixProviderName;
+
+        if (liveFix is null)
+        {
+            LiveChipText = Strings.OwnShip_NoFixChip;
+            IsLiveWarning = true;
+            IsLiveFixStale = true;
+            LiveSourceNameText = !string.IsNullOrWhiteSpace(sourceName)
+                ? string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_LiveFromFormat, sourceName)
+                : HasEnabledPositionInputs
+                    ? Strings.OwnShipPanel_LiveWaiting
+                    : Strings.OwnShipPanel_LiveNoEnabledInputs;
+            LiveStateText = HasEnabledPositionInputs
+                ? OwnShipText.LiveConnectionState(controller.ConnectionState)
+                : Strings.OwnShipPanel_NoPositionInput;
+            LiveDetailsText = string.Empty;
+            return;
+        }
+
+        LiveChipText = isStale ? Strings.OwnShip_StaleChip : Strings.OwnShip_LiveChip;
+        IsLiveWarning = isStale;
+        IsLiveFixStale = isStale;
+        LiveSourceNameText = !string.IsNullOrWhiteSpace(sourceName)
+            ? string.Format(CultureInfo.CurrentCulture, Strings.OwnShipPanel_LiveFromFormat, sourceName)
+            : Strings.OwnShipMap_LivePositionInput;
+
+        if (controller.LastLiveFixReceivedAt is { } receivedAt)
+        {
+            var age = OwnShipText.FixAge(receivedAt, _services.Time.GetUtcNow());
+            LiveStateText = string.Format(
+                CultureInfo.CurrentCulture,
+                isStale ? Strings.OwnShipPanel_LiveStatusStaleFormat : Strings.OwnShipPanel_LiveStatusLiveFormat,
+                age);
+        }
+        else
+        {
+            LiveStateText = isStale
+                ? Strings.OwnShipPanel_LiveStatusStale
+                : Strings.OwnShipPanel_FixAgeJustNow;
+        }
+
+        LiveDetailsText = OwnShipText.LiveFixDetails(
+            liveFix.Quality,
+            liveFix.HorizontalAccuracy?.TotalMetres,
+            liveFix.SatellitesInUse,
+            liveFix.Hdop);
+    }
+
+    private bool CanMoveToMyLocation() => CanSteer && CanUsePositionInput && !_isLocating;
+
+    private async Task MoveToMyLocationAsync()
+    {
+        if (!CanMoveToMyLocation() || _services.SourceController is not { } controller)
+            return;
+
+        _isLocating = true;
+        _moveToMyLocationCommand.NotifyCanExecuteChanged();
+        try
+        {
+            using var cts = new CancellationTokenSource(_services.OneShotLocationTimeout);
+            var fix = await controller.GetCurrentPositionAsync(cts.Token).ConfigureAwait(false);
+            if (fix is not null)
+            {
+                if (Application.Current is not null)
+                {
+                    await Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        if (CanSteer)
+                            _helm.SetState(fix.Latitude, fix.Longitude);
+                    });
+                }
+                else if (CanSteer)
+                {
+                    _helm.SetState(fix.Latitude, fix.Longitude);
+                }
+            }
+            else
+            {
+                NotifyLocationUnavailable();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            NotifyLocationUnavailable();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            NotifyLocationUnavailable();
+        }
+        finally
+        {
+            _isLocating = false;
+            if (Application.Current is not null)
+                Dispatcher.UIThread.Post(() => _moveToMyLocationCommand.NotifyCanExecuteChanged());
+            else
+                _moveToMyLocationCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    private void NotifyLocationUnavailable()
+    {
+        _services.Notifications?.Create(Strings.OwnShip_LocationUnavailableTitle)
+            .WithSeverity(NotificationSeverity.Warning)
+            .WithContent(Strings.OwnShip_LocationUnavailableMessage)
+            .AutoDismiss(TimeSpan.FromSeconds(5))
+            .Show();
     }
 
     private void CommitSetHeading()
@@ -755,6 +997,20 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
             Refresh();
     }
 
+    private void OnSourceControllerChanged(object? sender, EventArgs e)
+    {
+        Interlocked.Exchange(ref _dirty, 1);
+        if (_timer is null)
+            Refresh();
+    }
+
+    private void OnPositionInputsChanged(object? sender, EventArgs e)
+    {
+        Interlocked.Exchange(ref _dirty, 1);
+        if (_timer is null)
+            Refresh();
+    }
+
     private void OnProviderUpdated(object? sender, OwnShipPosition position)
     {
         Interlocked.Exchange(ref _dirty, 1);
@@ -785,6 +1041,10 @@ internal sealed class OwnShipPanelViewModel : ViewModelBase, IDisposable
         _services.MapEditor.Changed -= OnMapEditorChanged;
         _services.VesselLink.Changed -= OnVesselLinkChanged;
         _services.RouteFollower.Changed -= OnRouteFollowerChanged;
+        if (_services.SourceController is not null)
+            _services.SourceController.SourceChanged -= OnSourceControllerChanged;
+        if (_services.PositionInputs is not null)
+            _services.PositionInputs.Changed -= OnPositionInputsChanged;
         _timer?.Stop();
     }
 }

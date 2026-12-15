@@ -54,6 +54,9 @@ internal static class OwnShipMapMenu
     /// <summary>Automation id of <b>Open own ship</b>.</summary>
     public const string OpenId = "Map.ContextMenu.OwnShip.Open";
 
+    /// <summary>Automation id of <b>Centre on my location</b>.</summary>
+    public const string CentreOnMyLocationId = "Map.ContextMenu.OwnShip.CentreOnMyLocation";
+
     /// <summary>The items for a right-click at <paramref name="at"/>.</summary>
     /// <param name="editor">The own-ship editor the items act through.</param>
     /// <param name="at">Where the menu was asked for.</param>
@@ -63,12 +66,29 @@ internal static class OwnShipMapMenu
     {
         ArgumentNullException.ThrowIfNull(editor);
         if (!editor.IsShown)
-            return [Item(ShowHereId, Strings.Map_OwnShip_ShowHere, () => editor.ShowHere(at))];
+        {
+            return editor.CanCentreOnMyLocation
+                ? [Item(ShowHereId, Strings.Map_OwnShip_ShowHere, () => editor.ShowHere(at)), CentreOnMyLocation(editor)]
+                : [Item(ShowHereId, Strings.Map_OwnShip_ShowHere, () => editor.ShowHere(at))];
+        }
+
+        if (editor.IsPositionInput)
+        {
+            if (!onOwnShip)
+                return editor.CanCentreOnMyLocation ? [CentreOnMyLocation(editor)] : [];
+            var liveFollow = Follow(editor);
+            return
+            [
+                Item(CentreId, Strings.OwnShipMap_Centre, editor.Centre),
+                liveFollow,
+                Item(OpenId, Strings.OwnShipMap_Open, editor.OpenOwnShip),
+            ];
+        }
 
         if (editor.IsShadowing)
         {
             if (!onOwnShip)
-                return [];
+                return editor.CanCentreOnMyLocation ? [CentreOnMyLocation(editor)] : [];
             var following = Follow(editor);
             return
             [
@@ -81,13 +101,15 @@ internal static class OwnShipMapMenu
 
         if (!onOwnShip)
         {
-            return editor.IsTracking
-                ? [Item(PutHereId, Strings.Map_OwnShip_PutHere, () => editor.PutHere(at))]
-                :
-                [
-                    Item(PutHereId, Strings.Map_OwnShip_PutHere, () => editor.PutHere(at)),
-                    Item(SteerTowardId, Strings.Map_OwnShip_SteerToward, () => editor.SteerToward(at)),
-                ];
+            var items = new List<MenuItem>(3)
+            {
+                Item(PutHereId, Strings.Map_OwnShip_PutHere, () => editor.PutHere(at)),
+            };
+            if (!editor.IsTracking)
+                items.Add(Item(SteerTowardId, Strings.Map_OwnShip_SteerToward, () => editor.SteerToward(at)));
+            if (editor.CanCentreOnMyLocation)
+                items.Add(CentreOnMyLocation(editor));
+            return items;
         }
 
         var follow = Follow(editor);
@@ -119,6 +141,9 @@ internal static class OwnShipMapMenu
             Item(OpenId, Strings.OwnShipMap_Open, editor.OpenOwnShip),
         ];
     }
+
+    private static MenuItem CentreOnMyLocation(OwnShipMapEditor editor) =>
+        Item(CentreOnMyLocationId, Strings.Map_OwnShip_CentreOnMyLocation, () => _ = editor.CentreOnMyLocationAsync());
 
     private static MenuItem Follow(OwnShipMapEditor editor)
     {

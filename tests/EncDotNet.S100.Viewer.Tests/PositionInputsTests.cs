@@ -325,6 +325,60 @@ public sealed class PositionInputsTests
         Assert.DoesNotContain(AddinCapabilities.PositionProviderV1, summary, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task AddEphemeralInput_RegistersAtHighestPriority_WithoutPersistingToSettings()
+    {
+        var dir = Directory.CreateTempSubdirectory("pos-ephemeral-test-");
+        try
+        {
+            var settingsPath = Path.Combine(dir.FullName, "settings.json");
+            var settings = new ViewerSettings { SettingsFilePath = settingsPath };
+            using var hub = new NmeaLineHub(customSourceFactory: (_, _) => new FakeNmeaLineSource());
+            var registry = new PositionProviderRegistry();
+            await using var aggregate = new AggregatedPositionProvider(deferStart: true);
+            await using var addinManager = CreateAddinManager(dir.FullName);
+
+            await using var service = new PositionInputService(
+                settings,
+                registry,
+                aggregate,
+                hub,
+                addinManager,
+                addinsDirectory: dir.FullName);
+            service.Start();
+
+            Assert.True(PositionInputService.TryParseStartupSpec("gpsd:localhost:2947", out var runtime, out _));
+            service.AddEphemeralInput(runtime!);
+            await service.WhenIdleAsync();
+
+            Assert.Single(service.Inputs);
+            Assert.Equal(PositionInputService.RuntimeInputId, service.Inputs[0].Id);
+            Assert.False(File.Exists(settingsPath));
+
+            // Saving a regular input persists only the regular input, never the ephemeral CLI/env one.
+            var persistedId = service.NewId(PositionInputKind.NmeaReceiver);
+            service.Save(new PositionInputSettings
+            {
+                Id = persistedId,
+                Kind = PositionInputKind.NmeaReceiver,
+                Address = "udp://0.0.0.0:10110",
+                IsOn = true,
+            });
+            await service.WhenIdleAsync();
+
+            Assert.Equal(2, service.Inputs.Count);
+            Assert.Equal(PositionInputService.RuntimeInputId, service.Inputs[0].Id);
+
+            var reloaded = ViewerSettings.Load(settingsPath);
+            var saved = Assert.Single(reloaded.PositionInputs!);
+            Assert.Equal(persistedId, saved.Id);
+        }
+        finally
+        {
+            dir.Delete(recursive: true);
+        }
+    }
+
     private static AddinHostManager CreateAddinManager(string dir) =>
         new(
             () => [dir],
