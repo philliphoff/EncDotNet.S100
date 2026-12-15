@@ -64,7 +64,57 @@ public sealed class NmeaPositionSource : IPositionSource
     public IPositionSubscription Subscribe(PositionSubscriptionRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return new NmeaPositionSubscription(_lineSource, _timeProvider, _logger, _retryDelay, _auxiliaryFieldTtl);
+        return new NmeaPositionSubscription(_lineSource, _timeProvider, _logger, _retryDelay, _auxiliaryFieldTtl, startImmediately: true);
+    }
+
+    /// <inheritdoc />
+    public async Task<PositionFix?> GetCurrentPositionAsync(
+        PositionSubscriptionRequest? request = null,
+        CancellationToken cancellationToken = default)
+    {
+        var tcs = new TaskCompletionSource<PositionFix?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var subscription = new NmeaPositionSubscription(
+            _lineSource,
+            _timeProvider,
+            _logger,
+            _retryDelay,
+            _auxiliaryFieldTtl,
+            startImmediately: false);
+
+        void OnFix(object? sender, PositionFix fix)
+        {
+            if (fix.Quality != PositionFixQuality.NoFix)
+            {
+                tcs.TrySetResult(fix);
+            }
+        }
+
+        void OnStatus(object? sender, EventArgs e)
+        {
+            var state = subscription.ConnectionStatus.State;
+            if (state is PositionConnectionState.PermissionDenied
+                or PositionConnectionState.Unavailable
+                or PositionConnectionState.Stopped)
+            {
+                tcs.TrySetResult(null);
+            }
+        }
+
+        subscription.FixReceived += OnFix;
+        subscription.ConnectionStatusChanged += OnStatus;
+        try
+        {
+            subscription.Start();
+            using var registration = cancellationToken.Register(
+                static state => ((TaskCompletionSource<PositionFix?>)state!).TrySetCanceled(),
+                tcs);
+            return await tcs.Task.ConfigureAwait(false);
+        }
+        finally
+        {
+            subscription.FixReceived -= OnFix;
+            subscription.ConnectionStatusChanged -= OnStatus;
+        }
     }
 
     private sealed class NmeaPositionSubscription : IPositionSubscription
@@ -75,7 +125,7 @@ public sealed class NmeaPositionSource : IPositionSource
         private readonly TimeSpan _retryDelay;
         private readonly TimeSpan _auxTtl;
         private readonly CancellationTokenSource _cts = new();
-        private readonly Task _pumpTask;
+        private Task _pumpTask = Task.CompletedTask;
         private volatile PositionConnectionStatus _connectionStatus = PositionConnectionStatus.Connecting;
 
         // Rolling epoch state (accessed only on the pump thread).
@@ -100,15 +150,21 @@ public sealed class NmeaPositionSource : IPositionSource
             TimeProvider timeProvider,
             ILogger logger,
             TimeSpan retryDelay,
-            TimeSpan auxTtl)
+            TimeSpan auxTtl,
+            bool startImmediately)
         {
             _lineSource = lineSource;
             _timeProvider = timeProvider;
             _logger = logger;
             _retryDelay = retryDelay;
             _auxTtl = auxTtl;
-            _pumpTask = Task.Run(() => PumpLoopAsync(_cts.Token));
+            if (startImmediately)
+            {
+                Start();
+            }
         }
+
+        public void Start() => _pumpTask = Task.Run(() => PumpLoopAsync(_cts.Token));
 
         public PositionConnectionStatus ConnectionStatus => _connectionStatus;
 
