@@ -39,6 +39,7 @@ public sealed class GpsdPositionSourceTests
     [Fact]
     public async Task GpsdPositionSource_SendsWatchCommandMergesSkyAndAttAndHandlesNoFix()
     {
+        var ct = TestContext.Current.CancellationToken;
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 15, 12, 0, 0, TimeSpan.Zero));
         var payload = string.Join(
             '\n',
@@ -49,19 +50,21 @@ public sealed class GpsdPositionSourceTests
             """{"class":"TPV","mode":3,"status":3,"time":"2026-12-15T12:00:02.000Z","lat":50.81,"lon":-1.29,"track":240.0,"speed":5.0,"eph":0.05}""") + "\n";
 
         var sentBuffer = new MemoryStream();
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var stream = new DuplexMemoryStream(Encoding.UTF8.GetBytes(payload), sentBuffer);
         var openCount = 0;
 
         var source = new GpsdPositionSource(
-            _ =>
+            async openCt =>
             {
+                await gate.Task.WaitAsync(openCt).ConfigureAwait(false);
                 if (Interlocked.Increment(ref openCount) == 1)
                 {
-                    return ValueTask.FromResult<Stream>(stream);
+                    return stream;
                 }
 
-                // Block reconnect until disposed.
-                return new ValueTask<Stream>(Task.Delay(Timeout.InfiniteTimeSpan).ContinueWith<Stream>(_ => throw new OperationCanceledException()));
+                await Task.Delay(Timeout.InfiniteTimeSpan, openCt).ConfigureAwait(false);
+                throw new OperationCanceledException();
             },
             "gpsd test",
             timeProvider: clock);
@@ -79,7 +82,7 @@ public sealed class GpsdPositionSourceTests
         };
         sub.FixReceived += (_, f) => gotFix.TrySetResult(f);
 
-        var ct = TestContext.Current.CancellationToken;
+        gate.TrySetResult();
         await sawNoFix.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
         var fix = await gotFix.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
 
