@@ -202,6 +202,25 @@ public class VesselPortrayalTests
     }
 
     [Theory]
+    [InlineData("Active", false, false)]
+    [InlineData("Sleeping", false, false)]
+    [InlineData("Coasting", false, true)]
+    [InlineData("Lost", false, true)]
+    [InlineData("Active", true, true)] // a map set ahead of now
+    public void Only_an_estimated_vessel_has_a_dashed_vector_and_outline(string state, bool isPrediction, bool dashed)
+    {
+        var vessel = Vessel("vessel.ais.cargo", knots: 10, geometry: Hull()) with
+        {
+            Attributes = new Dictionary<string, object?> { ["lifecycleState"] = state, ["isPrediction"] = isPrediction },
+        };
+
+        var lines = VesselPortrayal.Ais.Portray(vessel).OfType<LineInstruction>().ToList();
+
+        Assert.Equal(2, lines.Count); // the vector and the outline
+        Assert.All(lines, l => Assert.Equal(dashed, l.Dashes is not null));
+    }
+
+    [Theory]
     [InlineData(PaletteType.Day, "#E38039", "#FFFFFF")]
     [InlineData(PaletteType.Dusk, "#E38039", "#101418")]
     [InlineData(PaletteType.Night, "#7C461F", "#000000")]

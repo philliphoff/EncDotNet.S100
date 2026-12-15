@@ -2123,6 +2123,9 @@ On the map:
 
 - Course vectors, for AIS targets and own ship, are off or reach where the
   vessel will be in 6, 12 or 30 minutes at its present course and speed.
+- A vessel's vector and outline are solid while its reports keep coming. They
+  are dashed when its position is an estimate: it has stopped reporting, or the
+  map's time is ahead of now.
 - Past tracks are drawn for the vessel selected in the **Vessels** panel and
   for vessels with a close approach alert, unless you choose all or none.
 - A vessel with a close approach alert keeps its ship-type color and gets a red

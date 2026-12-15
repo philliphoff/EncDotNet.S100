@@ -1597,7 +1597,8 @@ public partial class App : Application
             sp.GetService<Microsoft.Extensions.Logging.ILoggerFactory>(),
             sp.GetService<EncDotNet.S100.Viewer.Services.Secrets.ISecretStore>(),
             sp.GetServices<EncDotNet.S100.Viewer.Services.Sources.ISourceHostExtension>(),
-            TimeProvider.System,
+            // The viewer's one clock, so a source's "now" is the maps' "now".
+            sp.GetRequiredService<TimeProvider>(),
             // D8: a source's row status changes off the UI thread.
             UiThread.RunOrPost));
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.Sources.LiveFeedLibrary(
