@@ -582,6 +582,22 @@ public static class S201AtonRules
         return null;
     }
 
+    /// <summary>
+    /// <c>S201-GML-GEOM-REF</c> — every geometry property given by reference
+    /// (<c>xlink:href</c>) names a geometry instance in the dataset.
+    /// </summary>
+    /// <remarks>
+    /// Spec reference: S-100 Part 10b §10b-10.1.4 (inline and by-reference
+    /// encoding). The reader resolves references while parsing
+    /// (<see cref="Features.GmlGeometryStore"/>); this rule reports the ones
+    /// it could not, whose features are left without geometry.
+    /// </remarks>
+    public static IValidationRule<S201AtonInventory> GeometryReferencesResolved { get; } =
+        GmlGeometryReferenceRules.UnresolvedReferences<S201AtonInventory>(
+            "S-201",
+            model => model.Source.UnresolvedGeometryReferences,
+            model => model.DatasetIdentifier);
+
     /// <summary>The canonical default rule set for S-201 AtoN inventories.</summary>
     public static ValidationRuleSet<S201AtonInventory> Default { get; } = new(
         CoordinatesInWgs84Range,
@@ -593,7 +609,8 @@ public static class S201AtonRules
         DateRangeOrdered,
         EquipmentHasHostStructure,
         AggregationHasMembers,
-        AggregationMembersResolved);
+        AggregationMembersResolved,
+        GeometryReferencesResolved);
 
     /// <summary>
     /// Convenience wrapper around <see cref="ValidationRuleSet{T}.Run(T, ValidationContext?)"/>

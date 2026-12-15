@@ -461,6 +461,22 @@ public static class S127MarineServicesRules
             })
             .Build();
 
+    /// <summary>
+    /// <c>S127-GML-GEOM-REF</c> — every geometry property given by reference
+    /// (<c>xlink:href</c>) names a geometry instance in the dataset.
+    /// </summary>
+    /// <remarks>
+    /// Spec reference: S-100 Part 10b §10b-10.1.4 (inline and by-reference
+    /// encoding). The reader resolves references while parsing
+    /// (<see cref="Features.GmlGeometryStore"/>); this rule reports the ones
+    /// it could not, whose features are left without geometry.
+    /// </remarks>
+    public static IValidationRule<S127MarineServicesDataset> GeometryReferencesResolved { get; } =
+        GmlGeometryReferenceRules.UnresolvedReferences<S127MarineServicesDataset>(
+            "S-127",
+            model => model.Source.UnresolvedGeometryReferences,
+            model => model.DatasetIdentifier);
+
     /// <summary>The canonical default rule set for S-127 marine resources and services datasets.</summary>
     public static ValidationRuleSet<S127MarineServicesDataset> Default { get; } = new(
         WgsLatLonInRange,
@@ -470,7 +486,8 @@ public static class S127MarineServicesRules
         VesselSizeLimitsMonotonic,
         ServiceHoursValidity,
         UniqueFeatureIds,
-        AuthorityNamePresent);
+        AuthorityNamePresent,
+        GeometryReferencesResolved);
 
     /// <summary>
     /// Convenience wrapper around

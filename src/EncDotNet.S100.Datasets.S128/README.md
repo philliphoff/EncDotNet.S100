@@ -138,6 +138,7 @@ foreach (var finding in report.Findings)
 | `S128-R-12.5` | Error | Product `gml:id` values are unique in the catalogue. |
 | `S128-R-12.6` | Warning | `onlineResource/linkage` values, when present, parse as absolute URIs. |
 | `S128-R-12.7` | Warning | The catalogue has at least one `ProducerInformation` or `DistributorInformation` record. |
+| `S128-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The rules check one catalogue at a time. Checking entries against the datasets
 you've actually loaded isn't included.

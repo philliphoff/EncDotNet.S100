@@ -131,6 +131,7 @@ foreach (var finding in report.Findings)
 | `S125-R-3.2` | Error | Status date ranges have `dateStart` on or before `dateEnd`. |
 | `S125-R-4.1` | Warning | Each `AtonAggregation` or `AtonAssociation` binds at least one aid. |
 | `S125-R-5.1` | Warning | Each `AtonStatusIndication` has a point geometry. |
+| `S125-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 Problems found while projecting, such as unresolved xlinks and duplicate IDs,
 aren't on the typed model, so the rules don't report them. Read them from the

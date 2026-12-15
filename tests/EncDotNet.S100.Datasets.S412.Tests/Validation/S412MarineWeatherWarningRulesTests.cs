@@ -37,7 +37,7 @@ public class S412MarineWeatherWarningRulesTests
         var report = Validate(Synthetic);
 
         Assert.Empty(report.Findings);
-        Assert.Equal(14, S412MarineWeatherWarningRules.Default.Rules.Count);
+        Assert.Equal(15, S412MarineWeatherWarningRules.Default.Rules.Count);
     }
 
     [Fact]

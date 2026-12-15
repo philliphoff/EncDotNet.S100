@@ -127,6 +127,7 @@ foreach (var finding in report.Findings)
 | `S129-R-4.1` | Error | The plan's `maximumDraught`, when present, is greater than 0. |
 | `S129-R-5.1` | Error | Control-point UKC and speed values are finite. |
 | `S129-R-5.2` | Warning | Each control point has a point position. |
+| `S129-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The rules check one dataset at a time. Cross-dataset checks, such as comparing a
 control point's UKC margin with an S-102 bathymetric grid, aren't included. A

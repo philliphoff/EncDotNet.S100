@@ -108,6 +108,10 @@ internal static class S411DatasetReader
 
         var features = new List<S411Feature>();
 
+        // Resolve geometry given by reference before parsing it
+        // (S-100 Part 10b §10b-10.1.4).
+        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
+
         // NWS and NIC write longitude first. The dataset-level axis-order
         // check (issues #760, #650) decides once for the whole dataset: a
         // latitude beyond ±90° proves longitude first, and the gml:Envelope is
@@ -146,6 +150,7 @@ internal static class S411DatasetReader
             Features = features,
             SourceDocument = doc,
             AxisOrder = axisAssessment,
+            UnresolvedGeometryReferences = unresolvedGeometryReferences,
         };
     }
 
@@ -258,6 +263,10 @@ internal static class S411DatasetReader
         }
 
         var features = new List<S411Feature>();
+        // Resolve geometry given by reference before parsing it
+        // (S-100 Part 10b §10b-10.1.4).
+        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
+
         // Decide the axis order once for the whole dataset (issues #760,
         // #650): a latitude beyond ±90° proves longitude first; the
         // gml:Envelope is the other anchor.
@@ -280,6 +289,7 @@ internal static class S411DatasetReader
             Features = features,
             SourceDocument = doc,
             AxisOrder = axisAssessment,
+            UnresolvedGeometryReferences = unresolvedGeometryReferences,
         };
     }
 

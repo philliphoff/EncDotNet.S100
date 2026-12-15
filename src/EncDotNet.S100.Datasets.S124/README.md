@@ -154,6 +154,7 @@ foreach (var finding in report.Findings)
 | `S124-R-4.2` | Error | Surface exterior rings are closed and have at least four positions. |
 | `S124-R-5.1` | Warning | Each `NavwarnPart` has non-empty warning text. |
 | `S124-R-6.1` | Error | A `References` information type that sets `referenceCategory` identifies the warnings it refers to: `messageReference` (Edition 1.0.0) or `messageSeriesIdentifier` (2.0.0). |
+| `S124-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The rules check one dataset at a time. Cross-dataset checks, such as resolving
 the warning that a cancellation refers to, aren't included. Projection

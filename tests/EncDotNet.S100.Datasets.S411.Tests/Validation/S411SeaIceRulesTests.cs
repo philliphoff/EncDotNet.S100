@@ -472,10 +472,10 @@ public class S411SeaIceRulesTests
     // ── Default rule set ────────────────────────────────────────
 
     [Fact]
-    public void Default_RuleSet_Contains_AllEightRules()
+    public void Default_RuleSet_Contains_AllNineRules()
     {
         var ids = S411SeaIceRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
-        Assert.Equal(8, ids.Count);
+        Assert.Equal(9, ids.Count);
         Assert.Contains("S411-R-3.1", ids);
         Assert.Contains("S411-R-3.2", ids);
         Assert.Contains("S411-R-3.3", ids);
@@ -484,6 +484,7 @@ public class S411SeaIceRulesTests
         Assert.Contains("S411-R-4.3", ids);
         Assert.Contains("S411-R-4.4", ids);
         Assert.Contains("S411-R-5.1", ids);
+        Assert.Contains("S411-GML-GEOM-REF", ids);
     }
 
     [Fact]

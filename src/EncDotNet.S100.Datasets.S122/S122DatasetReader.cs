@@ -60,6 +60,10 @@ internal static class S122DatasetReader
         var root = doc.Root
             ?? throw new InvalidOperationException("S-122 GML document has no root element.");
 
+        // Resolve geometry given by reference before parsing it
+        // (S-100 Part 10b §10b-10.1.4).
+        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
+
         // Decide the axis order once for the whole dataset (issue #650).
         // Some real-world S-122 datasets (e.g. the UK trial dataset
         // GBNPI12200002045) emit positions longitude first even though
@@ -115,6 +119,7 @@ internal static class S122DatasetReader
             Features = features,
             InformationTypes = informationTypes,
             AxisOrder = axisAssessment,
+            UnresolvedGeometryReferences = unresolvedGeometryReferences,
         };
     }
 

@@ -39,6 +39,15 @@ public sealed class S411Dataset
     public EncDotNet.S100.DataModel.AxisOrderAssessment? AxisOrder { get; init; }
 
     /// <summary>
+    /// Geometry properties given by reference (<c>xlink:href</c>, S-100 Part
+    /// 10b §10b-10.1.4) that name no geometry instance in the dataset. The
+    /// reader resolves every other reference, so the features carry the
+    /// referenced geometry; these leave their feature without one and are
+    /// reported by the <c>S411-GML-GEOM-REF</c> validation rule.
+    /// </summary>
+    public IReadOnlyList<EncDotNet.S100.Features.GmlUnresolvedGeometryReference> UnresolvedGeometryReferences { get; init; } = [];
+
+    /// <summary>
     /// The dataset's reference / issue timestamp, if one was carried in the
     /// source GML. For the IHO 1.2.1 sample shape this is parsed from
     /// <c>S100:DatasetIdentificationInformation/S100:datasetReferenceDate</c>

@@ -162,6 +162,7 @@ foreach (var finding in report.Findings)
 | `S131-R-4.1` | Error | Feature and information type `gml:id` values are unique within the dataset. |
 | `S131-R-5.1` | Warning | Every `xlink:href`, from features and information types, resolves to an object in the dataset. |
 | `S131-R-6.1` | Warning | Feature and information type codes are declared in the S-131 feature catalogue. |
+| `S131-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The rules check one dataset at a time. Cross-dataset checks, such as comparing
 `Berth` depths with a loaded S-102 surface, aren't included. A rule that needs

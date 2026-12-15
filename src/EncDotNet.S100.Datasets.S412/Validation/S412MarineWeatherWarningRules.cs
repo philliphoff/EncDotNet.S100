@@ -251,6 +251,24 @@ public static class S412MarineWeatherWarningRules
                 .Select(w => Finding("S412-R-6.2", w,
                     $"{Name(w)}: Beaufort force {w.BeaufortForce} doesn't match windWarningThreshold {(int)w.Threshold!.Value} ({w.Threshold.Value.Label()}, force {string.Join(" or ", ForcesOf(w.Threshold.Value))}).")));
 
+    /// <summary>
+    /// <c>S412-GML-GEOM-REF</c> — every geometry property given by reference
+    /// (<c>xlink:href</c>) names a geometry instance in the dataset.
+    /// </summary>
+    /// <remarks>
+    /// Spec reference: S-100 Part 10b §10b-10.1.4 (inline and by-reference
+    /// encoding). The reader resolves references while parsing
+    /// (<see cref="Features.GmlGeometryStore"/>); this rule reports the ones
+    /// it could not, whose features are left without geometry. A warning, like
+    /// every S-412 rule while the specification is in development.
+    /// </remarks>
+    public static IValidationRule<S412MarineWeatherWarnings> GeometryReferencesResolved { get; } =
+        GmlGeometryReferenceRules.UnresolvedReferences<S412MarineWeatherWarnings>(
+            "S-412",
+            model => model.Source.UnresolvedGeometryReferences,
+            model => model.DatasetIdentifier,
+            ValidationSeverity.Warning);
+
     /// <summary>The canonical default rule set for S-412 datasets.</summary>
     public static ValidationRuleSet<S412MarineWeatherWarnings> Default { get; } = new(
         WarningHasMandatoryAttributes,
@@ -266,7 +284,8 @@ public static class S412MarineWeatherWarningRules
         NotCancelledBeforeItStarts,
         NextUpdateAfterIssue,
         ValuesAreListed,
-        BeaufortForceMatchesThreshold);
+        BeaufortForceMatchesThreshold,
+        GeometryReferencesResolved);
 
     /// <summary>Runs the <see cref="Default"/> rule set against <paramref name="model"/>.</summary>
     /// <param name="model">The typed dataset.</param>

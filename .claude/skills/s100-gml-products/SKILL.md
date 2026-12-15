@@ -30,6 +30,7 @@ product skill wins for that product.
 | `gml:pos` / `posList` / curve / ring parsing | `GmlCoordinateParser` (Core/Gml) |
 | Axis-order decision per dataset | `GmlCoordinateParser.AssessAxisOrder` → `AxisOrderCheck` |
 | Dataset envelope | `GmlCoordinateParser.ReadEnvelope` |
+| Geometry by reference (`xlink:href` → `gml:id`) | `GmlGeometryStore`, `GmlGeometryReferenceRules` (Core/Validation) |
 | Declared edition / identification | `GmlDatasetIdentification` |
 | `DatasetMetadata` from features | `GmlDatasetMetadata.Create` |
 | Feature / info-type contracts | `IS100Feature`, `IS100InformationType`, `IS100ComplexAttribute`, `GmlReference` |
@@ -74,13 +75,21 @@ dataset project, move it into Core instead.
    (and `arcrole`/`xlink:title` where present) verbatim. Keep feature
    references and information references distinguishable all the way
    into FeatureXML so XSLT rules can resolve them.
-7. **Geometry-less features are normal** (aggregations, associations,
+7. **Geometry by reference.** A geometry property may carry only
+   `xlink:href="#id"` naming a shared geometry (Part 10b §10b-10.1.4);
+   inline geometry wins when both are present (§10b-11.3.1). Every reader
+   calls `GmlGeometryStore.ResolveGeometryReferences(root)` right after
+   loading, before parsing geometry, keeps the result on the dataset's
+   `UnresolvedGeometryReferences`, and its rule pack includes
+   `GmlGeometryReferenceRules.UnresolvedReferences` (`{product}-GML-GEOM-REF`).
+   A new reader must do the same.
+8. **Geometry-less features are normal** (aggregations, associations,
    authorities, cancellations, container objects). Never synthesise
    geometry; renderers and pick must tolerate its absence.
-8. **Time validity is UTC** (`fixedDateRange`, `periodicDateRange`,
+9. **Time validity is UTC** (`fixedDateRange`, `periodicDateRange`,
    etc.). Do not coerce to local time at the source; convert only for
    display.
-9. **Don't recompute producer values** — keep the reader FC-faithful;
+10. **Don't recompute producer values** — keep the reader FC-faithful;
    typed convenience views live in separate model types, not in the
    parser.
 

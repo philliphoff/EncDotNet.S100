@@ -33,6 +33,15 @@ public sealed class S421Dataset
     public EncDotNet.S100.DataModel.AxisOrderAssessment? AxisOrder { get; init; }
 
     /// <summary>
+    /// Geometry properties given by reference (<c>xlink:href</c>, S-100 Part
+    /// 10b §10b-10.1.4) that name no geometry instance in the dataset. The
+    /// reader resolves every other reference, so the features carry the
+    /// referenced geometry; these leave their feature without one and are
+    /// reported by the <c>S421-GML-GEOM-REF</c> validation rule.
+    /// </summary>
+    public IReadOnlyList<EncDotNet.S100.Features.GmlUnresolvedGeometryReference> UnresolvedGeometryReferences { get; init; } = [];
+
+    /// <summary>
     /// Feature instances (parsed from <c>&lt;member&gt;</c> elements). For S-421 these
     /// include <c>Route</c>, <c>RouteWaypoints</c>, <c>RouteWaypoint</c>,
     /// <c>RouteSchedules</c>, <c>RouteSchedule</c>, <c>RouteWaypointLeg</c>,

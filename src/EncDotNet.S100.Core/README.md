@@ -274,6 +274,11 @@ measure and editions, with no IHO message text. `S158Part100Checks.ForS101`
 returns the data checks S-158:101 §5 applies to S-101: Parts 4a, 5/5a, 7,
 10a, 11 and 17, without the arc, circle and spline checks.
 
+`GmlGeometryReferenceRules.UnresolvedReferences` builds the
+`{product}-GML-GEOM-REF` rule, such as `S127-GML-GEOM-REF`, that every GML rule
+pack includes. It reports each geometry reference the reader couldn't resolve
+as an error, naming the feature.
+
 Each product's rule pack lives in the `Validation/` folder of its
 `EncDotNet.S100.Datasets.Sxxx` project.
 
@@ -355,6 +360,14 @@ a C# port of Charles Karney's [GeographicLib](https://geographiclib.sourceforge.
   codes, map the 20 ISO 639-2/B codes (such as `fre` and `ger`) to their /T
   forms, and drop repeats. `LanguageCodes` does the same for one code and says
   whether a code is a known language.
+- `GmlGeometryStore` (namespace `EncDotNet.S100.Features`): the geometry
+  instances of a GML dataset keyed by `gml:id`. Every GML reader calls
+  `GmlGeometryStore.ResolveGeometryReferences(root)` before it parses geometry,
+  so a geometry property given by reference (`xlink:href="#id"`, S-100 Part
+  10b §10b-10.1.4) gets a copy of the referenced point, curve or surface. Inline
+  geometry wins over a reference (§10b-11.3.1). It returns the references it
+  can't resolve as `GmlUnresolvedGeometryReference` values; the readers keep
+  them on the dataset's `UnresolvedGeometryReferences`.
 - `DepthUnit` and `DepthFormatting`: culture-invariant conversion, formatting
   and parsing of depths in metres, feet, fathoms, and fathoms and feet.
 - [`EncDotNet.S100.Crs.ProjNet`](../EncDotNet.S100.Crs.ProjNet/README.md)

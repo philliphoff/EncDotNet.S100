@@ -521,9 +521,9 @@ public class S127MarineServicesRulesTests
     // ── Default ruleset composition ───────────────────────────────
 
     [Fact]
-    public void Default_ContainsAllEightRules()
+    public void Default_ContainsAllNineRules()
     {
-        Assert.Equal(8, S127MarineServicesRules.Default.Rules.Count);
+        Assert.Equal(9, S127MarineServicesRules.Default.Rules.Count);
         var ids = S127MarineServicesRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
         Assert.Contains("S127-R-12.1", ids);
         Assert.Contains("S127-R-12.2", ids);
@@ -547,7 +547,7 @@ public class S127MarineServicesRulesTests
         var report = S127MarineServicesRules.Validate(ds);
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
-        Assert.Equal(8, report.RulesEvaluated);
+        Assert.Equal(9, report.RulesEvaluated);
     }
 
     [Fact]

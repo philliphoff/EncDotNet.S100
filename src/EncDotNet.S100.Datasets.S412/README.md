@@ -192,6 +192,7 @@ warning. Each finding names its feature and is located on the warning area.
 | `S412-R-5.4` | `nextUpdateDateTime` isn't before the warning was issued. |
 | `S412-R-6.1` | Enumeration values are listed in the feature catalogue, including a `DataProvider`'s `metareaName` (1 to 14). |
 | `S412-R-6.2` | A wind warning's `beaufortForce` matches its `windWarningThreshold`: force 7 for near gale, 8 or 9 for gale, 10 or 11 for storm, and 12 for hurricane force. |
+| `S412-GML-GEOM-REF` | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The upstream sample gets seven warnings: no `maximumWindSpeed`, four
 incomplete dates and times, a cancellation before the warning starts, and
