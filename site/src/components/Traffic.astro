@@ -12,8 +12,8 @@ const miniSizes = '(max-width: 900px) 100vw, 540px';
       <span class="eyebrow">Traffic</span>
       <div class="anchored"><h2 id="traffic-title">Who else is out there.</h2><Permalink to="traffic" label="Traffic" /></div>
       <p class="lede">
-        SoundCharts draws live AIS traffic over the chart and puts a simulated own ship among it. Steer it by hand,
-        let it follow your route, or ride along with a real vessel, and see close approaches before they happen.
+        SoundCharts draws live AIS traffic over the chart, tracks each vessel between reports and tells you which ones
+        will pass close, to you or to your route.
       </p>
     </div>
 
@@ -41,30 +41,8 @@ const miniSizes = '(max-width: 900px) 100vw, 540px';
         />
       </div>
 
-      <div id="traffic-own-ship" class="feature flip">
-        <div class="feature-copy">
-          <span class="eyebrow">Own ship</span>
-          <div class="anchored"><h3>An own ship, no GPS required.</h3><Permalink to="traffic-own-ship" label="Own ship" /></div>
-          <p>
-            Put own ship anywhere on the chart and drive it. Drag the hull to move it and the course vector to set course
-            and speed, or take the helm: a heading dial, an engine telegraph and turns that gather way like a ship.
-          </p>
-          <ul>
-            <li>Follow the active route, with cross-track error and the next waypoint</li>
-            <li>Start from an AIS vessel, or shadow it report by report</li>
-            <li>Arrow keys to steer, Space to hold, undo for the last change</li>
-          </ul>
-        </div>
-        <Shot
-          id="T2"
-          alt="Own ship following a route, with the Own ship panel showing the heading dial, telegraph and cross-track error"
-          title="Own ship"
-          detail="Own ship on Track along a route · Own ship panel: dial, telegraph, XTE · TRK in status bar"
-          sizes={sizes}
-        />
-      </div>
 
-      <div id="traffic-encounters" class="feature">
+      <div id="traffic-encounters" class="feature flip">
         <div class="feature-copy">
           <span class="eyebrow">Close approaches</span>
           <div class="anchored"><h3>See the close call coming.</h3><Permalink to="traffic-encounters" label="Close approaches" /></div>
@@ -87,7 +65,7 @@ const miniSizes = '(max-width: 900px) 100vw, 540px';
       </div>
     </div>
 
-    <div class="minis">
+    <div class="minis three">
       <div id="traffic-watch" class="mini">
         <Shot
           id="T4"
@@ -101,6 +79,22 @@ const miniSizes = '(max-width: 900px) 100vw, 540px';
           <p>
             Watch a charted VTS area, reporting area or anchorage, or draw your own. Each area has its own encounter
             limits and sectors, and AIS follows it at any zoom.
+          </p>
+        </div>
+      </div>
+      <div id="traffic-own-ship" class="mini">
+        <Shot
+          id="T2"
+          alt="A simulated own ship following a route, with the Own ship panel open"
+          title="Simulated own ship"
+          detail="Own ship on Track along a route · Own ship panel · crossing into a warning area"
+          sizes={miniSizes}
+        />
+        <div class="body">
+          <div class="anchored"><h3>A simulated own ship</h3><Permalink to="traffic-own-ship" label="A simulated own ship" /></div>
+          <p>
+            SoundCharts doesn't read a GPS yet, so own ship is simulated. Place it, steer it, have it follow a route or shadow an AIS
+            vessel, and see how alerts, warnings and watch areas behave as it crosses their boundaries.
           </p>
         </div>
       </div>

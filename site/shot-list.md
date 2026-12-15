@@ -309,11 +309,10 @@ it with the MCP own-ship tools.
   (**Dangerous cargo** or **Tow**) so its ring and label show on the map and its
   chip in the list. Selected vessel shows its past track.
 
-### T2 · Own ship
-- **To capture.** Own ship on **Track** along an active route (reuse the F4
-  route), the **Own ship** panel open with the heading dial, telegraph and the
-  cross-track error and next waypoint, and **TRK** in the status bar (status bar
-  on for this shot).
+### T2 · Simulated own ship (mini)
+- **To capture.** Framed as a test tool, not a navigation feature: own ship on
+  **Track** along an active route (reuse the F4 route), just crossing into an
+  S-124 warning area or a watch area, with the **Own ship** panel open beside it.
 
 ### T3 · Close approach
 - **To capture.** A replayed vessel crossing own ship's course inside the
