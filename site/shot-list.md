@@ -302,16 +302,40 @@ as a desktop app.
 ## T: Traffic section
 
 AIS and own ship. Live AIS is real vessel data: don't capture from a live feed.
-Replay a recorded or synthetic NMEA `!AIVDM` log through a local NMEA AIS input
-(`NmeaAisMessageSource`) so the shot is repeatable and no real names or MMSIs
-appear. Pin `set_test_clock` to the log's time. Own ship is simulated, so place
-it with the MCP own-ship tools.
+Use the synthetic replay in [`capture/ais/elliott-bay.nmea`](capture/ais/elliott-bay.nmea),
+written by [`capture/ais/generate.cs`](capture/ais/generate.cs)
+(`dotnet run site/capture/ais/generate.cs`). Every vessel in it is invented
+(names, call signs, and MMSIs under MID 200, which no country is allocated). The
+generator checks that each sentence decodes with `NmeaAisDecoder` and that only
+the T3 vessel is inside the Standard close approach limits of own ship.
+
+- **The scene:** 24 vessels in Elliott Bay and the main channel past West Point:
+  ferries on the Bainbridge and Bremerton runs, an inbound container ship
+  (13.5 m draught, so **Deep draught**), two tankers at anchor with hazardous
+  cargo types (**Dangerous cargo**), a tug towing (**Tow**), harbour tugs, a pilot
+  boat, a patrol boat, fishing boats off Alki and sailing and pleasure craft off
+  Shilshole.
+- **Fixed reports:** each vessel is one type 5 and one type 1 message. NMEA has
+  no time, so reports are stamped when received: pin `set_test_clock` with
+  `freeze: true` and the scene holds still. It has no history, so there are no
+  past tracks.
+- **Own ship** (T2, T3) isn't in the log: `set_own_ship` it at 47.6320,
+  -122.4198, COG 323.2, 10 kn, on leg 3 of the F4 route. **KESTREL BAY**
+  (MMSI 200000202) then passes 0.2 NM off in 7 minutes.
+- **Loading it:** the viewer has no MCP tool to add an AIS input or the **AIS
+  targets** feed, so set both in the startup settings file: an AIS input
+  `{ "Id": "replay", "Kind": "Receiver", "Address": "<absolute path to elliott-bay.nmea>" }`
+  under `AisOverlay.Inputs`, and `"ais.aisstream"` (the AIS targets feed's id)
+  in `SourceDatasets`. A receiver given a file path replays it in a loop, one
+  line every 100 ms, so the whole scene arrives in about 7 seconds.
+  `close_all_datasets` (the recipes' `Reset`) may close the feed, so check
+  `list_datasets` after it.
 
 ### T1 · AIS traffic
 - **To capture.** A busy harbour (Elliott Bay ferry lanes) with 20–40 replayed
   targets, course vectors on, the **Vessels** panel open, and one vessel tagged
   (**Dangerous cargo** or **Tow**) so its ring and label show on the map and its
-  chip in the list. Selected vessel shows its past track.
+  chip in the list. (The replay has no history, so no past tracks.)
 
 ### T2 · Simulated own ship (mini)
 - **To capture.** Framed as a test tool, not a navigation feature: own ship on
