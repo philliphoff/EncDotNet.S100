@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Input;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Position.DeviceLocation;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
@@ -78,7 +79,7 @@ internal sealed class PositionInputItemViewModel : ViewModelBase
 
     public string StateText => FormatState(_input.State);
 
-    public string? ErrorText => _input.Status.ConnectionStatus.Error;
+    public string? ErrorText => ResolveErrorText(_input);
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorText);
 
@@ -90,7 +91,7 @@ internal sealed class PositionInputItemViewModel : ViewModelBase
 
     public bool CanRemove => _input.CanRemove;
 
-    public bool CanRetry => _input.IsOn && !CanReview && _input.State is PositionInputState.Retrying or PositionInputState.Stopped or PositionInputState.NoFix or PositionInputState.Unavailable;
+    public bool CanRetry => _input.IsOn && !CanReview && _input.State is PositionInputState.Retrying or PositionInputState.Stopped or PositionInputState.NoFix or PositionInputState.Unavailable or PositionInputState.PermissionDenied;
 
     public bool CanReview => _input.Kind == PositionInputKind.Addin && _input.Addin is { Manifest: not null, IsAllowed: false };
 
@@ -134,6 +135,26 @@ internal sealed class PositionInputItemViewModel : ViewModelBase
         RemoveCommand.NotifyCanExecuteChanged();
         RetryCommand.NotifyCanExecuteChanged();
         ReviewCommand.NotifyCanExecuteChanged();
+    }
+
+    private static string? ResolveErrorText(PositionInput input)
+    {
+        if (!string.IsNullOrWhiteSpace(input.Status.ConnectionStatus.Error))
+        {
+            return input.Status.ConnectionStatus.Error;
+        }
+
+        if (input.Kind != PositionInputKind.DeviceLocation)
+        {
+            return null;
+        }
+
+        return input.State switch
+        {
+            PositionInputState.PermissionDenied => DeviceLocationGuidance.ForCurrentPlatform(PlatformLocationStatus.PermissionDenied),
+            PositionInputState.Unavailable => DeviceLocationGuidance.ForCurrentPlatform(PlatformLocationStatus.Unavailable),
+            _ => null,
+        };
     }
 
     private static string FormatState(PositionInputState state) => state switch

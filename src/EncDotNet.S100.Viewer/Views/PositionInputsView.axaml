@@ -17,6 +17,10 @@
                     Command="{Binding BeginAddGpsdCommand}"
                     AutomationProperties.AutomationId="PositionInputs.AddGpsd" />
             <Button Classes="Outline" Margin="0,0,6,6"
+                    Content="{x:Static loc:Strings.PositionInputs_AddDeviceLocation}"
+                    Command="{Binding AddDeviceLocationCommand}"
+                    AutomationProperties.AutomationId="PositionInputs.AddDeviceLocation" />
+            <Button Classes="Outline" Margin="0,0,6,6"
                     Content="{x:Static loc:Strings.PositionInputs_AddRemote}"
                     Command="{Binding BeginAddRemoteCommand}"
                     AutomationProperties.AutomationId="PositionInputs.AddRemote" />
@@ -137,6 +141,11 @@
                                         Command="{Binding ReviewCommand}"
                                         IsVisible="{Binding CanReview}"
                                         AutomationProperties.AutomationId="PositionInputs.Row.Review" />
+                                <Button Classes="Outline" Margin="0,2,6,0" Padding="8,3" FontSize="12"
+                                        Content="{x:Static loc:Strings.PositionInputs_Retry}"
+                                        Command="{Binding RetryCommand}"
+                                        IsVisible="{Binding CanRetry}"
+                                        AutomationProperties.AutomationId="PositionInputs.Row.Retry" />
                                 <Button Classes="Outline" Margin="0,2,6,0" Padding="8,3" FontSize="12"
                                         Content="{x:Static loc:Strings.AisInputs_Menu_Remove}"
                                         Command="{Binding RemoveCommand}"

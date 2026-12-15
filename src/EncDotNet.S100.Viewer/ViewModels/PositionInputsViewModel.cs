@@ -45,6 +45,7 @@ internal sealed class PositionInputsViewModel : ViewModelBase, IDisposable
 
         BeginAddNmeaCommand = new RelayCommand(() => BeginEdit(PositionInputKind.NmeaReceiver, null));
         BeginAddGpsdCommand = new RelayCommand(() => BeginEdit(PositionInputKind.Gpsd, null));
+        AddDeviceLocationCommand = new RelayCommand(AddDeviceLocation, () => CanAddDeviceLocation);
         BeginAddRemoteCommand = new RelayCommand(() => BeginEdit(PositionInputKind.Remote, null));
         FindAddinsCommand = new RelayCommand(FindAddins);
         OpenAddinsFolderCommand = new RelayCommand(OpenAddinsFolder, () => _reviewShell is not null && !string.IsNullOrWhiteSpace(_service.AddinsDirectory));
@@ -60,6 +61,8 @@ internal sealed class PositionInputsViewModel : ViewModelBase, IDisposable
     public ObservableCollection<PositionInputItemViewModel> Items { get; } = [];
 
     public bool HasItems => Items.Count > 0;
+
+    public bool CanAddDeviceLocation => !Items.Any(i => i.Input.Kind == PositionInputKind.DeviceLocation);
 
     public string? Notice
     {
@@ -167,6 +170,8 @@ internal sealed class PositionInputsViewModel : ViewModelBase, IDisposable
 
     public RelayCommand BeginAddGpsdCommand { get; }
 
+    public RelayCommand AddDeviceLocationCommand { get; }
+
     public RelayCommand BeginAddRemoteCommand { get; }
 
     public RelayCommand FindAddinsCommand { get; }
@@ -239,6 +244,25 @@ internal sealed class PositionInputsViewModel : ViewModelBase, IDisposable
         }
 
         OnPropertyChanged(nameof(HasItems));
+        OnPropertyChanged(nameof(CanAddDeviceLocation));
+        AddDeviceLocationCommand.NotifyCanExecuteChanged();
+    }
+
+    private void AddDeviceLocation()
+    {
+        if (!CanAddDeviceLocation)
+        {
+            return;
+        }
+
+        Notice = null;
+        _service.Save(new PositionInputSettings
+        {
+            Id = _service.NewId(PositionInputKind.DeviceLocation),
+            Kind = PositionInputKind.DeviceLocation,
+            IsOn = true,
+        });
+        Sync();
     }
 
     private void BeginEdit(PositionInputKind kind, PositionInput? existing)

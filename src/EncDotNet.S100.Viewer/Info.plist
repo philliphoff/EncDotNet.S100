@@ -23,5 +23,9 @@
     <string>12.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSLocationUsageDescription</key>
+    <string>SoundCharts uses your device location to display own-ship position on nautical charts when enabled.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>SoundCharts uses your device location to display own-ship position on nautical charts when enabled.</string>
 </dict>
 </plist>
