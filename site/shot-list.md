@@ -283,23 +283,24 @@ as a desktop app.
 - **Light twin:** yes (`--theme light`).
 
 ### F14 · Split map (Viewer section, full row)
-- **Recipe `F14`, not yet run.** Shilshole Bay and the approach to the Ballard
-  Locks, split in two: the next low water on the left and the next high water on
-  the right, on a spring tide (clock pinned to 2026-01-02 15:00Z). NOAA ENCs and
-  S-102, with the depths adjusted by NOAA tide predictions (there's no S-104 for
-  Puget Sound), so the shoals change shade between the maps. Views linked, times
-  not; each header's chip reads **LW** / **HW**, and the Timeline is open with a
-  cursor per map.
+- **Recipe `F14`.** Shilshole Bay and the approach to the Ballard Locks, split
+  in two: the next low water on the left and the next high water on the right,
+  on a spring tide (clock pinned to 2026-01-03 03:00Z: low water -1.1 m, high
+  water 3.8 m). NOAA ENCs and S-102, with the depths adjusted by NOAA tide
+  predictions (there's no S-104 for Puget Sound), so the shoals change shade
+  between the maps. Views linked, times not; each header's chip reads **LW** /
+  **HW**, and the Timeline is open with a cursor per map.
 - The viewer starts with **Water level adjustment** on for this shot only
   (`WaterLevel: true`, a startup setting), and downloads the tide station list
   from the mirror on first use.
 
 ### F15 · Chart reference / Why this symbol (not on the page yet)
-- **Recipe `F15`, not yet run.** The lateral buoy from F3 picked, Object
+- **Recipe `F15`.** The lateral buoy from F3 picked, Object
   information open with **Why this symbol** unfolded under **Drawn as**, and the
   **Chart reference** activity searched for "lateral buoy".
 - Its card was folded into the Inspect row's bullets when split map became a full
-  row. Once captured, it can replace F3 as the Inspect row's image.
+  row. F3 stays as that row's image: at page size F15 is three crowded columns,
+  and it doesn't show the decoded attributes the row's copy leads with.
 
 ## T: Traffic section
 
@@ -318,40 +319,42 @@ the T3 vessel is inside the Standard close approach limits of own ship.
   boat, a patrol boat, fishing boats off Alki and sailing and pleasure craft off
   Shilshole.
 - **Fixed reports:** each vessel is one type 5 and one type 1 message. NMEA has
-  no time, so reports are stamped when received: pin `set_test_clock` with
-  `freeze: true` and the scene holds still. It has no history, so there are no
-  past tracks.
+  no time, so reports are stamped when received, and each loop of the log (about
+  10 seconds) puts the vessels back in place. Don't pin `set_test_clock`: own
+  ship runs on the system clock, so the close approach figures would disagree.
+  The log has no history, so there are no past tracks. Course vectors are dashed
+  because the viewer dashes every position it projects to the current time.
 - **Own ship** (T2, T3) isn't in the log: `set_own_ship` it at 47.6320,
   -122.4198, COG 323.2, 10 kn, on leg 3 of the F4 route. **KESTREL BAY**
   (MMSI 200000202) then passes 0.2 NM off in 7 minutes.
 - **Loading it:** the viewer has no MCP tool to add an AIS input or the **AIS
-  targets** feed, so the T recipes (`Traffic: true`) start the viewer with them
+  targets** feed, so the T recipes (`Traffic:` flags) start the viewer with them
   in its settings file: the log as a `Receiver` input under `AisOverlay.Inputs`
   (a file path replays in a loop, one line every 100 ms, so the scene arrives in
-  about 7 seconds), `ais.aisstream` (the feed's id) in `SourceDatasets`, the West
-  Point watch area under `Watch`, and the status bar on. Between T shots the
-  recipes close every dataset but the feed.
+  about 10 seconds), `ais.aisstream` (the feed's id) in `SourceDatasets`, and
+  where the shot needs them the West Point watch area under `Watch` (T2, T4) and
+  the status bar (T3). Between T shots the recipes close every dataset but the
+  feed.
 
 ### T1 · AIS traffic
-- **Recipe `T1`, not yet run.** Elliott Bay with the replay, the **Vessels**
-  panel open, and the container ship NORTHWIND TRADER (**Deep draught**)
-  selected. The anchored tankers (**Dangerous cargo**) and the towing tug
-  (**Tow**) show their tags' rings and labels. No past tracks: the replay has no
-  history.
+- **Recipe `T1`.** Elliott Bay with the replay and the **Vessels** panel open.
+  The container ship NORTHWIND TRADER (**Deep draught**), the anchored tankers
+  (**Dangerous cargo**) and the towing tug (**Tow**) show their tags' rings and
+  labels. No past tracks: the replay has no history.
 
 ### T2 · Simulated own ship (mini)
-- **Recipe `T2`, not yet run.** Framed as a test tool, not a navigation
+- **Recipe `T2`.** Framed as a test tool, not a navigation
   feature: own ship on **Track** along the F4 route at 10 kn, on leg 3 at the
   south edge of the West Point watch area, with the **Own ship** panel open.
 
 ### T3 · Close approach
-- **Recipe `T3`, not yet run.** Own ship as in T2 and KESTREL BAY passing 0.2 NM
+- **Recipe `T3`.** Own ship as in T2 and KESTREL BAY passing 0.2 NM
   off in 7 minutes: its ring, name, distance and time, and the labelled link
   between the passing points. **Traffic ahead** in the **Routes** panel, and the
   **TRAFFIC** indicator in the status bar.
 
 ### T4 · Watch areas (mini)
-- **Recipe `T4`, not yet run.** The **Watch** panel's **Areas** tab with the
+- **Recipe `T4`.** The **Watch** panel's **Areas** tab with the
   West Point area outlined (drawn, seeded through the settings file: there's no
   MCP tool for watch areas), its North sector under **My sectors**, and the
   replayed traffic in it. A charted VTS area would read better, but needs a chart

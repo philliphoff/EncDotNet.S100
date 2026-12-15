@@ -8,7 +8,7 @@
 // Every vessel is invented: names, call signs and MMSIs (MID 200, which no
 // country is allocated, ITU-R M.585) belong to no real ship. Each vessel is one
 // fixed report (type 5 static and voyage data, then a type 1 position report,
-// ITU-R M.1371-5), so with the viewer's clock frozen the scene holds still and a
+// ITU-R M.1371-5), so every loop of the replay puts it back where it was and a
 // shot can be taken again. The viewer replays the file in a loop at 100 ms a line
 // (NmeaInput.ReplayLineInterval).
 #:project ../../../src/EncDotNet.S100.DynamicSources.Ais/EncDotNet.S100.DynamicSources.Ais.csproj
@@ -29,10 +29,11 @@ var output = Path.Combine(scriptDir, "elliott-bay.nmea");
 // the F4 route, Colman Dock round West Point to Shilshole, at 10 kn along it.
 var ownShip = new Vessel(0, "OWN SHIP", "", 0, 10, 0, 0, 0, 0, 0, 47.6320, -122.4198, 323.2, 10.0, AisStatus.UnderWayUsingEngine, "");
 
-// T3's close approach: a bulk carrier southbound from Admiralty Inlet, placed so
-// it passes 0.2 NM from own ship 7 minutes on (inside the Standard limits, 0.5 NM
-// within 15 minutes).
-var crossing = Converge(ownShip, cog: 155, sog: 13, cpaNm: 0.2, tcpaMinutes: 7);
+// T3's close approach: a bulk carrier turning out of the southbound lane for
+// Elliott Bay, placed so it passes 0.2 NM off own ship's port side 7 minutes on
+// (inside the Standard limits, 0.5 NM within 15 minutes). On this side it stays in
+// deep water, clear of the shoal off West Point.
+var crossing = Converge(ownShip, cog: 135, sog: 11, cpaNm: -0.2, tcpaMinutes: 7);
 
 Vessel[] vessels =
 [
@@ -46,7 +47,7 @@ Vessel[] vessels =
     // Inbound container ship, deep draught (cargo, 70): tagged Deep draught.
     new(200000201, "NORTHWIND TRADER", "9HZA201", 70, 250, 50, 24, 24, 135, 9800201, 47.6450, -122.4620, 165, 11.0, AisStatus.UnderWayUsingEngine, "SEATTLE T5"),
     // T3's crossing bulk carrier.
-    crossing with { Mmsi = 200000202, Name = "KESTREL BAY", CallSign = "9HZA202", Type = 70, ToBow = 150, ToStern = 30, ToPort = 14, ToStarboard = 14, DraughtTenths = 105, Imo = 9800202, Destination = "TACOMA" },
+    crossing with { Mmsi = 200000202, Name = "KESTREL BAY", CallSign = "9HZA202", Type = 70, ToBow = 150, ToStern = 30, ToPort = 14, ToStarboard = 14, DraughtTenths = 105, Imo = 9800202, Destination = "SEATTLE" },
     // An outbound ro-ro south of Alki.
     new(200000203, "CASCADE RORO", "9HZA203", 70, 160, 30, 15, 15, 85, 9800203, 47.5700, -122.4450, 200, 12.5, AisStatus.UnderWayUsingEngine, "ANCHORAGE"),
 
@@ -64,19 +65,19 @@ Vessel[] vessels =
     new(200000403, "SCULPIN", "WDZ0403", 52, 20, 10, 6, 6, 40, 0, 47.6000, -122.3620, 120, 3.0, AisStatus.UnderWayUsingEngine, "SEATTLE"),
     new(200000404, "PILOT TWO", "WDZ0404", 50, 15, 5, 3, 3, 20, 0, 47.6250, -122.4000, 230, 12.0, AisStatus.UnderWayUsingEngine, "SEATTLE"),
     // A patrol boat (law enforcement, 55).
-    new(200000405, "HARBOR PATROL 3", "WDZ0405", 55, 10, 4, 2, 2, 10, 0, 47.6100, -122.3500, 200, 8.0, AisStatus.UnderWayUsingEngine, "SEATTLE"),
+    new(200000405, "HARBOR PATROL 3", "WDZ0405", 55, 10, 4, 2, 2, 10, 0, 47.6080, -122.3780, 230, 8.0, AisStatus.UnderWayUsingEngine, "SEATTLE"),
 
     // Fishing boats off Alki (fishing, 30; engaged in fishing).
-    new(200000501, "NORTHERN BELLE", "WDZ0501", 30, 18, 6, 4, 4, 30, 0, 47.5880, -122.4320, 75, 3.0, AisStatus.EngagedInFishing, "SEATTLE"),
+    new(200000501, "NORTHERN BELLE", "WDZ0501", 30, 18, 6, 4, 4, 30, 0, 47.5880, -122.4320, 160, 3.0, AisStatus.EngagedInFishing, "SEATTLE"),
     new(200000502, "SILVER TIDE", "WDZ0502", 30, 16, 6, 3, 3, 28, 0, 47.5950, -122.4450, 140, 2.5, AisStatus.EngagedInFishing, "SEATTLE"),
     new(200000503, "LUCKY STRIKE", "WDZ0503", 30, 20, 7, 4, 4, 32, 0, 47.6020, -122.4500, 20, 3.5, AisStatus.EngagedInFishing, "SEATTLE"),
 
     // Sailing (36) and pleasure craft (37) off Shilshole.
-    new(200000601, "WIND DANCER", "WDZ0601", 36, 9, 3, 2, 2, 18, 0, 47.6680, -122.4250, 20, 5.5, AisStatus.UnderWaySailing, "SHILSHOLE"),
+    new(200000601, "WIND DANCER", "WDZ0601", 36, 9, 3, 2, 2, 18, 0, 47.6700, -122.4300, 20, 5.5, AisStatus.UnderWaySailing, "SHILSHOLE"),
     new(200000602, "SEA SPARROW", "WDZ0602", 36, 8, 3, 2, 2, 16, 0, 47.6720, -122.4180, 340, 4.5, AisStatus.UnderWaySailing, "SHILSHOLE"),
-    new(200000603, "BLUE HERON", "WDZ0603", 37, 10, 3, 2, 2, 12, 0, 47.6760, -122.4280, 160, 9.0, AisStatus.UnderWayUsingEngine, "SHILSHOLE"),
-    new(200000604, "SALTY DOG", "WDZ0604", 37, 9, 3, 2, 2, 10, 0, 47.6210, -122.3780, 70, 7.0, AisStatus.UnderWayUsingEngine, "SEATTLE"),
-    new(200000605, "OTTER", "WDZ0605", 36, 8, 3, 2, 2, 15, 0, 47.6350, -122.4500, 330, 5.0, AisStatus.UnderWaySailing, "PORT MADISON"),
+    new(200000603, "BLUE HERON", "WDZ0603", 37, 10, 3, 2, 2, 12, 0, 47.6760, -122.4280, 330, 9.0, AisStatus.UnderWayUsingEngine, "SHILSHOLE"),
+    new(200000604, "SALTY DOG", "WDZ0604", 37, 9, 3, 2, 2, 10, 0, 47.6210, -122.3780, 250, 7.0, AisStatus.UnderWayUsingEngine, "SEATTLE"),
+    new(200000605, "OTTER", "WDZ0605", 36, 8, 3, 2, 2, 15, 0, 47.6400, -122.4720, 330, 5.0, AisStatus.UnderWaySailing, "PORT MADISON"),
 ];
 
 var lines = new List<string>
@@ -84,7 +85,7 @@ var lines = new List<string>
     "# Synthetic AIS replay for the soundcharts.app Traffic shots (T1-T4).",
     "# Generated by generate.cs; edit that, not this file. Every vessel is invented:",
     "# MMSIs use MID 200, which no country is allocated. Not for navigation.",
-    "# One fixed report per vessel: replay with the viewer's clock frozen.",
+    "# One fixed report per vessel, so each loop of the replay puts them back.",
     $"# Own ship for T2/T3 (not in the log): {ownShip.Lat:0.0000}, {ownShip.Lon:0.0000}, COG {ownShip.Cog:0.0}, {ownShip.Sog:0.0} kn.",
 };
 // One line per vessel, which the capture recipes read to find them by name.
@@ -224,7 +225,7 @@ static (double Cpa, double Tcpa) Cpa(Vessel a, Vessel b)
     return (Math.Sqrt(cx * cx + cy * cy), t * 60);
 }
 
-// A vessel on course cog at sog that passes own ship cpaNm away tcpaMinutes on, to starboard of its relative track.
+// A vessel on course cog at sog that passes own ship cpaNm away tcpaMinutes on, on the side cpaNm's sign picks.
 static Vessel Converge(Vessel own, double cog, double sog, double cpaNm, double tcpaMinutes)
 {
     var hours = tcpaMinutes / 60;
