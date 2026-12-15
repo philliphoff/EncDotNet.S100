@@ -9,7 +9,8 @@ namespace EncDotNet.S100.Nmea;
 /// Decodes the NMEA 0183 sentences this library knows into
 /// <see cref="NmeaMessage"/> records, by formatter and whatever the talker:
 /// <c>MWV</c>, <c>MWD</c>, <c>MTW</c>, <c>XDR</c>, <c>HDT</c>, <c>HDG</c>,
-/// <c>VHW</c>, <c>RMC</c> and <c>VTG</c>.
+/// <c>VHW</c>, <c>RMC</c>, <c>VTG</c>, <c>GGA</c>, <c>GLL</c>, <c>GST</c>,
+/// <c>ROT</c>, <c>GSA</c> and <c>ZDA</c>.
 /// </summary>
 /// <remarks>
 /// Field layouts follow NMEA 0183 v4.11. Sentences from older versions
@@ -22,7 +23,7 @@ public static class NmeaDecoder
 
     /// <summary>The formatters <see cref="TryDecode(NmeaSentence, out NmeaMessage?)"/> decodes.</summary>
     public static IReadOnlySet<string> SupportedFormatters { get; } =
-        new HashSet<string>(["MWV", "MWD", "MTW", "XDR", "HDT", "HDG", "VHW", "RMC", "VTG"], StringComparer.Ordinal);
+        new HashSet<string>(["MWV", "MWD", "MTW", "XDR", "HDT", "HDG", "VHW", "RMC", "VTG", "GGA", "GLL", "GST", "ROT", "GSA", "ZDA"], StringComparer.Ordinal);
 
     /// <summary>Decodes <paramref name="sentence"/>.</summary>
     /// <param name="sentence">A parsed sentence.</param>
@@ -46,6 +47,12 @@ public static class NmeaDecoder
             "VHW" => DecodeVhw(sentence),
             "RMC" => DecodeRmc(sentence),
             "VTG" => DecodeVtg(sentence),
+            "GGA" => DecodeGga(sentence),
+            "GLL" => DecodeGll(sentence),
+            "GST" => DecodeGst(sentence),
+            "ROT" => DecodeRot(sentence),
+            "GSA" => DecodeGsa(sentence),
+            "ZDA" => DecodeZda(sentence),
             _ => null,
         };
         return message is not null;
@@ -164,6 +171,127 @@ public static class NmeaDecoder
             ? (s.Letter(5) == 'N' ? ToSpeed(s.Number(4), 'N') : null) ?? (s.Letter(7) == 'K' ? ToSpeed(s.Number(6), 'K') : null)
             : null;
         return new VtgSentence(cog, sog, valid) { Talker = s.Talker };
+    }
+
+    private static GgaSentence DecodeGga(NmeaSentence s)
+    {
+        // $--GGA,hhmmss.ss,llll.ll,a,yyyyy.yy,a,x,xx,x.x,x.x,M,x.x,M,x.x,xxxx
+        var quality = int.TryParse(s.Field(5), NumberStyles.None, CultureInfo.InvariantCulture, out int q)
+            && Enum.IsDefined((GgaFixQuality)q)
+            ? (GgaFixQuality)q
+            : GgaFixQuality.Invalid;
+        bool valid = quality != GgaFixQuality.Invalid;
+        int? sats = int.TryParse(s.Field(6), NumberStyles.None, CultureInfo.InvariantCulture, out int satCount)
+            && satCount is >= 0 and <= 99
+            ? satCount
+            : null;
+        double? hdop = s.Number(7) is { } h && h >= 0 ? h : null;
+        Length? altitude = s.Letter(9) == 'M' && s.Number(8) is { } alt ? Length.FromMetres(alt) : null;
+        Length? geoid = s.Letter(11) == 'M' && s.Number(10) is { } sep ? Length.FromMetres(sep) : null;
+
+        return new GgaSentence(
+            TimeOfDay(s.Field(0)),
+            valid ? Position(s, 1) : null,
+            quality,
+            sats,
+            hdop,
+            altitude,
+            geoid)
+        {
+            Talker = s.Talker,
+        };
+    }
+
+    private static GllSentence DecodeGll(NmeaSentence s)
+    {
+        // $--GLL,llll.ll,a,yyyyy.yy,a,hhmmss.ss,A,m
+        bool valid = s.Letter(5) == 'A' && s.Letter(6) != 'N';
+        return new GllSentence(
+            valid ? Position(s, 0) : null,
+            TimeOfDay(s.Field(4)),
+            valid)
+        {
+            Talker = s.Talker,
+        };
+    }
+
+    private static GstSentence DecodeGst(NmeaSentence s)
+    {
+        // $--GST,hhmmss.ss,x.x,x.x,x.x,x.x,x.x,x.x,x.x
+        double? rms = NonNegative(s.Number(1));
+        return new GstSentence(
+            TimeOfDay(s.Field(0)),
+            rms,
+            NonNegativeLength(s.Number(2)),
+            NonNegativeLength(s.Number(3)),
+            Direction(s, 4),
+            NonNegativeLength(s.Number(5)),
+            NonNegativeLength(s.Number(6)),
+            NonNegativeLength(s.Number(7)))
+        {
+            Talker = s.Talker,
+        };
+    }
+
+    private static RotSentence DecodeRot(NmeaSentence s)
+    {
+        // $--ROT,x.x,A
+        bool valid = s.Letter(1) == 'A';
+        return new RotSentence(valid ? s.Number(0) : null, valid) { Talker = s.Talker };
+    }
+
+    private static GsaSentence DecodeGsa(NmeaSentence s)
+    {
+        // $--GSA,a,x,xx,...,xx,x.x,x.x,x.x[,s]
+        var mode = int.TryParse(s.Field(1), NumberStyles.None, CultureInfo.InvariantCulture, out int m)
+            && Enum.IsDefined((GsaFixMode)m)
+            ? (GsaFixMode)m
+            : GsaFixMode.Unknown;
+        return new GsaSentence(
+            mode,
+            NonNegative(s.Number(14)),
+            NonNegative(s.Number(15)),
+            NonNegative(s.Number(16)))
+        {
+            Talker = s.Talker,
+        };
+    }
+
+    private static ZdaSentence DecodeZda(NmeaSentence s)
+    {
+        // $--ZDA,hhmmss.ss,dd,mm,yyyy,xx,xx
+        DateTimeOffset? timestamp = null;
+        if (TimeOfDay(s.Field(0)) is { } tod
+            && int.TryParse(s.Field(1), NumberStyles.None, CultureInfo.InvariantCulture, out int day)
+            && int.TryParse(s.Field(2), NumberStyles.None, CultureInfo.InvariantCulture, out int month)
+            && int.TryParse(s.Field(3), NumberStyles.None, CultureInfo.InvariantCulture, out int year)
+            && year is >= 1980 and <= 2199
+            && month is >= 1 and <= 12
+            && day >= 1
+            && day <= DateTime.DaysInMonth(year, month))
+        {
+            timestamp = new DateTimeOffset(year, month, day, 0, 0, 0, TimeSpan.Zero) + tod;
+        }
+
+        return new ZdaSentence(timestamp) { Talker = s.Talker };
+    }
+
+    private static double? NonNegative(double? value) => value is >= 0 ? value : null;
+
+    private static Length? NonNegativeLength(double? value) => value is >= 0 ? Length.FromMetres(value.Value) : null;
+
+    private static TimeSpan? TimeOfDay(string time)
+    {
+        if (time.Length < 6
+            || !int.TryParse(time.AsSpan(0, 2), NumberStyles.None, CultureInfo.InvariantCulture, out int hh)
+            || !int.TryParse(time.AsSpan(2, 2), NumberStyles.None, CultureInfo.InvariantCulture, out int mm)
+            || !double.TryParse(time.AsSpan(4), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double ss)
+            || hh > 23 || mm > 59 || ss < 0 || ss >= 61)
+        {
+            return null;
+        }
+
+        return TimeSpan.FromHours(hh) + TimeSpan.FromMinutes(mm) + TimeSpan.FromSeconds(Math.Min(ss, 59.999));
     }
 
     // A direction in degrees, 0 to 360 (360 read as 0).

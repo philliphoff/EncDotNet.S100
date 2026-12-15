@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <Description>A minimal NMEA 0183 sentence reader: checksum validation, talker-agnostic decoding of the wind, water temperature, transducer (air temperature and pressure), heading, water speed and GNSS motion sentences (MWV, MWD, MTW, XDR, HDT, HDG, VHW, RMC, VTG), true wind from apparent wind, and line sources over a stream, a replay file, TCP and UDP. Shared by the NMEA weather source and, later, an own-ship NMEA driver. Not for navigation.</Description>
+    <Description>A minimal NMEA 0183 sentence reader: checksum validation, talker-agnostic decoding of wind, water temperature, transducer, heading, water speed, rate of turn, and GNSS fix/accuracy sentences (MWV, MWD, MTW, XDR, HDT, HDG, VHW, RMC, VTG, GGA, GLL, GST, ROT, GSA, ZDA), true wind from apparent wind, line sources over a stream, replay file, TCP and UDP, and a reference-counted NmeaLineHub for sharing a bus across consumers. Not for navigation.</Description>
     <PackageTags>NMEA;NMEA-0183;marine;wind;GNSS;parser</PackageTags>
   </PropertyGroup>
 
