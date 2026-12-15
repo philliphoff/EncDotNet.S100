@@ -87,6 +87,9 @@ var lines = new List<string>
     "# One fixed report per vessel: replay with the viewer's clock frozen.",
     $"# Own ship for T2/T3 (not in the log): {ownShip.Lat:0.0000}, {ownShip.Lon:0.0000}, COG {ownShip.Cog:0.0}, {ownShip.Sog:0.0} kn.",
 };
+// One line per vessel, which the capture recipes read to find them by name.
+foreach (var v in vessels)
+    lines.Add($"# vessel {v.Mmsi} {v.Lat:0.0000} {v.Lon:0.0000} {v.Name}");
 var sequence = 0;
 foreach (var v in vessels)
 {

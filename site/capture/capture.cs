@@ -100,6 +100,45 @@ var passageBox = new Box(47.590, -122.500, 47.690, -122.320);
 // about 4 m, so the next low and high water are the day's extremes.
 var shilsholeBox = new Box(47.655, -122.440, 47.700, -122.370);
 var springTide = new DateTimeOffset(2026, 1, 2, 15, 0, 0, TimeSpan.Zero);
+// T1–T4: the synthetic AIS replay (ais/elliott-bay.nmea, written by
+// ais/generate.cs; every vessel invented). NMEA carries no time, so reports are
+// stamped as they arrive: with the clock frozen the scene holds still. Own ship
+// is on leg 3 of the F4 route at 10 kn, where generate.cs puts KESTREL BAY on a
+// close approach (0.2 NM in 7 minutes); keep the two in step.
+var aisReplay = Path.Combine(scriptDir, "ais", "elliott-bay.nmea");
+var trafficClock = new DateTimeOffset(2026, 1, 15, 20, 0, 0, TimeSpan.Zero);
+var trafficOwnShip = (Lat: 47.6320, Lon: -122.4198, Cog: 323.2, Knots: 10.0);
+var westPointBox = new Box(47.618, -122.490, 47.684, -122.385);
+// The watch area off West Point: the channel from own ship's position north to
+// Shilshole, in two sectors, the north one ticked under My sectors.
+(double Lat, double Lon)[] Ring(double south, double west, double north, double east) =>
+    [(south, west), (south, east), (north, east), (north, west), (south, west)];
+JsonArray Surface(double south, double west, double north, double east) =>
+    [new JsonObject { ["Exterior"] = new JsonArray([.. Ring(south, west, north, east).Select(p => (JsonNode)new JsonObject { ["Latitude"] = p.Lat, ["Longitude"] = p.Lon })]) }];
+Viewer.TrafficSettings = new JsonObject
+{
+    ["IsStatusBarVisible"] = true,
+    ["SourceDatasets"] = new JsonArray("ais.aisstream"),
+    ["AisOverlay"] = new JsonObject
+    {
+        ["Inputs"] = new JsonArray(new JsonObject
+        {
+            ["Id"] = "replay", ["Kind"] = "Receiver", ["Name"] = "Synthetic replay", ["Address"] = aisReplay,
+        }),
+    },
+    ["Watch"] = new JsonObject
+    {
+        ["Areas"] = new JsonArray(new JsonObject
+        {
+            ["Id"] = "west-point", ["Name"] = "West Point", ["Colour"] = "Indigo",
+            ["Surfaces"] = Surface(47.6335, -122.480, 47.680, -122.420),
+            ["Sectors"] = new JsonArray(
+                new JsonObject { ["Id"] = "north", ["Name"] = "North", ["Surfaces"] = Surface(47.657, -122.480, 47.680, -122.420) },
+                new JsonObject { ["Id"] = "south", ["Name"] = "South", ["Surfaces"] = Surface(47.6335, -122.480, 47.657, -122.420) }),
+        }),
+        ["MySectors"] = new JsonArray(new JsonObject { ["AreaId"] = "west-point", ["SectorId"] = "north" }),
+    },
+};
 // The Check route shots (F10–F12): a deep-draft ship from the Fort Sumter Range,
 // inside the jetties, up the federal channel to the Wando River Turning Basin
 // (Wando Welch Terminal). The turns are where the reaches' dredged-area
@@ -341,6 +380,50 @@ var shots = new List<Shot>
         await v.Call("ui_set_value", new() { ["id"] = "ChartReference.Query", ["value"] = "lateral buoy" });
         return await v.Window();
     }, Themed: true),
+
+    // T1: AIS traffic over Elliott Bay with the Vessels panel open, the
+    // container ship (Deep draught) selected; the tankers (Dangerous cargo) and
+    // the tug (Tow) carry their automatic tags' rings.
+    new("T1", async v =>
+    {
+        await TrafficScene(v, elliottBay);
+        var ship = AisVessel("NORTHWIND TRADER");
+        await v.Call("pick_features", new() { ["latitude"] = ship.Lat, ["longitude"] = ship.Lon, ["select"] = true });
+        await v.Panel("Vessels");
+        return await v.Window();
+    }, Themed: true, TimeZone: "America/Los_Angeles", Traffic: true),
+
+    // T2: the simulated own ship on Track along the F4 route, at the south edge
+    // of the West Point watch area, with the Own ship panel open.
+    new("T2", async v =>
+    {
+        await TrafficScene(v, westPointBox);
+        await OwnShipOnTrack(v);
+        await v.Panel("OwnShip");
+        return await v.Window();
+    }, Themed: true, TimeZone: "America/Los_Angeles", Traffic: true),
+
+    // T3: KESTREL BAY's close approach to own ship (ring, name, distance and
+    // time, and the link between the passing points), Traffic ahead in the
+    // Routes panel, and TRAFFIC in the status bar.
+    new("T3", async v =>
+    {
+        await TrafficScene(v, westPointBox);
+        await OwnShipOnTrack(v);
+        await v.Panel("Routes");
+        return await v.Window();
+    }, Themed: true, TimeZone: "America/Los_Angeles", Traffic: true),
+
+    // T4: the Watch panel's Areas tab with the West Point area outlined, its
+    // north sector under My sectors, and the replayed traffic in it.
+    new("T4", async v =>
+    {
+        await TrafficScene(v, westPointBox);
+        await v.Panel("Watch");
+        try { await v.Call("ui_select", new() { ["id"] = "Watch.Areas" }); }
+        catch (InvalidOperationException) { } // already on the Areas tab
+        return await v.Window();
+    }, Themed: true, TimeZone: "America/Los_Angeles", Traffic: true),
 
     // F13: the Add online catalogue directory, its known catalogues grouped by
     // region, over a world view, with EuRIS (Europe's inland waterways) selected
@@ -602,18 +685,20 @@ if (selected.Count == 0)
 Viewer.ChromeTheme = selected[0].Chrome ?? theme;
 Viewer.TimeZone = selected[0].TimeZone;
 Viewer.WaterLevel = selected[0].WaterLevel;
+Viewer.Traffic = selected[0].Traffic;
 var viewer = await Viewer.StartAsync(viewerExe, keepOpen);
 var failures = 0;
 try
 {
     foreach (var shot in selected)
     {
-        if ((shot.Chrome ?? theme) != Viewer.ChromeTheme || shot.TimeZone != Viewer.TimeZone || shot.WaterLevel != Viewer.WaterLevel)
+        if ((shot.Chrome ?? theme) != Viewer.ChromeTheme || shot.TimeZone != Viewer.TimeZone || shot.WaterLevel != Viewer.WaterLevel || shot.Traffic != Viewer.Traffic)
         {
             await viewer.DisposeAsync();
             Viewer.ChromeTheme = shot.Chrome ?? theme;
             Viewer.TimeZone = shot.TimeZone;
             Viewer.WaterLevel = shot.WaterLevel;
+            Viewer.Traffic = shot.Traffic;
             viewer = await Viewer.StartAsync(viewerExe, keepOpen);
         }
         for (var attempt = 1; ; attempt++)
@@ -889,6 +974,55 @@ async Task<byte[]> SplitMap(Viewer v)
     return await v.Window();
 }
 
+// T1–T4: the Seattle charts, the clock frozen and the AIS replay in view. The
+// replay sends a line every 100 ms, so the whole scene arrives in about 7 s.
+async Task TrafficScene(Viewer v, Box box)
+{
+    await v.Reset(keepFeeds: true);
+    var feeds = (await v.Call("list_datasets"))?["datasets"]?.AsArray() ?? [];
+    if (!feeds.Any(d => d!["id"]!.GetValue<string>().Contains("ais", StringComparison.OrdinalIgnoreCase)))
+        throw new InvalidOperationException("the AIS targets feed isn't loaded; was the viewer started with Traffic settings?");
+    await v.OpenAll(await data.Enc(seattleEnc));
+    await v.Call("set_test_clock", new() { ["now"] = trafficClock.ToString("O"), ["freeze"] = true });
+    await v.Frame(box);
+    // Wait until the last vessel in the log has arrived.
+    var last = AisVessel("OTTER");
+    for (var i = 0; ; i++)
+    {
+        var pick = await v.Call("pick_features", new() { ["latitude"] = last.Lat, ["longitude"] = last.Lon });
+        if (pick?.ToJsonString().Contains(last.Mmsi.ToString(), StringComparison.Ordinal) == true) break;
+        if (i == 30) throw new TimeoutException("the AIS replay didn't arrive within a minute");
+        await Task.Delay(2000);
+    }
+    await v.Settle();
+}
+
+// T2, T3: the F4 route at 10 kn, own ship placed on its leg 3 and following it by Track.
+async Task OwnShipOnTrack(Viewer v)
+{
+    await PlanRoute(v);
+    await v.Call("set_passage", new() { ["speedKnots"] = trafficOwnShip.Knots });
+    await v.Call("set_own_ship", new()
+    {
+        ["latitude"] = trafficOwnShip.Lat, ["longitude"] = trafficOwnShip.Lon,
+        ["cog"] = trafficOwnShip.Cog, ["heading"] = trafficOwnShip.Cog, ["sogKnots"] = trafficOwnShip.Knots,
+    });
+    await v.Call("set_own_ship", new() { ["steerBy"] = "track", ["join"] = "nearest" });
+    await v.Settle();
+}
+
+// A vessel in the AIS replay, from the log's "# vessel MMSI LAT LON NAME" lines.
+(long Mmsi, double Lat, double Lon) AisVessel(string name)
+{
+    foreach (var line in File.ReadLines(aisReplay))
+    {
+        var parts = line.Split(' ', 6);
+        if (parts is ["#", "vessel", var mmsi, var lat, var lon, var vesselName] && vesselName == name)
+            return (long.Parse(mmsi), double.Parse(lat), double.Parse(lon));
+    }
+    throw new InvalidOperationException($"{name} isn't in {aisReplay}; run ais/generate.cs");
+}
+
 // F10–F12: the Charleston charts, NOAA's S-104 water levels and the synthetic
 // warnings, the Fort Sumter to Wando route for a 14.5 m draft at 10 kn departing
 // at the pinned clock, and Check route on.
@@ -1067,7 +1201,10 @@ record Box(double South, double West, double North, double East);
 // WaterLevel: start the viewer with Settings › Chart › Water level adjustment at
 // the view time (a startup setting with no MCP tool), so charted depths follow
 // the water level; off for every other shot.
-record Shot(string Id, Func<Viewer, Task<byte[]>> Capture, bool Themed = false, string? Chrome = null, string? TimeZone = null, bool WaterLevel = false);
+// Traffic: start the viewer with the synthetic AIS replay as its only AIS input,
+// the AIS targets feed on, the West Point watch area and the status bar shown
+// (Viewer.TrafficSettings; none of these has an MCP tool).
+record Shot(string Id, Func<Viewer, Task<byte[]>> Capture, bool Themed = false, string? Chrome = null, string? TimeZone = null, bool WaterLevel = false, bool Traffic = false);
 
 sealed class SkipShot(string message) : Exception(message);
 
@@ -1365,6 +1502,12 @@ sealed class Viewer : IAsyncDisposable
     /// <summary>Whether the next viewer starts with water level adjustment on (see <c>Shot.WaterLevel</c>).</summary>
     public static bool WaterLevel { get; set; }
 
+    /// <summary>Whether the next viewer starts with <see cref="TrafficSettings"/> (see <c>Shot.Traffic</c>).</summary>
+    public static bool Traffic { get; set; }
+
+    /// <summary>Settings merged over the defaults for a traffic shot, member by member.</summary>
+    public static JsonObject TrafficSettings { get; set; } = [];
+
     public static async Task<Viewer> StartAsync(string exe, bool keepOpen)
     {
         if (!File.Exists(exe)) throw new FileNotFoundException("Build the viewer first: dotnet build -c Release src/EncDotNet.S100.Viewer", exe);
@@ -1387,6 +1530,13 @@ sealed class Viewer : IAsyncDisposable
               "WaterLevelAdjustment": "{{(WaterLevel ? "AtViewTime" : "Off")}}"
             }
             """);
+        if (Traffic)
+        {
+            var merged = JsonNode.Parse(await File.ReadAllTextAsync(settings))!.AsObject();
+            foreach (var (name, value) in TrafficSettings)
+                merged[name] = value?.DeepClone();
+            await File.WriteAllTextAsync(settings, merged.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        }
         var portFile = Path.Combine(dataDir, "mcp.url");
         var startInfo = new ProcessStartInfo(exe)
         {
@@ -1484,18 +1634,35 @@ sealed class Viewer : IAsyncDisposable
     }
 
     /// <summary>Back to a clean slate: no data, no panels, the given palette, no notifications.</summary>
-    public async Task Reset(string palette = "Day", string category = "Standard")
+    /// <param name="keepFeeds">
+    /// Keep live feeds (dataset ids <c>source:…</c>), such as the traffic shots'
+    /// AIS targets, which only the startup settings can turn on.
+    /// </param>
+    public async Task Reset(string palette = "Day", string category = "Standard", bool keepFeeds = false)
     {
         Steps.Add(new JsonObject { ["tool"] = "reset", ["args"] = new JsonObject { ["palette"] = palette, ["displayCategory"] = category } });
         _quiet = true;
-        try { await ResetCore(palette, category); }
+        try { await ResetCore(palette, category, keepFeeds); }
         finally { _quiet = false; }
     }
 
-    private async Task ResetCore(string palette, string category)
+    private async Task ResetCore(string palette, string category, bool keepFeeds)
     {
         Opened = null;
-        await Call("close_all_datasets");
+        if (keepFeeds)
+        {
+            foreach (var d in (await Call("list_datasets"))?["datasets"]?.AsArray() ?? [])
+            {
+                var id = d!["id"]!.GetValue<string>();
+                if (!id.StartsWith("source:", StringComparison.Ordinal))
+                    await Call("close_dataset", new() { ["id"] = id });
+            }
+        }
+        else
+        {
+            await Call("close_all_datasets");
+        }
+        await Call("show_own_ship", new() { ["visible"] = false });
         await Call("set_palette", new() { ["palette"] = palette });
         await Call("set_display_category", new() { ["displayCategory"] = category });
         var panels = (await Call("list_panels"))?["panels"]?.AsArray() ?? [];

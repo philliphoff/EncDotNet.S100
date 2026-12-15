@@ -323,35 +323,37 @@ the T3 vessel is inside the Standard close approach limits of own ship.
   -122.4198, COG 323.2, 10 kn, on leg 3 of the F4 route. **KESTREL BAY**
   (MMSI 200000202) then passes 0.2 NM off in 7 minutes.
 - **Loading it:** the viewer has no MCP tool to add an AIS input or the **AIS
-  targets** feed, so set both in the startup settings file: an AIS input
-  `{ "Id": "replay", "Kind": "Receiver", "Address": "<absolute path to elliott-bay.nmea>" }`
-  under `AisOverlay.Inputs`, and `"ais.aisstream"` (the AIS targets feed's id)
-  in `SourceDatasets`. A receiver given a file path replays it in a loop, one
-  line every 100 ms, so the whole scene arrives in about 7 seconds.
-  `close_all_datasets` (the recipes' `Reset`) may close the feed, so check
-  `list_datasets` after it.
+  targets** feed, so the T recipes (`Traffic: true`) start the viewer with them
+  in its settings file: the log as a `Receiver` input under `AisOverlay.Inputs`
+  (a file path replays in a loop, one line every 100 ms, so the scene arrives in
+  about 7 seconds), `ais.aisstream` (the feed's id) in `SourceDatasets`, the West
+  Point watch area under `Watch`, and the status bar on. Between T shots the
+  recipes close every dataset but the feed.
 
 ### T1 · AIS traffic
-- **To capture.** A busy harbour (Elliott Bay ferry lanes) with 20–40 replayed
-  targets, course vectors on, the **Vessels** panel open, and one vessel tagged
-  (**Dangerous cargo** or **Tow**) so its ring and label show on the map and its
-  chip in the list. (The replay has no history, so no past tracks.)
+- **Recipe `T1`, not yet run.** Elliott Bay with the replay, the **Vessels**
+  panel open, and the container ship NORTHWIND TRADER (**Deep draught**)
+  selected. The anchored tankers (**Dangerous cargo**) and the towing tug
+  (**Tow**) show their tags' rings and labels. No past tracks: the replay has no
+  history.
 
 ### T2 · Simulated own ship (mini)
-- **To capture.** Framed as a test tool, not a navigation feature: own ship on
-  **Track** along an active route (reuse the F4 route), just crossing into an
-  S-124 warning area or a watch area, with the **Own ship** panel open beside it.
+- **Recipe `T2`, not yet run.** Framed as a test tool, not a navigation
+  feature: own ship on **Track** along the F4 route at 10 kn, on leg 3 at the
+  south edge of the West Point watch area, with the **Own ship** panel open.
 
 ### T3 · Close approach
-- **To capture.** A replayed vessel crossing own ship's course inside the
-  **Close approach limits**: the vessel's ring, name, predicted distance and
-  time, and the labelled link between the two passing points. **Traffic ahead**
-  in the **Routes** panel and the **TRAFFIC** indicator visible.
+- **Recipe `T3`, not yet run.** Own ship as in T2 and KESTREL BAY passing 0.2 NM
+  off in 7 minutes: its ring, name, distance and time, and the labelled link
+  between the passing points. **Traffic ahead** in the **Routes** panel, and the
+  **TRAFFIC** indicator in the status bar.
 
 ### T4 · Watch areas (mini)
-- **To capture.** **Watch** panel, **Areas** tab, with an area made from a
-  charted VTS area (**Watch this area**) outlined on the map, a sector ticked
-  under **My sectors**, and replayed traffic inside it.
+- **Recipe `T4`, not yet run.** The **Watch** panel's **Areas** tab with the
+  West Point area outlined (drawn, seeded through the settings file: there's no
+  MCP tool for watch areas), its North sector under **My sectors**, and the
+  replayed traffic in it. A charted VTS area would read better, but needs a chart
+  that encodes one and the **Watch this area** pick, driven through the UI tools.
 
 ## W: Weather section
 
