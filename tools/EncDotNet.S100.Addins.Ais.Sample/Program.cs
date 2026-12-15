@@ -1,6 +1,7 @@
 using System.Net;
 using EncDotNet.S100.Addins.Protocol;
 using EncDotNet.S100.Addins.Protocol.Ais.V1;
+using EncDotNet.S100.Addins.Protocol.Position.V1;
 using EncDotNet.S100.Addins.Protocol.V1;
 using Grpc.Core;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -40,11 +41,17 @@ builder.WebHost.ConfigureKestrel(options =>
         options.ListenUnixSocket(socketPath, listenOptions => listenOptions.Protocols = HttpProtocols.Http2);
     }
 });
+var enablePosition = HasFlag(args, "--enable-position") || HasFlag(args, "--position-only");
+var enableAis = !HasFlag(args, "--position-only");
+var disableUnaryPosition = HasFlag(args, "--no-unary-position");
+
+builder.Services.AddSingleton(new SampleCapabilitiesOptions(enableAis, enablePosition, disableUnaryPosition));
 builder.Services.AddGrpc();
 
 var app = builder.Build();
 app.MapGrpcService<SampleAddinHostService>();
 app.MapGrpcService<SampleAisProviderService>();
+app.MapGrpcService<SamplePositionProviderService>();
 
 // Exit cleanly when parent closes stdin (cross-platform orphan prevention).
 var lifetime = app.Services.GetRequiredService<IHostApplicationLifetime>();
@@ -91,7 +98,12 @@ static string? ArgumentAfter(string[] cliArgs, string name)
     return null;
 }
 
-internal sealed class SampleAddinHostService(IHostApplicationLifetime lifetime) : AddinHost.AddinHostBase
+static bool HasFlag(string[] cliArgs, string flag) =>
+    cliArgs.Any(a => string.Equals(a, flag, StringComparison.Ordinal));
+
+internal sealed record SampleCapabilitiesOptions(bool EnableAis, bool EnablePosition, bool DisableUnaryPosition);
+
+internal sealed class SampleAddinHostService(IHostApplicationLifetime lifetime, SampleCapabilitiesOptions options) : AddinHost.AddinHostBase
 {
     public override Task<AddinManifest> GetManifest(GetManifestRequest request, ServerCallContext context)
     {
@@ -103,7 +115,15 @@ internal sealed class SampleAddinHostService(IHostApplicationLifetime lifetime) 
             Version = "1.0.0",
             ProtocolVersion = AddinCapabilities.CurrentProtocolVersion,
         };
-        manifest.Capabilities.Add(AddinCapabilities.AisProviderV1);
+        if (options.EnableAis)
+        {
+            manifest.Capabilities.Add(AddinCapabilities.AisProviderV1);
+        }
+
+        if (options.EnablePosition)
+        {
+            manifest.Capabilities.Add(AddinCapabilities.PositionProviderV1);
+        }
         manifest.Options.Add(new OptionFieldSchema
         {
             Name = "IntervalMs",
@@ -316,4 +336,143 @@ internal sealed class SampleAisProviderService(IHostApplicationLifetime lifetime
         || areas.Any(area =>
             lat >= area.SouthLatitude && lat <= area.NorthLatitude
             && lon >= area.WestLongitude && lon <= area.EastLongitude);
+}
+
+
+internal sealed class SamplePositionProviderService(
+    IHostApplicationLifetime lifetime,
+    SampleCapabilitiesOptions options) : PositionProvider.PositionProviderBase
+{
+    public override Task<PositionProviderCapabilities> GetCapabilities(
+        GetPositionCapabilitiesRequest request,
+        ServerCallContext context) =>
+        Task.FromResult(new PositionProviderCapabilities
+        {
+            ProvidesPosition = true,
+            ProvidesHeading = true,
+            SupportsOneShotQuery = !options.DisableUnaryPosition,
+            ProvidesAccuracy = true,
+            ProvidesSatellites = true,
+            SupportsRateControl = true,
+            MaxUpdateRateHz = 20.0,
+        });
+
+    public override Task<GetCurrentPositionResponse> GetCurrentPosition(
+        GetCurrentPositionRequest request,
+        ServerCallContext context)
+    {
+        if (options.DisableUnaryPosition)
+        {
+            throw new RpcException(new Status(StatusCode.Unimplemented, "One-shot query disabled."));
+        }
+
+        return Task.FromResult(new GetCurrentPositionResponse
+        {
+            Fix = BuildFix(0),
+            Status = new PositionStreamStatusProto
+            {
+                State = PositionStreamState.Streaming,
+                Message = "Synthetic one-shot fix.",
+            },
+        });
+    }
+
+    public override async Task Stream(
+        IAsyncStreamReader<PositionClientCommand> requestStream,
+        IServerStreamWriter<PositionServerEvent> responseStream,
+        ServerCallContext context)
+    {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(
+            context.CancellationToken,
+            lifetime.ApplicationStopping);
+        var ct = linked.Token;
+
+        var intervalMs = 50;
+        if (!await requestStream.MoveNext(ct).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        if (requestStream.Current.CommandCase == PositionClientCommand.CommandOneofCase.Subscribe)
+        {
+            var sub = requestStream.Current.Subscribe;
+            if (sub.Config.TryGetValue("IntervalMs", out var raw) && int.TryParse(raw, out var parsed) && parsed >= 10)
+            {
+                intervalMs = parsed;
+            }
+            else if (sub.HasMinUpdateIntervalMs && sub.MinUpdateIntervalMs >= 10)
+            {
+                intervalMs = (int)Math.Min(sub.MinUpdateIntervalMs, 5000);
+            }
+        }
+
+        var readerTask = Task.Run(async () =>
+        {
+            while (await requestStream.MoveNext(ct).ConfigureAwait(false))
+            {
+                if (requestStream.Current.CommandCase == PositionClientCommand.CommandOneofCase.UpdateRequest
+                    && requestStream.Current.UpdateRequest.HasMinUpdateIntervalMs
+                    && requestStream.Current.UpdateRequest.MinUpdateIntervalMs >= 10)
+                {
+                    intervalMs = (int)Math.Min(requestStream.Current.UpdateRequest.MinUpdateIntervalMs, 5000);
+                }
+            }
+        }, ct);
+
+        try
+        {
+            var tick = 0;
+            while (!ct.IsCancellationRequested)
+            {
+                var evt = new PositionServerEvent
+                {
+                    Status = new PositionStreamStatusProto
+                    {
+                        State = PositionStreamState.Streaming,
+                        Message = "Streaming synthetic own-ship fixes.",
+                    },
+                    Heading = new HeadingReadingProto
+                    {
+                        TimestampUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                        HeadingDeg = 91.5,
+                        RateOfTurnDegPerMin = 1.2,
+                    },
+                };
+                evt.Fixes.Add(BuildFix(tick));
+                await responseStream.WriteAsync(evt, ct).ConfigureAwait(false);
+                tick++;
+                await Task.Delay(intervalMs, ct).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            try
+            {
+                await readerTask.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Normal shutdown.
+            }
+        }
+    }
+
+    private static PositionFixProto BuildFix(int tick) =>
+        new()
+        {
+            TimestampUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            Latitude = 47.6100 + (tick * 0.0001),
+            Longitude = -122.3500 + (tick * 0.0001),
+            AltitudeMetres = 4.5,
+            CourseOverGroundDeg = 90.0,
+            SpeedOverGroundKnots = 10.2,
+            HeadingDeg = 91.5,
+            RateOfTurnDegPerMin = 1.2,
+            MagneticVariationDeg = 15.0,
+            HorizontalAccuracyMetres = 1.8,
+            VerticalAccuracyMetres = 2.4,
+            Hdop = 0.7,
+            SatellitesInUse = 12,
+            Quality = PositionFixQualityProto.PositionFixQualityDifferential,
+        };
 }
