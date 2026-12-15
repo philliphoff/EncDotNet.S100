@@ -33,7 +33,9 @@ var ownShip = new Vessel(0, "OWN SHIP", "", 0, 10, 0, 0, 0, 0, 0, 47.6320, -122.
 // Elliott Bay, placed so it passes 0.2 NM off own ship's port side 7 minutes on
 // (inside the Standard limits, 0.5 NM within 15 minutes). On this side it stays in
 // deep water, clear of the shoal off West Point.
-var crossing = Converge(ownShip, cog: 135, sog: 11, cpaNm: -0.2, tcpaMinutes: 7);
+// The viewer's figure comes out a little over cpaNm; at -0.2 it fell on a rounding
+// edge, and T3's labels read 0.20 and 0.21 NM in the same shot.
+var crossing = Converge(ownShip, cog: 135, sog: 11, cpaNm: -0.205, tcpaMinutes: 7);
 
 Vessel[] vessels =
 [

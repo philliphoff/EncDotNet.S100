@@ -322,8 +322,7 @@ the T3 vessel is inside the Standard close approach limits of own ship.
   no time, so reports are stamped when received, and each loop of the log (about
   10 seconds) puts the vessels back in place. Don't pin `set_test_clock`: own
   ship runs on the system clock, so the close approach figures would disagree.
-  The log has no history, so there are no past tracks. Course vectors are dashed
-  because the viewer dashes every position it projects to the current time.
+  The log has no history, so there are no past tracks.
 - **Own ship** (T2, T3) isn't in the log: `set_own_ship` it at 47.6320,
   -122.4198, COG 323.2, 10 kn, on leg 3 of the F4 route. **KESTREL BAY**
   (MMSI 200000202) then passes 0.2 NM off in 7 minutes.

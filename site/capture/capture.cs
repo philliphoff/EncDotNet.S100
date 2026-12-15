@@ -991,8 +991,6 @@ async Task TrafficScene(Viewer v, string panel, Box box)
     await v.Frame(box);
     // Two loops of the log, so every vessel has reported. No tool reports AIS targets
     // (they aren't in list_datasets or pick_features), so there's nothing to poll.
-    // Course vectors come out dashed: a live map projects each vessel to now, and the
-    // viewer dashes any projected position, however fresh the report.
     await Task.Delay(TimeSpan.FromSeconds(25));
 }
 
