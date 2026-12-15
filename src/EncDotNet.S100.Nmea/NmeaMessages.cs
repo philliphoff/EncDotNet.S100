@@ -183,3 +183,126 @@ public sealed record RmcSentence(
 /// <param name="SpeedOverGround">The speed over ground: the knots field, or the km/h field when knots is null.</param>
 /// <param name="IsValid">Whether the mode indicator (when present) isn't <c>N</c>.</param>
 public sealed record VtgSentence(Angle? CourseOverGround, Speed? SpeedOverGround, bool IsValid) : NmeaMessage;
+
+/// <summary>The GNSS fix quality indicator reported in <see cref="GgaSentence"/> (NMEA 0183 v4.11 §8.3).</summary>
+public enum GgaFixQuality
+{
+    /// <summary><c>0</c>: fix not available or invalid.</summary>
+    Invalid = 0,
+
+    /// <summary><c>1</c>: GPS / SPS autonomous fix.</summary>
+    Gps = 1,
+
+    /// <summary><c>2</c>: differential GPS / SBAS fix.</summary>
+    DifferentialGps = 2,
+
+    /// <summary><c>3</c>: GPS PPS mode fix.</summary>
+    Pps = 3,
+
+    /// <summary><c>4</c>: Real Time Kinematic (RTK) fixed integers.</summary>
+    RealTimeKinematic = 4,
+
+    /// <summary><c>5</c>: Float RTK.</summary>
+    FloatRtk = 5,
+
+    /// <summary><c>6</c>: estimated (dead reckoning) mode.</summary>
+    Estimated = 6,
+
+    /// <summary><c>7</c>: manual input mode.</summary>
+    Manual = 7,
+
+    /// <summary><c>8</c>: simulation mode.</summary>
+    Simulation = 8,
+}
+
+/// <summary><c>GGA</c>, Global Positioning System fix data.</summary>
+/// <param name="TimeOfDay">UTC time of day of the fix, or <see langword="null"/> when empty or malformed.</param>
+/// <param name="Position">The position, or <see langword="null"/> when null or <see cref="Quality"/> is <see cref="GgaFixQuality.Invalid"/>.</param>
+/// <param name="Quality">The fix quality indicator.</param>
+/// <param name="SatellitesInUse">The number of satellites in use (0–99), or <see langword="null"/> when absent.</param>
+/// <param name="Hdop">Horizontal dilution of precision, or <see langword="null"/> when absent.</param>
+/// <param name="Altitude">Antenna altitude above mean sea level (geoid) when reported in metres.</param>
+/// <param name="GeoidSeparation">Geoidal separation when reported in metres.</param>
+public sealed record GgaSentence(
+    TimeSpan? TimeOfDay,
+    GeoPosition? Position,
+    GgaFixQuality Quality,
+    int? SatellitesInUse,
+    double? Hdop,
+    Length? Altitude,
+    Length? GeoidSeparation) : NmeaMessage
+{
+    /// <summary>Whether <see cref="Quality"/> indicates an available fix (not <see cref="GgaFixQuality.Invalid"/>).</summary>
+    public bool IsValid => Quality != GgaFixQuality.Invalid;
+}
+
+/// <summary><c>GLL</c>, geographic position — latitude and longitude.</summary>
+/// <param name="Position">The position, or <see langword="null"/> when null or invalid.</param>
+/// <param name="TimeOfDay">UTC time of day of the fix, or <see langword="null"/> when absent.</param>
+/// <param name="IsValid">Whether the status is <c>A</c> and the mode indicator (when present) isn't <c>N</c>.</param>
+public sealed record GllSentence(GeoPosition? Position, TimeSpan? TimeOfDay, bool IsValid) : NmeaMessage;
+
+/// <summary><c>GST</c>, GNSS pseudorange error statistics.</summary>
+/// <param name="TimeOfDay">UTC time of day of the associated fix, or <see langword="null"/> when absent.</param>
+/// <param name="RmsMetres">RMS value of the standard deviation of the range inputs, in metres.</param>
+/// <param name="SemiMajorError">Standard deviation of semi-major axis of error ellipse.</param>
+/// <param name="SemiMinorError">Standard deviation of semi-minor axis of error ellipse.</param>
+/// <param name="SemiMajorOrientation">Orientation of semi-major axis of error ellipse, degrees true.</param>
+/// <param name="LatitudeSigma">Standard deviation of latitude error.</param>
+/// <param name="LongitudeSigma">Standard deviation of longitude error.</param>
+/// <param name="AltitudeSigma">Standard deviation of altitude error.</param>
+public sealed record GstSentence(
+    TimeSpan? TimeOfDay,
+    double? RmsMetres,
+    Length? SemiMajorError,
+    Length? SemiMinorError,
+    Angle? SemiMajorOrientation,
+    Length? LatitudeSigma,
+    Length? LongitudeSigma,
+    Length? AltitudeSigma) : NmeaMessage
+{
+    /// <summary>
+    /// Horizontal 1-sigma DRMS accuracy derived from <see cref="LatitudeSigma"/> and
+    /// <see cref="LongitudeSigma"/>, falling back to <see cref="SemiMajorError"/>.
+    /// </summary>
+    public Length? HorizontalAccuracy =>
+        LatitudeSigma is { } lat && LongitudeSigma is { } lon
+            ? Length.FromMetres(double.Hypot(lat.TotalMetres, lon.TotalMetres))
+            : SemiMajorError;
+}
+
+/// <summary><c>ROT</c>, rate of turn (degrees per minute; positive starboard, negative port).</summary>
+/// <param name="RateOfTurnDegPerMin">Rate of turn in degrees per minute, or <see langword="null"/> when null or invalid.</param>
+/// <param name="IsValid">Whether the status field is <c>A</c>.</param>
+public sealed record RotSentence(double? RateOfTurnDegPerMin, bool IsValid) : NmeaMessage;
+
+/// <summary>The GNSS fix dimensionality reported in <see cref="GsaSentence"/>.</summary>
+public enum GsaFixMode
+{
+    /// <summary>Unknown or missing mode.</summary>
+    Unknown = 0,
+
+    /// <summary><c>1</c>: fix not available.</summary>
+    NoFix = 1,
+
+    /// <summary><c>2</c>: 2D fix.</summary>
+    Fix2D = 2,
+
+    /// <summary><c>3</c>: 3D fix.</summary>
+    Fix3D = 3,
+}
+
+/// <summary><c>GSA</c>, GNSS DOP and active satellites.</summary>
+/// <param name="FixMode">Fix dimensionality (none, 2D, 3D).</param>
+/// <param name="Pdop">Position dilution of precision.</param>
+/// <param name="Hdop">Horizontal dilution of precision.</param>
+/// <param name="Vdop">Vertical dilution of precision.</param>
+public sealed record GsaSentence(
+    GsaFixMode FixMode,
+    double? Pdop,
+    double? Hdop,
+    double? Vdop) : NmeaMessage;
+
+/// <summary><c>ZDA</c>, time and date.</summary>
+/// <param name="Time">UTC instant built from time, day, month, and year fields, or <see langword="null"/> when incomplete.</param>
+public sealed record ZdaSentence(DateTimeOffset? Time) : NmeaMessage;
