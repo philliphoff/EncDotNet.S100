@@ -13,6 +13,7 @@ internal static class AddinCapabilityLabels
     public static string Describe(string capability) => capability.ToLowerInvariant() switch
     {
         AddinCapabilities.AisProviderV1 => $"{Strings.Addins_Capability_AisProviderV1} ({capability})",
+        AddinCapabilities.PositionProviderV1 => $"{Strings.Addins_Capability_PositionProviderV1} ({capability})",
         _ => capability,
     };
 
@@ -24,6 +25,7 @@ internal static class AddinCapabilityLabels
             : string.Join(", ", capabilities.Select(c => c.ToLowerInvariant() switch
             {
                 AddinCapabilities.AisProviderV1 => Strings.Addins_Capability_AisProviderV1,
+                AddinCapabilities.PositionProviderV1 => Strings.Addins_Capability_PositionProviderV1,
                 _ => c,
             }));
 

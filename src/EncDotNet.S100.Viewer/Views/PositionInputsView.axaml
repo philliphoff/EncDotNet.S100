@@ -1,0 +1,152 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.PositionInputsView"
+             x:DataType="vm:PositionInputsViewModel">
+
+    <StackPanel Spacing="10" MaxWidth="560" HorizontalAlignment="Left">
+        <!-- Add / discover buttons -->
+        <WrapPanel Orientation="Horizontal">
+            <Button Classes="Outline" Margin="0,0,6,6"
+                    Content="{x:Static loc:Strings.PositionInputs_AddNmea}"
+                    Command="{Binding BeginAddNmeaCommand}"
+                    AutomationProperties.AutomationId="PositionInputs.AddNmea" />
+            <Button Classes="Outline" Margin="0,0,6,6"
+                    Content="{x:Static loc:Strings.PositionInputs_AddGpsd}"
+                    Command="{Binding BeginAddGpsdCommand}"
+                    AutomationProperties.AutomationId="PositionInputs.AddGpsd" />
+            <Button Classes="Outline" Margin="0,0,6,6"
+                    Content="{x:Static loc:Strings.PositionInputs_AddRemote}"
+                    Command="{Binding BeginAddRemoteCommand}"
+                    AutomationProperties.AutomationId="PositionInputs.AddRemote" />
+            <Button Classes="Outline" Margin="0,0,6,6"
+                    Content="{x:Static loc:Strings.PositionInputs_FindAddins}"
+                    Command="{Binding FindAddinsCommand}"
+                    AutomationProperties.AutomationId="PositionInputs.FindAddins" />
+        </WrapPanel>
+
+        <!-- Discovery notice -->
+        <StackPanel Spacing="6" IsVisible="{Binding HasNotice}">
+            <TextBlock Text="{Binding Notice}" FontSize="12" Opacity="0.8" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="PositionInputs.Notice" />
+            <Button Classes="Outline" HorizontalAlignment="Left"
+                    Content="{x:Static loc:Strings.Addins_OpenFolder}"
+                    Command="{Binding OpenAddinsFolderCommand}"
+                    AutomationProperties.AutomationId="PositionInputs.OpenFolder" />
+        </StackPanel>
+
+        <!-- Inline add / edit panel -->
+        <Border Background="{DynamicResource SecondaryColor}" CornerRadius="6" Padding="12"
+                IsVisible="{Binding IsEditing}"
+                AutomationProperties.AutomationId="PositionInputs.Editor">
+            <StackPanel Spacing="8">
+                <TextBlock Text="{Binding EditorTitle}" FontWeight="SemiBold" />
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.PositionInputs_NameLabel}" FontSize="12" />
+                    <TextBox Text="{Binding EditorName}"
+                             PlaceholderText="{x:Static loc:Strings.PositionInputs_NameWatermark}"
+                             AutomationProperties.Name="{x:Static loc:Strings.PositionInputs_NameLabel}"
+                             AutomationProperties.AutomationId="PositionInputs.Editor.Name" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{x:Static loc:Strings.PositionInputs_AddressLabel}" FontSize="12" />
+                    <TextBox Text="{Binding EditorAddress}"
+                             PlaceholderText="{Binding EditorAddressWatermark}"
+                             AutomationProperties.Name="{x:Static loc:Strings.PositionInputs_AddressLabel}"
+                             AutomationProperties.AutomationId="PositionInputs.Editor.Address" />
+                </StackPanel>
+                <TextBlock Text="{Binding EditorError}" Foreground="{DynamicResource ErrorColor}"
+                           FontSize="12" TextWrapping="Wrap" IsVisible="{Binding HasEditorError}"
+                           AutomationProperties.AutomationId="PositionInputs.Editor.Error" />
+                <TextBlock Text="{Binding ProbeMessage}" FontSize="12" Opacity="0.8" TextWrapping="Wrap"
+                           IsVisible="{Binding HasProbeMessage}"
+                           AutomationProperties.AutomationId="PositionInputs.Editor.ProbeMessage" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Classes="Primary"
+                            Content="{x:Static loc:Strings.PositionInputs_Save}"
+                            Command="{Binding SaveEditorCommand}"
+                            AutomationProperties.AutomationId="PositionInputs.Editor.Save" />
+                    <Button Classes="Outline"
+                            Content="{x:Static loc:Strings.PositionInputs_TestEndpoint}"
+                            Command="{Binding TestEndpointCommand}"
+                            IsVisible="{Binding CanTestEndpoint}"
+                            AutomationProperties.AutomationId="PositionInputs.Editor.Test" />
+                    <Button Classes="Outline"
+                            Content="{x:Static loc:Strings.PositionInputs_Cancel}"
+                            Command="{Binding CancelEditorCommand}"
+                            AutomationProperties.AutomationId="PositionInputs.Editor.Cancel" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Empty state -->
+        <Border Background="{DynamicResource SecondaryColor}" CornerRadius="6" Padding="12"
+                IsVisible="{Binding !HasItems}"
+                AutomationProperties.AutomationId="PositionInputs.Empty">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{x:Static loc:Strings.PositionInputs_EmptyTitle}" FontWeight="SemiBold" />
+                <TextBlock Text="{x:Static loc:Strings.PositionInputs_EmptyText}" FontSize="12" Opacity="0.75" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- Ordered inputs list -->
+        <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding HasItems}"
+                      AutomationProperties.AutomationId="PositionInputs.List">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PositionInputItemViewModel">
+                    <Border Background="{DynamicResource SecondaryColor}" CornerRadius="6" Padding="10,8" Margin="0,0,0,6">
+                        <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="4" ColumnSpacing="8">
+                            <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <Border Background="{DynamicResource AccentBrush}" CornerRadius="4" Padding="5,1"
+                                        IsVisible="{Binding IsActiveProvider}" VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Static loc:Strings.PositionInputs_ActiveBadge}" FontSize="11" FontWeight="SemiBold" />
+                                </Border>
+                            </StackPanel>
+                            <ToggleSwitch Grid.Row="0" Grid.Column="1" Classes="setting"
+                                          IsChecked="{Binding IsOn}"
+                                          IsEnabled="{Binding IsToggleEnabled}"
+                                          AutomationProperties.AutomationId="PositionInputs.Row.Toggle"
+                                          AutomationProperties.Name="{Binding Name}" />
+
+                            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Spacing="2">
+                                <TextBlock Text="{Binding Address}" FontSize="12" Opacity="0.7"
+                                           IsVisible="{Binding HasAddress}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding StateText}" FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding ErrorText}" FontSize="12" Foreground="{DynamicResource ErrorColor}"
+                                           IsVisible="{Binding HasError}" TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <WrapPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Horizontal">
+                                <Button Classes="Outline" Margin="0,2,6,0" Padding="8,3" FontSize="12"
+                                        Content="{x:Static loc:Strings.Label_MoveUp}"
+                                        Command="{Binding MoveUpCommand}"
+                                        AutomationProperties.AutomationId="PositionInputs.Row.MoveUp" />
+                                <Button Classes="Outline" Margin="0,2,6,0" Padding="8,3" FontSize="12"
+                                        Content="{x:Static loc:Strings.Label_MoveDown}"
+                                        Command="{Binding MoveDownCommand}"
+                                        AutomationProperties.AutomationId="PositionInputs.Row.MoveDown" />
+                                <Button Classes="Outline" Margin="0,2,6,0" Padding="8,3" FontSize="12"
+                                        Content="{x:Static loc:Strings.AisInputs_Menu_Edit}"
+                                        Command="{Binding EditCommand}"
+                                        IsVisible="{Binding CanEdit}"
+                                        AutomationProperties.AutomationId="PositionInputs.Row.Edit" />
+                                <Button Classes="Outline" Margin="0,2,6,0" Padding="8,3" FontSize="12"
+                                        Content="{x:Static loc:Strings.AisInputs_Review}"
+                                        Command="{Binding ReviewCommand}"
+                                        IsVisible="{Binding CanReview}"
+                                        AutomationProperties.AutomationId="PositionInputs.Row.Review" />
+                                <Button Classes="Outline" Margin="0,2,6,0" Padding="8,3" FontSize="12"
+                                        Content="{x:Static loc:Strings.AisInputs_Menu_Remove}"
+                                        Command="{Binding RemoveCommand}"
+                                        IsVisible="{Binding CanRemove}"
+                                        AutomationProperties.AutomationId="PositionInputs.Row.Remove" />
+                            </WrapPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</UserControl>

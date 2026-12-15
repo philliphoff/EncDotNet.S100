@@ -13,23 +13,27 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
     private readonly VesselTrafficState _traffic;
     private readonly ITrafficAlertService? _alerts;
     private readonly VesselTagState? _tags;
+    private readonly PositionInputsViewModel? _positionInputs;
 
     /// <summary>Creates the page.</summary>
     /// <param name="settings">The settings service.</param>
     /// <param name="traffic">The vessel settings.</param>
     /// <param name="alerts">The alerts, to say how many the limits give now.</param>
     /// <param name="tags">The tags on vessels, for which ones are automatic.</param>
+    /// <param name="positionInputs">The own-ship position inputs view model.</param>
     public VesselsSettingsPageViewModel(
         ViewerSettingsService settings,
         VesselTrafficState traffic,
         ITrafficAlertService? alerts = null,
-        VesselTagState? tags = null)
+        VesselTagState? tags = null,
+        PositionInputsViewModel? positionInputs = null)
         : base(settings)
     {
         ArgumentNullException.ThrowIfNull(traffic);
         _traffic = traffic;
         _alerts = alerts;
         _tags = tags;
+        _positionInputs = positionInputs;
         if (_tags is not null)
             _tags.Changed += (_, _) => OnTagsChanged();
         _traffic.Changed += (_, _) => OnCloseApproachChanged();
@@ -51,6 +55,12 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
 
     /// <summary>Whether the page shows the Tags section.</summary>
     public bool HasTags => _tags is not null;
+
+    /// <summary>Whether the page shows the Position inputs section.</summary>
+    public bool HasPositionInputs => _positionInputs is not null;
+
+    /// <summary>The own-ship position inputs view model.</summary>
+    public PositionInputsViewModel? PositionInputs => _positionInputs;
 
     /// <summary>The shallowest deep-draught setting the page takes, in metres.</summary>
     public static decimal MinDeepDraughtMetres => (decimal)VesselTagSettings.MinDeepDraughtMetres;

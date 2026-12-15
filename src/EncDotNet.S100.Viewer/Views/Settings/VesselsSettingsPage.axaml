@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
              xmlns:viewer="using:EncDotNet.S100.Viewer"
              xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
              x:Class="EncDotNet.S100.Viewer.Views.Settings.VesselsSettingsPage"
@@ -71,6 +72,13 @@
                                ToolTip.Tip="{x:Static loc:Strings.Settings_OwnVessel_PortOffset_Tooltip}"
                                MinWidth="120"
                                HorizontalAlignment="Left" />
+            </StackPanel>
+
+            <StackPanel Spacing="8" IsVisible="{Binding HasPositionInputs}">
+                <Separator Margin="0,8,0,0" />
+                <TextBlock Classes="settingsSection" Text="{x:Static loc:Strings.Settings_PositionInputs_Section}" />
+                <TextBlock Classes="settingsHelp" Text="{x:Static loc:Strings.Settings_PositionInputs_Help}" />
+                <views:PositionInputsView DataContext="{Binding PositionInputs}" />
             </StackPanel>
 
             <!-- Own-ship UX design Q7: the engine orders' speeds and the turn rates belong to the vessel. -->

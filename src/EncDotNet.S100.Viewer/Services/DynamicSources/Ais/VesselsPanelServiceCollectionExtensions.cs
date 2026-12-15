@@ -34,7 +34,7 @@ internal static class VesselsPanelServiceCollectionExtensions
                     Helm = sp.GetService<PirateModeController>(),
                     TimeFormat = sp.GetService<ITimeFormatProvider>(),
                     Time = sp.GetService<TimeProvider>() ?? TimeProvider.System,
-                    IsOwnShipSimulated = sp.GetService<IOwnShipPositionProvider>() is SteerableOwnShipPositionProvider,
+                    IsOwnShipSimulatedProvider = () => sp.GetService<IOwnShipPositionProvider>()?.IsSimulated ?? true,
                     ShowOwnShip = () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = true,
                     ShowInputs = () =>
                     {

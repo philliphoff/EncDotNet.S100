@@ -14,6 +14,7 @@ internal static partial class Strings
     public static string Addins_NeedsReviewStatusOne => Get(nameof(Addins_NeedsReviewStatusOne));
     public static string Addins_NeedsReviewStatusFormat => Get(nameof(Addins_NeedsReviewStatusFormat));
     public static string Addins_Capability_AisProviderV1 => Get(nameof(Addins_Capability_AisProviderV1));
+    public static string Addins_Capability_PositionProviderV1 => Get(nameof(Addins_Capability_PositionProviderV1));
     public static string Addins_PublisherNotVerified => Get(nameof(Addins_PublisherNotVerified));
     public static string Addins_PublisherUnverifiedFormat => Get(nameof(Addins_PublisherUnverifiedFormat));
     public static string Addins_State_PendingReview => Get(nameof(Addins_State_PendingReview));

@@ -1,3 +1,4 @@
+using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Quantities;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
@@ -51,4 +52,11 @@ internal sealed record OwnShipPosition(
     Angle? CourseOverGround,
     Speed? SpeedOverGround,
     DateTimeOffset Timestamp,
-    Angle? Heading = null);
+    Angle? Heading = null,
+    PositionFixQuality Quality = PositionFixQuality.Simulated,
+    Length? HorizontalAccuracy = null,
+    string? ProviderId = null,
+    bool IsStale = false,
+    int? SatellitesInUse = null,
+    double? Hdop = null,
+    double? RateOfTurnDegPerMin = null);

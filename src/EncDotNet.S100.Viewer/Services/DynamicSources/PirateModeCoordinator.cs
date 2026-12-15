@@ -23,17 +23,20 @@ internal sealed class PirateModeCoordinator : IOwnShipVesselLink
     private readonly ViewerSettings _settings;
     private readonly Action<bool> _setOverlayEnabled;
     private readonly TimeProvider _time;
+    private readonly Action? _onBeforeEngage;
 
     /// <summary>Creates the coordinator.</summary>
     /// <param name="controller">Takes the vessel's reports into the helm.</param>
     /// <param name="settings">Where the source is saved.</param>
     /// <param name="setOverlayEnabled">Turns own ship on or off through the Settings switch.</param>
     /// <param name="time">The clock a restored link is stamped with.</param>
+    /// <param name="onBeforeEngage">Optional hook invoked before engaging an AIS vessel (e.g. to detach a live position input).</param>
     public PirateModeCoordinator(
         PirateModeController controller,
         ViewerSettings settings,
         Action<bool> setOverlayEnabled,
-        TimeProvider time)
+        TimeProvider time,
+        Action? onBeforeEngage = null)
     {
         ArgumentNullException.ThrowIfNull(controller);
         ArgumentNullException.ThrowIfNull(settings);
@@ -44,6 +47,7 @@ internal sealed class PirateModeCoordinator : IOwnShipVesselLink
         _settings = settings;
         _setOverlayEnabled = setOverlayEnabled;
         _time = time;
+        _onBeforeEngage = onBeforeEngage;
         _controller.StatusChanged += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -70,6 +74,7 @@ internal sealed class PirateModeCoordinator : IOwnShipVesselLink
     /// </returns>
     public PirateFollowOutcome Engage(uint mmsi, HelmVesselMode mode)
     {
+        _onBeforeEngage?.Invoke();
         _settings.OwnShipPositionSource = SourceOf(mode).ToString();
         _settings.OwnShipFollowMmsi = mmsi;
         TrySave();

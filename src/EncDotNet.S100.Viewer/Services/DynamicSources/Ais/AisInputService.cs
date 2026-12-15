@@ -79,6 +79,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
     private readonly bool _ownsAddinManager;
     private readonly ISecretStore? _secrets;
     private readonly CollectionLibrary? _library;
+    private readonly NmeaLineHub? _nmeaHub;
     private readonly TimeProvider _time;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger _logger;
@@ -117,7 +118,8 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         Func<string, string?>? environment = null,
         OutOfProcAddinOptions? addinOptions = null,
         Action<Action>? post = null,
-        AddinHostManager? addinManager = null)
+        AddinHostManager? addinManager = null,
+        NmeaLineHub? nmeaHub = null)
     {
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(settings);
@@ -129,6 +131,7 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         _session = session;
         _secrets = secrets;
         _library = library;
+        _nmeaHub = nmeaHub;
         _time = timeProvider ?? TimeProvider.System;
         _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
         _logger = _loggerFactory.CreateLogger<AisInputService>();
@@ -815,7 +818,8 @@ internal sealed class AisInputService : IAsyncDisposable, IDisposable
         switch (input.Kind)
         {
             case AisInputKind.Receiver:
-                if (NmeaInput.Parse(AddressOf(input), _time) is not { } lines)
+                var receiverAddress = AddressOf(input);
+                if ((_nmeaHub?.GetOrCreate(receiverAddress) ?? NmeaInput.Parse(receiverAddress, _time)) is not { } lines)
                 {
                     SetProblem(connection, cancellationToken, new Problem(AisInputState.NeedsSettings, Strings.AisInput_AddressMissing));
                     return;

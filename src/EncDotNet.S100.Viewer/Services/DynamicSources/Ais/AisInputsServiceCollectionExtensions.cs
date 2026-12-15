@@ -1,5 +1,6 @@
 using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.Collections.Library;
+using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Viewer.Services.Secrets;
 using EncDotNet.S100.Viewer.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,7 +27,8 @@ internal static class AisInputsServiceCollectionExtensions
             sp.GetRequiredService<TimeProvider>(),
             sp.GetService<ILoggerFactory>(),
             post: UiThread.RunOrPost,
-            addinManager: sp.GetService<AddinHostManager>()));
+            addinManager: sp.GetService<AddinHostManager>(),
+            nmeaHub: sp.GetService<NmeaLineHub>()));
         services.AddSingleton<IAisInputMonitor, AisInputMonitor>();
         services.AddSingleton<IAisInputsShell, AisInputsShell>();
         services.AddSingleton(sp => new AisInputsViewModel(

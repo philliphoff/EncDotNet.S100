@@ -678,6 +678,13 @@ internal sealed partial class ViewerSettings
     public uint? OwnShipFollowMmsi { get; set; }
 
     /// <summary>
+    /// Ordered own-ship position inputs (highest priority first) used when
+    /// <see cref="OwnShipPositionSource"/> is <c>"PositionInput"</c> or for
+    /// one-shot "My location" queries (#2064).
+    /// </summary>
+    public List<PositionInputSettings>? PositionInputs { get; set; }
+
+    /// <summary>
     /// Optional AIS overlay configuration (PR-D3). When present and
     /// <see cref="AisOverlaySettings.Enabled"/> is <see langword="true"/>,
     /// the viewer registers an <c>AisDynamicFeatureSource</c> backed
