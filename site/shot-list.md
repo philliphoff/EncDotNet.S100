@@ -282,7 +282,7 @@ as a desktop app.
   catalogue by URL. No data is downloaded.
 - **Light twin:** yes (`--theme light`).
 
-### F14 · Split map (Viewer section, mini)
+### F14 · Split map (Viewer section, full row)
 - **Recipe `F14`, not yet run.** Shilshole Bay and the approach to the Ballard
   Locks, split in two: the next low water on the left and the next high water on
   the right, on a spring tide (clock pinned to 2026-01-02 15:00Z). NOAA ENCs and
@@ -294,10 +294,12 @@ as a desktop app.
   (`WaterLevel: true`, a startup setting), and downloads the tide station list
   from the mirror on first use.
 
-### F15 · Chart reference / Why this symbol (Viewer section, mini)
+### F15 · Chart reference / Why this symbol (not on the page yet)
 - **Recipe `F15`, not yet run.** The lateral buoy from F3 picked, Object
   information open with **Why this symbol** unfolded under **Drawn as**, and the
   **Chart reference** activity searched for "lateral buoy".
+- Its card was folded into the Inspect row's bullets when split map became a full
+  row. Once captured, it can replace F3 as the Inspect row's image.
 
 ## T: Traffic section
 
