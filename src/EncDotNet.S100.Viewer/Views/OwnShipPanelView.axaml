@@ -46,13 +46,25 @@
 
             <StackPanel Spacing="14" IsVisible="{Binding IsOn}">
 
-                <!-- Header: SIMULATED and ⋯. -->
+                <!-- Header: SIMULATED or LIVE/STALE/NO FIX chip and ⋯. -->
                 <Grid ColumnDefinitions="Auto,*,Auto">
                     <Border Classes="ownShipChip"
+                            IsVisible="{Binding !IsSourcePositionInput}"
                             VerticalAlignment="Center"
                             ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Simulated}">
                         <TextBlock Text="{x:Static loc:Strings.OwnShip_SimulatedChip}"
                                    AutomationProperties.AutomationId="OwnShip.Simulated"
+                                   FontSize="10"
+                                   FontWeight="SemiBold"
+                                   LetterSpacing="0.6" />
+                    </Border>
+                    <Border Classes="ownShipChip"
+                            Classes.warning="{Binding IsLiveWarning}"
+                            IsVisible="{Binding IsSourcePositionInput}"
+                            VerticalAlignment="Center"
+                            ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Live}">
+                        <TextBlock Text="{Binding LiveChipText}"
+                                   AutomationProperties.AutomationId="OwnShip.Live"
                                    FontSize="10"
                                    FontWeight="SemiBold"
                                    LetterSpacing="0.6" />
@@ -102,11 +114,12 @@
                             <RadioButton Grid.Column="2" Classes="segment" GroupName="OwnShipSource"
                                          HorizontalAlignment="Stretch"
                                          Content="{x:Static loc:Strings.OwnShipPanel_Source_Input}"
-                                         IsEnabled="False"
+                                         IsChecked="{Binding IsSourcePositionInput}"
+                                         IsEnabled="{Binding CanUsePositionInput}"
                                          AutomationProperties.AutomationId="OwnShip.Source.Input"
-                                         AutomationProperties.HelpText="{x:Static loc:Strings.OwnShipPanel_NoPositionInput}"
+                                         AutomationProperties.HelpText="{Binding PositionInputTooltip}"
                                          ToolTip.ShowOnDisabled="True"
-                                         ToolTip.Tip="{x:Static loc:Strings.OwnShipPanel_NoPositionInput}" />
+                                         ToolTip.Tip="{Binding PositionInputTooltip}" />
                         </Grid>
                     </Border>
                     <StackPanel Spacing="4" IsVisible="{Binding IsSourceAis}">
@@ -143,14 +156,51 @@
                                     ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Release}" />
                         </WrapPanel>
                     </StackPanel>
-                    <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_NoPositionInput}"
-                               FontSize="11"
-                               Opacity="0.65"
-                               TextWrapping="Wrap" />
+                    <StackPanel Spacing="4" IsVisible="{Binding IsSourcePositionInput}">
+                        <TextBlock Text="{Binding LiveSourceNameText}"
+                                   AutomationProperties.AutomationId="OwnShip.Source.LiveName"
+                                   FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding LiveStateText}"
+                                   IsVisible="{Binding HasLiveState}"
+                                   Classes.lost="{Binding IsLiveFixStale}"
+                                   AutomationProperties.AutomationId="OwnShip.Source.LiveState"
+                                   FontSize="11"
+                                   Opacity="0.75"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding LiveDetailsText}"
+                                   IsVisible="{Binding HasLiveDetails}"
+                                   AutomationProperties.AutomationId="OwnShip.Source.LiveDetails"
+                                   FontSize="11"
+                                   FontFeatures="+tnum"
+                                   Opacity="0.8"
+                                   TextWrapping="Wrap" />
+                        <Button Classes="Outline"
+                                HorizontalAlignment="Left"
+                                Content="{x:Static loc:Strings.OwnShipPanel_ManagePositionInputs}"
+                                Command="{Binding OpenVesselSettingsCommand}"
+                                AutomationProperties.AutomationId="OwnShip.Source.ManageInputs"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_ConfigurePositionInputs}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_ConfigurePositionInputs}" />
+                    </StackPanel>
+                    <StackPanel Spacing="6" IsVisible="{Binding ShowNoPositionInputPrompt}">
+                        <TextBlock Text="{x:Static loc:Strings.OwnShipPanel_NoPositionInput}"
+                                   AutomationProperties.AutomationId="OwnShip.Source.NoInput"
+                                   FontSize="11"
+                                   Opacity="0.65"
+                                   TextWrapping="Wrap" />
+                        <Button Classes="Outline"
+                                HorizontalAlignment="Left"
+                                Content="{x:Static loc:Strings.OwnShipPanel_ConfigurePositionInputs}"
+                                Command="{Binding OpenVesselSettingsCommand}"
+                                AutomationProperties.AutomationId="OwnShip.Source.ConfigureInputs"
+                                AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_OwnShipPanel_ConfigurePositionInputs}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_ConfigurePositionInputs}" />
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Steer by: Track follows the active route (P6); the lever locks (Q8). -->
-                <StackPanel Spacing="6">
+                <StackPanel Spacing="6" IsEnabled="{Binding CanSteer}">
                     <TextBlock Classes="ownShipHeader" Text="{x:Static loc:Strings.OwnShipPanel_SteerByHeader}" />
                     <Border Classes="segmentTrack">
                         <Grid ColumnDefinitions="*,*">
@@ -418,13 +468,13 @@
                 </StackPanel>
 
                 <!-- Position: Pick on map and Move to. -->
-                <StackPanel Spacing="6" IsEnabled="{Binding CanSteer}">
+                <StackPanel Spacing="6">
                     <TextBlock Classes="ownShipHeader" Text="{x:Static loc:Strings.OwnShipPanel_PositionHeader}" />
                     <SelectableTextBlock Text="{Binding PositionText}"
                                          AutomationProperties.AutomationId="OwnShip.Position"
                                          FontFamily="{StaticResource MonoFontFamily}"
                                          FontSize="12" />
-                    <StackPanel Orientation="Horizontal" Spacing="6">
+                    <StackPanel Orientation="Horizontal" Spacing="6" IsEnabled="{Binding CanSteer}">
                         <ToggleButton Classes="Outline"
                                       IsChecked="{Binding IsPickingOnMap}"
                                       AutomationProperties.AutomationId="OwnShip.PickOnMap"
@@ -448,6 +498,9 @@
                             </StackPanel>
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                    <MenuItem Header="{x:Static loc:Strings.OwnShipPanel_MoveTo_MyLocation}"
+                                              Command="{Binding MoveToMyLocationCommand}"
+                                              AutomationProperties.AutomationId="OwnShip.MoveTo.MyLocation" />
                                     <MenuItem Header="{x:Static loc:Strings.OwnShipPanel_MoveTo_ViewCentre}"
                                               Command="{Binding MoveToViewCentreCommand}"
                                               AutomationProperties.AutomationId="OwnShip.MoveTo.ViewCentre" />

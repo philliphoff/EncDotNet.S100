@@ -6,11 +6,14 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
+using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Tests.Headless;
+using EncDotNet.S100.Viewer.Tests.Notifications;
 using EncDotNet.S100.Viewer.Tools;
 using EncDotNet.S100.Viewer.ViewModels;
 using EncDotNet.S100.Viewer.Views;
@@ -567,5 +570,171 @@ public sealed class OwnShipPanelViewTests : IDisposable
         Assert.Equal(50.8, _provider.Current!.Latitude, 9);
         // It heads back toward the leg, at most 60° off it.
         Assert.InRange(_provider.OrderedCourseDeg, 150.0, 180.0);
+    }
+
+    // ---- Position inputs & one-shot My location (#2065) ---------------------
+
+    [AvaloniaFact]
+    public void Without_position_inputs_Configure_button_links_to_Vessels_settings()
+    {
+        using var vm = Panel();
+        using var host = Show(vm);
+
+        Assert.True(host.IsShown("OwnShip.Source.ConfigureInputs"));
+        host.Click(host.Find<Button>("OwnShip.Source.ConfigureInputs"));
+        Assert.Equal(1, _settingsOpened);
+    }
+
+    [AvaloniaFact]
+    public void Position_input_mode_shows_live_readout_locks_helm_and_keeps_Centre_and_Follow_active()
+    {
+        var now = new DateTimeOffset(2026, 6, 1, 12, 0, 10, TimeSpan.Zero);
+        var controller = new FakePanelSourceController
+        {
+            HasConfiguredProviders = true,
+            ActiveProviderId = "nmea-pos",
+            ActiveProviderName = "Boat NMEA",
+            ConnectionState = PositionConnectionState.Connected,
+            LastLiveFix = new PositionFix
+            {
+                Latitude = 47.6062,
+                Longitude = -122.3321,
+                CourseOverGround = Angle.FromDegrees(185),
+                SpeedOverGround = Speed.FromKnots(8.5),
+                Quality = PositionFixQuality.Differential,
+                HorizontalAccuracy = Length.FromMetres(3.2),
+                SatellitesInUse = 11,
+                Hdop = 0.8,
+                Timestamp = now.AddSeconds(-3),
+                ReceivedAt = now.AddSeconds(-3),
+                ProviderId = "nmea-pos",
+            },
+            LastLiveFixReceivedAt = now.AddSeconds(-3),
+        };
+
+        using var vm = new OwnShipPanelViewModel(_provider, _provider, _provider, _settings, new OwnShipPanelServices
+        {
+            Picker = new OwnShipMapPicker(_tools, _provider),
+            MapEditor = _mapEditor,
+            ViewCentre = () => _viewCentre,
+            RouteStart = () => null,
+            SelectedWaypoint = () => null,
+            SelectedVessel = () => null,
+            VesselLink = _link,
+            RouteFollower = _follower,
+            OpenVesselSettings = () => _settingsOpened++,
+            SourceController = controller,
+            Time = new FixedTimeProvider(now),
+        });
+        using var host = Show(vm);
+
+        Assert.False(host.IsShown("OwnShip.Source.ConfigureInputs"));
+        var inputRadio = host.Find<RadioButton>("OwnShip.Source.Input");
+        Assert.True(inputRadio.IsEffectivelyEnabled);
+
+        host.Click(inputRadio);
+        Refresh(host, vm);
+
+        Assert.True(controller.IsPositionInput);
+        Assert.True(host.IsShown("OwnShip.Live"));
+        Assert.False(host.IsShown("OwnShip.Simulated"));
+        Assert.Equal("LIVE", host.Find<TextBlock>("OwnShip.Live").Text);
+        Assert.Equal("From Boat NMEA", host.Find<TextBlock>("OwnShip.Source.LiveName").Text);
+        Assert.Equal("Live · 3 s ago", host.Find<TextBlock>("OwnShip.Source.LiveState").Text);
+        Assert.Equal("DGPS · ±3.2 m · 11 sats · HDOP 0.8", host.Find<TextBlock>("OwnShip.Source.LiveDetails").Text);
+
+        // Helm and map move/steer buttons lock, while Centre and Follow stay active.
+        Assert.False(host.Find<Button>("OwnShip.Keypad.Port10").IsEffectivelyEnabled);
+        Assert.False(host.Find<RadioButton>("OwnShip.Telegraph.Full").IsEffectivelyEnabled);
+        Assert.False(host.Find<ToggleButton>("OwnShip.PickOnMap").IsEffectivelyEnabled);
+        Assert.False(host.Find<Button>("OwnShip.MoveTo").IsEffectivelyEnabled);
+        Assert.True(host.Find<Button>("OwnShip.Centre").IsEffectivelyEnabled);
+        Assert.True(host.Find<ToggleButton>("OwnShip.Follow").IsEffectivelyEnabled);
+
+        // Stale state surfaces clearly.
+        controller.IsLiveFixStale = true;
+        controller.RaiseChanged();
+        Refresh(host, vm);
+        Assert.Equal("STALE", host.Find<TextBlock>("OwnShip.Live").Text);
+        Assert.Contains("Stale", host.Find<TextBlock>("OwnShip.Source.LiveState").Text);
+
+        // Switching back to Simulated unlocks helm.
+        host.Click(host.Find<RadioButton>("OwnShip.Source.Simulated"));
+        Refresh(host, vm);
+        Assert.False(controller.IsPositionInput);
+        Assert.True(host.Find<Button>("OwnShip.Keypad.Port10").IsEffectivelyEnabled);
+    }
+
+    [AvaloniaFact]
+    public async Task Move_to_My_location_moves_simulated_ship_without_entering_PositionInput_and_notifies_when_no_fix()
+    {
+        var notifications = TestNotifications.Create();
+        var controller = new FakePanelSourceController
+        {
+            HasConfiguredProviders = true,
+            OneShotFix = new PositionFix
+            {
+                Latitude = 48.1234,
+                Longitude = -123.4567,
+                Timestamp = DateTimeOffset.UtcNow,
+            },
+        };
+
+        using var vm = new OwnShipPanelViewModel(_provider, _provider, _provider, _settings, new OwnShipPanelServices
+        {
+            Picker = new OwnShipMapPicker(_tools, _provider),
+            MapEditor = _mapEditor,
+            ViewCentre = () => _viewCentre,
+            RouteStart = () => null,
+            SelectedWaypoint = () => null,
+            SelectedVessel = () => null,
+            VesselLink = _link,
+            RouteFollower = _follower,
+            OpenVesselSettings = () => _settingsOpened++,
+            SourceController = controller,
+            Notifications = notifications,
+        });
+
+        Assert.True(vm.MoveToMyLocationCommand.CanExecute(null));
+        await vm.MoveToMyLocationCommand.ExecuteAsync(null);
+
+        Assert.False(controller.IsPositionInput);
+        Assert.Equal(48.1234, _provider.Current!.Latitude, 6);
+        Assert.Equal(-123.4567, _provider.Current!.Longitude, 6);
+        Assert.Empty(notifications.Active);
+
+        // When no fix is returned, a user-facing warning notification is shown.
+        controller.OneShotFix = null;
+        await vm.MoveToMyLocationCommand.ExecuteAsync(null);
+
+        var toast = Assert.Single(notifications.Active);
+        Assert.Equal(NotificationSeverity.Warning, toast.Severity);
+        Assert.Equal("Location unavailable", toast.Title);
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset utcNow) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => utcNow;
+    }
+
+    private sealed class FakePanelSourceController : IOwnShipSourceController
+    {
+        public bool IsPositionInput { get; set; }
+        public bool IsLiveFixStale { get; set; }
+        public bool HasConfiguredProviders { get; set; }
+        public PositionConnectionState ConnectionState { get; set; }
+        public string? ActiveProviderId { get; set; }
+        public string? ActiveProviderName { get; set; }
+        public PositionFix? LastLiveFix { get; set; }
+        public string? LastLiveFixProviderName => ActiveProviderName;
+        public DateTimeOffset? LastLiveFixReceivedAt { get; set; }
+        public PositionFix? OneShotFix { get; set; }
+        public event EventHandler? SourceChanged;
+        public void UseSimulated() { IsPositionInput = false; RaiseChanged(); }
+        public void UsePositionInput(bool persist = true) { IsPositionInput = true; RaiseChanged(); }
+        public bool RestoreFromSettings() => false;
+        public void OnOverlayEnabledChanged(bool enabled) { }
+        public Task<PositionFix?> GetCurrentPositionAsync(CancellationToken cancellationToken = default) => Task.FromResult(OneShotFix);
+        public void RaiseChanged() => SourceChanged?.Invoke(this, EventArgs.Empty);
     }
 }

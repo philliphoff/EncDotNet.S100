@@ -80,6 +80,9 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
     /// <summary>The shortest on-screen hull length, in pixels, that draws the outline rather than the disc.</summary>
     public const double MinVesselPixels = 22.0;
 
+    /// <summary>The shortest on-screen radius, in pixels, at which own-ship's horizontal accuracy ring is drawn.</summary>
+    public const double MinAccuracyRingPixels = 6.0;
+
     /// <summary>The fraction of the hull length from the stern to where the bow starts to taper.</summary>
     public const double BowTaperRatio = 0.7;
 
@@ -92,9 +95,16 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
     // S-100 display pixel and the nominal pixel the scale denominator is reckoned in.
     private const double DisplayPixelMillimetres = 0.32;
     private const double ScalePixelMetres = 0.00028;
+    private const int AccuracyRingSegments = 48;
 
     private const string AlertToken = "VSLALERT";
     private const string OwnShipHaloToken = "VSLOWNH";
+    private const string OwnShipAccuracyToken = "VSLOWNACC";
+    private const string OwnShipStaleStrokeToken = "VSLOWNST";
+    private const string OwnShipStaleFillToken = "VSLOWNSTF";
+    private const string OwnShipStaleDiscSymbol = "VSLDISC_OWN_STALE";
+    private const string OwnShipStaleArrowSymbol = "VSLARRW_OWN_STALE";
+    private const string OwnShipStaleCcrpSymbol = "VSLCCRP_OWN_STALE";
     private const string AlertHaloToken = "VSLALERTH";
     private const string AlertRingSymbol = "VSLRING";
     private const string PredictedPositionSymbol = "VSLPRED";
@@ -223,11 +233,31 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
             return [];
 
         var isAlerting = Flag(feature, "isDangerous");
-        var isEstimated = IsEstimated(feature);
-        var stroke = "VSL" + cls;
+        var isStale = cls == OwnShipClass && Flag(feature, "isStale");
+        var isEstimated = IsEstimated(feature) || isStale;
+        var stroke = isStale ? OwnShipStaleStrokeToken : "VSL" + cls;
+        var discSymbol = isStale ? OwnShipStaleDiscSymbol : "VSLDISC_" + cls;
+        var arrowSymbol = isStale ? OwnShipStaleArrowSymbol : "VSLARRW_" + cls;
+        var ccrpSymbol = isStale ? OwnShipStaleCcrpSymbol : "VSLCCRP_" + cls;
         var position = feature.Coordinates[0];
         var heading = (feature.Motion?.Heading ?? feature.Motion?.CourseOverGround)?.TotalDegrees;
         var instructions = new List<DrawingInstruction>(8);
+
+        if (cls == OwnShipClass
+            && Number(feature, "horizontalAccuracyMetres") is { } accuracyMetres
+            && accuracyMetres > 0.0)
+        {
+            var accuracyScale = accuracyMetres / MinAccuracyRingPixels / ScalePixelMetres;
+            var ringBuilder = _trail with { ScaleMinimum = accuracyScale };
+            var ringColor = isStale ? OwnShipStaleStrokeToken : OwnShipAccuracyToken;
+            instructions.Add(ringBuilder.Path(
+                feature.Id,
+                Circle(position, accuracyMetres, AccuracyRingSegments),
+                ringColor,
+                1.0 * DisplayPixelMillimetres,
+                dashLength: isStale ? 1.2 : 0.0,
+                gapLength: isStale ? 1.0 : 0.0));
+        }
 
         if (DrawsPastTrack(feature, isAlerting)
             && feature.Attributes.TryGetValue("trackSegments", out var segmentsObj)
@@ -255,7 +285,7 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         {
             var bearing = InitialBearingDegrees(vector[^2], vector[^1]);
             instructions.Add(_vector.Path(feature.Id, vector, stroke, 1.5 * DisplayPixelMillimetres, dashLength, gapLength));
-            instructions.Add(_vector.PointAt(feature.Id, "VSLARRW_" + cls, vector[^1], bearing, SymbolRotationCrs.Geographic));
+            instructions.Add(_vector.PointAt(feature.Id, arrowSymbol, vector[^1], bearing, SymbolRotationCrs.Geographic));
         }
 
         if (isAlerting)
@@ -271,12 +301,12 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
             if (cls == OwnShipClass)
                 instructions.Add(hull.Path(feature.Id, outline, OwnShipHaloToken, 3.5 * DisplayPixelMillimetres, dashLength, gapLength));
             instructions.Add(hull.Path(feature.Id, outline, stroke, 1.5 * DisplayPixelMillimetres, dashLength, gapLength));
-            instructions.Add(hull.Point(feature.Id, "VSLCCRP_" + cls, heading ?? 0.0, SymbolRotationCrs.Geographic));
-            instructions.Add((_vessel with { ScaleMaximum = hullScale }).Point(feature.Id, "VSLDISC_" + cls));
+            instructions.Add(hull.Point(feature.Id, ccrpSymbol, heading ?? 0.0, SymbolRotationCrs.Geographic));
+            instructions.Add((_vessel with { ScaleMaximum = hullScale }).Point(feature.Id, discSymbol));
         }
         else
         {
-            instructions.Add(_vessel.Point(feature.Id, "VSLDISC_" + cls));
+            instructions.Add(_vessel.Point(feature.Id, discSymbol));
         }
 
         return instructions;
@@ -518,6 +548,19 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         return new GeoPosition(phi2 * 180.0 / Math.PI, ((lambda2 * 180.0 / Math.PI) + 540.0) % 360.0 - 180.0);
     }
 
+    private static IReadOnlyList<GeoPosition> Circle(GeoPosition center, double radiusMetres, int segments)
+    {
+        var ring = new GeoPosition[segments + 1];
+        var step = 360.0 / segments;
+        for (var i = 0; i < segments; i++)
+        {
+            ring[i] = Destination(center, i * step, radiusMetres);
+        }
+
+        ring[^1] = ring[0];
+        return ring;
+    }
+
     private static ApplicationPalette BuildPalette()
     {
         var tokens = new Dictionary<string, PaletteColors>(StringComparer.Ordinal);
@@ -537,6 +580,10 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         // Own-ship's halo separates its outline and disc from the depth areas: white on the pale Day
         // chart, dark on the dark Dusk and Night charts, where the orange itself stands out.
         tokens[OwnShipHaloToken] = PaletteColors.FromHex(day: "#FFFFFF", dusk: "#101418", night: "#000000");
+        // Subtle accuracy ring and dimmed stale-fix colours for live own-ship position inputs.
+        tokens[OwnShipAccuracyToken] = PaletteColors.FromHex(day: "#D89A6A", dusk: "#B87846", night: "#6E4627");
+        tokens[OwnShipStaleStrokeToken] = PaletteColors.FromHex(day: "#9A8575", dusk: "#9C8A7C", night: "#584C44");
+        tokens[OwnShipStaleFillToken] = PaletteColors.FromHex(day: "#DFD6CE", dusk: "#5D534C", night: "#36302C");
         return new ApplicationPalette("VESSEL", tokens);
     }
 
@@ -559,6 +606,12 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
                 return Svg(name, 5, $"""<circle class="s{AlertHaloToken}" fill="none" stroke-width="1.3" cx="0" cy="0" r="3.8"/><circle class="s{AlertToken}" fill="none" stroke-width="0.7" cx="0" cy="0" r="3.8"/>""");
             case PredictedPositionSymbol:
                 return Svg(name, 3, $"""<circle class="f{AlertHaloToken} s{AlertToken}" stroke-width="0.4" cx="0" cy="0" r="0.8"/>""");
+            case OwnShipStaleDiscSymbol:
+                return Svg(name, 3, $"""<circle class="s{OwnShipHaloToken}" fill="none" stroke-width="1.1" cx="0" cy="0" r="2.2"/><circle class="f{OwnShipStaleFillToken} s{OwnShipStaleStrokeToken}" stroke-width="0.48" stroke-dasharray="1.1 0.8" cx="0" cy="0" r="2.2"/>""");
+            case OwnShipStaleArrowSymbol:
+                return Svg(name, 3, $"""<path class="f{OwnShipStaleStrokeToken} s{OwnShipStaleStrokeToken}" stroke-width="0.32" d="M 0 -1.6 L 1.1 0.8 L -1.1 0.8 Z"/>""");
+            case OwnShipStaleCcrpSymbol:
+                return Svg(name, 3, $"""<path class="s{OwnShipStaleStrokeToken}" fill="none" stroke-width="0.48" d="M -1.9 0 L 1.9 0 M 0 -1.9 L 0 1.9"/>""");
         }
 
         if (name.StartsWith(MarkSymbolPrefix, StringComparison.Ordinal))

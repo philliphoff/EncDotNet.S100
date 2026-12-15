@@ -526,9 +526,21 @@ public partial class App : Application
         // Keep live position inputs started only while own ship is shown and in PositionInput mode.
         var ownShipCoordinator = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPositionCoordinator>();
         viewerSettings.OwnShipOverlayEnabledChanged += ownShipCoordinator.OnOverlayEnabledChanged;
+        var ownShipMapEditor = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>();
+        ownShipMapEditor.SourceController = ownShipCoordinator;
+        var mapNotifications = _services.GetService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>();
+        if (mapNotifications is not null)
+        {
+            ownShipMapEditor.NotifyWarning = (title, message) =>
+                mapNotifications.Create(title)
+                    .WithSeverity(EncDotNet.S100.Viewer.Services.Notifications.NotificationSeverity.Warning)
+                    .WithContent(message)
+                    .AutoDismiss(TimeSpan.FromSeconds(5))
+                    .Show();
+        }
 
         // Own ship's pick card (own-ship UX design P8): "Simulated position",
-        // with Open own ship and Centre.
+        // or live source provenance, with Open own ship and Centre.
         EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipSection.Register(
             EncDotNet.S100.Datasets.Pipelines.PickSectionKindRegistry.Default);
         PickSectionPresenters.Default.Register(
@@ -538,7 +550,8 @@ public partial class App : Application
                     ownShip,
                     () => _services.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId),
                     () => _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>().Centre(),
-                    _services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>())
+                    _services.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(),
+                    _services.GetService<TimeProvider>())
                 : null);
 
         // The vessel's engine-order speeds (own-ship UX design Q7) follow Settings › Vessels.
@@ -604,7 +617,28 @@ public partial class App : Application
                     aisEntry.Credit = aisInputs.Credit;
             });
             positionInputs.Start();
-            ownShipCoordinator.RestoreFromSettings();
+            var startupPositionSpec = (StartupOptions ?? new ViewerCommandSettings()).ResolveOwnShipInput();
+            if (startupPositionSpec is not null)
+            {
+                if (PositionInputService.TryParseStartupSpec(startupPositionSpec, out var runtimeInput, out var specError)
+                    && runtimeInput is not null)
+                {
+                    positionInputs.AddEphemeralInput(runtimeInput);
+                    ownShipCoordinator.UsePositionInput(persist: false);
+                }
+                else
+                {
+                    _services.GetService<ILogger<App>>()?.LogWarning(
+                        "Ignoring invalid startup position input '{Spec}': {Error}",
+                        startupPositionSpec,
+                        specError);
+                    ownShipCoordinator.RestoreFromSettings();
+                }
+            }
+            else
+            {
+                ownShipCoordinator.RestoreFromSettings();
+            }
             aisInputs.Start();
 
             // Drain the tiled renderer's background Skia workers before the
@@ -776,7 +810,8 @@ public partial class App : Application
                     () => sp.GetService<IMapViewportNotifier>()?.Current,
                     () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>().Centre(),
                     () => sp.GetRequiredService<ViewerSettingsService>().OwnShipHandling,
-                    UiThread.InvokeAsync)),
+                    UiThread.InvokeAsync,
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipSourceController>())),
             new McpTools.Groups.LibraryMcpToolGroup(
                 sp.GetRequiredService<ViewerLibraryController>(),
                 new ViewerLibraryEditor(
@@ -3089,13 +3124,19 @@ public partial class App : Application
                     sp.GetRequiredService<ShellLayoutViewModel>().SelectTab("Settings");
                     sp.GetRequiredService<SettingsViewModel>().SelectedCategory = SettingsCategory.Vessels;
                 },
+                SourceController = sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipSourceController>(),
+                PositionInputs = sp.GetRequiredService<PositionInputService>(),
+                Notifications = sp.GetService<EncDotNet.S100.Viewer.Services.Notifications.INotificationService>(),
+                Time = sp.GetRequiredService<TimeProvider>(),
             }));
         services.AddSingleton(sp => new OwnShipStatusViewModel(
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(),
             sp.GetRequiredService<ViewerSettingsService>(),
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(),
-            () => sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId)));
+            () => sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(OwnShipTabId),
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipSourceController>(),
+            sp.GetRequiredService<TimeProvider>()));
 
         static EncDotNet.S100.DataModel.GeoPosition ToGeo((double Latitude, double Longitude) p) => new(p.Latitude, p.Longitude);
     }

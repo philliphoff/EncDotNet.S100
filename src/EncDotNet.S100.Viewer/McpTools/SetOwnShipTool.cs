@@ -269,6 +269,8 @@ internal sealed class SetOwnShipTool
 
         var steers = plan.HasPosition || request.Cog.HasValue || plan.SpeedMs.HasValue
             || plan.Order.HasValue || request.Hold.HasValue || plan.SteerBy.HasValue;
+        if (steers && _services.SourceController is { IsPositionInput: true })
+            return new OwnShipPositionInputActive();
         if (steers && _services.VesselLink.Status is { Mode: HelmVesselMode.Shadow } shadowed)
             return new OwnShipShadowing(shadowed.Mmsi);
 

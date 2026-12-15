@@ -25,6 +25,8 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.Position;
 internal sealed class PositionInputService : IAsyncDisposable, IDisposable
 {
     public const string DeviceLocationId = "device-location";
+    public const string RuntimeInputId = "runtime-position-input";
+    public const string InputEnvironmentVariable = "SOUNDCHARTS_POSITION_INPUT";
     private const string NmeaIdPrefix = "nmea-pos";
     private const string GpsdIdPrefix = "gpsd";
     private const string SecretPrefix = "position.input.";
@@ -46,6 +48,7 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Connection> _connections = new(StringComparer.Ordinal);
     private readonly Dictionary<string, DiscoveredAddin> _addins = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _ephemeralIds = new(StringComparer.Ordinal);
     private List<PositionInputSettings> _inputs = [];
     private volatile PositionInput[] _snapshot = [];
     private ITimer? _timer;
@@ -260,6 +263,7 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
 
             var input = _inputs[index];
             _inputs.RemoveAt(index);
+            _ephemeralIds.Remove(id);
             DeleteSecrets(input, keep: null);
             SaveLocked();
             ReconnectLocked(id);
@@ -318,6 +322,169 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
         ApplyOrder();
         Refresh();
         return added;
+    }
+
+    /// <summary>
+    /// Adds or replaces an ephemeral runtime position input (for CLI <c>--own-ship-input</c>
+    /// or <see cref="InputEnvironmentVariable"/>) at highest priority without persisting it
+    /// to <see cref="ViewerSettings.PositionInputs"/>.
+    /// </summary>
+    /// <param name="input">The runtime input settings to register for this session.</param>
+    public void AddEphemeralInput(PositionInputSettings input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        lock (_gate)
+        {
+            _ephemeralIds.Add(input.Id);
+            var existing = IndexOfLocked(input.Id);
+            if (existing >= 0)
+            {
+                _inputs.RemoveAt(existing);
+            }
+
+            _inputs.Insert(0, input with { IsOn = true });
+            ReconnectLocked(input.Id);
+        }
+
+        ApplyOrder();
+        Refresh();
+    }
+
+    /// <summary>
+    /// Parses a CLI (<c>--own-ship-input</c>) or <see cref="InputEnvironmentVariable"/>
+    /// position input specification into an ephemeral <see cref="PositionInputSettings"/>.
+    /// </summary>
+    /// <remarks>
+    /// Accepted formats:
+    /// <list type="bullet">
+    /// <item><description><c>nmea:&lt;spec&gt;</c> or direct NMEA specs (<c>udp</c>, <c>udp:10110</c>, <c>udp://0.0.0.0:10110</c>, <c>tcp://host:10110</c>, <c>file://path</c>, or a <c>.nmea</c>/<c>.log</c> path).</description></item>
+    /// <item><description><c>gpsd</c>, <c>gpsd:host[:port]</c>, or <c>gpsd://host[:port]</c>.</description></item>
+    /// <item><description><c>grpc:&lt;url&gt;</c>, <c>https://host[:port]</c>, or loopback <c>http://localhost[:port]</c>.</description></item>
+    /// <item><description><c>device</c> or <c>device-location</c>.</description></item>
+    /// </list>
+    /// </remarks>
+    public static bool TryParseStartupSpec(string? raw, out PositionInputSettings? settings, out string? error)
+    {
+        settings = null;
+        error = null;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            error = "Position input spec cannot be empty.";
+            return false;
+        }
+
+        var trimmed = raw.Trim();
+        if (trimmed.Equals("device", StringComparison.OrdinalIgnoreCase)
+            || trimmed.Equals("device-location", StringComparison.OrdinalIgnoreCase))
+        {
+            settings = new PositionInputSettings
+            {
+                Id = RuntimeInputId,
+                Kind = PositionInputKind.DeviceLocation,
+                Name = Strings.PositionInput_DefaultDeviceLocationName,
+                IsOn = true,
+            };
+            return true;
+        }
+
+        if (trimmed.Equals("gpsd", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("gpsd:", StringComparison.OrdinalIgnoreCase))
+        {
+            var inner = trimmed.Equals("gpsd", StringComparison.OrdinalIgnoreCase)
+                ? $"localhost:{GpsdPositionSource.DefaultPort}"
+                : trimmed.StartsWith("gpsd://", StringComparison.OrdinalIgnoreCase)
+                    ? trimmed["gpsd://".Length..]
+                    : trimmed["gpsd:".Length..];
+            if (!TryParseGpsdAddress(inner, out var host, out var port))
+            {
+                error = $"Invalid gpsd position input '{raw}'. Expected gpsd:HOST[:PORT] (e.g. gpsd:localhost:2947).";
+                return false;
+            }
+
+            var normalized = string.Create(CultureInfo.InvariantCulture, $"{host}:{port}");
+            settings = new PositionInputSettings
+            {
+                Id = RuntimeInputId,
+                Kind = PositionInputKind.Gpsd,
+                Address = normalized,
+                IsOn = true,
+            };
+            return true;
+        }
+
+        if (trimmed.StartsWith("nmea:", StringComparison.OrdinalIgnoreCase))
+        {
+            var inner = trimmed["nmea:".Length..].Trim();
+            if (string.IsNullOrEmpty(inner) || NmeaInput.Parse(inner) is null)
+            {
+                error = $"Invalid NMEA position input '{raw}'. Expected e.g. nmea:udp://0.0.0.0:10110, nmea:tcp://host:10110, or a file path.";
+                return false;
+            }
+
+            settings = new PositionInputSettings
+            {
+                Id = RuntimeInputId,
+                Kind = PositionInputKind.NmeaReceiver,
+                Address = inner,
+                IsOn = true,
+            };
+            return true;
+        }
+
+        if (trimmed.StartsWith("grpc:", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+        {
+            var inner = trimmed.StartsWith("grpc:", StringComparison.OrdinalIgnoreCase)
+                ? trimmed["grpc:".Length..].Trim()
+                : trimmed;
+            if (!Uri.TryCreate(inner, UriKind.Absolute, out var uri))
+            {
+                error = $"Invalid remote gRPC position input '{raw}'. Expected https://HOST[:PORT] or loopback http://localhost:PORT.";
+                return false;
+            }
+
+            if (!AddinChannelFactory.IsAllowedRemoteAddress(uri))
+            {
+                error = $"Remote position input '{raw}' must use HTTPS (or loopback HTTP).";
+                return false;
+            }
+
+            settings = new PositionInputSettings
+            {
+                Id = RuntimeInputId,
+                Kind = PositionInputKind.Remote,
+                Address = uri.AbsoluteUri,
+                IsOn = true,
+            };
+            return true;
+        }
+
+        // Direct NMEA specs without the nmea: prefix (udp, udp:PORT, udp://..., tcp://..., file://..., or file path).
+        var looksLikeDirectNmea = trimmed.Equals("udp", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("udp:", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("tcp://", StringComparison.OrdinalIgnoreCase)
+            || trimmed.StartsWith("file://", StringComparison.OrdinalIgnoreCase)
+            || trimmed.IndexOfAny(['/', '\\']) >= 0
+            || trimmed.EndsWith(".nmea", StringComparison.OrdinalIgnoreCase)
+            || trimmed.EndsWith(".log", StringComparison.OrdinalIgnoreCase)
+            || trimmed.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)
+            || File.Exists(trimmed);
+
+        if (looksLikeDirectNmea && NmeaInput.Parse(trimmed) is not null)
+        {
+            settings = new PositionInputSettings
+            {
+                Id = RuntimeInputId,
+                Kind = PositionInputKind.NmeaReceiver,
+                Address = trimmed,
+                IsOn = true,
+            };
+            return true;
+        }
+
+        error = $"Unrecognized position input '{raw}'. Use nmea:udp://0.0.0.0:10110, udp:10110, tcp://host:10110, gpsd:localhost:2947, https://host:port, or a .nmea file path.";
+        return false;
     }
 
     /// <summary>Parses a <c>gpsd</c> endpoint spec such as <c>localhost</c>, <c>localhost:2947</c>, or <c>tcp://openplotter.local:2947</c>.</summary>
@@ -798,7 +965,7 @@ internal sealed class PositionInputService : IAsyncDisposable, IDisposable
 
     private bool SaveLocked()
     {
-        _settings.PositionInputs = [.. _inputs];
+        _settings.PositionInputs = [.. _inputs.Where(i => !_ephemeralIds.Contains(i.Id))];
         try
         {
             _settings.Save();

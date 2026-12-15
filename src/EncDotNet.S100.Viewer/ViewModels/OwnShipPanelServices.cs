@@ -1,12 +1,14 @@
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Viewer.Services.DynamicSources;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
+using EncDotNet.S100.Viewer.Services.Notifications;
 
 namespace EncDotNet.S100.Viewer.ViewModels;
 
 /// <summary>
 /// What the Own ship panel reaches beyond the helm: the chart, the places
-/// Move to offers, the vessel own ship started from, and Settings.
+/// Move to offers, the vessel own ship started from, live position inputs, and Settings.
 /// </summary>
 internal sealed record OwnShipPanelServices
 {
@@ -39,4 +41,19 @@ internal sealed record OwnShipPanelServices
 
     /// <summary>Opens Settings › Vessels.</summary>
     public required Action OpenVesselSettings { get; init; }
+
+    /// <summary>Controls switching between Simulated and live Position input modes, and one-shot queries.</summary>
+    public IOwnShipSourceController? SourceController { get; init; }
+
+    /// <summary>Configured position inputs, to observe enable/disable changes in Settings › Vessels.</summary>
+    public PositionInputService? PositionInputs { get; init; }
+
+    /// <summary>Surfaces user-facing notifications (such as when one-shot "My location" cannot obtain a fix).</summary>
+    public INotificationService? Notifications { get; init; }
+
+    /// <summary>Clock for live fix age formatting; defaults to <see cref="TimeProvider.System"/>.</summary>
+    public TimeProvider Time { get; init; } = TimeProvider.System;
+
+    /// <summary>Timeout for one-shot "My location" queries.</summary>
+    public TimeSpan OneShotLocationTimeout { get; init; } = TimeSpan.FromSeconds(10);
 }

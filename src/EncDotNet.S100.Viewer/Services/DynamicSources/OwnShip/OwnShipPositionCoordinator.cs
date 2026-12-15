@@ -96,33 +96,75 @@ internal sealed class OwnShipPositionCoordinator : IOwnShipPositionProvider, IOw
     public bool IsLiveFixStale => _live.IsStale;
 
     /// <inheritdoc />
-    public string? ActiveProviderId => _live.ActiveProviderId;
+    public bool HasConfiguredProviders => _live.ProviderStatuses.Count > 0;
 
     /// <inheritdoc />
-    public string? ActiveProviderName
+    public PositionConnectionState ConnectionState
     {
         get
         {
-            var id = _live.ActiveProviderId;
-            if (id is null)
+            var statuses = _live.ProviderStatuses;
+            if (statuses.Count == 0)
             {
-                return null;
+                return PositionConnectionState.NotStarted;
             }
 
-            foreach (var status in _live.ProviderStatuses)
+            var activeId = _live.ActiveProviderId;
+            if (activeId is not null)
             {
-                if (string.Equals(status.ProviderId, id, StringComparison.Ordinal))
+                foreach (var status in statuses)
                 {
-                    return status.DisplayName;
+                    if (string.Equals(status.ProviderId, activeId, StringComparison.Ordinal))
+                    {
+                        return status.ConnectionStatus.State;
+                    }
                 }
             }
 
-            return id;
+            foreach (var status in statuses)
+            {
+                if (status.IsSubscribed)
+                {
+                    return status.ConnectionStatus.State;
+                }
+            }
+
+            return statuses[0].ConnectionStatus.State;
         }
     }
 
     /// <inheritdoc />
+    public string? ActiveProviderId => _live.ActiveProviderId;
+
+    /// <inheritdoc />
+    public string? ActiveProviderName => ResolveProviderName(_live.ActiveProviderId);
+
+    /// <inheritdoc />
     public PositionFix? LastLiveFix => _live.CurrentFix;
+
+    /// <inheritdoc />
+    public string? LastLiveFixProviderName => ResolveProviderName(_live.ActiveProviderId ?? _live.CurrentFix?.ProviderId);
+
+    /// <inheritdoc />
+    public DateTimeOffset? LastLiveFixReceivedAt => _live.LastFixReceivedAt ?? _live.CurrentFix?.ReceivedAt;
+
+    private string? ResolveProviderName(string? providerId)
+    {
+        if (string.IsNullOrWhiteSpace(providerId))
+        {
+            return null;
+        }
+
+        foreach (var status in _live.ProviderStatuses)
+        {
+            if (string.Equals(status.ProviderId, providerId, StringComparison.Ordinal))
+            {
+                return status.DisplayName;
+            }
+        }
+
+        return providerId;
+    }
 
     /// <inheritdoc />
     public event EventHandler<OwnShipPosition>? Updated;
@@ -198,7 +240,7 @@ internal sealed class OwnShipPositionCoordinator : IOwnShipPositionProvider, IOw
     }
 
     /// <inheritdoc />
-    public void UsePositionInput()
+    public void UsePositionInput(bool persist = true)
     {
         _onBeforeUsePositionInput?.Invoke();
 
@@ -209,9 +251,12 @@ internal sealed class OwnShipPositionCoordinator : IOwnShipPositionProvider, IOw
             _isPositionInput = true;
         }
 
-        _settings.OwnShipPositionSource = OwnShipPositionSource.PositionInput.ToString();
-        _settings.OwnShipFollowMmsi = null;
-        TrySave();
+        if (persist)
+        {
+            _settings.OwnShipPositionSource = OwnShipPositionSource.PositionInput.ToString();
+            _settings.OwnShipFollowMmsi = null;
+            TrySave();
+        }
 
         _setOverlayEnabled?.Invoke(true);
         if (_isOverlayEnabled())
@@ -298,6 +343,8 @@ internal sealed class OwnShipPositionCoordinator : IOwnShipPositionProvider, IOw
     private void OnLiveFixReceived(object? sender, PositionFix fix)
     {
         OwnShipPosition? converted = null;
+        var providerName = ResolveProviderName(fix.ProviderId);
+        var receivedAt = fix.ReceivedAt ?? _live.LastFixReceivedAt;
         lock (_gate)
         {
             if (!_isPositionInput || _disposed)
@@ -305,7 +352,7 @@ internal sealed class OwnShipPositionCoordinator : IOwnShipPositionProvider, IOw
                 return;
             }
 
-            converted = ToOwnShipPosition(fix, isStale: false);
+            converted = ToOwnShipPosition(fix, isStale: false, providerName, receivedAt);
             _lastPublishedLive = converted;
         }
 
@@ -315,7 +362,6 @@ internal sealed class OwnShipPositionCoordinator : IOwnShipPositionProvider, IOw
     private void OnLiveStatusChanged(object? sender, EventArgs e)
     {
         OwnShipPosition? staleUpdate = null;
-        bool isPositionInput;
         lock (_gate)
         {
             if (_disposed)
@@ -323,7 +369,6 @@ internal sealed class OwnShipPositionCoordinator : IOwnShipPositionProvider, IOw
                 return;
             }
 
-            isPositionInput = _isPositionInput;
             if (_isPositionInput && _lastPublishedLive is { } last && last.IsStale != _live.IsStale)
             {
                 staleUpdate = last with { IsStale = _live.IsStale };
@@ -331,10 +376,7 @@ internal sealed class OwnShipPositionCoordinator : IOwnShipPositionProvider, IOw
             }
         }
 
-        if (isPositionInput)
-        {
-            SourceChanged?.Invoke(this, EventArgs.Empty);
-        }
+        SourceChanged?.Invoke(this, EventArgs.Empty);
 
         if (staleUpdate is not null)
         {
@@ -342,7 +384,11 @@ internal sealed class OwnShipPositionCoordinator : IOwnShipPositionProvider, IOw
         }
     }
 
-    internal static OwnShipPosition ToOwnShipPosition(PositionFix fix, bool isStale) =>
+    internal static OwnShipPosition ToOwnShipPosition(
+        PositionFix fix,
+        bool isStale,
+        string? providerName = null,
+        DateTimeOffset? receivedAt = null) =>
         new(
             Latitude: fix.Latitude,
             Longitude: fix.Longitude,
@@ -356,7 +402,9 @@ internal sealed class OwnShipPositionCoordinator : IOwnShipPositionProvider, IOw
             IsStale: isStale,
             SatellitesInUse: fix.SatellitesInUse,
             Hdop: fix.Hdop,
-            RateOfTurnDegPerMin: fix.RateOfTurnDegPerMin);
+            RateOfTurnDegPerMin: fix.RateOfTurnDegPerMin,
+            ReceivedAt: receivedAt ?? fix.ReceivedAt,
+            ProviderName: providerName);
 
     private void TrySave()
     {

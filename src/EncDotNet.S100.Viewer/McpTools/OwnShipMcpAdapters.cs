@@ -20,12 +20,15 @@ internal static class OwnShipMcpAdapters
         var del = (CancellationToken ct = default) =>
             McpAdapterShared.DispatchAsync(() => inner.InvokeAsync(ct));
         return Tool(del, GetOwnShipTool.Name,
-            "Reads own ship as the Own ship panel shows it: visible (on/off), source ('simulated', or 'ais' while it "
-            + "shadows an AIS vessel), steerBy ('heading' or 'track'), position, actual cog/heading/sog (m/s and knots), "
-            + "ordered cog and sog, the engine order and trim, held (and the order Resume returns to), turn rate "
-            + "(deg/min) and its preset, rate of turn now, the route followed by Track (id, name, leg, next waypoint, "
-            + "XTE and its limit, distance and time to go) and the AIS vessel started from or shadowed (mmsi, name, "
-            + "mode, last report, waiting, lost). Read-only; viewer-injected tool.");
+            "Reads own ship as the Own ship panel shows it: visible (on/off), source ('simulated', 'ais' while it "
+            + "shadows an AIS vessel, or 'position_input' when driven by live position inputs), isSimulated, steerBy "
+            + "('heading' or 'track'), position, actual cog/heading/sog (m/s and knots), ordered cog and sog, the "
+            + "engine order and trim, held (and the order Resume returns to), turn rate (deg/min) and its preset, "
+            + "rate of turn now, the route followed by Track (id, name, leg, next waypoint, XTE and its limit, "
+            + "distance and time to go), the AIS vessel started from or shadowed (mmsi, name, mode, last report, "
+            + "waiting, lost), and live positionInput metadata (providerId, providerName, connectionState, isStale, "
+            + "quality, horizontalAccuracyMetres, satellitesInUse, hdop, timestampUtc, receivedAtUtc). Read-only; "
+            + "viewer-injected tool.");
     }
 
     /// <summary>Creates <c>set_own_ship</c>.</summary>

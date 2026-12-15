@@ -112,6 +112,9 @@ internal sealed class OwnShipMapEditor : IDisposable
     private bool _disposed;
     private IOwnShipVesselLink? _vesselLink;
     private int _linkPosted;
+    private IOwnShipSourceController? _sourceController;
+    private int _sourcePosted;
+    private int _locating;
 
     /// <summary>Creates the editor.</summary>
     /// <param name="provider">Own ship's live fix.</param>
@@ -195,14 +198,46 @@ internal sealed class OwnShipMapEditor : IDisposable
     }
 
     /// <summary>
+    /// Live position source controller, so the map locks drag/steering in live
+    /// Position input mode and offers one-shot "Centre on my location".
+    /// </summary>
+    public IOwnShipSourceController? SourceController
+    {
+        get => _sourceController;
+        set
+        {
+            if (ReferenceEquals(_sourceController, value))
+                return;
+            if (_sourceController is not null)
+                _sourceController.SourceChanged -= OnSourceControllerChanged;
+            _sourceController = value;
+            if (_sourceController is not null)
+                _sourceController.SourceChanged += OnSourceControllerChanged;
+            OnSourceControllerSettled();
+        }
+    }
+
+    /// <summary>Optional warning notification callback (title, message) for one-shot location failures.</summary>
+    public Action<string, string>? NotifyWarning { get; set; }
+
+    /// <summary>Timeout for one-shot <see cref="CentreOnMyLocationAsync"/> queries.</summary>
+    public TimeSpan OneShotLocationTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>
     /// Whether own ship shadows an AIS vessel (waiting for it, taking its
     /// reports or dead-reckoning after losing it), so the map can't move or
     /// steer it: each report would put it back (own-ship UX design P7).
     /// </summary>
-    public bool IsShadowing => _vesselLink?.Status is { IsShadowing: true };
+    public bool IsShadowing => !IsPositionInput && _vesselLink?.Status is { IsShadowing: true };
 
-    /// <summary>Whether own ship's steering on the map is locked: it follows a route by Track, or shadows a vessel.</summary>
-    public bool IsSteeringLocked => IsTracking || IsShadowing;
+    /// <summary>Whether own ship is driven by live configured position inputs.</summary>
+    public bool IsPositionInput => _sourceController?.IsPositionInput == true;
+
+    /// <summary>Whether at least one enabled position input can answer a one-shot "My location" request.</summary>
+    public bool CanCentreOnMyLocation => _sourceController is { HasConfiguredProviders: true };
+
+    /// <summary>Whether own ship's steering on the map is locked: it follows a route by Track, shadows a vessel, or uses live position input.</summary>
+    public bool IsSteeringLocked => IsTracking || IsShadowing || IsPositionInput;
 
     /// <summary>Whether own ship is selected on the map: its handles show and the keys steer it.</summary>
     public bool IsSelected => _isSelected;
@@ -241,7 +276,7 @@ internal sealed class OwnShipMapEditor : IDisposable
     public GeoPosition? DragLabelAt { get; private set; }
 
     /// <summary>Whether there is a map edit to undo.</summary>
-    public bool CanUndo => _undo.Count > 0 && !IsShadowing;
+    public bool CanUndo => _undo.Count > 0 && !IsShadowing && !IsPositionInput;
 
     /// <summary>Own ship's position, or <see langword="null"/> while it's off or has no fix.</summary>
     public GeoPosition? Position =>
@@ -319,7 +354,7 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// <returns>Whether a drag started: not while shadowing a vessel, nor the vector handle in Track.</returns>
     public bool BeginDrag(OwnShipHandle handle, GeoPosition pointer)
     {
-        if (!_isSelected || handle == OwnShipHandle.None || Position is not { } position || IsShadowing)
+        if (!_isSelected || handle == OwnShipHandle.None || Position is not { } position || IsShadowing || IsPositionInput)
             return false;
         if (handle == OwnShipHandle.VectorTip && IsTracking)
             return false;
@@ -461,7 +496,7 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// <summary>Holds own ship, or resumes it when held.</summary>
     public void ToggleHold()
     {
-        if (IsShadowing)
+        if (IsShadowing || IsPositionInput)
             return;
         if (_state.IsHeld)
             _helm.Resume();
@@ -486,7 +521,7 @@ internal sealed class OwnShipMapEditor : IDisposable
     /// <summary>"Put own ship here": moves it to <paramref name="at"/>, keeping course and speed.</summary>
     public void PutHere(GeoPosition at)
     {
-        if (IsShadowing)
+        if (IsShadowing || IsPositionInput)
             return;
         PushUndo();
         _helm.SetState(at.Latitude, at.Longitude);
@@ -537,6 +572,59 @@ internal sealed class OwnShipMapEditor : IDisposable
     {
         if (Position is { } position)
             _viewport()?.CenterOn(position.Latitude, position.Longitude);
+    }
+
+    /// <summary>
+    /// Performs a one-shot position lookup against the highest-priority enabled
+    /// position input and centres the active map on the result without forcing
+    /// continuous <see cref="OwnShipPositionSource.PositionInput"/> mode.
+    /// </summary>
+    /// <param name="cancellationToken">Optional cancellation token.</param>
+    /// <returns><see langword="true"/> when a fix was obtained and the map was centred; otherwise <see langword="false"/>.</returns>
+    public async Task<bool> CentreOnMyLocationAsync(CancellationToken cancellationToken = default)
+    {
+        var controller = _sourceController;
+        if (controller is null || !controller.HasConfiguredProviders)
+        {
+            NotifyWarning?.Invoke(Strings.OwnShip_LocationUnavailableTitle, Strings.OwnShip_LocationUnavailableMessage);
+            return false;
+        }
+
+        if (Interlocked.Exchange(ref _locating, 1) != 0)
+            return false;
+
+        try
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(OneShotLocationTimeout);
+            var fix = await controller.GetCurrentPositionAsync(timeoutCts.Token).ConfigureAwait(false);
+            if (fix is not null)
+            {
+                _marshal(() =>
+                {
+                    if (!_disposed)
+                        _viewport()?.CenterOn(fix.Latitude, fix.Longitude);
+                });
+                return true;
+            }
+
+            NotifyWarning?.Invoke(Strings.OwnShip_LocationUnavailableTitle, Strings.OwnShip_LocationUnavailableMessage);
+            return false;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            NotifyWarning?.Invoke(Strings.OwnShip_LocationUnavailableTitle, Strings.OwnShip_LocationUnavailableMessage);
+            return false;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        {
+            NotifyWarning?.Invoke(Strings.OwnShip_LocationUnavailableTitle, Strings.OwnShip_LocationUnavailableMessage);
+            return false;
+        }
+        finally
+        {
+            Volatile.Write(ref _locating, 0);
+        }
     }
 
     /// <summary>Opens own ship's panel.</summary>
@@ -618,6 +706,25 @@ internal sealed class OwnShipMapEditor : IDisposable
         OnChanged();
     }
 
+    private void OnSourceControllerChanged(object? sender, EventArgs e)
+    {
+        if (Interlocked.Exchange(ref _sourcePosted, 1) != 0)
+            return;
+        _marshal(() =>
+        {
+            Volatile.Write(ref _sourcePosted, 0);
+            if (!_disposed)
+                OnSourceControllerSettled();
+        });
+    }
+
+    private void OnSourceControllerSettled()
+    {
+        if (IsPositionInput)
+            ClearDrag();
+        OnChanged();
+    }
+
     private void PushUndo()
     {
         if (_provider.Current is not { } fix)
@@ -664,6 +771,8 @@ internal sealed class OwnShipMapEditor : IDisposable
         _provider.Updated -= OnUpdated;
         if (_vesselLink is not null)
             _vesselLink.Changed -= OnVesselLinkChanged;
+        if (_sourceController is not null)
+            _sourceController.SourceChanged -= OnSourceControllerChanged;
     }
 
     private readonly record struct Snapshot(

@@ -28,7 +28,26 @@
                            FontWeight="SemiBold"
                            LetterSpacing="0.6" />
             </Border>
+            <Border Grid.Column="2"
+                    Classes="ownShipChip"
+                    Classes.warning="{Binding IsStale}"
+                    IsVisible="{Binding !IsSimulated}"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_OwnShipPanel_Live}">
+                <TextBlock Text="{Binding LiveChipText}"
+                           AutomationProperties.AutomationId="PickReport.OwnShip.Live"
+                           FontSize="10"
+                           FontWeight="SemiBold"
+                           LetterSpacing="0.6" />
+            </Border>
         </Grid>
+        <TextBlock Text="{Binding LiveSourceText}"
+                   IsVisible="{Binding HasLiveSourceText}"
+                   AutomationProperties.AutomationId="PickReport.OwnShip.LiveSource"
+                   FontSize="12"
+                   FontWeight="SemiBold"
+                   TextWrapping="Wrap" />
         <TextBlock Text="{Binding Sentence}"
                    AutomationProperties.AutomationId="PickReport.OwnShip.Sentence"
                    FontSize="12"

@@ -17,6 +17,12 @@
     <Style Selector="Border.ownShipChip TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource OwnShipAccentBrush}" />
     </Style>
+    <Style Selector="Border.ownShipChip.warning">
+        <Setter Property="BorderBrush" Value="{DynamicResource WarningColor}" />
+    </Style>
+    <Style Selector="Border.ownShipChip.warning TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource WarningColor}" />
+    </Style>
 
     <Style Selector="Button.keypadPort, Button.keypadStarboard">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
