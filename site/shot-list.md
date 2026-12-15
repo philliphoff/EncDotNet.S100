@@ -283,17 +283,21 @@ as a desktop app.
 - **Light twin:** yes (`--theme light`).
 
 ### F14 · Split map (Viewer section, mini)
-- **To capture.** Two maps of the same tidal harbour with **Split map**, the left
-  at low water and the right at high water (each map's time chip shows **LW** /
-  **HW**), with S-104 and S-102 loaded so the water-level-adjusted depths
-  differ. Timeline open to show a cursor per map.
-- **Alternative:** S-57 in one map and its S-101 translation in the other
-  (dataset subset per map).
+- **Recipe `F14`, not yet run.** Shilshole Bay and the approach to the Ballard
+  Locks, split in two: the next low water on the left and the next high water on
+  the right, on a spring tide (clock pinned to 2026-01-02 15:00Z). NOAA ENCs and
+  S-102, with the depths adjusted by NOAA tide predictions (there's no S-104 for
+  Puget Sound), so the shoals change shade between the maps. Views linked, times
+  not; each header's chip reads **LW** / **HW**, and the Timeline is open with a
+  cursor per map.
+- The viewer starts with **Water level adjustment** on for this shot only
+  (`WaterLevel: true`, a startup setting), and downloads the tide station list
+  from the mirror on first use.
 
 ### F15 · Chart reference / Why this symbol (Viewer section, mini)
-- **To capture.** **Chart reference** activity open on S-101, a Chart 1 section
-  expanded, and Object information for a picked beacon or buoy with
-  **Why this symbol** unfolded under **Drawn as**.
+- **Recipe `F15`, not yet run.** The lateral buoy from F3 picked, Object
+  information open with **Why this symbol** unfolded under **Drawn as**, and the
+  **Chart reference** activity searched for "lateral buoy".
 
 ## T: Traffic section
 

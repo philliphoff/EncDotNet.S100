@@ -94,6 +94,12 @@ var elliottBay = new Box(47.540, -122.560, 47.680, -122.320);
     (47.6520, -122.4420), (47.6700, -122.4330), (47.6795, -122.4105),
 ];
 var passageBox = new Box(47.590, -122.500, 47.690, -122.320);
+// F14: Shilshole Bay and the approach to the Ballard Locks, where the shoals off
+// the marina and in Salmon Bay change shade between low and high water. The clock
+// is pinned on a spring tide (full moon on 3 Jan 2026), where Seattle's range is
+// about 4 m, so the next low and high water are the day's extremes.
+var shilsholeBox = new Box(47.655, -122.440, 47.700, -122.370);
+var springTide = new DateTimeOffset(2026, 1, 2, 15, 0, 0, TimeSpan.Zero);
 // The Check route shots (F10–F12): a deep-draft ship from the Fort Sumter Range,
 // inside the jetties, up the federal channel to the Wando River Turning Basin
 // (Wando Welch Terminal). The turns are where the reaches' dredged-area
@@ -308,6 +314,31 @@ var shots = new List<Shot>
         await v.OpenAll(await data.S102(seattleS102));
         await v.Panel("EcdisDisplay");
         await v.Frame(new Box(47.655, -122.440, 47.700, -122.370));
+        return await v.Window();
+    }, Themed: true),
+
+    // F14: the map split in two over Shilshole Bay, at the next low water on the
+    // left and the next high water on the right. The S-102 depths are adjusted for
+    // the water level (NOAA tide predictions: there's no S-104 for Puget Sound),
+    // so the shoals change shade between the maps. The views are linked and the
+    // times aren't, so each map keeps its own tide; each header's time chip reads
+    // LW or HW, and the Timeline shows a cursor per map.
+    new("F14", v => SplitMap(v), Themed: true, TimeZone: "America/Los_Angeles", WaterLevel: true),
+
+    // F15: the Chart reference activity on the S-101 catalogue, searched for
+    // lateral buoys, beside Object information for the lateral buoy nearest the
+    // middle of Elliott Bay (as F3) with Why this symbol unfolded under Drawn as.
+    new("F15", async v =>
+    {
+        await v.Reset();
+        await v.OpenAll(await data.Enc(seattleEnc));
+        var (lat, lon) = await v.Nearest(47.600, -122.370, "LateralBuoy", "BOYLAT");
+        await v.Frame(new Box(lat - 0.012, lon - 0.030, lat + 0.012, lon + 0.012));
+        await v.Call("pick_features", new() { ["latitude"] = lat, ["longitude"] = lon, ["select"] = true });
+        await v.Panel("PickReport");
+        await v.Call("ui_expand", new() { ["id"] = "PickReport.WhyThisSymbol" });
+        await v.Panel("ChartReference");
+        await v.Call("ui_set_value", new() { ["id"] = "ChartReference.Query", ["value"] = "lateral buoy" });
         return await v.Window();
     }, Themed: true),
 
@@ -567,20 +598,22 @@ if (selected.Count == 0)
     return 1;
 }
 
-// The chrome theme and time zone are startup settings, so a shot that needs others gets a fresh viewer.
+// The chrome theme, time zone and water level adjustment are startup settings, so a shot that needs others gets a fresh viewer.
 Viewer.ChromeTheme = selected[0].Chrome ?? theme;
 Viewer.TimeZone = selected[0].TimeZone;
+Viewer.WaterLevel = selected[0].WaterLevel;
 var viewer = await Viewer.StartAsync(viewerExe, keepOpen);
 var failures = 0;
 try
 {
     foreach (var shot in selected)
     {
-        if ((shot.Chrome ?? theme) != Viewer.ChromeTheme || shot.TimeZone != Viewer.TimeZone)
+        if ((shot.Chrome ?? theme) != Viewer.ChromeTheme || shot.TimeZone != Viewer.TimeZone || shot.WaterLevel != Viewer.WaterLevel)
         {
             await viewer.DisposeAsync();
             Viewer.ChromeTheme = shot.Chrome ?? theme;
             Viewer.TimeZone = shot.TimeZone;
+            Viewer.WaterLevel = shot.WaterLevel;
             viewer = await Viewer.StartAsync(viewerExe, keepOpen);
         }
         for (var attempt = 1; ; attempt++)
@@ -804,6 +837,58 @@ async Task PlanRoute(Viewer v)
         await v.Call("append_waypoint", new() { ["lat"] = lat, ["lon"] = lon });
 }
 
+// F14: two maps over Shilshole Bay, one at low water and one at high water.
+async Task<byte[]> SplitMap(Viewer v)
+{
+    await v.Reset();
+    // Tide predictions stand in for S-104 here. Turning them on downloads the
+    // station list (from the mirror of NOAA's catalogue) on first use.
+    await v.Call("set_tide_display", new() { ["tideStations"] = true, ["usePredictions"] = true });
+    for (var i = 0; ; i++)
+    {
+        var tides = await v.Call("get_tide_display");
+        if (tides?["predictionState"]?.GetValue<string>() is not ("loading" or "off")
+            && tides?["stationList"]?["present"]?.GetValue<bool>() == true)
+            break;
+        if (i == 120) throw new TimeoutException("Tide predictions did not load within 4 minutes.");
+        await Task.Delay(2000);
+    }
+    await v.OpenAll(await data.Enc(seattleEnc));
+    await v.OpenAll(await data.S102(seattleS102));
+    await v.Call("set_test_clock", new() { ["now"] = springTide.ToString("O"), ["freeze"] = true });
+    await v.Frame(shilsholeBox);
+
+    // A new pane opens at the active map's view and becomes active; link the
+    // views so both show the same water, and unlink the times so each keeps its own.
+    var maps = (await v.Call("set_split_map", new() { ["open"] = true }))?["maps"]?.AsArray()
+        .Select(m => m!["id"]!.GetValue<string>()).ToArray() ?? [];
+    if (maps.Length != 2) throw new InvalidOperationException($"expected two maps after splitting, got {maps.Length}");
+    await v.Call("set_active_map", new() { ["map"] = maps[0] });
+    await v.Call("set_map_link", new() { ["linked"] = true });
+    await v.Call("set_time_link", new() { ["linked"] = false });
+    await v.Call("set_view_time", new() { ["map"] = maps[0], ["tide"] = "next_low_water" });
+    await v.Call("set_view_time", new() { ["map"] = maps[1], ["tide"] = "next_high_water" });
+
+    // Each map re-draws its depths for its own water level; wait for both.
+    foreach (var map in maps)
+    {
+        for (var i = 0; ; i++)
+        {
+            var basis = await v.Call("get_depth_basis", new() { ["map"] = map });
+            if (basis?["updating"]?.GetValue<bool>() != true)
+            {
+                if (basis?["kind"]?.GetValue<string>() != "adjusted")
+                    throw new InvalidOperationException($"{map}: depths aren't adjusted ({basis?["display"]})");
+                break;
+            }
+            if (i == 60) throw new TimeoutException($"{map}: depths still updating after 2 minutes.");
+            await Task.Delay(2000);
+        }
+    }
+    await v.Panel("Timeline");
+    return await v.Window();
+}
+
 // F10–F12: the Charleston charts, NOAA's S-104 water levels and the synthetic
 // warnings, the Fort Sumter to Wando route for a 14.5 m draft at 10 kn departing
 // at the pinned clock, and Check route on.
@@ -979,7 +1064,10 @@ record Box(double South, double West, double North, double East);
 // and Night shots use the matching S-100 chrome). Map-only tiles have no chrome.
 // TimeZone: an IANA zone the viewer runs in (it shows times in the machine's
 // zone), for shots of a place far from this machine; null keeps the machine's.
-record Shot(string Id, Func<Viewer, Task<byte[]>> Capture, bool Themed = false, string? Chrome = null, string? TimeZone = null);
+// WaterLevel: start the viewer with Settings › Chart › Water level adjustment at
+// the view time (a startup setting with no MCP tool), so charted depths follow
+// the water level; off for every other shot.
+record Shot(string Id, Func<Viewer, Task<byte[]>> Capture, bool Themed = false, string? Chrome = null, string? TimeZone = null, bool WaterLevel = false);
 
 sealed class SkipShot(string message) : Exception(message);
 
@@ -1274,6 +1362,9 @@ sealed class Viewer : IAsyncDisposable
     /// <summary>The IANA time zone for the next start (the TZ variable), or null for the machine's.</summary>
     public static string? TimeZone { get; set; }
 
+    /// <summary>Whether the next viewer starts with water level adjustment on (see <c>Shot.WaterLevel</c>).</summary>
+    public static bool WaterLevel { get; set; }
+
     public static async Task<Viewer> StartAsync(string exe, bool keepOpen)
     {
         if (!File.Exists(exe)) throw new FileNotFoundException("Build the viewer first: dotnet build -c Release src/EncDotNet.S100.Viewer", exe);
@@ -1292,7 +1383,8 @@ sealed class Viewer : IAsyncDisposable
               "EcdisHiddenViewingGroups": { "S-101": "90020,90021", "S-57": "90020,90021" },
               "ShowOutOfScaleExtentIndicators": false,
               "SafetyContour": 10, "SafetyDepth": 10,
-              "FourShades": {{FourShades.ToString().ToLowerInvariant()}}
+              "FourShades": {{FourShades.ToString().ToLowerInvariant()}},
+              "WaterLevelAdjustment": "{{(WaterLevel ? "AtViewTime" : "Off")}}"
             }
             """);
         var portFile = Path.Combine(dataDir, "mcp.url");
@@ -1414,6 +1506,10 @@ sealed class Viewer : IAsyncDisposable
         foreach (var collection in (await Call("list_library_sources"))?["collections"]?.AsArray() ?? [])
             await Call("remove_library_source", new() { ["id"] = collection!["id"]!.GetValue<string>(), ["confirm"] = true });
         await Call("set_test_clock", new() { ["reset"] = true });
+        // A split map and the tide prediction feeds are kept between shots (F14
+        // turns them on), so put them back: one map, no predictions.
+        await Call("set_split_map", new() { ["open"] = false });
+        await Call("set_tide_display", new() { ["tideStations"] = false, ["currentStations"] = false, ["usePredictions"] = false });
         // The weather switches and route weather limits are kept settings, so put
         // them back to their defaults for the next shot.
         await Call("set_weather_display", new()
