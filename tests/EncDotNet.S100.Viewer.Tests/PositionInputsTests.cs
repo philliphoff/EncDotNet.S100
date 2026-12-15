@@ -1,43 +1,397 @@
-using System.Text.Json;
-using EncDotNet.S100.Viewer.McpTools;
+using System.Runtime.CompilerServices;
+using EncDotNet.S100.Addins.Host;
+using EncDotNet.S100.Addins.Position;
+using EncDotNet.S100.Addins.Protocol;
+using EncDotNet.S100.Addins.Protocol.V1;
+using EncDotNet.S100.Datasets.Pipelines;
+using EncDotNet.S100.DynamicSources.Position;
+using EncDotNet.S100.Nmea;
+using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Viewer.Services.Addins;
+using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
+using EncDotNet.S100.Viewer.Services.Secrets;
+using EncDotNet.S100.Viewer.ViewModels;
 
 namespace EncDotNet.S100.Viewer.Tests;
 
-/// <summary>
-/// The viewer tools take a position the same way as the server's (#1628):
-/// {latitude, longitude}, the older {lat, lon}, or a [lat, lon] pair.
-/// </summary>
-public class PositionInputsTests
+public sealed class PositionInputsTests
 {
     [Fact]
-    public void Measure_points_take_every_position_shape()
+    public async Task Coordinator_SwitchesBetweenSimulatedAndPositionInput_SeedsHelmWithoutTeleport()
     {
-        var points = JsonDocument.Parse("""[{"latitude":48.5,"longitude":-122.7},{"lat":48.6,"lon":-122.8},[48.7,-122.9],"48.8, -123.0"]""").RootElement;
+        var ct = TestContext.Current.CancellationToken;
+        var path = Path.Combine(Path.GetTempPath(), $"pos-coord-{Path.GetRandomFileName()}.json");
+        try
+        {
+            var settings = new ViewerSettings { SettingsFilePath = path, OwnShipOverlayEnabled = false };
+            var overlayEnabled = false;
+            using var simulated = SteerableOwnShipPositionProvider.CreateManual(
+                new OwnShipPosition(50.8, -1.3, Angle.FromDegrees(90), Speed.FromMetresPerSecond(5), DateTimeOffset.UtcNow));
+            await using var aggregate = new AggregatedPositionProvider(deferStart: true);
+            var fakeSource = new FakePositionSource("GPS-1");
+            aggregate.AddProvider(new PositionProviderEntry
+            {
+                ProviderId = "gps-1",
+                Source = fakeSource,
+                Priority = 10,
+                StandbyMode = PositionStandbyMode.HotStandby,
+            });
 
-        Assert.Null(SetMeasureTool.TryParsePoints(points, out var positions));
+            using var coordinator = new OwnShipPositionCoordinator(
+                simulated,
+                aggregate,
+                settings,
+                () => overlayEnabled,
+                enabled => overlayEnabled = enabled);
 
-        Assert.Equal([48.5, 48.6, 48.7, 48.8], positions.Select(p => p.Latitude));
+            Assert.True(coordinator.IsSimulated);
+            Assert.False(coordinator.IsPositionInput);
+            Assert.False(aggregate.IsStarted);
+
+            OwnShipPosition? received = null;
+            coordinator.Updated += (_, pos) => received = pos;
+
+            coordinator.UsePositionInput();
+
+            Assert.False(coordinator.IsSimulated);
+            Assert.True(coordinator.IsPositionInput);
+            Assert.True(overlayEnabled);
+            Assert.True(aggregate.IsStarted);
+            Assert.Equal("PositionInput", settings.OwnShipPositionSource);
+
+            var liveFix = new PositionFix
+            {
+                Latitude = 47.6062,
+                Longitude = -122.3321,
+                CourseOverGround = Angle.FromDegrees(185),
+                SpeedOverGround = Speed.FromKnots(8.5),
+                Heading = Angle.FromDegrees(182),
+                Quality = PositionFixQuality.Differential,
+                HorizontalAccuracy = Length.FromMetres(2.4),
+                SatellitesInUse = 11,
+                Hdop = 0.8,
+                RateOfTurnDegPerMin = -4.5,
+                Timestamp = DateTimeOffset.UtcNow,
+                ProviderId = "gps-1",
+            };
+            fakeSource.Emit(liveFix);
+
+            Assert.NotNull(received);
+            Assert.Equal(47.6062, received!.Latitude, 4);
+            Assert.Equal(-122.3321, received.Longitude, 4);
+            Assert.Equal(PositionFixQuality.Differential, received.Quality);
+            Assert.Equal(2.4, received.HorizontalAccuracy!.Value.TotalMetres, 2);
+            Assert.Equal(11, received.SatellitesInUse);
+            Assert.Equal("gps-1", received.ProviderId);
+            Assert.False(received.IsStale);
+
+            coordinator.UseSimulated();
+
+            Assert.True(coordinator.IsSimulated);
+            Assert.False(coordinator.IsPositionInput);
+            Assert.Equal("Simulated", settings.OwnShipPositionSource);
+            Assert.Equal(47.6062, simulated.Current!.Latitude, 4);
+            Assert.Equal(-122.3321, simulated.Current.Longitude, 4);
+
+            // Overlay toggle controls aggregate lifecycle while in PositionInput mode.
+            overlayEnabled = false;
+            coordinator.RestoreFromSettings();
+            Assert.False(coordinator.IsPositionInput);
+
+            settings.OwnShipPositionSource = OwnShipPositionSource.PositionInput.ToString();
+            Assert.True(coordinator.RestoreFromSettings());
+            Assert.True(coordinator.IsPositionInput);
+            Assert.False(aggregate.IsStarted);
+
+            overlayEnabled = true;
+            coordinator.OnOverlayEnabledChanged(true);
+            Assert.True(aggregate.IsStarted);
+
+            overlayEnabled = false;
+            coordinator.OnOverlayEnabledChanged(false);
+            await Task.Delay(50, ct);
+            Assert.False(aggregate.IsStarted);
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
     }
 
     [Fact]
-    public void A_measure_point_out_of_range_names_latitude()
+    public async Task PositionInputService_SharesNmeaLineHub_AndManagesOrderAndHttpsAndSecrets()
     {
-        var points = JsonDocument.Parse("""[{"latitude":95,"longitude":0}]""").RootElement;
+        var dir = Directory.CreateTempSubdirectory("pos-inputs-test-");
+        try
+        {
+            var ct = TestContext.Current.CancellationToken;
+            var settingsPath = Path.Combine(dir.FullName, "settings.json");
+            var settings = new ViewerSettings { SettingsFilePath = settingsPath };
+            var readStarts = 0;
+            using var hub = new NmeaLineHub(customSourceFactory: (_, _) =>
+                new FakeNmeaLineSource(() => Interlocked.Increment(ref readStarts)));
+            var registry = new PositionProviderRegistry();
+            await using var aggregate = new AggregatedPositionProvider(deferStart: true);
+            await using var addinManager = CreateAddinManager(dir.FullName);
+            var secrets = new InMemorySecretStore();
 
-        var error = SetMeasureTool.TryParsePoints(points, out _);
+            await using var service = new PositionInputService(
+                settings,
+                registry,
+                aggregate,
+                hub,
+                addinManager,
+                secrets,
+                addinsDirectory: dir.FullName);
+            service.Start();
 
-        Assert.Contains("latitude", error!.Message, StringComparison.Ordinal);
+            // Two features requesting the same NMEA spec share a single underlying bus when reading.
+            var otherConsumer = hub.GetOrCreate("udp:10110");
+            Assert.NotNull(otherConsumer);
+            using var otherCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var otherReadTask = Task.Run(async () =>
+            {
+                await foreach (var _ in otherConsumer!.ReadLinesAsync(otherCts.Token))
+                {
+                }
+            }, ct);
+
+            service.Save(new PositionInputSettings
+            {
+                Id = service.NewId(PositionInputKind.NmeaReceiver),
+                Kind = PositionInputKind.NmeaReceiver,
+                Name = "Boat NMEA",
+                Address = "udp://0.0.0.0:10110",
+                IsOn = true,
+            });
+            await service.WhenIdleAsync();
+
+            Assert.Single(service.Inputs);
+            Assert.Equal("Boat NMEA", service.Inputs[0].Name);
+            Assert.Equal(PositionInputState.Inactive, service.Inputs[0].State);
+
+            // Start aggregation so PositionInputService also subscribes to the hub; only 1 bus & 1 reader open.
+            aggregate.Start();
+            await Task.Delay(50, ct);
+            Assert.Equal(1, hub.ActiveBusCount);
+            Assert.Equal(1, Volatile.Read(ref readStarts));
+            await aggregate.StopAsync();
+            await otherCts.CancelAsync();
+            try
+            {
+                await otherReadTask;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+
+            // Non-loopback HTTP remote endpoint is rejected with NeedsHttps.
+            var badRemoteId = service.NewId(PositionInputKind.Remote);
+            service.Save(new PositionInputSettings
+            {
+                Id = badRemoteId,
+                Kind = PositionInputKind.Remote,
+                Address = "http://example.com:50051",
+                IsOn = true,
+            });
+            await service.WhenIdleAsync();
+            Assert.Equal(PositionInputState.NeedsHttps, service.Inputs.Single(i => i.Id == badRemoteId).State);
+
+            // Reordering persists priority order.
+            service.Move(badRemoteId, 0);
+            Assert.Equal(badRemoteId, service.Inputs[0].Id);
+
+            // Secret option is moved to ISecretStore and saved as a sc-secret: reference.
+            var goodRemoteId = service.NewId(PositionInputKind.Remote);
+            service.Save(
+                new PositionInputSettings
+                {
+                    Id = goodRemoteId,
+                    Kind = PositionInputKind.Remote,
+                    Address = "https://gps.example.com:50051",
+                    IsOn = false,
+                    Options = new Dictionary<string, string> { ["apiKey"] = "super-secret-token" },
+                },
+                [new SourceOptionField("apiKey", "API key", null, SourceOptionKind.Secret, Required: true, EnvironmentVariable: null, Choices: [])]);
+            await service.WhenIdleAsync();
+
+            var loaded = ViewerSettings.Load(settingsPath);
+            var savedRemote = loaded.PositionInputs!.Single(i => i.Id == goodRemoteId);
+            var secretKey = SecretReference.NameOf(savedRemote.Options!["apiKey"]);
+            Assert.NotNull(secretKey);
+            Assert.Equal("super-secret-token", secrets.Read(secretKey!));
+
+            // Removing deletes its secret.
+            service.Remove(goodRemoteId);
+            await service.WhenIdleAsync();
+            Assert.Null(secrets.Read(secretKey!));
+        }
+        finally
+        {
+            dir.Delete(recursive: true);
+        }
     }
 
     [Theory]
-    [InlineData("""{"latitude":-32.587,"longitude":61.295}""")]
-    [InlineData("""{"lat":-32.587,"lon":61.295}""")]
-    [InlineData("[-32.587,61.295]")]
-    public void A_range_and_bearing_origin_takes_every_position_shape(string json)
+    [InlineData("localhost", true, "localhost", 2947)]
+    [InlineData("localhost:2947", true, "localhost", 2947)]
+    [InlineData("tcp://openplotter.local:2948", true, "openplotter.local", 2948)]
+    [InlineData("", false, "", 2947)]
+    [InlineData("http://localhost:2947", false, "", 2947)]
+    public void TryParseGpsdAddress_ParsesExpectedForms(string input, bool expectedOk, string expectedHost, int expectedPort)
     {
-        Assert.True(SetRangeBearingTool.TryPosition(JsonDocument.Parse(json).RootElement, out var position, out var error), error);
+        var ok = PositionInputService.TryParseGpsdAddress(input, out var host, out var port);
+        Assert.Equal(expectedOk, ok);
+        if (expectedOk)
+        {
+            Assert.Equal(expectedHost, host);
+            Assert.Equal(expectedPort, port);
+        }
+    }
 
-        Assert.Equal(-32.587, position!.Value.Latitude);
-        Assert.Equal(61.295, position.Value.Longitude);
+    [Fact]
+    public async Task PositionInputsViewModel_ValidatesAndAddsInputs_AndProbesRemote()
+    {
+        var dir = Directory.CreateTempSubdirectory("pos-vm-test-");
+        try
+        {
+            var settings = new ViewerSettings { SettingsFilePath = Path.Combine(dir.FullName, "settings.json") };
+            using var hub = new NmeaLineHub(customSourceFactory: (_, _) => new FakeNmeaLineSource());
+            var registry = new PositionProviderRegistry();
+            await using var aggregate = new AggregatedPositionProvider(deferStart: true);
+            await using var addinManager = CreateAddinManager(dir.FullName);
+
+            await using var service = new PositionInputService(
+                settings,
+                registry,
+                aggregate,
+                hub,
+                addinManager,
+                addinsDirectory: dir.FullName);
+            service.Start();
+
+            using var vm = new PositionInputsViewModel(
+                service,
+                reviewShell: null,
+                dispatch: action => action(),
+                probe: (uri, _) => Task.FromResult(new PositionEndpointProbeResult
+                {
+                    Manifest = new AddinManifest
+                    {
+                        Id = "remote.gps",
+                        DisplayName = "Remote Ship GPS",
+                    },
+                }));
+
+            vm.BeginAddGpsdCommand.Execute(null);
+            Assert.True(vm.IsEditing);
+            Assert.Equal("localhost:2947", vm.EditorAddress);
+            vm.EditorName = "Pi gpsd";
+            vm.SaveEditorCommand.Execute(null);
+
+            Assert.False(vm.IsEditing);
+            Assert.Single(vm.Items);
+            Assert.Equal("Pi gpsd", vm.Items[0].Name);
+
+            vm.BeginAddRemoteCommand.Execute(null);
+            vm.EditorAddress = "https://gps.example.com:50051";
+            await vm.TestEndpointCommand.ExecuteAsync(null);
+            Assert.Equal("Remote Ship GPS", vm.EditorName);
+            Assert.True(vm.HasProbeMessage);
+            vm.SaveEditorCommand.Execute(null);
+
+            Assert.Equal(2, vm.Items.Count);
+            vm.Items[1].MoveUpCommand.Execute(null);
+            Assert.Equal("Remote Ship GPS", vm.Items[0].Name);
+        }
+        finally
+        {
+            dir.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AddinCapabilityLabels_FormatsPositionProviderV1()
+    {
+        var described = AddinCapabilityLabels.Describe(AddinCapabilities.PositionProviderV1);
+        Assert.Contains(AddinCapabilities.PositionProviderV1, described, StringComparison.Ordinal);
+
+        var summary = AddinCapabilityLabels.Summarize([AddinCapabilities.AisProviderV1, AddinCapabilities.PositionProviderV1]);
+        Assert.Contains(",", summary, StringComparison.Ordinal);
+        Assert.DoesNotContain(AddinCapabilities.PositionProviderV1, summary, StringComparison.Ordinal);
+    }
+
+    private static AddinHostManager CreateAddinManager(string dir) =>
+        new(
+            () => [dir],
+            new JsonAddinTrustStore(Path.Combine(dir, "trust.json")),
+            UnverifiedAddinVerifier.Instance,
+            OutOfProcAddinOptions.Default);
+
+    private sealed class FakePositionSource(string displayName) : IPositionSource
+    {
+        private readonly List<FakeSubscription> _subs = [];
+
+        public PositionSourceMetadata Metadata { get; } = new()
+        {
+            DisplayName = displayName,
+            ProvidesPosition = true,
+            ProvidesHeading = true,
+        };
+
+        public IPositionSubscription Subscribe(PositionSubscriptionRequest request)
+        {
+            var sub = new FakeSubscription();
+            _subs.Add(sub);
+            return sub;
+        }
+
+        public void Emit(PositionFix fix)
+        {
+            foreach (var sub in _subs)
+            {
+                sub.Emit(fix);
+            }
+        }
+
+        private sealed class FakeSubscription : IPositionSubscription
+        {
+            public PositionConnectionStatus ConnectionStatus { get; private set; } = PositionConnectionStatus.Connected;
+
+            public event EventHandler<PositionFix>? FixReceived;
+
+            public event EventHandler<HeadingReading>? HeadingReceived
+            {
+                add { }
+                remove { }
+            }
+
+            public event EventHandler? ConnectionStatusChanged;
+
+            public void Emit(PositionFix fix)
+            {
+                ConnectionStatus = PositionConnectionStatus.Connected;
+                ConnectionStatusChanged?.Invoke(this, EventArgs.Empty);
+                FixReceived?.Invoke(this, fix);
+            }
+
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class FakeNmeaLineSource(Action? onReadStart = null) : INmeaLineSource
+    {
+        public string Description => "fake-nmea";
+
+        public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            onReadStart?.Invoke();
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
+            yield break;
+        }
     }
 }

@@ -12783,6 +12783,9 @@
   <data name="Addins_Capability_AisProviderV1" xml:space="preserve">
     <value>AIS traffic provider</value>
   </data>
+  <data name="Addins_Capability_PositionProviderV1" xml:space="preserve">
+    <value>Own-ship position provider</value>
+  </data>
   <data name="Addins_PublisherNotVerified" xml:space="preserve">
     <value>Not verified</value>
   </data>
@@ -13763,5 +13766,128 @@ Click to open Own ship.</value>
   </data>
   <data name="Label_Watch_Decrease" xml:space="preserve">
     <value>Decrease</value>
+  </data>
+  <data name="Settings_PositionInputs_Section" xml:space="preserve">
+    <value>Position inputs</value>
+  </data>
+  <data name="Settings_PositionInputs_Help" xml:space="preserve">
+    <value>Ordered GPS and GNSS sources for own ship. The highest-priority enabled source with a valid fix drives own ship when live position input is active; lower-priority sources act as automatic failover.</value>
+  </data>
+  <data name="PositionInput_DefaultNmeaName" xml:space="preserve">
+    <value>NMEA 0183 receiver</value>
+  </data>
+  <data name="PositionInput_DefaultDeviceLocationName" xml:space="preserve">
+    <value>This device</value>
+  </data>
+  <data name="PositionInput_AddressMissing" xml:space="preserve">
+    <value>Enter an address for this input.</value>
+  </data>
+  <data name="PositionInput_GpsdAddressInvalid" xml:space="preserve">
+    <value>Enter a gpsd host and optional port, such as localhost:2947.</value>
+  </data>
+  <data name="PositionInput_DeviceLocationUnavailable" xml:space="preserve">
+    <value>Device location is not available on this platform yet.</value>
+  </data>
+  <data name="PositionInputs_EmptyTitle" xml:space="preserve">
+    <value>No position inputs configured</value>
+  </data>
+  <data name="PositionInputs_EmptyText" xml:space="preserve">
+    <value>Add an NMEA 0183 feed, a gpsd server, a remote gRPC position provider, or install a local position add-in.</value>
+  </data>
+  <data name="PositionInputs_AddNmea" xml:space="preserve">
+    <value>Add NMEA 0183</value>
+  </data>
+  <data name="PositionInputs_AddGpsd" xml:space="preserve">
+    <value>Add gpsd</value>
+  </data>
+  <data name="PositionInputs_AddRemote" xml:space="preserve">
+    <value>Add remote endpoint</value>
+  </data>
+  <data name="PositionInputs_FindAddins" xml:space="preserve">
+    <value>Find add-ins</value>
+  </data>
+  <data name="PositionInputs_NameLabel" xml:space="preserve">
+    <value>Name (optional)</value>
+  </data>
+  <data name="PositionInputs_NameWatermark" xml:space="preserve">
+    <value>e.g. Boat NMEA bridge</value>
+  </data>
+  <data name="PositionInputs_AddressLabel" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="PositionInputs_NmeaWatermark" xml:space="preserve">
+    <value>udp://10110, tcp://192.168.1.50:10110, or serial://COM3:4800</value>
+  </data>
+  <data name="PositionInputs_GpsdWatermark" xml:space="preserve">
+    <value>localhost:2947</value>
+  </data>
+  <data name="PositionInputs_RemoteWatermark" xml:space="preserve">
+    <value>https://host:port</value>
+  </data>
+  <data name="PositionInputs_TestEndpoint" xml:space="preserve">
+    <value>Test connection</value>
+  </data>
+  <data name="PositionInputs_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="PositionInputs_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="PositionInputs_ProbeTesting" xml:space="preserve">
+    <value>Testing connection…</value>
+  </data>
+  <data name="PositionInputs_ProbeSuccessFormat" xml:space="preserve">
+    <value>Connected to {0}.</value>
+  </data>
+  <data name="PositionInputs_NoNewAddinsFormat" xml:space="preserve">
+    <value>No new position add-ins found in {0}.</value>
+  </data>
+  <data name="PositionInputs_ActiveBadge" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="PositionInputs_State_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="PositionInputs_State_Inactive" xml:space="preserve">
+    <value>Ready · switch own ship to Position input to connect</value>
+  </data>
+  <data name="PositionInputs_State_Standby" xml:space="preserve">
+    <value>Standby · wakes on failover</value>
+  </data>
+  <data name="PositionInputs_State_Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="PositionInputs_State_AcquiringFix" xml:space="preserve">
+    <value>Acquiring fix…</value>
+  </data>
+  <data name="PositionInputs_State_Receiving" xml:space="preserve">
+    <value>Receiving fix</value>
+  </data>
+  <data name="PositionInputs_State_NoFix" xml:space="preserve">
+    <value>No fix</value>
+  </data>
+  <data name="PositionInputs_State_PermissionDenied" xml:space="preserve">
+    <value>Location permission denied</value>
+  </data>
+  <data name="PositionInputs_State_Unavailable" xml:space="preserve">
+    <value>Unavailable</value>
+  </data>
+  <data name="PositionInputs_State_Retrying" xml:space="preserve">
+    <value>Retrying…</value>
+  </data>
+  <data name="PositionInputs_State_Restarting" xml:space="preserve">
+    <value>Restarting add-in…</value>
+  </data>
+  <data name="PositionInputs_State_Stopped" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="PositionInputs_State_KeyNeeded" xml:space="preserve">
+    <value>Credentials required</value>
+  </data>
+  <data name="PositionInputs_State_NeedsSettings" xml:space="preserve">
+    <value>Needs configuration</value>
+  </data>
+  <data name="PositionInputs_State_NeedsHttps" xml:space="preserve">
+    <value>HTTPS required</value>
   </data>
 </root>

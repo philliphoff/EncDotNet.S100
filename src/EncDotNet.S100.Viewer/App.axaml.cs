@@ -9,6 +9,7 @@ using EncDotNet.S100.Viewer.Diagnostics;
 using EncDotNet.S100.Viewer.Resources;
 using EncDotNet.S100.Viewer.Services;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Position;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Services.Updates;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -522,6 +523,10 @@ public partial class App : Application
             _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipMapEditor>().VesselLink = vesselLink;
         }
 
+        // Keep live position inputs started only while own ship is shown and in PositionInput mode.
+        var ownShipCoordinator = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPositionCoordinator>();
+        viewerSettings.OwnShipOverlayEnabledChanged += ownShipCoordinator.OnOverlayEnabledChanged;
+
         // Own ship's pick card (own-ship UX design P8): "Simulated position",
         // with Open own ship and Centre.
         EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipSection.Register(
@@ -587,6 +592,8 @@ public partial class App : Application
             var idleCompactor = StartIdleCompactor(_services.GetService<ILogger<App>>());
 
             var addinHostManager = _services.GetRequiredService<EncDotNet.S100.Addins.Host.AddinHostManager>();
+            var nmeaLineHub = _services.GetRequiredService<EncDotNet.S100.Nmea.NmeaLineHub>();
+            var positionInputs = _services.GetRequiredService<PositionInputService>();
             var aisInputs = _services.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputService>();
             // The AIS targets layer carries the credit its inputs ask for, such as
             // Open Waters' attribution, to its inspector and pick reports.
@@ -596,6 +603,8 @@ public partial class App : Application
                 if (aisDatasets.FindSource(S100Sources.AisStreamId) is { } aisEntry)
                     aisEntry.Credit = aisInputs.Credit;
             });
+            positionInputs.Start();
+            ownShipCoordinator.RestoreFromSettings();
             aisInputs.Start();
 
             // Drain the tiled renderer's background Skia workers before the
@@ -627,7 +636,10 @@ public partial class App : Application
                 routePersistence.Flush();
                 ownShipState.Flush();
                 ownShipState.Dispose();
+                ownShipCoordinator.Dispose();
+                positionInputs.Dispose();
                 aisInputs.Dispose();
+                nmeaLineHub.Dispose();
                 Task.Run(async () => await addinHostManager.DisposeAsync().ConfigureAwait(false)).GetAwaiter().GetResult();
                 portrayalWarmer.Dispose();
                 idleCompactor?.Dispose();
@@ -1566,6 +1578,7 @@ public partial class App : Application
 
         services.AddSingleton<DatasetProcessorOwner>();
         EncDotNet.S100.Viewer.Services.Addins.AddinsServiceCollectionExtensions.AddAddinHost(services, StartupOptions?.AllowAddins);
+        services.AddPositionInputs();
         services.AddAisInputs();
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTrafficState>();
         services.AddSingleton(sp => new EncDotNet.S100.Viewer.Services.DynamicSources.Ais.VesselTagState(
@@ -1583,6 +1596,9 @@ public partial class App : Application
             registry.Remove(EncDotNet.S100.Datasets.Pipelines.S100Sources.OpenWatersId);
             registry.AddDataSource(EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisSource.Registration(
                 () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisInputService>().WidestArea), replace: true);
+            registry.AddDataSource(
+                S100Sources.CreateNmeaWeather(sp.GetRequiredService<EncDotNet.S100.Nmea.NmeaLineHub>()),
+                replace: true);
             var tides = new Lazy<EncDotNet.S100.Viewer.Services.Tides.TideStationsOverlay>(
                 sp.GetRequiredService<EncDotNet.S100.Viewer.Services.Tides.TideStationsOverlay>);
             registry.AddDataSource(EncDotNet.S100.Viewer.Services.Tides.TideFeeds.TideStations(() => tides.Value));
@@ -1698,8 +1714,24 @@ public partial class App : Application
                 provider, sp.GetRequiredService<ViewerSettings>());
             return provider;
         });
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPositionCoordinator>(sp =>
+            new EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPositionCoordinator(
+                sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>(),
+                sp.GetRequiredService<EncDotNet.S100.DynamicSources.Position.AggregatedPositionProvider>(),
+                sp.GetRequiredService<ViewerSettings>(),
+                () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled,
+                enabled => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = enabled,
+                onBeforeUsePositionInput: () =>
+                {
+                    if (sp.GetService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>() is { IsActive: true })
+                    {
+                        sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeCoordinator>().Release();
+                    }
+                }));
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipPositionProvider>(sp =>
-            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>());
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPositionCoordinator>());
+        services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipSourceController>(sp =>
+            sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPositionCoordinator>());
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelm>(sp =>
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.SteerableOwnShipPositionProvider>());
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.IOwnShipHelmState>(sp =>
@@ -1883,7 +1915,9 @@ public partial class App : Application
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeController>(),
             sp.GetRequiredService<ViewerSettings>(),
             enabled => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = enabled,
-            sp.GetRequiredService<TimeProvider>()));
+            sp.GetRequiredService<TimeProvider>(),
+            onBeforeEngage: () => sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip.OwnShipPositionCoordinator>()
+                .DetachPositionInputForExternalMode()));
         services.AddSingleton<EncDotNet.S100.Viewer.Services.DynamicSources.IOwnShipVesselLink>(sp =>
             sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.PirateModeCoordinator>());
 

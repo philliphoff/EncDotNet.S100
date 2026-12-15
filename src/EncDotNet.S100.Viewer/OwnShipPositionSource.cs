@@ -32,4 +32,11 @@ internal enum OwnShipPositionSource
     /// the vessel.
     /// </summary>
     ShadowAisTarget,
+
+    /// <summary>
+    /// Live own-ship positioning from prioritized external or local position
+    /// inputs (NMEA 0183, <c>gpsd</c>, remote gRPC endpoints, out-of-proc
+    /// <c>position.provider.v1</c> add-ins, or OS device location).
+    /// </summary>
+    PositionInput,
 }

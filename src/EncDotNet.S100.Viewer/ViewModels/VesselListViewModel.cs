@@ -559,7 +559,7 @@ internal sealed class VesselListViewModel : ViewModelBase
         Now = _services.Time.GetUtcNow(),
         Horizon = Settings.ToThresholds().LookaheadHorizon,
         TimeFormat = _services.TimeFormat?.Current ?? TimeFormat.Local,
-        IsOwnShipSimulated = _services.IsOwnShipSimulated && FollowedMmsi is null,
+        IsOwnShipSimulated = (_services.IsOwnShipSimulatedProvider?.Invoke() ?? _services.IsOwnShipSimulated) && FollowedMmsi is null,
         Inputs = _services.Inputs?.Inputs ?? [],
     };
 

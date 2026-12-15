@@ -299,7 +299,16 @@ public static class S100Sources
     /// <see cref="NmeaWeatherSourceSettings"/>, whose
     /// <see cref="NmeaWeatherSourceSettings.Input"/> is required.
     /// </summary>
-    public static SourceRegistration NmeaWeather { get; } = new()
+    public static SourceRegistration NmeaWeather { get; } = CreateNmeaWeather();
+
+    /// <summary>
+    /// Creates the own-ship NMEA 0183 weather source registration, optionally
+    /// sharing its underlying NMEA input through <paramref name="nmeaLineHub"/>
+    /// so AIS, own-ship position, and weather share one connection when pointed
+    /// at the same endpoint.
+    /// </summary>
+    /// <param name="nmeaLineHub">Optional shared NMEA 0183 line hub.</param>
+    public static SourceRegistration CreateNmeaWeather(NmeaLineHub? nmeaLineHub = null) => new()
     {
         Id = NmeaWeatherId,
         DisplayName = "Own-ship weather (NMEA)",
@@ -314,7 +323,8 @@ public static class S100Sources
             var settings = context.GetOptions(new NmeaWeatherSourceSettings());
             if (string.IsNullOrWhiteSpace(settings.Input))
                 throw new ArgumentException("Own-ship weather needs an NMEA input.", nameof(context));
-            var input = NmeaInput.Parse(settings.Input, context.TimeProvider)
+            var input = nmeaLineHub?.GetOrCreate(settings.Input)
+                ?? NmeaInput.Parse(settings.Input, context.TimeProvider)
                 ?? throw new ArgumentException($"'{settings.Input}' isn't an NMEA input: use udp, udp:PORT, udp://ADDRESS:PORT, tcp://HOST:PORT or a recording's path.", nameof(context));
             var source = new NmeaWeatherSource(
                 input,

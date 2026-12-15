@@ -44,7 +44,7 @@ internal static class TrafficAlertsServiceCollectionExtensions
             new TrafficAlertToastActions(
                 mmsi => ShowOnChart(sp, mmsi),
                 () => OpenVessels(sp),
-                () => sp.GetService<IOwnShipPositionProvider>() is SteerableOwnShipPositionProvider)));
+                () => sp.GetService<IOwnShipPositionProvider>()?.IsSimulated ?? true)));
 
         services.AddSingleton(sp => new TrafficIndicatorViewModel(
             sp.GetRequiredService<ITrafficAlertService>(),

@@ -34,6 +34,12 @@ internal sealed record VesselListServices
     /// <summary>Whether own ship's position is simulated.</summary>
     public bool IsOwnShipSimulated { get; init; }
 
+    /// <summary>
+    /// Dynamic probe for whether own ship's position is currently simulated.
+    /// Takes precedence over <see cref="IsOwnShipSimulated"/> when set.
+    /// </summary>
+    public Func<bool>? IsOwnShipSimulatedProvider { get; init; }
+
     /// <summary>Turns own ship on.</summary>
     public Action? ShowOwnShip { get; init; }
 

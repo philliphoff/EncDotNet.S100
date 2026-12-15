@@ -186,8 +186,7 @@ internal sealed class RouteTrafficService : IDisposable
         var snapshot = new RouteTrafficSnapshot
         {
             EvaluatedAt = now,
-            // The only providers that aren't simulated have no helm to steer.
-            IsOwnShipSimulated = _ownShip is IOwnShipHelm,
+            IsOwnShipSimulated = _ownShip.IsSimulated,
             Departure = route.Departure,
         };
         if (!_ownShipSource.IsEnabled || _ownShip.Current is not { } fix)
