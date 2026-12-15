@@ -215,6 +215,7 @@ foreach (var finding in report.Findings)
 | `S421-R-5.1` | Warning | Leg planned speed over ground, when present, is non-negative, with the minimum no greater than the maximum. |
 | `S421-R-6.1` | Error | The route edition number, when present, is at least 1. |
 | `S421-R-7.1` | Warning | Each `RouteActionPoint` has at least one coordinate. |
+| `S421-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The rules check one dataset at a time. Cross-dataset checks, such as comparing
 waypoints with charted depths in an S-102 coverage, aren't included. A rule that

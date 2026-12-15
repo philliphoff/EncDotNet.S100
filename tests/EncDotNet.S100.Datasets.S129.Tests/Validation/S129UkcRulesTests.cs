@@ -412,14 +412,14 @@ public class S129UkcRulesTests
     // ── Rule set composition ─────────────────────────────────────
 
     [Fact]
-    public void Default_ContainsSevenRules()
+    public void Default_ContainsEightRules()
     {
-        Assert.Equal(7, S129UkcRules.Default.Rules.Count);
+        Assert.Equal(8, S129UkcRules.Default.Rules.Count);
         Assert.Equal(
             new[]
             {
                 "S129-R-1.1", "S129-R-2.1", "S129-R-3.1", "S129-R-3.2",
-                "S129-R-4.1", "S129-R-5.1", "S129-R-5.2",
+                "S129-R-4.1", "S129-R-5.1", "S129-R-5.2", "S129-GML-GEOM-REF",
             },
             S129UkcRules.Default.Rules.Select(r => r.RuleId).ToArray());
     }

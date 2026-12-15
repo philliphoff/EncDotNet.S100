@@ -41,6 +41,15 @@ public sealed class S412Dataset
     public AxisOrderAssessment? AxisOrder { get; init; }
 
     /// <summary>
+    /// Geometry properties given by reference (<c>xlink:href</c>, S-100 Part
+    /// 10b §10b-10.1.4) that name no geometry instance in the dataset. The
+    /// reader resolves every other reference, so the features carry the
+    /// referenced geometry; these leave their feature without one and are
+    /// reported by the <c>S412-GML-GEOM-REF</c> validation rule.
+    /// </summary>
+    public IReadOnlyList<EncDotNet.S100.Features.GmlUnresolvedGeometryReference> UnresolvedGeometryReferences { get; init; } = [];
+
+    /// <summary>
     /// The weather warning features in the dataset (<c>WindWarning</c>,
     /// <c>SignificantWaveHeightWarning</c>, <c>RestrictedVisibilityWarning</c>,
     /// <c>ThunderstormWarning</c> and <c>IceAccretionWarning</c>).

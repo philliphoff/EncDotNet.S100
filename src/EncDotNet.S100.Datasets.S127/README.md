@@ -115,6 +115,7 @@ foreach (var finding in report.Findings)
 | `S127-R-12.6` | Warning | Availability time-of-day and date ranges have the start on or before the end. |
 | `S127-R-12.7` | Error | Feature identifiers are unique within the dataset. |
 | `S127-R-12.8` | Warning | `Authority` features have a non-empty `authorityName`. |
+| `S127-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 Features without geometry, such as `Authority`, pass the geometry rules. Two
 candidate rules aren't included: the geometry of VTS reporting points, which

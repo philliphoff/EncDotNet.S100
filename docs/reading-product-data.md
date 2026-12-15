@@ -57,6 +57,14 @@ foreach (var feature in dataset.Features)
   `Point`, `Curves` for `Curve`, and `ExteriorRing` and `InteriorRings` for
   `Surface`. For a feature with several surfaces, `ExteriorRing` holds them all
   joined; use `Surfaces` to get each surface with its own holes.
+- Features can share one geometry: a geometry property can carry
+  `xlink:href="#id"` instead of the geometry itself (S-100 Part 10b
+  §10b-10.1.4). The readers resolve these references, so each feature has the
+  geometry it refers to. When a property has both inline geometry and a
+  reference, the inline geometry is used. A reference to a geometry that isn't
+  in the dataset leaves the feature without geometry. It's listed in the
+  dataset's `UnresolvedGeometryReferences`, and `Validate()` reports it as a
+  `{product}-GML-GEOM-REF` finding, such as `S127-GML-GEOM-REF`.
 - Positions are `GeoPosition` values: latitude and longitude in WGS 84 degrees.
   GML stores them as latitude then longitude (S-100 Part 10b). Some producers
   write longitude first; see [Check the axis order](#check-the-axis-order).

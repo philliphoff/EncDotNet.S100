@@ -37,6 +37,10 @@ internal static class S129DatasetReader
         var root = doc.Root
             ?? throw new InvalidOperationException("S-129 GML document has no root element.");
 
+        // Resolve geometry given by reference before parsing it
+        // (S-100 Part 10b §10b-10.1.4).
+        var unresolvedGeometryReferences = GmlGeometryStore.ResolveGeometryReferences(root);
+
         // Decide the axis order once for the whole dataset (issue #650).
         var (axisOrder, axisAssessment) = GmlCoordinateParser.AssessAxisOrder(root);
 
@@ -75,6 +79,7 @@ internal static class S129DatasetReader
             DatasetIdentifier = datasetId,
             Features = features,
             AxisOrder = axisAssessment,
+            UnresolvedGeometryReferences = unresolvedGeometryReferences,
         };
     }
 

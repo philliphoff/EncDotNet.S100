@@ -441,9 +441,9 @@ public class S128CatalogueRulesTests
     // ── Default rule set + Validate entry point ─────────────────
 
     [Fact]
-    public void Default_ContainsAllSevenRules()
+    public void Default_ContainsAllEightRules()
     {
-        Assert.Equal(7, S128CatalogueRules.Default.Rules.Count);
+        Assert.Equal(8, S128CatalogueRules.Default.Rules.Count);
         var ids = S128CatalogueRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
         Assert.Contains("S128-R-12.1", ids);
         Assert.Contains("S128-R-12.2", ids);
@@ -474,7 +474,7 @@ public class S128CatalogueRulesTests
         var report = S128CatalogueRules.Validate(cat);
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
-        Assert.Equal(7, report.RulesEvaluated);
+        Assert.Equal(8, report.RulesEvaluated);
     }
 
     [Fact]

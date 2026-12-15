@@ -118,6 +118,7 @@ foreach (var finding in report.Findings)
 | `S122-R-6.2` | Error | Information type `gml:id` values are unique within the dataset. |
 | `S122-R-7.1` | Warning | `scaleMinimum`, when present, is a positive denominator (at least 1). |
 | `S122-R-9.1` | Warning | `productIdentifier`, when present, starts with `S-122`. |
+| `S122-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The rules check one dataset at a time. Cross-dataset checks, such as an S-122
 restricted area that overlaps an S-101 routing zone, aren't included. A

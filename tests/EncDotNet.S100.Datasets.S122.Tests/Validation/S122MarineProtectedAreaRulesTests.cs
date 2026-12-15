@@ -359,9 +359,9 @@ public class S122MarineProtectedAreaRulesTests
     // ── Default ruleset composition + Validate convenience ──────
 
     [Fact]
-    public void Default_ContainsAllSevenRules()
+    public void Default_ContainsAllEightRules()
     {
-        Assert.Equal(7, S122MarineProtectedAreaRules.Default.Rules.Count);
+        Assert.Equal(8, S122MarineProtectedAreaRules.Default.Rules.Count);
         var ids = S122MarineProtectedAreaRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
         Assert.Contains("S122-R-3.1", ids);
         Assert.Contains("S122-R-4.1", ids);
@@ -387,7 +387,7 @@ public class S122MarineProtectedAreaRulesTests
         var report = S122MarineProtectedAreaRules.Validate(ds);
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
-        Assert.Equal(7, report.RulesEvaluated);
+        Assert.Equal(8, report.RulesEvaluated);
     }
 
     [Fact]

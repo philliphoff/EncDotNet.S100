@@ -212,6 +212,7 @@ foreach (var finding in report.Findings)
 | `S201-R-5.1` | Warning | Equipment resolves to a host structure through `StructureEquipment`. |
 | `S201-R-6.1` | Warning | Each `AtonAggregation` or `AtonAssociation` references at least two aids. |
 | `S201-R-6.2` | Error | Every `AtonAggregation` and `AtonAssociation` peer xlink resolves. |
+| `S201-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 The rules check one dataset at a time. Cross-dataset checks, such as comparing
 an aid's position with an S-101 chart, aren't included. Problems found while

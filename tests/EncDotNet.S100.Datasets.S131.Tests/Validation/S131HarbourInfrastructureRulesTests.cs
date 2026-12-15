@@ -501,9 +501,9 @@ public class S131HarbourInfrastructureRulesTests
     // ── Default rule set composition ────────────────────────────────
 
     [Fact]
-    public void Default_ContainsAllEightRules()
+    public void Default_ContainsAllNineRules()
     {
-        Assert.Equal(8, S131HarbourInfrastructureRules.Default.Rules.Count);
+        Assert.Equal(9, S131HarbourInfrastructureRules.Default.Rules.Count);
         var ids = S131HarbourInfrastructureRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
         Assert.Contains("S131-R-1.1", ids);
         Assert.Contains("S131-R-1.2", ids);
@@ -528,7 +528,7 @@ public class S131HarbourInfrastructureRulesTests
             Dataset(features: new IS131Feature[] { bollard, berth }, infoTypes: new[] { auth }));
         Assert.True(report.IsValid);
         Assert.Empty(report.Findings);
-        Assert.Equal(8, report.RulesEvaluated);
+        Assert.Equal(9, report.RulesEvaluated);
     }
 
     [Fact]

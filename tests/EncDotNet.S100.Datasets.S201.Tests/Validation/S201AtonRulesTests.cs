@@ -586,7 +586,7 @@ public class S201AtonRulesTests
     public void DefaultRuleSet_HasAllExpectedRules()
     {
         var ids = S201AtonRules.Default.Rules.Select(r => r.RuleId).ToHashSet();
-        Assert.Equal(10, ids.Count);
+        Assert.Equal(11, ids.Count);
         Assert.Contains("S201-R-1.1", ids);
         Assert.Contains("S201-R-1.2", ids);
         Assert.Contains("S201-R-1.3", ids);
@@ -597,6 +597,7 @@ public class S201AtonRulesTests
         Assert.Contains("S201-R-5.1", ids);
         Assert.Contains("S201-R-6.1", ids);
         Assert.Contains("S201-R-6.2", ids);
+        Assert.Contains("S201-GML-GEOM-REF", ids);
     }
 
     [Fact]

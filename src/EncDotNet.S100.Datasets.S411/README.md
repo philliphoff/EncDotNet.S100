@@ -127,6 +127,7 @@ To run your own selection of rules, build a
 | `S411-R-4.3` | Error | Egg-code `snowDepth`, when present, is at least 0. |
 | `S411-R-4.4` | Warning | `icebergSize` is one of the codes listed in S-411 Annex A (1 to 9, 99). |
 | `S411-R-5.1` | Error | Feature identifiers are unique in the dataset. |
+| `S411-GML-GEOM-REF` | Error | A geometry property given by reference (`xlink:href="#id"`) names a geometry in the dataset (S-100 Part 10b §10b-10.1.4). The reader copies every geometry it can resolve into the referencing feature; this rule reports the others, whose features have no geometry. |
 
 ## Portrayal
 

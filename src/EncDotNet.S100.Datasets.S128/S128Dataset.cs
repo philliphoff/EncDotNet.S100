@@ -38,6 +38,15 @@ public sealed class S128Dataset
     /// </summary>
     public EncDotNet.S100.DataModel.AxisOrderAssessment? AxisOrder { get; init; }
 
+    /// <summary>
+    /// Geometry properties given by reference (<c>xlink:href</c>, S-100 Part
+    /// 10b §10b-10.1.4) that name no geometry instance in the dataset. The
+    /// reader resolves every other reference, so the features carry the
+    /// referenced geometry; these leave their feature without one and are
+    /// reported by the <c>S128-GML-GEOM-REF</c> validation rule.
+    /// </summary>
+    public IReadOnlyList<EncDotNet.S100.Features.GmlUnresolvedGeometryReference> UnresolvedGeometryReferences { get; init; } = [];
+
     /// <summary>Feature instances contained in the dataset.</summary>
     /// <remarks>
     /// In S-128 2.0.0 every member of the catalogue (including metadata
