@@ -25,6 +25,14 @@ public static class AisTargetAttributes
     /// <summary>The <see cref="Tracking.TargetLifecycleState"/>.</summary>
     public const string LifecycleState = "lifecycleState";
 
+    /// <summary>
+    /// Whether the features are for a time well after now, so the position is
+    /// a prediction however fresh the last report is, a <see cref="bool"/>.
+    /// It's <see langword="false"/> on a live map, whose positions are only
+    /// carried forward from the last report to now.
+    /// </summary>
+    public const string IsPrediction = "isPrediction";
+
     /// <summary>Whether the target is at anchor, moored or stopped, a <see cref="bool"/>.</summary>
     public const string IsStationary = "isStationary";
 
