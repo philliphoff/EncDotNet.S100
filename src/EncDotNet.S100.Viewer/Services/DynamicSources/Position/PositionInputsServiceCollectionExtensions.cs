@@ -2,9 +2,11 @@ using EncDotNet.S100.Addins.Host;
 using EncDotNet.S100.DynamicSources.Position;
 using EncDotNet.S100.Nmea;
 using EncDotNet.S100.Viewer.Services.Addins;
+using EncDotNet.S100.Viewer.Services.DynamicSources.Position.DeviceLocation;
 using EncDotNet.S100.Viewer.Services.Secrets;
 using EncDotNet.S100.Viewer.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Position;
@@ -18,6 +20,10 @@ internal static class PositionInputsServiceCollectionExtensions
 
         services.AddSingleton(sp => new NmeaLineHub(sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<PositionProviderRegistry>();
+        services.TryAddSingleton<Func<IPositionSource?>>(sp => () =>
+            PlatformLocationBackendFactory.CreatePositionSource(
+                sp.GetRequiredService<TimeProvider>(),
+                sp.GetService<ILoggerFactory>()));
         services.AddSingleton(sp => new AggregatedPositionProvider(
             timeProvider: sp.GetRequiredService<TimeProvider>(),
             deferStart: true));
