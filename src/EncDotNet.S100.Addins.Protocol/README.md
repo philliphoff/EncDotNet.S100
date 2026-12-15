@@ -12,6 +12,10 @@ Protobuf and gRPC contracts for EncDotNet.S100 out-of-process add-ins.
   capability `"ais.provider.v1"`): Bi-directional streaming AIS provider
   contract emitting batched position reports, static/voyage data, target-lost
   signals, and stream status updates.
+- **`encdotnet.s100.addins.position.v1.PositionProvider`** (`Protos/position/v1/position_provider.proto`,
+  capability `"position.provider.v1"`): Bi-directional streaming and optional
+  one-shot own-ship position/heading provider contract emitting WGS-84 fixes,
+  quality/accuracy metadata, standalone heading/ROT readings, and stream status.
 
 ## Child-process handshake
 

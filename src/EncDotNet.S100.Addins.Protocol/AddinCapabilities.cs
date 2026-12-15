@@ -12,6 +12,9 @@ public static class AddinCapabilities
     /// <summary>Capability identifier for the bi-directional gRPC AIS provider service (<c>ais_provider.v1</c>).</summary>
     public const string AisProviderV1 = "ais.provider.v1";
 
+    /// <summary>Capability identifier for the bi-directional gRPC own-ship position provider service (<c>position_provider.v1</c>).</summary>
+    public const string PositionProviderV1 = "position.provider.v1";
+
     /// <summary>
     /// Standard environment variable passed to local child-process add-ins
     /// specifying the Unix Domain Socket path to bind their gRPC server to.

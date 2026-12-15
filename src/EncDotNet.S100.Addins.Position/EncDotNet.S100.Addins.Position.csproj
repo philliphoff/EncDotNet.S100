@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Description>gRPC own-ship position add-in adapter (GrpcPositionSource and PositionEndpointProbe) bridging out-of-process and remote gRPC PositionProvider services into EncDotNet.S100.DynamicSources.Position and AggregatedPositionProvider.</Description>
+    <PackageTags>S-100;addins;gRPC;GNSS;GPS;ownship;position;IHO;hydrography</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Host\EncDotNet.S100.Addins.Host.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.Addins.Protocol\EncDotNet.S100.Addins.Protocol.csproj" />
+    <ProjectReference Include="..\EncDotNet.S100.DynamicSources.Position\EncDotNet.S100.DynamicSources.Position.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Grpc.Net.Client" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+</Project>
