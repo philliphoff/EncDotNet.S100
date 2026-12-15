@@ -404,6 +404,27 @@ public sealed class SourceDatasetTests
     }
 
     [Fact]
+    public void A_source_runs_on_the_services_clock()
+    {
+        var time = new FakeTimeProvider(Noon);
+        TimeProvider? given = null;
+        var registry = new SourceRegistry();
+        registry.Register(Registration() with
+        {
+            Create = context =>
+            {
+                given = context.TimeProvider;
+                return new FakeHostedProcessor();
+            },
+        });
+        using var service = new SourceDatasetService(registry, timeProvider: time);
+
+        service.CreateProcessor("test.feed", options: null);
+
+        Assert.Same(time, given);
+    }
+
+    [Fact]
     public void A_file_row_shows_its_product_and_keeps_its_reorder_controls()
     {
         var file = new DatasetEntry("/charts/101AA00DS0019.000", "S-101");

@@ -72,6 +72,7 @@ internal sealed class SourceDatasetService : IDisposable
             LoggerFactory = _loggerFactory,
             CreateHttpClient = CreateHttpClient,
             ReadSecret = _secrets is { IsAvailable: true } store ? store.Read : null,
+            TimeProvider = _time,
         });
 
     /// <summary>

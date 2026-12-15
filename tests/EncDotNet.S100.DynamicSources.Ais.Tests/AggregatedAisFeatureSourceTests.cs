@@ -152,7 +152,7 @@ public sealed class AggregatedAisFeatureSourceTests
         // Project 5 minutes past p1 via ITimeDependentDynamicSource.
         var future = source.FeaturesAt(T0 + TimeSpan.FromSeconds(30) + TimeSpan.FromMinutes(5));
         var feature = Assert.Single(future);
-        Assert.True((bool)feature.Attributes["isExtrapolated"]!);
+        Assert.Equal(true, feature.Attributes[AisTargetAttributes.IsPrediction]);
         Assert.True(feature.Coordinates[0].Latitude > p1.Latitude);
 
         var tracks = Assert.IsAssignableFrom<IReadOnlyList<IReadOnlyList<GeoPosition>>>(feature.Attributes["trackSegments"]);
@@ -161,6 +161,63 @@ public sealed class AggregatedAisFeatureSourceTests
 
         var predictedPath = Assert.IsAssignableFrom<IReadOnlyList<GeoPosition>>(feature.Attributes["predictedPath"]);
         Assert.True(predictedPath.Count >= 2);
+    }
+
+    [Theory]
+    [InlineData(10, 0, TargetLifecycleState.Active, false)] // a live map between two reports
+    [InlineData(10, -50, TargetLifecycleState.Active, false)] // a live map's time, at the start of the minute
+    [InlineData(60, 0, TargetLifecycleState.Coasting, false)] // silent
+    [InlineData(10, 60, TargetLifecycleState.Coasting, false)] // still about now, but past the coasting limit
+    [InlineData(10, 3600, TargetLifecycleState.Lost, true)] // a map set an hour ahead
+    public async Task A_target_is_a_prediction_only_at_a_time_well_after_now(
+        int reportAgeSeconds, int mapOffsetSeconds, TargetLifecycleState state, bool isPrediction)
+    {
+        var clock = new FakeTimeProvider(T0);
+        var vhf = new FakeAisMessageSource();
+        await using var source = new AggregatedAisFeatureSource(
+            "ais",
+            [new AisProviderEntry { ProviderId = "vhf", MessageSource = vhf }],
+            timeProvider: clock);
+        Assert.Single(vhf.Subscriptions).EmitPosition(new AisPositionReport
+        {
+            Mmsi = 366111222,
+            Timestamp = T0,
+            Latitude = 47.60,
+            Longitude = -122.40,
+            CourseOverGround = Angle.FromDegrees(0),
+            SpeedOverGround = Speed.FromKnots(12),
+        });
+        clock.Advance(TimeSpan.FromSeconds(reportAgeSeconds));
+
+        var feature = Assert.Single(source.FeaturesAt(clock.GetUtcNow() + TimeSpan.FromSeconds(mapOffsetSeconds)));
+
+        Assert.Equal(state, feature.Attributes[AisTargetAttributes.LifecycleState]);
+        Assert.Equal(isPrediction, feature.Attributes[AisTargetAttributes.IsPrediction]);
+    }
+
+    [Fact]
+    public async Task A_moored_target_is_a_prediction_on_a_map_set_ahead()
+    {
+        var clock = new FakeTimeProvider(T0);
+        var vhf = new FakeAisMessageSource();
+        await using var source = new AggregatedAisFeatureSource(
+            "ais",
+            [new AisProviderEntry { ProviderId = "vhf", MessageSource = vhf }],
+            timeProvider: clock);
+        Assert.Single(vhf.Subscriptions).EmitPosition(new AisPositionReport
+        {
+            Mmsi = 366111222,
+            Timestamp = T0,
+            Latitude = 47.60,
+            Longitude = -122.40,
+            SpeedOverGround = Speed.FromKnots(0),
+        });
+
+        // Two minutes' silence is normal for a moored vessel, so its state alone doesn't say so.
+        var feature = Assert.Single(source.FeaturesAt(T0 + TimeSpan.FromMinutes(2)));
+
+        Assert.Equal(TargetLifecycleState.Active, feature.Attributes[AisTargetAttributes.LifecycleState]);
+        Assert.Equal(true, feature.Attributes[AisTargetAttributes.IsPrediction]);
     }
 
     [Fact]

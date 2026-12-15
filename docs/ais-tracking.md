@@ -358,7 +358,11 @@ AIS `DynamicFeature` targets into S-100 Part 9 drawing instructions so they
 render identically in headless PNGs and interactive Mapsui maps:
 
 - **Course vector:** projects ahead at `SpeedOverGround` (6 minutes by
-  default, capped at 10 NM) with an arrowhead.
+  default) with an arrowhead.
+- **Solid or dashed:** the vector and hull outline are solid while a target is
+  `Active`, and dashed when its position is an estimate: it is `Coasting` or
+  `Lost`, or `FeaturesAt` was asked for a time more than a minute after now
+  (`AisTargetAttributes.IsPrediction`).
 - **Hull vs disc:** when `VesselGeometry` is present and the hull spans at
   least 22 pixels on screen (`VesselPortrayal.MinVesselPixels`), it draws the
   true-scale hull outline (tapered over the forward 30 % of length) and a

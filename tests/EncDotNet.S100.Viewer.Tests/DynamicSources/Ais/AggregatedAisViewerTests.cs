@@ -3,6 +3,8 @@ using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Geodesy;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Portrayals.Application;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
@@ -112,6 +114,37 @@ public sealed class AggregatedAisViewerTests
                 disposable.Dispose();
             }
         }
+    }
+
+    [Theory]
+    [InlineData(10, 0, false)] // a live map, between two reports
+    [InlineData(60, 0, true)] // the vessel has gone silent
+    [InlineData(10, 3600, true)] // a map set an hour ahead
+    public async Task A_vessel_is_drawn_dashed_only_when_its_position_is_an_estimate(
+        int reportAgeSeconds, int mapOffsetSeconds, bool dashed)
+    {
+        var clock = new FakeTimeProvider(T0);
+        var messages = new TestAisMessageSource("Provider");
+        await using var source = new AggregatedAisFeatureSource(
+            "ais",
+            [new AisProviderEntry { ProviderId = "prov", MessageSource = messages }],
+            timeProvider: clock);
+        messages.Subscriptions[0].EmitPosition(new AisPositionReport
+        {
+            Mmsi = 366111111,
+            Timestamp = T0,
+            Latitude = 47.60,
+            Longitude = -122.40,
+            CourseOverGround = Angle.FromDegrees(180),
+            SpeedOverGround = Speed.FromKnots(12),
+        });
+        clock.Advance(TimeSpan.FromSeconds(reportAgeSeconds));
+        source.Sweep();
+
+        var vessel = Assert.Single(source.FeaturesAt(clock.GetUtcNow() + TimeSpan.FromSeconds(mapOffsetSeconds)));
+
+        var vector = Assert.Single(VesselPortrayal.Ais.Portray(vessel).OfType<LineInstruction>());
+        Assert.Equal(dashed, vector.Dashes is not null);
     }
 
     private sealed class StubOwnShipProvider : IOwnShipPositionProvider

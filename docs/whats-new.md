@@ -106,6 +106,13 @@ month. For package versions and release assets, see
   `CourseVectorMaxMetres`, and `EncounterAnalyzer.EvaluateAgainstRoute` starts
   from a `RouteProgress` and reports the route's own leg. Live datasets also
   keep a new palette: their next update used to bring the previous one back.
+- **Solid course vectors for vessels that are reporting.** On a live map every
+  moving AIS vessel's course vector and outline were dashed, however fresh its
+  last report. They are now dashed only when the position is an estimate: the
+  vessel has stopped reporting, or the map's time is ahead of now. Breaking:
+  the `isExtrapolated` attribute of `AggregatedAisFeatureSource` features is
+  now `isPrediction` (`AisTargetAttributes.IsPrediction`), which is true only
+  for a time more than a minute after now.
 - **AIS vessels move smoothly on a live map.** They were drawn where they
   were at the start of each minute, so they stood still and then jumped.
   `AggregatedAisFeatureSource.FeaturesAt` now takes a time up to a minute before

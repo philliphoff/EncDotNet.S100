@@ -28,6 +28,13 @@ namespace EncDotNet.S100.Portrayals.Application;
 /// </summary>
 /// <remarks>
 /// <para>
+/// The vector and the outline are solid while the vessel's reports keep
+/// coming, even though a live position is carried forward from the last one.
+/// They're dashed when the position is an estimate: the vessel has gone silent
+/// (its <c>lifecycleState</c> is <c>Coasting</c> or <c>Lost</c>), or the map's
+/// time is ahead of now (<c>isPrediction</c>).
+/// </para>
+/// <para>
 /// A course vector is never shortened: its end is where the vessel will be
 /// after the chosen time, so vectors can be compared. A fast craft's
 /// 30-minute vector can therefore be over 20 NM long.
@@ -216,7 +223,7 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
             return [];
 
         var isAlerting = Flag(feature, "isDangerous");
-        var isCoasting = IsCoastingOrLost(feature);
+        var isEstimated = IsEstimated(feature);
         var stroke = "VSL" + cls;
         var position = feature.Coordinates[0];
         var heading = (feature.Motion?.Heading ?? feature.Motion?.CourseOverGround)?.TotalDegrees;
@@ -241,8 +248,8 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
             }
         }
 
-        var dashLength = isCoasting ? 1.4 : 0.0;
-        var gapLength = isCoasting ? 1.0 : 0.0;
+        var dashLength = isEstimated ? 1.4 : 0.0;
+        var gapLength = isEstimated ? 1.0 : 0.0;
         var vector = CourseVector(feature);
         if (vector.Count >= 2)
         {
@@ -407,7 +414,7 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
     private static double? Number(DynamicFeature feature, string name) =>
         feature.Attributes.TryGetValue(name, out var value) && value is double number && double.IsFinite(number) ? number : null;
 
-    private static bool IsCoastingOrLost(DynamicFeature feature)
+    private static bool IsEstimated(DynamicFeature feature)
     {
         if (feature.Attributes.TryGetValue("lifecycleState", out var stateObj) && stateObj is not null)
         {
@@ -419,7 +426,7 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
             }
         }
 
-        return feature.Attributes.TryGetValue("isExtrapolated", out var extObj) && extObj is true;
+        return Flag(feature, "isPrediction");
     }
 
     private static double InitialBearingDegrees(GeoPosition from, GeoPosition to)

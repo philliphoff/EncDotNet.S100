@@ -574,16 +574,19 @@ public sealed class AggregatedAisFeatureSource :
     }
 
     /// <summary>
-    /// How far before now a time still stands for now. A live map's time
-    /// moves by the minute, so without this its vessels would be drawn where
-    /// they were at the start of the minute and jump once a minute.
+    /// How far from now a time still stands for now. A live map's time moves
+    /// by the minute, so without this its vessels would be drawn where they
+    /// were at the start of the minute and jump once a minute. A time further
+    /// ahead gives predictions (<see cref="AisTargetAttributes.IsPrediction"/>).
     /// </summary>
     internal static readonly TimeSpan LiveTimeTolerance = TimeSpan.FromMinutes(1);
 
     /// <inheritdoc />
     /// <remarks>
     /// A time up to <see cref="LiveTimeTolerance"/> before now draws the
-    /// vessels at now, as a live map means it. Every map draws every vessel:
+    /// vessels at now, as a live map means it. A time further than that after
+    /// now marks them <see cref="AisTargetAttributes.IsPrediction"/>. Every map
+    /// draws every vessel:
     /// <paramref name="mapId"/> isn't used.
     /// </remarks>
     public IReadOnlyList<DynamicFeature> FeaturesAt(DateTimeOffset time, string? mapId = null)
@@ -596,7 +599,7 @@ public sealed class AggregatedAisFeatureSource :
 
         lock (_gate)
         {
-            return BuildFeaturesLocked(time);
+            return BuildFeaturesLocked(time, isPrediction: time - now > LiveTimeTolerance);
         }
     }
 
@@ -972,7 +975,8 @@ public sealed class AggregatedAisFeatureSource :
         _currentSnapshot = BuildFeaturesLocked(referenceTime, projectToTime: false);
     }
 
-    private IReadOnlyList<DynamicFeature> BuildFeaturesLocked(DateTimeOffset time, bool projectToTime = true)
+    private IReadOnlyList<DynamicFeature> BuildFeaturesLocked(
+        DateTimeOffset time, bool projectToTime = true, bool isPrediction = false)
     {
         var snapshots = _tracker.GetSnapshot();
         var features = new List<DynamicFeature>(snapshots.Count);
@@ -993,8 +997,8 @@ public sealed class AggregatedAisFeatureSource :
             var attributes = new Dictionary<string, object?>
             {
                 ["mmsi"] = mmsi,
-                ["lifecycleState"] = projected.LifecycleState,
-                ["isExtrapolated"] = projected.IsExtrapolated,
+                [AisTargetAttributes.LifecycleState] = projected.LifecycleState,
+                [AisTargetAttributes.IsPrediction] = isPrediction,
                 ["uncertaintyMetres"] = projected.UncertaintyRadius.TotalMetres,
                 ["lastSource"] = snap.LastSourceId,
                 ["sources"] = snap.SourceIds,
