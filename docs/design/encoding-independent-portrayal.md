@@ -1,8 +1,9 @@
 # Encoding-independent portrayal
 
 > Status: **Proposed.** No production code yet. This note is the contract the
-> migration phases in [§8](#8-migration-plan) implement against. Claims that
-> could not be checked against the specification are marked **TBD**.
+> migration phases in [§8](#8-migration-plan) implement against. The first
+> draft's open questions were settled on 2026-12-15; the decisions are recorded
+> in the sections they affect and summarised in [§10](#10-decisions-and-follow-up).
 
 A vector product should render with any portrayal catalogue (PC) that is
 registered for it, whether that catalogue's rules are XSLT (S-100 Part 9) or
@@ -62,6 +63,10 @@ The consequences:
 5. **Workarounds are scattered across eight extension mechanisms**
    ([§6.1](#61-existing-workarounds-mapped-to-hooks)), and none of them records
    which catalogue edition it was written for.
+6. **Every top-level rule runs.** `GmlPortrayalCatalogueBase` runs each rule
+   file marked `TopLevelTemplate`. S-129's catalogue marks three helper
+   templates that way besides `main.xsl`, so they run as extra passes. Part 9
+   means several top-level rules to be alternatives ([§5.4](#54-engine-selection)).
 
 ## 2. Goals and non-goals
 
@@ -84,7 +89,7 @@ Goals:
 Non-goals:
 
 - Gridded products (S-102, S-104, S-111). They use the coverage pipeline. The
-  S-102 Lua catalogue is a candidate for later work ([§10](#10-open-questions)).
+  S-102 Lua catalogue is a candidate for later work ([§10](#10-decisions-and-follow-up)).
 - AML. Its portrayal is code-defined and it has no S-100 catalogue.
 - Interoperability catalogues (Part 16) and S-98 rules. They act on drawing
   instructions after this pipeline and don't change.
@@ -186,8 +191,13 @@ Design rules:
   only the role element. The GML view resolves the association from the
   feature catalogue's bindings once, at construction.
 - **Spatial objects are records.** ISO 8211 views expose the real records.
-  GML views create one spatial record per geometry when it is first asked for.
-  Shared GML geometry through xlink is **TBD** ([§10](#10-open-questions)).
+  GML views key a spatial record by geometry instance, not by feature, and
+  build it when first asked for. Features that share a geometry by reference
+  (Part 10b §10b-10.1.4) get the same record, so `GetFeaturesUsingSpatial`
+  returns all of them. A spatial record carries its own information
+  associations (Part 10b §10b-11.3), which the final S-131 rules read to find
+  `SpatialQuality` through the `theQualityInformation` role. Masking
+  (§10b-10.1.7) is exposed in the same form as for ISO 8211.
 
 Implementations:
 
@@ -219,6 +229,14 @@ none. The change:
   captures every element generically and its typed model is built on top.
   This makes G1 hold when a new catalogue reads an attribute the typed model
   doesn't know.
+- Parse geometry into a shared store keyed by `gml:id`, and resolve geometry
+  given by reference (`xlink:href` on a geometry property) against it. Inline
+  geometry wins when both are given (§10b-11.3.1). Keep information
+  associations and mask indicators on the geometry. Today no reader resolves
+  geometry references: the IHO S-127 1.0.1 test dataset has a
+  `ShipReportingServiceArea` whose surface is
+  `<S100:surfaceProperty xlink:href="#TESARE.geom.0"/>`, and that feature
+  appears to have no geometry once read.
 
 The project has no external API consumers, so these are replacements, not
 parallel APIs ([api-conventions](api-conventions.md)).
@@ -259,14 +277,30 @@ a workaround needs them, and only as hook registrations
 
 - All `lua`: Lua engine.
 - All `xslt`: XSLT engine.
-- Mixed: the load fails with a diagnostic naming the files. Whether Part 9
-  allows a catalogue to mix languages is **TBD**. No catalogue we know of
-  does.
+- Mixed: the catalogue is invalid and fails to load with a diagnostic naming
+  the files. Part 9a replaces the XSLT rules rather than adding to them ("The
+  'Rules' folder XSLT contents … are replaced with Lua script files",
+  §9a-13; "The XSLT processing described in Part 9 clause 9-10 is replaced
+  with Lua", §9a-10), and the two input models can't be combined: XSLT gets
+  one document describing every feature, Lua pulls data through host
+  callbacks (Table 9a-1). None of the 20 bundled and upstream catalogues
+  checked mixes them.
 
-Part 9 allows several top-level rules for an application to choose from
-(§9-13.3.29), for example S-201's `main_PaperChart` and S-421's
-`main_Simplified`. Choosing one is a product setting with a default, separate
-from engine selection.
+**One entry rule.** Part 9 says there can be more than one top-level rule
+"which can be selected in an application to allow different portrayal of the
+data" (§9-13.3.29). They are alternatives, not passes. Catalogues also mark
+helper files as top-level: S-129 marks three helper templates, and S-411 marks
+all 41 of its rule files. The selector runs exactly one entry rule, the first
+of:
+
+1. the product's configured default (`PortrayalProfile.EntryRule`), for
+   example S-201 `main_PaperChart` or S-421 `main_Simplified`;
+2. the top-level rule whose `id` is `main` or `mainRule`;
+3. the only top-level rule.
+
+If none applies, the catalogue fails to load with a diagnostic listing the
+candidates. Lua catalogues always name `main`, whose `PortrayalMain` is the
+Part 9a entry point.
 
 `VectorPipeline` stops building an `XsltRuleExecutor` on every call. It takes
 the one `IVectorRuleExecutor` the selector built. S-125's supplemental pass
@@ -299,7 +333,7 @@ Behaviour that depends on the product, not on the engine, moves into a
   catalogue declares, so a new edition that declares a known parameter needs
   no code. Unknown declared parameters take their catalogue default and are
   logged once.
-- **Default top-level rule**, display planes, legend, pick-card extras,
+- **Default entry rule** ([§5.4](#54-engine-selection)), display planes, legend, pick-card extras,
   navigational-warning info, suppression and time filtering. These are today's
   `GmlDatasetProcessorBase` virtuals, kept as they are.
 
@@ -318,14 +352,16 @@ public sealed record PortrayalWorkaround(
     string Id,                                // "s401.waterway-profile-entry-point"
     string Reason,                            // one line, shown in diagnostics
     Uri? UpstreamIssue,
-    CatalogueMatch AppliesTo,                 // product, edition range, engine
-    PortrayalHook Hook);                      // one of H1–H5
+    CatalogueMatch Scope,                     // product and engine
+    IReadOnlyList<string> TestedEditions,     // documentation and test targets only
+    PortrayalHook Hook);                      // one of H0–H5; carries its defect check
 ```
 
 The hooks, in pipeline order:
 
 | Hook | Acts on | Contract |
 |---|---|---|
+| **H0 Input form** | The XSLT input | Replaces the Part 9 §9-7 FeatureXML with the dataset's source GML, for catalogues whose rules are written against the encoding. XSLT only. |
 | **H1 Catalogue overlay** | The catalogue's asset source | Adds or replaces files by name in a layer above the upstream source. Upstream bytes are untouched. |
 | **H2 Engine prelude** | The engine after the catalogue loads | Lua: scripts run after the standard shims and before context parameters. XSLT: extension objects and parameters. |
 | **H3 Data-view decorator** | `IPortrayalDataView` | Wraps the view to rename, translate or project data. |
@@ -336,15 +372,29 @@ Rules:
 
 - **Matched once per catalogue load,** not per feature. The active set is
   recorded with the catalogue and added to the instruction-cache key.
-- **Scoped and self-checking.** `CatalogueMatch` names the editions the
-  workaround was written for. H1 and H2 workarounds also check that their
-  target exists: the file they replace, or the Lua function they patch. A
-  workaround whose target is missing is skipped with a warning.
+- **Applied while the defect is present, on any edition.** A workaround
+  checks for its defect, not for a catalogue edition. If the defect is there
+  it applies; if upstream fixed it, it switches itself off. A new edition gets
+  exactly the workarounds whose defects it still has. `S401PortrayalPatches`
+  already works this way. The check depends on the hook:
+  - H1: a hash of the upstream file it replaces, or the absence of the file it
+    supplies.
+  - H2: a runtime check in the script, for example
+    `if WaterwayProfile == nil then`.
+  - H0, H3 and H5: a condition naming the defect in the data or output, for
+    example "area instruction without a fill" (S-129) or "listed value given
+    as its label" (S-201, a producer defect rather than a catalogue one).
+  - H4: the catalogue declares the parameter.
+
+  `TestedEditions` records which editions the workaround was written and
+  tested against. It doesn't decide whether the workaround applies.
 - **Visible.** Applied and skipped workarounds are logged and listed in the
   dataset inspector and the MCP dataset info. A chart drawn with workarounds
   says so.
-- **Tested.** Each workaround has a test that fails if it stops applying to
-  the edition it targets, in the style of `S401PortrayalPatchTests`.
+- **Tested.** Each workaround has a test that fails when the bundled
+  catalogue no longer has the defect, in the style of
+  `S401PortrayalPatchTests`. That failure is the cue to delete the
+  workaround.
 
 Generic loading behaviour is not a workaround and becomes the default for every
 catalogue: case-insensitive resolution of XSLT includes (needed by S-127's
@@ -355,10 +405,12 @@ S-411, S-421).
 
 | Today | Product | Hook |
 |---|---|---|
-| `Adapter/main.xsl` replaces `mainRule` (empty upstream templates, wrong ice namespace, display-list dialect) | S-411 | H1, plus the S-411 pass-through FeatureXML as a product setting (**TBD** whether the view can replace it) |
+| `Adapter/main.xsl` replaces `mainRule` (empty upstream templates, wrong ice namespace, display-list dialect) | S-411 | H1 |
+| `S411FeatureXmlSource` passes the source GML through, because the upstream rules match `ice:IceDataSet` / `ice:seaice` rather than Part 9 §9-7 FeatureXML | S-411 | H0. Kept even though our adapter could be rewritten against FeatureXML, so a future upstream S-411 catalogue still drops in. |
 | `Adapter/outlineOnly.xsl` substituted for `main` (stacked 70% fills, upstream #51) | S-128 | H1 |
 | `WaveHeightRulePatch` serves `WaveHeightWarning.xsl` under the manifest name (upstream 1e4fe55) | S-412 | H1 |
 | `S129XmlResolver` for sub-directory template references | S-129 | Generic default, if it holds for other catalogues; otherwise H1 |
+| Helper templates marked `TopLevelTemplate` run as extra passes | S-129, S-411 | None needed: entry-rule selection ([§5.4](#54-engine-selection)) |
 | `FeatureNamePatch` (optional `nameUsage`), `SpanClearanceGuard` (PC 2.1.0 missing `verticalClearance`) | S-101 | H2 |
 | `S401PortrayalPatches` (IEHG #40, #41) | S-401 | H2 |
 | `S201` listed-value label → code in `TransformAttributeValue` | S-201 | H3 |
@@ -411,9 +463,9 @@ Each phase merges on its own and keeps every product rendering.
 | Phase | Work | Done when |
 |---|---|---|
 | **P0 Safety net** | Drawing-instruction golden snapshots for every vector product and catalogue we bundle; PerfRunner baseline and noise measurement. | Snapshots and baseline committed. |
-| **P1 Data view** | `IPortrayalDataView`; the GML reader changes in §5.2; `GmlPortrayalDataView`; `S101PortrayalDataView` extracted from the provider. | Unit tests for attribute multiplicity, nesting and associations on every GML product's fixtures. Snapshots unchanged. |
+| **P1 Data view** | `IPortrayalDataView`; the GML reader changes in §5.2, including the shared geometry store and geometry by reference; `GmlPortrayalDataView`; `S101PortrayalDataView` extracted from the provider. | Unit tests for attribute multiplicity, nesting, associations and shared geometry on every GML product's fixtures, including a synthetic by-reference case modelled on the S-127 sample. Snapshots unchanged except where shared geometry adds features that were missing. |
 | **P2 Lua adapter** | `PortrayalLuaDataProvider` and the shared shims; move S-131, then S-125 AtoN, then S-101/S-401/S-57 onto it. Delete the three product providers. | Snapshots unchanged, `LuaEngineDifferentialTests` extended to S-131 and S-125, perf gate passes. |
-| **P3 Engine selection** | `VectorPortrayalCatalogue`, `PortrayalEngineSelector`, `VectorPipeline` without hard-coded XSLT, `VectorDatasetProcessor`, versioned bundles and `CatalogueEditions.Select` for every product. | Swap test below passes. **Then** bundle the final S-122 and S-127 2.0.0 catalogues with no product code change. |
+| **P3 Engine selection** | `VectorPortrayalCatalogue`, `PortrayalEngineSelector` with entry-rule selection, `VectorPipeline` without hard-coded XSLT, `VectorDatasetProcessor`, versioned bundles and `CatalogueEditions.Select` for every product. | Swap test below passes. **Then** bundle the final S-122 and S-127 2.0.0 catalogues with no product code change. |
 | **P4 XSLT adapter and hooks** | `FeatureXmlWriter`; delete `GmlFeatureXmlSource` subclasses and `S101FeatureXmlSource`; `PortrayalWorkaround` registry; move every row of §6.1. | Snapshots unchanged; each workaround has its test; diagnostics list them. |
 | **P5 New products** | S-123 reader on the shared GML store; S-131 final 2.0.0 catalogue refresh. | S-123 renders with its upstream Lua catalogue through registration only. |
 
@@ -443,22 +495,31 @@ its encoding, and it runs in CI without licensed data.
 - **Patch upstream catalogue files in place.** The repository forbids it, and
   in-place patches can't be scoped to an edition or listed in diagnostics.
 
-## 10. Open questions
+## 10. Decisions and follow-up
 
-1. Does Part 9 allow one catalogue to mix XSLT and Lua rule files? Until
-   answered, mixed catalogues fail to load (§5.4).
-2. Do GML datasets share geometry between features through xlink often enough
-   to need real spatial records in the GML view? If so, `GetFeaturesUsingSpatial`
-   should return every sharing feature, not just the owner.
-3. Default when a workaround's edition range doesn't cover a newer catalogue
-   but its self-check passes: apply with a warning, or skip? This note proposes
-   **skip and warn**, so a new edition renders as published until someone
-   confirms the workaround still applies.
-4. Can S-411's pass-through FeatureXML be replaced by the view plus an H1
-   overlay, or does the adapter depend on the original GML shape?
-5. Should the S-102 Lua catalogue move to the same selection later? It
-   produces coverage styling, not vector instructions, so it would need a
-   coverage counterpart of the engine adapters.
+The first draft left five questions open. They were settled on 2026-12-15:
+
+| Question | Decision | Where |
+|---|---|---|
+| Can a catalogue mix XSLT and Lua? | No. A mixed catalogue fails to load. | [§5.4](#54-engine-selection) |
+| Can GML features share geometry? | Yes (§10b-10.1.4). The GML view keys spatial records by geometry, and readers resolve geometry by reference. | [§5.1](#51-the-data-view-iportrayaldataview), [§5.2](#52-reader-changes-gml) |
+| When does a workaround apply to a newer edition? | Whenever its defect is present. Editions are documentation, not the switch. | [§6](#6-workaround-hooks) |
+| Can S-411 use FeatureXML? | Not for upstream catalogues, whose rules match the source GML. The pass-through becomes hook H0. | [§6](#6-workaround-hooks), [§6.1](#61-existing-workarounds-mapped-to-hooks) |
+| Gridded products? | Out of scope here; follow-up note below. | This section |
+
+Settling them also found that several top-level rules are alternatives, not
+passes; the selector now runs one entry rule ([§5.4](#54-engine-selection)).
+
+**Follow-up: gridded products.** Gridded products have the same coupling.
+`S102PortrayalCatalogue` runs `BathymetryCoverage.lua` by file name, outside
+`main.lua` and the host functions, and parses its `CoverageColor` /
+`LookupEntry` instructions. S-111 bundles an XSLT catalogue (`main.xsl`,
+`SurfaceCurrent.xsl`, `select_arrow.xsl`) that we don't run; its arrows are
+drawn in C#. A new S-102 edition that renamed or restructured its rules would
+break. A separate design note should apply this note's principle to the
+coverage pipeline: the engine follows `fileFormat`, rules are entered through
+the entry rule, and a coverage feature reaches the rules through the same two
+adapters.
 
 ## 11. Documentation and skill changes
 
