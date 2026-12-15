@@ -23,8 +23,8 @@ const miniSizes = '(max-width: 900px) 100vw, 540px';
           <span class="eyebrow">AIS</span>
           <div class="anchored"><h3>Live vessels, from any feed.</h3><Permalink to="traffic-ais" label="AIS" /></div>
           <p>
-            Bring in AIS from your own receiver, an internet feed such as Open Waters (no key needed), another computer or
-            an add-in. Feeds are merged into one picture, each vessel tracked and dead-reckoned between reports.
+            Bring in AIS from your own receiver, a built-in internet provider (aisstream.io or Open Waters), another
+            computer or an add-in. Feeds are merged into one picture, each vessel tracked and dead-reckoned between reports.
           </p>
           <ul>
             <li>Every input in one list: switch on, reorder and see which are receiving</li>
@@ -108,12 +108,8 @@ const miniSizes = '(max-width: 900px) 100vw, 540px';
         <div class="body">
           <div class="anchored"><h3>The same tracking in your code</h3><Permalink to="traffic-developers" label="The same tracking in your code" /></div>
           <p>
-            Target tracking, CPA/TCPA and AIS drivers are .NET packages. Fuse several feeds, plug in your own over gRPC, or draw live vessels with <code>s100</code>.
+            Target tracking, CPA/TCPA and AIS drivers are .NET packages. Fuse several feeds, or plug in your own over gRPC. The <code>s100</code> CLI and MCP server can draw and query live vessels too.
           </p>
-          <pre><span class="c"># AIS targets drawn over a chart</span>
-s100 render --layer chart.000 -o traffic.png \
-  --bbox -122.45,47.55,-122.3,47.65 \
-  --source ais.openwaters</pre>
           <a class="more" href={withBase(docs.ais)}>AIS tracking guide</a>
         </div>
       </div>
