@@ -51,6 +51,7 @@ const sizes = '(max-width: 900px) 100vw, 690px';
             <li>Move through time across forecast data</li>
             <li>Zoom, presets and jump-to-data</li>
             <li>Fetch updated forecasts with a single click</li>
+            <li>Depths and bridge clearances on the chart adjusted for the water level</li>
           </ul>
         </div>
         <Shot id="F2" alt="Timeline animating surface currents over Chesapeake Bay" sizes={sizes} />
@@ -64,12 +65,39 @@ const sizes = '(max-width: 900px) 100vw, 690px';
             Object Information decodes every attribute into plain names and follows links between features. For tide and
             current stations it charts the time series right in the panel.
           </p>
+          <ul>
+            <li>Why this symbol: the rule that drew it, and the setting that would change it</li>
+            <li>A built-in chart reference of every symbol, by Chart 1 section</li>
+          </ul>
         </div>
         <Shot
           id="F3"
           alt="Object Information for a lit buoy"
           title="Object Information"
           detail="Lit buoy off Alki Point, decoded attributes · F3b: S-104 station time-series chart"
+          sizes={sizes}
+        />
+      </div>
+
+      <div id="viewer-split" class="feature flip">
+        <div class="feature-copy">
+          <span class="eyebrow">Compare</span>
+          <div class="anchored"><h3>Two maps, side by side.</h3><Permalink to="viewer-split" label="Split map" /></div>
+          <p>
+            Split the map to compare two views of the same water. Each map has its own view, time and datasets, and the
+            Timeline gives each one its own cursor.
+          </p>
+          <ul>
+            <li>Low water in one map and high water in the other, a click away on each map's time chip</li>
+            <li>An S-57 chart beside its S-101 translation, or any other pair of datasets</li>
+            <li>Link the views to pan both together, or link the times to keep their offset</li>
+          </ul>
+        </div>
+        <Shot
+          id="F14"
+          alt="The map split in two over Shilshole Bay, low water on the left and high water on the right"
+          title="Split map"
+          detail="Two maps · LW / HW time chips · per-map cursors on the Timeline"
           sizes={sizes}
         />
       </div>

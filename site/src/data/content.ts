@@ -21,6 +21,8 @@ export const docs = {
   serveTiles: 'docs/scenarios/serve-chart-tiles.html',
   mcp: 'docs/mcp-server.html',
   routeChecks: 'docs/route-checks.html',
+  routePlanning: 'docs/route-planning.html',
+  ais: 'docs/ais-tracking.html',
   routeWeather: 'docs/route-checks.html#weather-along-the-route',
   weather: 'docs/weather.html',
   weatherShow: 'docs/weather.html#show-a-forecast-in-soundcharts',

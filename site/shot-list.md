@@ -204,7 +204,8 @@ as a desktop app.
 - **International angle:** also show the IC-ENC local collection with its
   20 country groups (group names only; nothing rendered) ⚖ check.
 
-### F6 · Live overlays: own-ship and AIS (deferred)
+### F6 · Live overlays: own-ship and AIS (replaced by T1–T4)
+- **Replaced (2026-12-14):** own ship and AIS now have their own Traffic section; see [T: Traffic section](#t-traffic-section). The notes below fed into it.
 - **Deferred (2026-10-03):** left off the page for now while own-ship and AIS are still experimental.
 - **Location:** Elliott Bay ferry lanes, or the Strait of Singapore for a
   much busier and more international scene.
@@ -280,6 +281,83 @@ as a desktop app.
   European inland ENC catalogues), the SECOM registry button and Add a
   catalogue by URL. No data is downloaded.
 - **Light twin:** yes (`--theme light`).
+
+### F14 · Split map (Viewer section, full row)
+- **Recipe `F14`.** Shilshole Bay and the approach to the Ballard Locks, split
+  in two: the next low water on the left and the next high water on the right,
+  on a spring tide (clock pinned to 2026-01-03 03:00Z: low water -1.1 m, high
+  water 3.8 m). NOAA ENCs and S-102, with the depths adjusted by NOAA tide
+  predictions (there's no S-104 for Puget Sound), so the shoals change shade
+  between the maps. Views linked, times not; each header's chip reads **LW** /
+  **HW**, and the Timeline is open with a cursor per map.
+- The viewer starts with **Water level adjustment** on for this shot only
+  (`WaterLevel: true`, a startup setting), and downloads the tide station list
+  from the mirror on first use.
+
+### F15 · Chart reference / Why this symbol (not on the page yet)
+- **Recipe `F15`.** The lateral buoy from F3 picked, Object
+  information open with **Why this symbol** unfolded under **Drawn as**, and the
+  **Chart reference** activity searched for "lateral buoy".
+- Its card was folded into the Inspect row's bullets when split map became a full
+  row. F3 stays as that row's image: at page size F15 is three crowded columns,
+  and it doesn't show the decoded attributes the row's copy leads with.
+
+## T: Traffic section
+
+AIS and own ship. Live AIS is real vessel data: don't capture from a live feed.
+Use the synthetic replay in [`capture/ais/elliott-bay.nmea`](capture/ais/elliott-bay.nmea),
+written by [`capture/ais/generate.cs`](capture/ais/generate.cs)
+(`dotnet run site/capture/ais/generate.cs`). Every vessel in it is invented
+(names, call signs, and MMSIs under MID 200, which no country is allocated). The
+generator checks that each sentence decodes with `NmeaAisDecoder` and that only
+the T3 vessel is inside the Standard close approach limits of own ship.
+
+- **The scene:** 24 vessels in Elliott Bay and the main channel past West Point:
+  ferries on the Bainbridge and Bremerton runs, an inbound container ship
+  (13.5 m draught, so **Deep draught**), two tankers at anchor with hazardous
+  cargo types (**Dangerous cargo**), a tug towing (**Tow**), harbour tugs, a pilot
+  boat, a patrol boat, fishing boats off Alki and sailing and pleasure craft off
+  Shilshole.
+- **Fixed reports:** each vessel is one type 5 and one type 1 message. NMEA has
+  no time, so reports are stamped when received, and each loop of the log (about
+  10 seconds) puts the vessels back in place. Don't pin `set_test_clock`: own
+  ship runs on the system clock, so the close approach figures would disagree.
+  The log has no history, so there are no past tracks.
+- **Own ship** (T2, T3) isn't in the log: `set_own_ship` it at 47.6320,
+  -122.4198, COG 323.2, 10 kn, on leg 3 of the F4 route. **KESTREL BAY**
+  (MMSI 200000202) then passes 0.2 NM off in 7 minutes.
+- **Loading it:** the viewer has no MCP tool to add an AIS input or the **AIS
+  targets** feed, so the T recipes (`Traffic:` flags) start the viewer with them
+  in its settings file: the log as a `Receiver` input under `AisOverlay.Inputs`
+  (a file path replays in a loop, one line every 100 ms, so the scene arrives in
+  about 10 seconds), `ais.aisstream` (the feed's id) in `SourceDatasets`, and
+  where the shot needs them the West Point watch area under `Watch` (T2, T4) and
+  the status bar (T3). Between T shots the recipes close every dataset but the
+  feed.
+
+### T1 · AIS traffic
+- **Recipe `T1`.** Elliott Bay with the replay and the **Vessels** panel open.
+  The container ship NORTHWIND TRADER (**Deep draught**), the anchored tankers
+  (**Dangerous cargo**) and the towing tug (**Tow**) show their tags' rings and
+  labels. No past tracks: the replay has no history.
+
+### T2 · Simulated own ship (mini)
+- **Recipe `T2`.** Framed as a test tool, not a navigation
+  feature: own ship on **Track** along the F4 route at 10 kn, on leg 3 at the
+  south edge of the West Point watch area, with the **Own ship** panel open.
+
+### T3 · Close approach
+- **Recipe `T3`.** Own ship as in T2 and KESTREL BAY passing 0.2 NM
+  off in 7 minutes: its ring, name, distance and time, and the labelled link
+  between the passing points. **Traffic ahead** in the **Routes** panel, and the
+  **TRAFFIC** indicator in the status bar.
+
+### T4 · Watch areas (mini)
+- **Recipe `T4`.** The **Watch** panel's **Areas** tab with the
+  West Point area outlined (drawn, seeded through the settings file: there's no
+  MCP tool for watch areas), its North sector under **My sectors**, and the
+  replayed traffic in it. A charted VTS area would read better, but needs a chart
+  that encodes one and the **Watch this area** pick, driven through the UI tools.
 
 ## W: Weather section
 
@@ -421,5 +499,5 @@ still draw at the frame's scale).
 2. Write the capture script and take H1–H3, P02/P03/P05/P11 and F1/F3/F4/F7. All of
    these use public-domain data and shipped UI.
 3. Take F5 now. Take F2 after #710/#711.
-4. F6 needs an AIS replay source; D2 needs a screen recording.
+4. T1–T4 need an AIS replay (a recorded or synthetic NMEA log); D2 needs a screen recording. F14 and F15 need only shipped UI and NOAA data.
 5. Brand assets (B1–B4) can be done alongside all of the above.
