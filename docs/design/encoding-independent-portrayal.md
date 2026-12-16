@@ -232,11 +232,13 @@ none. The change:
 - Parse geometry into a shared store keyed by `gml:id`, and resolve geometry
   given by reference (`xlink:href` on a geometry property) against it. Inline
   geometry wins when both are given (§10b-11.3.1). Keep information
-  associations and mask indicators on the geometry. Today no reader resolves
-  geometry references: the IHO S-127 1.0.1 test dataset has a
-  `ShipReportingServiceArea` whose surface is
-  `<S100:surfaceProperty xlink:href="#TESARE.geom.0"/>`, and that feature
-  appears to have no geometry once read.
+  associations and mask indicators on the geometry. Readers already resolve
+  geometry references before parsing, through `GmlGeometryStore` in
+  `Core/Gml` ([#2071](https://github.com/philliphoff/EncDotNet.S100/pull/2071)),
+  which the IHO S-127 1.0.1 test dataset needs: its
+  `ShipReportingServiceArea` surface is
+  `<S100:surfaceProperty xlink:href="#TESARE.geom.0"/>`. That store, keyed
+  by `gml:id`, is where the shared store starts.
 
 The project has no external API consumers, so these are replacements, not
 parallel APIs ([api-conventions](api-conventions.md)).
