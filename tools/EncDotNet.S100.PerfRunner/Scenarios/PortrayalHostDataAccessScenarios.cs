@@ -85,7 +85,7 @@ internal sealed class S131HostDataScenario : IPerfScenario
             var view = new Pipelines.Vector.Portrayal.GmlPortrayalDataView(dataset.Features, dataset.InformationTypes, workload.FeatureCatalogue);
             var host = PortrayalDataAccessWorkload.CaptureHostFunctions(new Pipelines.Vector.Lua.PortrayalLuaDataProvider(view, workload.FeatureCatalogue));
 #else
-            var host = PortrayalDataAccessWorkload.CaptureHostFunctions(new S131LuaDataProvider(dataset, workload.FeatureCatalogue));
+            var host = PortrayalDataAccessWorkload.CaptureHostFunctions(new global::EncDotNet.S100.Datasets.S131.S131LuaDataProvider(dataset, workload.FeatureCatalogue));
 #endif
             var ids = ((Func<List<object>>)host["HostGetFeatureIDs"]!)();
             var getSimple = (Func<double, string, string, List<object>>)host["HostFeatureGetSimpleAttribute"]!;
