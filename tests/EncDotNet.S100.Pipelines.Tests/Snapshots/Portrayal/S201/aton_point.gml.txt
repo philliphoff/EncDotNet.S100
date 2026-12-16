@@ -1,0 +1,7 @@
+# fixture: S201/aton_point.gml
+# catalogue edition: latest
+# product: S-201 (S-201/0.0.0)
+
+## layer S-201 plane=OtherChartOverlays priority=0 instructions=2
+Point "f2" plane="OverRadar" vg=32220 priority=12 symbol="POSGEN01"
+Point "f1" plane="OverRadar" vg=27010 priority=24 symbol="BOYCAN10"

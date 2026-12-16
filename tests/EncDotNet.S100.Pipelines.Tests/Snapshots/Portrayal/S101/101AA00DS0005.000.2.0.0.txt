@@ -1,0 +1,77 @@
+# fixture: S101/S-101/DATASET_FILES/101AA00DS0005.000
+# catalogue edition: 2.0.0
+# product: S-101 (S-101/0.0.0)
+
+## layer s101.areas plane=BaseChartUnder priority=0 instructions=21
+Area "18" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "28" vg=12010 priority=3 alert="SafetyContour",, color="LANDA"
+Area "46" vg=12010 priority=3 alert="SafetyContour",, color="LANDA"
+Area "47" vg=12010 priority=3 alert="SafetyContour",, color="LANDA"
+Area "48" vg=12010 priority=3 alert="SafetyContour",, color="LANDA"
+Area "49" vg=12010 priority=3 alert="SafetyContour",, color="LANDA"
+Area "50" vg=12010 priority=3 alert="SafetyContour",, color="LANDA"
+Area "51" vg=12010 priority=3 alert="SafetyContour",, color="LANDA"
+Area "43" vg=12420 priority=6 color="DEPVS"
+Area "58" vg=22010 priority=6 color="DEPVS"
+Area "13" vg=32010 priority=9 color="CHGRD"
+Area "14" vg=32010 priority=9 color="LANDF"
+Area "18" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "24" vg=32030 priority=9 fill="VEGATN03"
+Area "30" vg=12410 priority=9 alert="NavHazard",, color="NODTA" transparency=0.5
+Area "30" vg=12410 priority=9 alert="NavHazard",, fill="ICEARE04"
+Area "32" vg=32010 priority=9 color="LANDF"
+Area "34" vg=32050 priority=9 color="CHGRD"
+Area "44" vg=21060 priority=9 fill="MARSHES1"
+Area "45" vg=21060 priority=9 fill="MARSHES1"
+Area "3" vg=90010 priority=12 fill="DQUALB01"
+
+## layer s101.linework plane=BaseChartOver priority=0 instructions=49
+Line "10" vg=12420 priority=6 style="_simple_" width=0.32 color="CHBLK"
+Line "43" vg=12420 priority=6 style="_simple_" width=0.32 color="CHBLK"
+Line "58" vg=22010 priority=6 style="_simple_" width=0.32 color="CHBLK"
+Line "13" vg=32010 priority=9 style="_simple_" width=0.32 color="CHBLK"
+Line "14" vg=32010 priority=9 style="_simple_" width=0.32 color="CHGRD"
+Line "24" vg=32030 priority=9 style="_simple_" width=0.32 color="LANDF" dashes="0:3.6" dashInterval=5.4
+Line "25" vg=32030 priority=9 style="_simple_" width=0.32 color="LANDF" dashes="0:3.6" dashInterval=5.4
+Line "30" vg=12410 priority=9 alert="NavHazard",, style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "32" vg=32010 priority=9 style="_simple_" width=0.32 color="CHGRD"
+Line "33" vg=32070 priority=9 style="_simple_" width=0.32 color="CHGRF"
+Line "38" vg=32050 priority=9 style="_simple_" width=0.96 color="CHGRD"
+Line "40" vg=32050 priority=9 style="_simple_" width=0.96 color="CHWHT"
+Line "41" vg=32050 priority=9 style="_simple_" width=0.96 color="CHGRF"
+Point "12" vg=32010 priority=9 symbol="HILTOP01"
+Point "19" vg=32050 priority=9 symbol="WATFAL02"
+Point "26" vg=32030 priority=9 symbol="TREPNT04"
+Line "3" vg=90010 priority=12 style="_simple_" width=0.64 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "17" vg=32010 priority=12 style="_simple_" width=0.32 color="LANDF"
+Line "21" vg=32010 priority=12 style="_simple_" width=0.32 color="LANDF"
+Line "22" vg=32010 priority=12 style="_simple_" width=0.32 color="LANDF"
+Line "36" vg=22210 priority=12 style="_simple_" width=0.32 color="CHBLK"
+Line "37" vg=32010 priority=12 style="_simple_" width=0.32 color="CHGRD"
+Line "39" vg=32010 priority=12 style="_simple_" width=0.32 color="LANDF"
+Point "4" vg=12010 priority=12 alert="SafetyContour",, symbol="LNDARE01"
+Point "15" vg=12010 priority=12 alert="SafetyContour",, symbol="LNDARE01"
+Point "23" vg=32010 priority=12 symbol="POSGEN04"
+Point "42" vg=12010 priority=12 alert="SafetyContour",, symbol="LNDARE01"
+Point "59" vg=21060 priority=12 symbol="POSGEN04"
+Line "5" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" coordinates="-32.5608314,62.2229935;-32.5608314,62.2229935;-32.5458314,62.2229935;-32.5458314,62.2229935"
+Line "6" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" dashes="0:3.6" dashInterval=5.4
+Line "7" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" dashes="0:3.6" dashInterval=5.4
+Line "8" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" dashes="0:3.6" dashInterval=5.4
+Line "9" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" dashes="0:3.6" dashInterval=5.4
+Line "20" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" coordinates="-32.5249006,62.252523;-32.484571,62.2525228;-32.4845707,62.301581;-32.524901,62.3015813;-32.5249006,62.252523"
+Line "29" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" coordinates="-32.5458314,62.2379935;-32.5458314,62.2379935;-32.5608314,62.2379935;-32.5608314,62.2379935"
+Line "31" vg=32070 priority=21 style="_simple_" width=0.32 color="CHGRF" dashes="0:3.6" dashInterval=5.4
+Line "52" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" coordinates="-32.6256499,62.1764899;-32.568629,62.1763827;-32.5686291,62.2463497;-32.62565,62.2464568;-32.6256499,62.1764899"
+Line "53" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" coordinates="-32.6250834,62.2559791;-32.5684403,62.2559791;-32.5684403,62.3216851;-32.6250834,62.3216851;-32.6250834,62.2559791"
+Line "54" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" coordinates="-32.5375,62.2225;-32.5225,62.2225;-32.5225,62.2375;-32.5375,62.2375;-32.5375,62.2225"
+Line "55" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" coordinates="-32.537721,62.1989769;-32.522721,62.1989769;-32.522721,62.2139769;-32.537721,62.2139769;-32.537721,62.1989769"
+Line "56" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" coordinates="-32.5458314,62.2229935;-32.5458314,62.2229935;-32.5458314,62.2379935;-32.5458314,62.2379935"
+Line "57" vg=12410 priority=21 style="_simple_" width=0.32 color="CSTLN" coordinates="-32.5608314,62.2229935;-32.5608314,62.2229935;-32.5608314,62.2379935;-32.5605321,62.2383591;-32.5605321,62.2383591"
+Line "16" vg=12010 priority=24 alert="SafetyContour",, style="_simple_" width=0.32 color="CSTLN" coordinates="-32.5088991,62.1756698;-32.5088991,62.1756698;-32.5085963,62.2375;-32.5085963,62.2375"
+Line "27" vg=12010 priority=24 alert="SafetyContour",, style="_simple_" width=0.32 color="CSTLN" coordinates="-32.4954551,62.1785576;-32.4954551,62.1785576;-32.4954551,62.2375;-32.4954551,62.2375"
+Text "11" vg=26 vgMore="21060" priority=24 text="Land Region Surface"
+Text "23" vg=28 vgMore="32010" priority=24 text=" 50 m" offsetX=3.51
+Text "58" vg=32 vgMore="22010" priority=24 text="Lake" vAlign="Top" offsetY=-3.51
+Text "59" vg=26 vgMore="21060" priority=24 text="Land Region Point" offsetY=3.51
+Text "60" vg=32 vgMore="21060" priority=24 text="Island Group" vAlign="Top" offsetY=-3.51

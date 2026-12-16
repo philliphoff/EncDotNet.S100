@@ -1,0 +1,26 @@
+# fixture: S125/aton_chesapeake.gml
+# catalogue edition: latest
+# product: S-125 (S-125/0.0.0)
+
+## layer S-125 plane=OtherChartOverlays priority=0 instructions=21
+Line "navline_1" vg=25010 priority=12 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Point "lm_capehenry" vg=32220 priority=12 symbol="TOWERS01"
+Point "lm_thimbleshoals" vg=32220 priority=12 symbol="TOWERS01"
+Line "rt_1" vg=25020 priority=18 style="RECDEF02" width=0.32 color="CSTLN"
+Point "vais_1" vg=21020 priority=18 alert="NavHazard",, symbol="VATON00"
+Point "lb_port_1" vg=27010 priority=24 alert="NavHazard",, symbol="BOYGEN03"
+Point "lb_stbd_2" vg=27010 priority=24 alert="NavHazard",, symbol="BOYGEN03"
+Point "lb_port_3" vg=27010 priority=24 alert="NavHazard",, symbol="BOYGEN03"
+Point "cb_n" vg=27010 priority=24 alert="NavHazard",, symbol="BOYGEN03"
+Point "cb_s" vg=27010 priority=24 alert="NavHazard",, symbol="BOYGEN03"
+Point "sw_1" vg=27010 priority=24 alert="NavHazard",, symbol="BOYGEN03"
+Point "sp_1" vg=27010 priority=24 alert="NavHazard",, symbol="BOYGEN03"
+Point "bn_lat" vg=27020 priority=24 alert="NavHazard",, symbol="BCNLTC01"
+Point "bn_idg" vg=27020 priority=24 alert="NavHazard",, symbol="BCNGEN03"
+Point "pais_1" vg=27240 priority=24 alert="NavHazard",, symbol="AISPHY05"
+Text "lb_port_1" vg=21 vgMore="27010" priority=24 alert="NavHazard",, text="by Buoy 1A" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "lb_stbd_2" vg=21 vgMore="27010" priority=24 alert="NavHazard",, text="by Buoy 2A" hAlign="End" offsetX=-3.51 offsetY=3.51
+Text "lm_capehenry" vg=32 vgMore="32220" priority=24 text="Cape Henry Light" vAlign="Top" offsetY=-3.51
+Text "lm_thimbleshoals" vg=32 vgMore="32220" priority=24 text="Thimble Shoal Light" vAlign="Top" offsetY=-3.51
+Text "rt_1" vg=11 vgMore="25020" priority=24 text="315 deg" offsetY=3.51
+Point "asi_1" plane="OverRadar" vg=31020 priority=15 symbol="CHNGAC02"

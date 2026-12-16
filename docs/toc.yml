@@ -126,6 +126,8 @@
           href: design/ais-zoom-gated-subscription.md
         - name: S-98 interoperability
           href: design/s98-interoperability.md
+        - name: Portrayal snapshots and performance baseline
+          href: design/portrayal-safety-net.md
         - name: ENC validation checks (S-58 and S-158:101)
           href: design/enc-validation-checks.md
         - name: Rendering-backend contract

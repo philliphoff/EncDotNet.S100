@@ -1,0 +1,5 @@
+# fixture: S201/aton_unresolved.gml
+# catalogue edition: latest
+# product: S-201 (S-201/0.0.0)
+
+## layer S-201 plane=OtherChartOverlays priority=0 instructions=0

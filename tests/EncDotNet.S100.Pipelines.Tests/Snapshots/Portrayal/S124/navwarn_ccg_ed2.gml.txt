@@ -1,0 +1,6 @@
+# fixture: S124/navwarn_ccg_ed2.gml
+# catalogue edition: latest
+# product: S-124 (S-124/2.0.0)
+
+## layer S-124 plane=CautionsAndWarnings priority=0 instructions=1
+Point "CCG.S124.CA01.P.0477.20.2" vg=31020 priority=15 symbol="NavigationalWarningFeaturePart"

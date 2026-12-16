@@ -1,0 +1,5 @@
+# fixture: S124/navwarn_ccg_ed2_text_only.gml
+# catalogue edition: latest
+# product: S-124 (S-124/2.0.0)
+
+## layer S-124 plane=CautionsAndWarnings priority=0 instructions=0

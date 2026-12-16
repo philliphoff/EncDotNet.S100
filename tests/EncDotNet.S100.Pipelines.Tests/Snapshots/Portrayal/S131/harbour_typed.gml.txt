@@ -1,0 +1,3 @@
+# fixture: S131/harbour_typed.gml
+# catalogue edition: latest
+# error: S-131 Lua portrayal failed: Lua-CSharp: S100Scripting.lua:12: Invalid feature code

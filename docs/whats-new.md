@@ -6,6 +6,14 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Portrayal snapshots and a performance baseline.** Every vector product's
+  test fixtures, and each bundled S-101 catalogue edition, now have a
+  committed drawing-instruction snapshot that the tests compare against, so a
+  portrayal change shows up as a text diff. `DrawingInstructionTextWriter`
+  writes a display list as that text. A new PerfRunner baseline and its
+  measured run-to-run noise are committed for the portrayal refactors that
+  follow. See [Portrayal snapshots and performance baseline](design/portrayal-safety-net.md).
+
 - **Watch areas.** SoundCharts has a **Watch** panel for a shore watch.
   Its **Areas** tab lists the areas you watch, made with **Watch this area**
   on a charted VTS area, ship reporting area or anchorage, or drawn on the map
