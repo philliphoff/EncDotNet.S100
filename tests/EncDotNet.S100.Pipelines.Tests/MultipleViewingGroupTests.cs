@@ -152,7 +152,7 @@ public class MultipleViewingGroupTests
 
         async Task<IReadOnlyList<string?>> RenderSymbols()
         {
-            var executor = new S101LuaRuleExecutor(luaEngine, dataset, catalogue, fc);
+            var executor = S101LuaPortrayal.CreateRuleExecutor(luaEngine, dataset, catalogue, fc);
             var layer = (IVectorLayer)await new PortrayalPipeline()
                 .ProcessAsync(executor, catalogue);
             return layer.Instructions

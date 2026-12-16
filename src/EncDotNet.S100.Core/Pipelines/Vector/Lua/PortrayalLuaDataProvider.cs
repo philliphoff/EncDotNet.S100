@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using EncDotNet.S100.Pipelines.Vector.Portrayal;
 using EncDotNet.S100.Scripting;
 
@@ -39,6 +40,11 @@ namespace EncDotNet.S100.Pipelines.Vector.Lua;
 /// <para>
 /// A provider is render-scoped: it collects what the rules emit. The view and
 /// the catalogue are shared and read-only, so build them once per dataset.
+/// </para>
+/// <para>
+/// The data and spatial host functions are compiled optimized at once rather
+/// than tiering up from tier 0: they are hot during a dataset's first (cold)
+/// portrayal, which for S-101 is most of the time a cell takes to load.
 /// </para>
 /// </remarks>
 public sealed class PortrayalLuaDataProvider : ILuaDataProvider
@@ -104,6 +110,21 @@ public sealed class PortrayalLuaDataProvider : ILuaDataProvider
             && TryGetHandle(id, feature: true, out handle)
             ? _view.GetCode(handle)
             : null;
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>Looks <paramref name="featureRef"/> up as the view's external identifier.</remarks>
+    public bool TryGetLuaFeatureId(string featureRef, out double luaId)
+    {
+        ArgumentNullException.ThrowIfNull(featureRef);
+        if (_view.TryGetHandle(featureRef, out var handle) && _view.IsFeature(handle))
+        {
+            luaId = LuaId(handle);
+            return true;
+        }
+
+        luaId = 0;
+        return false;
     }
 
     /// <inheritdoc/>
@@ -196,15 +217,19 @@ public sealed class PortrayalLuaDataProvider : ILuaDataProvider
         return ids;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private string HostFeatureGetCode(double featureId) =>
         TryGetHandle(featureId, feature: true, out var handle) ? _view.GetCode(handle) : "";
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private List<object> HostFeatureGetSimpleAttribute(double featureId, string attributePath, string attributeCode) =>
         TryGetHandle(featureId, feature: true, out var handle) ? SimpleAttribute(handle, attributePath, attributeCode) : [];
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private double HostFeatureGetComplexAttributeCount(double featureId, string attributePath, string attributeCode) =>
         TryGetHandle(featureId, feature: true, out var handle) ? _view.GetComplexAttributeCount(handle, attributePath, attributeCode) : 0;
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private object? HostFeatureGetSpatialAssociations(double featureId)
     {
         if (!TryGetHandle(featureId, feature: true, out var handle))
@@ -239,6 +264,7 @@ public sealed class PortrayalLuaDataProvider : ILuaDataProvider
     private double HostInformationTypeGetComplexAttributeCount(double informationId, string attributePath, string attributeCode) =>
         TryGetHandle(informationId, feature: false, out var handle) ? _view.GetComplexAttributeCount(handle, attributePath, attributeCode) : 0;
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private List<object> SimpleAttribute(int handle, string attributePath, string attributeCode)
     {
         var values = _view.GetSimpleAttribute(handle, attributePath, attributeCode);
@@ -264,6 +290,7 @@ public sealed class PortrayalLuaDataProvider : ILuaDataProvider
 
     // ── Spatial access ──────────────────────────────────────────────────
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private object? HostGetSpatialData(string spatialId)
     {
         if (!SpatialId.TryParse(spatialId, out var id))
@@ -348,6 +375,7 @@ public sealed class PortrayalLuaDataProvider : ILuaDataProvider
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private List<object> HostSpatialGetAssociatedFeatureIDs(string spatialId)
     {
         if (!SpatialId.TryParse(spatialId, out var id))
@@ -515,6 +543,7 @@ public sealed class PortrayalLuaDataProvider : ILuaDataProvider
 
     private static double LuaId(int handle) => handle + 1;
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private bool TryGetHandle(double luaId, bool feature, out int handle)
     {
         handle = -1;
