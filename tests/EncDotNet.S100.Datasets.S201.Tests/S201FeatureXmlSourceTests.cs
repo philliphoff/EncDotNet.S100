@@ -75,7 +75,7 @@ public class S201FeatureXmlSourceTests
     {
         var source = CreateFeatureXml(BuildDataset());
 
-        var doc = XDocument.Load(source.GetFeatureXml(TestContext.Current.CancellationToken));
+        var doc = XDocument.Load(source.GetFeatureXml(TestContext.Current.CancellationToken).ReadSubtree());
         var root = doc.Root!;
 
         Assert.Equal("Dataset", root.Name.LocalName);
@@ -102,7 +102,7 @@ public class S201FeatureXmlSourceTests
     [Fact]
     public void GetFeatureXml_SynthesisesDefaultShapeAndColourAfterTheAttributes()
     {
-        var doc = XDocument.Load(CreateFeatureXml(BuildDataset()).GetFeatureXml(TestContext.Current.CancellationToken));
+        var doc = XDocument.Load(CreateFeatureXml(BuildDataset()).GetFeatureXml(TestContext.Current.CancellationToken).ReadSubtree());
         var buoy = doc.Root!.Element("Features")!.Element("LateralBuoy")!;
 
         // Port-hand lateral buoy (code 1): can (2), red (3), after the encoded attributes.
@@ -115,7 +115,7 @@ public class S201FeatureXmlSourceTests
     [Fact]
     public void GetFeatureXml_WritesListedValueLabelsAsCodesAndKeepsEncodedColour()
     {
-        var doc = XDocument.Load(CreateFeatureXml(BuildDataset()).GetFeatureXml(TestContext.Current.CancellationToken));
+        var doc = XDocument.Load(CreateFeatureXml(BuildDataset()).GetFeatureXml(TestContext.Current.CancellationToken).ReadSubtree());
         var beacon = doc.Root!.Element("Features")!.Element("LateralBeacon")!;
 
         Assert.Equal("2", beacon.Element("categoryOfLateralMark")!.Value);

@@ -31,7 +31,7 @@ public class S421RendererIntegrationTests
 
         var featureSource = CreateFeatureXml(dataset);
         XDocument featureDoc;
-        using (var reader = featureSource.GetFeatureXml())
+        using (var reader = featureSource.GetFeatureXml().ReadSubtree())
             featureDoc = XDocument.Load(reader);
 
         var rule = catalogue.SelectEngine("main_Simplified").EntryRule;

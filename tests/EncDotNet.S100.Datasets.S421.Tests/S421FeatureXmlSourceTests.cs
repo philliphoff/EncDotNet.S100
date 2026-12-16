@@ -21,7 +21,7 @@ public class S421FeatureXmlSourceTests
     private static XDocument GetFeatureXmlDoc(S421Dataset dataset)
     {
         var source = CreateFeatureXml(dataset);
-        using var reader = source.GetFeatureXml();
+        using var reader = source.GetFeatureXml().ReadSubtree();
         return XDocument.Load(reader);
     }
 

@@ -1,3 +1,4 @@
+using System.Xml.XPath;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Xml;
@@ -209,8 +210,8 @@ public sealed class TelemetrySmokeTests
 
         public IReadOnlyList<string> FeatureTypesPresent { get; }
 
-        public XmlReader GetFeatureXml(CancellationToken cancellationToken = default) =>
-            XmlReader.Create(new System.IO.StringReader(_featureXml));
+        public XPathNavigator GetFeatureXml(CancellationToken cancellationToken = default) =>
+            new XPathDocument(new System.IO.StringReader(_featureXml)).CreateNavigator();
     }
 
     private sealed class FakeVectorPortrayalCatalogue : IVectorPortrayalCatalogue

@@ -1,4 +1,7 @@
+using System.Xml;
 using System.Xml.Linq;
+using System.Xml.XPath;
+using System.Xml.Xsl;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines.Vector;
@@ -133,9 +136,102 @@ public sealed class FeatureXmlWriterTests
         Assert.Throws<OperationCanceledException>(() => writer.GetFeatureXml(new CancellationToken(canceled: true)));
     }
 
+    [Theory]
+    [InlineData("count(//*)")]
+    [InlineData("count(//@*)")]
+    [InlineData("string(/Dataset/Features/LateralBuoy/featureName)")]
+    [InlineData("string(/)")]
+    [InlineData("count(/Dataset/Features/*[1]/following-sibling::*)")]
+    [InlineData("name(/Dataset/Features/Route/preceding-sibling::*[1])")]
+    [InlineData("count(//Point[@ref = /Dataset/Points/Point/@id])")]
+    [InlineData("string(/Dataset/InformationTypes/*[@id = /Dataset/Features/LateralBuoy/AtoNStatus/@informationRef]/changeTypes)")]
+    [InlineData("name(//changeTypes/ancestor::*[2])")]
+    [InlineData("count(/Dataset/Features/LateralBuoy/descendant-or-self::node())")]
+    [InlineData("string(/Dataset/Features/LateralBuoy/colour[last()])")]
+    [InlineData("count(/Dataset/Features/*/preceding::Point)")]
+    public void The_navigable_document_answers_XPath_as_an_XPathDocument_of_the_same_XML_does(string xpath)
+    {
+        var writer = new FeatureXmlWriter(new GmlPortrayalDataView([Buoy(), Route()], [Status()]));
+
+        var expected = ParsedCopy(writer).CreateNavigator().Evaluate(xpath);
+        var actual = writer.GetFeatureXml(TestContext.Current.CancellationToken).Evaluate(xpath);
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
+    public void An_XSLT_transform_of_the_navigable_document_matches_one_of_an_XPathDocument()
+    {
+        // Sorting, keys, generate-id, axes and copy-of over every node kind.
+        const string stylesheet = """
+            <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+              <xsl:key name="point" match="Points/Point" use="@id"/>
+              <xsl:template match="/">
+                <out>
+                  <xsl:for-each select="Dataset/Features/*">
+                    <xsl:sort select="@id" order="descending"/>
+                    <f code="{local-name()}" n="{count(Point)}" first="{key('point', Point[1]/@ref)/@lat}"
+                       same="{generate-id(.) = generate-id(../*[@id = current()/@id])}">
+                      <xsl:copy-of select="@*|*[not(self::Point)]"/>
+                    </f>
+                  </xsl:for-each>
+                  <xsl:apply-templates select="//InformationTypes"/>
+                </out>
+              </xsl:template>
+              <xsl:template match="InformationTypes/*">
+                <i id="{@id}" refs="{count(//*[@informationRef = current()/@id])}"><xsl:value-of select="."/></i>
+              </xsl:template>
+            </xsl:stylesheet>
+            """;
+        var transform = new XslCompiledTransform();
+        using (var reader = XmlReader.Create(new StringReader(stylesheet)))
+            transform.Load(reader);
+        var writer = new FeatureXmlWriter(new GmlPortrayalDataView([Buoy(), Route()], [Status()]));
+
+        Assert.Equal(Transform(transform, ParsedCopy(writer)), Transform(transform, writer.GetFeatureXml(TestContext.Current.CancellationToken)));
+    }
+
+    [Fact]
+    public void The_navigable_document_compares_positions_in_document_order()
+    {
+        var navigator = new FeatureXmlWriter(new GmlPortrayalDataView([Buoy(), Route()], [Status()]))
+            .GetFeatureXml(TestContext.Current.CancellationToken).CreateNavigator();
+        var buoy = navigator.SelectSingleNode("/Dataset/Features/LateralBuoy");
+        var route = navigator.SelectSingleNode("/Dataset/Features/Route");
+        var buoyId = navigator.SelectSingleNode("/Dataset/Features/LateralBuoy/@id");
+        Assert.NotNull(buoy);
+        Assert.NotNull(route);
+        Assert.NotNull(buoyId);
+
+        Assert.Equal(XmlNodeOrder.Before, buoy.ComparePosition(route));
+        Assert.Equal(XmlNodeOrder.After, route.ComparePosition(buoy));
+        Assert.Equal(XmlNodeOrder.Same, buoy.ComparePosition(buoy.Clone()));
+        Assert.Equal(XmlNodeOrder.Unknown, buoy.ComparePosition(ParsedCopy(new FeatureXmlWriter(new GmlPortrayalDataView([Buoy()], []))).CreateNavigator()));
+        Assert.True(buoy.IsDescendant(buoyId));
+        Assert.False(buoy.IsDescendant(route));
+        Assert.False(buoyId.MoveToNext());
+    }
+
+    private static XPathDocument ParsedCopy(FeatureXmlWriter writer)
+    {
+        var text = new StringWriter();
+        using (var xml = XmlWriter.Create(text, new XmlWriterSettings { OmitXmlDeclaration = true }))
+            writer.Write(xml, TestContext.Current.CancellationToken);
+        using var reader = XmlReader.Create(new StringReader(text.ToString()));
+        return new XPathDocument(reader, XmlSpace.Preserve);
+    }
+
+    private static string Transform(XslCompiledTransform transform, IXPathNavigable input)
+    {
+        var output = new StringWriter();
+        using (var xml = XmlWriter.Create(output, transform.OutputSettings))
+            transform.Transform(input, null, xml);
+        return output.ToString();
+    }
+
     private static XElement Write(IPortrayalDataView view)
     {
-        using var reader = new FeatureXmlWriter(view).GetFeatureXml(TestContext.Current.CancellationToken);
+        using var reader = new FeatureXmlWriter(view).GetFeatureXml(TestContext.Current.CancellationToken).ReadSubtree();
         return XDocument.Load(reader).Root!;
     }
 

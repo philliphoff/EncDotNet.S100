@@ -46,9 +46,11 @@ month. For package versions and release assets, see
   [Encoding-independent portrayal](design/encoding-independent-portrayal.md).
 - **One FeatureXML writer.** `FeatureXmlWriter` in Core writes the S-100
   Part 9 §9-7 FeatureXML that XSLT rules read from any `IPortrayalDataView`,
-  streaming with `XmlWriter` instead of building an `XElement` tree. It
-  writes every product's information types and associations
-  (`<role featureRef="…"/>`, `<role informationRef="…"/>`) the same way.
+  once, into a compact store that the XSLT engine navigates directly.
+  `IFeatureXmlSource.GetFeatureXml` now returns an `XPathNavigator` instead
+  of an `XmlReader`. It writes every product's information types and
+  associations (`<role featureRef="…"/>`, `<role informationRef="…"/>`) the
+  same way.
   The features a render leaves out (S-124 hidden parts, S-412 warnings not in
   force) are now left out of the data view with `FilteredPortrayalDataView`,
   so a Lua catalogue doesn't see them either. S-201's label-to-code

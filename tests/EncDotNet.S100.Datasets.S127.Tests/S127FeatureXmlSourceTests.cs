@@ -22,7 +22,7 @@ public class S127FeatureXmlSourceTests
     private static XDocument GetFeatureXmlDoc(S127Dataset dataset)
     {
         var source = CreateFeatureXml(dataset);
-        using var reader = source.GetFeatureXml();
+        using var reader = source.GetFeatureXml().ReadSubtree();
         return XDocument.Load(reader);
     }
 

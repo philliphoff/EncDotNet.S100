@@ -134,7 +134,7 @@ list.
 - Rule execution is pluggable behind `IVectorRuleExecutor`. There are two
   implementations:
   - `Pipelines.Vector.Xslt.XsltRuleExecutor` (S-100 Part 9 §9.4) loads the
-    FeatureXML from an `IFeatureXmlSource` into an `XPathDocument`, runs the
+    FeatureXML from an `IFeatureXmlSource` as an `XPathNavigator`, runs the
     entry rule's XSLT transformation over it and assembles the display list.
     `FeatureXmlWriter` is the `IFeatureXmlSource` every product uses: it
     writes the Part 9 §9-7 input from an `IPortrayalDataView` (see
@@ -205,8 +205,11 @@ out the features with the given external identifiers; the vector processors
 use it for the features a render doesn't draw (S-124 hidden parts, S-412
 warnings not in force), so neither engine's rules see them.
 
-`FeatureXmlWriter` writes the S-100 Part 9 §9-7 FeatureXML from any view with
-a forward-only `XmlWriter`, with no intermediate tree:
+`FeatureXmlWriter` writes the S-100 Part 9 §9-7 FeatureXML from any view to a
+forward-only `XmlWriter` (`Write`). `GetFeatureXml` writes it straight into a
+compact read-only node store and returns an `XPathNavigator` over it for the
+XSLT engine. Nothing is serialised to text and parsed back, and nothing is
+copied into a second tree:
 
 - `<Dataset>` holds `<Points>` (each position once, `p1`, `p2`, … in feature
   order), `<Features>` and `<InformationTypes>`.

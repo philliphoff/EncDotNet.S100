@@ -1,3 +1,4 @@
+using System.Xml.XPath;
 using System.Xml;
 using System.Xml.Xsl;
 using EncDotNet.S100.Core;
@@ -238,8 +239,8 @@ public class S101PipelineTests
 
         public IReadOnlyList<string> FeatureTypesPresent { get; }
 
-        public XmlReader GetFeatureXml(CancellationToken cancellationToken = default) =>
-            XmlReader.Create(new StringReader(_featureXml));
+        public XPathNavigator GetFeatureXml(CancellationToken cancellationToken = default) =>
+            new XPathDocument(new StringReader(_featureXml)).CreateNavigator();
     }
 
     private sealed class FakeS101PortrayalCatalogue : IVectorPortrayalCatalogue

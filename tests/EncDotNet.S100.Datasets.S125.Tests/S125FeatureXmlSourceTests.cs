@@ -55,7 +55,7 @@ public class S125FeatureXmlSourceTests
     {
         var source = CreateFeatureXml(BuildDataset());
 
-        var doc = XDocument.Load(source.GetFeatureXml(TestContext.Current.CancellationToken));
+        var doc = XDocument.Load(source.GetFeatureXml(TestContext.Current.CancellationToken).ReadSubtree());
         var root = doc.Root!;
 
         Assert.Equal("Dataset", root.Name.LocalName);

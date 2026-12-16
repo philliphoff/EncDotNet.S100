@@ -31,10 +31,10 @@ public class S412PortrayalCatalogueTests
 
         var source = CreateFeatureXml(S412Dataset.Open(file));
         var displayList = new XDocument();
-        using (var input = source.GetFeatureXml(TestContext.Current.CancellationToken))
+        var input = source.GetFeatureXml(TestContext.Current.CancellationToken);
         using (var writer = displayList.CreateWriter())
         {
-            transform.Transform(input, writer);
+            transform.Transform(input, null, writer);
         }
 
         return displayList;

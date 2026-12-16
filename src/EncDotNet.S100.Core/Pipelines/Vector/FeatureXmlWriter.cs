@@ -1,6 +1,6 @@
 using System.Globalization;
-using System.Text;
 using System.Xml;
+using System.Xml.XPath;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Pipelines.Vector.Portrayal;
 
@@ -54,30 +54,15 @@ namespace EncDotNet.S100.Pipelines.Vector;
 /// <c>/Dataset/InformationTypes/*[@id=$ref]</c>.
 /// </para>
 /// <para>
-/// The document is written with a forward-only <see cref="XmlWriter"/> into a
-/// buffer, with no intermediate tree, and read back by the
-/// <see cref="XmlReader"/> that <see cref="GetFeatureXml"/> returns.
+/// <see cref="Write"/> streams the document to any <see cref="XmlWriter"/>.
+/// <see cref="GetFeatureXml"/> writes it straight into the compact, read-only
+/// node store that the XSLT processor navigates. There is no text
+/// serialisation and parse in between, and no second tree. Text and attribute
+/// values stay the view's own strings.
 /// </para>
 /// </remarks>
 public sealed class FeatureXmlWriter : IFeatureXmlSource
 {
-    private static readonly XmlWriterSettings WriterSettings = new()
-    {
-        Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
-        OmitXmlDeclaration = true,
-        Indent = false,
-        CheckCharacters = false,
-        CloseOutput = false,
-    };
-
-    private static readonly XmlReaderSettings ReaderSettings = new()
-    {
-        CheckCharacters = false,
-        CloseInput = true,
-        DtdProcessing = DtdProcessing.Prohibit,
-        XmlResolver = null,
-    };
-
     private readonly IPortrayalDataView _view;
     private IReadOnlyList<string>? _featureTypes;
 
@@ -107,13 +92,12 @@ public sealed class FeatureXmlWriter : IFeatureXmlSource
     }
 
     /// <inheritdoc/>
-    public XmlReader GetFeatureXml(CancellationToken cancellationToken = default)
+    public XPathNavigator GetFeatureXml(CancellationToken cancellationToken = default)
     {
-        var buffer = new MemoryStream();
-        using (var writer = XmlWriter.Create(buffer, WriterSettings))
+        var writer = FeatureXmlDocument.CreateWriter(out var document);
+        using (writer)
             Write(writer, cancellationToken);
-        buffer.Position = 0;
-        return XmlReader.Create(buffer, ReaderSettings);
+        return document.CreateNavigator();
     }
 
     /// <summary>
