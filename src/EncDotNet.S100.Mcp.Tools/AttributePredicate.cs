@@ -45,11 +45,11 @@ public enum AttributeOperator
 /// A single predicate over a feature's simple attributes, used by
 /// <see cref="QueryFeaturesTool"/> to filter on attribute values.
 /// </summary>
-/// <param name="Attribute">The attribute code to test (matched case-insensitively against the feature's attribute keys).</param>
+/// <param name="Attribute">The attribute code to test (matched case-insensitively against the feature's attribute codes); a dotted path such as <c>featureName.name</c> tests a sub-attribute. The first non-empty value is tested.</param>
 /// <param name="Op">The comparison operator.</param>
 /// <param name="Value">The comparison operand; ignored for <see cref="AttributeOperator.Exists"/> / <see cref="AttributeOperator.NotExists"/>.</param>
 public sealed record AttributePredicate(
-    [property: Description("The attribute code to test (matched case-insensitively against the feature's attribute keys).")] string Attribute,
+    [property: Description("The attribute code to test (matched case-insensitively against the feature's attribute codes); a dotted path such as featureName.name tests a sub-attribute. The first non-empty value is tested.")] string Attribute,
     [property: Description("The comparison operator.")] AttributeOperator Op,
     [property: Description("The comparison operand; ignored for exists / notExists.")] string? Value);
 
@@ -236,19 +236,39 @@ public static class AttributePredicateEvaluator
         };
     }
 
-    private static bool TryGet(IReadOnlyDictionary<string, string> attributes, string key, out string? value)
+    // The first non-empty value of the attribute (S-100 Part 3 §3-5.3); a
+    // dotted key ("featureName.name") names a sub-attribute of the first
+    // complex attribute of each code along the path, as
+    // IdentifyAttribute.Raw names it. Codes match exactly first, then
+    // case-insensitively.
+    private static bool TryGet(S100AttributeSet attributes, string key, out string? value)
     {
-        if (attributes.TryGetValue(key, out var exact))
+        var segments = key.Split('.');
+        for (var i = 0; i < segments.Length - 1; i++)
+        {
+            var complex = attributes.FirstComplex(segments[i])
+                ?? attributes.Complex.FirstOrDefault(c => string.Equals(c.Code, segments[i], StringComparison.OrdinalIgnoreCase));
+            if (complex is null)
+            {
+                value = null;
+                return false;
+            }
+
+            attributes = complex.SubAttributes;
+        }
+
+        var code = segments[^1];
+        if (attributes.TryGetValue(code, out var exact))
         {
             value = exact;
             return true;
         }
 
-        foreach (var kvp in attributes)
+        foreach (var (candidate, candidateValue) in attributes.FirstValues)
         {
-            if (string.Equals(kvp.Key, key, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(candidate, code, StringComparison.OrdinalIgnoreCase))
             {
-                value = kvp.Value;
+                value = candidateValue;
                 return true;
             }
         }

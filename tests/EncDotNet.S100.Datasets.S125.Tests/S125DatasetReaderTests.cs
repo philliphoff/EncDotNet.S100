@@ -28,17 +28,17 @@ public class S125DatasetReaderTests
         Assert.Single(lateralBuoy.Points);
         Assert.Equal(36.95, lateralBuoy.Points[0].Latitude, 4);
         Assert.Equal(-76.0133, lateralBuoy.Points[0].Longitude, 4);
-        Assert.Equal("1", lateralBuoy.Attributes["categoryOfLateralMark"]);
+        Assert.Equal("1", lateralBuoy.Attributes.GetValueOrDefault("categoryOfLateralMark"));
 
         // Information binding round-trips with the role name from the schema.
         Assert.Single(lateralBuoy.InformationReferences);
         Assert.Equal("AtoNStatus", lateralBuoy.InformationReferences[0].Role);
-        Assert.Equal("info1", lateralBuoy.InformationReferences[0].InformationRef);
+        Assert.Equal("info1", lateralBuoy.InformationReferences[0].TargetId);
 
         var info = dataset.InformationTypes.Single();
         Assert.Equal("AtonStatusInformation", info.TypeCode);
         Assert.Equal("info1", info.Id);
-        Assert.Equal("1", info.Attributes["changeTypes"]);
+        Assert.Equal("1", info.Attributes.GetValueOrDefault("changeTypes"));
     }
 
     [Fact]
@@ -47,8 +47,8 @@ public class S125DatasetReaderTests
         var dataset = S125Dataset.Open(GetTestDataPath("aton_point.gml"));
         var light = dataset.Features.Single(f => f.FeatureType == "Landmark");
 
-        var objectName = Assert.Single(light.ComplexAttributes, c => c.Code == "objectName");
-        Assert.Equal("Cape Henry Light", objectName.SubAttributes["name"]);
+        var objectName = Assert.Single(light.Attributes.Complex, c => c.Code == "objectName");
+        Assert.Equal("Cape Henry Light", objectName.SubAttributes.GetValueOrDefault("name"));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public class S125DatasetReaderTests
         var curve = Assert.Single(nav.Curves);
         Assert.Equal(3, curve.Count);
         Assert.Equal(36.95, curve[0].Latitude, 4);
-        Assert.Equal("045", nav.Attributes["orientation"]);
+        Assert.Equal("045", nav.Attributes.GetValueOrDefault("orientation"));
     }
 
     [Fact]

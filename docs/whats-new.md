@@ -6,6 +6,18 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Full GML attribute trees.** Every GML product reader (S-122, S-124,
+  S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-412, S-421) now reads
+  features and information types through one shared routine,
+  `GmlObjectReader`. `Attributes` is an `S100AttributeSet` that keeps every
+  value of a repeated attribute, every level of nested complex attributes and
+  attributes the typed models don't know (S-100 Part 3 §3-5.3); `References`
+  holds every association as a `GmlReference`; and `SpatialAttributes` keeps
+  scale ranges, masks and spatial information associations. The pick report,
+  `query_features`, `describe_feature` and FeatureXML show the repeats and
+  nesting. This replaces `ComplexAttributes` and the per-product reference
+  and complex-attribute types. See
+  [Read product data](reading-product-data.md).
 - **Catalogue editions for every product.** Every product's bundled
   catalogues are now in an edition folder,
   `content/<SXXX>/<edition>/{fc,pc}` (S-122 `2.0.0`, S-102 `3.0.0`, …), with

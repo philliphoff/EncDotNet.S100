@@ -32,7 +32,7 @@ public sealed class AmlFeature : IS100Feature
         Id = id;
         Record = record;
         ObjectClass = objectClass;
-        Attributes = attributes;
+        Attributes = S100AttributeSet.FromValues(attributes);
         Points = points;
         Curves = curves;
         _surfaces = surfaces;
@@ -90,10 +90,7 @@ public sealed class AmlFeature : IS100Feature
 
     /// <inheritdoc />
     /// <remarks>The feature's attribute values (ATTF and NATF) by acronym, as the cell encodes them.</remarks>
-    public IReadOnlyDictionary<string, string> Attributes { get; }
-
-    /// <inheritdoc />
-    public IReadOnlyList<IS100ComplexAttribute> ComplexAttributes => [];
+    public S100AttributeSet Attributes { get; }
 
     /// <summary>The value of the attribute <paramref name="acronym"/>, trimmed; <see langword="null"/> when it's missing or empty.</summary>
     /// <param name="acronym">The attribute's acronym, such as <c>OBJNAM</c>.</param>

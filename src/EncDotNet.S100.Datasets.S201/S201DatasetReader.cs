@@ -50,7 +50,6 @@ namespace EncDotNet.S100.Datasets.S201;
 /// </remarks>
 internal static class S201DatasetReader
 {
-    private static readonly XNamespace XlinkNs = "http://www.w3.org/1999/xlink";
 
     private static readonly XNamespace S100Ns5 = "http://www.iho.int/s100gml/5.0";
     private static readonly XNamespace S100Ns1Profile = "http://www.iho.int/S100/profile/s100gml/1.0";
@@ -90,7 +89,7 @@ internal static class S201DatasetReader
         var informationTypes = new List<S201InformationType>();
         var informationTypeIds = new HashSet<string>(StringComparer.Ordinal);
 
-        var pendingFeatureRefs = new List<(PendingFeature Pending, List<(string Role, string Target)> Refs)>();
+        var pendingFeatures = new List<PendingFeature>();
 
         // Shape A: unified <members> container (S-131-style; what real
         // S-201 datasets emit). Discriminate by FC-known info-type codes.
@@ -110,8 +109,7 @@ internal static class S201DatasetReader
                 }
                 else
                 {
-                    var (pending, refs) = ParseFeaturePending(element, axisOrder);
-                    pendingFeatureRefs.Add((pending, refs));
+                    pendingFeatures.Add(ParseFeaturePending(element, axisOrder));
                 }
             }
         }
@@ -130,38 +128,29 @@ internal static class S201DatasetReader
         {
             var featureElement = member.Elements().FirstOrDefault(e => IsApplicationSchema(e.Name));
             if (featureElement is null) continue;
-            var (pending, refs) = ParseFeaturePending(featureElement, axisOrder);
-            pendingFeatureRefs.Add((pending, refs));
+            pendingFeatures.Add(ParseFeaturePending(featureElement, axisOrder));
         }
 
         // Pass 2: split xlink references using the now-complete info-type id set.
         // Unknown targets default to feature references.
-        foreach (var (pending, refs) in pendingFeatureRefs)
+        foreach (var pending in pendingFeatures)
         {
-            var infoRefs = new List<S201InformationReference>();
-            var featureRefs = new List<S201FeatureReference>();
-            foreach (var (role, target) in refs)
-            {
-                if (informationTypeIds.Contains(target))
-                {
-                    infoRefs.Add(new S201InformationReference { Role = role, InformationRef = target });
-                }
-                else
-                {
-                    featureRefs.Add(new S201FeatureReference { Role = role, TargetRef = target });
-                }
-            }
+            var infoRefs = new List<GmlReference>();
+            var featureRefs = new List<GmlReference>();
+            foreach (var reference in pending.Gml.References)
+                (informationTypeIds.Contains(reference.TargetId) ? infoRefs : featureRefs).Add(reference);
             features.Add(new S201Feature
             {
-                Id = pending.Id,
-                FeatureType = pending.FeatureType,
+                Id = pending.Gml.Id,
+                FeatureType = pending.Gml.Code,
                 GeometryType = pending.GeometryType,
                 Points = pending.Points,
                 Curves = pending.Curves,
                 ExteriorRing = pending.ExteriorRing,
                 InteriorRings = pending.InteriorRings,
-                Attributes = pending.Attributes,
-                ComplexAttributes = pending.ComplexAttributes,
+                Attributes = pending.Gml.Attributes,
+                References = pending.Gml.References,
+                SpatialAttributes = pending.Gml.SpatialAttributes,
                 InformationReferences = infoRefs,
                 FeatureReferences = featureRefs,
             });
@@ -191,44 +180,31 @@ internal static class S201DatasetReader
     }
 
     private readonly record struct PendingFeature(
-        string Id,
-        string FeatureType,
+        GmlObject Gml,
         S100GeometryType GeometryType,
         IReadOnlyList<GeoPosition> Points,
         IReadOnlyList<IReadOnlyList<GeoPosition>> Curves,
         IReadOnlyList<GeoPosition> ExteriorRing,
-        IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings,
-        IReadOnlyDictionary<string, string> Attributes,
-        IReadOnlyList<S201ComplexAttribute> ComplexAttributes);
+        IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings);
 
-    private static (PendingFeature, List<(string, string)>) ParseFeaturePending(XElement element, GmlAxisOrder axisOrder)
+    private static PendingFeature ParseFeaturePending(XElement element, GmlAxisOrder axisOrder)
     {
-        var id = element.Attribute(GmlNamespaces.Gml + "id")?.Value
-            ?? element.Attribute("id")?.Value
-            ?? "";
         var (geometryType, points, curves, exteriorRing, interiorRings) = ParseGeometry(element, axisOrder);
-        var (simpleAttrs, complexAttrs, xlinkRefs) = ParseAttributes(element);
-
-        var pending = new PendingFeature(
-            id, element.Name.LocalName, geometryType,
-            points, curves, exteriorRing, interiorRings,
-            simpleAttrs, complexAttrs);
-        return (pending, xlinkRefs);
+        return new PendingFeature(
+            GmlObjectReader.Read(element), geometryType,
+            points, curves, exteriorRing, interiorRings);
     }
 
     private static S201InformationType ParseInformationType(XElement element)
     {
-        var id = element.Attribute(GmlNamespaces.Gml + "id")?.Value
-            ?? element.Attribute("id")?.Value
-            ?? "";
-        var (simpleAttrs, complexAttrs, _) = ParseAttributes(element);
+        var gml = GmlObjectReader.Read(element);
 
         return new S201InformationType
         {
-            Id = id,
-            TypeCode = element.Name.LocalName,
-            Attributes = simpleAttrs,
-            ComplexAttributes = complexAttrs,
+            Id = gml.Id,
+            TypeCode = gml.Code,
+            Attributes = gml.Attributes,
+            References = gml.References,
         };
     }
 
@@ -286,58 +262,6 @@ internal static class S201DatasetReader
                  e.Name.Namespace == S100Ns1Profile ||
                  e.Name.Namespace == S100Ns1Lower ||
                  e.Name.NamespaceName.Contains("s100gml/", StringComparison.OrdinalIgnoreCase)));
-    }
-
-    private static (IReadOnlyDictionary<string, string>, IReadOnlyList<S201ComplexAttribute>, List<(string, string)>) ParseAttributes(XElement element)
-    {
-        var simple = new Dictionary<string, string>();
-        var complex = new List<S201ComplexAttribute>();
-        var xlinkRefs = new List<(string, string)>();
-
-        foreach (var child in element.Elements())
-        {
-            var localName = child.Name.LocalName;
-
-            if (localName is "geometry" or "boundedBy" ||
-                child.Name.Namespace == GmlNamespaces.Gml ||
-                child.Name.Namespace == S100Ns5 ||
-                child.Name.Namespace == S100Ns1Profile ||
-                child.Name.Namespace == S100Ns1Lower)
-            {
-                continue;
-            }
-
-            var href = child.Attribute(XlinkNs + "href")?.Value;
-            if (!string.IsNullOrEmpty(href) && !child.HasElements && string.IsNullOrEmpty(child.Value))
-            {
-                xlinkRefs.Add((localName, href.TrimStart('#')));
-                continue;
-            }
-
-            if (child.HasElements)
-            {
-                var subAttrs = new Dictionary<string, string>();
-                foreach (var sub in child.Elements())
-                {
-                    if (!sub.HasElements && !string.IsNullOrEmpty(sub.Value))
-                        subAttrs[sub.Name.LocalName] = sub.Value;
-                }
-                if (subAttrs.Count > 0)
-                {
-                    complex.Add(new S201ComplexAttribute
-                    {
-                        Code = localName,
-                        SubAttributes = subAttrs,
-                    });
-                }
-            }
-            else if (!string.IsNullOrEmpty(child.Value))
-            {
-                simple[localName] = child.Value;
-            }
-        }
-
-        return (simple, complex, xlinkRefs);
     }
 
     /// <summary>

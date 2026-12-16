@@ -191,7 +191,7 @@ public sealed class S127MarineServicesDataset
                 GeometryKind = kind,
                 Coordinates = coords,
                 Source = f,
-                ExtraAttributes = f.Attributes,
+                ExtraAttributes = f.Attributes.FirstValues,
             },
 
             "VesselTrafficServiceArea" => new S127VesselTrafficServiceArea
@@ -200,7 +200,7 @@ public sealed class S127MarineServicesDataset
                 GeometryKind = kind,
                 Coordinates = coords,
                 Source = f,
-                ExtraAttributes = f.Attributes,
+                ExtraAttributes = f.Attributes.FirstValues,
             },
 
             "ShipReportingService" => new S127ShipReportingService
@@ -209,7 +209,7 @@ public sealed class S127MarineServicesDataset
                 GeometryKind = kind,
                 Coordinates = coords,
                 Source = f,
-                ExtraAttributes = f.Attributes,
+                ExtraAttributes = f.Attributes.FirstValues,
             },
 
             "SignalStationTraffic" => new S127SignalStation
@@ -220,7 +220,7 @@ public sealed class S127MarineServicesDataset
                 GeometryKind = kind,
                 Coordinates = coords,
                 Source = f,
-                ExtraAttributes = f.Attributes,
+                ExtraAttributes = f.Attributes.FirstValues,
             },
 
             "SignalStationWarning" => new S127SignalStation
@@ -231,7 +231,7 @@ public sealed class S127MarineServicesDataset
                 GeometryKind = kind,
                 Coordinates = coords,
                 Source = f,
-                ExtraAttributes = f.Attributes,
+                ExtraAttributes = f.Attributes.FirstValues,
             },
 
             "Authority" => new S127Authority
@@ -254,7 +254,7 @@ public sealed class S127MarineServicesDataset
                 GeometryKind = kind,
                 Coordinates = coords,
                 Source = f,
-                ExtraAttributes = f.Attributes,
+                ExtraAttributes = f.Attributes.FirstValues,
             },
         };
     }
@@ -319,7 +319,7 @@ public sealed class S127MarineServicesDataset
         ProjectionContext ctx)
     {
         int? code = null;
-        IReadOnlyDictionary<string, string> extras = f.Attributes;
+        IReadOnlyDictionary<string, string> extras = f.Attributes.FirstValues;
         if (categoryAttr is not null)
         {
             code = AttributeParser.TryParseInt(
@@ -345,7 +345,7 @@ public sealed class S127MarineServicesDataset
     private static IS127Feature BindReferences(IS127Feature typed, ProjectionContext ctx)
     {
         // Only resolve theAuthority on features that expose it as a typed
-        // property. All other xlinks remain accessible via Source.FeatureReferences
+        // property. All other xlinks remain accessible via Source.References
         // and we deliberately do not emit a diagnostic for unresolved ones
         // here (only the ones the typed projection actively consumes).
         return typed switch
@@ -437,12 +437,12 @@ public sealed class S127MarineServicesDataset
 
     private static IS127Feature? ResolveAuthority(S127Feature source, ProjectionContext ctx)
     {
-        if (source.FeatureReferences.Count == 0) return null;
+        if (source.References.Count == 0) return null;
 
-        foreach (var r in source.FeatureReferences)
+        foreach (var r in source.References)
         {
             if (!string.Equals(r.Role, "theAuthority", StringComparison.Ordinal)) continue;
-            return ctx.Xlinks.Resolve<IS127Feature>(r.FeatureRef, r.Role, ctx, source.Id);
+            return ctx.Xlinks.Resolve<IS127Feature>(r.TargetId, r.Role, ctx, source.Id);
         }
         return null;
     }

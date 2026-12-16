@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.S201.DataModel;
 using EncDotNet.S100.Datasets.S201.Validation;
@@ -22,7 +21,7 @@ public class S201AtonRulesTests
     private static S201Feature SourceFeature(
         string id,
         string featureType = "LateralBuoy",
-        params S201FeatureReference[] featureReferences) => new()
+        params GmlReference[] featureReferences) => new()
         {
             Id = id,
             FeatureType = featureType,
@@ -31,8 +30,7 @@ public class S201AtonRulesTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = S100AttributeSet.Empty,
             InformationReferences = [],
             FeatureReferences = featureReferences.ToArray(),
         };
@@ -148,7 +146,7 @@ public class S201AtonRulesTests
     private static S201Feature AggregationSource(string id, string featureType, int peerCount)
     {
         var refs = Enumerable.Range(0, peerCount)
-            .Select(i => new S201FeatureReference { Role = "peer", TargetRef = $"target-{id}-{i}" })
+            .Select(i => new GmlReference { Role = "peer", Href = $"#target-{id}-{i}" })
             .ToArray();
         return SourceFeature(id, featureType, refs);
     }

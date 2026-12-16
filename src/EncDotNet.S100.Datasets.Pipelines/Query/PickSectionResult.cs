@@ -44,8 +44,6 @@ public sealed record PickSectionResult(
     {
         rows ??= FeatureInfoBuilder.Build(
             feature.Attributes,
-            feature.ComplexAttributes.Select(c =>
-                new FeatureInfoBuilder.ComplexAttributeRow(c.Code, c.SubAttributes)),
             decoder: null);
         var sections = PickContributorRegistry.Default.Contribute(new PickContext
         {

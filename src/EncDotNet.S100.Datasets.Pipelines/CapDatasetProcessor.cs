@@ -503,8 +503,8 @@ internal sealed class CapAreaFeature : IS100Feature
     public CapAreaFeature(CapWarningArea area)
     {
         Area = area;
-        Attributes = CapDatasetProcessor.DescribeArea(area)
-            .ToDictionary(a => a.Code, a => a.RawValue, StringComparer.Ordinal);
+        Attributes = S100AttributeSet.FromValues(CapDatasetProcessor.DescribeArea(area)
+            .Select(a => KeyValuePair.Create(a.Code, a.RawValue)));
         Surfaces = area.Surfaces;
         ExteriorRing = area.Surfaces.SelectMany(s => s.ExteriorRing).ToArray();
         InteriorRings = area.Surfaces.SelectMany(s => s.InteriorRings).ToArray();
@@ -529,7 +529,5 @@ internal sealed class CapAreaFeature : IS100Feature
     public IReadOnlyList<SurfacePart> Surfaces { get; }
 
     /// <summary>The area's pick attributes by code, raw values (times in ISO 8601).</summary>
-    public IReadOnlyDictionary<string, string> Attributes { get; }
-
-    public IReadOnlyList<IS100ComplexAttribute> ComplexAttributes => [];
+    public S100AttributeSet Attributes { get; }
 }

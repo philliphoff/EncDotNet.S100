@@ -1105,9 +1105,9 @@ public sealed class PlanRouteToolTests
         {
             Id = "pre.1",
             TypeCode = "NavwarnPreamble",
-            Attributes = new Dictionary<string, string> { ["publicationTime"] = $"{dateStart}T00:00:00Z" },
-            ComplexAttributes =
+            Attributes = new S100AttributeSet(
             [
+                S100Attribute.CreateSimple("publicationTime", $"{dateStart}T00:00:00Z"),
                 S124Synth.Complex("messageSeriesIdentifier", new Dictionary<string, string>
                 {
                     ["agencyResponsibleForProduction"] = "TEST",
@@ -1115,7 +1115,7 @@ public sealed class PlanRouteToolTests
                     ["warningNumber"] = "1",
                     ["year"] = "2026",
                 }),
-            ],
+            ]),
         };
         var part = new EncDotNet.S100.Datasets.S124.S124Feature
         {
@@ -1124,15 +1124,14 @@ public sealed class PlanRouteToolTests
             GeometryType = EncDotNet.S100.Features.S100GeometryType.Surface,
             ExteriorRing = [.. ring.Select(p => new EncDotNet.S100.DataModel.GeoPosition(p.Lat, p.Lon))],
             InteriorRings = [],
-            Attributes = new Dictionary<string, string>(),
-            ComplexAttributes =
+            Attributes = new S100AttributeSet(
             [
                 S124Synth.Complex("fixedDateRange", new Dictionary<string, string>
                 {
                     ["dateStart"] = dateStart,
                     ["dateEnd"] = dateEnd,
                 }),
-            ],
+            ]),
             References = [S124Synth.Ref("header", "#pre.1")],
         };
         return S124Synth.Dataset([part], [preamble]);

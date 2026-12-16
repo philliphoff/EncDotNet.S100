@@ -127,7 +127,7 @@ public sealed class Part4FeatureInformationTests
         // describe_feature gives each value's unit from the feature catalogue;
         // the pick report should show it after the value.
         var pick = await OpenAsync();
-        var light = pick.Features("LightAllAround").First(f => f.Attributes.Any(a => a.Key == "signalPeriod"));
+        var light = pick.Features("LightAllAround").First(f => f.Attributes.Contains("signalPeriod"));
         var described = await pick.DescribeAsync(light.Id);
         var unit = described.GetProperty("attributes").EnumerateArray()
             .First(a => a.GetProperty("acronym").GetString() == "signalPeriod")

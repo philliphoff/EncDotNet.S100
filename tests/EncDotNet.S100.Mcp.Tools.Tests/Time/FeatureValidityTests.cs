@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Time;
 using EncDotNet.S100.Datasets.S124;
@@ -16,16 +15,15 @@ public class FeatureValidityTests
         FeatureType = "NavwarnPart",
         GeometryType = S100GeometryType.Point,
         Points = [new GeoPosition(-41, -135)],
-        Attributes = ReadOnlyDictionary<string, string>.Empty,
-        ComplexAttributes = [new S124ComplexAttribute { Code = "fixedDateRange", SubAttributes = range }],
+        Attributes = new S100AttributeSet([S100Attribute.CreateComplex("fixedDateRange", S100AttributeSet.FromValues(range))]),
         References = [],
     };
 
     private static readonly S124Feature Edition2 = Part(new()
     {
-        ["dateStart.date"] = "2026-03-01",
+        ["dateStart"] = "2026-03-01",
         ["timeOfDayStart"] = "06:00:00Z",
-        ["dateEnd.date"] = "2026-03-01",
+        ["dateEnd"] = "2026-03-01",
         ["timeOfDayEnd"] = "09:00:00Z",
     });
 

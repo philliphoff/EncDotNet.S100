@@ -130,7 +130,7 @@ public sealed class S421RoutePlan
         var infoType = ctx.Xlinks.Resolve<S421InformationType>(infoRef.Href, "routeInfo", ctx, route.Id);
         if (infoType is null) return null;
 
-        var a = infoType.Attributes;
+        var a = infoType.Attributes.FirstValues;
         return new S421RouteInfo
         {
             Id = infoType.Id,
@@ -347,7 +347,7 @@ public sealed class S421RoutePlan
             foreach (var (lat, lon) in curve)
                 coords.Add(new GeoPosition(lat, lon));
 
-        var a = f.Attributes;
+        var a = f.Attributes.FirstValues;
         return new S421Leg
         {
             Id = f.Id,
@@ -431,7 +431,7 @@ public sealed class S421RoutePlan
                 break;
         }
 
-        var a = f.Attributes;
+        var a = f.Attributes.FirstValues;
         // Tolerate both spellings for the description attribute.
         var description = a.GetValueOrDefault("routeActionPointRequiredActionDescription")
             ?? a.GetValueOrDefault("routeActionPointRequredActionDescription");
@@ -482,7 +482,7 @@ public sealed class S421RoutePlan
         AddVariant(sched, "routeScheduleCalculated", S421ScheduleVariantKind.Calculated, ctx, variants);
         AddVariant(sched, "routeScheduleRecommended", S421ScheduleVariantKind.Recommended, ctx, variants);
 
-        var a = sched.Attributes;
+        var a = sched.Attributes.FirstValues;
         return new S421Schedule
         {
             Id = sched.Id,
@@ -520,7 +520,7 @@ public sealed class S421RoutePlan
 
     private static S421ScheduleElement ProjectScheduleElement(S421InformationType e, ProjectionContext ctx)
     {
-        var a = e.Attributes;
+        var a = e.Attributes.FirstValues;
         return new S421ScheduleElement
         {
             Id = e.Id,

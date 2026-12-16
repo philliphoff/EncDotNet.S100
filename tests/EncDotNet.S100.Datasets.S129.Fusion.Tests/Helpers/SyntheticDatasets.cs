@@ -34,8 +34,7 @@ internal static class SyntheticDatasets
             ExteriorRing = [],
             InteriorRings = [],
             Curves = [],
-            Attributes = attrs,
-            ComplexAttributes = [],
+            Attributes = S100AttributeSet.FromValues(attrs),
         };
     }
 
@@ -58,8 +57,7 @@ internal static class SyntheticDatasets
             ExteriorRing = [],
             InteriorRings = [],
             Curves = [],
-            Attributes = attrs,
-            ComplexAttributes = [],
+            Attributes = S100AttributeSet.FromValues(attrs),
         };
     }
 

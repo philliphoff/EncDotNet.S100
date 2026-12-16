@@ -129,14 +129,14 @@ public sealed class S131Feature : IS100Feature
     /// <summary>Surface interior ring coordinates (holes).</summary>
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = [];
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
-
-    /// <summary>Complex attribute groups, each containing sub-attribute values.</summary>
-    public required IReadOnlyList<S131ComplexAttribute> ComplexAttributes { get; init; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    public required S100AttributeSet Attributes { get; init; }
 
     /// <inheritdoc/>
-    IReadOnlyList<IS100ComplexAttribute> IS100Feature.ComplexAttributes => ComplexAttributes.Cast<IS100ComplexAttribute>().ToArray();
+    public IReadOnlyList<GmlSpatialAttribute> SpatialAttributes { get; init; } = [];
 
     /// <summary>
     /// Information-type and feature-type association references resolved from
@@ -144,7 +144,7 @@ public sealed class S131Feature : IS100Feature
     /// <c>HostFeatureGetAssociatedInformationIDs</c> and
     /// <c>HostFeatureGetAssociatedFeatureIDs</c> host calls.
     /// </summary>
-    public required IReadOnlyList<S131Reference> References { get; init; }
+    public required IReadOnlyList<GmlReference> References { get; init; }
 }
 
 /// <summary>
@@ -160,11 +160,11 @@ public sealed class S131InformationType : IS100InformationType
     /// <summary>The information type code (e.g. <c>"ContactDetails"</c>).</summary>
     public required string TypeCode { get; init; }
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
-
-    /// <summary>Complex attribute groups.</summary>
-    public required IReadOnlyList<S131ComplexAttribute> ComplexAttributes { get; init; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    public required S100AttributeSet Attributes { get; init; }
 
     /// <summary>
     /// Cross-references parsed from <c>xlink:href</c> attributes on the
@@ -173,32 +173,5 @@ public sealed class S131InformationType : IS100InformationType
     /// peers). Defaults to an empty array for information types that do
     /// not carry outgoing references.
     /// </summary>
-    public IReadOnlyList<S131Reference> References { get; init; } =
-        [];
-}
-
-/// <summary>
-/// A complex attribute instance containing sub-attributes.
-/// </summary>
-public sealed class S131ComplexAttribute : IS100ComplexAttribute
-{
-    /// <summary>The complex attribute code.</summary>
-    public required string Code { get; init; }
-
-    /// <summary>Sub-attribute values keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> SubAttributes { get; init; }
-}
-
-/// <summary>
-/// A reference from a feature or information type to another object within
-/// the dataset, represented in S-131 GML as a child element bearing an
-/// <c>xlink:href</c> attribute that resolves to a <c>gml:id</c>.
-/// </summary>
-public sealed class S131Reference
-{
-    /// <summary>The role / association name (e.g. <c>"theContactDetails"</c>).</summary>
-    public required string Role { get; init; }
-
-    /// <summary>The referenced object's gml:id (without leading <c>#</c>).</summary>
-    public required string TargetRef { get; init; }
+    public IReadOnlyList<GmlReference> References { get; init; } = [];
 }

@@ -45,11 +45,9 @@ foreach (var cp in typed.ControlPoints)
   a path or stream, or on an open dataset) returns the declared product
   specification and the WGS 84 extent of the feature geometry without running
   portrayal. The extent is `null` when no feature has geometry.
-- **`S129Feature`**: a feature with its type code, geometry, simple attributes,
-  complex attributes and `xlink:href` references. **`S129ComplexAttribute`**
-  holds a complex attribute's sub-attributes.
-- **`S129Reference`**: an `xlink:href` reference on a feature's child element
-  (S-100 Part 10b §7.2).
+- **`S129Feature`**: a feature with its type code, geometry, attributes
+  (`S100AttributeSet`, with repeated values and nested complex attributes kept)
+  and `xlink:href` references (`GmlReference`, S-100 Part 10b §10b-11.4.1).
 - **`S129UnderKeelClearancePlan`**: the typed plan. See
   [Typed data model](#typed-data-model).
 - **`S129UkcRules`**: the validation rule set. See [Validate](#validate).

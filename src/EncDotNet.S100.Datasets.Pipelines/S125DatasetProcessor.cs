@@ -219,12 +219,12 @@ public sealed class S125DatasetProcessor : GmlDatasetProcessorBase<S125Feature>
         var references = new List<FeatureReference>();
         foreach (var infoRef in feature.InformationReferences)
         {
-            if (string.IsNullOrWhiteSpace(infoRef.InformationRef))
+            if (string.IsNullOrWhiteSpace(infoRef.TargetId))
                 continue;
             references.Add(new FeatureReference
             {
                 Role = infoRef.Role,
-                TargetRef = infoRef.InformationRef,
+                TargetRef = infoRef.TargetId,
             });
         }
         return references;

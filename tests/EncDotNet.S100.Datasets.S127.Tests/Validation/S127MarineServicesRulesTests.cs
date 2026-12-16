@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.S127.DataModel;
 using EncDotNet.S100.Datasets.S127.Validation;
@@ -22,18 +21,15 @@ public class S127MarineServicesRulesTests
         string featureType,
         S100GeometryType geometryType = S100GeometryType.None,
         IDictionary<string, string>? attributes = null,
-        IEnumerable<S127ComplexAttribute>? complex = null)
+        IEnumerable<S100Attribute>? complex = null)
         => new()
         {
             Id = id,
             FeatureType = featureType,
             GeometryType = geometryType,
-            Attributes = attributes is null
-                ? ReadOnlyDictionary<string, string>.Empty
-                : attributes.ToDictionary(),
-            ComplexAttributes = complex is null
-                ? []
-                : complex.ToArray(),
+            Attributes = new S100AttributeSet(
+                S100AttributeSet.FromValues(attributes ?? new Dictionary<string, string>())
+                    .Concat(complex ?? [])),
             Points = [],
             Curves = [],
             ExteriorRing = [],
@@ -80,7 +76,7 @@ public class S127MarineServicesRulesTests
     private static S127VesselTrafficServiceArea VtsArea(
         string id,
         IDictionary<string, string>? attrs = null,
-        IEnumerable<S127ComplexAttribute>? complex = null,
+        IEnumerable<S100Attribute>? complex = null,
         params GeoPosition[] coords)
         => new()
         {
@@ -375,12 +371,8 @@ public class S127MarineServicesRulesTests
 
     // ── S127-R-12.6 — Service hours validity ───────────────────────
 
-    private static S127ComplexAttribute Availability(IDictionary<string, string> subs)
-        => new()
-        {
-            Code = "availability",
-            SubAttributes = subs.ToDictionary(),
-        };
+    private static S100Attribute Availability(IDictionary<string, string> subs)
+        => S100Attribute.CreateComplex("availability", S100AttributeSet.FromValues(subs));
 
     [Fact]
     public void ServiceHoursValidity_Passes_OnNormalTimeRange()

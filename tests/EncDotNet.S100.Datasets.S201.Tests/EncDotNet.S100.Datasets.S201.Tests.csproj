@@ -27,4 +27,7 @@
     <Content Include="..\datasets\S201\*.gml" CopyToOutputDirectory="PreserveNewest" Link="TestData\%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\_shared\GmlAttributeTreeProbe.cs" Link="TestSupport\GmlAttributeTreeProbe.cs" />
+  </ItemGroup>
 </Project>

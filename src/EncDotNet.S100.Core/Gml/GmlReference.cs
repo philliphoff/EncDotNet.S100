@@ -3,14 +3,15 @@ namespace EncDotNet.S100.Features;
 /// <summary>
 /// An xlink-style cross-reference from one GML-encoded S-100 object to
 /// another, as parsed from <c>xlink:href</c> / <c>xlink:arcrole</c> attributes
-/// on association elements. Shared across all GML-encoded product datasets
-/// (S-421, S-124, and later S-125 / S-201 / S-128 / S-129 / S-131 …).
+/// on association elements. Shared across all GML-encoded product datasets.
 /// </summary>
 /// <remarks>
 /// The host element's local name is preserved as <see cref="Role"/> — this
 /// is the GML association role name (e.g. <c>routeInfo</c>, <c>theWarningPart</c>).
-/// See S-100 Part 10b §6 (GML encoding) and ISO 19136 for xlink usage in
-/// GML application schemas.
+/// Feature and information associations are encoded as role-named property
+/// elements carrying XLink attributes (S-100 Part 10b §10b-11.4, §10b-11.4.1,
+/// Table 10b-3). The role is what keeps two references to the same target
+/// apart. <see cref="GmlObjectReader"/> fills these for every GML product.
 /// </remarks>
 public sealed class GmlReference
 {
@@ -28,4 +29,17 @@ public sealed class GmlReference
 
     /// <summary>The <c>xlink:arcrole</c> value when present, otherwise <c>null</c>.</summary>
     public string? ArcRole { get; init; }
+
+    /// <summary>
+    /// The <c>xlink:title</c> value when present, otherwise <c>null</c>: the
+    /// Feature Catalogue code of the association (S-100 Part 10b Table 10b-3).
+    /// </summary>
+    public string? Title { get; init; }
+
+    /// <summary>
+    /// The <c>gml:id</c> the reference names when <see cref="Href"/> is a
+    /// same-document fragment (<c>#id</c>) or a bare id, otherwise the
+    /// <see cref="Href"/> unchanged.
+    /// </summary>
+    public string TargetId => Href.StartsWith('#') ? Href[1..] : Href;
 }

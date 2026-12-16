@@ -58,8 +58,8 @@ public class S127DatasetReaderTests
         var ds = LoadTestData("marine_point.gml");
         var f1 = ds.Features.First(f => f.Id == "f1");
 
-        Assert.True(f1.Attributes.ContainsKey("categoryOfPilotBoardingPlace"));
-        Assert.Equal("1", f1.Attributes["categoryOfPilotBoardingPlace"]);
+        Assert.True(f1.Attributes.Contains("categoryOfPilotBoardingPlace"));
+        Assert.Equal("1", f1.Attributes.GetValueOrDefault("categoryOfPilotBoardingPlace"));
     }
 
     [Fact]
@@ -68,10 +68,10 @@ public class S127DatasetReaderTests
         var ds = LoadTestData("marine_point.gml");
         var f1 = ds.Features.First(f => f.Id == "f1");
 
-        var contact = f1.ComplexAttributes.FirstOrDefault(c => c.Code == "contactDetails");
+        var contact = f1.Attributes.FirstComplex("contactDetails");
         Assert.NotNull(contact);
-        Assert.True(contact.SubAttributes.ContainsKey("callName"));
-        Assert.Equal("HAMPTON ROADS PILOT", contact.SubAttributes["callName"]);
+        Assert.True(contact.SubAttributes.Contains("callName"));
+        Assert.Equal("HAMPTON ROADS PILOT", contact.SubAttributes.GetValueOrDefault("callName"));
     }
 
     [Fact]
@@ -258,11 +258,13 @@ public class S127DatasetReaderTests
         var ds = LoadTestData("watch_vts.gml");
         var point = ds.Features.Single(f => f.Id == "rcp1");
 
-        Assert.Equal(["14", "16"], point.AttributeValues["communicationChannel"]);
-        Assert.Equal(["3", "5"], point.AttributeValues["categoryOfVessel"]);
-        Assert.Equal(["45", "225"], point.AttributeValues["orientationValue"]);
-        Assert.Equal(["SYNTH VTS"], point.AttributeValues["callSign"]);
-        Assert.Equal("16", point.Attributes["communicationChannel"]);
-        Assert.False(point.AttributeValues.ContainsKey("featureName"));
+        Assert.Equal(["14", "16"], point.Attributes.GetValues("communicationChannel"));
+        Assert.Equal(["3", "5"], point.Attributes.GetValues("categoryOfVessel"));
+        Assert.Equal(["45", "225"], point.Attributes.GetValues("orientationValue"));
+        Assert.Equal(["SYNTH VTS"], point.Attributes.GetValues("callSign"));
+        // The convenience accessor takes the first value; the old dictionary kept the last.
+        Assert.Equal("14", point.Attributes.GetValueOrDefault("communicationChannel"));
+        Assert.Empty(point.Attributes.GetValues("featureName"));
+        Assert.NotNull(point.Attributes.FirstComplex("featureName"));
     }
 }

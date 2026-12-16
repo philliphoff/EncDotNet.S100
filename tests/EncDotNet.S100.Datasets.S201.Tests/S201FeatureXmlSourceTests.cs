@@ -21,20 +21,19 @@ public class S201FeatureXmlSourceTests
                 Curves = [],
                 ExteriorRing = [],
                 InteriorRings = [],
-                Attributes = new Dictionary<string, string>
+                Attributes = S100AttributeSet.FromValues(new Dictionary<string, string>
                 {
                     ["categoryOfLateralMark"] = "1",
-                },
-                ComplexAttributes = [],
-                InformationReferences = [new S201InformationReference
+                }),
+                InformationReferences = [new GmlReference
                 {
                     Role = "AtoNStatus",
-                    InformationRef = "info1",
+                    Href = "#info1",
                 }],
-                FeatureReferences = [new S201FeatureReference
+                FeatureReferences = [new GmlReference
                 {
                     Role = "theParentFeature",
-                    TargetRef = "structure1",
+                    Href = "#structure1",
                 }],
             },
         ],
@@ -44,11 +43,10 @@ public class S201FeatureXmlSourceTests
             {
                 Id = "info1",
                 TypeCode = "AtonStatusInformation",
-                Attributes = new Dictionary<string, string>
+                Attributes = S100AttributeSet.FromValues(new Dictionary<string, string>
                 {
                     ["changeTypes"] = "1",
-                },
-                ComplexAttributes = [],
+                }),
             },
         ],
     };

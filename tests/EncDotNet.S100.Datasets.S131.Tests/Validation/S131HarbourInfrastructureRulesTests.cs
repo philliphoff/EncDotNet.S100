@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using EncDotNet.S100.Datasets.S131.Validation;
+using EncDotNet.S100.Features;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.S131.Tests.Validation;
@@ -22,8 +23,7 @@ public class S131HarbourInfrastructureRulesTests
         {
             Id = id,
             FeatureType = featureType,
-            Attributes = attributes ?? ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = S100AttributeSet.FromValues(attributes ?? ReadOnlyDictionary<string, string>.Empty),
             References = [],
         };
 
@@ -31,8 +31,7 @@ public class S131HarbourInfrastructureRulesTests
     {
         Id = id,
         TypeCode = typeCode,
-        Attributes = ReadOnlyDictionary<string, string>.Empty,
-        ComplexAttributes = [],
+        Attributes = S100AttributeSet.Empty,
     };
 
     private static S131Geometry PointGeometry(double lat, double lon) => new()

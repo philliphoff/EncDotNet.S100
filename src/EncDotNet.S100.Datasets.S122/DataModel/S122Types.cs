@@ -200,14 +200,12 @@ internal static class S122ComplexAttributes
     /// Edition 1.0.0's <c>displayName</c> maps to <c>nameUsage</c> 1 or 3.
     /// </summary>
     public static IReadOnlyList<S122FeatureName> FeatureNames(
-        IReadOnlyDictionary<string, string> simple,
-        IReadOnlyList<S122ComplexAttribute> complex)
+        S100AttributeSet attributes)
     {
         var names = new List<S122FeatureName>();
-        foreach (var c in complex)
+        foreach (var c in attributes.GetComplex("featureName"))
         {
-            if (!string.Equals(c.Code, "featureName", StringComparison.Ordinal)
-                || c.SubAttributes.GetValueOrDefault("name") is not { Length: > 0 } name)
+            if (c.SubAttributes.GetValueOrDefault("name") is not { Length: > 0 } name)
                 continue;
             int? usage = int.TryParse(c.SubAttributes.GetValueOrDefault("nameUsage"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var u)
                 ? u
@@ -217,19 +215,18 @@ internal static class S122ComplexAttributes
             names.Add(new S122FeatureName(c.SubAttributes.GetValueOrDefault("language"), name, usage));
         }
 
-        if (names.Count == 0 && simple.GetValueOrDefault("featureName") is { Length: > 0 } text)
+        if (names.Count == 0 && attributes.GetValueOrDefault("featureName") is { Length: > 0 } text)
             names.Add(new S122FeatureName(null, text, null));
         return names;
     }
 
     /// <summary>The first <paramref name="code"/> date range, or <c>null</c>.</summary>
-    public static S122DateRange? DateRange(IReadOnlyList<S122ComplexAttribute> complex, string code) =>
-        DateRanges(complex, code).FirstOrDefault();
+    public static S122DateRange? DateRange(S100AttributeSet attributes, string code) =>
+        DateRanges(attributes, code).FirstOrDefault();
 
     /// <summary>Every <paramref name="code"/> date range in document order.</summary>
-    public static IReadOnlyList<S122DateRange> DateRanges(IReadOnlyList<S122ComplexAttribute> complex, string code) =>
-        complex
-            .Where(c => string.Equals(c.Code, code, StringComparison.Ordinal))
+    public static IReadOnlyList<S122DateRange> DateRanges(S100AttributeSet attributes, string code) =>
+        attributes.GetComplex(code)
             .Select(c => new S122DateRange(c.SubAttributes.GetValueOrDefault("dateStart"), c.SubAttributes.GetValueOrDefault("dateEnd")))
             .Where(r => r.DateStart is not null || r.DateEnd is not null)
             .ToArray();

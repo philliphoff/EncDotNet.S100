@@ -114,48 +114,19 @@ public sealed class S129Feature : IS100Feature
     /// <summary>Surface interior ring coordinates (holes).</summary>
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = [];
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
-
-    /// <summary>Complex attribute groups keyed by code, each containing sub-attribute dictionaries.</summary>
-    public required IReadOnlyList<S129ComplexAttribute> ComplexAttributes { get; init; }
-
     /// <summary>
-    /// xlink:href references carried on this feature's child elements
-    /// (S-100 Part 10b §7.2). Default empty when no cross-references are
-    /// present.
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
     /// </summary>
-    public IReadOnlyList<S129Reference> References { get; init; } =
-        [];
+    public required S100AttributeSet Attributes { get; init; }
 
     /// <inheritdoc/>
-    IReadOnlyList<IS100ComplexAttribute> IS100Feature.ComplexAttributes => ComplexAttributes;
-}
+    public IReadOnlyList<GmlSpatialAttribute> SpatialAttributes { get; init; } = [];
 
-/// <summary>
-/// An <c>xlink:href</c> cross-reference carried on a child element of an
-/// <see cref="S129Feature"/> (S-100 Part 10b §7.2). The <see cref="Role"/>
-/// is the local name of the child element (e.g. <c>"sourceRoute"</c>);
-/// the <see cref="Href"/> is the raw <c>xlink:href</c> value (either a
-/// fragment identifier like <c>"#WAYPOINT_03"</c> or an external URL).
-/// </summary>
-public sealed record S129Reference
-{
-    /// <summary>The local name of the referring child element (association role).</summary>
-    public required string Role { get; init; }
-
-    /// <summary>The raw <c>xlink:href</c> value.</summary>
-    public required string Href { get; init; }
-}
-
-/// <summary>
-/// A complex attribute instance containing sub-attributes.
-/// </summary>
-public sealed class S129ComplexAttribute : IS100ComplexAttribute
-{
-    /// <summary>The complex attribute code.</summary>
-    public required string Code { get; init; }
-
-    /// <summary>Sub-attribute values keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> SubAttributes { get; init; }
+    /// <summary>
+    /// xlink:href references carried on this feature's child elements, one
+    /// per association role in encoded order (S-100 Part 10b §10b-11.4.1).
+    /// Empty when no cross-references are present.
+    /// </summary>
+    public IReadOnlyList<GmlReference> References { get; init; } = [];
 }

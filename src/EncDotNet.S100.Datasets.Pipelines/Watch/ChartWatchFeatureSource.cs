@@ -276,11 +276,11 @@ public sealed class ChartWatchFeatureSource
         var parentOf = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (feature, _) in watched)
         {
-            foreach (var reference in feature.FeatureReferences)
+            foreach (var reference in feature.References)
             {
                 if (reference.Role == "consistsOf")
                 {
-                    parentOf.TryAdd(reference.FeatureRef, feature.Id);
+                    parentOf.TryAdd(reference.TargetId, feature.Id);
                 }
             }
         }
@@ -298,7 +298,7 @@ public sealed class ChartWatchFeatureSource
                 continue;
             }
 
-            var componentOf = feature.FeatureReferences.FirstOrDefault(r => r.Role == "componentOf")?.FeatureRef
+            var componentOf = feature.References.FirstOrDefault(r => r.Role == "componentOf")?.TargetId
                 ?? parentOf.GetValueOrDefault(feature.Id);
             result.Add(new ChartWatchFeature
             {
@@ -318,7 +318,7 @@ public sealed class ChartWatchFeatureSource
                 CallSign = S127Values(feature, "callSign").FirstOrDefault(),
                 CategoriesOfVessel = Codes(S127Values(feature, "categoryOfVessel")),
                 CategoriesOfCargo = Codes(S127Values(feature, "categoryOfCargo")),
-                ComponentIds = feature.FeatureReferences.Where(r => r.Role == "consistsOf").Select(r => r.FeatureRef).ToList(),
+                ComponentIds = feature.References.Where(r => r.Role == "consistsOf").Select(r => r.TargetId).ToList(),
                 ComponentOfId = componentOf,
             });
         }
@@ -334,22 +334,14 @@ public sealed class ChartWatchFeatureSource
             _ => ([], [], []),
         };
 
-    private static List<string> S127Values(S127Feature feature, string code)
-    {
-        if (feature.AttributeValues.TryGetValue(code, out var values))
-        {
-            return values.Select(v => v.Trim()).Where(v => v.Length > 0).ToList();
-        }
-
-        return feature.Attributes.TryGetValue(code, out var value) && value.Trim().Length > 0 ? [value.Trim()] : [];
-    }
+    private static List<string> S127Values(S127Feature feature, string code) =>
+        feature.Attributes.GetValues(code).Select(v => v.Trim()).Where(v => v.Length > 0).ToList();
 
     private static string? S127Name(S127Feature feature)
     {
-        foreach (var complex in feature.ComplexAttributes)
+        foreach (var complex in feature.Attributes.GetComplex("featureName"))
         {
-            if (complex.Code == "featureName"
-                && complex.SubAttributes.TryGetValue("name", out var name)
+            if (complex.SubAttributes.TryGetValue("name", out var name)
                 && !string.IsNullOrWhiteSpace(name))
             {
                 return name.Trim();

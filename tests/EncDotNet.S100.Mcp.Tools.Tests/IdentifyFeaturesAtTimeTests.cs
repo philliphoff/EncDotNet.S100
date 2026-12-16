@@ -193,8 +193,7 @@ public class IdentifyFeaturesAtTimeTests
         FeatureType = "NavwarnPart",
         GeometryType = S100GeometryType.Point,
         Points = [new GeoPosition(0.0, 0.0)],
-        Attributes = ReadOnlyDictionary<string, string>.Empty,
-        ComplexAttributes = [],
+        Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         References = [.. areas.Select(a => S124Synth.Ref("theAffectedArea", "#" + a))],
     };
 
@@ -205,8 +204,7 @@ public class IdentifyFeaturesAtTimeTests
         GeometryType = S100GeometryType.Surface,
         ExteriorRing = [
             new GeoPosition(-half, -half), new GeoPosition(-half, half), new GeoPosition(half, half), new GeoPosition(half, -half), new GeoPosition(-half, -half)],
-        Attributes = ReadOnlyDictionary<string, string>.Empty,
-        ComplexAttributes = [],
+        Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
     };
 
     private sealed class FakeMapDrawState(DateTimeOffset? time, params (LoadedDataset Dataset, string[] Ids)[] hidden) : IMapDrawState

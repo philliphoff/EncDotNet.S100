@@ -29,6 +29,14 @@ public class FeatureInfoBuilderTests
         => System.Linq.Enumerable.First(
             d.Catalogue.ComplexAttributes, c => c.SubAttributeBindings.Count > 0);
 
+    private static S100Attribute Row(string code, IEnumerable<KeyValuePair<string, string>> subAttributes)
+        => S100Attribute.CreateComplex(code, S100AttributeSet.FromValues(subAttributes));
+
+    private static S100AttributeSet Set(
+        IEnumerable<KeyValuePair<string, string>> simple,
+        IEnumerable<S100Attribute>? complex = null)
+        => new(S100AttributeSet.FromValues(simple).Concat(complex ?? []));
+
     [Fact]
     public void Build_FlatAttributes_ProducesLeavesWithDecodedNames()
     {
@@ -38,9 +46,8 @@ public class FeatureInfoBuilderTests
         {
             [code] = "Test value",
         };
-        var complex = System.Array.Empty<FeatureInfoBuilder.ComplexAttributeRow>();
 
-        var result = FeatureInfoBuilder.Build(simple, complex, decoder);
+        var result = FeatureInfoBuilder.Build(Set(simple), decoder);
 
         Assert.Single(result);
         Assert.Equal(code, result[0].Code);
@@ -50,30 +57,48 @@ public class FeatureInfoBuilderTests
     }
 
     [Fact]
-    public void Build_NamesNestedSubAttributesSegmentBySegment()
+    public void Build_NestsComplexAttributesAndKeepsRepeats()
     {
-        // S-124 Edition 2.0.0 nests warningInformation/information/text (#921).
+        // S-124 Edition 2.0.0 nests warningInformation/information/text (#921)
+        // and repeats information per language (#932).
         using var stream = Specification.TryOpenFeatureCatalogue("S-124");
         Assert.NotNull(stream);
         var decoder = new FeatureCatalogueDecoder(FeatureCatalogueReader.Read(stream!));
-        var complex = new[]
-        {
-            new FeatureInfoBuilder.ComplexAttributeRow("warningInformation", new Dictionary<string, string>
-            {
-                ["information.text"] = "SECURITE",
-                ["information.language"] = "eng",
-                ["navwarnTypeDetails"] = "Cable Operations",
-                ["x.y"] = "unknown",
-            }),
-        };
+        S100Attribute Information(string text, string language) => S100Attribute.CreateComplex(
+            "information",
+            new S100AttributeSet([S100Attribute.CreateSimple("text", text), S100Attribute.CreateSimple("language", language)]));
+        var attributes = new S100AttributeSet(
+        [
+            S100Attribute.CreateComplex("warningInformation", new S100AttributeSet(
+            [
+                Information("SECURITE", "eng"),
+                Information("SECURITE", "fra"),
+                S100Attribute.CreateSimple("navwarnTypeDetails", "21", label: "Cable Operations"),
+            ])),
+        ]);
 
-        var result = FeatureInfoBuilder.Build(System.Array.Empty<KeyValuePair<string, string>>(), complex, decoder);
+        var result = FeatureInfoBuilder.Build(attributes, decoder);
 
-        var children = Assert.Single(result).Children.ToDictionary(c => c.Code, c => c.Name);
-        Assert.Equal("Information › Text", children["information.text"]);
-        Assert.Equal("Information › Language", children["information.language"]);
-        Assert.Equal("Navwarn Type Details", children["navwarnTypeDetails"]);
-        Assert.Null(children["x.y"]);
+        var children = Assert.Single(result).Children;
+        Assert.Equal(["information", "information", "navwarnTypeDetails"], children.Select(c => c.Code));
+        Assert.Equal("Information", children[0].Name);
+        Assert.Equal(["Text", "Language"], children[0].Children.Select(c => c.Name));
+        Assert.Equal("fra", children[1].Children[1].RawValue);
+        Assert.Equal("Navwarn Type Details", children[2].Name);
+        Assert.Equal("21", children[2].RawValue);
+        Assert.False(string.IsNullOrWhiteSpace(children[2].DisplayValue));
+    }
+
+    [Fact]
+    public void Build_ShowsTheDatasetLabelWhenTheCatalogueDoesNotDecodeTheCode()
+    {
+        // S-100 Part 10b §10b-8.2.4: code and label of a listed value.
+        var attributes = new S100AttributeSet([S100Attribute.CreateSimple("someEnumeration", "3", label: "storm force")]);
+
+        var leaf = Assert.Single(FeatureInfoBuilder.Build(attributes, decoder: null));
+
+        Assert.Equal("3", leaf.RawValue);
+        Assert.Equal("storm force", leaf.DisplayValue);
     }
 
     [Fact]
@@ -87,9 +112,8 @@ public class FeatureInfoBuilderTests
             ["__empty__"] = "",
             ["__ws__"] = "   ",
         };
-        var complex = System.Array.Empty<FeatureInfoBuilder.ComplexAttributeRow>();
 
-        var result = FeatureInfoBuilder.Build(simple, complex, decoder);
+        var result = FeatureInfoBuilder.Build(Set(simple), decoder);
 
         Assert.Single(result);
         Assert.Equal(code, result[0].Code);
@@ -110,10 +134,10 @@ public class FeatureInfoBuilderTests
         }
         var complex = new[]
         {
-            new FeatureInfoBuilder.ComplexAttributeRow(ca.Code, subDict),
+            Row(ca.Code, subDict),
         };
 
-        var result = FeatureInfoBuilder.Build(simple, complex, decoder);
+        var result = FeatureInfoBuilder.Build(Set(simple, complex), decoder);
 
         Assert.Single(result);
         var parent = result[0];
@@ -135,10 +159,10 @@ public class FeatureInfoBuilderTests
         }
         var complex = new[]
         {
-            new FeatureInfoBuilder.ComplexAttributeRow(ca.Code, subDict),
+            Row(ca.Code, subDict),
         };
 
-        var result = FeatureInfoBuilder.Build(simple, complex, decoder);
+        var result = FeatureInfoBuilder.Build(Set(simple, complex), decoder);
 
         Assert.Empty(result);
     }
@@ -150,9 +174,8 @@ public class FeatureInfoBuilderTests
         {
             ["anything"] = "X",
         };
-        var complex = System.Array.Empty<FeatureInfoBuilder.ComplexAttributeRow>();
 
-        var result = FeatureInfoBuilder.Build(simple, complex, decoder: null);
+        var result = FeatureInfoBuilder.Build(Set(simple), decoder: null);
 
         Assert.Single(result);
         Assert.Equal("anything", result[0].Code);
@@ -252,7 +275,7 @@ public class FeatureInfoBuilderTests
         // must walk children.
         var complex = new[]
         {
-            new FeatureInfoBuilder.ComplexAttributeRow(
+            Row(
                 "information",
                 new[]
                 {
@@ -261,8 +284,7 @@ public class FeatureInfoBuilderTests
                 }),
         };
 
-        var attrs = FeatureInfoBuilder.Build(
-            System.Array.Empty<KeyValuePair<string, string>>(), complex, decoder: null);
+        var attrs = FeatureInfoBuilder.Build(Set([], complex), decoder: null);
 
         var resolved = FeatureInfoBuilder.ResolveFileReferences(
             attrs, name => name == "PANEL.TXT" ? "Tidal stream data." : null);
@@ -332,14 +354,13 @@ public class FeatureInfoBuilderTests
     {
         var complex = new[]
         {
-            new FeatureInfoBuilder.ComplexAttributeRow(
+            Row(
                 "information",
                 new[] { new KeyValuePair<string, string>("fileReference", "PANEL.TXT") }),
         };
 
         var attrs = FeatureInfoBuilder.ResolveFileReferences(
-            FeatureInfoBuilder.Build(
-                System.Array.Empty<KeyValuePair<string, string>>(), complex, decoder: null),
+            FeatureInfoBuilder.Build(Set([], complex), decoder: null),
             _ => "Tidal stream data.");
 
         var pruned = FeatureInfoBuilder.WithoutResolvedFileReferences(attrs);
@@ -352,7 +373,7 @@ public class FeatureInfoBuilderTests
     {
         var complex = new[]
         {
-            new FeatureInfoBuilder.ComplexAttributeRow(
+            Row(
                 "information",
                 new[]
                 {
@@ -362,8 +383,7 @@ public class FeatureInfoBuilderTests
         };
 
         var attrs = FeatureInfoBuilder.ResolveFileReferences(
-            FeatureInfoBuilder.Build(
-                System.Array.Empty<KeyValuePair<string, string>>(), complex, decoder: null),
+            FeatureInfoBuilder.Build(Set([], complex), decoder: null),
             _ => "Tidal stream data.");
 
         var pruned = FeatureInfoBuilder.WithoutResolvedFileReferences(attrs);

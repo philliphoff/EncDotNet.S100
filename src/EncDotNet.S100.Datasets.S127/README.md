@@ -42,11 +42,13 @@ foreach (var diagnostic in diagnostics)
   the declared product specification and the WGS 84 extent of the feature
   geometry without running portrayal. The extent is `null` when no feature has
   geometry.
-- **`S127Feature`**: a feature with its type code, geometry, simple attributes
-  and complex attributes. `Attributes` keeps one value per code (the last);
-  `AttributeValues` keeps every value of an attribute that repeats, such as
-  `communicationChannel` or `categoryOfVessel` on a `RadioCallingInPoint`. **`S127ComplexAttribute`** holds a complex
-  attribute's sub-attributes.
+- **`S127Feature`**: a feature with its type code, geometry, attributes and
+  references. `Attributes` is an `S100AttributeSet` that keeps every value of
+  an attribute that repeats, such as `communicationChannel` or
+  `categoryOfVessel` on a `RadioCallingInPoint` (read them with `GetValues`),
+  and nested complex attributes. `GetValueOrDefault` gives the first value.
+  `References` holds every association, such as `consistsOf`, as a
+  `GmlReference`.
 - **`S127InformationType`**: an information type. S-127 Edition 2.0.0 declares
   none, but the reader keeps any `imember` content so later editions aren't
   lost.

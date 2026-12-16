@@ -16,8 +16,7 @@ public class IdentifyFeaturesToolTests
         FeatureType = type,
         GeometryType = S100GeometryType.Point,
         Points = [new GeoPosition(lat, lon)],
-        Attributes = ReadOnlyDictionary<string, string>.Empty,
-        ComplexAttributes = [],
+        Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
     };
 
     private static S124Feature Curve(string id, params GeoPosition[] vertices) => new()
@@ -26,8 +25,7 @@ public class IdentifyFeaturesToolTests
         FeatureType = "Fairway",
         GeometryType = S100GeometryType.Curve,
         Curves = [vertices.ToArray()],
-        Attributes = ReadOnlyDictionary<string, string>.Empty,
-        ComplexAttributes = [],
+        Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
     };
 
     private static S124Feature Square(string id, double half, params IReadOnlyList<GeoPosition>[] holes)
@@ -41,8 +39,7 @@ public class IdentifyFeaturesToolTests
             GeometryType = S100GeometryType.Surface,
             ExteriorRing = ring,
             InteriorRings = holes.ToArray(),
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         };
     }
 

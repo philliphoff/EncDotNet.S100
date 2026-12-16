@@ -35,7 +35,6 @@ namespace EncDotNet.S100.Datasets.S131;
 /// </remarks>
 internal static class S131DatasetReader
 {
-    private static readonly XNamespace XlinkNs = "http://www.w3.org/1999/xlink";
 
     // S-100 Part 10b GML namespaces — accept both 5.0 (current) and 1.0 (legacy).
     private static readonly XNamespace S100Ns5 = "http://www.iho.int/s100gml/5.0";
@@ -140,7 +139,7 @@ internal static class S131DatasetReader
         var featureType = element.Name.LocalName;
 
         var (geometryType, points, curves, exteriorRing, interiorRings) = ParseGeometry(element, axisOrder);
-        var (simpleAttrs, complexAttrs, refs) = ParseAttributes(element);
+        var gml = GmlObjectReader.Read(element);
 
         return new S131Feature
         {
@@ -151,9 +150,9 @@ internal static class S131DatasetReader
             Curves = curves,
             ExteriorRing = exteriorRing,
             InteriorRings = interiorRings,
-            Attributes = simpleAttrs,
-            ComplexAttributes = complexAttrs,
-            References = refs,
+            Attributes = gml.Attributes,
+            References = gml.References,
+            SpatialAttributes = gml.SpatialAttributes,
         };
     }
 
@@ -164,15 +163,14 @@ internal static class S131DatasetReader
             ?? "";
         var typeCode = element.Name.LocalName;
 
-        var (simpleAttrs, complexAttrs, refs) = ParseAttributes(element);
+        var gml = GmlObjectReader.Read(element);
 
         return new S131InformationType
         {
             Id = id,
             TypeCode = typeCode,
-            Attributes = simpleAttrs,
-            ComplexAttributes = complexAttrs,
-            References = refs,
+            Attributes = gml.Attributes,
+            References = gml.References,
         };
     }
 
@@ -237,63 +235,6 @@ internal static class S131DatasetReader
                 (e.Name.Namespace == S100Ns5 ||
                  e.Name.Namespace == S100Ns1 ||
                  e.Name.NamespaceName.Contains("s100gml/", StringComparison.OrdinalIgnoreCase)));
-    }
-
-    // ── Attributes ─────────────────────────────────────────────────────
-
-    private static (IReadOnlyDictionary<string, string>, IReadOnlyList<S131ComplexAttribute>, IReadOnlyList<S131Reference>) ParseAttributes(XElement element)
-    {
-        var simple = new Dictionary<string, string>();
-        var complex = new List<S131ComplexAttribute>();
-        var refs = new List<S131Reference>();
-
-        foreach (var child in element.Elements())
-        {
-            var localName = child.Name.LocalName;
-
-            // Skip geometry, GML id, and S-100 infrastructure elements.
-            if (localName is "geometry" or "boundedBy" ||
-                child.Name.Namespace == GmlNamespaces.Gml ||
-                child.Name.Namespace == S100Ns5 ||
-                child.Name.Namespace == S100Ns1)
-                continue;
-
-            // xlink:href reference (feature-to-feature or feature-to-info association)
-            var href = child.Attribute(XlinkNs + "href")?.Value;
-            if (!string.IsNullOrEmpty(href) && !child.HasElements && string.IsNullOrEmpty(child.Value))
-            {
-                refs.Add(new S131Reference
-                {
-                    Role = localName,
-                    TargetRef = href.TrimStart('#'),
-                });
-                continue;
-            }
-
-            if (child.HasElements)
-            {
-                var subAttrs = new Dictionary<string, string>();
-                foreach (var sub in child.Elements())
-                {
-                    if (!sub.HasElements)
-                        subAttrs[sub.Name.LocalName] = sub.Value;
-                }
-                if (subAttrs.Count > 0)
-                {
-                    complex.Add(new S131ComplexAttribute
-                    {
-                        Code = localName,
-                        SubAttributes = subAttrs,
-                    });
-                }
-            }
-            else if (!string.IsNullOrEmpty(child.Value))
-            {
-                simple[localName] = child.Value;
-            }
-        }
-
-        return (simple, complex, refs);
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────

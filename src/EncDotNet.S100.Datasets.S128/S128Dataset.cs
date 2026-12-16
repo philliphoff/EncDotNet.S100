@@ -164,20 +164,21 @@ public sealed class S128Feature : IS100Feature
     /// <summary>Surface interior ring coordinates (holes).</summary>
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = [];
 
-    /// <summary>Simple (leaf-text) attribute values keyed by attribute code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
-
-    /// <summary>Complex (nested) attribute groups.</summary>
-    public required IReadOnlyList<S128ComplexAttribute> ComplexAttributes { get; init; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    public required S100AttributeSet Attributes { get; init; }
 
     /// <inheritdoc/>
-    IReadOnlyList<IS100ComplexAttribute> IS100Feature.ComplexAttributes => ComplexAttributes;
+    public IReadOnlyList<GmlSpatialAttribute> SpatialAttributes { get; init; } = [];
 
     /// <summary>
     /// Outgoing <c>xlink:href</c> references carried directly on the feature
-    /// (e.g. <c>elementContainer</c>, <c>theReference</c>).
+    /// (e.g. <c>elementContainer</c>, <c>theReference</c>), in encoded order
+    /// (S-100 Part 10b §10b-11.4.1).
     /// </summary>
-    public required IReadOnlyList<S128XlinkReference> References { get; init; }
+    public required IReadOnlyList<GmlReference> References { get; init; }
 }
 
 /// <summary>
@@ -192,33 +193,15 @@ public sealed class S128InformationType : IS100InformationType
     /// <summary>The information type code (taken from the element local name).</summary>
     public required string TypeCode { get; init; }
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    public required S100AttributeSet Attributes { get; init; }
 
-    /// <summary>Complex attribute groups.</summary>
-    public required IReadOnlyList<S128ComplexAttribute> ComplexAttributes { get; init; }
+    /// <summary>
+    /// The associations of the information type, in encoded order (S-100
+    /// Part 10b §10b-11.4.1).
+    /// </summary>
+    public IReadOnlyList<GmlReference> References { get; init; } = [];
 }
-
-/// <summary>
-/// A complex (nested) attribute instance containing sub-attribute values.
-/// </summary>
-public sealed class S128ComplexAttribute : IS100ComplexAttribute
-{
-    /// <summary>The complex attribute code (the carrying element local name).</summary>
-    public required string Code { get; init; }
-
-    /// <summary>Sub-attribute leaf values keyed by sub-attribute code.</summary>
-    public required IReadOnlyDictionary<string, string> SubAttributes { get; init; }
-
-    /// <summary>Nested complex attributes (e.g. <c>timeIntervalOfProduct/issuanceCycle</c>).</summary>
-    public required IReadOnlyList<S128ComplexAttribute> NestedAttributes { get; init; }
-}
-
-/// <summary>
-/// An <c>xlink:href</c> reference carried on a feature.
-/// </summary>
-/// <param name="Role">The local name of the carrying element (e.g. <c>elementContainer</c>, <c>theReference</c>).</param>
-/// <param name="Href">The raw xlink href value (typically <c>#id</c> for local references).</param>
-/// <param name="Arcrole">Optional <c>xlink:arcrole</c> attribute.</param>
-/// <param name="TargetId">The trimmed identifier portion of <paramref name="Href"/> (leading <c>#</c> stripped).</param>
-public readonly record struct S128XlinkReference(string Role, string Href, string? Arcrole, string TargetId);

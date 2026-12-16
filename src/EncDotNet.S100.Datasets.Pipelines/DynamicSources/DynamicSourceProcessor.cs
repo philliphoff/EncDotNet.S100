@@ -442,8 +442,8 @@ public sealed class DynamicSourceProcessor :
             if (motion.SpeedOverGround is { } sog)
                 rows.Add(Row("speedOverGround", "Speed over ground", FormattableString.Invariant($"{sog.TotalKnots:0.#} kn")));
         }
-        foreach (var (code, value) in view.Attributes)
-            rows.Add(new PickAttribute { Code = code, RawValue = value });
+        foreach (var attribute in view.Attributes)
+            rows.Add(new PickAttribute { Code = attribute.Code, RawValue = attribute.Value ?? string.Empty });
         rows.Add(Row("lastUpdated", "Last updated", feature.LastUpdated.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss'Z'", CultureInfo.InvariantCulture)));
 
         return new FeatureInfo
@@ -530,13 +530,10 @@ public sealed class DynamicSourceProcessor :
 
         public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings => [];
 
-        public IReadOnlyDictionary<string, string> Attributes { get; } = feature.Attributes
+        public S100AttributeSet Attributes { get; } = S100AttributeSet.FromValues(feature.Attributes
             .Where(a => a.Value is not null)
-            .ToDictionary(
-                a => a.Key,
-                a => Convert.ToString(a.Value, CultureInfo.InvariantCulture) ?? string.Empty,
-                StringComparer.Ordinal);
-
-        public IReadOnlyList<IS100ComplexAttribute> ComplexAttributes => [];
+            .Select(a => KeyValuePair.Create(
+                a.Key,
+                Convert.ToString(a.Value, CultureInfo.InvariantCulture) ?? string.Empty)));
     }
 }

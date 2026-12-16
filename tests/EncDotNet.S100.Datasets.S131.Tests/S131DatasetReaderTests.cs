@@ -29,8 +29,8 @@ public class S131DatasetReaderTests
         Assert.Single(bollard.Points);
         Assert.Equal(44.6475, bollard.Points[0].Latitude, 4);
         Assert.Equal(-63.5713, bollard.Points[0].Longitude, 4);
-        Assert.Equal("B-001", bollard.Attributes["bollardNumber"]);
-        Assert.Equal("50", bollard.Attributes["bollardPull"]);
+        Assert.Equal("B-001", bollard.Attributes.GetValueOrDefault("bollardNumber"));
+        Assert.Equal("50", bollard.Attributes.GetValueOrDefault("bollardPull"));
 
         // Verify MooringBuoy feature
         var buoy = dataset.Features.Single(f => f.FeatureType == "MooringBuoy");
@@ -41,7 +41,7 @@ public class S131DatasetReaderTests
         var info = Assert.Single(dataset.InformationTypes);
         Assert.Equal("ContactDetails", info.TypeCode);
         Assert.Equal("info1", info.Id);
-        Assert.Equal("Call VHF Ch 12", info.Attributes["contactInstructions"]);
+        Assert.Equal("Call VHF Ch 12", info.Attributes.GetValueOrDefault("contactInstructions"));
     }
 
     [Fact]
@@ -50,9 +50,9 @@ public class S131DatasetReaderTests
         var dataset = S131Dataset.Open(GetTestDataPath("harbour_point.gml"));
         var buoy = dataset.Features.Single(f => f.FeatureType == "MooringBuoy");
 
-        var featureName = Assert.Single(buoy.ComplexAttributes, c => c.Code == "featureName");
-        Assert.Equal("Mooring Buoy Alpha", featureName.SubAttributes["name"]);
-        Assert.Equal("eng", featureName.SubAttributes["language"]);
+        var featureName = Assert.Single(buoy.Attributes.Complex, c => c.Code == "featureName");
+        Assert.Equal("Mooring Buoy Alpha", featureName.SubAttributes.GetValueOrDefault("name"));
+        Assert.Equal("eng", featureName.SubAttributes.GetValueOrDefault("language"));
     }
 
     [Fact]
@@ -67,11 +67,11 @@ public class S131DatasetReaderTests
         Assert.Equal(3, curve.Count);
         Assert.Equal(44.6475, curve[0].Latitude, 4);
         Assert.Equal(-63.5713, curve[0].Longitude, 4);
-        Assert.Equal("12.5", berth.Attributes["maximumPermittedDraught"]);
+        Assert.Equal("12.5", berth.Attributes.GetValueOrDefault("maximumPermittedDraught"));
 
         // Complex attribute featureName
-        var featureName = Assert.Single(berth.ComplexAttributes, c => c.Code == "featureName");
-        Assert.Equal("Berth 23", featureName.SubAttributes["name"]);
+        var featureName = Assert.Single(berth.Attributes.Complex, c => c.Code == "featureName");
+        Assert.Equal("Berth 23", featureName.SubAttributes.GetValueOrDefault("name"));
     }
 
     [Fact]

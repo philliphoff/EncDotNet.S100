@@ -1,6 +1,5 @@
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Query;
-using EncDotNet.S100.Datasets.S412;
 using EncDotNet.S100.Datasets.S412.DataModel;
 
 namespace EncDotNet.S100.Datasets.Pipelines.Spec;
@@ -40,8 +39,9 @@ internal sealed class S412FeatureDescriber : ISpecFeatureDescriber
             ["id"] = feature.Id,
             ["featureType"] = feature.FeatureType,
             ["geometryType"] = feature.GeometryType.ToString(),
-            ["attributes"] = feature.Attributes,
-            ["complexAttributes"] = feature.ComplexAttributes.Select(Complex).ToArray(),
+            ["attributes"] = SpecPayloadJson.SimpleAttributes(feature.Attributes),
+            // Every occurrence, nested ones as groups, e.g. one information per language (#932).
+            ["complexAttributes"] = SpecPayloadJson.ComplexAttributes(feature.Attributes),
             ["warning"] = warning is null ? null : Warning(warning),
         };
 
@@ -62,13 +62,6 @@ internal sealed class S412FeatureDescriber : ISpecFeatureDescriber
                 SpecPayloadJson.ToElement(payload),
                 references));
     }
-
-    private static Dictionary<string, object?> Complex(S412ComplexAttribute attribute) => new(StringComparer.Ordinal)
-    {
-        ["code"] = attribute.Code,
-        ["subAttributes"] = attribute.SubAttributes,
-        ["groups"] = attribute.Groups.Select(Complex).ToArray(),
-    };
 
     private static Dictionary<string, object?> Warning(S412WeatherWarning warning)
     {

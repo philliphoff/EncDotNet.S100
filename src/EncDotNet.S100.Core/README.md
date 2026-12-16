@@ -373,6 +373,34 @@ a C# port of Charles Karney's [GeographicLib](https://geographiclib.sourceforge.
   geometry wins over a reference (§10b-11.3.1). It returns the references it
   can't resolve as `GmlUnresolvedGeometryReference` values; the readers keep
   them on the dataset's `UnresolvedGeometryReferences`.
+- `GmlObjectReader` (namespace `EncDotNet.S100.Features`): the one GML
+  parsing routine every GML product reader uses for the content of a feature
+  or information type. `Read(element)` returns a `GmlObject` with the
+  `gml:id`, the type code, the attributes as an `S100AttributeSet`, the
+  associations as `GmlReference` values (one per role element, S-100 Part 10b
+  §10b-11.4.1) and the geometry properties as `GmlSpatialAttribute` values
+  (scale range, `maskReference` masks §10b-10.1.7, and spatial information
+  associations §10b-11.3). It reads every element generically, so repeated,
+  nested and unknown attributes are kept. A role element with inline content
+  (an association class, §10b-8.4.1) is read as both a reference and a complex
+  attribute. A wrapper around one S-100 GML leaf, such as
+  `dateStart/S100:date`, reads as a simple attribute.
+- `S100AttributeSet` and `S100Attribute`: the ordered attribute tree of a
+  feature or information type (S-100 Part 3 §3-5.3), which
+  `IS100Feature.Attributes` and `IS100InformationType.Attributes` return. The
+  set keeps encoded order, every value of a repeated attribute and every level
+  of nested complex attributes, empty values included. The convenience
+  accessors (`GetValueOrDefault`, `TryGetValue`, `Contains`, `FirstValues`)
+  take the first non-empty value of a top-level simple attribute; `GetValues`,
+  `GetComplex`, `FirstComplex` and `ResolvePath` (S-100 Part 13 §13-6.2
+  attribute paths) read the rest. An enumeration written with code and label
+  (Part 10b §10b-8.2.4) has the code as its `Value` and the text as its
+  `Label`; `GetLabelOrValue` prefers the text. `FromValues` builds a flat set
+  from code/value pairs for non-GML features.
+- `GmlFeatureXmlSource<TFeature>` writes the attribute tree into FeatureXML
+  in encoded order: one element per value, nested elements for complex
+  attributes, enumerations as codes. Attributes without a value aren't
+  written.
 - `DepthUnit` and `DepthFormatting`: culture-invariant conversion, formatting
   and parsing of depths in metres, feet, fathoms, and fathoms and feet.
 - [`EncDotNet.S100.Crs.ProjNet`](../EncDotNet.S100.Crs.ProjNet/README.md)

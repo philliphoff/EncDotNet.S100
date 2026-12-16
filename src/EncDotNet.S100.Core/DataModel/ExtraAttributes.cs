@@ -7,7 +7,7 @@ namespace EncDotNet.S100.DataModel;
 /// </summary>
 /// <remarks>
 /// Typed-model authors collect every attribute they consume into a known-keys
-/// list, then call <see cref="ExcludeKnown"/> to obtain the
+/// list, then call <see cref="ExcludeKnown(IReadOnlyDictionary{string, string}, string[])"/> to obtain the
 /// <see cref="IReadOnlyDictionary{TKey,TValue}"/> exposed on the typed object.
 /// This preserves round-trip fidelity for extension and future-edition
 /// attributes that the typed model does not yet model.
@@ -30,5 +30,18 @@ public static class ExtraAttributes
         foreach (var (k, v) in source)
             if (!known.Contains(k)) result[k] = v;
         return result;
+    }
+
+    /// <summary>
+    /// Returns the first non-empty value of each top-level simple attribute
+    /// of <paramref name="source"/> (<see cref="Features.S100AttributeSet.FirstValues"/>)
+    /// whose code is not in <paramref name="knownKeys"/>. Comparison is
+    /// case-insensitive.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> ExcludeKnown(
+        Features.S100AttributeSet source, params string[] knownKeys)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return ExcludeKnown(source.FirstValues, knownKeys);
     }
 }

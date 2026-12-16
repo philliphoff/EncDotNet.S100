@@ -19,10 +19,12 @@ namespace EncDotNet.S100.Pipelines.Vector;
 ///   &lt;Features&gt;…&lt;/Features&gt;
 /// &lt;/Dataset&gt;
 /// </code>
-/// <para>Subclasses can override <see cref="WriteFeatureExtensions"/>,
-/// <see cref="BuildComplexAttributeElement"/>, and
-/// <see cref="WriteDatasetExtensions"/> to add spec-specific elements
-/// (e.g. information types, xlink references, nested complex attributes).
+/// <para>Every attribute is written as read, with repeated values and nested
+/// complex attributes. Subclasses can override
+/// <see cref="WriteFeatureExtensions"/> and <see cref="WriteDatasetExtensions"/>
+/// to add spec-specific elements (e.g. information types, xlink references),
+/// and use <see cref="WriteAttributes"/> to write an information type's
+/// attributes the same way.
 /// </para>
 /// <para>S-411 does not use this class — its FeatureXML is a pass-through
 /// of the original GML document.</para>
@@ -105,11 +107,7 @@ public class GmlFeatureXmlSource<TFeature> : IFeatureXmlSource
                     break;
             }
 
-            foreach (var (code, value) in feature.Attributes)
-                featureElement.Add(new XElement(code, TransformAttributeValue(code, value)));
-
-            foreach (var complex in feature.ComplexAttributes)
-                featureElement.Add(BuildComplexAttributeElement(complex));
+            WriteAttributes(featureElement, feature.Attributes);
 
             WriteFeatureExtensions(feature, featureElement);
 
@@ -144,15 +142,47 @@ public class GmlFeatureXmlSource<TFeature> : IFeatureXmlSource
     }
 
     /// <summary>
-    /// Builds an XML element for a complex attribute. Override for specs
-    /// that support nested complex attributes (e.g. S-128).
+    /// Writes every attribute of <paramref name="attributes"/> into
+    /// <paramref name="target"/>, in encoded order: one element per value of a
+    /// multi-valued attribute, and nested elements for complex attributes
+    /// (S-100 Part 9 §9-7 input schema). An attribute present without a value,
+    /// and a complex attribute left with no valued sub-attribute, is not
+    /// written, so a rule's existence test sees only attributes that carry a
+    /// value. An enumeration is written as its code (S-100 Part 10b
+    /// §10b-8.2.4), which is what portrayal rules compare against.
     /// </summary>
-    protected virtual XElement BuildComplexAttributeElement(IS100ComplexAttribute complex)
+    /// <param name="target">The feature or information type element.</param>
+    /// <param name="attributes">The attributes to write.</param>
+    protected void WriteAttributes(XElement target, S100AttributeSet attributes)
     {
-        var el = new XElement(complex.Code);
-        foreach (var (subCode, subValue) in complex.SubAttributes)
-            el.Add(new XElement(subCode, TransformAttributeValue(subCode, subValue)));
-        return el;
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(attributes);
+        foreach (var attribute in attributes)
+        {
+            if (BuildAttributeElement(attribute) is { } element)
+                target.Add(element);
+        }
+    }
+
+    /// <summary>
+    /// Builds the element for one attribute: its value for a simple
+    /// attribute, passed through <see cref="TransformAttributeValue"/>, or its
+    /// sub-attributes for a complex one; <c>null</c> when it has no value.
+    /// </summary>
+    /// <param name="attribute">The attribute instance.</param>
+    private XElement? BuildAttributeElement(S100Attribute attribute)
+    {
+        ArgumentNullException.ThrowIfNull(attribute);
+        if (!attribute.IsComplex)
+        {
+            return string.IsNullOrEmpty(attribute.Value)
+                ? null
+                : new XElement(attribute.Code, TransformAttributeValue(attribute.Code, attribute.Value));
+        }
+
+        var element = new XElement(attribute.Code);
+        WriteAttributes(element, attribute.SubAttributes);
+        return element.HasElements ? element : null;
     }
 
     /// <summary>

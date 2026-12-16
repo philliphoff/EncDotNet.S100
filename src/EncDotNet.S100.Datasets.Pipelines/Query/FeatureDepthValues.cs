@@ -43,7 +43,7 @@ public sealed record FeatureDepthValues(
             : new FeatureDepthValues(minimum, maximum, sounding, effect is { } e ? (int)e : null);
     }
 
-    private static double? Read(IReadOnlyDictionary<string, string> attributes, IReadOnlyList<string> codes)
+    private static double? Read(S100AttributeSet attributes, IReadOnlyList<string> codes)
     {
         foreach (var code in codes)
         {

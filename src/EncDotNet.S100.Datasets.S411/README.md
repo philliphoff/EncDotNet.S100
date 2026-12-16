@@ -44,9 +44,9 @@ foreach (var seaIce in inventory.IceFeatures.OfType<S411SeaIce>())
   open dataset) returns the declared product specification and the WGS 84
   extent of the feature geometry without running portrayal. The extent is
   `null` when no feature has geometry.
-- **`S411Feature`**: a feature with its type code, geometry, simple attributes
-  and complex attributes. **`S411ComplexAttribute`** holds a complex
-  attribute's sub-attributes. The geometry kind is the shared
+- **`S411Feature`**: a feature with its type code, geometry, attributes
+  (`S100AttributeSet`, with repeated values and nested complex attributes
+  kept) and references (`GmlReference`). The geometry kind is the shared
   `S100GeometryType` enum from `EncDotNet.S100.Core`.
 - **`S411SeaIceInventory`**: the typed model. See
   [Typed data model](#typed-data-model).

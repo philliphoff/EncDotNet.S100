@@ -49,24 +49,29 @@ public interface IS100Feature
     IReadOnlyList<SurfacePart> Surfaces =>
         ExteriorRing.Count > 0 ? [new SurfacePart(ExteriorRing, InteriorRings)] : [];
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    IReadOnlyDictionary<string, string> Attributes { get; }
+    /// <summary>
+    /// The feature's thematic attributes in encoded order, with every value of
+    /// a multi-valued attribute and every level of nested complex attributes
+    /// (S-100 Part 3 §3-5.3). Use <see cref="S100AttributeSet.TryGetValue"/>
+    /// for "first value of code X".
+    /// </summary>
+    S100AttributeSet Attributes { get; }
 
-    /// <summary>Complex (nested) attributes associated with the feature.</summary>
-    IReadOnlyList<IS100ComplexAttribute> ComplexAttributes { get; }
-}
+    /// <summary>
+    /// The feature's associations to other features and information types,
+    /// one per encoded role (S-100 Part 10b §10b-11.4.1). Empty for sources
+    /// that carry no associations.
+    /// </summary>
+    IReadOnlyList<GmlReference> References => [];
 
-/// <summary>
-/// Encoding-neutral shape shared by all S-100 complex (nested) attribute
-/// instances.
-/// </summary>
-public interface IS100ComplexAttribute
-{
-    /// <summary>The complex attribute code.</summary>
-    string Code { get; }
-
-    /// <summary>Sub-attribute values keyed by code.</summary>
-    IReadOnlyDictionary<string, string> SubAttributes { get; }
+    /// <summary>
+    /// The feature's spatial attributes as encoded: the spatial object each
+    /// geometry property points at, with its scale range, masks and the
+    /// spatial object's information associations (S-100 Part 3 §3-5.3.5;
+    /// Part 10b §10b-10.1.7, §10b-11.3). Empty for sources that don't keep
+    /// them.
+    /// </summary>
+    IReadOnlyList<GmlSpatialAttribute> SpatialAttributes => [];
 }
 
 /// <summary>
@@ -80,6 +85,15 @@ public interface IS100InformationType
     /// <summary>The information type code.</summary>
     string TypeCode { get; }
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    IReadOnlyDictionary<string, string> Attributes { get; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and
+    /// nesting kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    S100AttributeSet Attributes { get; }
+
+    /// <summary>
+    /// The associations to features and other information types, one per
+    /// encoded role (S-100 Part 10b §10b-11.4.1).
+    /// </summary>
+    IReadOnlyList<GmlReference> References { get; }
 }

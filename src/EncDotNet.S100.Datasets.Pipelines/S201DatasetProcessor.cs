@@ -110,22 +110,22 @@ public sealed class S201DatasetProcessor : GmlDatasetProcessorBase<S201Feature>
         var references = new List<FeatureReference>();
         foreach (var infoRef in feature.InformationReferences)
         {
-            if (string.IsNullOrWhiteSpace(infoRef.InformationRef))
+            if (string.IsNullOrWhiteSpace(infoRef.TargetId))
                 continue;
             references.Add(new FeatureReference
             {
                 Role = infoRef.Role,
-                TargetRef = infoRef.InformationRef,
+                TargetRef = infoRef.TargetId,
             });
         }
         foreach (var featureRef in feature.FeatureReferences)
         {
-            if (string.IsNullOrWhiteSpace(featureRef.TargetRef))
+            if (string.IsNullOrWhiteSpace(featureRef.TargetId))
                 continue;
             references.Add(new FeatureReference
             {
                 Role = featureRef.Role,
-                TargetRef = featureRef.TargetRef,
+                TargetRef = featureRef.TargetId,
             });
         }
         return references;

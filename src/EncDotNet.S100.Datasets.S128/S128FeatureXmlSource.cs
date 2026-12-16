@@ -1,5 +1,4 @@
 using System.Xml.Linq;
-using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines.Vector;
 
 namespace EncDotNet.S100.Datasets.S128;
@@ -44,34 +43,11 @@ public sealed class S128FeatureXmlSource : GmlFeatureXmlSource<S128Feature>
         {
             var infoEl = new XElement(info.TypeCode, new XAttribute("id", info.Id));
 
-            foreach (var (code, value) in info.Attributes)
-                infoEl.Add(new XElement(code, value));
-
-            foreach (var complex in info.ComplexAttributes)
-                infoEl.Add(BuildS128Complex(complex));
+            WriteAttributes(infoEl, info.Attributes);
 
             infoElement.Add(infoEl);
         }
 
         root.Add(infoElement);
-    }
-
-    /// <inheritdoc/>
-    protected override XElement BuildComplexAttributeElement(IS100ComplexAttribute complex)
-    {
-        if (complex is S128ComplexAttribute s128Complex)
-            return BuildS128Complex(s128Complex);
-
-        return base.BuildComplexAttributeElement(complex);
-    }
-
-    private static XElement BuildS128Complex(S128ComplexAttribute complex)
-    {
-        var el = new XElement(complex.Code);
-        foreach (var (k, v) in complex.SubAttributes)
-            el.Add(new XElement(k, v));
-        foreach (var nested in complex.NestedAttributes)
-            el.Add(BuildS128Complex(nested));
-        return el;
     }
 }

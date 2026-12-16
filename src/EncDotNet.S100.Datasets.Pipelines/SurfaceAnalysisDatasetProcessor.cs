@@ -740,7 +740,7 @@ internal sealed class SurfaceAnalysisFeature : IS100Feature
         Curves = front is null
             ? []
             : [SurfaceAnalysisStyle.Smooth(front.Points, SurfaceAnalysisStyle.SmoothingPasses)];
-        Attributes = SurfaceAnalysisDatasetProcessor.Describe(this).ToDictionary(a => a.Code, a => a.RawValue, StringComparer.Ordinal);
+        Attributes = S100AttributeSet.FromValues(SurfaceAnalysisDatasetProcessor.Describe(this).Select(a => KeyValuePair.Create(a.Code, a.RawValue)));
     }
 
     public static SurfaceAnalysisFeature ForFront(string id, SurfaceAnalysis analysis, SurfaceFront front) =>
@@ -777,7 +777,5 @@ internal sealed class SurfaceAnalysisFeature : IS100Feature
 
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings => [];
 
-    public IReadOnlyDictionary<string, string> Attributes { get; }
-
-    public IReadOnlyList<IS100ComplexAttribute> ComplexAttributes => [];
+    public S100AttributeSet Attributes { get; }
 }

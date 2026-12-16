@@ -116,9 +116,11 @@ S-401, S-57 (through its S-101 translation) and the GML products. For S-101,
 S-401 and S-57, the feature type is the acronym, such as `LIGHTS`, and the
 feature ID is the record ID.
 
-`query_features` attribute predicates are ANDed together and compare a
-feature's simple attributes, with the attribute code matched without regard to
-case. The operators are `Exists`, `NotExists`, `Eq`, `Ne`, `Contains`,
+`query_features` attribute predicates are ANDed together and compare the
+first non-empty value of a feature's simple attribute, with the attribute code
+matched without regard to case. A dotted code such as `featureName.name` tests
+a sub-attribute of the first complex attribute of each code on the path, as
+`includeAttributes` names them. The operators are `Exists`, `NotExists`, `Eq`, `Ne`, `Contains`,
 `StartsWith`, `Gt`, `Ge`, `Lt` and `Le`. The numeric operators compare both
 sides as numbers. Over MCP, the `attributes` parameter takes either a map of
 code to value, which tests equality, or an array of

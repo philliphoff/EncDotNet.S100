@@ -1,4 +1,5 @@
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Features;
 
 namespace EncDotNet.S100.Datasets.S128;
 
@@ -98,7 +99,7 @@ public sealed class S128ProductEntry
     {
         get
         {
-            var ps = Feature.ComplexAttributes
+            var ps = Feature.Attributes.Complex
                 .FirstOrDefault(c => c.Code.Equals("productSpecification", StringComparison.OrdinalIgnoreCase));
             if (ps is null) return null;
             return ps.SubAttributes.TryGetValue("name", out var n) ? n : null;
@@ -114,7 +115,7 @@ public sealed class S128ProductEntry
     {
         get
         {
-            var ps = Feature.ComplexAttributes
+            var ps = Feature.Attributes.Complex
                 .FirstOrDefault(c => c.Code.Equals("productSpecification", StringComparison.OrdinalIgnoreCase));
             if (ps is null) return null;
             return ps.SubAttributes.TryGetValue("version", out var v) ? v : null;
@@ -123,7 +124,7 @@ public sealed class S128ProductEntry
 
     /// <summary>The catalogue element classification text (S-128 § 12 <c>catalogueElementClassification</c>).</summary>
     public string? Classification =>
-        Feature.Attributes.TryGetValue("catalogueElementClassification", out var v) ? v : null;
+        Feature.Attributes.GetLabelOrValue("catalogueElementClassification");
 
     /// <summary>True when the feature carries <c>notForNavigation = "true"</c>.</summary>
     public bool NotForNavigation =>
@@ -148,7 +149,7 @@ public sealed class S128ProductEntry
     /// we surface the href list and leave caller-side mapping interpretation
     /// to the caller.
     /// </remarks>
-    public IEnumerable<S128XlinkReference> ReferencedProducts =>
+    public IEnumerable<GmlReference> ReferencedProducts =>
         Feature.References.Where(r =>
             r.Role.Equals("theReference", StringComparison.OrdinalIgnoreCase));
 

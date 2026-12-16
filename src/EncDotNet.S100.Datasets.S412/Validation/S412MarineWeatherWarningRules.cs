@@ -224,11 +224,12 @@ public static class S412MarineWeatherWarningRules
     public static IValidationRule<S412MarineWeatherWarnings> ValuesAreListed { get; } =
         Rule("S412-R-6.1", "Enumeration values are listed in the feature catalogue.", model =>
             model.Warnings.SelectMany(w => ListedValues
-                    .Where(l => l.FeatureType == w.Source.FeatureType && w.Source.Attributes.TryGetValue(l.Code, out var v) && !l.IsListed(v))
-                    .Select(l => Finding("S412-R-6.1", w, $"{Name(w)}: {l.Code} '{w.Source.Attributes[l.Code]}' isn't a listed value.")))
+                    .Where(l => l.FeatureType == w.Source.FeatureType && S412MarineWeatherWarnings.Value(w.Source.Attributes, l.Code) is { } v && !l.IsListed(v))
+                    .Select(l => Finding("S412-R-6.1", w, $"{Name(w)}: {l.Code} '{S412MarineWeatherWarnings.Value(w.Source.Attributes, l.Code)}' isn't a listed value.")))
                 .Concat(model.DataProviders
-                    .Select(p => (Provider: p, Value: p.Source.ComplexAttributes
-                        .FirstOrDefault(c => c.Code == "issuingService")?.SubAttributes.GetValueOrDefault("metareaName")))
+                    .Select(p => (Provider: p, Value: p.Source.Attributes.FirstComplex("issuingService") is { } issuing
+                        ? S412MarineWeatherWarnings.Value(issuing.SubAttributes, "metareaName")
+                        : null))
                     .Where(x => x.Value is not null && !InRange(x.Value, 1, 14))
                     .Select(x => new ValidationFinding
                     {
@@ -338,22 +339,22 @@ public static class S412MarineWeatherWarningRules
     }
 
     private static bool Has(S412Feature feature, string code) =>
-        feature.Attributes.ContainsKey(code)
-        || feature.ComplexAttributes.Any(c => string.Equals(c.Code, code, StringComparison.Ordinal));
+        S412MarineWeatherWarnings.Value(feature.Attributes, code) is not null
+        || feature.Attributes.FirstComplex(code) is not null;
 
     private static IEnumerable<string> MissingProviderParts(S412DataProvider provider)
     {
-        var attributes = provider.Source.ComplexAttributes;
-        S412ComplexAttribute? Part(string code) => attributes.FirstOrDefault(c => c.Code == code);
-        bool HasNames(S412ComplexAttribute? holder) =>
-            holder?.Groups.Any(g => g.Code == "issuingServiceName" && g.Groups.Any(i => i.Code == "information")) == true;
+        var attributes = provider.Source.Attributes;
+        S100Attribute? Part(string code) => attributes.FirstComplex(code);
+        bool HasNames(S100Attribute? holder) =>
+            holder?.SubAttributes.GetComplex("issuingServiceName").Any(g => g.SubAttributes.FirstComplex("information") is not null) == true;
 
         var issuing = Part("issuingService");
         if (issuing is null)
             yield return "issuingService";
         else
         {
-            if (!issuing.SubAttributes.ContainsKey("metareaName"))
+            if (!issuing.SubAttributes.Contains("metareaName"))
                 yield return "issuingService.metareaName";
             if (!HasNames(issuing))
                 yield return "issuingService.issuingServiceName";
@@ -362,7 +363,7 @@ public static class S412MarineWeatherWarningRules
         var contact = Part("contactInformation");
         if (contact is null)
             yield return "contactInformation";
-        else if (!contact.SubAttributes.ContainsKey("agencyName"))
+        else if (!contact.SubAttributes.Contains("agencyName"))
             yield return "contactInformation.agencyName";
 
         var preparation = Part("preparationService");
@@ -410,7 +411,7 @@ public static class S412MarineWeatherWarningRules
             }
         }
 
-        var attributes = warning.Source.Attributes;
+        var attributes = warning.Source.Attributes.FirstValues;
         if (attributes.TryGetValue("issueDate", out var issueDate) && warning.IssueDate is null)
             yield return ("issueDate", issueDate, "isn't a date");
         if (attributes.TryGetValue("issueTime", out var issueTime) && S100DateTimes.Combine("2000-01-01", issueTime) is null)

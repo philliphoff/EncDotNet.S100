@@ -9,15 +9,14 @@ public class FeatureNamesTests
 {
     private static S122Feature Feature(
         IDictionary<string, string>? attributes = null,
-        IEnumerable<S122ComplexAttribute>? complex = null)
+        IEnumerable<S100Attribute>? complex = null)
         => new()
         {
             Id = "f1",
             FeatureType = "MarineProtectedArea",
             GeometryType = S100GeometryType.Point,
             Points = [new GeoPosition(5.0, 5.0)],
-            Attributes = (attributes ?? new Dictionary<string, string>()).ToDictionary(),
-            ComplexAttributes = (complex ?? []).ToArray(),
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues((attributes ?? new Dictionary<string, string>()).ToDictionary()).Concat((complex ?? []).ToArray())),
         };
 
     [Fact]
@@ -41,11 +40,7 @@ public class FeatureNamesTests
     {
         var feature = Feature(complex: new[]
         {
-            new S122ComplexAttribute
-            {
-                Code = "featureName",
-                SubAttributes = new Dictionary<string, string> { ["name"] = "Harbour Entrance", ["displayName"] = "true" },
-            },
+            S100Attribute.CreateComplex("featureName", S100AttributeSet.FromValues(new Dictionary<string, string> { ["name"] = "Harbour Entrance", ["displayName"] = "true" })),
         });
 
         var names = FeatureNames.Enumerate(feature).ToList();
@@ -66,11 +61,7 @@ public class FeatureNamesTests
             },
             new[]
             {
-                new S122ComplexAttribute
-                {
-                    Code = "fixedDateRange",
-                    SubAttributes = new Dictionary<string, string> { ["name"] = "ignored" },
-                },
+                S100Attribute.CreateComplex("fixedDateRange", S100AttributeSet.FromValues(new Dictionary<string, string> { ["name"] = "ignored" })),
             });
 
         Assert.Empty(FeatureNames.Enumerate(feature));
