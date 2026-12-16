@@ -20,7 +20,7 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
     private readonly S101PortrayalDataView _view;
     private readonly FeatureCatalogue _fc;
     private readonly Action<string> _trace;
-    private S101SpatialRelate? _spatialRelate;
+    private PortrayalSpatialRelate? _spatialRelate;
 
     // Lookup indices built lazily
     private Dictionary<string, FeatureType>? _featureTypeByCode;
@@ -93,140 +93,13 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
             ? [.. CommonPostLoadScripts, .. S401PortrayalPatches.Scripts]
             : CommonPostLoadScripts;
 
+    // The standard host shims, then the S-101 catalogue patches.
     private static readonly IReadOnlyList<string> CommonPostLoadScripts =
     [
-        SpatialAssociationShim,
-        HostGetSpatialShim,
-        HostSpatialRelateShim,
-        ContainsGuard,
+        .. PortrayalLuaShims.Standard,
         FeatureNamePatch,
         SpanClearanceGuard,
     ];
-
-    /// <summary>
-    /// Lua shim that wraps HostFeatureGetSpatialAssociations to convert
-    /// the raw host data (List of {SpatialID, SpatialType, Orientation})
-    /// into proper SpatialAssociation objects via CreateSpatialAssociation().
-    /// </summary>
-    internal const string SpatialAssociationShim = """
-        local _rawHostGetSpatial = HostFeatureGetSpatialAssociations
-        HostFeatureGetSpatialAssociations = function(featureID)
-            local raw = _rawHostGetSpatial(featureID)
-            if raw == nil then return nil end
-            local result = {}
-            for i, sa in ipairs(raw) do
-                result[i] = CreateSpatialAssociation(sa.SpatialType, sa.SpatialID, sa.Orientation)
-            end
-            if #result == 0 then return nil end
-            result.Type = 'array:SpatialAssociation'
-            return result
-        end
-        """;
-
-    /// <summary>
-    /// Lua shim that implements HostGetSpatial by calling the C# HostGetSpatialData
-    /// to get raw data, then constructing proper Spatial Lua objects via the
-    /// Create* functions from PortrayalAPI.lua.
-    /// </summary>
-    internal const string HostGetSpatialShim = """
-        local _rawHostGetSpatialData = HostGetSpatialData
-        function HostGetSpatial(spatialID)
-            local data = _rawHostGetSpatialData(spatialID)
-            if data == nil then return nil end
-
-            if data.RecordType == 'Point' then
-                return CreatePoint(data.X, data.Y)
-            elseif data.RecordType == 'MultiPoint' then
-                local points = {}
-                for _, pt in ipairs(data.Points) do
-                    points[#points + 1] = CreatePoint(pt.X, pt.Y, pt.Z)
-                end
-                points.Type = 'array:Spatial'
-                return CreateMultiPoint(points)
-            elseif data.RecordType == 'Curve' then
-                local startSA = CreateSpatialAssociation('Point', data.StartPointID, 'Forward')
-                local endSA = CreateSpatialAssociation('Point', data.EndPointID, 'Forward')
-                local controlPoints = {}
-                if data.ControlPoints then
-                    for _, cp in ipairs(data.ControlPoints) do
-                        controlPoints[#controlPoints + 1] = CreatePoint(cp.X, cp.Y)
-                    end
-                end
-                local segment = CreateCurveSegment(controlPoints)
-                return CreateCurve(startSA, endSA, { segment })
-            elseif data.RecordType == 'CompositeCurve' then
-                local curveAssocs = {}
-                for _, ca in ipairs(data.CurveAssociations) do
-                    curveAssocs[#curveAssocs + 1] = CreateSpatialAssociation(ca.SpatialType, ca.SpatialID, ca.Orientation)
-                end
-                curveAssocs.Type = 'array:SpatialAssociation'
-                return CreateCompositeCurve(curveAssocs)
-            elseif data.RecordType == 'Surface' then
-                local exteriorRing = nil
-                if data.ExteriorRing then
-                    exteriorRing = CreateSpatialAssociation(data.ExteriorRing.SpatialType, data.ExteriorRing.SpatialID, data.ExteriorRing.Orientation)
-                end
-                local interiorRings = {}
-                if data.InteriorRings then
-                    for _, ir in ipairs(data.InteriorRings) do
-                        interiorRings[#interiorRings + 1] = CreateSpatialAssociation(ir.SpatialType, ir.SpatialID, ir.Orientation)
-                    end
-                end
-                interiorRings.Type = 'array:SpatialAssociation'
-                return CreateSurface(exteriorRing, interiorRings)
-            end
-            return nil
-        end
-        """;
-
-    /// <summary>
-    /// Lua shim that implements <c>HostSpatialRelate</c> (S-100 Part 13
-    /// §13-8.2.3.1) over the C# <c>HostSpatialRelateCore</c>, which returns
-    /// either the relation or an error message. The message is raised as a
-    /// Lua error so an unsupported relation fails the calling rule (Default
-    /// symbology plus a trace naming the feature) instead of reading as
-    /// <c>false</c>.
-    /// </summary>
-    internal const string HostSpatialRelateShim = """
-        local _rawHostSpatialRelate = HostSpatialRelateCore
-        function HostSpatialRelate(spatialID1, spatialID2, intersectionPatternMatrix)
-            local result = _rawHostSpatialRelate(spatialID1, spatialID2, intersectionPatternMatrix)
-            if type(result) == 'string' then
-                error(result, 2)
-            end
-            return result
-        end
-        """;
-
-    /// <summary>
-    /// Patches <c>contains</c> to handle nil/void gracefully. MoonSharp may
-    /// return <c>DynValue.Void</c> (rather than nil) from <c>__index</c> when an
-    /// attribute is missing, causing <c>type()</c> to error.
-    /// </summary>
-    /// <remarks>
-    /// It also accepts a single value where a rule expects an array. The rules
-    /// pass attributes straight to <c>contains</c>, and the scripting framework
-    /// delivers a single-valued attribute as a scalar, so a rule written for an
-    /// S-101 <c>0..*</c> attribute fails at <c>#array</c> on a catalogue that
-    /// binds it <c>1..1</c>. The S-401 <c>Dolphin</c> rule does this with
-    /// <c>contains(2, categoryOfDolphin)</c>.
-    /// </remarks>
-    internal const string ContainsGuard = """
-        local _orig_contains = contains
-        function contains(value, array)
-            if value == nil then return false end
-            if array ~= nil and type(array) ~= 'table' then
-                if type(value) == 'table' then
-                    for i = 1, #value do
-                        if value[i] == array then return true end
-                    end
-                    return false
-                end
-                return value == array
-            end
-            return _orig_contains(value, array)
-        end
-        """;
 
     /// <summary>
     /// Lua patch that corrects the upstream <c>GetFeatureName</c> and
@@ -854,7 +727,7 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
 
     private object HostSpatialRelateCore(string spatialId1, string spatialId2, string intersectionPatternMatrix)
     {
-        _spatialRelate ??= new S101SpatialRelate(_doc);
+        _spatialRelate ??= new PortrayalSpatialRelate(_view);
         var result = _spatialRelate.Relate(spatialId1, spatialId2, intersectionPatternMatrix);
         if (result is string error)
             _trace(error);

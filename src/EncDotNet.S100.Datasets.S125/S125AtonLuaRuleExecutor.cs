@@ -4,6 +4,7 @@ using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Pipelines.Vector.Lua;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 using EncDotNet.S100.Scripting;
 
 namespace EncDotNet.S100.Datasets.S125;
@@ -11,9 +12,11 @@ namespace EncDotNet.S100.Datasets.S125;
 /// <summary>
 /// Portrays S-125 aids to navigation with the bundled S-101 Portrayal
 /// Catalogue's Lua rules (S-100 Part 9A) by composing the product-agnostic
-/// <see cref="LuaRuleExecutor"/> with an <see cref="S125AtonLuaDataProvider"/>
-/// host bridge, the S-101 context-parameter bindings, and a feature-anchor
-/// provider for light-sector and all-around-light arcs.
+/// <see cref="LuaRuleExecutor"/> with the generic Part 13 host,
+/// <see cref="PortrayalLuaDataProvider"/>, over an
+/// <see cref="S125AtonPortrayalView"/> (the aids as S-101 features), the S-101
+/// context-parameter bindings, and a feature-anchor provider for light-sector
+/// and all-around-light arcs.
 /// </summary>
 /// <remarks>
 /// The S-125 Portrayal Catalogue portrays only AtoN status indications and
@@ -42,13 +45,13 @@ public sealed class S125AtonLuaRuleExecutor : ILuaVectorRuleExecutor
         ArgumentNullException.ThrowIfNull(s101Catalogue);
         ArgumentNullException.ThrowIfNull(s101FeatureCatalogue);
 
-        var aids = S125AtonPortrayalProjection.Project(dataset, s101FeatureCatalogue);
-        FeatureCount = aids.Count;
+        var view = new S125AtonPortrayalView(dataset, s101FeatureCatalogue);
+        FeatureCount = view.FeatureHandles.Length;
 
         _inner = new LuaRuleExecutor(
             luaEngine,
             s101Catalogue,
-            new ProviderFactory(aids, s101FeatureCatalogue),
+            new ProviderFactory(view, s101FeatureCatalogue),
             "S-125",
             S101ContextParameterBindings.Build(),
             new AnchorProvider(dataset.Features));
@@ -67,9 +70,14 @@ public sealed class S125AtonLuaRuleExecutor : ILuaVectorRuleExecutor
         MarinerSettings mariner, CancellationToken cancellationToken = default)
         => _inner.ExecuteRawAsync(mariner, cancellationToken);
 
-    private sealed class ProviderFactory(IReadOnlyList<S125ProjectedAton> aids, FeatureCatalogue fc) : ILuaDataProviderFactory
+    // The S-101 rules need the S-101 FeatureNamePatch (an optional nameUsage)
+    // after the standard host shims, as they do for an ENC.
+    private sealed class ProviderFactory(IPortrayalDataView view, ITypeInformationResolver types) : ILuaDataProviderFactory
     {
-        public ILuaDataProvider Create(MarinerSettings mariner) => new S125AtonLuaDataProvider(aids, fc);
+        private static readonly IReadOnlyList<string> PostLoadScripts = [S101LuaDataProvider.FeatureNamePatch];
+
+        public ILuaDataProvider Create(MarinerSettings mariner) =>
+            new PortrayalLuaDataProvider(view, types, postLoadScripts: PostLoadScripts);
     }
 
     /// <summary>Supplies a feature's point position (keyed by <c>gml:id</c>) for augmented arcs and rays.</summary>

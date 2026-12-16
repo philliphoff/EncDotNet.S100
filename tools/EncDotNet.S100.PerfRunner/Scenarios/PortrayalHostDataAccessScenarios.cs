@@ -1,5 +1,4 @@
 using EncDotNet.S100.Datasets.S101;
-using EncDotNet.S100.Datasets.S131;
 
 namespace EncDotNet.S100.PerfRunner.Scenarios;
 
@@ -67,7 +66,9 @@ internal sealed class S101HostSpatialScenario : IPerfScenario
 
 /// <summary>
 /// S-131 attribute and spatial reads through the Lua data provider's Part 13
-/// host functions, without a Lua engine.
+/// host functions, without a Lua engine: the generic
+/// <c>PortrayalLuaDataProvider</c> over a <c>GmlPortrayalDataView</c> where the
+/// library has it (#2081), otherwise the former <c>S131LuaDataProvider</c>.
 /// </summary>
 internal sealed class S131HostDataScenario : IPerfScenario
 {
@@ -80,7 +81,12 @@ internal sealed class S131HostDataScenario : IPerfScenario
         long values = 0, records = 0;
         foreach (var dataset in workload.Datasets)
         {
+#if HAS_PORTRAYAL_LUA_DATA_PROVIDER
+            var view = new Pipelines.Vector.Portrayal.GmlPortrayalDataView(dataset.Features, dataset.InformationTypes, workload.FeatureCatalogue);
+            var host = PortrayalDataAccessWorkload.CaptureHostFunctions(new Pipelines.Vector.Lua.PortrayalLuaDataProvider(view, workload.FeatureCatalogue));
+#else
             var host = PortrayalDataAccessWorkload.CaptureHostFunctions(new S131LuaDataProvider(dataset, workload.FeatureCatalogue));
+#endif
             var ids = ((Func<List<object>>)host["HostGetFeatureIDs"]!)();
             var getSimple = (Func<double, string, string, List<object>>)host["HostFeatureGetSimpleAttribute"]!;
             var getCount = (Func<double, string, string, double>)host["HostFeatureGetComplexAttributeCount"]!;

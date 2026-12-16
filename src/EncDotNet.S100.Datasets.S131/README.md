@@ -54,8 +54,7 @@ foreach (var authority in typed.Authorities)
 | `S131Dataset` | The parsed dataset: features and information types. `Open` takes a path or a stream. `ReadMetadata` (static, for a path or stream, or on an open dataset) returns the declared product specification and the WGS 84 extent of the feature geometry without running portrayal; the extent is `null` when no feature has geometry, for example a dataset with only an `Authority`. |
 | `S131Feature` | A feature with geometry, attributes (`S100AttributeSet`, with repeated values and nested complex attributes kept) and xlink references (`GmlReference`). |
 | `S131InformationType` | An information type with attributes and xlink references. |
-| `S131LuaDataProvider` | Serves the GML dataset to the Lua rules through the Part 9A host API, and collects the drawing instructions they emit. |
-| `S131LuaRuleExecutor` | An `ILuaVectorRuleExecutor` that wraps the core `LuaRuleExecutor` (Part 9A), with the S-131 data provider and the `TwoShades` context parameter. |
+| `S131LuaRuleExecutor` | An `ILuaVectorRuleExecutor` that wraps the core `LuaRuleExecutor` (Part 9A), with Core's `PortrayalLuaDataProvider` over a `GmlPortrayalDataView` of the dataset and the `TwoShades` context parameter. |
 | `S131PortrayalCatalogue` | The portrayal catalogue: symbols, palettes and rules. |
 | `S131HarbourInfrastructureDataset` | The typed model, in the `DataModel` namespace. See [Typed data model](#typed-data-model). |
 | `S131HarbourInfrastructureRules` | The validation rule set. See [Validate](#validate). |
@@ -177,8 +176,9 @@ reads GML like the other GML products and runs Lua rules like S-101:
 ```mermaid
 flowchart TD
   A[S-131 GML] --> B[S131Dataset]
-  B --> C[S131LuaDataProvider<br/>GML to Lua host API]
-  C --> D[S131LuaRuleExecutor<br/>MoonSharp, Lua 5.2]
+  B --> V[GmlPortrayalDataView<br/>Part 13 record shape]
+  V --> C[PortrayalLuaDataProvider<br/>Part 13 host functions]
+  C --> D[S131LuaRuleExecutor<br/>Lua-CSharp or MoonSharp, Lua 5.2]
   D --> E[DrawingInstructionParser<br/>from S-101]
   E --> F[Vector pipeline and renderer]
 ```
@@ -186,15 +186,26 @@ flowchart TD
 - The S-131 dataset processor, in `EncDotNet.S100.Datasets.Pipelines`, doesn't
   derive from `GmlDatasetProcessorBase`, which assumes XSLT. It follows the
   S-101 processor's Lua design instead.
-- The Lua host API expects numeric IDs, so GML string IDs (`gml:id`) are mapped
-  to sequential numbers.
-- GML has its geometry inline. The data provider builds spatial records from it
-  in the shape S-101's `HostGetSpatialData` expects.
+- Nothing in the Lua host is specific to S-131: the executor uses Core's
+  `PortrayalLuaDataProvider` over a `GmlPortrayalDataView` (see the
+  [Core README](../EncDotNet.S100.Core/README.md#lua-host-over-the-data-view)).
+  The view is built once per executor; a provider is created per render.
+- The Lua host API expects numeric IDs. Features are numbered `1` to `N` in
+  dataset order and information types follow; emitted instructions carry the
+  `gml:id`.
+- GML has its geometry inline. The view presents it as spatial records in the
+  shape of S-100 Part 13 §13-8.2.1: a surface has ring curves with their own
+  end points, geometry shared by `xlink:href` is one record used by every
+  feature that references it, and a spatial object's information
+  associations (`theQualityInformation`) are reachable through
+  `HostSpatialGetAssociatedInformationIDs`.
 - Lua rules ask for associations by association code and role
   (`GetInformationAssociation('AdditionalInformation', 'theInformation', …)`)
-  but GML names only the role element. The data provider resolves the role to
-  its association through the feature catalogue's bindings, including those
+  but GML names only the role element. The view resolves the role to its
+  association through the feature catalogue's bindings, including those
   inherited from supertypes (S-100 Part 13 §13-8.2.1).
+- `HostGetFeatureTypeInfo` lists the attribute bindings a feature type
+  inherits from its supertypes (S-100 Part 5).
 - The attribute host functions follow the Part 13 attribute path (such as
   `featureName:1`) into nested complex attributes, and return every value of a
   repeated simple attribute.

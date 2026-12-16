@@ -18,6 +18,19 @@ month. For package versions and release assets, see
   [Core README](../src/EncDotNet.S100.Core/README.md#portrayal-data-view)
   and the design note
   [Encoding-independent portrayal](design/encoding-independent-portrayal.md).
+- **Generic Lua host for GML products.** `PortrayalLuaDataProvider` in Core
+  implements the S-100 Part 13 host functions (§13-8.2) over any
+  `IPortrayalDataView`, with type information from the new
+  `ITypeInformationResolver`, which `FeatureCatalogue` implements. S-131
+  portrayal and the S-125 S-101 AtoN pass now run on it: S-131 over
+  `GmlPortrayalDataView`, S-125 over `S125AtonPortrayalView`, a view that
+  presents the aids projected onto S-101 types. The standard Lua shims
+  (`HostGetSpatial`, `SpatialAssociation`, `HostSpatialRelate`, the
+  `contains` guard) are in `PortrayalLuaShims`, and `HostSpatialRelate` is
+  evaluated over the view for every product, S-101 included. Portrayal
+  output is unchanged. `S131LuaDataProvider`, `S125AtonLuaDataProvider` and
+  `S101SpatialRelate` are removed. See the
+  [Core README](../src/EncDotNet.S100.Core/README.md#lua-host-over-the-data-view).
 - **Full GML attribute trees.** Every GML product reader (S-122, S-124,
   S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-412, S-421) now reads
   features and information types through one shared routine,

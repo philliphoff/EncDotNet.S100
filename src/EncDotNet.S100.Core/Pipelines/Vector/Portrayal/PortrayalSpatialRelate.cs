@@ -1,4 +1,6 @@
-namespace EncDotNet.S100.Datasets.S101;
+using EncDotNet.S100.DataModel;
+
+namespace EncDotNet.S100.Pipelines.Vector.Portrayal;
 
 /// <summary>
 /// A deliberately small implementation of the S-100 Part 13 <c>HostSpatialRelate</c>
@@ -17,16 +19,17 @@ namespace EncDotNet.S100.Datasets.S101;
 /// that every pattern the bundled portrayal catalogues pass is supported.
 /// </para>
 /// <para>
-/// Geometry is evaluated in the dataset's integer coordinate space (relations
-/// don't change under the coordinate multiplication factors), with exact
-/// <see cref="Int128"/> orientation tests. Surface rings are treated as a set of
+/// Geometry is read through the <see cref="IPortrayalDataView"/>, so it works
+/// for any encoding, and is evaluated on an integer grid of 1e-7 degrees
+/// (relations don't change under scaling), with exact <see cref="Int128"/>
+/// orientation tests. ISO 8211 coordinates land on their encoded integers. Surface rings are treated as a set of
 /// edges, so ring orientation and component order don't matter. A curve is
 /// taken to lie in a surface when its vertices and segment midpoints do and no
 /// segment properly crosses a ring edge, which can misjudge a segment that
 /// leaves the surface only through ring vertices.
 /// </para>
 /// </remarks>
-internal sealed class S101SpatialRelate
+internal sealed class PortrayalSpatialRelate
 {
     /// <summary>The DE-9IM patterns this host evaluates.</summary>
     internal static readonly IReadOnlySet<string> SupportedPatterns =
@@ -34,16 +37,21 @@ internal sealed class S101SpatialRelate
 
     private const string CoversPattern = "T*****FF*";
 
-    private const byte RcnmPoint = 110;
-    private const byte RcnmMultiPoint = 115;
-    private const byte RcnmCurveSegment = 120;
-    private const byte RcnmCompositeCurve = 125;
-    private const byte RcnmSurface = 130;
+    // Positions are compared on a grid of 1e-7 degrees, the resolution of the
+    // S-101 coordinate multiplication factor (S-101 §10.2), so ISO 8211
+    // coordinates map back to their encoded integers exactly.
+    private const double GridScale = 1e7;
 
-    private readonly S101Document _doc;
+    private readonly IPortrayalDataView _view;
     private readonly Dictionary<string, Shape?> _shapes = new(StringComparer.Ordinal);
 
-    public S101SpatialRelate(S101Document doc) => _doc = doc;
+    /// <summary>Creates a relate host over a dataset's spatial objects.</summary>
+    /// <param name="view">The dataset's portrayal data view.</param>
+    public PortrayalSpatialRelate(IPortrayalDataView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        _view = view;
+    }
 
     /// <summary>
     /// Evaluates <paramref name="pattern"/> between two spatials.
@@ -220,7 +228,7 @@ internal sealed class S101SpatialRelate
 
     private static bool Within(long a, long b, long v) => v >= Math.Min(a, b) && v <= Math.Max(a, b);
 
-    // ── Geometry assembly from the Part 10a spatial records ───────────────────
+    // ── Geometry assembly from the view's spatial records ────────────────────
 
     private Shape? GetShape(string spatialId)
     {
@@ -234,36 +242,33 @@ internal sealed class S101SpatialRelate
 
     private Shape? BuildShape(string spatialId)
     {
-        var separator = spatialId.IndexOf(':');
-        if (separator <= 0
-            || !byte.TryParse(spatialId.AsSpan(0, separator), out var rcnm)
-            || !uint.TryParse(spatialId.AsSpan(separator + 1), out var rcid))
-        {
+        if (!SpatialId.TryParse(spatialId, out var id))
             return null;
-        }
 
-        switch (rcnm)
+        switch (_view.GetSpatial(id))
         {
-            case RcnmPoint when _doc.Points.TryGetValue(rcid, out var point):
-                return Shape.FromPoints([new Pt(point.X, point.Y)]);
+            case SpatialPoint point:
+                return Shape.FromPoints([ToGrid(point.Position)]);
 
-            case RcnmMultiPoint when _doc.MultiPoints.TryGetValue(rcid, out var multiPoint):
-                return multiPoint.Points.Count == 0
+            case SpatialMultiPoint multiPoint:
+                return multiPoint.Positions.Count == 0
                     ? null
-                    : Shape.FromPoints(multiPoint.Points.Select(p => new Pt(p.X, p.Y)).ToArray());
+                    : Shape.FromPoints([.. multiPoint.Positions.Select(ToGrid)]);
 
-            case RcnmCurveSegment or RcnmCompositeCurve:
+            case SpatialCurve or SpatialCompositeCurve:
                 {
                     var lines = new List<Pt[]>();
-                    AddCurve(rcnm, rcid, lines);
+                    AddCurve(id, lines);
                     return lines.Count == 0 ? null : Shape.FromLines(ShapeKind.Curve, lines);
                 }
 
-            case RcnmSurface when _doc.Surfaces.TryGetValue(rcid, out var surface):
+            case SpatialSurface surface:
                 {
                     var lines = new List<Pt[]>();
-                    foreach (var ring in surface.RingAssociations)
-                        AddCurve(ring.RecordName, ring.RecordId, lines);
+                    if (surface.ExteriorRing is { } exterior)
+                        AddCurve(exterior.Spatial, lines);
+                    foreach (var ring in surface.InteriorRings)
+                        AddCurve(ring.Spatial, lines);
                     return lines.Count == 0 ? null : Shape.FromLines(ShapeKind.Surface, lines);
                 }
 
@@ -272,36 +277,37 @@ internal sealed class S101SpatialRelate
         }
     }
 
-    private void AddCurve(byte rcnm, uint rcid, List<Pt[]> lines)
+    private void AddCurve(SpatialId id, List<Pt[]> lines)
     {
-        if (rcnm == RcnmCurveSegment && _doc.CurveSegments.TryGetValue(rcid, out var segment))
+        switch (_view.GetSpatial(id))
         {
-            var coords = new List<Pt>(segment.IntermediateCoordinates.Count + 2);
-            AddEndpoint(segment, topology: 1, coords);
-            foreach (var (y, x) in segment.IntermediateCoordinates)
-                coords.Add(new Pt(x, y));
-            AddEndpoint(segment, topology: 2, coords);
-            if (coords.Count >= 2)
-                lines.Add([.. coords]);
-        }
-        else if (rcnm == RcnmCompositeCurve && _doc.CompositeCurves.TryGetValue(rcid, out var composite))
-        {
-            foreach (var component in composite.CurveComponents)
-                AddCurve(component.RecordName, component.RecordId, lines);
+            case SpatialCurve curve:
+                {
+                    var coords = new List<Pt>(curve.ControlPoints.Count + 2);
+                    AddEndpoint(curve.StartPoint, coords);
+                    foreach (var position in curve.ControlPoints)
+                        coords.Add(ToGrid(position));
+                    AddEndpoint(curve.EndPoint, coords);
+                    if (coords.Count >= 2)
+                        lines.Add([.. coords]);
+                    break;
+                }
+
+            case SpatialCompositeCurve composite:
+                foreach (var component in composite.Components)
+                    AddCurve(component.Spatial, lines);
+                break;
         }
     }
 
-    private void AddEndpoint(S101CurveSegmentRecord segment, byte topology, List<Pt> coords)
+    private void AddEndpoint(SpatialId? id, List<Pt> coords)
     {
-        foreach (var association in segment.PointAssociations)
-        {
-            if (association.Topology == topology && _doc.Points.TryGetValue(association.RecordId, out var point))
-            {
-                coords.Add(new Pt(point.X, point.Y));
-                return;
-            }
-        }
+        if (id is { } point && _view.GetSpatial(point) is SpatialPoint record)
+            coords.Add(ToGrid(record.Position));
     }
+
+    private static Pt ToGrid(GeoPosition position) =>
+        new((long)Math.Round(position.Longitude * GridScale), (long)Math.Round(position.Latitude * GridScale));
 
     // ── Shapes ────────────────────────────────────────────────────────────────
 

@@ -21,6 +21,11 @@
     <DefineConstants>$(DefineConstants);HAS_PORTRAYAL_DATA_VIEW</DefineConstants>
   </PropertyGroup>
 
+  <!-- The generic Lua host replaced S131LuaDataProvider (#2081); drop the guard once every base has it. -->
+  <PropertyGroup Condition="Exists('..\..\src\EncDotNet.S100.Core\Pipelines\Vector\Lua\PortrayalLuaDataProvider.cs')">
+    <DefineConstants>$(DefineConstants);HAS_PORTRAYAL_LUA_DATA_PROVIDER</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="EncDotNet.S100.PerfRunner.Tests" />
   </ItemGroup>

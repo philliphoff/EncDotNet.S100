@@ -72,10 +72,12 @@ real-corpus scenarios.
 | `s201-vector` | S-201 aids to navigation information: the XSLT vector pipeline. |
 | `s101-host-attribute` | S-101: the Lua provider's attribute host calls over every feature of the largest synthetic cell, without running Lua. |
 | `s101-host-spatial` | S-101: the Lua provider's spatial host calls: every feature's geometry, rings and the features that use each edge. |
-| `s131-host-data` | S-131: the Lua provider's attribute and spatial host calls over every fixture. |
+| `s131-host-data` | S-131: the Lua host's attribute and spatial host calls over every fixture (`PortrayalLuaDataProvider` over `GmlPortrayalDataView`). |
 | `s101-view-attribute` | The reads of `s101-host-attribute`, through `S101PortrayalDataView`. |
 | `s101-view-spatial` | The reads of `s101-host-spatial`, through `S101PortrayalDataView`. |
 | `s131-view-data` | The reads of `s131-host-data`, through `GmlPortrayalDataView`. |
+| `s131-portray-warm` | S-131: open every harbour fixture once, then run the Lua portrayal pipeline on each in every iteration. |
+| `s125-portray-warm` | S-125: open every AtoN fixture once, then run the XSLT and S-101 Lua AtoN portrayal on each in every iteration. |
 | `exchange-set-open` | Open a synthetic exchange set and walk all its datasets. |
 | `area-encounters` | Shore watch: one `AreaEncounterMonitor.Update` over 300 moving vessels in two overlapping watch areas. |
 | `s101-real-cold` | Cold start on a real S-101 cell. |

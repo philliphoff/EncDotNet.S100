@@ -2,23 +2,26 @@ using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Pipelines.Vector.Lua;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 using EncDotNet.S100.Scripting;
 
 namespace EncDotNet.S100.Datasets.S131;
 
 /// <summary>
 /// Executes the S-131 Lua portrayal stage (S-100 Part 9A) by composing the
-/// product-agnostic <see cref="LuaRuleExecutor"/> with the S-131-specific
-/// seams: an <see cref="S131LuaDataProvider"/> host bridge over GML-encoded
-/// features, and the S-131 context parameter bindings.
+/// product-agnostic <see cref="LuaRuleExecutor"/> with the generic Part 13
+/// host, <see cref="PortrayalLuaDataProvider"/>, over a
+/// <see cref="GmlPortrayalDataView"/> of the dataset, and the S-131 context
+/// parameter bindings.
 /// </summary>
 /// <remarks>
 /// <para>
 /// This is the GML+Lua bridge: S-131 features are parsed from GML by
-/// <see cref="S131DatasetReader"/>, then the Lua portrayal engine processes
-/// them identically to how it processes S-101 ISO 8211 features. The
-/// <see cref="S131LuaDataProvider"/> translates between the GML feature model
-/// and the Lua host API contract, including the GML-specific spatial shim.
+/// <see cref="S131DatasetReader"/>, and the view presents them, their
+/// associations (resolved through the feature catalogue) and their geometry
+/// in the record shape of S-100 Part 13 §13-8.2.1, so the Lua rules read them
+/// as they read S-101 ISO 8211 records. Nothing in the host is specific to
+/// S-131.
 /// </para>
 /// <para>
 /// Unlike S-101, S-131 applies no anchor provider (it has no augmented line
@@ -47,10 +50,11 @@ public sealed class S131LuaRuleExecutor : ILuaVectorRuleExecutor
         ArgumentNullException.ThrowIfNull(catalogue);
         ArgumentNullException.ThrowIfNull(featureCatalogue);
 
+        var view = new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes, featureCatalogue);
         _inner = new LuaRuleExecutor(
             luaEngine,
             catalogue,
-            new S131LuaDataProviderFactory(dataset, featureCatalogue),
+            new ProviderFactory(view, featureCatalogue),
             "S-131",
             S131ContextParameterBindings.Build());
     }
@@ -64,25 +68,12 @@ public sealed class S131LuaRuleExecutor : ILuaVectorRuleExecutor
     public Task<IReadOnlyList<EmittedInstruction>> ExecuteRawAsync(
         MarinerSettings mariner, CancellationToken cancellationToken = default)
         => _inner.ExecuteRawAsync(mariner, cancellationToken);
-}
 
-/// <summary>
-/// Creates render-scoped <see cref="S131LuaDataProvider"/> instances for the
-/// generic <see cref="LuaRuleExecutor"/>.
-/// </summary>
-internal sealed class S131LuaDataProviderFactory : ILuaDataProviderFactory
-{
-    private readonly S131Dataset _dataset;
-    private readonly FeatureCatalogue _featureCatalogue;
-
-    public S131LuaDataProviderFactory(S131Dataset dataset, FeatureCatalogue featureCatalogue)
+    // A render-scoped provider over the view, which is built once per dataset.
+    private sealed class ProviderFactory(IPortrayalDataView view, ITypeInformationResolver types) : ILuaDataProviderFactory
     {
-        _dataset = dataset;
-        _featureCatalogue = featureCatalogue;
+        public ILuaDataProvider Create(MarinerSettings mariner) => new PortrayalLuaDataProvider(view, types);
     }
-
-    public ILuaDataProvider Create(MarinerSettings mariner)
-        => new S131LuaDataProvider(_dataset, _featureCatalogue);
 }
 
 /// <summary>

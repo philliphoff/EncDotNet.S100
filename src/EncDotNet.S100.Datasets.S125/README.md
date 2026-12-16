@@ -73,7 +73,7 @@ foreach (var aid in typed.Aids)
   `Dataset/InformationTypes/*`) that the S-125 XSLT rules match against.
 - **`S125PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
   catalogue's XSLT rules, symbols, line styles, area fills and colour palettes.
-- **`S125AtonPortrayalProjection`**, **`S125AtonLuaDataProvider`** and
+- **`S125AtonPortrayalProjection`**, **`S125AtonPortrayalView`** and
   **`S125AtonLuaRuleExecutor`**: portray the aids with the S-101 Lua rules. See
   [Portrayal](#portrayal).
 
@@ -210,11 +210,21 @@ shape.
 - Features the S-125 catalogue portrays itself (`AtonStatusIndication`,
   `DataCoverage`), and meta and aggregation features, aren't projected.
 
-**`S125AtonLuaDataProvider`** serves the projected features to the S-101 rules
-through the S-100 Part 9A host API. It uses the S-101 feature catalogue for type
-information. Point features at the same position share one synthetic point
-record. That reproduces S-101's structure and equipment co-location, which the
-light-flare direction and the stacking of light descriptions depend on.
+**`S125AtonPortrayalView`** is an `IPortrayalDataView` that decorates the
+dataset's `GmlPortrayalDataView` (Core) and presents the projected features as
+S-101 features. `S125AtonLuaRuleExecutor` runs the S-101 rules over it with
+Core's `PortrayalLuaDataProvider`, which implements the S-100 Part 13 host
+functions for every Lua catalogue, plus the S-101 `FeatureNamePatch`. Type
+information comes from the S-101 feature catalogue. The view:
+
+- exposes only the projected aids, with their S-101 type codes and attributes,
+  and no information types;
+- maps the S-125 `StructureEquipment` roles `parent` and `child` to the S-101
+  roles `theStructure` and `theEquipment`;
+- gives point features at the same position one shared point record. That
+  reproduces S-101's structure and equipment co-location, which the
+  light-flare direction and the stacking of light descriptions depend on.
+  Curves and surfaces are the underlying view's records.
 
 **`S125DatasetProcessor`**, in `EncDotNet.S100.Datasets.Pipelines`, merges the
 S-101 aid instructions with the S-125 catalogue's own output (status flags drawn
