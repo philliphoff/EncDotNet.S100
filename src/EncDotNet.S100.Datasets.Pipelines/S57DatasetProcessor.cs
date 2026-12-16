@@ -167,7 +167,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
 
         // Its own executor and Lua state: the render path's state and caches
         // are left alone, and the catalogue is only read for its rule text.
-        var executor = new S101LuaRuleExecutor(_luaEngine, _translatedDataset, _catalogue, fc);
+        var executor = S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _translatedDataset, _catalogue, fc);
         return RuleTrace.TraceAsync(
             ct => executor.OpenTraceSessionAsync(traceEngine, mariner, ct), featureReference, cancellationToken);
     }
@@ -528,7 +528,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
             {
                 var selection = s101Cat.SelectEngine();
                 IVectorRuleExecutor executor = selection.Engine == PortrayalRuleType.Lua
-                    ? new S101LuaRuleExecutor(_luaEngine, _translatedDataset, s101Cat, fc)
+                    ? S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _translatedDataset, s101Cat, fc)
                     : new XsltRuleExecutor(new FeatureXmlWriter(new S101PortrayalDataView(_translatedDataset, fc)), s101Cat, selection.EntryRule);
                 var output = await new VectorPipeline(executor)
                     .ExecuteRulesAsync(mariner, ct)
@@ -594,7 +594,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
         sb.Append("|asm:");
         S101DatasetProcessor.AppendModuleVersion(sb, typeof(PortrayalPipeline).Assembly);              // Core (pipeline)
         S101DatasetProcessor.AppendModuleVersion(sb, typeof(PortrayalCatalogue).Assembly);             // Portrayals
-        S101DatasetProcessor.AppendModuleVersion(sb, typeof(S101LuaRuleExecutor).Assembly);            // Datasets.S101 (executor)
+        S101DatasetProcessor.AppendModuleVersion(sb, typeof(S101LuaPortrayal).Assembly);            // Datasets.S101 (executor)
         S101DatasetProcessor.AppendModuleVersion(sb, typeof(S57ToS101Translator).Assembly);            // Datasets.S57 (translator)
         S101DatasetProcessor.AppendModuleVersion(sb, typeof(S57DatasetProcessor).Assembly);            // Datasets.Pipelines (this)
         S101DatasetProcessor.AppendModuleVersion(sb, typeof(EncDotNet.S100.Rendering.Scene.PatternPriorityClipper).Assembly); // clipper

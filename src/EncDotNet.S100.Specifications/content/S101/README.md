@@ -11,7 +11,7 @@ see the [Specifications README](../../README.md).
 | `2.1.0/` | 2.1.0, 2026-03-27 | 2.1.0 |
 
 The files are copied unmodified from the IHO repositories. Defects in the
-upstream Lua rules are corrected at load time by `S101LuaDataProvider`, not by
+upstream Lua rules are corrected at load time by `S101LuaPortrayal.PostLoadScripts`, not by
 editing these files; see the
 [S-101 dataset README](../../../EncDotNet.S100.Datasets.S101/README.md).
 

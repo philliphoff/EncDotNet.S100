@@ -5,7 +5,9 @@ namespace EncDotNet.S100.PerfRunner.Scenarios;
 /// <summary>
 /// S-101 attribute reads through the Lua data provider's Part 13 host
 /// functions (<c>HostFeatureGetSimpleAttribute</c>,
-/// <c>HostFeatureGetComplexAttributeCount</c>), without a Lua engine.
+/// <c>HostFeatureGetComplexAttributeCount</c>), without a Lua engine: the
+/// generic <c>PortrayalLuaDataProvider</c> over the S-101 view where the
+/// library has it (#2088), otherwise the former <c>S101LuaDataProvider</c>.
 /// </summary>
 internal sealed class S101HostAttributeScenario : IPerfScenario
 {
@@ -15,16 +17,15 @@ internal sealed class S101HostAttributeScenario : IPerfScenario
     public Task RunAsync(PerfContext ctx, CancellationToken ct)
     {
         var workload = PortrayalDataAccessWorkload.S101(ctx);
-        var host = PortrayalDataAccessWorkload.CaptureHostFunctions(new S101LuaDataProvider(workload.Dataset, workload.FeatureCatalogue));
+        var host = PortrayalDataAccessWorkload.CaptureHostFunctions(CreateS101Host(workload));
         var getSimple = (Func<double, string, string, List<object>>)host["HostFeatureGetSimpleAttribute"]!;
         var getCount = (Func<double, string, string, double>)host["HostFeatureGetComplexAttributeCount"]!;
 
         long values = 0;
         for (var repeat = 0; repeat < PortrayalDataAccessWorkload.AttributeRepeats; repeat++)
         {
-            foreach (var feature in workload.Dataset.Document.Features)
+            foreach (var id in S101LuaIds(workload))
             {
-                double id = feature.RecordId;
                 foreach (var (path, code, count) in workload.Queries)
                     values += count ? (long)getCount(id, path, code) : getSimple(id, path, code).Count;
             }
@@ -33,6 +34,28 @@ internal sealed class S101HostAttributeScenario : IPerfScenario
         if (values == 0)
             throw new InvalidOperationException("Expected attribute values.");
         return Task.CompletedTask;
+    }
+
+    // The S-101 Lua host: the generic provider over the S-101 view where the
+    // library has it (#2088), otherwise the former S101LuaDataProvider.
+    internal static Pipelines.Vector.Lua.ILuaDataProvider CreateS101Host(PortrayalDataAccessWorkload.S101Workload workload) =>
+#if HAS_S101_LUA_PORTRAYAL
+        S101LuaPortrayal.CreateDataProvider(workload.Dataset, workload.FeatureCatalogue);
+#else
+        new S101LuaDataProvider(workload.Dataset, workload.FeatureCatalogue);
+#endif
+
+    // The numbers Lua names the features by: 1 to N in dataset order on the
+    // generic host, record ids on the former one.
+    internal static IEnumerable<double> S101LuaIds(PortrayalDataAccessWorkload.S101Workload workload)
+    {
+#if HAS_S101_LUA_PORTRAYAL
+        for (var i = 1; i <= workload.Dataset.Document.Features.Count; i++)
+            yield return i;
+#else
+        foreach (var feature in workload.Dataset.Document.Features)
+            yield return feature.RecordId;
+#endif
     }
 }
 
@@ -49,13 +72,13 @@ internal sealed class S101HostSpatialScenario : IPerfScenario
     public Task RunAsync(PerfContext ctx, CancellationToken ct)
     {
         var workload = PortrayalDataAccessWorkload.S101(ctx);
-        var host = PortrayalDataAccessWorkload.CaptureHostFunctions(new S101LuaDataProvider(workload.Dataset, workload.FeatureCatalogue));
+        var host = PortrayalDataAccessWorkload.CaptureHostFunctions(S101HostAttributeScenario.CreateS101Host(workload));
         var walker = new HostSpatialWalker(host);
 
         for (var repeat = 0; repeat < PortrayalDataAccessWorkload.SpatialRepeats; repeat++)
         {
-            foreach (var feature in workload.Dataset.Document.Features)
-                walker.WalkFeature(feature.RecordId);
+            foreach (var id in S101HostAttributeScenario.S101LuaIds(workload))
+                walker.WalkFeature(id);
         }
 
         if (walker.Records == 0)

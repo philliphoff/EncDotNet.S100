@@ -63,7 +63,7 @@ public sealed class S125AtonLuaRuleExecutor : ILuaVectorRuleExecutor
             s101Catalogue,
             // The S-101 rules need the S-101 FeatureNamePatch (an optional
             // nameUsage) after the standard host shims, as for an ENC.
-            new PortrayalLuaDataProviderFactory(view, s101FeatureCatalogue, [S101LuaDataProvider.FeatureNamePatch]),
+            new PortrayalLuaDataProviderFactory(view, s101FeatureCatalogue, [S101LuaPortrayal.FeatureNamePatch]),
             "S-125",
             LuaContextParameterBindings.All,
             new AnchorProvider(dataset.Features),

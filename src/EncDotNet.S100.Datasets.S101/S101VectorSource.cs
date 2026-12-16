@@ -203,7 +203,7 @@ public sealed class S101VectorSource : IVectorSource, IVectorSourceWithIndex
         double cmfx = doc.StructureInfo.CoordinateMultiplicationFactorX;
         double cmfy = doc.StructureInfo.CoordinateMultiplicationFactorY;
         // Defensive divide-by-zero guards only; valid datasets supply COMF (typically
-        // 1e7) in the DSSI record. See HostGetSpatialData in S101LuaDataProvider.
+        // 1e7) in the DSSI record. See S101PortrayalDataView.GetSpatial.
         if (cmfx == 0) cmfx = 10_000_000;
         if (cmfy == 0) cmfy = 10_000_000;
 
@@ -225,7 +225,7 @@ public sealed class S101VectorSource : IVectorSource, IVectorSourceWithIndex
         double cmfx = doc.StructureInfo.CoordinateMultiplicationFactorX;
         double cmfy = doc.StructureInfo.CoordinateMultiplicationFactorY;
         // Defensive divide-by-zero guards only; valid datasets supply COMF (typically
-        // 1e7) in the DSSI record. See HostGetSpatialData in S101LuaDataProvider.
+        // 1e7) in the DSSI record. See S101PortrayalDataView.GetSpatial.
         if (cmfx == 0) cmfx = 10_000_000;
         if (cmfy == 0) cmfy = 10_000_000;
 
@@ -447,7 +447,7 @@ public sealed class S101VectorSource : IVectorSource, IVectorSourceWithIndex
         double cmfx = doc.StructureInfo.CoordinateMultiplicationFactorX;
         double cmfy = doc.StructureInfo.CoordinateMultiplicationFactorY;
         // Defensive divide-by-zero guards only; valid datasets supply COMF (typically
-        // 1e7) in the DSSI record. See HostGetSpatialData in S101LuaDataProvider.
+        // 1e7) in the DSSI record. See S101PortrayalDataView.GetSpatial.
         if (cmfx == 0) cmfx = 10_000_000;
         if (cmfy == 0) cmfy = 10_000_000;
 

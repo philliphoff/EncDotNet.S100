@@ -28,7 +28,7 @@ namespace EncDotNet.S100.Datasets.S101;
 /// Simple attribute names are stable across these editions, so re-mapping only
 /// the feature <em>class</em> name restores correct symbology. The mapping is
 /// applied at the portrayal boundary only (see
-/// <see cref="S101LuaDataProvider"/>); feature names are left as-authored
+/// <see cref="S101LuaPortrayal.CreateDataView"/>); feature names are left as-authored
 /// everywhere else.
 /// </para>
 /// <para>

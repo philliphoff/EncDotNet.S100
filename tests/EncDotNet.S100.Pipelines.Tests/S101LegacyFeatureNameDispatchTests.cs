@@ -109,7 +109,7 @@ public class S101LegacyFeatureNameDispatchTests
         var catalogue = new VectorPortrayalCatalogue(pcProvider, "S-101");
         catalogue.SwitchPaletteAsync(PaletteType.Day).AsTask().GetAwaiter().GetResult();
 
-        var executor = new S101LuaRuleExecutor(luaEngine, dataset, catalogue, fc);
+        var executor = S101LuaPortrayal.CreateRuleExecutor(luaEngine, dataset, catalogue, fc);
         return executor.ExecuteRawAsync(MarinerSettings.Default).GetAwaiter().GetResult();
     }
 

@@ -434,8 +434,9 @@ Rules:
   workaround.
 
 Generic loading behaviour is not a workaround and becomes the default for every
-catalogue: case-insensitive resolution of XSLT includes (needed by S-127's
-pre-release catalogue) and the fetch-rule fallback resolver (S-125, S-201,
+catalogue: case-insensitive resolution of rule files and XSLT includes (needed
+by S-127, whose 2.0.0 catalogue lists `ISPSCodeSecurityLevel.lua` for
+`IspsCodeSecurityLevel.lua`) and the fetch-rule fallback resolver (S-125, S-201,
 S-411, S-421).
 
 ### 6.1 Existing workarounds mapped to hooks
@@ -476,6 +477,12 @@ or faster:
 - **Interface dispatch is noise next to the Lua boundary.** If profiling shows
   otherwise on S-101, `PortrayalLuaDataProvider<TView>` with a struct-constrained
   generic removes the virtual calls without a second implementation.
+  Measured when S-101 moved ([#2088](https://github.com/philliphoff/EncDotNet.S100/issues/2088)):
+  a CPU profile of `s101-host-spatial` puts the same share of time in the
+  host functions before and after, and the perf gate passed on every S-101
+  scenario, so the provider stays non-generic. The legacy names and water
+  level are a decorator over `S101PortrayalDataView` (hook H3), and the hot
+  host functions skip tier-0 JIT, as the S-101 view's lookups do.
 - **One FeatureXML pass.** The writer fills the store the XSLT engine reads
   once, instead of an `XElement` tree copied into an `XDocument`, which should
   reduce allocation on the XSLT path. As built, the writer fills a compact
