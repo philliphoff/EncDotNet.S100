@@ -102,7 +102,7 @@ dotnet run --project src/EncDotNet.S100.Viewer
 | **S-122** | Marine Protected Areas | GML | Lua | Yes |
 | **S-124** | Navigational Warnings | GML | XSLT | Yes |
 | **S-125** | Marine Aids to Navigation | GML | XSLT | Yes |
-| **S-127** | Marine Resources and Services | GML | XSLT | Yes |
+| **S-127** | Marine Resources and Services | GML | Lua | Yes |
 | **S-128** | Catalogue of Nautical Products | GML | XSLT | Yes |
 | **S-129** | Under Keel Clearance Management | GML | XSLT | Yes |
 | **S-131** | Marine Harbour Infrastructure | GML | Lua | Yes |

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?xml-model href="https://schemas.s100dev.net/schemas/S100/5.2.0/S100FC/20240515/S100_FC.sch"?>
 <S100FC:S100_FC_FeatureCatalogue
 	xmlns:S100FC="http://www.iho.int/S100FC/5.2"
 	xmlns:S100Base="http://www.iho.int/S100Base/5.0"
@@ -12,7 +11,7 @@
 	<S100FC:scope>Global coverage of maritime areas</S100FC:scope>
 	<S100FC:fieldOfApplication>Marine Traffic Management</S100FC:fieldOfApplication>
 	<S100FC:versionNumber>2.0.0</S100FC:versionNumber>
-	<S100FC:versionDate>2026-03-13</S100FC:versionDate>
+	<S100FC:versionDate>2026-09-01</S100FC:versionDate>
 	<S100FC:productId>S-127</S100FC:productId>
     <S100FC:producer>
     <S100CI:role>pointOfContact</S100CI:role>
@@ -1153,7 +1152,7 @@
 				<S100FC:definition>Only vessels of the specified characteristics may use the facility, waterway, or service.</S100FC:definition>
 				<S100FC:code>7</S100FC:code>
 				<S100FC:definitionReference>
-					<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+					<S100FC:sourceIdentifier>3568</S100FC:sourceIdentifier>
 					<S100FC:definitionSource ref="IHOREG"/>
 				</S100FC:definitionReference>
 			</S100FC:listedValue>
@@ -3810,7 +3809,7 @@
 					<S100FC:definition>IMO Ship Reporting Format A-Ship (alpha); Information required: Name, call sign or ship station identity, and flag</S100FC:definition>
 					<S100FC:code>1</S100FC:code>
 					<S100FC:definitionReference>
-						<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+						<S100FC:sourceIdentifier>3569</S100FC:sourceIdentifier>
 						<S100FC:definitionSource ref="IHOREG"/>
 					</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3819,7 +3818,7 @@
 						<S100FC:definition>IMO Ship Reporting Format B-Time (bravo); Information required: A 6-digit group giving day of month (first two digits), hours and minutes (last four digits). If other than UTC state time zone used</S100FC:definition>
 						<S100FC:code>2</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3570</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3828,7 +3827,7 @@
 						<S100FC:definition>IMO Ship Reporting Format C-Position (charlie); Information required: A 4-digit group giving latitude in degrees and minutes suffixed with N (north) or S (south) and a 5-digit group giving longitude in degrees and minutes suffixed with E (east) or W (west)</S100FC:definition>
 						<S100FC:code>3</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3571</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3837,7 +3836,7 @@
 						<S100FC:definition>IMO Ship Reporting Format D-Position (delta); Information required: True bearing (first 3-digits) and distance (state distance) in nautical miles from a clearly identified landmark (state landmark)</S100FC:definition>
 						<S100FC:code>4</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3572</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3846,7 +3845,7 @@
 						<S100FC:definition>IMO Ship Reporting Format E-Course (echo); Information required: True course, a 3-digit group</S100FC:definition>
 						<S100FC:code>5</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3573</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3855,7 +3854,7 @@
 						<S100FC:definition>IMO Ship Reporting Format F-Speed (foxtrot); Information required: Speed in knots and tenths of knots, a 3-digit group</S100FC:definition>
 						<S100FC:code>6</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3574</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3864,7 +3863,7 @@
 						<S100FC:definition>IMO Ship Reporting Format G-Departed (golf); Information required: Name of last port of call</S100FC:definition>
 						<S100FC:code>7</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3575</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3873,7 +3872,7 @@
 						<S100FC:definition>IMO Ship Reporting Format H-Entry (hotel); Information required: Entry time expressed as in (B) and entry position expressed as in (C) or (D)</S100FC:definition>
 						<S100FC:code>8</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3576</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3882,7 +3881,7 @@
 						<S100FC:definition>IMO Ship Reporting Format I-Destination and ETA (india); Information required: Name of port and date time group expressed as in (B)</S100FC:definition>
 						<S100FC:code>9</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3577</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3891,7 +3890,7 @@
 						<S100FC:definition>IMO Ship Reporting Format J-Pilot (juliet); Information required: State whether a deep-sea or local pilot is on board</S100FC:definition>
 						<S100FC:code>10</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3578</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3900,7 +3899,7 @@
 						<S100FC:definition>IMO Ship Reporting Format K-Exit (kilo); Information required: Exit time expressed as in (B) and exit position expressed as in (C) or (D)</S100FC:definition>
 						<S100FC:code>11</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3579</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3909,7 +3908,7 @@
 						<S100FC:definition>IMO Ship Reporting Format L-Route (lima); Information required: Intended track</S100FC:definition>
 						<S100FC:code>12</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3580</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3918,7 +3917,7 @@
 						<S100FC:definition>IMO Ship Reporting Format M-Radio communications (mike); Information required: State in full names of stations/frequencies guarded</S100FC:definition>
 						<S100FC:code>13</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3581</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3927,7 +3926,7 @@
 						<S100FC:definition>IMO Ship Reporting Format N-Next report (november); Information required: Date time group expressed as in (B)</S100FC:definition>
 						<S100FC:code>14</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3582</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3936,7 +3935,7 @@
 						<S100FC:definition>IMO Ship Reporting Format O-Draught (oscar); Information required: 4-digit group giving metres and centimetres</S100FC:definition>
 						<S100FC:code>15</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3583</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3945,7 +3944,7 @@
 						<S100FC:definition>IMO Ship Reporting Format P-Cargo (papa); Information required: Cargo and brief details of any dangerous cargoes as well as harmful substances and gases that could endanger persons or the environment (See detailed reporting requirements)</S100FC:definition>
 						<S100FC:code>16</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3584</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3954,7 +3953,7 @@
 						<S100FC:definition>IMO Ship Reporting Format Q-Defect, damage, deficiency, limitations (quebec); Information required: Brief details of defects, damage, deficiencies or other limitations (See detailed reporting requirements)</S100FC:definition>
 						<S100FC:code>17</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3585</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3963,7 +3962,7 @@
 						<S100FC:definition>IMO Ship Reporting Format R-Pollution/dangerous goods lost overboard (romeo); Information required: Brief details of type of pollution (oil, chemicals, etc.) or dangerous goods lost overboard;  position expressed as in (C) or (D) (See detailed reporting requirements)</S100FC:definition>
 						<S100FC:code>18</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3586</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3972,7 +3971,7 @@
 						<S100FC:definition>IMO Ship Reporting Format S-Weather (sierra); Information required: Brief details of weather and sea conditions prevailing</S100FC:definition>
 						<S100FC:code>19</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3587</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3981,7 +3980,7 @@
 						<S100FC:definition>IMO Ship Reporting Format T-Agent (tango); Information required: Details of name and particulars of ship's representative or owner or both for provision of information (See detailed reporting requirements)</S100FC:definition>
 						<S100FC:code>20</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3588</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3990,7 +3989,7 @@
 						<S100FC:definition>IMO Ship Reporting Format U-Size and type (uniform); Information required: Details of length, breadth, tonnage, and type, etc., as required</S100FC:definition>
 						<S100FC:code>21</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3589</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -3999,7 +3998,7 @@
 						<S100FC:definition>IMO Ship Reporting Format V-Medic (victor); Information required: Doctor, physician's assistant, nurse, personnel without medical training</S100FC:definition>
 						<S100FC:code>22</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3590</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -4008,7 +4007,7 @@
 						<S100FC:definition>IMO Ship Reporting Format W-Persons (whiskey); Information required: State number</S100FC:definition>
 						<S100FC:code>23</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3591</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -4017,7 +4016,7 @@
 						<S100FC:definition>IMO Ship Reporting Format X-Remarks (x-ray); Information required: Any other information-including, as appropriate, brief details of incident and of other ships involved either in incident, assistance or salvage (See detailed reporting requirements)</S100FC:definition>
 						<S100FC:code>24</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3592</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -4026,7 +4025,7 @@
 						<S100FC:definition>IMO Ship Reporting Format Y-Relay (yankee); Information required: Content of report</S100FC:definition>
 						<S100FC:code>25</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3593</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -4035,7 +4034,7 @@
 					<S100FC:definition>IMO Ship Reporting Format Z-End of report (zulu); Information required: No further information required</S100FC:definition>
 						<S100FC:code>26</S100FC:code>
 						<S100FC:definitionReference>
-							<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+							<S100FC:sourceIdentifier>3594</S100FC:sourceIdentifier>
 							<S100FC:definitionSource ref="IHOREG"/>
 						</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -5093,18 +5092,26 @@
 					<S100FC:label>Ballast Water Exchange</S100FC:label>
 					<S100FC:definition>Discharge and uptake of ballast water.</S100FC:definition>
 					<S100FC:code>17</S100FC:code>
+					<S100FC:definitionReference>
+						<S100FC:sourceIdentifier>3567</S100FC:sourceIdentifier>
+						<S100FC:definitionSource ref="IHOREG"/>
+					</S100FC:definitionReference>
 				</S100FC:listedValue>
 				<S100FC:listedValue>
 					<S100FC:label>Hull Cleaning</S100FC:label>
 					<S100FC:definition>The removal or treatment of biofouling (accumulation of aquatic organisms including microfouling and macrofouling) from a ship's submerged surfaces, including hull and niche areas, conducted either in-water or during dry-docking. The process includes both proactive cleaning (periodic removal of microfouling) and reactive cleaning (removal of micro- and macrofouling as corrective action).</S100FC:definition>
 					<S100FC:code>18</S100FC:code>
+					<S100FC:definitionReference>
+						<S100FC:sourceIdentifier>3608</S100FC:sourceIdentifier>
+						<S100FC:definitionSource ref="IHOREG"/>
+					</S100FC:definitionReference>
 				</S100FC:listedValue>
 				<S100FC:listedValue>
 					<S100FC:label>Scientific Research</S100FC:label>
 					<S100FC:definition>The conduct of observational, sampling, or experimental activities by authorised personnel to collect scientific or environmental data, which may involve the deployment of scientific instruments, collection of biological or geological samples, or in-water survey operations.</S100FC:definition>
 					<S100FC:code>19</S100FC:code>
 					<S100FC:definitionReference>
-						<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+						<S100FC:sourceIdentifier>3643</S100FC:sourceIdentifier>
 						<S100FC:definitionSource ref="IHOREG"/>
 					</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -5113,7 +5120,7 @@
 					<S100FC:definition>Organised recreational visitation and leisure activities in marine areas, including sight-seeing, wildlife observation, glass-bottom vessel tours, and guided nature excursions conducted by commercial or permitted operators.</S100FC:definition>
 					<S100FC:code>20</S100FC:code>
 					<S100FC:definitionReference>
-						<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+						<S100FC:sourceIdentifier>3644</S100FC:sourceIdentifier>
 						<S100FC:definitionSource ref="IHOREG"/>
 					</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -5122,7 +5129,7 @@
 					<S100FC:definition>Structured activities conducted for training, awareness, or interpretive purposes involving groups or individuals learning about the marine environment, including guided educational programs, school activities, and field instruction conducted within designated marine areas.</S100FC:definition>
 					<S100FC:code>21</S100FC:code>
 					<S100FC:definitionReference>
-						<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+						<S100FC:sourceIdentifier>3645</S100FC:sourceIdentifier>
 						<S100FC:definitionSource ref="IHOREG"/>
 					</S100FC:definitionReference>
 				</S100FC:listedValue>
@@ -5131,7 +5138,7 @@
 					<S100FC:definition>Inspection, repair, or upkeep of existing marine or coastal infrastructure such as wharves, piers, pipelines, moorings, subsea cables, navigational aids, or coastal protection structures, including minor works that do not expand the original footprint.</S100FC:definition>
 					<S100FC:code>22</S100FC:code>
 					<S100FC:definitionReference>
-						<S100FC:sourceIdentifier>TBD</S100FC:sourceIdentifier>
+						<S100FC:sourceIdentifier>3646</S100FC:sourceIdentifier>
 						<S100FC:definitionSource ref="IHOREG"/>
 					</S100FC:definitionReference>
 				</S100FC:listedValue>

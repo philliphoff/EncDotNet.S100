@@ -16,26 +16,29 @@ namespace EncDotNet.S100.Datasets.S127.DataModel;
 /// <see cref="S127RouteingMeasure"/>,
 /// <see cref="S127VesselTrafficServiceArea"/>,
 /// <see cref="S127SignalStation"/>, <see cref="S127RegulatedArea"/>,
-/// <see cref="S127ShipReportingService"/>, <see cref="S127Authority"/>)
+/// <see cref="S127ShipReportingService"/>)
 /// implementing <see cref="IS127Feature"/>. FC codes that the typed
 /// model does not break out individually fall through to
 /// <see cref="S127OtherFeature"/>; geometry survives in all cases.
 /// </para>
 /// <para>
-/// Feature-to-feature <c>xlink:href</c> bindings (e.g. the
-/// <c>theAuthority</c> role on a service feature) are resolved into
-/// typed <see cref="IS127Feature"/> references after a two-pass
-/// projection so that referent objects are fully constructed before
-/// binding. Unresolved targets surface as
+/// <c>Authority</c> information types become <see cref="S127Authority"/>
+/// objects in <see cref="Authorities"/>. A feature's
+/// <c>controlAuthority</c> reference (the <c>ServiceControl</c> information
+/// association, S-127 Edition 2.0.0 Annex A; <c>theAuthority</c> in earlier
+/// drafts) is resolved into its typed <c>Authority</c> property after a
+/// two-pass projection, so that referent objects are fully constructed
+/// before binding. Unresolved targets surface as
 /// <see cref="ProjectionDiagnostic"/> entries with code
 /// <c>"xlink.unresolved"</c>; the projection never throws for a
 /// missing target.
 /// </para>
 /// <para>
-/// S-127 Edition 2.0.0 declares no information types; the
-/// <see cref="S127Dataset.InformationTypes"/> bag is preserved for
-/// forward compatibility but the projection does nothing with it
-/// today.
+/// Information types other than <c>Authority</c> (for example
+/// <c>ServiceHours</c>, <c>ContactDetails</c>, <c>NauticalInformation</c>)
+/// are not broken out; they stay on
+/// <see cref="S127Dataset.InformationTypes"/> of the <see cref="Source"/>,
+/// with their references, for the portrayal and other consumers.
 /// </para>
 /// </remarks>
 public sealed class S127MarineServicesDataset
@@ -49,11 +52,14 @@ public sealed class S127MarineServicesDataset
     /// <summary>
     /// All typed features in source order. Includes every concrete typed
     /// shape (<see cref="S127PilotBoardingPlace"/> et al.) plus
-    /// <see cref="S127Authority"/> and <see cref="S127OtherFeature"/>.
+    /// <see cref="S127OtherFeature"/>.
     /// </summary>
     public required IReadOnlyList<IS127Feature> Features { get; init; }
 
-    /// <summary>Convenience filter — every <see cref="S127Authority"/> in the dataset.</summary>
+    /// <summary>
+    /// Every <c>Authority</c> information type in the dataset, in source order
+    /// (S-127 Edition 2.0.0 Annex A).
+    /// </summary>
     public required IReadOnlyList<S127Authority> Authorities { get; init; }
 
     /// <summary>Convenience filter — every <see cref="S127OtherFeature"/> in the dataset.</summary>
@@ -102,17 +108,27 @@ public sealed class S127MarineServicesDataset
         }
 
         // Build xlink resolver over every typed object (by source gml:id).
-        var typedById = new Dictionary<string, IS127Feature>(StringComparer.OrdinalIgnoreCase);
+        var authorities = new List<S127Authority>();
+        foreach (var info in dataset.InformationTypes)
+        {
+            if (string.Equals(info.TypeCode, "Authority", StringComparison.Ordinal))
+                authorities.Add(ProjectAuthority(info, preCtx));
+        }
+
+        var typedById = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
         foreach (var t in pass1)
             if (!string.IsNullOrEmpty(t.Id))
                 typedById[t.Id] = t;
+        foreach (var a in authorities)
+            if (!string.IsNullOrEmpty(a.Id))
+                typedById[a.Id] = a;
 
         var resolver = XlinkResolver.Build(
-            typedById.Select(kv => new KeyValuePair<string, object>(kv.Key, kv.Value)));
+            typedById);
         var ctx = new ProjectionContext(resolver);
         foreach (var d in preCtx.Diagnostics) ctx.Report(d);
 
-        // Pass 2: resolve theAuthority xlinks for the typed shapes that
+        // Pass 2: resolve controlAuthority xlinks for the typed shapes that
         // carry them. Other reference roles are surfaced today only by
         // diagnostics (xlink.unresolved) if the target is missing — the
         // raw FeatureReference list remains on the Source for callers
@@ -124,7 +140,6 @@ public sealed class S127MarineServicesDataset
         }
 
         var features = final;
-        var authorities = features.OfType<S127Authority>().ToArray();
         var others = features.OfType<S127OtherFeature>().ToArray();
 
         diagnostics = ctx.ToDiagnosticsSnapshot();
@@ -234,16 +249,6 @@ public sealed class S127MarineServicesDataset
                 ExtraAttributes = f.Attributes.FirstValues,
             },
 
-            "Authority" => new S127Authority
-            {
-                Id = f.Id,
-                GeometryKind = kind,
-                Coordinates = coords,
-                Source = f,
-                AuthorityName = f.Attributes.GetValueOrDefault("authorityName"),
-                ExtraAttributes = ExtraAttributes.ExcludeKnown(f.Attributes, "authorityName"),
-            },
-
             _ when TryGetRegulatedAreaKind(f.FeatureType, out var areaKind, out var categoryAttr) =>
                 BuildRegulatedArea(f, kind, coords, areaKind, categoryAttr, ctx),
 
@@ -256,6 +261,25 @@ public sealed class S127MarineServicesDataset
                 Source = f,
                 ExtraAttributes = f.Attributes.FirstValues,
             },
+        };
+    }
+
+    private static S127Authority ProjectAuthority(S127InformationType info, ProjectionContext ctx)
+    {
+        // FC 2.0.0 names an authority through the featureName complex it
+        // inherits from InformationType; earlier drafts used authorityName.
+        var name = info.Attributes.FirstComplex("featureName")?.SubAttributes.GetValueOrDefault("name")
+            ?? info.Attributes.GetValueOrDefault("authorityName");
+
+        return new S127Authority
+        {
+            Id = info.Id,
+            Source = info,
+            AuthorityName = name,
+            CategoryOfAuthority = AttributeParser.TryParseInt(
+                info.Attributes.GetValueOrDefault("categoryOfAuthority"),
+                ctx, info.Id, "categoryOfAuthority"),
+            ExtraAttributes = ExtraAttributes.ExcludeKnown(info.Attributes, "authorityName", "categoryOfAuthority"),
         };
     }
 
@@ -344,7 +368,7 @@ public sealed class S127MarineServicesDataset
 
     private static IS127Feature BindReferences(IS127Feature typed, ProjectionContext ctx)
     {
-        // Only resolve theAuthority on features that expose it as a typed
+        // Only resolve controlAuthority on features that expose it as a typed
         // property. All other xlinks remain accessible via Source.References
         // and we deliberately do not emit a diagnostic for unresolved ones
         // here (only the ones the typed projection actively consumes).
@@ -359,7 +383,7 @@ public sealed class S127MarineServicesDataset
         };
     }
 
-    private static S127PilotBoardingPlace AttachAuthority(S127PilotBoardingPlace p, IS127Feature? authority)
+    private static S127PilotBoardingPlace AttachAuthority(S127PilotBoardingPlace p, S127Authority? authority)
     {
         if (authority is null) return p;
         return new S127PilotBoardingPlace
@@ -374,7 +398,7 @@ public sealed class S127MarineServicesDataset
         };
     }
 
-    private static S127VesselTrafficServiceArea AttachAuthority(S127VesselTrafficServiceArea v, IS127Feature? authority)
+    private static S127VesselTrafficServiceArea AttachAuthority(S127VesselTrafficServiceArea v, S127Authority? authority)
     {
         if (authority is null) return v;
         return new S127VesselTrafficServiceArea
@@ -388,7 +412,7 @@ public sealed class S127MarineServicesDataset
         };
     }
 
-    private static S127ShipReportingService AttachAuthority(S127ShipReportingService s, IS127Feature? authority)
+    private static S127ShipReportingService AttachAuthority(S127ShipReportingService s, S127Authority? authority)
     {
         if (authority is null) return s;
         return new S127ShipReportingService
@@ -402,7 +426,7 @@ public sealed class S127MarineServicesDataset
         };
     }
 
-    private static S127SignalStation AttachAuthority(S127SignalStation s, IS127Feature? authority)
+    private static S127SignalStation AttachAuthority(S127SignalStation s, S127Authority? authority)
     {
         if (authority is null) return s;
         return new S127SignalStation
@@ -418,7 +442,7 @@ public sealed class S127MarineServicesDataset
         };
     }
 
-    private static S127RegulatedArea AttachAuthority(S127RegulatedArea a, IS127Feature? authority)
+    private static S127RegulatedArea AttachAuthority(S127RegulatedArea a, S127Authority? authority)
     {
         if (authority is null) return a;
         return new S127RegulatedArea
@@ -435,14 +459,17 @@ public sealed class S127MarineServicesDataset
         };
     }
 
-    private static IS127Feature? ResolveAuthority(S127Feature source, ProjectionContext ctx)
+    /// <summary>
+    /// Resolves the feature's controlling authority: the target of its
+    /// <c>controlAuthority</c> role (<c>ServiceControl</c>, S-127 Edition
+    /// 2.0.0 Annex A) or of the <c>theAuthority</c> role earlier drafts used.
+    /// </summary>
+    private static S127Authority? ResolveAuthority(S127Feature source, ProjectionContext ctx)
     {
-        if (source.References.Count == 0) return null;
-
         foreach (var r in source.References)
         {
-            if (!string.Equals(r.Role, "theAuthority", StringComparison.Ordinal)) continue;
-            return ctx.Xlinks.Resolve<IS127Feature>(r.TargetId, r.Role, ctx, source.Id);
+            if (r.Role is not ("controlAuthority" or "theAuthority")) continue;
+            return ctx.Xlinks.Resolve<S127Authority>(r.TargetId, r.Role, ctx, source.Id);
         }
         return null;
     }

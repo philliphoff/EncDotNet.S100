@@ -21,6 +21,7 @@
       <S127:featureName>
         <S127:language>eng</S127:language>
         <S127:name>Synthetic VTS</S127:name>
+        <S127:nameUsage>1</S127:nameUsage>
       </S127:featureName>
       <S127:requirementsForMaintenanceOfListeningWatch>Channel 14</S127:requirementsForMaintenanceOfListeningWatch>
       <S127:geometry>
@@ -45,6 +46,7 @@
       <S127:featureName>
         <S127:language>eng</S127:language>
         <S127:name>Calling-in point Alpha</S127:name>
+        <S127:nameUsage>1</S127:nameUsage>
       </S127:featureName>
       <S127:callSign>SYNTH VTS</S127:callSign>
       <S127:communicationChannel>14</S127:communicationChannel>
@@ -82,6 +84,7 @@
       <S127:featureName>
         <S127:language>eng</S127:language>
         <S127:name>Synthetic reporting area</S127:name>
+        <S127:nameUsage>1</S127:nameUsage>
       </S127:featureName>
       <S127:requirementsForMaintenanceOfListeningWatch>Channel 12</S127:requirementsForMaintenanceOfListeningWatch>
       <S127:geometry>

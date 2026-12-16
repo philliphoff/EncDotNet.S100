@@ -62,10 +62,10 @@ public static class S127MarineServicesRules
     /// <remarks>
     /// Spec reference: S-100 Part 10b §6.2 — geographic coordinates for
     /// <c>EPSG:4326</c> are bounded; S-127 Edition 2.0.0 inherits this
-    /// CRS. Container-style features without geometry (for example
-    /// <see cref="S127Authority"/>) carry an empty
+    /// CRS. Features without geometry carry an empty
     /// <see cref="IS127Feature.Coordinates"/> array and therefore
-    /// trivially pass this rule.
+    /// trivially pass this rule; information types such as
+    /// <see cref="S127Authority"/> have no geometry and are out of scope.
     /// </remarks>
     public static IValidationRule<S127MarineServicesDataset> WgsLatLonInRange { get; } =
         ValidationRuleBuilder.RuleFor<S127MarineServicesDataset>("S127-R-12.1")
@@ -113,9 +113,9 @@ public static class S127MarineServicesRules
     /// Spec reference: S-127 Edition 2.0.0 §12 — <c>PilotBoardingPlace</c>
     /// is a geographic feature whose <c>spatial</c> association is
     /// mandatory; a pilot boarding place without coordinates has no
-    /// charted location and cannot be portrayed. Container-style
-    /// features (such as <see cref="S127Authority"/>) deliberately
-    /// carry no geometry and are out of scope for this rule.
+    /// charted location and cannot be portrayed. Other feature types and
+    /// information types (such as <see cref="S127Authority"/>) are out of
+    /// scope for this rule.
     /// </remarks>
     public static IValidationRule<S127MarineServicesDataset> PilotBoardingPlaceHasGeometry { get; } =
         ValidationRuleBuilder.RuleFor<S127MarineServicesDataset>("S127-R-12.2")
@@ -426,20 +426,20 @@ public static class S127MarineServicesRules
             .Build();
 
     /// <summary>
-    /// <c>S127-R-12.8</c> — <see cref="S127Authority"/> features should
-    /// carry a non-empty <c>authorityName</c>.
+    /// <c>S127-R-12.8</c> — <see cref="S127Authority"/> information types
+    /// should carry a name (<see cref="S127Authority.AuthorityName"/>).
     /// </summary>
     /// <remarks>
     /// Spec reference: S-127 Edition 2.0.0 §12 — an <c>Authority</c>
     /// without a name has no human-readable identity and is of little
-    /// use when bound from a service via the <c>theAuthority</c>
-    /// xlink. Emitted as a warning (not an error) because the FC does
+    /// use when bound from a service via the <c>controlAuthority</c>
+    /// role. Emitted as a warning (not an error) because the FC does
     /// not strictly require the attribute; the projection tolerates
     /// its absence.
     /// </remarks>
     public static IValidationRule<S127MarineServicesDataset> AuthorityNamePresent { get; } =
         ValidationRuleBuilder.RuleFor<S127MarineServicesDataset>("S127-R-12.8")
-            .WithDescription("Authority features should carry a non-empty authorityName.")
+            .WithDescription("Authority information types should carry a name.")
             .WithSeverity(ValidationSeverity.Warning)
             .Yield((dataset, _) =>
             {
@@ -452,7 +452,7 @@ public static class S127MarineServicesRules
                     {
                         RuleId = "S127-R-12.8",
                         Severity = ValidationSeverity.Warning,
-                        Message = $"Authority '{authority.Id}' has no authorityName.",
+                        Message = $"Authority '{authority.Id}' has no name.",
                         RelatedFeatureId = authority.Id,
                         DatasetId = dataset.DatasetIdentifier,
                     });

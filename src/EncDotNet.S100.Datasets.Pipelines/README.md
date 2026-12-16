@@ -117,7 +117,7 @@ engine, are compiled into `EncDotNet.S100.Core` but use the
 | `S122DatasetProcessor` | S-122 | Vector, Lua |
 | `S124DatasetProcessor` | S-124 | Vector, XSLT |
 | `S125DatasetProcessor` | S-125 | Vector, XSLT |
-| `S127DatasetProcessor` | S-127 | Vector, XSLT |
+| `S127DatasetProcessor` | S-127 | Vector, Lua |
 | `S128DatasetProcessor` | S-128 | Vector, XSLT |
 | `S129DatasetProcessor` | S-129 | Vector, XSLT |
 | `S131DatasetProcessor` | S-131 | Vector, Lua |
