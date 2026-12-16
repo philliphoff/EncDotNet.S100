@@ -117,11 +117,14 @@ public sealed class S122Feature : IS100Feature
     /// <summary>Surface interior ring coordinates (holes).</summary>
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = [];
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    public required S100AttributeSet Attributes { get; init; }
 
-    /// <summary>Complex attribute groups keyed by code, each containing sub-attribute dictionaries.</summary>
-    public required IReadOnlyList<S122ComplexAttribute> ComplexAttributes { get; init; }
+    /// <inheritdoc/>
+    public IReadOnlyList<GmlSpatialAttribute> SpatialAttributes { get; init; } = [];
 
     /// <summary>
     /// References to other features and information types resolved via
@@ -131,9 +134,6 @@ public sealed class S122Feature : IS100Feature
     /// <c>theCartographicText</c>; see S-122 FC 2.0.0 §Roles).
     /// </summary>
     public IReadOnlyList<GmlReference> References { get; init; } = [];
-
-    /// <inheritdoc/>
-    IReadOnlyList<IS100ComplexAttribute> IS100Feature.ComplexAttributes => ComplexAttributes;
 }
 
 /// <summary>
@@ -147,11 +147,11 @@ public sealed class S122InformationType : IS100InformationType
     /// <summary>The information type code (e.g. "NavwarnPreamble", "References", "SpatialQuality").</summary>
     public required string TypeCode { get; init; }
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
-
-    /// <summary>Complex attribute groups.</summary>
-    public required IReadOnlyList<S122ComplexAttribute> ComplexAttributes { get; init; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    public required S100AttributeSet Attributes { get; init; }
 
     /// <summary>
     /// References to other features and information types resolved via
@@ -161,16 +161,4 @@ public sealed class S122InformationType : IS100InformationType
     /// 2.0.0 §Roles).
     /// </summary>
     public IReadOnlyList<GmlReference> References { get; init; } = [];
-}
-
-/// <summary>
-/// A complex attribute instance containing sub-attributes.
-/// </summary>
-public sealed class S122ComplexAttribute : IS100ComplexAttribute
-{
-    /// <summary>The complex attribute code.</summary>
-    public required string Code { get; init; }
-
-    /// <summary>Sub-attribute values keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> SubAttributes { get; init; }
 }

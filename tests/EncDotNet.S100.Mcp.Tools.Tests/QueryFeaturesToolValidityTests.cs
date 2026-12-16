@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
 using EncDotNet.S100.Datasets.Pipelines.Geometry;
@@ -26,12 +25,7 @@ public class QueryFeaturesToolValidityTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [new S122ComplexAttribute
-            {
-                Code = "fixedDateRange",
-                SubAttributes = sub.ToDictionary(),
-            }],
+            Attributes = new S100AttributeSet([S100Attribute.CreateComplex("fixedDateRange", S100AttributeSet.FromValues(sub))]),
         };
     }
 
@@ -46,8 +40,7 @@ public class QueryFeaturesToolValidityTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = S100AttributeSet.Empty,
         };
     }
 

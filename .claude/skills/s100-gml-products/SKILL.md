@@ -33,7 +33,9 @@ product skill wins for that product.
 | Geometry by reference (`xlink:href` → `gml:id`) | `GmlGeometryStore`, `GmlGeometryReferenceRules` (Core/Validation) |
 | Declared edition / identification | `GmlDatasetIdentification` |
 | `DatasetMetadata` from features | `GmlDatasetMetadata.Create` |
-| Feature / info-type contracts | `IS100Feature`, `IS100InformationType`, `IS100ComplexAttribute`, `GmlReference` |
+| Feature / info-type contracts | `IS100Feature`, `IS100InformationType`, `GmlReference`, `GmlSpatialAttribute` |
+| Attributes, associations, spatial attributes of a feature / info type | `GmlObjectReader.Read` → `GmlObject` (Core/Gml) |
+| Attribute tree (repeats, nesting, first-value accessors, Part 13 paths) | `S100AttributeSet`, `S100Attribute` (Core/Gml) |
 | FeatureXML for XSLT rules | `GmlFeatureXmlSource<TFeature>` (`EncDotNet.S100.Pipelines.Vector`) |
 | Portrayal catalogue | subclass `GmlPortrayalCatalogueBase` (`EncDotNet.S100.Portrayals`) |
 | XSLT execution | `XsltRuleExecutor`, `IXsltRuleSource` (Core/Pipelines/Vector) |
@@ -71,10 +73,17 @@ dataset project, move it into Core instead.
    S-129 and S-411 still use hard-coded `FeatureTypeCodes` sets: don't
    copy that into a new reader, and keep those sets in step with the FC
    when you touch them.
-6. **References.** Preserve every `xlink:href` with its role name
-   (and `arcrole`/`xlink:title` where present) verbatim. Keep feature
-   references and information references distinguishable all the way
-   into FeatureXML so XSLT rules can resolve them.
+6. **Attributes and references.** Read every feature and information
+   type through `GmlObjectReader.Read`; never hand-roll attribute or
+   reference parsing in a reader. It keeps every attribute in encoded
+   order (repeats, nesting, unknown codes), every `xlink:href` with its
+   role name, `arcrole` and `xlink:title` verbatim, and an enumeration's
+   `code="…"` as the value with the text as `Label` (Part 10b
+   §10b-8.2.4). Typed models read the tree with the first-value
+   accessors, `GetValues`, `GetComplex` or `ResolvePath`; they don't
+   re-parse the XML. Keep feature references and information references
+   distinguishable all the way into FeatureXML so XSLT rules can resolve
+   them.
 7. **Geometry by reference.** A geometry property may carry only
    `xlink:href="#id"` naming a shared geometry (Part 10b §10b-10.1.4);
    inline geometry wins when both are present (§10b-11.3.1). Every reader

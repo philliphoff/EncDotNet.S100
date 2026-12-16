@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using EncDotNet.S100.Core;
@@ -250,8 +249,7 @@ public class S100McpServerRoundTripTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = S100AttributeSet.Empty,
             References = [],
         };
         var dataset = S124Synth.Dataset(feature);
@@ -285,8 +283,7 @@ public class S100McpServerRoundTripTests
             GeometryType = S100GeometryType.Surface,
             ExteriorRing = [
                 new GeoPosition(4.0, 4.0), new GeoPosition(4.0, 6.0), new GeoPosition(6.0, 6.0), new GeoPosition(6.0, 4.0), new GeoPosition(4.0, 4.0)],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = S100AttributeSet.Empty,
             References = [],
         };
         var point = new S124Feature
@@ -295,8 +292,7 @@ public class S100McpServerRoundTripTests
             FeatureType = "Light",
             GeometryType = S100GeometryType.Point,
             Points = [new GeoPosition(5.0, 5.0)],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = S100AttributeSet.Empty,
             References = [],
         };
         var dataset = S124Synth.Dataset(area, point);
@@ -340,8 +336,7 @@ public class S100McpServerRoundTripTests
             GeometryType = S100GeometryType.Surface,
             ExteriorRing = [
                 new GeoPosition(70.0, 180.0), new GeoPosition(70.0, 220.0), new GeoPosition(75.0, 220.0), new GeoPosition(75.0, 180.0), new GeoPosition(70.0, 180.0)],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = S100AttributeSet.Empty,
             References = [],
         };
         var catalog = McpTestHelpers.NewCatalog(
@@ -386,8 +381,7 @@ public class S100McpServerRoundTripTests
             FeatureType = "Light",
             GeometryType = S100GeometryType.Point,
             Points = [new GeoPosition(5.0, 5.1)],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = S100AttributeSet.Empty,
             References = [],
         };
         var far = new S124Feature
@@ -396,8 +390,7 @@ public class S100McpServerRoundTripTests
             FeatureType = "Light",
             GeometryType = S100GeometryType.Point,
             Points = [new GeoPosition(5.0, 6.0)],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = S100AttributeSet.Empty,
             References = [],
         };
         var dataset = S124Synth.Dataset(far, near);
@@ -453,8 +446,7 @@ public class S100McpServerRoundTripTests
             GeometryType = S100GeometryType.Surface,
             ExteriorRing = [
                 new GeoPosition(0, 0), new GeoPosition(2, 0), new GeoPosition(0, 2), new GeoPosition(0, 0)],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = S100AttributeSet.Empty,
             References = [],
         };
         var dataset = S124Synth.Dataset(triangle);
@@ -652,8 +644,7 @@ public class S100McpServerRoundTripTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = new Dictionary<string, string> { ["warningInformation"] = "Test warning text." },
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(new Dictionary<string, string> { ["warningInformation"] = "Test warning text." }).Concat([])),
             References = [],
         };
         var dataset = S124Synth.Dataset(feature);
@@ -693,8 +684,7 @@ public class S100McpServerRoundTripTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = new Dictionary<string, string> { ["navwarnTypeGeneral"] = "1" },
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(new Dictionary<string, string> { ["navwarnTypeGeneral"] = "1" }).Concat([])),
             References = [],
         };
         var other = new S124Feature
@@ -706,8 +696,7 @@ public class S100McpServerRoundTripTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = new Dictionary<string, string> { ["navwarnTypeGeneral"] = "2" },
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(new Dictionary<string, string> { ["navwarnTypeGeneral"] = "2" }).Concat([])),
             References = [],
         };
         var dataset = S124Synth.Dataset(matching, other);
@@ -742,8 +731,7 @@ public class S100McpServerRoundTripTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = new Dictionary<string, string> { ["valueOfDepth"] = "20" },
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(new Dictionary<string, string> { ["valueOfDepth"] = "20" }).Concat([])),
             References = [],
         };
         var shallow = new S124Feature
@@ -755,8 +743,7 @@ public class S100McpServerRoundTripTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = new Dictionary<string, string> { ["valueOfDepth"] = "5" },
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(new Dictionary<string, string> { ["valueOfDepth"] = "5" }).Concat([])),
             References = [],
         };
         var dataset = S124Synth.Dataset(deep, shallow);
@@ -791,8 +778,7 @@ public class S100McpServerRoundTripTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = new Dictionary<string, string> { ["objectName"] = "Nab Tower Light" },
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(new Dictionary<string, string> { ["objectName"] = "Nab Tower Light" }).Concat([])),
             References = [],
         };
         var other = new S124Feature
@@ -804,8 +790,7 @@ public class S100McpServerRoundTripTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = new Dictionary<string, string> { ["objectName"] = "Spit Sand Fort" },
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(new Dictionary<string, string> { ["objectName"] = "Spit Sand Fort" }).Concat([])),
             References = [],
         };
         var dataset = S124Synth.Dataset(named, other);
@@ -912,12 +897,7 @@ public class S100McpServerRoundTripTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [new S122ComplexAttribute
-            {
-                Code = "fixedDateRange",
-                SubAttributes = sub,
-            }],
+            Attributes = new S100AttributeSet([S100Attribute.CreateComplex("fixedDateRange", S100AttributeSet.FromValues(sub))]),
         };
     }
 
@@ -1253,8 +1233,7 @@ public class S100McpServerRoundTripTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = S100AttributeSet.Empty,
             References = [],
         };
 

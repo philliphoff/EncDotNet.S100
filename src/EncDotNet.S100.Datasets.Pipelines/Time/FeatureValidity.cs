@@ -93,7 +93,7 @@ public static class FeatureValidity
     {
         var ranges = new List<(DateTimeOffset?, DateTimeOffset?)>();
 
-        foreach (var complex in feature.ComplexAttributes)
+        foreach (var complex in feature.Attributes.Complex)
         {
             if (!IsValidityRange(complex.Code))
             {
@@ -121,10 +121,10 @@ public static class FeatureValidity
 
     // A date with an optional time of day: the date is the sub-attribute's
     // text, or (S-100 GML 5.0, e.g. S-124 Ed 2.0.0) the text of its nested
-    // S100:date element, which the readers keep as "dateStart.date".
-    private static DateTimeOffset? Moment(IReadOnlyDictionary<string, string> sub, string dateName, string timeName)
+    // S100:date element, which GmlObjectReader folds into the value.
+    private static DateTimeOffset? Moment(S100AttributeSet sub, string dateName, string timeName)
     {
-        var date = sub.GetValueOrDefault(dateName) ?? sub.GetValueOrDefault(dateName + ".date");
+        var date = sub.GetValueOrDefault(dateName);
         return S100DateTimes.Combine(date, sub.GetValueOrDefault(timeName)) ?? TryParseDate(date);
     }
 

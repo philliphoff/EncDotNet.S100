@@ -181,7 +181,7 @@ public class DataModelTests
     public void From_UnresolvedXlink_ReportsDiagnostic()
     {
         // A child element with an xlink:href to a non-existent target is
-        // captured by the reader as an S129Reference and surfaced by the
+        // captured by the reader as a GmlReference and surfaced by the
         // typed projection through XlinkResolver.
         var gml = """
         <?xml version="1.0" encoding="utf-8"?>

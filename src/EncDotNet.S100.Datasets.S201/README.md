@@ -60,18 +60,15 @@ foreach (var diagnostic in diagnostics)
   or on an open dataset) returns the declared product specification and the WGS
   84 extent of the feature geometry without running portrayal. The extent is
   `null` when no feature has geometry.
-- **`S201Feature`**: a feature with its type code, geometry, simple and complex
-  attributes, information references and feature references. It implements
-  `IS100Feature`.
+- **`S201Feature`**: a feature with its type code, geometry, attributes
+  (`S100AttributeSet`) and references. It implements `IS100Feature`.
+  `References` holds every association as a `GmlReference`;
+  `InformationReferences` and `FeatureReferences` split them by whether the
+  target is an information type, such as equipment's `parent` link to its
+  host structure.
 - **`S201InformationType`**: an information type, such as
   `AtonStatusInformation`, `PositioningInformation`, `AtoNFixingMethod` or
   `SpatialQuality`. It implements `IS100InformationType`.
-- **`S201InformationReference`**: a link from a feature to an information
-  type, read from an `xlink:href` attribute.
-- **`S201FeatureReference`**: a link from a feature to another feature, such as
-  equipment to its host structure, read from an `xlink:href` attribute.
-- **`S201ComplexAttribute`**: a complex attribute's sub-attributes. It
-  implements `IS100ComplexAttribute`.
 - **`S201AtonInventory`**: the typed model. See
   [Typed data model](#typed-data-model).
 - **`S201AtonRules`**: the validation rule set. See [Validate](#validate).

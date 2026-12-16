@@ -47,9 +47,9 @@ foreach (var diagnostic in diagnostics)
   the declared product specification and the WGS 84 extent of the feature
   geometry without running portrayal. The extent is `null` when no feature has
   geometry.
-- **`S122Feature`**: a feature with its type code, geometry, simple attributes
-  and complex attributes. **`S122ComplexAttribute`** holds a complex
-  attribute's sub-attributes. The geometry kind is the shared
+- **`S122Feature`**: a feature with its type code, geometry, attributes
+  (`S100AttributeSet`, with repeated values and nested complex attributes
+  kept) and references (`GmlReference`). The geometry kind is the shared
   `S100GeometryType` enum from `EncDotNet.S100.Core`.
 - **`S122InformationType`**: an information type without geometry, such as
   `Authority`, `Regulations` or `SpatialQuality`.

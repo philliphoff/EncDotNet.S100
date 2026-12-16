@@ -6,66 +6,73 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 
 /// <summary>
 /// Shared helpers for assembling <see cref="PickAttribute"/> trees from
-/// the (simple-attribute dictionary + complex-attribute list) shape that
-/// every GML dataset reader exposes today. Centralised here so each
-/// product processor's <c>GetFeatureInfo</c> implementation stays a
-/// thin adapter.
+/// the attribute shapes the dataset readers expose: the GML attribute tree
+/// (<see cref="S100AttributeSet"/>), ISO 8211 attribute rows and flat
+/// dictionaries. Centralised here so each product processor's
+/// <c>GetFeatureInfo</c> implementation stays a thin adapter.
 /// </summary>
 public static class FeatureInfoBuilder
 {
     /// <summary>
-    /// Describes a complex attribute's sub-rows in shape-agnostic terms;
-    /// each spec reader exposes its own concrete <c>ComplexAttribute</c>
-    /// type with this same payload.
+    /// Builds a <see cref="PickAttribute"/> tree from a GML feature's or
+    /// information type's attribute tree (S-100 Part 3 §3-5.3): every
+    /// attribute is kept in encoded order, so a repeated attribute gives one
+    /// row per value, and each complex attribute nests its sub-attributes, to
+    /// any depth, as <see cref="PickAttribute.Children"/>. Leaves with no
+    /// value and complex attributes with no valued leaves are left out. When
+    /// <paramref name="decoder"/> is non-null, each row is decorated with its
+    /// FC-resolved name and listed-value label.
     /// </summary>
-    public readonly record struct ComplexAttributeRow(
-        string Code,
-        IEnumerable<KeyValuePair<string, string>> SubAttributes);
-
-    /// <summary>
-    /// Builds a <see cref="PickAttribute"/> tree from raw simple/complex
-    /// attribute payloads. When <paramref name="decoder"/> is non-null,
-    /// each row is decorated with FC-resolved name/label; otherwise only
-    /// the raw shape is populated.
-    /// </summary>
+    /// <param name="attributes">The attribute tree.</param>
+    /// <param name="decoder">Decodes names and listed values, or <c>null</c>.</param>
+    /// <returns>The top-level rows, in encoded order.</returns>
     public static IReadOnlyList<PickAttribute> Build(
-        IEnumerable<KeyValuePair<string, string>> simpleAttributes,
-        IEnumerable<ComplexAttributeRow> complexAttributes,
+        S100AttributeSet attributes,
         FeatureCatalogueDecoder? decoder)
     {
-        var result = new List<PickAttribute>();
+        ArgumentNullException.ThrowIfNull(attributes);
 
-        foreach (var (code, value) in simpleAttributes)
+        var result = new List<PickAttribute>(attributes.Count);
+        foreach (var attribute in attributes)
         {
-            if (string.IsNullOrWhiteSpace(value))
-                continue;
-
-            result.Add(BuildLeaf(code, value, decoder));
-        }
-
-        foreach (var complex in complexAttributes)
-        {
-            var children = new List<PickAttribute>();
-            foreach (var (subCode, subValue) in complex.SubAttributes)
+            if (attribute.IsComplex)
             {
-                if (string.IsNullOrWhiteSpace(subValue))
+                var children = Build(attribute.SubAttributes, decoder);
+
+                // Skip complex rows whose sub-attributes were all empty so the
+                // panel doesn't render a header with no body underneath.
+                if (children.Count == 0)
                     continue;
-                children.Add(BuildLeaf(subCode, subValue, decoder));
+
+                result.Add(new PickAttribute
+                {
+                    Code = attribute.Code,
+                    Name = decoder?.ResolveAttributeName(attribute.Code),
+                    RawValue = string.Empty,
+                    DisplayValue = null,
+                    Children = children,
+                });
+                continue;
             }
 
-            // Skip complex rows whose sub-attributes were all empty so the
-            // panel doesn't render a header with no body underneath.
-            if (children.Count == 0)
+            if (string.IsNullOrWhiteSpace(attribute.Value))
                 continue;
 
-            result.Add(new PickAttribute
-            {
-                Code = complex.Code,
-                Name = decoder?.ResolveAttributeName(complex.Code),
-                RawValue = string.Empty,
-                DisplayValue = null,
-                Children = children,
-            });
+            var leaf = BuildLeaf(attribute.Code, attribute.Value, decoder);
+
+            // An enumeration encoded with code and label (Part 10b §10b-8.2.4)
+            // shows the dataset's label when the catalogue doesn't decode it.
+            result.Add(leaf.DisplayValue is null && !string.IsNullOrWhiteSpace(attribute.Label)
+                ? new PickAttribute
+                {
+                    Code = leaf.Code,
+                    Name = leaf.Name,
+                    RawValue = leaf.RawValue,
+                    DisplayValue = attribute.Label.Trim(),
+                    DepthMetresValue = leaf.DepthMetresValue,
+                    Children = [],
+                }
+                : leaf);
         }
 
         return result;

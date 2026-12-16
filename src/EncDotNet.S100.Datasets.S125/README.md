@@ -56,17 +56,15 @@ foreach (var aid in typed.Aids)
   geometry without running portrayal. The extent is `null` when no feature has
   geometry.
 - **`S125Feature`**: a feature with its type code, geometry, attributes and
-  information references. It implements `IS100Feature`. `AttributeTree` holds
-  the attributes as an ordered tree that keeps every value, including repeated
-  values (such as several `colour` values) and nested complex attributes (such
-  as `sectorCharacteristics/lightSector`). `Attributes` and `ComplexAttributes`
-  are flat views that keep the last value of each.
+  references. It implements `IS100Feature`. `Attributes` is an
+  `S100AttributeSet`: an ordered tree that keeps every value, including
+  repeated values (such as several `colour` values) and nested complex
+  attributes (such as `sectorCharacteristics/lightSector`). `References` holds
+  every `xlink:href` (or `informationRef`) association as a `GmlReference`;
+  `InformationReferences` and `FeatureReferences` split them by whether the
+  target is an information type.
 - **`S125InformationType`**: an information type, such as
   `AtonStatusInformation`. It implements `IS100InformationType`.
-- **`S125InformationReference`**: a link from a feature to an information
-  type, read from an `xlink:href` or `informationRef` attribute.
-- **`S125ComplexAttribute`**: a complex attribute's sub-attributes. It
-  implements `IS100ComplexAttribute`.
 - **`S125AtonDataset`**: the typed model. See
   [Typed data model](#typed-data-model).
 - **`S125AtonRules`**: the validation rule set. See [Validate](#validate).

@@ -15,14 +15,13 @@ public class IdentifyFeaturesReferencedTextTests
 {
     private static S124Feature Feature(
         IReadOnlyDictionary<string, string>? attributes = null,
-        params S124ComplexAttribute[] complex) => new()
+        params S100Attribute[] complex) => new()
         {
             Id = "f1",
             FeatureType = "Light",
             GeometryType = S100GeometryType.Point,
             Points = [new GeoPosition(0.0, 0.0)],
-            Attributes = attributes ?? ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = complex.ToArray(),
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(attributes ?? ReadOnlyDictionary<string, string>.Empty).Concat(complex.ToArray())),
         };
 
     [Fact]
@@ -40,11 +39,7 @@ public class IdentifyFeaturesReferencedTextTests
     [Fact]
     public void Resolves_file_reference_in_complex_subattribute()
     {
-        var complex = new S124ComplexAttribute
-        {
-            Code = "information",
-            SubAttributes = new Dictionary<string, string> { ["fileReference"] = "info.txt" },
-        };
+        var complex = S100Attribute.CreateComplex("information", S100AttributeSet.FromValues(new Dictionary<string, string> { ["fileReference"] = "info.txt" }));
         var result = IdentifyFeaturesService.ResolveReferencedTexts(
             Feature(complex: complex), name => "body");
 
@@ -57,11 +52,7 @@ public class IdentifyFeaturesReferencedTextTests
     public void Deduplicates_repeated_file_names()
     {
         var attrs = new Dictionary<string, string> { ["NTXTDS"] = "dup.txt" };
-        var complex = new S124ComplexAttribute
-        {
-            Code = "information",
-            SubAttributes = new Dictionary<string, string> { ["fileReference"] = "dup.txt" },
-        };
+        var complex = S100Attribute.CreateComplex("information", S100AttributeSet.FromValues(new Dictionary<string, string> { ["fileReference"] = "dup.txt" }));
         var result = IdentifyFeaturesService.ResolveReferencedTexts(
             Feature(attrs, complex), _ => "x");
 

@@ -29,8 +29,7 @@ public class QueryFeaturesToolTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         };
     }
 
@@ -45,8 +44,7 @@ public class QueryFeaturesToolTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         };
     }
 
@@ -61,8 +59,7 @@ public class QueryFeaturesToolTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
             References = [],
         };
     }
@@ -302,8 +299,7 @@ public class QueryFeaturesToolTests
             ExteriorRing = [
                 new GeoPosition(0, 0), new GeoPosition(2, 0), new GeoPosition(0, 2), new GeoPosition(0, 0)],
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         };
         var catalog = new FakeDatasetCatalog();
         catalog.Add(LoadedDatasetFactory.S124("warn", S124Synth.Dataset(triangle),
@@ -332,8 +328,7 @@ public class QueryFeaturesToolTests
             ExteriorRing = [
                 new GeoPosition(-1, -1), new GeoPosition(-1, 1), new GeoPosition(1, 1), new GeoPosition(1, -1), new GeoPosition(-1, -1)],
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         };
         var catalog = new FakeDatasetCatalog();
         catalog.Add(LoadedDatasetFactory.S124("warn", S124Synth.Dataset(area),

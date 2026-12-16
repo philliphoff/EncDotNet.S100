@@ -78,14 +78,9 @@ internal sealed class GmlFeatureDescriber : ISpecFeatureDescriber
             ["id"] = feature.Id,
             ["featureType"] = feature.FeatureType,
             ["geometryType"] = feature.GeometryType.ToString(),
-            ["attributes"] = feature.Attributes,
-            ["complexAttributes"] = feature.ComplexAttributes
-                .Select(c => new Dictionary<string, object?>(StringComparer.Ordinal)
-                {
-                    ["code"] = c.Code,
-                    ["subAttributes"] = c.SubAttributes,
-                })
-                .ToArray(),
+            ["attributes"] = SpecPayloadJson.SimpleAttributes(feature.Attributes),
+            // Every occurrence, nested ones as groups, e.g. one information per language (#932).
+            ["complexAttributes"] = SpecPayloadJson.ComplexAttributes(feature.Attributes),
         };
 
         return SpecPayloadJson.ToElement(payload);

@@ -235,8 +235,8 @@ public sealed class S128ProductCatalogue
 
     private static CommonFields ExtractCommon(S128Feature f, ProjectionContext ctx)
     {
-        S128ComplexAttribute? ps = null;
-        foreach (var c in f.ComplexAttributes)
+        S100Attribute? ps = null;
+        foreach (var c in f.Attributes.Complex)
         {
             if (c.Code.Equals("productSpecification", StringComparison.OrdinalIgnoreCase))
             {
@@ -266,7 +266,7 @@ public sealed class S128ProductCatalogue
                 f.Attributes.GetValueOrDefault("updateDate")
                     ?? f.Attributes.GetValueOrDefault("editionDate"),
                 ctx, f.Id, "updateDate"),
-            Classification: f.Attributes.GetValueOrDefault("catalogueElementClassification"),
+            Classification: f.Attributes.GetLabelOrValue("catalogueElementClassification"),
             NotForNavigation: notForNav,
             ProductSpecificationName: ps?.SubAttributes.GetValueOrDefault("name"),
             ProductSpecificationVersion: ps?.SubAttributes.GetValueOrDefault("version"),
@@ -430,7 +430,7 @@ public sealed class S128ProductCatalogue
     private static IReadOnlyList<S128OnlineResource> ProjectOnlineResources(S128Feature f)
     {
         var b = new List<S128OnlineResource>();
-        foreach (var c in f.ComplexAttributes)
+        foreach (var c in f.Attributes.Complex)
         {
             if (!c.Code.Equals("onlineResource", StringComparison.OrdinalIgnoreCase)) continue;
             b.Add(new S128OnlineResource
@@ -457,7 +457,7 @@ public sealed class S128ProductCatalogue
         // source order in both ParseReferences and ParseAttributes, so the
         // i-th theReference xlink lines up with the i-th theReference
         // complex attribute.
-        var xlinks = new List<S128XlinkReference>();
+        var xlinks = new List<GmlReference>();
         foreach (var r in feature.References)
         {
             if (r.Role.Equals("theReference", StringComparison.OrdinalIgnoreCase))
@@ -465,8 +465,8 @@ public sealed class S128ProductCatalogue
         }
         if (xlinks.Count == 0) return;
 
-        var payloads = new List<S128ComplexAttribute>();
-        foreach (var c in feature.ComplexAttributes)
+        var payloads = new List<S100Attribute>();
+        foreach (var c in feature.Attributes.Complex)
         {
             if (c.Code.Equals("theReference", StringComparison.OrdinalIgnoreCase))
                 payloads.Add(c);
@@ -479,17 +479,22 @@ public sealed class S128ProductCatalogue
             var payload = i < payloads.Count ? payloads[i] : null;
 
             string? rawCategory = null;
+            string? categoryCode = null;
             if (payload is not null)
             {
-                foreach (var nested in payload.NestedAttributes)
+                foreach (var nested in payload.SubAttributes.Complex)
                 {
                     if (!nested.Code.Equals("ProductMapping", StringComparison.OrdinalIgnoreCase)) continue;
-                    rawCategory = nested.SubAttributes.GetValueOrDefault("categoryOfProductMapping");
+                    // Code and label of the listed value (S-100 Part 10b §10b-8.2.4).
+                    categoryCode = nested.SubAttributes.GetValueOrDefault("categoryOfProductMapping");
+                    rawCategory = nested.SubAttributes.GetLabelOrValue("categoryOfProductMapping");
                     if (rawCategory is not null) break;
                 }
             }
 
-            var category = ClassifyMappingCategory(rawCategory);
+            var category = ClassifyMappingCategory(categoryCode) is S128ProductMappingCategory.HigherPriorityAlternative
+                ? S128ProductMappingCategory.HigherPriorityAlternative
+                : ClassifyMappingCategory(rawCategory);
 
             var target = ctx.Xlinks.Resolve<S128CatalogueEntry>(x.Href, "theReference", ctx, feature.Id);
             if (target is null) continue;

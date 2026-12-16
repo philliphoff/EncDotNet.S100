@@ -34,7 +34,6 @@ namespace EncDotNet.S100.Datasets.S128;
 /// </remarks>
 internal static class S128DatasetReader
 {
-    private static readonly XNamespace XlinkNs = "http://www.w3.org/1999/xlink";
 
     private static readonly XNamespace[] CandidateS100Namespaces =
     [
@@ -181,8 +180,7 @@ internal static class S128DatasetReader
     {
         var id = ReadGmlId(element);
         var (geometryType, points, curves, exteriorRing, interiorRings) = ParseGeometry(element, s100Ns, axisOrder);
-        var (simple, complex) = ParseAttributes(element, s100Ns);
-        var refs = ParseReferences(element);
+        var gml = GmlObjectReader.Read(element);
 
         return new S128Feature
         {
@@ -193,22 +191,22 @@ internal static class S128DatasetReader
             Curves = curves,
             ExteriorRing = exteriorRing,
             InteriorRings = interiorRings,
-            Attributes = simple,
-            ComplexAttributes = complex,
-            References = refs,
+            Attributes = gml.Attributes,
+            References = gml.References,
+            SpatialAttributes = gml.SpatialAttributes,
         };
     }
 
     private static S128InformationType ParseInformationType(XElement element, XNamespace s100Ns)
     {
         var id = ReadGmlId(element);
-        var (simple, complex) = ParseAttributes(element, s100Ns);
+        var gml = GmlObjectReader.Read(element);
         return new S128InformationType
         {
             Id = id,
             TypeCode = element.Name.LocalName,
-            Attributes = simple,
-            ComplexAttributes = complex,
+            Attributes = gml.Attributes,
+            References = gml.References,
         };
     }
 
@@ -274,102 +272,6 @@ internal static class S128DatasetReader
         }
 
         return (geometryType, points, curves, exteriorRing, interiorRings);
-    }    // ── Attributes & references ─────────────────────────────────────────
-
-    private static (IReadOnlyDictionary<string, string>, IReadOnlyList<S128ComplexAttribute>)
-        ParseAttributes(XElement element, XNamespace s100Ns)
-    {
-        var simple = new Dictionary<string, string>();
-        var complex = new List<S128ComplexAttribute>();
-
-        foreach (var child in element.Elements())
-        {
-            var localName = child.Name.LocalName;
-
-            // Skip GML / S100 infrastructure and the geometry container.
-            if (localName is "geometry" or "boundedBy") continue;
-            if (child.Name.Namespace == GmlNamespaces.Gml) continue;
-            if (CandidateS100Namespaces.Any(n => n == child.Name.Namespace)) continue;
-
-            // Pure xlink-only references are surfaced via ParseReferences.
-            // Skip elements that have no leaf text and no attribute children
-            // beyond xlink, but only when they have no nested complex content.
-            if (IsXlinkOnly(child)) continue;
-
-            if (child.HasElements)
-            {
-                var attr = ParseComplex(child);
-                if (attr is not null) complex.Add(attr);
-            }
-            else
-            {
-                var text = child.Value;
-                if (!string.IsNullOrEmpty(text))
-                    simple[localName] = text;
-            }
-        }
-
-        return (simple, complex);
-    }
-
-    private static S128ComplexAttribute? ParseComplex(XElement element)
-    {
-        var subAttrs = new Dictionary<string, string>();
-        var nested = new List<S128ComplexAttribute>();
-
-        foreach (var sub in element.Elements())
-        {
-            if (sub.Name.Namespace == GmlNamespaces.Gml) continue;
-            if (CandidateS100Namespaces.Any(n => n == sub.Name.Namespace)) continue;
-
-            if (sub.HasElements)
-            {
-                var nestedAttr = ParseComplex(sub);
-                if (nestedAttr is not null) nested.Add(nestedAttr);
-            }
-            else if (!string.IsNullOrEmpty(sub.Value))
-            {
-                subAttrs[sub.Name.LocalName] = sub.Value;
-            }
-        }
-
-        if (subAttrs.Count == 0 && nested.Count == 0)
-            return null;
-
-        return new S128ComplexAttribute
-        {
-            Code = element.Name.LocalName,
-            SubAttributes = subAttrs,
-            NestedAttributes = nested,
-        };
-    }
-
-    private static bool IsXlinkOnly(XElement element)
-    {
-        if (element.HasElements) return false;
-        if (!string.IsNullOrWhiteSpace(element.Value)) return false;
-        var hasHref = element.Attribute(XlinkNs + "href") is not null
-                      || element.Attribute("href") is not null;
-        return hasHref;
-    }
-
-    private static IReadOnlyList<S128XlinkReference> ParseReferences(XElement element)
-    {
-        var refs = new List<S128XlinkReference>();
-        foreach (var child in element.Elements())
-        {
-            var href = child.Attribute(XlinkNs + "href")?.Value
-                       ?? child.Attribute("href")?.Value;
-            if (string.IsNullOrEmpty(href)) continue;
-
-            var arcrole = child.Attribute(XlinkNs + "arcrole")?.Value
-                          ?? child.Attribute("arcrole")?.Value;
-
-            var target = href.StartsWith('#') ? href[1..] : href;
-
-            refs.Add(new S128XlinkReference(child.Name.LocalName, href, arcrole, target));
-        }
-        return refs;
     }
 
     // ── S100 namespace detection ────────────────────────────────────────

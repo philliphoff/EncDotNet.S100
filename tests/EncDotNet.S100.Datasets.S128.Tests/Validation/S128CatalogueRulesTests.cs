@@ -1,7 +1,7 @@
-using System.Collections.ObjectModel;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.S128.DataModel;
 using EncDotNet.S100.Datasets.S128.Validation;
+using EncDotNet.S100.Features;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.S128.Tests.Validation;
@@ -20,8 +20,7 @@ public class S128CatalogueRulesTests
     {
         Id = id,
         FeatureType = type,
-        Attributes = ReadOnlyDictionary<string, string>.Empty,
-        ComplexAttributes = [],
+        Attributes = S100AttributeSet.Empty,
         References = [],
     };
 

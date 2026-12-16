@@ -286,10 +286,7 @@ public sealed class S131DatasetProcessor : IDatasetProcessor, IVectorPortrayalSo
 
     private FeatureInfo BuildFeatureInfo(S131Feature feature)
     {
-        var attributes = FeatureInfoBuilder.BuildFlat(
-            feature.Attributes.Select(kv =>
-                new KeyValuePair<string, string?>(kv.Key, kv.Value)),
-            _decoder);
+        var attributes = FeatureInfoBuilder.Build(feature.Attributes, _decoder);
 
         return new FeatureInfo
         {

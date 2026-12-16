@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Text.Json.Nodes;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
@@ -698,8 +697,7 @@ public sealed class SplitMapMcpToolsTests
                         FeatureType = "NavwarnPart",
                         GeometryType = S100GeometryType.Point,
                         Points = [new GeoPosition(0.0, 0.0)],
-                        Attributes = ReadOnlyDictionary<string, string>.Empty,
-                        ComplexAttributes = [],
+                        Attributes = S100AttributeSet.Empty,
                     },
                 ],
                 InformationTypes = [],

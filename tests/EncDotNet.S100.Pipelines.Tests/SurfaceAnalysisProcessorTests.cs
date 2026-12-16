@@ -248,7 +248,7 @@ public sealed class SurfaceAnalysisProcessorTests : IDisposable
         Assert.DoesNotContain(features, f => f.Id.StartsWith('+'));
         var cold = features.First(f => f.Id == "COLD 1");
         Assert.Equal(SurfaceAnalysisDatasetProcessor.FrontFeatureType, cold.FeatureType);
-        Assert.Equal("Weather analysis, not for navigation.", cold.Attributes["notice"]);
+        Assert.Equal("Weather analysis, not for navigation.", cold.Attributes.GetValueOrDefault("notice"));
         Assert.Single(cold.Curves);
     }
 

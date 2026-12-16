@@ -68,16 +68,31 @@ foreach (var feature in dataset.Features)
 - Positions are `GeoPosition` values: latitude and longitude in WGS 84 degrees.
   GML stores them as latitude then longitude (S-100 Part 10b). Some producers
   write longitude first; see [Check the axis order](#check-the-axis-order).
-- `Attributes` holds simple attributes as strings, keyed by attribute code.
-  Complex attributes, which have sub-attributes, are in `ComplexAttributes`.
-  `xlink` references to other features or information types are in
-  `References`.
+- `Attributes` is an `S100AttributeSet`: every attribute in the order the
+  dataset encodes it (S-100 Part 3 §3-5.3). A simple attribute has a `Value`
+  string; a complex attribute has `SubAttributes`, another set, nested to any
+  depth. A repeated attribute appears once per value, and attributes the
+  product's typed model doesn't know are kept too.
+  - `GetValueOrDefault(code)` and `TryGetValue` give the first non-empty
+    value of a top-level simple attribute; `GetValues(code)` gives them all.
+  - `Complex`, `GetComplex(code)` and `FirstComplex(code)` give the complex
+    attributes; `ResolvePath("sectorCharacteristics:1;lightSector:2")`
+    follows an S-100 Part 13 attribute path.
+  - An enumeration written with its code and label
+    (`<colour code="3">red</colour>`, S-100 Part 10b §10b-8.2.4) has the code
+    as its `Value` and the text as its `Label`.
+- `References` holds the feature's associations to other features and
+  information types: one `GmlReference` per role element, with its `Role`,
+  `Href`, `TargetId`, `ArcRole` and `Title` (S-100 Part 10b §10b-11.4.1).
+- `SpatialAttributes` describes each geometry property: its scale range,
+  masked or truncated edges (`Masks`, §10b-10.1.7) and the information types
+  associated with the spatial object (`InformationAssociations`, §10b-11.3).
 
 The information types are in the dataset's `InformationTypes`.
 
 ## Read a typed data model
 
-The attribute dictionaries follow the product's feature catalogue, so reading
+The attribute sets follow the product's feature catalogue, so reading
 them means knowing attribute codes and parsing strings. Every GML product also
 has a **typed model**: a read-only projection of the dataset into classes named
 after the product's concepts, with parsed values and resolved references.

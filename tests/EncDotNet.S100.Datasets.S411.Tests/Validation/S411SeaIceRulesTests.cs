@@ -1,7 +1,7 @@
-using System.Collections.ObjectModel;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.S411.DataModel;
 using EncDotNet.S100.Datasets.S411.Validation;
+using EncDotNet.S100.Features;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.S411.Tests.Validation;
@@ -26,8 +26,7 @@ public class S411SeaIceRulesTests
     {
         Id = "_dummy",
         FeatureType = "SeaIce",
-        Attributes = ReadOnlyDictionary<string, string>.Empty,
-        ComplexAttributes = [],
+        Attributes = S100AttributeSet.Empty,
     };
 
     private static IReadOnlyList<GeoPosition> Coords(params GeoPosition[] pts) =>

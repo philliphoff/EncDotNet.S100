@@ -28,14 +28,13 @@ public class PickSectionToolTests
             FeatureType = "seaice",
             GeometryType = S100GeometryType.Surface,
             ExteriorRing = ring,
-            Attributes = new Dictionary<string, string>
+            Attributes = S100AttributeSet.FromValues(new Dictionary<string, string>
             {
                 ["iceact"] = "70",
                 ["iceapc"] = "[30, 40]",
                 ["icesod"] = "[91, 87]",
                 ["iceflz"] = "[5, 4]",
-            },
-            ComplexAttributes = [],
+            }),
         };
         var lead = new S411Feature
         {
@@ -43,8 +42,7 @@ public class PickSectionToolTests
             FeatureType = "LineOfIceLead",
             GeometryType = S100GeometryType.Surface,
             ExteriorRing = ring,
-            Attributes = new Dictionary<string, string> { ["icesod"] = "[87]" },
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(new Dictionary<string, string> { ["icesod"] = "[87]" }).Concat([])),
         };
 
         var catalog = new FakeDatasetCatalog();

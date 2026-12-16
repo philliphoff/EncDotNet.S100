@@ -122,7 +122,7 @@ public static class S125AtonPortrayalProjection
                 g => new HashSet<string>(g.First().AttributeBindings.Select(b => b.AttributeRef), StringComparer.Ordinal),
                 StringComparer.Ordinal);
 
-        var projected = new List<(S125Feature Source, string Code, List<S125AttributeNode> Attributes)>();
+        var projected = new List<(S125Feature Source, string Code, List<S100Attribute> Attributes)>();
         var byId = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var feature in dataset.Features)
         {
@@ -133,7 +133,7 @@ public static class S125AtonPortrayalProjection
                 continue;
             var bindings = bindingsByType.TryGetValue(code, out var b) ? b : [];
             byId[feature.Id] = projected.Count;
-            projected.Add((feature, code, ProjectAttributes(feature.AttributeTree, bindings)));
+            projected.Add((feature, code, ProjectAttributes(PortrayalAttributes(feature.Attributes), bindings)));
         }
 
         LiftTopmarks(dataset, projected, byId, bindingsByType);
@@ -143,31 +143,29 @@ public static class S125AtonPortrayalProjection
             .ToList();
     }
 
-    private static List<S125AttributeNode> ProjectAttributes(
-        IReadOnlyList<S125AttributeNode> tree, HashSet<string> targetBindings)
+    private static List<S100Attribute> ProjectAttributes(
+        IReadOnlyList<S100Attribute> tree, HashSet<string> targetBindings)
     {
-        var result = new List<S125AttributeNode>(tree.Count);
+        var result = new List<S100Attribute>(tree.Count);
         foreach (var node in tree)
         {
             if (node.Code == "orientation")
             {
                 var value = node.IsComplex
-                    ? node.Children.FirstOrDefault(c => c.Code == "orientationValue")?.Value
+                    ? node.SubAttributes.FirstOrDefault(c => c.Code == "orientationValue")?.Value
                     : node.Value;
                 if (targetBindings.Contains("orientationValue"))
                 {
                     if (value is not null)
-                        result.Add(new S125AttributeNode { Code = "orientationValue", Value = value });
+                        result.Add(S100Attribute.CreateSimple("orientationValue", value));
                 }
                 else if (!node.IsComplex && value is not null)
                 {
                     // Pre-1.0 samples encode orientation as a bare number;
                     // S-101 (and S-125 1.0) bind it as a complex attribute.
-                    result.Add(new S125AttributeNode
-                    {
-                        Code = "orientation",
-                        Children = [new S125AttributeNode { Code = "orientationValue", Value = value }],
-                    });
+                    result.Add(S100Attribute.CreateComplex(
+                        "orientation",
+                        new S100AttributeSet([S100Attribute.CreateSimple("orientationValue", value)])));
                 }
                 else
                 {
@@ -181,12 +179,38 @@ public static class S125AtonPortrayalProjection
         return result;
     }
 
-    private static S125AttributeNode RenameRecursive(S125AttributeNode node)
+    private static S100Attribute RenameRecursive(S100Attribute node)
     {
         var code = AttributeRenames.TryGetValue(node.Code, out var renamed) ? renamed : node.Code;
         if (!node.IsComplex)
-            return code == node.Code ? node : new S125AttributeNode { Code = code, Value = node.Value };
-        return new S125AttributeNode { Code = code, Children = node.Children.Select(RenameRecursive).ToList() };
+            return code == node.Code ? node : S100Attribute.CreateSimple(code, node.Value ?? "", node.Label);
+        return S100Attribute.CreateComplex(code, new S100AttributeSet(node.SubAttributes.Select(RenameRecursive)));
+    }
+
+    /// <summary>
+    /// The attributes as the S-101 rules read them: values trimmed, and
+    /// attributes without a value (and complex attributes left empty by that)
+    /// dropped, so an empty element reads as a missing attribute.
+    /// </summary>
+    private static List<S100Attribute> PortrayalAttributes(S100AttributeSet attributes)
+    {
+        var result = new List<S100Attribute>(attributes.Count);
+        foreach (var attribute in attributes)
+        {
+            if (!attribute.IsComplex)
+            {
+                var value = attribute.Value?.Trim();
+                if (!string.IsNullOrEmpty(value))
+                    result.Add(value == attribute.Value ? attribute : S100Attribute.CreateSimple(attribute.Code, value, attribute.Label));
+                continue;
+            }
+
+            var sub = PortrayalAttributes(attribute.SubAttributes);
+            if (sub.Count > 0)
+                result.Add(S100Attribute.CreateComplex(attribute.Code, new S100AttributeSet(sub)));
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -196,7 +220,7 @@ public static class S125AtonPortrayalProjection
     /// </summary>
     private static void LiftTopmarks(
         S125Dataset dataset,
-        List<(S125Feature Source, string Code, List<S125AttributeNode> Attributes)> projected,
+        List<(S125Feature Source, string Code, List<S100Attribute> Attributes)> projected,
         Dictionary<string, int> byId,
         Dictionary<string, HashSet<string>> bindingsByType)
     {
@@ -211,7 +235,7 @@ public static class S125AtonPortrayalProjection
             // Equipment → structure: the topmark's own "parent" role.
             foreach (var r in topmark.FeatureReferences)
             {
-                if (r.Role == "parent" && byId.TryGetValue(r.FeatureRef, out var idx) && CanCarryTopmark(idx))
+                if (r.Role == "parent" && byId.TryGetValue(r.TargetId, out var idx) && CanCarryTopmark(idx))
                 {
                     host = idx;
                     break;
@@ -223,7 +247,7 @@ public static class S125AtonPortrayalProjection
             {
                 foreach (var structure in dataset.Features)
                 {
-                    if (structure.FeatureReferences.Any(r => r.Role == "child" && r.FeatureRef == topmark.Id)
+                    if (structure.FeatureReferences.Any(r => r.Role == "child" && r.TargetId == topmark.Id)
                         && byId.TryGetValue(structure.Id, out var idx) && CanCarryTopmark(idx))
                     {
                         host = idx;
@@ -251,11 +275,11 @@ public static class S125AtonPortrayalProjection
             if (host is null)
                 continue;
 
-            var children = topmark.AttributeTree
+            var children = PortrayalAttributes(topmark.Attributes)
                 .Where(a => a.Code is "topmarkDaymarkShape" or "colour" or "colourPattern")
                 .ToList();
             if (children.Count > 0)
-                projected[host.Value].Attributes.Add(new S125AttributeNode { Code = "topmark", Children = children });
+                projected[host.Value].Attributes.Add(S100Attribute.CreateComplex("topmark", new S100AttributeSet(children)));
         }
     }
 
@@ -276,4 +300,4 @@ public static class S125AtonPortrayalProjection
 public sealed record S125ProjectedAton(
     S125Feature Source,
     string S101FeatureType,
-    IReadOnlyList<S125AttributeNode> Attributes);
+    IReadOnlyList<S100Attribute> Attributes);

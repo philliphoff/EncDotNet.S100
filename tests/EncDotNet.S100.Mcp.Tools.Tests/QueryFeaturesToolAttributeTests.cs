@@ -26,8 +26,7 @@ public class QueryFeaturesToolAttributeTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = builder.ToDictionary(),
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(builder.ToDictionary()).Concat([])),
         };
     }
 

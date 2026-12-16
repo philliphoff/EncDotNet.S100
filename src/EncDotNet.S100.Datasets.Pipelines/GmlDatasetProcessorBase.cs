@@ -642,8 +642,6 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
     {
         var attributes = FeatureInfoBuilder.Build(
             feature.Attributes,
-            feature.ComplexAttributes.Select(c =>
-                new FeatureInfoBuilder.ComplexAttributeRow(c.Code, c.SubAttributes)),
             _decoder);
 
         var references = BuildFeatureReferences(feature);

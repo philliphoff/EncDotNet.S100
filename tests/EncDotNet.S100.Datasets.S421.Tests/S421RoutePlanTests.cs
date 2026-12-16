@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.S421.DataModel;
 using EncDotNet.S100.Features;
@@ -278,8 +277,7 @@ public class S421RoutePlanTests
         if (waypointCount < 2)
             throw new ArgumentOutOfRangeException(nameof(waypointCount));
 
-        var emptyAttrs = ReadOnlyDictionary<string, string>.Empty;
-        IReadOnlyList<S421ComplexAttribute> emptyComplex = [];
+        var emptyAttrs = S100AttributeSet.Empty;
 
         var features = new List<S421Feature>();
 
@@ -294,7 +292,6 @@ public class S421RoutePlanTests
             ExteriorRing = [],
             InteriorRings = [],
             Attributes = emptyAttrs,
-            ComplexAttributes = emptyComplex,
             References = [new GmlReference
             {
                 Role = "routeWaypoints",
@@ -318,7 +315,6 @@ public class S421RoutePlanTests
             ExteriorRing = [],
             InteriorRings = [],
             Attributes = emptyAttrs,
-            ComplexAttributes = emptyComplex,
             References = containerRefs.ToArray(),
         });
 
@@ -347,8 +343,7 @@ public class S421RoutePlanTests
                 Curves = [],
                 ExteriorRing = [],
                 InteriorRings = [],
-                Attributes = new Dictionary<string, string> { ["routeWaypointID"] = i.ToString() },
-                ComplexAttributes = emptyComplex,
+                Attributes = S100AttributeSet.FromValues(new Dictionary<string, string> { ["routeWaypointID"] = i.ToString() }),
                 References = refs.ToArray(),
             });
         }
@@ -368,7 +363,6 @@ public class S421RoutePlanTests
                 ExteriorRing = [],
                 InteriorRings = [],
                 Attributes = emptyAttrs,
-                ComplexAttributes = emptyComplex,
                 References = [],
             });
         }

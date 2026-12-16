@@ -201,13 +201,13 @@ public sealed class S122MarineProtectedAreaDataset
         {
             var attrs = feat.Attributes;
             var interop = attrs.GetValueOrDefault("interoperabilityIdentifier");
-            var featNames = S122ComplexAttributes.FeatureNames(attrs, feat.ComplexAttributes);
+            var featNames = S122ComplexAttributes.FeatureNames(attrs);
             var scaleMin = AttributeParser.TryParseInt(attrs.GetValueOrDefault("scaleMinimum"), c, feat.Id, "scaleMinimum");
             var graphic = attrs.GetValueOrDefault("graphic");
             var srcInd = attrs.GetValueOrDefault("sourceIndication");
             var textC = attrs.GetValueOrDefault("textContent");
-            var fixedDr = S122ComplexAttributes.DateRange(feat.ComplexAttributes, "fixedDateRange");
-            var perDr = S122ComplexAttributes.DateRanges(feat.ComplexAttributes, "periodicDateRange");
+            var fixedDr = S122ComplexAttributes.DateRange(feat.Attributes, "fixedDateRange");
+            var perDr = S122ComplexAttributes.DateRanges(feat.Attributes, "periodicDateRange");
             return (interop, featNames, scaleMin, graphic, srcInd, textC, fixedDr, perDr);
         }
 
@@ -397,9 +397,9 @@ public sealed class S122MarineProtectedAreaDataset
         var baseKeys = new[] {
             "featureName", "fixedDateRange", "periodicDateRange", "graphic", "sourceIndication"
         };
-        var featureNames = S122ComplexAttributes.FeatureNames(i.Attributes, i.ComplexAttributes);
-        var fixedDr = S122ComplexAttributes.DateRange(i.ComplexAttributes, "fixedDateRange");
-        var perDr = S122ComplexAttributes.DateRanges(i.ComplexAttributes, "periodicDateRange");
+        var featureNames = S122ComplexAttributes.FeatureNames(i.Attributes);
+        var fixedDr = S122ComplexAttributes.DateRange(i.Attributes, "fixedDateRange");
+        var perDr = S122ComplexAttributes.DateRanges(i.Attributes, "periodicDateRange");
         var graphic = i.Attributes.GetValueOrDefault("graphic");
         var srcInd = i.Attributes.GetValueOrDefault("sourceIndication");
 

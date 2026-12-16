@@ -212,7 +212,7 @@ public sealed class S125AtonLuaDataProvider : ILuaDataProvider
         foreach (var node in scope)
         {
             if (!node.IsComplex && string.Equals(node.Code, attributeCode, StringComparison.Ordinal))
-                result.Add(node.Value!);
+                result.Add(node.Value ?? "");
         }
         return result;
     }
@@ -232,7 +232,7 @@ public sealed class S125AtonLuaDataProvider : ILuaDataProvider
     /// attributes for an empty path). A malformed or unresolvable path yields
     /// an empty scope.
     /// </summary>
-    internal static IReadOnlyList<S125AttributeNode> ResolveScope(IReadOnlyList<S125AttributeNode> attributes, string? attributePath)
+    internal static IReadOnlyList<S100Attribute> ResolveScope(IReadOnlyList<S100Attribute> attributes, string? attributePath)
     {
         if (string.IsNullOrEmpty(attributePath))
             return attributes;
@@ -245,12 +245,12 @@ public sealed class S125AtonLuaDataProvider : ILuaDataProvider
                 return [];
             var code = segment[..colon];
             var found = 0;
-            IReadOnlyList<S125AttributeNode>? next = null;
+            IReadOnlyList<S100Attribute>? next = null;
             foreach (var node in current)
             {
                 if (node.IsComplex && string.Equals(node.Code, code, StringComparison.Ordinal) && ++found == index)
                 {
-                    next = node.Children;
+                    next = node.SubAttributes;
                     break;
                 }
             }
@@ -333,7 +333,7 @@ public sealed class S125AtonLuaDataProvider : ILuaDataProvider
         {
             foreach (var r in aid.Source.FeatureReferences)
             {
-                if (!_numericIdByGmlId.TryGetValue(r.FeatureRef, out var other))
+                if (!_numericIdByGmlId.TryGetValue(r.TargetId, out var other))
                     continue;
                 if (r.Role == "parent") Link(other, id);
                 else if (r.Role == "child") Link(id, other);

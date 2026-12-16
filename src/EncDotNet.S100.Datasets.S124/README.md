@@ -51,12 +51,15 @@ foreach (var diagnostic in diagnostics)
   the declared product specification and the WGS 84 extent of the feature
   geometry without running portrayal. The extent is `null` when no feature has
   geometry.
-- **`S124Feature`**: a feature with its type code, geometry, simple attributes,
-  complex attributes and `xlink:href` references (`GmlReference`).
-  **`S124ComplexAttribute`** holds a complex attribute's sub-attributes.
-  Edition 2.0.0 nests complex attributes: `SubAttributes` keys their leaves as
-  `"information.text"`, keeping the first of a repeated one, and `Groups`
-  keeps each nested one, in order, with its own leaves. The
+- **`S124Feature`**: a feature with its type code, geometry, attributes and
+  `xlink:href` references (`GmlReference`). `Attributes` is an
+  `S100AttributeSet`: every attribute in encoded order, with repeated values
+  and nested complex attributes kept. Edition 2.0.0 nests complex attributes,
+  such as `warningInformation/information/text`, and repeats `information` once
+  per language; read them with `GetComplex` or a Part 13 path such as
+  `ResolvePath("information:2")`. An enumeration written with its code and
+  label (`<navwarnTypeDetails code="208">…</navwarnTypeDetails>`) has the code
+  as its `Value` and the text as its `Label`. The
   geometry kind is the shared `S100GeometryType` enum from
   `EncDotNet.S100.Core`.
 - **`S124InformationType`**: an information type without geometry, such as
@@ -107,9 +110,9 @@ namespace projects it into typed objects:
   bulletin lists (category 3, or none with `NoMessageOnHand`).
 - **`S124SpatialQuality`** has the quality-of-position code.
 
-The reader keeps the leaves of a nested complex attribute under dotted keys
-(`information.text`, `information.language`), the first of a repeated one
-winning, and a code list or enumeration value's code as `<name>.code`.
+The reader keeps nested complex attributes as a tree, every repeat included,
+and a code list or enumeration value written with its code and label as the
+code, with the label in `S100Attribute.Label`.
 
 Each object keeps attributes the model doesn't read in its `ExtraAttributes`
 dictionary, so extension and later-edition attributes aren't lost. Unresolved

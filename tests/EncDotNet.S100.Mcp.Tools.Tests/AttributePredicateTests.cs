@@ -20,8 +20,7 @@ public class AttributePredicateTests
             FeatureType = "MarineProtectedArea",
             GeometryType = S100GeometryType.Point,
             Points = [new GeoPosition(5.0, 5.0)],
-            Attributes = builder.ToDictionary(),
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(builder.ToDictionary()).Concat([])),
         };
     }
 

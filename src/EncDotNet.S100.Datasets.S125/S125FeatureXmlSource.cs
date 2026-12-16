@@ -32,7 +32,7 @@ public sealed class S125FeatureXmlSource : GmlFeatureXmlSource<S125Feature>
             foreach (var infoRef in feature.InformationReferences)
             {
                 featureElement.Add(new XElement(infoRef.Role,
-                    new XAttribute("informationRef", infoRef.InformationRef)));
+                    new XAttribute("informationRef", infoRef.TargetId)));
             }
         }
     }
@@ -46,11 +46,7 @@ public sealed class S125FeatureXmlSource : GmlFeatureXmlSource<S125Feature>
         {
             var infoEl = new XElement(info.TypeCode, new XAttribute("id", info.Id));
 
-            foreach (var (code, value) in info.Attributes)
-                infoEl.Add(new XElement(code, value));
-
-            foreach (var complex in info.ComplexAttributes)
-                infoEl.Add(BuildComplexAttributeElement(complex));
+            WriteAttributes(infoEl, info.Attributes);
 
             infoElement.Add(infoEl);
         }

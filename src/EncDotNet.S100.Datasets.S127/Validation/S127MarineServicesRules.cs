@@ -34,7 +34,7 @@ namespace EncDotNet.S100.Datasets.S127.Validation;
 ///       features may reference report points via <c>xlink:href</c> to
 ///       other features. The typed projection only resolves the
 ///       <c>theAuthority</c> binding today; the other xlinks remain on
-///       <c>Source.FeatureReferences</c> and would need a cross-feature
+///       <c>Source.References</c> and would need a cross-feature
 ///       resolution pass to validate, so this rule is deferred.
 ///     </description>
 ///   </item>
@@ -335,9 +335,9 @@ public static class S127MarineServicesRules
                 var findings = new List<ValidationFinding>();
                 foreach (var feature in dataset.Features)
                 {
-                    if (feature.Source.ComplexAttributes.Count == 0) continue;
+                    if (feature.Source.Attributes.Complex.Count == 0) continue;
 
-                    foreach (var complex in feature.Source.ComplexAttributes)
+                    foreach (var complex in feature.Source.Attributes.Complex)
                     {
                         var subs = complex.SubAttributes;
 

@@ -134,36 +134,22 @@ public sealed class S127Feature : IS100Feature
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = [];
 
     /// <summary>
-    /// Simple attributes keyed by code. A multi-valued attribute keeps its
-    /// last value here; <see cref="AttributeValues"/> has every value.
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
     /// </summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
+    public required S100AttributeSet Attributes { get; init; }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<GmlSpatialAttribute> SpatialAttributes { get; init; } = [];
 
     /// <summary>
-    /// Every value of each simple attribute, keyed by code, in document
-    /// order. A multi-valued attribute (FC multiplicity 0..*, such as
-    /// <c>communicationChannel</c>, <c>categoryOfVessel</c> or
-    /// <c>orientationValue</c> on a <c>RadioCallingInPoint</c>, S-127 FC
-    /// 2.0.0) repeats its element in the GML, and each repeat is kept.
+    /// The feature's associations, one per <c>xlink:href</c>-bearing role
+    /// element in encoded order (S-100 Part 10b §10b-11.4.1), for example the
+    /// <c>theAuthority</c> role binding a service to an <c>Authority</c>
+    /// (S-127 Edition 2.0.0 §12). The typed projection resolves them through
+    /// <see cref="EncDotNet.S100.DataModel.XlinkResolver"/>.
     /// </summary>
-    public IReadOnlyDictionary<string, IReadOnlyList<string>> AttributeValues { get; init; } =
-        new Dictionary<string, IReadOnlyList<string>>();
-
-    /// <summary>Complex attribute groups keyed by code, each containing sub-attribute dictionaries.</summary>
-    public required IReadOnlyList<IS100ComplexAttribute> ComplexAttributes { get; init; }
-
-    /// <summary>
-    /// Feature-to-feature association references captured from
-    /// <c>xlink:href</c>-bearing child elements (e.g. the
-    /// <c>theAuthority</c> role binding a service to an
-    /// <c>Authority</c> feature — S-127 Edition 2.0.0 §12). Each entry
-    /// preserves the source role name and the raw <c>xlink:href</c> with
-    /// the leading <c>#</c> stripped, so the strongly-typed projection
-    /// can resolve them through <see cref="EncDotNet.S100.DataModel.XlinkResolver"/>.
-    /// </summary>
-    public IReadOnlyList<S127FeatureReference> FeatureReferences { get; init; } =
-        [];
-
+    public IReadOnlyList<GmlReference> References { get; init; } = [];
 }
 
 /// <summary>
@@ -177,40 +163,15 @@ public sealed class S127InformationType : IS100InformationType
     /// <summary>The information type code.</summary>
     public required string TypeCode { get; init; }
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    public required S100AttributeSet Attributes { get; init; }
 
-    /// <summary>Complex attribute groups.</summary>
-    public required IReadOnlyList<S127ComplexAttribute> ComplexAttributes { get; init; }
+    /// <summary>
+    /// The associations of the information type, in encoded order (S-100
+    /// Part 10b §10b-11.4.1).
+    /// </summary>
+    public IReadOnlyList<GmlReference> References { get; init; } = [];
 }
-
-/// <summary>
-/// A complex attribute instance containing sub-attributes.
-/// </summary>
-public sealed class S127ComplexAttribute : IS100ComplexAttribute
-{
-    /// <summary>The complex attribute code.</summary>
-    public required string Code { get; init; }
-
-    /// <summary>Sub-attribute values keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> SubAttributes { get; init; }
-}
-
-/// <summary>
-/// A reference from an <see cref="S127Feature"/> to another
-/// <see cref="S127Feature"/>, captured from an <c>xlink:href</c>-bearing
-/// child element. Examples include the <c>theAuthority</c> role binding
-/// services such as <c>VesselTrafficServiceArea</c> or
-/// <c>PilotBoardingPlace</c> to their administering <c>Authority</c>
-/// (S-127 Edition 2.0.0 §12).
-/// </summary>
-public sealed class S127FeatureReference
-{
-    /// <summary>The role / association name as written in the source GML.</summary>
-    public required string Role { get; init; }
-
-    /// <summary>The referenced feature's <c>gml:id</c> (with any leading <c>#</c> stripped).</summary>
-    public required string FeatureRef { get; init; }
-}
-
-

@@ -1132,6 +1132,11 @@ For the design, see [S-98 interoperability](../../docs/design/s98-interoperabili
   `FeatureInfoBuilder`, `PickAttribute`, `CoveragePickHelper` and
   `StationTimeSeriesSnapshot`: shared building blocks for the processors'
   render, feature info and coverage info methods.
+- `FeatureInfoBuilder.Build(attributes, decoder)`: the pick rows of a GML
+  feature from its `S100AttributeSet` (S-100 Part 3 §3-5.3), in encoded order:
+  one row per value of a repeated attribute and nested rows for complex
+  attributes at any depth. An enumeration shows the catalogue's label for its
+  code, or the dataset's own label when the catalogue has none.
 - `IceEggCode` and `IceEggCodeBuilder`: the WMO / SIGRID-3 "egg code" of an
   S-411 sea-ice or lake-ice feature, ready to draw (S-411 Ed 1.2.1 Annex A).
   `IceEggCodeBuilder.Build` assembles the total concentration (`iceact`), up to

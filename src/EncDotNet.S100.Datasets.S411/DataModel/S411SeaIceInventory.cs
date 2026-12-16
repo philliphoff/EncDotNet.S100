@@ -117,7 +117,7 @@ public sealed class S411SeaIceInventory
                         GeometryKind = geometryKind,
                         Coordinates = coords,
                         EggCode = BuildEggCode(f, ctx),
-                        ExtraAttributes = ExcludeEggCodeAndKnown(f.Attributes),
+                        ExtraAttributes = ExcludeEggCodeAndKnown(f.Attributes.FirstValues),
                         Source = f,
                     });
                     break;
@@ -131,7 +131,7 @@ public sealed class S411SeaIceInventory
                         GeometryKind = geometryKind,
                         Coordinates = coords,
                         EggCode = BuildEggCode(f, ctx),
-                        ExtraAttributes = ExcludeEggCodeAndKnown(f.Attributes),
+                        ExtraAttributes = ExcludeEggCodeAndKnown(f.Attributes.FirstValues),
                         Source = f,
                     });
                     break;
@@ -159,7 +159,7 @@ public sealed class S411SeaIceInventory
                         SourceFeatureType = f.FeatureType,
                         GeometryKind = geometryKind,
                         Coordinates = coords,
-                        ExtraAttributes = f.Attributes,
+                        ExtraAttributes = f.Attributes.FirstValues,
                         Source = f,
                     });
                     break;
@@ -250,7 +250,7 @@ public sealed class S411SeaIceInventory
                         SourceFeatureType = f.FeatureType,
                         GeometryKind = geometryKind,
                         Coordinates = coords,
-                        ExtraAttributes = f.Attributes,
+                        ExtraAttributes = f.Attributes.FirstValues,
                         Source = f,
                     });
                     break;
@@ -328,7 +328,7 @@ public sealed class S411SeaIceInventory
         var totalRaw = f.Attributes.GetValueOrDefault("iceact")
             ?? f.Attributes.GetValueOrDefault("totalConcentration");
         var total = AttributeParser.TryParseInt(totalRaw, ctx, f.Id,
-            f.Attributes.ContainsKey("iceact") ? "iceact" : "totalConcentration");
+            f.Attributes.Contains("iceact") ? "iceact" : "totalConcentration");
 
         var partial = f.Attributes.GetValueOrDefault("iceapc");
         var stages = f.Attributes.GetValueOrDefault("icesod");

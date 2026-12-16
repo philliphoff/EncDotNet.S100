@@ -52,7 +52,7 @@ foreach (var authority in typed.Authorities)
 | Type | Description |
 |---|---|
 | `S131Dataset` | The parsed dataset: features and information types. `Open` takes a path or a stream. `ReadMetadata` (static, for a path or stream, or on an open dataset) returns the declared product specification and the WGS 84 extent of the feature geometry without running portrayal; the extent is `null` when no feature has geometry, for example a dataset with only an `Authority`. |
-| `S131Feature` | A feature with geometry, attributes, complex attributes and xlink references. |
+| `S131Feature` | A feature with geometry, attributes (`S100AttributeSet`, with repeated values and nested complex attributes kept) and xlink references (`GmlReference`). |
 | `S131InformationType` | An information type with attributes and xlink references. |
 | `S131LuaDataProvider` | Serves the GML dataset to the Lua rules through the Part 9A host API, and collects the drawing instructions they emit. |
 | `S131LuaRuleExecutor` | An `ILuaVectorRuleExecutor` that wraps the core `LuaRuleExecutor` (Part 9A), with the S-131 data provider and the `TwoShades` context parameter. |
@@ -195,6 +195,9 @@ flowchart TD
   but GML names only the role element. The data provider resolves the role to
   its association through the feature catalogue's bindings, including those
   inherited from supertypes (S-100 Part 13 §13-8.2.1).
+- The attribute host functions follow the Part 13 attribute path (such as
+  `featureName:1`) into nested complex attributes, and return every value of a
+  repeated simple attribute.
 - S-131 puts features and information types in one `<S131:members>` container,
   with no `<member>`/`<imember>` split. The reader tells them apart with the
   list of information type codes from the feature catalogue.

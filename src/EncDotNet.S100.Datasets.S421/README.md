@@ -66,7 +66,7 @@ Console.WriteLine($"Information types: {dataset.InformationTypes.Count}");
 foreach (var wp in dataset.Features.Where(f => f.FeatureType == "RouteWaypoint"))
 {
     var (lat, lon) = wp.Points[0];
-    Console.WriteLine($"  Waypoint {wp.Attributes["routeWaypointID"]}: {lat}, {lon}");
+    Console.WriteLine($"  Waypoint {wp.Attributes.GetValueOrDefault("routeWaypointID")}: {lat}, {lon}");
 }
 ```
 
@@ -130,9 +130,9 @@ allowance.
   the declared product specification and the WGS 84 extent of the feature
   geometry without running portrayal. The extent is `null` when no feature has
   geometry.
-- **`S421Feature`**: a feature with its type code, optional geometry, simple
-  attributes, complex attributes and `xlink` references.
-  **`S421ComplexAttribute`** holds a complex attribute's sub-attributes. The
+- **`S421Feature`**: a feature with its type code, optional geometry,
+  attributes (`S100AttributeSet`, with repeated values and nested complex
+  attributes kept) and `xlink` references (`GmlReference`). The
   geometry kind is the shared `S100GeometryType` enum from
   `EncDotNet.S100.Core` (`None`, `Point`, `Curve`, `Surface`).
 - **`S421InformationType`**: an information type without geometry, such as

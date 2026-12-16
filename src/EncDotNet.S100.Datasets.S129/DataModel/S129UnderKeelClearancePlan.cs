@@ -276,7 +276,7 @@ public sealed class S129UnderKeelClearancePlan
     private static S129ControlPoint ProjectControlPoint(S129Feature f, ProjectionContext ctx)
     {
         S129FeatureName? name = null;
-        var nameBlock = f.ComplexAttributes.FirstOrDefault(c =>
+        var nameBlock = f.Attributes.Complex.FirstOrDefault(c =>
             string.Equals(c.Code, "featureName", StringComparison.OrdinalIgnoreCase));
         if (nameBlock is not null)
         {
@@ -318,7 +318,7 @@ public sealed class S129UnderKeelClearancePlan
 
     private static S129TimeRange? ExtractTimeRange(S129Feature f, string complexCode)
     {
-        var block = f.ComplexAttributes.FirstOrDefault(c =>
+        var block = f.Attributes.Complex.FirstOrDefault(c =>
             string.Equals(c.Code, complexCode, StringComparison.OrdinalIgnoreCase));
         if (block is null) return null;
 

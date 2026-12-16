@@ -130,68 +130,43 @@ public sealed class S125Feature : IS100Feature
     /// <summary>Surface interior ring coordinates (holes).</summary>
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = [];
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
-
-    /// <summary>Complex attribute groups, each containing sub-attribute values.</summary>
-    public required IReadOnlyList<IS100ComplexAttribute> ComplexAttributes { get; init; }
-
-
     /// <summary>
-    /// Information-type association references (e.g. <c>AtoNStatus</c> bindings to
-    /// <see cref="S125InformationType"/> instances). Preserved so XSLT portrayal
-    /// rules can resolve cross-references.
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
     /// </summary>
-    public required IReadOnlyList<S125InformationReference> InformationReferences { get; init; }
+    public required S100AttributeSet Attributes { get; init; }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<GmlSpatialAttribute> SpatialAttributes { get; init; } = [];
+
 
     /// <summary>
-    /// Feature-to-feature association references (e.g. the <c>parent</c> role of
-    /// the <c>StructureEquipment</c> association binding a light to its host
-    /// beacon, or the <c>peerAtonAggregation</c> role on
-    /// <c>AtonAggregation</c>). Each entry preserves the original role name and
-    /// the raw <c>xlink:href</c> value so the strongly-typed projection (S-125
-    /// Edition 1.0.0 §AtonStatusIndicationAssociation, §StructureEquipment,
+    /// Every association of the feature, in encoded order (S-100 Part 10b
+    /// §10b-11.4.1). <see cref="InformationReferences"/> and
+    /// <see cref="FeatureReferences"/> split them by target.
+    /// </summary>
+    public IReadOnlyList<GmlReference> References { get; init; } = [];
+
+    /// <summary>
+    /// The associations whose target is an information type (e.g.
+    /// <c>AtoNStatus</c> bindings to <see cref="S125InformationType"/>
+    /// instances). Preserved so XSLT portrayal rules can resolve
+    /// cross-references.
+    /// </summary>
+    public IReadOnlyList<GmlReference> InformationReferences { get; init; } = [];
+
+    /// <summary>
+    /// The associations whose target is another feature (e.g. the
+    /// <c>parent</c> role of the <c>StructureEquipment</c> association binding
+    /// a light to its host beacon, or the <c>peerAtonAggregation</c> role on
+    /// <c>AtonAggregation</c>; S-125 Edition 1.0.0
+    /// §AtonStatusIndicationAssociation, §StructureEquipment,
     /// §AtonAggregations, §AtonAssociations, §PhysicalAIS, §SyntheticAIS,
-    /// §VirtualAIS, §DangerousFeatureAssociation, §RangeSystem) can resolve
-    /// them at projection time.
+    /// §VirtualAIS, §DangerousFeatureAssociation, §RangeSystem). A reference
+    /// whose target is not an information type in the dataset counts as a
+    /// feature reference.
     /// </summary>
-    public IReadOnlyList<S125FeatureReference> FeatureReferences { get; init; } =
-        [];
-
-    /// <summary>
-    /// The feature's thematic attributes as an ordered, lossless tree:
-    /// repeated simple attributes (e.g. the three <c>colour</c> values of a
-    /// red-green-red buoy) appear once per occurrence in document order, and
-    /// complex attributes keep their nested sub-structure (e.g.
-    /// <c>sectorCharacteristics/lightSector/sectorLimit/sectorLimitOne</c>).
-    /// </summary>
-    /// <remarks>
-    /// <see cref="Attributes"/> and <see cref="ComplexAttributes"/> are flat,
-    /// last-value-wins views kept for the XSLT projection and pick reports;
-    /// the tree is what the S-101-based AtoN portrayal reads (S-100 Part 9A
-    /// attribute paths such as <c>sectorCharacteristics:1;lightSector:2</c>).
-    /// </remarks>
-    public IReadOnlyList<S125AttributeNode> AttributeTree { get; init; } = [];
-}
-
-/// <summary>
-/// One thematic attribute occurrence of an S-125 feature: either a simple
-/// attribute carrying a <see cref="Value"/>, or a complex attribute carrying
-/// ordered <see cref="Children"/>.
-/// </summary>
-public sealed class S125AttributeNode
-{
-    /// <summary>The attribute code (GML element local name, e.g. <c>colour</c>).</summary>
-    public required string Code { get; init; }
-
-    /// <summary>The simple attribute value, or <see langword="null"/> for a complex attribute.</summary>
-    public string? Value { get; init; }
-
-    /// <summary>Sub-attributes of a complex attribute, in document order; empty for a simple attribute.</summary>
-    public IReadOnlyList<S125AttributeNode> Children { get; init; } = [];
-
-    /// <summary><see langword="true"/> when this node is a complex attribute.</summary>
-    public bool IsComplex => Value is null;
+    public IReadOnlyList<GmlReference> FeatureReferences { get; init; } = [];
 }
 
 /// <summary>
@@ -206,57 +181,15 @@ public sealed class S125InformationType : IS100InformationType
     /// <summary>The information type code (e.g. <c>"AtonStatusInformation"</c>).</summary>
     public required string TypeCode { get; init; }
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
+    /// <summary>
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
+    /// </summary>
+    public required S100AttributeSet Attributes { get; init; }
 
-    /// <summary>Complex attribute groups.</summary>
-    public required IReadOnlyList<S125ComplexAttribute> ComplexAttributes { get; init; }
+    /// <summary>
+    /// The associations of the information type, in encoded order (S-100
+    /// Part 10b §10b-11.4.1).
+    /// </summary>
+    public IReadOnlyList<GmlReference> References { get; init; } = [];
 }
-
-/// <summary>
-/// A complex attribute instance containing sub-attributes.
-/// </summary>
-public sealed class S125ComplexAttribute : IS100ComplexAttribute
-{
-    /// <summary>The complex attribute code.</summary>
-    public required string Code { get; init; }
-
-    /// <summary>Sub-attribute values keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> SubAttributes { get; init; }
-}
-
-/// <summary>
-/// A reference from a feature to an information type instance,
-/// represented in S-125 GML as a child element bearing an
-/// <c>xlink:href</c> (or simple <c>informationRef</c>) attribute that
-/// resolves to an <c>imember</c>'s gml:id.
-/// </summary>
-public sealed class S125InformationReference
-{
-    /// <summary>The role / association name (e.g. <c>"AtonStatus"</c>).</summary>
-    public required string Role { get; init; }
-
-    /// <summary>The referenced information type's gml:id (without leading <c>#</c>).</summary>
-    public required string InformationRef { get; init; }
-}
-
-/// <summary>
-/// A reference from a feature to another feature, captured from an
-/// <c>xlink:href</c>-bearing child element whose target is a
-/// <see cref="S125Feature"/> rather than an <see cref="S125InformationType"/>.
-/// Examples include the <c>parent</c> / <c>child</c> roles of the
-/// <c>StructureEquipment</c> feature association (S-125 Edition 1.0.0
-/// §StructureEquipment), the <c>peerAtonAggregation</c> /
-/// <c>atonAggregationBy</c> roles of <c>AtonAggregations</c>, and the AIS
-/// broadcast association roles.
-/// </summary>
-public sealed class S125FeatureReference
-{
-    /// <summary>The role / association name as written in the source GML.</summary>
-    public required string Role { get; init; }
-
-    /// <summary>The referenced feature's gml:id (without leading <c>#</c>).</summary>
-    public required string FeatureRef { get; init; }
-}
-
-

@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Datasets.Pipelines.Catalog;
@@ -26,12 +25,7 @@ public class SearchFeaturesToolTests
             Curves = [],
             ExteriorRing = [],
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [new S122ComplexAttribute
-            {
-                Code = "featureName",
-                SubAttributes = new Dictionary<string, string> { ["name"] = name },
-            }],
+            Attributes = new S100AttributeSet([S100Attribute.CreateComplex("featureName", S100AttributeSet.FromValues(new Dictionary<string, string> { ["name"] = name }))]),
         };
 
     private static LoadedDataset S122With(string id, BoundingBox? bounds, params S122Feature[] features)
@@ -310,12 +304,7 @@ public class SearchFeaturesToolTests
             FeatureType = "MarineProtectedArea",
             GeometryType = S100GeometryType.Point,
             Points = [new GeoPosition(5.0, 5.0)],
-            Attributes = new Dictionary<string, string> { ["objectName"] = "Channel Marker" },
-            ComplexAttributes = [new S122ComplexAttribute
-            {
-                Code = "featureName",
-                SubAttributes = new Dictionary<string, string> { ["name"] = "Channel Marker" },
-            }],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(new Dictionary<string, string> { ["objectName"] = "Channel Marker" }).Concat([S100Attribute.CreateComplex("featureName", S100AttributeSet.FromValues(new Dictionary<string, string> { ["name"] = "Channel Marker" }))])),
         };
         var catalog = new FakeDatasetCatalog();
         catalog.Add(S122With("mpa", null, feature));

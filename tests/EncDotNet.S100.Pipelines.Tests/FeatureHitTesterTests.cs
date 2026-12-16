@@ -162,7 +162,6 @@ public class FeatureHitTesterTests
         public IReadOnlyList<IReadOnlyList<GeoPosition>> Curves { get; init; } = System.Array.Empty<IReadOnlyList<GeoPosition>>();
         public IReadOnlyList<GeoPosition> ExteriorRing { get; init; } = System.Array.Empty<GeoPosition>();
         public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = System.Array.Empty<IReadOnlyList<GeoPosition>>();
-        public IReadOnlyDictionary<string, string> Attributes { get; init; } = new Dictionary<string, string>();
-        public IReadOnlyList<IS100ComplexAttribute> ComplexAttributes { get; init; } = System.Array.Empty<IS100ComplexAttribute>();
+        public S100AttributeSet Attributes { get; init; } = S100AttributeSet.Empty;
     }
 }

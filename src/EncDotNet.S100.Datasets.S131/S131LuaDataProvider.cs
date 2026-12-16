@@ -336,7 +336,7 @@ public sealed class S131LuaDataProvider : ILuaDataProvider
         if (!_featureById.TryGetValue(featureId, out var feat))
             return [];
 
-        return GetSimpleAttributeValues(feat.Attributes, feat.ComplexAttributes, attributePath, attributeCode);
+        return GetSimpleAttributeValues(feat.Attributes, attributePath, attributeCode);
     }
 
     private double HostFeatureGetComplexAttributeCount(double featureId, string attributePath, string attributeCode)
@@ -344,7 +344,7 @@ public sealed class S131LuaDataProvider : ILuaDataProvider
         if (!_featureById.TryGetValue(featureId, out var feat))
             return 0;
 
-        return CountComplexAttributes(feat.ComplexAttributes, attributePath, attributeCode);
+        return CountComplexAttributes(feat.Attributes, attributePath, attributeCode);
     }
 
     /// <summary>
@@ -394,7 +394,7 @@ public sealed class S131LuaDataProvider : ILuaDataProvider
                 continue;
 
             // Resolve the target's numeric ID — it must be a feature (not info type)
-            if (_gmlIdToNumericId.TryGetValue(refEntry.TargetRef, out var targetId)
+            if (_gmlIdToNumericId.TryGetValue(refEntry.TargetId, out var targetId)
                 && _featureById.ContainsKey(targetId))
             {
                 result.Add(targetId);
@@ -415,7 +415,7 @@ public sealed class S131LuaDataProvider : ILuaDataProvider
             if (!MatchesAssociation(feat.FeatureType, refEntry.Role, associationCode, roleCode))
                 continue;
 
-            if (_gmlIdToNumericId.TryGetValue(refEntry.TargetRef, out var targetId)
+            if (_gmlIdToNumericId.TryGetValue(refEntry.TargetId, out var targetId)
                 && _infoById.ContainsKey(targetId))
             {
                 result.Add(targetId);
@@ -437,7 +437,7 @@ public sealed class S131LuaDataProvider : ILuaDataProvider
         if (!_infoById.TryGetValue(infoId, out var info))
             return [];
 
-        return GetSimpleAttributeValues(info.Attributes, info.ComplexAttributes, attributePath, attributeCode);
+        return GetSimpleAttributeValues(info.Attributes, attributePath, attributeCode);
     }
 
     private double HostInformationTypeGetComplexAttributeCount(double infoId, string attributePath, string attributeCode)
@@ -445,7 +445,7 @@ public sealed class S131LuaDataProvider : ILuaDataProvider
         if (!_infoById.TryGetValue(infoId, out var info))
             return 0;
 
-        return CountComplexAttributes(info.ComplexAttributes, attributePath, attributeCode);
+        return CountComplexAttributes(info.Attributes, attributePath, attributeCode);
     }
 
     // ── Spatial Data Access ───────────────────────────────────────────
@@ -847,75 +847,20 @@ public sealed class S131LuaDataProvider : ILuaDataProvider
     /// instances by index.
     /// </remarks>
     private static List<object> GetSimpleAttributeValues(
-        IReadOnlyDictionary<string, string> simpleAttrs,
-        IReadOnlyList<S131ComplexAttribute> complexAttrs,
+        S100AttributeSet attributes,
         string attributePath,
-        string attributeCode)
-    {
-        if (string.IsNullOrEmpty(attributePath))
-        {
-            // Direct simple attribute lookup
-            if (simpleAttrs.TryGetValue(attributeCode, out var value))
-                return [(object)value];
-            return [];
-        }
+        string attributeCode) =>
+        attributes.ResolvePath(attributePath) is { } scope
+            ? [.. scope.GetValues(attributeCode)]
+            : [];
 
-        // Navigate complex attribute path
-        var segments = attributePath.Split(';');
-        var currentComplex = complexAttrs;
-
-        foreach (var segment in segments)
-        {
-            var colonIdx = segment.IndexOf(':');
-            if (colonIdx < 0) return [];
-
-            var complexCode = segment[..colonIdx];
-            if (!int.TryParse(segment.AsSpan(colonIdx + 1), out var instanceIndex))
-                return [];
-
-            // Find the nth instance of this complex attribute
-            int found = 0;
-            S131ComplexAttribute? target = null;
-            foreach (var ca in currentComplex)
-            {
-                if (string.Equals(ca.Code, complexCode, StringComparison.OrdinalIgnoreCase))
-                {
-                    found++;
-                    if (found == instanceIndex)
-                    {
-                        target = ca;
-                        break;
-                    }
-                }
-            }
-
-            if (target is null) return [];
-
-            // For the last segment, look up the attribute code in the sub-attributes
-            // For intermediate segments, we'd need nested complex attributes
-            // (S-131's single-level IS100ComplexAttribute handles the common case)
-            if (target.SubAttributes.TryGetValue(attributeCode, out var subValue))
-                return [(object)subValue];
-        }
-
-        return [];
-    }
-
+    // The number of instances of the complex attribute at the path
+    // (S-100 Part 13 §13-6.2).
     private static double CountComplexAttributes(
-        IReadOnlyList<S131ComplexAttribute> complexAttrs,
+        S100AttributeSet attributes,
         string attributePath,
-        string attributeCode)
-    {
-        if (string.IsNullOrEmpty(attributePath))
-        {
-            return complexAttrs.Count(ca =>
-                string.Equals(ca.Code, attributeCode, StringComparison.OrdinalIgnoreCase));
-        }
-
-        // Navigate path then count at the resolved scope
-        // For single-level complex attributes this is typically 0
-        return 0;
-    }
+        string attributeCode) =>
+        attributes.ResolvePath(attributePath)?.GetComplex(attributeCode).Count ?? 0;
 
     private static IReadOnlyDictionary<string, object?> BuildObjectTypeInfo(
         string code,

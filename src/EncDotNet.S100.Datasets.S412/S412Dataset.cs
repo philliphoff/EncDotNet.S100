@@ -144,13 +144,16 @@ public sealed class S412Feature : IS100Feature
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings { get; init; } = [];
 
     /// <summary>
-    /// Simple attributes keyed by code. An enumeration's value is its code
-    /// (for example <c>windWarningThreshold</c> = <c>"3"</c>).
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3). An enumeration written
+    /// with code and label (<c>code="3"</c>) has the code as its
+    /// <see cref="S100Attribute.Value"/> and the text as its
+    /// <see cref="S100Attribute.Label"/>.
     /// </summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
+    public required S100AttributeSet Attributes { get; init; }
 
-    /// <summary>Complex attributes, such as <c>fixedDateRange</c> and <c>weatherWarningMessage</c>.</summary>
-    public required IReadOnlyList<S412ComplexAttribute> ComplexAttributes { get; init; }
+    /// <inheritdoc/>
+    public IReadOnlyList<GmlSpatialAttribute> SpatialAttributes { get; init; } = [];
 
     /// <summary>
     /// References to information types resolved via <c>xlink:href</c>. The
@@ -158,9 +161,6 @@ public sealed class S412Feature : IS100Feature
     /// (<c>dataProviderInformation</c> in FC 1.1.0).
     /// </summary>
     public IReadOnlyList<GmlReference> References { get; init; } = [];
-
-    /// <inheritdoc/>
-    IReadOnlyList<IS100ComplexAttribute> IS100Feature.ComplexAttributes => ComplexAttributes;
 }
 
 /// <summary>
@@ -174,45 +174,12 @@ public sealed class S412InformationType : IS100InformationType
     /// <summary>The information type code (<c>DataProvider</c> in FC 1.1.0).</summary>
     public required string TypeCode { get; init; }
 
-    /// <summary>Simple attributes keyed by code.</summary>
-    public required IReadOnlyDictionary<string, string> Attributes { get; init; }
-
     /// <summary>
-    /// Complex attributes, such as <c>issuingService</c>,
-    /// <c>contactInformation</c> and <c>preparationService</c>.
+    /// The thematic attributes in encoded order, with multiplicity and nested
+    /// complex attributes kept (S-100 Part 3 §3-5.3).
     /// </summary>
-    public required IReadOnlyList<S412ComplexAttribute> ComplexAttributes { get; init; }
+    public required S100AttributeSet Attributes { get; init; }
 
     /// <summary>References to other information types resolved via <c>xlink:href</c>.</summary>
     public IReadOnlyList<GmlReference> References { get; init; } = [];
-}
-
-/// <summary>
-/// A complex attribute instance containing sub-attributes.
-/// </summary>
-/// <remarks>
-/// S-412 nests complex attributes: <c>weatherWarningMessage</c> holds one
-/// <c>information</c> per language, and <c>issuingService</c> holds an
-/// <c>issuingServiceName</c> that holds <c>information</c>. Each nested one is
-/// kept whole, in document order, in <see cref="Groups"/>.
-/// <see cref="SubAttributes"/> holds the leaf values, with a nested leaf keyed
-/// by its dotted path (for example <c>information.text</c>), the first of a
-/// repeated one winning.
-/// </remarks>
-public sealed class S412ComplexAttribute : IS100ComplexAttribute
-{
-    /// <summary>The complex attribute code.</summary>
-    public required string Code { get; init; }
-
-    /// <summary>
-    /// Sub-attribute values keyed by code, with nested leaves keyed by their
-    /// dotted path. An enumeration's value is its code.
-    /// </summary>
-    public required IReadOnlyDictionary<string, string> SubAttributes { get; init; }
-
-    /// <summary>
-    /// The nested complex sub-attributes, one per occurrence in document
-    /// order. Empty when the attribute nests none.
-    /// </summary>
-    public IReadOnlyList<S412ComplexAttribute> Groups { get; init; } = [];
 }

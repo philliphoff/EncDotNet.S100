@@ -66,8 +66,8 @@ public class S124DatasetReaderTests
         var ds = LoadTestData("navwarn_point.gml");
         var f1 = ds.Features.First(f => f.Id == "f1");
 
-        Assert.True(f1.Attributes.ContainsKey("restriction"));
-        Assert.Equal("7", f1.Attributes["restriction"]);
+        Assert.True(f1.Attributes.Contains("restriction"));
+        Assert.Equal("7", f1.Attributes.GetValueOrDefault("restriction"));
     }
 
     [Fact]
@@ -76,10 +76,10 @@ public class S124DatasetReaderTests
         var ds = LoadTestData("navwarn_point.gml");
         var f1 = ds.Features.First(f => f.Id == "f1");
 
-        var warningInfo = f1.ComplexAttributes.FirstOrDefault(c => c.Code == "warningInformation");
+        var warningInfo = f1.Attributes.FirstComplex("warningInformation");
         Assert.NotNull(warningInfo);
-        Assert.True(warningInfo.SubAttributes.ContainsKey("information"));
-        Assert.Equal("Buoy reported off station", warningInfo.SubAttributes["information"]);
+        Assert.True(warningInfo.SubAttributes.Contains("information"));
+        Assert.Equal("Buoy reported off station", warningInfo.SubAttributes.GetValueOrDefault("information"));
     }
 
     [Fact]
@@ -100,10 +100,10 @@ public class S124DatasetReaderTests
         var preamble = ds.InformationTypes[0];
 
         Assert.Equal("NavwarnPreamble", preamble.TypeCode);
-        var msi = preamble.ComplexAttributes.FirstOrDefault(c => c.Code == "messageSeriesIdentifier");
+        var msi = preamble.Attributes.FirstComplex("messageSeriesIdentifier");
         Assert.NotNull(msi);
-        Assert.Equal("42", msi.SubAttributes["warningNumber"]);
-        Assert.Equal("2026", msi.SubAttributes["year"]);
+        Assert.Equal("42", msi.SubAttributes.GetValueOrDefault("warningNumber"));
+        Assert.Equal("2026", msi.SubAttributes.GetValueOrDefault("year"));
     }
 
     // ── Curve dataset ────────────────────────────────────────────
@@ -283,22 +283,24 @@ public class S124DatasetReaderTests
         // 2.0.0 nests the text a level deeper: warningInformation/information/text (#921).
         var part = Assert.Single(LoadTestData("navwarn_ccg_ed2.gml").Features);
 
-        var info = Assert.Single(part.ComplexAttributes, c => c.Code == "warningInformation").SubAttributes;
-        Assert.StartsWith("Wave monitoring buoys deployed in Burrard Inlet", info["information.text"], StringComparison.Ordinal);
-        Assert.Equal("eng", info["information.language"]);
-        Assert.Equal("Presence of Scientific Equipment", info["navwarnTypeDetails"]);
-        Assert.Equal("208", info["navwarnTypeDetails.code"]);
+        var info = Assert.Single(part.Attributes.Complex, c => c.Code == "warningInformation").SubAttributes;
+        var information = Assert.Single(info.GetComplex("information")).SubAttributes;
+        Assert.StartsWith("Wave monitoring buoys deployed in Burrard Inlet", information.GetValueOrDefault("text"), StringComparison.Ordinal);
+        Assert.Equal("eng", information.GetValueOrDefault("language"));
+        var details = Assert.Single(info, a => a.Code == "navwarnTypeDetails");
+        Assert.Equal("208", details.Value);
+        Assert.Equal("Presence of Scientific Equipment", details.Label);
     }
 
     [Fact]
     public void Edition2Dataset_KeepsEachRepeatedNestedAttribute()
     {
-        // SubAttributes keeps the first information; Groups keeps both (#932).
+        // Every repeated information is kept, in encoded order (#932).
         var part = Assert.Single(LoadTestData("navwarn_ccg_ed2_bilingual.gml").Features);
 
-        var info = Assert.IsType<S124ComplexAttribute>(Assert.Single(part.ComplexAttributes, c => c.Code == "warningInformation"));
-        Assert.Equal("eng", info.SubAttributes["information.language"]);
-        Assert.Equal(["eng", "fra"], info.Groups.Where(g => g.Code == "information").Select(g => g.SubAttributes["language"]));
+        var info = Assert.Single(part.Attributes.Complex, c => c.Code == "warningInformation");
+        Assert.Equal(["eng", "fra"], info.SubAttributes.GetComplex("information").Select(g => g.SubAttributes.GetValueOrDefault("language")));
+        Assert.Equal("eng", info.SubAttributes.ResolvePath("information:1")?.GetValueOrDefault("language"));
     }
 
     [Fact]

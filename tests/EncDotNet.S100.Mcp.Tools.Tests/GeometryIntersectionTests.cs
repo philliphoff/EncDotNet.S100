@@ -19,8 +19,7 @@ public class GeometryIntersectionTests
             GeometryType = S100GeometryType.Surface,
             ExteriorRing = ring,
             InteriorRings = holes.ToArray(),
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         };
     }
 
@@ -30,8 +29,7 @@ public class GeometryIntersectionTests
         FeatureType = "Fairway",
         GeometryType = S100GeometryType.Curve,
         Curves = [vertices.ToArray()],
-        Attributes = ReadOnlyDictionary<string, string>.Empty,
-        ComplexAttributes = [],
+        Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
     };
 
     private static S124Feature Point(string id, double lat, double lon) => new()
@@ -40,8 +38,7 @@ public class GeometryIntersectionTests
         FeatureType = "Light",
         GeometryType = S100GeometryType.Point,
         Points = [new GeoPosition(lat, lon)],
-        Attributes = ReadOnlyDictionary<string, string>.Empty,
-        ComplexAttributes = [],
+        Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
     };
 
     private static GeoQuery.Polyline Leg(double? corridor, params GeoPosition[] vertices)
@@ -69,8 +66,7 @@ public class GeometryIntersectionTests
             ExteriorRing = [
                 new GeoPosition(0, 0), new GeoPosition(2, 0), new GeoPosition(0, 2), new GeoPosition(0, 0)],
             InteriorRings = [],
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         };
 
         // (1.5, 1.5) is in the bbox [0,2]x[0,2] but outside the lower-left
@@ -142,8 +138,7 @@ public class GeometryIntersectionTests
             Id = "empty",
             FeatureType = "RestrictedArea",
             GeometryType = S100GeometryType.None,
-            Attributes = ReadOnlyDictionary<string, string>.Empty,
-            ComplexAttributes = [],
+            Attributes = new S100AttributeSet(S100AttributeSet.FromValues(ReadOnlyDictionary<string, string>.Empty).Concat([])),
         };
 
         Assert.False(GeometryIntersection.Intersects(empty, new GeoQuery.Point(new GeoPoint(0, 0))));

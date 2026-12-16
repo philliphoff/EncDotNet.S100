@@ -40,14 +40,14 @@ public class S125AtonPortrayalTests
         var dataset = S125Dataset.Open(TestData("aton_us4va1bf.gml"));
 
         var sectored = dataset.Features.First(f => f.FeatureType == "LightSectored");
-        var sector = Assert.Single(sectored.AttributeTree, a => a.Code == "sectorCharacteristics");
-        var lightSector = sector.Children.First(c => c.Code == "lightSector");
+        var sector = Assert.Single(sectored.Attributes, a => a.Code == "sectorCharacteristics");
+        var lightSector = sector.SubAttributes.First(c => c.Code == "lightSector");
         Assert.True(lightSector.IsComplex);
-        Assert.Contains(lightSector.Children, c => c.Code == "colour" && c.Value is not null);
-        Assert.Contains(lightSector.Children, c => c.Code == "directionalCharacter" && c.IsComplex);
+        Assert.Contains(lightSector.SubAttributes, c => c.Code == "colour" && c.Value is not null);
+        Assert.Contains(lightSector.SubAttributes, c => c.Code == "directionalCharacter" && c.IsComplex);
 
         // A multi-colour aid keeps every colour occurrence, in order.
-        Assert.Contains(dataset.Features, f => f.AttributeTree.Count(a => a.Code == "colour") > 1);
+        Assert.Contains(dataset.Features, f => f.Attributes.Count(a => a.Code == "colour") > 1);
     }
 
     [Fact]
@@ -67,8 +67,8 @@ public class S125AtonPortrayalTests
 
         Assert.Equal("LateralBuoy", aid.S101FeatureType);
         var topmark = Assert.Single(aid.Attributes, a => a.Code == "topmark");
-        Assert.Equal("1", topmark.Children.Single(c => c.Code == "topmarkDaymarkShape").Value);
-        Assert.Equal("4", topmark.Children.Single(c => c.Code == "colour").Value);
+        Assert.Equal("1", topmark.SubAttributes.Single(c => c.Code == "topmarkDaymarkShape").Value);
+        Assert.Equal("4", topmark.SubAttributes.Single(c => c.Code == "colour").Value);
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class S125AtonPortrayalTests
 
         // Pre-1.0 objectName / MMSICode spellings reach the S-101 rules.
         var landmark = aids.First(a => a.Source.Id == "lm_capehenry");
-        Assert.Contains(landmark.Attributes, a => a.Code == "featureName" && a.Children.Any(c => c.Code == "name"));
+        Assert.Contains(landmark.Attributes, a => a.Code == "featureName" && a.SubAttributes.Any(c => c.Code == "name"));
         Assert.Contains(aids.First(a => a.Source.Id == "pais_1").Attributes, a => a.Code == "mMSICode");
 
         // S-101 RecommendedTrack binds the simple orientationValue; S-101
@@ -108,7 +108,7 @@ public class S125AtonPortrayalTests
         var track = aids.Single(a => a.S101FeatureType == "RecommendedTrack");
         Assert.Equal("315", track.Attributes.Single(a => a.Code == "orientationValue").Value);
         var line = aids.Single(a => a.S101FeatureType == "NavigationLine");
-        Assert.Equal("045", line.Attributes.Single(a => a.Code == "orientation").Children.Single().Value);
+        Assert.Equal("045", line.Attributes.Single(a => a.Code == "orientation").SubAttributes.Single().Value);
     }
 
     [Fact]
@@ -134,15 +134,12 @@ public class S125AtonPortrayalTests
     [InlineData("sectorCharacteristics:x", 0)]
     public void ResolveScope_NavigatesPart9AAttributePaths(string path, int expectedCount)
     {
-        S125AttributeNode Sector(string colour) => new()
-        {
-            Code = "lightSector",
-            Children = [new S125AttributeNode { Code = "colour", Value = colour }],
-        };
-        IReadOnlyList<S125AttributeNode> tree =
+        S100Attribute Sector(string colour) => S100Attribute.CreateComplex(
+            "lightSector", new S100AttributeSet([S100Attribute.CreateSimple("colour", colour)]));
+        IReadOnlyList<S100Attribute> tree =
         [
-            new S125AttributeNode { Code = "sectorCharacteristics", Children = [Sector("1"), Sector("3")] },
-            new S125AttributeNode { Code = "height", Value = "12" },
+            S100Attribute.CreateComplex("sectorCharacteristics", new S100AttributeSet([Sector("1"), Sector("3")])),
+            S100Attribute.CreateSimple("height", "12"),
         ];
 
         var scope = S125AtonLuaDataProvider.ResolveScope(tree, path);

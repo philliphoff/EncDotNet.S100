@@ -102,9 +102,10 @@ public sealed record IdentifyAttribute(
         new(attribute.Code, attribute.Name, attribute.DisplayText, attribute.RawValue, attribute.Mark);
 
     /// <summary>
-    /// A feature's attributes as encoded (#556): its simple attributes, then
-    /// each complex attribute's sub-attributes as <c>complex.sub</c>, with no
-    /// catalogue names or decoding.
+    /// A feature's attributes as encoded (#556), in encoded order: each valued
+    /// simple attribute, repeats included, with a sub-attribute of a complex
+    /// attribute named by its path (<c>complex.sub</c>, to any depth; S-100
+    /// Part 3 §3-5.3.3), with no catalogue names or decoding.
     /// </summary>
     /// <param name="feature">The feature.</param>
     /// <returns>The attributes.</returns>
@@ -112,17 +113,21 @@ public sealed record IdentifyAttribute(
     {
         ArgumentNullException.ThrowIfNull(feature);
         var result = new List<IdentifyAttribute>(feature.Attributes.Count);
-        foreach (var (code, value) in feature.Attributes)
-        {
-            result.Add(new IdentifyAttribute(code, null, value, value));
-        }
+        Add(feature.Attributes, prefix: null);
 
-        foreach (var complex in feature.ComplexAttributes)
+        void Add(S100AttributeSet attributes, string? prefix)
         {
-            foreach (var (code, value) in complex.SubAttributes)
+            foreach (var attribute in attributes)
             {
-                var name = $"{complex.Code}.{code}";
-                result.Add(new IdentifyAttribute(name, null, value, value));
+                var name = prefix is null ? attribute.Code : $"{prefix}.{attribute.Code}";
+                if (attribute.IsComplex)
+                {
+                    Add(attribute.SubAttributes, name);
+                }
+                else if (!string.IsNullOrEmpty(attribute.Value))
+                {
+                    result.Add(new IdentifyAttribute(name, null, attribute.Value, attribute.Value));
+                }
             }
         }
 
@@ -604,16 +609,20 @@ public sealed class IdentifyFeaturesService
             }
         }
 
-        foreach (var (code, value) in feature.Attributes)
-        {
-            Add(code, value);
-        }
+        AddAll(feature.Attributes);
 
-        foreach (var complex in feature.ComplexAttributes)
+        void AddAll(S100AttributeSet attributes)
         {
-            foreach (var (code, value) in complex.SubAttributes)
+            foreach (var attribute in attributes)
             {
-                Add(code, value);
+                if (attribute.IsComplex)
+                {
+                    AddAll(attribute.SubAttributes);
+                }
+                else if (attribute.Value is { } value)
+                {
+                    Add(attribute.Code, value);
+                }
             }
         }
 

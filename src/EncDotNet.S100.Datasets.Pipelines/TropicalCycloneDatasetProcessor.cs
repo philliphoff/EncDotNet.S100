@@ -999,7 +999,7 @@ internal enum TropicalCyclonePartKind
 /// </summary>
 internal sealed record TropicalCyclonePart : IS100Feature
 {
-    private IReadOnlyDictionary<string, string>? _attributes;
+    private S100AttributeSet? _attributes;
 
     public required string Id { get; init; }
 
@@ -1043,11 +1043,9 @@ internal sealed record TropicalCyclonePart : IS100Feature
 
     public IReadOnlyList<IReadOnlyList<GeoPosition>> InteriorRings => Surfaces.Count > 0 ? Surfaces[0].InteriorRings : [];
 
-    public IReadOnlyDictionary<string, string> Attributes => _attributes ??= Advisory is null
-        ? new Dictionary<string, string>(StringComparer.Ordinal)
-        : TropicalCycloneDatasetProcessor.Describe(Advisory, this, timeStep: null, Advisory.StormAt(Advisory.SynopticTime)).ToDictionary(a => a.Code, a => a.RawValue, StringComparer.Ordinal);
-
-    public IReadOnlyList<IS100ComplexAttribute> ComplexAttributes => [];
+    public S100AttributeSet Attributes => _attributes ??= Advisory is null
+        ? S100AttributeSet.Empty
+        : S100AttributeSet.FromValues(TropicalCycloneDatasetProcessor.Describe(Advisory, this, timeStep: null, Advisory.StormAt(Advisory.SynopticTime)).Select(a => KeyValuePair.Create(a.Code, a.RawValue)));
 
     public static TropicalCyclonePart Point(string id, TropicalCyclonePartKind kind, string description, GeoPosition position, int drawingPriority, int pickRank) => new()
     {

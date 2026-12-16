@@ -51,11 +51,12 @@ foreach (var warning in model.Warnings)
   stream. `ReadMetadata` (static, for a path or stream, or on an open dataset)
   returns the declared product specification and the WGS 84 extent of the
   warning areas without running portrayal.
-- **`S412Feature`**: a warning feature with its type code, area, simple
-  attributes, complex attributes and references. **`S412InformationType`** is a
-  `DataProvider`. **`S412ComplexAttribute`** holds a complex attribute's
-  sub-attributes; its `Groups` hold nested complex attributes, such as one
-  `information` per language.
+- **`S412Feature`**: a warning feature with its type code, area, attributes
+  and references. **`S412InformationType`** is a `DataProvider`. `Attributes`
+  is an `S100AttributeSet` that keeps nested complex attributes, such as one
+  `information` per language, and an enumeration written as
+  `<windWarningThreshold code="3">storm force</windWarningThreshold>` with the
+  code as its value and the text as its `Label`.
 - **`S412MarineWeatherWarnings`**: the typed model. See
   [Typed data model](#typed-data-model).
 - **`S412PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
