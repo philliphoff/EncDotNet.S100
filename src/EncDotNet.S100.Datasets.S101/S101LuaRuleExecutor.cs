@@ -112,24 +112,25 @@ public sealed class S101LuaRuleExecutor : ILuaVectorRuleExecutor
 
 /// <summary>
 /// Creates render-scoped <see cref="S101LuaDataProvider"/> instances for the
-/// generic <see cref="LuaRuleExecutor"/>.
+/// generic <see cref="LuaRuleExecutor"/>, over one
+/// <see cref="S101PortrayalDataView"/> shared by every render of the dataset.
 /// </summary>
 internal sealed class S101LuaDataProviderFactory : ILuaDataProviderFactory
 {
-    private readonly S101Dataset _dataset;
     private readonly FeatureCatalogue _featureCatalogue;
+    private readonly Lazy<S101PortrayalDataView> _view;
 
     private readonly S101VerticalShift? _verticalShift;
 
     public S101LuaDataProviderFactory(S101Dataset dataset, FeatureCatalogue featureCatalogue, S101VerticalShift? verticalShift)
     {
-        _dataset = dataset;
         _featureCatalogue = featureCatalogue;
+        _view = new Lazy<S101PortrayalDataView>(() => new S101PortrayalDataView(dataset, featureCatalogue));
         _verticalShift = verticalShift;
     }
 
     public ILuaDataProvider Create(MarinerSettings mariner)
-        => new S101LuaDataProvider(_dataset, _featureCatalogue, _verticalShift);
+        => new S101LuaDataProvider(_view.Value, _featureCatalogue, _verticalShift);
 }
 
 /// <summary>

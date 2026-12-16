@@ -70,6 +70,12 @@ real-corpus scenarios.
 | `s111-arrow-repeat` | S-111: open the bundled surface-current fixture once, then render it several times in each iteration. |
 | `s124-vector` | S-124 navigational warnings: the XSLT vector pipeline. |
 | `s201-vector` | S-201 aids to navigation information: the XSLT vector pipeline. |
+| `s101-host-attribute` | S-101: the Lua provider's attribute host calls over every feature of the largest synthetic cell, without running Lua. |
+| `s101-host-spatial` | S-101: the Lua provider's spatial host calls: every feature's geometry, rings and the features that use each edge. |
+| `s131-host-data` | S-131: the Lua provider's attribute and spatial host calls over every fixture. |
+| `s101-view-attribute` | The reads of `s101-host-attribute`, through `S101PortrayalDataView`. |
+| `s101-view-spatial` | The reads of `s101-host-spatial`, through `S101PortrayalDataView`. |
+| `s131-view-data` | The reads of `s131-host-data`, through `GmlPortrayalDataView`. |
 | `exchange-set-open` | Open a synthetic exchange set and walk all its datasets. |
 | `area-encounters` | Shore watch: one `AreaEncounterMonitor.Update` over 300 moving vessels in two overlapping watch areas. |
 | `s101-real-cold` | Cold start on a real S-101 cell. |

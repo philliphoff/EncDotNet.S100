@@ -1,10 +1,13 @@
 using System.Collections.ObjectModel;
+using EncDotNet.S100.Features;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 
 namespace EncDotNet.S100.Datasets.S101.Tests;
 
 /// <summary>
 /// Tests for the index behind the S-100 Part 13 host function
-/// <c>HostSpatialGetAssociatedFeatureIDs</c>. The S-101 rules call it for every
+/// <c>HostSpatialGetAssociatedFeatureIDs</c>, which
+/// <see cref="S101PortrayalDataView.GetFeaturesUsingSpatial"/> answers. The S-101 rules call it for every
 /// point feature (<c>GetColocatedTextCount</c>) and every edge of every depth
 /// area (<c>DEPARE03</c>, to find the safety contour), so it must be a lookup
 /// rather than a scan of every feature. It must match the record by record name
@@ -21,14 +24,14 @@ public sealed class S101SpatialFeatureIndexTests
     [Fact]
     public void MatchesRecordNameAndId()
     {
-        var index = S101LuaDataProvider.BuildFeatureIdsBySpatial(Document(
+        var index = Index(Document(
             Feature(1, (RcnmPoint, 5)),
             Feature(2, (RcnmCurveSegment, 5)),
             Feature(3, (RcnmPoint, 5))));
 
-        Assert.Equal([1.0, 3.0], index[(RcnmPoint, 5)]);
-        Assert.Equal([2.0], index[(RcnmCurveSegment, 5)]);
-        Assert.False(index.ContainsKey((RcnmPoint, 6)));
+        Assert.Equal([1.0, 3.0], Users(index, RcnmPoint, 5));
+        Assert.Equal([2.0], Users(index, RcnmCurveSegment, 5));
+        Assert.Empty(Users(index, RcnmPoint, 6));
     }
 
     [Fact]
@@ -36,11 +39,11 @@ public sealed class S101SpatialFeatureIndexTests
     {
         // A feature can reference the same edge twice (an area whose ring
         // doubles back); the host returned it once, in dataset order.
-        var index = S101LuaDataProvider.BuildFeatureIdsBySpatial(Document(
+        var index = Index(Document(
             Feature(9, (RcnmCurveSegment, 1), (RcnmCurveSegment, 1)),
             Feature(4, (RcnmCurveSegment, 1))));
 
-        Assert.Equal([9.0, 4.0], index[(RcnmCurveSegment, 1)]);
+        Assert.Equal([9.0, 4.0], Users(index, RcnmCurveSegment, 1));
     }
 
     [Fact]
@@ -48,26 +51,33 @@ public sealed class S101SpatialFeatureIndexTests
     {
         // Two depth areas share edge 1: area 1's surface ring names the edge,
         // area 2's ring is composite curve 7, which contains it.
-        var index = S101LuaDataProvider.BuildFeatureIdsBySpatial(Document(
+        var index = Index(Document(
             [Feature(1, (RcnmSurface, 10)), Feature(2, (RcnmSurface, 11)), Feature(3, (RcnmCurveSegment, 1))],
             surfaces: [Surface(10, (RcnmCurveSegment, 1)), Surface(11, (RcnmCompositeCurve, 7))],
             compositeCurves: [CompositeCurve(7, (RcnmCurveSegment, 1), (RcnmCurveSegment, 2))]));
 
-        Assert.Equal([1.0, 2.0, 3.0], index[(RcnmCurveSegment, 1)]);
-        Assert.Equal([2.0], index[(RcnmCurveSegment, 2)]);
-        Assert.Equal([2.0], index[(RcnmCompositeCurve, 7)]);
-        Assert.Equal([1.0], index[(RcnmSurface, 10)]);
+        Assert.Equal([1.0, 2.0, 3.0], Users(index, RcnmCurveSegment, 1));
+        Assert.Equal([2.0], Users(index, RcnmCurveSegment, 2));
+        Assert.Equal([2.0], Users(index, RcnmCompositeCurve, 7));
+        Assert.Equal([1.0], Users(index, RcnmSurface, 10));
     }
 
     [Fact]
     public void CyclicCompositeCurves_DoNotRecurseForever()
     {
-        var index = S101LuaDataProvider.BuildFeatureIdsBySpatial(Document(
+        var index = Index(Document(
             [Feature(1, (RcnmCompositeCurve, 7))],
             compositeCurves: [CompositeCurve(7, (RcnmCompositeCurve, 8)), CompositeCurve(8, (RcnmCompositeCurve, 7))]));
 
-        Assert.Equal([1.0], index[(RcnmCompositeCurve, 8)]);
+        Assert.Equal([1.0], Users(index, RcnmCompositeCurve, 8));
     }
+
+    private static S101PortrayalDataView Index(S101Document document) =>
+        new(S101Dataset.FromDocument(document), new FeatureCatalogue { Name = "test", VersionNumber = "1.0.0", VersionDate = "2024-01-01" });
+
+    // The record ids of the features that use a spatial record, in the order the view returns them.
+    private static double[] Users(S101PortrayalDataView view, byte rcnm, uint rcid) =>
+        [.. view.GetFeaturesUsingSpatial(new SpatialId((SpatialType)rcnm, rcid)).ToArray().Select(h => (double)view.GetRecordId(h))];
 
     private static S101SurfaceRecord Surface(uint id, (byte Rcnm, uint Rcid) exterior) => new()
     {

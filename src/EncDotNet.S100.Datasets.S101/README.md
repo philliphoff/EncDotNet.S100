@@ -181,6 +181,15 @@ list, and its first language as the 2.0.0 parameter `NationalLanguage`. `SafetyH
 the 2.1.0 parameter at or below which a bridge span's vertical clearance raises
 the `NavHazard` alert (S-101 PC 2.1.0 `SpanFixed` and `SpanOpening` rules).
 
+`S101PortrayalDataView` is the dataset's `IPortrayalDataView` (see the
+[Core README](../EncDotNet.S100.Core/README.md#portrayal-data-view)). It
+reads the `S101Document` records in place: spatial records scale coordinates
+by the DSSI factors on access, and attribute paths are resolved over the
+record's ATTR fields. Feature external ids are the decimal RCID, as in
+drawing-instruction feature references; information types use
+`"150:RCID"`. `S101LuaDataProvider` reads the dataset through one view, which
+`S101LuaRuleExecutor` shares across renders of the dataset.
+
 ### Masked curves
 
 A curve a feature masks (its `MASK` field, S-101 PS §4.8.3) isn't stroked: S-100

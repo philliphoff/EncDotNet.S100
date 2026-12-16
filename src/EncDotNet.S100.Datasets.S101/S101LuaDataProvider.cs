@@ -1,6 +1,8 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines.Vector.Lua;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 using EncDotNet.S100.Scripting;
 
 namespace EncDotNet.S100.Datasets.S101;
@@ -12,28 +14,19 @@ namespace EncDotNet.S100.Datasets.S101;
 /// </summary>
 public sealed class S101LuaDataProvider : ILuaDataProvider
 {
-    private const byte RcnmPoint = 110;
-    private const byte RcnmMultiPoint = 115;
-    private const byte RcnmCurveSegment = 120;
-    private const byte RcnmCompositeCurve = 125;
-    private const byte RcnmSurface = 130;
     private const byte OrientationReverse = 2;
 
     private readonly S101Document _doc;
+    private readonly S101PortrayalDataView _view;
     private readonly FeatureCatalogue _fc;
     private readonly Action<string> _trace;
     private S101SpatialRelate? _spatialRelate;
 
     // Lookup indices built lazily
-    private Dictionary<uint, S101FeatureRecord>? _featureById;
     private Dictionary<string, FeatureType>? _featureTypeByCode;
     private Dictionary<string, InformationType>? _infoTypeByCode;
     private Dictionary<string, SimpleAttribute>? _simpleAttrByCode;
     private Dictionary<string, ComplexAttribute>? _complexAttrByCode;
-    private HashSet<ushort>? _complexAttrNumericCodes;
-    private Dictionary<ushort, HashSet<ushort>>? _nestedChildComplexCodes;
-    private Dictionary<(byte Rcnm, uint Rcid), List<double>>? _featureIdsBySpatial;
-    private static readonly HashSet<ushort> EmptyComplexCodes = new();
 
     // Collected drawing instruction output
     private readonly List<EmittedInstruction> _emitted = new();
@@ -68,11 +61,25 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
     /// <param name="verticalShift">The water level to apply to depths and vertical clearances, or <see langword="null"/> for charted values.</param>
     /// <param name="trace">Optional trace sink.</param>
     public S101LuaDataProvider(S101Dataset dataset, FeatureCatalogue featureCatalogue, S101VerticalShift? verticalShift, Action<string>? trace = null)
+        : this(new S101PortrayalDataView(dataset, featureCatalogue), featureCatalogue, verticalShift, trace)
     {
-        _verticalShift = verticalShift;
-        ArgumentNullException.ThrowIfNull(dataset);
+    }
+
+    /// <summary>
+    /// Creates a provider over a data view that outlives it, so the view's
+    /// indexes are built once per dataset rather than once per rule run.
+    /// </summary>
+    /// <param name="view">The dataset's portrayal data view.</param>
+    /// <param name="featureCatalogue">The feature catalogue the view was built with.</param>
+    /// <param name="verticalShift">The water level to apply, or <see langword="null"/> for charted values.</param>
+    /// <param name="trace">Optional trace sink.</param>
+    internal S101LuaDataProvider(S101PortrayalDataView view, FeatureCatalogue featureCatalogue, S101VerticalShift? verticalShift, Action<string>? trace = null)
+    {
+        ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(featureCatalogue);
-        _doc = dataset.Document;
+        _verticalShift = verticalShift;
+        _view = view;
+        _doc = view.Document;
         _fc = featureCatalogue;
         _trace = trace ?? (message => System.Diagnostics.Trace.WriteLine(message));
     }
@@ -376,11 +383,7 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
             return null;
         }
 
-        EnsureFeatureIndex();
-        if (!_featureById!.TryGetValue(id, out var feat)) return null;
-        return _doc.FeatureTypeCatalogue.TryGetValue(feat.FeatureTypeCode, out var name)
-            ? name
-            : feat.FeatureTypeCode.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return _view.TryGetFeatureHandle(id, out var handle) ? _view.GetCode(handle) : null;
     }
 
     /// <summary>
@@ -470,9 +473,8 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
 
     private string HostFeatureGetCode(double featureId)
     {
-        var feat = GetFeature((uint)featureId);
-        var raw = _doc.FeatureTypeCatalogue.TryGetValue(feat.FeatureTypeCode, out var name)
-            ? name : feat.FeatureTypeCode.ToString();
+        var handle = FeatureHandle(featureId);
+        var raw = _view.GetCode(handle);
 
         // Normalize feature class names from earlier S-101 editions to the
         // names the catalogue in use defines, so its Lua rule modules can be
@@ -481,17 +483,15 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
         // name the catalogue defines is never changed.
         return S101LegacyFeatureNames.Normalize(
             raw,
-            attributeCode => GetSimpleAttributeValues(feat.Attributes, attributeCode)
-                .OfType<string>()
-                .FirstOrDefault(),
+            attributeCode => _view.GetSimpleAttribute(handle, null, attributeCode).FirstOrDefault(),
             FeatureTypeLookup().ContainsKey);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private List<object> HostFeatureGetSimpleAttribute(double featureId, string attributePath, string attributeCode)
     {
-        var feat = GetFeature((uint)featureId);
-        var attrs = ResolveAttributeScope(feat.Attributes, attributePath);
-        var values = GetSimpleAttributeValues(attrs, attributeCode);
+        var values = new List<object>();
+        _view.AddSimpleAttribute(FeatureHandle(featureId), attributePath, attributeCode, values);
         if (_verticalShift?.ForFeature((uint)featureId) is { } height && S101VerticalShift.DepthAttributes.Contains(attributeCode))
         {
             for (var i = 0; i < values.Count; i++)
@@ -515,16 +515,14 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
         return values;
     }
 
-    private double HostFeatureGetComplexAttributeCount(double featureId, string attributePath, string attributeCode)
-    {
-        var feat = GetFeature((uint)featureId);
-        var attrs = ResolveAttributeScope(feat.Attributes, attributePath);
-        return CountComplexAttributes(attrs, attributeCode);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private double HostFeatureGetComplexAttributeCount(double featureId, string attributePath, string attributeCode) =>
+        _view.GetComplexAttributeCount(FeatureHandle(featureId), attributePath, attributeCode);
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private object? HostFeatureGetSpatialAssociations(double featureId)
     {
-        var feat = GetFeature((uint)featureId);
+        var feat = _doc.Features[FeatureHandle(featureId)];
         if (feat.SpatialAssociations.Count == 0) return null;
 
         // Return raw spatial association data as a List<object> (marshals to
@@ -537,7 +535,7 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
             var dict = new Dictionary<string, object?>
             {
                 ["SpatialID"] = $"{spa.RecordName}:{spa.RecordId}",
-                ["SpatialType"] = ResolveSpatialTypeName(spa.RecordName),
+                ["SpatialType"] = ResolveSpatialTypeName((SpatialType)spa.RecordName),
                 ["Orientation"] = spa.Orientation == OrientationReverse ? "Reverse" : "Forward",
             };
             result.Add(dict);
@@ -548,7 +546,7 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
 
     private List<object> HostFeatureGetAssociatedFeatureIDs(double featureId, string associationCode, string? roleCode)
     {
-        var feat = GetFeature((uint)featureId);
+        var feat = _doc.Features[FeatureHandle(featureId)];
         var result = new List<object>();
 
         foreach (var facs in feat.FeatureAssociations)
@@ -566,7 +564,7 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
 
     private List<object> HostFeatureGetAssociatedInformationIDs(double featureId, string associationCode, string? roleCode)
     {
-        var feat = GetFeature((uint)featureId);
+        var feat = _doc.Features[FeatureHandle(featureId)];
         var result = new List<object>();
 
         foreach (var inas in feat.InformationAssociations)
@@ -583,35 +581,21 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
 
     // ── Information Type Data Access ───────────────────────────────────
 
-    private string HostInformationTypeGetCode(double infoId)
-    {
-        if (_doc.InformationTypes.TryGetValue((uint)infoId, out var info))
-        {
-            return _doc.InformationTypeCatalogue.TryGetValue(info.InformationTypeCode, out var name)
-                ? name : info.InformationTypeCode.ToString();
-        }
-        return "";
-    }
+    private string HostInformationTypeGetCode(double infoId) =>
+        _view.TryGetInformationHandle((uint)infoId, out var handle) ? _view.GetCode(handle) : "";
 
     private List<object> HostInformationTypeGetSimpleAttribute(double infoId, string attributePath, string attributeCode)
     {
-        if (_doc.InformationTypes.TryGetValue((uint)infoId, out var info))
-        {
-            var attrs = ResolveAttributeScope(info.Attributes, attributePath);
-            return GetSimpleAttributeValues(attrs, attributeCode);
-        }
-        return new List<object>();
+        var values = new List<object>();
+        if (_view.TryGetInformationHandle((uint)infoId, out var handle))
+            _view.AddSimpleAttribute(handle, attributePath, attributeCode, values);
+        return values;
     }
 
-    private double HostInformationTypeGetComplexAttributeCount(double infoId, string attributePath, string attributeCode)
-    {
-        if (_doc.InformationTypes.TryGetValue((uint)infoId, out var info))
-        {
-            var attrs = ResolveAttributeScope(info.Attributes, attributePath);
-            return CountComplexAttributes(attrs, attributeCode);
-        }
-        return 0;
-    }
+    private double HostInformationTypeGetComplexAttributeCount(double infoId, string attributePath, string attributeCode) =>
+        _view.TryGetInformationHandle((uint)infoId, out var handle)
+            ? _view.GetComplexAttributeCount(handle, attributePath, attributeCode)
+            : 0;
 
     // ── Type System (Feature Catalogue) ───────────────────────────────
 
@@ -721,19 +705,11 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
 
     // ── Helpers ─────────────────────────────────────────────────────────
 
-    private S101FeatureRecord GetFeature(uint id)
-    {
-        EnsureFeatureIndex();
-        return _featureById!.TryGetValue(id, out var feat)
-            ? feat
-            : throw new KeyNotFoundException($"Feature {id} not found.");
-    }
-
-    private void EnsureFeatureIndex()
-    {
-        if (_featureById is not null) return;
-        _featureById = _doc.Features.ToDictionary(f => f.RecordId);
-    }
+    // The view handle of a feature record id; an unknown id is a rule defect.
+    private int FeatureHandle(double featureId) =>
+        _view.TryGetFeatureHandle((uint)featureId, out var handle)
+            ? handle
+            : throw new KeyNotFoundException($"Feature {(uint)featureId} not found.");
 
     private void EnsureFeatureTypeLookup() => FeatureTypeLookup();
 
@@ -759,416 +735,122 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
             .ToDictionary(a => a.Code, StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// Returns the set of this document's numeric attribute codes that name a
-    /// complex attribute in the feature catalogue. Used by
-    /// <see cref="ResolveAttributeScope"/> to delimit one complex-attribute
-    /// instance from the next sibling instance in the flat attribute list.
-    /// </summary>
-    private HashSet<ushort> GetComplexAttributeNumericCodes()
+    private static string ResolveSpatialTypeName(SpatialType type) => type switch
     {
-        if (_complexAttrNumericCodes is not null)
-            return _complexAttrNumericCodes;
-
-        EnsureComplexAttrLookup();
-        var set = new HashSet<ushort>();
-        foreach (var (code, name) in _doc.AttributeTypeCatalogue)
-        {
-            if (_complexAttrByCode!.ContainsKey(name))
-                set.Add(code);
-        }
-
-        _complexAttrNumericCodes = set;
-        return set;
-    }
-
-    /// <summary>
-    /// Returns the numeric codes of the complex attributes that the feature
-    /// catalogue declares as (transitive) complex descendants of the complex
-    /// attribute named by <paramref name="parentCode"/> — i.e. every complex
-    /// nested at any depth beneath it. Used by <see cref="ResolveAttributeScope"/>
-    /// so that a nested complex instance is collected within its ancestor's
-    /// scope (and can be navigated into with a multi-segment path such as
-    /// <c>rhythmOfLight:1;signalSequence:1</c> or the three-level
-    /// <c>sectorCharacteristics:1;lightSector:1;sectorLimit:1</c>) instead of
-    /// terminating the ancestor's sub-attribute run the way a sibling complex
-    /// marker does. Transitive closure (rather than direct children only) is
-    /// required because a descendant marker such as <c>sectorLimit</c> is a
-    /// grandchild of <c>sectorCharacteristics</c> via <c>lightSector</c> and
-    /// would otherwise wrongly terminate the ancestor scope.
-    /// </summary>
-    private HashSet<ushort> GetNestedDescendantComplexCodes(ushort parentCode)
-    {
-        if (_nestedChildComplexCodes is null)
-        {
-            EnsureComplexAttrLookup();
-            var complexCodes = GetComplexAttributeNumericCodes();
-
-            // Reverse map: attribute name → numeric code (first occurrence).
-            var codeByName = new Dictionary<string, ushort>(StringComparer.OrdinalIgnoreCase);
-            foreach (var (code, name) in _doc.AttributeTypeCatalogue)
-                codeByName.TryAdd(name, code);
-
-            // Direct-children map (complex → its immediate complex sub-attributes).
-            var direct = new Dictionary<ushort, HashSet<ushort>>();
-            foreach (var (code, name) in _doc.AttributeTypeCatalogue)
-            {
-                if (!_complexAttrByCode!.TryGetValue(name, out var ca))
-                    continue;
-
-                var children = new HashSet<ushort>();
-                foreach (var ab in ca.SubAttributeBindings)
-                {
-                    if (codeByName.TryGetValue(ab.AttributeRef, out var childCode)
-                        && complexCodes.Contains(childCode))
-                        children.Add(childCode);
-                }
-
-                if (children.Count > 0)
-                    direct[code] = children;
-            }
-
-            // Transitive closure with a cycle guard (the FC nesting is a DAG,
-            // but guard defensively against self-references / cycles).
-            var map = new Dictionary<ushort, HashSet<ushort>>();
-            foreach (var parent in direct.Keys)
-            {
-                var closure = new HashSet<ushort>();
-                var stack = new Stack<ushort>(direct[parent]);
-                while (stack.Count > 0)
-                {
-                    var cur = stack.Pop();
-                    if (!closure.Add(cur))
-                        continue;
-                    if (direct.TryGetValue(cur, out var grand))
-                    {
-                        foreach (var g in grand)
-                            stack.Push(g);
-                    }
-                }
-
-                if (closure.Count > 0)
-                    map[parent] = closure;
-            }
-
-            _nestedChildComplexCodes = map;
-        }
-
-        return _nestedChildComplexCodes.TryGetValue(parentCode, out var set)
-            ? set
-            : EmptyComplexCodes;
-    }
-
-    /// <summary>
-    /// Navigate into the flat attribute list to find sub-attributes under the
-    /// complex attribute path. Path format: "complexCode:index;complexCode:index;..."
-    /// Returns the sub-attributes within the specified complex attribute scope.
-    /// </summary>
-    private IReadOnlyList<S101Attribute> ResolveAttributeScope(IReadOnlyList<S101Attribute> attributes, string attributePath)
-    {
-        if (string.IsNullOrEmpty(attributePath))
-            return attributes;
-
-        // Parse path segments like "verticalClearanceFixed:1"
-        var segments = attributePath.Split(';');
-        var current = attributes;
-        foreach (var segment in segments)
-        {
-            var colonIdx = segment.IndexOf(':');
-
-            // Guard against malformed path segments: a rule script could pass a
-            // scope string that lacks a colon, has an empty complex code, or a
-            // non-numeric instance index. Rather than throwing (which would
-            // crash the portrayal pipeline), treat any malformed segment as an
-            // unresolvable scope and return no sub-attributes.
-            if (colonIdx <= 0 || colonIdx >= segment.Length - 1)
-                return [];
-
-            var complexCode = segment[..colonIdx];
-            if (!int.TryParse(segment[(colonIdx + 1)..], out var instanceIndex))
-                return [];
-
-            // Resolve complex attribute numeric code
-            ushort? numericCode = null;
-            foreach (var (code, name) in _doc.AttributeTypeCatalogue)
-            {
-                if (string.Equals(name, complexCode, StringComparison.OrdinalIgnoreCase))
-                {
-                    numericCode = code;
-                    break;
-                }
-            }
-
-            if (numericCode is null) return [];
-
-            var complexCodes = GetComplexAttributeNumericCodes();
-            var nestedDescendants = GetNestedDescendantComplexCodes(numericCode.Value);
-
-            // Find the nth instance of this complex attribute and collect sub-attributes
-            int found = 0;
-            var subAttrs = new List<S101Attribute>();
-            bool collecting = false;
-            foreach (var attr in current)
-            {
-                if (attr.NumericCode == numericCode && attr.Index == 1)
-                {
-                    found++;
-                    if (found == instanceIndex)
-                    {
-                        collecting = true;
-                        continue; // Skip the complex attribute marker itself
-                    }
-                    else if (collecting)
-                    {
-                        break; // Next instance of same complex attribute — done
-                    }
-                }
-                else if (collecting)
-                {
-                    // A subsequent complex-attribute marker (Index == 1 whose code
-                    // names a complex attribute in the FC) normally begins a
-                    // sibling complex instance and therefore terminates the
-                    // current instance's sub-attribute run. Without this, the
-                    // sub-attributes of a following complex would be wrongly
-                    // absorbed into this scope, since distinct complexes share
-                    // sub-attribute codes such as `language` (information /
-                    // featureName), `dateStart`, and `dateEnd` (fixedDateRange /
-                    // periodicDateRange / surveyDateRange).
-                    //
-                    // A marker whose code the FC declares to be a *nested*
-                    // descendant complex (at any depth) of the current parent
-                    // (e.g. `signalSequence` within `rhythmOfLight`, or
-                    // `lightSector`/`sectorLimit` beneath `sectorCharacteristics`)
-                    // is instead collected into this scope so it — and its
-                    // sub-attributes — can be navigated into with further path
-                    // segments (`rhythmOfLight:1;signalSequence:1` or
-                    // `sectorCharacteristics:1;lightSector:1;sectorLimit:1`).
-                    if (attr.Index == 1
-                        && complexCodes.Contains(attr.NumericCode)
-                        && !nestedDescendants.Contains(attr.NumericCode))
-                        break;
-                    subAttrs.Add(attr);
-                }
-            }
-
-            current = subAttrs;
-        }
-
-        return current;
-    }
-
-    private List<object> GetSimpleAttributeValues(IReadOnlyList<S101Attribute> attributes, string attributeCode)
-    {
-        // Resolve attribute code from name to numeric code
-        ushort? numericCode = null;
-        foreach (var (code, name) in _doc.AttributeTypeCatalogue)
-        {
-            if (string.Equals(name, attributeCode, StringComparison.OrdinalIgnoreCase))
-            {
-                numericCode = code;
-                break;
-            }
-        }
-
-        if (numericCode is null) return new List<object>();
-
-        var result = new List<object>();
-        foreach (var attr in attributes)
-        {
-            if (attr.NumericCode == numericCode && attr.Value.Length > 0)
-            {
-                result.Add(attr.Value);
-            }
-        }
-
-        return result;
-    }
-
-    private double CountComplexAttributes(IReadOnlyList<S101Attribute> attributes, string attributeCode)
-    {
-        // For complex attributes, count instances with the matching code
-        ushort? numericCode = null;
-        foreach (var (code, name) in _doc.AttributeTypeCatalogue)
-        {
-            if (string.Equals(name, attributeCode, StringComparison.OrdinalIgnoreCase))
-            {
-                numericCode = code;
-                break;
-            }
-        }
-
-        if (numericCode is null) return 0;
-
-        int count = 0;
-        foreach (var attr in attributes)
-        {
-            if (attr.NumericCode == numericCode && attr.Index == 1)
-                count++;
-        }
-
-        return count;
-    }
-
-    private static string ResolveSpatialTypeName(byte rcnm)
-    {
-        return rcnm switch
-        {
-            RcnmPoint => "Point",
-            RcnmMultiPoint => "MultiPoint",
-            RcnmCurveSegment => "Curve",
-            RcnmCompositeCurve => "CompositeCurve",
-            RcnmSurface => "Surface",
-            _ => "None",
-        };
-    }
+        SpatialType.Point => "Point",
+        SpatialType.MultiPoint => "MultiPoint",
+        SpatialType.Curve => "Curve",
+        SpatialType.CompositeCurve => "CompositeCurve",
+        SpatialType.Surface => "Surface",
+        _ => "None",
+    };
 
     // ── Spatial Data Access ────────────────────────────────────────────
 
-    private static (byte Rcnm, uint Rcid) ParseSpatialId(string spatialId)
+    private static SpatialId ParseSpatialId(string spatialId)
     {
         var idx = spatialId.IndexOf(':');
         var rcnm = byte.Parse(spatialId.AsSpan(0, idx));
         var rcid = uint.Parse(spatialId.AsSpan(idx + 1));
-        return (rcnm, rcid);
+        return new SpatialId((SpatialType)rcnm, rcid);
     }
 
     /// <summary>
     /// Returns raw spatial data as a dictionary that the Lua shim can use
     /// to construct the proper Spatial objects via Create* functions.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private object? HostGetSpatialData(string spatialId)
     {
-        var (rcnm, rcid) = ParseSpatialId(spatialId);
-        double cmfx = _doc.StructureInfo.CoordinateMultiplicationFactorX;
-        double cmfy = _doc.StructureInfo.CoordinateMultiplicationFactorY;
-        double cmfz = _doc.StructureInfo.CoordinateMultiplicationFactorZ;
-        // Defensive divide-by-zero guards only. Valid S-101 datasets populate the
-        // coordinate multiplication factors in the DSSI record (S-100 Part 10a
-        // §10a-6.1.2.2) — typically COMF=1e7 for lat/lon and SOMF=100 for depth — so
-        // these fallbacks do not fire for well-formed data. They protect against a
-        // missing/partial DSSI yielding an Infinity coordinate. (The factors are
-        // parsed correctly as of EncDotNet.Iso8211 0.5.1, which fixed the b48
-        // 8-byte binary-control parse; the SOMF=10 default is an S-57 holdover.)
-        if (cmfx == 0) cmfx = 10_000_000;
-        if (cmfy == 0) cmfy = 10_000_000;
-        if (cmfz == 0) cmfz = 10;
-
-        if (rcnm == RcnmPoint && _doc.Points.TryGetValue(rcid, out var pt))
+        // Coordinates come from the view already scaled to decimal degrees by
+        // the DSSI coordinate multiplication factors (S-100 Part 10a §10a-6.1.2.2).
+        switch (_view.GetSpatial(ParseSpatialId(spatialId)))
         {
-            return new Dictionary<string, object?>
-            {
-                ["RecordType"] = "Point",
-                ["X"] = (pt.X / cmfx).ToString(CultureInfo.InvariantCulture),
-                ["Y"] = (pt.Y / cmfy).ToString(CultureInfo.InvariantCulture),
-            };
-        }
-
-        if (rcnm == RcnmMultiPoint && _doc.MultiPoints.TryGetValue(rcid, out var mp))
-        {
-            var points = new List<object>(mp.Points.Count);
-            foreach (var (y, x, z) in mp.Points)
-            {
-                var depth = z / cmfz;
-                if (_verticalShift?.ForSounding(y / cmfy, x / cmfx) is { } height)
-                    depth = Math.Round(depth + height, 2);
-
-                points.Add(new Dictionary<string, object?>
+            case SpatialPoint point:
+                return new Dictionary<string, object?>
                 {
-                    ["X"] = (x / cmfx).ToString(CultureInfo.InvariantCulture),
-                    ["Y"] = (y / cmfy).ToString(CultureInfo.InvariantCulture),
-                    ["Z"] = depth.ToString(CultureInfo.InvariantCulture),
-                });
-            }
-
-            return new Dictionary<string, object?>
-            {
-                ["RecordType"] = "MultiPoint",
-                ["Points"] = points,
-            };
-        }
-
-        if (rcnm == RcnmCurveSegment && _doc.CurveSegments.TryGetValue(rcid, out var curve))
-        {
-            // Start and end point associations
-            string? startPointId = null;
-            string? endPointId = null;
-            foreach (var pta in curve.PointAssociations)
-            {
-                var ptId = $"{pta.RecordName}:{pta.RecordId}";
-                if (pta.Topology == 1) startPointId = ptId;      // TOPI=1 begin
-                else if (pta.Topology == 2) endPointId = ptId;   // TOPI=2 end
-            }
-
-            // Intermediate coordinates as list of {X, Y} dictionaries
-            var controlPoints = new List<object>();
-            foreach (var (y, x) in curve.IntermediateCoordinates)
-            {
-                controlPoints.Add(new Dictionary<string, object?>
-                {
-                    ["X"] = (x / cmfx).ToString(CultureInfo.InvariantCulture),
-                    ["Y"] = (y / cmfy).ToString(CultureInfo.InvariantCulture),
-                });
-            }
-
-            return new Dictionary<string, object?>
-            {
-                ["RecordType"] = "Curve",
-                ["StartPointID"] = startPointId,
-                ["EndPointID"] = endPointId,
-                ["ControlPoints"] = controlPoints,
-            };
-        }
-
-        if (rcnm == RcnmCompositeCurve && _doc.CompositeCurves.TryGetValue(rcid, out var cc))
-        {
-            var components = new List<object>();
-            foreach (var comp in cc.CurveComponents)
-            {
-                components.Add(new Dictionary<string, object?>
-                {
-                    ["SpatialID"] = $"{comp.RecordName}:{comp.RecordId}",
-                    ["SpatialType"] = ResolveSpatialTypeName(comp.RecordName),
-                    ["Orientation"] = comp.Orientation == OrientationReverse ? "Reverse" : "Forward",
-                });
-            }
-
-            return new Dictionary<string, object?>
-            {
-                ["RecordType"] = "CompositeCurve",
-                ["CurveAssociations"] = components,
-            };
-        }
-
-        if (rcnm == RcnmSurface && _doc.Surfaces.TryGetValue(rcid, out var surface))
-        {
-            Dictionary<string, object?>? exteriorRing = null;
-            var interiorRings = new List<object>();
-
-            foreach (var ring in surface.RingAssociations)
-            {
-                var ringData = new Dictionary<string, object?>
-                {
-                    ["SpatialID"] = $"{ring.RecordName}:{ring.RecordId}",
-                    ["SpatialType"] = ResolveSpatialTypeName(ring.RecordName),
-                    ["Orientation"] = ring.Orientation == OrientationReverse ? "Reverse" : "Forward",
+                    ["RecordType"] = "Point",
+                    ["X"] = point.Position.Longitude.ToString(CultureInfo.InvariantCulture),
+                    ["Y"] = point.Position.Latitude.ToString(CultureInfo.InvariantCulture),
                 };
 
-                if (ring.Usage == 1) // Exterior
-                    exteriorRing = ringData;
-                else                 // Interior
-                    interiorRings.Add(ringData);
-            }
+            case SpatialMultiPoint multiPoint:
+                var points = new List<object>(multiPoint.Positions.Count);
+                for (var i = 0; i < multiPoint.Positions.Count; i++)
+                {
+                    var position = multiPoint.Positions[i];
+                    var depth = multiPoint.Z[i];
+                    if (_verticalShift?.ForSounding(position.Latitude, position.Longitude) is { } height)
+                        depth = Math.Round(depth + height, 2);
 
-            return new Dictionary<string, object?>
-            {
-                ["RecordType"] = "Surface",
-                ["ExteriorRing"] = exteriorRing,
-                ["InteriorRings"] = interiorRings,
-            };
+                    points.Add(new Dictionary<string, object?>
+                    {
+                        ["X"] = position.Longitude.ToString(CultureInfo.InvariantCulture),
+                        ["Y"] = position.Latitude.ToString(CultureInfo.InvariantCulture),
+                        ["Z"] = depth.ToString(CultureInfo.InvariantCulture),
+                    });
+                }
+
+                return new Dictionary<string, object?>
+                {
+                    ["RecordType"] = "MultiPoint",
+                    ["Points"] = points,
+                };
+
+            case SpatialCurve curve:
+                var controlPoints = new List<object>(curve.ControlPoints.Count);
+                for (var i = 0; i < curve.ControlPoints.Count; i++)
+                {
+                    var position = curve.ControlPoints[i];
+                    controlPoints.Add(new Dictionary<string, object?>
+                    {
+                        ["X"] = position.Longitude.ToString(CultureInfo.InvariantCulture),
+                        ["Y"] = position.Latitude.ToString(CultureInfo.InvariantCulture),
+                    });
+                }
+
+                return new Dictionary<string, object?>
+                {
+                    ["RecordType"] = "Curve",
+                    ["StartPointID"] = curve.StartPoint?.ToString(),
+                    ["EndPointID"] = curve.EndPoint?.ToString(),
+                    ["ControlPoints"] = controlPoints,
+                };
+
+            case SpatialCompositeCurve composite:
+                var components = new List<object>(composite.Components.Count);
+                for (var i = 0; i < composite.Components.Count; i++)
+                    components.Add(SpatialAssociationData(composite.Components[i]));
+
+                return new Dictionary<string, object?>
+                {
+                    ["RecordType"] = "CompositeCurve",
+                    ["CurveAssociations"] = components,
+                };
+
+            case SpatialSurface surface:
+                var interiorRings = new List<object>(surface.InteriorRings.Count);
+                foreach (var ring in surface.InteriorRings)
+                    interiorRings.Add(SpatialAssociationData(ring));
+
+                return new Dictionary<string, object?>
+                {
+                    ["RecordType"] = "Surface",
+                    ["ExteriorRing"] = surface.ExteriorRing is { } exterior ? SpatialAssociationData(exterior) : null,
+                    ["InteriorRings"] = interiorRings,
+                };
+
+            default:
+                return null;
         }
-
-        return null;
     }
+
+    private static Dictionary<string, object?> SpatialAssociationData(SpatialAssociation association) => new()
+    {
+        ["SpatialID"] = association.Spatial.ToString(),
+        ["SpatialType"] = ResolveSpatialTypeName(association.Spatial.Type),
+        ["Orientation"] = association.Orientation == SpatialOrientation.Reverse ? "Reverse" : "Forward",
+    };
 
     private object HostSpatialRelateCore(string spatialId1, string spatialId2, string intersectionPatternMatrix)
     {
@@ -1179,62 +861,14 @@ public sealed class S101LuaDataProvider : ILuaDataProvider
         return result;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private List<object> HostSpatialGetAssociatedFeatureIDs(string spatialId)
     {
-        var key = ParseSpatialId(spatialId);
-        _featureIdsBySpatial ??= BuildFeatureIdsBySpatial(_doc);
-        return _featureIdsBySpatial.TryGetValue(key, out var ids)
-            ? ids.ConvertAll(static id => (object)id)
-            : new List<object>();
-    }
-
-    /// <summary>
-    /// Indexes, for each spatial record, the features that use it, so that
-    /// <c>HostSpatialGetAssociatedFeatureIDs</c> is a lookup rather than a scan of
-    /// every feature. A feature uses the records it references and, through them,
-    /// the members of its composite curves and the rings of its surfaces: the
-    /// S-101 <c>DEPARE03</c> rule finds the depth area across each edge of a depth
-    /// area's ring from the edge's features, and the neighbour references only its
-    /// surface. Records are keyed by record name and id (point 5 and curve 5 are
-    /// different records); each list keeps dataset order and holds a feature once.
-    /// </summary>
-    internal static Dictionary<(byte Rcnm, uint Rcid), List<double>> BuildFeatureIdsBySpatial(S101Document doc)
-    {
-        var index = new Dictionary<(byte Rcnm, uint Rcid), List<double>>();
-        var used = new HashSet<(byte Rcnm, uint Rcid)>();
-        foreach (var feat in doc.Features)
-        {
-            used.Clear();
-            foreach (var spa in feat.SpatialAssociations)
-                AddUse(spa.RecordName, spa.RecordId);
-
-            double featureId = feat.RecordId;
-            foreach (var key in used)
-            {
-                if (!index.TryGetValue(key, out var ids))
-                    index[key] = ids = new List<double>();
-                ids.Add(featureId);
-            }
-        }
-
-        return index;
-
-        void AddUse(byte rcnm, uint rcid)
-        {
-            if (!used.Add((rcnm, rcid)))
-                return;
-
-            if (rcnm == RcnmCompositeCurve && doc.CompositeCurves.TryGetValue(rcid, out var cc))
-            {
-                foreach (var comp in cc.CurveComponents)
-                    AddUse(comp.RecordName, comp.RecordId);
-            }
-            else if (rcnm == RcnmSurface && doc.Surfaces.TryGetValue(rcid, out var surface))
-            {
-                foreach (var ring in surface.RingAssociations)
-                    AddUse(ring.RecordName, ring.RecordId);
-            }
-        }
+        var handles = _view.GetFeaturesUsingSpatial(ParseSpatialId(spatialId));
+        var ids = new List<object>(handles.Length);
+        foreach (var handle in handles)
+            ids.Add((double)_view.GetRecordId(handle));
+        return ids;
     }
 
     private List<object> HostSpatialGetAssociatedInformationIDs(string spatialId, string associationCode, string? roleCode)

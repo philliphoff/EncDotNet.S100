@@ -6,6 +6,18 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Portrayal data view.** `IPortrayalDataView` in Core is a read-only view
+  of a dataset's features, information types, attributes, associations and
+  spatial objects, in the shape the S-100 Part 9a rules read through the
+  Part 13 host functions. `GmlPortrayalDataView` implements it over the shared
+  GML model, with geometry shared by reference as one spatial object, and
+  `S101PortrayalDataView` over ISO 8211 records without copying them.
+  `FeatureCatalogue` implements `IAssociationBindingResolver`, which gives the
+  association code for a GML role. `S101LuaDataProvider` now reads S-101 data
+  through the view; portrayal output is unchanged. See the
+  [Core README](../src/EncDotNet.S100.Core/README.md#portrayal-data-view)
+  and the design note
+  [Encoding-independent portrayal](design/encoding-independent-portrayal.md).
 - **Full GML attribute trees.** Every GML product reader (S-122, S-124,
   S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-412, S-421) now reads
   features and information types through one shared routine,
