@@ -4,7 +4,7 @@ description: |
   S-122 Marine Protected Areas (Edition 2.0.0, GML) specifics for this
   repo: the S-123-mislabelled official sample and productIdentifier
   detection, the UKHO lon-lat trial dataset, and the Day-only upstream
-  portrayal catalogue. USE FOR: changes under
+  Lua portrayal catalogue. USE FOR: changes under
   src/EncDotNet.S100.Datasets.S122/, tests/EncDotNet.S100.Datasets.S122.Tests/,
   src/EncDotNet.S100.Specifications/content/S122/,
   S122DatasetProcessor, or the S-122 product registration; marine
@@ -26,6 +26,9 @@ Load `s100-gml-products` too; this skill records only S-122 specifics.
   `src/EncDotNet.S100.Datasets.Pipelines/Registry/S100Products.cs`.
 - Bundled FC 2.0.0 + PC 2.0.0: `src/EncDotNet.S100.Specifications/content/S122/`.
 - Official sample: `tests/datasets/S122/122TESTDATASET.gml`.
+- Synthetic fixture covering every rule: `tests/datasets/S122/synthetic_ed2_lua.gml`
+  (snapshot in `tests/EncDotNet.S100.Pipelines.Tests/Snapshots/Portrayal/S122/`,
+  render baseline in `S122RenderingTests`).
 
 ## Spec anchors
 - Canonical: **S-122 Edition 2.0.0** (FC 2.0.0 + published XSD; verify
@@ -38,6 +41,8 @@ Load `s100-gml-products` too; this skill records only S-122 specifics.
    root is `<S123:DataSet xmlns:S123="http://www.iho.int/S123/gml/1.0">`
    — the S-123 namespace. `S100Products.S122` therefore also matches on
    `<productIdentifier>` containing `S-122`; keep that fallback.
+   `S100Products.S123` decides on the declared productIdentifier when there
+   is one, so it rejects this sample (see `s123-marine-radio-services`).
    Because the reader keys on the root's own namespace, it accepts
    whatever namespace the root declares.
 2. **UKHO trial dataset (GBNPI12200002045) is lon-lat** in `posList`
@@ -53,7 +58,23 @@ Load `s100-gml-products` too; this skill records only S-122 specifics.
    carrying its own geometry.
 
 ## Portrayal
-- `content/S122/2.0.0/pc/` is upstream PC 2.0.0, byte-identical; rule set is
-  `main.xsl` dispatching per feature, with `Default.xsl` fallback.
+- `content/S122/2.0.0/{fc,pc}` is the final Edition 2.0.0 FC and PC from
+  iho-ohi/S-122-Product-Specification-Development tag `ed2.0.0`
+  (provenance in `content/S122/README.md`), byte-identical, CRLF kept.
+- The PC is **Lua** (Part 9a): `main.lua` (S-101-style `PortrayalMain`)
+  requires the rule named after `feature.Code`, falling back to
+  `Default.lua`. It runs on the generic host (`PortrayalLuaDataProvider`
+  over `GmlPortrayalDataView`) with **no S-122 portrayal code** and no
+  adapter; the processor just needs the `ILuaEngine` the registration
+  passes. Direct `new S122DatasetProcessor(...)` without an engine throws
+  on portrayal.
+- Output: dashed `CHGRN` boundaries, `MPAPoint` / `MPAInfare` / `MPAVTS`
+  symbols, feature-name text (nameUsage 1), `Date`/`TimeValid` on dated features. No area
+  fills. `DataCoverage` / `QualityOfNonBathymetricData` are null
+  instructions; `TextPlacement.lua` is an upstream stub.
+- Upstream defects (listed in `content/S122/README.md`): `CHDATD01` and
+  `INFORM01` aren't bundled; `ProcessNauticalInformation` reads
+  `information`, which S-122 `NauticalInformation` lacks; viewing groups
+  used by the rules aren't declared in the PC. No workaround is applied.
 - `colorProfile.xml` has only a `Day` palette, so Dusk/Night is a
   no-op for S-122.

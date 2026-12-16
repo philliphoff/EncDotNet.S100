@@ -20,6 +20,15 @@ month. For package versions and release assets, see
   Object Information shows a **RADIO** card with frequencies, schedules and
   contacts, from the new `RadioServiceSection` pick section. See
   [Look up radio services in S-123](scenarios/look-up-s123-radio-services.md).
+- **S-122 draws with its final Lua catalogue.** The bundled S-122 Edition
+  2.0.0 feature and portrayal catalogues are now the final ones from the IHO
+  repository (tag `ed2.0.0`), copied unchanged. The portrayal catalogue is
+  Lua (S-100 Part 9a) and replaces the pre-release XSLT one. It runs on the
+  generic Lua host with no S-122-specific portrayal code. Area boundaries
+  and symbols draw as before; the rules also draw feature names and add a
+  date range (`Date`, `TimeValid`) to features with a `fixedDateRange` or
+  `periodicDateRange`. See the
+  [S-122 README](../src/EncDotNet.S100.Datasets.S122/README.md#portrayal).
 - **Engine chosen by the portrayal catalogue.** Every vector product (S-101,
   S-401, S-57 and the GML products) now opens its catalogue as one
   `VectorPortrayalCatalogue` and runs the engine its rule files declare:

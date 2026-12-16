@@ -190,7 +190,7 @@ public sealed class GmlCatalogueEditionsTests : IDisposable
         ]);
 
     private S122DatasetProcessor Open(string productEdition, CatalogueEditions? editions) =>
-        new(Write(productEdition), _portrayals, new DisplayPlaneAuthorityProvider(), _features, editions);
+        new(Write(productEdition), _portrayals, new DisplayPlaneAuthorityProvider(), _features, editions, TestLuaEngine.Create());
 
     // The S-122 sample, declaring productEdition. Its S-100 GML namespace is
     // moved to 5.0, where GmlDatasetIdentification reads productEdition.

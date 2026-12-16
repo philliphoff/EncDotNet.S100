@@ -99,7 +99,7 @@ dotnet run --project src/EncDotNet.S100.Viewer
 | **S-102** | Bathymetric Surfaces | HDF5 | Coverage | Yes |
 | **S-104** | Water Level Information | HDF5 | SoundCharts' own: S-104 defines none ([details](../EncDotNet.S100.Datasets.S104/README.md#portrayal)) | Yes |
 | **S-111** | Surface Currents | HDF5 | Arrow symbols | Yes |
-| **S-122** | Marine Protected Areas | GML | XSLT | Yes |
+| **S-122** | Marine Protected Areas | GML | Lua | Yes |
 | **S-124** | Navigational Warnings | GML | XSLT | Yes |
 | **S-125** | Marine Aids to Navigation | GML | XSLT | Yes |
 | **S-127** | Marine Resources and Services | GML | XSLT | Yes |
