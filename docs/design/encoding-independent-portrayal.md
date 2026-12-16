@@ -272,17 +272,19 @@ the writer (Part 13 has no call that lists attributes). The filter is
 `FilteredPortrayalDataView`, which renumbers handles so the view contract
 holds. The writer takes a feature's primitive from its first spatial
 association, so a GML feature whose only geometry is a dangling reference is
-written as `NoGeometry` (the S-127 geometry-by-reference snapshot lost two
-instructions that had nothing to draw). `IFeatureXmlSource.GetFeatureXml`
+written as `NoGeometry` and gets no instructions that would have nothing to
+draw. `IFeatureXmlSource.GetFeatureXml`
 returns an `XPathNavigator`, and `XsltRuleExecutor` transforms it directly.
 Before, the executor copied the source's reader into an `XDocument` first.
 The executor also reads the display list from the transform's result
 without copying it.
 
 The writer streams to any `XmlWriter`. `GetFeatureXml` returns an
-`XPathNavigator` over a compact internal store (`FeatureXmlDocument`): one
-array of nodes in document order, which the writer fills and the XSLT engine
-navigates. No text is serialised and parsed back, and there is no
+`XPathNavigator` over a compact internal store (`FeatureXmlDocument`), which
+the writer fills and the XSLT engine navigates. The store keeps the nodes in
+document order in fixed-size pages. Each node records only its kind, name,
+value, parent and the last node of its subtree, and the navigator derives
+attributes, children and siblings from that order. No text is serialised and parsed back, and there is no
 `XDocument` or `XPathDocument` copy. Other approaches were measured on the
 PerfRunner GML scenarios and on a synthetic 600-feature S-201 dataset:
 
@@ -293,8 +295,8 @@ PerfRunner GML scenarios and on a synthetic 600-feature S-201 dataset:
   S-124, which now carries its information types.
 - Transforming the `XDocument` directly was slower on the large dataset.
 
-The store keeps the view's own strings and clones a navigator in one small
-object.
+The store keeps the view's own strings, and cloning a navigator allocates one
+small object.
 
 `XsltRuleExecutor`, `LuaRuleExecutor`, `LuaPortrayalSession` and
 `LuaNoOpCallStripper` are otherwise unchanged.
