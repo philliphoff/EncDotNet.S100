@@ -1,0 +1,31 @@
+# fixture: S421/RTE-TEST-GFULL.s421.gml
+# catalogue edition: latest
+# product: S-421 (S-421/0.0.0)
+
+## layer S-421 plane=OtherChartOverlays priority=0 instructions=26
+Line "RTE.WPT.LEG.1" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.2" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.3" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.4" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.5" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.6" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.7" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.8" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.9" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.APT.2" plane="OverRadar" vg=52270 priority=12 style="RTEACTPOTLINE"
+Line "RTE.APT.3" plane="OverRadar" vg=52270 priority=12 width=0.64 color="PLRTE"
+Point "RTE.WPT.1" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.2" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.3" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.4" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.5" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.6" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPTS.WPT.7" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.8" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.9" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.10" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.APT.1" plane="OverRadar" vg=52270 priority=12 symbol="RTEACTPOT01"
+Text "RTE.WPT.LEG.2" plane="OverRadar" vg=21010 priority=24 text="Shallow water" color="AA44A8" transparency=0.5 background="AA44A8" backgroundTransparency=0.5 linePosition=0.5 hAlign="Start" vAlign="Bottom" lineStart=2 lineEnd=2 lineOffsetMode="Relative"
+Text "RTE.WPT.LEG.9" plane="OverRadar" vg=21010 priority=24 text="Check Safety " color="AA44A8" transparency=0.5 background="AA44A8" backgroundTransparency=0.5 linePosition=0.5 hAlign="Start" vAlign="Bottom" lineStart=2 lineEnd=2 lineOffsetMode="Relative"
+Text "RTE.APT.2" plane="OverRadar" vg=52270 priority=24 text="Report to VTS" color="AA44A8" transparency=0.5 background="AA44A8" backgroundTransparency=0.5 linePosition=0.5 hAlign="Start" vAlign="Bottom" lineStart=2 lineEnd=2 lineOffsetMode="Relative"
+Text "RTE.APT.3" plane="OverRadar" vg=52270 priority=24 text="Report to UKCM" color="AA44A8" transparency=0.5 background="AA44A8" backgroundTransparency=0.5 linePosition=0.5 hAlign="Start" vAlign="Bottom" lineStart=2 lineEnd=2 lineOffsetMode="Relative"

@@ -1,0 +1,53 @@
+# fixture: S101/S-101/DATASET_FILES/101AA00DS0004.000
+# catalogue edition: 2.0.0
+# product: S-101 (S-101/0.0.0)
+
+## layer s101.areas plane=BaseChartUnder priority=0 instructions=7
+Area "2" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "12" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "28" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "2" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "12" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "28" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "3" vg=90010 priority=12 fill="DQUALB01"
+
+## layer s101.linework plane=BaseChartOver priority=0 instructions=39
+Line "3" vg=90010 priority=12 style="_simple_" width=0.64 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "8" vg=31080 priority=12 scaleMin=89999 style="_simple_" width=0.64 color="CHMGF"
+Line "24" vg=31080 priority=12 style="_simple_" width=0.32 color="CHMGF" dashes="0:3.6" dashInterval=5.4
+Line "26" vg=31080 priority=12 style="_simple_" width=0.32 color="CHMGD" dashes="0:3.6" dashInterval=5.4
+Point "6" vg=31080 priority=12 symbol="MAGVAR01"
+Point "8" vg=31080 priority=12 scaleMin=89999 symbol="MAGVAR51"
+Point "10" vg=31080 priority=12 symbol="MAGVAR51"
+Point "22" vg=31080 priority=12 symbol="LOCMAG01"
+Point "24" vg=31080 priority=12 symbol="LOCMAG01"
+Point "26" vg=31080 priority=12 symbol="LOCMAG51"
+Line "13" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4802663,62.0055185;-32.4802663,62.0055185;-32.4690663,62.0055185;-32.4690663,62.0055185"
+Line "14" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4690663,62.0055185;-32.4690663,62.0055185;-32.4690663,62.0564074;-32.4690663,62.0564074"
+Line "15" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4690663,62.0564074;-32.4690663,62.0564074;-32.4802663,62.0564074;-32.4802663,62.0564074"
+Line "16" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4802663,62.0564074;-32.4802663,62.0564074;-32.4802663,62.0055185;-32.4802663,62.0055185"
+Line "29" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.5331552,62.0055185;-32.5331552,62.0055185;-32.5219552,62.0055185;-32.5219552,62.0055185"
+Line "30" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.5219552,62.0055185;-32.5219552,62.0055185;-32.5219552,62.0564074;-32.5219552,62.0564074"
+Line "31" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.5219552,62.0564074;-32.5219552,62.0564074;-32.5331552,62.0564074;-32.5331552,62.0564074"
+Line "32" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.5331552,62.0564074;-32.5331552,62.0564074;-32.5331552,62.0055185;-32.5331552,62.0055185"
+Text "13" vg=33020 vgMore="90031" priority=15 text="1" color="DEPCN" linePosition=0.5
+Text "14" vg=33020 vgMore="90031" priority=15 text="1" color="DEPCN" linePosition=0.5
+Text "15" vg=33020 vgMore="90031" priority=15 text="1" color="DEPCN" linePosition=0.5
+Text "16" vg=33020 vgMore="90031" priority=15 text="1" color="DEPCN" linePosition=0.5
+Text "29" vg=33020 vgMore="90031" priority=15 text="2" color="DEPCN" linePosition=0.5
+Text "30" vg=33020 vgMore="90031" priority=15 text="2" color="DEPCN" linePosition=0.5
+Text "31" vg=33020 vgMore="90031" priority=15 text="2" color="DEPCN" linePosition=0.5
+Text "32" vg=33020 vgMore="90031" priority=15 text="2" color="DEPCN" linePosition=0.5
+Point "10" vg=31080 vgMore="90020" priority=24 symbol="INFORM01" rotation=0 linePosition=0.5
+Point "26" vg=31080 vgMore="90020" priority=24 symbol="INFORM01" rotation=0 linePosition=0.5
+Text "6" vg=27 vgMore="31080" priority=24 text="-2" offsetX=3.51 offsetY=3.51
+Text "8" vg=27 vgMore="31080" priority=24 scaleMin=89999 text="varn 1.00" offsetX=3.51 offsetY=3.51
+Text "17" vg=26 vgMore="21060" priority=24 text="1"
+Text "18" vg=26 vgMore="21060" priority=24 text="1"
+Text "19" vg=26 vgMore="21060" priority=24 text="1"
+Text "20" vg=26 vgMore="21060" priority=24 text="1"
+Text "22" vg=32 vgMore="31080" priority=24 text="Doves Rock" vAlign="Top" offsetY=-3.51
+Text "33" vg=26 vgMore="21060" priority=24 text="2"
+Text "34" vg=26 vgMore="21060" priority=24 text="2"
+Text "35" vg=26 vgMore="21060" priority=24 text="2"
+Text "36" vg=26 vgMore="21060" priority=24 text="2"

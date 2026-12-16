@@ -1,0 +1,76 @@
+# fixture: S101/S-101/DATASET_FILES/101AA00DS0010.000
+# catalogue edition: 2.0.0
+# product: S-101 (S-101/0.0.0)
+
+## layer s101.areas plane=BaseChartUnder priority=0 instructions=3
+Area "5" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "5" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "3" vg=90010 priority=12 fill="DQUALB01"
+
+## layer s101.linework plane=BaseChartOver priority=0 instructions=66
+Line "6" vg=33060 priority=6 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "7" vg=33060 priority=6 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "13" vg=33060 priority=6 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Point "6" vg=33060 priority=6 symbol="CURDEF01"
+Point "7" vg=33060 priority=6 symbol="TIDSTR01"
+Point "13" vg=33060 priority=6 symbol="CURDEF01"
+Point "8" vg=33040 priority=9 symbol="WATTUR02"
+Point "22" vg=33040 priority=9 symbol="WATTUR02"
+Point "24" vg=33040 priority=9 symbol="WATTUR02"
+Point "26" vg=33040 priority=9 symbol="WATTUR02"
+Point "28" vg=33040 priority=9 symbol="WATTUR02"
+Line "3" vg=90010 priority=12 style="_simple_" width=0.64 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "4" vg=33040 priority=12 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "9" vg=33040 priority=12 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "10" vg=33040 priority=12 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "12" vg=33040 priority=12 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "20" vg=33040 priority=12 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "21" vg=33040 priority=12 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "23" vg=33040 priority=12 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "25" vg=33040 priority=12 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "27" vg=33040 priority=12 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "29" vg=33040 priority=12 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Point "4" vg=33040 priority=12 symbol="WATTUR02"
+Point "9" vg=33040 priority=12 symbol="WATTUR02"
+Point "10" vg=33040 priority=12 symbol="WATTUR02"
+Point "11" vg=33060 priority=12 symbol="EBBSTR01" rotation=180 rotationCrs="Geographic"
+Point "12" vg=33040 priority=12 symbol="WATTUR02"
+Point "14" vg=33060 priority=12 symbol="CURDEF01"
+Point "16" vg=33060 priority=12 symbol="TIDSTR01"
+Point "17" vg=33060 priority=12 symbol="FLDSTR01" rotation=90 rotationCrs="Geographic"
+Point "20" vg=33040 priority=12 symbol="WATTUR02"
+Point "21" vg=33040 priority=12 symbol="WATTUR02"
+Point "23" vg=33040 priority=12 symbol="WATTUR02"
+Point "25" vg=33040 priority=12 symbol="WATTUR02"
+Point "27" vg=33040 priority=12 symbol="WATTUR02"
+Point "29" vg=33040 priority=12 symbol="WATTUR02"
+Point "15" vg=33060 priority=15 symbol="CURENT01" rotation=135 rotationCrs="Geographic"
+Point "18" vg=33060 priority=15 symbol="CURENT01" rotation=135 rotationCrs="Geographic"
+Point "19" vg=33060 priority=15 symbol="CURDEF01"
+Text "4" vg=32 vgMore="33040" priority=24 text="Eddies" vAlign="Top" offsetY=-3.51
+Text "7" vg=32 vgMore="33060" priority=24 text="Tidal Stream Panel Data – Area" vAlign="Top" offsetY=-3.51
+Text "8" vg=32 vgMore="33040" priority=24 text="Overfalls" vAlign="Top" offsetY=-3.51
+Text "9" vg=32 vgMore="33040" priority=24 text="Eddies" vAlign="Top" offsetY=-3.51
+Text "10" vg=32 vgMore="33040" priority=24 text="Tide Rips" vAlign="Top" offsetY=-3.51
+Text "11" vg=30 vgMore="33060" priority=24 text=" 4.5 kn" offsetX=3.51 offsetY=3.51
+Text "11" vg=32 vgMore="33060" priority=24 text="Tidal Stream – Ebb" vAlign="Top" offsetY=-3.51
+Text "12" vg=32 vgMore="33040" priority=24 text="Bombora" vAlign="Top" offsetY=-3.51
+Text "14" vg=32 vgMore="33060" priority=24 text="Tidal Stream – Uncertain Direction" vAlign="Top" offsetY=-3.51
+Text "15" vg=30 vgMore="33060" priority=24 text=" 2.5 kn" offsetX=3.51 offsetY=3.51
+Text "15" vg=32 vgMore="33060" priority=24 text="Current non-gravitational" vAlign="Top" offsetY=-3.51
+Text "16" vg=32 vgMore="33060" priority=24 text="Tidal Stream Panel Data – Point" vAlign="Top" offsetY=-3.51
+Text "17" vg=30 vgMore="33060" priority=24 text=" 4.5 kn" offsetX=3.51 offsetY=3.51
+Text "17" vg=32 vgMore="33060" priority=24 text="Tidal Stream – Flood" vAlign="Top" offsetY=-3.51
+Text "18" vg=30 vgMore="33060" priority=24 text=" 2.5 kn" offsetX=3.51 offsetY=3.51
+Text "18" vg=32 vgMore="33060" priority=24 text="Current non-gravitational intermittent" vAlign="Top" offsetY=-3.51
+Text "19" vg=32 vgMore="33060" priority=24 text="Current non-gravitational uncertain" vAlign="Top" offsetY=-3.51
+Text "20" vg=32 vgMore="33040" priority=24 text="Overfalls" vAlign="Top" offsetY=-3.51
+Text "21" vg=32 vgMore="33040" priority=24 text="Overfalls" vAlign="Top" offsetY=-3.51
+Text "22" vg=32 vgMore="33040" priority=24 text="Bombora" vAlign="Top" offsetY=-3.51
+Text "23" vg=32 vgMore="33040" priority=24 text="Bombora" vAlign="Top" offsetY=-3.51
+Text "24" vg=32 vgMore="33040" priority=24 text="Breakers" vAlign="Top" offsetY=-3.51
+Text "25" vg=32 vgMore="33040" priority=24 text="Tide Rips" vAlign="Top" offsetY=-3.51
+Text "26" vg=32 vgMore="33040" priority=24 text="Tide Rips" vAlign="Top" offsetY=-3.51
+Text "27" vg=32 vgMore="33040" priority=24 text="Breakers" vAlign="Top" offsetY=-3.51
+Text "28" vg=32 vgMore="33040" priority=24 text="Eddies" vAlign="Top" offsetY=-3.51
+Text "29" vg=32 vgMore="33040" priority=24 text="Breakers" vAlign="Top" offsetY=-3.51

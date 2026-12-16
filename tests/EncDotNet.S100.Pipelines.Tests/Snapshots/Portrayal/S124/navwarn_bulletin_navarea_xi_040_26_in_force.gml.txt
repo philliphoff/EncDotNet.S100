@@ -1,0 +1,5 @@
+# fixture: S124/navwarn_bulletin_navarea_xi_040_26_in_force.gml
+# catalogue edition: latest
+# product: S-124 (S-124/2.0.0)
+
+## layer S-124 plane=CautionsAndWarnings priority=0 instructions=0

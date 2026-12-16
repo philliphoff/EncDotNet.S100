@@ -6,6 +6,13 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Portrayal snapshots and a performance baseline.** Every vector product's
+  test fixtures, and each bundled S-101 catalogue edition, now have a
+  committed drawing-instruction snapshot that the tests compare against, so a
+  portrayal change shows up as a text diff. `DrawingInstructionTextWriter`
+  writes a display list as that text. A new PerfRunner baseline and its
+  measured run-to-run noise are committed for the portrayal refactors that
+  follow. See [Portrayal snapshots and performance baseline](design/portrayal-safety-net.md).
 - **Review of S-98 Edition 3.0.0 and S-164 Edition 2.0.0.** A design note
   compares the October 2026 S-98, which withdraws the Interoperability
   Catalogue and adds S-122, S-123, S-127 and S-131 to the ECDIS products, and

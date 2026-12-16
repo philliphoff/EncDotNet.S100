@@ -141,6 +141,11 @@ list.
 - `Part9DisplayListReader` parses the Part 9 display-list XML produced by the
   XSLT pipelines (S-124, S-129, S-421) into the same `DrawingInstruction`
   hierarchy that S-101's Lua pipeline emits, so one renderer handles both.
+- `DrawingInstructionTextWriter` writes a display list as text, one
+  instruction a line with only its non-default fields, so two lists can be
+  compared with a text diff. Numbers are rounded to 10 decimal places, so
+  last-digit differences between platforms don't show. The portrayal
+  snapshot tests use it; it isn't read back.
 
 ### Portrayal-instruction caching
 

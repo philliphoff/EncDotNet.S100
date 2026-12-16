@@ -1,0 +1,6 @@
+# fixture: S124/navwarn_bulletin_navarea_x_104_26.gml
+# catalogue edition: latest
+# product: S-124 (S-124/2.0.0)
+
+## layer S-124 plane=CautionsAndWarnings priority=0 instructions=1
+Point "ZZ.S124.NAVAREAX.104.26.1" vg=31020 priority=15 symbol="NavigationalWarningFeaturePart"

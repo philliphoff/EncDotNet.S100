@@ -1,0 +1,46 @@
+# fixture: S101/S-101/DATASET_FILES/101AA00DS0022.000
+# catalogue edition: 2.0.0
+# product: S-101 (S-101/0.0.0)
+
+## layer s101.areas plane=BaseChartUnder priority=0 instructions=4
+Area "17" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "17" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "3" vg=90010 priority=12 fill="DQUALB01"
+Area "10" vg=38210 priority=12 color="CHBRN"
+
+## layer s101.linework plane=BaseChartOver priority=0 instructions=35
+Line "7" vg=36050 priority=6 style="_simple_" width=0.64 color="CHMGD" dashes="0:3.6" dashInterval=5.4
+Line "8" vg=36050 priority=6 style="_simple_" width=0.64 color="CHMGD" dashes="0:3.6" dashInterval=5.4
+Line "3" vg=90010 priority=12 style="_simple_" width=0.64 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "10" vg=38210 priority=12 style="_simple_" width=0.32 color="LANDF"
+Line "23" vg=28010 priority=12 style="_simple_" width=0.64 color="TRFCF" dashes="0:3.6" dashInterval=5.4
+Point "10" vg=38210 priority=12 symbol="SMCFAC02"
+Point "11" vg=38210 priority=12 symbol="SMCFAC02"
+Point "12" vg=32410 priority=12 symbol="HRBFAC09"
+Point "13" vg=32410 priority=12 symbol="CHINFO07"
+Point "14" vg=32410 priority=12 symbol="SMCFAC02"
+Point "20" vg=32410 priority=12 symbol="ROLROL01"
+Point "23" vg=28010 priority=12 symbol="PILBARE51"
+Point "9" vg=28010 priority=18 symbol="PILBOP02"
+Point "4" vg=38030 priority=21 symbol="RSCSTA02"
+Point "5" vg=28020 priority=21 symbol="SISTAT03"
+Point "6" vg=28020 priority=21 symbol="SISTAT03"
+Point "15" vg=38030 priority=21 symbol="CGUSTA02"
+Point "16" vg=38030 priority=21 symbol="CGUSTA02"
+Point "18" vg=28020 priority=21 symbol="SISTAW03"
+Point "19" vg=28020 priority=21 symbol="SISTAW03"
+Point "21" vg=38030 priority=21 symbol="RSCSTA02"
+Point "22" vg=38030 priority=21 symbol="RSCSTA02"
+Point "21" vg=38030 vgMore="90020" priority=24 symbol="INFORM01" rotation=0 linePosition=0.5
+Text "4" vg=32 vgMore="38030" priority=24 text="Lizard" vAlign="Top" offsetY=-3.51
+Text "7" vg=21 vgMore="36050" priority=24 text="VTS Severn" color="CHMGD"
+Text "8" vg=21 vgMore="36050" priority=24 text="VTS Southampton" color="CHMGD"
+Text "9" vg=21 vgMore="28010" priority=24 text="Plt Nab West" offsetX=3.51 offsetY=3.51
+Text "10" vg=32 vgMore="38210" priority=24 text="Cremyll" vAlign="Top" offsetY=-3.51
+Text "11" vg=32 vgMore="38210" priority=24 text="No 1" vAlign="Top" offsetY=-3.51
+Text "12" vg=32 vgMore="32410" priority=24 text="Cadgwith" vAlign="Top" offsetY=-3.51
+Text "14" vg=32 vgMore="32410" priority=24 text="Mayflower" vAlign="Top" offsetY=-3.51
+Text "15" vg=32 vgMore="38030" priority=24 text="Cadgwith" vAlign="Top" offsetY=-3.51
+Text "16" vg=32 vgMore="38030" priority=24 text="Jussland" vAlign="Top" offsetY=-3.51
+Text "20" vg=32 vgMore="32410" priority=24 text="Dover 1" vAlign="Top" offsetY=-3.51
+Text "23" vg=32 vgMore="28010" priority=24 text="Deep Sea Cherbourg" vAlign="Top" offsetY=-3.51

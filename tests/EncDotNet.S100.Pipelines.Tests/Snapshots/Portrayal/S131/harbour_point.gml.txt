@@ -1,0 +1,7 @@
+# fixture: S131/harbour_point.gml
+# catalogue edition: latest
+# product: S-131 (S-131/0.0.0)
+
+## layer s131.main plane=OtherChartOverlays priority=0 instructions=2
+Point "f1" vg=32440 priority=18 alert="NavHazard",, symbol="131SYMBL3S"
+Point "f2" vg=32440 priority=18 alert="NavHazard",, symbol="131SYMBL3S"
