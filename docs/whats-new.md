@@ -6,6 +6,13 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Design note: catalogue-driven portrayal for gridded products.**
+  [Encoding-independent portrayal for gridded products](design/gridded-portrayal.md)
+  plans how S-102 and S-111 portrayal catalogues run through the same engine
+  selection and adapters as vector products: one coverage drawing-instruction
+  model for Lua and XSLT, mapped onto `ICoverageStyle`, with the S-111
+  catalogue driving the existing arrow renderers.
+
 - **Watch areas.** SoundCharts has a **Watch** panel for a shore watch.
   Its **Areas** tab lists the areas you watch, made with **Watch this area**
   on a charted VTS area, ship reporting area or anchorage, or drawn on the map
