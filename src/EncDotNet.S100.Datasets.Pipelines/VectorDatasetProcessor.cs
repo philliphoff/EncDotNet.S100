@@ -330,6 +330,16 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
     protected virtual NavigationalWarningInfo? BuildNavigationalWarning(TFeature feature) => null;
 
     /// <summary>
+    /// Builds the pick sections of a feature (<see cref="FeatureInfo.Sections"/>):
+    /// by default its navigational warning (<see cref="BuildNavigationalWarning"/>),
+    /// when it has one. Override to add a product's own sections, such as
+    /// S-123's radio information (<see cref="RadioServiceSection"/>).
+    /// </summary>
+    /// <param name="feature">The picked feature.</param>
+    protected virtual IReadOnlyList<PickSection> BuildPickSections(TFeature feature) =>
+        BuildNavigationalWarning(feature) is { } warning ? [new NavigationalWarningSection(warning)] : [];
+
+    /// <summary>
     /// Called before the pipeline runs. Return a non-null info string to
     /// suppress rendering (the dataset contributes no portrayal for this
     /// context, e.g. S-411 hides when the time slider is before the issue
@@ -816,7 +826,7 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
             FeatureTypeName = _decoder?.ResolveFeatureTypeName(feature.FeatureType),
             Attributes = attributes,
             References = references,
-            Sections = BuildNavigationalWarning(feature) is { } warning ? [new NavigationalWarningSection(warning)] : [],
+            Sections = BuildPickSections(feature),
         };
     }
 

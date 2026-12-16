@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace EncDotNet.S100.Datasets.Pipelines;
 
 /// <summary>
@@ -30,7 +32,7 @@ public delegate bool DatasetGmlMatcher(GmlRootInfo root);
 /// <c>&lt;DataSet&gt;</c> documents — a namespace declared on the root's
 /// attributes.
 /// </summary>
-public readonly record struct GmlRootInfo
+public readonly partial record struct GmlRootInfo
 {
     /// <summary>The namespace URI of the root element.</summary>
     public required string NamespaceUri { get; init; }
@@ -60,6 +62,48 @@ public readonly record struct GmlRootInfo
     // Static string.Equals so a default(GmlRootInfo) (null LocalName) yields false
     // rather than throwing — the struct is public and can be default-constructed.
     public bool IsDataSetRoot => string.Equals(LocalName, "DataSet", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The text of the first S-100 <c>&lt;productIdentifier&gt;</c> element in
+    /// the first 8&#160;KB of the document (e.g. <c>"S-123"</c> or
+    /// <c>"INT.IHO.S-122.1.0.0"</c>), trimmed; or <see langword="null"/> when
+    /// there is none. Unlike <see cref="ContainsProductIdentifier"/> this reads
+    /// the element's own value, so a product id mentioned later in the
+    /// document doesn't count.
+    /// </summary>
+    public string? DeclaredProductIdentifier
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(Xml)) return null;
+            var match = ProductIdentifierElement().Match(Xml, 0, Math.Min(Xml.Length, 8192));
+            if (!match.Success) return null;
+            var value = match.Groups["id"].Value.Trim();
+            return value.Length == 0 ? null : value;
+        }
+    }
+
+    /// <summary>
+    /// Whether <see cref="DeclaredProductIdentifier"/> names
+    /// <paramref name="productId"/>, either bare (<c>"S-123"</c>) or inside a
+    /// dotted identifier (<c>"INT.IHO.S-123.2.0"</c>), with or without the
+    /// hyphen (<c>"S123"</c>). <see langword="false"/> when the document
+    /// declares no product identifier.
+    /// </summary>
+    /// <param name="productId">The canonical product id, e.g. <c>"S-123"</c>.</param>
+    public bool DeclaresProductIdentifier(string productId)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(productId);
+        if (DeclaredProductIdentifier is not { } declared) return false;
+        var digits = productId.StartsWith("S-", StringComparison.OrdinalIgnoreCase) ? productId[2..] : productId;
+        return Regex.IsMatch(
+            declared,
+            @"(?<![0-9A-Za-z])S-?" + Regex.Escape(digits) + @"(?![0-9])",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    }
+
+    [GeneratedRegex(@"<(?:[\w.-]+:)?productIdentifier(?:\s[^>]*)?>(?<id>[^<]*)<", RegexOptions.CultureInvariant)]
+    private static partial Regex ProductIdentifierElement();
 
     /// <summary>
     /// Sniffs the document prefix for an S-100

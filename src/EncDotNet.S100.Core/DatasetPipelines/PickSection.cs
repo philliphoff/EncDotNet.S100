@@ -280,6 +280,10 @@ public sealed class PickSectionKindRegistry
             NavigationalWarningSection.KindName,
             PickSectionJsonContext.Default.NavigationalWarningSection,
             "A navigational warning's message: series and number, type, title, area, validity, cancellation and its text in each language."));
+        registry.Register(new PickSectionKind(
+            RadioServiceSection.KindName,
+            PickSectionJsonContext.Default.RadioServiceSection,
+            "A radio station's or service area's radio information: frequencies and channels, schedules and hours of watch, and contacts (call sign, MMSI, telephone, e-mail)."));
         return registry;
     }
 
@@ -329,4 +333,5 @@ public sealed class PickSectionKindRegistry
 [JsonSerializable(typeof(StationSeriesSection))]
 [JsonSerializable(typeof(NavigationalWarningSection))]
 [JsonSerializable(typeof(VesselSection))]
+[JsonSerializable(typeof(RadioServiceSection))]
 internal sealed partial class PickSectionJsonContext : JsonSerializerContext;

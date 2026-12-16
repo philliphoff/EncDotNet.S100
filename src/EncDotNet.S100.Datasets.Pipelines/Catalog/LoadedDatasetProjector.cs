@@ -204,6 +204,7 @@ public static class LoadedDatasetProjector
             S127DatasetData d => Gml(id, "S-127", d.Model.ReadMetadata(), data),
             S128DatasetData d => Gml(id, "S-128", d.Model.ReadMetadata(), data),
             S129DatasetData d => Gml(id, "S-129", d.Model.ReadMetadata(), data),
+            S123DatasetData d => Gml(id, "S-123", d.Model.ReadMetadata(), data),
             S131DatasetData d => Gml(id, "S-131", d.Model.ReadMetadata(), data),
             S201DatasetData d => Gml(id, "S-201", d.Model.ReadMetadata(), data),
             S411DatasetData d => Gml(id, "S-411", d.Model.ReadMetadata(), data),
