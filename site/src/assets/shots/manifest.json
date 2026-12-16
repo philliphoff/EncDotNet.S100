@@ -14949,6 +14949,2100 @@
         }
       ]
     },
+    "R1": {
+      "image": "R1.png",
+      "imageCapturedUtc": "2026-12-15T19:38:39.6841047Z",
+      "recordedUtc": "2026-12-15T19:38:39.7218350Z",
+      "imageMatchesRecord": true,
+      "chromeTheme": "Dark",
+      "timeZone": null,
+      "capture": "window (capture_app_screenshot, scale 2)",
+      "datasets": [
+        {
+          "file": "site/capture/.cache/enc/US4VA1BE/ENC_ROOT/US4VA1BE/US4VA1BE.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4VA1BE.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 36.9,
+            "westLongitude": -76.5,
+            "northLatitude": 37.2,
+            "eastLongitude": -76.2
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US4VA1BF/ENC_ROOT/US4VA1BF/US4VA1BF.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4VA1BF.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 36.9,
+            "westLongitude": -76.2,
+            "northLatitude": 37.2,
+            "eastLongitude": -75.9
+          }
+        },
+        {
+          "file": "site/capture/.cache/s102/102US004VA1BE2622R7.h5",
+          "source": "NOAA S-102 on AWS (noaa-s102-pds)",
+          "licence": "public domain (NOAA)",
+          "id": "102US004VA1BE2622R7.h5",
+          "spec": "S-102",
+          "bounds": {
+            "southLatitude": 36.89721985905787,
+            "westLongitude": -76.50569049537494,
+            "northLatitude": 37.20276853523329,
+            "eastLongitude": -76.19524071082667
+          }
+        },
+        {
+          "file": "site/capture/.cache/s102/102US004VA1BF2622T7.h5",
+          "source": "NOAA S-102 on AWS (noaa-s102-pds)",
+          "licence": "public domain (NOAA)",
+          "id": "102US004VA1BF2622T7.h5",
+          "spec": "S-102",
+          "bounds": {
+            "southLatitude": 36.89731361115026,
+            "westLongitude": -76.20427102202771,
+            "northLatitude": 37.20268502686368,
+            "eastLongitude": -75.89676759681063
+          }
+        }
+      ],
+      "timeline": null,
+      "steps": [
+        {
+          "tool": "reset",
+          "args": {
+            "palette": "Day",
+            "displayCategory": "Standard"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4VA1BE/ENC_ROOT/US4VA1BE/US4VA1BE.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4VA1BF/ENC_ROOT/US4VA1BF/US4VA1BF.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/s102/102US004VA1BE2622R7.h5"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/s102/102US004VA1BF2622T7.h5"
+          }
+        },
+        {
+          "tool": "set_legend",
+          "args": {
+            "open": true,
+            "inView": true
+          }
+        },
+        {
+          "tool": "set_viewport",
+          "args": {
+            "south": 36.96,
+            "west": -76.1,
+            "north": 37.06,
+            "east": -75.985
+          }
+        },
+        {
+          "tool": "set_legend",
+          "args": {
+            "section": "S-57",
+            "findRow": "Pillar buoy, lateral red"
+          }
+        }
+      ]
+    },
+    "R1.light": {
+      "image": "R1.light.png",
+      "imageCapturedUtc": "2026-12-15T19:41:30.1336977Z",
+      "recordedUtc": "2026-12-15T19:41:30.1873590Z",
+      "imageMatchesRecord": true,
+      "chromeTheme": "Light",
+      "timeZone": null,
+      "capture": "window (capture_app_screenshot, scale 2)",
+      "datasets": [
+        {
+          "file": "site/capture/.cache/enc/US4VA1BE/ENC_ROOT/US4VA1BE/US4VA1BE.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4VA1BE.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 36.9,
+            "westLongitude": -76.5,
+            "northLatitude": 37.2,
+            "eastLongitude": -76.2
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US4VA1BF/ENC_ROOT/US4VA1BF/US4VA1BF.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4VA1BF.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 36.9,
+            "westLongitude": -76.2,
+            "northLatitude": 37.2,
+            "eastLongitude": -75.9
+          }
+        },
+        {
+          "file": "site/capture/.cache/s102/102US004VA1BE2622R7.h5",
+          "source": "NOAA S-102 on AWS (noaa-s102-pds)",
+          "licence": "public domain (NOAA)",
+          "id": "102US004VA1BE2622R7.h5",
+          "spec": "S-102",
+          "bounds": {
+            "southLatitude": 36.89721985905787,
+            "westLongitude": -76.50569049537494,
+            "northLatitude": 37.20276853523329,
+            "eastLongitude": -76.19524071082667
+          }
+        },
+        {
+          "file": "site/capture/.cache/s102/102US004VA1BF2622T7.h5",
+          "source": "NOAA S-102 on AWS (noaa-s102-pds)",
+          "licence": "public domain (NOAA)",
+          "id": "102US004VA1BF2622T7.h5",
+          "spec": "S-102",
+          "bounds": {
+            "southLatitude": 36.89731361115026,
+            "westLongitude": -76.20427102202771,
+            "northLatitude": 37.20268502686368,
+            "eastLongitude": -75.89676759681063
+          }
+        }
+      ],
+      "timeline": null,
+      "steps": [
+        {
+          "tool": "reset",
+          "args": {
+            "palette": "Day",
+            "displayCategory": "Standard"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4VA1BE/ENC_ROOT/US4VA1BE/US4VA1BE.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4VA1BF/ENC_ROOT/US4VA1BF/US4VA1BF.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/s102/102US004VA1BE2622R7.h5"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/s102/102US004VA1BF2622T7.h5"
+          }
+        },
+        {
+          "tool": "set_legend",
+          "args": {
+            "open": true,
+            "inView": true
+          }
+        },
+        {
+          "tool": "set_viewport",
+          "args": {
+            "south": 36.96,
+            "west": -76.1,
+            "north": 37.06,
+            "east": -75.985
+          }
+        },
+        {
+          "tool": "set_legend",
+          "args": {
+            "section": "S-57",
+            "findRow": "Pillar buoy, lateral red"
+          }
+        }
+      ]
+    },
+    "R2": {
+      "image": "R2.png",
+      "imageCapturedUtc": "2026-12-15T19:45:07.6674012Z",
+      "recordedUtc": "2026-12-15T19:45:07.7042010Z",
+      "imageMatchesRecord": true,
+      "chromeTheme": "Dark",
+      "timeZone": null,
+      "capture": "window (capture_app_screenshot, scale 2)",
+      "datasets": [
+        {
+          "file": "site/capture/.cache/enc/US4WA1GJ/ENC_ROOT/US4WA1GJ/US4WA1GJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4WA1GJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.4,
+            "westLongitude": -122.7,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US4WA1GK/ENC_ROOT/US4WA1GK/US4WA1GK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4WA1GK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.4,
+            "westLongitude": -122.4,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.1
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEI/ENC_ROOT/US5SEAEI/US5SEAEI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.625,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEJ/ENC_ROOT/US5SEAEJ/US5SEAEJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.55,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEK/ENC_ROOT/US5SEAEK/US5SEAEK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.475,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEL/ENC_ROOT/US5SEAEL/US5SEAEL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.4,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.325
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFI/ENC_ROOT/US5SEAFI/US5SEAFI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.625,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFJ/ENC_ROOT/US5SEAFJ/US5SEAFJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.55,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFK/ENC_ROOT/US5SEAFK/US5SEAFK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.475,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFL/ENC_ROOT/US5SEAFL/US5SEAFL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.4,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.325
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGI/ENC_ROOT/US5SEAGI/US5SEAGI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.625,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGJ/ENC_ROOT/US5SEAGJ/US5SEAGJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.55,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGK/ENC_ROOT/US5SEAGK/US5SEAGK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.475,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGL/ENC_ROOT/US5SEAGL/US5SEAGL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.4,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.325
+          }
+        }
+      ],
+      "timeline": null,
+      "steps": [
+        {
+          "tool": "reset",
+          "args": {
+            "palette": "Day",
+            "displayCategory": "Standard"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4WA1GJ/ENC_ROOT/US4WA1GJ/US4WA1GJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4WA1GK/ENC_ROOT/US4WA1GK/US4WA1GK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEI/ENC_ROOT/US5SEAEI/US5SEAEI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEJ/ENC_ROOT/US5SEAEJ/US5SEAEJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEK/ENC_ROOT/US5SEAEK/US5SEAEK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEL/ENC_ROOT/US5SEAEL/US5SEAEL.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFI/ENC_ROOT/US5SEAFI/US5SEAFI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFJ/ENC_ROOT/US5SEAFJ/US5SEAFJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFK/ENC_ROOT/US5SEAFK/US5SEAFK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFL/ENC_ROOT/US5SEAFL/US5SEAFL.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGI/ENC_ROOT/US5SEAGI/US5SEAGI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGJ/ENC_ROOT/US5SEAGJ/US5SEAGJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGK/ENC_ROOT/US5SEAGK/US5SEAGK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGL/ENC_ROOT/US5SEAGL/US5SEAGL.000"
+          }
+        },
+        {
+          "tool": "set_panel",
+          "args": {
+            "panel": "PickReport",
+            "visible": true
+          }
+        },
+        {
+          "tool": "set_viewport",
+          "args": {
+            "south": 47.625207800000005,
+            "west": -122.4161368,
+            "north": 47.6422078,
+            "east": -122.3921368
+          }
+        },
+        {
+          "tool": "pick_features",
+          "args": {
+            "latitude": 47.6337078,
+            "longitude": -122.4041368,
+            "select": true
+          }
+        }
+      ]
+    },
+    "R2.light": {
+      "image": "R2.light.png",
+      "imageCapturedUtc": "2026-12-15T19:46:31.5255870Z",
+      "recordedUtc": "2026-12-15T19:46:31.5598990Z",
+      "imageMatchesRecord": true,
+      "chromeTheme": "Light",
+      "timeZone": null,
+      "capture": "window (capture_app_screenshot, scale 2)",
+      "datasets": [
+        {
+          "file": "site/capture/.cache/enc/US4WA1GJ/ENC_ROOT/US4WA1GJ/US4WA1GJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4WA1GJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.4,
+            "westLongitude": -122.7,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US4WA1GK/ENC_ROOT/US4WA1GK/US4WA1GK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4WA1GK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.4,
+            "westLongitude": -122.4,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.1
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEI/ENC_ROOT/US5SEAEI/US5SEAEI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.625,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEJ/ENC_ROOT/US5SEAEJ/US5SEAEJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.55,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEK/ENC_ROOT/US5SEAEK/US5SEAEK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.475,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEL/ENC_ROOT/US5SEAEL/US5SEAEL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.4,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.325
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFI/ENC_ROOT/US5SEAFI/US5SEAFI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.625,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFJ/ENC_ROOT/US5SEAFJ/US5SEAFJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.55,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFK/ENC_ROOT/US5SEAFK/US5SEAFK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.475,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFL/ENC_ROOT/US5SEAFL/US5SEAFL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.4,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.325
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGI/ENC_ROOT/US5SEAGI/US5SEAGI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.625,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGJ/ENC_ROOT/US5SEAGJ/US5SEAGJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.55,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGK/ENC_ROOT/US5SEAGK/US5SEAGK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.475,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGL/ENC_ROOT/US5SEAGL/US5SEAGL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.4,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.325
+          }
+        }
+      ],
+      "timeline": null,
+      "steps": [
+        {
+          "tool": "reset",
+          "args": {
+            "palette": "Day",
+            "displayCategory": "Standard"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4WA1GJ/ENC_ROOT/US4WA1GJ/US4WA1GJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4WA1GK/ENC_ROOT/US4WA1GK/US4WA1GK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEI/ENC_ROOT/US5SEAEI/US5SEAEI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEJ/ENC_ROOT/US5SEAEJ/US5SEAEJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEK/ENC_ROOT/US5SEAEK/US5SEAEK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEL/ENC_ROOT/US5SEAEL/US5SEAEL.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFI/ENC_ROOT/US5SEAFI/US5SEAFI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFJ/ENC_ROOT/US5SEAFJ/US5SEAFJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFK/ENC_ROOT/US5SEAFK/US5SEAFK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFL/ENC_ROOT/US5SEAFL/US5SEAFL.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGI/ENC_ROOT/US5SEAGI/US5SEAGI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGJ/ENC_ROOT/US5SEAGJ/US5SEAGJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGK/ENC_ROOT/US5SEAGK/US5SEAGK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGL/ENC_ROOT/US5SEAGL/US5SEAGL.000"
+          }
+        },
+        {
+          "tool": "set_panel",
+          "args": {
+            "panel": "PickReport",
+            "visible": true
+          }
+        },
+        {
+          "tool": "set_viewport",
+          "args": {
+            "south": 47.625207800000005,
+            "west": -122.4161368,
+            "north": 47.6422078,
+            "east": -122.3921368
+          }
+        },
+        {
+          "tool": "pick_features",
+          "args": {
+            "latitude": 47.6337078,
+            "longitude": -122.4041368,
+            "select": true
+          }
+        }
+      ]
+    },
+    "R3": {
+      "image": "R3.png",
+      "imageCapturedUtc": "2026-12-15T19:40:10.5666822Z",
+      "recordedUtc": "2026-12-15T19:40:10.6065350Z",
+      "imageMatchesRecord": true,
+      "chromeTheme": "Dark",
+      "timeZone": null,
+      "capture": "window (capture_app_screenshot, scale 2)",
+      "datasets": [
+        {
+          "file": "site/capture/.cache/enc/US4WA1GJ/ENC_ROOT/US4WA1GJ/US4WA1GJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4WA1GJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.4,
+            "westLongitude": -122.7,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US4WA1GK/ENC_ROOT/US4WA1GK/US4WA1GK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4WA1GK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.4,
+            "westLongitude": -122.4,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.1
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEI/ENC_ROOT/US5SEAEI/US5SEAEI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.625,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEJ/ENC_ROOT/US5SEAEJ/US5SEAEJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.55,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEK/ENC_ROOT/US5SEAEK/US5SEAEK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.475,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEL/ENC_ROOT/US5SEAEL/US5SEAEL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.4,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.325
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFI/ENC_ROOT/US5SEAFI/US5SEAFI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.625,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFJ/ENC_ROOT/US5SEAFJ/US5SEAFJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.55,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFK/ENC_ROOT/US5SEAFK/US5SEAFK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.475,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFL/ENC_ROOT/US5SEAFL/US5SEAFL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.4,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.325
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGI/ENC_ROOT/US5SEAGI/US5SEAGI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.625,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGJ/ENC_ROOT/US5SEAGJ/US5SEAGJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.55,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGK/ENC_ROOT/US5SEAGK/US5SEAGK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.475,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGL/ENC_ROOT/US5SEAGL/US5SEAGL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.4,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.325
+          }
+        }
+      ],
+      "timeline": null,
+      "steps": [
+        {
+          "tool": "reset",
+          "args": {
+            "palette": "Day",
+            "displayCategory": "Standard"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4WA1GJ/ENC_ROOT/US4WA1GJ/US4WA1GJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4WA1GK/ENC_ROOT/US4WA1GK/US4WA1GK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEI/ENC_ROOT/US5SEAEI/US5SEAEI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEJ/ENC_ROOT/US5SEAEJ/US5SEAEJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEK/ENC_ROOT/US5SEAEK/US5SEAEK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEL/ENC_ROOT/US5SEAEL/US5SEAEL.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFI/ENC_ROOT/US5SEAFI/US5SEAFI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFJ/ENC_ROOT/US5SEAFJ/US5SEAFJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFK/ENC_ROOT/US5SEAFK/US5SEAFK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFL/ENC_ROOT/US5SEAFL/US5SEAFL.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGI/ENC_ROOT/US5SEAGI/US5SEAGI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGJ/ENC_ROOT/US5SEAGJ/US5SEAGJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGK/ENC_ROOT/US5SEAGK/US5SEAGK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGL/ENC_ROOT/US5SEAGL/US5SEAGL.000"
+          }
+        },
+        {
+          "tool": "set_panel",
+          "args": {
+            "panel": "ChartReference",
+            "visible": true
+          }
+        }
+      ]
+    },
+    "R3.light": {
+      "image": "R3.light.png",
+      "imageCapturedUtc": "2026-12-15T19:43:00.8438536Z",
+      "recordedUtc": "2026-12-15T19:43:00.8787460Z",
+      "imageMatchesRecord": true,
+      "chromeTheme": "Light",
+      "timeZone": null,
+      "capture": "window (capture_app_screenshot, scale 2)",
+      "datasets": [
+        {
+          "file": "site/capture/.cache/enc/US4WA1GJ/ENC_ROOT/US4WA1GJ/US4WA1GJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4WA1GJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.4,
+            "westLongitude": -122.7,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US4WA1GK/ENC_ROOT/US4WA1GK/US4WA1GK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4WA1GK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.4,
+            "westLongitude": -122.4,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.1
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEI/ENC_ROOT/US5SEAEI/US5SEAEI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.625,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEJ/ENC_ROOT/US5SEAEJ/US5SEAEJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.55,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEK/ENC_ROOT/US5SEAEK/US5SEAEK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.475,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEL/ENC_ROOT/US5SEAEL/US5SEAEL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.4,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.325
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFI/ENC_ROOT/US5SEAFI/US5SEAFI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.625,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFJ/ENC_ROOT/US5SEAFJ/US5SEAFJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.55,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFK/ENC_ROOT/US5SEAFK/US5SEAFK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.475,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFL/ENC_ROOT/US5SEAFL/US5SEAFL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.4,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.325
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGI/ENC_ROOT/US5SEAGI/US5SEAGI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.625,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGJ/ENC_ROOT/US5SEAGJ/US5SEAGJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.55,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGK/ENC_ROOT/US5SEAGK/US5SEAGK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.475,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGL/ENC_ROOT/US5SEAGL/US5SEAGL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.4,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.325
+          }
+        }
+      ],
+      "timeline": null,
+      "steps": [
+        {
+          "tool": "reset",
+          "args": {
+            "palette": "Day",
+            "displayCategory": "Standard"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4WA1GJ/ENC_ROOT/US4WA1GJ/US4WA1GJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4WA1GK/ENC_ROOT/US4WA1GK/US4WA1GK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEI/ENC_ROOT/US5SEAEI/US5SEAEI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEJ/ENC_ROOT/US5SEAEJ/US5SEAEJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEK/ENC_ROOT/US5SEAEK/US5SEAEK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEL/ENC_ROOT/US5SEAEL/US5SEAEL.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFI/ENC_ROOT/US5SEAFI/US5SEAFI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFJ/ENC_ROOT/US5SEAFJ/US5SEAFJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFK/ENC_ROOT/US5SEAFK/US5SEAFK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFL/ENC_ROOT/US5SEAFL/US5SEAFL.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGI/ENC_ROOT/US5SEAGI/US5SEAGI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGJ/ENC_ROOT/US5SEAGJ/US5SEAGJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGK/ENC_ROOT/US5SEAGK/US5SEAGK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGL/ENC_ROOT/US5SEAGL/US5SEAGL.000"
+          }
+        },
+        {
+          "tool": "set_panel",
+          "args": {
+            "panel": "ChartReference",
+            "visible": true
+          }
+        }
+      ]
+    },
+    "R4": {
+      "image": "R4.png",
+      "imageCapturedUtc": "2026-12-15T19:45:38.3676022Z",
+      "recordedUtc": "2026-12-15T19:45:38.3708870Z",
+      "imageMatchesRecord": true,
+      "chromeTheme": "Dark",
+      "timeZone": null,
+      "capture": "window region 356,115 744×418.5 (capture_app_screenshot, scale 2)",
+      "datasets": [
+        {
+          "file": "site/capture/.cache/enc/US5SEAGL/ENC_ROOT/US5SEAGL/US5SEAGL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.4,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.325
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGK/ENC_ROOT/US5SEAGK/US5SEAGK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.475,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGJ/ENC_ROOT/US5SEAGJ/US5SEAGJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.55,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGI/ENC_ROOT/US5SEAGI/US5SEAGI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.625,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFL/ENC_ROOT/US5SEAFL/US5SEAFL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.4,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.325
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFK/ENC_ROOT/US5SEAFK/US5SEAFK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.475,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFJ/ENC_ROOT/US5SEAFJ/US5SEAFJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.55,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFI/ENC_ROOT/US5SEAFI/US5SEAFI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.625,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEL/ENC_ROOT/US5SEAEL/US5SEAEL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.4,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.325
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEK/ENC_ROOT/US5SEAEK/US5SEAEK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.475,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEJ/ENC_ROOT/US5SEAEJ/US5SEAEJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.55,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEI/ENC_ROOT/US5SEAEI/US5SEAEI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.625,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US4WA1GK/ENC_ROOT/US4WA1GK/US4WA1GK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4WA1GK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.4,
+            "westLongitude": -122.4,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.1
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US4WA1GJ/ENC_ROOT/US4WA1GJ/US4WA1GJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4WA1GJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.4,
+            "westLongitude": -122.7,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.4
+          }
+        }
+      ],
+      "timeline": null,
+      "steps": [
+        {
+          "tool": "reset",
+          "args": {
+            "palette": "Day",
+            "displayCategory": "Standard"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4WA1GJ/ENC_ROOT/US4WA1GJ/US4WA1GJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4WA1GK/ENC_ROOT/US4WA1GK/US4WA1GK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEI/ENC_ROOT/US5SEAEI/US5SEAEI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEJ/ENC_ROOT/US5SEAEJ/US5SEAEJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEK/ENC_ROOT/US5SEAEK/US5SEAEK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEL/ENC_ROOT/US5SEAEL/US5SEAEL.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFI/ENC_ROOT/US5SEAFI/US5SEAFI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFJ/ENC_ROOT/US5SEAFJ/US5SEAFJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFK/ENC_ROOT/US5SEAFK/US5SEAFK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFL/ENC_ROOT/US5SEAFL/US5SEAFL.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGI/ENC_ROOT/US5SEAGI/US5SEAGI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGJ/ENC_ROOT/US5SEAGJ/US5SEAGJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGK/ENC_ROOT/US5SEAGK/US5SEAGK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGL/ENC_ROOT/US5SEAGL/US5SEAGL.000"
+          }
+        },
+        {
+          "tool": "open_chart_reference",
+          "args": {
+            "key": "S-101/DisplaySetting/SimplifiedSymbols"
+          }
+        },
+        {
+          "tool": "set_viewport",
+          "args": {
+            "south": 47.612,
+            "west": -122.415,
+            "north": 47.64,
+            "east": -122.365
+          }
+        }
+      ]
+    },
+    "R4.light": {
+      "image": "R4.light.png",
+      "imageCapturedUtc": "2026-12-15T19:47:04.0645852Z",
+      "recordedUtc": "2026-12-15T19:47:04.0682030Z",
+      "imageMatchesRecord": true,
+      "chromeTheme": "Light",
+      "timeZone": null,
+      "capture": "window region 356,115 744×418.5 (capture_app_screenshot, scale 2)",
+      "datasets": [
+        {
+          "file": "site/capture/.cache/enc/US5SEAGL/ENC_ROOT/US5SEAGL/US5SEAGL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.4,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.325
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGK/ENC_ROOT/US5SEAGK/US5SEAGK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.475,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGJ/ENC_ROOT/US5SEAGJ/US5SEAGJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.55,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAGI/ENC_ROOT/US5SEAGI/US5SEAGI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAGI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.625,
+            "westLongitude": -122.625,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFL/ENC_ROOT/US5SEAFL/US5SEAFL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.4,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.325
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFK/ENC_ROOT/US5SEAFK/US5SEAFK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.475,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFJ/ENC_ROOT/US5SEAFJ/US5SEAFJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.55,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAFI/ENC_ROOT/US5SEAFI/US5SEAFI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAFI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.55,
+            "westLongitude": -122.625,
+            "northLatitude": 47.625,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEL/ENC_ROOT/US5SEAEL/US5SEAEL.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEL.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.4,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.325
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEK/ENC_ROOT/US5SEAEK/US5SEAEK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.475,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.4
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEJ/ENC_ROOT/US5SEAEJ/US5SEAEJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.55,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.475
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US5SEAEI/ENC_ROOT/US5SEAEI/US5SEAEI.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US5SEAEI.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.475,
+            "westLongitude": -122.625,
+            "northLatitude": 47.55,
+            "eastLongitude": -122.55
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US4WA1GK/ENC_ROOT/US4WA1GK/US4WA1GK.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4WA1GK.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.4,
+            "westLongitude": -122.4,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.1
+          }
+        },
+        {
+          "file": "site/capture/.cache/enc/US4WA1GJ/ENC_ROOT/US4WA1GJ/US4WA1GJ.000",
+          "source": "NOAA ENC (charts.noaa.gov)",
+          "licence": "public domain (NOAA)",
+          "id": "US4WA1GJ.000",
+          "spec": "S-57",
+          "bounds": {
+            "southLatitude": 47.4,
+            "westLongitude": -122.7,
+            "northLatitude": 47.7,
+            "eastLongitude": -122.4
+          }
+        }
+      ],
+      "timeline": null,
+      "steps": [
+        {
+          "tool": "reset",
+          "args": {
+            "palette": "Day",
+            "displayCategory": "Standard"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4WA1GJ/ENC_ROOT/US4WA1GJ/US4WA1GJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US4WA1GK/ENC_ROOT/US4WA1GK/US4WA1GK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEI/ENC_ROOT/US5SEAEI/US5SEAEI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEJ/ENC_ROOT/US5SEAEJ/US5SEAEJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEK/ENC_ROOT/US5SEAEK/US5SEAEK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAEL/ENC_ROOT/US5SEAEL/US5SEAEL.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFI/ENC_ROOT/US5SEAFI/US5SEAFI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFJ/ENC_ROOT/US5SEAFJ/US5SEAFJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFK/ENC_ROOT/US5SEAFK/US5SEAFK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAFL/ENC_ROOT/US5SEAFL/US5SEAFL.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGI/ENC_ROOT/US5SEAGI/US5SEAGI.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGJ/ENC_ROOT/US5SEAGJ/US5SEAGJ.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGK/ENC_ROOT/US5SEAGK/US5SEAGK.000"
+          }
+        },
+        {
+          "tool": "open_dataset",
+          "args": {
+            "path": "site/capture/.cache/enc/US5SEAGL/ENC_ROOT/US5SEAGL/US5SEAGL.000"
+          }
+        },
+        {
+          "tool": "open_chart_reference",
+          "args": {
+            "key": "S-101/DisplaySetting/SimplifiedSymbols"
+          }
+        },
+        {
+          "tool": "set_viewport",
+          "args": {
+            "south": 47.612,
+            "west": -122.415,
+            "north": 47.64,
+            "east": -122.365
+          }
+        }
+      ]
+    },
+    "R5": {
+      "image": "R5.png",
+      "imageCapturedUtc": "2026-12-15T19:45:47.5396162Z",
+      "recordedUtc": "2026-12-15T19:45:47.5421270Z",
+      "imageMatchesRecord": true,
+      "chromeTheme": "Dark",
+      "timeZone": null,
+      "capture": "s100 reference export --palette dusk, index.html in headless Chrome (960×540, scale 2)",
+      "datasets": [],
+      "timeline": null,
+      "steps": [
+        {
+          "tool": "reset",
+          "args": {
+            "palette": "Day",
+            "displayCategory": "Standard"
+          }
+        }
+      ]
+    },
+    "R5.light": {
+      "image": "R5.light.png",
+      "imageCapturedUtc": "2026-12-15T19:47:13.2811000Z",
+      "recordedUtc": "2026-12-15T19:47:13.2837270Z",
+      "imageMatchesRecord": true,
+      "chromeTheme": "Light",
+      "timeZone": null,
+      "capture": "s100 reference export --palette day, index.html in headless Chrome (960×540, scale 2)",
+      "datasets": [],
+      "timeline": null,
+      "steps": [
+        {
+          "tool": "reset",
+          "args": {
+            "palette": "Day",
+            "displayCategory": "Standard"
+          }
+        }
+      ]
+    },
     "T1": {
       "image": "T1.png",
       "imageCapturedUtc": "2026-12-15T16:05:25.6419693Z",

@@ -298,9 +298,26 @@ as a desktop app.
 - **Recipe `F15`.** The lateral buoy from F3 picked, Object
   information open with **Why this symbol** unfolded under **Drawn as**, and the
   **Chart reference** activity searched for "lateral buoy".
-- Its card was folded into the Inspect row's bullets when split map became a full
-  row. F3 stays as that row's image: at page size F15 is three crowded columns,
-  and it doesn't show the decoded attributes the row's copy leads with.
+- Superseded by `R2` and `R3`. F3 stays as the Inspect row's image: at page size
+  F15 is three crowded columns, and it doesn't show the decoded attributes the
+  row's copy leads with.
+
+## R: Legend and reference section
+
+NOAA data only, both themes (`--theme light`).
+
+- **`R1` · Legend.** The Chesapeake Bay entrance, NOAA ENCs and S-102, with the Legend
+  tab on **In view** and the **Pillar buoy, lateral red** row ringed on the map.
+- **`R2` · Why this symbol.** The rock off Magnolia Bluff (near 47.6337, -122.4041)
+  drawn as an isolated danger, with **Why this symbol** unfolded: its depth is less
+  than the 10 m safety contour.
+- **`R3` · Chart reference.** **Open as page** searched for "buoy", with Lateral
+  Buoy's shape and colour table scrolled into view.
+- **`R4` · Before and after** (card). The **Simplified symbols** setting's entry in the
+  Reference tab, cropped to 16:9 with the edge of the map.
+- **`R5` · Exported reference** (card). The index page of `s100 reference export`
+  in headless Chrome: Day for the light site, Dusk for the dark one, because Night
+  glyphs are too dim at card size. Needs Google Chrome (or `CHROME`).
 
 ## T: Traffic section
 

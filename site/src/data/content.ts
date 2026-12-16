@@ -17,6 +17,7 @@ export const docs = {
   home: 'docs/',
   gettingStarted: 'docs/getting-started.html',
   cli: 'docs/cli.html',
+  referenceExport: 'docs/cli.html#reference-export',
   docker: 'docs/docker.html',
   serveTiles: 'docs/scenarios/serve-chart-tiles.html',
   mcp: 'docs/mcp-server.html',

@@ -394,6 +394,86 @@ var shots = new List<Shot>
         return await v.Window();
     }, Themed: true),
 
+    // R1: the Legend tab over the Chesapeake Bay entrance, with the S-102 depth
+    // shades and the chart's symbols in view, and the red pillar buoys' row ringed on
+    // the map, as resting the pointer on it does.
+    new("R1", async v =>
+    {
+        await v.Reset();
+        await v.OpenAll(await data.Enc(["US4VA1BE", "US4VA1BF"]));
+        await v.OpenAll(await data.S102(["102US004VA1BE", "102US004VA1BF"]));
+        await v.Call("set_legend", new() { ["open"] = true, ["inView"] = true });
+        await v.Frame(new Box(36.960, -76.100, 37.060, -75.985));
+        await v.Call("set_legend", new() { ["section"] = "S-57", ["findRow"] = "Pillar buoy, lateral red" });
+        return await v.Window();
+    }, Themed: true),
+
+    // R2: Why this symbol for a rock off Magnolia drawn as an isolated danger: its
+    // depth is less than the 10 m safety contour. Scrolled to the first of
+    // its links to the settings, which keeps the symbol's name and the reason in view.
+    new("R2", async v =>
+    {
+        await v.Reset();
+        await v.OpenAll(await data.Enc(seattleEnc));
+        var (lat, lon) = await v.Nearest(47.6337, -122.4041, "UnderwaterAwashRock");
+        await v.Panel("PickReport");
+        // Why this symbol needs the rock drawn before it's picked.
+        await v.Frame(new Box(lat - 0.0085, lon - 0.0120, lat + 0.0085, lon + 0.0120));
+        await v.Call("pick_features", new() { ["latitude"] = lat, ["longitude"] = lon, ["select"] = true });
+        await v.Settle();
+        await v.Call("ui_expand", new() { ["id"] = "PickReport.WhyThisSymbol" });
+        await v.Call("ui_focus", new() { ["ref"] = (await v.Refs("PickReport.WhyThisSymbol.ChangeSetting"))[0] });
+        return await v.Window();
+    }, Themed: true),
+
+    // R3: the chart reference opened as a page and searched for buoys, with Lateral
+    // Buoy's entry scrolled to its table of what's drawn for each shape and colour.
+    new("R3", async v =>
+    {
+        await v.Reset();
+        await v.OpenAll(await data.Enc(seattleEnc));
+        await v.Panel("ChartReference");
+        await v.Call("ui_invoke", new() { ["id"] = "ChartReference.OpenPage" });
+        await v.Call("ui_set_value", new() { ["id"] = "ChartReferencePage.Query", ["value"] = "buoy" });
+        await v.Settle();
+        await v.Call("ui_invoke", new() { ["ref"] = (await v.Refs("ChartReferencePage.Tile", "Lateral Buoy")).Single() });
+        await v.Settle();
+        // The last cell brings the whole table into view.
+        await v.Call("ui_focus", new() { ["ref"] = (await v.Refs("Reference.Entry.Variants.Cell", within: "ChartReferencePage.Entry"))[^1] });
+        var png = await v.Window();
+        // The page isn't a panel, so Reset doesn't close it.
+        await v.Call("ui_invoke", new() { ["ref"] = (await v.Refs(null, "Back to Chart reference")).Single() });
+        return png;
+    }, Themed: true),
+
+    // R4: the before and after pairs of the Simplified symbols setting: the Reference
+    // tab beside the edge of the map, cropped to 16:9 so the pairs read in a card.
+    new("R4", async v =>
+    {
+        await v.Reset();
+        await v.OpenAll(await data.Enc(seattleEnc));
+        await v.Call("open_chart_reference", new() { ["key"] = "S-101/DisplaySetting/SimplifiedSymbols" });
+        await v.Frame(new Box(47.612, -122.415, 47.640, -122.365));
+        return await v.WindowRegion(356, 115, 744, 418.5);
+    }, Themed: true),
+
+    // R5: the index page of `s100 reference export`, in a browser (headless Chrome):
+    // Day for the light site, Dusk for the dark one. No viewer or chart data.
+    new("R5", async v =>
+    {
+        await v.Reset();
+        var palette = theme == "Light" ? "day" : "dusk";
+        var site = Path.Combine(scriptDir, ".cache", "reference", palette);
+        await Run("dotnet", "run", "-c", "Release", "--project", Path.Combine(repoRoot, "tools", "EncDotNet.S100.Cli"), "--",
+            "reference", "export", "--spec", "S-101", "--palette", palette, "--out", site);
+        var png = Path.Combine(scriptDir, ".cache", $"reference-{palette}.png");
+        var chrome = Environment.GetEnvironmentVariable("CHROME") ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+        await Run(chrome, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
+            "--allow-file-access-from-files", "--window-size=960,540", $"--screenshot={png}", new Uri(Path.Combine(site, "index.html")).AbsoluteUri);
+        v.CaptureMode = $"s100 reference export --palette {palette}, index.html in headless Chrome (960×540, scale 2)";
+        return await File.ReadAllBytesAsync(png);
+    }, Themed: true),
+
     // T1: AIS traffic over Elliott Bay with the Vessels panel open, the
     // tankers (Dangerous cargo), the container ship (Deep draught) and the tug (Tow)
     // carrying their automatic tags: chips in the list, rings and labels on the map.
@@ -919,6 +999,17 @@ async Task<byte[]> Palette(Viewer v, string palette)
     await v.OpenAll(await data.Enc(seattleEnc));
     await v.Frame(new Box(47.596, -122.360, 47.616, -122.330));
     return await v.Window();
+}
+
+async Task Run(string file, params string[] arguments)
+{
+    using var process = Process.Start(new ProcessStartInfo(file, arguments) { RedirectStandardOutput = true, RedirectStandardError = true })
+        ?? throw new InvalidOperationException($"could not start {file}");
+    var output = process.StandardOutput.ReadToEndAsync();
+    var error = process.StandardError.ReadToEndAsync();
+    await process.WaitForExitAsync();
+    if (process.ExitCode != 0)
+        throw new InvalidOperationException($"{Path.GetFileName(file)} failed ({process.ExitCode}): {await error}{await output}");
 }
 
 async Task PlanRoute(Viewer v)
@@ -1596,7 +1687,7 @@ sealed class Viewer : IAsyncDisposable
         "set_dataset_state", "set_test_clock", "set_view_time", "set_timeline_view", "select_dataset", "pick_features",
         "create_route", "append_waypoint", "move_waypoint", "add_library_source", "library_action", "sample",
         "set_passage", "set_check_mode", "select_finding", "set_map_legend", "list_navigational_warnings",
-        "select_navigational_warning", "ui_select",
+        "select_navigational_warning", "ui_select", "set_legend", "open_chart_reference",
     ];
     private bool _quiet;
 
@@ -1607,7 +1698,7 @@ sealed class Viewer : IAsyncDisposable
     public Dictionary<string, string> Paths { get; } = new(StringComparer.Ordinal);
 
     /// <summary>How the current shot's image was taken.</summary>
-    public string? CaptureMode { get; private set; }
+    public string? CaptureMode { get; set; }
 
     public void BeginShot()
     {
@@ -1771,6 +1862,20 @@ sealed class Viewer : IAsyncDisposable
         return await Image("capture_app_screenshot", new() { ["scale"] = 2.0 });
     }
 
+    /// <summary>A window capture cropped to a region of the 1100×700 window, in logical pixels.</summary>
+    public async Task<byte[]> WindowRegion(double x, double y, double width, double height)
+    {
+        const double scale = 2;
+        using var bitmap = SKBitmap.Decode(await Window());
+        using var cropped = new SKBitmap();
+        if (!bitmap.ExtractSubset(cropped, SKRectI.Create((int)(x * scale), (int)(y * scale), (int)(width * scale), (int)(height * scale))))
+            throw new InvalidOperationException("the region is outside the window");
+        using var image = SKImage.FromBitmap(cropped);
+        using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
+        CaptureMode = $"window region {x},{y} {width}×{height} (capture_app_screenshot, scale {scale})";
+        return encoded.ToArray();
+    }
+
     /// <summary>
     /// A window capture cropped to 16:9: as wide as the element <paramref name="widthId"/>
     /// plus a margin, from its top, or lower if needed to keep the element
@@ -1797,6 +1902,27 @@ sealed class Viewer : IAsyncDisposable
         using var encoded = image.Encode(SKEncodedImageFormat.Png, 100);
         CaptureMode = $"window crop around {focusId} (capture_app_screenshot, scale {scale})";
         return encoded.ToArray();
+    }
+
+    /// <summary>The refs of every element on screen with an id, a name or both, in tree order.</summary>
+    public async Task<IReadOnlyList<string>> Refs(string? id, string? name = null, string? within = null)
+    {
+        var refs = new List<string>();
+        void Walk(JsonNode? node)
+        {
+            if (node is JsonArray array)
+            {
+                foreach (var item in array) Walk(item);
+            }
+            else if (node is JsonObject o)
+            {
+                if (o["ref"] is { } r && (id is null || o["id"]?.GetValue<string>() == id) && (name is null || o["name"]?.GetValue<string>() == name))
+                    refs.Add(r.GetValue<string>());
+                foreach (var (_, child) in o) Walk(child);
+            }
+        }
+        Walk(await Call("ui_tree", within is null ? null : new() { ["root"] = within }));
+        return refs.Distinct().ToList();
     }
 
     /// <summary>An element's bounds in the window, in logical pixels, from ui_tree.</summary>
