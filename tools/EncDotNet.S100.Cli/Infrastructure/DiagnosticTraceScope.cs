@@ -9,7 +9,7 @@ namespace EncDotNet.S100.Cli.Infrastructure;
 /// </summary>
 /// <remarks>
 /// The portrayal pipelines emit host/Lua diagnostics (for example the S-101
-/// <c>S101LuaDataProvider</c> <c>[Lua]</c> / <c>[Host]</c> trace lines, including
+/// Lua host <c>[Lua]</c> / <c>[Host]</c> trace lines, including
 /// the expected, spec-compliant <c>OBSTRN07</c> "Neither valueOfSounding or
 /// defaultClearanceDepth have a value" fallbacks) via <c>Trace.WriteLine</c>.
 /// These are silent by default — the framework <see cref="DefaultTraceListener"/>

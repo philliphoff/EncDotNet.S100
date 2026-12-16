@@ -67,9 +67,10 @@ or more control over the pipeline.
 
 - `S101Dataset.Open(...)` and `S101Dataset.OpenWithUpdates(...)`: read an
   ISO 8211 base cell, with or without its updates.
-- `S101LuaRuleExecutor`: runs the S-101 Lua (S-100 Part 9A) rules of a
-  `VectorPortrayalCatalogue` (`EncDotNet.S100.Portrayals`), with the S-101
-  host bridge, anchor provider and `SAFCON` transform.
+- `S101LuaPortrayal.CreateRuleExecutor(...)`: runs the S-101 Lua (S-100
+  Part 9A) rules of a `VectorPortrayalCatalogue` (`EncDotNet.S100.Portrayals`)
+  through Core's generic Lua host, with the S-101 anchor provider, mask-aware
+  spatial references and `SAFCON` transform.
 
 ## EncDotNet.S100.Datasets.S102, S104 and S111
 

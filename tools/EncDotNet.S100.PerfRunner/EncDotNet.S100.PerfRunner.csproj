@@ -26,6 +26,11 @@
     <DefineConstants>$(DefineConstants);HAS_PORTRAYAL_LUA_DATA_PROVIDER</DefineConstants>
   </PropertyGroup>
 
+  <!-- S-101 moved onto the generic Lua host (#2088), replacing S101LuaDataProvider; drop the guard once every base has it. -->
+  <PropertyGroup Condition="Exists('..\..\src\EncDotNet.S100.Datasets.S101\S101LuaPortrayal.cs')">
+    <DefineConstants>$(DefineConstants);HAS_S101_LUA_PORTRAYAL</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="EncDotNet.S100.PerfRunner.Tests" />
   </ItemGroup>

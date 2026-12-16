@@ -24,7 +24,7 @@ public sealed class LuaTraceSessionTests
     private static readonly Lazy<Task<Beacon>> Fixture = new(OpenAsync);
 
     private sealed record Beacon(
-        S101LuaRuleExecutor Executor, string FeatureId, IReadOnlyDictionary<string, string> RuleSources);
+        LuaRuleExecutor Executor, string FeatureId, IReadOnlyDictionary<string, string> RuleSources);
 
     [Theory]
     [InlineData(true, "BCNLAT21")]
@@ -128,6 +128,6 @@ public sealed class LuaTraceSessionTests
             if (await catalogue.GetLuaSourceAsync(name) is { } source) sources[name] = source;
         }
 
-        return new Beacon(new S101LuaRuleExecutor(engine, dataset, catalogue, featureCatalogue), featureId, sources);
+        return new Beacon(S101LuaPortrayal.CreateRuleExecutor(engine, dataset, catalogue, featureCatalogue), featureId, sources);
     }
 }

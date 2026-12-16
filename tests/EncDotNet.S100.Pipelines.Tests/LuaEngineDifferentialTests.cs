@@ -200,9 +200,11 @@ public sealed class LuaEngineDifferentialTests
         var differing = luaCSharp.Output.Keys
             .Where(f => !luaCSharp.Output[f].SequenceEqual(moonSharp.Output.GetValueOrDefault(f) ?? [], StringComparer.Ordinal))
             .ToList();
-        Assert.Equal(["72"], differing);
-        Assert.All(luaCSharp.Output["72"], item => Assert.Contains("TextInstruction:Q WRY 25m15/6M", item, StringComparison.Ordinal));
-        Assert.All(moonSharp.Output["72"], item => Assert.Contains("TextInstruction:Q RWY 25m15/6M", item, StringComparison.Ordinal));
+        // Emits are recorded as Lua names the feature: 44 is record 72, the
+        // 44th feature of the cell.
+        Assert.Equal(["44"], differing);
+        Assert.All(luaCSharp.Output["44"], item => Assert.Contains("TextInstruction:Q WRY 25m15/6M", item, StringComparison.Ordinal));
+        Assert.All(moonSharp.Output["44"], item => Assert.Contains("TextInstruction:Q RWY 25m15/6M", item, StringComparison.Ordinal));
     }
 
     private static async Task AssertSameOutputAsync(string path, CancellationToken cancellationToken)

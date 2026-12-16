@@ -40,7 +40,7 @@ public enum S101UpdateInstruction : byte
 /// </summary>
 /// <remarks>
 /// This type is the in-memory representation consumed by
-/// <see cref="S101LuaDataProvider"/> and <see cref="S101VectorSource"/>. It is
+/// <see cref="S101PortrayalDataView"/> and <see cref="S101VectorSource"/>. It is
 /// public so that adapters for other product specifications (for example,
 /// S-57) can construct an equivalent graph in memory and reuse the S-101
 /// portrayal pipeline.

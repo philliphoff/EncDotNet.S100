@@ -316,7 +316,8 @@ the findings so they use the same words).
 - `S101VerticalClearances` and `S101ClearanceAdjustment.DatumOf`: complex,
   then 2.0.0 feature attribute, then `VerticalDatumOfData` coverage, on
   synthetic 2.0.0 and 2.1.0 cells.
-- `S101LuaDataProvider`: `verticalClearanceValue` is shifted only inside the
+- The S-101 portrayal data view (`S101LuaPortrayal.CreateDataView`):
+  `verticalClearanceValue` is shifted only inside the
   four complexes, and depth attributes keep `+h`; run on both Lua engines
   (`LuaEngineDifferentialTests`).
 - Portrayal: a SpanFixed gains and loses `NavHazard` as `h` crosses Safety
