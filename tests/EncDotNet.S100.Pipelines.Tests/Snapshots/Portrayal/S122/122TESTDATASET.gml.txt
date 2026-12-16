@@ -3,9 +3,9 @@
 # product: S-122 (S-122/0.0.0)
 
 ## layer S-122 plane=OtherChartOverlays priority=0 instructions=6
-Line "FEATURE_ID_0003" plane="OverRadar" vg=31020 priority=15 width=0.64 color="CHGRN" dashes="0:3.6" dashInterval=5.4
-Line "FEATURE_ID_0001" plane="OverRadar" vg=31020 priority=15 width=0.64 color="CHGRN" dashes="0:3.6" dashInterval=5.4
-Line "FEATURE_ID_0004" plane="OverRadar" vg=31020 priority=15 width=0.64 color="CHGRN" dashes="0:3.6" dashInterval=5.4
-Line "FEATURE_ID_0002" plane="OverRadar" vg=36050 priority=15 width=0.64 color="CHGRN" dashes="0:3.6" dashInterval=5.4
+Line "FEATURE_ID_0002" plane="OverRadar" vg=36050 priority=14 style="_simple_" width=0.64 color="CHGRN" dashes="0:3.6" dashInterval=5.4
+Point "FEATURE_ID_0002" plane="OverRadar" vg=36050 priority=14 symbol="MPAVTS"
+Line "FEATURE_ID_0003" plane="OverRadar" vg=31020 priority=15 style="_simple_" width=0.64 color="CHGRN" dashes="0:3.6" dashInterval=5.4
+Line "FEATURE_ID_0001" plane="OverRadar" vg=31020 priority=15 style="_simple_" width=0.64 color="CHGRN" dashes="0:3.6" dashInterval=5.4
+Line "FEATURE_ID_0004" plane="OverRadar" vg=31020 priority=15 style="_simple_" width=0.64 color="CHGRN" dashes="0:3.6" dashInterval=5.4
 Point "FEATURE_ID_0003" plane="OverRadar" vg=31020 priority=15 symbol="MPAPoint"
-Point "FEATURE_ID_0002" plane="OverRadar" vg=36050 priority=15 symbol="MPAVTS"

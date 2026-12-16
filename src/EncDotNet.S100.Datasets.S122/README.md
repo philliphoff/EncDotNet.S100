@@ -129,11 +129,30 @@ rule that needs other datasets would reach them through
 
 ## Portrayal
 
-The S-122 dataset processor in `EncDotNet.S100.Datasets.Pipelines` converts an
-`S122Dataset` to S-100 Part 9 FeatureXML with the shared
-`FeatureXmlWriter` from `EncDotNet.S100.Core`, then runs the
-bundled S-122 portrayal catalogue (edition 2.0.0) over it. There's no
-S-122-specific FeatureXML source type.
+The bundled S-122 portrayal catalogue (edition 2.0.0) is the upstream Lua
+catalogue (S-100 Part 9a): `main.lua` dispatches each feature to the rule
+file named after its type code, and `Default.lua` draws a feature whose rule
+fails. The S-122 dataset processor in `EncDotNet.S100.Datasets.Pipelines` runs
+it through the generic Lua host, `PortrayalLuaDataProvider` over
+`GmlPortrayalDataView` (both in `EncDotNet.S100.Core`). There's no
+S-122-specific portrayal code. The processor needs an `ILuaEngine`; the
+product registration passes the factory's engine.
+
+The rules draw each area's boundary as a dashed `CHGRN` line, with the
+`MPAPoint`, `MPAInfare` or `MPAVTS` symbol for marine protected areas,
+information areas and vessel traffic service areas. They draw no area fills.
+`DataCoverage` and `QualityOfNonBathymetricData` produce null instructions,
+and `TextPlacement` draws nothing yet (its rule is a stub upstream). A feature
+name with `nameUsage` 1 is drawn as text, and a feature with a
+`fixedDateRange` or `periodicDateRange` gets that date range on its drawing
+instructions.
+
+> [!NOTE]
+> The shared rules add the `CHDATD01` (date-dependent) and `INFORM01`
+> (nautical information) symbols, which the S-122 catalogue doesn't bundle,
+> so those symbols aren't drawn. `INFORM01` never appears for S-122 data in
+> any case: the rules look for an `information` attribute, and S-122
+> `NauticalInformation` carries `textContent` instead.
 
 > [!NOTE]
 > Only the Day palette is available for S-122. The bundled catalogue's
