@@ -226,7 +226,7 @@ time range) keep their charted depth.
 ### 3.2 S-101 depth features
 
 S-101 portrayal reads the thresholds as Lua context parameters
-(`LuaContextParameterBindings` in Core, which `S101LuaRuleExecutor` uses) and the depths
+(`LuaContextParameterBindings` in Core, which `S101LuaPortrayal` uses) and the depths
 as feature attributes and sounding `ScaledZ`. Two ways to apply `h` follow
 from §2.1, and the design uses each where it fits:
 

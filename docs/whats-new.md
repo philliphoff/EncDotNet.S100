@@ -6,6 +6,21 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-101, S-401 and S-57 on the generic Lua host.** The S-101 Lua pass, which
+  S-401 and translated S-57 cells share, now runs on Core's
+  `PortrayalLuaDataProvider` over the dataset's `S101PortrayalDataView`, as
+  S-131 and the S-125 aids already do. `S101LuaPortrayal` builds the pass:
+  `CreateRuleExecutor` returns a `LuaRuleExecutor` with the S-101 anchor
+  provider, mask-aware spatial references and `SAFCON` transform, and
+  `CreateDataView` applies the legacy feature-name mapping and the water
+  level adjustment as a decorator over the view. Lua names features `1` to
+  `N`; drawing instructions, pick, alerts and depth-adjustment sessions keep
+  using record ids, through the new `ILuaDataProvider.TryGetLuaFeatureId`.
+  Associations now match the role a rule names, and spatial records return
+  their information associations (S-100 Part 13 §13-8.2.1). Portrayal output
+  of every committed fixture is unchanged. `S101LuaRuleExecutor` and
+  `S101LuaDataProvider` are removed. See the
+  [S-101 README](../src/EncDotNet.S100.Datasets.S101/README.md#portrayal).
 - **S-122 draws with its final Lua catalogue.** The bundled S-122 Edition
   2.0.0 feature and portrayal catalogues are now the final ones from the IHO
   repository (tag `ed2.0.0`), copied unchanged. The portrayal catalogue is

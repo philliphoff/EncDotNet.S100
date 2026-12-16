@@ -286,7 +286,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
 
         // Its own executor and Lua state: the render path's state and caches
         // are left alone, and the catalogue is only read for its rule text.
-        var executor = new S101LuaRuleExecutor(_luaEngine, _dataset, _catalogue, fc);
+        var executor = S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _dataset, _catalogue, fc);
         return RuleTrace.TraceAsync(
             ct => executor.OpenTraceSessionAsync(traceEngine, mariner, ct), featureReference, cancellationToken);
     }
@@ -298,7 +298,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     {
         var selection = _catalogue.SelectEngine();
         return selection.Engine == PortrayalRuleType.Lua
-            ? new S101LuaRuleExecutor(_luaEngine, _dataset, _catalogue, featureCatalogue)
+            ? S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _dataset, _catalogue, featureCatalogue)
             : new XsltRuleExecutor(new S101FeatureXmlSource(_dataset), _catalogue, selection.EntryRule);
     }
 
@@ -765,7 +765,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         AppendModuleVersion(sb, typeof(PortrayalPipeline).Assembly);          // Core (pipeline)
         AppendModuleVersion(sb, typeof(PortrayalCatalogue).Assembly);         // Portrayals (PC parse / asset load)
         AppendModuleVersion(sb, typeof(FeatureCatalogue).Assembly);           // Features (FC decode)
-        AppendModuleVersion(sb, typeof(S101LuaRuleExecutor).Assembly);        // Datasets.S101 (executor)
+        AppendModuleVersion(sb, typeof(S101LuaPortrayal).Assembly);        // Datasets.S101 (executor)
         AppendModuleVersion(sb, typeof(S101DatasetProcessor).Assembly);       // Datasets.Pipelines (this)
         AppendModuleVersion(sb, _luaEngine.GetType().Assembly);               // Lua engine: each engine keeps its own entries
 
@@ -993,7 +993,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
                     _featureIndex,
                     depthAdjustment,
                     (lat, lon) => SoundingDatumAt(lat, lon) ?? SoundingDatum,
-                    (shift, ct) => new S101LuaRuleExecutor(_luaEngine, _dataset, s101Cat, fc, shift).OpenSessionAsync(mariner, ct),
+                    (shift, ct) => S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _dataset, s101Cat, fc, shift).OpenSessionAsync(mariner, ct),
                     ClearancesOf,
                     (lat, lon) => SoundingDatumResolver.At(DataDatumAreas, lat, lon),
                     cancellationToken).ConfigureAwait(false);

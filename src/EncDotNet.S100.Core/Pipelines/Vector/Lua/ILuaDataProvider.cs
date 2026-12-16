@@ -4,8 +4,8 @@ namespace EncDotNet.S100.Pipelines.Vector.Lua;
 
 /// <summary>
 /// The C# side of the S-100 Part 9A Lua Portrayal Model host interface for a
-/// single render. A provider bridges a product's dataset (ISO 8211 records for
-/// S-101, GML features for S-131) to the Lua <c>Host*</c> functions, collects
+/// single render. A provider bridges a product's dataset to the Lua
+/// <c>Host*</c> functions, collects
 /// the instructions emitted by <c>HostPortrayalEmit</c>, and resolves feature
 /// references back to their feature-type codes.
 /// </summary>
@@ -18,9 +18,9 @@ namespace EncDotNet.S100.Pipelines.Vector.Lua;
 /// reused across renders without shared mutable state.
 /// </para>
 /// <para>
-/// The S-101 and S-131 providers implement an identical surface over different
-/// stores, which is what makes the generic <see cref="LuaRuleExecutor"/>
-/// possible.
+/// Every dataset is portrayed through <see cref="PortrayalLuaDataProvider"/>
+/// over its <see cref="Portrayal.IPortrayalDataView"/>; the interface remains
+/// for synthetic hosts such as the chart reference prober and for tests.
 /// </para>
 /// </remarks>
 public interface ILuaDataProvider
@@ -35,6 +35,17 @@ public interface ILuaDataProvider
     /// Used for per-feature-type telemetry.
     /// </summary>
     string? GetFeatureTypeCode(string featureRef);
+
+    /// <summary>
+    /// Finds the number Lua names a feature by, given the reference its
+    /// drawing instructions carry (<see cref="EmittedInstruction.FeatureRef"/>),
+    /// so <see cref="LuaPortrayalSession.Portray"/> can pass it to
+    /// <c>PortrayalMain(featureIDs)</c> (S-100 Part 9a §9a-14.1).
+    /// </summary>
+    /// <param name="featureRef">The feature's reference, such as an S-101 record id or a <c>gml:id</c>.</param>
+    /// <param name="luaId">The feature's Lua id, when found.</param>
+    /// <returns>Whether <paramref name="featureRef"/> names a feature of the dataset.</returns>
+    bool TryGetLuaFeatureId(string featureRef, out double luaId);
 
     /// <summary>
     /// Registers all <c>Host*</c> functions (and any debug table) on the given

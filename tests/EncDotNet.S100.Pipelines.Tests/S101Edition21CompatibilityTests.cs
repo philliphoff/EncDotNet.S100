@@ -220,7 +220,7 @@ public class S101Edition21CompatibilityTests
         var catalogue = new VectorPortrayalCatalogue(pcProvider, "S-101");
         await catalogue.SwitchPaletteAsync(PaletteType.Day, ct);
 
-        var executor = new S101LuaRuleExecutor(luaEngine, dataset, catalogue, fc);
+        var executor = S101LuaPortrayal.CreateRuleExecutor(luaEngine, dataset, catalogue, fc);
         return await executor.ExecuteRawAsync(settings);
     }
 

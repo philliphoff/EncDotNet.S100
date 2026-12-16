@@ -87,8 +87,8 @@ public sealed class S101AlertPortrayal : IDisposable
             return new LuaRuleExecutor(
                 luaEngine,
                 portrayal,
-                new S101LuaDataProviderFactory(dataset, features, verticalShift: null),
-                "S-101",
+                S101LuaPortrayal.CreateDataProviderFactory(dataset, features, verticalShift: null),
+                S101LuaPortrayal.ProductTag,
                 LuaContextParameterBindings.All,
                 entryFileName: selection.EntryRule.FileName);
         };

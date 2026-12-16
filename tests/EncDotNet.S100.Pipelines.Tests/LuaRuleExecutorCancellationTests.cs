@@ -50,6 +50,12 @@ public class LuaRuleExecutorCancellationTests
 
         public string? GetFeatureTypeCode(string featureRef) => null;
 
+        public bool TryGetLuaFeatureId(string featureRef, out double luaId)
+        {
+            luaId = 0;
+            return false;
+        }
+
         public void RegisterHostFunctions(ILuaContext lua) =>
             lua.SetGlobal("HostPortrayalEmit", (Func<string, string, string, bool>)((featureRef, instructions, observed) =>
             {

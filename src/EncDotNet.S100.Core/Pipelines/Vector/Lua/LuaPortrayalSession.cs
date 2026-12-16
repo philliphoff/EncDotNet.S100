@@ -42,8 +42,10 @@ public sealed class LuaPortrayalSession : IDisposable
     /// <summary>Portrays features and returns their drawing instructions.</summary>
     /// <param name="featureIds">
     /// The features' ids, as the dataset's drawing instructions reference
-    /// them (<see cref="DrawingInstruction.FeatureReference"/>). Numeric ids
-    /// are passed to Lua as numbers, as the S-101 host gives them.
+    /// them (<see cref="DrawingInstruction.FeatureReference"/>). The provider
+    /// turns each into the number Lua names the feature by
+    /// (<see cref="ILuaDataProvider.TryGetLuaFeatureId"/>); an id it doesn't
+    /// know is passed as given, a number if it parses as one.
     /// </param>
     /// <param name="cancellationToken">
     /// Cancels the call. It is checked as each feature's drawing instructions
@@ -66,7 +68,11 @@ public sealed class LuaPortrayalSession : IDisposable
         var script = new StringBuilder("PortrayalMain({");
         foreach (var id in featureIds)
         {
-            if (double.TryParse(id, NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
+            if (_provider.TryGetLuaFeatureId(id, out var luaId))
+            {
+                script.Append(luaId.ToString("R", CultureInfo.InvariantCulture));
+            }
+            else if (double.TryParse(id, NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
             {
                 script.Append(number.ToString("R", CultureInfo.InvariantCulture));
             }
