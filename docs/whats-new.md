@@ -13,6 +13,12 @@ month. For package versions and release assets, see
   writes a display list as that text. A new PerfRunner baseline and its
   measured run-to-run noise are committed for the portrayal refactors that
   follow. See [Portrayal snapshots and performance baseline](design/portrayal-safety-net.md).
+- **Design note: catalogue-driven portrayal for gridded products.**
+  [Encoding-independent portrayal for gridded products](design/gridded-portrayal.md)
+  plans how S-102 and S-111 portrayal catalogues run through the same engine
+  selection and adapters as vector products: one coverage drawing-instruction
+  model for Lua and XSLT, mapped onto `ICoverageStyle`, with the S-111
+  catalogue driving the existing arrow renderers.
 - **S-131 published Edition 2.0.0 catalogues.** The bundled S-131 feature
   and portrayal catalogues are now the published Edition 2.0.0 files
   (tag `ed2.0.0`, feature catalogue of 1 September 2026). S-131 now gets the
