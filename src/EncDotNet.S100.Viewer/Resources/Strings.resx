@@ -13563,12 +13563,6 @@ Click to open Own ship.</value>
   <data name="Tooltip_Watch_PickOnChart" xml:space="preserve">
     <value>Turn on Pick, then click a VTS area, reporting area or anchorage and choose Watch this area</value>
   </data>
-  <data name="Watch_Encounters_EmptyTitle" xml:space="preserve">
-    <value>No encounters</value>
-  </data>
-  <data name="Watch_Encounters_EmptyBody" xml:space="preserve">
-    <value>Close approaches between vessels in your sectors will show here, nearest first.</value>
-  </data>
   <data name="Watch_Reports_EmptyTitle" xml:space="preserve">
     <value>No reports</value>
   </data>
@@ -14081,5 +14075,194 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   </data>
   <data name="OwnShip_LocationUnavailableMessage" xml:space="preserve">
     <value>No position fix was received from your enabled position inputs.</value>
+  </data>
+  <data name="TrafficAlert_Crossing" xml:space="preserve">
+    <value>crossing</value>
+  </data>
+  <data name="TrafficAlert_Overtaking" xml:space="preserve">
+    <value>overtaking</value>
+  </data>
+  <data name="TrafficAlert_MoreInWatchFormat" xml:space="preserve">
+    <value>+{0} more in Watch</value>
+  </data>
+  <data name="TrafficAlert_MoreInBothFormat" xml:space="preserve">
+    <value>+{0} more in Watch and Vessels</value>
+  </data>
+  <data name="TrafficAlert_OpenWatch" xml:space="preserve">
+    <value>Open Watch</value>
+  </data>
+  <data name="Traffic_WatchClear" xml:space="preserve">
+    <value>Watch clear</value>
+  </data>
+  <data name="Traffic_NewFirstFormat" xml:space="preserve">
+    <value>{0} new · {1}</value>
+  </data>
+  <data name="Traffic_EncounterOne" xml:space="preserve">
+    <value>1 encounter</value>
+  </data>
+  <data name="Traffic_EncountersFormat" xml:space="preserve">
+    <value>{0} encounters</value>
+  </data>
+  <data name="Traffic_OwnShipCountFormat" xml:space="preserve">
+    <value>Own ship {0}</value>
+  </data>
+  <data name="Traffic_WatchCountFormat" xml:space="preserve">
+    <value>Watch {0}</value>
+  </data>
+  <data name="Traffic_CountWithNewFormat" xml:space="preserve">
+    <value>{0}, {1} new</value>
+  </data>
+  <data name="Traffic_WithOwnShipNotWatchedFormat" xml:space="preserve">
+    <value>{0} · own ship not watched</value>
+  </data>
+  <data name="Tooltip_Traffic_MySectorFormat" xml:space="preserve">
+    <value>{0} (yours): {1}</value>
+  </data>
+  <data name="Tooltip_Traffic_OtherSectorFormat" xml:space="preserve">
+    <value>{0}: {1}, not counted</value>
+  </data>
+  <data name="Tooltip_Traffic_ClickWatch" xml:space="preserve">
+    <value>Click to open Watch</value>
+  </data>
+  <data name="Tooltip_Traffic_ClickVessels" xml:space="preserve">
+    <value>Click to open Vessels</value>
+  </data>
+  <data name="Watch_PairFormat" xml:space="preserve">
+    <value>{0} ↔ {1}</value>
+  </data>
+  <data name="Watch_PairSpokenFormat" xml:space="preserve">
+    <value>{0} and {1}</value>
+  </data>
+  <data name="Watch_BadgeOne" xml:space="preserve">
+    <value>1 new encounter</value>
+  </data>
+  <data name="Watch_BadgeFormat" xml:space="preserve">
+    <value>{0} new encounters</value>
+  </data>
+  <data name="Watch_Geometry_HeadOn" xml:space="preserve">
+    <value>Meeting head-on</value>
+  </data>
+  <data name="Watch_Geometry_Crossing" xml:space="preserve">
+    <value>Crossing</value>
+  </data>
+  <data name="Watch_Geometry_Overtaking" xml:space="preserve">
+    <value>Overtaking</value>
+  </data>
+  <data name="Watch_Encounter_Title" xml:space="preserve">
+    <value>Possible close approach</value>
+  </data>
+  <data name="Watch_Encounter_SignalLost" xml:space="preserve">
+    <value>Stopped reporting</value>
+  </data>
+  <data name="Watch_Encounter_New" xml:space="preserve">
+    <value>new</value>
+  </data>
+  <data name="Watch_Encounter_Acknowledged" xml:space="preserve">
+    <value>acknowledged</value>
+  </data>
+  <data name="Watch_Encounter_Muted" xml:space="preserve">
+    <value>muted</value>
+  </data>
+  <data name="Watch_Encounter_NotCounted" xml:space="preserve">
+    <value>not your sector</value>
+  </data>
+  <data name="Watch_Encounters_ClearTitle" xml:space="preserve">
+    <value>No close approaches in your sectors</value>
+  </data>
+  <data name="Watch_Encounters_NotWatchingTitle" xml:space="preserve">
+    <value>Not watching</value>
+  </data>
+  <data name="Watch_Encounters_MovingOne" xml:space="preserve">
+    <value>1 moving vessel</value>
+  </data>
+  <data name="Watch_Encounters_MovingFormat" xml:space="preserve">
+    <value>{0} moving vessels</value>
+  </data>
+  <data name="Watch_Encounters_CheckingFormat" xml:space="preserve">
+    <value>Checking {0} in {1} against {2}.</value>
+  </data>
+  <data name="Watch_Encounters_CheckingSeveralFormat" xml:space="preserve">
+    <value>Checking {0} in your sectors against each area’s limits.</value>
+  </data>
+  <data name="Watch_Encounters_OthersCountFormat" xml:space="preserve">
+    <value>{0} · not counted</value>
+  </data>
+  <data name="Watch_OtherSectorsHeader" xml:space="preserve">
+    <value>OTHER SECTORS</value>
+  </data>
+  <data name="Watch_EncounterHeader" xml:space="preserve">
+    <value>ENCOUNTER</value>
+  </data>
+  <data name="Watch_VesselsHeader" xml:space="preserve">
+    <value>VESSELS</value>
+  </data>
+  <data name="Watch_Label_Where" xml:space="preserve">
+    <value>Where</value>
+  </data>
+  <data name="Label_Watch_MyEncounters" xml:space="preserve">
+    <value>Encounters in my sectors</value>
+  </data>
+  <data name="Label_Watch_OtherEncounters" xml:space="preserve">
+    <value>Encounters in other sectors</value>
+  </data>
+  <data name="Watch_IgnorePair" xml:space="preserve">
+    <value>Ignore this pair…</value>
+  </data>
+  <data name="Watch_Ignore_UntilLeaves" xml:space="preserve">
+    <value>Until a vessel leaves the area</value>
+  </data>
+  <data name="Tooltip_Watch_IgnorePair" xml:space="preserve">
+    <value>Keep this pair quiet, such as two vessels working together.</value>
+  </data>
+  <data name="Tooltip_Watch_MutePair" xml:space="preserve">
+    <value>Stop messages about these two vessels for a while.</value>
+  </data>
+  <data name="Tooltip_Watch_UnmutePair" xml:space="preserve">
+    <value>Allow messages about these two vessels again.</value>
+  </data>
+  <data name="Tooltip_Watch_ShowEncounter" xml:space="preserve">
+    <value>Centre the map on the predicted closest approach.</value>
+  </data>
+  <data name="Watch_QuietPairOne" xml:space="preserve">
+    <value>1 quiet pair</value>
+  </data>
+  <data name="Watch_QuietPairsFormat" xml:space="preserve">
+    <value>{0} quiet pairs</value>
+  </data>
+  <data name="Watch_QuietPairs_Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Watch_QuietPairs_Hide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="Tooltip_Watch_QuietPairs" xml:space="preserve">
+    <value>Pairs that don’t alert: ignored ones, and tugs, pilots and tows near other vessels.</value>
+  </data>
+  <data name="Watch_Quiet_IgnoredUntilFormat" xml:space="preserve">
+    <value>Ignored until {0}</value>
+  </data>
+  <data name="Watch_Quiet_IgnoredInArea" xml:space="preserve">
+    <value>Ignored until a vessel leaves the area</value>
+  </data>
+  <data name="Watch_Quiet_ServiceCraft" xml:space="preserve">
+    <value>Tug, pilot or tow</value>
+  </data>
+  <data name="Watch_StopIgnoring" xml:space="preserve">
+    <value>Stop ignoring</value>
+  </data>
+  <data name="Label_Watch_StopIgnoringFormat" xml:space="preserve">
+    <value>Stop ignoring {0}</value>
+  </data>
+  <data name="Tooltip_Watch_StopIgnoring" xml:space="preserve">
+    <value>Let this pair alert again.</value>
+  </data>
+  <data name="Watch_EveryAreaHeader" xml:space="preserve">
+    <value>EVERY AREA</value>
+  </data>
+  <data name="Watch_QuietServicePairs" xml:space="preserve">
+    <value>Keep tugs, pilots and tows quiet</value>
+  </data>
+  <data name="Tooltip_Watch_QuietServicePairs" xml:space="preserve">
+    <value>Don’t alert when one is close to a vessel of another type (AIS ship types 31, 32, 50, 52 and 53). Two of them close to each other still alert.</value>
   </data>
 </root>

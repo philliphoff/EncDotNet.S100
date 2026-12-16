@@ -9,11 +9,12 @@ internal static class TrafficAlertText
 {
     /// <summary>"Possible close approach: NORTHERN PETREL".</summary>
     /// <param name="alert">The alert.</param>
-    public static string Title(TrafficAlert alert) => Format(
+    /// <param name="isSpoken">Whether a screen reader reads it, so a pair is "A and B" rather than "A ↔ B".</param>
+    public static string Title(TrafficAlert alert, bool isSpoken = false) => Format(
         alert.IsSignalLost ? Strings.TrafficAlert_LostTitleFormat
         : alert.IsCloserThanAcknowledged ? Strings.TrafficAlert_CloserTitleFormat
         : Strings.TrafficAlert_TitleFormat,
-        alert.Name);
+        isSpoken ? SpokenName(alert) : alert.Name);
 
     /// <summary>"Predicted 0.20 NM in 8 min, crossing from starboard."</summary>
     /// <param name="alert">The alert.</param>
@@ -26,10 +27,33 @@ internal static class TrafficAlertText
             return Format(Strings.TrafficAlert_LastPredictedFormat, distance, time);
         if (alert.IsCloserThanAcknowledged)
             return Format(Strings.TrafficAlert_NowPredictedFormat, distance, time);
-        return Geometry(alert.Assessment.ColregsKind) is { } geometry
+        var geometry = alert.Watch is { } watch
+            ? string.Join(", ", new[] { PairGeometry(alert.Assessment.ColregsKind), Place(watch) }.OfType<string>())
+            : Geometry(alert.Assessment.ColregsKind);
+        return geometry is { Length: > 0 }
             ? Format(Strings.TrafficAlert_PredictedGeometryFormat, distance, time, geometry)
             : Format(Strings.TrafficAlert_PredictedFormat, distance, time);
     }
+
+    /// <summary>The name for a screen reader: "SEA SPRITE and NORDIC STAR" for a pair.</summary>
+    /// <param name="alert">The alert.</param>
+    public static string SpokenName(TrafficAlert alert) => alert.Watch is { } watch
+        ? Format(Strings.Watch_PairSpokenFormat, watch.First.Name, watch.Second.Name)
+        : alert.Name;
+
+    /// <summary>Where a pair comes closest: the sector or, outside every sector, the area.</summary>
+    /// <param name="watch">The watch's part of the alert.</param>
+    public static string Place(WatchAlert watch) => watch.Encounter.Sector?.Name ?? watch.Encounter.Area.Name;
+
+    /// <summary>"crossing": how two vessels meet, the same seen from either, and never who gives way.</summary>
+    /// <param name="kind">The kind.</param>
+    private static string? PairGeometry(ColregsEncounterKind kind) => kind switch
+    {
+        ColregsEncounterKind.HeadOn => Strings.TrafficAlert_HeadOn,
+        ColregsEncounterKind.CrossingGiveWay or ColregsEncounterKind.CrossingStandOn => Strings.TrafficAlert_Crossing,
+        ColregsEncounterKind.Overtaking or ColregsEncounterKind.BeingOvertaken => Strings.TrafficAlert_Overtaking,
+        _ => null,
+    };
 
     /// <summary>"0.20 NM".</summary>
     /// <param name="alert">The alert.</param>

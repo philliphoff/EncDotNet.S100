@@ -254,6 +254,53 @@ public class VesselPortrayalOptionsTests
     }
 
     [Theory]
+    [InlineData(false, "VSLALERT", "VSLRING")]
+    [InlineData(true, "VSLOTHER", "VSLRING_OTHER")]
+    public void A_pair_rings_the_vessel_and_one_of_them_draws_the_labelled_line(bool subdued, string token, string ring)
+    {
+        var portrayal = WithApproach(new(Reference, Target) { LinkLabel = "0.12 NM · 14:37", IsSubdued = subdued });
+        var vessel = Vessel(attributes: new() { ["vesselName"] = "NORDIC STAR" });
+
+        var instructions = portrayal.Portray(vessel);
+
+        Assert.Single(instructions.OfType<PointInstruction>(), p => p.SymbolReference == ring);
+        Assert.Contains("s" + token, portrayal.SymbolProvider(ring), StringComparison.Ordinal);
+        var link = Assert.Single(instructions.OfType<LineInstruction>(), l => l.LineColor == token);
+        Assert.Equal([Reference, Target], link.CoordinatesOverride);
+        Assert.Equal(["NORDIC STAR"], Labels(instructions));
+        Assert.Single(instructions.OfType<TextInstruction>(), t => t.Text == "0.12 NM · 14:37" && t.CoordinateOverride is not null);
+        Assert.All(instructions.OfType<TextInstruction>(), t => Assert.Equal(token, t.FontColor));
+
+        // The other vessel of the pair has the ring and its name only.
+        var other = WithApproach(new(Target, Reference) { IsSubdued = subdued }).Portray(vessel);
+        Assert.DoesNotContain(other.OfType<LineInstruction>(), l => l.LineColor == token);
+        Assert.Equal(["NORDIC STAR"], Labels(other));
+    }
+
+    [Fact]
+    public void A_selected_pairs_vector_ends_at_the_closest_approach_even_with_vectors_off()
+    {
+        var portrayal = WithApproach(new(Reference, Target) { IsSelected = true }, TimeSpan.Zero);
+
+        Assert.Equal([Position, Reference], Assert.Single(Lines(portrayal, Vessel())).CoordinatesOverride);
+    }
+
+    [Fact]
+    public void A_vessel_close_to_own_ship_too_has_one_ring_and_one_name()
+    {
+        var instructions = WithApproach(new(Reference, Target) { LinkLabel = "pair" }).Portray(Alerting());
+
+        Assert.Single(instructions.OfType<PointInstruction>(), p => p.SymbolReference == "VSLRING");
+        Assert.Single(Labels(instructions), "NORDIC HALO");
+    }
+
+    private static VesselPortrayal WithApproach(VesselApproach approach, TimeSpan? vector = null) => VesselPortrayal.Ais.With(new()
+    {
+        Approaches = _ => [approach],
+        CourseVectorLength = vector ?? TimeSpan.FromMinutes(6),
+    });
+
+    [Theory]
     [InlineData(PaletteType.Day)]
     [InlineData(PaletteType.Dusk)]
     [InlineData(PaletteType.Night)]

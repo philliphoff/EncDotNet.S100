@@ -163,7 +163,7 @@ internal sealed class VesselsPanelFixture : IDisposable
         TrafficAlertResponse response = TrafficAlertResponse.New,
         bool isSignalLost = false) => new()
         {
-            Mmsi = mmsi,
+            Subject = mmsi,
             Name = name,
             Assessment = new EncounterAssessment
             {
@@ -205,11 +205,15 @@ internal sealed class VesselsPanelFixture : IDisposable
     /// <summary>Alerts a test sets, with the responses the panel gives.</summary>
     internal sealed class FakeTrafficAlerts : ITrafficAlertService
     {
-        private readonly Dictionary<uint, DateTimeOffset> _muted = [];
+        private readonly Dictionary<TrafficAlertSubject, DateTimeOffset> _muted = [];
 
         public IReadOnlyList<TrafficAlert> Alerts { get; private set; } = [];
 
         public TrafficWatchState WatchState { get; set; } = TrafficWatchState.Watching;
+
+        public IReadOnlyList<TrafficAlert> OtherSectorAlerts { get; set; } = [];
+
+        public AreaWatchState AreaWatch { get; set; }
 
         public event EventHandler? Changed;
 
@@ -219,28 +223,28 @@ internal sealed class VesselsPanelFixture : IDisposable
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
-        public void Acknowledge(uint mmsi) => Respond(mmsi, TrafficAlertResponse.Acknowledged);
+        public void Acknowledge(TrafficAlertSubject subject) => Respond(subject, TrafficAlertResponse.Acknowledged);
 
         public void AcknowledgeAll()
         {
         }
 
-        public void Mute(uint mmsi, TimeSpan duration)
+        public void Mute(TrafficAlertSubject subject, TimeSpan duration)
         {
-            _muted[mmsi] = Start + duration;
-            Respond(mmsi, TrafficAlertResponse.Muted);
+            _muted[subject] = Start + duration;
+            Respond(subject, TrafficAlertResponse.Muted);
         }
 
-        public void Unmute(uint mmsi)
+        public void Unmute(TrafficAlertSubject subject)
         {
-            _muted.Remove(mmsi);
-            Respond(mmsi, TrafficAlertResponse.New);
+            _muted.Remove(subject);
+            Respond(subject, TrafficAlertResponse.New);
         }
 
-        public DateTimeOffset? MutedUntil(uint mmsi) => _muted.TryGetValue(mmsi, out var until) ? until : null;
+        public DateTimeOffset? MutedUntil(TrafficAlertSubject subject) => _muted.TryGetValue(subject, out var until) ? until : null;
 
-        private void Respond(uint mmsi, TrafficAlertResponse response) =>
-            Set([.. Alerts.Select(a => a.Mmsi == mmsi ? a with { Response = response } : a)]);
+        private void Respond(TrafficAlertSubject subject, TrafficAlertResponse response) =>
+            Set([.. Alerts.Select(a => a.Subject == subject ? a with { Response = response } : a)]);
     }
 
     internal sealed class FakeInputs : IAisInputMonitor

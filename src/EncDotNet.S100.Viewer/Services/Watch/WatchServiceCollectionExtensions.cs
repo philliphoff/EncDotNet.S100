@@ -1,3 +1,4 @@
+using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Services.Sources;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -8,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace EncDotNet.S100.Viewer.Services.Watch;
 
-/// <summary>Registers the shore watch's areas: their state, drawing, map menu, Layer stack row, AIS subscription and the Watch panel.</summary>
+/// <summary>Registers the shore watch: its areas' state and drawing, the encounters in them, map menu, Layer stack row, AIS subscription and the Watch panel.</summary>
 internal static class WatchServiceCollectionExtensions
 {
     /// <summary>The Watch activity tab's id.</summary>
@@ -50,8 +51,33 @@ internal static class WatchServiceCollectionExtensions
             sp.GetRequiredService<WatchAreaEditor>(),
             () => sp.GetRequiredService<ShellLayoutViewModel>() is { IsLeftDockShown: true, SelectedLeftTab.Id: PanelId }));
 
+        services.AddSingleton(sp => new WatchEncounterService(
+            sp.GetRequiredService<AisLayerSession>(),
+            sp.GetRequiredService<WatchAreaState>(),
+            sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<SelectedEncounter>();
+        services.AddSingleton(sp => new WatchEncounterDrawing(
+            sp.GetRequiredService<ITrafficAlertService>(),
+            sp.GetRequiredService<SelectedEncounter>(),
+            sp.GetRequiredService<ITimeFormatProvider>()));
+        services.AddSingleton(sp => new WatchEncountersViewModel(
+            sp.GetRequiredService<ITrafficAlertService>(),
+            sp.GetRequiredService<WatchEncounterService>(),
+            sp.GetRequiredService<SelectedEncounter>(),
+            new WatchEncountersServices
+            {
+                Session = sp.GetRequiredService<AisLayerSession>(),
+                Tags = sp.GetRequiredService<VesselTagState>(),
+                TimeFormat = sp.GetRequiredService<ITimeFormatProvider>(),
+                Time = sp.GetRequiredService<TimeProvider>(),
+                Post = UiThread.Post,
+                CenterOn = position => sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current
+                    ?.CenterOn(position.Latitude, position.Longitude),
+            }));
+
         services.AddSingleton(sp => new WatchPanelViewModel(
             sp.GetRequiredService<WatchAreaState>(),
+            sp.GetRequiredService<WatchEncountersViewModel>(),
             new WatchPanelActions
             {
                 Editor = sp.GetRequiredService<WatchAreaEditor>(),

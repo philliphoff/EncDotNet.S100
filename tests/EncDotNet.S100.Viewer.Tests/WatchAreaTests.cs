@@ -298,11 +298,12 @@ public sealed class WatchAreaTests
     }
 
     [Fact]
-    public void The_panel_opens_on_areas_and_its_rows_follow_the_state()
+    public async Task The_panel_opens_on_areas_and_its_rows_follow_the_state()
     {
+        await using var rig = new WatchRig();
         var state = State();
         var editor = new WatchAreaEditor(state);
-        var panel = new WatchPanelViewModel(state, new WatchPanelActions { Editor = editor });
+        var panel = new WatchPanelViewModel(state, rig.Encounters, new WatchPanelActions { Editor = editor });
         Assert.True(panel.IsEmpty);
         Assert.False(panel.ShowsAreas);
 
