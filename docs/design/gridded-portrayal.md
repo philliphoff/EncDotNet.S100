@@ -1,7 +1,7 @@
 # Encoding-independent portrayal for gridded products
 
 > Status: **Proposed.** No production code yet. This note applies the
-> [encoding-independent portrayal](https://github.com/philliphoff/EncDotNet.S100/blob/claude/friendly-ritchie-hbpe94/docs/design/encoding-independent-portrayal.md)
+> [encoding-independent portrayal](encoding-independent-portrayal.md)
 > design (the "vector note" below) to the coverage pipeline. The vector note
 > lists gridded products as a non-goal and asks for this note in its §10.
 > Its section numbers are cited as "vector note §n".
