@@ -8,37 +8,56 @@ using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Pipelines.Vector.Lua;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
+using EncDotNet.S100.Pipelines.Vector.Xslt;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Renderers.Skia.Scene;
 using EncDotNet.S100.Rendering.Scene;
+using EncDotNet.S100.Scripting;
 using EncDotNet.S100.Validation;
 using SkiaSharp;
 
 namespace EncDotNet.S100.Datasets.Pipelines;
 
 /// <summary>
-/// Abstract base class for GML-based dataset processors that share the
-/// standard S-100 Part 9 vector portrayal pipeline template: parse →
-/// catalogue setup → FeatureXML projection → XSLT pipeline → Mapsui
-/// display-list rendering.
+/// Abstract base class for the feature-based (vector) GML dataset processors:
+/// parse → catalogue setup → portrayal → display-list rendering. The
+/// portrayal engine is the one the catalogue's rule files call for (S-100
+/// Part 9 XSLT or Part 9a Lua, chosen by <see cref="PortrayalEngineSelector"/>),
+/// so a product draws with whichever catalogue it is given.
 /// </summary>
 /// <remarks>
-/// Subclasses provide the spec-specific pieces (dataset parsing, catalogue
-/// creation, feature XML source) via abstract/virtual members. The base
-/// handles the shared pipeline orchestration, feature-info construction,
-/// enumeration, and extent computation.
+/// <para>
+/// Subclasses provide the spec-specific pieces (dataset parsing, feature XML
+/// source, information types) via abstract/virtual members, and a
+/// <see cref="PortrayalProfile"/> for the catalogue's entry rule, context
+/// bindings and adapter. The base handles the shared pipeline orchestration,
+/// feature-info construction, enumeration and extent computation.
+/// </para>
+/// <para>
+/// An XSLT catalogue runs its entry rule over the FeatureXML the subclass
+/// supplies (<see cref="CreateFeatureXmlSource(RenderContext?)"/>). A Lua
+/// catalogue runs its entry rule's <c>PortrayalMain</c> over a
+/// <see cref="GmlPortrayalDataView"/> of <see cref="Features"/> and
+/// <see cref="InformationTypes"/>, which needs the Lua engine and the
+/// product's feature catalogue.
+/// </para>
 /// </remarks>
 /// <typeparam name="TFeature">
 /// The concrete feature type constrained to <see cref="IS100Feature"/>.
 /// </typeparam>
-public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVectorPortrayalSource, IHeadlessImageRenderer, IDisplayModeAwareDatasetProcessor, ILoadedDatasetProjection, IListedValueDefinitions, ICatalogueEditionProcessor
-    where TFeature : IS100Feature
+public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVectorPortrayalSource, IHeadlessImageRenderer, IDisplayModeAwareDatasetProcessor, ILoadedDatasetProjection, IListedValueDefinitions, ICatalogueEditionProcessor
+    where TFeature : class, IS100Feature
 {
-    private readonly Func<PortrayalCatalogueProvider, GmlPortrayalCatalogueBase> _createCatalogue;
+    private readonly PortrayalProfile _profile;
+    private readonly ILuaEngine? _luaEngine;
     private readonly PortrayalCatalogueManager _catalogueManager;
     private readonly FeatureCatalogueManager? _featureCatalogueManager;
     private readonly CatalogueEditions? _catalogueEditions;
-    private GmlPortrayalCatalogueBase? _catalogue;
+    private VectorPortrayalCatalogue? _catalogue;
+    private PortrayalEngineSelection? _engine;
+    private LuaRuleExecutor? _luaExecutor;
     private FeatureCatalogueDecoder? _decoder;
     private SpecRef _featureCatalogueRef;
     private SpecRef _portrayalCatalogueRef;
@@ -67,9 +86,9 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
     /// the catalogues are chosen from the edition the dataset declares, so
     /// they are opened there, not here.
     /// </summary>
-    /// <param name="createCatalogue">
-    /// Wraps the chosen portrayal catalogue in the product's
-    /// <see cref="GmlPortrayalCatalogueBase"/>.
+    /// <param name="profile">
+    /// How the product's portrayal catalogue is opened and run: entry rule,
+    /// context-parameter bindings and adapter wrapper.
     /// </param>
     /// <param name="catalogueManager">Supplies the product's portrayal catalogues.</param>
     /// <param name="featureCatalogueManager">
@@ -89,20 +108,26 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
     /// lives in the renderer package; the processor only needs the plane.
     /// </param>
     /// <param name="specName">Product specification name, e.g. <c>"S-124"</c>.</param>
-    protected GmlDatasetProcessorBase(
-        Func<PortrayalCatalogueProvider, GmlPortrayalCatalogueBase> createCatalogue,
+    /// <param name="luaEngine">
+    /// Runs a Lua catalogue's rules (S-100 Part 9a); <see langword="null"/>
+    /// when the host has none, in which case a Lua catalogue can't draw.
+    /// </param>
+    protected VectorDatasetProcessor(
+        PortrayalProfile profile,
         PortrayalCatalogueManager catalogueManager,
         FeatureCatalogueManager? featureCatalogueManager,
         CatalogueEditions? catalogueEditions,
         string fileName,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        string specName)
+        string specName,
+        ILuaEngine? luaEngine = null)
     {
-        ArgumentNullException.ThrowIfNull(createCatalogue);
+        ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(catalogueManager);
         ArgumentNullException.ThrowIfNull(authorityProvider);
         ArgumentException.ThrowIfNullOrWhiteSpace(specName);
-        _createCatalogue = createCatalogue;
+        _profile = profile;
+        _luaEngine = luaEngine;
         _catalogueManager = catalogueManager;
         _featureCatalogueManager = featureCatalogueManager;
         _catalogueEditions = catalogueEditions;
@@ -197,7 +222,9 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
         CatalogueEdition = selection.Choice;
         _featureCatalogueRef = selection.FeatureCatalogue;
         _portrayalCatalogueRef = selection.PortrayalCatalogue;
-        _catalogue = _createCatalogue(_catalogueManager.GetProvider(_portrayalCatalogueRef));
+        _catalogue = _profile.OpenCatalogue(_catalogueManager.GetProvider(_portrayalCatalogueRef), Spec.Name);
+        _engine = null;
+        _luaExecutor = null;
         _decoder = _featureCatalogueManager?.GetDecoder(_featureCatalogueRef);
         _contentScope = null;
 
@@ -213,6 +240,19 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
 
     /// <summary>The parsed features from the dataset.</summary>
     protected abstract IReadOnlyList<TFeature> Features { get; }
+
+    /// <summary>
+    /// The dataset's information types, which a Lua catalogue's rules reach
+    /// through the Part 9a host API (S-100 Part 9a §9a-14). Empty by default;
+    /// products with information types override it.
+    /// </summary>
+    protected virtual IReadOnlyList<IS100InformationType> InformationTypes => [];
+
+    /// <summary>
+    /// The key of the dataset's sub-layer (<see cref="VectorSubLayer.LayerKey"/>).
+    /// Defaults to the product name, e.g. <c>"S-124"</c>.
+    /// </summary>
+    protected virtual string LayerKey => Spec.Name;
 
     /// <inheritdoc />
     /// <remarks>
@@ -296,8 +336,8 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
         IReadOnlyList<DrawingInstruction> instructions) => instructions;
 
     /// <summary>
-    /// Builds portrayal from a second, non-XSLT source that is merged with the
-    /// product's own XSLT output — e.g. S-125, whose own catalogue portrays
+    /// Builds portrayal from a second source that is merged with the
+    /// product's own catalogue output — e.g. S-125, whose own catalogue portrays
     /// only AtoN status indications, supplements it with the S-101 AtoN rules.
     /// Returns <see langword="null"/> (the default) when the product has no
     /// supplemental portrayal. Called under the render gate.
@@ -332,7 +372,7 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
     /// </summary>
     /// <param name="Instructions">
     /// Instructions referencing this dataset's features; drawn before the
-    /// product's own XSLT instructions (drawing priority still orders them).
+    /// product's own catalogue instructions (drawing priority still orders them).
     /// </param>
     /// <param name="Palette">
     /// Colour palette resolving the supplemental instructions' colour tokens;
@@ -352,9 +392,10 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
         string? Info = null);
 
     /// <summary>
-    /// Runs the XSLT pipeline and any supplemental portrayal, returning the
-    /// merged instructions and asset resolvers. The product's own catalogue
-    /// wins asset-name lookups; the supplemental source fills the rest.
+    /// Runs the catalogue's selected engine and any supplemental portrayal,
+    /// returning the merged instructions and asset resolvers. The product's
+    /// own catalogue wins asset-name lookups; the supplemental source fills
+    /// the rest.
     /// </summary>
     private async Task<PortrayalOutput> PortrayAsync(RenderContext? context, CancellationToken cancellationToken)
     {
@@ -364,11 +405,32 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
         ApplyDisplayMode(catalogue, context);
         await catalogue.SwitchPaletteAsync(context?.Palette ?? PaletteType.Day, cancellationToken).ConfigureAwait(false);
 
-        var featureSource = CreateFeatureXmlSource(context);
-        var pipeline = new PortrayalPipeline();
-        var portrayalLayer = await pipeline.ProcessAsync(featureSource, catalogue, cancellationToken: cancellationToken)
+        var engine = _engine ??= _profile.SelectEngine(catalogue);
+        IVectorRuleExecutor executor;
+        IEnumerable<string> featureTypes;
+        IReadOnlySet<string>? undrawn = null;
+        if (engine.Engine == PortrayalRuleType.Xslt)
+        {
+            var featureSource = CreateFeatureXmlSource(context);
+            executor = new XsltRuleExecutor(featureSource, catalogue, engine.EntryRule);
+            featureTypes = featureSource.FeatureTypesPresent;
+        }
+        else
+        {
+            // The Lua rules see every feature, so the features a render
+            // leaves out (S-124's hidden parts) are dropped from the output.
+            executor = _luaExecutor ??= CreateLuaExecutor(catalogue, engine.EntryRule);
+            featureTypes = Features.Select(f => f.FeatureType).Distinct(StringComparer.OrdinalIgnoreCase);
+            undrawn = GetUndrawnFeatures(context);
+        }
+
+        var portrayalLayer = await new PortrayalPipeline()
+            .ProcessAsync(executor, catalogue, context?.Mariner ?? MarinerSettings.Default, cancellationToken)
             .ConfigureAwait(false);
-        var instructions = PostProcessInstructions(((IVectorLayer)portrayalLayer).Instructions);
+        var portrayed = ((IVectorLayer)portrayalLayer).Instructions;
+        if (undrawn is { Count: > 0 })
+            portrayed = [.. portrayed.Where(i => !undrawn.Contains(i.FeatureReference))];
+        var instructions = PostProcessInstructions(portrayed);
 
         var prewarm = await CataloguePreWarm.ForInstructionsAsync(catalogue, instructions, cancellationToken).ConfigureAwait(false);
 
@@ -381,7 +443,9 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
                 prewarm.ResolveSymbolSvg,
                 prewarm.ResolveLineStyle,
                 prewarm.ResolveAreaFill,
-                featureSource.FeatureTypesPresent,
+                prewarm.ResolveSymbolTitle,
+                name => prewarm.ResolveSymbol(name)?.Geometry,
+                featureTypes,
                 null);
         }
 
@@ -394,8 +458,29 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
             name => prewarm.ResolveSymbolSvg(name) ?? supplemental.SymbolSvg(name),
             name => prewarm.ResolveLineStyle(name) ?? supplemental.LineStyle(name),
             name => prewarm.ResolveAreaFill(name) ?? supplemental.AreaFill(name),
-            featureSource.FeatureTypesPresent,
+            prewarm.ResolveSymbolTitle,
+            name => prewarm.ResolveSymbol(name)?.Geometry,
+            featureTypes,
             supplemental.Info);
+    }
+
+    // The Lua executor is built once per catalogue: the data view over the
+    // features and information types is the same for every render.
+    private LuaRuleExecutor CreateLuaExecutor(VectorPortrayalCatalogue catalogue, PortrayalRule entryRule)
+    {
+        var luaEngine = _luaEngine ?? throw new InvalidOperationException(
+            $"The {Spec.Name} portrayal catalogue is a Lua catalogue (S-100 Part 9a), but no Lua engine was supplied.");
+        var featureCatalogue = _featureCatalogueManager?.GetCatalogue(_featureCatalogueRef) ?? throw new InvalidOperationException(
+            $"The {Spec.Name} portrayal catalogue is a Lua catalogue (S-100 Part 9a), whose rules need the feature catalogue, but none is available.");
+
+        var view = new GmlPortrayalDataView(Features, InformationTypes, featureCatalogue);
+        return new LuaRuleExecutor(
+            luaEngine,
+            catalogue,
+            new PortrayalLuaDataProviderFactory(view, featureCatalogue),
+            Spec.Name,
+            _profile.ContextParameterBindings,
+            entryFileName: entryRule.FileName);
     }
 
     private sealed record PortrayalOutput(
@@ -404,6 +489,8 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
         Func<string, string?> SymbolSvg,
         Func<string, LineStyle?> LineStyle,
         Func<string, AreaFill?> AreaFill,
+        Func<string, string?> SymbolTitle,
+        Func<string, SymbolGeometry?> SymbolGeometry,
         IEnumerable<string> FeatureTypes,
         string? SupplementalInfo);
 
@@ -415,7 +502,7 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
 
     /// <summary>The portrayal catalogue for this processor, chosen by <see cref="SetDeclaredEdition"/>.</summary>
     /// <exception cref="InvalidOperationException">The subclass hasn't called <see cref="SetDeclaredEdition"/> yet.</exception>
-    protected GmlPortrayalCatalogueBase Catalogue => _catalogue
+    protected VectorPortrayalCatalogue Catalogue => _catalogue
         ?? throw new InvalidOperationException($"{GetType().Name} must call SetDeclaredEdition from its constructor.");
 
     /// <summary>The feature catalogue decoder, if available.</summary>
@@ -468,7 +555,7 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
 
             var subLayer = new VectorSubLayer
             {
-                LayerKey = Spec.Name,
+                LayerKey = LayerKey,
                 LayerName = $"{Spec.Name}: {_fileName}",
                 Instructions = instructions,
                 // S-98 cross-dataset plane assignment per design note §3 / §4.2.
@@ -494,6 +581,8 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
                 SymbolScale = context?.SymbolScale ?? 1.0,
                 TextScale = context?.TextScale ?? 1.0,
                 SymbolProvider = output.SymbolSvg,
+                SymbolTitleProvider = output.SymbolTitle,
+                SymbolGeometryProvider = output.SymbolGeometry,
                 CatalogueSymbols = new CatalogueSymbolSet(Catalogue),
                 AreaFillProvider = output.AreaFill,
                 LineStyleProvider = output.LineStyle,
@@ -582,7 +671,7 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
     /// navigational selection) wins over the ECDIS-category-derived mode. A
     /// null or undeclared id leaves the catalogue's current mode untouched.
     /// </summary>
-    private void ApplyDisplayMode(GmlPortrayalCatalogueBase catalogue, RenderContext? context)
+    private static void ApplyDisplayMode(VectorPortrayalCatalogue catalogue, RenderContext? context)
     {
         var modeId = context?.DisplayModeId;
         if (string.IsNullOrEmpty(modeId))

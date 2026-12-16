@@ -10,7 +10,7 @@ description: |
   files, ISO 8211 parsing/writing, src/EncDotNet.S100.Datasets.S101,
   S101DatasetProcessor, S101DocumentReader/Writer, S101Dataset,
   S101VectorSource, S101LuaRuleExecutor, S101LuaDataProvider,
-  S401PortrayalPatches, S101PortrayalCatalogue, DrawingInstructionParser
+  S401PortrayalPatches, VectorPortrayalCatalogue as used by S-101, DrawingInstructionParser
   as used by S-101, bundled content/S101 or content/S401 catalogues,
   Lua portrayal rules, tools/TestS101Lua. DO NOT USE FOR: GML products
   (s100-gml-products + product skill), HDF5 coverages (s102/s104/s111

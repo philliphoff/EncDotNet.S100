@@ -1,26 +1,22 @@
 using System.Text;
 using System.Xml;
-using EncDotNet.S100.Core;
 using EncDotNet.S100.Portrayals;
 
 namespace EncDotNet.S100.Datasets.S412;
 
 /// <summary>
 /// S-412 portrayal catalogue. Uses the XSLT infrastructure of
-/// <see cref="GmlPortrayalCatalogueBase"/> and corrects one defect in the
+/// <see cref="VectorPortrayalCatalogue"/> and corrects one defect in the
 /// draft upstream catalogue at load time (see <see cref="WaveHeightRulePatch"/>).
 /// </summary>
-public sealed class S412PortrayalCatalogue : GmlPortrayalCatalogueBase
+public sealed class S412PortrayalCatalogue : VectorPortrayalCatalogue
 {
     /// <summary>
     /// Creates an S-412 portrayal catalogue backed by the given provider.
     /// </summary>
     /// <param name="provider">The portrayal catalogue provider that supplies rule files and assets.</param>
     /// <exception cref="ArgumentNullException"><paramref name="provider"/> is <c>null</c>.</exception>
-    public S412PortrayalCatalogue(PortrayalCatalogueProvider provider) : base(provider) { }
-
-    /// <inheritdoc/>
-    public override SpecRef Spec => new("S-412", default);
+    public S412PortrayalCatalogue(PortrayalCatalogueProvider provider) : base(provider, "S-412") { }
 
     /// <inheritdoc/>
     protected override XmlResolver CreateXmlResolver(IReadOnlyDictionary<string, byte[]> registeredBytes) =>

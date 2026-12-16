@@ -8,18 +8,19 @@ namespace EncDotNet.S100.Pipelines.Vector;
 /// <see cref="IPortrayalAssetSource"/>.
 /// </summary>
 /// <remarks>
-/// Concrete catalogues (e.g. S-101, S-124, S-129, S-421) implement all
-/// capability interfaces. The set of rule kinds actually serviced by a
-/// catalogue is determined at run time by inspecting <see cref="Rules"/>:
-/// the pipeline only requests an XSLT transform or Lua script for a rule
-/// whose <see cref="PortrayalRule.Type"/> advertises that rule kind.
+/// Concrete catalogues implement all capability interfaces. The
+/// portrayal engine is chosen from <see cref="Rules"/> by
+/// <see cref="PortrayalEngineSelector"/>: a catalogue whose rule files
+/// are all Lua runs through the Lua engine (S-100 Part 9a §9a-10), one
+/// whose rule files are all XSLT through the XSLT engine (Part 9
+/// §9-10), and only the selected entry rule is executed.
 /// </remarks>
 public interface IVectorPortrayalCatalogue
     : IPortrayalCatalogue, IXsltRuleSource, ILuaRuleSource, IPortrayalAssetSource
 {
     /// <summary>
-    /// All portrayal rules defined in the catalogue, ordered by
-    /// <see cref="PortrayalRule.ExecutionOrder"/>.
+    /// All rule files declared by the catalogue, in document order
+    /// (S-100 Part 9 §9-13.3.28).
     /// </summary>
     IReadOnlyList<PortrayalRule> Rules { get; }
 

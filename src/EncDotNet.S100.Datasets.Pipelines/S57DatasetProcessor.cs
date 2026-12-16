@@ -13,6 +13,7 @@ using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Pipelines.Vector.Caching;
 using EncDotNet.S100.Pipelines.Vector.Lua;
+using EncDotNet.S100.Pipelines.Vector.Xslt;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Renderers.Skia.Scene;
 using EncDotNet.S100.Scripting;
@@ -46,7 +47,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
     private readonly EncDotNet.S57.S57Document _rawS57Document;
     private readonly S101Dataset _translatedDataset;
     private readonly PortrayalCatalogueProvider _provider;
-    private readonly S101PortrayalCatalogue _catalogue;
+    private readonly VectorPortrayalCatalogue _catalogue;
     private readonly ILuaEngine _luaEngine;
     private readonly PortrayalCatalogueManager _catalogueManager;
     private readonly FeatureCatalogueManager _featureCatalogueManager;
@@ -287,7 +288,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
         _catalogueManager = catalogueManager;
         _target = SelectTarget(s57, catalogueManager);
         _provider = catalogueManager.GetProvider(_target.Spec);
-        _catalogue = new S101PortrayalCatalogue(_provider, _luaEngine);
+        _catalogue = PortrayalProfile.Default.OpenCatalogue(_provider, _target.Spec);
         _featureCatalogueManager = featureCatalogueManager;
         _instructionCache = sharedInstructionCache ?? new InMemoryPortrayalInstructionCache();
 
@@ -525,10 +526,12 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
             var instructionKey = $"{await GetPortrayalContentHashAsync(cancellationToken).ConfigureAwait(false)}|{ruleKey}";
             _cachedRuleOutput = await _instructionCache.GetOrComputeAsync(instructionKey, async ct =>
             {
-                var executor = new S101LuaRuleExecutor(_luaEngine, _translatedDataset, s101Cat, fc);
-                var featureSource = new S101FeatureXmlSource(_translatedDataset);
+                var selection = s101Cat.SelectEngine();
+                IVectorRuleExecutor executor = selection.Engine == PortrayalRuleType.Lua
+                    ? new S101LuaRuleExecutor(_luaEngine, _translatedDataset, s101Cat, fc)
+                    : new XsltRuleExecutor(new S101FeatureXmlSource(_translatedDataset), s101Cat, selection.EntryRule);
                 var output = await new VectorPipeline(executor)
-                    .ExecuteRulesAsync(featureSource, s101Cat, mariner: mariner, cancellationToken: ct)
+                    .ExecuteRulesAsync(mariner, ct)
                     .ConfigureAwait(false);
                 RuleRunCount++;
                 Console.WriteLine($"[S57] Pipeline produced {output.Count} drawing instructions");

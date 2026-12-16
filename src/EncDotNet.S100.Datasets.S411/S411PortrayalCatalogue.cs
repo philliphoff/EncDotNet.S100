@@ -1,18 +1,16 @@
 using System.Xml;
 using System.Xml.Xsl;
-using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines;
-using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
 
 namespace EncDotNet.S100.Datasets.S411;
 
 /// <summary>
-/// S-411 portrayal catalogue. Extends <see cref="GmlPortrayalCatalogueBase"/>
-/// with an adapter XSLT for the <c>mainRule</c>, single-rule-only rule list,
-/// no multi-palette fallback, and fetch-rule resolver.
+/// S-411 portrayal catalogue. Extends <see cref="VectorPortrayalCatalogue"/>
+/// with an adapter XSLT for the <c>mainRule</c> entry rule and no
+/// multi-palette fallback.
 /// </summary>
-public sealed class S411PortrayalCatalogue : GmlPortrayalCatalogueBase
+public sealed class S411PortrayalCatalogue : VectorPortrayalCatalogue
 {
     private const string DefaultTopLevelRuleId = "mainRule";
 
@@ -23,14 +21,7 @@ public sealed class S411PortrayalCatalogue : GmlPortrayalCatalogueBase
     /// </summary>
     /// <param name="provider">The portrayal catalogue provider that supplies rule files and assets.</param>
     /// <exception cref="ArgumentNullException"><paramref name="provider"/> is <c>null</c>.</exception>
-    public S411PortrayalCatalogue(PortrayalCatalogueProvider provider) : base(provider) { }
-
-    /// <inheritdoc/>
-    public override SpecRef Spec => new("S-411", default);
-
-    /// <inheritdoc/>
-    protected override System.Xml.XmlResolver CreateXmlResolver(IReadOnlyDictionary<string, byte[]> registeredBytes) =>
-        new FetchRuleFallbackXmlResolver(Provider, registeredBytes);
+    public S411PortrayalCatalogue(PortrayalCatalogueProvider provider) : base(provider, "S-411") { }
 
     /// <summary>
     /// S-411 1.2.1 PC ships no day/dusk/night colour profiles with
@@ -63,29 +54,6 @@ public sealed class S411PortrayalCatalogue : GmlPortrayalCatalogueBase
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { }
         }
-    }
-
-    /// <summary>
-    /// Only the master <c>mainRule</c> top-level template is included; the
-    /// per-class top-level templates are still loadable on demand via
-    /// <see cref="GetCompiledRuleAsync"/>.
-    /// </summary>
-    protected override IReadOnlyList<PortrayalRule> BuildRules()
-    {
-        var mainRule = Provider.Catalogue.RuleFiles
-            .FirstOrDefault(r => r.Id.Equals(DefaultTopLevelRuleId, StringComparison.OrdinalIgnoreCase)
-                                 && r.RuleType.Equals("TopLevelTemplate", StringComparison.OrdinalIgnoreCase));
-
-        if (mainRule is null) return [];
-
-        return [new PortrayalRule
-        {
-            Name = mainRule.Id,
-            Type = PortrayalRuleType.Xslt,
-            ExecutionOrder = 0,
-            AppliesTo = [],
-            AlwaysApply = true,
-        }];
     }
 
     /// <summary>

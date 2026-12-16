@@ -1,24 +1,21 @@
 using System.Xml;
-using EncDotNet.S100.Core;
 using EncDotNet.S100.Portrayals;
 
 namespace EncDotNet.S100.Datasets.S129;
 
 /// <summary>
-/// S-129 portrayal catalogue. Extends <see cref="GmlPortrayalCatalogueBase"/>
+/// S-129 portrayal catalogue. Extends <see cref="VectorPortrayalCatalogue"/>
 /// with a custom XML resolver that handles S-129's sub-directory-based
 /// XSLT template references.
 /// </summary>
-public sealed class S129PortrayalCatalogue : GmlPortrayalCatalogueBase
+public sealed class S129PortrayalCatalogue : VectorPortrayalCatalogue
 {
     /// <summary>
     /// Creates an S-129 portrayal catalogue backed by the given provider.
     /// </summary>
     /// <param name="provider">The portrayal catalogue provider that supplies rule files and assets.</param>
     /// <exception cref="ArgumentNullException"><paramref name="provider"/> is <c>null</c>.</exception>
-    public S129PortrayalCatalogue(PortrayalCatalogueProvider provider) : base(provider) { }
-    /// <inheritdoc/>
-    public override SpecRef Spec => new("S-129", default);
+    public S129PortrayalCatalogue(PortrayalCatalogueProvider provider) : base(provider, "S-129") { }
 
     /// <inheritdoc/>
     protected override XmlResolver CreateXmlResolver(IReadOnlyDictionary<string, byte[]> registeredBytes) =>
@@ -31,7 +28,7 @@ public sealed class S129PortrayalCatalogue : GmlPortrayalCatalogueBase
 
         protected override object? ResolveUnregistered(Uri absoluteUri, string fileName)
         {
-            // SYNC BRIDGE: see GmlPortrayalCatalogueBase.FetchRuleFallbackXmlResolver
+            // SYNC BRIDGE: see VectorPortrayalCatalogue.FetchRuleFallbackXmlResolver
             // — XmlResolver.GetEntity is sync .NET API contract during XSLT
             // compile; the unregistered sub-paths cannot be enumerated upfront.
             var segments = absoluteUri.LocalPath.Replace('\\', '/').Split('/');

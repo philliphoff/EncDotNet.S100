@@ -22,7 +22,8 @@ Load `s100-gml-products` too; this skill records only S-127 specifics.
 - Reader/model/catalogue: `src/EncDotNet.S100.Datasets.S127/`
   (`S127DatasetReader`, `S127Dataset`, typed model
   `DataModel/S127MarineServicesDataset` with `S127Authority`,
-  `S127OtherFeature`, …; `S127PortrayalCatalogue`).
+  `S127OtherFeature`, …; no catalogue class — the processor opens the
+  plain `VectorPortrayalCatalogue`).
 - Processor: `src/EncDotNet.S100.Datasets.Pipelines/S127DatasetProcessor.cs`.
 - Bundled FC 2.0.0 / PC 2.0: `src/EncDotNet.S100.Specifications/content/S127/`.
 - Fixtures: `tests/datasets/S127/` — all synthetic; no upstream sample
@@ -60,7 +61,7 @@ Load `s100-gml-products` too; this skill records only S-127 specifics.
 - Upstream `main.xsl` includes some files with the wrong case
   (`ConcentrationOfShippingHazardArea.xsl` vs
   `ConcentrationofShippingHazardArea.xsl`, `ISPSCodeSecurityLevel.xsl`
-  vs `IspsCodeSecurityLevel.xsl`). `GmlPortrayalCatalogueBase`
+  vs `IspsCodeSecurityLevel.xsl`). `VectorPortrayalCatalogue`
   pre-fetches rule files into an `OrdinalIgnoreCase` dictionary that
   `AssetSourceXmlResolver` serves includes from, so this works on
   case-sensitive filesystems too — don't rename the upstream files.

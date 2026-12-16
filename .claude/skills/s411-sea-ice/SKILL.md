@@ -67,8 +67,10 @@ S-411 has no information types — don't add info-type plumbing.
   `Part9DisplayListReader` dialect. Do not "fix" upstream.
 - `S411PortrayalCatalogue.GetCompiledRuleAsync("mainRule")` substitutes
   the embedded `Adapter/main.xsl`, which has entry templates for both
-  shapes (`/ice:IceDataSet` and `/Dataset`). Only `mainRule` is an active
-  rule; class-specific rules stay loadable by name.
+  shapes (`/ice:IceDataSet` and `/Dataset`). The PC marks all 41 rules
+  top-level; `PortrayalEngineSelector` runs only `mainRule` (conventional
+  id), and `PortrayalProfiles.S411` opens `S411PortrayalCatalogue`.
+  Class-specific rules stay loadable by name.
 - The WMO concentration (`iceact`) and stage-of-development (`icesod`)
   colour tables are inline in the adapter, mirrored from upstream
   `seaice_wmo_*.xsl`; `S411WmoColourParityTests` keeps them equal and

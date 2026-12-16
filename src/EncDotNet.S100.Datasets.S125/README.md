@@ -71,8 +71,10 @@ foreach (var aid in typed.Aids)
 - **`S125FeatureXmlSource`**: an `IFeatureXmlSource` that converts an
   `S125Dataset` to the S-100 Part 9 FeatureXML form (`Dataset/Features/*` and
   `Dataset/InformationTypes/*`) that the S-125 XSLT rules match against.
-- **`S125PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules, symbols, line styles, area fills and colour palettes.
+- The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
+  (`EncDotNet.S100.Portrayals`): it loads the catalogue's rules,
+  symbols, line styles, area fills and colour palettes, and the processor runs
+  whichever engine its rule files use (XSLT, S-100 Part 9; or Lua, Part 9a).
 - **`S125AtonPortrayalProjection`**, **`S125AtonPortrayalView`** and
   **`S125AtonLuaRuleExecutor`**: portray the aids with the S-101 Lua rules. See
   [Portrayal](#portrayal).

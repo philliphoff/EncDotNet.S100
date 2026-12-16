@@ -120,7 +120,7 @@ public sealed class LuaTraceSessionTests
         var featureCatalogue = FeatureCatalogueReader.Read(fcStream);
         var provider = await PortrayalCatalogueProvider.OpenAsync(Specification.CreatePortrayalCatalogueSource("S-101"));
         var engine = TestLuaEngine.Create();
-        var catalogue = new S101PortrayalCatalogue(provider, engine);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
 
         var sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var name in await catalogue.GetLuaSourceNamesAsync())

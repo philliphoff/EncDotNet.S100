@@ -7,15 +7,15 @@ using EncDotNet.S100.Datasets.S128.Validation;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Scripting;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.Pipelines;
 
 /// <summary>
 /// <see cref="IDatasetProcessor"/> for IHO S-128 Catalogue of Nautical
-/// Products GML datasets. Drives the standard S-100 Part 9 XSLT vector
-/// portrayal pipeline inherited from
-/// <see cref="GmlDatasetProcessorBase{TFeature}"/> and exposes the parsed
+/// Products GML datasets. Drives the S-100 vector portrayal pipeline (Part 9 XSLT or Part 9a Lua, whichever the catalogue uses) inherited from
+/// <see cref="VectorDatasetProcessor{TFeature}"/> and exposes the parsed
 /// catalogue through <see cref="Dataset"/>.
 /// </summary>
 /// <remarks>
@@ -23,7 +23,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// (used by <see cref="DatasetPipelineFactory"/>) rather than constructed
 /// directly.
 /// </remarks>
-public sealed class S128DatasetProcessor : GmlDatasetProcessorBase<S128Feature>
+public sealed class S128DatasetProcessor : VectorDatasetProcessor<S128Feature>
 {
     private readonly S128Dataset _dataset;
     private ValidationReport? _validationReport;
@@ -32,6 +32,9 @@ public sealed class S128DatasetProcessor : GmlDatasetProcessorBase<S128Feature>
     protected override string ProductDescription => "Catalogue of Nautical Products";
     /// <inheritdoc />
     protected override IReadOnlyList<S128Feature> Features => _dataset.Features;
+
+    /// <inheritdoc />
+    protected override IReadOnlyList<IS100InformationType> InformationTypes => _dataset.InformationTypes;
 
     /// <inheritdoc />
     public override LoadedDatasetData CreateLoadedData() => new S128DatasetData(_dataset);
@@ -53,16 +56,21 @@ public sealed class S128DatasetProcessor : GmlDatasetProcessorBase<S128Feature>
     /// </param>
     /// <param name="catalogueEditions">
     /// Chooses the bundled catalogue edition that draws the dataset, from the
-    /// edition it declares; see <see cref="GmlDatasetProcessorBase{TFeature}.CatalogueEdition"/>.
+    /// edition it declares; see <see cref="VectorDatasetProcessor{TFeature}.CatalogueEdition"/>.
     /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
+    /// <param name="luaEngine">
+    /// Runs a Lua portrayal catalogue (S-100 Part 9a) when one is registered for
+    /// the product; <see langword="null"/> draws only XSLT catalogues.
     /// </param>
     public S128DatasetProcessor(
         string path,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
         FeatureCatalogueManager? featureCatalogueManager = null,
-        CatalogueEditions? catalogueEditions = null)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, catalogueEditions)
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, catalogueEditions, luaEngine)
     {
     }
 
@@ -77,14 +85,16 @@ public sealed class S128DatasetProcessor : GmlDatasetProcessorBase<S128Feature>
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
         FeatureCatalogueManager? featureCatalogueManager = null,
-        CatalogueEditions? catalogueEditions = null)
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             authorityProvider,
             featureCatalogueManager,
-            catalogueEditions)
+            catalogueEditions,
+            luaEngine)
     {
     }
 
@@ -94,15 +104,17 @@ public sealed class S128DatasetProcessor : GmlDatasetProcessorBase<S128Feature>
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
         FeatureCatalogueManager? featureCatalogueManager,
-        CatalogueEditions? catalogueEditions)
+        CatalogueEditions? catalogueEditions,
+        ILuaEngine? luaEngine)
         : base(
-            static provider => new S128PortrayalCatalogue(provider),
+            PortrayalProfiles.S128,
             catalogueManager,
             featureCatalogueManager,
             catalogueEditions,
             fileName,
             authorityProvider,
-            "S-128")
+            "S-128",
+            luaEngine)
     {
         SetContentHash(DatasetContentHash.HashAndRewind(ref datasetStream));
         using (datasetStream)

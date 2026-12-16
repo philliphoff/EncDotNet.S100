@@ -37,8 +37,7 @@ internal static class S401PortrayalPatches
         if WaterwayProfile == nil then
             local previousAxis = WaterwayAxis
             WaterwayAxis = nil
-            require 'WaterwayProfile'
-            if WaterwayProfile == nil and WaterwayAxis ~= nil then
+            if pcall(require, 'WaterwayProfile') and WaterwayProfile == nil and WaterwayAxis ~= nil then
                 WaterwayProfile = WaterwayAxis
             end
             WaterwayAxis = previousAxis
@@ -53,9 +52,8 @@ internal static class S401PortrayalPatches
     /// the issue proposes, when the rule returns none.
     /// </summary>
     internal const string CommunicationAreaViewingGroup = """
-        require 'CommunicationArea'
         do
-            local rule = CommunicationArea
+            local rule = pcall(require, 'CommunicationArea') and CommunicationArea or nil
             if rule ~= nil then
                 CommunicationArea = function(feature, featurePortrayal, contextParameters)
                     local viewingGroup = rule(feature, featurePortrayal, contextParameters)

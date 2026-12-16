@@ -28,7 +28,7 @@ namespace EncDotNet.S100.Datasets.S131.DataModel;
 /// </para>
 /// <para>
 /// <b>Portrayal stays untouched.</b> The typed model is independent
-/// of <see cref="S131LuaRuleExecutor"/> — portrayal continues to consume
+/// of Lua portrayal — portrayal continues to consume
 /// the raw <see cref="S131Feature"/> graph, through a portrayal data view
 /// and the Lua Host API.
 /// </para>

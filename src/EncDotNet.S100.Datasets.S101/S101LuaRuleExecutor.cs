@@ -4,6 +4,7 @@ using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Pipelines.Vector.Lua;
+using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Scripting;
 
 namespace EncDotNet.S100.Datasets.S101;
@@ -11,17 +12,18 @@ namespace EncDotNet.S100.Datasets.S101;
 /// <summary>
 /// Executes the S-101 Lua portrayal stage (S-100 Part 9A) by composing the
 /// product-agnostic <see cref="LuaRuleExecutor"/> with the S-101-specific
-/// seams: an <see cref="S101LuaDataProvider"/> host bridge, the S-101 context
-/// parameter bindings (mapping <see cref="MarinerSettings"/> onto the declared
-/// catalogue parameters), a feature-anchor provider for augmented line
+/// seams: an <see cref="S101LuaDataProvider"/> host bridge, the shared
+/// <see cref="LuaContextParameterBindings"/> (mapping
+/// <see cref="MarinerSettings"/> onto the declared catalogue parameters), a
+/// feature-anchor provider for augmented line
 /// tessellation, a spatial-reference resolver for edge lines, and the SAFCON
 /// contour-label post-parse transform.
 /// </summary>
 /// <remarks>
-/// This is a thin wrapper that preserves the historic S-101 construction
-/// signature (<c>luaEngine, dataset, catalogue, featureCatalogue</c>) while
-/// delegating the full Lua pass to the shared Core executor. S-57 reuses this
-/// executor after translating to an <see cref="S101Dataset"/>.
+/// The entry rule is the one <see cref="VectorPortrayalCatalogue.SelectEngine"/>
+/// picks (S-100 Part 9a §9a-13), so the catalogue must be a Lua catalogue.
+/// S-401 and S-57 (after translation to an <see cref="S101Dataset"/>) reuse
+/// this executor.
 /// </remarks>
 public sealed class S101LuaRuleExecutor : ILuaVectorRuleExecutor
 {
@@ -32,10 +34,12 @@ public sealed class S101LuaRuleExecutor : ILuaVectorRuleExecutor
     /// <param name="dataset">The S-101 dataset to portray.</param>
     /// <param name="catalogue">The S-101 portrayal catalogue (Lua rule source).</param>
     /// <param name="featureCatalogue">The S-101 feature catalogue (ISO 19110).</param>
+    /// <exception cref="ArgumentException"><paramref name="catalogue"/> is not a Lua catalogue.</exception>
+    /// <exception cref="PortrayalCatalogueLoadException"><paramref name="catalogue"/> has no single entry rule.</exception>
     public S101LuaRuleExecutor(
         ILuaEngine luaEngine,
         S101Dataset dataset,
-        S101PortrayalCatalogue catalogue,
+        VectorPortrayalCatalogue catalogue,
         FeatureCatalogue featureCatalogue)
         : this(luaEngine, dataset, catalogue, featureCatalogue, verticalShift: null)
     {
@@ -50,10 +54,12 @@ public sealed class S101LuaRuleExecutor : ILuaVectorRuleExecutor
     /// <param name="catalogue">The S-101 portrayal catalogue.</param>
     /// <param name="featureCatalogue">The S-101 feature catalogue.</param>
     /// <param name="verticalShift">The water level to apply to depths and vertical clearances, or <see langword="null"/> for charted values.</param>
+    /// <exception cref="ArgumentException"><paramref name="catalogue"/> is not a Lua catalogue.</exception>
+    /// <exception cref="PortrayalCatalogueLoadException"><paramref name="catalogue"/> has no single entry rule.</exception>
     public S101LuaRuleExecutor(
         ILuaEngine luaEngine,
         S101Dataset dataset,
-        S101PortrayalCatalogue catalogue,
+        VectorPortrayalCatalogue catalogue,
         FeatureCatalogue featureCatalogue,
         S101VerticalShift? verticalShift)
     {
@@ -62,15 +68,24 @@ public sealed class S101LuaRuleExecutor : ILuaVectorRuleExecutor
         ArgumentNullException.ThrowIfNull(catalogue);
         ArgumentNullException.ThrowIfNull(featureCatalogue);
 
+        var selection = catalogue.SelectEngine();
+        if (selection.Engine != PortrayalRuleType.Lua)
+        {
+            throw new ArgumentException(
+                $"The {catalogue.Spec.Name} portrayal catalogue is an XSLT catalogue; S101LuaRuleExecutor needs Lua rules.",
+                nameof(catalogue));
+        }
+
         _inner = new LuaRuleExecutor(
             luaEngine,
             catalogue,
             new S101LuaDataProviderFactory(dataset, featureCatalogue, verticalShift),
             "S-101",
-            S101ContextParameterBindings.Build(),
+            LuaContextParameterBindings.All,
             new S101FeatureAnchorProvider(dataset),
             [new S101SafconTransform()],
-            new S101SpatialReferenceResolver(dataset));
+            new S101SpatialReferenceResolver(dataset),
+            selection.EntryRule.FileName);
     }
 
     /// <inheritdoc/>
@@ -230,41 +245,4 @@ internal sealed class S101SafconTransform : IDrawingInstructionTransform
 {
     public IReadOnlyList<DrawingInstruction> Transform(IReadOnlyList<DrawingInstruction> instructions)
         => S101SafconLabelMerger.Merge(instructions);
-}
-
-/// <summary>
-/// Builds the S-101 mapping from <see cref="MarinerSettings"/> to the context
-/// parameters declared by the S-101 portrayal catalogue (S-100 Part 9A). Each
-/// binding is applied by the generic executor only when the catalogue declares
-/// the corresponding parameter.
-/// </summary>
-internal static class S101ContextParameterBindings
-{
-    public static IReadOnlyList<LuaContextParameterBinding> Build() =>
-    [
-        new("SafetyContour", m => m.SafetyContour.TotalMetres, LuaValueSerializers.Number),
-        new("SafetyDepth", m => m.SafetyDepth.TotalMetres, LuaValueSerializers.Number),
-        new("ShallowContour", m => m.ShallowContour.TotalMetres, LuaValueSerializers.Number),
-        new("DeepContour", m => m.DeepContour.TotalMetres, LuaValueSerializers.Number),
-        new("FourShades", m => m.FourShades, LuaValueSerializers.Bool),
-        new("ShallowWaterDangers", m => m.ShallowWaterDangers, LuaValueSerializers.Bool),
-        new("PlainBoundaries", m => m.PlainBoundaries, LuaValueSerializers.Bool),
-        new("SimplifiedSymbols", m => m.SimplifiedSymbols, LuaValueSerializers.Bool),
-        new("FullLightLines", m => m.FullLightLines, LuaValueSerializers.Bool),
-        new("RadarOverlay", m => m.RadarOverlay, LuaValueSerializers.Bool),
-        new("IgnoreScaleMinimum", m => m.IgnoreScaleMinimum, LuaValueSerializers.Bool),
-        // The language is only sent when explicitly chosen — a blank value
-        // leaves the catalogue's declared default (eng) in place. S-101 PC
-        // 2.0.0 (and S-401) declare NationalLanguage; PC 2.1.0 renamed it
-        // PreferredLanguage, an ordered comma-separated list.
-        new("NationalLanguage",
-            m => m.PreferredLanguages.First,
-            LuaValueSerializers.Str),
-        new("PreferredLanguage",
-            m => m.PreferredLanguages.Count == 0 ? null : m.PreferredLanguages.ToString(),
-            LuaValueSerializers.Str),
-        // S-101 PC 2.1.0: the clearance at or below which a bridge span
-        // raises NavHazard (SpanFixed / SpanOpening).
-        new("SafetyHeight", m => m.SafetyHeight.TotalMetres, LuaValueSerializers.Number),
-    ];
 }

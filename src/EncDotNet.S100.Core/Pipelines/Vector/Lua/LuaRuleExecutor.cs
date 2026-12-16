@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 using EncDotNet.S100.Diagnostics;
@@ -34,6 +35,7 @@ public sealed class LuaRuleExecutor : ILuaVectorRuleExecutor
     private readonly IFeatureAnchorProvider? _anchorProvider;
     private readonly ISpatialReferenceResolver? _spatialReferences;
     private readonly IReadOnlyList<IDrawingInstructionTransform> _transforms;
+    private readonly string _entryFileName;
 
     /// <summary>Initialises a new generic Lua rule executor.</summary>
     /// <param name="luaEngine">The sandboxed Lua engine (S-100 Part 9A).</param>
@@ -60,6 +62,11 @@ public sealed class LuaRuleExecutor : ILuaVectorRuleExecutor
     /// on particular edges (such as the safety contour) follow those edges
     /// only; <see langword="null"/> for products whose rules emit none.
     /// </param>
+    /// <param name="entryFileName">
+    /// The rule file that defines <c>PortrayalMain</c>: the file name of the
+    /// entry rule <see cref="PortrayalEngineSelector"/> chose. Part 9a §9a-13
+    /// names it <c>main.lua</c>, the default.
+    /// </param>
     public LuaRuleExecutor(
         ILuaEngine luaEngine,
         ILuaRuleSource source,
@@ -68,13 +75,15 @@ public sealed class LuaRuleExecutor : ILuaVectorRuleExecutor
         IReadOnlyList<LuaContextParameterBinding> contextParameterBindings,
         IFeatureAnchorProvider? anchorProvider = null,
         IReadOnlyList<IDrawingInstructionTransform>? transforms = null,
-        ISpatialReferenceResolver? spatialReferences = null)
+        ISpatialReferenceResolver? spatialReferences = null,
+        string entryFileName = DefaultEntryFileName)
     {
         ArgumentNullException.ThrowIfNull(luaEngine);
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(providerFactory);
         ArgumentException.ThrowIfNullOrEmpty(productTag);
         ArgumentNullException.ThrowIfNull(contextParameterBindings);
+        ArgumentException.ThrowIfNullOrWhiteSpace(entryFileName);
 
         _luaEngine = luaEngine;
         _source = source;
@@ -84,7 +93,14 @@ public sealed class LuaRuleExecutor : ILuaVectorRuleExecutor
         _anchorProvider = anchorProvider;
         _spatialReferences = spatialReferences;
         _transforms = transforms ?? [];
+        _entryFileName = entryFileName;
     }
+
+    /// <summary>
+    /// The entry rule file of a Lua portrayal catalogue, <c>main.lua</c>, whose
+    /// <c>PortrayalMain</c> is the Part 9a entry point (S-100 Part 9a §9a-13).
+    /// </summary>
+    public const string DefaultEntryFileName = "main.lua";
 
     /// <inheritdoc/>
     public async Task<IReadOnlyList<DrawingInstruction>> ExecuteAsync(
@@ -381,13 +397,14 @@ public sealed class LuaRuleExecutor : ILuaVectorRuleExecutor
         // 2. Register the product's Host* functions.
         provider.RegisterHostFunctions(lua);
 
-        // 3. Load main.lua (which require()s the S-100 scripting framework).
-        if (!luaSources.TryGetValue("main.lua", out var mainSource))
+        // 3. Load the entry rule (main.lua), which require()s the S-100
+        //    scripting framework.
+        if (!luaSources.TryGetValue(_entryFileName, out var mainSource))
         {
             throw new InvalidOperationException(
-                $"{_productTag} portrayal catalogue is missing required rule file 'main.lua'.");
+                $"{_productTag} portrayal catalogue is missing required rule file '{_entryFileName}'.");
         }
-        ExecuteScript(lua, mainSource, "main.lua", chunkName: "main.lua");
+        ExecuteScript(lua, mainSource, _entryFileName, chunkName: _entryFileName);
 
         // 4. Run the provider's post-load shims/patches, in order.
         var shimIndex = 0;
@@ -449,14 +466,28 @@ public sealed class LuaRuleExecutor : ILuaVectorRuleExecutor
 
         foreach (var binding in _contextParameterBindings)
         {
-            if (!declared.Contains(binding.DeclaredId)) continue;
+            if (!declared.Remove(binding.DeclaredId)) continue;
 
             var value = binding.ValueFactory(mariner);
             if (value is null) continue;
 
             lua.Call("PortrayalSetContextParameter", binding.DeclaredId, binding.Serialize(value));
         }
+
+        // A declared parameter no binding knows keeps its catalogue default.
+        foreach (var id in declared)
+        {
+            if (UnboundParametersReported.TryAdd((_productTag, id), 0))
+            {
+                Trace.TraceInformation(
+                    $"{_productTag} portrayal catalogue declares context parameter '{id}', which no mariner setting binds; it keeps the catalogue default.");
+            }
+        }
     }
+
+    // (product, parameter id) pairs already reported, so each is reported once
+    // per process rather than once per render.
+    private static readonly ConcurrentDictionary<(string Product, string Id), byte> UnboundParametersReported = new();
 
     private void ExecuteScript(ILuaContext lua, string source, string what, string? chunkName = null)
     {

@@ -301,7 +301,7 @@ public class S102PortrayalCatalogue : ICoverageStyle, IPortrayalCatalogue
     /// <summary>
     /// Loads the bundled Day / Dusk / Night palettes from the S-102
     /// colour profile manifest (S-102 §Annex B; S-100 Part 9 §11). Mirrors
-    /// the pattern used by <c>S101PortrayalCatalogue.EnsurePalettesLoaded</c>:
+    /// the pattern used by <c>VectorPortrayalCatalogue.EnsurePalettesLoadedAsync</c>:
     /// scans <c>PortrayalCatalogue.ColorProfiles</c>, fetches each via
     /// <see cref="PortrayalCatalogueProvider.FetchAssetAsync(CatalogItem, string, System.Threading.CancellationToken)"/>
     /// from the conventional <c>ColorProfiles/</c> subdirectory, and

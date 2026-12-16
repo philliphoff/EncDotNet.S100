@@ -54,8 +54,6 @@ foreach (var authority in typed.Authorities)
 | `S131Dataset` | The parsed dataset: features and information types. `Open` takes a path or a stream. `ReadMetadata` (static, for a path or stream, or on an open dataset) returns the declared product specification and the WGS 84 extent of the feature geometry without running portrayal; the extent is `null` when no feature has geometry, for example a dataset with only an `Authority`. |
 | `S131Feature` | A feature with geometry, attributes (`S100AttributeSet`, with repeated values and nested complex attributes kept) and xlink references (`GmlReference`). |
 | `S131InformationType` | An information type with attributes and xlink references. |
-| `S131LuaRuleExecutor` | An `ILuaVectorRuleExecutor` that wraps the core `LuaRuleExecutor` (Part 9A), with Core's `PortrayalLuaDataProvider` over a `GmlPortrayalDataView` of the dataset and the `TwoShades` context parameter. |
-| `S131PortrayalCatalogue` | The portrayal catalogue: symbols, palettes and rules. |
 | `S131HarbourInfrastructureDataset` | The typed model, in the `DataModel` namespace. See [Typed data model](#typed-data-model). |
 | `S131HarbourInfrastructureRules` | The validation rule set. See [Validate](#validate). |
 
@@ -169,27 +167,31 @@ other datasets would reach them through `ValidationContext.Services`.
 
 ## Portrayal
 
-S-131 is the only GML product whose portrayal catalogue is written in Lua
-(S-100 Part 9A); the other GML products' catalogues use XSLT. The pipeline
-reads GML like the other GML products and runs Lua rules like S-101:
+S-131 is the only GML product whose bundled portrayal catalogue is written in
+Lua (S-100 Part 9A); the other GML products' catalogues use XSLT. It goes
+through the same `VectorDatasetProcessor` and `VectorPortrayalCatalogue` as
+the other GML products, which pick the engine from the catalogue's rule files,
+so it reads GML like them and runs Lua rules like S-101:
 
 ```mermaid
 flowchart TD
   A[S-131 GML] --> B[S131Dataset]
   B --> V[GmlPortrayalDataView<br/>Part 13 record shape]
   V --> C[PortrayalLuaDataProvider<br/>Part 13 host functions]
-  C --> D[S131LuaRuleExecutor<br/>Lua-CSharp or MoonSharp, Lua 5.2]
+  C --> D[LuaRuleExecutor<br/>Lua-CSharp or MoonSharp, Lua 5.2]
   D --> E[DrawingInstructionParser<br/>from S-101]
   E --> F[Vector pipeline and renderer]
 ```
 
-- The S-131 dataset processor, in `EncDotNet.S100.Datasets.Pipelines`, doesn't
-  derive from `GmlDatasetProcessorBase`, which assumes XSLT. It follows the
-  S-101 processor's Lua design instead.
-- Nothing in the Lua host is specific to S-131: the executor uses Core's
-  `PortrayalLuaDataProvider` over a `GmlPortrayalDataView` (see the
+- `S131DatasetProcessor`, in `EncDotNet.S100.Datasets.Pipelines`, is a thin
+  subclass of `VectorDatasetProcessor<S131Feature>`: it adds the layer key
+  `s131.main`, the information types and the validation rules. Given an XSLT
+  catalogue, the same processor runs the XSLT engine instead.
+- Nothing in the Lua host is specific to S-131: the processor runs Core's
+  `LuaRuleExecutor` with a `PortrayalLuaDataProviderFactory` over a
+  `GmlPortrayalDataView` (see the
   [Core README](../EncDotNet.S100.Core/README.md#lua-host-over-the-data-view)).
-  The view is built once per executor; a provider is created per render.
+  The view is built once per dataset; a provider is created per render.
 - The Lua host API expects numeric IDs. Features are numbered `1` to `N` in
   dataset order and information types follow; emitted instructions carry the
   `gml:id`.
@@ -214,8 +216,8 @@ flowchart TD
   list of information type codes from the feature catalogue.
 
 The S-131 portrayal catalogue declares the `TwoShades` context parameter where
-S-101 declares `FourShades`. `S131LuaRuleExecutor` binds it as the inverse of
-`FourShades`. It also binds the language: the published Edition 2.0.0
+S-101 declares `FourShades`. The shared `LuaContextParameterBindings` table
+binds it as the inverse of `FourShades`. It also binds the language: the published Edition 2.0.0
 catalogue declares `PreferredLanguage`, the ordered list from
 `MarinerSettings.PreferredLanguages`; draft catalogues declare
 `NationalLanguage`, its first language.

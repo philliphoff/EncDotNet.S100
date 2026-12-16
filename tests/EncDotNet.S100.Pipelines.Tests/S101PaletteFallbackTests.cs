@@ -1,5 +1,4 @@
 using EncDotNet.S100.Core;
-using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
 
@@ -9,7 +8,7 @@ namespace EncDotNet.S100.Pipelines.Tests;
 /// Regression coverage for issue #321: when a portrayal catalogue's colour
 /// profile is present but yields no usable palette (e.g. a colour profile that
 /// only declares named colours with no sRGB values, or a format the reader does
-/// not support), <see cref="S101PortrayalCatalogue.SwitchPaletteAsync"/> must
+/// not support), <see cref="VectorPortrayalCatalogue.SwitchPaletteAsync"/> must
 /// degrade gracefully to a usable palette rather than throwing a
 /// <see cref="KeyNotFoundException"/> that aborts the whole dataset load.
 /// </summary>
@@ -46,7 +45,7 @@ public class S101PaletteFallbackTests
         </colorProfile>
         """;
 
-    private static async Task<S101PortrayalCatalogue> CreateCatalogueAsync(string dir)
+    private static async Task<VectorPortrayalCatalogue> CreateCatalogueAsync(string dir)
     {
         Directory.CreateDirectory(Path.Combine(dir, "ColorProfiles"));
         await File.WriteAllTextAsync(Path.Combine(dir, "portrayal_catalogue.xml"), CatalogueXml);
@@ -54,7 +53,7 @@ public class S101PaletteFallbackTests
 
         var source = FileSystemAssetSource.Create(dir);
         var provider = await PortrayalCatalogueProvider.OpenAsync(source);
-        return new S101PortrayalCatalogue(provider);
+        return new VectorPortrayalCatalogue(provider, "S-101");
     }
 
     [Fact]
@@ -111,7 +110,7 @@ public class S101PaletteFallbackTests
     {
         using var pcSource = Specification.CreatePortrayalCatalogueSource("S-101");
         var provider = await PortrayalCatalogueProvider.OpenAsync(pcSource, cancellationToken: TestContext.Current.CancellationToken);
-        var catalogue = new S101PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
 
         using (var cts = new CancellationTokenSource())
         {
@@ -141,8 +140,8 @@ public class S101PaletteFallbackTests
         var provider = await PortrayalCatalogueProvider.OpenAsync(pcSource, cancellationToken: TestContext.Current.CancellationToken);
 
         // Both catalogues read provider.AssetCache, so they share one cache.
-        var catalogueA = new S101PortrayalCatalogue(provider);
-        var catalogueB = new S101PortrayalCatalogue(provider);
+        var catalogueA = new VectorPortrayalCatalogue(provider, "S-101");
+        var catalogueB = new VectorPortrayalCatalogue(provider, "S-101");
 
         await Task.WhenAll(
             Task.Run(async () => await catalogueA.SwitchPaletteAsync(PaletteType.Day), TestContext.Current.CancellationToken),

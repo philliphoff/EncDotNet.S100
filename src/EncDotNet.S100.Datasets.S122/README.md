@@ -57,8 +57,10 @@ foreach (var diagnostic in diagnostics)
   [Typed data model](#typed-data-model).
 - **`S122MarineProtectedAreaRules`**: the validation rule set. See
   [Validate](#validate).
-- **`S122PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules, symbols, line styles, area fills and colour palettes.
+- The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
+  (`EncDotNet.S100.Portrayals`): it loads the catalogue's rules,
+  symbols, line styles, area fills and colour palettes, and the processor runs
+  whichever engine its rule files use (XSLT, S-100 Part 9; or Lua, Part 9a).
 
 The reader extracts the features `MarineProtectedArea`, `RestrictedArea`,
 `VesselTrafficServiceArea`, `DataCoverage`, `InformationArea`,

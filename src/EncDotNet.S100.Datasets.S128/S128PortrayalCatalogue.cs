@@ -1,12 +1,11 @@
 using System.Xml.Xsl;
-using EncDotNet.S100.Core;
 using EncDotNet.S100.Portrayals;
 
 namespace EncDotNet.S100.Datasets.S128;
 
 /// <summary>
 /// S-128 portrayal catalogue. Delegates all XSLT-based portrayal
-/// infrastructure to <see cref="GmlPortrayalCatalogueBase"/>, and wraps the
+/// infrastructure to <see cref="VectorPortrayalCatalogue"/>, and wraps the
 /// upstream <c>main</c> rule in an adapter that draws product coverages as
 /// outlines only.
 /// </summary>
@@ -19,7 +18,7 @@ namespace EncDotNet.S100.Datasets.S128;
 /// (<c>Adapter/outlineOnly.xsl</c>) does the same until the bundled catalogue
 /// is refreshed.
 /// </remarks>
-public sealed class S128PortrayalCatalogue : GmlPortrayalCatalogueBase
+public sealed class S128PortrayalCatalogue : VectorPortrayalCatalogue
 {
     private const string MainRuleId = "main";
     private const string AdapterResourceName = "EncDotNet.S100.Datasets.S128.Adapter.outlineOnly.xsl";
@@ -31,10 +30,7 @@ public sealed class S128PortrayalCatalogue : GmlPortrayalCatalogueBase
     /// </summary>
     /// <param name="provider">The portrayal catalogue provider that supplies rule files and assets.</param>
     /// <exception cref="ArgumentNullException"><paramref name="provider"/> is <c>null</c>.</exception>
-    public S128PortrayalCatalogue(PortrayalCatalogueProvider provider) : base(provider) { }
-
-    /// <inheritdoc/>
-    public override SpecRef Spec => new("S-128", default);
+    public S128PortrayalCatalogue(PortrayalCatalogueProvider provider) : base(provider, "S-128") { }
 
     /// <summary>
     /// For the <c>main</c> rule, returns the outline-only adapter compiled

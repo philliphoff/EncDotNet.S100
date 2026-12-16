@@ -106,7 +106,7 @@ public class S101LegacyFeatureNameDispatchTests
         using var pcSource = Specification.CreatePortrayalCatalogueSource("S-101");
         var pcProvider = PortrayalCatalogueProvider.OpenAsync(pcSource).GetAwaiter().GetResult();
         var luaEngine = TestLuaEngine.Create();
-        var catalogue = new S101PortrayalCatalogue(pcProvider, luaEngine);
+        var catalogue = new VectorPortrayalCatalogue(pcProvider, "S-101");
         catalogue.SwitchPaletteAsync(PaletteType.Day).AsTask().GetAwaiter().GetResult();
 
         var executor = new S101LuaRuleExecutor(luaEngine, dataset, catalogue, fc);

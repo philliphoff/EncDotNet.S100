@@ -59,7 +59,7 @@ foreach (var warning in model.Warnings)
   code as its value and the text as its `Label`.
 - **`S412MarineWeatherWarnings`**: the typed model. See
   [Typed data model](#typed-data-model).
-- **`S412PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
+- **`S412PortrayalCatalogue`**: a `VectorPortrayalCatalogue` that loads the
   catalogue's XSLT rules and colour profile.
 
 S-100 Part 10b 5.0 writes an enumeration as its label with a `code` attribute,

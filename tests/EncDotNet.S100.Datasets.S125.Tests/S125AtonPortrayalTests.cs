@@ -1,5 +1,4 @@
 using System.Text;
-using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
@@ -249,7 +248,7 @@ public class S125AtonPortrayalTests
         var engine = TestLuaEngine.Create();
         var manager = new PortrayalCatalogueManager();
         manager.SetSource("S-101", Specification.CreatePortrayalCatalogueSource("S-101"));
-        var catalogue = new S101PortrayalCatalogue(manager.GetProvider("S-101"), engine);
+        var catalogue = new VectorPortrayalCatalogue(manager.GetProvider("S-101"), "S-101");
         var executor = new S125AtonLuaRuleExecutor(engine, dataset, catalogue, S101Fc.Value);
         return await executor.ExecuteAsync(MarinerSettings.Default);
     }

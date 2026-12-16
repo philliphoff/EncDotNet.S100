@@ -27,12 +27,14 @@ Load `s100-gml-products` too; this skill records only S-421 specifics.
 ## Code map
 - `src/EncDotNet.S100.Datasets.S421/` — `S421DatasetReader`,
   `S421Dataset`, `S421DatasetWriter`, `S421FeatureXmlSource`,
-  `S421PortrayalCatalogue`, typed `DataModel/S421RoutePlan` (root
+  typed `DataModel/S421RoutePlan` (root
   `S421Route` with `S421Waypoint`, `S421Leg`, `S421ActionPoint`,
   `S421Schedule`), `Validation/S421RoutePlanRules` (IDs
   `S421-R-{clause}`), `DataModel/S421PassagePlan` (`ToPassagePlan` → `EncDotNet.S100.Navigation.PassagePlan`).
 - Processor: `src/EncDotNet.S100.Datasets.Pipelines/S421DatasetProcessor.cs`
-  (`GmlDatasetProcessorBase<S421Feature>`).
+  (`VectorDatasetProcessor<S421Feature>`, `PortrayalProfiles.S421`: entry
+  rule `main_Simplified`; the catalogue is the plain
+  `VectorPortrayalCatalogue`).
 - Catalogue: `content/S421/{fc,pc}/`; rules `main_Simplified.xsl`,
   `RouteWaypoint.xsl`, `RouteWaypointLeg.xsl`, `RouteActionPoint.xsl`,
   `attributeRules.xsl`, `simpleLineStyle.xsl`, `Default.xsl`. Day-only
@@ -71,7 +73,7 @@ Don't add RTZ concerns to the S-421 package.
 - XSLT `main_Simplified.xsl` includes the per-feature templates and
   `Default.xsl` (keep it in the include list). Unregistered
   sub-templates resolve through
-  `GmlPortrayalCatalogueBase.FetchRuleFallbackXmlResolver`.
+  `VectorPortrayalCatalogue.FetchRuleFallbackXmlResolver`.
 - Containers flow through XSLT but emit nothing; never synthesise
   pseudo-geometry from their xlinks.
 - No S-421-specific renderer: `MapsuiDisplayListRenderer` renders the

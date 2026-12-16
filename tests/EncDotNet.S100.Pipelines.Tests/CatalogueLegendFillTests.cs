@@ -1,4 +1,3 @@
-using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Renderers.Skia;
@@ -139,7 +138,7 @@ public sealed class CatalogueLegendFillTests
         var ct = TestContext.Current.CancellationToken;
         using var source = Specification.CreatePortrayalCatalogueSource("S-101");
         using var provider = await PortrayalCatalogueProvider.OpenAsync(source, cancellationToken: ct);
-        var catalogue = new S101PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
         await catalogue.SwitchPaletteAsync(palette, ct);
 
         var svgs = new Dictionary<string, string>(StringComparer.Ordinal);

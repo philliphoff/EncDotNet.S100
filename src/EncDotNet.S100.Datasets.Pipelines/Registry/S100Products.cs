@@ -82,6 +82,7 @@ public static class S100Products
         ReadMetadata = S101Dataset.ReadMetadata,
         OpenData = OpenS101,
         DefaultPlanes = BaseChartPlanes,
+        PortrayalProfile = PortrayalProfile.Default,
     };
 
     /// <summary>
@@ -106,6 +107,7 @@ public static class S100Products
         // specification.
         OpenData = OpenS101,
         DefaultPlanes = BaseChartPlanes,
+        PortrayalProfile = PortrayalProfile.Default,
     };
 
     /// <summary>Legacy S-57 ENC (translated in-memory to S-101).</summary>
@@ -142,6 +144,7 @@ public static class S100Products
         ReadMetadata = S57Dataset.ReadMetadata,
         OpenData = OpenS57,
         DefaultPlanes = BaseChartPlanes,
+        PortrayalProfile = PortrayalProfile.Default,
     };
 
     /// <summary>
@@ -250,10 +253,10 @@ public static class S100Products
         "S-122",
         (s, path) => new S122DatasetProcessor(
             path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
-            catalogueEditions: s.CatalogueEditions),
+            catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         (s, r) => new S122DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         // The 2.0.0 sample dataset is mis-labelled with the S-123 namespace but
         // its <productIdentifier> is "INT.IHO.S-122.x.y.z".
         static d => Ns(d, "S-122", "S122") || Local(d, "S122")
@@ -267,10 +270,10 @@ public static class S100Products
         "S-124",
         (s, path) => new S124DatasetProcessor(
             path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
-            catalogueEditions: s.CatalogueEditions),
+            catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         (s, r) => new S124DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         static d => Ns(d, "S-124") || Local(d, "S124")
             || DataSetAttr(d, "S124", "S-124"),
         static (stream, _) => new S124DatasetData(S124Dataset.Open(stream)),
@@ -298,10 +301,10 @@ public static class S100Products
         "S-127",
         (s, path) => new S127DatasetProcessor(
             path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
-            catalogueEditions: s.CatalogueEditions),
+            catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         (s, r) => new S127DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         static d => Ns(d, "S-127", "S127") || Local(d, "S127")
             || DataSetAttr(d, "S127", "S-127"),
         static (stream, _) => new S127DatasetData(S127Dataset.Open(stream)),
@@ -312,73 +315,74 @@ public static class S100Products
         "S-128",
         (s, path) => new S128DatasetProcessor(
             path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
-            catalogueEditions: s.CatalogueEditions),
+            catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         (s, r) => new S128DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         static d => Ns(d, "S-128", "S128") || Local(d, "S128")
             || d.ContainsProductIdentifier("S-128")
             || DataSetAttr(d, "S128", "S-128"),
         static (stream, _) => new S128DatasetData(S128Dataset.Open(stream)),
-        readMetadata: null);
+        readMetadata: null,
+        portrayalProfile: PortrayalProfiles.S128);
 
     /// <summary>S-129 Under Keel Clearance Management.</summary>
     public static ProductRegistration S129 { get; } = Gml(
         "S-129",
         (s, path) => new S129DatasetProcessor(
             path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
-            catalogueEditions: s.CatalogueEditions),
+            catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         (s, r) => new S129DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         static d => Ns(d, "S-129", "S129") || Local(d, "S129")
             || DataSetAttr(d, "S129", "S-129"),
         static (stream, _) => new S129DatasetData(S129Dataset.Open(stream)),
         S129Dataset.ReadMetadata,
         // PR-L1 placement.
-        Planes((ProductRegistration.AnyLayerKind, S98DisplayPlane.OnDemandSurface)));
+        Planes((ProductRegistration.AnyLayerKind, S98DisplayPlane.OnDemandSurface)),
+        portrayalProfile: PortrayalProfiles.S129);
 
     /// <summary>S-131 Marine Harbour Infrastructure.</summary>
-    public static ProductRegistration S131 { get; } = new()
-    {
-        Spec = "S-131",
-        CreateFromPath = (s, path) => new S131DatasetProcessor(
-            path, s.CatalogueManager, s.LuaEngine, s.FeatureCatalogueManager,
-            catalogueEditions: s.CatalogueEditions),
-        CreateFromSource = (s, r) => new S131DatasetProcessor(
-            r.Source, r.RelativePath, s.CatalogueManager, s.LuaEngine,
-            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
-        MatchGml = static d => Ns(d, "S-131", "S131") || Local(d, "S131")
+    public static ProductRegistration S131 { get; } = Gml(
+        "S-131",
+        (s, path) => new S131DatasetProcessor(
+            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
+            catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
+        (s, r) => new S131DatasetProcessor(
+            r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
+        static d => Ns(d, "S-131", "S131") || Local(d, "S131")
             || DataSetAttr(d, "S131", "S-131"),
-        OpenData = static (stream, _) => new S131DatasetData(S131Dataset.Open(stream)),
-        DefaultPlanes = OverlayPlanes,
-    };
+        static (stream, _) => new S131DatasetData(S131Dataset.Open(stream)),
+        readMetadata: null);
 
     /// <summary>S-201 Aids to Navigation Information.</summary>
     public static ProductRegistration S201 { get; } = Gml(
         "S-201",
         (s, path) => new S201DatasetProcessor(
             path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
-            catalogueEditions: s.CatalogueEditions),
+            catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         (s, r) => new S201DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         // Real-world S-201 uses one of three application-schema namespaces,
         // including the legacy "http://www.iho.int/201/gml/1.0".
         static d => Ns(d, "S-201", "S201", "/201/gml") || Local(d, "S201")
             || DataSetAttr(d, "S201", "S-201", "/201/gml"),
         static (stream, _) => new S201DatasetData(S201Dataset.Open(stream)),
-        S201Dataset.ReadMetadata);
+        S201Dataset.ReadMetadata,
+        portrayalProfile: PortrayalProfiles.S201);
 
     /// <summary>S-411 Ice Information (JCOMM).</summary>
     public static ProductRegistration S411 { get; } = Gml(
         "S-411",
         (s, path) => new S411DatasetProcessor(
             path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
-            catalogueEditions: s.CatalogueEditions),
+            catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         (s, r) => new S411DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         // JCOMM operational shape roots at <ice:IceDataSet
         // xmlns:ice="http://www.jcomm.info/ice">; the IHO 1.2.1 sample shape uses
         // a bare <Dataset> whose spec is declared via <productIdentifier>.
@@ -388,17 +392,18 @@ public static class S100Products
             || d.ContainsProductIdentifier("S-411")
             || DataSetAttr(d, "S411", "S-411"),
         static (stream, _) => new S411DatasetData(S411Dataset.Open(stream)),
-        S411Dataset.ReadMetadata);
+        S411Dataset.ReadMetadata,
+        portrayalProfile: PortrayalProfiles.S411);
 
     /// <summary>S-412 Marine Weather Warnings (WMO, draft).</summary>
     public static ProductRegistration S412 { get; } = Gml(
         "S-412",
         (s, path) => new S412DatasetProcessor(
             path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
-            catalogueEditions: s.CatalogueEditions),
+            catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         (s, r) => new S412DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         // The upstream sample roots at <S412:Dataset
         // xmlns:S412="http://www.iho.int/S412/1.1">.
         static d => Ns(d, "S-412", "S412") || Local(d, "S412")
@@ -409,21 +414,23 @@ public static class S100Products
         // Weather warnings are an overlay on the cautions and warnings plane,
         // like S-124 navigational warnings and CAP marine warnings
         // (MSC.530(106)/Rev.1 §Appendix 2 layers 3-4; S-98 Main §9.2.1).
-        Planes((ProductRegistration.AnyLayerKind, S98DisplayPlane.CautionsAndWarnings)));
+        Planes((ProductRegistration.AnyLayerKind, S98DisplayPlane.CautionsAndWarnings)),
+        portrayalProfile: PortrayalProfiles.S412);
 
     /// <summary>S-421 Route Plan.</summary>
     public static ProductRegistration S421 { get; } = Gml(
         "S-421",
         (s, path) => new S421DatasetProcessor(
             path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
-            catalogueEditions: s.CatalogueEditions),
+            catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         (s, r) => new S421DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
         static d => Ns(d, "S-421", "S421") || Local(d, "S421")
             || DataSetAttr(d, "S421", "S-421"),
         static (stream, _) => new S421DatasetData(S421Dataset.Open(stream)),
-        S421Dataset.ReadMetadata);
+        S421Dataset.ReadMetadata,
+        portrayalProfile: PortrayalProfiles.S421);
 
     /// <summary>
     /// Every built-in product registration, in a single place. Both
@@ -453,9 +460,11 @@ public static class S100Products
         DatasetGmlMatcher matchGml,
         DatasetDataOpener openData,
         Func<string, DatasetMetadata>? readMetadata,
-        IReadOnlyDictionary<string, S98DisplayPlane>? defaultPlanes = null) =>
+        IReadOnlyDictionary<string, S98DisplayPlane>? defaultPlanes = null,
+        PortrayalProfile? portrayalProfile = null) =>
         new()
         {
+            PortrayalProfile = portrayalProfile ?? PortrayalProfile.Default,
             Spec = spec,
             CreateFromPath = fromPath,
             CreateFromSource = fromSource,

@@ -19,8 +19,8 @@ Load `s100-gml-products` too; this skill records only S-122 specifics.
 
 ## Code map
 - Reader/model/catalogue: `src/EncDotNet.S100.Datasets.S122/`
-  (`S122DatasetReader`, `S122Dataset`, `S122PortrayalCatalogue` — a
-  plain `GmlPortrayalCatalogueBase` subclass, no adapter).
+  (`S122DatasetReader`, `S122Dataset`; no catalogue class — the
+  processor opens the plain `VectorPortrayalCatalogue`, no adapter).
 - Processor: `src/EncDotNet.S100.Datasets.Pipelines/S122DatasetProcessor.cs`.
 - Product detection: `S100Products.S122` in
   `src/EncDotNet.S100.Datasets.Pipelines/Registry/S100Products.cs`.

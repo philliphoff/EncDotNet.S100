@@ -25,7 +25,9 @@ Load `s100-gml-products` too; this skill records only S-129 specifics.
 - `src/EncDotNet.S100.Datasets.S129/` — `S129DatasetReader`,
   `S129Dataset`, typed `DataModel/S129UnderKeelClearancePlan`,
   `Validation/S129UkcRules` (IDs `S129-R-{clause}`),
-  `S129PortrayalCatalogue` (XSLT, Day/Dusk/Night).
+  `S129PortrayalCatalogue` (a `VectorPortrayalCatalogue` with
+  Day/Dusk/Night; opened via `PortrayalProfiles.S129`). The bundled PC
+  has one top-level rule, `main`, which is the entry rule.
 - Processor: `src/EncDotNet.S100.Datasets.Pipelines/S129DatasetProcessor.cs`
   (uses the shared `GmlFeatureXmlSource<S129Feature>`).
 - Catalogue: `content/S129/{fc,pc}/` (FC 2.0.0; rules `main.xsl` plus

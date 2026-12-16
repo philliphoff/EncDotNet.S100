@@ -60,15 +60,14 @@ public class S101PipelineTests
             new PortrayalRule
             {
                 Name = "BOYLAT",
+                FileName = "BOYLAT.xsl",
                 Type = PortrayalRuleType.Xslt,
-                ExecutionOrder = 1,
-                AppliesTo = ["BOYLAT"],
+                IsTopLevel = true,
             },
         ],
         xsltRules: new() { ["BOYLAT"] = xslt });
 
-        var pipeline = new VectorPipeline();
-        var layer = await pipeline.ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
+        var layer = await XsltTestPipeline.ProcessAsync(source, catalogue, TestContext.Current.CancellationToken);
 
         Assert.Single(layer.Instructions);
         var inst = Assert.IsType<PointInstruction>(layer.Instructions[0]);
@@ -126,12 +125,11 @@ public class S101PipelineTests
 
         var catalogue = new FakeS101PortrayalCatalogue(
         [
-            new PortrayalRule { Name = "DEPARE", Type = PortrayalRuleType.Xslt, ExecutionOrder = 1, AppliesTo = ["DEPARE"] },
+            new PortrayalRule { Name = "DEPARE", FileName = "DEPARE.xsl", Type = PortrayalRuleType.Xslt, IsTopLevel = true },
         ],
         xsltRules: new() { ["DEPARE"] = xslt });
 
-        var pipeline = new VectorPipeline();
-        var layer = await pipeline.ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
+        var layer = await XsltTestPipeline.ProcessAsync(source, catalogue, TestContext.Current.CancellationToken);
 
         Assert.Single(layer.Instructions);
         var inst = Assert.IsType<AreaInstruction>(layer.Instructions[0]);
@@ -182,12 +180,11 @@ public class S101PipelineTests
 
         var catalogue = new FakeS101PortrayalCatalogue(
         [
-            new PortrayalRule { Name = "All", Type = PortrayalRuleType.Xslt, ExecutionOrder = 1, AppliesTo = ["BOYLAT", "DEPCNT", "DEPARE"] }
+            new PortrayalRule { Name = "All", FileName = "All.xsl", Type = PortrayalRuleType.Xslt, IsTopLevel = true }
         ],
         xsltRules: new() { ["All"] = xslt });
 
-        var pipeline = new VectorPipeline();
-        var layer = await pipeline.ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
+        var layer = await XsltTestPipeline.ProcessAsync(source, catalogue, TestContext.Current.CancellationToken);
 
         Assert.Equal(3, layer.Instructions.Count);
         // S-100 Part 9: area → line → point within same priority

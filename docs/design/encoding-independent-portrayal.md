@@ -1,6 +1,10 @@
 # Encoding-independent portrayal
 
-> Status: **Proposed.** No production code yet. This note is the contract the
+> Status: **In progress.** P0 (safety net), P1 (data view), P2 (Lua adapter)
+> and the engine selection of P3 (`VectorPortrayalCatalogue`,
+> `PortrayalEngineSelector`, `VectorDatasetProcessor`, `PortrayalProfile` and
+> the swap test) have landed; versioned bundles for every product, P4 and P5
+> remain. This note is the contract the
 > migration phases in [§8](#8-migration-plan) implement against. The first
 > draft's open questions were settled on 2026-12-15; the decisions are recorded
 > in the sections they affect and summarised in [§10](#10-decisions-and-follow-up).

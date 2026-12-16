@@ -51,8 +51,10 @@ foreach (var cp in typed.ControlPoints)
 - **`S129UnderKeelClearancePlan`**: the typed plan. See
   [Typed data model](#typed-data-model).
 - **`S129UkcRules`**: the validation rule set. See [Validate](#validate).
-- **`S129PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules, symbols, line styles, area fills and colour palettes.
+- **`S129PortrayalCatalogue`**: a `VectorPortrayalCatalogue` that loads the
+  catalogue's rules, symbols, line styles, area fills and colour palettes, and
+  adds a Dusk and Night palette. The processor runs the engine its rule files
+  use (XSLT, S-100 Part 9; or Lua, Part 9a) from the single entry rule `main`.
 
 ## Typed data model
 

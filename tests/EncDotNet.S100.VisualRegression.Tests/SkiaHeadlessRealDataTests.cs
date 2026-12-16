@@ -11,7 +11,7 @@ namespace EncDotNet.S100.VisualRegression.Tests;
 /// <summary>
 /// End-to-end tests that render real committed GML fixtures through the new
 /// headless, backend-agnostic Skia vector core
-/// (<c>GmlDatasetProcessorBase.RenderHeadlessAsync</c> →
+/// (<c>VectorDatasetProcessor.RenderHeadlessAsync</c> →
 /// <c>VectorSceneBuilder</c> → <c>SkiaDisplayListRenderer</c>), with no Mapsui
 /// in the pipeline. These prove the shared core lowers and rasterises actual
 /// dataset display lists, not just synthetic scenes.

@@ -9,7 +9,7 @@ description: |
   neutral form, XSLT portrayal via XslCompiledTransform, and the
   "upstream catalogue is byte-identical, adapt with an Adapter" rule.
   USE FOR: any change to a GML dataset reader, its FeatureXML source,
-  its GmlPortrayalCatalogueBase subclass, or its bundled content/SXXX
+  its VectorPortrayalCatalogue subclass or PortrayalProfile, or its bundled content/SXXX
   catalogue; adding a new GML product. Load it together with the
   product's own skill (s122-…, s124-…, etc.), which carries only that
   product's specifics. DO NOT USE FOR: ISO 8211 products (s101-enc,
@@ -37,12 +37,16 @@ product skill wins for that product.
 | Attributes, associations, spatial attributes of a feature / info type | `GmlObjectReader.Read` → `GmlObject` (Core/Gml) |
 | Attribute tree (repeats, nesting, first-value accessors, Part 13 paths) | `S100AttributeSet`, `S100Attribute` (Core/Gml) |
 | FeatureXML for XSLT rules | `GmlFeatureXmlSource<TFeature>` (`EncDotNet.S100.Pipelines.Vector`) |
-| Portrayal catalogue | subclass `GmlPortrayalCatalogueBase` (`EncDotNet.S100.Portrayals`) |
+| Portrayal catalogue | `VectorPortrayalCatalogue` (`EncDotNet.S100.Portrayals`); subclass only to adapt upstream rules or add palettes |
+| Engine + entry rule | `PortrayalEngineSelector` (Core/Pipelines/Vector), via `PortrayalProfile` on the `ProductRegistration` |
+| Processor | `VectorDatasetProcessor<TFeature>` (`EncDotNet.S100.Datasets.Pipelines`) |
 | XSLT execution | `XsltRuleExecutor`, `IXsltRuleSource` (Core/Pipelines/Vector) |
+| Lua execution | `LuaRuleExecutor` + `PortrayalLuaDataProviderFactory` over `GmlPortrayalDataView`; `LuaContextParameterBindings` (Core/Pipelines/Vector/Lua) |
 | Drawing-instruction parsing | `DrawingInstructionParser` (Core/Pipelines/Vector) — shared with S-101/S-131 |
 
 A new GML product should be a reader + model + a thin
-`GmlPortrayalCatalogueBase` subclass. If you find yourself writing
+`VectorDatasetProcessor<TFeature>` subclass and a `Gml(...)` registration;
+it needs no catalogue class unless the upstream rules need an adapter. If you find yourself writing
 coordinate parsing, namespace sniffing or a FeatureXML writer inside a
 dataset project, move it into Core instead.
 
@@ -123,14 +127,24 @@ dataset project, move it into Core instead.
 - Many upstream PCs ship a **Day-only** colour profile; Dusk/Night is
   then a no-op. Don't edit upstream `colorProfile.xml`; synthesise a
   palette in code if one is needed and document it.
-- Exceptions: **S-131** portrays through Lua (Part 9A) via the shared
-  Lua host API, so its catalogue implements `IVectorPortrayalCatalogue`
-  directly and its processor skips `GmlDatasetProcessorBase`; **S-411**
-  passes its original GML through to XSLT instead of using
-  `GmlFeatureXmlSource`; **S-125** adds a supplemental S-101 Lua stage
-  alongside its status-only XSLT catalogue.
+- **The catalogue picks the engine, not the product.** Every rule file
+  `xslt` runs XSLT (Part 9), every rule file `lua` runs Lua (Part 9a;
+  `fileFormat` per Part 9 §9-13.3.31, case-insensitive); a mix fails to
+  load (§9a-10, §9a-13). Exactly one entry rule runs: the profile's
+  `EntryRule` (S-201 `main_PaperChart`, S-421 `main_Simplified`), else
+  `main`/`mainRule`, else the only top-level rule. So any GML product
+  draws with a Lua catalogue through the shared host API, and S-131
+  (Lua bundled) with an XSLT one. `PortrayalCatalogueSwapTests` checks
+  every registered vector product against minimal catalogues of each
+  kind in `tests/EncDotNet.S100.Pipelines.Tests/TestCatalogues/`.
+- Product seams stay as profile entries or decorators: **S-411** passes
+  its original GML through to XSLT instead of using `GmlFeatureXmlSource`
+  and swaps in `Adapter/main.xsl` (`PortrayalProfiles.S411`); **S-128**
+  swaps in `outlineOnly.xsl`; **S-125** adds a supplemental S-101 Lua
+  stage alongside its status-only XSLT catalogue; **S-201** normalises
+  listed values in its FeatureXML source.
 - XSLT `xsl:include`s resolve through the catalogue base:
-  `GmlPortrayalCatalogueBase` serves pre-fetched rule files
+  `VectorPortrayalCatalogue` serves pre-fetched rule files
   case-insensitively (upstream includes often mismatch case), and
   `FetchRuleFallbackXmlResolver` fetches includes not listed in the
   catalogue.

@@ -1,6 +1,6 @@
-using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.S128;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Pipelines.Vector.Xslt;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
 using EncDotNet.S100.TestSupport;
@@ -56,10 +56,11 @@ public sealed class S128CoverageOverlayTests : IDisposable
     private static string Describe(DrawingInstruction i) =>
         $"{i.GetType().Name} {i.FeatureReference} {i.Plane} vg{i.ViewingGroup} p{i.DrawingPriority}";
 
-    private async Task<IReadOnlyList<DrawingInstruction>> PortrayAsync(GmlPortrayalCatalogueBase catalogue)
+    private async Task<IReadOnlyList<DrawingInstruction>> PortrayAsync(VectorPortrayalCatalogue catalogue)
     {
         var source = new S128FeatureXmlSource(S128Dataset.Open(SyntheticS128Catalogue.Write(_directory)));
-        var layer = (IVectorLayer)await new PortrayalPipeline().ProcessAsync(source, catalogue);
+        var executor = new XsltRuleExecutor(source, catalogue, catalogue.SelectEngine().EntryRule);
+        var layer = (IVectorLayer)await new PortrayalPipeline().ProcessAsync(executor, catalogue);
         return layer.Instructions;
     }
 
@@ -71,8 +72,5 @@ public sealed class S128CoverageOverlayTests : IDisposable
     }
 
     /// <summary>The bundled catalogue's rules as published, with no adapter.</summary>
-    private sealed class UpstreamCatalogue(PortrayalCatalogueProvider provider) : GmlPortrayalCatalogueBase(provider)
-    {
-        public override SpecRef Spec => new("S-128", default);
-    }
+    private sealed class UpstreamCatalogue(PortrayalCatalogueProvider provider) : VectorPortrayalCatalogue(provider, "S-128");
 }
