@@ -147,6 +147,39 @@ list.
   last-digit differences between platforms don't show. The portrayal
   snapshot tests use it; it isn't read back.
 
+### Portrayal data view
+
+`IPortrayalDataView` (namespace `EncDotNet.S100.Pipelines.Vector.Portrayal`)
+is a read-only view of a dataset's features, information types and spatial
+objects. It has the shape of the data that the S-100 Part 9a portrayal rules
+read through the Part 13 host functions, whatever the encoding, and holds no
+copy of the data.
+
+- Each feature and information type has an integer handle. Handles are dense,
+  with features first. `GetCode` and `GetExternalId` return the type code and
+  the dataset's own identifier, and `TryGetHandle` maps that identifier back.
+- `GetSimpleAttribute` and `GetComplexAttributeCount` take a Part 13
+  §13-8.2.1 attribute path, such as `"featureName:2"` or
+  `"rhythmOfLight:1;sectorCharacteristics:1"`.
+- `GetAssociations` returns `PortrayalAssociation` values: the kind, the
+  association code, the role and the target handle.
+- `GetSpatialAssociations`, `GetMasks`, `GetSpatial` and
+  `GetFeaturesUsingSpatial` expose the spatial objects (S-100 Part 3 §3-6 and
+  §3-8) as `SpatialRecord` subtypes keyed by `SpatialId` (`"RCNM:RCID"`):
+  `SpatialPoint`, `SpatialMultiPoint`, `SpatialCurve`,
+  `SpatialCompositeCurve` and `SpatialSurface`.
+
+`GmlPortrayalDataView` implements the view over the shared GML model
+(`IS100Feature`, `IS100InformationType`). A geometry instance that several
+features share by `xlink:href` (S-100 Part 10b §10b-10.1.4) is one spatial
+object used by all of them. A surface's rings and a curve's end points are
+spatial objects of their own, as in ISO 8211 data. Records are built on first
+use. GML encodes only an association's role (Part 10b §10b-11.4.1), so the
+association code comes from `xlink:title` when present, otherwise from an
+`IAssociationBindingResolver`; `FeatureCatalogue` implements it.
+`S101PortrayalDataView` (in `EncDotNet.S100.Datasets.S101`) implements the
+view over ISO 8211 records.
+
 ### Portrayal-instruction caching
 
 `IPortrayalInstructionCache` (namespace
