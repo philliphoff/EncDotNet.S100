@@ -138,10 +138,6 @@ public sealed class S123DatasetProcessor : VectorDatasetProcessor<S123Feature>
     }
 
     /// <inheritdoc />
-    protected override IFeatureXmlSource CreateFeatureXmlSource() =>
-        new GmlFeatureXmlSource<S123Feature>(_dataset.Features);
-
-    /// <inheritdoc />
     protected override string BuildInfoSuffix() =>
         $"Information types: {_dataset.InformationTypes.Count}";
 
