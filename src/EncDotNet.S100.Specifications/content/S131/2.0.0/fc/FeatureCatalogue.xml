@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<?xml-model href="https://schemas.s100dev.net/schemas/S100/5.2.0/S100FC/20240515/S100_FC.sch"?> 
+<?xml version="1.0" encoding="UTF-8"?> 
 <S100FC:S100_FC_FeatureCatalogue
 	xmlns:S100FC="http://www.iho.int/S100FC/5.2"
 	xmlns:S100Base="http://www.iho.int/S100Base/5.0"
@@ -12,7 +11,7 @@
 	<S100FC:scope>Global coverage of maritime areas</S100FC:scope>
 	<S100FC:fieldOfApplication>Marine Harbour Infrastructure</S100FC:fieldOfApplication>
 	<S100FC:versionNumber>2.0.0</S100FC:versionNumber>
-	<S100FC:versionDate>2025-10-25</S100FC:versionDate>
+	<S100FC:versionDate>2026-09-01</S100FC:versionDate>
 	<S100FC:productId>S-131</S100FC:productId>
 	<S100FC:producer>
 		<S100CI:role>pointOfContact</S100CI:role>
@@ -119,7 +118,6 @@
 				</S100CD:range>
 			</S100FC:constraints>
 		</S100FC:S100_FC_SimpleAttribute>
-		
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Berthing Assistance</S100FC:name>
 			<S100FC:definition>Classification of assistance for mooring or anchoring operations.</S100FC:definition>
@@ -207,7 +205,6 @@
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
 		</S100FC:S100_FC_SimpleAttribute>
-		
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Call Name</S100FC:name>
 			<S100FC:definition>The designated call name of a station; for example, radio station, radar station, pilot.</S100FC:definition>
@@ -225,7 +222,7 @@
 			<S100FC:code>callSign</S100FC:code>
 			<S100FC:alias>CALSGN</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>271</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1148</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
@@ -503,15 +500,6 @@
 					</S100FC:definitionReference>
 				</S100FC:listedValue>
 				<S100FC:listedValue>
-					<S100FC:label>Anchorage for Periods Up To 24 Hours</S100FC:label>
-					<S100FC:definition>An area in which vessels anchor or may anchor for periods of up to 24 hours.</S100FC:definition>
-					<S100FC:code>9</S100FC:code>
-					<S100FC:definitionReference>
-						<S100FC:sourceIdentifier>37</S100FC:sourceIdentifier>
-						<S100FC:definitionSource ref="IHOREG" />
-					</S100FC:definitionReference>
-				</S100FC:listedValue>
-				<S100FC:listedValue>
 					<S100FC:label>Anchorage for a Limited Period of Time</S100FC:label>
 					<S100FC:definition>An area in which vessels may anchor for a period of time not to exceed a specific limit.</S100FC:definition>
 					<S100FC:code>10</S100FC:code>
@@ -693,7 +681,7 @@
 			<S100FC:definition>Classification of a berth according to the method of describing its location or extent.</S100FC:definition>
 			<S100FC:code>categoryOfBerthLocation</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>1058</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1115</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>enumeration</S100FC:valueType>
@@ -736,7 +724,6 @@
 				</S100FC:listedValue>
 			</S100FC:listedValues>
 		</S100FC:S100_FC_SimpleAttribute>
-		
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Category of Cargo</S100FC:name>
 			<S100FC:definition>Classification of the different types of cargo that a ship may be carrying.</S100FC:definition>
@@ -934,7 +921,6 @@
 				</S100FC:listedValue>
 			</S100FC:listedValues>
 		</S100FC:S100_FC_SimpleAttribute>
-		
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Category Of Dangerous Or Hazardous Cargo</S100FC:name>
 			<S100FC:definition>Classification of dangerous goods or hazardous materials based on the International Maritime Dangerous Goods Code (IMDG Code).</S100FC:definition>
@@ -1403,7 +1389,6 @@
 				</S100FC:listedValue>
 			</S100FC:listedValues>
 		</S100FC:S100_FC_SimpleAttribute>
-		
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Category of Mooring/Warping Facility</S100FC:name>
 			<S100FC:definition>A place or structure to which a vessel can be secured.</S100FC:definition>
@@ -1415,9 +1400,6 @@
 			</S100FC:definitionReference>
 			<S100FC:valueType>enumeration</S100FC:valueType>
 			<S100FC:listedValues>
-				
-				
-				
 				<S100FC:listedValue>
 					<S100FC:label>Tie-Up Wall</S100FC:label>
 					<S100FC:definition>A section of wall designated for tying-up vessels awaiting transit. Bollards and mooring devices are available for both large and small ships.</S100FC:definition>
@@ -1445,13 +1427,16 @@
 						<S100FC:definitionSource ref="IHOREG"/>
 					</S100FC:definitionReference>
 				</S100FC:listedValue>
-				
 			</S100FC:listedValues>
 		</S100FC:S100_FC_SimpleAttribute>
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Category of Plug</S100FC:name>
 			<S100FC:definition>The type of plug(s) available at the power supply station.</S100FC:definition>
 			<S100FC:code>categoryOfPlug</S100FC:code>
+			<S100FC:definitionReference>
+				<S100FC:sourceIdentifier>316</S100FC:sourceIdentifier>
+				<S100FC:definitionSource ref="IHOREG"/>
+			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
 		</S100FC:S100_FC_SimpleAttribute>
 		<S100FC:S100_FC_SimpleAttribute>
@@ -1559,10 +1544,10 @@
 		</S100FC:listedValue>
 		<S100FC:listedValue>
 			<S100FC:label>Recommended</S100FC:label>
-			<S100FC:definition>Use of facility, waterway, or service is recommended.</S100FC:definition>
+			<S100FC:definition>Presented as worthy of confidence, acceptance, use, etc.</S100FC:definition>
 			<S100FC:code>4</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>1956</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1054</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 		</S100FC:listedValue>
@@ -1571,7 +1556,7 @@
 			<S100FC:definition>Use of facility, waterway, or service is required.</S100FC:definition>
 			<S100FC:code>5</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>1957</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1956</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 		</S100FC:listedValue>
@@ -1580,7 +1565,7 @@
 			<S100FC:definition>Use of facility, waterway, or service is not required.</S100FC:definition>
 			<S100FC:code>6</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>1958</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1957</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 		</S100FC:listedValue>
@@ -1588,6 +1573,10 @@
 				<S100FC:label>Exclusively Permitted</S100FC:label>
 				<S100FC:definition>Only vessels of the specified characteristics may use the facility, waterway, or service.</S100FC:definition>
 				<S100FC:code>7</S100FC:code>
+				<S100FC:definitionReference>
+					<S100FC:sourceIdentifier>3568</S100FC:sourceIdentifier>
+					<S100FC:definitionSource ref="IHOREG"/>
+				</S100FC:definitionReference>
 			</S100FC:listedValue>
 		</S100FC:listedValues>
 		</S100FC:S100_FC_SimpleAttribute>
@@ -1634,22 +1623,38 @@
 			<S100FC:name>Category of Shore Power Facility</S100FC:name>
 			<S100FC:definition>Classification of equipment or installations that are used for providing shoreside electrical power to a vessel at berth.</S100FC:definition>
 			<S100FC:code>categoryOfShorePowerFacility</S100FC:code>
+			<S100FC:definitionReference>
+				<S100FC:sourceIdentifier>1333</S100FC:sourceIdentifier>
+				<S100FC:definitionSource ref="IHOREG"/>
+			</S100FC:definitionReference>
 			<S100FC:valueType>enumeration</S100FC:valueType>
 			<S100FC:listedValues>
 				<S100FC:listedValue>
 					<S100FC:label>High-Voltage Shore Power System</S100FC:label>
 					<S100FC:definition>Delivers power to vessels using higher voltage (for example, 10 kV or above), suitable for large ports and large vessels. such as tankers, cargo ships, etc.</S100FC:definition>
 					<S100FC:code>1</S100FC:code>
+					<S100FC:definitionReference>
+						<S100FC:sourceIdentifier>3606</S100FC:sourceIdentifier>
+						<S100FC:definitionSource ref="IHOREG"/>
+					</S100FC:definitionReference>
 				</S100FC:listedValue>
 				<S100FC:listedValue>
 					<S100FC:label>Low-Voltage Shore Power System</S100FC:label>
 					<S100FC:definition>Delivers power to vessels using lower voltage, designed for small to medium-sized coastal or riverine terminals and smaller vessels.</S100FC:definition>
 					<S100FC:code>2</S100FC:code>
+					<S100FC:definitionReference>
+						<S100FC:sourceIdentifier>3607</S100FC:sourceIdentifier>
+						<S100FC:definitionSource ref="IHOREG"/>
+					</S100FC:definitionReference>
 				</S100FC:listedValue>
 				<S100FC:listedValue>
 					<S100FC:label>Hybrid Shore Power System</S100FC:label>
 					<S100FC:definition>Delivers power to vessels using high-voltage (for example, 10kV and above) and low-voltage outputs or simultaneous provision of dual-voltage power.</S100FC:definition>
 					<S100FC:code>3</S100FC:code>
+					<S100FC:definitionReference>
+						<S100FC:sourceIdentifier>3609</S100FC:sourceIdentifier>
+						<S100FC:definitionSource ref="IHOREG"/>
+					</S100FC:definitionReference>
 				</S100FC:listedValue>
 			</S100FC:listedValues>
 		</S100FC:S100_FC_SimpleAttribute>
@@ -1723,6 +1728,10 @@
 			<S100FC:name>Category of Terminal</S100FC:name>
 			<S100FC:definition>Classification of terminals according to type of use, purpose, or type of cargo loaded or unloaded.</S100FC:definition>
 			<S100FC:code>categoryOfTerminal</S100FC:code>
+			<S100FC:definitionReference>
+				<S100FC:sourceIdentifier>1332</S100FC:sourceIdentifier>
+				<S100FC:definitionSource ref="IHOREG"/>
+			</S100FC:definitionReference>
 			<S100FC:valueType>enumeration</S100FC:valueType>
 			<S100FC:listedValues>
 				<S100FC:listedValue>
@@ -1856,7 +1865,7 @@
 			<S100FC:definition>The electrical voltage provided by the power supply station.</S100FC:definition>
 			<S100FC:code>categoryOfVoltage</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>327</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1376</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>enumeration</S100FC:valueType>
@@ -1939,6 +1948,11 @@
 					<S100FC:definition>380 Volts</S100FC:definition>
 					<S100FC:code>14</S100FC:code>
 				</S100FC:listedValue>
+				<S100FC:listedValue>
+					<S100FC:label>11000V or 22000V</S100FC:label>
+					<S100FC:definition>11/22 kiloVolts</S100FC:definition>
+					<S100FC:code>15</S100FC:code>
+				</S100FC:listedValue>
 			</S100FC:listedValues>
 		</S100FC:S100_FC_SimpleAttribute>
 		<S100FC:S100_FC_SimpleAttribute>
@@ -1970,7 +1984,7 @@
 			<S100FC:remarks>The expected input is the specific VHF-Channel. The attribute &apos;communication channel&apos; encodes the various VHF-channels used for communication.</S100FC:remarks>
 			<S100FC:alias>COMCHA</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>74</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1149</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
@@ -2093,13 +2107,12 @@
 				</S100FC:listedValue>
 			</S100FC:listedValues>
 		</S100FC:S100_FC_SimpleAttribute>
-		
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Contact Instructions</S100FC:name>
 			<S100FC:definition>Instructions provided on how to contact a particular person, organisation or service.</S100FC:definition>
 			<S100FC:code>contactInstructions</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>76</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1150</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
@@ -2114,7 +2127,6 @@
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
 		</S100FC:S100_FC_SimpleAttribute>
-		
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Date End</S100FC:name>
 			<S100FC:definition>The latest date on which an object (for example a buoy) will be present.</S100FC:definition>
@@ -2155,7 +2167,7 @@
 			<S100FC:code>dateVariable</S100FC:code>
 			<S100FC:remarks>Examples: The fourth Thursday in November; new moon day of Kartika (Diwali); Easter Sunday.</S100FC:remarks>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>82</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1151</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
@@ -2246,9 +2258,6 @@
 			</S100FC:definitionReference>
 			<S100FC:valueType>boolean</S100FC:valueType>
 		</S100FC:S100_FC_SimpleAttribute>
-		
-		
-		
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Delivery Point</S100FC:name>
 			<S100FC:definition>Details of where post can be delivered such as the apartment, name and/or number of a street, building or PO Box.</S100FC:definition>
@@ -2264,6 +2273,7 @@
 			<S100FC:name>Destination</S100FC:name>
 			<S100FC:definition>The place or general direction to which a vessel is going or directed.</S100FC:definition>
 			<S100FC:code>destination</S100FC:code>
+			<S100FC:remarks>In addition to a place name of a port, harbour area or terminal, the place could include generalities such as The north-west, or upriver.</S100FC:remarks>
 			<S100FC:definitionReference>
 				<S100FC:sourceIdentifier>1154</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG" />
@@ -2294,8 +2304,8 @@
 			<S100FC:valueType>real</S100FC:valueType>
 			<S100FC:uom>
 				<S100Base:name>Nautical Mile</S100Base:name>
-				<S100Base:definition>Nautical mile</S100Base:definition>
-				<S100Base:symbol>NM</S100Base:symbol>
+				<S100Base:definition>A unit of length equal to 1,852 metres. This value was approved by the International Hydrographic Conference of 1929 and has been adopted by nearly all maritime states.</S100Base:definition>
+				<S100Base:symbol>M</S100Base:symbol>
 			</S100FC:uom>
 			<S100FC:quantitySpecification>length</S100FC:quantitySpecification>
 			<S100FC:constraints><S100CD:precision>1</S100CD:precision></S100FC:constraints>
@@ -2350,11 +2360,11 @@
 		</S100FC:S100_FC_SimpleAttribute>
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Elevation</S100FC:name>
-			<S100FC:definition>The altitude of the ground level of an object, measured from a specified vertical datum.</S100FC:definition>
+			<S100FC:definition>The altitude of the ground level of a feature, measured from a specified vertical datum.</S100FC:definition>
 			<S100FC:code>elevation</S100FC:code>
 			<S100FC:alias>ELEVAT</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>826</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1155</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>real</S100FC:valueType>
@@ -2388,7 +2398,7 @@
 			<S100FC:code>fileLocator</S100FC:code>
 			<S100FC:remarks>Application schemas must describe how the associated file is identified. The associated file will commonly be named in a file reference co-attribute of the same complex attribute. Each DCEG must specify requirements for the format of the associated file and the semantics of file locator. For example, the value of file locator may be an HTML ID in an HTML file, line number in a text file) or a bookmark in a PDF file.</S100FC:remarks>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>101</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1157</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
@@ -2399,12 +2409,11 @@
 			<S100FC:code>fileReference</S100FC:code>
 			<S100FC:alias>TXTDSC</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>102</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1158</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
 		</S100FC:S100_FC_SimpleAttribute>
-		
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Firefighting Service</S100FC:name>
 			<S100FC:definition>Services for combating fires, provided by different methods.</S100FC:definition>
@@ -2449,19 +2458,20 @@
 			<S100FC:name>Frequency Shore Station Receives</S100FC:name>
 			<S100FC:definition>The shore station receiver frequency.</S100FC:definition>
 			<S100FC:code>frequencyShoreStationReceives</S100FC:code>
+			<S100FC:remarks>Examples:  4379.1 kHz becomes 043791; 13162.8 kHz becomes 131628.</S100FC:remarks>
 			<S100FC:alias>FRQRXV</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>924</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1159</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>integer</S100FC:valueType>
 			<S100FC:uom>
-				<S100Base:name>Hz</S100Base:name><S100Base:definition>Cycles per second</S100Base:definition><S100Base:symbol>Hz</S100Base:symbol>
+				<S100Base:name>Hertz</S100Base:name><S100Base:definition>The derived unit of frequency in the metric system.</S100Base:definition><S100Base:symbol>Hz</S100Base:symbol>
 			</S100FC:uom>
 			<S100FC:quantitySpecification>frequency</S100FC:quantitySpecification>
 			<S100FC:constraints>
 				<S100CD:range>
-					<S100Base:lowerBound>1</S100Base:lowerBound>
+					<S100Base:lowerBound>0</S100Base:lowerBound>
 					<S100Base:closure>gtSemiInterval</S100Base:closure>
 				</S100CD:range>
 			</S100FC:constraints>
@@ -2470,19 +2480,20 @@
 			<S100FC:name>Frequency Shore Station Transmits</S100FC:name>
 			<S100FC:definition>The shore station transmitter frequency.</S100FC:definition>
 			<S100FC:code>frequencyShoreStationTransmits</S100FC:code>
+			<S100FC:remarks>Examples:  4379.1 kHz becomes 043791; 13162.8 kHz becomes 131628.</S100FC:remarks>
 			<S100FC:alias>FRQTXM</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>925</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1160</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>integer</S100FC:valueType>
 			<S100FC:uom>
-				<S100Base:name>Hz</S100Base:name><S100Base:definition>Cycles per second</S100Base:definition><S100Base:symbol>Hz</S100Base:symbol>
+				<S100Base:name>Hertz</S100Base:name><S100Base:definition>The derived unit of frequency in the metric system.</S100Base:definition><S100Base:symbol>Hz</S100Base:symbol>
 			</S100FC:uom>
 			<S100FC:quantitySpecification>frequency</S100FC:quantitySpecification>
 			<S100FC:constraints>
 				<S100CD:range>
-					<S100Base:lowerBound>1</S100Base:lowerBound>
+					<S100Base:lowerBound>0</S100Base:lowerBound>
 					<S100Base:closure>gtSemiInterval</S100Base:closure>
 				</S100CD:range>
 			</S100FC:constraints>
@@ -2497,7 +2508,6 @@
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
 		</S100FC:S100_FC_SimpleAttribute>
-
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Global Location Number</S100FC:name>
 			<S100FC:definition>A globally unique, standardised identifier for parties and locations in business processes or supply chains.</S100FC:definition>
@@ -2519,7 +2529,7 @@
 			<S100FC:definition>Words set at the head of a passage or page to introduce or categorize.</S100FC:definition>
 			<S100FC:code>headline</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>108</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1161</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
@@ -2539,6 +2549,7 @@
 			<S100FC:name>Height</S100FC:name>
 			<S100FC:definition>The value of the vertical distance to the highest point of the feature, measured from a specified vertical datum.</S100FC:definition>
 			<S100FC:code>height</S100FC:code>
+			<S100FC:remarks>Height must not be used for floating objects.</S100FC:remarks>
 			<S100FC:alias>HEIGHT</S100FC:alias>
 			<S100FC:definitionReference>
 				<S100FC:sourceIdentifier>1162</S100FC:sourceIdentifier>
@@ -2564,12 +2575,14 @@
 			<S100FC:remarks>The error is assumed to be positive and negative. The plus/minus character must not be encoded.</S100FC:remarks>
 			<S100FC:alias>HORACC</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>837</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1216</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>real</S100FC:valueType>
 			<S100FC:uom>
-				<S100Base:name>metres</S100Base:name><S100Base:definition>SI Metres</S100Base:definition><S100Base:symbol>m</S100Base:symbol>
+				<S100Base:name>Metre</S100Base:name>
+				<S100Base:definition>The basic unit of length in the International System of Units (SI) system.</S100Base:definition>
+				<S100Base:symbol>m</S100Base:symbol>
 			</S100FC:uom>
 			<S100FC:quantitySpecification>length</S100FC:quantitySpecification>
 			<S100FC:constraints>
@@ -2660,7 +2673,7 @@
 			<S100FC:code>language</S100FC:code>
 			<S100FC:remarks>The language is encoded by a 3 character code following ISO 639-2/T.</S100FC:remarks>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>120</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1169</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
@@ -2749,10 +2762,10 @@
 		</S100FC:S100_FC_SimpleAttribute>
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Maximum Display Scale</S100FC:name>
-			<S100FC:definition>The largest intended viewing scale for the data.</S100FC:definition>
+			<S100FC:definition>The value considered by the Data Producer to be the maximum (largest) scale at which the data is to be displayed before it can be considered to be “grossly overscaled”.</S100FC:definition>
 			<S100FC:code>maximumDisplayScale</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>936</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1237</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>integer</S100FC:valueType>
@@ -2866,9 +2879,6 @@
 				</S100FC:listedValue>
 			</S100FC:listedValues>
 		</S100FC:S100_FC_SimpleAttribute>
-		
-		
-
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Membership</S100FC:name>
 			<S100FC:definition>Indicates whether a vessel is included or excluded from the regulation/restriction/recommendation/nautical information.</S100FC:definition>
@@ -2899,7 +2909,6 @@
 				</S100FC:listedValue>
 			</S100FC:listedValues>
 		</S100FC:S100_FC_SimpleAttribute>
-		
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Method of Securing</S100FC:name>
 			<S100FC:definition>The process, arrangement or scheme of attachment used to secure a vessel to a berth.</S100FC:definition>
@@ -2919,7 +2928,6 @@
 						<S100FC:definitionSource ref="IHOREG"/>
 					</S100FC:definitionReference>
 				</S100FC:listedValue>
-			
 				<S100FC:listedValue>
 					<S100FC:label>Stern to Seaward</S100FC:label>
 					<S100FC:definition>Vessel is secured perpendicular to the wharf with stern to the seaward.</S100FC:definition>
@@ -2929,7 +2937,6 @@
 						<S100FC:definitionSource ref="IHOREG"/>
 					</S100FC:definitionReference>
 				</S100FC:listedValue>
-			
 				<S100FC:listedValue>
 					<S100FC:label>Mediterranean Mooring</S100FC:label>
 					<S100FC:definition>The vessel is secured perpendicular to the wharf.</S100FC:definition>
@@ -2940,7 +2947,6 @@
 						<S100FC:definitionSource ref="IHOREG"/>
 					</S100FC:definitionReference>
 				</S100FC:listedValue>
-			
 				<S100FC:listedValue>
 					<S100FC:label>Baltic Mooring</S100FC:label>
 					<S100FC:definition>Mooring method/procedure used during onshore wind conditions without a tug.</S100FC:definition>
@@ -2950,7 +2956,6 @@
 						<S100FC:definitionSource ref="IHOREG"/>
 					</S100FC:definitionReference>
 				</S100FC:listedValue>
-			
 				<S100FC:listedValue>
 					<S100FC:label>Running Mooring</S100FC:label>
 					<S100FC:definition>Mooring by maneuvering ahead and astern while dropping anchors to secure the vessel with reduced swinging room.</S100FC:definition>
@@ -3045,7 +3050,7 @@
 			<S100FC:definition>The smallest intended viewing scale for the data.</S100FC:definition>
 			<S100FC:code>minimumDisplayScale</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>941</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1222</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>integer</S100FC:valueType>
@@ -3056,13 +3061,12 @@
 				</S100CD:range>
 			</S100FC:constraints>
 		</S100FC:S100_FC_SimpleAttribute>
-
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>MMSI Code</S100FC:name>
-			<S100FC:definition>The Maritime Mobile Service Identity (MMSI) Code is formed of a series of nine digits which are transmitted over the radio path in order to uniquely identify ship stations, ship earth stations,coast stations, coast earth stations, and group calls. These identities are formed in such a way that the identity or part thereof can be used by telephone and telex subscribers connected to the general telecommunications network principally to call ships automatically.</S100FC:definition>
+			<S100FC:definition>The Maritime Mobile Service Identity (MMSI) Code is formed of a series of nine digits which are transmitted over the radio path in order to uniquely identify ship stations, ship earth stations, coast stations, coast earth stations, and group calls. These identities are formed in such a way that the identity or part thereof can be used by telephone and telex subscribers connected to the general telecommunications network principally to call ships automatically.</S100FC:definition>
 			<S100FC:code>mMSICode</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>131</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1175</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
@@ -3073,7 +3077,7 @@
 			<S100FC:code>name</S100FC:code>
 			<S100FC:alias>OBJNAM</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>134</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1176</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
@@ -3083,7 +3087,7 @@
 			<S100FC:definition>Name of the online resource.</S100FC:definition>
 			<S100FC:code>nameOfResource</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>135</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1177</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
@@ -3133,7 +3137,7 @@
 			<S100FC:code>nationality</S100FC:code>
 			<S100FC:alias>NATION</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>136</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1178</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
@@ -3268,17 +3272,20 @@
 				</S100CD:range>
 			</S100FC:constraints>
 		</S100FC:S100_FC_SimpleAttribute>
-		
-		
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Orientation Uncertainty</S100FC:name>
 			<S100FC:definition>The best estimate of the accuracy of a bearing.</S100FC:definition>
 			<S100FC:code>orientationUncertainty</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>859</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1224</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>real</S100FC:valueType>
+			<S100FC:uom>
+				<S100Base:name>Degree</S100Base:name>
+				<S100Base:definition>degrees of arc</S100Base:definition>
+				<S100Base:symbol>°</S100Base:symbol>
+			</S100FC:uom>
 			<S100FC:constraints>
 				<S100CD:range>
 					<S100Base:lowerBound>0.000</S100Base:lowerBound>
@@ -3294,12 +3301,12 @@
 			<S100FC:code>orientationValue</S100FC:code>
 			<S100FC:alias>ORIENT</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>860</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1180</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>real</S100FC:valueType>
 			<S100FC:uom>
-				<S100Base:name>degrees</S100Base:name>
+				<S100Base:name>Degree</S100Base:name>
 				<S100Base:definition>degrees of arc</S100Base:definition>
 				<S100Base:symbol>°</S100Base:symbol>
 			</S100FC:uom>
@@ -3315,12 +3322,12 @@
 		</S100FC:S100_FC_SimpleAttribute>
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Pictorial Representation</S100FC:name>
-			<S100FC:definition>Indicates whether a pictorial representation of the feature is available.</S100FC:definition>
+			<S100FC:definition>The file name of an externally referenced picture file.</S100FC:definition>
 			<S100FC:code>pictorialRepresentation</S100FC:code>
 			<S100FC:remarks>The &apos;pictorial representation&apos; could be a drawing or a photo. The string encodes the file name of an external graphic file (pixel/vector).</S100FC:remarks>
 			<S100FC:alias>PICREP</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>142</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1181</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
@@ -3384,7 +3391,6 @@
 				</S100FC:listedValue>
 			</S100FC:listedValues>
 		</S100FC:S100_FC_SimpleAttribute>
-		
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Port Facility Number</S100FC:name>
 			<S100FC:definition>Number assigned to the port facility in the IMO port facility database.</S100FC:definition>
@@ -3887,6 +3893,10 @@
 			<S100FC:name>Safe Working Load</S100FC:name>
 			<S100FC:definition>The maximum safe force or load that a piece of equipment, device, or accessory can handle without breaking or failing under normal conditions.</S100FC:definition>
 			<S100FC:code>safeWorkingLoad</S100FC:code>
+			<S100FC:definitionReference>
+				<S100FC:sourceIdentifier>1323</S100FC:sourceIdentifier>
+				<S100FC:definitionSource ref="IHOREG"/>
+			</S100FC:definitionReference>
 			<S100FC:valueType>real</S100FC:valueType>
 			<S100FC:uom>
 				<S100Base:name>KiloNewton</S100Base:name>
@@ -3908,10 +3918,17 @@
 			<S100FC:remarks>The modulus of the scale is indicated, that is 1:1 250 000 is encoded as 1250000.</S100FC:remarks>
 			<S100FC:alias>SCAMIN</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>958</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1186</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>integer</S100FC:valueType>
+			<S100FC:constraints>
+				<S100CD:range>
+					<S100Base:lowerBound>999</S100Base:lowerBound>
+					<S100Base:upperBound>19999999</S100Base:upperBound>
+					<S100Base:closure>closedInterval</S100Base:closure>
+				</S100CD:range>
+			</S100FC:constraints>
 		</S100FC:S100_FC_SimpleAttribute>
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Ship Sanitation Control</S100FC:name>
@@ -3959,12 +3976,20 @@
 			<S100FC:name>Shore Power Description</S100FC:name>
 			<S100FC:definition>A textual description of precautions for shore power usage.</S100FC:definition>
 			<S100FC:code>shorePowerDescription</S100FC:code>
+			<S100FC:definitionReference>
+				<S100FC:sourceIdentifier>1329</S100FC:sourceIdentifier>
+				<S100FC:definitionSource ref="IHOREG"/>
+			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
 		</S100FC:S100_FC_SimpleAttribute>
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Shore Power Service Provider</S100FC:name>
 			<S100FC:definition>An entity that generates, sells, or is responsible for supplying shore power to vessels.</S100FC:definition>
 			<S100FC:code>shorePowerServiceProvider</S100FC:code>
+			<S100FC:definitionReference>
+				<S100FC:sourceIdentifier>1331</S100FC:sourceIdentifier>
+				<S100FC:definitionSource ref="IHOREG"/>
+			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
 		</S100FC:S100_FC_SimpleAttribute>
 		<S100FC:S100_FC_SimpleAttribute>
@@ -4007,7 +4032,7 @@
 			<S100FC:code>source</S100FC:code>
 			<S100FC:remarks>May be populated with the corresponding paper chart Notice to Mariners numbers, although other references are permitted.</S100FC:remarks>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>220</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1228</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
@@ -4294,7 +4319,7 @@
 			<S100FC:definition>An identifier, such as words, numbers, letters, symbols, or any combination of those used to establish a contact to a particular person, organisation or service.</S100FC:definition>
 			<S100FC:code>telecommunicationIdentifier</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>174</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1199</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
@@ -4401,7 +4426,7 @@
 			<S100FC:alias>INFORM</S100FC:alias>
 			<S100FC:alias>NINFOM</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>176</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1200</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>text</S100FC:valueType>
@@ -4422,8 +4447,8 @@
 			</S100FC:uom>
 			<S100FC:constraints>
 				<S100CD:range>
-					<S100Base:lowerBound>0.0</S100Base:lowerBound>
-					<S100Base:upperBound>360.0</S100Base:upperBound>
+					<S100Base:lowerBound>0</S100Base:lowerBound>
+					<S100Base:upperBound>360</S100Base:upperBound>
 					<S100Base:closure>geLtInterval</S100Base:closure>
 				</S100CD:range>
 			</S100FC:constraints>
@@ -4492,8 +4517,8 @@
 			</S100FC:definitionReference>
 			<S100FC:valueType>integer</S100FC:valueType>
 			<S100FC:uom>
-				<S100Base:name>centimetres</S100Base:name>
-				<S100Base:definition>Centimetres (SI)</S100Base:definition>
+				<S100Base:name>Centimetre</S100Base:name>
+				<S100Base:definition>1 metre = 100 centimetres.</S100Base:definition>
 				<S100Base:symbol>cm</S100Base:symbol>
 			</S100FC:uom>
 			<S100FC:quantitySpecification>length</S100FC:quantitySpecification>
@@ -4503,7 +4528,6 @@
 			</S100CD:range>
 			</S100FC:constraints>
 		</S100FC:S100_FC_SimpleAttribute>
-		
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Time of Day End</S100FC:name>
 			<S100FC:definition>The time corresponding to the end of an active period.</S100FC:definition>
@@ -4559,7 +4583,7 @@
 			<S100FC:alias>SOUACC</S100FC:alias>
 			<S100FC:alias>VERACC</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>885</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1231</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>real</S100FC:valueType>
@@ -4577,10 +4601,18 @@
 			<S100FC:definition>The factor to be applied to the variable component of an uncertainty equation so as to provide the best estimate of the variable horizontal or vertical accuracy component for positions, depths, heights, vertical distances and vertical clearances.</S100FC:definition>
 			<S100FC:code>uncertaintyVariableFactor</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>886</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1232</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>real</S100FC:valueType>
+			<S100FC:constraints>
+				<S100CD:range>
+					<S100Base:lowerBound>0.00</S100Base:lowerBound>
+					<S100Base:upperBound>1.00</S100Base:upperBound>
+					<S100Base:closure>openInterval</S100Base:closure>
+				</S100CD:range>
+				<S100CD:precision>2</S100CD:precision>
+			</S100FC:constraints>
 		</S100FC:S100_FC_SimpleAttribute>
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Vertical Clearance Value</S100FC:name>
@@ -4591,7 +4623,7 @@
 			<S100FC:alias>VERCOP</S100FC:alias>
 			<S100FC:alias>VERCSA</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>905</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1211</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>real</S100FC:valueType>
@@ -4908,6 +4940,7 @@
 			<S100FC:name>Vertical Length</S100FC:name>
 			<S100FC:definition>The total vertical length of a feature.</S100FC:definition>
 			<S100FC:code>verticalLength</S100FC:code>
+			<S100FC:remarks>For floating objects: the vertical distance from the surface of water to the highest point of that object. For fixed objects: the vertical distance from seabed or ground to the highest point of that object. For objects on top of other objects: the vertical distance from the lowest to the highest point of that object. Vertical length measurements do not require a datum.</S100FC:remarks>
 			<S100FC:alias>VERLEN</S100FC:alias>
 			<S100FC:definitionReference>
 				<S100FC:sourceIdentifier>1212</S100FC:sourceIdentifier>
@@ -5382,14 +5415,13 @@
 				</S100FC:listedValue>
 			</S100FC:listedValues>
 		</S100FC:S100_FC_SimpleAttribute>
-		
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Action or Activity</S100FC:name>
 			<S100FC:definition>The action or activity of a vessel.</S100FC:definition>
 			<S100FC:code>actionOrActivity</S100FC:code>
 			<S100FC:remarks>codeListType=open enumeration; encoding=other: [something]</S100FC:remarks>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>974</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1373</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:valueType>S100_CodeList</S100FC:valueType>
@@ -5543,11 +5575,55 @@
 					<S100FC:label>Ballast Water Exchange</S100FC:label>
 					<S100FC:definition>Discharge and uptake of ballast water.</S100FC:definition>
 					<S100FC:code>17</S100FC:code>
+					<S100FC:definitionReference>
+						<S100FC:sourceIdentifier>3567</S100FC:sourceIdentifier>
+						<S100FC:definitionSource ref="IHOREG"/>
+					</S100FC:definitionReference>
 				</S100FC:listedValue>
 				<S100FC:listedValue>
 					<S100FC:label>Hull Cleaning</S100FC:label>
 					<S100FC:definition>The removal or treatment of biofouling (accumulation of aquatic organisms including microfouling and macrofouling) from a ship's submerged surfaces, including hull and niche areas, conducted either in-water or during dry-docking. The process includes both proactive cleaning (periodic removal of microfouling) and reactive cleaning (removal of micro- and macrofouling as corrective action).</S100FC:definition>
 					<S100FC:code>18</S100FC:code>
+					<S100FC:definitionReference>
+						<S100FC:sourceIdentifier>3608</S100FC:sourceIdentifier>
+						<S100FC:definitionSource ref="IHOREG"/>
+					</S100FC:definitionReference>
+				</S100FC:listedValue>
+				<S100FC:listedValue>
+					<S100FC:label>Scientific Research</S100FC:label>
+					<S100FC:definition>The conduct of observational, sampling, or experimental activities by authorised personnel to collect scientific or environmental data, which may involve the deployment of scientific instruments, collection of biological or geological samples, or in-water survey operations.</S100FC:definition>
+					<S100FC:code>19</S100FC:code>
+					<S100FC:definitionReference>
+						<S100FC:sourceIdentifier>3643</S100FC:sourceIdentifier>
+						<S100FC:definitionSource ref="IHOREG"/>
+					</S100FC:definitionReference>
+				</S100FC:listedValue>
+				<S100FC:listedValue>
+					<S100FC:label>Tourism</S100FC:label>
+					<S100FC:definition>Organised recreational visitation and leisure activities in marine areas, including sight-seeing, wildlife observation, glass-bottom vessel tours, and guided nature excursions conducted by commercial or permitted operators.</S100FC:definition>
+					<S100FC:code>20</S100FC:code>
+					<S100FC:definitionReference>
+						<S100FC:sourceIdentifier>3644</S100FC:sourceIdentifier>
+						<S100FC:definitionSource ref="IHOREG"/>
+					</S100FC:definitionReference>
+				</S100FC:listedValue>
+				<S100FC:listedValue>
+					<S100FC:label>Education</S100FC:label>
+					<S100FC:definition>Structured activities conducted for training, awareness, or interpretive purposes involving groups or individuals learning about the marine environment, including guided educational programs, school activities, and field instruction conducted within designated marine areas.</S100FC:definition>
+					<S100FC:code>21</S100FC:code>
+					<S100FC:definitionReference>
+						<S100FC:sourceIdentifier>3645</S100FC:sourceIdentifier>
+						<S100FC:definitionSource ref="IHOREG"/>
+					</S100FC:definitionReference>
+				</S100FC:listedValue>
+				<S100FC:listedValue>
+					<S100FC:label>Infrastructure Maintenance</S100FC:label>
+					<S100FC:definition>Inspection, repair, or upkeep of existing marine or coastal infrastructure such as wharves, piers, pipelines, moorings, subsea cables, navigational aids, or coastal protection structures, including minor works that do not expand the original footprint.</S100FC:definition>
+					<S100FC:code>22</S100FC:code>
+					<S100FC:definitionReference>
+						<S100FC:sourceIdentifier>3646</S100FC:sourceIdentifier>
+						<S100FC:definitionSource ref="IHOREG"/>
+					</S100FC:definitionReference>
 				</S100FC:listedValue>
 			</S100FC:listedValues>
 		</S100FC:S100_FC_SimpleAttribute>
@@ -5681,7 +5757,6 @@
 				</S100FC:listedValue>
 			</S100FC:listedValues>
 		</S100FC:S100_FC_SimpleAttribute>
-		
 		<S100FC:S100_FC_SimpleAttribute>
 			<S100FC:name>Category of Vessel</S100FC:name>
 			<S100FC:definition>Classification of vessels by function or use.</S100FC:definition>
@@ -6041,8 +6116,6 @@
 				</S100FC:listedValue>
 			</S100FC:listedValues>
 		</S100FC:S100_FC_SimpleAttribute>
-		
-		
 	</S100FC:S100_FC_SimpleAttributes>
 
 	<S100FC:S100_FC_ComplexAttributes>
@@ -6086,7 +6159,6 @@
 				</S100FC:multiplicity>
 				<S100FC:attribute ref="distance"/>
 			</S100FC:subAttributeBinding>
-			
 			<S100FC:subAttributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
@@ -6263,7 +6335,7 @@
 			<S100FC:definition>Provides the name of an entity, defines the national language of the name, and provides the option to display the name at various system display settings.</S100FC:definition>
 			<S100FC:code>featureName</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>1129</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1253</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG" />
 			</S100FC:definitionReference>
 			<S100FC:subAttributeBinding sequential="false">
@@ -6300,7 +6372,7 @@
 			<S100FC:code>fixedDateRange</S100FC:code>
 			<S100FC:remarks>Dates must be encoded in the format YYYYMMDD; using 4 digits for the calendar year (YYYY) and, optionally, 2 digits for the month (MM) (for example April = 04) and 2 digits for the day (DD). When no specific month and/or day is required/known, the values are replaced with dashes (-). The date range of a recurring event or occurrence must be encoded using periodicDateRange.</S100FC:remarks>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>798</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1241</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:subAttributeBinding sequential="false">
@@ -6327,19 +6399,19 @@
 				<S100FC:sourceIdentifier>230</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
-			<S100FC:subAttributeBinding sequential="true">
+			<S100FC:subAttributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
-					<S100Base:upper xsi:nil="true" infinite="true"/>
+					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
 				</S100FC:multiplicity>
-				<S100FC:attribute ref="frequencyShoreStationTransmits"/>
+				<S100FC:attribute ref="frequencyShoreStationReceives" />
 			</S100FC:subAttributeBinding>
-			<S100FC:subAttributeBinding sequential="true">
+			<S100FC:subAttributeBinding sequential="false">
 				<S100FC:multiplicity>
-					<S100Base:lower>0</S100Base:lower>
-					<S100Base:upper xsi:nil="true" infinite="true"/>
+					<S100Base:lower>1</S100Base:lower>
+					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
 				</S100FC:multiplicity>
-				<S100FC:attribute ref="frequencyShoreStationReceives"/>
+				<S100FC:attribute ref="frequencyShoreStationTransmits" />
 			</S100FC:subAttributeBinding>
 		</S100FC:S100_FC_ComplexAttribute>
 		<S100FC:S100_FC_ComplexAttribute>
@@ -6376,7 +6448,7 @@
 			<S100FC:subAttributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
-					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
+					<S100Base:upper xsi:nil="true" infinite="true"/>
 				</S100FC:multiplicity>
 				<S100FC:attribute ref="constructionInformation"/>
 			</S100FC:subAttributeBinding>
@@ -6489,7 +6561,7 @@
 			<S100FC:remarks>At least one of the sub-attributes file reference or text must be populated.The sub-attribute file reference is generally used for long text strings or those that require formatting, however, there is no restriction on the type of text (except for lexical level) that can be held in files referenced by sub-attribute file reference.</S100FC:remarks>
 			<S100FC:alias>INFORM</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>234</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1130</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:subAttributeBinding sequential="false">
@@ -6544,7 +6616,6 @@
 				<S100FC:attribute ref="textContent"/>
 			</S100FC:subAttributeBinding>
 		</S100FC:S100_FC_ComplexAttribute>
-		
 		<S100FC:S100_FC_ComplexAttribute>
 			<S100FC:name>Limits Description</S100FC:name>
 			<S100FC:definition>Description of the area covered by the information specified.</S100FC:definition>
@@ -6614,7 +6685,7 @@
 			<S100FC:definition>Information about online sources from which a resource or data can be obtained.</S100FC:definition>
 			<S100FC:code>onlineResource</S100FC:code>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>243</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>1321</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:subAttributeBinding sequential="false">
@@ -6779,6 +6850,10 @@
 					<S100FC:value>16</S100FC:value>
 					<S100FC:value>17</S100FC:value>
 					<S100FC:value>18</S100FC:value>
+					<S100FC:value>19</S100FC:value>
+					<S100FC:value>20</S100FC:value>
+					<S100FC:value>21</S100FC:value>
+					<S100FC:value>22</S100FC:value>
 				</S100FC:permittedValues>
 				<S100FC:attribute ref="actionOrActivity"/>
 			</S100FC:subAttributeBinding>
@@ -6811,6 +6886,13 @@
 				<S100FC:attribute ref="categoryOfSchedule"/>
 			</S100FC:subAttributeBinding>
 			<S100FC:subAttributeBinding sequential="false">
+				<S100FC:multiplicity>
+					<S100Base:lower>0</S100Base:lower>
+					<S100Base:upper infinite="false" xsi:nil="false">1</S100Base:upper>
+				</S100FC:multiplicity>
+				<S100FC:attribute ref="text"/>
+			</S100FC:subAttributeBinding>
+			<S100FC:subAttributeBinding sequential="false">
 					<S100FC:multiplicity>
 					<S100Base:lower>1</S100Base:lower>
 					<S100Base:upper xsi:nil="true" infinite="true"/>
@@ -6822,6 +6904,7 @@
 			<S100FC:name>Source Indication</S100FC:name>
 			<S100FC:definition>Information about the source document, publication, or reference from which object data or textual material included or referenced in a dataset are derived.</S100FC:definition>
 			<S100FC:code>sourceIndication</S100FC:code>
+			<S100FC:remarks>Content of featureName is source authority name.</S100FC:remarks>
 			<S100FC:definitionReference>
 				<S100FC:sourceIdentifier>1320</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
@@ -6831,6 +6914,23 @@
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
 				</S100FC:multiplicity>
+				<S100FC:permittedValues>
+					<S100FC:value>2</S100FC:value>
+					<S100FC:value>3</S100FC:value>
+					<S100FC:value>4</S100FC:value>
+					<S100FC:value>5</S100FC:value>
+					<S100FC:value>6</S100FC:value>
+					<S100FC:value>7</S100FC:value>
+					<S100FC:value>8</S100FC:value>
+					<S100FC:value>9</S100FC:value>
+					<S100FC:value>10</S100FC:value>
+					<S100FC:value>11</S100FC:value>
+					<S100FC:value>12</S100FC:value>
+					<S100FC:value>13</S100FC:value>
+					<S100FC:value>14</S100FC:value>
+					<S100FC:value>15</S100FC:value>
+					<S100FC:value>16</S100FC:value>
+				</S100FC:permittedValues>
 				<S100FC:attribute ref="categoryOfAuthority"/>
 			</S100FC:subAttributeBinding>
 			<S100FC:subAttributeBinding>
@@ -6852,6 +6952,18 @@
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
 				</S100FC:multiplicity>
+				<S100FC:permittedValues>
+					<S100FC:value>1</S100FC:value>
+					<S100FC:value>2</S100FC:value>
+					<S100FC:value>7</S100FC:value>
+					<S100FC:value>8</S100FC:value>
+					<S100FC:value>9</S100FC:value>
+					<S100FC:value>10</S100FC:value>
+					<S100FC:value>11</S100FC:value>
+					<S100FC:value>12</S100FC:value>
+					<S100FC:value>13</S100FC:value>
+					<S100FC:value>14</S100FC:value>
+				</S100FC:permittedValues>
 				<S100FC:attribute ref="sourceType"/>
 			</S100FC:subAttributeBinding>
 			<S100FC:subAttributeBinding>
@@ -6982,7 +7094,6 @@
 				</S100FC:permittedValues>
 				<S100FC:attribute ref="telecommunicationService"/>
 			</S100FC:subAttributeBinding>
-			
 		</S100FC:S100_FC_ComplexAttribute>
 		<S100FC:S100_FC_ComplexAttribute>
 			<S100FC:name>Text Content</S100FC:name>
@@ -7149,7 +7260,6 @@
 					<S100FC:value>2</S100FC:value>
 					<S100FC:value>3</S100FC:value>
 					<S100FC:value>4</S100FC:value>
-					
 					<S100FC:value>6</S100FC:value>
 					<S100FC:value>7</S100FC:value>
 					<S100FC:value>8</S100FC:value>
@@ -7158,7 +7268,6 @@
 					<S100FC:value>11</S100FC:value>
 					<S100FC:value>12</S100FC:value>
 					<S100FC:value>13</S100FC:value>
-					
 				</S100FC:permittedValues>
 				<S100FC:attribute ref="vesselsCharacteristics"/>
 			</S100FC:subAttributeBinding>
@@ -7225,7 +7334,7 @@
 	</S100FC:S100_FC_ComplexAttributes>
 	<S100FC:S100_FC_Roles>
 		<S100FC:S100_FC_Role>
-			<S100FC:name>The Authority</S100FC:name>
+			<S100FC:name>Authority</S100FC:name>
 			<S100FC:definition>A pointer to an Authority object</S100FC:definition>
 			<S100FC:code>theAuthority</S100FC:code>
 			<S100FC:definitionReference>
@@ -7234,7 +7343,7 @@
 			</S100FC:definitionReference>
 		</S100FC:S100_FC_Role>
 		<S100FC:S100_FC_Role>
-			<S100FC:name>Authority service hours</S100FC:name>
+			<S100FC:name>Authority Service Hours</S100FC:name>
 			<S100FC:definition>The authority for which service hours are given</S100FC:definition>
 			<S100FC:code>theAuthority_srvHrs</S100FC:code>
 			<S100FC:definitionReference>
@@ -7253,7 +7362,7 @@
 		</S100FC:S100_FC_Role>
 		
 		<S100FC:S100_FC_Role>
-			<S100FC:name>Component of</S100FC:name>
+			<S100FC:name>Component Of</S100FC:name>
 			<S100FC:definition>A pointer to the aggregate in a whole-part relationship.</S100FC:definition>
 			<S100FC:code>componentOf</S100FC:code>
 			<S100FC:definitionReference>
@@ -7271,7 +7380,7 @@
 			</S100FC:definitionReference>
 		</S100FC:S100_FC_Role>
 		<S100FC:S100_FC_Role>
-			<S100FC:name>Contact details</S100FC:name>
+			<S100FC:name>Contact Details</S100FC:name>
 			<S100FC:definition>A pointer to an Contact Details object</S100FC:definition>
 			<S100FC:code>theContactDetails</S100FC:code>
 			<S100FC:definitionReference>
@@ -7280,7 +7389,7 @@
 			</S100FC:definitionReference>
 		</S100FC:S100_FC_Role>
 		<S100FC:S100_FC_Role>
-			<S100FC:name>Control authority</S100FC:name>
+			<S100FC:name>Control Authority</S100FC:name>
 			<S100FC:definition>The controlling organization or authority for a geographically located service</S100FC:definition>
 			<S100FC:code>controlAuthority</S100FC:code>
 			<S100FC:definitionReference>
@@ -7343,7 +7452,7 @@
 			</S100FC:definitionReference>
 		</S100FC:S100_FC_Role>
 		<S100FC:S100_FC_Role>
-			<S100FC:name>Is applicable to</S100FC:name>
+			<S100FC:name>Is Applicable To</S100FC:name>
 			<S100FC:definition>The object or class of objects to which the regulation, restriction, recommendation, or nautical information applies</S100FC:definition>
 			<S100FC:code>isApplicableTo</S100FC:code>
 			<S100FC:definitionReference>
@@ -7402,7 +7511,7 @@
 			</S100FC:definitionReference>
 		</S100FC:S100_FC_Role>
 		<S100FC:S100_FC_Role>
-			<S100FC:name>Partial working day</S100FC:name>
+			<S100FC:name>Partial Working Day</S100FC:name>
 			<S100FC:definition>The work hours for a non-standard workday</S100FC:definition>
 			<S100FC:code>partialWorkingDay</S100FC:code>
 			<S100FC:definitionReference>
@@ -7438,7 +7547,7 @@
 			</S100FC:definitionReference>
 		</S100FC:S100_FC_Role>
 		<S100FC:S100_FC_Role>
-			<S100FC:name>The information</S100FC:name>
+			<S100FC:name>The Information</S100FC:name>
 			<S100FC:definition>A pointer to an object that provides more information about the referencing feature or information type.</S100FC:definition>
 			<S100FC:code>theInformation</S100FC:code>
 			<S100FC:remarks>Registry definition "The information" merely repeats the name.</S100FC:remarks>
@@ -7448,7 +7557,7 @@
 			</S100FC:definitionReference>
 		</S100FC:S100_FC_Role>
 		<S100FC:S100_FC_Role>
-			<S100FC:name>The organisation</S100FC:name>
+			<S100FC:name>The Organisation</S100FC:name>
 			<S100FC:definition>The organisation to which information relates</S100FC:definition>
 			<S100FC:code>theOrganisation</S100FC:code>
 			<S100FC:definitionReference>
@@ -7506,8 +7615,8 @@
 
 	<S100FC:S100_FC_InformationAssociations>
 		<S100FC:S100_FC_InformationAssociation isAbstract="false">
-			<S100FC:name>Additional information</S100FC:name>
-			<S100FC:definition>A feature association for the binding between at least one instance of a geo feature and an instance of an information type.</S100FC:definition>
+			<S100FC:name>Additional Information</S100FC:name>
+			<S100FC:definition>An information association for the binding between at least one instance of a geo feature and an instance of an information type.</S100FC:definition>
 			<S100FC:code>AdditionalInformation</S100FC:code>
 			<S100FC:definitionReference>
 				<S100FC:sourceIdentifier>8000001</S100FC:sourceIdentifier>
@@ -7516,7 +7625,7 @@
 			<S100FC:role ref="theInformation"/>
 		</S100FC:S100_FC_InformationAssociation>
 		<S100FC:S100_FC_InformationAssociation isAbstract="false">
-			<S100FC:name>Authority contact</S100FC:name>
+			<S100FC:name>Authority Contact</S100FC:name>
 			<S100FC:definition>Contact information for an authority</S100FC:definition>
 			<S100FC:code>AuthorityContact</S100FC:code>
 			<S100FC:definitionReference>
@@ -7527,7 +7636,7 @@
 			<S100FC:role ref="theContactDetails"/>
 		</S100FC:S100_FC_InformationAssociation>
 		<S100FC:S100_FC_InformationAssociation isAbstract="false">
-			<S100FC:name>Authority hours</S100FC:name>
+			<S100FC:name>Authority Hours</S100FC:name>
 			<S100FC:definition>Service hours for an authority</S100FC:definition>
 			<S100FC:code>AuthorityHours</S100FC:code>
 			<S100FC:definitionReference>
@@ -7541,7 +7650,6 @@
 			<S100FC:name>Associated RxN</S100FC:name>
 			<S100FC:definition>Association between a geographic location and a regulation, restriction, recommendation, or nautical information</S100FC:definition>
 			<S100FC:code>AssociatedRxN</S100FC:code>
-			
 			<S100FC:definitionReference>
 				<S100FC:sourceIdentifier>8000005</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
@@ -7549,7 +7657,7 @@
 			<S100FC:role ref="theRxN"/>
 		</S100FC:S100_FC_InformationAssociation>
 		<S100FC:S100_FC_InformationAssociation isAbstract="false">
-			<S100FC:name>Exceptional workday</S100FC:name>
+			<S100FC:name>Exceptional Workday</S100FC:name>
 			<S100FC:definition>Exception to the usual working day</S100FC:definition>
 			<S100FC:code>ExceptionalWorkday</S100FC:code>
 			<S100FC:definitionReference>
@@ -7560,7 +7668,7 @@
 			<S100FC:role ref="partialWorkingDay"/>
 		</S100FC:S100_FC_InformationAssociation>
 		<S100FC:S100_FC_InformationAssociation isAbstract="false">
-			<S100FC:name>Service control</S100FC:name>
+			<S100FC:name>Service Control</S100FC:name>
 			<S100FC:definition>The controlling authority for a service area</S100FC:definition>
 			<S100FC:code>ServiceControl</S100FC:code>
 			<S100FC:remarks>This is an information association linking a location where a service is provided with an information type describing the provider. Contrast to serviceProvisionArea, which is a feature association linking the area served with another feature describing the provider. Role controlledService encodable only as a generic inverse association in 3.0.0 datasets as it is an information->feature link</S100FC:remarks>
@@ -7571,7 +7679,7 @@
 			<S100FC:role ref="controlAuthority"/>
 		</S100FC:S100_FC_InformationAssociation>
 		<S100FC:S100_FC_InformationAssociation isAbstract="false">
-			<S100FC:name>Service contact</S100FC:name>
+			<S100FC:name>Service Contact</S100FC:name>
 			<S100FC:definition>Contact details for a service or facility</S100FC:definition>
 			<S100FC:code>ServiceContact</S100FC:code>
 			<S100FC:definitionReference>
@@ -7581,7 +7689,7 @@
 			<S100FC:role ref="theContactDetails"/>
 		</S100FC:S100_FC_InformationAssociation>
 		<S100FC:S100_FC_InformationAssociation isAbstract="false">
-			<S100FC:name>Location hours</S100FC:name>
+			<S100FC:name>Location Hours</S100FC:name>
 			<S100FC:definition>Working hours for a service or facility described by a geographic location</S100FC:definition>
 			<S100FC:code>LocationHours</S100FC:code>
 			<S100FC:remarks>This association links a geo feature to a Service Hours object. Distinction: authyHours, which links an information type (Authority) to a Service Hours object.</S100FC:remarks>
@@ -7592,7 +7700,7 @@
 			<S100FC:role ref="facilityOperatingHours"/>
 		</S100FC:S100_FC_InformationAssociation>
 		<S100FC:S100_FC_InformationAssociation isAbstract="false">
-			<S100FC:name>Related organisation</S100FC:name>
+			<S100FC:name>Related Organisation</S100FC:name>
 			<S100FC:definition>Related organisation</S100FC:definition>
 			<S100FC:code>RelatedOrganisation</S100FC:code>
 			<S100FC:definitionReference>
@@ -7603,7 +7711,7 @@
 			<S100FC:role ref="theOrganisation"/>
 		</S100FC:S100_FC_InformationAssociation>
 		<S100FC:S100_FC_InformationAssociation isAbstract="false">
-			<S100FC:name>InclusionType</S100FC:name>
+			<S100FC:name>Inclusion Type</S100FC:name>
 			<S100FC:definition>Association class specifying the relationship between the subset of vessels described by an APPLIC data object and a regulation (restriction, recommendation, or nautical information).</S100FC:definition>
 			<S100FC:code>InclusionType</S100FC:code>
 			<S100FC:definitionReference>
@@ -7684,7 +7792,7 @@
 
 	 <S100FC:S100_FC_FeatureAssociations>
 	 	<S100FC:S100_FC_FeatureAssociation isAbstract="false">
-	 		<S100FC:name>Text association</S100FC:name>
+	 		<S100FC:name>Text Association</S100FC:name>
 	 		<S100FC:definition>A feature association for the binding between a geo feature and the cartographically positioned location for text.</S100FC:definition>
 	 		<S100FC:code>TextAssociation</S100FC:code>
 	 		<S100FC:definitionReference>
@@ -8360,7 +8468,7 @@
 				</S100FC:multiplicity>
 				<S100FC:attribute ref="contactInstructions"/>
 			</S100FC:attributeBinding>
-			<S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="true" infinite="true"/>
@@ -8652,7 +8760,6 @@
 				<S100FC:attribute ref="spatialAccuracy"/>
 			</S100FC:attributeBinding>
 		</S100FC:S100_FC_InformationType>
-		
 	</S100FC:S100_FC_InformationTypes>
 	<S100FC:S100_FC_FeatureTypes>
 		<!-- Abstract features -->
@@ -8683,6 +8790,7 @@
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper infinite="true" xsi:nil="true"/>
 				</S100FC:multiplicity>
+				<S100FC:attributeVisibility>privateVisibility</S100FC:attributeVisibility>
 				<S100FC:attribute ref="interoperabilityIdentifier"/>
 			</S100FC:attributeBinding>
 			<S100FC:attributeBinding sequential="false">
@@ -8733,6 +8841,13 @@
 					<S100Base:upper xsi:nil="true" infinite="true"/>
 				</S100FC:multiplicity>
 				<S100FC:attribute ref="textContent"/>
+			</S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
+				<S100FC:multiplicity>
+					<S100Base:lower>0</S100Base:lower>
+					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
+				</S100FC:multiplicity>
+				<S100FC:attribute ref="scaleMinimum" />
 			</S100FC:attributeBinding>
 			<S100FC:informationBinding roleType="association">
 				<S100FC:multiplicity>
@@ -8827,7 +8942,6 @@
 				<S100FC:sourceIdentifier>612</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
-			
 			<S100FC:superType>SupervisedArea</S100FC:superType>
 			<S100FC:featureUseType>geographic</S100FC:featureUseType>
 			<S100FC:featureBinding roleType="association">
@@ -8840,8 +8954,7 @@
 				<S100FC:featureType ref="HarbourAreaSection"/>
 				<S100FC:featureType ref="Terminal"/>
 			</S100FC:featureBinding>
-			<S100FC:permittedPrimitives>point</S100FC:permittedPrimitives>
-			<S100FC:permittedPrimitives>surface</S100FC:permittedPrimitives>
+			<S100FC:permittedPrimitives>noGeometry</S100FC:permittedPrimitives>
 		</S100FC:S100_FC_FeatureType>
 		<S100FC:S100_FC_FeatureType isAbstract="true">
 			<S100FC:name>Layout</S100FC:name>
@@ -8863,7 +8976,7 @@
 			<S100FC:remarks>In general the anchor berth is defined by the centre point and a swinging circle radius.</S100FC:remarks>
 			<S100FC:alias>ACHBRT</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>308</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>646</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:attributeBinding sequential="false">
@@ -8878,7 +8991,6 @@
 					<S100FC:value>5</S100FC:value>
 					<S100FC:value>6</S100FC:value>
 					<S100FC:value>7</S100FC:value>
-					<S100FC:value>9</S100FC:value>
 					<S100FC:value>10</S100FC:value>
 					<S100FC:value>14</S100FC:value>
 				</S100FC:permittedValues>
@@ -8953,7 +9065,7 @@
 			<S100FC:code>AnchorageArea</S100FC:code>
 			<S100FC:alias>ACHARE</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>307</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>741</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:attributeBinding sequential="false">
@@ -8968,7 +9080,6 @@
 					<S100FC:value>5</S100FC:value>
 					<S100FC:value>6</S100FC:value>
 					<S100FC:value>7</S100FC:value>
-					<S100FC:value>9</S100FC:value>
 					<S100FC:value>10</S100FC:value>
 					<S100FC:value>14</S100FC:value>
 					<S100FC:value>15</S100FC:value>
@@ -9059,6 +9170,10 @@
 			<S100FC:name>Automated Guided Vehicle</S100FC:name>
 			<S100FC:definition>Equipment with material handling or operational capabilities, characterised by wheeled (including tracked) mobility, and which autonomously moves along a preset route based on environmental markers or external guidance signals.</S100FC:definition>
 			<S100FC:code>AutomatedGuidedVehicle</S100FC:code>
+			<S100FC:definitionReference>
+				<S100FC:sourceIdentifier>774</S100FC:sourceIdentifier>
+				<S100FC:definitionSource ref="IHOREG"/>
+			</S100FC:definitionReference>
 			<S100FC:informationBinding roleType="association">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
@@ -9104,7 +9219,6 @@
 				</S100FC:multiplicity>
 				<S100FC:attribute ref="safeWorkingLoad"/>
 			</S100FC:attributeBinding>
-			
 			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
@@ -9138,6 +9252,13 @@
 					<S100FC:value>4</S100FC:value>
 				</S100FC:permittedValues>
 				<S100FC:attribute ref="categoryOfBerthLocation"/>
+			</S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
+				<S100FC:multiplicity>
+					<S100Base:lower>0</S100Base:lower>
+					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
+				</S100FC:multiplicity>
+				<S100FC:attribute ref="heavingLinesFromShore"/>
 			</S100FC:attributeBinding>
 			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
@@ -9259,6 +9380,7 @@
 					<S100FC:value>12</S100FC:value>
 					<S100FC:value>13</S100FC:value>
 					<S100FC:value>14</S100FC:value>
+					<S100FC:value>15</S100FC:value>
 				</S100FC:permittedValues>
 				<S100FC:attribute ref="categoryOfVoltage"/>
 			</S100FC:attributeBinding>
@@ -9346,7 +9468,7 @@
 				<S100FC:sourceIdentifier>613</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
-			<S100FC:attributeBinding sequential="true">
+			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
@@ -9360,14 +9482,14 @@
 				</S100FC:multiplicity>
 				<S100FC:attribute ref="gLNExtension"/>
 			</S100FC:attributeBinding>
-			<S100FC:attributeBinding sequential="true">
+			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
 				</S100FC:multiplicity>
 				<S100FC:attribute ref="metreMarkNumber"/>
 			</S100FC:attributeBinding>
-			<S100FC:attributeBinding sequential="true">
+			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
@@ -9418,25 +9540,64 @@
 				<S100FC:sourceIdentifier>649</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG" />
 			</S100FC:definitionReference>
-			<S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
+				<S100FC:multiplicity>
+					<S100Base:lower>0</S100Base:lower>
+					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
+				</S100FC:multiplicity>
+				<S100FC:attribute ref="bollardNumber"/>
+			</S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
+				<S100FC:multiplicity>
+					<S100Base:lower>0</S100Base:lower>
+					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
+				</S100FC:multiplicity>
+				<S100FC:attribute ref="bollardDescription"/>
+			</S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
+				<S100FC:multiplicity>
+					<S100Base:lower>0</S100Base:lower>
+					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
+				</S100FC:multiplicity>
+				<S100FC:attribute ref="gLNExtension"/>
+			</S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
+				<S100FC:multiplicity>
+					<S100Base:lower>0</S100Base:lower>
+					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
+				</S100FC:multiplicity>
+				<S100FC:attribute ref="heavingLinesFromShore"/>
+			</S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper infinite="false" xsi:nil="false">1</S100Base:upper>
 				</S100FC:multiplicity>
 				<S100FC:attribute ref="height"/>
 			</S100FC:attributeBinding>
-			<S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
+				<S100FC:multiplicity>
+					<S100Base:lower>0</S100Base:lower>
+					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
+				</S100FC:multiplicity>
+				<S100FC:attribute ref="iDCode"/>
+			</S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
 				</S100FC:multiplicity>
 				<S100FC:attribute ref="verticalLength"/>
+			</S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
+				<S100FC:multiplicity>
+					<S100Base:lower>0</S100Base:lower>
+					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
+				</S100FC:multiplicity>
+				<S100FC:attribute ref="safeWorkingLoad"/>
 			</S100FC:attributeBinding>			
 			<S100FC:superType>HarbourPhysicalInfrastructure</S100FC:superType>
 			<S100FC:featureUseType>geographic</S100FC:featureUseType>
-			
-			
-			
 			<S100FC:permittedPrimitives>point</S100FC:permittedPrimitives>
 		</S100FC:S100_FC_FeatureType>
 		<S100FC:S100_FC_FeatureType isAbstract="false">
@@ -9476,8 +9637,8 @@
 				</S100FC:multiplicity>
 				<S100FC:permittedValues>
 					<S100FC:value>1</S100FC:value>
-<S100FC:value>2</S100FC:value>
-<S100FC:value>3</S100FC:value>
+					<S100FC:value>2</S100FC:value>
+					<S100FC:value>3</S100FC:value>
 				</S100FC:permittedValues>
 				<S100FC:attribute ref="iSPSLevel"/>
 			</S100FC:attributeBinding>
@@ -9571,6 +9732,13 @@
 				</S100FC:permittedValues>
 				<S100FC:attribute ref="categoryOfDolphin" />
 			</S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
+				<S100FC:multiplicity>
+					<S100Base:lower>0</S100Base:lower>
+					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
+				</S100FC:multiplicity>
+				<S100FC:attribute ref="heavingLinesFromShore"/>
+			</S100FC:attributeBinding>
 			<S100FC:superType>HarbourPhysicalInfrastructure</S100FC:superType>
 			<S100FC:featureUseType>geographic</S100FC:featureUseType>
 			<S100FC:permittedPrimitives>point</S100FC:permittedPrimitives>
@@ -9582,7 +9750,7 @@
 			<S100FC:code>DumpingGround</S100FC:code>
 			<S100FC:alias>DMPGRD</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>310</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>743</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:attributeBinding sequential="false">
@@ -9645,7 +9813,11 @@
 			<S100FC:name>Fender Line</S100FC:name>
 			<S100FC:definition>An imaginary line parallel to a face of a berth or quay which touches the seaward face of the fenders.</S100FC:definition>
 			<S100FC:code>FenderLine</S100FC:code>
-			<S100FC:attributeBinding>
+			<S100FC:definitionReference>
+				<S100FC:sourceIdentifier>773</S100FC:sourceIdentifier>
+				<S100FC:definitionSource ref="IHOREG"/>
+			</S100FC:definitionReference>
+			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
@@ -9671,7 +9843,7 @@
 			<S100FC:code>FloatingDock</S100FC:code>
 			<S100FC:alias>FLODOC</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>246</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>788</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:attributeBinding sequential="false">
@@ -10055,7 +10227,7 @@
 			<S100FC:code>HarbourFacility</S100FC:code>
 			<S100FC:alias>HRBFAC</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>367</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>751</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:informationBinding roleType="association">
@@ -10183,7 +10355,7 @@
 			</S100FC:definitionReference>
 			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
-					<S100Base:lower>1</S100Base:lower>
+					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
 				</S100FC:multiplicity>
 				<S100FC:permittedValues>					
@@ -10191,7 +10363,7 @@
 					<S100FC:value>5</S100FC:value>
 					<S100FC:value>6</S100FC:value>
 			</S100FC:permittedValues>
-				<S100FC:attribute ref="categoryOfMooringWarpingFacility"/>
+			<S100FC:attribute ref="categoryOfMooringWarpingFacility"/>
 			</S100FC:attributeBinding>
 			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
@@ -10252,12 +10424,18 @@
 				<S100FC:featureType ref="BerthPosition"/>
 			</S100FC:featureBinding>
 			<S100FC:permittedPrimitives>point</S100FC:permittedPrimitives>
+			<S100FC:permittedPrimitives>curve</S100FC:permittedPrimitives>
+			<S100FC:permittedPrimitives>surface</S100FC:permittedPrimitives>
 		</S100FC:S100_FC_FeatureType>
 		<S100FC:S100_FC_FeatureType isAbstract="false">
 			<S100FC:name>Onshore Power Facility</S100FC:name>
 			<S100FC:definition>Facilities or infrastructure providing shore power to berthed vessels.</S100FC:definition>
 			<S100FC:code>OnshorePowerFacility</S100FC:code>
-			<S100FC:attributeBinding>
+			<S100FC:definitionReference>
+				<S100FC:sourceIdentifier>784</S100FC:sourceIdentifier>
+				<S100FC:definitionSource ref="IHOREG"/>
+			</S100FC:definitionReference>
+			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper infinite="false" xsi:nil="false">1</S100Base:upper>
@@ -10269,21 +10447,21 @@
 				</S100FC:permittedValues>
 				<S100FC:attribute ref="categoryOfShorePowerFacility"/>
 			</S100FC:attributeBinding>
-			<S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
-					<S100Base:lower>1</S100Base:lower>
+					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
 				</S100FC:multiplicity>
 				<S100FC:attribute ref="iDCode"/>
 			</S100FC:attributeBinding>
-			<S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
 				</S100FC:multiplicity>
 				<S100FC:attribute ref="shorePowerDescription"/>
 			</S100FC:attributeBinding>
-			<S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper infinite="true" xsi:nil="true"/>
@@ -10303,24 +10481,29 @@
 					<S100FC:value>12</S100FC:value>
 					<S100FC:value>13</S100FC:value>
 					<S100FC:value>14</S100FC:value>
+					<S100FC:value>15</S100FC:value>
 				</S100FC:permittedValues>
 				<S100FC:attribute ref="categoryOfVoltage"/>
 			</S100FC:attributeBinding>
-			<S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper infinite="true" xsi:nil="true"/>
 				</S100FC:multiplicity>
+				<S100FC:permittedValues>
+					<S100FC:value>1</S100FC:value>
+					<S100FC:value>2</S100FC:value>
+				</S100FC:permittedValues>
 				<S100FC:attribute ref="categoryOfFrequency"/>
 			</S100FC:attributeBinding>
-			<S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="true" infinite="true"/>
 				</S100FC:multiplicity>
 				<S100FC:attribute ref="categoryOfPlug"/>
 			</S100FC:attributeBinding>
-			<S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
@@ -10419,7 +10602,7 @@
 			<S100FC:code>PilotBoardingPlace</S100FC:code>
 			<S100FC:alias>PILBOP</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>361</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>749</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:attributeBinding sequential="false">
@@ -10496,7 +10679,7 @@
 			<S100FC:code>SeaplaneLandingArea</S100FC:code>
 			<S100FC:alias>SPLARE</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>309</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>742</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:attributeBinding sequential="false">
@@ -10643,15 +10826,14 @@
 					<S100Base:upper xsi:nil="true" infinite="true"/>
 				</S100FC:multiplicity>
 				<S100FC:permittedValues>
-					<S100FC:value>2</S100FC:value>
-					<S100FC:value>5</S100FC:value>
+					<S100FC:value>3</S100FC:value>
+					<S100FC:value>4</S100FC:value>
 					<S100FC:value>6</S100FC:value>
 					<S100FC:value>7</S100FC:value>
 					<S100FC:value>8</S100FC:value>
 					<S100FC:value>10</S100FC:value>
 					<S100FC:value>11</S100FC:value>
 					<S100FC:value>12</S100FC:value>
-					<S100FC:value>13</S100FC:value>
 					<S100FC:value>14</S100FC:value>
 					<S100FC:value>15</S100FC:value>
 				</S100FC:permittedValues>
@@ -10794,8 +10976,8 @@
 				</S100FC:multiplicity>
 				<S100FC:permittedValues>
 					<S100FC:value>1</S100FC:value>
-<S100FC:value>2</S100FC:value>
-<S100FC:value>3</S100FC:value>
+					<S100FC:value>2</S100FC:value>
+					<S100FC:value>3</S100FC:value>
 				</S100FC:permittedValues>
 				<S100FC:attribute ref="iSPSLevel"/>
 			</S100FC:attributeBinding>
@@ -10832,7 +11014,7 @@
 			</S100FC:definitionReference>
 			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
-					<S100Base:lower>1</S100Base:lower>
+					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
 				</S100FC:multiplicity>
 				<S100FC:permittedValues>
@@ -10896,7 +11078,7 @@
 			<S100FC:code>DataCoverage</S100FC:code>
 			<S100FC:alias>M_COVR</S100FC:alias>
 			<S100FC:definitionReference>
-				<S100FC:sourceIdentifier>187</S100FC:sourceIdentifier>
+				<S100FC:sourceIdentifier>661</S100FC:sourceIdentifier>
 				<S100FC:definitionSource ref="IHOREG"/>
 			</S100FC:definitionReference>
 			<S100FC:attributeBinding sequential="false">
@@ -10913,17 +11095,24 @@
 				</S100FC:multiplicity>
 				<S100FC:attribute ref="minimumDisplayScale"/>
 			</S100FC:attributeBinding>
-			<S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
 				</S100FC:multiplicity>
 				<S100FC:attribute ref="optimumDisplayScale" />
 			</S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
+				<S100FC:multiplicity>
+					<S100Base:lower>0</S100Base:lower>
+					<S100Base:upper xsi:nil="true" infinite="true"/>
+				</S100FC:multiplicity>
+				<S100FC:attributeVisibility>privateVisibility</S100FC:attributeVisibility>
+				<S100FC:attribute ref="interoperabilityIdentifier" />
+			</S100FC:attributeBinding>
 			<S100FC:featureUseType>meta</S100FC:featureUseType>
 			<S100FC:permittedPrimitives>surface</S100FC:permittedPrimitives>
 		</S100FC:S100_FC_FeatureType>
-
 		<S100FC:S100_FC_FeatureType isAbstract="false">
 			<S100FC:name>Quality of Non-Bathymetric Data</S100FC:name>
 			<S100FC:definition>An area within which a uniform assessment of the quality of the non-bathymetric data exists.</S100FC:definition>
@@ -10972,6 +11161,21 @@
 			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>0</S100Base:lower>
+					<S100Base:upper xsi:nil="true" infinite="true"/>
+				</S100FC:multiplicity>
+				<S100FC:attributeVisibility>privateVisibility</S100FC:attributeVisibility>
+				<S100FC:attribute ref="interoperabilityIdentifier" />
+			</S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
+				<S100FC:multiplicity>
+					<S100Base:lower>0</S100Base:lower>
+					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
+				</S100FC:multiplicity>
+				<S100FC:attribute ref="sourceIndication"/>
+			</S100FC:attributeBinding>
+			<S100FC:attributeBinding sequential="false">
+				<S100FC:multiplicity>
+					<S100Base:lower>0</S100Base:lower>
 					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
 				</S100FC:multiplicity>
 				<S100FC:attribute ref="surveyDateRange"/>
@@ -10993,7 +11197,6 @@
 			<S100FC:featureUseType>meta</S100FC:featureUseType>
 			<S100FC:permittedPrimitives>surface</S100FC:permittedPrimitives>
 		</S100FC:S100_FC_FeatureType>
-		
 		<S100FC:S100_FC_FeatureType isAbstract="false">
 			<S100FC:name>Sounding Datum</S100FC:name>
 			<S100FC:definition>The horizontal plane or tidal datum to which soundings have been reduced. Also called datum for sounding reduction.</S100FC:definition>
@@ -11122,7 +11325,7 @@
 			<S100FC:attributeBinding sequential="false">
 				<S100FC:multiplicity>
 					<S100Base:lower>1</S100Base:lower>
-					<S100Base:upper xsi:nil="false" infinite="false">2</S100Base:upper>
+					<S100Base:upper xsi:nil="false" infinite="false">1</S100Base:upper>
 				</S100FC:multiplicity>
 				<S100FC:permittedValues>
 					<S100FC:value>1</S100FC:value>

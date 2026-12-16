@@ -21,6 +21,20 @@ month. For package versions and release assets, see
   constructors take an optional `CatalogueEditions`, and
   `GmlDatasetProcessorBase` takes a catalogue factory and the managers instead
   of an opened catalogue and decoder.
+- **Design note: catalogue-driven portrayal for gridded products.**
+  [Encoding-independent portrayal for gridded products](design/gridded-portrayal.md)
+  plans how S-102 and S-111 portrayal catalogues run through the same engine
+  selection and adapters as vector products: one coverage drawing-instruction
+  model for Lua and XSLT, mapped onto `ICoverageStyle`, with the S-111
+  catalogue driving the existing arrow renderers.
+- **S-131 published Edition 2.0.0 catalogues.** The bundled S-131 feature
+  and portrayal catalogues are now the published Edition 2.0.0 files
+  (tag `ed2.0.0`, feature catalogue of 1 September 2026). S-131 now gets the
+  whole **Preferred Languages** list, as S-101 2.1.0 does. The Lua data
+  provider now finds information associations that GML encodes by role name
+  alone, such as `theInformation` for `AdditionalInformation`. Known defects in the
+  published catalogue are listed in
+  `src/EncDotNet.S100.Specifications/content/S131/README.md`.
 
 - **Watch areas.** SoundCharts has a **Watch** panel for a shore watch.
   Its **Areas** tab lists the areas you watch, made with **Watch this area**

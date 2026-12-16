@@ -132,6 +132,10 @@
           href: design/rendering-backend-contract.md
         - name: Map rendering architecture
           href: design/map-render-architecture.md
+        - name: Encoding-independent portrayal for gridded products
+          href: design/gridded-portrayal.md
+        - name: Encoding-independent portrayal
+          href: design/encoding-independent-portrayal.md
         - name: Dataset collections
           href: design/dataset-collections.md
         - name: Wind and wave data
