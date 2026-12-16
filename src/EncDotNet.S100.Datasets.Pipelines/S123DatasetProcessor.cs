@@ -5,7 +5,6 @@ using EncDotNet.S100.Datasets.S123;
 using EncDotNet.S100.Datasets.S123.DataModel;
 using EncDotNet.S100.Datasets.S123.Validation;
 using EncDotNet.S100.Features;
-using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Scripting;
 using EncDotNet.S100.Validation;
