@@ -53,6 +53,18 @@ public sealed class DrawingInstructionTextWriterTests
     }
 
     [Fact]
+    public void Numbers_differing_only_in_the_last_digit_write_the_same_text()
+    {
+        // Seen on Windows Arm64: a light-sector arc point one ulp away from x64.
+        static string Write(double lat, double lon) => DrawingInstructionTextWriter.Format(
+            new PointInstruction { FeatureReference = "f1", CoordinateOverride = new GeoPosition(lat, lon) });
+
+        Assert.Equal(Write(36.92514543142512, -76.00621711470241), Write(36.925145431425115, -76.0062171147024));
+        Assert.Equal("Point \"f1\" at=36.9251454314,-76.0062171147", Write(36.92514543142512, -76.00621711470241));
+        Assert.Equal("Point \"f1\" at=0,0", Write(-1e-12, 0));
+    }
+
+    [Fact]
     public void Strings_are_quoted_and_escaped_on_one_line()
     {
         var text = new TextInstruction { FeatureReference = "a\"b", Text = "line1\nline2\t\\ \u0001" };

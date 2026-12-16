@@ -16,7 +16,10 @@ namespace EncDotNet.S100.Pipelines.Vector;
 /// <c>key=value</c> fields. A field is written only when it differs from its
 /// default, so a new property that keeps its default leaves existing text
 /// unchanged. Strings are quoted with backslash escapes; numbers use the
-/// invariant culture and round-trip formatting; enums use their member names.
+/// invariant culture, rounded to <see cref="NumberDecimals"/> decimal places,
+/// so last-digit differences in platform maths (for example the trigonometry
+/// behind light-sector arcs on x64 and Arm64) do not change the text; enums use
+/// their member names.
 /// </para>
 /// <para>
 /// The text is for comparison only and is not read back. The binary
@@ -28,6 +31,12 @@ namespace EncDotNet.S100.Pipelines.Vector;
 /// </remarks>
 public static class DrawingInstructionTextWriter
 {
+    /// <summary>
+    /// The number of decimal places numbers are rounded to: 1e-10 degrees is
+    /// about 0.01 mm on the ground, far below any portrayal change.
+    /// </summary>
+    public const int NumberDecimals = 10;
+
     /// <summary>Writes each instruction on its own line, in list order.</summary>
     /// <param name="instructions">The display list to write.</param>
     /// <returns>The text, one instruction a line, each line ending in <c>\n</c>.</returns>
@@ -236,7 +245,9 @@ public static class DrawingInstructionTextWriter
 
     private static string Position(GeoPosition p) => Number(p.Latitude) + "," + Number(p.Longitude);
 
-    private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
+    // Adding 0.0 turns a rounded negative zero into zero.
+    private static string Number(double value) =>
+        (Math.Round(value, NumberDecimals, MidpointRounding.AwayFromZero) + 0.0).ToString("R", CultureInfo.InvariantCulture);
 
     private static string Number(int? value) => value?.ToString(CultureInfo.InvariantCulture) ?? "";
 

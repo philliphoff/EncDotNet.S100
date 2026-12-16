@@ -143,8 +143,9 @@ list.
   hierarchy that S-101's Lua pipeline emits, so one renderer handles both.
 - `DrawingInstructionTextWriter` writes a display list as text, one
   instruction a line with only its non-default fields, so two lists can be
-  compared with a text diff. The portrayal snapshot tests use it; it isn't
-  read back.
+  compared with a text diff. Numbers are rounded to 10 decimal places, so
+  last-digit differences between platforms don't show. The portrayal
+  snapshot tests use it; it isn't read back.
 
 ### Portrayal-instruction caching
 
