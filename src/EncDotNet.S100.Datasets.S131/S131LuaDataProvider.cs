@@ -50,6 +50,10 @@ public sealed class S131LuaDataProvider : ILuaDataProvider
     private Dictionary<string, SimpleAttribute>? _simpleAttrByCode;
     private Dictionary<string, ComplexAttribute>? _complexAttrByCode;
 
+    // role → association codes, per feature type, including inherited bindings.
+    private readonly Dictionary<string, Dictionary<string, HashSet<string>>> _associationsByRoleByType =
+        new(StringComparer.Ordinal);
+
     private readonly List<EmittedInstruction> _emitted = new();
 
     /// <summary>
@@ -386,8 +390,7 @@ public sealed class S131LuaDataProvider : ILuaDataProvider
         var result = new List<object>();
         foreach (var refEntry in feat.References)
         {
-            // Match on role/association name
-            if (!string.Equals(refEntry.Role, associationCode, StringComparison.OrdinalIgnoreCase))
+            if (!MatchesAssociation(feat.FeatureType, refEntry.Role, associationCode, roleCode))
                 continue;
 
             // Resolve the target's numeric ID — it must be a feature (not info type)
@@ -409,7 +412,7 @@ public sealed class S131LuaDataProvider : ILuaDataProvider
         var result = new List<object>();
         foreach (var refEntry in feat.References)
         {
-            if (!string.Equals(refEntry.Role, associationCode, StringComparison.OrdinalIgnoreCase))
+            if (!MatchesAssociation(feat.FeatureType, refEntry.Role, associationCode, roleCode))
                 continue;
 
             if (_gmlIdToNumericId.TryGetValue(refEntry.TargetRef, out var targetId)
@@ -686,6 +689,85 @@ public sealed class S131LuaDataProvider : ILuaDataProvider
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Decides whether a GML reference held by a feature of type
+    /// <paramref name="featureTypeCode"/> belongs to the association the Lua
+    /// rules asked for.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The Part 13 host functions name an association and, optionally, a role
+    /// (S-100 Part 13 §13-8.2.1; for example
+    /// <c>GetInformationAssociation('AdditionalInformation', 'theInformation', …)</c>),
+    /// but GML encodes only the role, as the reference's element name
+    /// (S-100 Part 10b). The association is recovered from the feature
+    /// catalogue's feature and information bindings for the type and its
+    /// supertypes (S-131 FC 2.0.0 binds <c>theInformation</c> to
+    /// <c>AdditionalInformation</c> on the abstract <c>FeatureType</c>).
+    /// </para>
+    /// <para>
+    /// A reference also matches when its element is named after the
+    /// association itself, as earlier fixtures and producers write it, and when
+    /// the rule names the role but the catalogue binds that role nowhere on the
+    /// type, so data the catalogue doesn't describe still reaches the rules.
+    /// </para>
+    /// </remarks>
+    internal bool MatchesAssociation(string featureTypeCode, string role, string associationCode, string? roleCode)
+    {
+        if (!string.IsNullOrEmpty(roleCode)
+            && !string.Equals(role, roleCode, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (string.Equals(role, associationCode, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var associations = GetBoundAssociations(featureTypeCode, role);
+        if (associations is null)
+            return !string.IsNullOrEmpty(roleCode);
+
+        return associations.Contains(associationCode);
+    }
+
+    private HashSet<string>? GetBoundAssociations(string featureTypeCode, string role)
+    {
+        if (!_associationsByRoleByType.TryGetValue(featureTypeCode, out var byRole))
+        {
+            byRole = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+            EnsureFeatureTypeLookup();
+
+            // Walk the type and its supertypes; guard against a cyclic FC.
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var code = featureTypeCode;
+            while (code is not null && seen.Add(code)
+                && _featureTypeByCode is not null
+                && _featureTypeByCode.TryGetValue(code, out var type))
+            {
+                foreach (var binding in type.FeatureBindings)
+                    Add(byRole, binding.RoleRef, binding.AssociationRef);
+                foreach (var binding in type.InformationBindings)
+                    Add(byRole, binding.RoleRef, binding.AssociationRef);
+                code = type.SuperType;
+            }
+
+            _associationsByRoleByType[featureTypeCode] = byRole;
+        }
+
+        return byRole.TryGetValue(role, out var associations) ? associations : null;
+
+        static void Add(Dictionary<string, HashSet<string>> map, string role, string association)
+        {
+            if (!map.TryGetValue(role, out var set))
+            {
+                set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                map[role] = set;
+            }
+
+            set.Add(association);
+        }
+    }
 
     private void EnsureFeatureTypeLookup()
     {

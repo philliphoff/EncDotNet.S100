@@ -13,6 +13,14 @@ month. For package versions and release assets, see
   writes a display list as that text. A new PerfRunner baseline and its
   measured run-to-run noise are committed for the portrayal refactors that
   follow. See [Portrayal snapshots and performance baseline](design/portrayal-safety-net.md).
+- **S-131 published Edition 2.0.0 catalogues.** The bundled S-131 feature
+  and portrayal catalogues are now the published Edition 2.0.0 files
+  (tag `ed2.0.0`, feature catalogue of 1 September 2026). S-131 now gets the
+  whole **Preferred Languages** list, as S-101 2.1.0 does. The Lua data
+  provider now finds information associations that GML encodes by role name
+  alone, such as `theInformation` for `AdditionalInformation`. Known defects in the
+  published catalogue are listed in
+  `src/EncDotNet.S100.Specifications/content/S131/README.md`.
 
 - **Watch areas.** SoundCharts has a **Watch** panel for a shore watch.
   Its **Areas** tab lists the areas you watch, made with **Watch this area**
