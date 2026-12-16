@@ -73,6 +73,21 @@ public sealed class PortrayalLuaDataProviderTests
         Assert.Equal(expected, provider.GetFeatureTypeCode(featureRef));
     }
 
+    [Theory]
+    [InlineData("buoy", 2.0)]
+    [InlineData("berth", 3.0)]
+    [InlineData("info", null)]      // an information type
+    [InlineData("2", null)]         // a Lua id, not an external id
+    [InlineData("unknown", null)]
+    public void TryGetLuaFeatureId_MapsTheExternalId(string featureRef, double? expected)
+    {
+        var (provider, _) = Create();
+
+        Assert.Equal(expected is not null, provider.TryGetLuaFeatureId(featureRef, out var luaId));
+        if (expected is { } id)
+            Assert.Equal(id, luaId);
+    }
+
     [Fact]
     public void Associations_SelectByKindAssociationAndRole()
     {

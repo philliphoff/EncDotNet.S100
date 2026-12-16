@@ -64,11 +64,21 @@ internal sealed class ProbeFeatureProvider : ILuaDataProvider
         PortrayalLuaShims.SpatialAssociationShim,
         PortrayalLuaShims.HostGetSpatialShim,
         PortrayalLuaShims.ContainsGuard,
-        S101LuaDataProvider.FeatureNamePatch,
+        S101LuaPortrayal.FeatureNamePatch,
     ];
 
     public string? GetFeatureTypeCode(string featureRef) =>
         TryFeature(featureRef, out var feature) ? feature.Code : null;
+
+    // A probe's drawing instructions reference a feature by its Lua id.
+    public bool TryGetLuaFeatureId(string featureRef, out double luaId)
+    {
+        luaId = 0;
+        if (!TryFeature(featureRef, out _))
+            return false;
+        luaId = double.Parse(featureRef, NumberStyles.Float, CultureInfo.InvariantCulture);
+        return true;
+    }
 
     public void RegisterHostFunctions(ILuaContext lua)
     {

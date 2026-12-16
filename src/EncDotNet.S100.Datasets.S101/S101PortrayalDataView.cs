@@ -215,29 +215,6 @@ public sealed class S101PortrayalDataView : IPortrayalDataView
         return (IReadOnlyList<string>?)values ?? [];
     }
 
-    /// <summary>
-    /// Adds the values <see cref="GetSimpleAttribute"/> returns to
-    /// <paramref name="destination"/>, for a Lua host function that hands Lua
-    /// a list of objects.
-    /// </summary>
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    internal void AddSimpleAttribute(int handle, string? attributePath, string attributeCode, List<object> destination)
-    {
-        var attributes = Attributes(handle);
-        if (!TryResolveScope(attributes, attributePath, out var start, out var end)
-            || !AttributeCodeByName().TryGetValue(attributeCode, out var code))
-        {
-            return;
-        }
-
-        for (var i = start; i < end; i++)
-        {
-            var attribute = attributes[i];
-            if (attribute.NumericCode == code && attribute.Value.Length > 0)
-                destination.Add(attribute.Value);
-        }
-    }
-
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public int GetComplexAttributeCount(int handle, string? attributePath, string attributeCode)

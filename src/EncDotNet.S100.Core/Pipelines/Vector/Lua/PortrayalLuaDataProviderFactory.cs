@@ -14,15 +14,20 @@ namespace EncDotNet.S100.Pipelines.Vector.Lua;
 /// Lua run after the catalogue's rules load and the standard shims, e.g. an
 /// upstream-rule patch; <see langword="null"/> for none.
 /// </param>
+/// <param name="trace">
+/// Receives the rules' trace output and host diagnostics; <see langword="null"/>
+/// writes them to <see cref="System.Diagnostics.Trace"/>.
+/// </param>
 public sealed class PortrayalLuaDataProviderFactory(
     IPortrayalDataView view,
     ITypeInformationResolver types,
-    IReadOnlyList<string>? postLoadScripts = null) : ILuaDataProviderFactory
+    IReadOnlyList<string>? postLoadScripts = null,
+    Action<string>? trace = null) : ILuaDataProviderFactory
 {
     private readonly IPortrayalDataView _view = view ?? throw new ArgumentNullException(nameof(view));
     private readonly ITypeInformationResolver _types = types ?? throw new ArgumentNullException(nameof(types));
 
     /// <inheritdoc/>
     public ILuaDataProvider Create(MarinerSettings mariner) =>
-        new PortrayalLuaDataProvider(_view, _types, postLoadScripts: postLoadScripts);
+        new PortrayalLuaDataProvider(_view, _types, trace, postLoadScripts);
 }

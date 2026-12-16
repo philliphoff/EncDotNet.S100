@@ -602,14 +602,14 @@ S-57 records.
 | PeriodicDateRange | S-98 12.8.1 | Settings | Passes | `tests/EncDotNet.S100.S164.Tests/Part3DisplayTests.cs` | Truncated dates (`----03--` to `----10--`) recur every year, wrapping over the year end. The manual names DisplayOther, but the dated buoys are in the Settings cell. As above for the view time. |
 | SafetyContourDisplay | S-98 12.6.1 | DisplayBase | Passes | `tests/EncDotNet.S100.S164.Tests/Part3DisplayTests.cs` | The safety contour is drawn only on the depth-area edges at the safety depth ([#1126](https://github.com/philliphoff/EncDotNet.S100/issues/1126)). |
 | UserSelectedSafetyContour | S-98 Appendix D-1 | PowerUp | Partial | `src/EncDotNet.S100.Datasets.S102/S102PortrayalCatalogue.cs` | S-102 coloured by the user's safety contour, and the safety contour traced from the S-102 grid with the coverage-limit border; no S-104 adjustment of the contour. |
-| SafetyDepth | — | — | Supported | `src/EncDotNet.S100.Datasets.S101/S101LuaRuleExecutor.cs` | Passed to the PC. |
+| SafetyDepth | — | — | Supported | `src/EncDotNet.S100.Datasets.S101/S101LuaPortrayal.cs` | Passed to the PC. |
 | ShallowPattern | S-101 Portrayal | — | Supported | `src/EncDotNet.S100.Viewer/Services/EcdisDisplayState.cs` | PC pattern, switchable by viewing group. |
-| ContourLabels | S-101 Portrayal | — | Supported | `src/EncDotNet.S100.Datasets.S101/S101LuaRuleExecutor.cs` | PC labels plus safety-contour label merging. |
+| ContourLabels | S-101 Portrayal | — | Supported | `src/EncDotNet.S100.Datasets.S101/S101LuaPortrayal.cs` | PC labels plus safety-contour label merging. |
 | ColourPalettes1 | S-101 PC | — | Supported | `src/EncDotNet.S100.Core/Pipelines/ColorPalette.cs` | Day, dusk and night from the PC colour profiles. |
 | AdditionalInformation1 | — | — | Supported | `src/EncDotNet.S100.Viewer/ViewModels/PickTextCardViewModel.cs` | Referenced text files show in the pick report. |
 | ScaleMinimum | S-98 12.9 | — | Supported | `src/EncDotNet.S100.Renderers.Mapsui/TileScaleClass.cs` | SCAMIN per op and tile scale class, with an override. |
 | FullLightLines | — | — | Supported | `src/EncDotNet.S100.Core/Pipelines/MarinerSettings.cs` | FullLightLines context parameter. |
-| OtherLanguages | S-98 10.3 | — | Supported | `src/EncDotNet.S100.Datasets.S101/S101LuaDataProvider.cs` | PreferredLanguage (2.1.0) or NationalLanguage (2.0.0) parameter selects chart text. |
+| OtherLanguages | S-98 10.3 | — | Supported | `src/EncDotNet.S100.Datasets.S101/S101LuaPortrayal.cs` | PreferredLanguage (2.1.0) or NationalLanguage (2.0.0) parameter selects chart text. |
 | Language Selections | S-98 10.3 | — | Partial | `src/EncDotNet.S100.Viewer/Services/ViewerSettingsService.cs` | One language, not a ranked list; pick report not localised. |
 | LanguagePacks | S-98 15.1 | InitialPowerUp | Gap | — | No language packs. |
 | DifferentPriority | S-101PC | — | Supported | `src/EncDotNet.S100.Rendering.Scene/VectorSceneBuilder.cs` | Ops draw by plane, then drawing priority, then geometry. The v2.0.0 data has no features for this test, so it can't run yet. |

@@ -9,7 +9,7 @@ description: |
   patches to upstream rules. USE FOR: S-101 or S-401 datasets, ENC
   files, ISO 8211 parsing/writing, src/EncDotNet.S100.Datasets.S101,
   S101DatasetProcessor, S101DocumentReader/Writer, S101Dataset,
-  S101VectorSource, S101LuaRuleExecutor, S101LuaDataProvider,
+  S101VectorSource, S101LuaPortrayal, S101PortrayalDataView,
   S401PortrayalPatches, VectorPortrayalCatalogue as used by S-101, DrawingInstructionParser
   as used by S-101, bundled content/S101 or content/S401 catalogues,
   Lua portrayal rules, tools/TestS101Lua. DO NOT USE FOR: GML products
@@ -56,7 +56,7 @@ description: |
 catalogues; `S101VectorSource` reports the product the DSID declares.
 Everything in the S-101 library except the validation rule pack applies
 to S-401. S-401 rule defects are corrected at load time by
-`S401PortrayalPatches` (via `S101LuaDataProvider`'s post-load scripts),
+`S401PortrayalPatches` (via `S101LuaPortrayal.PostLoadScripts`),
 and `S401PortrayalPatchTests` fails once upstream fixes one — then delete
 the patch.
 
@@ -67,11 +67,16 @@ the patch.
 2. Records map to the model in `S101Document.cs`; `S101DocumentWriter`
    must keep read → write → read identical. Updates go through
    `S101UpdateApplicator` / `S101Document.ApplyChanges`.
-3. `S101LuaDataProvider` is the only contract the rules see; every
-   addition is a Part 9a host function with its section cited.
-   `S101LuaRuleExecutor` wraps Core's product-neutral `LuaRuleExecutor`.
+3. The rules see Core's generic `PortrayalLuaDataProvider` (Part 13
+   §13-8.2) over `S101PortrayalDataView`, wrapped by
+   `S101PortrayalAdjustedView` (legacy feature names, water-level shift).
+   `S101LuaPortrayal.CreateRuleExecutor` builds the `LuaRuleExecutor` with
+   the S-101 anchor provider, mask-aware spatial-reference resolver and
+   SAFCON transform. A new host function goes in the Core provider, with its
+   section cited; an S-101-only adjustment goes in the decorator. Lua ids
+   are `1..N` (dataset order); drawing instructions carry the RCID.
 4. Bundled catalogues are byte-identical to upstream. Fix a broken rule
-   with an ordered post-load patch in `S101LuaDataProvider` (or
+   with an ordered post-load patch in `S101LuaPortrayal` (or
    `S401PortrayalPatches`), never by editing `content/`; document it in
    the README and remove it when upstream fixes the defect.
 5. Drawing instructions are parsed by `DrawingInstructionParser`

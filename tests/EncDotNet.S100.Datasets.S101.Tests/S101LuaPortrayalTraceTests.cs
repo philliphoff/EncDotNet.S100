@@ -1,11 +1,13 @@
 using System.Collections.ObjectModel;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Pipelines.Vector.Lua;
 using EncDotNet.S100.Scripting;
 
 namespace EncDotNet.S100.Datasets.S101.Tests;
 
 /// <summary>
-/// Tests for the diagnostic trace routing of <see cref="S101LuaDataProvider"/>.
+/// Tests for the diagnostic trace routing of the S-101 Lua host
+/// (<see cref="S101LuaPortrayal.CreateDataProvider"/>).
 /// </summary>
 /// <remarks>
 /// The S-100 Part 9A portrayal rules emit <c>Debug.Trace</c> diagnostics for
@@ -15,7 +17,7 @@ namespace EncDotNet.S100.Datasets.S101.Tests;
 /// depth value, after which <c>main.lua</c> substitutes Default symbology. These
 /// traces must not be written to standard output by default (issue #241).
 /// </remarks>
-public class S101LuaDataProviderTraceTests
+public class S101LuaPortrayalTraceTests
 {
     [Fact]
     public void DebugTrace_RoutesToInjectedSink()
@@ -56,7 +58,7 @@ public class S101LuaDataProviderTraceTests
         Assert.Equal(string.Empty, writer.ToString());
     }
 
-    private static S101LuaDataProvider CreateProvider(Action<string>? trace)
+    private static PortrayalLuaDataProvider CreateProvider(Action<string>? trace)
     {
         var document = new S101Document
         {
@@ -88,7 +90,7 @@ public class S101LuaDataProviderTraceTests
             VersionDate = "2024-01-01",
         };
 
-        return new S101LuaDataProvider(S101Dataset.FromDocument(document), featureCatalogue, trace);
+        return S101LuaPortrayal.CreateDataProvider(S101Dataset.FromDocument(document), featureCatalogue, trace: trace);
     }
 
     /// <summary>

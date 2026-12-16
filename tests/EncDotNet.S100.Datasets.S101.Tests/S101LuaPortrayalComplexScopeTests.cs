@@ -1,17 +1,18 @@
 using System.Collections.ObjectModel;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Pipelines.Vector.Lua;
 using EncDotNet.S100.Scripting;
 
 namespace EncDotNet.S100.Datasets.S101.Tests;
 
 /// <summary>
-/// Tests for <c>S101LuaDataProvider.ResolveAttributeScope</c> — specifically
+/// Tests for the S-101 Lua host's attribute scopes (S-100 Part 13 §13-6.2) — specifically
 /// that co-occurring complex attributes which share sub-attribute codes (for
 /// example <c>fixedDateRange</c> and <c>periodicDateRange</c>, which both carry
 /// <c>dateStart</c>/<c>dateEnd</c>) are delimited from one another so a query
 /// scoped to one complex does not absorb a sibling complex's sub-attributes.
 /// </summary>
-public class S101LuaDataProviderComplexScopeTests
+public class S101LuaPortrayalComplexScopeTests
 {
     // Numeric attribute codes for the synthetic flat attribute list.
     private const ushort FixedDateRange = 1;
@@ -77,7 +78,7 @@ public class S101LuaDataProviderComplexScopeTests
         Assert.Empty(result);
     }
 
-    private static S101LuaDataProvider CreateProvider()
+    private static PortrayalLuaDataProvider CreateProvider()
     {
         // Flat attribute list for one feature carrying two sibling complexes
         // that share the dateStart/dateEnd sub-attribute codes:
@@ -151,7 +152,7 @@ public class S101LuaDataProviderComplexScopeTests
             ],
         };
 
-        return new S101LuaDataProvider(S101Dataset.FromDocument(document), featureCatalogue);
+        return S101LuaPortrayal.CreateDataProvider(S101Dataset.FromDocument(document), featureCatalogue);
     }
 
     // ── Nested complex attributes (rhythmOfLight → signalSequence) ──────
@@ -249,7 +250,7 @@ public class S101LuaDataProviderComplexScopeTests
             getSimple(1, "sectorCharacteristics:1", "lightCharacteristic"));
     }
 
-    private static S101LuaDataProvider CreateSectorProvider()
+    private static PortrayalLuaDataProvider CreateSectorProvider()
     {
         // Flat pre-order attribute list for one feature carrying a
         // sectorCharacteristics complex three levels deep:
@@ -347,10 +348,10 @@ public class S101LuaDataProviderComplexScopeTests
             ],
         };
 
-        return new S101LuaDataProvider(S101Dataset.FromDocument(document), featureCatalogue);
+        return S101LuaPortrayal.CreateDataProvider(S101Dataset.FromDocument(document), featureCatalogue);
     }
 
-    private static S101LuaDataProvider CreateNestedProvider()
+    private static PortrayalLuaDataProvider CreateNestedProvider()
     {
         // Flat attribute list for one feature carrying a rhythmOfLight complex
         // with two nested signalSequence sub-complexes appended after its own
@@ -473,7 +474,7 @@ public class S101LuaDataProviderComplexScopeTests
             ],
         };
 
-        return new S101LuaDataProvider(S101Dataset.FromDocument(document), featureCatalogue);
+        return S101LuaPortrayal.CreateDataProvider(S101Dataset.FromDocument(document), featureCatalogue);
     }
 
     /// <summary>

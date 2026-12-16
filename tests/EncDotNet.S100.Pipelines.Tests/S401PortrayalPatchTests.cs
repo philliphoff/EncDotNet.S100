@@ -43,10 +43,10 @@ public sealed class S401PortrayalPatchTests
     [Fact]
     public void S401Patches_AreNotAppliedToOtherProducts()
     {
-        var s101 = new S101LuaDataProvider(
+        var s101 = S101LuaPortrayal.CreateDataProvider(
             S101Dataset.FromDocument(BuildDocument()),
             new FeatureCatalogue { Name = "S-101", ProductId = "S-101", VersionNumber = "2.0.0", VersionDate = "2025-01-01" });
-        var s401 = new S101LuaDataProvider(
+        var s401 = S101LuaPortrayal.CreateDataProvider(
             S101Dataset.FromDocument(BuildDocument()),
             new FeatureCatalogue { Name = "S-401", ProductId = "S-401", VersionNumber = "1.3.0", VersionDate = "2026-05-15" });
 
@@ -88,7 +88,7 @@ public sealed class S401PortrayalPatchTests
         Assert.True(
             source.Contains("contains(2,categoryOfDolphin)", StringComparison.Ordinal) && binding.Multiplicity.Upper == 1,
             "The S-401 Dolphin rule and categoryOfDolphin binding agree upstream: the scalar branch of " +
-            "S101LuaDataProvider.ContainsGuard is no longer needed for S-401.");
+            "PortrayalLuaShims.ContainsGuard is no longer needed for S-401.");
     }
 
     private static async Task<string> ReadRuleAsync(string fileName)
@@ -113,7 +113,7 @@ public sealed class S401PortrayalPatchTests
         var provider = await PortrayalCatalogueProvider.OpenAsync(pcSource);
         var lua = TestLuaEngine.Create();
         var catalogue = new VectorPortrayalCatalogue(provider, "S-401");
-        var executor = new S101LuaRuleExecutor(lua, S101Dataset.FromDocument(BuildDocument()), catalogue, fc);
+        var executor = S101LuaPortrayal.CreateRuleExecutor(lua, S101Dataset.FromDocument(BuildDocument()), catalogue, fc);
         return await executor.ExecuteRawAsync(MarinerSettings.Default, TestContext.Current.CancellationToken);
     }
 
