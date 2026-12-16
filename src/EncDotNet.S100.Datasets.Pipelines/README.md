@@ -135,6 +135,11 @@ engine, are compiled into `EncDotNet.S100.Core` but use the
 `S101DatasetProcessor` handles S-401 inland ENCs when it's created with the
 S-401 catalogues.
 
+For the vector products, the Portrayal column names the engine the bundled
+catalogue uses. The processor doesn't fix the engine: it runs whichever one the
+catalogue's rule files declare (see
+[Portrayal engine and profiles](#portrayal-engine-and-profiles)).
+
 ## Product detection
 
 `DatasetPipelineFactory` asks each registered product to claim a file and
@@ -794,6 +799,54 @@ for an inland ENC), as the processor does. It never opens S-57 bytes with
 `S101Dataset.Open`. It has no portrayal catalogues, so it doesn't fall back to
 S-101 when S-401 is missing.
 
+## Portrayal engine and profiles
+
+Every vector product (S-101, S-401, S-57 and the GML products) opens its
+portrayal catalogue as a `VectorPortrayalCatalogue` (in
+`EncDotNet.S100.Portrayals`) and picks the engine from the catalogue, not from
+the product:
+
+- `PortrayalEngineSelector` reads each rule file's `fileFormat` (S-100 Part 9
+  §9-13.3.31, case-insensitive). All `lua` runs the Lua engine (Part 9a), all
+  `xslt` the XSLT engine (Part 9). A catalogue that mixes them fails to load
+  with a `PortrayalCatalogueLoadException`: Part 9a replaces the XSLT rules
+  rather than adding to them (§9a-10, §9a-13).
+- It runs exactly one entry rule: the product's default entry rule, else the
+  top-level rule with id `main` or `mainRule`, else the only top-level rule.
+  A catalogue with several top-level rules and none of these fails to load,
+  and the message lists the candidates.
+
+`ProductRegistration.PortrayalProfile` carries what a product adds to that.
+`PortrayalProfile.Default` has no default entry rule and the shared
+context-parameter table (`LuaContextParameterBindings.All`, keyed by the
+parameter id the catalogue declares). `PortrayalProfiles` holds the
+products that differ:
+
+| Profile | Adds |
+|---|---|
+| `PortrayalProfiles.S128` | Opens `S128PortrayalCatalogue` (Dusk and Night palettes, the `outlineOnly.xsl` adapter on `main`). |
+| `PortrayalProfiles.S129` | Opens `S129PortrayalCatalogue` (Dusk and Night palettes). |
+| `PortrayalProfiles.S201` | Entry rule `main_PaperChart`. |
+| `PortrayalProfiles.S411` | Opens `S411PortrayalCatalogue` (the `Adapter/main.xsl` substitute for `mainRule`). |
+| `PortrayalProfiles.S412` | Opens `S412PortrayalCatalogue` (serves the corrected significant wave height rule). |
+| `PortrayalProfiles.S421` | Entry rule `main_Simplified`. |
+
+`VectorDatasetProcessor<TFeature>` is the base class of the GML processors. It
+runs `XsltRuleExecutor` against the dataset's FeatureXML, or `LuaRuleExecutor`
+with a `PortrayalLuaDataProviderFactory` over a `GmlPortrayalDataView` of the
+dataset, whichever the catalogue selects. Lua needs the factory's
+`ILuaEngine` and the product's feature catalogue. Other product behaviour
+stays on the processor or as a decorator: S-125's supplemental S-101 Lua pass
+for the aids, S-201's listed-value index in its FeatureXML source, and S-101's
+anchor provider, `SAFCON` transform and alert sessions, which need a Lua
+catalogue.
+
+So a product draws with any conforming catalogue of either kind: give
+`PortrayalCatalogueManager.SetSource` an XSLT catalogue for S-131, or a Lua
+catalogue for S-124, and the same processor draws it.
+`PortrayalCatalogueSwapTests` checks this for every registered vector
+product with a minimal catalogue of each kind.
+
 ## S-101 sequential updates
 
 An S-101 cell can come as a base (`….000`) and ordered update files (`….001`,
@@ -1206,8 +1259,9 @@ For the design, see [S-98 interoperability](../../docs/design/s98-interoperabili
   `FeatureInfoBuilder.CollectResolvedFileReferences` and
   `WithoutResolvedFileReferences` move those texts out of the attribute table
   into their own section.
-- `GmlDatasetProcessorBase`: the base class for the GML processors (S-122,
-  S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-421).
+- `VectorDatasetProcessor<TFeature>`: the base class for the GML processors
+  (S-122, S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-412,
+  S-421). See [Portrayal engine and profiles](#portrayal-engine-and-profiles).
   `S124DatasetProcessor` adds a `NavigationalWarningSection` to a
   `NavwarnPart`: a `NavigationalWarningInfo` with the series and number, type,
   validity, area, issuer and the message text in each language, read through

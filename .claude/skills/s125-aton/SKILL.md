@@ -22,8 +22,9 @@ Load `s100-gml-products` too; this skill records only S-125 specifics.
 
 ## Code map
 - Reader/model/FeatureXML/catalogue: `src/EncDotNet.S100.Datasets.S125/`
-  (`S125DatasetReader`, `S125Dataset`, `S125FeatureXmlSource`,
-  `S125PortrayalCatalogue` with `FetchRuleFallbackXmlResolver`).
+  (`S125DatasetReader`, `S125Dataset`, `S125FeatureXmlSource`; the
+  processor opens the plain `VectorPortrayalCatalogue`, whose default
+  resolver is `FetchRuleFallbackXmlResolver`).
 - S-101 AtoN portrayal: `S125AtonPortrayalProjection`,
   `S125AtonPortrayalView` (an `IPortrayalDataView` decorator that
   presents the projected aids), `S125AtonLuaRuleExecutor` (same

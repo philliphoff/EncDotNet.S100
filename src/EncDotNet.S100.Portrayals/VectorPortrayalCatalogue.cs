@@ -5,59 +5,72 @@ using EncDotNet.S100.Core;
 using EncDotNet.S100.Diagnostics;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Pipelines.Vector.Lua;
 
 namespace EncDotNet.S100.Portrayals;
 
 /// <summary>
-/// Base class for XSLT-based GML portrayal catalogues. Provides all the
-/// shared infrastructure — palette loading, rule discovery, XSLT compilation
-/// with caching, symbol/line-style/area-fill asset loading, and the XML
-/// resolver for <c>xsl:include</c> resolution.
+/// The portrayal catalogue of every vector product (S-100 Part 9 §9-13): one
+/// class for XSLT catalogues (Part 9) and Lua catalogues (Part 9a), whichever
+/// encoding the dataset uses. It supplies the rules, palettes, symbols, line
+/// styles and area fills from a <see cref="PortrayalCatalogueProvider"/>, and
+/// <see cref="SelectEngine"/> picks the engine and entry rule the catalogue's
+/// rule files call for.
 /// </summary>
 /// <remarks>
-/// Subclasses typically only need to supply <see cref="Spec"/> and,
-/// where necessary, override <see cref="CreateXmlResolver"/> (for specs
-/// whose XSLT includes reference unregistered sub-templates) or
-/// <see cref="GetCompiledRuleAsync"/> (for specs that inject an adapter rule).
+/// <para>
+/// <see cref="Rules"/> is built from each rule file's <c>fileFormat</c>
+/// (Part 9 §9-13.3.31), compared case-insensitively: the bundled catalogues
+/// write <c>XSLT</c> and <c>LUA</c> where the standard lists <c>xslt</c> and
+/// <c>lua</c>. A rule file whose format names no rule language falls back to
+/// its extension (<c>.xsl</c>, <c>.xslt</c>, <c>.lua</c>).
+/// </para>
+/// <para>
+/// Decoded assets are stored on the provider's
+/// <see cref="PortrayalCatalogueProvider.AssetCache"/>, so two catalogues over
+/// the same provider, or over providers that share a
+/// <see cref="PortrayalCatalogueManager"/>-owned cache, pay each XSLT compile,
+/// SVG read, line style, area fill, palette and Lua source decode once.
+/// </para>
+/// <para>
+/// A product whose upstream catalogue needs adapting derives from this class
+/// and overrides <see cref="GetCompiledRuleAsync"/> (to substitute an adapter
+/// rule, as S-411 and S-128 do), <see cref="CreateXmlResolver"/> (to patch or
+/// locate an <c>xsl:include</c>, as S-129 and S-412 do) or
+/// <see cref="LoadPalettesAsync"/>.
+/// </para>
 /// </remarks>
-public abstract class GmlPortrayalCatalogueBase : IVectorPortrayalCatalogue
+public class VectorPortrayalCatalogue : IVectorPortrayalCatalogue
 {
     private readonly PortrayalCatalogueProvider _provider;
-
-    // PR-3 (asset-caching audit §6): every GML-XSLT catalogue subclass
-    // (S-122, S-124, S-125, S-127, S-128, S-129, S-201, S-411, S-421)
-    // routes its decoded XSLT / SVG / line-style / area-fill / palette
-    // storage through the provider's IPortrayalAssetCache. When
-    // PortrayalCatalogueManager owns the cache, two open datasets of
-    // the same spec pay each underlying asset open at most once.
-    //
-    // Thread-safety: PortrayalAssetCache uses non-concurrent
-    // dictionaries. Today each GML dataset processor reads and writes
-    // these slots on a single pipeline thread per dataset; two
-    // pipelines running concurrently against catalogues that share a
-    // manager-owned cache would race. PR-6 of the audit tracks
-    // hardening to ConcurrentDictionary.
     private readonly IPortrayalAssetCache _cache;
 
     private IReadOnlyList<PortrayalRule>? _rules;
+    private IReadOnlyList<LuaContextParameter>? _contextParameters;
 
     /// <summary>
-    /// Initializes a new <see cref="GmlPortrayalCatalogueBase"/> backed by
-    /// the given provider.
+    /// Initializes a catalogue for <paramref name="product"/> backed by
+    /// <paramref name="provider"/>.
     /// </summary>
-    protected GmlPortrayalCatalogueBase(PortrayalCatalogueProvider provider)
+    /// <param name="provider">Supplies the catalogue's rule files and assets.</param>
+    /// <param name="product">The product specification the catalogue portrays, e.g. <c>"S-122"</c>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="provider"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="product"/> is empty.</exception>
+    public VectorPortrayalCatalogue(PortrayalCatalogueProvider provider, string product)
     {
         ArgumentNullException.ThrowIfNull(provider);
+        ArgumentException.ThrowIfNullOrWhiteSpace(product);
         _provider = provider;
         _cache = provider.AssetCache;
+        Spec = new SpecRef(product, default);
         DisplayModeMembership.Bind(DisplayModes, ViewingGroups, _provider.Catalogue);
     }
 
     /// <summary>Gets the underlying portrayal catalogue provider.</summary>
     protected PortrayalCatalogueProvider Provider => _provider;
 
-    /// <summary>The product specification (name + edition) this catalogue targets.</summary>
-    public abstract SpecRef Spec { get; }
+    /// <summary>The product specification this catalogue portrays (edition unspecified).</summary>
+    public SpecRef Spec { get; }
 
     /// <summary>Gets the edition of the portrayal catalogue.</summary>
     public string Edition => _provider.Catalogue.Version;
@@ -65,8 +78,7 @@ public abstract class GmlPortrayalCatalogueBase : IVectorPortrayalCatalogue
     /// <summary>
     /// The identity (name + version) of the underlying portrayal catalogue
     /// XML, when populated. Used to surface mismatches between the dataset's
-    /// declared <see cref="Spec"/> edition and the catalogue version actually
-    /// resolved for it.
+    /// declared edition and the catalogue version actually resolved for it.
     /// </summary>
     public CatalogueRef? CatalogueRef => _provider.Catalogue.CatalogueRef;
 
@@ -74,6 +86,13 @@ public abstract class GmlPortrayalCatalogueBase : IVectorPortrayalCatalogue
     public ColorPalette ActivePalette { get; private set; } = ColorPalette.Default;
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// When the requested palette isn't in the catalogue (many upstream
+    /// catalogues ship a Day profile only) or failed to load, this falls back
+    /// to the Day palette, then to any palette that loaded, then to
+    /// <see cref="ColorPalette.Default"/>, rather than throwing, so a
+    /// colour-profile problem still yields a usable render (issue #321).
+    /// </remarks>
     public async ValueTask SwitchPaletteAsync(PaletteType type, CancellationToken cancellationToken = default)
     {
         await EnsurePalettesLoadedAsync(cancellationToken).ConfigureAwait(false);
@@ -82,7 +101,12 @@ public abstract class GmlPortrayalCatalogueBase : IVectorPortrayalCatalogue
         {
             Diagnostics.PortrayalCacheMetrics.RecordHit(Spec.Name, Diagnostics.PortrayalAssetKinds.Palette);
             ActivePalette = palette;
+            return;
         }
+
+        ActivePalette = _cache.Palettes.TryGetValue(PaletteType.Day, out var dayPalette)
+            ? dayPalette
+            : _cache.Palettes.Values.FirstOrDefault() ?? ColorPalette.Default;
     }
 
     /// <summary>Gets the controller for viewing group visibility.</summary>
@@ -112,12 +136,16 @@ public abstract class GmlPortrayalCatalogueBase : IVectorPortrayalCatalogue
     }
 
     /// <summary>
-    /// Loads colour palettes from the catalogue's colour profiles.
-    /// Override to change the palette loading strategy (e.g. skip the
-    /// multi-palette-in-one-file fallback for specs that don't use it).
+    /// Loads colour palettes from the catalogue's colour profiles (S-100
+    /// Part 9 §9-13.3). A profile whose name says Day, Dusk or Night is read
+    /// as that palette; any other profile is searched for all three. Override
+    /// to change the strategy (S-411 skips the multi-palette fallback).
     /// </summary>
+    /// <param name="palettes">The cache's palette slot, to fill.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
     protected virtual async Task LoadPalettesAsync(Dictionary<PaletteType, ColorPalette> palettes, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(palettes);
         foreach (var item in _provider.Catalogue.ColorProfiles)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -150,7 +178,7 @@ public abstract class GmlPortrayalCatalogueBase : IVectorPortrayalCatalogue
             }
             else
             {
-                // Try loading each palette from the same file
+                // The file may contain several palettes (Day, Dusk, Night).
                 foreach (var (type, name) in new[] { (PaletteType.Day, "Day"), (PaletteType.Dusk, "Dusk"), (PaletteType.Night, "Night") })
                 {
                     if (palettes.ContainsKey(type)) continue;
@@ -174,41 +202,74 @@ public abstract class GmlPortrayalCatalogueBase : IVectorPortrayalCatalogue
 
     // ── Rules ──────────────────────────────────────────────────────────
 
-    /// <summary>Gets the ordered list of portrayal rules.</summary>
-    public IReadOnlyList<PortrayalRule> Rules
-    {
-        get
-        {
-            if (_rules is not null) return _rules;
-            _rules = BuildRules();
-            return _rules;
-        }
-    }
+    /// <summary>
+    /// Every rule file of the catalogue (S-100 Part 9 §9-13.3.28), in
+    /// declaration order, with its rule language and whether it is a
+    /// top-level template.
+    /// </summary>
+    /// <exception cref="PortrayalCatalogueLoadException">
+    /// A rule file's <c>fileFormat</c> and extension name no rule language.
+    /// </exception>
+    public IReadOnlyList<PortrayalRule> Rules => _rules ??= BuildRules();
 
     /// <summary>
-    /// Builds the list of portrayal rules from the catalogue's rule files.
-    /// Override to change rule selection (e.g. restrict to a single named rule).
+    /// Chooses the engine and entry rule for this catalogue (see
+    /// <see cref="PortrayalEngineSelector.Select"/>).
     /// </summary>
-    protected virtual IReadOnlyList<PortrayalRule> BuildRules()
-    {
-        var rules = new List<PortrayalRule>();
+    /// <param name="defaultEntryRule">
+    /// The product's default entry rule (<c>PortrayalProfile.EntryRule</c>),
+    /// or <see langword="null"/>.
+    /// </param>
+    /// <returns>The engine and entry rule.</returns>
+    /// <exception cref="PortrayalCatalogueLoadException">
+    /// The catalogue mixes Lua and XSLT rule files or has no single entry rule.
+    /// </exception>
+    public PortrayalEngineSelection SelectEngine(string? defaultEntryRule = null) =>
+        PortrayalEngineSelector.Select(Rules, defaultEntryRule);
 
+    private IReadOnlyList<PortrayalRule> BuildRules()
+    {
+        var rules = new List<PortrayalRule>(_provider.Catalogue.RuleFiles.Count);
         foreach (var ruleFile in _provider.Catalogue.RuleFiles)
         {
-            if (!ruleFile.RuleType.Equals("TopLevelTemplate", StringComparison.OrdinalIgnoreCase))
-                continue;
+            if (!PortrayalEngineSelector.TryParseFileFormat(ruleFile.FileFormat, out var type)
+                && !TryInferFromExtension(ruleFile.FileName, out type))
+            {
+                throw new PortrayalCatalogueLoadException(
+                    $"Rule file '{ruleFile.Id}' ({ruleFile.FileName}) has fileFormat '{ruleFile.FileFormat}', "
+                    + "which is neither 'xslt' nor 'lua' (S-100 Part 9 §9-13.3.31).");
+            }
 
             rules.Add(new PortrayalRule
             {
                 Name = ruleFile.Id,
-                Type = PortrayalRuleType.Xslt,
-                ExecutionOrder = 0,
-                AppliesTo = [],
-                AlwaysApply = true,
+                FileName = ruleFile.FileName,
+                Type = type,
+                IsTopLevel = ruleFile.RuleType.Equals("TopLevelTemplate", StringComparison.OrdinalIgnoreCase),
             });
         }
 
         return rules;
+    }
+
+    private static bool TryInferFromExtension(string fileName, out PortrayalRuleType type)
+    {
+        var extension = Path.GetExtension(fileName);
+        if (extension.Equals(".lua", StringComparison.OrdinalIgnoreCase))
+        {
+            type = PortrayalRuleType.Lua;
+            return true;
+        }
+
+        if (extension.Equals(".xsl", StringComparison.OrdinalIgnoreCase)
+            || extension.Equals(".xslt", StringComparison.OrdinalIgnoreCase))
+        {
+            type = PortrayalRuleType.Xslt;
+            return true;
+        }
+
+        type = default;
+        return false;
     }
 
     // ── XSLT ───────────────────────────────────────────────────────────
@@ -244,6 +305,8 @@ public abstract class GmlPortrayalCatalogueBase : IVectorPortrayalCatalogue
     /// Caches a compiled transform under the given rule name. Useful for
     /// subclasses that load adapter rules from embedded resources.
     /// </summary>
+    /// <param name="ruleName">The rule identifier the transform answers for.</param>
+    /// <param name="transform">The compiled transform.</param>
     protected void CacheCompiledRule(string ruleName, XslCompiledTransform transform)
     {
         _cache.CompiledXslt[ruleName] = transform;
@@ -366,37 +429,97 @@ public abstract class GmlPortrayalCatalogueBase : IVectorPortrayalCatalogue
     /// <c>xsl:include</c>/<c>xsl:import</c> URIs during XSLT compilation.
     /// </summary>
     /// <remarks>
-    /// The default implementation resolves filenames against the pre-fetched
-    /// rule-file bytes dictionary. Override to add fallback resolution
-    /// strategies (e.g. <see cref="PortrayalCatalogueProvider.FetchRuleAsync"/>
-    /// for specs whose sub-templates are not registered as rule files).
+    /// The default implementation resolves file names against the pre-fetched
+    /// rule-file bytes, then fetches an unregistered sub-template from the
+    /// catalogue's <c>Rules/</c> folder
+    /// (<see cref="FetchRuleFallbackXmlResolver"/>). Override to patch an
+    /// include or resolve it elsewhere.
     /// </remarks>
+    /// <param name="registeredBytes">The pre-fetched bytes of every registered rule file, by file name.</param>
     protected virtual XmlResolver CreateXmlResolver(IReadOnlyDictionary<string, byte[]> registeredBytes)
     {
-        return new AssetSourceXmlResolver(_provider, registeredBytes);
+        return new FetchRuleFallbackXmlResolver(_provider, registeredBytes);
     }
 
-    // ── Lua ────────────────────────────────────────────────
+    // ── Lua ────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// GML portrayal catalogues use XSLT only and ship no Lua rules, so this
-    /// always returns an empty list.
+    /// The context parameters the catalogue declares (S-100 Part 9
+    /// §9-13.3.22), projected onto the Core <see cref="LuaContextParameter"/>
+    /// type for the Lua executor. XSLT rules don't read them.
     /// </summary>
+    public IReadOnlyList<LuaContextParameter> ContextParameters =>
+        _contextParameters ??= [.. _provider.Catalogue.ContextParameters
+            .Select(cp => new LuaContextParameter(cp.Id, cp.Type, cp.Default))];
+
+    /// <summary>
+    /// Returns the file name of every Lua rule file the catalogue declares
+    /// (e.g. <c>main.lua</c>, <c>S100Scripting.lua</c>); empty for an XSLT
+    /// catalogue.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token (unused; the list is in memory).</param>
     public ValueTask<IReadOnlyList<string>> GetLuaSourceNamesAsync(CancellationToken cancellationToken = default)
-        => new(Array.Empty<string>());
+    {
+        IReadOnlyList<string> names = Rules
+            .Where(r => r.Type == PortrayalRuleType.Lua)
+            .Select(r => r.FileName)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        return new ValueTask<IReadOnlyList<string>>(names);
+    }
 
     /// <summary>
-    /// GML portrayal catalogues ship no Lua rules, so this always returns
-    /// <see langword="null"/> (honouring the module loader's
-    /// "missing module → null" contract).
+    /// Returns the raw Lua source for the given bare file name inside the
+    /// catalogue's <c>Rules/</c> folder (e.g. <c>"main.lua"</c>), caching the
+    /// decoded string so later reads do not re-open the underlying
+    /// <see cref="IAssetSource"/>.
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Returns <see langword="null"/> (and caches <see langword="null"/>) if
+    /// the file cannot be fetched, so the module loader's "missing module →
+    /// null" contract holds without retrying failed lookups on every
+    /// <c>require()</c> call.
+    /// </para>
+    /// <para>
+    /// Only the immutable source string is cached; the Lua state is built per
+    /// execution to keep the sandbox isolated (S-100 Part 9a).
+    /// </para>
+    /// </remarks>
+    /// <param name="fileName">The bare file name.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <exception cref="ArgumentException"><paramref name="fileName"/> is empty.</exception>
     public ValueTask<string?> GetLuaSourceAsync(string fileName, CancellationToken cancellationToken = default)
-        => new((string?)null);
+    {
+        ArgumentException.ThrowIfNullOrEmpty(fileName);
 
-    /// <summary>
-    /// GML portrayal catalogues declare no Lua context parameters.
-    /// </summary>
-    public IReadOnlyList<Pipelines.Vector.Lua.LuaContextParameter> ContextParameters => [];
+        if (_cache.LuaSources.TryGetValue(fileName, out var cached))
+        {
+            Diagnostics.PortrayalCacheMetrics.RecordLuaSourceHit(Spec.Name);
+            return new ValueTask<string?>(cached);
+        }
+
+        return new ValueTask<string?>(LoadLuaSourceAsync(fileName, cancellationToken));
+    }
+
+    private async Task<string?> LoadLuaSourceAsync(string fileName, CancellationToken cancellationToken)
+    {
+        Diagnostics.PortrayalCacheMetrics.RecordLuaSourceMiss(Spec.Name);
+        string? source;
+        try
+        {
+            using var stream = await _provider.FetchRuleAsync(fileName, cancellationToken).ConfigureAwait(false);
+            using var reader = new StreamReader(stream);
+            source = await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            source = null;
+        }
+
+        _cache.LuaSources[fileName] = source;
+        return source;
+    }
 
     // ── Symbols ────────────────────────────────────────────────────────
 
@@ -564,8 +687,9 @@ public abstract class GmlPortrayalCatalogueBase : IVectorPortrayalCatalogue
 
     /// <summary>
     /// Resolver that falls back to <see cref="PortrayalCatalogueProvider.FetchRuleAsync"/>
-    /// for unregistered sub-templates. Used by specs (S-125, S-421) whose
-    /// upstream PCs reference sub-templates not listed as rule file entries.
+    /// for unregistered sub-templates: upstream catalogues (S-125, S-201,
+    /// S-411, S-421) <c>xsl:include</c> sub-templates they don't list as rule
+    /// files. It is the default resolver (<see cref="CreateXmlResolver"/>).
     /// </summary>
     protected sealed class FetchRuleFallbackXmlResolver : AssetSourceXmlResolver
     {

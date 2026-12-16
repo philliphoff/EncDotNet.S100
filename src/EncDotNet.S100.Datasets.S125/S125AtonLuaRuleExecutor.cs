@@ -4,7 +4,7 @@ using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Pipelines.Vector.Lua;
-using EncDotNet.S100.Pipelines.Vector.Portrayal;
+using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Scripting;
 
 namespace EncDotNet.S100.Datasets.S125;
@@ -34,10 +34,12 @@ public sealed class S125AtonLuaRuleExecutor : ILuaVectorRuleExecutor
     /// <param name="dataset">The S-125 dataset whose aids are portrayed.</param>
     /// <param name="s101Catalogue">The S-101 portrayal catalogue (Lua rule source).</param>
     /// <param name="s101FeatureCatalogue">The S-101 feature catalogue the rules are written against.</param>
+    /// <exception cref="ArgumentException"><paramref name="s101Catalogue"/> is not a Lua catalogue.</exception>
+    /// <exception cref="PortrayalCatalogueLoadException"><paramref name="s101Catalogue"/> has no single entry rule.</exception>
     public S125AtonLuaRuleExecutor(
         ILuaEngine luaEngine,
         S125Dataset dataset,
-        S101PortrayalCatalogue s101Catalogue,
+        VectorPortrayalCatalogue s101Catalogue,
         FeatureCatalogue s101FeatureCatalogue)
     {
         ArgumentNullException.ThrowIfNull(luaEngine);
@@ -45,16 +47,27 @@ public sealed class S125AtonLuaRuleExecutor : ILuaVectorRuleExecutor
         ArgumentNullException.ThrowIfNull(s101Catalogue);
         ArgumentNullException.ThrowIfNull(s101FeatureCatalogue);
 
+        var selection = s101Catalogue.SelectEngine();
+        if (selection.Engine != PortrayalRuleType.Lua)
+        {
+            throw new ArgumentException(
+                "The S-125 aids-to-navigation pass needs the Lua S-101 portrayal catalogue.",
+                nameof(s101Catalogue));
+        }
+
         var view = new S125AtonPortrayalView(dataset, s101FeatureCatalogue);
         FeatureCount = view.FeatureHandles.Length;
 
         _inner = new LuaRuleExecutor(
             luaEngine,
             s101Catalogue,
-            new ProviderFactory(view, s101FeatureCatalogue),
+            // The S-101 rules need the S-101 FeatureNamePatch (an optional
+            // nameUsage) after the standard host shims, as for an ENC.
+            new PortrayalLuaDataProviderFactory(view, s101FeatureCatalogue, [S101LuaDataProvider.FeatureNamePatch]),
             "S-125",
-            S101ContextParameterBindings.Build(),
-            new AnchorProvider(dataset.Features));
+            LuaContextParameterBindings.All,
+            new AnchorProvider(dataset.Features),
+            entryFileName: selection.EntryRule.FileName);
     }
 
     /// <summary>The number of S-125 features handed to the S-101 rules.</summary>
@@ -69,16 +82,6 @@ public sealed class S125AtonLuaRuleExecutor : ILuaVectorRuleExecutor
     public Task<IReadOnlyList<EmittedInstruction>> ExecuteRawAsync(
         MarinerSettings mariner, CancellationToken cancellationToken = default)
         => _inner.ExecuteRawAsync(mariner, cancellationToken);
-
-    // The S-101 rules need the S-101 FeatureNamePatch (an optional nameUsage)
-    // after the standard host shims, as they do for an ENC.
-    private sealed class ProviderFactory(IPortrayalDataView view, ITypeInformationResolver types) : ILuaDataProviderFactory
-    {
-        private static readonly IReadOnlyList<string> PostLoadScripts = [S101LuaDataProvider.FeatureNamePatch];
-
-        public ILuaDataProvider Create(MarinerSettings mariner) =>
-            new PortrayalLuaDataProvider(view, types, postLoadScripts: PostLoadScripts);
-    }
 
     /// <summary>Supplies a feature's point position (keyed by <c>gml:id</c>) for augmented arcs and rays.</summary>
     private sealed class AnchorProvider(IReadOnlyList<S125Feature> features) : IFeatureAnchorProvider

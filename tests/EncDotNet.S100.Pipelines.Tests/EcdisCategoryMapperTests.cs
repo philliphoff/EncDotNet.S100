@@ -60,7 +60,7 @@ public class EcdisDisplayExtensionsTests
     {
         using var pcSource = Specification.CreatePortrayalCatalogueSource("S-101");
         var provider = await PortrayalCatalogueProvider.OpenAsync(pcSource, cancellationToken: TestContext.Current.CancellationToken);
-        var catalogue = new EncDotNet.S100.Datasets.S101.S101PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
 
         var settings = new EcdisDisplaySettings
         {
@@ -84,7 +84,7 @@ public class EcdisDisplayExtensionsTests
     {
         using var pcSource = Specification.CreatePortrayalCatalogueSource("S-101");
         var provider = await PortrayalCatalogueProvider.OpenAsync(pcSource, cancellationToken: TestContext.Current.CancellationToken);
-        var catalogue = new EncDotNet.S100.Datasets.S101.S101PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
 
         // Pre-set to DisplayBase to prove ApplyTo can return us to "All".
         catalogue.DisplayModes.SetActive("DisplayBase");

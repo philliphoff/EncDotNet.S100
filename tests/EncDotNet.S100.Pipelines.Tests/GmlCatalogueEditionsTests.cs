@@ -168,7 +168,7 @@ public sealed class GmlCatalogueEditionsTests : IDisposable
         editions.SetPolicy("S-131", CatalogueEditionPolicy.Pin(V100));
 
         var processor = new S131DatasetProcessor(
-            SamplePath("S131", "harbour_surface.gml"), _portrayals, TestLuaEngine.Create(), _features, editions);
+            SamplePath("S131", "harbour_surface.gml"), _portrayals, new DisplayPlaneAuthorityProvider(), _features, editions, TestLuaEngine.Create());
 
         Assert.Equal(new CatalogueEditionChoice(V100, null, CatalogueEditionReason.Pinned), processor.CatalogueEdition);
         Assert.Equal(V100, processor.VersionAssessment?.Catalogue?.Version);

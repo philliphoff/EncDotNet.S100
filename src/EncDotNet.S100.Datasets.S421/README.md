@@ -147,8 +147,11 @@ allowance.
 - **`S421RoutePlanRules`**: the validation rule set. See [Validate](#validate).
 - **`S421FeatureXmlSource`**: an `IFeatureXmlSource` that converts an
   `S421Dataset` to S-100 Part 9 FeatureXML for the XSLT rules.
-- **`S421PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules, symbols, line styles, area fills and colour palettes.
+- The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
+  (`EncDotNet.S100.Portrayals`), opened with the `PortrayalProfiles.S421` entry rule
+  `main_Simplified`: it loads the catalogue's rules,
+  symbols, line styles, area fills and colour palettes, and the processor runs
+  whichever engine its rule files use (XSLT, S-100 Part 9; or Lua, Part 9a).
 
 The reader extracts the route features (`Route`, `RouteWaypoints`,
 `RouteWaypoint`, `RouteSchedules`, `RouteSchedule`, `RouteWaypointLeg`,

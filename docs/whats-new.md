@@ -6,6 +6,23 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Engine chosen by the portrayal catalogue.** Every vector product (S-101,
+  S-401, S-57 and the GML products) now opens its catalogue as one
+  `VectorPortrayalCatalogue` and runs the engine its rule files declare:
+  all `lua` runs Lua (S-100 Part 9a), all `xslt` runs XSLT (Part 9), and a
+  catalogue mixing them fails to load (§9a-10, §9a-13).
+  `PortrayalEngineSelector` runs exactly one entry rule: the product's
+  default (S-201 `main_PaperChart`, S-421 `main_Simplified`), else `main` or
+  `mainRule`, else the only top-level rule. `VectorDatasetProcessor` replaces
+  `GmlDatasetProcessorBase` and `S131DatasetProcessor`'s separate Lua path, so
+  any GML product draws with a Lua catalogue and S-131 with an XSLT one.
+  `ProductRegistration.PortrayalProfile` holds a product's entry rule and
+  catalogue adapter, and `LuaContextParameterBindings` is one binding table
+  for every Lua catalogue. `GmlPortrayalCatalogueBase`, `S101PortrayalCatalogue`,
+  `S131PortrayalCatalogue`, `S131LuaRuleExecutor` and the S-122, S-124, S-125,
+  S-127, S-201 and S-421 catalogue classes are removed. Portrayal output of
+  the bundled catalogues is unchanged. See
+  [Portrayal engine and profiles](../src/EncDotNet.S100.Datasets.Pipelines/README.md#portrayal-engine-and-profiles).
 - **Portrayal data view.** `IPortrayalDataView` in Core is a read-only view
   of a dataset's features, information types, attributes, associations and
   spatial objects, in the shape the S-100 Part 9a rules read through the

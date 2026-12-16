@@ -1,6 +1,5 @@
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
-using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Pipelines.Vector.Lua;
@@ -79,7 +78,7 @@ public sealed class RuleTraceSourceTests
     private static async Task<string> LateralBeaconSourceAsync()
     {
         var provider = await PortrayalCatalogueProvider.OpenAsync(Specification.CreatePortrayalCatalogueSource("S-101"));
-        var catalogue = new S101PortrayalCatalogue(provider, TestLuaEngine.Create());
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
         return await catalogue.GetLuaSourceAsync("LateralBeacon.lua") ?? throw new InvalidOperationException("No LateralBeacon.lua.");
     }
 }

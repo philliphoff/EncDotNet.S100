@@ -7,6 +7,7 @@ using EncDotNet.S100.Datasets.S127.Validation;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
+using EncDotNet.S100.Scripting;
 using EncDotNet.S100.Validation;
 
 namespace EncDotNet.S100.Datasets.Pipelines;
@@ -16,7 +17,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// Services) GML datasets. Drives the standard S-100 Part 9 vector
 /// portrayal pipeline followed by the unified Mapsui display-list renderer.
 /// </summary>
-public sealed class S127DatasetProcessor : GmlDatasetProcessorBase<S127Feature>
+public sealed class S127DatasetProcessor : VectorDatasetProcessor<S127Feature>
 {
     private readonly S127Dataset _dataset;
     private ValidationReport? _validationReport;
@@ -25,6 +26,9 @@ public sealed class S127DatasetProcessor : GmlDatasetProcessorBase<S127Feature>
     protected override string ProductDescription => "Marine Resources and Services";
     /// <inheritdoc />
     protected override IReadOnlyList<S127Feature> Features => _dataset.Features;
+
+    /// <inheritdoc />
+    protected override IReadOnlyList<IS100InformationType> InformationTypes => _dataset.InformationTypes;
 
     /// <inheritdoc />
     public override LoadedDatasetData CreateLoadedData() => new S127DatasetData(_dataset);
@@ -43,16 +47,21 @@ public sealed class S127DatasetProcessor : GmlDatasetProcessorBase<S127Feature>
     /// </param>
     /// <param name="catalogueEditions">
     /// Chooses the bundled catalogue edition that draws the dataset, from the
-    /// edition it declares; see <see cref="GmlDatasetProcessorBase{TFeature}.CatalogueEdition"/>.
+    /// edition it declares; see <see cref="VectorDatasetProcessor{TFeature}.CatalogueEdition"/>.
     /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
+    /// <param name="luaEngine">
+    /// Runs a Lua portrayal catalogue (S-100 Part 9a) when one is registered for
+    /// the product; <see langword="null"/> draws only XSLT catalogues.
     /// </param>
     public S127DatasetProcessor(
         string path,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
         FeatureCatalogueManager? featureCatalogueManager = null,
-        CatalogueEditions? catalogueEditions = null)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, catalogueEditions)
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, catalogueEditions, luaEngine)
     {
     }
 
@@ -67,14 +76,16 @@ public sealed class S127DatasetProcessor : GmlDatasetProcessorBase<S127Feature>
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
         FeatureCatalogueManager? featureCatalogueManager = null,
-        CatalogueEditions? catalogueEditions = null)
+        CatalogueEditions? catalogueEditions = null,
+        ILuaEngine? luaEngine = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             authorityProvider,
             featureCatalogueManager,
-            catalogueEditions)
+            catalogueEditions,
+            luaEngine)
     {
     }
 
@@ -84,15 +95,17 @@ public sealed class S127DatasetProcessor : GmlDatasetProcessorBase<S127Feature>
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
         FeatureCatalogueManager? featureCatalogueManager,
-        CatalogueEditions? catalogueEditions)
+        CatalogueEditions? catalogueEditions,
+        ILuaEngine? luaEngine)
         : base(
-            static provider => new S127PortrayalCatalogue(provider),
+            PortrayalProfile.Default,
             catalogueManager,
             featureCatalogueManager,
             catalogueEditions,
             fileName,
             authorityProvider,
-            "S-127")
+            "S-127",
+            luaEngine)
     {
         SetContentHash(DatasetContentHash.HashAndRewind(ref datasetStream));
         using (datasetStream)

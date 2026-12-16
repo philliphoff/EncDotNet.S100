@@ -39,10 +39,10 @@ public class XsltRuleExecutorTests
             """);
 
         var catalogue = new FakeVectorPortrayalCatalogue(
-            [new PortrayalRule { Name = "BuoyRule", Type = PortrayalRuleType.Xslt, ExecutionOrder = 1, AppliesTo = ["Buoy"] }],
+            [new PortrayalRule { Name = "BuoyRule", FileName = "BuoyRule.xsl", Type = PortrayalRuleType.Xslt, IsTopLevel = true }],
             xsltRules: new() { ["BuoyRule"] = xslt });
 
-        var executor = new XsltRuleExecutor(source, catalogue);
+        var executor = new XsltRuleExecutor(source, catalogue, catalogue.Rules[0]);
 
         // The mariner argument is ignored by the XSLT engine; pass an explicit
         // non-default value to confirm it has no effect.
@@ -53,7 +53,7 @@ public class XsltRuleExecutorTests
     }
 
     [Fact]
-    public async Task Execute_ExposesFeatureTypeAndRuleCountsForTelemetry()
+    public async Task Execute_RunsTheEntryRuleAndCountsFeatureTypes()
     {
         var source = new FakeFeatureXmlSource(
             ["Buoy", "Light"],
@@ -65,29 +65,28 @@ public class XsltRuleExecutorTests
             </xsl:stylesheet>
             """);
 
+        var main = new PortrayalRule { Name = "main", FileName = "main.xsl", Type = PortrayalRuleType.Xslt, IsTopLevel = true };
         var catalogue = new FakeVectorPortrayalCatalogue(
             [
-                new PortrayalRule { Name = "BuoyRule", Type = PortrayalRuleType.Xslt, ExecutionOrder = 1, AppliesTo = ["Buoy"] },
-                new PortrayalRule { Name = "FogRule", Type = PortrayalRuleType.Xslt, ExecutionOrder = 2, AppliesTo = ["Fog"] },
+                main,
+                // A sub-template the entry rule includes; never run on its own.
+                new PortrayalRule { Name = "Fog", FileName = "Fog.xsl", Type = PortrayalRuleType.Xslt },
             ],
-            xsltRules: new() { ["BuoyRule"] = xslt });
+            xsltRules: new() { ["main"] = xslt });
 
-        var executor = new XsltRuleExecutor(source, catalogue);
+        var executor = new XsltRuleExecutor(source, catalogue, main);
         await executor.ExecuteAsync(MarinerSettings.Default, TestContext.Current.CancellationToken);
 
         Assert.Equal(2, executor.LastFeatureTypeCount);
-
-        // Only the Buoy rule's predicate matches the present feature types; the
-        // Fog rule does not. This is the legacy "applicable rules" count.
-        Assert.Equal(1, executor.LastRuleCount);
     }
 
     [Fact]
     public void Execute_PreCancelledToken_Throws()
     {
         var source = new FakeFeatureXmlSource(["Buoy"], "<Dataset/>");
-        var catalogue = new FakeVectorPortrayalCatalogue([]);
-        var executor = new XsltRuleExecutor(source, catalogue);
+        var main = new PortrayalRule { Name = "main", FileName = "main.xsl", Type = PortrayalRuleType.Xslt, IsTopLevel = true };
+        var catalogue = new FakeVectorPortrayalCatalogue([main]);
+        var executor = new XsltRuleExecutor(source, catalogue, main);
 
         using var cts = new CancellationTokenSource();
         cts.Cancel();
@@ -97,40 +96,15 @@ public class XsltRuleExecutorTests
     }
 
     [Fact]
-    public async Task Execute_NoApplicableXsltRules_DoesNotBuildFeatureXml()
+    public void Constructor_LuaEntryRule_Throws()
     {
-        // A catalogue with zero rules: the XSLT engine has nothing to do, so
-        // the expensive FeatureXML build must be skipped entirely.
-        var source = new ThrowingFeatureXmlSource(["Buoy"]);
-        var catalogue = new FakeVectorPortrayalCatalogue([]);
-        var executor = new XsltRuleExecutor(source, catalogue);
+        // The engine is chosen from the catalogue (S-100 Part 9a §9a-10): the
+        // XSLT executor never runs a Lua rule.
+        var lua = new PortrayalRule { Name = "main", FileName = "main.lua", Type = PortrayalRuleType.Lua, IsTopLevel = true };
+        var catalogue = new FakeVectorPortrayalCatalogue([lua]);
 
-        var instructions = await executor.ExecuteAsync(MarinerSettings.Default, TestContext.Current.CancellationToken);
-
-        Assert.Empty(instructions);
-        Assert.False(source.FeatureXmlRequested);
-        Assert.Equal(1, executor.LastFeatureTypeCount);
-        Assert.Equal(0, executor.LastRuleCount);
-    }
-
-    [Fact]
-    public async Task Execute_OnlyLuaRulesApply_DoesNotBuildFeatureXml()
-    {
-        // A Lua-only product (e.g. S-101, S-131): an applicable rule exists but
-        // it is not an XSLT rule, so the FeatureXML build is still skipped.
-        var source = new ThrowingFeatureXmlSource(["Buoy"]);
-        var catalogue = new FakeVectorPortrayalCatalogue(
-            [new PortrayalRule { Name = "BuoyLua", Type = PortrayalRuleType.Lua, ExecutionOrder = 1, AppliesTo = ["Buoy"] }]);
-        var executor = new XsltRuleExecutor(source, catalogue);
-
-        var instructions = await executor.ExecuteAsync(MarinerSettings.Default, TestContext.Current.CancellationToken);
-
-        Assert.Empty(instructions);
-        Assert.False(source.FeatureXmlRequested);
-
-        // The applicable (Lua) rule is still reflected in telemetry even though
-        // the XSLT engine performed no work.
-        Assert.Equal(1, executor.LastRuleCount);
+        Assert.Throws<ArgumentException>(
+            () => new XsltRuleExecutor(new FakeFeatureXmlSource(["Buoy"], "<Dataset/>"), catalogue, lua));
     }
 
     private static XslCompiledTransform CompileXslt(string xslt)
@@ -147,20 +121,6 @@ public class XsltRuleExecutorTests
 
         public XmlReader GetFeatureXml(CancellationToken cancellationToken = default) =>
             XmlReader.Create(new StringReader(featureXml));
-    }
-
-    private sealed class ThrowingFeatureXmlSource(IReadOnlyList<string> featureTypes) : IFeatureXmlSource
-    {
-        public IReadOnlyList<string> FeatureTypesPresent { get; } = featureTypes;
-
-        public bool FeatureXmlRequested { get; private set; }
-
-        public XmlReader GetFeatureXml(CancellationToken cancellationToken = default)
-        {
-            FeatureXmlRequested = true;
-            throw new InvalidOperationException(
-                "GetFeatureXml must not be called when no applicable XSLT rule exists.");
-        }
     }
 
     private sealed class FakeVectorPortrayalCatalogue(

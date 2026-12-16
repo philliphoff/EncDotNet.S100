@@ -44,15 +44,14 @@ public class VectorPipelineTests
             new PortrayalRule
             {
                 Name = "BuoyRule",
+                FileName = "BuoyRule.xsl",
                 Type = PortrayalRuleType.Xslt,
-                ExecutionOrder = 1,
-                AppliesTo = ["Buoy"],
+                IsTopLevel = true,
             },
         ],
         xsltRules: new() { ["BuoyRule"] = xslt });
 
-        var pipeline = new VectorPipeline();
-        var layer = await pipeline.ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
+        var layer = await XsltTestPipeline.ProcessAsync(source, catalogue, TestContext.Current.CancellationToken);
 
         Assert.Single(layer.Instructions);
         var inst = Assert.IsType<PointInstruction>(layer.Instructions[0]);
@@ -93,15 +92,14 @@ public class VectorPipelineTests
             new PortrayalRule
             {
                 Name = "ContourRule",
+                FileName = "ContourRule.xsl",
                 Type = PortrayalRuleType.Xslt,
-                ExecutionOrder = 1,
-                AppliesTo = ["DepthContour"],
+                IsTopLevel = true,
             },
         ],
         xsltRules: new() { ["ContourRule"] = xslt });
 
-        var pipeline = new VectorPipeline();
-        var layer = await pipeline.ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
+        var layer = await XsltTestPipeline.ProcessAsync(source, catalogue, TestContext.Current.CancellationToken);
 
         Assert.Single(layer.Instructions);
         var inst = Assert.IsType<LineInstruction>(layer.Instructions[0]);
@@ -138,15 +136,14 @@ public class VectorPipelineTests
             new PortrayalRule
             {
                 Name = "LandRule",
+                FileName = "LandRule.xsl",
                 Type = PortrayalRuleType.Xslt,
-                ExecutionOrder = 1,
-                AppliesTo = ["LandArea"],
+                IsTopLevel = true,
             },
         ],
         xsltRules: new() { ["LandRule"] = xslt });
 
-        var pipeline = new VectorPipeline();
-        var layer = await pipeline.ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
+        var layer = await XsltTestPipeline.ProcessAsync(source, catalogue, TestContext.Current.CancellationToken);
 
         Assert.Single(layer.Instructions);
         var inst = Assert.IsType<AreaInstruction>(layer.Instructions[0]);
@@ -183,120 +180,20 @@ public class VectorPipelineTests
             new PortrayalRule
             {
                 Name = "SoundingRule",
+                FileName = "SoundingRule.xsl",
                 Type = PortrayalRuleType.Xslt,
-                ExecutionOrder = 1,
-                AppliesTo = ["Sounding"],
+                IsTopLevel = true,
             },
         ],
         xsltRules: new() { ["SoundingRule"] = xslt });
 
-        var pipeline = new VectorPipeline();
-        var layer = await pipeline.ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
+        var layer = await XsltTestPipeline.ProcessAsync(source, catalogue, TestContext.Current.CancellationToken);
 
         Assert.Single(layer.Instructions);
         var inst = Assert.IsType<TextInstruction>(layer.Instructions[0]);
         Assert.Equal("4", inst.FeatureReference);
         Assert.Equal("12.5", inst.Text);
         Assert.Equal(12.0, inst.FontSize);
-    }
-
-    [Fact]
-    public async Task ProcessAsync_RuleSelectionSkipsIrrelevantFeatureTypes()
-    {
-        // Source has only "LandArea" features
-        var source = new FakeFeatureXmlSource(
-            featureTypes: ["LandArea"],
-            featureXml: "<Dataset><Feature id='1' type='LandArea'/></Dataset>");
-
-        // Separate XSLT for the buoy rule (should NOT run)
-        var buoyXslt = CompileXslt("""
-            <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
-              <xsl:template match="/">
-                <displayList>
-                  <pointInstruction>
-                    <featureReference>SHOULD_NOT_APPEAR</featureReference>
-                    <drawingPriority>1</drawingPriority>
-                    <viewingGroup>1</viewingGroup>
-                    <symbol reference="BOYLAT01"/>
-                  </pointInstruction>
-                </displayList>
-              </xsl:template>
-            </xsl:stylesheet>
-            """);
-
-        var landXslt = CompileXslt("""
-            <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
-              <xsl:template match="/">
-                <displayList>
-                  <areaInstruction>
-                    <featureReference>1</featureReference>
-                    <drawingPriority>2</drawingPriority>
-                    <viewingGroup>12410</viewingGroup>
-                    <displayPlane>UnderRadar</displayPlane>
-                    <areaFillReference reference="LANDF"/>
-                  </areaInstruction>
-                </displayList>
-              </xsl:template>
-            </xsl:stylesheet>
-            """);
-
-        var catalogue = new FakeVectorPortrayalCatalogue(
-        [
-            new PortrayalRule { Name = "BuoyRule", Type = PortrayalRuleType.Xslt, ExecutionOrder = 1, AppliesTo = ["Buoy"] },
-            new PortrayalRule { Name = "LandRule", Type = PortrayalRuleType.Xslt, ExecutionOrder = 2, AppliesTo = ["LandArea"] },
-        ],
-        xsltRules: new() { ["BuoyRule"] = buoyXslt, ["LandRule"] = landXslt });
-
-        var pipeline = new VectorPipeline();
-        var layer = await pipeline.ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
-
-        // Only the land rule should have produced output
-        Assert.Single(layer.Instructions);
-        Assert.Equal("1", layer.Instructions[0].FeatureReference);
-    }
-
-    [Fact]
-    public async Task ProcessAsync_AlwaysApplyRule_RunsRegardlessOfFeatureTypes()
-    {
-        var source = new FakeFeatureXmlSource(
-            featureTypes: ["Buoy"],
-            featureXml: "<Dataset><Feature id='1' type='Buoy'/></Dataset>");
-
-        var metaXslt = CompileXslt("""
-            <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
-              <xsl:template match="/">
-                <displayList>
-                  <pointInstruction>
-                    <featureReference>meta</featureReference>
-                    <drawingPriority>0</drawingPriority>
-                    <viewingGroup>10000</viewingGroup>
-                    <displayPlane>UnderRadar</displayPlane>
-                    <symbol reference="META01"/>
-                  </pointInstruction>
-                </displayList>
-              </xsl:template>
-            </xsl:stylesheet>
-            """);
-
-        var catalogue = new FakeVectorPortrayalCatalogue(
-        [
-            // AlwaysApply rule with no AppliesTo match for "Buoy"
-            new PortrayalRule
-            {
-                Name = "MetaRule",
-                Type = PortrayalRuleType.Xslt,
-                ExecutionOrder = 0,
-                AppliesTo = [],
-                AlwaysApply = true,
-            },
-        ],
-        xsltRules: new() { ["MetaRule"] = metaXslt });
-
-        var pipeline = new VectorPipeline();
-        var layer = await pipeline.ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Single(layer.Instructions);
-        Assert.Equal("meta", layer.Instructions[0].FeatureReference);
     }
 
     [Fact]
@@ -323,13 +220,12 @@ public class VectorPipelineTests
 
         var catalogue = new FakeVectorPortrayalCatalogue(
         [
-            new PortrayalRule { Name = "BuoyRule", Type = PortrayalRuleType.Xslt, ExecutionOrder = 1, AppliesTo = ["Buoy"] },
+            new PortrayalRule { Name = "BuoyRule", FileName = "BuoyRule.xsl", Type = PortrayalRuleType.Xslt, IsTopLevel = true },
         ],
         xsltRules: new() { ["BuoyRule"] = xslt },
         viewingGroups: viewingGroups);
 
-        var pipeline = new VectorPipeline();
-        var layer = await pipeline.ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
+        var layer = await XsltTestPipeline.ProcessAsync(source, catalogue, TestContext.Current.CancellationToken);
 
         Assert.Empty(layer.Instructions);
     }
@@ -377,19 +273,19 @@ public class VectorPipelineTests
         var viewingGroups = new ViewingGroupController();
         var catalogue = new FakeVectorPortrayalCatalogue(
         [
-            new PortrayalRule { Name = "BuoyRule", Type = PortrayalRuleType.Xslt, ExecutionOrder = 1, AppliesTo = ["Buoy"] },
+            new PortrayalRule { Name = "BuoyRule", FileName = "BuoyRule.xsl", Type = PortrayalRuleType.Xslt, IsTopLevel = true },
         ],
         xsltRules: new() { ["BuoyRule"] = xslt },
         viewingGroups: viewingGroups);
 
-        var pipeline = new VectorPipeline();
+        var pipeline = XsltTestPipeline.Create(source, catalogue);
         var ct = TestContext.Current.CancellationToken;
-        var unfiltered = await pipeline.ExecuteRulesAsync(source, catalogue, cancellationToken: ct);
+        var unfiltered = await pipeline.ExecuteRulesAsync(cancellationToken: ct);
         Assert.Equal(3, unfiltered.Count);
 
         async Task AssertSameAsProcess()
         {
-            var expected = (await pipeline.ProcessAsync(source, catalogue, cancellationToken: ct)).Instructions;
+            var expected = (await pipeline.ProcessAsync(catalogue, cancellationToken: ct)).Instructions;
             var actual = VectorPipeline.ApplyDisplayFilters(unfiltered, catalogue);
             Assert.Equal(
                 expected.Select(Describe).ToArray(),
@@ -415,12 +311,11 @@ public class VectorPipelineTests
     {
         var lua = new FakeVectorPortrayalCatalogue(
         [
-            new PortrayalRule { Name = "main", Type = PortrayalRuleType.Lua, ExecutionOrder = 1, AppliesTo = [] },
+            new PortrayalRule { Name = "main", FileName = "main.lua", Type = PortrayalRuleType.Lua, IsTopLevel = true },
         ]);
         var xslt = new FakeVectorPortrayalCatalogue(
         [
-            new PortrayalRule { Name = "main", Type = PortrayalRuleType.Lua, ExecutionOrder = 1, AppliesTo = [] },
-            new PortrayalRule { Name = "BuoyRule", Type = PortrayalRuleType.Xslt, ExecutionOrder = 2, AppliesTo = ["Buoy"] },
+            new PortrayalRule { Name = "BuoyRule", FileName = "BuoyRule.xsl", Type = PortrayalRuleType.Xslt, IsTopLevel = true },
         ]);
 
         Assert.False(VectorPipeline.RuleOutputDependsOnDisplayMode(lua));
@@ -467,12 +362,12 @@ public class VectorPipelineTests
 
         var catalogue = new FakeVectorPortrayalCatalogue(
         [
-            new PortrayalRule { Name = "BuoyRule", Type = PortrayalRuleType.Xslt, ExecutionOrder = 1, AppliesTo = ["Buoy"] },
+            new PortrayalRule { Name = "BuoyRule", FileName = "BuoyRule.xsl", Type = PortrayalRuleType.Xslt, IsTopLevel = true },
         ],
         xsltRules: new() { ["BuoyRule"] = xslt },
         viewingGroups: viewingGroups);
 
-        var layer = await new VectorPipeline().ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
+        var layer = await XsltTestPipeline.ProcessAsync(source, catalogue, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             expectedSymbols,
@@ -533,12 +428,11 @@ public class VectorPipelineTests
 
         var catalogue = new FakeVectorPortrayalCatalogue(
         [
-            new PortrayalRule { Name = "All", Type = PortrayalRuleType.Xslt, ExecutionOrder = 1, AppliesTo = ["Buoy", "DepthArea", "DepthContour", "Sounding"] },
+            new PortrayalRule { Name = "All", FileName = "All.xsl", Type = PortrayalRuleType.Xslt, IsTopLevel = true },
         ],
         xsltRules: new() { ["All"] = xslt });
 
-        var pipeline = new VectorPipeline();
-        var layer = await pipeline.ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
+        var layer = await XsltTestPipeline.ProcessAsync(source, catalogue, TestContext.Current.CancellationToken);
 
         Assert.Equal(5, layer.Instructions.Count);
 
@@ -551,80 +445,6 @@ public class VectorPipelineTests
         Assert.IsType<LineInstruction>(layer.Instructions[2]);
         Assert.IsType<PointInstruction>(layer.Instructions[3]);
         Assert.IsType<TextInstruction>(layer.Instructions[4]);
-    }
-
-    [Fact]
-    public async Task ProcessAsync_NoApplicableRules_ProducesEmptyLayer()
-    {
-        var source = new FakeFeatureXmlSource(
-            featureTypes: ["UnknownType"],
-            featureXml: "<Dataset/>");
-
-        var catalogue = new FakeVectorPortrayalCatalogue(
-        [
-            new PortrayalRule { Name = "BuoyRule", Type = PortrayalRuleType.Xslt, ExecutionOrder = 1, AppliesTo = ["Buoy"] },
-        ],
-        xsltRules: new());
-
-        var pipeline = new VectorPipeline();
-        var layer = await pipeline.ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Empty(layer.Instructions);
-    }
-
-    [Fact]
-    public async Task ProcessAsync_MultipleXsltRules_AccumulateInstructions()
-    {
-        var source = new FakeFeatureXmlSource(
-            featureTypes: ["Buoy", "LandArea"],
-            featureXml: "<Dataset/>");
-
-        var buoyXslt = CompileXslt("""
-            <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
-              <xsl:template match="/">
-                <displayList>
-                  <pointInstruction>
-                    <featureReference>buoy1</featureReference>
-                    <drawingPriority>8</drawingPriority>
-                    <viewingGroup>21010</viewingGroup>
-                    <displayPlane>OverRadar</displayPlane>
-                    <symbol reference="BOYLAT01"/>
-                  </pointInstruction>
-                </displayList>
-              </xsl:template>
-            </xsl:stylesheet>
-            """);
-
-        var landXslt = CompileXslt("""
-            <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
-              <xsl:template match="/">
-                <displayList>
-                  <areaInstruction>
-                    <featureReference>land1</featureReference>
-                    <drawingPriority>2</drawingPriority>
-                    <viewingGroup>12410</viewingGroup>
-                    <displayPlane>UnderRadar</displayPlane>
-                    <areaFillReference reference="LANDF"/>
-                  </areaInstruction>
-                </displayList>
-              </xsl:template>
-            </xsl:stylesheet>
-            """);
-
-        var catalogue = new FakeVectorPortrayalCatalogue(
-        [
-            new PortrayalRule { Name = "BuoyRule", Type = PortrayalRuleType.Xslt, ExecutionOrder = 1, AppliesTo = ["Buoy"] },
-            new PortrayalRule { Name = "LandRule", Type = PortrayalRuleType.Xslt, ExecutionOrder = 2, AppliesTo = ["LandArea"] },
-        ],
-        xsltRules: new() { ["BuoyRule"] = buoyXslt, ["LandRule"] = landXslt });
-
-        var pipeline = new VectorPipeline();
-        var layer = await pipeline.ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Equal(2, layer.Instructions.Count);
-        // Sorted: UnderRadar area first, then OverRadar point
-        Assert.IsType<AreaInstruction>(layer.Instructions[0]);
-        Assert.IsType<PointInstruction>(layer.Instructions[1]);
     }
 
     [Fact]
@@ -678,9 +498,9 @@ public class VectorPipelineTests
             new PortrayalRule
             {
                 Name = "MixedRule",
+                FileName = "MixedRule.xsl",
                 Type = PortrayalRuleType.Xslt,
-                ExecutionOrder = 1,
-                AppliesTo = ["Buoy", "DepthArea"],
+                IsTopLevel = true,
             },
         ],
         xsltRules: new() { ["MixedRule"] = xslt });
@@ -688,8 +508,7 @@ public class VectorPipelineTests
         // Hide OverRadar — should filter out the Buoy point
         catalogue.DisplayPlanes.SetVisible(DisplayPlane.OverRadar, false);
 
-        var pipeline = new VectorPipeline();
-        var layer = await pipeline.ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
+        var layer = await XsltTestPipeline.ProcessAsync(source, catalogue, TestContext.Current.CancellationToken);
 
         // Only the UnderRadar area should remain
         Assert.Single(layer.Instructions);
@@ -698,7 +517,45 @@ public class VectorPipelineTests
         Assert.Equal(DisplayPlane.UnderRadar, inst.Plane);
     }
 
+    [Fact]
+    public async Task ProcessAsync_RunsOnlyTheEntryRule()
+    {
+        // S-100 Part 9 §9-13.3.29: the entry rule pulls in its sub-templates;
+        // a SubTemplate rule file is never run on its own.
+        var source = new FakeFeatureXmlSource(
+            featureTypes: ["Buoy"],
+            featureXml: "<Dataset><Feature id='1' type='Buoy'/></Dataset>");
+
+        static XslCompiledTransform Emit(string featureReference) => CompileXslt($"""
+            <xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
+              <xsl:template match="/">
+                <displayList>
+                  <pointInstruction>
+                    <featureReference>{featureReference}</featureReference>
+                    <drawingPriority>8</drawingPriority>
+                    <viewingGroup>21010</viewingGroup>
+                    <displayPlane>OverRadar</displayPlane>
+                    <symbol reference="BOYLAT01"/>
+                  </pointInstruction>
+                </displayList>
+              </xsl:template>
+            </xsl:stylesheet>
+            """);
+
+        var catalogue = new FakeVectorPortrayalCatalogue(
+        [
+            new PortrayalRule { Name = "Buoy", FileName = "Buoy.xsl", Type = PortrayalRuleType.Xslt },
+            new PortrayalRule { Name = "main", FileName = "main.xsl", Type = PortrayalRuleType.Xslt, IsTopLevel = true },
+        ],
+        xsltRules: new() { ["Buoy"] = Emit("from-sub-template"), ["main"] = Emit("from-entry-rule") });
+
+        var layer = await XsltTestPipeline.ProcessAsync(source, catalogue, TestContext.Current.CancellationToken);
+
+        Assert.Equal("from-entry-rule", Assert.Single(layer.Instructions).FeatureReference);
+    }
+
     #region Helpers
+
 
     private static XslCompiledTransform CompileXslt(string xslt)
     {
@@ -716,14 +573,15 @@ public class VectorPipelineTests
     public async Task ProcessAsync_PreCancelledToken_ThrowsWithoutTouchingSource()
     {
         var source = new ThrowingFeatureXmlSource();
-        var catalogue = new FakeVectorPortrayalCatalogue([]);
-        var pipeline = new VectorPipeline();
+        var catalogue = new FakeVectorPortrayalCatalogue(
+            [new PortrayalRule { Name = "main", FileName = "main.xsl", Type = PortrayalRuleType.Xslt, IsTopLevel = true }]);
+        var pipeline = XsltTestPipeline.Create(source, catalogue);
 
         using var cts = new CancellationTokenSource();
         cts.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => pipeline.ProcessAsync(source, catalogue, cancellationToken: cts.Token));
+            () => pipeline.ProcessAsync(catalogue, cancellationToken: cts.Token));
 
         Assert.False(source.WasQueried);
     }

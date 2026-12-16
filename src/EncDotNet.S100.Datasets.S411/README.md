@@ -53,8 +53,9 @@ foreach (var seaIce in inventory.IceFeatures.OfType<S411SeaIce>())
 - **`S411SeaIceRules`**: the validation rule set. See [Validate](#validate).
 - **`S411FeatureXmlSource`**: an `IFeatureXmlSource` that converts an
   `S411Dataset` to S-100 Part 9 FeatureXML for the XSLT rules.
-- **`S411PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules, symbols, line styles, area fills and colour palettes.
+- **`S411PortrayalCatalogue`**: a `VectorPortrayalCatalogue` that loads the
+  catalogue's XSLT rules, symbols, line styles, area fills and colour palettes,
+  and substitutes the adapter for `mainRule`.
 
 The reader extracts the ice features (`SeaIce`, `LakeIce`, `Iceberg`,
 `IceEdge`, `IceLead` and others; see the S-411 1.2.1 feature catalogue for the
@@ -147,10 +148,11 @@ returns the adapter in place of the catalogue's `mainRule`. All other rules,
 such as sub-templates and simple-symbol templates, load from the unchanged
 catalogue. The adapter handles both encodings.
 
-The catalogue has several top-level XSLT rules: `mainRule`, plus rules for each
-ice class, such as `SeaiceClass1ARule`. Only `mainRule` is an active portrayal
-rule by default. The ice-class rules still load by name through
-`GetCompiledRuleAsync`.
+The catalogue marks all 41 of its XSLT rules top-level (S-100 Part 9
+§9-13.3.29): `mainRule`, plus rules for each ice class, such as
+`SeaiceClass1ARule`. The processor runs one entry rule, `mainRule`, which
+`PortrayalEngineSelector` picks by its conventional id. The ice-class rules
+still load by name through `GetCompiledRuleAsync`.
 
 ### Display modes
 

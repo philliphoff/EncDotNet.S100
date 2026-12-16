@@ -65,7 +65,7 @@ var mariner = MarinerSettings.Default;
 Console.WriteLine();
 Console.WriteLine("Running S-101 Lua portrayal pipeline...");
 var luaEngine = new LuaCSharpLuaEngine();
-var catalogue = new S101PortrayalCatalogue(provider, luaEngine);
+var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
 var portrayal = new S101LuaRuleExecutor(luaEngine, dataset, catalogue, fc);
 
 var sw = System.Diagnostics.Stopwatch.StartNew();

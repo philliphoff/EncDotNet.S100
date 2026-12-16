@@ -18,9 +18,8 @@ namespace EncDotNet.S100.Portrayals;
 /// per-catalogue-instance caches up to the spec level. A single
 /// <see cref="IPortrayalAssetCache"/> instance is owned by
 /// <see cref="PortrayalCatalogueManager"/> per <c>SpecRef</c> and shared
-/// by every <c>S101PortrayalCatalogue</c> / <c>S131PortrayalCatalogue</c>
-/// / <c>GmlPortrayalCatalogueBase</c> wrapper that the manager hands
-/// out for that spec. This means two open datasets of the same product
+/// by every <see cref="VectorPortrayalCatalogue"/> built over the
+/// providers the manager hands out for that spec. This means two open datasets of the same product
 /// pay the underlying <see cref="Core.IAssetSource.OpenAsync"/> cost
 /// for each asset only once, not once per dataset.
 /// </para>
@@ -119,7 +118,7 @@ public interface IPortrayalAssetCache
 /// Palette loading remains serialized through <see cref="PaletteLoadGate"/>
 /// and <see cref="PalettesLoaded"/>; the palette slot keeps a plain
 /// dictionary because its concrete-typed view is part of the protected
-/// <c>GmlPortrayalCatalogueBase.LoadPalettes</c> API.
+/// <c>VectorPortrayalCatalogue.LoadPalettesAsync</c> API.
 /// </para>
 /// <para>
 /// The <see cref="LuaSources"/> dictionary uses
@@ -151,7 +150,7 @@ public sealed class PortrayalAssetCache : IPortrayalAssetCache
 
     /// <summary>
     /// Concrete-typed view of the palette dictionary, used by
-    /// <c>GmlPortrayalCatalogueBase.LoadPalettes</c> whose signature is
+    /// <c>VectorPortrayalCatalogue.LoadPalettesAsync</c> whose signature is
     /// part of the protected API and remains <c>Dictionary&lt;,&gt;</c>.
     /// Writes are serialized by <see cref="PaletteLoadGate"/>.
     /// </summary>

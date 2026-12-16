@@ -117,6 +117,15 @@ public sealed record ProductRegistration
     public string? PortrayalSpec { get; init; }
 
     /// <summary>
+    /// How the product's vector portrayal catalogue is opened and run (entry
+    /// rule, context-parameter bindings, adapter wrapper), whichever rule
+    /// language the catalogue uses (S-100 Part 9 / Part 9a). Vector products
+    /// carry one; <see langword="null"/> (the default) for coverage and
+    /// non-catalogue products.
+    /// </summary>
+    public PortrayalProfile? PortrayalProfile { get; init; }
+
+    /// <summary>
     /// Optional cheap metadata reader: given a dataset path, returns its
     /// <see cref="DatasetMetadata"/> (declared spec, extent, CRS, time) without
     /// a full parse. The viewer's Library uses it to index loose datasets; a

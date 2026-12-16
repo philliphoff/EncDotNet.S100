@@ -1066,7 +1066,7 @@ public sealed class PlanRouteToolTests
         var features = FeatureCatalogueReader.Read(stream);
         var provider = await PortrayalCatalogueProvider.OpenAsync(Specification.CreatePortrayalCatalogueSource("S-101"), cancellationToken: cancellationToken);
         var lua = TestLuaEngine.Create();
-        return new S101AlertPortrayal(lua, dataset, new S101PortrayalCatalogue(provider, lua), features);
+        return new S101AlertPortrayal(lua, dataset, new VectorPortrayalCatalogue(provider, "S-101"), features);
     }
 
     private static PlanRouteTool Tool(

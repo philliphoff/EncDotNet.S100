@@ -67,7 +67,9 @@ or more control over the pipeline.
 
 - `S101Dataset.Open(...)` and `S101Dataset.OpenWithUpdates(...)`: read an
   ISO 8211 base cell, with or without its updates.
-- `S101PortrayalCatalogue`: the Lua (S-100 Part 9A) portrayal catalogue.
+- `S101LuaRuleExecutor`: runs the S-101 Lua (S-100 Part 9A) rules of a
+  `VectorPortrayalCatalogue` (`EncDotNet.S100.Portrayals`), with the S-101
+  host bridge, anchor provider and `SAFCON` transform.
 
 ## EncDotNet.S100.Datasets.S102, S104 and S111
 
@@ -119,6 +121,9 @@ below for the data itself. See [Show wind and waves on the chart](weather.md).
   (`EncDotNet.S100.Features`): S-100 Part 5 feature catalogues.
 - `PortrayalCatalogueReader` and `PortrayalCatalogueManager`
   (`EncDotNet.S100.Portrayals`): S-100 Part 9 portrayal catalogues.
+- `VectorPortrayalCatalogue` (`EncDotNet.S100.Portrayals`): the catalogue of
+  every vector product, XSLT (Part 9) or Lua (Part 9a). `SelectEngine` picks
+  the engine and entry rule from the rule files' `fileFormat`.
 - `VesselPortrayal` (`EncDotNet.S100.Portrayals.Application`): code-defined
   S-100 Part 9 portrayal for own-ship and AIS vessel targets.
 - `Specification` (`EncDotNet.S100.Specifications`): the bundled official

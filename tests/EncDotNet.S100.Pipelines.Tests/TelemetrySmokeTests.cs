@@ -92,14 +92,13 @@ public sealed class TelemetrySmokeTests
             """);
 
         var catalogue = new FakeVectorPortrayalCatalogue(
-            [new PortrayalRule { Name = "R", Type = PortrayalRuleType.Xslt, ExecutionOrder = 1, AppliesTo = ["Buoy"] }],
+            [new PortrayalRule { Name = "R", FileName = "R.xsl", Type = PortrayalRuleType.Xslt, IsTopLevel = true }],
             xsltRules: new() { ["R"] = xslt });
 
-        await new VectorPipeline().ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
+        await XsltTestPipeline.ProcessAsync(source, catalogue, TestContext.Current.CancellationToken);
 
         Assert.Contains(observed, a => a.OperationName == "s100.pipeline.vector.process");
         Assert.Contains(observed, a => a.OperationName == "s100.pipeline.vector.stage.feature_xml");
-        Assert.Contains(observed, a => a.OperationName == "s100.pipeline.vector.stage.rule_select");
         Assert.Contains(observed, a => a.OperationName == "s100.pipeline.vector.stage.xslt");
         Assert.Contains(observed, a => a.OperationName == "s100.pipeline.vector.stage.assemble");
         Assert.Contains(observed, a => a.OperationName == "s100.pipeline.vector.stage.viewing_groups");
@@ -129,10 +128,10 @@ public sealed class TelemetrySmokeTests
             """);
 
         var catalogue = new FakeVectorPortrayalCatalogue(
-            [new PortrayalRule { Name = "R", Type = PortrayalRuleType.Xslt, ExecutionOrder = 1, AppliesTo = ["Buoy"] }],
+            [new PortrayalRule { Name = "R", FileName = "R.xsl", Type = PortrayalRuleType.Xslt, IsTopLevel = true }],
             xsltRules: new() { ["R"] = xslt });
 
-        await new VectorPipeline().ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
+        await XsltTestPipeline.ProcessAsync(source, catalogue, TestContext.Current.CancellationToken);
 
         var pipelineSpan = observed.First(a => a.OperationName == "s100.pipeline.vector.process");
         Assert.NotNull(pipelineSpan.GetTagItem("gc.gen0.delta"));
@@ -173,13 +172,13 @@ public sealed class TelemetrySmokeTests
             """);
 
         var catalogue = new FakeVectorPortrayalCatalogue(
-            [new PortrayalRule { Name = "TestRule", Type = PortrayalRuleType.Xslt, ExecutionOrder = 1, AppliesTo = ["Buoy"] }],
+            [new PortrayalRule { Name = "TestRule", FileName = "TestRule.xsl", Type = PortrayalRuleType.Xslt, IsTopLevel = true }],
             xsltRules: new() { ["TestRule"] = xslt });
 
         using var root = testSource.StartActivity("test-root");
         Assert.NotNull(root);
 
-        await new VectorPipeline().ProcessAsync(source, catalogue, cancellationToken: TestContext.Current.CancellationToken);
+        await XsltTestPipeline.ProcessAsync(source, catalogue, TestContext.Current.CancellationToken);
 
         // Only consider the XSLT transform span belonging to this test's own
         // activity tree (same TraceId as the root we started above).

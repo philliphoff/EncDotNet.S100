@@ -17,36 +17,28 @@ namespace EncDotNet.S100.Pipelines;
 /// </remarks>
 public sealed class PortrayalPipeline
 {
-    private readonly VectorPipeline _vectorPipeline;
-    private readonly CoveragePipeline _coveragePipeline;
-
-    /// <summary>Creates the façade and its inner vector and coverage pipelines.</summary>
-    /// <param name="luaExecutor">
-    /// Optional Lua rule executor passed to the inner
-    /// <see cref="VectorPipeline"/>; when <see langword="null"/> vector
-    /// portrayal runs XSLT rules only.
-    /// </param>
-    public PortrayalPipeline(IVectorRuleExecutor? luaExecutor = null)
-    {
-        _vectorPipeline = new VectorPipeline(luaExecutor);
-        _coveragePipeline = new CoveragePipeline();
-    }
+    private readonly CoveragePipeline _coveragePipeline = new();
 
     /// <summary>
-    /// Drives the vector portrayal pipeline and returns the result as an
-    /// <see cref="IPortrayalLayer"/>. The runtime type is
-    /// <see cref="IVectorLayer"/>.
+    /// Drives the vector portrayal pipeline with the rule executor of the
+    /// catalogue's selected engine (see <see cref="PortrayalEngineSelector"/>)
+    /// and returns the result as an <see cref="IPortrayalLayer"/>. The runtime
+    /// type is <see cref="IVectorLayer"/>.
     /// </summary>
+    /// <param name="executor">The rule executor of the catalogue's selected engine.</param>
+    /// <param name="catalogue">The catalogue whose viewing-group and display-plane state filters the output.</param>
+    /// <param name="mariner">Optional mariner settings passed to the executor.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="executor"/> or <paramref name="catalogue"/> is <see langword="null"/>.</exception>
     public async Task<IPortrayalLayer> ProcessAsync(
-        IFeatureXmlSource source,
+        IVectorRuleExecutor executor,
         IVectorPortrayalCatalogue catalogue,
-        Viewport? viewport = null,
         MarinerSettings? mariner = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(executor);
         ArgumentNullException.ThrowIfNull(catalogue);
-        return await _vectorPipeline.ProcessAsync(source, catalogue, viewport, mariner, cancellationToken)
+        return await new VectorPipeline(executor).ProcessAsync(catalogue, mariner, cancellationToken)
             .ConfigureAwait(false);
     }
 

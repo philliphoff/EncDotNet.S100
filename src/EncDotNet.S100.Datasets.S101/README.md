@@ -57,8 +57,11 @@ detail.
   (`Feature.InteriorRings`) from the `RIAS` field (`USAG` = 2). A depth area
   encoded around islands (S-100 Part 10a surface topology) renders with the
   land cut out.
-- **`S101PortrayalCatalogue`**: the `IVectorPortrayalCatalogue`. It loads the
-  rules, symbols, line styles, area fills and colour palettes.
+- The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
+  (`EncDotNet.S100.Portrayals`). It loads the rules, symbols, line styles, area
+  fills and colour palettes. `S101DatasetProcessor` runs the Lua rules through
+  `S101LuaRuleExecutor` when the catalogue is Lua (S-100 Part 9a), and the XSLT
+  engine when it is XSLT (Part 9); alerts need a Lua catalogue.
 - **`S101LuaRuleExecutor`**: the `ILuaVectorRuleExecutor` for S-101. It wraps
   the product-neutral `LuaRuleExecutor` from `EncDotNet.S100.Core` and supplies
   the S-101 parts: the `S101LuaDataProvider` host bridge, the bindings from

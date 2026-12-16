@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Minimal synthetic colour profile for the engine swap test (S-100 Part 9 §9-12). -->
+<cp:colorProfile xmlns:cp="http://www.iho.int/S100ColorProfile/5.1">
+  <colors>
+    <color token="CHMGD" name="magenta">
+      <description>Test colour</description>
+    </color>
+  </colors>
+  <palette name="Day" css="daySvgStyle.css">
+    <item token="CHMGD">
+      <cie>
+        <xyL>
+          <x>0.3</x>
+          <y>0.17</y>
+          <L>30</L>
+        </xyL>
+      </cie>
+      <srgb>
+        <red>197</red>
+        <green>69</green>
+        <blue>195</blue>
+      </srgb>
+    </item>
+  </palette>
+</cp:colorProfile>

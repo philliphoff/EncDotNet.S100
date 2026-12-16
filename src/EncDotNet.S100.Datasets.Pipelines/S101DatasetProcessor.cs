@@ -13,6 +13,7 @@ using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Pipelines.Vector.Caching;
 using EncDotNet.S100.Pipelines.Vector.Lua;
+using EncDotNet.S100.Pipelines.Vector.Xslt;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Renderers.Skia.Scene;
 using EncDotNet.S100.Rendering.Scene;
@@ -51,7 +52,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     private readonly S101Dataset _dataset;
     private readonly S101UpdateReport? _updateReport;
     private readonly PortrayalCatalogueProvider _provider;
-    private readonly S101PortrayalCatalogue _catalogue;
+    private readonly VectorPortrayalCatalogue _catalogue;
     private readonly PortrayalCatalogueManager _catalogueManager;
     private readonly ILuaEngine _luaEngine;
     private readonly FeatureCatalogueManager _featureCatalogueManager;
@@ -290,6 +291,19 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             ct => executor.OpenTraceSessionAsync(traceEngine, mariner, ct), featureReference, cancellationToken);
     }
 
+    // The rule executor for the engine the catalogue's rule files call for
+    // (S-100 Part 9 / Part 9a): the S-101 Lua executor for the bundled
+    // catalogues, the XSLT executor over the S-101 FeatureXML otherwise.
+    private IVectorRuleExecutor CreateRuleExecutor(FeatureCatalogue featureCatalogue)
+    {
+        var selection = _catalogue.SelectEngine();
+        return selection.Engine == PortrayalRuleType.Lua
+            ? new S101LuaRuleExecutor(_luaEngine, _dataset, _catalogue, featureCatalogue)
+            : new XsltRuleExecutor(new S101FeatureXmlSource(_dataset), _catalogue, selection.EntryRule);
+    }
+
+    private bool IsLuaCatalogue => _catalogue.SelectEngine().Engine == PortrayalRuleType.Lua;
+
     private S101AlertPortrayal? _alertPortrayal;
 
     // One per processor, shared by every payload: it keeps a Lua state per
@@ -478,7 +492,7 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         _featureCatalogueRef = selection.FeatureCatalogue;
         _portrayalCatalogueRef = selection.PortrayalCatalogue;
         _provider = catalogueManager.GetProvider(_portrayalCatalogueRef);
-        _catalogue = new S101PortrayalCatalogue(_provider, _luaEngine);
+        _catalogue = PortrayalProfile.Default.OpenCatalogue(_provider, _catalogueSpec);
 
         // Content-addressed hash of the raw dataset bytes (including any applied
         // updates), used as the dataset scope prefix in the pattern-clip cache
@@ -853,11 +867,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             (context?.EcdisDisplay ?? UnfilteredEcdisDisplay).ApplyTo(s101Cat);
             var palette = s101Cat.ActivePalette;
 
-            var executor = new S101LuaRuleExecutor(_luaEngine, _dataset, s101Cat, fc);
-            var featureSource = new S101FeatureXmlSource(_dataset);
-            var pipeline = new PortrayalPipeline(executor);
-            var portrayalLayer = await pipeline
-                .ProcessAsync(featureSource, s101Cat, mariner: mariner, cancellationToken: cancellationToken)
+            var portrayalLayer = await new PortrayalPipeline()
+                .ProcessAsync(CreateRuleExecutor(fc), s101Cat, mariner, cancellationToken)
                 .ConfigureAwait(false);
             var prepared = ((IVectorLayer)portrayalLayer).Instructions;
             if (context?.SafetyContourHalo == true)
@@ -943,13 +954,10 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
             var instructionKey = $"{await GetPortrayalContentHashAsync(cancellationToken).ConfigureAwait(false)}|{ruleKey}";
             unfiltered = await _instructionCache.GetOrComputeAsync(instructionKey, async ct =>
             {
-                // Drive the unified VectorPipeline with the S-101 Lua rule
-                // executor (Part 9A). XSLT rules in the S-101 catalogue (if
-                // any) are also honoured by the pipeline.
-                var executor = new S101LuaRuleExecutor(_luaEngine, _dataset, s101Cat, fc);
-                var featureSource = new S101FeatureXmlSource(_dataset);
-                return await new VectorPipeline(executor)
-                    .ExecuteRulesAsync(featureSource, s101Cat, mariner: mariner, cancellationToken: ct)
+                // Drive the VectorPipeline with the engine the catalogue's
+                // rule files call for: the bundled catalogues are Lua (Part 9a).
+                return await new VectorPipeline(CreateRuleExecutor(fc))
+                    .ExecuteRulesAsync(mariner, ct)
                     .ConfigureAwait(false);
             }, cancellationToken).ConfigureAwait(false);
             _cachedPortrayalKey = ruleKey;
@@ -965,7 +973,8 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         // charted list above stays cached; the adjusted one is memory-only
         // and keyed on the adjustment, so scrubbing back reuses it.
         S101DepthAdjustmentPortrayal.Result? adjusted = null;
-        if (context?.DepthAdjustment is { } depthAdjustment)
+        // The re-portrayal opens Lua sessions, so it needs a Lua catalogue.
+        if (context?.DepthAdjustment is { } depthAdjustment && IsLuaCatalogue)
         {
             _featureIndex ??= BuildFeatureIndex();
             var adjustedKey = $"{ruleKey}|{depthAdjustment.Key}";

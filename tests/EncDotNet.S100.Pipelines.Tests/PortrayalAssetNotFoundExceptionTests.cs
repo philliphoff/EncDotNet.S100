@@ -1,4 +1,3 @@
-using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
@@ -58,7 +57,7 @@ public sealed class PortrayalAssetNotFoundExceptionTests
     {
         using var source = Specification.CreatePortrayalCatalogueSource("S-101");
         var provider = await PortrayalCatalogueProvider.OpenAsync(source, cancellationToken: TestContext.Current.CancellationToken);
-        var catalogue = new S101PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
 
         var ex = await Assert.ThrowsAsync<PortrayalAssetNotFoundException>(
             async () => await catalogue.GetSymbolAsync("NOT_A_REAL_SYMBOL_ZZZ", TestContext.Current.CancellationToken));

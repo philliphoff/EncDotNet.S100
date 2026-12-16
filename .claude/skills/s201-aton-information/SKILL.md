@@ -32,7 +32,7 @@ framework abstractions.
 - `src/EncDotNet.S100.Datasets.S201/` — `S201DatasetReader`,
   `S201Dataset` (`ResolveReferencedFeatures` /
   `ResolveReferencedInformationTypes`), `S201FeatureXmlSource`,
-  `S201PortrayalCatalogue`, `S201ListedValueIndex`, typed
+  `S201ListedValueIndex`, typed
   `DataModel/S201AtonInventory` + `S201AtonObject` hierarchy,
   `Validation/S201AtonRules`.
 - Processor: `src/EncDotNet.S100.Datasets.Pipelines/S201DatasetProcessor.cs`.
@@ -90,9 +90,11 @@ framework abstractions.
   tell them apart.
 
 ## Portrayal
-XSLT; top-level `main_PaperChart.xsl` (discovered via
-`ruleType="TopLevelTemplate"`), sub-templates `*_PAPER_CHART.xsl` via
-`xsl:include`.
+XSLT; top-level `main_PaperChart.xsl` (rule id `26`), sub-templates
+`*_PAPER_CHART.xsl` via `xsl:include`. The catalogue is the plain
+`VectorPortrayalCatalogue`; `PortrayalProfiles.S201` names
+`main_PaperChart` as the entry rule, so it stays the one that runs if a
+catalogue adds other top-level rules.
 
 ## Pitfalls
 - Real datasets carry **listed-value labels**

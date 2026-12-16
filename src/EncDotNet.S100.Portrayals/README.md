@@ -37,6 +37,17 @@ another path. The provider disposes the source when you dispose it.
 - `PortrayalCatalogue` is the parsed model: symbols, line styles, area fills,
   colour profiles, pixmaps, style sheets, rule files, viewing groups, display
   modes, display planes and context parameters.
+- `VectorPortrayalCatalogue` is the vector-product catalogue every vector
+  product uses (S-101, S-401 and the GML products), whatever its rule
+  language. `Rules` lists the catalogue's rule files with the language their
+  `fileFormat` declares (S-100 Part 9 §9-13.3.31, case-insensitive; the file
+  extension when the value is neither `xslt` nor `lua`). `SelectEngine` picks
+  the engine and entry rule through `PortrayalEngineSelector`. It serves
+  compiled XSLT rules (with `xsl:include`s resolved case-insensitively and,
+  for files the catalogue doesn't list, fetched from `Rules/`), Lua sources
+  and context parameters, symbols, line styles, area fills and palettes.
+  Products subclass it only to adapt upstream rules (S-128, S-411, S-412) or
+  add palettes (S-129).
 - `PortrayalCatalogueReader` parses portrayal catalogue XML from a stream or a
   file path.
 - `ColorProfileReader`, `LineStyleReader` and `AreaFillReader` parse individual

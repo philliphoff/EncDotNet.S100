@@ -16,21 +16,21 @@ public class S421RendererIntegrationTests
 {
     private const string TestDataDir = "TestData";
 
-    private static (XDocument DisplayList, S421Dataset Dataset, S421PortrayalCatalogue Catalogue)
+    private static (XDocument DisplayList, S421Dataset Dataset, VectorPortrayalCatalogue Catalogue)
         RunPipeline(string fileName)
     {
         var dataset = S421Dataset.Open(Path.Combine(TestDataDir, fileName));
 
         var pcSource = Specification.CreatePortrayalCatalogueSource("S-421");
         var provider = PortrayalCatalogueProvider.OpenAsync(pcSource).GetAwaiter().GetResult();
-        var catalogue = new S421PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-421");
 
         var featureSource = new S421FeatureXmlSource(dataset);
         XDocument featureDoc;
         using (var reader = featureSource.GetFeatureXml())
             featureDoc = XDocument.Load(reader);
 
-        var rule = catalogue.Rules.First();
+        var rule = catalogue.SelectEngine("main_Simplified").EntryRule;
         var transform = catalogue.GetCompiledRuleAsync(rule.Name).AsTask().GetAwaiter().GetResult();
 
         var displayList = new XDocument();

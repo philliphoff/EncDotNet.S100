@@ -1,6 +1,5 @@
 using System.Diagnostics.Metrics;
 using EncDotNet.S100.Core;
-using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
@@ -22,7 +21,7 @@ public sealed class CacheCounterTests
     {
         using var inner = Specification.CreatePortrayalCatalogueSource("S-101");
         var provider = await PortrayalCatalogueProvider.OpenAsync(inner, cancellationToken: TestContext.Current.CancellationToken);
-        var catalogue = new S101PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
 
         // Subscribe AFTER catalogue construction so any internal warm-up
         // reads do not leak into the assertion. main.lua may already be
@@ -60,7 +59,7 @@ public sealed class CacheCounterTests
         // counter, different asset-kind.
         using var inner = Specification.CreatePortrayalCatalogueSource("S-101");
         var provider = await PortrayalCatalogueProvider.OpenAsync(inner, cancellationToken: TestContext.Current.CancellationToken);
-        var catalogue = new S101PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
 
         var hits = new List<KeyValuePair<string, object?>[]>();
         var misses = new List<KeyValuePair<string, object?>[]>();

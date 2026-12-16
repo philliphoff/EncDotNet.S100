@@ -56,8 +56,10 @@ foreach (var diagnostic in diagnostics)
   [Typed data model](#typed-data-model).
 - **`S127MarineServicesRules`**: the validation rule set. See
   [Validate](#validate).
-- **`S127PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules, SVG symbols, line styles and colour palettes.
+- The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
+  (`EncDotNet.S100.Portrayals`): it loads the catalogue's rules,
+  symbols, line styles, area fills and colour palettes, and the processor runs
+  whichever engine its rule files use (XSLT, S-100 Part 9; or Lua, Part 9a).
 
 Feature geometry reaches the renderers through the shared
 `FeatureGeometryProvider<TFeature>` from `EncDotNet.S100.Core`.

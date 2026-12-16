@@ -123,20 +123,31 @@ a name such as `luacsharp` and reads the `S100_LUA_ENGINE` override.
 `PointInstruction`, `TextInstruction`), modelled on the S-100 Part 9 display
 list.
 
+- `PortrayalEngineSelector` chooses a catalogue's engine and its one entry
+  rule from its `PortrayalRule` list. Every rule file `lua` selects Lua (S-100
+  Part 9a), every rule file `xslt` selects XSLT (Part 9); the `fileFormat`
+  (Part 9 §9-13.3.31) is read case-insensitively, and a catalogue mixing the
+  two throws `PortrayalCatalogueLoadException` (Part 9a §9a-10, §9a-13). The
+  entry rule is the product's default if the catalogue has it, else the
+  top-level rule `main` or `mainRule`, else the only top-level rule; anything
+  else throws, listing the candidates.
 - Rule execution is pluggable behind `IVectorRuleExecutor`. There are two
   implementations:
   - `Pipelines.Vector.Xslt.XsltRuleExecutor` (S-100 Part 9 §9.4) gets the
-    FeatureXML, selects rules, runs the XSLT transformation and assembles the
+    FeatureXML, runs the entry rule's XSLT transformation and assembles the
     display list.
   - `Pipelines.Vector.Lua.LuaRuleExecutor` (S-100 Part 9A) is one
     product-independent executor. Products supply their own parts through
     `ILuaDataProvider` and `ILuaDataProviderFactory` (the host bridge),
     `LuaContextParameterBinding` (mariner settings to context parameters),
-    `IFeatureAnchorProvider` and `IDrawingInstructionTransform`. S-101,
-    S-131 and the S-125 AtoN pass share the executor this way.
-- `VectorPipeline` runs the built-in XSLT executor, appends the output of an
-  optional injected Lua executor, then filters by viewing group and display
-  plane and sorts by priority. It contains no XSLT-specific code.
+    `IFeatureAnchorProvider` and `IDrawingInstructionTransform`. S-101, every
+    GML product with a Lua catalogue (S-131 bundled) and the S-125 AtoN pass
+    share the executor this way. `LuaContextParameterBindings` is the shared
+    binding table, keyed by declared parameter id, so one table serves every
+    product and edition.
+- `VectorPipeline` takes the selected `IVectorRuleExecutor`, runs it, then
+  filters by viewing group and display plane and sorts by priority. It
+  contains no engine-specific code.
 - `DrawingInstructionParser` parses Lua-emitted drawing instructions.
 - `Part9DisplayListReader` parses the Part 9 display-list XML produced by the
   XSLT pipelines (S-124, S-129, S-421) into the same `DrawingInstruction`
@@ -186,8 +197,8 @@ view over ISO 8211 records.
 is an `ILuaDataProvider` that implements the S-100 Part 13 host functions over
 any `IPortrayalDataView`: data access (§13-8.2.1), type information
 (§13-8.2.2), spatial access and `HostSpatialRelate` (§13-8.2.3) and
-`HostPortrayalEmit` (Part 9a §9a-14.2). S-131 and the S-125 AtoN pass use it;
-S-101 keeps its own provider for now.
+`HostPortrayalEmit` (Part 9a §9a-14.2). The GML products' Lua path and the
+S-125 AtoN pass use it; S-101 keeps its own provider for now.
 
 - Lua sees a feature or information type as the number `handle + 1`, so
   features are `1` to `N` in dataset order. `HostPortrayalEmit` replaces the
@@ -210,12 +221,14 @@ S-101 keeps its own provider for now.
 
 ```csharp
 var view = new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes, featureCatalogue);
+var selection = portrayalCatalogue.SelectEngine();   // Lua, entry rule main.lua
 var executor = new LuaRuleExecutor(
     luaEngine,
     portrayalCatalogue,
-    providerFactory,   // creates new PortrayalLuaDataProvider(view, featureCatalogue) per render
+    new PortrayalLuaDataProviderFactory(view, featureCatalogue),
     "S-131",
-    contextParameterBindings);
+    LuaContextParameterBindings.All,
+    entryFileName: selection.EntryRule.FileName);
 ```
 
 Build the view once per dataset and a provider per render: the provider

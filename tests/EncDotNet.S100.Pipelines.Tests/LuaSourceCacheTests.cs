@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
 using EncDotNet.S100.Core;
-using EncDotNet.S100.Datasets.S101;
-using EncDotNet.S100.Datasets.S131;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
 
@@ -10,8 +8,8 @@ namespace EncDotNet.S100.Pipelines.Tests;
 /// <summary>
 /// Tests for the catalogue-level Lua source cache introduced by PR-2 of the
 /// asset-caching audit (<c>docs/internal/asset-caching-audit.md</c> §6 PR-2).
-/// Verifies that <see cref="S101PortrayalCatalogue.GetLuaSource"/> and
-/// <see cref="S131PortrayalCatalogue.GetLuaSource"/> serve repeated reads of
+/// Verifies that <see cref="VectorPortrayalCatalogue.GetLuaSource"/> and
+/// <see cref="VectorPortrayalCatalogue.GetLuaSource"/> serve repeated reads of
 /// the same Lua source file from an in-memory cache without re-opening the
 /// underlying <see cref="IAssetSource"/>.
 /// </summary>
@@ -24,7 +22,7 @@ public class LuaSourceCacheTests
         using var counting = new CountingAssetSource(inner);
 
         var provider = await PortrayalCatalogueProvider.OpenAsync(counting, cancellationToken: TestContext.Current.CancellationToken);
-        var catalogue = new S101PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
 
         // Prime the path counters: snapshot the open count for "Rules/main.lua"
         // *before* the first GetLuaSource call so the catalogue.xml read does
@@ -54,7 +52,7 @@ public class LuaSourceCacheTests
         using var counting = new CountingAssetSource(inner);
 
         var provider = await PortrayalCatalogueProvider.OpenAsync(counting, cancellationToken: TestContext.Current.CancellationToken);
-        var catalogue = new S101PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
 
         const string missing = "definitely-not-a-real-rule.lua";
         var openCountBefore = counting.GetOpenCount($"Rules/{missing}");
@@ -81,7 +79,7 @@ public class LuaSourceCacheTests
         using var counting = new CountingAssetSource(inner);
 
         var provider = await PortrayalCatalogueProvider.OpenAsync(counting, cancellationToken: TestContext.Current.CancellationToken);
-        var catalogue = new S131PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-131");
 
         var openCountBefore = counting.GetOpenCount("Rules/main.lua");
 
@@ -109,12 +107,12 @@ public class LuaSourceCacheTests
         using var innerA = Specification.CreatePortrayalCatalogueSource("S-101");
         using var countingA = new CountingAssetSource(innerA);
         var providerA = await PortrayalCatalogueProvider.OpenAsync(countingA, cancellationToken: TestContext.Current.CancellationToken);
-        var catalogueA = new S101PortrayalCatalogue(providerA);
+        var catalogueA = new VectorPortrayalCatalogue(providerA, "S-101");
 
         using var innerB = Specification.CreatePortrayalCatalogueSource("S-101");
         using var countingB = new CountingAssetSource(innerB);
         var providerB = await PortrayalCatalogueProvider.OpenAsync(countingB, cancellationToken: TestContext.Current.CancellationToken);
-        var catalogueB = new S101PortrayalCatalogue(providerB);
+        var catalogueB = new VectorPortrayalCatalogue(providerB, "S-101");
 
         var srcA = await catalogueA.GetLuaSourceAsync("main.lua", TestContext.Current.CancellationToken);
         var srcB = await catalogueB.GetLuaSourceAsync("main.lua", TestContext.Current.CancellationToken);

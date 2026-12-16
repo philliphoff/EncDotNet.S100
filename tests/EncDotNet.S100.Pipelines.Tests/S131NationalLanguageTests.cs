@@ -1,5 +1,7 @@
 using EncDotNet.S100.Datasets.S131;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Pipelines.Vector.Lua;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
 using EncDotNet.S100.TestSupport;
@@ -80,10 +82,15 @@ public class S131NationalLanguageTests
         using var pcSource = Specification.CreatePortrayalCatalogueSource("S-131");
         var provider = await PortrayalCatalogueProvider.OpenAsync(pcSource);
         var luaEngine = TestLuaEngine.Create();
-        var catalogue = new S131PortrayalCatalogue(provider, luaEngine);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-131");
         await catalogue.SwitchPaletteAsync(PaletteType.Day);
 
-        var executor = new S131LuaRuleExecutor(luaEngine, dataset, catalogue, fc);
+        var executor = new LuaRuleExecutor(
+            luaEngine,
+            catalogue,
+            new PortrayalLuaDataProviderFactory(new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes, fc), fc),
+            "S-131",
+            LuaContextParameterBindings.All);
         var emitted = await executor.ExecuteRawAsync(mariner);
 
         return [.. emitted

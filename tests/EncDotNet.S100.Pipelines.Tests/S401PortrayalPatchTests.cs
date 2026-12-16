@@ -112,7 +112,7 @@ public sealed class S401PortrayalPatchTests
         using var pcSource = Specification.CreatePortrayalCatalogueSource("S-401");
         var provider = await PortrayalCatalogueProvider.OpenAsync(pcSource);
         var lua = TestLuaEngine.Create();
-        var catalogue = new S101PortrayalCatalogue(provider, lua);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-401");
         var executor = new S101LuaRuleExecutor(lua, S101Dataset.FromDocument(BuildDocument()), catalogue, fc);
         return await executor.ExecuteRawAsync(MarinerSettings.Default, TestContext.Current.CancellationToken);
     }

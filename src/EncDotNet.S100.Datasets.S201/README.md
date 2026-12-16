@@ -75,9 +75,11 @@ foreach (var diagnostic in diagnostics)
 - **`S201FeatureXmlSource`**: an `IFeatureXmlSource` that converts an
   `S201Dataset` to the S-100 Part 9 FeatureXML form (`Dataset/Features/*` and
   `Dataset/InformationTypes/*`) that the S-201 XSLT rules match against.
-- **`S201PortrayalCatalogue`**: an `IVectorPortrayalCatalogue` that loads the
-  bundled catalogue's XSLT rules, symbols, line styles, area fills and colour
-  palettes.
+- The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
+  (`EncDotNet.S100.Portrayals`), opened with the `PortrayalProfiles.S201` entry rule
+  `main_PaperChart`: it loads the catalogue's rules,
+  symbols, line styles, area fills and colour palettes, and the processor runs
+  whichever engine its rule files use (XSLT, S-100 Part 9; or Lua, Part 9a).
 
 The reader recognizes features by namespace, so it doesn't need a list of the
 62 concrete S-201 feature types. It splits xlinks into two kinds:

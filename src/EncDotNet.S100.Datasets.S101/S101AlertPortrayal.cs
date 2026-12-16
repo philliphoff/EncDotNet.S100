@@ -3,6 +3,7 @@ using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Pipelines.Vector.Lua;
+using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Scripting;
 
 namespace EncDotNet.S100.Datasets.S101;
@@ -47,7 +48,7 @@ public sealed class S101AlertPortrayal : IDisposable
     public S101AlertPortrayal(
         ILuaEngine luaEngine,
         S101Dataset dataset,
-        S101PortrayalCatalogue catalogue,
+        VectorPortrayalCatalogue catalogue,
         FeatureCatalogue featureCatalogue)
         : this(luaEngine, dataset, _ => Task.FromResult((catalogue, featureCatalogue)))
     {
@@ -65,7 +66,7 @@ public sealed class S101AlertPortrayal : IDisposable
     public S101AlertPortrayal(
         ILuaEngine luaEngine,
         S101Dataset dataset,
-        Func<CancellationToken, Task<(S101PortrayalCatalogue Portrayal, FeatureCatalogue Features)>> catalogues)
+        Func<CancellationToken, Task<(VectorPortrayalCatalogue Portrayal, FeatureCatalogue Features)>> catalogues)
     {
         ArgumentNullException.ThrowIfNull(luaEngine);
         ArgumentNullException.ThrowIfNull(dataset);
@@ -76,12 +77,20 @@ public sealed class S101AlertPortrayal : IDisposable
         _createExecutor = async cancellationToken =>
         {
             var (portrayal, features) = await catalogues(cancellationToken).ConfigureAwait(false);
+            var selection = portrayal.SelectEngine();
+            if (selection.Engine != PortrayalRuleType.Lua)
+            {
+                throw new PortrayalCatalogueLoadException(
+                    $"Alerts need a Lua portrayal catalogue (S-100 Part 9a); the {portrayal.Spec.Name} catalogue is XSLT.");
+            }
+
             return new LuaRuleExecutor(
                 luaEngine,
                 portrayal,
                 new S101LuaDataProviderFactory(dataset, features, verticalShift: null),
                 "S-101",
-                S101ContextParameterBindings.Build());
+                LuaContextParameterBindings.All,
+                entryFileName: selection.EntryRule.FileName);
         };
     }
 

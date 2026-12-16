@@ -14,8 +14,8 @@ namespace EncDotNet.S100.Datasets.Pipelines.Catalog;
 /// </summary>
 internal static class BundledAlertPortrayal
 {
-    // One catalogue pair per engine and product, opened on first use.
-    private static readonly ConcurrentDictionary<(ILuaEngine Engine, string Spec), Lazy<Task<(S101PortrayalCatalogue, FeatureCatalogue)>>> Catalogues = new();
+    // One catalogue pair per product, opened on first use.
+    private static readonly ConcurrentDictionary<string, Lazy<Task<(VectorPortrayalCatalogue, FeatureCatalogue)>>> Catalogues = new(StringComparer.Ordinal);
 
     /// <summary>
     /// The alert portrayal for a cell of <paramref name="spec"/> (<c>S-101</c>
@@ -30,17 +30,17 @@ internal static class BundledAlertPortrayal
         }
 
         var catalogues = Catalogues.GetOrAdd(
-            (luaEngine, spec),
-            key => new Lazy<Task<(S101PortrayalCatalogue, FeatureCatalogue)>>(() => OpenAsync(key.Engine, key.Spec)));
+            spec,
+            key => new Lazy<Task<(VectorPortrayalCatalogue, FeatureCatalogue)>>(() => OpenAsync(key)));
         return new S101AlertPortrayal(luaEngine, dataset, _ => catalogues.Value);
     }
 
-    private static async Task<(S101PortrayalCatalogue, FeatureCatalogue)> OpenAsync(ILuaEngine luaEngine, string spec)
+    private static async Task<(VectorPortrayalCatalogue, FeatureCatalogue)> OpenAsync(string spec)
     {
         using var stream = Specification.TryOpenFeatureCatalogue(spec)
             ?? throw new InvalidOperationException($"The {spec} feature catalogue isn't bundled.");
         var features = FeatureCatalogueReader.Read(stream);
         var provider = await PortrayalCatalogueProvider.OpenAsync(Specification.CreatePortrayalCatalogueSource(spec)).ConfigureAwait(false);
-        return (new S101PortrayalCatalogue(provider, luaEngine), features);
+        return (new VectorPortrayalCatalogue(provider, spec), features);
     }
 }

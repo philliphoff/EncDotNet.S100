@@ -6,7 +6,6 @@ using Avalonia.VisualTree;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.Portrayal;
 using EncDotNet.S100.Datasets.Pipelines.Reference;
-using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Interoperability;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Portrayals;
@@ -176,7 +175,7 @@ public sealed class ChartReferenceGlyphTests : IDisposable
         var ct = TestContext.Current.CancellationToken;
         using var source = Specification.CreatePortrayalCatalogueSource("S-101");
         using var provider = await PortrayalCatalogueProvider.OpenAsync(source, cancellationToken: ct);
-        var catalogue = new S101PortrayalCatalogue(provider);
+        var catalogue = new VectorPortrayalCatalogue(provider, "S-101");
         await catalogue.SwitchPaletteAsync(palette, ct);
         var fill = await catalogue.GetAreaFillAsync(name, ct);
         var symbol = await catalogue.GetSymbolAsync(fill.PatternSymbol!, ct);
