@@ -20,9 +20,10 @@ which #1120 turns those ratings into tests that run.
 
 | Item | Version | Notes |
 |---|---|---|
-| Instruction manual, published | Edition 1.0.0, March 2023 | On iho.int. Written against S-100 5.0.0 and S-98 1.0.0. |
+| Instruction manual, superseded | Edition 1.0.0, March 2023 | Formerly on iho.int. Written against S-100 5.0.0 and S-98 1.0.0. |
+| Instruction manual, published | Edition 2.0.0, November 2026 | On iho.int, with test data `AD_S164_v2.0.0_3June2026.zip`. Normative references: S-100 5.2 and S-98 Edition 3.0. Its test names match the 2.0.1 draft's; see the [edition review](s98-s164-edition-review.md#5-what-changed-in-s-164-edition-200) for the data differences. |
 | Instruction manual, current draft | Edition 2.0.1, July 2026 (draft) | Split into Parts 1–9 in the [S-164 sub-group repository](https://github.com/iho-ohi/S-164-Sub-Group) under `manual/docs/2.0.1`. Normative references: S-100 5.2.1, S-98 3.0, IEC 61174 and IEC 63173-2 (SECOM). |
-| Test data | Exchange sets v2.0.0, 16 October 2026 | 39 signed exchange sets on the repository's releases page, built for S-101 FC 2.0.0. They cover Part 2 loading and updating, the non-ENC overlays, display categories, Chart 1 and the Part 5–7 route checks. There's no encrypted, dual-fuel or polar data yet. |
+| Test data | Exchange sets v2.0.0, 16 October 2026 | 39 signed exchange sets on the repository's releases page, built for S-101 FC 2.0.0. They cover Part 2 loading and updating, the non-ENC overlays, display categories, Chart 1 and the Part 5–7 route checks. There's no encrypted, dual-fuel or polar data in it; the IHO's June 2026 ZIP has a `PolarData` set that isn't pinned. |
 | S-57 test data (Part 8) | S-64:100 Edition 4.0.0, October 2025 | *IHO S-57 Test Data Sets in S-100 ECDIS*, linked from the S-64:100 entry on iho.int's standards page. It supersedes S-64 3.0.3 for S-100 ECDIS: the same S-57 cells, plus §8 skin-of-the-earth update tests and §9 chart-accuracy tests. Only the unencrypted set (S-57 cells and reference plots) is used; the encrypted set is S-63. |
 
 The matrix uses the 2.0.1 test names. Several 2.0.1 tests are still marked
