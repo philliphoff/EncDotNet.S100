@@ -54,6 +54,15 @@ parked in §8.
 
 ### 1.1 Edition used
 
+> **Update (S-98 Edition 3.0.0, October 2026).** This note was written
+> against Edition 2.0.0 and its clause numbers are 2.0.0's. Edition 3.0.0
+> withdraws Annex A (Interoperability), Part A and Part B, replaces Annex A
+> with *S-100 ECDIS Data Constraints*, and renumbers the main document from
+> §9 on (§9.2.1 priority layers is now §8.2.1). S-102 suppression of S-101
+> now rests on Appendix D-1.4. See
+> [S-98 Edition 3.0.0 and S-164 Edition 2.0.0 review](s98-s164-edition-review.md)
+> for what changed and the follow-up work.
+
 - **S-98 "IHO S-100 ECDIS and Interoperability Specification",
   Edition 2.0.0, October 2025** (IHO CL 41/2025).
 - The publication is a four-document set:
@@ -110,6 +119,10 @@ relevant API.
   group concepts (S-98 Main §10.3, §10.5).
 
 ### 1.4 Products in scope of S-98 Edition 2.0.0
+
+S-98 Edition 3.0.0 §6.1.1 adds S-122, S-123, S-124, S-127, S-128 and S-131
+to the products an ECDIS must handle, without assigning them planes; see the
+[edition review](s98-s164-edition-review.md#61-display-planes-suppression-and-display-combinations).
 
 S-98 Annex A §1.2 / Table 2-1:
 
