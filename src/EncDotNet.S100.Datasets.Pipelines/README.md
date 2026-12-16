@@ -114,7 +114,7 @@ engine, are compiled into `EncDotNet.S100.Core` but use the
 | `S102DatasetProcessor` | S-102 | Coverage, Lua |
 | `S104DatasetProcessor` | S-104 | Coverage: SoundCharts station gauges and isolines |
 | `S111DatasetProcessor` | S-111 | Coverage, arrow symbols |
-| `S122DatasetProcessor` | S-122 | Vector, XSLT |
+| `S122DatasetProcessor` | S-122 | Vector, Lua |
 | `S124DatasetProcessor` | S-124 | Vector, XSLT |
 | `S125DatasetProcessor` | S-125 | Vector, XSLT |
 | `S127DatasetProcessor` | S-127 | Vector, XSLT |
