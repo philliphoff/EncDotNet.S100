@@ -103,9 +103,15 @@ internal static class S131ContextParameterBindings
         new("SafetyDepth", m => m.SafetyDepth.TotalMetres, LuaValueSerializers.Number),
         new("TwoShades", m => !m.FourShades, LuaValueSerializers.Bool),
         // As for S-101: only sent when explicitly chosen, so a blank value
-        // leaves the catalogue's declared default (eng) in place.
+        // leaves the catalogue's declared default (eng) in place. Draft
+        // catalogues declare NationalLanguage; the published Edition 2.0.0
+        // catalogue renamed it PreferredLanguage, an ordered comma-separated
+        // list of ISO 639-2 codes.
         new("NationalLanguage",
             m => m.PreferredLanguages.First,
+            LuaValueSerializers.Str),
+        new("PreferredLanguage",
+            m => m.PreferredLanguages.Count == 0 ? null : m.PreferredLanguages.ToString(),
             LuaValueSerializers.Str),
     ];
 }
