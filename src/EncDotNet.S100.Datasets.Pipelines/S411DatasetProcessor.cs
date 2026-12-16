@@ -83,12 +83,18 @@ public sealed class S411DatasetProcessor :
     /// Optional source of the S-411 feature catalogue, used to decode attribute
     /// values in feature info; <see langword="null"/> leaves them undecoded.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset, from the
+    /// edition it declares; see <see cref="GmlDatasetProcessorBase{TFeature}.CatalogueEdition"/>.
+    /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
     public S411DatasetProcessor(
         string path,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, catalogueEditions)
     {
     }
 
@@ -102,13 +108,15 @@ public sealed class S411DatasetProcessor :
         string relativePath,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             authorityProvider,
-            featureCatalogueManager)
+            featureCatalogueManager,
+            catalogueEditions)
     {
     }
 
@@ -117,10 +125,13 @@ public sealed class S411DatasetProcessor :
         string fileName,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager,
+        CatalogueEditions? catalogueEditions)
         : base(
-            new S411PortrayalCatalogue(catalogueManager.GetProvider("S-411")),
-            featureCatalogueManager?.GetDecoder("S-411"),
+            static provider => new S411PortrayalCatalogue(provider),
+            catalogueManager,
+            featureCatalogueManager,
+            catalogueEditions,
             fileName,
             authorityProvider,
             "S-411")

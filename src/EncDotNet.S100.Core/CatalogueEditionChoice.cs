@@ -3,7 +3,7 @@ namespace EncDotNet.S100.Core;
 /// <summary>Why a chart is drawn with the catalogue edition in its <see cref="CatalogueEditionChoice"/>.</summary>
 public enum CatalogueEditionReason
 {
-    /// <summary>The product has no versioned bundled catalogues; its one catalogue draws.</summary>
+    /// <summary>The product is bundled at fewer than two editions, so there is nothing to choose; its one catalogue draws.</summary>
     NotVersioned,
 
     /// <summary>The policy is <see cref="CatalogueEditionPolicy.Latest"/>.</summary>
@@ -37,7 +37,7 @@ public enum CatalogueEditionReason
 /// </summary>
 /// <param name="Edition">
 /// The bundled catalogue edition that draws, or <see langword="null"/> when the
-/// product has no versioned bundled catalogues.
+/// product is bundled at fewer than two editions.
 /// </param>
 /// <param name="Declared">The product specification edition the chart declares, or <see langword="null"/>.</param>
 /// <param name="Reason">Why <paramref name="Edition"/> was chosen.</param>

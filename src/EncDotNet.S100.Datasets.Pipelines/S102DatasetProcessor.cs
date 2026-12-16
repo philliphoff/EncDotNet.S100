@@ -37,7 +37,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// directly.
 /// </para>
 /// </remarks>
-public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustableProcessor, ICoveragePortrayalSource, IHeadlessImageRenderer, ITimeAwareDatasetProcessor, IDisposable, ILoadedDatasetProjection, ICoverageSampler
+public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustableProcessor, ICoveragePortrayalSource, IHeadlessImageRenderer, ITimeAwareDatasetProcessor, IDisposable, ILoadedDatasetProjection, ICoverageSampler, ICatalogueEditionProcessor
 {
     private readonly S102Dataset _dataset;
     // The render source: each render selects the overview level for its
@@ -68,6 +68,9 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
 
     /// <inheritdoc/>
     public SpecRef Spec { get; }
+
+    /// <inheritdoc/>
+    public CatalogueEditionChoice CatalogueEdition { get; }
 
     private DatasetMetadata? _metadata;
 
@@ -139,6 +142,11 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
     /// Creates the WGS84-to-native CRS transforms used when sampling the grid
     /// for <see cref="GetCoverageInfo"/>.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset, from the
+    /// edition it declares; see <see cref="CatalogueEdition"/>.
+    /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
     /// <exception cref="S100DatasetSchemaException">
     /// The file does not match the S-102 HDF5 schema. The exception carries the file name.
     /// </exception>
@@ -149,8 +157,9 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         string path,
         PortrayalCatalogueManager catalogueManager,
         ILuaEngine luaEngine,
-        ICrsTransformFactory crsTransformFactory)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, luaEngine, crsTransformFactory)
+        ICrsTransformFactory crsTransformFactory,
+        CatalogueEditions? catalogueEditions = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, luaEngine, crsTransformFactory, catalogueEditions)
     {
     }
 
@@ -166,13 +175,15 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         string relativePath,
         PortrayalCatalogueManager catalogueManager,
         ILuaEngine luaEngine,
-        ICrsTransformFactory crsTransformFactory)
+        ICrsTransformFactory crsTransformFactory,
+        CatalogueEditions? catalogueEditions = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             luaEngine,
-            crsTransformFactory)
+            crsTransformFactory,
+            catalogueEditions)
     {
     }
 
@@ -181,7 +192,8 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
         string fileName,
         PortrayalCatalogueManager catalogueManager,
         ILuaEngine luaEngine,
-        ICrsTransformFactory crsTransformFactory)
+        ICrsTransformFactory crsTransformFactory,
+        CatalogueEditions? catalogueEditions)
     {
         ArgumentNullException.ThrowIfNull(datasetStream);
         _fileName = fileName;
@@ -214,7 +226,13 @@ public sealed class S102DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
 
         Spec = HdfDeclaredSpec.Resolve(_dataset.DeclaredProductSpecification, "S-102");
 
-        var provider = catalogueManager.GetProvider("S-102");
+        // The catalogue edition that draws this dataset (Latest unless the
+        // host set a policy). S-102 has no feature catalogue lookups here.
+        SpecVersion? declared = Spec.Edition == default ? null : Spec.Edition;
+        var selection = catalogueEditions?.Select(Spec.Name, declared)
+            ?? CatalogueEditions.SelectLatest(Spec.Name, declared);
+        CatalogueEdition = selection.Choice;
+        var provider = catalogueManager.GetProvider(selection.PortrayalCatalogue);
         // The viewer overlays S-102 bathymetry on other layers (e.g. an
         // S-101 ENC), so NODATA cells must be transparent rather than
         // painted with the opaque NODTA grey; otherwise the un-surveyed

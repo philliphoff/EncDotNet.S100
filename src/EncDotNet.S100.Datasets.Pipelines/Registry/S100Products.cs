@@ -183,10 +183,10 @@ public static class S100Products
     {
         Spec = "S-102",
         CreateFromPath = (s, path) => new S102DatasetProcessor(
-            path, s.CatalogueManager, s.LuaEngine, s.CrsTransformFactory),
+            path, s.CatalogueManager, s.LuaEngine, s.CrsTransformFactory, s.CatalogueEditions),
         CreateFromSource = (s, r) => new S102DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.LuaEngine,
-            s.CrsTransformFactory),
+            s.CrsTransformFactory, s.CatalogueEditions),
         // S-100 Part 10c: the root productSpecification attribute names the
         // product. An HDF5 file that declares none is no longer assumed to be
         // S-102.
@@ -228,9 +228,9 @@ public static class S100Products
     {
         Spec = "S-111",
         CreateFromPath = (s, path) => new S111DatasetProcessor(
-            path, s.CatalogueManager, s.CrsTransformFactory),
+            path, s.CatalogueManager, s.CrsTransformFactory, s.CatalogueEditions),
         CreateFromSource = (s, r) => new S111DatasetProcessor(
-            r.Source, r.RelativePath, s.CatalogueManager, s.CrsTransformFactory),
+            r.Source, r.RelativePath, s.CatalogueManager, s.CrsTransformFactory, s.CatalogueEditions),
         MatchHdf5 = static root => root.DeclaresProduct("S-111"),
         ReadMetadata = static path => ReadHdf5(path, S111DatasetReader.ReadMetadata),
         OpenData = static (stream, _) => OpenS111(stream),
@@ -249,10 +249,11 @@ public static class S100Products
     public static ProductRegistration S122 { get; } = Gml(
         "S-122",
         (s, path) => new S122DatasetProcessor(
-            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager),
+            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
+            catalogueEditions: s.CatalogueEditions),
         (s, r) => new S122DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
         // The 2.0.0 sample dataset is mis-labelled with the S-123 namespace but
         // its <productIdentifier> is "INT.IHO.S-122.x.y.z".
         static d => Ns(d, "S-122", "S122") || Local(d, "S122")
@@ -265,10 +266,11 @@ public static class S100Products
     public static ProductRegistration S124 { get; } = Gml(
         "S-124",
         (s, path) => new S124DatasetProcessor(
-            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager),
+            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
+            catalogueEditions: s.CatalogueEditions),
         (s, r) => new S124DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
         static d => Ns(d, "S-124") || Local(d, "S124")
             || DataSetAttr(d, "S124", "S-124"),
         static (stream, _) => new S124DatasetData(S124Dataset.Open(stream)),
@@ -280,10 +282,12 @@ public static class S100Products
     public static ProductRegistration S125 { get; } = Gml(
         "S-125",
         (s, path) => new S125DatasetProcessor(
-            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager, s.LuaEngine),
+            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager, s.LuaEngine,
+            catalogueEditions: s.CatalogueEditions),
         (s, r) => new S125DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager, s.LuaEngine),
+            s.FeatureCatalogueManager, s.LuaEngine,
+            catalogueEditions: s.CatalogueEditions),
         static d => Ns(d, "S-125", "S125") || Local(d, "S125")
             || DataSetAttr(d, "S125", "S-125"),
         static (stream, _) => new S125DatasetData(S125Dataset.Open(stream)),
@@ -293,10 +297,11 @@ public static class S100Products
     public static ProductRegistration S127 { get; } = Gml(
         "S-127",
         (s, path) => new S127DatasetProcessor(
-            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager),
+            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
+            catalogueEditions: s.CatalogueEditions),
         (s, r) => new S127DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
         static d => Ns(d, "S-127", "S127") || Local(d, "S127")
             || DataSetAttr(d, "S127", "S-127"),
         static (stream, _) => new S127DatasetData(S127Dataset.Open(stream)),
@@ -306,10 +311,11 @@ public static class S100Products
     public static ProductRegistration S128 { get; } = Gml(
         "S-128",
         (s, path) => new S128DatasetProcessor(
-            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager),
+            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
+            catalogueEditions: s.CatalogueEditions),
         (s, r) => new S128DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
         static d => Ns(d, "S-128", "S128") || Local(d, "S128")
             || d.ContainsProductIdentifier("S-128")
             || DataSetAttr(d, "S128", "S-128"),
@@ -320,10 +326,11 @@ public static class S100Products
     public static ProductRegistration S129 { get; } = Gml(
         "S-129",
         (s, path) => new S129DatasetProcessor(
-            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager),
+            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
+            catalogueEditions: s.CatalogueEditions),
         (s, r) => new S129DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
         static d => Ns(d, "S-129", "S129") || Local(d, "S129")
             || DataSetAttr(d, "S129", "S-129"),
         static (stream, _) => new S129DatasetData(S129Dataset.Open(stream)),
@@ -336,10 +343,11 @@ public static class S100Products
     {
         Spec = "S-131",
         CreateFromPath = (s, path) => new S131DatasetProcessor(
-            path, s.CatalogueManager, s.LuaEngine, s.FeatureCatalogueManager),
+            path, s.CatalogueManager, s.LuaEngine, s.FeatureCatalogueManager,
+            catalogueEditions: s.CatalogueEditions),
         CreateFromSource = (s, r) => new S131DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.LuaEngine,
-            s.FeatureCatalogueManager),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
         MatchGml = static d => Ns(d, "S-131", "S131") || Local(d, "S131")
             || DataSetAttr(d, "S131", "S-131"),
         OpenData = static (stream, _) => new S131DatasetData(S131Dataset.Open(stream)),
@@ -350,10 +358,11 @@ public static class S100Products
     public static ProductRegistration S201 { get; } = Gml(
         "S-201",
         (s, path) => new S201DatasetProcessor(
-            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager),
+            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
+            catalogueEditions: s.CatalogueEditions),
         (s, r) => new S201DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
         // Real-world S-201 uses one of three application-schema namespaces,
         // including the legacy "http://www.iho.int/201/gml/1.0".
         static d => Ns(d, "S-201", "S201", "/201/gml") || Local(d, "S201")
@@ -365,10 +374,11 @@ public static class S100Products
     public static ProductRegistration S411 { get; } = Gml(
         "S-411",
         (s, path) => new S411DatasetProcessor(
-            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager),
+            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
+            catalogueEditions: s.CatalogueEditions),
         (s, r) => new S411DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
         // JCOMM operational shape roots at <ice:IceDataSet
         // xmlns:ice="http://www.jcomm.info/ice">; the IHO 1.2.1 sample shape uses
         // a bare <Dataset> whose spec is declared via <productIdentifier>.
@@ -384,10 +394,11 @@ public static class S100Products
     public static ProductRegistration S412 { get; } = Gml(
         "S-412",
         (s, path) => new S412DatasetProcessor(
-            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager),
+            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
+            catalogueEditions: s.CatalogueEditions),
         (s, r) => new S412DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
         // The upstream sample roots at <S412:Dataset
         // xmlns:S412="http://www.iho.int/S412/1.1">.
         static d => Ns(d, "S-412", "S412") || Local(d, "S412")
@@ -404,10 +415,11 @@ public static class S100Products
     public static ProductRegistration S421 { get; } = Gml(
         "S-421",
         (s, path) => new S421DatasetProcessor(
-            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager),
+            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
+            catalogueEditions: s.CatalogueEditions),
         (s, r) => new S421DatasetProcessor(
             r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
-            s.FeatureCatalogueManager),
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions),
         static d => Ns(d, "S-421", "S421") || Local(d, "S421")
             || DataSetAttr(d, "S421", "S-421"),
         static (stream, _) => new S421DatasetData(S421Dataset.Open(stream)),

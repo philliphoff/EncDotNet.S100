@@ -132,7 +132,7 @@ public class S111CoverageSourceTests : IDisposable
         var scheme = catalogue.ResolveColorScheme(MarinerSettings.Default);
 
         // The bundled S-111 portrayal catalogue
-        // (content/S111/pc/Rules/select_arrow.xsl) defines arrow
+        // (content/S111/2.0.0/pc/Rules/select_arrow.xsl) defines arrow
         // symbology only — there is no coverageFill on
         // surfaceCurrentSpeed.  S111PortrayalCatalogue therefore
         // returns null; the colour wiring lives entirely inside the

@@ -36,7 +36,7 @@ namespace EncDotNet.S100.Renderers.Mapsui;
 /// </para>
 /// <para>
 /// Per-band scaling follows the bundled portrayal catalogue
-/// (S-111 Ed 2.0.0, <c>content/S111/pc/Rules/select_arrow.xsl</c>):
+/// (S-111 Ed 2.0.0, <c>content/S111/2.0.0/pc/Rules/select_arrow.xsl</c>):
 /// bands 1-3 share <c>scaleFloor = 0.40</c>, bands 4-8 use
 /// <c>scaleFactorIntermediate = 0.20</c> multiplied by
 /// <c>surfaceCurrentSpeed</c>, and band 9 uses

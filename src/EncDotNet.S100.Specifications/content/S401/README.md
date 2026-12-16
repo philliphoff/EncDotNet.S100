@@ -4,6 +4,11 @@ This folder holds the S-401 Inland Electronic Navigational Chart (IENC) feature
 catalogue and portrayal catalogue, copied from the repositories of the Inland
 ENC Harmonization Group (IEHG).
 
+The catalogues are in the `1.3.0/` edition folder, named after the feature
+catalogue's `versionNumber`. A later edition goes in a folder of its own beside
+it; `CatalogueEditions` then chooses one per dataset (see the
+[Specifications README](../../README.md)).
+
 The IEHG, not the IHO, produces and maintains S-401. The IHO assigned the
 product number and lists it in the GI Registry. S-401 Edition 1.3.0 is released
 for implementation and testing only; the IEHG plans a first operational
@@ -52,9 +57,9 @@ Edition 2.0.0 Lua rules plus inland rules, whose file names start with `_`.
 
 | Upstream path | Bundled path |
 |---|---|
-| `Feature-Catalogue/S-401 Feature Catalogue edition 1.3.0.xml` | `fc/FeatureCatalogue.xml` |
-| `Portrayal-Catalogue/Portrayal Catalogue/` (root) | `pc/` (contents only, without the wrapper folder) |
-| `Portrayal Catalogue/Linestyles/` | `pc/LineStyles/` |
+| `Feature-Catalogue/S-401 Feature Catalogue edition 1.3.0.xml` | `1.3.0/fc/FeatureCatalogue.xml` |
+| `Portrayal-Catalogue/Portrayal Catalogue/` (root) | `1.3.0/pc/` (contents only, without the wrapper folder) |
+| `Portrayal Catalogue/Linestyles/` | `1.3.0/pc/LineStyles/` |
 
 `Linestyles` is renamed to `LineStyles` because that's the folder the
 portrayal loaders look in for `<lineStyles>` manifest entries, and the name the
@@ -71,15 +76,16 @@ Don't edit them here.
 ```text
 S401/
 ├── README.md                     ← this file
-├── fc/
-│   └── FeatureCatalogue.xml      ← S100FC/5.2; 178 feature types, 6 information types
-└── pc/
-    ├── portrayal_catalogue.xml   ← rule and asset manifest
-    ├── Rules/                    ← Lua (205 files)
-    ├── Symbols/                  ← SVG (874 files) and CSS (3 files)
-    ├── LineStyles/               ← XML (63 files)
-    ├── AreaFills/                ← XML (25 files)
-    └── ColorProfiles/            ← colorProfile.xml (Day, Dusk, Night) and svgStyle.css
+└── 1.3.0/
+    ├── fc/
+    │   └── FeatureCatalogue.xml      ← S100FC/5.2; 178 feature types, 6 information types
+    └── pc/
+        ├── portrayal_catalogue.xml   ← rule and asset manifest
+        ├── Rules/                    ← Lua (205 files)
+        ├── Symbols/                  ← SVG (874 files) and CSS (3 files)
+        ├── LineStyles/               ← XML (63 files)
+        ├── AreaFills/                ← XML (25 files)
+        └── ColorProfiles/            ← colorProfile.xml (Day, Dusk, Night) and svgStyle.css
 ```
 
 ## Known upstream gaps

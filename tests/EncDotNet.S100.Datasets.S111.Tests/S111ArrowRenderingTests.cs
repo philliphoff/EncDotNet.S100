@@ -11,7 +11,7 @@ namespace EncDotNet.S100.Datasets.S111.Tests;
 /// <summary>
 /// Rendering-correctness tests for S-111 arrow portrayal.  Pins the
 /// end-to-end wiring between the bundled portrayal catalogue
-/// (<c>content/S111/pc/Rules/select_arrow.xsl</c>, <c>SCAROW0[1-9].svg</c>,
+/// (<c>content/S111/2.0.0/pc/Rules/select_arrow.xsl</c>, <c>SCAROW0[1-9].svg</c>,
 /// <c>ColorProfiles/colorProfile.xml</c>) and
 /// <see cref="MapsuiCoverageArrowRenderer"/>: per-band symbol resolution,
 /// scale-factor arithmetic, palette-driven fill-colour inlining, and

@@ -512,7 +512,7 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
             entry.SetVersionAssessment(processor.VersionAssessment);
             // ValuesNotInEdition was counted on the worker (CreateProcessorAsync).
             entry.SetCatalogueEdition(
-                (processor as S101DatasetProcessor)?.CatalogueEdition,
+                (processor as ICatalogueEditionProcessor)?.CatalogueEdition,
                 (processor as S101DatasetProcessor)?.ValuesNotInEdition ?? 0);
             entry.SetAxisOrder(processor.AxisOrder);
             entry.SetDataDynamicity(

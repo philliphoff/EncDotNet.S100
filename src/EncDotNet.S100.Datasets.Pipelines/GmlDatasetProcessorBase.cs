@@ -31,13 +31,20 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// <typeparam name="TFeature">
 /// The concrete feature type constrained to <see cref="IS100Feature"/>.
 /// </typeparam>
-public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVectorPortrayalSource, IHeadlessImageRenderer, IDisplayModeAwareDatasetProcessor, ILoadedDatasetProjection, IListedValueDefinitions
+public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVectorPortrayalSource, IHeadlessImageRenderer, IDisplayModeAwareDatasetProcessor, ILoadedDatasetProjection, IListedValueDefinitions, ICatalogueEditionProcessor
     where TFeature : IS100Feature
 {
-    private readonly GmlPortrayalCatalogueBase _catalogue;
-    private readonly FeatureCatalogueDecoder? _decoder;
+    private readonly Func<PortrayalCatalogueProvider, GmlPortrayalCatalogueBase> _createCatalogue;
+    private readonly PortrayalCatalogueManager _catalogueManager;
+    private readonly FeatureCatalogueManager? _featureCatalogueManager;
+    private readonly CatalogueEditions? _catalogueEditions;
+    private GmlPortrayalCatalogueBase? _catalogue;
+    private FeatureCatalogueDecoder? _decoder;
+    private SpecRef _featureCatalogueRef;
+    private SpecRef _portrayalCatalogueRef;
     private readonly string _fileName;
     private string? _contentHash;
+    private string? _contentScope;
     private readonly IDisplayPlaneAuthorityProvider _authorityProvider;
 
     // Serializes portrayal builds for this processor. The build mutates
@@ -55,11 +62,25 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
     private DatasetMetadata? _metadata;
 
     /// <summary>
-    /// Initializes the shared processor state. Called by subclass constructors
-    /// after parsing the dataset and creating the catalogue.
+    /// Initializes the shared processor state. Called by subclass constructors,
+    /// which then parse the dataset and call <see cref="SetDeclaredEdition"/>:
+    /// the catalogues are chosen from the edition the dataset declares, so
+    /// they are opened there, not here.
     /// </summary>
-    /// <param name="catalogue">Portrayal catalogue used by the XSLT pipeline.</param>
-    /// <param name="decoder">Optional feature-catalogue decoder for attribute decoding.</param>
+    /// <param name="createCatalogue">
+    /// Wraps the chosen portrayal catalogue in the product's
+    /// <see cref="GmlPortrayalCatalogueBase"/>.
+    /// </param>
+    /// <param name="catalogueManager">Supplies the product's portrayal catalogues.</param>
+    /// <param name="featureCatalogueManager">
+    /// Optional source of the product's feature catalogues, used to decode
+    /// attribute values in feature info; <see langword="null"/> leaves them undecoded.
+    /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset
+    /// (<see cref="CatalogueEdition"/>); <see langword="null"/> draws with the
+    /// latest bundled edition.
+    /// </param>
     /// <param name="fileName">Dataset file name (used in feature info).</param>
     /// <param name="authorityProvider">
     /// Resolves the default S-98 display plane for this dataset's content.
@@ -69,24 +90,28 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
     /// </param>
     /// <param name="specName">Product specification name, e.g. <c>"S-124"</c>.</param>
     protected GmlDatasetProcessorBase(
-        GmlPortrayalCatalogueBase catalogue,
-        FeatureCatalogueDecoder? decoder,
+        Func<PortrayalCatalogueProvider, GmlPortrayalCatalogueBase> createCatalogue,
+        PortrayalCatalogueManager catalogueManager,
+        FeatureCatalogueManager? featureCatalogueManager,
+        CatalogueEditions? catalogueEditions,
         string fileName,
         IDisplayPlaneAuthorityProvider authorityProvider,
         string specName)
     {
-        ArgumentNullException.ThrowIfNull(catalogue);
+        ArgumentNullException.ThrowIfNull(createCatalogue);
+        ArgumentNullException.ThrowIfNull(catalogueManager);
         ArgumentNullException.ThrowIfNull(authorityProvider);
         ArgumentException.ThrowIfNullOrWhiteSpace(specName);
-        _catalogue = catalogue;
-        _decoder = decoder;
+        _createCatalogue = createCatalogue;
+        _catalogueManager = catalogueManager;
+        _featureCatalogueManager = featureCatalogueManager;
+        _catalogueEditions = catalogueEditions;
         _fileName = fileName;
         _authorityProvider = authorityProvider;
 
         // Seed the spec with its canonical name and an unknown edition; the
         // declared edition is refined by SetDeclaredEdition once the subclass
-        // has parsed the dataset. Catalogue-resolution telemetry is emitted
-        // there too, so it reflects the declared edition.
+        // has parsed the dataset, and the catalogues are chosen there.
         Spec = new SpecRef(specName, default);
     }
 
@@ -116,9 +141,33 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
     /// </summary>
     protected void SetContentHash(string contentHash) => _contentHash = contentHash;
 
-    private string? ContentScope => _contentHash is null
-        ? null
-        : $"ds:{_contentHash}|spec:{Spec}|pc:{_catalogue.CatalogueRef}";
+    /// <summary>
+    /// The bundled catalogue edition chosen to draw this dataset, the edition
+    /// it declares, and why (the host's <see cref="CatalogueEditions"/> policy,
+    /// or the latest edition when it set none). A custom catalogue registered
+    /// for a kind draws instead of the chosen edition for that kind.
+    /// <see cref="CatalogueEditionChoice.Edition"/> is <see langword="null"/>
+    /// while the product bundles a single edition.
+    /// </summary>
+    public CatalogueEditionChoice CatalogueEdition { get; private set; } =
+        new(null, null, CatalogueEditionReason.NotVersioned);
+
+    // The content scope: the dataset bytes, its spec and the content hashes of
+    // the feature and portrayal catalogues that draw it, so a cached tile is
+    // never reused after a catalogue edition, pin or custom catalogue changes.
+    private async ValueTask<string?> GetContentScopeAsync(CancellationToken cancellationToken)
+    {
+        if (_contentHash is null)
+            return null;
+        if (_contentScope is not null)
+            return _contentScope;
+
+        var fcHash = _featureCatalogueManager is null
+            ? null
+            : await _featureCatalogueManager.GetCatalogueHashAsync(_featureCatalogueRef, cancellationToken).ConfigureAwait(false);
+        var pcHash = await _catalogueManager.GetCatalogueHashAsync(_portrayalCatalogueRef, cancellationToken).ConfigureAwait(false);
+        return _contentScope = $"ds:{_contentHash}|spec:{Spec}|fc:{fcHash ?? "none"}|pc:{pcHash ?? Catalogue.CatalogueRef.ToString()}";
+    }
 
     /// <summary>
     /// Records the dataset's declared product-spec edition (parsed from the
@@ -139,6 +188,18 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
         {
             Spec = new SpecRef(Spec.Name, edition);
         }
+
+        // The catalogue edition that draws this dataset (Latest unless the
+        // host set a policy), and the manager slots holding its catalogues.
+        SpecVersion? declared = Spec.Edition == default ? null : Spec.Edition;
+        var selection = _catalogueEditions?.Select(Spec.Name, declared)
+            ?? CatalogueEditions.SelectLatest(Spec.Name, declared);
+        CatalogueEdition = selection.Choice;
+        _featureCatalogueRef = selection.FeatureCatalogue;
+        _portrayalCatalogueRef = selection.PortrayalCatalogue;
+        _catalogue = _createCatalogue(_catalogueManager.GetProvider(_portrayalCatalogueRef));
+        _decoder = _featureCatalogueManager?.GetDecoder(_featureCatalogueRef);
+        _contentScope = null;
 
         VersionAssessment = SupportedSpecEditions.Assess(Spec, _catalogue.CatalogueRef);
         CatalogueResolutionDiagnostics.Report(this, Spec, _catalogue.CatalogueRef, "portrayal");
@@ -297,7 +358,7 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
     /// </summary>
     private async Task<PortrayalOutput> PortrayAsync(RenderContext? context, CancellationToken cancellationToken)
     {
-        var catalogue = _catalogue;
+        var catalogue = Catalogue;
         context?.EcdisDisplay?.ApplyTo(catalogue);
         catalogue.ViewingGroups.SetDatasetFilter(context?.ViewingGroups);
         ApplyDisplayMode(catalogue, context);
@@ -352,8 +413,10 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
     /// </summary>
     protected virtual string BuildInfoSuffix() => string.Empty;
 
-    /// <summary>The portrayal catalogue for this processor.</summary>
-    protected GmlPortrayalCatalogueBase Catalogue => _catalogue;
+    /// <summary>The portrayal catalogue for this processor, chosen by <see cref="SetDeclaredEdition"/>.</summary>
+    /// <exception cref="InvalidOperationException">The subclass hasn't called <see cref="SetDeclaredEdition"/> yet.</exception>
+    protected GmlPortrayalCatalogueBase Catalogue => _catalogue
+        ?? throw new InvalidOperationException($"{GetType().Name} must call SetDeclaredEdition from its constructor.");
 
     /// <summary>The feature catalogue decoder, if available.</summary>
     protected FeatureCatalogueDecoder? Decoder => _decoder;
@@ -379,7 +442,7 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
                 return new VectorPortrayalResult
                 {
                     SubLayers = Array.Empty<VectorSubLayer>(),
-                    Palette = _catalogue.ActivePalette,
+                    Palette = Catalogue.ActivePalette,
                     GeometryProvider = new FeatureGeometryProvider<TFeature>(Features),
                     Product = Spec.Name,
                     Spec = Spec,
@@ -426,12 +489,12 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
                 Product = Spec.Name,
                 Spec = Spec,
                 SourceDatasetId = _fileName,
-                ContentScope = ContentScope,
+                ContentScope = await GetContentScopeAsync(cancellationToken).ConfigureAwait(false),
                 Info = info,
                 SymbolScale = context?.SymbolScale ?? 1.0,
                 TextScale = context?.TextScale ?? 1.0,
                 SymbolProvider = output.SymbolSvg,
-                CatalogueSymbols = new CatalogueSymbolSet(_catalogue),
+                CatalogueSymbols = new CatalogueSymbolSet(Catalogue),
                 AreaFillProvider = output.AreaFill,
                 LineStyleProvider = output.LineStyle,
                 GeographicExtent = ComputeGeographicExtent(),
@@ -532,7 +595,7 @@ public abstract class GmlDatasetProcessorBase<TFeature> : IDatasetProcessor, IVe
     }
 
     /// <inheritdoc/>
-    public IReadOnlyCollection<string> DeclaredDisplayModeIds => _catalogue.DisplayModes.DeclaredModeIds;
+    public IReadOnlyCollection<string> DeclaredDisplayModeIds => Catalogue.DisplayModes.DeclaredModeIds;
 
     /// <inheritdoc/>
     public FeatureInfo? GetFeatureInfo(string featureRef)

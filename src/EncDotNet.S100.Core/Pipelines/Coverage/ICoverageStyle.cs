@@ -57,7 +57,7 @@ public interface ICoverageStyle
     /// Resolves a colour scheme for the value field this coverage carries,
     /// or <c>null</c> when the style specifies no coverage colour fill (e.g.
     /// S-111 Edition 2.0.0, whose portrayal catalogue defines arrow symbology
-    /// only — see <c>content/S111/pc/Rules/select_arrow.xsl</c>).
+    /// only — see <c>content/S111/2.0.0/pc/Rules/select_arrow.xsl</c>).
     /// </summary>
     /// <param name="settings">
     /// Mariner display preferences that select the bands (e.g. the S-102

@@ -272,7 +272,7 @@ station series reads everything and closes the file straight away.
 ## Portrayal
 
 `S111PortrayalCatalogue` uses the IHO portrayal catalogue bundled in
-`content/S111/pc/` of `EncDotNet.S100.Specifications`:
+`content/S111/2.0.0/pc/` of `EncDotNet.S100.Specifications`:
 
 - **Speed bands and scale constants** come from `Rules/select_arrow.xsl`.
   `S111SpeedBandReader` parses it on first use, and each catalogue instance

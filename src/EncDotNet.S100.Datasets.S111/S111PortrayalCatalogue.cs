@@ -99,7 +99,7 @@ public class S111PortrayalCatalogue : ICoverageStyle, IPortrayalCatalogue
     /// <summary>
     /// Returns <c>null</c>: the bundled S-111 Edition 2.0.0 portrayal
     /// catalogue defines arrow symbology only — see
-    /// <c>content/S111/pc/Rules/select_arrow.xsl</c>, which emits a
+    /// <c>content/S111/2.0.0/pc/Rules/select_arrow.xsl</c>, which emits a
     /// <c>&lt;coverageInstruction&gt;</c> with per-band <c>&lt;symbol&gt;</c>
     /// elements and no <c>&lt;color&gt;</c> child. Overlaying a synthetic
     /// speed-band colour fill on top of S-101 ENC obscures the base
