@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Xml;
 using System.Xml.Linq;
+using System.Xml.XPath;
 using System.Xml.Xsl;
 using EncDotNet.S100.Diagnostics;
 
@@ -82,15 +83,13 @@ public sealed class XsltRuleExecutor : IVectorRuleExecutor
         PipelineMetrics.FeaturesIn.Record(featureTypes.Count, stageTag);
         LastFeatureTypeCount = featureTypes.Count;
 
-        // Stage 1 — load FeatureXML into a navigable document
-        XDocument featureDoc;
+        // Stage 1 — get the FeatureXML as the read-only store the XSLT
+        // processor navigates.
+        XPathNavigator featureDoc;
         using (Telemetry.ActivitySource.StartActivity("s100.pipeline.vector.stage.feature_xml"))
         {
             var stageStart = Stopwatch.GetTimestamp();
-            using (var reader = _source.GetFeatureXml(cancellationToken))
-            {
-                featureDoc = XDocument.Load(reader);
-            }
+            featureDoc = _source.GetFeatureXml(cancellationToken);
             RecordStageDuration(stageStart, "feature_xml");
         }
 
@@ -127,10 +126,8 @@ public sealed class XsltRuleExecutor : IVectorRuleExecutor
             new KeyValuePair<string, object?>(TelemetryTags.PipelineStage, stageName));
     }
 
-    private async Task<XDocument> RunEntryRuleAsync(XDocument featureDoc, CancellationToken cancellationToken)
+    private async Task<XDocument> RunEntryRuleAsync(XPathNavigator featureDoc, CancellationToken cancellationToken)
     {
-        var drawingInstructions = new XElement("DrawingInstructions");
-
         // A single XslCompiledTransform.Transform call is not interruptible,
         // so cancellation is honoured before it starts.
         cancellationToken.ThrowIfCancellationRequested();
@@ -172,22 +169,18 @@ public sealed class XsltRuleExecutor : IVectorRuleExecutor
         {
             transformActivity?.SetTag(TelemetryTags.XsltRule, _entryRule.Name);
 
-            using (var inputReader = featureDoc.CreateReader())
             using (var writer = resultFragment.CreateWriter())
             {
-                transform.Transform(inputReader, args, writer);
+                transform.Transform(featureDoc, args, writer);
             }
         }
         PipelineMetrics.XsltTransformDuration.Record(
             (Stopwatch.GetTimestamp() - transformStart) * 1000.0 / Stopwatch.Frequency,
             new KeyValuePair<string, object?>(TelemetryTags.XsltRule, _entryRule.Name));
 
-        if (resultFragment.Root is not null)
-        {
-            drawingInstructions.Add(resultFragment.Root.Elements());
-        }
-
-        return new XDocument(drawingInstructions);
+        // The display list is the children of the transform's root element
+        // (S-100 Part 9 §9-11); read them in place rather than copy the tree.
+        return resultFragment;
     }
 
     private static bool IsValidNCName(string name)

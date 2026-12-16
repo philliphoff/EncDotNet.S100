@@ -54,7 +54,6 @@ foreach (var diagnostic in diagnostics)
 | `S128CatalogueQuery` | Static filters over entries: `FilterByExtent`, `FilterByProductType`, `FilterBySpecification` and `FilterByStatus`. |
 | `S128ProductCatalogue` | The typed catalogue, in the `DataModel` namespace. See [Typed data model](#typed-data-model). |
 | `S128CatalogueRules` | The validation rule set, in the `Validation` namespace. See [Validate](#validate). |
-| `S128FeatureXmlSource` | Converts the dataset to the S-100 Part 9 FeatureXML form that the bundled XSLT reads. |
 | `S128PortrayalCatalogue` | A `VectorPortrayalCatalogue` over the bundled portrayal catalogue (Day, Dusk and Night palettes), with an outline-only adapter on the `main` rule. See [Portrayal](#portrayal). |
 
 ## What an S-128 dataset contains

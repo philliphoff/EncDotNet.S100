@@ -1,4 +1,5 @@
 using System.Xml;
+using System.Xml.XPath;
 using System.Xml.Xsl;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines.Vector;
@@ -592,10 +593,10 @@ public class VectorPipelineTests
 
         public IReadOnlyList<string> FeatureTypesPresent { get; } = [];
 
-        public XmlReader GetFeatureXml(CancellationToken cancellationToken = default)
+        public XPathNavigator GetFeatureXml(CancellationToken cancellationToken = default)
         {
             WasQueried = true;
-            return XmlReader.Create(new StringReader("<Dataset/>"));
+            return new XPathDocument(new StringReader("<Dataset/>")).CreateNavigator();
         }
     }
 
@@ -615,8 +616,8 @@ public class VectorPipelineTests
 
         public IReadOnlyList<string> FeatureTypesPresent { get; }
 
-        public XmlReader GetFeatureXml(CancellationToken cancellationToken = default) =>
-            XmlReader.Create(new StringReader(_featureXml));
+        public XPathNavigator GetFeatureXml(CancellationToken cancellationToken = default) =>
+            new XPathDocument(new StringReader(_featureXml)).CreateNavigator();
     }
 
     private sealed class FakeVectorPortrayalCatalogue : IVectorPortrayalCatalogue

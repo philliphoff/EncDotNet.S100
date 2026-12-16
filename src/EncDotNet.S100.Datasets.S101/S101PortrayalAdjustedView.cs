@@ -108,6 +108,23 @@ internal sealed class S101PortrayalAdjustedView : IPortrayalDataView
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// With a water level, depth attributes and vertical clearances are
+    /// visited with it applied, as <see cref="GetSimpleAttribute"/> reads them.
+    /// </remarks>
+    public void VisitAttributes(int handle, IPortrayalAttributeVisitor visitor)
+    {
+        ArgumentNullException.ThrowIfNull(visitor);
+        if (_verticalShift is not { } shift || !_inner.IsFeature(handle))
+        {
+            _inner.VisitAttributes(handle, visitor);
+            return;
+        }
+
+        _inner.VisitAttributes(handle, new ShiftingVisitor(shift, _inner.GetRecordId(handle), visitor));
+    }
+
+    /// <inheritdoc/>
     public int GetComplexAttributeCount(int handle, string? attributePath, string attributeCode) =>
         _inner.GetComplexAttributeCount(handle, attributePath, attributeCode);
 
@@ -150,6 +167,37 @@ internal sealed class S101PortrayalAdjustedView : IPortrayalDataView
 
     /// <inheritdoc/>
     public ReadOnlySpan<int> GetFeaturesUsingSpatial(SpatialId id) => _inner.GetFeaturesUsingSpatial(id);
+
+    // Applies the water level to the values GetSimpleAttribute would shift.
+    private sealed class ShiftingVisitor(S101VerticalShift shift, uint featureId, IPortrayalAttributeVisitor inner)
+        : IPortrayalAttributeVisitor
+    {
+        private readonly Stack<string> _complex = new();
+
+        public void SimpleAttribute(string code, string value)
+        {
+            if (shift.ForFeature(featureId) is { } height && S101VerticalShift.DepthAttributes.Contains(code))
+                value = S101VerticalShift.Shift(value, height);
+            else if (string.Equals(code, S101VerticalShift.ClearanceValueAttribute, StringComparison.OrdinalIgnoreCase)
+                && _complex.TryPeek(out var complex)
+                && shift.ForClearance(featureId, complex) is { } aboveDatum)
+                value = S101VerticalShift.Shift(value, -aboveDatum);
+
+            inner.SimpleAttribute(code, value);
+        }
+
+        public void BeginComplexAttribute(string code)
+        {
+            _complex.Push(code);
+            inner.BeginComplexAttribute(code);
+        }
+
+        public void EndComplexAttribute()
+        {
+            _complex.Pop();
+            inner.EndComplexAttribute();
+        }
+    }
 
     private static string[] Shifted(IReadOnlyList<string> values, double height)
     {

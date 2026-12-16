@@ -139,6 +139,13 @@ public sealed class S125AtonPortrayalView : IPortrayalDataView
     }
 
     /// <inheritdoc/>
+    public void VisitAttributes(int handle, IPortrayalAttributeVisitor visitor)
+    {
+        CheckHandle(handle);
+        _attributes[handle].Accept(visitor);
+    }
+
+    /// <inheritdoc/>
     public IReadOnlyList<PortrayalAssociation> GetAssociations(int handle)
     {
         CheckHandle(handle);

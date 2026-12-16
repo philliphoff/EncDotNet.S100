@@ -1,13 +1,18 @@
 using System.Xml.Linq;
+using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 
 namespace EncDotNet.S100.Datasets.S421.Tests;
 
 /// <summary>
-/// Tests for <see cref="S421FeatureXmlSource"/> verifying the Part 9
+/// Tests for the <see cref="FeatureXmlWriter"/> output for S-421, verifying the Part 9
 /// FeatureXML intermediate format produced for XSLT portrayal rules.
 /// </summary>
 public class S421FeatureXmlSourceTests
 {
+    private static FeatureXmlWriter CreateFeatureXml(S421Dataset dataset) =>
+        new(new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes));
+
     private const string TestDataDir = "TestData";
 
     private static S421Dataset Load(string fileName) =>
@@ -15,8 +20,8 @@ public class S421FeatureXmlSourceTests
 
     private static XDocument GetFeatureXmlDoc(S421Dataset dataset)
     {
-        var source = new S421FeatureXmlSource(dataset);
-        using var reader = source.GetFeatureXml();
+        var source = CreateFeatureXml(dataset);
+        using var reader = source.GetFeatureXml().ReadSubtree();
         return XDocument.Load(reader);
     }
 
@@ -97,7 +102,7 @@ public class S421FeatureXmlSourceTests
     public void FeatureTypesPresent_IncludesAllFeatureTypes()
     {
         var ds = Load("RTE-TEST-GMIN.s421.gml");
-        var source = new S421FeatureXmlSource(ds);
+        var source = CreateFeatureXml(ds);
 
         var types = source.FeatureTypesPresent;
         Assert.Contains("Route", types);

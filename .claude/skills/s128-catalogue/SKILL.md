@@ -25,7 +25,7 @@ Load `s100-gml-products` too; this skill records only S-128 specifics.
 - `src/EncDotNet.S100.Datasets.S128/` — `S128DatasetReader`,
   `S128Dataset`, `S128ProductEntry` + `S128CatalogueQuery`,
   `DataModel/S128ProductCatalogue`, `Validation/S128CatalogueRules`,
-  `S128FeatureXmlSource`, `S128PortrayalCatalogue` (a
+  `S128PortrayalCatalogue` (a
   `VectorPortrayalCatalogue`, opened via `PortrayalProfiles.S128`),
   `Adapter/outlineOnly.xsl` (embedded resource). The README is the
   reference for status, supersession and encoding notes.

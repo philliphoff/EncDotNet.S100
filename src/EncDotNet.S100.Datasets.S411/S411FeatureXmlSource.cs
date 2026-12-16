@@ -1,3 +1,5 @@
+using System.Xml;
+using System.Xml.XPath;
 using EncDotNet.S100.Pipelines.Vector;
 
 namespace EncDotNet.S100.Datasets.S411;
@@ -41,9 +43,10 @@ public sealed class S411FeatureXmlSource : IFeatureXmlSource
     }
 
     /// <inheritdoc/>
-    public System.Xml.XmlReader GetFeatureXml(CancellationToken cancellationToken = default)
+    public XPathNavigator GetFeatureXml(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return _dataset.SourceDocument.CreateReader();
+        using var reader = _dataset.SourceDocument.CreateReader();
+        return new XPathDocument(reader, XmlSpace.Preserve).CreateNavigator();
     }
 }

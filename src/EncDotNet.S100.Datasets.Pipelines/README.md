@@ -827,20 +827,27 @@ products that differ:
 |---|---|
 | `PortrayalProfiles.S128` | Opens `S128PortrayalCatalogue` (Dusk and Night palettes, the `outlineOnly.xsl` adapter on `main`). |
 | `PortrayalProfiles.S129` | Opens `S129PortrayalCatalogue` (Dusk and Night palettes). |
-| `PortrayalProfiles.S201` | Entry rule `main_PaperChart`. |
+| `PortrayalProfiles.S201` | Entry rule `main_PaperChart`; `DecorateDataView` wraps the data view in `S201ListedValueDataView` (listed-value labels as FC codes, IALA-A shape and colour defaults). |
 | `PortrayalProfiles.S411` | Opens `S411PortrayalCatalogue` (the `Adapter/main.xsl` substitute for `mainRule`). |
 | `PortrayalProfiles.S412` | Opens `S412PortrayalCatalogue` (serves the corrected significant wave height rule). |
 | `PortrayalProfiles.S421` | Entry rule `main_Simplified`. |
 
-`VectorDatasetProcessor<TFeature>` is the base class of the GML processors. It
-runs `XsltRuleExecutor` against the dataset's FeatureXML, or `LuaRuleExecutor`
-with a `PortrayalLuaDataProviderFactory` over a `GmlPortrayalDataView` of the
-dataset, whichever the catalogue selects. Lua needs the factory's
-`ILuaEngine` and the product's feature catalogue. Other product behaviour
-stays on the processor or as a decorator: S-125's supplemental S-101 Lua pass
-for the aids, S-201's listed-value index in its FeatureXML source, and S-101's
-anchor provider, `SAFCON` transform and alert sessions, which need a Lua
-catalogue.
+`VectorDatasetProcessor<TFeature>` is the base class of the GML processors.
+Both engines read one `GmlPortrayalDataView` of the dataset, built once per
+catalogue and wrapped by the profile's `DecorateDataView` when it has one
+(design note hook H3; the portrayal-workaround registry, #2087, is to take
+these over). For each render the processor leaves out the features
+`GetUndrawnFeatures` names (S-124 hidden parts, S-412 warnings not in force)
+with a `FilteredPortrayalDataView`, so neither engine's rules see them. It
+then runs `XsltRuleExecutor` over the Part 9 FeatureXML that Core's
+`FeatureXmlWriter` writes from the view, or `LuaRuleExecutor` with the Part 13
+host over the same view, whichever the catalogue selects. Lua needs the
+`ILuaEngine` and the product's feature catalogue. S-411 overrides
+`CreateFeatureXmlSource(IPortrayalDataView)` to pass its original GML through
+(hook H0). Other product behaviour stays on the processor: S-125's
+supplemental S-101 Lua pass for the aids, and S-101's anchor provider,
+`SAFCON` transform and alert sessions, which need a Lua catalogue. S-101 and
+S-57 given an XSLT catalogue write FeatureXML from `S101PortrayalDataView`.
 
 So a product draws with any conforming catalogue of either kind: give
 `PortrayalCatalogueManager.SetSource` an XSLT catalogue for S-131, or a Lua

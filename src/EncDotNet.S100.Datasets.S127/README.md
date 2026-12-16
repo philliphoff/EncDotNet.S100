@@ -146,7 +146,8 @@ Lua ids number the features first, then the information types, so the rules'
 `GetInformationAssociation` and `GetFeatureAssociations` calls reach both.
 
 An XSLT catalogue still draws through the same processor, which then builds
-S-100 Part 9 FeatureXML with the shared `GmlFeatureXmlSource<TFeature>`.
+S-100 Part 9 FeatureXML with the shared `FeatureXmlWriter` (Core) over the same
+data view.
 
 ## Encoding notes
 

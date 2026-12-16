@@ -529,7 +529,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
                 var selection = s101Cat.SelectEngine();
                 IVectorRuleExecutor executor = selection.Engine == PortrayalRuleType.Lua
                     ? S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _translatedDataset, s101Cat, fc)
-                    : new XsltRuleExecutor(new S101FeatureXmlSource(_translatedDataset), s101Cat, selection.EntryRule);
+                    : new XsltRuleExecutor(new FeatureXmlWriter(new S101PortrayalDataView(_translatedDataset, fc)), s101Cat, selection.EntryRule);
                 var output = await new VectorPipeline(executor)
                     .ExecuteRulesAsync(mariner, ct)
                     .ConfigureAwait(false);

@@ -1,11 +1,18 @@
 using System.Xml.Linq;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 
 namespace EncDotNet.S100.Datasets.S125.Tests;
 
 public class S125FeatureXmlSourceTests
 {
+    private static FeatureXmlWriter CreateFeatureXml(S125Dataset dataset) =>
+        new(new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes));
+
+    private static readonly GmlReference AtonStatus = new() { Role = "AtoNStatus", Href = "#info1" };
+
     private static S125Dataset BuildDataset() => new()
     {
         ProductIdentifier = "S-125",
@@ -25,11 +32,8 @@ public class S125FeatureXmlSourceTests
                 {
                     ["categoryOfLateralMark"] = "1",
                 }),
-                InformationReferences = [new GmlReference
-                {
-                    Role = "AtoNStatus",
-                    Href = "#info1",
-                }],
+                References = [AtonStatus],
+                InformationReferences = [AtonStatus],
             },
         ],
         InformationTypes =
@@ -49,9 +53,9 @@ public class S125FeatureXmlSourceTests
     [Fact]
     public void GetFeatureXml_EmitsDatasetWithFeaturesAndInformationTypes()
     {
-        var source = new S125FeatureXmlSource(BuildDataset());
+        var source = CreateFeatureXml(BuildDataset());
 
-        var doc = XDocument.Load(source.GetFeatureXml(TestContext.Current.CancellationToken));
+        var doc = XDocument.Load(source.GetFeatureXml(TestContext.Current.CancellationToken).ReadSubtree());
         var root = doc.Root!;
 
         Assert.Equal("Dataset", root.Name.LocalName);
@@ -79,7 +83,7 @@ public class S125FeatureXmlSourceTests
     [Fact]
     public void FeatureTypesPresent_ReturnsUniqueFeatureCodes()
     {
-        var source = new S125FeatureXmlSource(BuildDataset());
+        var source = CreateFeatureXml(BuildDataset());
         Assert.Contains("LateralBuoy", source.FeatureTypesPresent);
     }
 }

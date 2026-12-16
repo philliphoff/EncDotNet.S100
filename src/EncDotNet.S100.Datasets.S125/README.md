@@ -68,9 +68,6 @@ foreach (var aid in typed.Aids)
 - **`S125AtonDataset`**: the typed model. See
   [Typed data model](#typed-data-model).
 - **`S125AtonRules`**: the validation rule set. See [Validate](#validate).
-- **`S125FeatureXmlSource`**: an `IFeatureXmlSource` that converts an
-  `S125Dataset` to the S-100 Part 9 FeatureXML form (`Dataset/Features/*` and
-  `Dataset/InformationTypes/*`) that the S-125 XSLT rules match against.
 - The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
   (`EncDotNet.S100.Portrayals`): it loads the catalogue's rules,
   symbols, line styles, area fills and colour palettes, and the processor runs

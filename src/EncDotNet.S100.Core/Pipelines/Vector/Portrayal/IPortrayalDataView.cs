@@ -103,6 +103,18 @@ public interface IPortrayalDataView
     int GetComplexAttributeCount(int handle, string? attributePath, string attributeCode);
 
     /// <summary>
+    /// Visits every thematic attribute of <paramref name="handle"/> in encoded
+    /// order, with repeated values and nested complex attributes, as the Part 9
+    /// FeatureXML input writes them (S-100 Part 9 §9-7). Simple attributes
+    /// without a value are left out, as <see cref="GetSimpleAttribute"/> leaves
+    /// them out; a complex attribute instance is visited even when none of its
+    /// sub-attributes has a value.
+    /// </summary>
+    /// <param name="handle">A feature or information type handle.</param>
+    /// <param name="visitor">Receives the attributes.</param>
+    void VisitAttributes(int handle, IPortrayalAttributeVisitor visitor);
+
+    /// <summary>
     /// The feature and information associations of <paramref name="handle"/>
     /// whose target is in the dataset, in encoded order (S-100 Part 3 §3-5.4;
     /// Part 13 §13-8.2.1).

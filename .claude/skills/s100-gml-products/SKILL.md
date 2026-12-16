@@ -8,7 +8,7 @@ description: |
   shapes, xlink references, geometry-less features, the FeatureXML
   neutral form, XSLT portrayal via XslCompiledTransform, and the
   "upstream catalogue is byte-identical, adapt with an Adapter" rule.
-  USE FOR: any change to a GML dataset reader, its FeatureXML source,
+  USE FOR: any change to a GML dataset reader, its data view or FeatureXML,
   its VectorPortrayalCatalogue subclass or PortrayalProfile, or its bundled content/SXXX
   catalogue; adding a new GML product. Load it together with the
   product's own skill (s122-…, s124-…, etc.), which carries only that
@@ -36,7 +36,9 @@ product skill wins for that product.
 | Feature / info-type contracts | `IS100Feature`, `IS100InformationType`, `GmlReference`, `GmlSpatialAttribute` |
 | Attributes, associations, spatial attributes of a feature / info type | `GmlObjectReader.Read` → `GmlObject` (Core/Gml) |
 | Attribute tree (repeats, nesting, first-value accessors, Part 13 paths) | `S100AttributeSet`, `S100Attribute` (Core/Gml) |
-| FeatureXML for XSLT rules | `GmlFeatureXmlSource<TFeature>` (`EncDotNet.S100.Pipelines.Vector`) |
+| FeatureXML for XSLT rules | `FeatureXmlWriter` over an `IPortrayalDataView` (`EncDotNet.S100.Pipelines.Vector`) |
+| Data filtering per render (hidden S-124 parts, S-412 not in force) | `FilteredPortrayalDataView` (Core/Pipelines/Vector/Portrayal), from `GetUndrawnFeatures` |
+| Data adaptation for both engines (H3) | `PortrayalProfile.DecorateDataView`, e.g. `S201ListedValueDataView` |
 | Portrayal catalogue | `VectorPortrayalCatalogue` (`EncDotNet.S100.Portrayals`); subclass only to adapt upstream rules or add palettes |
 | Engine + entry rule | `PortrayalEngineSelector` (Core/Pipelines/Vector), via `PortrayalProfile` on the `ProductRegistration` |
 | Processor | `VectorDatasetProcessor<TFeature>` (`EncDotNet.S100.Datasets.Pipelines`) |
@@ -109,9 +111,13 @@ dataset project, move it into Core instead.
 
 - XSLT portrayal runs on .NET's `XslCompiledTransform` (XSLT 1.0 +
   `msxsl`). Keep rules within what it supports.
-- FeatureXML must contain both `<Dataset><Features>` and, when the
-  product has information types, `<Dataset><InformationTypes>` —
-  upstream rules commonly walk `/Dataset/InformationTypes/*[@id=$ref]`.
+- FeatureXML is written by one `FeatureXmlWriter` (Part 9 §9-7) from the
+  data view, never by a product class: `<Dataset><Points>`, `<Features>` and
+  `<InformationTypes>`, with associations as `<role featureRef="…"/>` /
+  `<role informationRef="…"/>` — upstream rules commonly walk
+  `/Dataset/InformationTypes/*[@id=$ref]`. Feature selection that is data
+  filtering belongs in `GetUndrawnFeatures` (applied as a
+  `FilteredPortrayalDataView` to both engines), not in a FeatureXML source.
 - **Bundled catalogues under
   `src/EncDotNet.S100.Specifications/content/<SXXX>/` are
   byte-identical to upstream.** Never edit them in place. When the
@@ -121,8 +127,10 @@ dataset project, move it into Core instead.
   `src/EncDotNet.S100.Datasets.S128/Adapter/outlineOnly.xsl`) and note it
   in the product skill (few `content/<SXXX>/` folders have a README).
 - **Listed values** may arrive encoded as labels rather than codes. When
-  the upstream XSLT matches numeric codes, normalise in the FeatureXML
-  source (S-201's `S201ListedValueIndex` is the reference).
+  the upstream XSLT matches numeric codes, normalise in a data-view
+  decorator on the product's profile (`PortrayalProfile.DecorateDataView`;
+  S-201's `S201ListedValueDataView` is the reference), so both engines see
+  codes. The #2087 workaround registry is to take these over.
 - Many upstream PCs ship a **Day-only** colour profile; Dusk/Night is
   then a no-op. Don't edit upstream `colorProfile.xml`; synthesise a
   palette in code if one is needed and document it.
@@ -139,11 +147,11 @@ dataset project, move it into Core instead.
   every registered vector product against minimal catalogues of each
   kind in `tests/EncDotNet.S100.Pipelines.Tests/TestCatalogues/`.
 - Product seams stay as profile entries or decorators: **S-411** passes
-  its original GML through to XSLT instead of using `GmlFeatureXmlSource`
+  its original GML through to XSLT instead of using `FeatureXmlWriter`
   and swaps in `Adapter/main.xsl` (`PortrayalProfiles.S411`); **S-128**
   swaps in `outlineOnly.xsl`; **S-125** adds a supplemental S-101 Lua
   stage alongside its status-only XSLT catalogue; **S-201** normalises
-  listed values in its FeatureXML source.
+  listed values in its data-view decorator.
 - XSLT `xsl:include`s resolve through the catalogue base:
   `VectorPortrayalCatalogue` serves pre-fetched rule files
   case-insensitively (upstream includes often mismatch case), and

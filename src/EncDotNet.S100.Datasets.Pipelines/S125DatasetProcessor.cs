@@ -213,10 +213,6 @@ public sealed class S125DatasetProcessor : VectorDatasetProcessor<S125Feature>
     }
 
     /// <inheritdoc />
-    protected override IFeatureXmlSource CreateFeatureXmlSource() =>
-        new S125FeatureXmlSource(_dataset);
-
-    /// <inheritdoc />
     protected override IReadOnlyList<FeatureReference> BuildFeatureReferences(S125Feature feature)
     {
         var references = new List<FeatureReference>();

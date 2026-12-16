@@ -238,6 +238,59 @@ public sealed class S101PortrayalDataView : IPortrayalDataView
     }
 
     /// <inheritdoc/>
+    /// <remarks>
+    /// The tree is the one the <c>ATTR</c> field encodes: an attribute's
+    /// parent is the instance its <c>PAIX</c> names (S-100 Part 10a, 1-based
+    /// position in the field, 0 for the top level). An attribute is visited as
+    /// complex when the Feature Catalogue says it is complex or when another
+    /// attribute names it as parent. Codes are the names of the dataset's
+    /// attribute type catalogue (<c>ATCS</c>), or the numeric code when it
+    /// names none.
+    /// </remarks>
+    public void VisitAttributes(int handle, IPortrayalAttributeVisitor visitor)
+    {
+        ArgumentNullException.ThrowIfNull(visitor);
+        var attributes = Attributes(handle);
+        if (attributes.Count > 0)
+            VisitChildren(attributes, 0, ComplexAttributeCodes(), visitor);
+    }
+
+    private void VisitChildren(IReadOnlyList<S101Attribute> attributes, int parent, HashSet<ushort> complexCodes, IPortrayalAttributeVisitor visitor)
+    {
+        for (var i = 0; i < attributes.Count; i++)
+        {
+            var attribute = attributes[i];
+            if (attribute.ParentIndex != parent)
+                continue;
+
+            var code = _doc.AttributeTypeCatalogue.TryGetValue(attribute.NumericCode, out var name)
+                ? name
+                : attribute.NumericCode.ToString(CultureInfo.InvariantCulture);
+            if (complexCodes.Contains(attribute.NumericCode) || HasChildren(attributes, i + 1))
+            {
+                visitor.BeginComplexAttribute(code);
+                VisitChildren(attributes, i + 1, complexCodes, visitor);
+                visitor.EndComplexAttribute();
+            }
+            else if (!string.IsNullOrEmpty(attribute.Value))
+            {
+                visitor.SimpleAttribute(code, attribute.Value);
+            }
+        }
+    }
+
+    private static bool HasChildren(IReadOnlyList<S101Attribute> attributes, int position)
+    {
+        for (var i = position; i < attributes.Count; i++)
+        {
+            if (attributes[i].ParentIndex == position)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <inheritdoc/>
     public IReadOnlyList<PortrayalAssociation> GetAssociations(int handle)
     {
         if (!IsFeature(handle))

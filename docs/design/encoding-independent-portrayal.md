@@ -3,8 +3,9 @@
 > Status: **In progress.** P0 (safety net), P1 (data view), P2 (Lua adapter)
 > and the engine selection of P3 (`VectorPortrayalCatalogue`,
 > `PortrayalEngineSelector`, `VectorDatasetProcessor`, `PortrayalProfile` and
-> the swap test) have landed; versioned bundles for every product, P4 and P5
-> remain. This note is the contract the
+> the swap test) have landed, and so has the `FeatureXmlWriter` half of P4
+> (with the view filter and the S-201 data-view decorator); versioned bundles
+> for every product, the workaround registry of P4 and P5 remain. This note is the contract the
 > migration phases in [§8](#8-migration-plan) implement against. The first
 > draft's open questions were settled on 2026-12-15; the decisions are recorded
 > in the sections they affect and summarised in [§10](#10-decisions-and-follow-up).
@@ -265,8 +266,40 @@ S-201 and S-421 subclasses add today. Feature selection (S-124 hidden
 NAVWARN parts, S-412 warnings in force) moves to a view filter, so it applies
 to both engines.
 
+As built ([#2086](https://github.com/philliphoff/EncDotNet.S100/issues/2086)):
+the view gained `VisitAttributes`, which walks a feature's attribute tree for
+the writer (Part 13 has no call that lists attributes). The filter is
+`FilteredPortrayalDataView`, which renumbers handles so the view contract
+holds. The writer takes a feature's primitive from its first spatial
+association, so a GML feature whose only geometry is a dangling reference is
+written as `NoGeometry` and gets no instructions that would have nothing to
+draw. `IFeatureXmlSource.GetFeatureXml`
+returns an `XPathNavigator`, and `XsltRuleExecutor` transforms it directly.
+Before, the executor copied the source's reader into an `XDocument` first.
+The executor also reads the display list from the transform's result
+without copying it.
+
+The writer streams to any `XmlWriter`. `GetFeatureXml` returns an
+`XPathNavigator` over a compact internal store (`FeatureXmlDocument`), which
+the writer fills and the XSLT engine navigates. The store keeps the nodes in
+document order in fixed-size pages. Each node records only its kind, name,
+value, parent and the last node of its subtree, and the navigator derives
+attributes, children and siblings from that order. No text is serialised and parsed back, and there is no
+`XDocument` or `XPathDocument` copy. Other approaches were measured on the
+PerfRunner GML scenarios and on a synthetic 600-feature S-201 dataset:
+
+- Serialising to UTF-8 and parsing into an `XPathDocument` cost more on
+  both. The parser's fixed buffers dominate a small dataset, and new strings
+  for every value dominate a large one.
+- An `XDocument` loaded into an `XPathDocument` still cost more than main on
+  S-124, which now carries its information types.
+- Transforming the `XDocument` directly was slower on the large dataset.
+
+The store keeps the view's own strings, and cloning a navigator allocates one
+small object.
+
 `XsltRuleExecutor`, `LuaRuleExecutor`, `LuaPortrayalSession` and
-`LuaNoOpCallStripper` are unchanged.
+`LuaNoOpCallStripper` are otherwise unchanged.
 
 ### 5.4 Engine selection
 
@@ -420,7 +453,7 @@ S-411, S-421).
 | Helper templates marked `TopLevelTemplate` run as extra passes | S-129, S-411 | None needed: entry-rule selection ([§5.4](#54-engine-selection)) |
 | `FeatureNamePatch` (optional `nameUsage`), `SpanClearanceGuard` (PC 2.1.0 missing `verticalClearance`) | S-101 | H2 |
 | `S401PortrayalPatches` (IEHG #40, #41) | S-401 | H2 |
-| `S201` listed-value label → code in `TransformAttributeValue` | S-201 | H3 |
+| `S201` listed-value label → code, and IALA-A shape and colour defaults (`S201ListedValueDataView`, on `PortrayalProfiles.S201` until the registry exists) | S-201 | H3 |
 | `S101LegacyFeatureNames` | S-101 | H3 |
 | `S125AtonPortrayalProjection` (S-125 aids as S-101 types) | S-125 | H3, applied to the supplemental S-101 pass |
 | `TwoShades = !FourShades` | S-131 | Shared table ([§5.6](#56-product-portrayal-profile)) |
@@ -452,8 +485,10 @@ or faster:
   scenario, so the provider stays non-generic. The legacy names and water
   level are a decorator over `S101PortrayalDataView` (hook H3), and the hot
   host functions skip tier-0 JIT, as the S-101 view's lookups do.
-- **Streaming FeatureXML.** `XmlWriter` instead of building an `XElement`
-  tree should reduce allocation on the XSLT path.
+- **One FeatureXML pass.** The writer fills the store the XSLT engine reads
+  once, instead of an `XElement` tree copied into an `XDocument`, which should
+  reduce allocation on the XSLT path. As built, the writer fills a compact
+  navigable store directly (see §5.3).
 - **Setup once per catalogue.** Engine selection, workaround matching, XSLT
   compilation and Lua source loading happen at catalogue load and are cached as
   today. `LuaNoOpCallStripper` and portrayal sessions are unchanged.

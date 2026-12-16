@@ -5,7 +5,6 @@ using EncDotNet.S100.Datasets.S127;
 using EncDotNet.S100.Datasets.S127.DataModel;
 using EncDotNet.S100.Datasets.S127.Validation;
 using EncDotNet.S100.Features;
-using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Scripting;
 using EncDotNet.S100.Validation;
@@ -117,10 +116,6 @@ public sealed class S127DatasetProcessor : VectorDatasetProcessor<S127Feature>
 
         SetAxisOrder(_dataset.AxisOrder);
     }
-
-    /// <inheritdoc />
-    protected override IFeatureXmlSource CreateFeatureXmlSource() =>
-        new GmlFeatureXmlSource<S127Feature>(_dataset.Features);
 
     /// <inheritdoc />
     protected override ValidationReport? ValidateDataset()

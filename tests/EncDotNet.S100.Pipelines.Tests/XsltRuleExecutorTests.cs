@@ -1,4 +1,5 @@
 using System.Xml;
+using System.Xml.XPath;
 using System.Xml.Xsl;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Pipelines.Vector;
@@ -119,8 +120,8 @@ public class XsltRuleExecutorTests
     {
         public IReadOnlyList<string> FeatureTypesPresent { get; } = featureTypes;
 
-        public XmlReader GetFeatureXml(CancellationToken cancellationToken = default) =>
-            XmlReader.Create(new StringReader(featureXml));
+        public XPathNavigator GetFeatureXml(CancellationToken cancellationToken = default) =>
+            new XPathDocument(new StringReader(featureXml)).CreateNavigator();
     }
 
     private sealed class FakeVectorPortrayalCatalogue(

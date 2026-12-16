@@ -86,6 +86,23 @@ month. For package versions and release assets, see
   [Core README](../src/EncDotNet.S100.Core/README.md#portrayal-data-view)
   and the design note
   [Encoding-independent portrayal](design/encoding-independent-portrayal.md).
+- **One FeatureXML writer.** `FeatureXmlWriter` in Core writes the S-100
+  Part 9 §9-7 FeatureXML that XSLT rules read from any `IPortrayalDataView`,
+  once, into a compact store that the XSLT engine navigates directly.
+  `IFeatureXmlSource.GetFeatureXml` now returns an `XPathNavigator` instead
+  of an `XmlReader`. It writes every product's information types and
+  associations (`<role featureRef="…"/>`, `<role informationRef="…"/>`) the
+  same way.
+  The features a render leaves out (S-124 hidden parts, S-412 warnings not in
+  force) are now left out of the data view with `FilteredPortrayalDataView`,
+  so a Lua catalogue doesn't see them either. S-201's label-to-code
+  translation is the data-view decorator `S201ListedValueDataView` on
+  `PortrayalProfiles.S201`. `GmlFeatureXmlSource<TFeature>`, the S-125,
+  S-128, S-201 and S-421 FeatureXML sources and `S101FeatureXmlSource` are
+  removed. Portrayal output of the bundled catalogues is unchanged, except
+  that a GML feature whose only geometry is a dangling reference no longer
+  gets instructions that had nothing to draw. See the
+  [Core README](../src/EncDotNet.S100.Core/README.md#portrayal-data-view).
 - **Generic Lua host for GML products.** `PortrayalLuaDataProvider` in Core
   implements the S-100 Part 13 host functions (§13-8.2) over any
   `IPortrayalDataView`, with type information from the new

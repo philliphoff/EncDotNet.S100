@@ -123,10 +123,6 @@ public sealed class S129DatasetProcessor : VectorDatasetProcessor<S129Feature>
     }
 
     /// <inheritdoc />
-    protected override IFeatureXmlSource CreateFeatureXmlSource() =>
-        new GmlFeatureXmlSource<S129Feature>(_dataset.Features);
-
-    /// <inheritdoc />
     protected override ValidationReport? ValidateDataset()
     {
         if (!_validationCached)

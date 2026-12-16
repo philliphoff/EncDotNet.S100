@@ -5,7 +5,6 @@ using EncDotNet.S100.Datasets.S412;
 using EncDotNet.S100.Datasets.S412.DataModel;
 using EncDotNet.S100.Datasets.S412.Validation;
 using EncDotNet.S100.Features;
-using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Scripting;
 using EncDotNet.S100.Validation;
@@ -174,23 +173,6 @@ public sealed class S412DatasetProcessor : VectorDatasetProcessor<S412Feature>, 
     protected override ValidationReport? ValidateDataset() =>
         S412MarineWeatherWarningRules.Validate(_warnings);
 
-    /// <inheritdoc />
-    protected override IFeatureXmlSource CreateFeatureXmlSource() =>
-        new GmlFeatureXmlSource<S412Feature>(_dataset.Features);
-
-    /// <summary>
-    /// Leaves out the warnings not in force at the context's time step, so the
-    /// portrayal rules see only those drawn.
-    /// </summary>
-    /// <param name="context">The render context, if any.</param>
-    protected override IFeatureXmlSource CreateFeatureXmlSource(RenderContext? context)
-    {
-        var undrawn = UndrawnAt(context?.TimeStep);
-        return undrawn.Count == 0
-            ? CreateFeatureXmlSource()
-            : new GmlFeatureXmlSource<S412Feature>([.. _dataset.Features.Where(f => !undrawn.Contains(f.Id))]);
-    }
-
     /// <summary>Draws nothing, with a status line, when no warning is in force at the time step.</summary>
     /// <param name="context">The render context, if any.</param>
     /// <returns>The status line, or <c>null</c> to render.</returns>
@@ -206,7 +188,11 @@ public sealed class S412DatasetProcessor : VectorDatasetProcessor<S412Feature>, 
     }
 
     /// <inheritdoc />
-    /// <remarks>The warnings not in force at the context's time step.</remarks>
+    /// <remarks>
+    /// The warnings not in force at the context's time step. The base filters
+    /// the data view with them, so the portrayal rules see only the warnings
+    /// drawn, whichever engine runs them.
+    /// </remarks>
     protected override IReadOnlySet<string> GetUndrawnFeatures(RenderContext? context) => UndrawnAt(context?.TimeStep);
 
     /// <summary>The ids of the features a render at <paramref name="timeStep"/> leaves out.</summary>

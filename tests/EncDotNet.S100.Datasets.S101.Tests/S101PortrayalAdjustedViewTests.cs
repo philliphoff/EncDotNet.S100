@@ -68,6 +68,24 @@ public sealed class S101PortrayalAdjustedViewTests
     }
 
     [Fact]
+    public void AWaterLevel_ShiftsTheVisitedDepthsAndClearancesToo()
+    {
+        var shift = new S101VerticalShift(
+            new Dictionary<uint, double> { [23] = 1.5 },
+            (_, _) => null,
+            new Dictionary<(uint, string), double> { [(24, "verticalClearanceFixed")] = 1.4 });
+        var view = S101LuaPortrayal.CreateDataView(Dataset(), FeatureCatalogue(), shift);
+
+        var contour = new RecordingVisitor();
+        view.VisitAttributes(2, contour);
+        var bridge = new RecordingVisitor();
+        view.VisitAttributes(3, bridge);
+
+        Assert.Equal(["valueOfDepthContour=11.5"], contour.Events);
+        Assert.Equal(["(verticalClearanceFixed", "verticalClearanceValue=21.6", ")"], bridge.Events);
+    }
+
+    [Fact]
     public void LuaHost_NamesFeatures1ToN_AndEmitsRecordIds()
     {
         var provider = S101LuaPortrayal.CreateDataProvider(Dataset(), FeatureCatalogue());
@@ -94,6 +112,17 @@ public sealed class S101PortrayalAdjustedViewTests
         var scripts = S101LuaPortrayal.PostLoadScripts(FeatureCatalogue());
 
         Assert.Equal([S101LuaPortrayal.FeatureNamePatch, S101LuaPortrayal.SpanClearanceGuard], scripts);
+    }
+
+    private sealed class RecordingVisitor : IPortrayalAttributeVisitor
+    {
+        public List<string> Events { get; } = [];
+
+        public void SimpleAttribute(string code, string value) => Events.Add($"{code}={value}");
+
+        public void BeginComplexAttribute(string code) => Events.Add($"({code}");
+
+        public void EndComplexAttribute() => Events.Add(")");
     }
 
     private static FeatureCatalogue FeatureCatalogue() => new()
