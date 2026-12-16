@@ -293,13 +293,13 @@ public sealed class S101DatasetProcessor : IDatasetProcessor, IDepthAdjustablePr
 
     // The rule executor for the engine the catalogue's rule files call for
     // (S-100 Part 9 / Part 9a): the S-101 Lua executor for the bundled
-    // catalogues, the XSLT executor over the S-101 FeatureXML otherwise.
+    // catalogues, the XSLT executor over the Part 9 FeatureXML of the S-101 data view otherwise.
     private IVectorRuleExecutor CreateRuleExecutor(FeatureCatalogue featureCatalogue)
     {
         var selection = _catalogue.SelectEngine();
         return selection.Engine == PortrayalRuleType.Lua
             ? new S101LuaRuleExecutor(_luaEngine, _dataset, _catalogue, featureCatalogue)
-            : new XsltRuleExecutor(new S101FeatureXmlSource(_dataset), _catalogue, selection.EntryRule);
+            : new XsltRuleExecutor(new FeatureXmlWriter(new S101PortrayalDataView(_dataset, featureCatalogue)), _catalogue, selection.EntryRule);
     }
 
     private bool IsLuaCatalogue => _catalogue.SelectEngine().Engine == PortrayalRuleType.Lua;

@@ -1,15 +1,19 @@
 using System.Xml.Linq;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 
 namespace EncDotNet.S100.Datasets.S122.Tests;
 
 /// <summary>
-/// Tests for <see cref="GmlFeatureXmlSource{TFeature}"/> with S-122 features,
+/// Tests for the <see cref="FeatureXmlWriter"/> FeatureXML of S-122 features,
 /// verifying the Part 9 FeatureXML intermediate format produced for XSLT
 /// portrayal rules.
 /// </summary>
 public class S122FeatureXmlSourceTests
 {
+    private static FeatureXmlWriter CreateFeatureXml(S122Dataset dataset) =>
+        new(new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes));
+
     private const string TestDataDir = "TestData";
     private const string SampleFile = "122TESTDATASET.gml";
 
@@ -18,7 +22,7 @@ public class S122FeatureXmlSourceTests
 
     private static XDocument GetFeatureXmlDoc(S122Dataset dataset)
     {
-        var source = new GmlFeatureXmlSource<S122Feature>(dataset.Features);
+        var source = CreateFeatureXml(dataset);
         using var reader = source.GetFeatureXml();
         return XDocument.Load(reader);
     }
@@ -82,7 +86,7 @@ public class S122FeatureXmlSourceTests
     [Fact]
     public void FeatureTypesPresent_ReportsExpectedSet()
     {
-        var source = new GmlFeatureXmlSource<S122Feature>(LoadSample().Features);
+        var source = CreateFeatureXml(LoadSample());
         var types = source.FeatureTypesPresent.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         Assert.Contains("MarineProtectedArea", types);

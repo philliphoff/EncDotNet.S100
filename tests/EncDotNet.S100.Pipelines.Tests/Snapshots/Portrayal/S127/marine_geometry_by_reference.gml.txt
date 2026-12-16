@@ -2,16 +2,14 @@
 # catalogue edition: latest
 # product: S-127 (S-127/0.0.0)
 
-## layer S-127 plane=OtherChartOverlays priority=0 instructions=12
+## layer S-127 plane=OtherChartOverlays priority=0 instructions=10
 Line "a1" plane="OverRadar" vg=31020 priority=15 width=0.64 color="UINFB" dashes="0:3.6" dashInterval=5.4
 Line "a2" plane="OverRadar" vg=31020 priority=15 width=0.64 color="UINFB" dashes="0:3.6" dashInterval=5.4
 Line "a3" plane="OverRadar" vg=31020 priority=15 width=0.64 color="UINFB" dashes="0:3.6" dashInterval=5.4
-Line "a4" plane="OverRadar" vg=31020 priority=15 width=0.64 color="UINFB" dashes="0:3.6" dashInterval=5.4
 Line "c0" plane="OverRadar" vg=36050 priority=15 width=0.64 color="UINFB" dashes="0:3.6" dashInterval=5.4
 Line "c1" plane="OverRadar" vg=36050 priority=15 width=0.64 color="UINFB" dashes="0:3.6" dashInterval=5.4
 Point "a1" plane="OverRadar" vg=31020 priority=15 symbol="127INFORM01"
 Point "a2" plane="OverRadar" vg=31020 priority=15 symbol="127INFORM01"
 Point "a3" plane="OverRadar" vg=31020 priority=15 symbol="127INFORM01"
-Point "a4" plane="OverRadar" vg=31020 priority=15 symbol="127INFORM01"
 Point "c0" plane="OverRadar" vg=36050 priority=15 symbol="127SYMB"
 Point "c1" plane="OverRadar" vg=36050 priority=15 symbol="127SYMB"

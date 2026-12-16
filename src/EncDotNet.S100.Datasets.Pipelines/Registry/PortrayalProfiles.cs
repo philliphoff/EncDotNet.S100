@@ -1,5 +1,6 @@
 using EncDotNet.S100.Datasets.S128;
 using EncDotNet.S100.Datasets.S129;
+using EncDotNet.S100.Datasets.S201;
 using EncDotNet.S100.Datasets.S411;
 using EncDotNet.S100.Datasets.S412;
 
@@ -31,11 +32,14 @@ public static class PortrayalProfiles
 
     /// <summary>
     /// S-201: the IALA catalogue's single top-level rule is
-    /// <c>main_PaperChart.xsl</c> (S-201 Annex D).
+    /// <c>main_PaperChart.xsl</c> (S-201 Annex D), and listed values encoded
+    /// as labels reach the rules as their FC codes
+    /// (<see cref="S201ListedValueDataView"/>).
     /// </summary>
     public static PortrayalProfile S201 { get; } = new()
     {
         EntryRule = "main_PaperChart",
+        DecorateDataView = static view => new S201ListedValueDataView(view),
     };
 
     /// <summary>

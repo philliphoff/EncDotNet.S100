@@ -1,8 +1,11 @@
+using System.Runtime.CompilerServices;
+using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
+using EncDotNet.S100.TestSupport;
 
 namespace EncDotNet.S100.Pipelines.Tests;
 
@@ -38,6 +41,19 @@ public class S124HiddenPartsTests
             manager,
             new DisplayPlaneAuthorityProvider(),
             new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue));
+    }
+
+    // The same processor over the synthetic Lua test catalogue (TestCatalogues/Lua).
+    private static S124DatasetProcessor CreateLuaProcessor(string fileName, [CallerFilePath] string callerFilePath = "")
+    {
+        var manager = new PortrayalCatalogueManager();
+        manager.SetSource("S-124", FileSystemAssetSource.Create(Path.Combine(Path.GetDirectoryName(callerFilePath) ?? ".", "TestCatalogues", "Lua")));
+        return new S124DatasetProcessor(
+            Path.Combine(AppContext.BaseDirectory, "TestData", "S124", fileName),
+            manager,
+            new DisplayPlaneAuthorityProvider(),
+            new FeatureCatalogueManager(Specification.TryOpenFeatureCatalogue),
+            luaEngine: TestLuaEngine.Create());
     }
 
     private static async Task<HashSet<string>> DrawnFeatures(S124DatasetProcessor processor, IReadOnlySet<string>? hidden)
@@ -127,6 +143,24 @@ public class S124HiddenPartsTests
 
         Assert.Empty(result.SubLayers);
         Assert.Empty(result.DrawnFeatures!.HitTestFeatures(-16.50, 146.00, 500));
+    }
+
+    [Fact]
+    public async Task A_lua_catalogue_does_not_see_the_hidden_parts_either()
+    {
+        // The hidden parts are left out of the data view both engines read,
+        // so a Lua catalogue's PortrayalMain never gets them (design note §5.3).
+        var processor = CreateLuaProcessor(Parts);
+
+        var hiding = await DrawnFeatures(processor, new HashSet<string> { EndedPart });
+        var showing = await DrawnFeatures(processor, hidden: null);
+
+        Assert.Contains(InForcePart, hiding);
+        Assert.Contains(LaterPart, hiding);
+        Assert.DoesNotContain(EndedPart, hiding);
+        Assert.DoesNotContain(EndedArea, hiding);
+        Assert.DoesNotContain(EndedText, hiding);
+        Assert.Superset(new HashSet<string> { InForcePart, EndedPart, LaterPart, EndedArea, EndedText }, showing);
     }
 
     [Fact]

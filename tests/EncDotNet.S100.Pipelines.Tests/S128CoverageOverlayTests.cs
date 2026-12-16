@@ -1,5 +1,6 @@
 using EncDotNet.S100.Datasets.S128;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 using EncDotNet.S100.Pipelines.Vector.Xslt;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
@@ -58,7 +59,8 @@ public sealed class S128CoverageOverlayTests : IDisposable
 
     private async Task<IReadOnlyList<DrawingInstruction>> PortrayAsync(VectorPortrayalCatalogue catalogue)
     {
-        var source = new S128FeatureXmlSource(S128Dataset.Open(SyntheticS128Catalogue.Write(_directory)));
+        var dataset = S128Dataset.Open(SyntheticS128Catalogue.Write(_directory));
+        var source = new FeatureXmlWriter(new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes));
         var executor = new XsltRuleExecutor(source, catalogue, catalogue.SelectEngine().EntryRule);
         var layer = (IVectorLayer)await new PortrayalPipeline().ProcessAsync(executor, catalogue);
         return layer.Instructions;

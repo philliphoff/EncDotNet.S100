@@ -162,6 +162,10 @@ public sealed class GmlPortrayalDataView : IPortrayalDataView
     }
 
     /// <inheritdoc/>
+    public void VisitAttributes(int handle, IPortrayalAttributeVisitor visitor) =>
+        GetAttributes(handle).Accept(visitor);
+
+    /// <inheritdoc/>
     public IReadOnlyList<PortrayalAssociation> GetAssociations(int handle)
     {
         CheckHandle(handle);

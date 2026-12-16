@@ -26,7 +26,8 @@ Load `s100-gml-products` too; this skill records only S-421 specifics.
 
 ## Code map
 - `src/EncDotNet.S100.Datasets.S421/` — `S421DatasetReader`,
-  `S421Dataset`, `S421DatasetWriter`, `S421FeatureXmlSource`,
+  `S421Dataset`, `S421DatasetWriter` (FeatureXML comes from Core's
+  `FeatureXmlWriter`; references as `<role featureRef="…"/>`),
   typed `DataModel/S421RoutePlan` (root
   `S421Route` with `S421Waypoint`, `S421Leg`, `S421ActionPoint`,
   `S421Schedule`), `Validation/S421RoutePlanRules` (IDs

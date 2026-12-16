@@ -133,9 +133,12 @@ list.
   else throws, listing the candidates.
 - Rule execution is pluggable behind `IVectorRuleExecutor`. There are two
   implementations:
-  - `Pipelines.Vector.Xslt.XsltRuleExecutor` (S-100 Part 9 §9.4) gets the
-    FeatureXML, runs the entry rule's XSLT transformation and assembles the
-    display list.
+  - `Pipelines.Vector.Xslt.XsltRuleExecutor` (S-100 Part 9 §9.4) loads the
+    FeatureXML from an `IFeatureXmlSource` into an `XPathDocument`, runs the
+    entry rule's XSLT transformation over it and assembles the display list.
+    `FeatureXmlWriter` is the `IFeatureXmlSource` every product uses: it
+    writes the Part 9 §9-7 input from an `IPortrayalDataView` (see
+    [Portrayal data view](#portrayal-data-view)).
   - `Pipelines.Vector.Lua.LuaRuleExecutor` (S-100 Part 9A) is one
     product-independent executor. Products supply their own parts through
     `ILuaDataProvider` and `ILuaDataProviderFactory` (the host bridge),
@@ -172,6 +175,10 @@ copy of the data.
 - `GetSimpleAttribute` and `GetComplexAttributeCount` take a Part 13
   §13-8.2.1 attribute path, such as `"featureName:2"` or
   `"rhythmOfLight:1;sectorCharacteristics:1"`.
+- `VisitAttributes` walks every attribute in encoded order for an
+  `IPortrayalAttributeVisitor`: each simple value, and each complex attribute
+  instance around its sub-attributes. `S100AttributeSet.Accept` does the walk
+  for views over the GML attribute tree.
 - `GetAssociations` returns `PortrayalAssociation` values: the kind, the
   association code, the role and the target handle.
 - `GetSpatialAssociations`, `GetMasks`, `GetSpatial` and
@@ -190,6 +197,37 @@ association code comes from `xlink:title` when present, otherwise from an
 `IAssociationBindingResolver`; `FeatureCatalogue` implements it.
 `S101PortrayalDataView` (in `EncDotNet.S100.Datasets.S101`) implements the
 view over ISO 8211 records.
+
+`FilteredPortrayalDataView` presents only some of another view's features,
+renumbering the handles and dropping associations and spatial users that lead
+to a left-out feature. `FilteredPortrayalDataView.Without(view, ids)` leaves
+out the features with the given external identifiers; the vector processors
+use it for the features a render doesn't draw (S-124 hidden parts, S-412
+warnings not in force), so neither engine's rules see them.
+
+`FeatureXmlWriter` writes the S-100 Part 9 §9-7 FeatureXML from any view with
+a forward-only `XmlWriter`, with no intermediate tree:
+
+- `<Dataset>` holds `<Points>` (each position once, `p1`, `p2`, … in feature
+  order), `<Features>` and `<InformationTypes>`.
+- A feature is an element named after its code with `id` and `primitive`
+  (`Point`, `Curve`, `Surface` or `NoGeometry`, from its first spatial
+  association), `<Point ref="…"/>` for each position (points and
+  multi-points; curves in traversal order; the first surface's exterior
+  ring), then its attributes and associations.
+- Attributes are written as the view visits them: one element per value,
+  nested elements for complex attributes. A complex attribute with no valued
+  sub-attribute isn't written.
+- Associations of features and information types are written generically as
+  `<role featureRef="id"/>` or `<role informationRef="id"/>`, so rules resolve
+  them with `/Dataset/Features/*[@id=$ref]` or
+  `/Dataset/InformationTypes/*[@id=$ref]`.
+
+```csharp
+var view = new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes);
+var selection = portrayalCatalogue.SelectEngine();   // XSLT, entry rule main.xsl
+var executor = new XsltRuleExecutor(new FeatureXmlWriter(view), portrayalCatalogue, selection.EntryRule);
+```
 
 ### Lua host over the data view
 
@@ -484,10 +522,9 @@ a C# port of Charles Karney's [GeographicLib](https://geographiclib.sourceforge.
   (Part 10b §10b-8.2.4) has the code as its `Value` and the text as its
   `Label`; `GetLabelOrValue` prefers the text. `FromValues` builds a flat set
   from code/value pairs for non-GML features.
-- `GmlFeatureXmlSource<TFeature>` writes the attribute tree into FeatureXML
-  in encoded order: one element per value, nested elements for complex
-  attributes, enumerations as codes. Attributes without a value aren't
-  written.
+- `FeatureXmlWriter` writes the attribute tree into FeatureXML in encoded
+  order: one element per value, nested elements for complex attributes,
+  enumerations as codes. Attributes without a value aren't written.
 - `DepthUnit` and `DepthFormatting`: culture-invariant conversion, formatting
   and parsing of depths in metres, feet, fathoms, and fathoms and feet.
 - [`EncDotNet.S100.Crs.ProjNet`](../EncDotNet.S100.Crs.ProjNet/README.md)

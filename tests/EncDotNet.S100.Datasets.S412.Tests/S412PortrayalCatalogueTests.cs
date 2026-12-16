@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
 
@@ -11,6 +12,9 @@ namespace EncDotNet.S100.Datasets.S412.Tests;
 /// </summary>
 public class S412PortrayalCatalogueTests
 {
+    private static FeatureXmlWriter CreateFeatureXml(S412Dataset dataset) =>
+        new(new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes));
+
     private static async Task<S412PortrayalCatalogue> OpenCatalogueAsync()
     {
         var provider = await PortrayalCatalogueProvider.OpenAsync(
@@ -25,7 +29,7 @@ public class S412PortrayalCatalogueTests
         var rule = catalogue.SelectEngine().EntryRule;
         var transform = await catalogue.GetCompiledRuleAsync(rule.Name, TestContext.Current.CancellationToken);
 
-        var source = new GmlFeatureXmlSource<S412Feature>(S412Dataset.Open(file).Features);
+        var source = CreateFeatureXml(S412Dataset.Open(file));
         var displayList = new XDocument();
         using (var input = source.GetFeatureXml(TestContext.Current.CancellationToken))
         using (var writer = displayList.CreateWriter())

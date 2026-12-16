@@ -53,6 +53,18 @@ internal sealed class InMemoryPortrayalDataView : IPortrayalDataView
 
     public int GetComplexAttributeCount(int handle, string? attributePath, string attributeCode) => 0;
 
+    public void VisitAttributes(int handle, IPortrayalAttributeVisitor visitor)
+    {
+        foreach (var (code, values) in _items[handle].Attributes)
+        {
+            foreach (var value in values)
+            {
+                if (!string.IsNullOrEmpty(value))
+                    visitor.SimpleAttribute(code, value);
+            }
+        }
+    }
+
     public IReadOnlyList<PortrayalAssociation> GetAssociations(int handle) => _items[handle].Associations;
 
     public IReadOnlyList<SpatialAssociation> GetSpatialAssociations(int featureHandle) => _items[featureHandle].Spatial;

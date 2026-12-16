@@ -124,28 +124,6 @@ public sealed class S124DatasetProcessor : VectorDatasetProcessor<S124Feature>
         SetAxisOrder(_dataset.AxisOrder);
     }
 
-    /// <inheritdoc />
-    protected override IFeatureXmlSource CreateFeatureXmlSource() =>
-        new GmlFeatureXmlSource<S124Feature>(_dataset.Features);
-
-    /// <summary>
-    /// Leaves out the parts in <see cref="RenderContext.HiddenFeatures"/>,
-    /// with the <c>NavwarnAreaAffected</c> and <c>TextPlacement</c> features
-    /// that only hidden parts reference (S-98 Edition 2.0.0 §12.12). Areas
-    /// and texts no part references, and those a drawn part also references,
-    /// stay. Filtering the input rather than the drawing instructions keeps
-    /// the rules that look across parts right, such as the count label the
-    /// point rule puts on parts that share a point.
-    /// </summary>
-    /// <param name="context">The render context, if any.</param>
-    protected override IFeatureXmlSource CreateFeatureXmlSource(RenderContext? context)
-    {
-        var undrawn = UndrawnFeatures(context?.HiddenFeatures);
-        return undrawn.Count == 0
-            ? CreateFeatureXmlSource()
-            : new GmlFeatureXmlSource<S124Feature>([.. _dataset.Features.Where(f => !undrawn.Contains(f.Id))]);
-    }
-
     /// <summary>
     /// Hides the whole warning when every part is in
     /// <see cref="RenderContext.HiddenFeatures"/>, so its unattached areas
@@ -235,16 +213,17 @@ public sealed class S124DatasetProcessor : VectorDatasetProcessor<S124Feature>
     }
 
     /// <inheritdoc />
-    /// <remarks>The parts in <see cref="RenderContext.HiddenFeatures"/> and what only they reference.</remarks>
+    /// <remarks>
+    /// The parts in <see cref="RenderContext.HiddenFeatures"/>, with the
+    /// <c>NavwarnAreaAffected</c> and <c>TextPlacement</c> features that only
+    /// hidden parts reference (S-98 Edition 2.0.0 §12.12). Areas and texts no
+    /// part references, and those a drawn part also references, stay. The base
+    /// filters the data view rather than the drawing instructions, so the rules
+    /// that look across parts stay right for either engine, such as the count
+    /// label the point rule puts on parts that share a point.
+    /// </remarks>
     protected override IReadOnlySet<string> GetUndrawnFeatures(RenderContext? context) =>
         UndrawnFeaturesOf(_dataset, context?.HiddenFeatures);
-
-    /// <summary>
-    /// The features a render with <paramref name="hidden"/> leaves out: the
-    /// hidden parts and what only they reference.
-    /// </summary>
-    internal IReadOnlySet<string> UndrawnFeatures(IReadOnlySet<string>? hidden) =>
-        UndrawnFeatures(_dataset, hidden);
 
     /// <summary>
     /// The features of <paramref name="dataset"/> a render with

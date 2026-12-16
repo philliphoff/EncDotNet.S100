@@ -29,7 +29,7 @@ Load `s100-gml-products` too; this skill records only S-129 specifics.
   Day/Dusk/Night; opened via `PortrayalProfiles.S129`). The bundled PC
   has one top-level rule, `main`, which is the entry rule.
 - Processor: `src/EncDotNet.S100.Datasets.Pipelines/S129DatasetProcessor.cs`
-  (uses the shared `GmlFeatureXmlSource<S129Feature>`).
+  (FeatureXML from Core's shared `FeatureXmlWriter`).
 - Catalogue: `content/S129/{fc,pc}/` (FC 2.0.0; rules `main.xsl` plus
   one per feature class and `InformationBox.xsl`, `PlannedRoute.xsl`).
 - Fixtures: `tests/datasets/S129/12900MCTDS200TS.gml`,

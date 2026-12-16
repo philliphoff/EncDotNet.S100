@@ -72,9 +72,14 @@ foreach (var diagnostic in diagnostics)
 - **`S201AtonInventory`**: the typed model. See
   [Typed data model](#typed-data-model).
 - **`S201AtonRules`**: the validation rule set. See [Validate](#validate).
-- **`S201FeatureXmlSource`**: an `IFeatureXmlSource` that converts an
-  `S201Dataset` to the S-100 Part 9 FeatureXML form (`Dataset/Features/*` and
-  `Dataset/InformationTypes/*`) that the S-201 XSLT rules match against.
+- **`S201ListedValueDataView`**: a decorator over the dataset's
+  `IPortrayalDataView` that presents listed values encoded as labels
+  (`Starboard-Hand Lateral Mark`) as the Feature Catalogue codes the upstream
+  XSLT matches (`2`), and adds the `buoyShape` and `colour` IALA-A defaults a
+  buoy or beacon with only a category needs for a specific symbol. Codes and
+  unknown values pass through. `PortrayalProfiles.S201` applies it, so both
+  engines see the same values; Core's `FeatureXmlWriter` writes the Part 9
+  FeatureXML (`Dataset/Features/*` and `Dataset/InformationTypes/*`) from it.
 - The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
   (`EncDotNet.S100.Portrayals`), opened with the `PortrayalProfiles.S201` entry rule
   `main_PaperChart`: it loads the catalogue's rules,

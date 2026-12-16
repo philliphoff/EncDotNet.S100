@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Xml;
 using System.Xml.Linq;
+using System.Xml.XPath;
 using System.Xml.Xsl;
 using EncDotNet.S100.Diagnostics;
 
@@ -82,14 +83,15 @@ public sealed class XsltRuleExecutor : IVectorRuleExecutor
         PipelineMetrics.FeaturesIn.Record(featureTypes.Count, stageTag);
         LastFeatureTypeCount = featureTypes.Count;
 
-        // Stage 1 — load FeatureXML into a navigable document
-        XDocument featureDoc;
+        // Stage 1 — load FeatureXML into the read-only store the XSLT
+        // processor navigates (the store it would build from a reader itself).
+        XPathDocument featureDoc;
         using (Telemetry.ActivitySource.StartActivity("s100.pipeline.vector.stage.feature_xml"))
         {
             var stageStart = Stopwatch.GetTimestamp();
             using (var reader = _source.GetFeatureXml(cancellationToken))
             {
-                featureDoc = XDocument.Load(reader);
+                featureDoc = new XPathDocument(reader, XmlSpace.Preserve);
             }
             RecordStageDuration(stageStart, "feature_xml");
         }
@@ -127,7 +129,7 @@ public sealed class XsltRuleExecutor : IVectorRuleExecutor
             new KeyValuePair<string, object?>(TelemetryTags.PipelineStage, stageName));
     }
 
-    private async Task<XDocument> RunEntryRuleAsync(XDocument featureDoc, CancellationToken cancellationToken)
+    private async Task<XDocument> RunEntryRuleAsync(XPathDocument featureDoc, CancellationToken cancellationToken)
     {
         var drawingInstructions = new XElement("DrawingInstructions");
 
@@ -172,10 +174,9 @@ public sealed class XsltRuleExecutor : IVectorRuleExecutor
         {
             transformActivity?.SetTag(TelemetryTags.XsltRule, _entryRule.Name);
 
-            using (var inputReader = featureDoc.CreateReader())
             using (var writer = resultFragment.CreateWriter())
             {
-                transform.Transform(inputReader, args, writer);
+                transform.Transform(featureDoc, args, writer);
             }
         }
         PipelineMetrics.XsltTransformDuration.Record(

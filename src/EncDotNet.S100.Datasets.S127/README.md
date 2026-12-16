@@ -131,7 +131,7 @@ its listed values, which needs typed enumerations. The class remarks on
 
 The S-127 dataset processor in `EncDotNet.S100.Datasets.Pipelines` converts an
 `S127Dataset` to S-100 Part 9 FeatureXML (`Dataset/Features/*`) with the shared
-`GmlFeatureXmlSource<TFeature>` from `EncDotNet.S100.Core`, then runs the
+`FeatureXmlWriter` from `EncDotNet.S100.Core`, then runs the
 bundled `main.xsl` rule over it. There's no S-127-specific FeatureXML source
 type. The bundled portrayal catalogue (Edition 2.0.0) is byte-identical to
 upstream `iho-ohi/S-127-Product-Specification-Development`.

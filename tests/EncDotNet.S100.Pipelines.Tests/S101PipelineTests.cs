@@ -1,13 +1,12 @@
 using System.Xml;
 using System.Xml.Xsl;
 using EncDotNet.S100.Core;
-using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Pipelines.Vector;
 
 namespace EncDotNet.S100.Pipelines.Tests;
 
 /// <summary>
-/// Tests the S-101 dataset adapters (<see cref="S101FeatureXmlSource"/>)
+/// Tests S-101-shaped FeatureXML
 /// wired through to the <see cref="VectorPipeline"/> end-to-end using
 /// inline FeatureXML and XSLT rules as fakes.
 /// </summary>
@@ -20,7 +19,7 @@ public class S101PipelineTests
     [Fact]
     public async Task S101_PointFeature_XsltProducesPointInstruction()
     {
-        // Simulate FeatureXML that an S101FeatureXmlSource would emit
+        // Simulate S-101-shaped FeatureXML
         var source = new InlineFeatureXmlSource(
             featureTypes: ["BOYLAT"],
             featureXml: """
@@ -225,7 +224,7 @@ public class S101PipelineTests
 
     /// <summary>
     /// A feature XML source backed by inline strings, simulating what
-    /// S101FeatureXmlSource would produce from a real S-101 dataset.
+    /// an S-101 FeatureXML source would produce.
     /// </summary>
     private sealed class InlineFeatureXmlSource : IFeatureXmlSource
     {

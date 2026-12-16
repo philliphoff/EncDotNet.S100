@@ -692,7 +692,7 @@ S-57 records.
 | ColourDifferentiation | S-98 19.6.2 | — | Gap | `src/EncDotNet.S100.Viewer/PaletteTypeNameConverter.cs` | Palettes exist; no colour differentiation diagram. |
 | ColourCalibration | S-98 19.3.5 | — | N/A | — | Bridge display calibration. |
 | DataQualityPortrayal | S-98 12.10.10 | — | Partial | `src/EncDotNet.S100.Viewer/Services/EcdisDisplayDefaults.cs` | Quality patterns behind a viewing group, off by default. |
-| ENC encoding | S-98 DC Annex; S-101PC; S-100 Part 10a Part 10b | — | Partial | `src/EncDotNet.S100.Datasets.S101/S101FeatureXmlSource.cs` | ISO 8211 reading works; edge cases not verified. |
+| ENC encoding | S-98 DC Annex; S-101PC; S-100 Part 10a Part 10b | — | Partial | `src/EncDotNet.S100.Datasets.S101/S101PortrayalDataView.cs` | ISO 8211 reading works; edge cases not verified. |
 
 ### Part 5 — Navigational hazards
 

@@ -176,6 +176,38 @@ public sealed class S101PortrayalDataViewTests
     }
 
     [Fact]
+    public void VisitAttributes_FollowsThePaixTree()
+    {
+        var view = CreateView(SharedEdgeDocument());
+
+        Assert.Equal(
+            ["colour=1", "colour=3", "<featureName", "name=North", "language=eng", ">", "<featureName", "name=Nord", "language=fra", ">"],
+            Visit(view, 0));
+        Assert.Equal(
+            ["<rhythmOfLight", "<signalSequence", "signalDuration=1.0", ">", "<signalSequence", "signalDuration=2.5", ">", ">"],
+            Visit(view, 1));
+        Assert.Equal(["name=Harbour office"], Visit(view, 3));
+    }
+
+    private static List<string> Visit(S101PortrayalDataView view, int handle)
+    {
+        var visitor = new RecordingVisitor();
+        view.VisitAttributes(handle, visitor);
+        return visitor.Calls;
+    }
+
+    private sealed class RecordingVisitor : IPortrayalAttributeVisitor
+    {
+        public List<string> Calls { get; } = [];
+
+        public void SimpleAttribute(string code, string value) => Calls.Add($"{code}={value}");
+
+        public void BeginComplexAttribute(string code) => Calls.Add($"<{code}");
+
+        public void EndComplexAttribute() => Calls.Add(">");
+    }
+
+    [Fact]
     public void SyntheticCells_EverySpatialAssociationResolves_AndListsItsFeature()
     {
         var root = LocateRepositoryRoot();
@@ -289,11 +321,11 @@ public sealed class S101PortrayalDataViewTests
                     new S101Attribute(Colour, 1, "1"),
                     new S101Attribute(Colour, 1, "3"),
                     new S101Attribute(FeatureName, 1, ""),
-                    new S101Attribute(Name, 1, "North", 1),
-                    new S101Attribute(Language, 1, "eng", 1),
+                    new S101Attribute(Name, 1, "North", 3),
+                    new S101Attribute(Language, 1, "eng", 3),
                     new S101Attribute(FeatureName, 1, ""),
-                    new S101Attribute(Name, 1, "Nord", 2),
-                    new S101Attribute(Language, 1, "fra", 2),
+                    new S101Attribute(Name, 1, "Nord", 6),
+                    new S101Attribute(Language, 1, "fra", 6),
                 ],
             },
             new S101FeatureRecord
@@ -307,7 +339,7 @@ public sealed class S101PortrayalDataViewTests
                     new S101Attribute(SignalSequence, 1, "", 1),
                     new S101Attribute(SignalDuration, 1, "1.0", 2),
                     new S101Attribute(SignalSequence, 1, "", 1),
-                    new S101Attribute(SignalDuration, 1, "2.5", 3),
+                    new S101Attribute(SignalDuration, 1, "2.5", 4),
                 ],
             },
             new S101FeatureRecord

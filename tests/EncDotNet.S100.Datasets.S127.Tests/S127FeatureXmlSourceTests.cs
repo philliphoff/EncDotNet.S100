@@ -1,15 +1,19 @@
 using System.Xml.Linq;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 
 namespace EncDotNet.S100.Datasets.S127.Tests;
 
 /// <summary>
-/// Tests for <see cref="GmlFeatureXmlSource{TFeature}"/> with S-127 features,
+/// Tests for the <see cref="FeatureXmlWriter"/> FeatureXML of S-127 features,
 /// verifying the Part 9 FeatureXML intermediate format used by S-127 XSLT
 /// portrayal rules.
 /// </summary>
 public class S127FeatureXmlSourceTests
 {
+    private static FeatureXmlWriter CreateFeatureXml(S127Dataset dataset) =>
+        new(new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes));
+
     private const string TestDataDir = "TestData";
 
     private static S127Dataset LoadTestData(string fileName) =>
@@ -17,7 +21,7 @@ public class S127FeatureXmlSourceTests
 
     private static XDocument GetFeatureXmlDoc(S127Dataset dataset)
     {
-        var source = new GmlFeatureXmlSource<S127Feature>(dataset.Features);
+        var source = CreateFeatureXml(dataset);
         using var reader = source.GetFeatureXml();
         return XDocument.Load(reader);
     }
@@ -129,7 +133,7 @@ public class S127FeatureXmlSourceTests
     public void FeatureTypesPresent_MixedDataset_ReturnsAllTypes()
     {
         var ds = LoadTestData("marine_mixed.gml");
-        var source = new GmlFeatureXmlSource<S127Feature>(ds.Features);
+        var source = CreateFeatureXml(ds);
 
         var types = source.FeatureTypesPresent;
         Assert.Contains("PilotBoardingPlace", types);

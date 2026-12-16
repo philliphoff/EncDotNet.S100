@@ -3,8 +3,9 @@
 > Status: **In progress.** P0 (safety net), P1 (data view), P2 (Lua adapter)
 > and the engine selection of P3 (`VectorPortrayalCatalogue`,
 > `PortrayalEngineSelector`, `VectorDatasetProcessor`, `PortrayalProfile` and
-> the swap test) have landed; versioned bundles for every product, P4 and P5
-> remain. This note is the contract the
+> the swap test) have landed, and so has the `FeatureXmlWriter` half of P4
+> (with the view filter and the S-201 data-view decorator); versioned bundles
+> for every product, the workaround registry of P4 and P5 remain. This note is the contract the
 > migration phases in [§8](#8-migration-plan) implement against. The first
 > draft's open questions were settled on 2026-12-15; the decisions are recorded
 > in the sections they affect and summarised in [§10](#10-decisions-and-follow-up).
@@ -265,8 +266,19 @@ S-201 and S-421 subclasses add today. Feature selection (S-124 hidden
 NAVWARN parts, S-412 warnings in force) moves to a view filter, so it applies
 to both engines.
 
+As built ([#2086](https://github.com/philliphoff/EncDotNet.S100/issues/2086)):
+the view gained `VisitAttributes`, which walks a feature's attribute tree for
+the writer (Part 13 has no call that lists attributes). The filter is
+`FilteredPortrayalDataView`, which renumbers handles so the view contract
+holds. The writer takes a feature's primitive from its first spatial
+association, so a GML feature whose only geometry is a dangling reference is
+written as `NoGeometry` (the S-127 geometry-by-reference snapshot lost two
+instructions that had nothing to draw). `XsltRuleExecutor` loads the
+FeatureXML into an `XPathDocument` and transforms that, instead of copying it
+into an `XDocument` first.
+
 `XsltRuleExecutor`, `LuaRuleExecutor`, `LuaPortrayalSession` and
-`LuaNoOpCallStripper` are unchanged.
+`LuaNoOpCallStripper` are otherwise unchanged.
 
 ### 5.4 Engine selection
 
@@ -419,7 +431,7 @@ S-411, S-421).
 | Helper templates marked `TopLevelTemplate` run as extra passes | S-129, S-411 | None needed: entry-rule selection ([§5.4](#54-engine-selection)) |
 | `FeatureNamePatch` (optional `nameUsage`), `SpanClearanceGuard` (PC 2.1.0 missing `verticalClearance`) | S-101 | H2 |
 | `S401PortrayalPatches` (IEHG #40, #41) | S-401 | H2 |
-| `S201` listed-value label → code in `TransformAttributeValue` | S-201 | H3 |
+| `S201` listed-value label → code, and IALA-A shape and colour defaults (`S201ListedValueDataView`, on `PortrayalProfiles.S201` until the registry exists) | S-201 | H3 |
 | `S101LegacyFeatureNames` | S-101 | H3 |
 | `S125AtonPortrayalProjection` (S-125 aids as S-101 types) | S-125 | H3, applied to the supplemental S-101 pass |
 | `TwoShades = !FourShades` | S-131 | Shared table ([§5.6](#56-product-portrayal-profile)) |

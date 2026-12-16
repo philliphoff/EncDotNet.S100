@@ -1,5 +1,7 @@
+using EncDotNet.S100.Datasets.S201;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Pipelines.Vector.Lua;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 using EncDotNet.S100.Portrayals;
 
 namespace EncDotNet.S100.Datasets.Pipelines;
@@ -52,6 +54,27 @@ public sealed class PortrayalProfile
     /// </summary>
     public IReadOnlyList<LuaContextParameterBinding> ContextParameterBindings { get; init; } =
         LuaContextParameterBindings.All;
+
+    /// <summary>
+    /// Wraps the dataset's <see cref="IPortrayalDataView"/> before either
+    /// engine reads it (design note hook H3), or <see langword="null"/> (the
+    /// default) for none. S-201 presents its listed-value labels as codes
+    /// (<see cref="S201ListedValueDataView"/>). The portrayal-workaround
+    /// registry (#2087) is to take these over as named workarounds.
+    /// </summary>
+    public Func<IPortrayalDataView, IPortrayalDataView>? DecorateDataView { get; init; }
+
+    /// <summary>
+    /// Applies <see cref="DecorateDataView"/> to <paramref name="view"/>, or
+    /// returns it unchanged when the profile has none.
+    /// </summary>
+    /// <param name="view">The dataset's view.</param>
+    /// <returns>The view the engines read.</returns>
+    public IPortrayalDataView Decorate(IPortrayalDataView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        return DecorateDataView is { } decorate ? decorate(view) : view;
+    }
 
     /// <summary>
     /// Wraps a provider in the product's catalogue class (S-128, S-129, S-411,

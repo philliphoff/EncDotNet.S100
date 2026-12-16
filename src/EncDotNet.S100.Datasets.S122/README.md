@@ -131,7 +131,7 @@ rule that needs other datasets would reach them through
 
 The S-122 dataset processor in `EncDotNet.S100.Datasets.Pipelines` converts an
 `S122Dataset` to S-100 Part 9 FeatureXML with the shared
-`GmlFeatureXmlSource<TFeature>` from `EncDotNet.S100.Core`, then runs the
+`FeatureXmlWriter` from `EncDotNet.S100.Core`, then runs the
 bundled S-122 portrayal catalogue (edition 2.0.0) over it. There's no
 S-122-specific FeatureXML source type.
 

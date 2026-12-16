@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Renderers.Mapsui;
 using EncDotNet.S100.Rendering.Engine;
@@ -14,6 +15,9 @@ namespace EncDotNet.S100.Datasets.S421.Tests;
 /// </summary>
 public class S421RendererIntegrationTests
 {
+    private static FeatureXmlWriter CreateFeatureXml(S421Dataset dataset) =>
+        new(new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes));
+
     private const string TestDataDir = "TestData";
 
     private static (XDocument DisplayList, S421Dataset Dataset, VectorPortrayalCatalogue Catalogue)
@@ -25,7 +29,7 @@ public class S421RendererIntegrationTests
         var provider = PortrayalCatalogueProvider.OpenAsync(pcSource).GetAwaiter().GetResult();
         var catalogue = new VectorPortrayalCatalogue(provider, "S-421");
 
-        var featureSource = new S421FeatureXmlSource(dataset);
+        var featureSource = CreateFeatureXml(dataset);
         XDocument featureDoc;
         using (var reader = featureSource.GetFeatureXml())
             featureDoc = XDocument.Load(reader);

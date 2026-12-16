@@ -8,6 +8,7 @@ using EncDotNet.S100.Datasets.S411.DataModel;
 using EncDotNet.S100.Datasets.S411.Validation;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Scripting;
 using EncDotNet.S100.Validation;
@@ -157,8 +158,13 @@ public sealed class S411DatasetProcessor :
         SetAxisOrder(_dataset.AxisOrder);
     }
 
-    /// <inheritdoc />
-    protected override IFeatureXmlSource CreateFeatureXmlSource() =>
+    /// <summary>
+    /// Passes the original GML to the XSLT rules instead of the Part 9 §9-7
+    /// FeatureXML (design note hook H0): the upstream S-411 rules match
+    /// <c>ice:IceDataSet</c> / <c>ice:seaice</c>, not FeatureXML.
+    /// </summary>
+    /// <param name="view">Unused; the source document is passed through whole.</param>
+    protected override IFeatureXmlSource CreateFeatureXmlSource(IPortrayalDataView view) =>
         new S411FeatureXmlSource(_dataset);
 
     /// <inheritdoc />

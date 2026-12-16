@@ -170,9 +170,12 @@ problems, such as a duplicate preamble, are reported in the diagnostics from
 
 The S-124 dataset processor in `EncDotNet.S100.Datasets.Pipelines` converts an
 `S124Dataset` to S-100 Part 9 FeatureXML with the shared
-`GmlFeatureXmlSource<TFeature>` from `EncDotNet.S100.Core`, then runs the
+`FeatureXmlWriter` from `EncDotNet.S100.Core`, then runs the
 bundled S-124 portrayal catalogue's XSLT rules over it. There's no
-S-124-specific FeatureXML source type.
+S-124-specific FeatureXML source type. Parts the host hides
+(`RenderContext.HiddenFeatures`), with the areas and texts only they
+reference, are left out of the data view, so a Lua catalogue doesn't see them
+either.
 
 ## See also
 

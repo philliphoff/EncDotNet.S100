@@ -29,19 +29,23 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Subclasses provide the spec-specific pieces (dataset parsing, feature XML
-/// source, information types) via abstract/virtual members, and a
+/// Subclasses provide the spec-specific pieces (dataset parsing, features,
+/// information types) via abstract/virtual members, and a
 /// <see cref="PortrayalProfile"/> for the catalogue's entry rule, context
-/// bindings and adapter. The base handles the shared pipeline orchestration,
-/// feature-info construction, enumeration and extent computation.
+/// bindings, adapter and data-view decorator. The base handles the shared
+/// pipeline orchestration, feature-info construction, enumeration and extent
+/// computation.
 /// </para>
 /// <para>
-/// An XSLT catalogue runs its entry rule over the FeatureXML the subclass
-/// supplies (<see cref="CreateFeatureXmlSource(RenderContext?)"/>). A Lua
-/// catalogue runs its entry rule's <c>PortrayalMain</c> over a
-/// <see cref="GmlPortrayalDataView"/> of <see cref="Features"/> and
-/// <see cref="InformationTypes"/>, which needs the Lua engine and the
-/// product's feature catalogue.
+/// Both engines read one <see cref="GmlPortrayalDataView"/> of
+/// <see cref="Features"/> and <see cref="InformationTypes"/>, decorated by the
+/// profile (<see cref="PortrayalProfile.DecorateDataView"/>) and filtered per
+/// render to leave out <see cref="GetUndrawnFeatures"/>. An XSLT catalogue
+/// runs its entry rule over the Part 9 FeatureXML written from it
+/// (<see cref="CreateFeatureXmlSource(IPortrayalDataView)"/>). A Lua
+/// catalogue runs its entry rule's <c>PortrayalMain</c> over it through the
+/// Part 13 host functions, which needs the Lua engine and the product's
+/// feature catalogue.
 /// </para>
 /// </remarks>
 /// <typeparam name="TFeature">
@@ -58,6 +62,8 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
     private VectorPortrayalCatalogue? _catalogue;
     private PortrayalEngineSelection? _engine;
     private LuaRuleExecutor? _luaExecutor;
+    private IPortrayalDataView? _dataView;
+    private readonly RenderViewSlot _luaView = new();
     private FeatureCatalogueDecoder? _decoder;
     private SpecRef _featureCatalogueRef;
     private SpecRef _portrayalCatalogueRef;
@@ -225,6 +231,7 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
         _catalogue = _profile.OpenCatalogue(_catalogueManager.GetProvider(_portrayalCatalogueRef), Spec.Name);
         _engine = null;
         _luaExecutor = null;
+        _dataView = null;
         _decoder = _featureCatalogueManager?.GetDecoder(_featureCatalogueRef);
         _contentScope = null;
 
@@ -272,21 +279,21 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
     /// </remarks>
     public abstract LoadedDatasetData CreateLoadedData();
 
-    /// <summary>Creates the spec-appropriate feature XML source.</summary>
-    protected abstract IFeatureXmlSource CreateFeatureXmlSource();
-
     /// <summary>
-    /// Creates the feature XML source for one render. The default ignores
-    /// <paramref name="context"/> and calls <see cref="CreateFeatureXmlSource()"/>;
-    /// S-124 overrides it to leave out <see cref="RenderContext.HiddenFeatures"/>.
-    /// Called under the render gate.
+    /// Creates the XSLT input for one render over <paramref name="view"/>, the
+    /// dataset's data view after the profile's decorator and the render's
+    /// feature filter. The default writes the Part 9 §9-7 FeatureXML
+    /// (<see cref="FeatureXmlWriter"/>); S-411 passes its original GML through
+    /// (design note hook H0). Called under the render gate.
     /// </summary>
-    /// <param name="context">The render context, if any.</param>
-    protected virtual IFeatureXmlSource CreateFeatureXmlSource(RenderContext? context) => CreateFeatureXmlSource();
+    /// <param name="view">The data view the render portrays.</param>
+    protected virtual IFeatureXmlSource CreateFeatureXmlSource(IPortrayalDataView view) => new FeatureXmlWriter(view);
 
     /// <summary>
     /// The ids of the features a render with <paramref name="context"/> leaves
-    /// out, so a pick on that render doesn't find them
+    /// out. They are left out of the data view both engines read
+    /// (<see cref="FilteredPortrayalDataView"/>), so the rules never see them,
+    /// and a pick on that render doesn't find them
     /// (<see cref="VectorPortrayalResult.DrawnFeatures"/>). The default is none;
     /// S-124 returns its hidden parts and S-412 the warnings not in force.
     /// </summary>
@@ -418,28 +425,30 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
         var engine = _engine ??= _profile.SelectEngine(catalogue);
         IVectorRuleExecutor executor;
         IEnumerable<string> featureTypes;
-        IReadOnlySet<string>? undrawn = null;
+
+        // The features a render leaves out (S-124's hidden parts, S-412's
+        // warnings not in force) are left out of the data view, so neither
+        // engine's rules see them.
+        var undrawn = GetUndrawnFeatures(context);
         if (engine.Engine == PortrayalRuleType.Xslt)
         {
-            var featureSource = CreateFeatureXmlSource(context);
+            var featureSource = CreateFeatureXmlSource(FilteredPortrayalDataView.Without(GetDataView(null), undrawn));
             executor = new XsltRuleExecutor(featureSource, catalogue, engine.EntryRule);
             featureTypes = featureSource.FeatureTypesPresent;
         }
         else
         {
-            // The Lua rules see every feature, so the features a render
-            // leaves out (S-124's hidden parts) are dropped from the output.
-            executor = _luaExecutor ??= CreateLuaExecutor(catalogue, engine.EntryRule);
-            featureTypes = Features.Select(f => f.FeatureType).Distinct(StringComparer.OrdinalIgnoreCase);
-            undrawn = GetUndrawnFeatures(context);
+            var featureCatalogue = _featureCatalogueManager?.GetCatalogue(_featureCatalogueRef) ?? throw new InvalidOperationException(
+                $"The {Spec.Name} portrayal catalogue is a Lua catalogue (S-100 Part 9a), whose rules need the feature catalogue, but none is available.");
+            _luaView.Current = FilteredPortrayalDataView.Without(GetDataView(featureCatalogue), undrawn);
+            executor = _luaExecutor ??= CreateLuaExecutor(catalogue, engine.EntryRule, featureCatalogue);
+            featureTypes = Features.Where(f => !undrawn.Contains(f.Id)).Select(f => f.FeatureType).Distinct(StringComparer.OrdinalIgnoreCase);
         }
 
         var portrayalLayer = await new PortrayalPipeline()
             .ProcessAsync(executor, catalogue, context?.Mariner ?? MarinerSettings.Default, cancellationToken)
             .ConfigureAwait(false);
         var portrayed = ((IVectorLayer)portrayalLayer).Instructions;
-        if (undrawn is { Count: > 0 })
-            portrayed = [.. portrayed.Where(i => !undrawn.Contains(i.FeatureReference))];
         var instructions = PostProcessInstructions(portrayed);
 
         var prewarm = await CataloguePreWarm.ForInstructionsAsync(catalogue, instructions, cancellationToken).ConfigureAwait(false);
@@ -474,23 +483,43 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
             supplemental.Info);
     }
 
-    // The Lua executor is built once per catalogue: the data view over the
-    // features and information types is the same for every render.
-    private LuaRuleExecutor CreateLuaExecutor(VectorPortrayalCatalogue catalogue, PortrayalRule entryRule)
+    // The dataset's data view, after the profile's decorator, built once per
+    // catalogue. The Lua engine needs association codes, which the GML view
+    // resolves from the feature catalogue; FeatureXML writes only roles, so
+    // an XSLT catalogue doesn't load the feature catalogue for it.
+    private IPortrayalDataView GetDataView(FeatureCatalogue? associationBindings) =>
+        _dataView ??= _profile.Decorate(new GmlPortrayalDataView(Features, InformationTypes, associationBindings));
+
+    // The Lua executor is built once per catalogue; each render's provider
+    // reads the view that render set (filtered by its undrawn features).
+    private LuaRuleExecutor CreateLuaExecutor(VectorPortrayalCatalogue catalogue, PortrayalRule entryRule, FeatureCatalogue featureCatalogue)
     {
         var luaEngine = _luaEngine ?? throw new InvalidOperationException(
             $"The {Spec.Name} portrayal catalogue is a Lua catalogue (S-100 Part 9a), but no Lua engine was supplied.");
-        var featureCatalogue = _featureCatalogueManager?.GetCatalogue(_featureCatalogueRef) ?? throw new InvalidOperationException(
-            $"The {Spec.Name} portrayal catalogue is a Lua catalogue (S-100 Part 9a), whose rules need the feature catalogue, but none is available.");
 
-        var view = new GmlPortrayalDataView(Features, InformationTypes, featureCatalogue);
         return new LuaRuleExecutor(
             luaEngine,
             catalogue,
-            new PortrayalLuaDataProviderFactory(view, featureCatalogue),
+            _luaView.CreateFactory(featureCatalogue),
             Spec.Name,
             _profile.ContextParameterBindings,
             entryFileName: entryRule.FileName);
+    }
+
+    // Hands each render's view to the Lua providers the cached executor creates.
+    private sealed class RenderViewSlot
+    {
+        public IPortrayalDataView? Current { get; set; }
+
+        public ILuaDataProviderFactory CreateFactory(FeatureCatalogue featureCatalogue) => new Factory(this, featureCatalogue);
+
+        private sealed class Factory(RenderViewSlot slot, FeatureCatalogue featureCatalogue) : ILuaDataProviderFactory
+        {
+            public ILuaDataProvider Create(MarinerSettings mariner) =>
+                new PortrayalLuaDataProviderFactory(
+                    slot.Current ?? throw new InvalidOperationException("No data view was set for the render."),
+                    featureCatalogue).Create(mariner);
+        }
     }
 
     private sealed record PortrayalOutput(

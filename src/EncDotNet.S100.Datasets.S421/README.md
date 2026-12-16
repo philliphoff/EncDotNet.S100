@@ -145,8 +145,6 @@ allowance.
 - **`S421DatasetWriter`**: writes an `S421Route` as S-421 GML. See
   [Write a dataset](#write-a-dataset).
 - **`S421RoutePlanRules`**: the validation rule set. See [Validate](#validate).
-- **`S421FeatureXmlSource`**: an `IFeatureXmlSource` that converts an
-  `S421Dataset` to S-100 Part 9 FeatureXML for the XSLT rules.
 - The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`
   (`EncDotNet.S100.Portrayals`), opened with the `PortrayalProfiles.S421` entry rule
   `main_Simplified`: it loads the catalogue's rules,
@@ -227,8 +225,10 @@ needs other datasets would reach them through `ValidationContext.Services`.
 ## Portrayal
 
 The S-421 dataset processor in `EncDotNet.S100.Datasets.Pipelines` runs the
-bundled S-421 portrayal catalogue's XSLT rules over the FeatureXML that
-`S421FeatureXmlSource` produces.
+bundled S-421 portrayal catalogue's XSLT rules over the S-100 Part 9
+FeatureXML that Core's `FeatureXmlWriter` writes from the dataset's
+`GmlPortrayalDataView`. Route objects' references are written as
+`<role featureRef="…"/>` elements.
 
 ## See also
 

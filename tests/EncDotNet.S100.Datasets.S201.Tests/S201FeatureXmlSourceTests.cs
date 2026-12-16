@@ -1,11 +1,20 @@
 using System.Xml.Linq;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Features;
+using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 
 namespace EncDotNet.S100.Datasets.S201.Tests;
 
 public class S201FeatureXmlSourceTests
 {
+    private static FeatureXmlWriter CreateFeatureXml(S201Dataset dataset) =>
+        new(new S201ListedValueDataView(new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes)));
+
+    private static readonly GmlReference AtonStatus = new() { Role = "AtoNStatus", Href = "#info1" };
+
+    private static readonly GmlReference ParentFeature = new() { Role = "theParentFeature", Href = "#structure1" };
+
     private static S201Dataset BuildDataset() => new()
     {
         ProductIdentifier = "S-201",
@@ -25,16 +34,26 @@ public class S201FeatureXmlSourceTests
                 {
                     ["categoryOfLateralMark"] = "1",
                 }),
-                InformationReferences = [new GmlReference
+                References = [AtonStatus, ParentFeature],
+                InformationReferences = [AtonStatus],
+                FeatureReferences = [ParentFeature],
+            },
+            new S201Feature
+            {
+                Id = "structure1",
+                FeatureType = "LateralBeacon",
+                GeometryType = S100GeometryType.Point,
+                Points = [new GeoPosition(36.96, -76.0)],
+                Curves = [],
+                ExteriorRing = [],
+                InteriorRings = [],
+                Attributes = S100AttributeSet.FromValues(new Dictionary<string, string>
                 {
-                    Role = "AtoNStatus",
-                    Href = "#info1",
-                }],
-                FeatureReferences = [new GmlReference
-                {
-                    Role = "theParentFeature",
-                    Href = "#structure1",
-                }],
+                    ["categoryOfLateralMark"] = "Starboard-Hand Lateral Mark",
+                    ["colour"] = "1",
+                }),
+                InformationReferences = [],
+                FeatureReferences = [],
             },
         ],
         InformationTypes =
@@ -54,7 +73,7 @@ public class S201FeatureXmlSourceTests
     [Fact]
     public void GetFeatureXml_EmitsDatasetWithFeaturesAndInformationTypes()
     {
-        var source = new S201FeatureXmlSource(BuildDataset());
+        var source = CreateFeatureXml(BuildDataset());
 
         var doc = XDocument.Load(source.GetFeatureXml(TestContext.Current.CancellationToken));
         var root = doc.Root!;
@@ -81,9 +100,45 @@ public class S201FeatureXmlSourceTests
     }
 
     [Fact]
+    public void GetFeatureXml_SynthesisesDefaultShapeAndColourAfterTheAttributes()
+    {
+        var doc = XDocument.Load(CreateFeatureXml(BuildDataset()).GetFeatureXml(TestContext.Current.CancellationToken));
+        var buoy = doc.Root!.Element("Features")!.Element("LateralBuoy")!;
+
+        // Port-hand lateral buoy (code 1): can (2), red (3), after the encoded attributes.
+        Assert.Equal(["categoryOfLateralMark", "buoyShape", "colour", "AtoNStatus", "theParentFeature"],
+            buoy.Elements().Where(e => e.Name.LocalName != "Point").Select(e => e.Name.LocalName));
+        Assert.Equal("2", buoy.Element("buoyShape")!.Value);
+        Assert.Equal("3", buoy.Element("colour")!.Value);
+    }
+
+    [Fact]
+    public void GetFeatureXml_WritesListedValueLabelsAsCodesAndKeepsEncodedColour()
+    {
+        var doc = XDocument.Load(CreateFeatureXml(BuildDataset()).GetFeatureXml(TestContext.Current.CancellationToken));
+        var beacon = doc.Root!.Element("Features")!.Element("LateralBeacon")!;
+
+        Assert.Equal("2", beacon.Element("categoryOfLateralMark")!.Value);
+        Assert.Equal("1", Assert.Single(beacon.Elements("colour")).Value);
+    }
+
+    [Fact]
+    public void ListedValueView_AnswersLuaQueriesWithCodesAndDefaults()
+    {
+        var dataset = BuildDataset();
+        var view = new S201ListedValueDataView(new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes));
+        Assert.True(view.TryGetHandle("structure1", out var beacon));
+        Assert.True(view.TryGetHandle("f1", out var buoy));
+
+        Assert.Equal(["2"], view.GetSimpleAttribute(beacon, null, "categoryOfLateralMark"));
+        Assert.Equal(["2"], view.GetSimpleAttribute(buoy, null, "buoyShape"));
+        Assert.Equal(["1"], view.GetSimpleAttribute(beacon, null, "colour"));
+    }
+
+    [Fact]
     public void FeatureTypesPresent_ReturnsUniqueFeatureCodes()
     {
-        var source = new S201FeatureXmlSource(BuildDataset());
+        var source = CreateFeatureXml(BuildDataset());
         Assert.Contains("LateralBuoy", source.FeatureTypesPresent);
     }
 }

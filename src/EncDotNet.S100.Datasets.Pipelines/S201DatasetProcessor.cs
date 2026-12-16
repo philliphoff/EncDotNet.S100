@@ -5,7 +5,6 @@ using EncDotNet.S100.Datasets.S201;
 using EncDotNet.S100.Datasets.S201.DataModel;
 using EncDotNet.S100.Datasets.S201.Validation;
 using EncDotNet.S100.Features;
-using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Scripting;
 using EncDotNet.S100.Validation;
@@ -112,10 +111,6 @@ public sealed class S201DatasetProcessor : VectorDatasetProcessor<S201Feature>
 
         SetAxisOrder(_dataset.AxisOrder);
     }
-
-    /// <inheritdoc />
-    protected override IFeatureXmlSource CreateFeatureXmlSource() =>
-        new S201FeatureXmlSource(_dataset);
 
     /// <inheritdoc />
     protected override IReadOnlyList<FeatureReference> BuildFeatureReferences(S201Feature feature)
