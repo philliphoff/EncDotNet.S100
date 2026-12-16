@@ -46,12 +46,18 @@ public sealed class S122DatasetProcessor : GmlDatasetProcessorBase<S122Feature>
     /// Optional source of the S-122 feature catalogue, used to decode attribute
     /// values in feature info; <see langword="null"/> leaves them undecoded.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset, from the
+    /// edition it declares; see <see cref="GmlDatasetProcessorBase{TFeature}.CatalogueEdition"/>.
+    /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
     public S122DatasetProcessor(
         string path,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, catalogueEditions)
     {
     }
 
@@ -66,13 +72,15 @@ public sealed class S122DatasetProcessor : GmlDatasetProcessorBase<S122Feature>
         string relativePath,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             authorityProvider,
-            featureCatalogueManager)
+            featureCatalogueManager,
+            catalogueEditions)
     {
     }
 
@@ -81,10 +89,13 @@ public sealed class S122DatasetProcessor : GmlDatasetProcessorBase<S122Feature>
         string fileName,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager,
+        CatalogueEditions? catalogueEditions)
         : base(
-            new S122PortrayalCatalogue(catalogueManager.GetProvider("S-122")),
-            featureCatalogueManager?.GetDecoder("S-122"),
+            static provider => new S122PortrayalCatalogue(provider),
+            catalogueManager,
+            featureCatalogueManager,
+            catalogueEditions,
             fileName,
             authorityProvider,
             "S-122")

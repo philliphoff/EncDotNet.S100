@@ -54,7 +54,7 @@ Load `s100-gml-products` too; this skill records only S-127 specifics.
    feature. Treat that as a deviation to fix, not as spec truth.
 
 ## Portrayal
-- `content/S127/pc/` is upstream, byte-identical: `main.xsl` includes
+- `content/S127/2.0.0/pc/` is upstream, byte-identical: `main.xsl` includes
   per-feature templates plus a `Default.xsl` fallback. Day, Dusk and
   Night palettes ship.
 - Upstream `main.xsl` includes some files with the wrong case

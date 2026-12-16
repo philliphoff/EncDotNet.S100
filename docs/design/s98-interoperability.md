@@ -159,7 +159,7 @@ Two **independent** stacking concepts collaborate:
      *"the radar image should be written over Portrayal Catalogue
      display planes with a negative order attribute; and below
      display planes with a positive order attribute."* Our existing
-     PC bundles (e.g. `content/S111/pc/portrayal_catalogue.xml`)
+     PC bundles (e.g. `content/S111/2.0.0/pc/portrayal_catalogue.xml`)
      declare `<displayPlane id="OverRadar" order="1">` and
      `<displayPlane id="UnderRadar" order="-1">` — consistent.
 
@@ -1126,9 +1126,9 @@ above:
   builder needs to read this.
 - `src/EncDotNet.S100.Viewer/Services/PickService.cs:135-166`
   — `ResolveHits`; where stack-order sorting is injected.
-- `src/EncDotNet.S100.Specifications/content/S111/pc/portrayal_catalogue.xml:181-196`
+- `src/EncDotNet.S100.Specifications/content/S111/2.0.0/pc/portrayal_catalogue.xml:181-196`
   — example `<displayPlanes>` block already in a bundled PC.
-- `src/EncDotNet.S100.Specifications/content/S111/pc/Rules/SurfaceCurrent.xsl:11-12`
+- `src/EncDotNet.S100.Specifications/content/S111/2.0.0/pc/Rules/SurfaceCurrent.xsl:11-12`
   — example of a portrayal rule emitting
   `<displayPlane>UnderRadar</displayPlane>` and
   `<drawingPriority>10</drawingPriority>`.

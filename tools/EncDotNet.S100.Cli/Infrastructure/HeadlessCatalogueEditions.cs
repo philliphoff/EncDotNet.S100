@@ -44,7 +44,7 @@ internal sealed class HeadlessCatalogueEditions : ICatalogueEditionController
 
         var name = SpecName.Normalize(product);
         bool IsProducts(IDatasetProcessor p) =>
-            p is S101DatasetProcessor && string.Equals(SpecName.Normalize(p.Spec.Name), name, StringComparison.Ordinal);
+            p is ICatalogueEditionProcessor && string.Equals(SpecName.Normalize(p.Spec.Name), name, StringComparison.Ordinal);
 
         // Setting the current policy reopens nothing: report the charts as drawn now.
         var datasets = _editions.GetPolicy(name) == policy
@@ -52,7 +52,7 @@ internal sealed class HeadlessCatalogueEditions : ICatalogueEditionController
             : SetAndReopen();
 
         IReadOnlyList<CatalogueEditionInUse> inUse = [.. datasets
-            .Select(d => d.Processor is S101DatasetProcessor s101 ? new CatalogueEditionInUse(d.Id.Value, s101.CatalogueEdition) : null)
+            .Select(d => d.Processor is ICatalogueEditionProcessor editioned ? new CatalogueEditionInUse(d.Id.Value, editioned.CatalogueEdition) : null)
             .OfType<CatalogueEditionInUse>()];
         return Task.FromResult(inUse);
 

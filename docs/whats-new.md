@@ -6,6 +6,22 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **Catalogue editions for every product.** Every product's bundled
+  catalogues are now in an edition folder,
+  `content/<SXXX>/<edition>/{fc,pc}` (S-122 `2.0.0`, S-102 `3.0.0`, …), with
+  a README per product, so a new edition can sit beside the current one. The
+  GML products, S-131, S-102 and S-111 choose their catalogues through
+  `CatalogueEditions.Select` from the edition a dataset declares, with the
+  policy, pin and custom-catalogue precedence S-101 uses, and report the
+  choice through the new `ICatalogueEditionProcessor.CatalogueEdition`. A
+  product bundled at one edition draws as before, with no edition shown.
+  `CatalogueEditions` takes its own list of `CatalogueEditionBundle`s, and the
+  portrayal cache scope of S-131 and the XSLT GML products now names their
+  feature and portrayal catalogue hashes. Breaking: the GML processor
+  constructors take an optional `CatalogueEditions`, and
+  `GmlDatasetProcessorBase` takes a catalogue factory and the managers instead
+  of an opened catalogue and decoder.
+
 - **Watch areas.** SoundCharts has a **Watch** panel for a shore watch.
   Its **Areas** tab lists the areas you watch, made with **Watch this area**
   on a charted VTS area, ship reporting area or anchorage, or drawn on the map

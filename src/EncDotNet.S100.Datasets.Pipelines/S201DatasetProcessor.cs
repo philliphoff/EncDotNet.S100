@@ -32,12 +32,22 @@ public sealed class S201DatasetProcessor : GmlDatasetProcessorBase<S201Feature>
     public override LoadedDatasetData CreateLoadedData() => new S201DatasetData(_dataset);
 
     /// <summary>Initializes a new <see cref="S201DatasetProcessor"/>.</summary>
+    /// <param name="path">Path to the S-201 GML dataset file.</param>
+    /// <param name="catalogueManager">Supplies the S-201 portrayal catalogue.</param>
+    /// <param name="authorityProvider">Resolves the default S-98 display plane for the dataset's content.</param>
+    /// <param name="featureCatalogueManager">Optional source of the S-201 feature catalogue.</param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset, from the
+    /// edition it declares; see <see cref="GmlDatasetProcessorBase{TFeature}.CatalogueEdition"/>.
+    /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
     public S201DatasetProcessor(
         string path,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, catalogueEditions)
     {
     }
 
@@ -51,13 +61,15 @@ public sealed class S201DatasetProcessor : GmlDatasetProcessorBase<S201Feature>
         string relativePath,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager = null)
+        FeatureCatalogueManager? featureCatalogueManager = null,
+        CatalogueEditions? catalogueEditions = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             authorityProvider,
-            featureCatalogueManager)
+            featureCatalogueManager,
+            catalogueEditions)
     {
     }
 
@@ -66,10 +78,13 @@ public sealed class S201DatasetProcessor : GmlDatasetProcessorBase<S201Feature>
         string fileName,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
-        FeatureCatalogueManager? featureCatalogueManager)
+        FeatureCatalogueManager? featureCatalogueManager,
+        CatalogueEditions? catalogueEditions)
         : base(
-            new S201PortrayalCatalogue(catalogueManager.GetProvider("S-201")),
-            featureCatalogueManager?.GetDecoder("S-201"),
+            static provider => new S201PortrayalCatalogue(provider),
+            catalogueManager,
+            featureCatalogueManager,
+            catalogueEditions,
             fileName,
             authorityProvider,
             "S-201")

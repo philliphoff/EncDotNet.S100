@@ -32,7 +32,7 @@ description: |
   (`CoveragePipeline`, `ICoverageRenderer`, `ReliefShading`); rasterising
   and reprojection in `src/EncDotNet.S100.Renderers.Skia/`
   (`SkiaCoverageRenderer`, `Scene/CoverageLayerLowering`).
-- Portrayal catalogue: `src/EncDotNet.S100.Specifications/content/S102/pc/`
+- Portrayal catalogue: `src/EncDotNet.S100.Specifications/content/S102/3.0.0/pc/`
   (`BathymetryCoverage.lua`, `ColorProfiles/colorProfile.xml`).
 - Writing and conversion: `Writing/` (`S102DatasetWriter`, `S102GridCrop`,
   `S102VerticalDatumNames`), `Bag/` (`BagReader`, `BagSurface`: a

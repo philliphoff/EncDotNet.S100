@@ -74,8 +74,17 @@ in a composite can have its own catalogues.
 To make your own catalogue, start from a copy of the bundled one. In this
 repository they're under
 [`src/EncDotNet.S100.Specifications/content/`](https://github.com/philliphoff/EncDotNet.S100/tree/main/src/EncDotNet.S100.Specifications/content),
-one folder per product (for example `S124/`). In each, `fc/` holds the feature
-catalogue and `pc/` the portrayal catalogue folder.
+one folder per product (for example `S124/`) with one folder per edition inside
+it (for example `S124/2.0.0/`). In each edition folder, `fc/` holds the feature
+catalogue and `pc/` the portrayal catalogue folder. The product's `README.md`
+lists its editions and where they were copied from.
+
+When a product bundles more than one edition, each dataset is drawn with the
+newest unless a `CatalogueEditions` policy says otherwise: match each
+dataset's declared edition, or pin one. See
+[Catalogue editions](https://github.com/philliphoff/EncDotNet.S100/blob/main/src/EncDotNet.S100.Datasets.Pipelines/README.md#catalogue-editions).
+A catalogue you register yourself draws instead of the bundled edition the
+policy chooses.
 
 In an application that uses the package, get the bundled feature catalogue with
 `Specification.OpenFeatureCatalogueAsync`:

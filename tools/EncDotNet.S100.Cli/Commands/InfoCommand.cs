@@ -69,10 +69,10 @@ internal sealed class InfoCommand : Command<DatasetCommandSettings>
                 }
 
                 // Which bundled edition draws the chart (--catalogue-version).
-                if (processor is S101DatasetProcessor s101
+                if (processor is ICatalogueEditionProcessor editioned
                     && CatalogueVersionOption.Describe(
                         processor.Spec.Name,
-                        s101.CatalogueEdition,
+                        editioned.CatalogueEdition,
                         CatalogueVersionOption.Resolve(settings.CatalogueVersion)) is { } drawnWith)
                 {
                     table.AddRow("Drawn with", Markup.Escape(drawnWith));

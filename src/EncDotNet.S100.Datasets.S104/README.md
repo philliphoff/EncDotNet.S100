@@ -332,7 +332,7 @@ The `S104DatasetProcessor` that renders, samples and validates a dataset is in
 
 S-104 Edition 2.0.0 has no portrayal. Clause 9 says the data is used to adjust
 depths in the ENC or bathymetry (S-98 Annex C), and the edition removed the
-earlier portrayal catalogue. The `content/S104/pc/` folder in
+earlier portrayal catalogue. The `content/S104/2.0.0/pc/` folder in
 `EncDotNet.S100.Specifications` is empty.
 
 Both renderings below are SoundCharts' own, not IHO symbology.

@@ -4,6 +4,11 @@ This folder holds the S-412 Marine Weather Warnings feature catalogue and
 portrayal catalogue, copied from the IHO's public working repository for the
 product specification.
 
+The catalogues are in the `1.1.0/` edition folder, named after the feature
+catalogue's `versionNumber`. A later edition goes in a folder of its own beside
+it; `CatalogueEditions` then chooses one per dataset (see the
+[Specifications README](../../README.md)).
+
 S-412 is a WMO product in the S-411 to S-420 range. NOAA's Ocean Prediction
 Center leads its development. It isn't approved in the IHO GI Registry yet: the
 product specification, feature catalogue and portrayal catalogue are all
@@ -41,8 +46,8 @@ the same feature and information types.
 
 | Upstream path | Bundled path |
 |---|---|
-| `FC/S-412-1.1.0_v009.xml` | `fc/FeatureCatalogue.xml` |
-| `PC/S-412 Portrayal Catalogue/` | `pc/` (contents only, without the wrapper folder) |
+| `FC/S-412-1.1.0_v009.xml` | `1.1.0/fc/FeatureCatalogue.xml` |
+| `PC/S-412 Portrayal Catalogue/` | `1.1.0/pc/` (contents only, without the wrapper folder) |
 | `PC/S-412 Portrayal Catalogue/Fonts/` | Not bundled |
 
 The four fonts (Open Sans and Droid Sans) aren't bundled: the portrayal
@@ -57,12 +62,13 @@ Don't edit them here.
 ```text
 S412/
 ├── README.md                     ← this file
-├── fc/
-│   └── FeatureCatalogue.xml      ← S100FC/5.2; 6 feature types (1 abstract), 1 information type
-└── pc/
-    ├── portrayal_catalogue.xml   ← rule and asset manifest
-    ├── Rules/                    ← XSLT (10 files)
-    └── ColorProfiles/            ← colorProfile.xml (Day only) and svgStyle.css
+└── 1.1.0/
+    ├── fc/
+    │   └── FeatureCatalogue.xml      ← S100FC/5.2; 6 feature types (1 abstract), 1 information type
+    └── pc/
+        ├── portrayal_catalogue.xml   ← rule and asset manifest
+        ├── Rules/                    ← XSLT (10 files)
+        └── ColorProfiles/            ← colorProfile.xml (Day only) and svgStyle.css
 ```
 
 ## Known upstream gaps

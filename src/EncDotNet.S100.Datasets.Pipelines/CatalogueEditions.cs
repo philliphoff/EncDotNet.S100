@@ -13,6 +13,12 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// </summary>
 /// <remarks>
 /// <para>
+/// Every processor whose product has a bundled catalogue resolves its feature
+/// and portrayal catalogues through <see cref="Select(string, SpecVersion?)"/>
+/// (see <see cref="ICatalogueEditionProcessor"/>), so a product gains the
+/// choice as soon as a second edition is bundled.
+/// </para>
+/// <para>
 /// The managers' unversioned slot (<c>SpecRef("S-101", default)</c>) holds the
 /// catalogue the host registered for the product: the latest bundled edition,
 /// or a custom one. The constructor also registers every older bundled edition
@@ -34,6 +40,7 @@ public sealed class CatalogueEditions
 {
     private readonly ConcurrentDictionary<string, CatalogueEditionPolicy> _policies = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, (bool Feature, bool Portrayal)> _overrides = new(StringComparer.Ordinal);
+    private readonly IReadOnlyDictionary<string, IReadOnlyList<SpecVersion>> _editions;
 
     /// <summary>
     /// Creates the service and registers every bundled edition but the latest
@@ -43,25 +50,62 @@ public sealed class CatalogueEditions
     /// <param name="features">The feature catalogue manager processors read.</param>
     /// <param name="portrayals">The portrayal catalogue manager processors read.</param>
     public CatalogueEditions(FeatureCatalogueManager features, PortrayalCatalogueManager portrayals)
+        : this(features, portrayals, CatalogueEditionBundle.Bundled)
+    {
+    }
+
+    /// <summary>
+    /// Creates the service over <paramref name="editions"/> instead of the
+    /// editions bundled in <c>EncDotNet.S100.Specifications</c>, and registers
+    /// every edition but the latest of each product with
+    /// <paramref name="features"/> and <paramref name="portrayals"/>, in
+    /// versioned slots, unopened. The latest edition of each product is read
+    /// from the unversioned slot, which the host registers.
+    /// </summary>
+    /// <param name="features">The feature catalogue manager processors read.</param>
+    /// <param name="portrayals">The portrayal catalogue manager processors read.</param>
+    /// <param name="editions">
+    /// The catalogue editions to choose from, e.g.
+    /// <see cref="CatalogueEditionBundle.Bundled"/> plus an edition a host
+    /// installs itself.
+    /// </param>
+    /// <exception cref="ArgumentException"><paramref name="editions"/> lists a product's edition twice.</exception>
+    public CatalogueEditions(
+        FeatureCatalogueManager features, PortrayalCatalogueManager portrayals, IEnumerable<CatalogueEditionBundle> editions)
     {
         ArgumentNullException.ThrowIfNull(features);
         ArgumentNullException.ThrowIfNull(portrayals);
+        ArgumentNullException.ThrowIfNull(editions);
 
-        foreach (var product in Specification.AvailableSpecs)
+        var byProduct = new Dictionary<string, List<CatalogueEditionBundle>>(StringComparer.Ordinal);
+        foreach (var edition in editions)
         {
-            var versions = Specification.GetCatalogueVersions(product);
-            if (versions.Count < 2)
-                continue;
-            var name = SpecName.Normalize(product);
-            foreach (var version in versions.Take(versions.Count - 1))
+            ArgumentNullException.ThrowIfNull(edition, nameof(editions));
+            var name = SpecName.Normalize(edition.Product);
+            if (!byProduct.TryGetValue(name, out var list))
+                byProduct[name] = list = [];
+            if (list.Any(e => e.Version == edition.Version))
+                throw new ArgumentException($"{name} edition {edition.Version} is listed twice.", nameof(editions));
+            list.Add(edition);
+        }
+
+        foreach (var (name, list) in byProduct)
+        {
+            list.Sort((a, b) => a.Version.CompareTo(b.Version));
+            foreach (var edition in list.Take(list.Count - 1))
             {
-                var slot = new SpecRef(name, version);
-                if (Specification.HasFeatureCatalogue(product, version))
-                    features.SetSource(slot, Specification.CreateFeatureCatalogueSource(product, version));
-                if (Specification.HasPortrayalCatalogue(product, version))
-                    portrayals.SetSource(slot, () => Specification.CreatePortrayalCatalogueSource(product, version));
+                var slot = new SpecRef(name, edition.Version);
+                if (edition.FeatureCatalogue is { } fc)
+                    features.SetSource(slot, fc());
+                if (edition.PortrayalCatalogue is { } pc)
+                    portrayals.SetSource(slot, pc);
             }
         }
+
+        _editions = byProduct.ToDictionary(
+            kv => kv.Key,
+            kv => (IReadOnlyList<SpecVersion>)[.. kv.Value.Select(e => e.Version)],
+            StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -135,6 +179,17 @@ public sealed class CatalogueEditions
         Specification.GetCatalogueVersions(product);
 
     /// <summary>
+    /// The catalogue editions this service chooses from for
+    /// <paramref name="product"/>, oldest first: the
+    /// <see cref="GetBundledVersions">bundled</see> ones unless it was created
+    /// with others. Empty when it has none.
+    /// </summary>
+    /// <param name="product">The product, e.g. <c>"S-122"</c>.</param>
+    /// <returns>The versions.</returns>
+    public IReadOnlyList<SpecVersion> GetEditions(string product) =>
+        _editions.TryGetValue(SpecName.Normalize(product), out var versions) ? versions : [];
+
+    /// <summary>
     /// Chooses the edition that draws a chart of <paramref name="product"/>
     /// declaring <paramref name="declared"/>, and the manager slots to read its
     /// catalogues from.
@@ -142,8 +197,14 @@ public sealed class CatalogueEditions
     /// <param name="product">The product, e.g. <c>"S-101"</c>.</param>
     /// <param name="declared">The edition the chart declares, or <see langword="null"/>.</param>
     /// <returns>The choice and slots.</returns>
+    /// <remarks>
+    /// A product with fewer than two editions has nothing to choose: the
+    /// choice says <see cref="CatalogueEditionReason.NotVersioned"/> and the
+    /// unversioned slots draw, so its datasets look as they did before
+    /// editions could be chosen (design note <c>catalogue-versions-ux.md</c> D3).
+    /// </remarks>
     public CatalogueSelection Select(string product, SpecVersion? declared) =>
-        Select(product, declared, GetPolicy(product), _overrides.GetValueOrDefault(SpecName.Normalize(product)));
+        Select(product, GetEditions(product), declared, GetPolicy(product), _overrides.GetValueOrDefault(SpecName.Normalize(product)));
 
     /// <summary>
     /// The selection when no <see cref="CatalogueEditions"/> is configured: the
@@ -153,7 +214,7 @@ public sealed class CatalogueEditions
     /// <param name="declared">The edition the chart declares, or <see langword="null"/>.</param>
     /// <returns>The choice and slots.</returns>
     public static CatalogueSelection SelectLatest(string product, SpecVersion? declared) =>
-        Select(product, declared, CatalogueEditionPolicy.Latest, (true, true));
+        Select(product, Specification.GetCatalogueVersions(product), declared, CatalogueEditionPolicy.Latest, (true, true));
 
     /// <summary>
     /// The feature catalogue slot a chart of <paramref name="product"/>
@@ -167,7 +228,7 @@ public sealed class CatalogueEditions
     /// <param name="declared">The edition the chart declares, or <see langword="null"/>.</param>
     /// <returns>The feature catalogue slot.</returns>
     public static SpecRef ValidationFeatureCatalogue(string product, SpecVersion? declared) =>
-        Select(product, declared, CatalogueEditionPolicy.MatchChart, (false, false)).FeatureCatalogue;
+        Select(product, Specification.GetCatalogueVersions(product), declared, CatalogueEditionPolicy.MatchChart, (false, false)).FeatureCatalogue;
 
     /// <summary>
     /// The feature catalogue decoder a chart of <paramref name="product"/>
@@ -197,10 +258,13 @@ public sealed class CatalogueEditions
     private static readonly ConcurrentDictionary<SpecRef, Lazy<FeatureCatalogueDecoder?>> BundledDecoders = new();
 
     private static CatalogueSelection Select(
-        string product, SpecVersion? declared, CatalogueEditionPolicy policy, (bool Feature, bool Portrayal) overrides)
+        string product, IReadOnlyList<SpecVersion> versions, SpecVersion? declared, CatalogueEditionPolicy policy, (bool Feature, bool Portrayal) overrides)
     {
         var name = SpecName.Normalize(product);
-        var versions = Specification.GetCatalogueVersions(name);
+
+        // One edition leaves nothing to choose (D3): report it as not versioned.
+        if (versions.Count < 2)
+            versions = [];
         var choice = CatalogueEditionChoice.Resolve(policy, versions, declared);
         var unversioned = new SpecRef(name, default);
         if (choice.Edition is not { } edition || edition == versions[^1])

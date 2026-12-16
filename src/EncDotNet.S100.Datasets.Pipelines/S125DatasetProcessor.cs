@@ -52,13 +52,19 @@ public sealed class S125DatasetProcessor : GmlDatasetProcessorBase<S125Feature>
     /// Lua engine for the S-101 AtoN rules; <see langword="null"/> renders the
     /// S-125 catalogue output (status indications) only.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset, from the
+    /// edition it declares; see <see cref="GmlDatasetProcessorBase{TFeature}.CatalogueEdition"/>.
+    /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
     public S125DatasetProcessor(
         string path,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
         FeatureCatalogueManager? featureCatalogueManager = null,
-        ILuaEngine? luaEngine = null)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, luaEngine)
+        ILuaEngine? luaEngine = null,
+        CatalogueEditions? catalogueEditions = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, authorityProvider, featureCatalogueManager, luaEngine, catalogueEditions)
     {
     }
 
@@ -76,20 +82,26 @@ public sealed class S125DatasetProcessor : GmlDatasetProcessorBase<S125Feature>
     /// Lua engine for the S-101 AtoN rules; <see langword="null"/> renders the
     /// S-125 catalogue output (status indications) only.
     /// </param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset; see
+    /// <see cref="GmlDatasetProcessorBase{TFeature}.CatalogueEdition"/>.
+    /// </param>
     public S125DatasetProcessor(
         IAssetSource source,
         string relativePath,
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
         FeatureCatalogueManager? featureCatalogueManager = null,
-        ILuaEngine? luaEngine = null)
+        ILuaEngine? luaEngine = null,
+        CatalogueEditions? catalogueEditions = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             authorityProvider,
             featureCatalogueManager,
-            luaEngine)
+            luaEngine,
+            catalogueEditions)
     {
     }
 
@@ -99,10 +111,13 @@ public sealed class S125DatasetProcessor : GmlDatasetProcessorBase<S125Feature>
         PortrayalCatalogueManager catalogueManager,
         IDisplayPlaneAuthorityProvider authorityProvider,
         FeatureCatalogueManager? featureCatalogueManager,
-        ILuaEngine? luaEngine)
+        ILuaEngine? luaEngine,
+        CatalogueEditions? catalogueEditions)
         : base(
-            new S125PortrayalCatalogue(catalogueManager.GetProvider("S-125")),
-            featureCatalogueManager?.GetDecoder("S-125"),
+            static provider => new S125PortrayalCatalogue(provider),
+            catalogueManager,
+            featureCatalogueManager,
+            catalogueEditions,
             fileName,
             authorityProvider,
             "S-125")

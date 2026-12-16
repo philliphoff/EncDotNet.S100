@@ -34,15 +34,19 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// <see cref="S101DatasetProcessor"/>.
 /// </para>
 /// </remarks>
-public sealed class S131DatasetProcessor : IDatasetProcessor, IVectorPortrayalSource, ILoadedDatasetProjection
+public sealed class S131DatasetProcessor : IDatasetProcessor, IVectorPortrayalSource, ILoadedDatasetProjection, ICatalogueEditionProcessor
 {
     private readonly S131Dataset _dataset;
+    private readonly PortrayalCatalogueManager _catalogueManager;
     private readonly PortrayalCatalogueProvider _provider;
+    private readonly SpecRef _featureCatalogueRef;
+    private readonly SpecRef _portrayalCatalogueRef;
     private readonly S131PortrayalCatalogue _catalogue;
     private readonly ILuaEngine _luaEngine;
     private readonly FeatureCatalogueManager _featureCatalogueManager;
     private readonly string _fileName;
-    private readonly string _contentScope;
+    private readonly string _datasetContentHash;
+    private string? _contentScope;
     private readonly SemaphoreSlim _renderGate = new(1, 1);
     private FeatureCatalogueDecoder? _decoder;
     private bool _decoderLoaded;
@@ -59,17 +63,30 @@ public sealed class S131DatasetProcessor : IDatasetProcessor, IVectorPortrayalSo
     public SpecVersionAssessment? VersionAssessment { get; }
 
     /// <inheritdoc/>
+    public CatalogueEditionChoice CatalogueEdition { get; }
+
+    /// <inheritdoc/>
     public EncDotNet.S100.DataModel.AxisOrderAssessment? AxisOrder => _dataset.AxisOrder;
 
     /// <summary>
     /// Initializes a new <see cref="S131DatasetProcessor"/> from a file path.
     /// </summary>
+    /// <param name="path">Path to the S-131 GML dataset file.</param>
+    /// <param name="catalogueManager">Supplies the S-131 portrayal catalogues.</param>
+    /// <param name="luaEngine">Lua engine that executes the portrayal catalogue's rules.</param>
+    /// <param name="featureCatalogueManager">Supplies the S-131 feature catalogues.</param>
+    /// <param name="catalogueEditions">
+    /// Chooses the bundled catalogue edition that draws the dataset, from the
+    /// edition it declares; see <see cref="CatalogueEdition"/>.
+    /// <see langword="null"/> draws with the latest bundled edition.
+    /// </param>
     public S131DatasetProcessor(
         string path,
         PortrayalCatalogueManager catalogueManager,
         ILuaEngine luaEngine,
-        FeatureCatalogueManager featureCatalogueManager)
-        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, luaEngine, featureCatalogueManager)
+        FeatureCatalogueManager featureCatalogueManager,
+        CatalogueEditions? catalogueEditions = null)
+        : this(File.OpenRead(path), Path.GetFileName(path), catalogueManager, luaEngine, featureCatalogueManager, catalogueEditions)
     {
     }
 
@@ -83,13 +100,15 @@ public sealed class S131DatasetProcessor : IDatasetProcessor, IVectorPortrayalSo
         string relativePath,
         PortrayalCatalogueManager catalogueManager,
         ILuaEngine luaEngine,
-        FeatureCatalogueManager featureCatalogueManager)
+        FeatureCatalogueManager featureCatalogueManager,
+        CatalogueEditions? catalogueEditions = null)
         : this(
             AssetSourceHelpers.OpenSeekable(source, relativePath),
             AssetSourceHelpers.GetFileName(relativePath),
             catalogueManager,
             luaEngine,
-            featureCatalogueManager)
+            featureCatalogueManager,
+            catalogueEditions)
     {
     }
 
@@ -98,14 +117,14 @@ public sealed class S131DatasetProcessor : IDatasetProcessor, IVectorPortrayalSo
         string fileName,
         PortrayalCatalogueManager catalogueManager,
         ILuaEngine luaEngine,
-        FeatureCatalogueManager featureCatalogueManager)
+        FeatureCatalogueManager featureCatalogueManager,
+        CatalogueEditions? catalogueEditions)
     {
         ArgumentNullException.ThrowIfNull(datasetStream);
         _fileName = fileName;
         _luaEngine = luaEngine;
-        _provider = catalogueManager.GetProvider("S-131");
-        _catalogue = new S131PortrayalCatalogue(_provider, _luaEngine);
-        var contentHash = DatasetContentHash.HashAndRewind(ref datasetStream);
+        _catalogueManager = catalogueManager;
+        _datasetContentHash = DatasetContentHash.HashAndRewind(ref datasetStream);
         using (datasetStream)
         {
             _dataset = S131Dataset.Open(datasetStream);
@@ -120,9 +139,32 @@ public sealed class S131DatasetProcessor : IDatasetProcessor, IVectorPortrayalSo
             ? new SpecRef("S-131", s131Edition)
             : new SpecRef("S-131", default);
 
+        // The catalogue edition that draws this dataset (Latest unless the
+        // host set a policy), and the manager slots holding its catalogues.
+        SpecVersion? declared = Spec.Edition == default ? null : Spec.Edition;
+        var selection = catalogueEditions?.Select(Spec.Name, declared)
+            ?? CatalogueEditions.SelectLatest(Spec.Name, declared);
+        CatalogueEdition = selection.Choice;
+        _featureCatalogueRef = selection.FeatureCatalogue;
+        _portrayalCatalogueRef = selection.PortrayalCatalogue;
+        _provider = catalogueManager.GetProvider(_portrayalCatalogueRef);
+        _catalogue = new S131PortrayalCatalogue(_provider, _luaEngine);
+
         Diagnostics.CatalogueResolutionDiagnostics.Report(this, Spec, _catalogue.CatalogueRef, "portrayal");
         VersionAssessment = SupportedSpecEditions.Assess(Spec, _catalogue.CatalogueRef);
-        _contentScope = $"ds:{contentHash}|spec:{Spec}|pc:{_catalogue.CatalogueRef}";
+    }
+
+    // The content scope: the dataset bytes, its spec and the content hashes of
+    // the feature and portrayal catalogues that draw it (the S-101 processor's
+    // instruction-cache key does the same), so a cached tile is never reused
+    // after a catalogue edition, pin or custom catalogue changes.
+    private async ValueTask<string> GetContentScopeAsync(CancellationToken cancellationToken)
+    {
+        if (_contentScope is not null)
+            return _contentScope;
+        var fcHash = await _featureCatalogueManager.GetCatalogueHashAsync(_featureCatalogueRef, cancellationToken).ConfigureAwait(false);
+        var pcHash = await _catalogueManager.GetCatalogueHashAsync(_portrayalCatalogueRef, cancellationToken).ConfigureAwait(false);
+        return _contentScope = $"ds:{_datasetContentHash}|spec:{Spec}|fc:{fcHash ?? "none"}|pc:{pcHash ?? _catalogue.CatalogueRef.ToString()}";
     }
 
     /// <inheritdoc/>
@@ -148,7 +190,7 @@ public sealed class S131DatasetProcessor : IDatasetProcessor, IVectorPortrayalSo
     {
         var mariner = context?.Mariner ?? MarinerSettings.Default;
 
-        var fc = _featureCatalogueManager.GetCatalogue("S-131")
+        var fc = _featureCatalogueManager.GetCatalogue(_featureCatalogueRef)
             ?? throw new InvalidOperationException(
                 "S-131 feature catalogue is required to render the dataset but none was provided.");
 
@@ -205,7 +247,7 @@ public sealed class S131DatasetProcessor : IDatasetProcessor, IVectorPortrayalSo
             Product = "S-131",
             Spec = new SpecRef("S-131", default),
             SourceDatasetId = _fileName,
-            ContentScope = _contentScope,
+            ContentScope = await GetContentScopeAsync(cancellationToken).ConfigureAwait(false),
             Info = info,
             SymbolScale = context?.SymbolScale ?? 1.0,
             TextScale = context?.TextScale ?? 1.0,
@@ -279,7 +321,7 @@ public sealed class S131DatasetProcessor : IDatasetProcessor, IVectorPortrayalSo
     {
         if (!_decoderLoaded)
         {
-            _decoder = _featureCatalogueManager.GetDecoder("S-131");
+            _decoder = _featureCatalogueManager.GetDecoder(_featureCatalogueRef);
             _decoderLoaded = true;
         }
     }

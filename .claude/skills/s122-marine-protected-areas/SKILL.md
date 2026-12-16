@@ -53,7 +53,7 @@ Load `s100-gml-products` too; this skill records only S-122 specifics.
    carrying its own geometry.
 
 ## Portrayal
-- `content/S122/pc/` is upstream PC 2.0.0, byte-identical; rule set is
+- `content/S122/2.0.0/pc/` is upstream PC 2.0.0, byte-identical; rule set is
   `main.xsl` dispatching per feature, with `Default.xsl` fallback.
 - `colorProfile.xml` has only a `Day` palette, so Dusk/Night is a
   no-op for S-122.
