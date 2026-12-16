@@ -32,6 +32,8 @@ public static class ScenarioRegistry
         Register(() => new Scenarios.S101HostAttributeScenario());
         Register(() => new Scenarios.S101HostSpatialScenario());
         Register(() => new Scenarios.S131HostDataScenario());
+        Register(() => new Scenarios.S131PortrayWarmScenario());
+        Register(() => new Scenarios.S125PortrayWarmScenario());
 #if HAS_PORTRAYAL_DATA_VIEW
         Register(() => new Scenarios.S101ViewAttributeScenario());
         Register(() => new Scenarios.S101ViewSpatialScenario());

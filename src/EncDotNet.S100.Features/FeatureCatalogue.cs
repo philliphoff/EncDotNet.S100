@@ -14,12 +14,20 @@ namespace EncDotNet.S100.Features;
 /// <remarks>
 /// As an <see cref="IAssociationBindingResolver"/> it tells a GML portrayal data
 /// view which association a role names (<see cref="ResolveAssociationCode"/>).
+/// As an <see cref="ITypeInformationResolver"/> it answers the Part 13 type
+/// information host functions (<see cref="GetCodes"/>,
+/// <see cref="GetFeatureType"/> and the rest).
 /// </remarks>
-public sealed class FeatureCatalogue : IAssociationBindingResolver
+public sealed class FeatureCatalogue : IAssociationBindingResolver, ITypeInformationResolver
 {
     private readonly ConcurrentDictionary<string, RoleBinding[]> _roleBindingsByOwner = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, ObjectTypeInformation?> _featureTypeInformation = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, ObjectTypeInformation?> _informationTypeInformation = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, FeatureType>? _featureTypeByCode;
     private Dictionary<string, InformationType>? _informationTypeByCode;
+    private Dictionary<string, SimpleAttributeInformation>? _simpleAttributeByCode;
+    private Dictionary<string, ComplexAttributeInformation>? _complexAttributeByCode;
+    private IReadOnlyList<string>?[]? _codes;
 
     /// <summary>Title of the catalogue (<c>S100FC:name</c>).</summary>
     public required string Name { get; init; }
@@ -146,6 +154,171 @@ public sealed class FeatureCatalogue : IAssociationBindingResolver
         return targetIsInformation
             ? FindAssociation(InformationAssociations, roleCode) ?? FindAssociation(FeatureAssociations, roleCode)
             : FindAssociation(FeatureAssociations, roleCode) ?? FindAssociation(InformationAssociations, roleCode);
+    }
+
+    /// <summary>
+    /// The codes of every item of <paramref name="kind"/>, in catalogue order
+    /// (S-100 Part 13 §13-8.2.2, for example <c>HostGetFeatureTypeCodes</c>).
+    /// </summary>
+    /// <param name="kind">The kind of item.</param>
+    public IReadOnlyList<string> GetCodes(CatalogueItemKind kind)
+    {
+        var codes = _codes ?? LazyInitializer.EnsureInitialized(ref _codes, () => new IReadOnlyList<string>?[7]);
+        var index = (int)kind;
+        if ((uint)index >= (uint)codes.Length)
+            throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
+
+        return Volatile.Read(ref codes[index]) ?? (codes[index] = kind switch
+        {
+            CatalogueItemKind.FeatureType => [.. FeatureTypes.Select(t => t.Code)],
+            CatalogueItemKind.InformationType => [.. InformationTypes.Select(t => t.Code)],
+            CatalogueItemKind.SimpleAttribute => [.. SimpleAttributes.Select(a => a.Code)],
+            CatalogueItemKind.ComplexAttribute => [.. ComplexAttributes.Select(a => a.Code)],
+            CatalogueItemKind.Role => [.. Roles.Select(r => r.Code)],
+            CatalogueItemKind.InformationAssociation => [.. InformationAssociations.Select(a => a.Code)],
+            _ => [.. FeatureAssociations.Select(a => a.Code)],
+        });
+    }
+
+    /// <summary>
+    /// The feature type <paramref name="code"/> with the attribute bindings it
+    /// declares and inherits (S-100 Part 5 §5-4.2.1 and §5-4.2.3; Part 13
+    /// §13-8.2.2 <c>HostGetFeatureTypeInfo</c>), or <c>null</c> when the
+    /// catalogue doesn't define it.
+    /// </summary>
+    /// <param name="code">The feature type code, compared case-insensitively.</param>
+    public ObjectTypeInformation? GetFeatureType(string code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        return _featureTypeInformation.GetOrAdd(code, static (key, catalogue) =>
+            catalogue.FeatureTypeLookup().TryGetValue(key, out var type)
+                ? new ObjectTypeInformation
+                {
+                    Code = type.Code,
+                    Name = type.Name,
+                    IsAbstract = type.IsAbstract,
+                    AttributeBindings = catalogue.InheritedBindings(type.AttributeBindings, type.SuperType, isFeature: true),
+                }
+                : null,
+            this);
+    }
+
+    /// <summary>
+    /// The information type <paramref name="code"/> with the attribute
+    /// bindings it declares and inherits (S-100 Part 5 §5-4.2.1 and §5-4.2.2;
+    /// Part 13 §13-8.2.2 <c>HostGetInformationTypeInfo</c>), or <c>null</c>
+    /// when the catalogue doesn't define it.
+    /// </summary>
+    /// <param name="code">The information type code, compared case-insensitively.</param>
+    public ObjectTypeInformation? GetInformationType(string code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        return _informationTypeInformation.GetOrAdd(code, static (key, catalogue) =>
+            catalogue.InformationTypeLookup().TryGetValue(key, out var type)
+                ? new ObjectTypeInformation
+                {
+                    Code = type.Code,
+                    Name = type.Name,
+                    IsAbstract = type.IsAbstract,
+                    AttributeBindings = catalogue.InheritedBindings(type.AttributeBindings, type.SuperType, isFeature: false),
+                }
+                : null,
+            this);
+    }
+
+    /// <summary>
+    /// The simple attribute <paramref name="code"/> (S-100 Part 5 §5-4.2.6;
+    /// Part 13 §13-8.2.2 <c>HostGetSimpleAttributeTypeInfo</c>), or
+    /// <c>null</c> when the catalogue doesn't define it.
+    /// </summary>
+    /// <param name="code">The attribute code, compared case-insensitively.</param>
+    public SimpleAttributeInformation? GetSimpleAttribute(string code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        var lookup = _simpleAttributeByCode ?? LazyInitializer.EnsureInitialized(ref _simpleAttributeByCode, () => SimpleAttributes
+            .GroupBy(a => a.Code, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                g => g.Key,
+                g => new SimpleAttributeInformation
+                {
+                    Code = g.First().Code,
+                    Name = g.First().Name,
+                    ValueType = g.First().ValueType,
+                    ListedValues = [.. g.First().ListedValues.Select(v => new ListedValueInformation(v.Label, v.Code))],
+                },
+                StringComparer.OrdinalIgnoreCase));
+        return lookup.GetValueOrDefault(code);
+    }
+
+    /// <summary>
+    /// The complex attribute <paramref name="code"/> (S-100 Part 5 §5-4.2.8;
+    /// Part 13 §13-8.2.2 <c>HostGetComplexAttributeTypeInfo</c>), or
+    /// <c>null</c> when the catalogue doesn't define it.
+    /// </summary>
+    /// <param name="code">The attribute code, compared case-insensitively.</param>
+    public ComplexAttributeInformation? GetComplexAttribute(string code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        var lookup = _complexAttributeByCode ?? LazyInitializer.EnsureInitialized(ref _complexAttributeByCode, () => ComplexAttributes
+            .GroupBy(a => a.Code, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                g => g.Key,
+                g => new ComplexAttributeInformation
+                {
+                    Code = g.First().Code,
+                    Name = g.First().Name,
+                    SubAttributeBindings =
+                    [
+                        .. g.First().SubAttributeBindings.Select(b => new AttributeBindingInformation(
+                            b.AttributeRef, b.Multiplicity.Lower, b.Multiplicity.Upper, b.Sequential)),
+                    ],
+                },
+                StringComparer.OrdinalIgnoreCase));
+        return lookup.GetValueOrDefault(code);
+    }
+
+    // The type's own bindings, then those of each supertype not already bound,
+    // nearest first; a cyclic supertype chain stops at the first repeat.
+    private AttributeBindingInformation[] InheritedBindings(
+        IReadOnlyList<AttributeBinding> own, string? superType, bool isFeature)
+    {
+        var bindings = new List<AttributeBindingInformation>(own.Count);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        Add(own);
+
+        var types = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var code = superType;
+        while (code is not null && types.Add(code))
+        {
+            if (isFeature && FeatureTypeLookup().TryGetValue(code, out var featureType))
+            {
+                Add(featureType.AttributeBindings);
+                code = featureType.SuperType;
+            }
+            else if (!isFeature && InformationTypeLookup().TryGetValue(code, out var informationType))
+            {
+                Add(informationType.AttributeBindings);
+                code = informationType.SuperType;
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        return [.. bindings];
+
+        void Add(IReadOnlyList<AttributeBinding> declared)
+        {
+            foreach (var binding in declared)
+            {
+                if (seen.Add(binding.AttributeRef))
+                {
+                    bindings.Add(new AttributeBindingInformation(
+                        binding.AttributeRef, binding.Multiplicity.Lower, binding.Multiplicity.Upper, binding.Sequential));
+                }
+            }
+        }
     }
 
     private static string? FindAssociation(IReadOnlyList<InformationAssociation> associations, string roleCode)

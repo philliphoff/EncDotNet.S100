@@ -61,9 +61,9 @@ internal sealed class ProbeFeatureProvider : ILuaDataProvider
 
     public IReadOnlyList<string> PostLoadScripts =>
     [
-        S101LuaDataProvider.SpatialAssociationShim,
-        S101LuaDataProvider.HostGetSpatialShim,
-        S101LuaDataProvider.ContainsGuard,
+        PortrayalLuaShims.SpatialAssociationShim,
+        PortrayalLuaShims.HostGetSpatialShim,
+        PortrayalLuaShims.ContainsGuard,
         S101LuaDataProvider.FeatureNamePatch,
     ];
 

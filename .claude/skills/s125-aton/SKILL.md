@@ -25,7 +25,10 @@ Load `s100-gml-products` too; this skill records only S-125 specifics.
   (`S125DatasetReader`, `S125Dataset`, `S125FeatureXmlSource`,
   `S125PortrayalCatalogue` with `FetchRuleFallbackXmlResolver`).
 - S-101 AtoN portrayal: `S125AtonPortrayalProjection`,
-  `S125AtonLuaDataProvider`, `S125AtonLuaRuleExecutor` (same project).
+  `S125AtonPortrayalView` (an `IPortrayalDataView` decorator that
+  presents the projected aids), `S125AtonLuaRuleExecutor` (same
+  project). The rules run on Core's generic `PortrayalLuaDataProvider`
+  over that view, with the S-101 `FeatureCatalogue` as type resolver.
 - Processor: `src/EncDotNet.S100.Datasets.Pipelines/S125DatasetProcessor.cs`.
 - Bundled FC/PC 1.0.0: `src/EncDotNet.S100.Specifications/content/S125/`.
 - Fixtures: `tests/datasets/S125/` (`derive-s125-from-enc.cs` builds

@@ -190,6 +190,13 @@ drawing-instruction feature references; information types use
 `"150:RCID"`. `S101LuaDataProvider` reads the dataset through one view, which
 `S101LuaRuleExecutor` shares across renders of the dataset.
 
+`S101LuaDataProvider` runs Core's standard host shims (`PortrayalLuaShims`:
+the spatial-association and `HostGetSpatial` shims, `HostSpatialRelate` and
+`ContainsGuard`) before its S-101 patches, and evaluates `HostSpatialRelate`
+(S-100 Part 13 §13-8.2.3.1) with Core's relate over the view. The S-131 and
+S-125 AtoN passes use the same shims through Core's
+`PortrayalLuaDataProvider`; S-101 moves onto that provider in a later change.
+
 ### Masked curves
 
 A curve a feature masks (its `MASK` field, S-101 PS §4.8.3) isn't stroked: S-100

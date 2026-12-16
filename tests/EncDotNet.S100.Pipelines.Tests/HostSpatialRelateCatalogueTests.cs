@@ -1,12 +1,12 @@
 using System.Text.RegularExpressions;
-using EncDotNet.S100.Datasets.S101;
+using EncDotNet.S100.Pipelines.Vector.Portrayal;
 using EncDotNet.S100.Specifications;
 
 namespace EncDotNet.S100.Pipelines.Tests;
 
 /// <summary>
 /// Guards the deliberately partial <c>HostSpatialRelate</c> host function
-/// (<see cref="S101SpatialRelate"/>): every call in a bundled portrayal
+/// (<see cref="PortrayalSpatialRelate"/>): every call in a bundled portrayal
 /// catalogue must pass a literal DE-9IM pattern the host supports. A catalogue
 /// refresh that starts using a new pattern fails here, rather than as Default
 /// (question mark) symbology on a chart.
@@ -41,11 +41,11 @@ public sealed partial class HostSpatialRelateCatalogueTests
             var pattern = PatternArgument().Match(arguments);
             Assert.True(pattern.Success,
                 $"{resource}: HostSpatialRelate({arguments}) doesn't pass a literal pattern; " +
-                "check it against S101SpatialRelate.SupportedPatterns by hand.");
+                "check it against PortrayalSpatialRelate.SupportedPatterns by hand.");
             Assert.True(
-                S101SpatialRelate.SupportedPatterns.Contains(pattern.Groups["pattern"].Value.ToUpperInvariant()),
+                PortrayalSpatialRelate.SupportedPatterns.Contains(pattern.Groups["pattern"].Value.ToUpperInvariant()),
                 $"{resource}: HostSpatialRelate pattern '{pattern.Groups["pattern"].Value}' isn't supported " +
-                "by S101SpatialRelate; extend it (or switch to a full DE-9IM implementation).");
+                "by PortrayalSpatialRelate; extend it (or switch to a full DE-9IM implementation).");
         }
     }
 

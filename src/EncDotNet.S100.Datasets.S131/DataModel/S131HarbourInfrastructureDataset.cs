@@ -23,14 +23,14 @@ namespace EncDotNet.S100.Datasets.S131.DataModel;
 /// Feature-type discrimination is performed against the static FC enum
 /// lists in <c>S131Types.cs</c>; the projection does <b>not</b>
 /// walk the FC supertype graph at runtime. Schema-level introspection
-/// is handled by the Feature Catalogue reader and the Lua data
-/// provider (see <see cref="S131LuaDataProvider"/>).
+/// is handled by the Feature Catalogue reader and the Part 13 Lua host
+/// (see <see cref="EncDotNet.S100.Pipelines.Vector.Lua.PortrayalLuaDataProvider"/>).
 /// </para>
 /// <para>
 /// <b>Portrayal stays untouched.</b> The typed model is independent
-/// of <see cref="S131LuaDataProvider"/> / <see cref="S131LuaRuleExecutor"/> —
-/// portrayal continues to consume the raw <see cref="S131Feature"/>
-/// graph through the Lua Host API.
+/// of <see cref="S131LuaRuleExecutor"/> — portrayal continues to consume
+/// the raw <see cref="S131Feature"/> graph, through a portrayal data view
+/// and the Lua Host API.
 /// </para>
 /// </remarks>
 public sealed class S131HarbourInfrastructureDataset

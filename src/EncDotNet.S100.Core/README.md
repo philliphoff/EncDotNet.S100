@@ -132,8 +132,8 @@ list.
     product-independent executor. Products supply their own parts through
     `ILuaDataProvider` and `ILuaDataProviderFactory` (the host bridge),
     `LuaContextParameterBinding` (mariner settings to context parameters),
-    `IFeatureAnchorProvider` and `IDrawingInstructionTransform`. S-101 and
-    S-131 share the executor this way.
+    `IFeatureAnchorProvider` and `IDrawingInstructionTransform`. S-101,
+    S-131 and the S-125 AtoN pass share the executor this way.
 - `VectorPipeline` runs the built-in XSLT executor, appends the output of an
   optional injected Lua executor, then filters by viewing group and display
   plane and sorts by priority. It contains no XSLT-specific code.
@@ -179,6 +179,47 @@ association code comes from `xlink:title` when present, otherwise from an
 `IAssociationBindingResolver`; `FeatureCatalogue` implements it.
 `S101PortrayalDataView` (in `EncDotNet.S100.Datasets.S101`) implements the
 view over ISO 8211 records.
+
+### Lua host over the data view
+
+`PortrayalLuaDataProvider` (namespace `EncDotNet.S100.Pipelines.Vector.Lua`)
+is an `ILuaDataProvider` that implements the S-100 Part 13 host functions over
+any `IPortrayalDataView`: data access (§13-8.2.1), type information
+(§13-8.2.2), spatial access and `HostSpatialRelate` (§13-8.2.3) and
+`HostPortrayalEmit` (Part 9a §9a-14.2). S-131 and the S-125 AtoN pass use it;
+S-101 keeps its own provider for now.
+
+- Lua sees a feature or information type as the number `handle + 1`, so
+  features are `1` to `N` in dataset order. `HostPortrayalEmit` replaces the
+  number with the view's external identifier (the `gml:id` for GML).
+- An association matches a rule's call when the role matches (if the rule
+  names one) and the association code matches, or the role element is named
+  after the association, or the catalogue binds no association to the role.
+- Type information comes from an `ITypeInformationResolver`.
+  `FeatureCatalogue` implements it, including attribute bindings inherited
+  from supertypes (S-100 Part 5). The answers are `ObjectTypeInformation`,
+  `SimpleAttributeInformation` and `ComplexAttributeInformation`.
+- `PortrayalLuaShims` holds the Lua side of the host, which runs after
+  `main.lua` for every Lua catalogue: `SpatialAssociationShim`,
+  `HostGetSpatialShim`, `HostSpatialRelateShim` and `ContainsGuard`. A product
+  passes extra post-load scripts, such as patches to upstream rules, to the
+  provider's constructor.
+- `HostSpatialRelate` evaluates the DE-9IM pattern `T*****FF*` with a surface
+  as the first spatial, over the view's records. Other patterns raise a Lua
+  error, so the rule falls back to Default symbology.
+
+```csharp
+var view = new GmlPortrayalDataView(dataset.Features, dataset.InformationTypes, featureCatalogue);
+var executor = new LuaRuleExecutor(
+    luaEngine,
+    portrayalCatalogue,
+    providerFactory,   // creates new PortrayalLuaDataProvider(view, featureCatalogue) per render
+    "S-131",
+    contextParameterBindings);
+```
+
+Build the view once per dataset and a provider per render: the provider
+collects the instructions the rules emit.
 
 ### Portrayal-instruction caching
 
