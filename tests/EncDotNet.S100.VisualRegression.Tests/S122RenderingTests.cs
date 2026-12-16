@@ -1,17 +1,19 @@
 namespace EncDotNet.S100.VisualRegression.Tests;
 
 /// <summary>
-/// Visual regression tests for S-122 marine protected areas rendering. The
-/// official 2.0.0 sample (<c>122TESTDATASET.gml</c>) exercises the four
-/// area / line feature types present in the bundled portrayal catalogue
-/// (<c>MarineProtectedArea</c>, <c>RestrictedArea</c>,
-/// <c>VesselTrafficServiceArea</c>, <c>InformationArea</c>).
+/// Visual regression tests for S-122 marine protected areas rendering through
+/// the bundled S-122 2.0.0 Lua portrayal catalogue. The official sample
+/// (<c>122TESTDATASET.gml</c>) has <c>MarineProtectedArea</c>,
+/// <c>RestrictedArea</c> and <c>VesselTrafficServiceArea</c>; the synthetic
+/// <c>synthetic_ed2_lua.gml</c> adds <c>InformationArea</c>, a curve
+/// <c>MarineProtectedArea</c>, a feature name and a fixed date range.
 /// </summary>
 public sealed class S122RenderingTests
 {
     [Theory]
     // Ink ~1 450 px. Line work only: macOS/Linux drift measured at 2 px.
     [InlineData("122TESTDATASET.gml", 700, 0.25)]
+    [InlineData("synthetic_ed2_lua.gml", 700, 0.25)]
     public Task MarineProtectedArea(string fileName, int minimumInkPixels, double maxDifferentInkFraction)
     {
         var path = Path.Combine(TestHelpers.DatasetsRoot, "S122", fileName);
