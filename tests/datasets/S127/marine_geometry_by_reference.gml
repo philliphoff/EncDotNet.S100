@@ -47,15 +47,15 @@
   </S127:member>
 
   <S127:member>
-    <S127:ShipReportingServiceArea gml:id="a2">
+    <S127:ShipReportingService gml:id="a2">
       <S127:geometry>
         <S100:surfaceProperty xlink:href="#s.shared"/>
       </S127:geometry>
-    </S127:ShipReportingServiceArea>
+    </S127:ShipReportingService>
   </S127:member>
 
   <S127:member>
-    <S127:ShipReportingServiceArea gml:id="a3">
+    <S127:ShipReportingService gml:id="a3">
       <S127:geometry>
         <S100:surfaceProperty xlink:href="#s.shared">
           <S100:Surface gml:id="s.inline" srsName="EPSG:4326">
@@ -71,15 +71,15 @@
           </S100:Surface>
         </S100:surfaceProperty>
       </S127:geometry>
-    </S127:ShipReportingServiceArea>
+    </S127:ShipReportingService>
   </S127:member>
 
   <S127:member>
-    <S127:ShipReportingServiceArea gml:id="a4">
+    <S127:ShipReportingService gml:id="a4">
       <S127:geometry>
         <S100:surfaceProperty xlink:href="#s.missing"/>
       </S127:geometry>
-    </S127:ShipReportingServiceArea>
+    </S127:ShipReportingService>
   </S127:member>
 
   <S127:member>

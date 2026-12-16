@@ -6,6 +6,19 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-127 draws with its final Edition 2.0.0 catalogues.** The bundled S-127
+  feature catalogue (2026-09-01) and Lua portrayal catalogue come from the
+  IHO `ed2.0.0` tag and replace the pre-release XSLT catalogue. They draw
+  through the shared Lua host with no S-127 portrayal code. An area's
+  information symbol now sits at its centre, and feature names are placed.
+  The reader now keeps information types (`Authority`, `ContactDetails`,
+  `ServiceHours`, `NauticalInformation` and the rest of FC 2.0.0) as
+  information types even when a producer wraps them in `<member>`, and reads
+  `<members>` / `<imembers>` containers. Breaking: `S127Authority` is now the
+  projection of the `Authority` information type rather than an
+  `IS127Feature`, and the typed features' `Authority` comes from the FC 2.0.0
+  `controlAuthority` role (`theAuthority` is still read). See the
+  [S-127 README](../src/EncDotNet.S100.Datasets.S127/README.md#portrayal).
 - **Engine chosen by the portrayal catalogue.** Every vector product (S-101,
   S-401, S-57 and the GML products) now opens its catalogue as one
   `VectorPortrayalCatalogue` and runs the engine its rule files declare:

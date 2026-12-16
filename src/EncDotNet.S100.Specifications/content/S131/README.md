@@ -2,8 +2,8 @@
 
 This folder holds the IHO S-131 Marine Harbour Infrastructure feature
 catalogue and portrayal catalogue, copied unchanged from the IHO repository.
-The S-131 portrayal catalogue uses the S-100 Part 9A Lua portrayal, not XSLT;
-it's the only GML product in this repository that does.
+The S-131 portrayal catalogue uses the S-100 Part 9A Lua portrayal, not XSLT,
+as S-127's does.
 
 The catalogues are in the `2.0.0/` edition folder, named after the feature
 catalogue's `versionNumber`. A later edition goes in a folder of its own beside

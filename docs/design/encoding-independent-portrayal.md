@@ -403,8 +403,9 @@ Rules:
   workaround.
 
 Generic loading behaviour is not a workaround and becomes the default for every
-catalogue: case-insensitive resolution of XSLT includes (needed by S-127's
-pre-release catalogue) and the fetch-rule fallback resolver (S-125, S-201,
+catalogue: case-insensitive resolution of rule files and XSLT includes (needed
+by S-127, whose 2.0.0 catalogue lists `ISPSCodeSecurityLevel.lua` for
+`IspsCodeSecurityLevel.lua`) and the fetch-rule fallback resolver (S-125, S-201,
 S-411, S-421).
 
 ### 6.1 Existing workarounds mapped to hooks

@@ -105,8 +105,8 @@ content/
 Each product's catalogues are in one folder per edition (`M.m.c`), holding the
 feature catalogue and portrayal catalogue for that edition. A folder's name
 must match the `versionNumber` of its feature catalogue (S-100 Part 5); a test
-checks this. The portrayal catalogue's own `version` can differ (S-127 2.0.0
-ships portrayal catalogue 2.0, S-412 1.1.0 ships 1.0), so it is checked only
+checks this. The portrayal catalogue's own `version` can differ (S-412 1.1.0
+ships portrayal catalogue 1.0), so it is checked only
 for products that bundle more than one edition. To add an edition, put it in a
 new folder beside the existing ones: the newest folder becomes the default,
 and the older ones can still be chosen per dataset.

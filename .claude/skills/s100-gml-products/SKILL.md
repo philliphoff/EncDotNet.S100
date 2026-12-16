@@ -69,7 +69,6 @@ dataset project, move it into Core instead.
 4. **Containers.** Support the XSD-canonical `<member>` / `<imember>`
    wrappers *and* the inline `<members>` / `<imembers>` containers.
    Iterate descendants of the dataset root and match by type code.
-   (Known gap: the S-127 reader handles only `<member>` / `<imember>`.)
 5. **Prefer namespace-driven feature recognition** — any member child
    in the application-schema namespace is a feature, and information
    types are discriminated against the FC's small, closed info-type
@@ -133,8 +132,8 @@ dataset project, move it into Core instead.
   load (§9a-10, §9a-13). Exactly one entry rule runs: the profile's
   `EntryRule` (S-201 `main_PaperChart`, S-421 `main_Simplified`), else
   `main`/`mainRule`, else the only top-level rule. So any GML product
-  draws with a Lua catalogue through the shared host API, and S-131
-  (Lua bundled) with an XSLT one. `PortrayalCatalogueSwapTests` checks
+  draws with a Lua catalogue through the shared host API (S-127 and
+  S-131 bundle Lua), and S-131 with an XSLT one. `PortrayalCatalogueSwapTests` checks
   every registered vector product against minimal catalogues of each
   kind in `tests/EncDotNet.S100.Pipelines.Tests/TestCatalogues/`.
 - Product seams stay as profile entries or decorators: **S-411** passes

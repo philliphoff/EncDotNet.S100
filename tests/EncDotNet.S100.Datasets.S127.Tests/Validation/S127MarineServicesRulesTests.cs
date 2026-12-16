@@ -94,18 +94,18 @@ public class S127MarineServicesRulesTests
         => new()
         {
             Id = id,
-            GeometryKind = S127GeometryKind.None,
             AuthorityName = name,
-            Source = SourceFeature(
-                id, "Authority",
-                attributes: name is null
-                    ? null
-                    : new Dictionary<string, string> { ["authorityName"] = name }),
+            Source = new S127InformationType
+            {
+                Id = id,
+                TypeCode = "Authority",
+                Attributes = S100AttributeSet.Empty,
+            },
         };
 
-    private static S127MarineServicesDataset Dataset(params IS127Feature[] features)
+    private static S127MarineServicesDataset Dataset(params object[] items)
     {
-        var array = features.ToArray();
+        var array = items.OfType<IS127Feature>().ToArray();
         var source = new S127Dataset
         {
             DatasetIdentifier = "TEST",
@@ -118,7 +118,7 @@ public class S127MarineServicesRulesTests
             DatasetIdentifier = "TEST",
             ProductIdentifier = "S-127",
             Features = array,
-            Authorities = array.OfType<S127Authority>().ToArray(),
+            Authorities = items.OfType<S127Authority>().ToArray(),
             OtherFeatures = array.OfType<S127OtherFeature>().ToArray(),
             Source = source,
         };
@@ -145,8 +145,8 @@ public class S127MarineServicesRulesTests
     [Fact]
     public void WgsLatLonInRange_Passes_OnAuthorityWithoutGeometry()
     {
-        // Container-feature tolerance: Authority carries no coordinates,
-        // so the lat/lon rule trivially passes.
+        // Authority is an information type with no coordinates, so the
+        // lat/lon rule has nothing to check.
         var ds = Dataset(Authority("AUTH-1", "Port Authority"));
         Assert.Empty(S127MarineServicesRules.WgsLatLonInRange.Evaluate(ds, ValidationContext.Default));
     }
