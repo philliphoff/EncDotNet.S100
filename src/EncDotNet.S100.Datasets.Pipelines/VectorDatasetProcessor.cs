@@ -254,6 +254,16 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
     /// </summary>
     protected virtual string LayerKey => Spec.Name;
 
+    /// <summary>
+    /// Whether the renderer frames the dataset by its drawn layer's extent,
+    /// with the feature-geometry extent only as a fallback
+    /// (<see cref="VectorPortrayalResult.FallbackGeographicExtent"/>), instead
+    /// of the padded feature-geometry extent
+    /// (<see cref="VectorPortrayalResult.GeographicExtent"/>). Defaults to
+    /// <see langword="false"/>.
+    /// </summary>
+    protected virtual bool FrameByDrawnExtent => false;
+
     /// <inheritdoc />
     /// <remarks>
     /// Each GML subclass wraps its resident, already-parsed model in the
@@ -586,7 +596,8 @@ public abstract class VectorDatasetProcessor<TFeature> : IDatasetProcessor, IVec
                 CatalogueSymbols = new CatalogueSymbolSet(Catalogue),
                 AreaFillProvider = output.AreaFill,
                 LineStyleProvider = output.LineStyle,
-                GeographicExtent = ComputeGeographicExtent(),
+                GeographicExtent = FrameByDrawnExtent ? null : ComputeGeographicExtent(),
+                FallbackGeographicExtent = FrameByDrawnExtent ? ComputeGeographicExtent() : null,
                 PreferLiveDrawing = PreferLiveDrawing,
                 DrawnFeatures = DrawnWith(context),
             };

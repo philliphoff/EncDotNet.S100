@@ -22,7 +22,7 @@ public class S412PortrayalCatalogueTests
     private static async Task<XDocument> PortrayAsync(string file)
     {
         var catalogue = await OpenCatalogueAsync();
-        var rule = Assert.Single(catalogue.Rules);
+        var rule = catalogue.SelectEngine().EntryRule;
         var transform = await catalogue.GetCompiledRuleAsync(rule.Name, TestContext.Current.CancellationToken);
 
         var source = new GmlFeatureXmlSource<S412Feature>(S412Dataset.Open(file).Features);

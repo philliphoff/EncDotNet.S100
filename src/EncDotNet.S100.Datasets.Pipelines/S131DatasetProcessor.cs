@@ -60,6 +60,13 @@ public sealed class S131DatasetProcessor : VectorDatasetProcessor<S131Feature>
     protected override string LayerKey => "s131.main";
 
     /// <inheritdoc />
+    /// <remarks>
+    /// S-131 has always been framed by its drawn layer, so its views and
+    /// goldens keep their framing.
+    /// </remarks>
+    protected override bool FrameByDrawnExtent => true;
+
+    /// <inheritdoc />
     public override LoadedDatasetData CreateLoadedData() => new S131DatasetData(_dataset);
 
     /// <summary>
