@@ -206,7 +206,42 @@ internal sealed record DatasetSelectionDto(
     [property: Description("The dataset the inspector showed before the call, or null.")] string? PreviousId,
     [property: Description("The inspector tab shown: 'dataset' or 'layers'.")] string Tab,
     [property: Description("True for an exchange-set cell that loads only once it is in view at a relevant scale (zoom to it, await_render_idle, then select it again for its findings).")] bool Deferred,
-    [property: Description("The dataset's validation findings.")] ValidationSummaryDto Validation);
+    [property: Description("The dataset's validation findings.")] ValidationSummaryDto Validation,
+    [property: Description("The portrayal workarounds that concern the catalogue drawing the dataset: named adaptations of known defects in the upstream catalogue, each applied while its defect is present. Empty when none concern it or before it loads.")] IReadOnlyList<PortrayalWorkaroundDto> Workarounds);
+
+/// <summary>A portrayal workaround and whether it applied (encoding-independent portrayal design note §6).</summary>
+[Description("A portrayal workaround matched for the catalogue that draws a dataset.")]
+internal sealed record PortrayalWorkaroundDto(
+    [property: Description("Stable id, e.g. 's128.outline-only'.")] string Id,
+    [property: Description("'applied', 'defect_absent' (the catalogue no longer has the defect) or 'check_failed' (see Detail).")] string Status,
+    [property: Description("The hook it acts through: 'input_form', 'catalogue_overlay', 'engine_prelude', 'data_view_decorator', 'context_parameter_override' or 'instruction_transform'.")] string Hook,
+    [property: Description("The defect it adapts, in one line.")] string Reason,
+    [property: Description("The upstream issue or commit that records the defect, or null.")] string? UpstreamIssue,
+    [property: Description("Why the check failed, or null.")] string? Detail)
+{
+    /// <summary>The DTO for <paramref name="outcome"/>.</summary>
+    public static PortrayalWorkaroundDto From(EncDotNet.S100.Portrayals.PortrayalWorkaroundOutcome outcome) => new(
+        outcome.Workaround.Id,
+        outcome.Status switch
+        {
+            EncDotNet.S100.Portrayals.PortrayalWorkaroundStatus.Applied => "applied",
+            EncDotNet.S100.Portrayals.PortrayalWorkaroundStatus.DefectAbsent => "defect_absent",
+            EncDotNet.S100.Portrayals.PortrayalWorkaroundStatus.CheckFailed => "check_failed",
+            _ => "out_of_scope",
+        },
+        outcome.Workaround.Hook.Kind switch
+        {
+            EncDotNet.S100.Portrayals.PortrayalHookKind.InputForm => "input_form",
+            EncDotNet.S100.Portrayals.PortrayalHookKind.CatalogueOverlay => "catalogue_overlay",
+            EncDotNet.S100.Portrayals.PortrayalHookKind.EnginePrelude => "engine_prelude",
+            EncDotNet.S100.Portrayals.PortrayalHookKind.DataViewDecorator => "data_view_decorator",
+            EncDotNet.S100.Portrayals.PortrayalHookKind.ContextParameterOverride => "context_parameter_override",
+            _ => "instruction_transform",
+        },
+        outcome.Workaround.Reason,
+        outcome.Workaround.UpstreamIssue?.ToString(),
+        outcome.Detail);
+}
 
 /// <summary>A notification as the user sees it.</summary>
 [Description("A notification shown in the viewer.")]
@@ -633,7 +668,8 @@ internal sealed class SelectDatasetTool(IViewerDatasetStateController datasets)
             outcome.Infos,
             outcome.Expected,
             outcome.Located,
-            outcome.Message));
+            outcome.Message),
+        [.. outcome.Workarounds.Select(PortrayalWorkaroundDto.From)]);
 }
 
 // ---------------------------------------------------------------------------

@@ -32,7 +32,8 @@ framework abstractions.
 - `src/EncDotNet.S100.Datasets.S201/` — `S201DatasetReader`,
   `S201Dataset` (`ResolveReferencedFeatures` /
   `ResolveReferencedInformationTypes`), `S201ListedValueDataView`
-  (data-view decorator, on `PortrayalProfiles.S201`),
+  (data-view decorator, the `s201.listed-value-codes` workaround in
+  `S201PortrayalWorkarounds` on `PortrayalProfiles.S201`),
   `S201ListedValueIndex`, typed
   `DataModel/S201AtonInventory` + `S201AtonObject` hierarchy,
   `Validation/S201AtonRules`.
@@ -102,8 +103,8 @@ catalogue adds other top-level rules.
 - Real datasets carry **listed-value labels**
   (`Starboard-Hand Lateral Mark`), but the upstream XSLT predicates
   match **numeric codes** (`buoyShape=1`). Keep the label in the
-  dataset model; `S201ListedValueDataView` (H3 data-view decorator on
-  `PortrayalProfiles.S201`, to move to the #2087 workaround registry)
+  dataset model; `S201ListedValueDataView` (H3 workaround
+  `s201.listed-value-codes` on `PortrayalProfiles.S201`)
   normalises label → code via `S201ListedValueIndex` (FC-derived, unknowns
   pass through) for both engines, and adds the IALA-A `buoyShape` /
   `colour` defaults a category-only buoy or beacon needs. Without it,

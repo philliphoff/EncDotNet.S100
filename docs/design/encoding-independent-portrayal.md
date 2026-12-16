@@ -4,8 +4,10 @@
 > and the engine selection of P3 (`VectorPortrayalCatalogue`,
 > `PortrayalEngineSelector`, `VectorDatasetProcessor`, `PortrayalProfile` and
 > the swap test) have landed, and so has the `FeatureXmlWriter` half of P4
-> (with the view filter and the S-201 data-view decorator); versioned bundles
-> for every product, the workaround registry of P4 and P5 remain. This note is the contract the
+> (with the view filter and the S-201 data-view decorator), and so has the
+> workaround registry of P4 ([§6.1](#61-existing-workarounds-mapped-to-hooks)
+> records where each row landed); versioned bundles for every product and P5
+> remain. This note is the contract the
 > migration phases in [§8](#8-migration-plan) implement against. The first
 > draft's open questions were settled on 2026-12-15; the decisions are recorded
 > in the sections they affect and summarised in [§10](#10-decisions-and-follow-up).
@@ -443,22 +445,37 @@ S-411, S-421).
 
 ### 6.1 Existing workarounds mapped to hooks
 
-| Today | Product | Hook |
-|---|---|---|
-| `Adapter/main.xsl` replaces `mainRule` (empty upstream templates, wrong ice namespace, display-list dialect) | S-411 | H1 |
-| `S411FeatureXmlSource` passes the source GML through, because the upstream rules match `ice:IceDataSet` / `ice:seaice` rather than Part 9 §9-7 FeatureXML | S-411 | H0. Kept even though our adapter could be rewritten against FeatureXML, so a future upstream S-411 catalogue still drops in. |
-| `Adapter/outlineOnly.xsl` substituted for `main` (stacked 70% fills, upstream #51) | S-128 | H1 |
-| `WaveHeightRulePatch` serves `WaveHeightWarning.xsl` under the manifest name (upstream 1e4fe55) | S-412 | H1 |
-| `S129XmlResolver` for sub-directory template references | S-129 | Generic default, if it holds for other catalogues; otherwise H1 |
-| Helper templates marked `TopLevelTemplate` run as extra passes | S-129, S-411 | None needed: entry-rule selection ([§5.4](#54-engine-selection)) |
-| `FeatureNamePatch` (optional `nameUsage`), `SpanClearanceGuard` (PC 2.1.0 missing `verticalClearance`) | S-101 | H2 |
-| `S401PortrayalPatches` (IEHG #40, #41) | S-401 | H2 |
-| `S201` listed-value label → code, and IALA-A shape and colour defaults (`S201ListedValueDataView`, on `PortrayalProfiles.S201` until the registry exists) | S-201 | H3 |
-| `S101LegacyFeatureNames` | S-101 | H3 |
-| `S125AtonPortrayalProjection` (S-125 aids as S-101 types) | S-125 | H3, applied to the supplemental S-101 pass |
-| `TwoShades = !FourShades` | S-131 | Shared table ([§5.6](#56-product-portrayal-profile)) |
-| `S101SafconTransform`, `SafetyContourHalo` | S-101 | H5 |
-| S-129 fallback area fill in `PostProcessInstructions` | S-129 | H5 |
+The registry has landed. The table lists each earlier workaround, the hook this
+note planned, and where it is now. Workaround ids are those of
+`PortrayalWorkaround.Id`; each is registered on the product's
+`PortrayalProfile.Workarounds`.
+
+| Earlier | Product | Planned hook | Now |
+|---|---|---|---|
+| `Adapter/main.xsl` replaces `mainRule` (empty upstream templates, wrong ice namespace, display-list dialect) | S-411 | H1 | `s411.adapter-main-rule`, H1. Checked by the SHA-256 of the upstream `main.xsl`. |
+| `S411FeatureXmlSource` passes the source GML through, because the upstream rules match `ice:IceDataSet` / `ice:seaice` rather than Part 9 §9-7 FeatureXML | S-411 | H0 | `s411.source-gml-input`, H0, through the generic `SourceDocumentFeatureXmlSource`. Checked by `xmlns:ice=` in the upstream `main.xsl`. Kept so a future upstream S-411 catalogue still drops in. |
+| `Adapter/outlineOnly.xsl` substituted for `main` (stacked 70% fills, upstream #51) | S-128 | H1 | `s128.outline-only`, H1 (an overlay file served as the `main` rule's entry). Checked by an `<areaInstruction>` in the product rules. |
+| `WaveHeightRulePatch` serves `WaveHeightWarning.xsl` under the manifest name (upstream 1e4fe55) | S-412 | H1 | `s412.wave-height-rule`, H1. Checked by the absence of `SignificantWaveHeightWarning.xsl`. |
+| `S129XmlResolver` for sub-directory template references | S-129 | Generic default or H1 | Generic default: the catalogue's rule resolver tries the path under `Rules/`, then the bare file name, case-insensitively. |
+| Helper templates marked `TopLevelTemplate` run as extra passes | S-129, S-411 | None | None: entry-rule selection ([§5.4](#54-engine-selection)). |
+| `FeatureNamePatch` (optional `nameUsage`), `SpanClearanceGuard` (PC 2.1.0 missing `verticalClearance`) | S-101 | H2 | `s101.feature-name-usage` (S-101, S-401) and `s101.span-clearance-guard`, H2. Runtime checks in the scripts. |
+| `S401PortrayalPatches` (IEHG #40, #41) | S-401 | H2 | `s401.waterway-profile-entry-point` and `s401.communication-area-viewing-group`, H2. |
+| `S201` listed-value label → code, and IALA-A shape and colour defaults (`S201ListedValueDataView`) | S-201 | H3 | `s201.listed-value-codes`, H3. A producer defect, checked per value; no load-time check. |
+| `S101LegacyFeatureNames` | S-101 | H3 | `s101.legacy-feature-names`, H3 (`S101LegacyFeatureNameView`), separated from the water-level view. A data defect, checked per feature. |
+| `S125AtonPortrayalProjection` (S-125 aids as S-101 types) | S-125 | H3 | **Not a workaround.** The projection builds the input view of the library's own S-101 pass over the aids; it corrects no defect and has no defect to check. It stays in `S125AtonLuaRuleExecutor`. The aids pass gets `s101.feature-name-usage` (`S125PortrayalWorkarounds.AidsPass`), matched against the S-101 catalogue. |
+| `TwoShades = !FourShades` | S-131 | Shared table | Shared table ([§5.6](#56-product-portrayal-profile)). |
+| `S101SafconTransform` | S-101 | H5 | `s101.safcon-label-merge`, H5. A presentation choice rather than a catalogue defect, so it has no defect check; it is registered so it shows in diagnostics and the cache key. |
+| `SafetyContourHalo` | S-101 | H5 | **Not migrated.** It is a feature (the halo the viewer adds to the safety contour), not a correction of the catalogue. |
+| S-129 fallback area fill in `PostProcessInstructions` | S-129 | H5 | **Retired.** The bundled 2.0.0 catalogue fills every area, so the defect is absent and the fallback never fired; snapshots are unchanged without it. |
+
+H4 has no existing row. It is covered by a synthetic workaround in
+`PortrayalWorkaroundSetTests`.
+
+H2 checks run in the scripts at runtime, as this note planned, so the S-101,
+S-401 and S-57 processors match their workarounds synchronously. The
+registry's `PortrayalWorkaroundRegistryTests` asserts, for every registered
+workaround, either its load-time check against the bundled catalogue or a
+sentinel for its runtime defect.
 
 `S101VerticalShift` and `S101DepthAdjustmentPortrayal` are features
 (water-level adjustment), not workarounds. They stay with the S-101 processor

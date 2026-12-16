@@ -36,6 +36,9 @@ await using Stream catalogue = await source.OpenAsync("CATALOG.XML");
 `IAssetSource` (namespace `EncDotNet.S100.Core`) reads files by relative path.
 `FileSystemAssetSource` reads from a folder, `ZipAssetSource` from a ZIP
 archive, and `CachingAssetSource` caches reads from another source.
+`FindPathIgnoringCase` returns the stored spelling of a path that differs only
+in letter case (upstream catalogues often reference files with the wrong
+case), or `null`; the three built-in sources implement it.
 
 ### HDF5
 
@@ -139,6 +142,9 @@ list.
     `FeatureXmlWriter` is the `IFeatureXmlSource` every product uses: it
     writes the Part 9 §9-7 input from an `IPortrayalDataView` (see
     [Portrayal data view](#portrayal-data-view)).
+    `SourceDocumentFeatureXmlSource` passes a dataset's source XML through
+    instead, for catalogues whose rules match the encoding (S-411, through an
+    input-form portrayal workaround).
   - `Pipelines.Vector.Lua.LuaRuleExecutor` (S-100 Part 9A) is one
     product-independent executor. Products supply their own parts through
     `ILuaDataProvider` and `ILuaDataProviderFactory` (the host bridge),
@@ -259,8 +265,8 @@ GML products' Lua path, the S-125 AtoN pass, and S-101, S-401 and S-57 over
 - `PortrayalLuaShims` holds the Lua side of the host, which runs after
   `main.lua` for every Lua catalogue: `SpatialAssociationShim`,
   `HostGetSpatialShim`, `HostSpatialRelateShim` and `ContainsGuard`. A product
-  passes extra post-load scripts, such as patches to upstream rules, to the
-  provider's constructor. A product that reads its data differently from how
+  passes extra post-load scripts, such as the engine-prelude portrayal
+  workarounds that patch upstream rules, to the provider's constructor. A product that reads its data differently from how
   it is encoded, such as S-101's legacy feature names and water level
   adjustment, wraps the view in a decorator.
 - The data and spatial host functions are compiled optimized at once

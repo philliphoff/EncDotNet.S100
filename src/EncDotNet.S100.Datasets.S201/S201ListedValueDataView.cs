@@ -25,9 +25,8 @@ namespace EncDotNet.S100.Datasets.S201;
 /// <c>BOYGEN03</c>. They follow the feature's other top-level attributes.
 /// </para>
 /// <para>
-/// The decorator is registered on the S-201 portrayal profile. The
-/// portrayal-workaround registry (#2087) will take it over as a named H3
-/// workaround.
+/// The decorator is the <see cref="S201PortrayalWorkarounds.ListedValueCodes"/>
+/// workaround, registered on the S-201 product.
 /// </para>
 /// </remarks>
 public sealed class S201ListedValueDataView : IPortrayalDataView

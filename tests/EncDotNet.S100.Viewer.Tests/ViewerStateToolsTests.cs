@@ -382,6 +382,60 @@ public sealed class ViewerStateToolsTests
     }
 
     [Fact]
+    public async Task Select_dataset_lists_the_portrayal_workarounds_that_concern_the_catalogue()
+    {
+        var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());
+        var cell = datasets.Add("/data/catalogue.gml", "S-128");
+        cell.SetPortrayalWorkarounds(Workarounds());
+        var tool = new SelectDatasetTool(new ViewerDatasetStateController(datasets, new MapSplitControllerAccessor(), Immediate));
+
+        var result = await tool.InvokeAsync(new SelectDatasetRequest(cell.DisplayName, null, 0), TestContext.Current.CancellationToken);
+
+        Assert.True(result.TryGetValue(out var selection));
+        Assert.Equal(["test.applied", "test.fixed"], selection!.Workarounds.Select(w => w.Id));
+        var applied = selection.Workarounds[0];
+        Assert.Equal("applied", applied.Status);
+        Assert.Equal("catalogue_overlay", applied.Hook);
+        Assert.Equal("https://example.org/issues/1", applied.UpstreamIssue);
+        Assert.Equal("defect_absent", selection.Workarounds[1].Status);
+    }
+
+    [Fact]
+    public void Inspector_workarounds_line_names_the_applied_ones()
+    {
+        var entry = new DatasetEntry("/data/catalogue.gml", "S-128");
+        Assert.False(entry.HasPortrayalWorkarounds);
+        Assert.Null(entry.PortrayalWorkaroundsLine);
+
+        entry.SetPortrayalWorkarounds(Workarounds());
+
+        Assert.True(entry.HasPortrayalWorkarounds);
+        Assert.Equal(string.Format(Resources.Strings.Workarounds_AppliedFormat, "test.applied"), entry.PortrayalWorkaroundsLine);
+        Assert.Contains("test.fixed", entry.PortrayalWorkaroundsTooltip);
+        Assert.DoesNotContain("test.other", entry.PortrayalWorkaroundsTooltip);
+    }
+
+    // One applied, one whose defect is gone and one for another product.
+    private static Portrayals.PortrayalWorkaroundSet Workarounds()
+    {
+        static Portrayals.PortrayalWorkaround Workaround(string id, string product, Portrayals.PortrayalDefectCheck? check) => new(
+            id,
+            "A test defect.",
+            new Uri("https://example.org/issues/1"),
+            Portrayals.CatalogueMatch.Xslt(product),
+            ["1.0.0"],
+            new Portrayals.CatalogueOverlayHook([], check));
+
+        return Portrayals.PortrayalWorkaroundSet.Match(
+            [
+                Workaround("test.applied", "S-128", null),
+                Workaround("test.fixed", "S-128", (_, _) => ValueTask.FromResult(false)),
+                Workaround("test.other", "S-999", null),
+            ],
+            new Portrayals.PortrayalWorkaroundContext("S-128", PortrayalRuleType.Xslt));
+    }
+
+    [Fact]
     public async Task Select_dataset_rejects_unknown_ids_and_tabs()
     {
         var datasets = new DatasetsViewModel(new FakeDatasetLoaderService());

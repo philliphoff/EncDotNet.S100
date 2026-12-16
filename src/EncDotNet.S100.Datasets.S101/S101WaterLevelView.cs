@@ -1,54 +1,31 @@
 using System.Runtime.CompilerServices;
-using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines.Vector.Portrayal;
 
 namespace EncDotNet.S100.Datasets.S101;
 
 /// <summary>
-/// The S-101 portrayal adjustments, as a decorator over an
-/// <see cref="S101PortrayalDataView"/>: what the Lua rules read differs from
-/// the encoded data in two ways (design note
+/// The water-level adjustment of what the S-101 Lua rules read, as a
+/// decorator over an <see cref="S101PortrayalDataView"/>: a feature's depth
+/// attributes, its vertical clearances and each sounding's depth are read
+/// with the <see cref="S101VerticalShift"/> applied (S-98 Appendix D-3.1).
+/// A feature, not a workaround; it uses the same data-view seam (design note
 /// <c>docs/design/encoding-independent-portrayal.md</c> §6, hook H3).
 /// </summary>
-/// <remarks>
-/// <list type="bullet">
-///   <item>
-///     <b>Legacy feature names.</b> <see cref="GetCode"/> maps a feature class
-///     name from an earlier S-101 edition to the name the catalogue in use
-///     defines (<see cref="S101LegacyFeatureNames"/>), so its rule module is
-///     dispatched (S-100 Part 9a §9a-13). A name the catalogue defines is
-///     never changed. Information types keep their codes.
-///   </item>
-///   <item>
-///     <b>Water level.</b> With an <see cref="S101VerticalShift"/>, a feature's
-///     depth attributes, its vertical clearances and each sounding's depth are
-///     read with the water level applied (S-98 Appendix D-3.1).
-///   </item>
-/// </list>
-/// Everything else passes through to the inner view unchanged.
-/// </remarks>
-internal sealed class S101PortrayalAdjustedView : IPortrayalDataView
+/// <remarks>Everything else passes through to the inner view unchanged.</remarks>
+internal sealed class S101WaterLevelView : IPortrayalDataView
 {
     private readonly S101PortrayalDataView _inner;
-    private readonly FeatureCatalogue _featureCatalogue;
-    private readonly S101VerticalShift? _verticalShift;
+    private readonly S101VerticalShift _verticalShift;
 
-    // The portrayal code of each feature handle, filled on first read. A race
-    // computes the same string twice, which is harmless.
-    private readonly string?[] _featureCodes;
-
-    /// <summary>Creates the adjusted view.</summary>
+    /// <summary>Creates the view.</summary>
     /// <param name="inner">The view over the encoded records.</param>
-    /// <param name="featureCatalogue">The feature catalogue the rules are written against.</param>
-    /// <param name="verticalShift">The water level to apply, or <see langword="null"/> for charted values.</param>
-    public S101PortrayalAdjustedView(S101PortrayalDataView inner, FeatureCatalogue featureCatalogue, S101VerticalShift? verticalShift)
+    /// <param name="verticalShift">The water level to apply.</param>
+    public S101WaterLevelView(S101PortrayalDataView inner, S101VerticalShift verticalShift)
     {
         ArgumentNullException.ThrowIfNull(inner);
-        ArgumentNullException.ThrowIfNull(featureCatalogue);
+        ArgumentNullException.ThrowIfNull(verticalShift);
         _inner = inner;
-        _featureCatalogue = featureCatalogue;
         _verticalShift = verticalShift;
-        _featureCodes = new string?[inner.FeatureHandles.Length];
     }
 
     /// <summary>The view over the encoded records.</summary>
@@ -64,18 +41,7 @@ internal sealed class S101PortrayalAdjustedView : IPortrayalDataView
     public bool IsFeature(int handle) => _inner.IsFeature(handle);
 
     /// <inheritdoc/>
-    /// <remarks>A feature's code is its legacy-normalised class name; see the class remarks.</remarks>
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    public string GetCode(int handle)
-    {
-        if (!_inner.IsFeature(handle))
-            return _inner.GetCode(handle);
-
-        return _featureCodes[handle] ??= S101LegacyFeatureNames.Normalize(
-            _inner.GetCode(handle),
-            attributeCode => _inner.GetSimpleAttribute(handle, null, attributeCode) is { Count: > 0 } values ? values[0] : null,
-            code => _featureCatalogue.GetFeatureType(code) is not null);
-    }
+    public string GetCode(int handle) => _inner.GetCode(handle);
 
     /// <inheritdoc/>
     public string GetExternalId(int handle) => _inner.GetExternalId(handle);
@@ -88,8 +54,10 @@ internal sealed class S101PortrayalAdjustedView : IPortrayalDataView
     public IReadOnlyList<string> GetSimpleAttribute(int handle, string? attributePath, string attributeCode)
     {
         var values = _inner.GetSimpleAttribute(handle, attributePath, attributeCode);
-        if (_verticalShift is not { } shift || values.Count == 0 || !_inner.IsFeature(handle))
+        if (values.Count == 0 || !_inner.IsFeature(handle))
             return values;
+
+        var shift = _verticalShift;
 
         var featureId = _inner.GetRecordId(handle);
         if (shift.ForFeature(featureId) is { } height && S101VerticalShift.DepthAttributes.Contains(attributeCode))
@@ -109,19 +77,19 @@ internal sealed class S101PortrayalAdjustedView : IPortrayalDataView
 
     /// <inheritdoc/>
     /// <remarks>
-    /// With a water level, depth attributes and vertical clearances are
-    /// visited with it applied, as <see cref="GetSimpleAttribute"/> reads them.
+    /// Depth attributes and vertical clearances are visited with the water
+    /// level applied, as <see cref="GetSimpleAttribute"/> reads them.
     /// </remarks>
     public void VisitAttributes(int handle, IPortrayalAttributeVisitor visitor)
     {
         ArgumentNullException.ThrowIfNull(visitor);
-        if (_verticalShift is not { } shift || !_inner.IsFeature(handle))
+        if (!_inner.IsFeature(handle))
         {
             _inner.VisitAttributes(handle, visitor);
             return;
         }
 
-        _inner.VisitAttributes(handle, new ShiftingVisitor(shift, _inner.GetRecordId(handle), visitor));
+        _inner.VisitAttributes(handle, new ShiftingVisitor(_verticalShift, _inner.GetRecordId(handle), visitor));
     }
 
     /// <inheritdoc/>
@@ -138,13 +106,15 @@ internal sealed class S101PortrayalAdjustedView : IPortrayalDataView
     public IReadOnlyList<SpatialMask> GetMasks(int featureHandle) => _inner.GetMasks(featureHandle);
 
     /// <inheritdoc/>
-    /// <remarks>With a water level, each sounding of a multipoint has the water level at its position added.</remarks>
+    /// <remarks>Each sounding of a multipoint has the water level at its position added.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public SpatialRecord? GetSpatial(SpatialId id)
     {
         var record = _inner.GetSpatial(id);
-        if (_verticalShift is not { } shift || record is not SpatialMultiPoint multiPoint)
+        if (record is not SpatialMultiPoint multiPoint)
             return record;
+
+        var shift = _verticalShift;
 
         var depths = new double[multiPoint.Z.Count];
         for (var i = 0; i < depths.Length; i++)

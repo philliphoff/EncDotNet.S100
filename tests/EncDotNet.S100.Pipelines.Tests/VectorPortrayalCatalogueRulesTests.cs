@@ -1,6 +1,5 @@
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines;
-using EncDotNet.S100.Datasets.S411;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
@@ -116,14 +115,17 @@ public sealed class VectorPortrayalCatalogueRulesTests : IDisposable
     }
 
     [Fact]
-    public async Task S411Profile_OpensTheAdapterCatalogue_AndSelectsMainRule()
+    public async Task S411Profile_AppliesTheAdapterOverlay_AndSelectsMainRule()
     {
         var provider = await PortrayalCatalogueProvider.OpenAsync(
             Specification.CreatePortrayalCatalogueSource("S-411"), cancellationToken: TestContext.Current.CancellationToken);
 
         var catalogue = PortrayalProfiles.S411.OpenCatalogue(provider, "S-411");
+        var workarounds = await PortrayalProfiles.S411.MatchWorkaroundsAsync(catalogue, null, TestContext.Current.CancellationToken);
 
-        Assert.IsType<S411PortrayalCatalogue>(catalogue);
+        Assert.Equal(["s411.adapter-main-rule", "s411.source-gml-input"], workarounds.Applied.Select(w => w.Id).Order());
+        Assert.Same(workarounds.Overlay, catalogue.Overlay);
+        Assert.True(catalogue.Overlay.Files.ContainsKey("main.xsl"));
         Assert.True(catalogue.Rules.Count(r => r.IsTopLevel) > 1);
         Assert.Equal("mainRule", PortrayalProfiles.S411.SelectEngine(catalogue).EntryRule.Name);
     }

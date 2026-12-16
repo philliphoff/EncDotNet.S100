@@ -38,8 +38,8 @@ product skill wins for that product.
 | Attribute tree (repeats, nesting, first-value accessors, Part 13 paths) | `S100AttributeSet`, `S100Attribute` (Core/Gml) |
 | FeatureXML for XSLT rules | `FeatureXmlWriter` over an `IPortrayalDataView` (`EncDotNet.S100.Pipelines.Vector`) |
 | Data filtering per render (hidden S-124 parts, S-412 not in force) | `FilteredPortrayalDataView` (Core/Pipelines/Vector/Portrayal), from `GetUndrawnFeatures` |
-| Data adaptation for both engines (H3) | `PortrayalProfile.DecorateDataView`, e.g. `S201ListedValueDataView` |
-| Portrayal catalogue | `VectorPortrayalCatalogue` (`EncDotNet.S100.Portrayals`); subclass only to adapt upstream rules or add palettes |
+| Upstream catalogue defects (hooks H0–H5) | `PortrayalWorkaround` (`EncDotNet.S100.Portrayals`) on `PortrayalProfile.Workarounds`, e.g. `S201PortrayalWorkarounds.ListedValueCodes` (H3) |
+| Portrayal catalogue | `VectorPortrayalCatalogue` (`EncDotNet.S100.Portrayals`, sealed); adapt upstream rules with an H1 overlay workaround |
 | Engine + entry rule | `PortrayalEngineSelector` (Core/Pipelines/Vector), via `PortrayalProfile` on the `ProductRegistration` |
 | Processor | `VectorDatasetProcessor<TFeature>` (`EncDotNet.S100.Datasets.Pipelines`) |
 | XSLT execution | `XsltRuleExecutor`, `IXsltRuleSource` (Core/Pipelines/Vector) |
@@ -124,13 +124,16 @@ dataset project, move it into Core instead.
   upstream rules need adapting to this codebase's display-list dialect,
   add a wrapper XSLT as an embedded resource in the **dataset project**
   (`src/EncDotNet.S100.Datasets.S411/Adapter/main.xsl`,
-  `src/EncDotNet.S100.Datasets.S128/Adapter/outlineOnly.xsl`) and note it
-  in the product skill (few `content/<SXXX>/` folders have a README).
+  `src/EncDotNet.S100.Datasets.S128/Adapter/outlineOnly.xsl`), serve it
+  through a `CatalogueOverlayHook` workaround with a defect check (an
+  upstream file hash, a missing file, or text the defect leaves), add the
+  workaround to `PortrayalWorkaroundRegistryTests`, and note it in the
+  product skill (few `content/<SXXX>/` folders have a README).
 - **Listed values** may arrive encoded as labels rather than codes. When
   the upstream XSLT matches numeric codes, normalise in a data-view
-  decorator on the product's profile (`PortrayalProfile.DecorateDataView`;
-  S-201's `S201ListedValueDataView` is the reference), so both engines see
-  codes. The #2087 workaround registry is to take these over.
+  decorator registered as an H3 workaround on the product's profile
+  (`S201PortrayalWorkarounds.ListedValueCodes` wrapping
+  `S201ListedValueDataView` is the reference), so both engines see codes.
 - Many upstream PCs ship a **Day-only** colour profile; Dusk/Night is
   then a no-op. Don't edit upstream `colorProfile.xml`; synthesise a
   palette in code if one is needed and document it.
@@ -146,17 +149,21 @@ dataset project, move it into Core instead.
   code at all. `PortrayalCatalogueSwapTests` checks
   every registered vector product against minimal catalogues of each
   kind in `tests/EncDotNet.S100.Pipelines.Tests/TestCatalogues/`.
-- Product seams stay as profile entries or decorators: **S-411** passes
-  its original GML through to XSLT instead of using `FeatureXmlWriter`
-  and swaps in `Adapter/main.xsl` (`PortrayalProfiles.S411`); **S-128**
-  swaps in `outlineOnly.xsl`; **S-125** adds a supplemental S-101 Lua
-  stage alongside its status-only XSLT catalogue; **S-201** normalises
-  listed values in its data-view decorator.
-- XSLT `xsl:include`s resolve through the catalogue base:
-  `VectorPortrayalCatalogue` serves pre-fetched rule files
-  case-insensitively (upstream includes often mismatch case), and
-  `FetchRuleFallbackXmlResolver` fetches includes not listed in the
-  catalogue.
+- Product seams are portrayal workarounds on the profile: **S-411**
+  passes its original GML through to XSLT (H0 `s411.source-gml-input`,
+  via `VectorDatasetProcessor.SourceDocument`) and overlays
+  `Adapter/main.xsl` (H1 `s411.adapter-main-rule`); **S-128** overlays
+  `outlineOnly.xsl` (H1); **S-412** serves the renamed wave-height rule
+  (H1); **S-201** normalises listed values (H3). **S-125** adds a
+  supplemental S-101 Lua stage alongside its status-only XSLT catalogue
+  (a library choice, not a workaround). A workaround applies only while
+  its defect check finds the defect; applied ones are part of the content
+  scope (`|wa:<ids>`) and listed by `IPortrayalWorkaroundSource`.
+- XSLT `xsl:include`s resolve through the catalogue's generic rule
+  resolver: overlay files first, then pre-fetched rule files
+  case-insensitively (upstream includes often mismatch case), then
+  undeclared includes fetched from `Rules/<sub-path>` or by bare file name
+  (`IAssetSource.FindPathIgnoringCase`).
 
 ## Tests and docs
 

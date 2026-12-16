@@ -11,7 +11,8 @@ namespace EncDotNet.S100.Pipelines.Tests;
 
 /// <summary>
 /// Tests for the host-side corrections to the bundled IEHG S-401 portrayal
-/// catalogue (<see cref="S401PortrayalPatches"/> and the array-tolerant
+/// catalogue (the S-401 workarounds of <see cref="S101PortrayalWorkarounds"/>,
+/// <see cref="S401PortrayalPatches"/>, and the array-tolerant
 /// <c>contains</c> guard). On the EuRIS inland cells these defects sent every
 /// Dolphin, WaterwayProfile and CommunicationArea to Default (question mark)
 /// symbology.
@@ -55,6 +56,22 @@ public sealed class S401PortrayalPatchTests
         Assert.Contains(S401PortrayalPatches.CommunicationAreaViewingGroup, s401.PostLoadScripts);
     }
 
+    [Fact]
+    public void S401Workarounds_AreScopedToTheS401Catalogue()
+    {
+        var featureCatalogue = new FeatureCatalogue { Name = "S-401", ProductId = "S-401", VersionNumber = "1.3.0", VersionDate = "2026-05-15" };
+
+        var s101 = S101PortrayalWorkarounds.Match("S-101", featureCatalogue);
+        var s401 = S101PortrayalWorkarounds.Match("S-401", featureCatalogue);
+
+        Assert.DoesNotContain(S101PortrayalWorkarounds.S401WaterwayProfileEntryPoint, s101.Applied);
+        Assert.Equal(PortrayalWorkaroundStatus.OutOfScope, s101.Outcomes.Single(o => o.Workaround.Id == "s401.communication-area-viewing-group").Status);
+        Assert.Equal(S101PortrayalWorkarounds.All, s401.Applied);
+        Assert.Equal(
+            [S101LuaPortrayal.FeatureNamePatch, S101LuaPortrayal.SpanClearanceGuard, S401PortrayalPatches.WaterwayProfileEntryPoint, S401PortrayalPatches.CommunicationAreaViewingGroup],
+            s401.PreludeScripts);
+    }
+
     // ── Upstream defect sentinels ────────────────────────────────────────────
     // Each fails once a refreshed IEHG catalogue fixes the defect: delete the
     // matching patch (and its README entry) when it does.
@@ -65,7 +82,7 @@ public sealed class S401PortrayalPatchTests
         var source = await ReadRuleAsync("WaterwayProfile.lua");
         Assert.True(
             !source.Contains("function WaterwayProfile(", StringComparison.Ordinal),
-            "IEHG #40 is fixed upstream: remove S401PortrayalPatches.WaterwayProfileEntryPoint.");
+            "IEHG #40 is fixed upstream: delete the s401.waterway-profile-entry-point workaround.");
     }
 
     [Fact]
@@ -74,7 +91,7 @@ public sealed class S401PortrayalPatchTests
         var source = await ReadRuleAsync("CommunicationArea.lua");
         Assert.True(
             Regex.IsMatch(source, @"local viewingGroup\s*\n"),
-            "IEHG #41 is fixed upstream: remove S401PortrayalPatches.CommunicationAreaViewingGroup.");
+            "IEHG #41 is fixed upstream: delete the s401.communication-area-viewing-group workaround.");
     }
 
     [Fact]

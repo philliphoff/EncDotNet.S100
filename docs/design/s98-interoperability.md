@@ -1074,8 +1074,9 @@ item is actionable as a focused follow-up session.
   opaque on `OVERRADAR`, so nested products compounded to about 91 %
   opaque over the ENC, against Main §9.2.1's rule that other data must
   not obscure layers 2 and 5. Upstream issue #51 recommends outlines
-  only, and the upstream Lua port (PR #56) comments the fills out. An
-  adapter in `S128PortrayalCatalogue` does the same, so coverages draw as
+  only, and the upstream Lua port (PR #56) comments the fills out. The
+  `s128.outline-only` portrayal workaround does the same with an
+  adapter, so coverages draw as
   dashed outlines and the dataset stays visible by default. Moving to the
   upstream Lua catalogue is tracked in #763.
 

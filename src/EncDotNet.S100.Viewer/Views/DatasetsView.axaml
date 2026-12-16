@@ -1017,6 +1017,21 @@
                                         </StackPanel>
                                     </Grid>
 
+                                    <!-- The portrayal workarounds (encoding-independent-portrayal.md §6). -->
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12"
+                                          IsVisible="{Binding SelectedEntry.HasPortrayalWorkarounds, FallbackValue=False}">
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{x:Static loc:Strings.Pane_DatasetField_Workarounds}"
+                                                   Opacity="0.6" />
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding SelectedEntry.PortrayalWorkaroundsLine, FallbackValue=''}"
+                                                   TextWrapping="Wrap"
+                                                   ToolTip.Tip="{Binding SelectedEntry.PortrayalWorkaroundsTooltip}"
+                                                   AutomationProperties.AutomationId="Datasets.Inspector.Workarounds"
+                                                   AutomationProperties.Name="{Binding SelectedEntry.PortrayalWorkaroundsLine, FallbackValue=''}"
+                                                   AutomationProperties.HelpText="{Binding SelectedEntry.PortrayalWorkaroundsTooltip}" />
+                                    </Grid>
+
                                     <!--
                                         Validation line (validation-findings-ux D14): the counts in
                                         words or the check's state, and Show findings, which opens

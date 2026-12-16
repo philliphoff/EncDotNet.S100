@@ -136,7 +136,7 @@ public sealed class PortrayalCatalogueProvider : IDisposable
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentException.ThrowIfNullOrEmpty(subdirectory);
-        return _source.OpenAsync(ResolvePath(item.FileName, subdirectory), cancellationToken);
+        return OpenIgnoringCaseAsync(ResolvePath(item.FileName, subdirectory), cancellationToken);
     }
 
     /// <summary>
@@ -146,16 +146,37 @@ public sealed class PortrayalCatalogueProvider : IDisposable
     public Task<Stream> FetchAssetAsync(RuleFile ruleFile, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ruleFile);
-        return _source.OpenAsync(ResolvePath(ruleFile.FileName, "Rules"), cancellationToken);
+        return OpenIgnoringCaseAsync(ResolvePath(ruleFile.FileName, "Rules"), cancellationToken);
     }
 
     /// <summary>
-    /// Fetches a rule file by bare filename from the <c>Rules/</c> subdirectory.
+    /// Fetches a rule file by bare filename from the <c>Rules/</c> subdirectory
+    /// (or by a path from the catalogue root). Like every fetch here, a name
+    /// whose case differs from the stored file's opens that file when the
+    /// source can list its contents (<see cref="IAssetSource.FindPathIgnoringCase"/>).
     /// </summary>
     public Task<Stream> FetchRuleAsync(string fileName, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrEmpty(fileName);
-        return _source.OpenAsync(ResolvePath(fileName, "Rules"), cancellationToken);
+        return OpenIgnoringCaseAsync(ResolvePath(fileName, "Rules"), cancellationToken);
+    }
+
+    // Opens an asset; when the name the catalogue gives differs in case from
+    // the stored file (catalogues authored on case-insensitive file systems),
+    // opens the stored file instead, so a case-sensitive file system or ZIP
+    // reads the catalogue as its authors did.
+    private async Task<Stream> OpenIgnoringCaseAsync(string path, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _source.OpenAsync(path, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            if (_source.FindPathIgnoringCase(path) is { } stored && !string.Equals(stored, path, StringComparison.Ordinal))
+                return await _source.OpenAsync(stored, cancellationToken).ConfigureAwait(false);
+            throw;
+        }
     }
 
     /// <summary>

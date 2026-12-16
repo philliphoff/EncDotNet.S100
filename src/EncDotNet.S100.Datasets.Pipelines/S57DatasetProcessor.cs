@@ -39,7 +39,7 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// translation. The raw S-57 document is retained so validation can run
 /// S-57 pre-translation rules against fields the translation drops.
 /// </remarks>
-public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSource, IVectorCellSummary, IHeadlessImageRenderer, ILoadedDatasetProjection, IChartDepthCell, IRuleTraceSource
+public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSource, IVectorCellSummary, IHeadlessImageRenderer, ILoadedDatasetProjection, IChartDepthCell, IRuleTraceSource, IPortrayalWorkaroundSource
 {
     // Serialises render calls so the catalogue's mutable palette / ECDIS
     // state is not mutated mid-build by a concurrent render.
@@ -48,6 +48,10 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
     private readonly S101Dataset _translatedDataset;
     private readonly PortrayalCatalogueProvider _provider;
     private readonly VectorPortrayalCatalogue _catalogue;
+
+    // The S-101 workarounds matched for the target catalogue on first use;
+    // they read no catalogue file, so they match synchronously.
+    private PortrayalWorkaroundSet? _workarounds;
     private readonly ILuaEngine _luaEngine;
     private readonly PortrayalCatalogueManager _catalogueManager;
     private readonly FeatureCatalogueManager _featureCatalogueManager;
@@ -167,7 +171,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
 
         // Its own executor and Lua state: the render path's state and caches
         // are left alone, and the catalogue is only read for its rule text.
-        var executor = S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _translatedDataset, _catalogue, fc);
+        var executor = S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _translatedDataset, _catalogue, fc, workarounds: Workarounds(fc));
         return RuleTrace.TraceAsync(
             ct => executor.OpenTraceSessionAsync(traceEngine, mariner, ct), featureReference, cancellationToken);
     }
@@ -288,7 +292,7 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
         _catalogueManager = catalogueManager;
         _target = SelectTarget(s57, catalogueManager);
         _provider = catalogueManager.GetProvider(_target.Spec);
-        _catalogue = PortrayalProfile.Default.OpenCatalogue(_provider, _target.Spec);
+        _catalogue = PortrayalProfiles.S57.OpenCatalogue(_provider, _target.Spec);
         _featureCatalogueManager = featureCatalogueManager;
         _instructionCache = sharedInstructionCache ?? new InMemoryPortrayalInstructionCache();
 
@@ -528,8 +532,11 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
             {
                 var selection = s101Cat.SelectEngine();
                 IVectorRuleExecutor executor = selection.Engine == PortrayalRuleType.Lua
-                    ? S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _translatedDataset, s101Cat, fc)
-                    : new XsltRuleExecutor(new FeatureXmlWriter(new S101PortrayalDataView(_translatedDataset, fc)), s101Cat, selection.EntryRule);
+                    ? S101LuaPortrayal.CreateRuleExecutor(_luaEngine, _translatedDataset, s101Cat, fc, workarounds: Workarounds(fc))
+                    : new XsltRuleExecutor(
+                        new FeatureXmlWriter(Workarounds(fc).Decorate(new S101PortrayalDataView(_translatedDataset, fc))),
+                        s101Cat,
+                        selection.EntryRule);
                 var output = await new VectorPipeline(executor)
                     .ExecuteRulesAsync(mariner, ct)
                     .ConfigureAwait(false);
@@ -553,6 +560,24 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
     /// target's feature catalogue content, and the instruction serializer
     /// format.
     /// </summary>
+    // The S-101 workarounds (design note §6), matched once against the target catalogue.
+    private PortrayalWorkaroundSet Workarounds(FeatureCatalogue featureCatalogue)
+    {
+        if (_workarounds is { } matched)
+            return matched;
+
+        var set = PortrayalWorkaroundSet.Match(
+            PortrayalProfiles.S57.Workarounds, PortrayalWorkaroundContext.For(_catalogue, featureCatalogue, PortrayalProfiles.S57.EntryRule));
+        _catalogue.ApplyOverlay(set.Overlay);
+        return _workarounds = set;
+    }
+
+    /// <inheritdoc/>
+    public ValueTask<PortrayalWorkaroundSet> GetPortrayalWorkaroundsAsync(CancellationToken cancellationToken = default) =>
+        ValueTask.FromResult(_featureCatalogueManager.GetCatalogue(_target.Spec) is { } fc
+            ? Workarounds(fc)
+            : PortrayalWorkaroundSet.Empty);
+
     private async ValueTask<string> GetPortrayalContentHashAsync(CancellationToken cancellationToken)
     {
         if (_portrayalContentHash is not null)
@@ -567,6 +592,11 @@ public sealed class S57DatasetProcessor : IDatasetProcessor, IVectorPortrayalSou
             await _featureCatalogueManager.GetCatalogueHashAsync(PortrayalSpec, cancellationToken).ConfigureAwait(false) ?? "none");
         sb.Append("|asm:");
         S101DatasetProcessor.AppendModuleVersion(sb, typeof(FeatureCatalogue).Assembly);               // Features (FC decode)
+
+        // The applied portrayal workarounds (design note §6).
+        var workarounds = await GetPortrayalWorkaroundsAsync(cancellationToken).ConfigureAwait(false);
+        if (workarounds.Key.Length > 0)
+            sb.Append("|wa:").Append(workarounds.Key);
 
         _portrayalContentHash = Convert.ToHexString(
             System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(sb.ToString())))
