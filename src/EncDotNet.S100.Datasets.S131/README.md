@@ -190,13 +190,21 @@ flowchart TD
   to sequential numbers.
 - GML has its geometry inline. The data provider builds spatial records from it
   in the shape S-101's `HostGetSpatialData` expects.
+- Lua rules ask for associations by association code and role
+  (`GetInformationAssociation('AdditionalInformation', 'theInformation', …)`)
+  but GML names only the role element. The data provider resolves the role to
+  its association through the feature catalogue's bindings, including those
+  inherited from supertypes (S-100 Part 13 §13-8.2.1).
 - S-131 puts features and information types in one `<S131:members>` container,
   with no `<member>`/`<imember>` split. The reader tells them apart with the
   list of information type codes from the feature catalogue.
 
 The S-131 portrayal catalogue declares the `TwoShades` context parameter where
 S-101 declares `FourShades`. `S131LuaRuleExecutor` binds it as the inverse of
-`FourShades`.
+`FourShades`. It also binds the language: the published Edition 2.0.0
+catalogue declares `PreferredLanguage`, the ordered list from
+`MarinerSettings.PreferredLanguages`; draft catalogues declare
+`NationalLanguage`, its first language.
 
 ## Encoding notes
 
@@ -222,8 +230,8 @@ A dataset puts every feature and information type in one container:
 
 | Asset | Edition | Notes |
 |---|---|---|
-| Feature catalogue | 2.0.0 | |
-| Portrayal catalogue | 2.0.0 | 41 Lua rule files, 6 SVG symbols |
+| Feature catalogue | 2.0.0 (2026-09-01) | Final published edition |
+| Portrayal catalogue | 2.0.0 | Final published edition; 41 Lua rule files, 6 SVG symbols. Known upstream defects are listed in `content/S131/README.md` |
 | GML application schema | 2.0.0 | Not bundled. Namespace `http://www.iho.int/S131/2.0` (`http://www.iho.int/S131/1.0` in Edition 1.0.0); the reader takes it from the root element |
 
 ## Dependencies

@@ -32,8 +32,8 @@ Load `s100-gml-products` too; this skill records only S-131 specifics.
   — does **not** derive from `GmlDatasetProcessorBase` (XSLT-only); it
   follows the S-101 Lua processor design.
 - Catalogue: `content/S131/{fc,pc}/` from
-  `iho-ohi/S-131-Product-Specification-Development` @ `46eb6c7`
-  (tag `ed2.0.0`); provenance in `content/S131/README.md`. Palettes
+  `iho-ohi/S-131-Product-Specification-Development` @ `1a6ff0c`
+  (tag `ed2.0.0`, final FC 2026-09-01; upstream defects listed there); provenance in `content/S131/README.md`. Palettes
   Day/Dusk/Night.
 - Fixtures: `tests/datasets/S131/harbour_*.gml`.
 
