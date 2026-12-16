@@ -2,7 +2,7 @@
 name: s100-gml-products
 description: |
   Shared rules for every GML-encoded S-100 product in this repo (S-100
-  Part 10b): S-122, S-124, S-125, S-127, S-128, S-129, S-131, S-201,
+  Part 10b): S-122, S-123, S-124, S-125, S-127, S-128, S-129, S-131, S-201,
   S-411, S-412, S-421. Covers s100gml namespace tolerance, lat/lon axis
   order and the shared axis-order check, member/imember container
   shapes, xlink references, geometry-less features, the FeatureXML
@@ -42,7 +42,7 @@ product skill wins for that product.
 | Processor | `VectorDatasetProcessor<TFeature>` (`EncDotNet.S100.Datasets.Pipelines`) |
 | XSLT execution | `XsltRuleExecutor`, `IXsltRuleSource` (Core/Pipelines/Vector) |
 | Lua execution | `LuaRuleExecutor` + `PortrayalLuaDataProviderFactory` over `GmlPortrayalDataView`; `LuaContextParameterBindings` (Core/Pipelines/Vector/Lua) |
-| Drawing-instruction parsing | `DrawingInstructionParser` (Core/Pipelines/Vector) — shared with S-101/S-131 |
+| Drawing-instruction parsing | `DrawingInstructionParser` (Core/Pipelines/Vector) — shared with S-101/S-123/S-131 |
 
 A new GML product should be a reader + model + a thin
 `VectorDatasetProcessor<TFeature>` subclass and a `Gml(...)` registration;
@@ -73,7 +73,7 @@ dataset project, move it into Core instead.
 5. **Prefer namespace-driven feature recognition** — any member child
    in the application-schema namespace is a feature, and information
    types are discriminated against the FC's small, closed info-type
-   set. S-127, S-128 and S-201 work this way. S-122, S-124, S-125,
+   set. S-123, S-127, S-128 and S-201 work this way. S-122, S-124, S-125,
    S-129 and S-411 still use hard-coded `FeatureTypeCodes` sets: don't
    copy that into a new reader, and keep those sets in step with the FC
    when you touch them.
@@ -133,8 +133,8 @@ dataset project, move it into Core instead.
   load (§9a-10, §9a-13). Exactly one entry rule runs: the profile's
   `EntryRule` (S-201 `main_PaperChart`, S-421 `main_Simplified`), else
   `main`/`mainRule`, else the only top-level rule. So any GML product
-  draws with a Lua catalogue through the shared host API, and S-131
-  (Lua bundled) with an XSLT one. `PortrayalCatalogueSwapTests` checks
+  draws with a Lua catalogue through the shared host API, and S-123 and
+  S-131 (Lua bundled) with an XSLT one. `PortrayalCatalogueSwapTests` checks
   every registered vector product against minimal catalogues of each
   kind in `tests/EncDotNet.S100.Pipelines.Tests/TestCatalogues/`.
 - Product seams stay as profile entries or decorators: **S-411** passes

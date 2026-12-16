@@ -9,8 +9,8 @@ namespace EncDotNet.S100.Viewer.Tests;
 
 /// <summary>
 /// Object Information shows a hit's pick sections through their kind's
-/// presenter: the ice egg code as the egg diagram, and a kind with no
-/// presenter as its heading and rows.
+/// presenter: the ice egg code as the egg diagram, radio information as the
+/// radio card, and a kind with no presenter as its heading and rows.
 /// </summary>
 public sealed class PickReportSectionsViewTests
 {
@@ -34,6 +34,68 @@ public sealed class PickReportSectionsViewTests
         Assert.True(host.IsShown("PickReport.Sections"));
         Assert.Contains(VisibleTexts(host), t => t == Strings.Pick_EggCode_Heading);
         Assert.Contains(VisibleTexts(host), t => t == "70");
+    }
+
+    [AvaloniaFact]
+    public void A_radio_service_section_shows_the_radio_card()
+    {
+        var vm = TestPickReport.Create();
+        vm.SetPicks(
+        [
+            new PickHit
+            {
+                FeatureType = "RadioStation",
+                FeatureRef = "RS.1",
+                ProductSpec = "S-123",
+                Sections = [new RadioServiceSection(new RadioServiceInfo
+                {
+                    Name = "Synthetic Radio",
+                    Category = "Radio Telephone Station",
+                    Frequencies = [new RadioFrequencyInfo("VHF working channels", ["Digital Selective Calling"], "VHF", "16", 156_800_000, null, "H24")],
+                    Schedules = [new RadioScheduleInfo("Normal Operation", "Monday–Friday 08:00–17:00 UTC")],
+                    Contacts = [new RadioContactInfo("Synthetic MRCC", "XXA99", null, [new RadioContactLine("Voice", "+00 000 0000")], null)],
+                })],
+            },
+        ]);
+
+        using var host = ViewHost.Show(new PickReportView { DataContext = vm }, width: 420, height: 900);
+
+        Assert.True(host.IsShown("PickReport.Section.Radio"));
+        Assert.True(host.IsShown("PickReport.Section.Radio.Frequencies"));
+        Assert.True(host.IsShown("PickReport.Section.Radio.Schedules"));
+        Assert.True(host.IsShown("PickReport.Section.Radio.Contacts"));
+        var texts = VisibleTexts(host);
+        Assert.Contains(Strings.Pick_Radio_Heading, texts);
+        Assert.Contains(texts, t => t.StartsWith("156.8 MHz", StringComparison.Ordinal) && t.Contains("16", StringComparison.Ordinal));
+        Assert.Contains("Monday–Friday 08:00–17:00 UTC", texts);
+        Assert.Contains("Synthetic MRCC", texts);
+        Assert.Contains(texts, t => t.Contains("XXA99", StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
+    public void A_radio_card_hides_empty_groups()
+    {
+        var vm = TestPickReport.Create();
+        vm.SetPicks(
+        [
+            new PickHit
+            {
+                FeatureType = "NAVAREA",
+                FeatureRef = "NAV.1",
+                ProductSpec = "S-123",
+                Sections = [new RadioServiceSection(new RadioServiceInfo
+                {
+                    Schedules = [new RadioScheduleInfo(null, "H24")],
+                })],
+            },
+        ]);
+
+        using var host = ViewHost.Show(new PickReportView { DataContext = vm }, width: 420, height: 900);
+
+        Assert.True(host.IsShown("PickReport.Section.Radio.Schedules"));
+        Assert.False(host.IsShown("PickReport.Section.Radio.Frequencies"));
+        Assert.False(host.IsShown("PickReport.Section.Radio.Contacts"));
+        Assert.Contains(Strings.Pick_Radio_Schedule, VisibleTexts(host));
     }
 
     [AvaloniaFact]

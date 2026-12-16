@@ -20,7 +20,8 @@ namespace EncDotNet.S100.Datasets.Pipelines;
 /// times, and each <c>RadioControlCentre</c>'s hours of watch.
 /// </description></item>
 /// <item><description>
-/// Contacts: a radio station's own call sign and MMSI, each
+/// Contacts: a radio station's own call sign and MMSI (unless a contact it
+/// references carries them), each
 /// <c>ContactDetails</c> (named after its authority or centre when it has no
 /// name of its own) and each <c>TelemedicalAssistanceService</c>.
 /// </description></item>
@@ -101,7 +102,11 @@ internal static class S123RadioServiceInfo
         }
 
         var contacts = new List<RadioContactInfo>();
-        if (feature is S123RadioStation { } s && (s.CallSigns.Count > 0 || s.MmsiCodes.Count > 0))
+        // The station's own identifiers, unless a contact it references already
+        // carries them.
+        if (feature is S123RadioStation { } s && (s.CallSigns.Count > 0 || s.MmsiCodes.Count > 0)
+            && !information.Contacts.Any(c => (c.Details.CallSign is { } call && s.CallSigns.Contains(call))
+                || (c.Details.Mmsi is { } mmsi && s.MmsiCodes.Contains(mmsi))))
         {
             contacts.Add(new RadioContactInfo(
                 s.Name,

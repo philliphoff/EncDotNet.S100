@@ -66,9 +66,10 @@ public class S123DatasetProcessorTests
         var section = Assert.Single(info?.Sections.OfType<RadioServiceSection>() ?? []);
         var service = section.Service;
         Assert.Equal("Synthetic Radio", service.Name);
-        Assert.Contains(service.Frequencies, f => f.Channel == "16" && f.FrequencyText == "156.800 MHz");
+        Assert.Contains(service.Frequencies, f => f.Channel == "16" && f.FrequencyText == "156.8 MHz");
         Assert.Contains(service.Schedules, s => s.Text.Contains("Monday", StringComparison.Ordinal));
-        Assert.Contains(service.Contacts, c => c.CallSign == "XXA99");
+        // CONT.1 carries the station's own call sign, so the station isn't listed twice.
+        Assert.Single(service.Contacts, c => c.CallSign == "XXA99");
         Assert.Contains(service.Contacts, c => c.Name == "Synthetic MRCC");
     }
 

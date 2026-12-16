@@ -30,6 +30,7 @@ It includes:
 | **S-104** | Water Level Information | HDF5 | Bundled FC; SoundCharts portrayal (Ed 2.0.0 defines no PC) | ✅ (gridded & stations) | — | [Datasets.S104](../src/EncDotNet.S100.Datasets.S104/README.md) |
 | **S-111** | Surface Currents | HDF5 | Bundled FC & PC; Coverage arrows | ✅ (gridded & stations) | — | [Datasets.S111](../src/EncDotNet.S100.Datasets.S111/README.md) |
 | **S-122** | Marine Protected Areas | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S122](../src/EncDotNet.S100.Datasets.S122/README.md) |
+| **S-123** | Marine Radio Services | GML | Bundled FC & PC; Lua (Part 9A) | ✅ | — | [Datasets.S123](../src/EncDotNet.S100.Datasets.S123/README.md) |
 | **S-124** | Navigational Warnings | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S124](../src/EncDotNet.S100.Datasets.S124/README.md) |
 | **S-125** | Marine Aids to Navigation | GML | Bundled FC & PC (XSLT status flags) + S-101 Lua AtoN projection | ✅ | AtoN portrayal projection onto S-101 Lua rules | [Datasets.S125](../src/EncDotNet.S100.Datasets.S125/README.md) |
 | **S-127** | Marine Resources & Services | GML | Bundled FC & PC; XSLT | ✅ | — | [Datasets.S127](../src/EncDotNet.S100.Datasets.S127/README.md) |

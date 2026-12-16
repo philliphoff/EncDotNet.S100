@@ -1376,6 +1376,50 @@
     <value>n/a</value>
     <comment>Placeholder shown for a depth/tide readout value that is unavailable at the current time.</comment>
   </data>
+  <data name="Pick_Radio_Heading" xml:space="preserve">
+    <value>RADIO</value>
+    <comment>Section header for the radio card (frequencies, schedules, contacts) in Object Information, e.g. for an S-123 radio station.</comment>
+  </data>
+  <data name="Pick_Radio_Frequencies" xml:space="preserve">
+    <value>Frequencies and channels</value>
+    <comment>Sub-heading of the radio card listing frequencies and channels.</comment>
+  </data>
+  <data name="Pick_Radio_Schedules" xml:space="preserve">
+    <value>Schedules</value>
+    <comment>Sub-heading of the radio card listing service hours, broadcast times and hours of watch.</comment>
+  </data>
+  <data name="Pick_Radio_Contacts" xml:space="preserve">
+    <value>Contacts</value>
+    <comment>Sub-heading of the radio card listing call signs, MMSIs, telephone numbers and e-mail addresses.</comment>
+  </data>
+  <data name="Pick_Radio_Frequency" xml:space="preserve">
+    <value>Frequency</value>
+    <comment>Fallback name of a radio card frequency row with no frequency or channel.</comment>
+  </data>
+  <data name="Pick_Radio_Schedule" xml:space="preserve">
+    <value>Schedule</value>
+    <comment>Fallback label of a radio card schedule row with no label.</comment>
+  </data>
+  <data name="Pick_Radio_Contact" xml:space="preserve">
+    <value>Contact</value>
+    <comment>Fallback name of a radio card contact with no name.</comment>
+  </data>
+  <data name="Pick_Radio_ChannelFormat" xml:space="preserve">
+    <value>Ch {0}</value>
+    <comment>A radio channel on the radio card. {0} is the channel number, e.g. 16.</comment>
+  </data>
+  <data name="Pick_Radio_CallSignFormat" xml:space="preserve">
+    <value>Call sign {0}</value>
+    <comment>A call sign on the radio card. {0} is the call sign.</comment>
+  </data>
+  <data name="Pick_Radio_MmsiFormat" xml:space="preserve">
+    <value>MMSI {0}</value>
+    <comment>A Maritime Mobile Service Identity on the radio card. {0} is the nine-digit MMSI.</comment>
+  </data>
+  <data name="Pick_Radio_ContactLineFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>A contact line on the radio card. {0} is the service (e.g. Voice, E-mail), {1} the number or address.</comment>
+  </data>
   <data name="Pick_EggCode_Heading" xml:space="preserve">
     <value>EGG CODE</value>
     <comment>Section header for the WMO/SIGRID-3 ice egg-code diagram in the S-411 pick report.</comment>

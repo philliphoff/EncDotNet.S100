@@ -55,7 +55,7 @@ All members are on the static `Specification` class:
 
 | Member | Returns |
 |---|---|
-| `AvailableSpecs` | The products with bundled content: S-101, S-102, S-104, S-111, S-122, S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-401, S-411, S-412 and S-421. |
+| `AvailableSpecs` | The products with bundled content: S-101, S-102, S-104, S-111, S-122, S-123, S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-401, S-411, S-412 and S-421. |
 | `AvailableSpecRefs` | The same list as `SpecRef`s. Their version is `0.0.0`: folders record catalogue versions, not product specification editions. |
 | `GetCatalogueVersions(productSpec)` | The catalogue editions bundled for a product, oldest first. |
 | `GetLatestCatalogueVersion(productSpec)` | The last entry of `GetCatalogueVersions`, or `null`. |
@@ -120,7 +120,8 @@ Each product has a README with its editions, their source and any changes made
 when they were copied:
 [S-101](content/S101/README.md), [S-102](content/S102/README.md),
 [S-104](content/S104/README.md), [S-111](content/S111/README.md),
-[S-122](content/S122/README.md), [S-124](content/S124/README.md),
+[S-122](content/S122/README.md), [S-123](content/S123/README.md),
+[S-124](content/S124/README.md),
 [S-125](content/S125/README.md), [S-127](content/S127/README.md),
 [S-128](content/S128/README.md), [S-129](content/S129/README.md),
 [S-131](content/S131/README.md), [S-201](content/S201/README.md),
