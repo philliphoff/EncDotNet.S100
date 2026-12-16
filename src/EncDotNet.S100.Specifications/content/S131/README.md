@@ -5,6 +5,11 @@ catalogue and portrayal catalogue, copied unchanged from the IHO repository.
 The S-131 portrayal catalogue uses the S-100 Part 9A Lua portrayal, not XSLT;
 it's the only GML product in this repository that does.
 
+The catalogues are in the `2.0.0/` edition folder, named after the feature
+catalogue's `versionNumber`. A later edition goes in a folder of its own beside
+it; `CatalogueEditions` then chooses one per dataset (see the
+[Specifications README](../../README.md)).
+
 ## Source
 
 | Item | Value |
@@ -23,15 +28,16 @@ the final release and later re-tagged.
 
 ```text
 S131/
-├── fc/
-│   └── FeatureCatalogue.xml      ← FC/131_FC_2.0.0.20260901.xml
-├── pc/
-│   ├── portrayal_catalogue.xml   ← PC/2.0.0/portrayal_catalogue.xml
-│   ├── Rules/                    ← PC/2.0.0/Rules/*.lua (41 files)
-│   ├── Symbols/                  ← PC/2.0.0/Symbols/*.svg and *.css (9 files)
-│   ├── LineStyles/               ← PC/2.0.0/LineStyles/*.xml (1 file)
-│   └── ColorProfiles/            ← PC/2.0.0/ColorProfiles/*.xml (1 file)
-└── README.md                     ← this file
+├── README.md                     ← this file
+└── 2.0.0/
+    ├── fc/
+    │   └── FeatureCatalogue.xml      ← FC/131_FC_2.0.0.20260901.xml
+    ├── pc/
+    │   ├── portrayal_catalogue.xml   ← PC/2.0.0/portrayal_catalogue.xml
+    │   ├── Rules/                    ← PC/2.0.0/Rules/*.lua (41 files)
+    │   ├── Symbols/                  ← PC/2.0.0/Symbols/*.svg and *.css (9 files)
+    │   ├── LineStyles/               ← PC/2.0.0/LineStyles/*.xml (1 file)
+    │   └── ColorProfiles/            ← PC/2.0.0/ColorProfiles/*.xml (1 file)
 ```
 
 ## Changes

@@ -672,9 +672,14 @@ SoundCharts dataset list show the warning without blocking.
 
 ## Catalogue editions
 
-When a product's catalogues are bundled at more than one edition (S-101 2.0.0
-and 2.1.0), `CatalogueEditions` chooses which edition draws each chart from a
-per-product `CatalogueEditionPolicy`:
+Every product's catalogues are bundled per edition
+(`content/<SXXX>/<edition>/{fc,pc}` in `EncDotNet.S100.Specifications`), and
+every processor whose product has a bundled catalogue chooses its edition
+through `CatalogueEditions.Select`: S-101, S-401, the GML products (S-122,
+S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-412, S-421), S-102
+and S-111. When a product is bundled at more than one edition (today, S-101
+2.0.0 and 2.1.0), `CatalogueEditions` chooses which edition draws each chart
+from a per-product `CatalogueEditionPolicy`:
 
 | Policy | Text form | Draws a chart with |
 |---|---|---|
@@ -712,11 +717,24 @@ var processor = factory.CreateProcessor("101AA00DS0001.000");
 - `SetPolicy(policy)` without a product sets it for every product in
   `CatalogueEditions.VersionedProducts` (those bundled at more than one
   edition), as `s100 --catalogue-version` does.
-- `S101DatasetProcessor.CatalogueEdition` (`CatalogueEditionChoice`) says
-  which edition draws the chart, the edition it declares, why
-  (`CatalogueEditionReason`), and whether it was converted forward
-  (`IsConverted`) or is drawn with an older edition than it was made for
-  (`IsOlderThanChart`).
+- `ICatalogueEditionProcessor.CatalogueEdition` (`CatalogueEditionChoice`),
+  implemented by each of those processors, says which edition draws the
+  chart, the edition it declares, why (`CatalogueEditionReason`), and whether
+  it was converted forward (`IsConverted`) or is drawn with an older edition
+  than it was made for (`IsOlderThanChart`). A product bundled at one edition
+  has nothing to choose: its choice is `NotVersioned` with no `Edition`, and
+  it draws from the unversioned slot as before.
+- `CatalogueEditions` chooses from the bundled editions
+  (`CatalogueEditionBundle.Bundled`). A host can pass its own list, for
+  example to add an edition it installed: each `CatalogueEditionBundle` names
+  the product, the edition and functions that open its feature and portrayal
+  catalogue folders. `GetEditions(product)` lists what an instance chooses
+  from.
+- The portrayal cache key of each chart names the content hashes of the
+  feature and portrayal catalogues that draw it, so a pin, a policy change or
+  a custom catalogue never reuses a tile drawn with another edition: the
+  S-101 instruction cache key, and `VectorPortrayalResult.ContentScope` for
+  S-101, S-57, S-131 and the XSLT GML products.
 - `S101DatasetProcessor.ValuesNotInEdition` counts, for a converted chart,
   the attribute values its own edition defines and the drawing edition
   doesn't, such as `categoryOfRestrictedArea` 21, which FC 2.1.0 removed. The

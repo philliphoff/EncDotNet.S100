@@ -85,12 +85,12 @@ license text appears at the end of this file.
   - `src/EncDotNet.S100.Renderers.Skia/Assets/Fonts/OpenSans-Regular.ttf`
     (embedded resource of the **EncDotNet.S100.Renderers.Skia** package; used as a
     deterministic text fallback for the headless render path — issue #23).
-  - `src/EncDotNet.S100.Specifications/content/S124/pc/Fonts/OpenSans-Regular.ttf`
-  - `src/EncDotNet.S100.Specifications/content/S124/pc/Fonts/OpenSans-Bold.ttf`
-  - `src/EncDotNet.S100.Specifications/content/S201/pc/Fonts/OpenSans-Regular.ttf`
-  - `src/EncDotNet.S100.Specifications/content/S201/pc/Fonts/OpenSans-Bold.ttf`
-  - `src/EncDotNet.S100.Specifications/content/S421/pc/Fonts/OpenSans-Regular.ttf`
-  - `src/EncDotNet.S100.Specifications/content/S421/pc/Fonts/OpenSans-Bold.ttf`
+  - `src/EncDotNet.S100.Specifications/content/S124/2.0.0/pc/Fonts/OpenSans-Regular.ttf`
+  - `src/EncDotNet.S100.Specifications/content/S124/2.0.0/pc/Fonts/OpenSans-Bold.ttf`
+  - `src/EncDotNet.S100.Specifications/content/S201/2.0.0/pc/Fonts/OpenSans-Regular.ttf`
+  - `src/EncDotNet.S100.Specifications/content/S201/2.0.0/pc/Fonts/OpenSans-Bold.ttf`
+  - `src/EncDotNet.S100.Specifications/content/S421/1.0.0/pc/Fonts/OpenSans-Regular.ttf`
+  - `src/EncDotNet.S100.Specifications/content/S421/1.0.0/pc/Fonts/OpenSans-Bold.ttf`
     (embedded resources of the **EncDotNet.S100.Specifications** package; shipped
     verbatim as part of the official IHO S-100 portrayal catalogues).
 
@@ -101,12 +101,12 @@ license text appears at the end of this file.
 - **Designer / source:** Steve Matteson (Ascender Corp.); distributed by the
   Android Open Source Project under Apache-2.0.
 - **Redistributed in this repository at:**
-  - `src/EncDotNet.S100.Specifications/content/S124/pc/Fonts/DroidSans.ttf`
-  - `src/EncDotNet.S100.Specifications/content/S124/pc/Fonts/DroidSans-Bold.ttf`
-  - `src/EncDotNet.S100.Specifications/content/S201/pc/Fonts/DroidSans.ttf`
-  - `src/EncDotNet.S100.Specifications/content/S201/pc/Fonts/DroidSans-Bold.ttf`
-  - `src/EncDotNet.S100.Specifications/content/S421/pc/Fonts/DroidSans.ttf`
-  - `src/EncDotNet.S100.Specifications/content/S421/pc/Fonts/DroidSans-Bold.ttf`
+  - `src/EncDotNet.S100.Specifications/content/S124/2.0.0/pc/Fonts/DroidSans.ttf`
+  - `src/EncDotNet.S100.Specifications/content/S124/2.0.0/pc/Fonts/DroidSans-Bold.ttf`
+  - `src/EncDotNet.S100.Specifications/content/S201/2.0.0/pc/Fonts/DroidSans.ttf`
+  - `src/EncDotNet.S100.Specifications/content/S201/2.0.0/pc/Fonts/DroidSans-Bold.ttf`
+  - `src/EncDotNet.S100.Specifications/content/S421/1.0.0/pc/Fonts/DroidSans.ttf`
+  - `src/EncDotNet.S100.Specifications/content/S421/1.0.0/pc/Fonts/DroidSans-Bold.ttf`
     (embedded resources of the **EncDotNet.S100.Specifications** package; shipped
     verbatim as part of the official IHO S-100 portrayal catalogues).
 

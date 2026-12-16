@@ -13,7 +13,7 @@ namespace EncDotNet.S100.Datasets.S131;
 /// S-131 portrayal catalogue implementing <see cref="IVectorPortrayalCatalogue"/>.
 /// Loads Lua scripts, symbols, line styles, and colour palettes from a
 /// <see cref="PortrayalCatalogueProvider"/> backed by the bundled
-/// <c>EncDotNet.S100.Specifications/content/S131/pc/</c> assets.
+/// <c>EncDotNet.S100.Specifications/content/S131/2.0.0/pc/</c> assets.
 /// </summary>
 /// <remarks>
 /// <para>

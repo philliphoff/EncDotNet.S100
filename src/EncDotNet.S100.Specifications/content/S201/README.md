@@ -8,6 +8,11 @@ catalogue and portrayal catalogue. They're embedded in
 - `Specification.CreateFeatureCatalogueSource("S-201")`
 - `Specification.CreatePortrayalCatalogueSource("S-201")`
 
+The catalogues are in the `2.0.0/` edition folder, named after the feature
+catalogue's `versionNumber`. A later edition goes in a folder of its own beside
+it; `CatalogueEditions` then chooses one per dataset (see the
+[Specifications README](../../README.md)).
+
 ## Edition
 
 S-201 Edition 2.0.0, April–May 2025, aligned with S-100 Edition 5.2.0.
@@ -36,13 +41,13 @@ other products in this repository:
 
 | Upstream path | Bundled path |
 |---|---|
-| `6. S-201 Feature Catalogue - Annex C2.xml` | `fc/FeatureCatalogue.xml` |
-| `7. S-201 Portrayal Catalogue - Annex D.zip` (root) | `pc/` (contents only, without the wrapper folder) |
-| `pc/.../portrayal_catalogue.xml` | `pc/portrayal_catalogue.xml` |
-| `pc/.../Rules/*.xsl` | `pc/Rules/*.xsl` |
-| `pc/.../Symbols/*.svg` | `pc/Symbols/*.svg` |
-| `pc/.../ColorProfiles/{colorProfile.xml, svgStyle.css}` | `pc/ColorProfiles/{colorProfile.xml, svgStyle.css}` |
-| `pc/.../Fonts/*.ttf` | `pc/Fonts/*.ttf` |
+| `6. S-201 Feature Catalogue - Annex C2.xml` | `2.0.0/fc/FeatureCatalogue.xml` |
+| `7. S-201 Portrayal Catalogue - Annex D.zip` (root) | `2.0.0/pc/` (contents only, without the wrapper folder) |
+| `pc/.../portrayal_catalogue.xml` | `2.0.0/pc/portrayal_catalogue.xml` |
+| `pc/.../Rules/*.xsl` | `2.0.0/pc/Rules/*.xsl` |
+| `pc/.../Symbols/*.svg` | `2.0.0/pc/Symbols/*.svg` |
+| `pc/.../ColorProfiles/{colorProfile.xml, svgStyle.css}` | `2.0.0/pc/ColorProfiles/{colorProfile.xml, svgStyle.css}` |
+| `pc/.../Fonts/*.ttf` | `2.0.0/pc/Fonts/*.ttf` |
 
 Apart from these renames, the files in `fc/` and in `pc/Rules`, `pc/Symbols`,
 `pc/ColorProfiles` and `pc/Fonts` are byte-identical to upstream. Don't edit
@@ -56,14 +61,15 @@ in
 ```text
 content/S201/
 ├── README.md                     ← this file
-├── fc/
-│   └── FeatureCatalogue.xml      ← S100FC/5.0 catalogue
-└── pc/
-    ├── portrayal_catalogue.xml   ← rule manifest
-    ├── Rules/                    ← XSLT (65 files)
-    ├── Symbols/                  ← SVG (237 files)
-    ├── ColorProfiles/            ← Day colour profile and svgStyle.css
-    └── Fonts/                    ← Open Sans and Droid Sans TTF (4 files)
+└── 2.0.0/
+    ├── fc/
+    │   └── FeatureCatalogue.xml      ← S100FC/5.0 catalogue
+    └── pc/
+        ├── portrayal_catalogue.xml   ← rule manifest
+        ├── Rules/                    ← XSLT (65 files)
+        ├── Symbols/                  ← SVG (237 files)
+        ├── ColorProfiles/            ← Day colour profile and svgStyle.css
+        └── Fonts/                    ← Open Sans and Droid Sans TTF (4 files)
 ```
 
 ## Licence

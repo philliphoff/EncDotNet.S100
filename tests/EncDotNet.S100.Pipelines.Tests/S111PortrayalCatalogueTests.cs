@@ -104,7 +104,7 @@ public sealed class S111PortrayalCatalogueTests : IDisposable
     [Fact]
     public void Bands_parsed_from_xslt_match_legacy_hand_coded_table()
     {
-        // S-111 Ed 2.0.0 portrayal (content/S111/pc/Rules/select_arrow.xsl)
+        // S-111 Ed 2.0.0 portrayal (content/S111/2.0.0/pc/Rules/select_arrow.xsl)
         // emits arrow symbology only; ResolveColorScheme intentionally
         // returns null. The band table is still exposed via the symbol
         // scheme so renderers can pick per-band colour tokens.
@@ -134,7 +134,7 @@ public sealed class S111PortrayalCatalogueTests : IDisposable
         // The bundled S-111 XSLT defines no <coverageFill> on
         // surfaceCurrentSpeed — only arrow symbology. The catalogue
         // therefore returns null so pipelines skip the coverage colour
-        // layer (S-111 Ed 2.0.0 §12, content/S111/pc/Rules/select_arrow.xsl).
+        // layer (S-111 Ed 2.0.0 §12, content/S111/2.0.0/pc/Rules/select_arrow.xsl).
         var catalogue = CreateCatalogue();
         Assert.Null(catalogue.ResolveColorScheme(new MarinerSettings()));
     }

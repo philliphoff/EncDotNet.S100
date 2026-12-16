@@ -59,7 +59,7 @@ declaration is tolerated; `datasetReferenceDate` gives `IssueDate`.
 S-411 has no information types — don't add info-type plumbing.
 
 ## Portrayal
-- `content/S411/pc/` is upstream, byte-identical. Its `mainRule` and
+- `content/S411/1.2.1/pc/` is upstream, byte-identical. Its `mainRule` and
   per-class entry points are empty, its WMO sub-templates declare
   `xmlns:ice="http://www.iho.int/ice"` (real data uses
   `http://www.jcomm.info/ice`, so they match nothing), and it emits

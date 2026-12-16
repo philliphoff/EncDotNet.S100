@@ -43,7 +43,7 @@ namespace EncDotNet.S100.Datasets.Pipelines.Interoperability;
 ///     <see cref="S98DisplayPlane.DynamicArrows"/>. (S-111
 ///     Ed 2.0.0 has no colour-band sub-layer: the bundled
 ///     portrayal catalogue at
-///     <c>content/S111/pc/Rules/select_arrow.xsl</c> defines
+///     <c>content/S111/2.0.0/pc/Rules/select_arrow.xsl</c> defines
 ///     arrow symbology only.)
 ///     </description>
 ///   </item>

@@ -13,7 +13,7 @@ namespace EncDotNet.S100.Renderers.Skia;
 /// <see cref="SKCanvas"/>, with no Mapsui dependency. This is the headless,
 /// direct-Skia analogue of <c>MapsuiCoverageArrowRenderer</c>: it shares the
 /// same per-band scaling contract (S-111 Ed 2.0.0,
-/// <c>content/S111/pc/Rules/select_arrow.xsl</c>) and palette-token SVG
+/// <c>content/S111/2.0.0/pc/Rules/select_arrow.xsl</c>) and palette-token SVG
 /// processing, but rasterises each arrow with <see cref="SKSvg"/> and projects
 /// grid-cell centres through <see cref="WebMercator"/> instead of Mapsui's
 /// navigator.

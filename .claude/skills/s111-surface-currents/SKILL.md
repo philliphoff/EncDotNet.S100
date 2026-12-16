@@ -33,7 +33,7 @@ description: |
   `Sampling/S111CoverageSamplers`, `S111FeatureDescriber`.
 - Arrow renderers: `MapsuiCoverageArrowRenderer` (viewer),
   `SkiaCoverageArrowRenderer` (headless); `SymbolThinning`.
-- Portrayal catalogue: `src/EncDotNet.S100.Specifications/content/S111/pc/`
+- Portrayal catalogue: `src/EncDotNet.S100.Specifications/content/S111/2.0.0/pc/`
   (`Rules/select_arrow.xsl`, `ColorProfiles/colorProfile.xml`, `SCAROW` SVGs).
 - Tests: `tests/EncDotNet.S100.Datasets.S111.Tests/`;
   `tests/EncDotNet.S100.Pipelines.Tests/S111*.cs`. Real data:

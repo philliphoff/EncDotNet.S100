@@ -489,8 +489,8 @@ internal sealed class RenderCommand : Command<RenderCommand.Settings>
             // Say which bundled edition drew the chart when --catalogue-version chose one.
             var catalogueEdition = CatalogueVersionOption.Resolve(settings.CatalogueVersion);
             if (catalogueEdition != CatalogueEditionPolicy.Latest
-                && processor is S101DatasetProcessor s101
-                && CatalogueVersionOption.Describe(processor.Spec.Name, s101.CatalogueEdition, catalogueEdition) is { } drawnWith)
+                && processor is ICatalogueEditionProcessor editioned
+                && CatalogueVersionOption.Describe(processor.Spec.Name, editioned.CatalogueEdition, catalogueEdition) is { } drawnWith)
             {
                 AnsiConsole.MarkupLineInterpolated($"[grey]Drawn with {drawnWith}.[/]");
             }
