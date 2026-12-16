@@ -2,7 +2,8 @@ namespace EncDotNet.S100.VisualRegression.Tests;
 
 /// <summary>
 /// Visual regression tests for S-127 marine resources & services rendering.
-/// One test per geometry kind (point / curve / surface) plus a mixed dataset.
+/// One test per geometry kind (point / curve / surface), a mixed dataset and
+/// a dataset with information types and associations.
 /// </summary>
 public sealed class S127RenderingTests
 {
@@ -12,6 +13,10 @@ public sealed class S127RenderingTests
     [InlineData("marine_curve.gml", 750, 0.25)]     // ink ~1 540 px
     [InlineData("marine_surface.gml", 3_000, 0.25)] // ink ~6 100 px
     [InlineData("marine_mixed.gml", 1_500, 0.25)]   // ink ~3 150 px
+    // Two names placed by the Lua rules (the text path asks the host for the
+    // TextAssociation feature association): labelled, so a wider budget for
+    // glyph drift between platforms.
+    [InlineData("marine_relationships.gml", 1_500, 0.5)]
     public Task MarineService(string fileName, int minimumInkPixels, double maxDifferentInkFraction)
     {
         var path = Path.Combine(TestHelpers.DatasetsRoot, "S127", fileName);

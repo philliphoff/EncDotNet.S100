@@ -136,17 +136,22 @@ public class S127FeatureXmlSourceTests
         Assert.Contains("RouteingMeasure", types);
         Assert.Contains("RestrictedArea", types);
         Assert.Contains("SignalStationTraffic", types);
-        Assert.Contains("Authority", types);
+        Assert.DoesNotContain("Authority", types);
     }
 
     [Fact]
     public void FeatureXml_NoGeometryFeature_HasNoGeometryPrimitive()
     {
-        var ds = LoadTestData("marine_mixed.gml");
-        var doc = GetFeatureXmlDoc(ds);
+        // A feature may have no geometry (S-100 Part 10b); here a PilotService.
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("""
+            <S127:Dataset xmlns:S127="http://www.iho.int/S127/2.0" xmlns:gml="http://www.opengis.net/gml/3.2">
+              <S127:member><S127:PilotService gml:id="ps1"/></S127:member>
+            </S127:Dataset>
+            """));
+        var doc = GetFeatureXmlDoc(S127Dataset.Open(stream));
 
         var features = doc.Root!.Element("Features")!.Elements().ToList();
-        var noGeom = features.First(e => e.Attribute("id")?.Value == "f5");
+        var noGeom = features.First(e => e.Attribute("id")?.Value == "ps1");
 
         Assert.Equal("NoGeometry", noGeom.Attribute("primitive")?.Value);
         Assert.Empty(noGeom.Elements("Point"));

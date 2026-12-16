@@ -24,6 +24,19 @@ internal static class S127DatasetReader
     private static readonly XNamespace S100Ns5 = "http://www.iho.int/s100gml/5.0";
     private static readonly XNamespace S100Ns1 = "http://www.iho.int/S100/profile/s100gml/1.0";
 
+    /// <summary>
+    /// The information types of the S-127 Edition 2.0.0 Feature Catalogue,
+    /// abstract ones included (S-127 Edition 2.0.0 Annex A, FC
+    /// <c>S100_FC_InformationType</c> entries). Every other application-schema
+    /// object in a dataset is a feature.
+    /// </summary>
+    internal static readonly IReadOnlySet<string> InformationTypeCodes = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "InformationType", "AbstractRxN", "Applicability", "Authority", "ContactDetails",
+        "NauticalInformation", "NonStandardWorkingDay", "Recommendations", "Regulations",
+        "Restrictions", "ServiceHours", "ShipReport", "SpatialQuality",
+    };
+
     public static S127Dataset Read(Stream stream)
     {
         using var __activity = S100Diag.Telemetry.ActivitySource.StartActivity("s100.dataset.open");
@@ -39,31 +52,21 @@ internal static class S127DatasetReader
         // Decide the axis order once for the whole dataset (issue #650).
         var (axisOrder, axisAssessment) = GmlCoordinateParser.AssessAxisOrder(root);
 
-        var datasetNs = root.Name.Namespace;
-
         string? datasetId = root.Attribute(GmlNamespaces.Gml + "id")?.Value;
         string? productId = ReadProductIdentifier(root);
 
+        // Features and information types are told apart by type code against
+        // the FC's closed information-type set, whichever wrapper carries
+        // them: per-item <member> / <imember> or the <members> / <imembers>
+        // containers (S-100 Part 10b §10b-9.3).
         var features = new List<S127Feature>();
-        foreach (var member in EnumerateChildren(root, "member"))
-        {
-            var featureElement = member.Elements()
-                .FirstOrDefault(e => IsApplicationSchema(e.Name, datasetNs));
-            if (featureElement is null) continue;
-
-            var feature = ParseFeature(featureElement, axisOrder);
-            if (feature is not null) features.Add(feature);
-        }
-
         var informationTypes = new List<S127InformationType>();
-        foreach (var imember in EnumerateChildren(root, "imember"))
+        foreach (var element in EnumerateObjects(root))
         {
-            var infoElement = imember.Elements()
-                .FirstOrDefault(e => IsApplicationSchema(e.Name, datasetNs));
-            if (infoElement is null) continue;
-
-            var info = ParseInformationType(infoElement);
-            if (info is not null) informationTypes.Add(info);
+            if (InformationTypeCodes.Contains(element.Name.LocalName))
+                informationTypes.Add(ParseInformationType(element));
+            else
+                features.Add(ParseFeature(element, axisOrder));
         }
 
         return new S127Dataset
@@ -204,9 +207,8 @@ internal static class S127DatasetReader
     /// treated as informational only; any namespace that is not GML and is
     /// not an S-100 GML base namespace is accepted as application schema.
     /// </remarks>
-    private static bool IsApplicationSchema(XName name, XNamespace datasetNs)
+    private static bool IsApplicationSchema(XName name)
     {
-        _ = datasetNs;
         if (name.Namespace == GmlNamespaces.Gml) return false;
         if (name.Namespace.NamespaceName.Contains("s100gml/", StringComparison.OrdinalIgnoreCase))
             return false;
@@ -214,15 +216,28 @@ internal static class S127DatasetReader
     }
 
     /// <summary>
-    /// Returns root-level children whose local name is <paramref name="localName"/>,
-    /// regardless of which namespace the encoder placed them in (dataset, GML, or none).
+    /// Yields the application-schema objects of the dataset in encoded order:
+    /// the child of each root-level <c>member</c> / <c>imember</c> and every
+    /// child of a root-level <c>members</c> / <c>imembers</c> container,
+    /// whichever namespace the encoder placed the wrapper in.
     /// </summary>
-    private static IEnumerable<XElement> EnumerateChildren(XElement root, string localName)
+    private static IEnumerable<XElement> EnumerateObjects(XElement root)
     {
         foreach (var child in root.Elements())
         {
-            if (string.Equals(child.Name.LocalName, localName, StringComparison.Ordinal))
-                yield return child;
+            switch (child.Name.LocalName)
+            {
+                case "member" or "imember":
+                    var item = child.Elements().FirstOrDefault(e => IsApplicationSchema(e.Name));
+                    if (item is not null) yield return item;
+                    break;
+                case "members" or "imembers":
+                    foreach (var contained in child.Elements())
+                    {
+                        if (IsApplicationSchema(contained.Name)) yield return contained;
+                    }
+                    break;
+            }
         }
     }
 }

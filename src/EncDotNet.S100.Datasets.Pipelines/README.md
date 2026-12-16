@@ -118,7 +118,7 @@ engine, are compiled into `EncDotNet.S100.Core` but use the
 | `S123DatasetProcessor` | S-123 | Vector, Lua; radio card pick section |
 | `S124DatasetProcessor` | S-124 | Vector, XSLT |
 | `S125DatasetProcessor` | S-125 | Vector, XSLT |
-| `S127DatasetProcessor` | S-127 | Vector, XSLT |
+| `S127DatasetProcessor` | S-127 | Vector, Lua |
 | `S128DatasetProcessor` | S-128 | Vector, XSLT |
 | `S129DatasetProcessor` | S-129 | Vector, XSLT |
 | `S131DatasetProcessor` | S-131 | Vector, Lua |

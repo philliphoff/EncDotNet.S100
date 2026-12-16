@@ -82,6 +82,7 @@ public sealed class VectorPortrayalCatalogueRulesTests : IDisposable
     [InlineData("S-122", PortrayalRuleType.Lua, "main.lua")]
     [InlineData("S-123", PortrayalRuleType.Lua, "main.lua")]
     [InlineData("S-124", PortrayalRuleType.Xslt, "main.xsl")]
+    [InlineData("S-127", PortrayalRuleType.Lua, "main.lua")]
     [InlineData("S-129", PortrayalRuleType.Xslt, "main.xsl")]
     [InlineData("S-131", PortrayalRuleType.Lua, "main.lua")]
     [InlineData("S-201", PortrayalRuleType.Xslt, "main_PaperChart.xsl")]
@@ -97,6 +98,21 @@ public sealed class VectorPortrayalCatalogueRulesTests : IDisposable
 
         Assert.Equal(engine, selection.Engine);
         Assert.Equal(entryFile, selection.EntryRule.FileName, ignoreCase: true);
+    }
+
+    [Fact]
+    public async Task S127Catalogue_FetchesARuleFileListedWithOtherCasing()
+    {
+        // The S-127 2.0.0 catalogue lists ISPSCodeSecurityLevel.lua; the
+        // upstream file is Rules/IspsCodeSecurityLevel.lua. The bundled
+        // assets resolve it case-insensitively (byte-identical upstream).
+        var provider = await PortrayalCatalogueProvider.OpenAsync(
+            Specification.CreatePortrayalCatalogueSource("S-127"), cancellationToken: TestContext.Current.CancellationToken);
+
+        await using var stream = await provider.FetchRuleAsync("ISPSCodeSecurityLevel.lua", TestContext.Current.CancellationToken);
+        using var reader = new StreamReader(stream);
+
+        Assert.Contains("function ISPSCodeSecurityLevel(", await reader.ReadToEndAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]

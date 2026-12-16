@@ -219,7 +219,7 @@ where this review didn't check the code or no test runs the data.
 
 | Requirement | Clause | Status | Evidence | Note |
 |---|---|---|---|---|
-| Lua PCs for §6.1.1 products | §7.1 item 9 | Partial | `src/EncDotNet.S100.Specifications/content/` | Lua: S-101, S-102, S-122 (2.0.0, #2084), S-131. Bundled S-127 is XSLT while its 2.0.0 PC is Lua (#2085). S-128's 2.0.0 PC is Lua; we bundle an outline adapter. S-111, S-124 and S-129 have only XSLT PCs upstream, so §7.1 can't be met for them by anyone yet. |
+| Lua PCs for §6.1.1 products | §7.1 item 9 | Partial | `src/EncDotNet.S100.Specifications/content/` | Lua: S-101, S-102, S-122 (2.0.0, #2084), S-127 (2.0.0, #2085), S-131. S-128's 2.0.0 PC is Lua; we bundle an outline adapter. S-111, S-124 and S-129 have only XSLT PCs upstream, so §7.1 can't be met for them by anyone yet. |
 | Non-ENC scale range minimum to optimum | §11.2 | Partial | `src/EncDotNet.S100.Renderers.Mapsui/MapsuiDatasetLayerSession.cs` | The catalogue `minimumDisplayScale` hides a dataset when zoomed out (unless Ignore scale minimum is on). No upper limit at optimumDisplayScale, and `ExchangeSetService` passes `maximumDisplayScale`, the 2.0.0 bound. |
 | Non-ENC overlap resolution | §11.2.1 | Gap | — | Overlapping non-ENC datasets all draw. |
 | "Non official data" boundaries | §11.5.3 | Partial | `src/EncDotNet.S100.Viewer/ViewModels/DatasetsViewModel.cs` | `notForNavigation` is carried per dataset; no selectable boundary for other products. |
@@ -244,7 +244,7 @@ where this review didn't check the code or no test runs the data.
 | Test names | Whole manual | Supported | Matrix names match; no rows to add or remove. |
 | PolarData1, PolarData2, HighLatitudeScaleBar | S-98 12.10.1 (old numbering) | Gap (data now exists) | `PolarData` is in the IHO ZIP only. Pinning it needs a second manifest entry with that ZIP's URL and hash. |
 | DisplayPriorities1, ScaleMinimum, OverlappingData, InvalidSequence004–005, Corrupt* | Various | Not run | Data in the IHO ZIP only; same pinning question. |
-| Marine Protected Areas, Marine Traffic Management, Marine Harbour Infrastructure | S-98 6.1.1 | Supported (S-127 PC edition Partial) | Exchange set Overlays. Our S-122 PC is the 2.0.0 Lua one (#2084); our S-127 PC is the XSLT one, the tests' is the 2.0.0 Lua PC (#2085). The S-131 test notes the 2.0.0 portrayal changed (#2077). |
+| Marine Protected Areas, Marine Traffic Management, Marine Harbour Infrastructure | S-98 6.1.1 | Supported | Exchange set Overlays. Our S-122 and S-127 PCs are the 2.0.0 Lua ones (#2084, #2085), as the tests' are. The S-131 test notes the 2.0.0 portrayal changed (#2077). |
 | S-102 | S-98 6.1, 13 (old numbering) | Partial | Coverage border colour and ESC shape (§6.1 above). TODO items for D-1.2 and scale ranges. |
 | WaterLevelAdjustment, UncertaintyWLA, WLAOverlap | S-98 Appendix D-2 | Partial | Needs the Uncertainty selector and an overlap prompt. Tracked by the WLA design note. |
 | S-123 | — | N/A | No test, data or catalogue in S-164 2.0.0. |

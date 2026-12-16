@@ -120,7 +120,7 @@ and every product with a ✅ below ships a normative validation rule pack.
 | **S-123** | Marine Radio Services | GML | Bundled FC & PC; Lua (Part 9A) | ✅ | — |
 | **S-124** | Navigational Warnings | GML | Bundled FC & PC; XSLT | ✅ | — |
 | **S-125** | Marine Aids to Navigation | GML | Bundled FC & PC (XSLT status flags) + S-101 Lua AtoN projection | ✅ | AtoN portrayal projection onto S-101 Lua rules |
-| **S-127** | Marine Resources & Services | GML | Bundled FC & PC; XSLT | ✅ | — |
+| **S-127** | Marine Resources & Services | GML | Bundled FC & PC; Lua | ✅ | — |
 | **S-128** | Catalogue of Nautical Products | GML | Bundled FC & PC; XSLT | ✅ | — |
 | **S-129** | Under Keel Clearance Management | GML | Bundled FC & PC; XSLT | ✅ | — |
 | **S-131** | Marine Harbour Infrastructure | GML | Bundled FC & PC; Lua (Part 9A; no headless PNG) | ✅ | — |
@@ -386,7 +386,7 @@ split into focused packages.
 | **EncDotNet.S100.Datasets.S123** | S-123 marine radio services reader, typed model with radio information, validation pack. |
 | **EncDotNet.S100.Datasets.S124** | S-124 navigational warnings reader, XSLT portrayal pipeline, validation pack. |
 | **EncDotNet.S100.Datasets.S125** | S-125 marine aids to navigation reader (with typed AtoN projection and xlink-resolved status), XSLT portrayal of status indications plus AtoN symbology via the S-101 Lua rules, validation pack. |
-| **EncDotNet.S100.Datasets.S127** | S-127 marine resources and services reader, XSLT portrayal pipeline, validation pack. |
+| **EncDotNet.S100.Datasets.S127** | S-127 marine resources and services reader, Lua portrayal pipeline, validation pack. |
 | **EncDotNet.S100.Datasets.S128** | S-128 catalogue of nautical products reader (with typed `DataModel` projection), XSLT portrayal, validation pack. |
 | **EncDotNet.S100.Datasets.S129** | S-129 under keel clearance reader, XSLT portrayal pipeline, validation pack. |
 | **EncDotNet.S100.Datasets.S131** | S-131 marine harbour infrastructure reader, Lua portrayal pipeline (GML+Lua hybrid), validation pack. |

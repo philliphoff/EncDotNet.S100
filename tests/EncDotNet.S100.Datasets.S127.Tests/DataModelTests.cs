@@ -20,7 +20,7 @@ public class DataModelTests
 
         Assert.Equal("S-127", typed.ProductIdentifier);
         Assert.Equal("DS_S127_Mixed_Test", typed.DatasetIdentifier);
-        Assert.Equal(5, typed.Features.Count);
+        Assert.Equal(4, typed.Features.Count);
         Assert.Empty(diagnostics);
 
         var pbp = Assert.IsType<S127PilotBoardingPlace>(typed.Features.Single(f => f is S127PilotBoardingPlace));
@@ -43,41 +43,41 @@ public class DataModelTests
         var signal = Assert.IsType<S127SignalStation>(typed.Features.Single(f => f is S127SignalStation));
         Assert.Equal(S127SignalStationKind.Traffic, signal.Kind);
 
-        // Authority is geometry-less.
+        // Authority is an information type, named through featureName.
         var authority = Assert.Single(typed.Authorities);
-        Assert.Equal(S127GeometryKind.None, authority.GeometryKind);
-        Assert.Empty(authority.Coordinates);
+        Assert.Equal("f5", authority.Id);
+        Assert.Same(dataset.InformationTypes[0], authority.Source);
         Assert.Equal("Coast Guard", authority.AuthorityName);
     }
 
     [Fact]
-    public void From_RelationshipsDataset_ResolvesTheAuthorityXlinks()
+    public void From_RelationshipsDataset_ResolvesControlAuthority()
     {
         var dataset = S127Dataset.Open(GetTestDataPath("marine_relationships.gml"));
 
         var typed = S127MarineServicesDataset.From(dataset, out var diagnostics);
 
-        // Two valid theAuthority bindings (pbp1 → auth1, vts1 → auth1)
+        // Two valid controlAuthority bindings (vts1 → auth1, ps1 → auth1)
         // plus one unresolved (ra1 → #missing).
         var unresolved = diagnostics.Where(d => d.Code == "xlink.unresolved").ToList();
         Assert.Single(unresolved);
         Assert.Equal("ra1", unresolved[0].RelatedId);
-        Assert.Equal("theAuthority", unresolved[0].RelatedAttribute);
+        Assert.Equal("controlAuthority", unresolved[0].RelatedAttribute);
 
         var auth1 = Assert.Single(typed.Authorities);
         Assert.Equal("auth1", auth1.Id);
         Assert.Equal("Port Authority of New York", auth1.AuthorityName);
+        Assert.Equal(4, auth1.CategoryOfAuthority);
 
+        // A pilot boarding place has no controlAuthority in FC 2.0.0.
         var pbp = typed.Features.OfType<S127PilotBoardingPlace>().Single();
-        Assert.NotNull(pbp.Authority);
-        Assert.Same(auth1, pbp.Authority);
+        Assert.Null(pbp.Authority);
 
         var vts = typed.Features.OfType<S127VesselTrafficServiceArea>().Single();
-        Assert.NotNull(vts.Authority);
         Assert.Same(auth1, vts.Authority);
         Assert.Equal(S127GeometryKind.Surface, vts.GeometryKind);
 
-        // Restricted area with the unresolved theAuthority — Authority
+        // Restricted area with the unresolved controlAuthority — Authority
         // property stays null but the typed object is still produced.
         var ra = typed.Features.OfType<S127RegulatedArea>().Single();
         Assert.Equal(S127RegulatedAreaKind.RestrictedArea, ra.Kind);
@@ -87,8 +87,31 @@ public class DataModelTests
         // PilotService falls through to the catch-all and preserves its geometry.
         var other = Assert.Single(typed.OtherFeatures);
         Assert.Equal("PilotService", other.FeatureType);
-        Assert.Equal(S127GeometryKind.Point, other.GeometryKind);
-        Assert.Single(other.Coordinates);
+        Assert.Equal(S127GeometryKind.Surface, other.GeometryKind);
+    }
+
+    [Fact]
+    public void From_ResolvesTheEarlierTheAuthorityRole_AndAuthorityName()
+    {
+        // Earlier drafts wrote the authority in a <member> with authorityName
+        // and bound it through theAuthority; both still project.
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("""
+            <S127:Dataset xmlns:S127="http://www.iho.int/S127/2.0" xmlns:gml="http://www.opengis.net/gml/3.2"
+                          xmlns:xlink="http://www.w3.org/1999/xlink">
+              <S127:member>
+                <S127:Authority gml:id="a1"><S127:authorityName>Harbour Master</S127:authorityName></S127:Authority>
+              </S127:member>
+              <S127:member>
+                <S127:RestrictedArea gml:id="ra1"><S127:theAuthority xlink:href="#a1"/></S127:RestrictedArea>
+              </S127:member>
+            </S127:Dataset>
+            """));
+        var typed = S127MarineServicesDataset.From(S127Dataset.Open(stream), out var diagnostics);
+
+        Assert.Empty(diagnostics);
+        var authority = Assert.Single(typed.Authorities);
+        Assert.Equal("Harbour Master", authority.AuthorityName);
+        Assert.Same(authority, typed.Features.OfType<S127RegulatedArea>().Single().Authority);
     }
 
     [Fact]
