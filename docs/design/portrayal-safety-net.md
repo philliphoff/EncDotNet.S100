@@ -50,9 +50,11 @@ property doesn't change existing snapshots until a product sets it.
 instruction type without being written.
 
 A fixture whose rules fail records the first line of the error instead of a
-display list. Today that is one fixture: `S131/harbour_typed.gml`, whose
-`MysteryFeature` (a feature type the catalogue doesn't define) stops the whole
-S-131 Lua run with `Invalid feature code`. A fix shows as a snapshot change.
+display list. No fixture does today. `S131/harbour_typed.gml` did until the
+published S-131 Edition 2.0.0 catalogue arrived (#2092): its `MysteryFeature`, a
+feature type the catalogue doesn't define, used to stop the whole S-131 Lua run
+with `Invalid feature code`. The published rules draw it with the default
+symbol instead.
 
 Portrayal runs on Lua-CSharp, the default engine, whatever `S100_LUA_ENGINE`
 says, with a default `RenderContext` (day palette and base display settings).

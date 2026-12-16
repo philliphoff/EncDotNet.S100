@@ -1,3 +1,12 @@
 # fixture: S131/harbour_typed.gml
 # catalogue edition: latest
-# error: S-131 Lua portrayal failed: Lua-CSharp: S100Scripting.lua:12: Invalid feature code
+# product: S-131 (S-131/0.0.0)
+
+## layer s131.main plane=OtherChartOverlays priority=0 instructions=7
+Line "f-fender" vg=32440 priority=6 style="_simple_" width=0.64 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "f-anchorage" vg=32440 priority=9 style="_simple_" width=0.64 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Point "f-anchorage" vg=32440 priority=9 symbol="131INFRM"
+Point "f-unknown" vg=21010 priority=15 symbol="QUESMRK1"
+Point "f-bollard" vg=32440 priority=15 symbol="131SYMBL3"
+Point "f-dangling" vg=32440 priority=15 symbol="131SYMBL3"
+Point "f-bollard" vg=32440 priority=18 alert="NavHazard",, symbol="131SYMBL3S"
