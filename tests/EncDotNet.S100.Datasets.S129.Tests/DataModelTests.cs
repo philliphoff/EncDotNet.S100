@@ -86,6 +86,8 @@ public class DataModelTests
         Assert.NotNull(cp01.FeatureName);
         Assert.Equal("en", cp01.FeatureName!.Language);
         Assert.Equal("CP01", cp01.FeatureName.Name);
+        // Listed value encoded with code and label: the model keeps the label.
+        Assert.Equal("Default Name Display", cp01.FeatureName.NameUsage);
     }
 
     [Fact]

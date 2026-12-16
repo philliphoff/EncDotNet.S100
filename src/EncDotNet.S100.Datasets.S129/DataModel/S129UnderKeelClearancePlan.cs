@@ -285,7 +285,7 @@ public sealed class S129UnderKeelClearancePlan
             {
                 Language = sub.GetValueOrDefault("language"),
                 Name = sub.GetValueOrDefault("name"),
-                NameUsage = sub.GetValueOrDefault("nameUsage"),
+                NameUsage = sub.GetLabelOrValue("nameUsage"),
             };
         }
 
