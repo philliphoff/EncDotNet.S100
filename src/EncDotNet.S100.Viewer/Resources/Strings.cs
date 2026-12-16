@@ -443,6 +443,19 @@ internal static partial class Strings
     public static string Pick_Depth_NoTide => Get(nameof(Pick_Depth_NoTide));
     public static string Pick_Depth_Value_Unavailable => Get(nameof(Pick_Depth_Value_Unavailable));
 
+    // Pick panel: radio card (RadioServiceSection, e.g. S-123)
+    public static string Pick_Radio_Heading => Get(nameof(Pick_Radio_Heading));
+    public static string Pick_Radio_Frequencies => Get(nameof(Pick_Radio_Frequencies));
+    public static string Pick_Radio_Schedules => Get(nameof(Pick_Radio_Schedules));
+    public static string Pick_Radio_Contacts => Get(nameof(Pick_Radio_Contacts));
+    public static string Pick_Radio_Frequency => Get(nameof(Pick_Radio_Frequency));
+    public static string Pick_Radio_Schedule => Get(nameof(Pick_Radio_Schedule));
+    public static string Pick_Radio_Contact => Get(nameof(Pick_Radio_Contact));
+    public static string Pick_Radio_ChannelFormat => Get(nameof(Pick_Radio_ChannelFormat));
+    public static string Pick_Radio_CallSignFormat => Get(nameof(Pick_Radio_CallSignFormat));
+    public static string Pick_Radio_MmsiFormat => Get(nameof(Pick_Radio_MmsiFormat));
+    public static string Pick_Radio_ContactLineFormat => Get(nameof(Pick_Radio_ContactLineFormat));
+
     // Pick panel: WMO / SIGRID-3 ice egg code (S-411)
     public static string Pick_EggCode_Heading => Get(nameof(Pick_EggCode_Heading));
     public static string Pick_EggCode_Standard => Get(nameof(Pick_EggCode_Standard));

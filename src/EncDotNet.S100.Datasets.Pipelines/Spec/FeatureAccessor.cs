@@ -94,6 +94,7 @@ public static class FeatureAccessor
             S127DatasetData s127 => FilterByExtent(s127.Model.Features, extent),
             S128DatasetData s128 => FilterByExtent(s128.Model.Features, extent),
             S129DatasetData s129 => FilterByExtent(s129.Model.Features, extent),
+            S123DatasetData s123 => FilterByExtent(s123.Model.Features, extent),
             S131DatasetData s131 => FilterByExtent(s131.Model.Features, extent),
             S201DatasetData s201 => FilterByExtent(s201.Model.Features, extent),
             S411DatasetData s411 => FilterByExtent(s411.Model.Features, extent),

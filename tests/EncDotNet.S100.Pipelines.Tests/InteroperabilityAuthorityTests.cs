@@ -26,6 +26,7 @@ public class InteroperabilityAuthorityTests
     [InlineData("S-111", "s111.arrows", S98DisplayPlane.DynamicArrows)]
     [InlineData("S-111", "s111.stations", S98DisplayPlane.DynamicArrows)]
     [InlineData("S-122", null, S98DisplayPlane.OtherChartOverlays)]
+    [InlineData("S-123", null, S98DisplayPlane.OtherChartOverlays)]
     [InlineData("S-124", null, S98DisplayPlane.CautionsAndWarnings)]
     [InlineData("S-125", null, S98DisplayPlane.OtherChartOverlays)]
     [InlineData("S-127", null, S98DisplayPlane.OtherChartOverlays)]

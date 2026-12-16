@@ -41,6 +41,8 @@ Load `s100-gml-products` too; this skill records only S-122 specifics.
    root is `<S123:DataSet xmlns:S123="http://www.iho.int/S123/gml/1.0">`
    — the S-123 namespace. `S100Products.S122` therefore also matches on
    `<productIdentifier>` containing `S-122`; keep that fallback.
+   `S100Products.S123` decides on the declared productIdentifier when there
+   is one, so it rejects this sample (see `s123-marine-radio-services`).
    Because the reader keys on the root's own namespace, it accepts
    whatever namespace the root declares.
 2. **UKHO trial dataset (GBNPI12200002045) is lon-lat** in `posList`

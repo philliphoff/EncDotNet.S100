@@ -8,7 +8,7 @@ namespace EncDotNet.S100.Pipelines.Tests;
 /// correct product specification by the per-registration
 /// <see cref="ProductRegistration.MatchGml"/> recognizers that back
 /// <see cref="DatasetPipelineFactory"/>'s GML detection. This exercises the real
-/// namespaces / <c>productIdentifier</c> shapes of all eleven GML products (rather
+/// namespaces / <c>productIdentifier</c> shapes of all twelve GML products (rather
 /// than a single hand-written sample), so a regression in any one product's
 /// recognizer is caught. The <c>tests/datasets/&lt;folder&gt;</c> layout names
 /// each fixture's product, giving the expected spec.
@@ -20,7 +20,8 @@ public class DatasetPipelineFactoryGmlDetectionTests
     {
         var map = new (string Folder, string Spec)[]
         {
-            ("S122", "S-122"), ("S124", "S-124"), ("S125", "S-125"),
+            ("S122", "S-122"), ("S123", "S-123"), ("S124", "S-124"),
+            ("S125", "S-125"),
             ("S127", "S-127"), ("S128", "S-128"), ("S129", "S-129"),
             ("S131", "S-131"), ("S201", "S-201"), ("S411", "S-411"),
             ("S412", "S-412"), ("S421", "S-421"),

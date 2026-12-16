@@ -115,6 +115,7 @@ engine, are compiled into `EncDotNet.S100.Core` but use the
 | `S104DatasetProcessor` | S-104 | Coverage: SoundCharts station gauges and isolines |
 | `S111DatasetProcessor` | S-111 | Coverage, arrow symbols |
 | `S122DatasetProcessor` | S-122 | Vector, Lua |
+| `S123DatasetProcessor` | S-123 | Vector, Lua; radio card pick section |
 | `S124DatasetProcessor` | S-124 | Vector, XSLT |
 | `S125DatasetProcessor` | S-125 | Vector, XSLT |
 | `S127DatasetProcessor` | S-127 | Vector, Lua |
@@ -681,7 +682,7 @@ Every product's catalogues are bundled per edition
 (`content/<SXXX>/<edition>/{fc,pc}` in `EncDotNet.S100.Specifications`), and
 every processor whose product has a bundled catalogue chooses its edition
 through `CatalogueEditions.Select`: S-101, S-401, the GML products (S-122,
-S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-412, S-421), S-102
+S-123, S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-412, S-421), S-102
 and S-111. When a product is bundled at more than one edition (today, S-101
 2.0.0 and 2.1.0), `CatalogueEditions` chooses which edition draws each chart
 from a per-product `CatalogueEditionPolicy`:
@@ -1247,7 +1248,11 @@ For the design, see [S-98 interoperability](../../docs/design/s98-interoperabili
   `S104DatasetProcessor` and `S111DatasetProcessor` give a station feature a
   `StationSeriesSection` with its whole time series, which hosts chart from
   its channels, and `S124DatasetProcessor` gives a warning part a
-  `NavigationalWarningSection`. `FeatureInfo.EggCode`,
+  `NavigationalWarningSection`. `S123DatasetProcessor` gives an S-123 radio
+  station or service area a `RadioServiceSection`: a `RadioServiceInfo` with
+  its frequencies and channels, schedules and contacts, gathered from the
+  information types it references. A `VectorDatasetProcessor` subclass adds
+  sections by overriding `BuildPickSections`. `FeatureInfo.EggCode`,
   `FeatureInfo.StationSeries` and `FeatureInfo.NavigationalWarning` still
   read their sections, but are obsolete. `PickSectionKindRegistry` registers each kind with a
   description and source-generated JSON metadata, which MCP serializes it
@@ -1267,7 +1272,7 @@ For the design, see [S-98 interoperability](../../docs/design/s98-interoperabili
   `WithoutResolvedFileReferences` move those texts out of the attribute table
   into their own section.
 - `VectorDatasetProcessor<TFeature>`: the base class for the GML processors
-  (S-122, S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-412,
+  (S-122, S-123, S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-412,
   S-421). See [Portrayal engine and profiles](#portrayal-engine-and-profiles).
   `S124DatasetProcessor` adds a `NavigationalWarningSection` to a
   `NavwarnPart`: a `NavigationalWarningInfo` with the series and number, type,
@@ -1349,7 +1354,7 @@ and code):
 - `DisplaySettingEntry`: a portrayal context parameter, such as Simplified
   symbols, and the feature types whose rules branch on it.
 
-The rules are read statically, without running them. Lua rules (S-101, S-131,
+The rules are read statically, without running them. Lua rules (S-101, S-123, S-131,
 S-401) give each item the conditions of its enclosing `if`/`elseif`/`else`
 blocks, and `require`d shared rules are followed, so Depth Area's DEPVS fill
 is marked as reached through DEPARE03 and SEABED01. XSLT rules give each

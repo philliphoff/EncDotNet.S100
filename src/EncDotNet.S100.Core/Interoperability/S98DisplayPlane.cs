@@ -71,7 +71,7 @@ public enum S98DisplayPlane
 
     /// <summary>
     /// Catch-all official overlays that don't have a dedicated plane
-    /// in S-98 v2.0.0 — S-122, S-125, S-127, S-128, S-131, S-201,
+    /// in S-98 v2.0.0 — S-122, S-123, S-125, S-127, S-128, S-131, S-201,
     /// S-411, S-421, and the S-104 station-glyph sub-layer (PR-I). Derived from MSC.530(106)/Rev.1 §Appendix 2
     /// layer 6 catch-all reading.
     /// </summary>

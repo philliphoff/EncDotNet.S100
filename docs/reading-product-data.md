@@ -19,7 +19,7 @@ How you open a dataset depends on its encoding:
 
 | Encoding | Products | Open with | You get |
 |---|---|---|---|
-| GML (`.gml`) | S-122, S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-421 | `SxxxDataset.Open(path or stream)` | Features and information types, plus a typed model |
+| GML (`.gml`) | S-122, S-123, S-124, S-125, S-127, S-128, S-129, S-131, S-201, S-411, S-421 | `SxxxDataset.Open(path or stream)` | Features and information types, plus a typed model |
 | ISO 8211 (`.000`) | S-101 | `S101Dataset.Open(path or stream)` | The ENC's records; features through `S101VectorSource` |
 | HDF5 (`.h5`) | S-102, S-104, S-111 | `SxxxDatasetReader.Read(PureHdfFile.Open(path))` | Coverage grids of values, per time step for S-104 and S-111 |
 
