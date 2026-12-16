@@ -12,6 +12,12 @@ month. For package versions and release assets, see
   the published S-164 manual with what the library and SoundCharts do, and
   lists the work that follows. See
   [S-98 Edition 3.0.0 and S-164 Edition 2.0.0 review](design/s98-s164-edition-review.md).
+- **Design note: catalogue-driven portrayal for gridded products.**
+  [Encoding-independent portrayal for gridded products](design/gridded-portrayal.md)
+  plans how S-102 and S-111 portrayal catalogues run through the same engine
+  selection and adapters as vector products: one coverage drawing-instruction
+  model for Lua and XSLT, mapped onto `ICoverageStyle`, with the S-111
+  catalogue driving the existing arrow renderers.
 - **S-131 published Edition 2.0.0 catalogues.** The bundled S-131 feature
   and portrayal catalogues are now the published Edition 2.0.0 files
   (tag `ed2.0.0`, feature catalogue of 1 September 2026). S-131 now gets the
