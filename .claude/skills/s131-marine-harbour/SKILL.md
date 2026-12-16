@@ -5,8 +5,8 @@ description: |
   GML, application namespace `http://www.iho.int/S131/2.0`, 1.0 also
   read): berths, bollards, mooring buoys, dolphins, locks, dry docks,
   terminals, harbour basins, authorities, and **Lua portrayal**
-  (S-100 Part 9A) through a GML-to-Lua host bridge (S-127's bundled
-  catalogue is Lua too). Load `s100-gml-products` with it.
+  (S-100 Part 9A) through a GML-to-Lua host bridge (S-122 and S-127 also
+  bundle Lua catalogues). Load `s100-gml-products` with it.
   USE FOR: `src/EncDotNet.S100.Datasets.S131/**`,
   `tests/EncDotNet.S100.Datasets.S131.Tests/**`, `S131DatasetProcessor`,
   `content/S131/**`, `tests/datasets/S131/**`; the S-131 use of Core's `PortrayalLuaDataProvider`, harbour infrastructure features.

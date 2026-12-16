@@ -132,8 +132,9 @@ dataset project, move it into Core instead.
   load (§9a-10, §9a-13). Exactly one entry rule runs: the profile's
   `EntryRule` (S-201 `main_PaperChart`, S-421 `main_Simplified`), else
   `main`/`mainRule`, else the only top-level rule. So any GML product
-  draws with a Lua catalogue through the shared host API (S-127 and
-  S-131 bundle Lua), and S-131 with an XSLT one. `PortrayalCatalogueSwapTests` checks
+  draws with a Lua catalogue through the shared host API, and S-131
+  (Lua bundled) with an XSLT one. S-122, S-127 and S-131 bundle Lua
+  catalogues; S-122 and S-127 need no product portrayal code at all. `PortrayalCatalogueSwapTests` checks
   every registered vector product against minimal catalogues of each
   kind in `tests/EncDotNet.S100.Pipelines.Tests/TestCatalogues/`.
 - Product seams stay as profile entries or decorators: **S-411** passes

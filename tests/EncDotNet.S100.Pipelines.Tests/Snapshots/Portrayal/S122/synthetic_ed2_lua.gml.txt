@@ -1,0 +1,15 @@
+# fixture: S122/synthetic_ed2_lua.gml
+# catalogue edition: latest
+# product: S-122 (S-122/2.0.0)
+
+## layer S-122 plane=OtherChartOverlays priority=0 instructions=10
+Point "MPA1" vg=31020 vgMore="90022" priority=24 time=[Date,ClosedInterval,"2026-01-01","2027-12-31"] symbol="CHDATD01" rotation=0 linePosition=0.5
+Line "VTS1" plane="OverRadar" vg=36050 priority=14 style="_simple_" width=0.64 color="CHGRN" dashes="0:3.6" dashInterval=5.4
+Point "VTS1" plane="OverRadar" vg=36050 priority=14 symbol="MPAVTS"
+Line "MPA1" plane="OverRadar" vg=31020 priority=15 time=[Date,ClosedInterval,"2026-01-01","2027-12-31"] style="_simple_" width=0.64 color="CHGRN" dashes="0:3.6" dashInterval=5.4
+Line "MPA2" plane="OverRadar" vg=31020 priority=15 style="_simple_" width=0.64 color="CHGRN" dashes="0:3.6" dashInterval=5.4
+Line "RA1" plane="OverRadar" vg=31020 priority=15 style="_simple_" width=0.64 color="CHGRN" dashes="0:3.6" dashInterval=5.4
+Line "IA1" plane="OverRadar" vg=31020 priority=15 style="_simple_" width=0.64 color="CHGRN" dashes="0:3.6" dashInterval=5.4
+Point "MPA1" plane="OverRadar" vg=31020 priority=15 time=[Date,ClosedInterval,"2026-01-01","2027-12-31"] symbol="MPAPoint"
+Point "IA1" plane="OverRadar" vg=31020 priority=15 symbol="MPAInfare"
+Text "MPA1" plane="OverRadar" vg=32 vgMore="31020" priority=24 time=[Date,ClosedInterval,"2026-01-01","2027-12-31"] text="Synthetic Seal Sanctuary" vAlign="Top" offsetY=-3.51

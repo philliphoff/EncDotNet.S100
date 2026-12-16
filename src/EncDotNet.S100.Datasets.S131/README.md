@@ -168,7 +168,7 @@ other datasets would reach them through `ValidationContext.Services`.
 ## Portrayal
 
 S-131's bundled portrayal catalogue is written in Lua (S-100 Part 9A), as
-S-127's is; most other GML products' catalogues use XSLT. It goes
+S-122's and S-127's are; most other GML products' catalogues use XSLT. It goes
 through the same `VectorDatasetProcessor` and `VectorPortrayalCatalogue` as
 the other GML products, which pick the engine from the catalogue's rule files,
 so it reads GML like them and runs Lua rules like S-101:
