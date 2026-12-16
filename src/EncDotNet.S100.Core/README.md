@@ -384,8 +384,8 @@ as an error, naming the feature.
 Each product's rule pack lives in the `Validation/` folder of its
 `EncDotNet.S100.Datasets.Sxxx` project.
 
-- S-101, S-102, S-104, S-111, S-122, S-124, S-125, S-127, S-128, S-129, S-131,
-  S-201, S-411 and S-421 ship a rule pack. S-57 delegates to the S-101 pack.
+- S-101, S-102, S-104, S-111, S-122, S-123, S-124, S-125, S-127, S-128, S-129,
+  S-131, S-201, S-411 and S-421 ship a rule pack. S-57 delegates to the S-101 pack.
 - S-401 (IEHG Inland ENC) is read and portrayed but has no rule pack. The S-101
   pack checks S-101 clauses and doesn't run against inland data, so
   `Validate()` reports that no rules are available.

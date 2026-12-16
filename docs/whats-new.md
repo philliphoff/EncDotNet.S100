@@ -6,6 +6,20 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-123 Marine Radio Services.** The new `EncDotNet.S100.Datasets.S123`
+  package reads S-123 Edition 2.0.0 GML: radio stations, NAVAREAs, METAREAs,
+  NAVTEX and GMDSS sea areas, search and rescue regions and the information
+  types that carry their frequencies, broadcast times, service hours and
+  contacts. `S123RadioServicesDataset` resolves the information associations
+  and `RadioInformationFor` gathers a feature's radio information;
+  `S123RadioServicesRules` validates the dataset (S-123 PS §4.5, §4.6, §7.5,
+  §7.7, §7.8). The IHO feature and Lua portrayal catalogues 2.0.0 are bundled
+  and drawn by the generic GML Lua host. S-123 is detected by its
+  `productIdentifier` before its namespace, so the official S-122 sample,
+  which uses the old S-123 namespace, still opens as S-122. In SoundCharts,
+  Object Information shows a **RADIO** card with frequencies, schedules and
+  contacts, from the new `RadioServiceSection` pick section. See
+  [Look up radio services in S-123](scenarios/look-up-s123-radio-services.md).
 - **S-101, S-401 and S-57 on the generic Lua host.** The S-101 Lua pass, which
   S-401 and translated S-57 cells share, now runs on Core's
   `PortrayalLuaDataProvider` over the dataset's `S101PortrayalDataView`, as

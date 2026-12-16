@@ -31,6 +31,7 @@ public sealed class PortrayalCatalogueSwapTests
         ["S-401"] = InlandFixture,
         ["S-57"] = "S57/US5MA1BO/US5MA1BO.000",
         ["S-122"] = "S122/122TESTDATASET.gml",
+        ["S-123"] = "S123/radio_services.gml",
         ["S-124"] = "S124/navwarn_bulletin_auscoast_190_26.gml",
         ["S-125"] = "S125/aton_chesapeake.gml",
         ["S-127"] = "S127/marine_curve.gml",

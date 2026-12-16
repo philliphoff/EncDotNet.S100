@@ -5,6 +5,7 @@ using EncDotNet.S100.Datasets.S102;
 using EncDotNet.S100.Datasets.S104;
 using EncDotNet.S100.Datasets.S111;
 using EncDotNet.S100.Datasets.S122;
+using EncDotNet.S100.Datasets.S123;
 using EncDotNet.S100.Datasets.S124;
 using EncDotNet.S100.Datasets.S125;
 using EncDotNet.S100.Datasets.S127;
@@ -265,6 +266,33 @@ public static class S100Products
         static (stream, _) => new S122DatasetData(S122Dataset.Open(stream)),
         S122Dataset.ReadMetadata);
 
+    /// <summary>S-123 Marine Radio Services.</summary>
+    /// <remarks>
+    /// Recognised by the dataset's declared <c>productIdentifier</c> first, and
+    /// only by its namespace when it declares none: the S-122 2.0.0 official
+    /// sample is rooted in the old S-123 namespace
+    /// (<c>http://www.iho.int/S123/gml/1.0</c>) but declares
+    /// <c>INT.IHO.S-122.1.0.0</c>, so it stays S-122. Drawn by the bundled Lua
+    /// Portrayal Catalogue 2.0.0 through the generic Part 13 host, on the
+    /// other-chart-overlays plane.
+    /// </remarks>
+    public static ProductRegistration S123 { get; } = Gml(
+        "S-123",
+        (s, path) => new S123DatasetProcessor(
+            path, s.CatalogueManager, s.AuthorityProvider, s.FeatureCatalogueManager,
+            catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
+        (s, r) => new S123DatasetProcessor(
+            r.Source, r.RelativePath, s.CatalogueManager, s.AuthorityProvider,
+            s.FeatureCatalogueManager, catalogueEditions: s.CatalogueEditions, luaEngine: s.LuaEngine),
+        static d => d.DeclaredProductIdentifier is not null
+            ? d.DeclaresProductIdentifier("S-123")
+            : Ns(d, "S-123", "S123") || Local(d, "S123") || DataSetAttr(d, "S123", "S-123"),
+        static (stream, _) => new S123DatasetData(S123Dataset.Open(stream)),
+        S123Dataset.ReadMetadata,
+        // Radio services are not an S-98 product of their own: the catch-all
+        // official overlay plane (MSC.530(106)/Rev.1 §Appendix 2 layer 6).
+        OverlayPlanes);
+
     /// <summary>S-124 Navigational Warnings.</summary>
     public static ProductRegistration S124 { get; } = Gml(
         "S-124",
@@ -440,7 +468,7 @@ public static class S100Products
     public static IReadOnlyList<ProductRegistration> All { get; } = Array.AsReadOnly(
         new[]
         {
-            S101, S57, S102, S104, S111, S122, S124, S125, S127, S128,
+            S101, S57, S102, S104, S111, S122, S123, S124, S125, S127, S128,
             S129, S131, S201, S401, S411, S412, S421,
         });
 

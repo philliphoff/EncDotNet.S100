@@ -80,6 +80,7 @@ public sealed class VectorPortrayalCatalogueRulesTests : IDisposable
     [InlineData("S-101", PortrayalRuleType.Lua, "main.lua")]
     [InlineData("S-401", PortrayalRuleType.Lua, "main.lua")]
     [InlineData("S-122", PortrayalRuleType.Lua, "main.lua")]
+    [InlineData("S-123", PortrayalRuleType.Lua, "main.lua")]
     [InlineData("S-124", PortrayalRuleType.Xslt, "main.xsl")]
     [InlineData("S-127", PortrayalRuleType.Lua, "main.lua")]
     [InlineData("S-129", PortrayalRuleType.Xslt, "main.xsl")]
