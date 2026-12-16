@@ -219,9 +219,9 @@ public sealed class S129UnderKeelClearancePlan
             SourceRoute = sourceRoute,
             MaximumDraught = AttributeParser.TryParseDouble(
                 f.Attributes.GetValueOrDefault("maximumDraught"), ctx, f.Id, "maximumDraught"),
-            UnderKeelClearancePurpose = f.Attributes.GetValueOrDefault("underKeelClearancePurpose"),
+            UnderKeelClearancePurpose = f.Attributes.GetLabelOrValue("underKeelClearancePurpose"),
             UnderKeelClearanceCalculationRequested =
-                f.Attributes.GetValueOrDefault("underKeelClearanceCalculationRequested"),
+                f.Attributes.GetLabelOrValue("underKeelClearanceCalculationRequested"),
             ExtraAttributes = ExtraAttributes.ExcludeKnown(
                 f.Attributes,
                 "generationTime", "vesselID", "sourceRouteName", "sourceRouteVersion",
