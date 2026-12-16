@@ -1,0 +1,281 @@
+# fixture: S101/S-101/DATASET_FILES/101AA00DS0013.000
+# catalogue edition: 2.0.0
+# product: S-101 (S-101/0.0.0)
+
+## layer s101.areas plane=BaseChartUnder priority=0 instructions=32
+Area "2" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "20" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "52" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "119" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "148" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "159" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "173" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "182" vg=11050 priority=3 alert="SafetyContour",, color="NODTA"
+Area "182" vg=11050 priority=3 alert="SafetyContour",, fill="NODATA03"
+Area "184" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "215" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "240" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "251" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "2" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "20" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "52" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "119" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "148" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "159" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "173" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "184" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "215" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "240" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "251" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "3" vg=90010 priority=12 fill="DQUALB01"
+Area "108" vg=12410 priority=12 fill="VEGATN04"
+Area "111" vg=24020 priority=24 alert="NavHazard",, color="DEPVS"
+Area "111" vg=24020 priority=24 alert="NavHazard",, fill="FOULAR01"
+Area "117" vg=24020 priority=24 alert="NavHazard",, color="DEPVS"
+Area "117" vg=24020 priority=24 alert="NavHazard",, fill="FOULAR01"
+Area "213" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, color="DEPVS"
+Area "213" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, fill="FOULAR01"
+
+## layer s101.linework plane=BaseChartOver priority=0 instructions=242
+Line "182" vg=11050 priority=3 alert="SafetyContour",, style="_simple_" width=0.64 color="CHGRD"
+Line "180" vg=26150 priority=9 alert="ProhAre",53017,53017 style="_simple_" width=0.64 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Point "180" vg=26150 priority=9 alert="ProhAre",53017,53017 symbol="DSCWTR51"
+Line "3" vg=90010 priority=12 style="_simple_" width=0.64 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "108" vg=12410 priority=12 style="_simple_" width=0.32 color="CSTLN" dashes="0:3.6" dashInterval=5.4
+Line "139" vg=34051 priority=12 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Line "145" vg=34050 priority=12 style="_simple_" width=0.32 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Point "38" vg=34050 priority=12 symbol="DANGER02"
+Point "38" vg=34050 priority=12 symbol="SOUNDG14"
+Point "38" vg=34050 priority=12 symbol="SOUNDG05"
+Point "46" vg=34050 priority=12 symbol="DANGER02"
+Point "46" vg=34050 priority=12 symbol="SOUNDG15"
+Point "46" vg=34050 priority=12 symbol="SOUNDG05"
+Point "50" vg=34050 priority=12 symbol="DANGER02"
+Point "50" vg=34050 priority=12 symbol="SOUNDG14"
+Point "50" vg=34050 priority=12 symbol="SOUNDG08"
+Point "86" vg=14020 priority=12 alert="NavHazard",, symbol="VOLCANO01"
+Point "98" vg=34050 priority=12 symbol="VEGATN04P"
+Point "135" vg=34051 priority=12 symbol="FOULGND1"
+Point "139" vg=34051 priority=12 symbol="FOULGD51"
+Point "141" vg=34051 priority=12 symbol="FOULGND1"
+Point "145" vg=34050 priority=12 symbol="FOULGD51"
+Point "171" vg=26150 priority=12 alert="ProhAre",53017,53017 symbol="EMDSCWTR"
+Point "196" vg=26210 priority=12 alert="NavHazard",, symbol="FSHFAC03"
+Point "198" vg=26210 priority=12 alert="NavHazard",, symbol="FSHFAC03"
+Point "200" vg=26210 priority=12 alert="NavHazard",, symbol="FSHFAC02"
+Point "202" vg=26210 priority=12 alert="NavHazard",, symbol="FSHFAC02"
+Point "209" vg=26210 priority=12 time=[Date,ClosedInterval,"--06--","--09--"] alert="NavHazard",, symbol="FSHFAC02"
+Point "211" vg=26210 priority=12 alert="NavHazard",, symbol="FSHFAC02"
+Point "227" vg=26210 priority=12 alert="ProhAre",53024,53024 symbol="MARCUL02"
+Point "229" vg=26210 priority=12 alert="ProhAre",53024,53024 symbol="MARCUL02"
+Point "231" vg=26210 priority=12 alert="ProhAre",53024,53024 symbol="MARCUL02"
+Point "233" vg=26210 priority=12 alert="ProhAre",53024,53024 symbol="MARCUL02"
+Point "235" vg=26210 priority=12 alert="ProhAre",53024,53024 symbol="MARCUL02"
+Point "237" vg=26210 priority=12 alert="ProhAre",53024,53024 symbol="MARCUL02"
+Line "21" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3136003,62.1721855;-32.3136003,62.1721855;-32.3024003,62.1721855;-32.3024003,62.1721855"
+Line "22" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3024003,62.1721855;-32.3024003,62.1721855;-32.3024003,62.2909263;-32.3024003,62.2909263"
+Line "23" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3024003,62.2909263;-32.3024003,62.2909263;-32.3136003,62.2909263;-32.3136003,62.2909263"
+Line "24" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3136003,62.2909263;-32.3136003,62.2909263;-32.3136003,62.1721855;-32.3136003,62.1721855"
+Line "53" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3334336,62.1721855;-32.3334336,62.1721855;-32.3222336,62.1721855;-32.3222336,62.1721855"
+Line "54" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3222336,62.1721855;-32.3222336,62.1721855;-32.3222336,62.3078893;-32.3222336,62.3078893"
+Line "55" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3222336,62.3078893;-32.3222336,62.3078893;-32.3024003,62.3078893;-32.3024003,62.3078893"
+Line "56" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3024003,62.3078893;-32.3024003,62.3078893;-32.3024003,62.3248522;-32.3024003,62.3248522"
+Line "57" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3024003,62.3248522;-32.3024003,62.3248522;-32.3222336,62.3248522;-32.3222336,62.3248522"
+Line "58" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3222336,62.3248522;-32.3222336,62.3248522;-32.3334336,62.3248522;-32.3334336,62.3248522"
+Line "59" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3334336,62.3248522;-32.3334336,62.3248522;-32.3334336,62.1721855;-32.3334336,62.1721855"
+Line "100" vg=21010 priority=15 style="QUESMRK1" width=0.32 color="CSTLN"
+Line "102" vg=21010 priority=15 style="QUESMRK1" width=0.32 color="CSTLN"
+Line "113" vg=21010 priority=15 style="_simple_" width=0.32 color="CHMGD" dashes="0:3.6" dashInterval=5.4
+Line "115" vg=21010 priority=15 style="_simple_" width=0.32 color="CHMGD" dashes="0:3.6" dashInterval=5.4
+Line "120" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3929337,62.1721855;-32.3929337,62.1721855;-32.342067,62.1721855;-32.342067,62.1721855"
+Line "121" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.342067,62.1721855;-32.342067,62.1721855;-32.342067,62.3248522;-32.342067,62.3248522"
+Line "122" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.342067,62.3248522;-32.342067,62.3248522;-32.3731003,62.3248522;-32.3731003,62.3248522"
+Line "123" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3731003,62.3248522;-32.3731003,62.3248522;-32.3731003,62.2739633;-32.3731003,62.2739633"
+Line "124" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3731003,62.2739633;-32.3731003,62.2739633;-32.3929337,62.2739633;-32.3929337,62.2739633"
+Line "125" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3929337,62.2739633;-32.3929337,62.2739633;-32.3929337,62.1721855;-32.3929337,62.1721855"
+Line "133" vg=21010 priority=15 style="_simple_" width=0.32 color="CHMGD" dashes="0:3.6" dashInterval=5.4
+Line "137" vg=21010 priority=15 style="QUESMRK1" width=0.32 color="CSTLN"
+Line "143" vg=21010 priority=15 style="QUESMRK1" width=0.32 color="CSTLN"
+Line "149" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3929337,62.2909263;-32.3929337,62.2909263;-32.3817337,62.2909263;-32.3817337,62.2909263"
+Line "150" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3817337,62.2909263;-32.3817337,62.2909263;-32.3817337,62.3248522;-32.3817337,62.3248522"
+Line "151" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3817337,62.3248522;-32.3817337,62.3248522;-32.3929337,62.3248522;-32.3929337,62.3248522"
+Line "152" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.3929337,62.3248522;-32.3929337,62.3248522;-32.3929337,62.2909263;-32.3929337,62.2909263"
+Line "160" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.412767,62.1721855;-32.412767,62.1721855;-32.401567,62.1721855;-32.401567,62.1721855"
+Line "161" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.401567,62.1721855;-32.401567,62.1721855;-32.401567,62.2400374;-32.401567,62.2400374"
+Line "162" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.401567,62.2400374;-32.401567,62.2400374;-32.412767,62.2400374;-32.412767,62.2400374"
+Line "163" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.412767,62.2400374;-32.412767,62.2400374;-32.412767,62.1721855;-32.412767,62.1721855"
+Line "175" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.411167,62.2754448;-32.411167,62.2754448;-32.403167,62.2754448;-32.403167,62.2754448"
+Line "176" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.403167,62.2754448;-32.403167,62.2754448;-32.403167,62.2894448;-32.403167,62.2894448"
+Line "177" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.403167,62.2894448;-32.403167,62.2894448;-32.411167,62.2894448;-32.411167,62.2894448"
+Line "178" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.411167,62.2894448;-32.411167,62.2894448;-32.411167,62.2754448;-32.411167,62.2754448"
+Line "185" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.412767,62.2570004;-32.412767,62.2570004;-32.401567,62.2570004;-32.401567,62.2570004"
+Line "186" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.401567,62.2570004;-32.401567,62.2570004;-32.401567,62.3248522;-32.401567,62.3248522"
+Line "187" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.401567,62.3248522;-32.401567,62.3248522;-32.412767,62.3248522;-32.412767,62.3248522"
+Line "188" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.412767,62.3248522;-32.412767,62.3248522;-32.412767,62.2570004;-32.412767,62.2570004"
+Line "216" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4326003,62.1721855;-32.4326003,62.1721855;-32.4214003,62.1721855;-32.4214003,62.1721855"
+Line "217" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4214003,62.1721855;-32.4214003,62.1721855;-32.4214003,62.2739633;-32.4214003,62.2739633"
+Line "218" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4214003,62.2739633;-32.4214003,62.2739633;-32.4326003,62.2739633;-32.4326003,62.2739633"
+Line "219" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4326003,62.2739633;-32.4326003,62.2739633;-32.4326003,62.1721855;-32.4326003,62.1721855"
+Line "241" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4326003,62.2909263;-32.4326003,62.2909263;-32.4214003,62.2909263;-32.4214003,62.2909263"
+Line "242" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4214003,62.2909263;-32.4214003,62.2909263;-32.4214003,62.3248522;-32.4214003,62.3248522"
+Line "243" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4214003,62.3248522;-32.4214003,62.3248522;-32.4326003,62.3248522;-32.4326003,62.3248522"
+Line "244" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4326003,62.3248522;-32.4326003,62.3248522;-32.4326003,62.2909263;-32.4326003,62.2909263"
+Line "252" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4524337,62.1721855;-32.4524337,62.1721855;-32.4412337,62.1721855;-32.4412337,62.1721855"
+Line "253" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4412337,62.1721855;-32.4412337,62.1721855;-32.4412337,62.2400374;-32.4412337,62.2400374"
+Line "254" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4412337,62.2400374;-32.4412337,62.2400374;-32.4524337,62.2400374;-32.4524337,62.2400374"
+Line "255" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="-32.4524337,62.2400374;-32.4524337,62.2400374;-32.4524337,62.1721855;-32.4524337,62.1721855"
+Point "12" vg=21010 priority=15 symbol="QUESMRK1"
+Point "42" vg=21010 priority=15 symbol="QUESMRK1"
+Point "48" vg=21010 priority=15 symbol="QUESMRK1"
+Point "78" vg=21010 priority=15 symbol="QUESMRK1"
+Point "80" vg=21010 priority=15 symbol="QUESMRK1"
+Point "82" vg=21010 priority=15 symbol="QUESMRK1"
+Point "84" vg=21010 priority=15 symbol="QUESMRK1"
+Point "88" vg=21010 priority=15 symbol="QUESMRK1"
+Point "92" vg=21010 priority=15 symbol="QUESMRK1"
+Point "94" vg=21010 priority=15 symbol="QUESMRK1"
+Point "113" vg=21010 priority=15 symbol="QUESMRK1"
+Point "115" vg=21010 priority=15 symbol="QUESMRK1"
+Point "133" vg=21010 priority=15 symbol="QUESMRK1"
+Text "21" vg=33020 vgMore="90031" priority=15 text="4" color="DEPCN" linePosition=0.5
+Text "22" vg=33020 vgMore="90031" priority=15 text="4" color="DEPCN" linePosition=0.5
+Text "23" vg=33020 vgMore="90031" priority=15 text="4" color="DEPCN" linePosition=0.5
+Text "24" vg=33020 vgMore="90031" priority=15 text="4" color="DEPCN" linePosition=0.5
+Text "53" vg=33020 vgMore="90031" priority=15 text="5" color="DEPCN" linePosition=0.5
+Text "54" vg=33020 vgMore="90031" priority=15 text="5" color="DEPCN" linePosition=0.5
+Text "55" vg=33020 vgMore="90031" priority=15 text="5" color="DEPCN" linePosition=0.5
+Text "56" vg=33020 vgMore="90031" priority=15 text="5" color="DEPCN" linePosition=0.5
+Text "57" vg=33020 vgMore="90031" priority=15 text="5" color="DEPCN" linePosition=0.5
+Text "58" vg=33020 vgMore="90031" priority=15 text="5" color="DEPCN" linePosition=0.5
+Text "59" vg=33020 vgMore="90031" priority=15 text="5" color="DEPCN" linePosition=0.5
+Text "120" vg=33020 vgMore="90031" priority=15 text="6" color="DEPCN" linePosition=0.5
+Text "121" vg=33020 vgMore="90031" priority=15 text="6" color="DEPCN" linePosition=0.5
+Text "122" vg=33020 vgMore="90031" priority=15 text="6" color="DEPCN" linePosition=0.5
+Text "123" vg=33020 vgMore="90031" priority=15 text="6" color="DEPCN" linePosition=0.5
+Text "124" vg=33020 vgMore="90031" priority=15 text="6" color="DEPCN" linePosition=0.5
+Text "125" vg=33020 vgMore="90031" priority=15 text="6" color="DEPCN" linePosition=0.5
+Text "149" vg=33020 vgMore="90031" priority=15 text="7" color="DEPCN" linePosition=0.5
+Text "150" vg=33020 vgMore="90031" priority=15 text="7" color="DEPCN" linePosition=0.5
+Text "151" vg=33020 vgMore="90031" priority=15 text="7" color="DEPCN" linePosition=0.5
+Text "152" vg=33020 vgMore="90031" priority=15 text="7" color="DEPCN" linePosition=0.5
+Text "160" vg=33020 vgMore="90031" priority=15 text="7" color="DEPCN" linePosition=0.5
+Text "161" vg=33020 vgMore="90031" priority=15 text="7" color="DEPCN" linePosition=0.5
+Text "162" vg=33020 vgMore="90031" priority=15 text="7" color="DEPCN" linePosition=0.5
+Text "163" vg=33020 vgMore="90031" priority=15 text="7" color="DEPCN" linePosition=0.5
+Text "175" vg=33020 vgMore="90031" priority=15 text="5" color="DEPCN" linePosition=0.5
+Text "176" vg=33020 vgMore="90031" priority=15 text="5" color="DEPCN" linePosition=0.5
+Text "177" vg=33020 vgMore="90031" priority=15 text="5" color="DEPCN" linePosition=0.5
+Text "178" vg=33020 vgMore="90031" priority=15 text="5" color="DEPCN" linePosition=0.5
+Text "185" vg=33020 vgMore="90031" priority=15 text="8" color="DEPCN" linePosition=0.5
+Text "186" vg=33020 vgMore="90031" priority=15 text="8" color="DEPCN" linePosition=0.5
+Text "187" vg=33020 vgMore="90031" priority=15 text="8" color="DEPCN" linePosition=0.5
+Text "188" vg=33020 vgMore="90031" priority=15 text="8" color="DEPCN" linePosition=0.5
+Text "216" vg=33020 vgMore="90031" priority=15 text="9" color="DEPCN" linePosition=0.5
+Text "217" vg=33020 vgMore="90031" priority=15 text="9" color="DEPCN" linePosition=0.5
+Text "218" vg=33020 vgMore="90031" priority=15 text="9" color="DEPCN" linePosition=0.5
+Text "219" vg=33020 vgMore="90031" priority=15 text="9" color="DEPCN" linePosition=0.5
+Text "241" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
+Text "242" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
+Text "243" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
+Text "244" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
+Text "252" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
+Text "253" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
+Text "254" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
+Text "255" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
+Line "32" vg=26010 priority=18 alert="ProhAre",53014,53014 style="_simple_" width=0.64 color="CHMGD" dashes="0:3.6" dashInterval=5.4
+Line "36" vg=26010 priority=18 alert="ProhAre",53014,53014 style="_simple_" width=0.64 color="CHMGD" dashes="0:3.6" dashInterval=5.4
+Point "32" vg=26010 priority=18 alert="ProhAre",53014,53014 symbol="ACHRES51"
+Point "36" vg=26010 priority=18 alert="ProhAre",53014,53014 symbol="ACHRES51"
+Line "67" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8 coordinates="-32.3334336,62.1721855;-32.3334336,62.1721855;-32.3222336,62.1721855;-32.3222336,62.1721855"
+Line "67" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8 coordinates="-32.3222336,62.1721855;-32.3222336,62.1721855;-32.3222336,62.3078893;-32.3222336,62.3078893"
+Line "67" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8 coordinates="-32.3222336,62.3078893;-32.3222336,62.3078893;-32.3024003,62.3078893;-32.3024003,62.3078893"
+Line "67" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8 coordinates="-32.3024003,62.3078893;-32.3024003,62.3078893;-32.3024003,62.3248522;-32.3024003,62.3248522"
+Line "67" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8 coordinates="-32.3024003,62.3248522;-32.3024003,62.3248522;-32.3222336,62.3248522;-32.3222336,62.3248522"
+Line "67" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8 coordinates="-32.3222336,62.3248522;-32.3222336,62.3248522;-32.3334336,62.3248522;-32.3334336,62.3248522"
+Line "67" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8 coordinates="-32.3334336,62.3248522;-32.3334336,62.3248522;-32.3334336,62.1721855;-32.3334336,62.1721855"
+Line "104" vg=24020 priority=24 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8 coordinates="-32.3715003,62.3093707;-32.3715003,62.3093707;-32.3635003,62.3233707;-32.3635003,62.3233707"
+Line "106" vg=24020 priority=24 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8 coordinates="-32.3913336,62.173667;-32.3913336,62.173667;-32.3833336,62.187667;-32.3833336,62.187667"
+Line "111" vg=24020 priority=24 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8
+Line "117" vg=24020 priority=24 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8
+Line "132" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8 coordinates="-32.3929337,62.1721855;-32.3929337,62.1721855;-32.342067,62.1721855;-32.342067,62.1721855"
+Line "132" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8 coordinates="-32.342067,62.1721855;-32.342067,62.1721855;-32.342067,62.3248522;-32.342067,62.3248522"
+Line "132" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8 coordinates="-32.342067,62.3248522;-32.342067,62.3248522;-32.3731003,62.3248522;-32.3731003,62.3248522"
+Line "132" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8 coordinates="-32.3731003,62.3248522;-32.3731003,62.3248522;-32.3731003,62.2739633;-32.3731003,62.2739633"
+Line "132" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8 coordinates="-32.3731003,62.2739633;-32.3731003,62.2739633;-32.3929337,62.2739633;-32.3929337,62.2739633"
+Line "132" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8 coordinates="-32.3929337,62.2739633;-32.3929337,62.2739633;-32.3929337,62.1721855;-32.3929337,62.1721855"
+Line "213" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, style="_simple_" width=0.64 color="CHBLK" dashes="0:0.6" dashInterval=1.8
+Point "6" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "8" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "10" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "14" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "16" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "18" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "32" vg=26010 vgMore="90020" priority=24 alert="ProhAre",53014,53014 symbol="INFORM01" rotation=0 linePosition=0.5
+Point "34" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "36" vg=26010 vgMore="90020" priority=24 alert="ProhAre",53014,53014 symbol="INFORM01" rotation=0 linePosition=0.5
+Point "40" vg=24050 priority=24 alert="NavHazard",, symbol="DANGER01"
+Point "40" vg=24050 priority=24 alert="NavHazard",, symbol="SOUNDS13"
+Point "40" vg=24050 priority=24 alert="NavHazard",, symbol="SOUNDS55"
+Point "44" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "67" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, symbol="ISODGR01"
+Point "70" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "72" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "74" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "76" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "90" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "96" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "104" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01" linePosition=0.5
+Point "106" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01" linePosition=0.5
+Point "111" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "117" vg=24020 priority=24 alert="NavHazard",, symbol="ISODGR01"
+Point "132" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, symbol="ISODGR01"
+Point "198" vg=26210 vgMore="90020" priority=24 alert="NavHazard",, symbol="INFORM01" rotation=0 linePosition=0.5
+Point "203" vg=27010 priority=24 alert="NavHazard",, symbol="BOYSPH12"
+Point "204" vg=27010 priority=24 alert="NavHazard",, symbol="BOYSPH12"
+Point "205" vg=27010 priority=24 alert="NavHazard",, symbol="BOYSPH12"
+Point "206" vg=27010 priority=24 alert="NavHazard",, symbol="BOYSPH12"
+Point "209" vg=26210 vgMore="90022" priority=24 time=[Date,ClosedInterval,"--06--","--09--"] alert="NavHazard",, symbol="CHDATD01" rotation=0 linePosition=0.5
+Point "213" vg=14010 priority=24 scaleMin=2147483647 alert="NavHazard",, symbol="ISODGR01"
+Point "231" vg=26210 vgMore="90020" priority=24 alert="ProhAre",53024,53024 symbol="INFORM01" rotation=0 linePosition=0.5
+Text "25" vg=26 vgMore="21060" priority=24 text="4"
+Text "26" vg=26 vgMore="21060" priority=24 text="4"
+Text "27" vg=26 vgMore="21060" priority=24 text="4"
+Text "28" vg=26 vgMore="21060" priority=24 text="4"
+Text "60" vg=26 vgMore="21060" priority=24 text="5"
+Text "61" vg=26 vgMore="21060" priority=24 text="5"
+Text "62" vg=26 vgMore="21060" priority=24 text="5"
+Text "63" vg=26 vgMore="21060" priority=24 text="5"
+Text "64" vg=26 vgMore="21060" priority=24 text="5"
+Text "65" vg=26 vgMore="21060" priority=24 text="5"
+Text "66" vg=26 vgMore="21060" priority=24 text="5"
+Text "126" vg=26 vgMore="21060" priority=24 text="6"
+Text "127" vg=26 vgMore="21060" priority=24 text="6"
+Text "128" vg=26 vgMore="21060" priority=24 text="6"
+Text "129" vg=26 vgMore="21060" priority=24 text="6"
+Text "130" vg=26 vgMore="21060" priority=24 text="6"
+Text "131" vg=26 vgMore="21060" priority=24 text="6"
+Text "153" vg=26 vgMore="21060" priority=24 text="7"
+Text "154" vg=26 vgMore="21060" priority=24 text="7"
+Text "155" vg=26 vgMore="21060" priority=24 text="7"
+Text "156" vg=26 vgMore="21060" priority=24 text="7"
+Text "164" vg=26 vgMore="21060" priority=24 text="7"
+Text "165" vg=26 vgMore="21060" priority=24 text="7"
+Text "166" vg=26 vgMore="21060" priority=24 text="7"
+Text "167" vg=26 vgMore="21060" priority=24 text="7"
+Text "189" vg=26 vgMore="21060" priority=24 text="8"
+Text "190" vg=26 vgMore="21060" priority=24 text="8"
+Text "191" vg=26 vgMore="21060" priority=24 text="8"
+Text "192" vg=26 vgMore="21060" priority=24 text="8"
+Text "213" vg=32 vgMore="14010" priority=24 scaleMin=2147483647 alert="NavHazard",, text="Shark Bight Fishing Facility" vAlign="Top" offsetY=-3.51
+Text "220" vg=26 vgMore="21060" priority=24 text="9"
+Text "221" vg=26 vgMore="21060" priority=24 text="9"
+Text "222" vg=26 vgMore="21060" priority=24 text="9"
+Text "223" vg=26 vgMore="21060" priority=24 text="9"
+Text "245" vg=26 vgMore="21060" priority=24 text="10"
+Text "246" vg=26 vgMore="21060" priority=24 text="10"
+Text "247" vg=26 vgMore="21060" priority=24 text="10"
+Text "248" vg=26 vgMore="21060" priority=24 text="10"
+Text "256" vg=26 vgMore="21060" priority=24 text="10"
+Text "257" vg=26 vgMore="21060" priority=24 text="10"
+Text "258" vg=26 vgMore="21060" priority=24 text="10"
+Text "259" vg=26 vgMore="21060" priority=24 text="10"

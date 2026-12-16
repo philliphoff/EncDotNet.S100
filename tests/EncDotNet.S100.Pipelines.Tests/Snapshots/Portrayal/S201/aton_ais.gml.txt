@@ -1,0 +1,6 @@
+# fixture: S201/aton_ais.gml
+# catalogue edition: latest
+# product: S-201 (S-201/0.0.0)
+
+## layer S-201 plane=OtherChartOverlays priority=0 instructions=1
+Point "hostBuoy" plane="OverRadar" vg=27010 priority=24 symbol="BOYGEN03"

@@ -1,0 +1,11 @@
+# fixture: S124/navwarn_drawing_parts.gml
+# catalogue edition: latest
+# product: S-124 (S-124/2.0.0)
+
+## layer S-124 plane=CautionsAndWarnings priority=0 instructions=6
+Text "ZZ.S124.NAVAREAX.120.26.5" vg=26 priority=12 text="SURVEY" offsetX=2 offsetY=0
+Point "ZZ.S124.NAVAREAX.120.26.1" vg=31020 priority=15 symbol="NavigationalWarningFeaturePart"
+Point "ZZ.S124.NAVAREAX.120.26.4" vg=31020 priority=15 symbol="NavigationalWarningFeaturePart"
+Line "ZZ.S124.NAVAREAX.120.26.2" plane="OverRadar" vg=31020 priority=15 style="NavigationalWarningFeaturePartLine"
+Line "ZZ.S124.NAVAREAX.120.26.3" plane="OverRadar" vg=31020 priority=15 width=0.64 color="CHMGD" dashes="0:3.6" dashInterval=5.4
+Point "ZZ.S124.NAVAREAX.120.26.3" plane="OverRadar" vg=31020 priority=15 symbol="NavigationalWarningFeaturePartPoint"

@@ -1,0 +1,25 @@
+# fixture: S421/RTE-TEST-GBASIC.s421.gml
+# catalogue edition: latest
+# product: S-421 (S-421/0.0.0)
+
+## layer S-421 plane=OtherChartOverlays priority=0 instructions=20
+Line "RTE.WPT.LEG.1" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.2" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.3" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.4" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.5" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.6" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.7" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.8" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Line "RTE.WPT.LEG.9" plane="OverRadar" vg=52240 priority=12 style="RTEACTLEGLINE"
+Point "RTE.WPT.1" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.2" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.3" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.4" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.5" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.6" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.7" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.8" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.9" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.10" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.APT.1" plane="OverRadar" vg=52270 priority=12 symbol="RTEACTPOT01"

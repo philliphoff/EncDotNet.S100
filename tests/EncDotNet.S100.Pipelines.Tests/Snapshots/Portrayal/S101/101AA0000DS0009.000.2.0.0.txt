@@ -1,0 +1,15 @@
+# fixture: S101/S-101/DATASET_FILES/101AA0000DS0009.000
+# catalogue edition: 2.0.0
+# product: S-101 (S-101/0.0.0)
+
+## layer s101.areas plane=BaseChartUnder priority=0 instructions=3
+Area "4" vg=13030 priority=3 alert="SafetyContour",, color="DEPVS"
+Area "4" vg=90000 priority=9 alert="SafetyContour",, fill="DIAMOND1"
+Area "3" vg=90010 priority=12 fill="DQUALB01"
+
+## layer s101.linework plane=BaseChartOver priority=0 instructions=5
+Line "3" vg=90010 priority=12 style="_simple_" width=0.64 color="CHGRD" dashes="0:3.6" dashInterval=5.4
+Point "6" vg=21060 vgMore="90020" priority=24 symbol="INFORM01" rotation=0 linePosition=0.5
+Point "8" vg=21060 vgMore="90020" priority=24 symbol="INFORM01" rotation=0 linePosition=0.5
+Text "5" vg=26 vgMore="21060" priority=24 text="Shark Bay"
+Text "7" vg=26 vgMore="21060" priority=24 text="Dolphin Bay"

@@ -1,0 +1,7 @@
+# fixture: S124/navwarn_curve.gml
+# catalogue edition: latest
+# product: S-124 (S-124/0.0.0)
+
+## layer S-124 plane=CautionsAndWarnings priority=0 instructions=2
+Line "f1" plane="OverRadar" vg=31020 priority=15 style="NavigationalWarningFeaturePartLine"
+Line "f2" plane="OverRadar" vg=31020 priority=15 style="NavigationalWarningFeaturePartLine"

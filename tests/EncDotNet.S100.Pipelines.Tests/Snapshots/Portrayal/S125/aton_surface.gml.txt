@@ -1,0 +1,5 @@
+# fixture: S125/aton_surface.gml
+# catalogue edition: latest
+# product: S-125 (S-125/0.0.0)
+
+## layer S-125 plane=OtherChartOverlays priority=0 instructions=0

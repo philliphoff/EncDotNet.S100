@@ -1,0 +1,10 @@
+# fixture: S128/S128_TDS_sample.gml
+# catalogue edition: latest
+# product: S-128 (S-128/2.0.0)
+
+## layer S-128 plane=OtherChartOverlays priority=0 instructions=5
+Line "ID0002" plane="OverRadar" vg=31000 priority=15 width=0.32 color="CHYLW" dashes="2:6" dashInterval=8
+Line "ID0003" plane="OverRadar" vg=31000 priority=15 width=0.32 color="CHYLW" dashes="2:6" dashInterval=8
+Line "CNP00004" plane="OverRadar" vg=31000 priority=15 width=0.32 color="CHGRN" dashes="2:6" dashInterval=8
+Line "CNP00005" plane="OverRadar" vg=31000 priority=15 width=0.32 color="CHGRN" dashes="2:6" dashInterval=8
+Line "CNP00006" plane="OverRadar" vg=31020 priority=15 width=0.32 color="CHMGD" dashes="2:6" dashInterval=8

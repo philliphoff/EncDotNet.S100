@@ -1,0 +1,8 @@
+# fixture: S124/navwarn_surface.gml
+# catalogue edition: latest
+# product: S-124 (S-124/0.0.0)
+
+## layer S-124 plane=CautionsAndWarnings priority=0 instructions=3
+Point "f1" vg=31020 priority=15 symbol="NavigationalWarningFeaturePart"
+Point "f2" vg=31020 priority=15 symbol="NavigationalWarningFeaturePart"
+Point "f3" vg=31020 priority=15 symbol="NavigationalWarningFeaturePart"

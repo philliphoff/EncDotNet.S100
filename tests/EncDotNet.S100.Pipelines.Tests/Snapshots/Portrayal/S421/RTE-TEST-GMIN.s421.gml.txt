@@ -1,0 +1,7 @@
+# fixture: S421/RTE-TEST-GMIN.s421.gml
+# catalogue edition: latest
+# product: S-421 (S-421/0.0.0)
+
+## layer S-421 plane=OtherChartOverlays priority=0 instructions=2
+Point "RTE.WPT.1" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"
+Point "RTE.WPT.10" plane="OverRadar" vg=52240 priority=12 symbol="RTEWPT01"

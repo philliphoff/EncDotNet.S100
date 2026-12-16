@@ -452,6 +452,9 @@ or faster:
 Gates:
 
 - Before phase 1, record a PerfRunner `baseline` and measure run-to-run noise.
+  Done in [#2076](https://github.com/philliphoff/EncDotNet.S100/issues/2076): baseline
+  `99a58ee9fbd6`, the noise runs and the drawing-instruction snapshots are
+  described in [Portrayal safety net](portrayal-safety-net.md).
 - Every phase compares against it with PerfReport. A phase that regresses cold
   load, render or `viewer-stress` settle times beyond the measured noise does
   not merge.

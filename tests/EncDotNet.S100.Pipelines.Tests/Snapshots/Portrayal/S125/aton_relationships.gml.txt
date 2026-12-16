@@ -1,0 +1,10 @@
+# fixture: S125/aton_relationships.gml
+# catalogue edition: latest
+# product: S-125 (S-125/0.0.0)
+
+## layer S-125 plane=OtherChartOverlays priority=0 instructions=5
+Point "vais1" vg=21020 priority=18 alert="NavHazard",, symbol="VATON01"
+Point "beacon1" vg=27020 priority=24 alert="NavHazard",, symbol="BCNGEN03"
+Point "light1" vg=27070 priority=24 symbol="LIGHTS11" rotation=135
+Point "pais1" vg=27240 priority=24 alert="NavHazard",, symbol="AISPHY05"
+Text "light1" vg=23 vgMore="27070" priority=24 text=" R" hAlign="Start" offsetX=7.02
