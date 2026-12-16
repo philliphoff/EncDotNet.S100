@@ -13,6 +13,12 @@ month. For package versions and release assets, see
   writes a display list as that text. A new PerfRunner baseline and its
   measured run-to-run noise are committed for the portrayal refactors that
   follow. See [Portrayal snapshots and performance baseline](design/portrayal-safety-net.md).
+- **Review of S-98 Edition 3.0.0 and S-164 Edition 2.0.0.** A design note
+  compares the October 2026 S-98, which withdraws the Interoperability
+  Catalogue and adds S-122, S-123, S-127 and S-131 to the ECDIS products, and
+  the published S-164 manual with what the library and SoundCharts do, and
+  lists the work that follows. See
+  [S-98 Edition 3.0.0 and S-164 Edition 2.0.0 review](design/s98-s164-edition-review.md).
 - **Design note: catalogue-driven portrayal for gridded products.**
   [Encoding-independent portrayal for gridded products](design/gridded-portrayal.md)
   plans how S-102 and S-111 portrayal catalogues run through the same engine
