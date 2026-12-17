@@ -23,7 +23,7 @@ public sealed class WatchPanelViewTests : IAsyncDisposable
         var state = new WatchAreaState(new ViewerSettings { IsReadOnly = true });
         var editor = new WatchAreaEditor(state);
         var picks = 0;
-        var panel = new WatchPanelViewModel(state, _rig.Encounters, new WatchPanelActions { Editor = editor, PickOnChart = () => picks++ });
+        var panel = new WatchPanelViewModel(state, _rig.Encounters, _rig.Reports, new WatchPanelActions { Editor = editor, PickOnChart = () => picks++ });
         return (state, editor, panel, () => picks);
     }
 

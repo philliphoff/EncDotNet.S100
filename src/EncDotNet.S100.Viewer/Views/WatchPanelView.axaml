@@ -9,8 +9,7 @@
 
     <!--
       The Watch panel (shore watch, #2043): Encounters, Reports, Anchored and
-      Areas. Reports and Anchored show what they will hold. With nothing
-      watched the panel shows the two ways to start: draw an area, or pick a
+      Areas. Anchored shows what it will hold. With nothing watched the panel shows the two ways to start: draw an area, or pick a
       charted one.
     -->
     <UserControl.Styles>
@@ -130,13 +129,11 @@
                                            IsVisible="{Binding $parent[views:WatchPanelView].((vm:WatchPanelViewModel)DataContext).ShowsEncounters, FallbackValue=False}"
                                            AutomationProperties.AutomationId="Watch.Encounters" />
 
-                <!-- Reports, Anchored: what they will hold. -->
-                <StackPanel Spacing="6"
-                            IsVisible="{Binding ShowsReports}"
-                            AutomationProperties.AutomationId="Watch.Reports.Empty">
-                    <TextBlock Text="{x:Static loc:Strings.Watch_Reports_EmptyTitle}" FontWeight="SemiBold" />
-                    <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Reports_EmptyBody}" />
-                </StackPanel>
+                <views:WatchReportsView DataContext="{Binding ReportList}"
+                                        IsVisible="{Binding $parent[views:WatchPanelView].((vm:WatchPanelViewModel)DataContext).ShowsReports, FallbackValue=False}"
+                                        AutomationProperties.AutomationId="Watch.Reports" />
+
+                <!-- Anchored: what it will hold. -->
                 <StackPanel Spacing="6"
                             IsVisible="{Binding ShowsAnchored}"
                             AutomationProperties.AutomationId="Watch.Anchored.Empty">
@@ -327,6 +324,140 @@
                                                     AutomationProperties.AutomationId="Watch.Area.DrawSector"
                                                     AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_DrawSector}"
                                                     ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_DrawSector}" />
+                                        </StackPanel>
+
+                                        <!-- Reporting lines: who must report at each, and when a report is overdue. -->
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Classes="watchHeader"
+                                                       Text="{x:Static loc:Strings.Watch_LinesHeader}"
+                                                       ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_Lines}" />
+                                            <TextBlock Classes="watchMuted"
+                                                       Text="{x:Static loc:Strings.Watch_Lines_None}"
+                                                       IsVisible="{Binding !HasLines}" />
+                                            <ItemsControl ItemsSource="{Binding Lines}"
+                                                          IsVisible="{Binding HasLines}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:WatchLineRowViewModel">
+                                                        <StackPanel Spacing="4" Margin="0,2">
+                                                            <Grid ColumnDefinitions="*,Auto,Auto">
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding Name}"
+                                                                               FontSize="12"
+                                                                               TextTrimming="CharacterEllipsis"
+                                                                               AutomationProperties.AutomationId="Watch.Line.Name" />
+                                                                    <TextBlock Classes="watchMuted"
+                                                                               Text="{Binding Summary}"
+                                                                               AutomationProperties.AutomationId="Watch.Line.Summary" />
+                                                                </StackPanel>
+                                                                <ToggleButton Grid.Column="1"
+                                                                              Classes="Ghost" Padding="5,3"
+                                                                              VerticalAlignment="Top"
+                                                                              IsChecked="{Binding IsEditing, Mode=TwoWay}"
+                                                                              AutomationProperties.AutomationId="Watch.Line.Edit"
+                                                                              AutomationProperties.Name="{Binding EditName}"
+                                                                              ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_EditLine}">
+                                                                    <ic:FluentIcon Icon="Settings" IconVariant="Regular" FontSize="13" />
+                                                                </ToggleButton>
+                                                                <Button Grid.Column="2"
+                                                                        Classes="Ghost" Padding="5,3"
+                                                                        VerticalAlignment="Top"
+                                                                        Command="{Binding RemoveCommand}"
+                                                                        AutomationProperties.AutomationId="Watch.Line.Remove"
+                                                                        AutomationProperties.Name="{Binding RemoveName}"
+                                                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_RemoveLine}">
+                                                                    <ic:FluentIcon Icon="Dismiss" IconVariant="Regular" FontSize="12" />
+                                                                </Button>
+                                                            </Grid>
+                                                            <StackPanel Spacing="6" Margin="8,0,0,6" IsVisible="{Binding IsEditing}">
+                                                                <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+                                                                    <TextBlock VerticalAlignment="Center" FontSize="12" Text="{x:Static loc:Strings.Label_Watch_LineName}" />
+                                                                    <TextBox Grid.Column="1"
+                                                                             FontSize="12"
+                                                                             Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                                                             AutomationProperties.AutomationId="Watch.Line.NameBox"
+                                                                             AutomationProperties.Name="{x:Static loc:Strings.Label_Watch_LineName}" />
+                                                                    <TextBlock Grid.Row="1" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap"
+                                                                               Text="{x:Static loc:Strings.Label_Watch_OverdueAfter}" />
+                                                                    <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                                                                   Value="{Binding OverdueAfterMinutes, Mode=TwoWay}"
+                                                                                   Minimum="{Binding MinOverdue}" Maximum="{Binding MaxOverdue}"
+                                                                                   Increment="1" FormatString="0"
+                                                                                   FontSize="12"
+                                                                                   AutomationProperties.AutomationId="Watch.Line.OverdueAfter"
+                                                                                   AutomationProperties.Name="{x:Static loc:Strings.Label_Watch_OverdueAfter}"
+                                                                                   ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_OverdueAfter}" />
+                                                                </Grid>
+                                                                <CheckBox IsChecked="{Binding IsForAll, Mode=TwoWay}"
+                                                                          FontSize="12"
+                                                                          Content="{x:Static loc:Strings.Watch_Line_ForAll}"
+                                                                          AutomationProperties.AutomationId="Watch.Line.ForAll"
+                                                                          AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_ForAll}"
+                                                                          ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_ForAll}" />
+                                                                <StackPanel Spacing="6" IsVisible="{Binding IsForSome}">
+                                                                    <Grid ColumnDefinitions="110,*">
+                                                                        <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap"
+                                                                                   Text="{x:Static loc:Strings.Label_Watch_MinimumLength}" />
+                                                                        <NumericUpDown Grid.Column="1"
+                                                                                       Value="{Binding MinimumLengthMetres, Mode=TwoWay}"
+                                                                                       Minimum="0" Maximum="{Binding MaxLength}"
+                                                                                       Increment="5" FormatString="0"
+                                                                                       FontSize="12"
+                                                                                       AutomationProperties.AutomationId="Watch.Line.MinimumLength"
+                                                                                       AutomationProperties.Name="{x:Static loc:Strings.Label_Watch_MinimumLength}"
+                                                                                       ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_MinimumLength}" />
+                                                                    </Grid>
+                                                                    <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Line_OrTypes}" />
+                                                                    <ItemsControl ItemsSource="{Binding ShipTypeGroups}">
+                                                                        <ItemsControl.ItemsPanel>
+                                                                            <ItemsPanelTemplate>
+                                                                                <WrapPanel />
+                                                                            </ItemsPanelTemplate>
+                                                                        </ItemsControl.ItemsPanel>
+                                                                        <ItemsControl.ItemTemplate>
+                                                                            <DataTemplate x:DataType="vm:WatchShipTypeGroup">
+                                                                                <CheckBox IsChecked="{Binding IsIncluded, Mode=TwoWay}"
+                                                                                          FontSize="12"
+                                                                                          Margin="0,0,12,2"
+                                                                                          Content="{Binding Name}"
+                                                                                          AutomationProperties.AutomationId="Watch.Line.ShipType"
+                                                                                          AutomationProperties.Name="{Binding Name}" />
+                                                                            </DataTemplate>
+                                                                        </ItemsControl.ItemTemplate>
+                                                                    </ItemsControl>
+                                                                </StackPanel>
+                                                                <Button Classes="panelLink"
+                                                                        HorizontalAlignment="Left"
+                                                                        Command="{Binding MoveCommand}"
+                                                                        IsVisible="{Binding CanMove}"
+                                                                        Content="{x:Static loc:Strings.Watch_MoveLine}"
+                                                                        AutomationProperties.AutomationId="Watch.Line.Move"
+                                                                        AutomationProperties.Name="{Binding MoveName}"
+                                                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_MoveLine}" />
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <Button Classes="panelLink"
+                                                        Command="{Binding DrawLineCommand}"
+                                                        Content="{x:Static loc:Strings.Watch_DrawLine}"
+                                                        AutomationProperties.AutomationId="Watch.Area.DrawLine"
+                                                        AutomationProperties.Name="{Binding DrawLineName}"
+                                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_DrawLine}" />
+                                                <Button Classes="panelLink"
+                                                        Command="{Binding FindLinesCommand}"
+                                                        Content="{x:Static loc:Strings.Watch_FindLines}"
+                                                        AutomationProperties.AutomationId="Watch.Area.FindLines"
+                                                        AutomationProperties.Name="{Binding FindLinesName}"
+                                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_FindLines}"
+                                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_FindLines}" />
+                                            </StackPanel>
+                                            <TextBlock Classes="watchMuted"
+                                                       Text="{Binding FindLinesResult}"
+                                                       IsVisible="{Binding FindLinesResult, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                       AutomationProperties.LiveSetting="Polite"
+                                                       AutomationProperties.AutomationId="Watch.Area.FindLinesResult" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>

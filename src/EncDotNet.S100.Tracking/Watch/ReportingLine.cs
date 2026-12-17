@@ -147,6 +147,37 @@ public sealed class ReportingLine
     public BoundingBox Bounds => _bounds ??= GeoGeometry.Bounds(_positions);
 
     /// <summary>
+    /// Where a host puts the line's symbol: half way along it. For a line made
+    /// from a point, the calling-in point, until its ends are dragged.
+    /// </summary>
+    public GeoPosition Midpoint
+    {
+        get
+        {
+            var total = 0.0;
+            for (var i = 1; i < _positions.Count; i++)
+            {
+                total += Wgs84Geodesy.GeodesicDistanceMetres(_positions[i - 1], _positions[i]);
+            }
+
+            var left = total / 2;
+            for (var i = 1; i < _positions.Count; i++)
+            {
+                var (a, b) = (_positions[i - 1], _positions[i]);
+                var length = Wgs84Geodesy.GeodesicDistanceMetres(a, b);
+                if (length > 0 && left <= length)
+                {
+                    return Along(a, b, left / length);
+                }
+
+                left -= length;
+            }
+
+            return _positions[0];
+        }
+    }
+
+    /// <summary>
     /// Whether the line was made from a point (<see cref="FromPoint"/>)
     /// rather than charted or drawn as a line: a host draws it dashed
     /// (design note Q4).
@@ -250,11 +281,9 @@ public sealed class ReportingLine
 
         var a = _positions[firstSegment];
         var b = _positions[firstSegment + 1];
-        var position = new GeoPosition(
-            a.Latitude + (b.Latitude - a.Latitude) * found.LineFraction,
-            a.Longitude + Wrap(b.Longitude - a.Longitude) * found.LineFraction);
+        var position = Along(a, b, found.LineFraction);
         var course = Angle.FromDegrees(Wgs84Geodesy.RhumbBearingDegrees(from, to));
-        return new ReportingLineCrossing(found.Fraction, Normalize(position), found.From, course, Reports(a, b, found.From));
+        return new ReportingLineCrossing(found.Fraction, position, found.From, course, Reports(a, b, found.From));
     }
 
     /// <inheritdoc/>
@@ -293,6 +322,11 @@ public sealed class ReportingLine
 
         return false;
     }
+
+    // On the straight segment as GeoGeometry.Crossing sees it.
+    private static GeoPosition Along(GeoPosition a, GeoPosition b, double fraction) => Normalize(new GeoPosition(
+        a.Latitude + (b.Latitude - a.Latitude) * fraction,
+        a.Longitude + Wrap(b.Longitude - a.Longitude) * fraction));
 
     private static double Wrap(double degrees) =>
         degrees > 180 ? degrees - 360 : degrees < -180 ? degrees + 360 : degrees;

@@ -51,7 +51,7 @@
             AutomationProperties.HelpText="{Binding Tooltip}"
             Classes.new="{Binding HasNew}"
             Classes.quiet="{Binding IsQuiet}"
-            Classes.off="{Binding IsNotWatching}"
+            Classes.off="{Binding IsCaution}"
             Click="OnClick"
             VerticalAlignment="Center"
             Margin="10,0,0,0"
@@ -72,6 +72,8 @@
                            IsVisible="{Binding IsQuiet}" VerticalAlignment="Center" />
             <ic:FluentIcon Icon="Info" IconVariant="Regular" FontSize="13"
                            IsVisible="{Binding IsNotWatching}" VerticalAlignment="Center" />
+            <ic:FluentIcon Icon="Clock" IconVariant="Regular" FontSize="13"
+                           IsVisible="{Binding IsOnlyOverdue}" VerticalAlignment="Center" />
             <TextBlock Text="{Binding Text}"
                        AutomationProperties.AutomationId="Map.Traffic.Text"
                        FontSize="12"

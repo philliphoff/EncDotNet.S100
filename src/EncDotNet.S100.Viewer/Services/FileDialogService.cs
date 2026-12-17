@@ -174,6 +174,24 @@ internal sealed class FileDialogService : IFileDialogService
     public Task<string?> OpenRouteAsync(TopLevel? topLevel, IReadOnlyList<string> patterns) =>
         OpenOneAsync(topLevel, Strings.FilePicker_RouteTitle, Strings.FilePicker_RouteType, patterns.ToArray());
 
+    public async Task<string?> SaveTrafficLogAsync(TopLevel? topLevel, string suggestedName)
+    {
+        if (topLevel?.StorageProvider is not { } picker)
+            return null;
+
+        var file = await picker.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = Strings.FilePicker_ExportTrafficLogTitle,
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "csv",
+            ShowOverwritePrompt = true,
+            FileTypeChoices = [new FilePickerFileType(Strings.FilePicker_CsvType) { Patterns = ["*.csv"] }],
+        });
+
+        return file?.TryGetLocalPath();
+    }
+
+    /// <inheritdoc />
     public async Task<string?> SaveRouteAsync(TopLevel? topLevel, string suggestedName, string formatName, string extension)
     {
         if (topLevel?.StorageProvider is not { } picker)

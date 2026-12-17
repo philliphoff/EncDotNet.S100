@@ -1,7 +1,7 @@
 # Shore watch: VTS areas, close approaches between vessels and reporting points
 
-Status: design settled (see Decisions). Watch areas and close approaches
-between vessels (P1 to P3) are built; the rest is tracked in
+Status: design settled (see Decisions). Watch areas, close approaches
+between vessels and reporting points (P1 to P4) are built; the rest is tracked in
 [#2040](https://github.com/philliphoff/EncDotNet.S100/issues/2040). Board:
 "Shore watch · design pass" on the Navigation page of the design canvas.
 

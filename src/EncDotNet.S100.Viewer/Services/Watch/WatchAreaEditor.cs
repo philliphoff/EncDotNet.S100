@@ -20,6 +20,12 @@ internal enum WatchDrawMode
 
     /// <summary>A new sector inside an area: each click adds a corner.</summary>
     NewSector,
+
+    /// <summary>A new reporting line of an area: each click adds a point.</summary>
+    NewLine,
+
+    /// <summary>A reporting line's points, such as the ends of one made from a calling-in point.</summary>
+    EditLine,
 }
 
 /// <summary>
@@ -33,19 +39,26 @@ internal sealed class WatchAreaEditor
 {
     private readonly WatchAreaState _state;
     private readonly Func<WatchArea, WatchLimits> _suggestLimits;
+    private readonly Func<WatchArea, WatchArea> _addChartLines;
     private readonly List<GeoPosition> _vertices = [];
     private WatchArea? _original;
+    private ReportingLine? _originalLine;
     private IReadOnlyList<IReadOnlyList<GeoPosition>> _holes = [];
     private bool _limitsChosen;
 
     /// <summary>Creates the editor.</summary>
     /// <param name="state">Where Done puts the area.</param>
     /// <param name="suggestLimits">The limits a new area starts at, from the water it covers; Standard when omitted.</param>
-    public WatchAreaEditor(WatchAreaState state, Func<WatchArea, WatchLimits>? suggestLimits = null)
+    /// <param name="addChartLines">Adds the reporting lines of the charted calling-in points in an area; none when omitted.</param>
+    public WatchAreaEditor(
+        WatchAreaState state,
+        Func<WatchArea, WatchLimits>? suggestLimits = null,
+        Func<WatchArea, WatchArea>? addChartLines = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         _state = state;
         _suggestLimits = suggestLimits ?? (_ => WatchLimits.Standard);
+        _addChartLines = addChartLines ?? (area => area);
     }
 
     /// <summary>What's being drawn.</summary>
@@ -57,10 +70,22 @@ internal sealed class WatchAreaEditor
     /// <summary>Whether it's an area, which has a name, colour and limits, rather than a sector.</summary>
     public bool IsArea => Mode is WatchDrawMode.NewArea or WatchDrawMode.EditArea;
 
-    /// <summary>Whether clicks on open water add corners.</summary>
-    public bool AddsCorners => Mode is WatchDrawMode.NewArea or WatchDrawMode.NewSector;
+    /// <summary>Whether it's a reporting line, which is open, rather than an outline.</summary>
+    public bool IsLine => Mode is WatchDrawMode.NewLine or WatchDrawMode.EditLine;
 
-    /// <summary>The id of the area drawn, or that the sector is drawn in.</summary>
+    /// <summary>Whether clicks on open water add corners.</summary>
+    public bool AddsCorners => Mode is WatchDrawMode.NewArea or WatchDrawMode.NewSector or WatchDrawMode.NewLine;
+
+    /// <summary>Whether each side has a handle in its middle that adds a corner.</summary>
+    public bool HasMidpoints => Mode == WatchDrawMode.EditArea;
+
+    /// <summary>The fewest corners there can be: three for an outline, two for a line.</summary>
+    public int MinimumVertices => IsLine ? 2 : 3;
+
+    /// <summary>The id of the reporting line whose points are moved, or <see langword="null"/>.</summary>
+    public string? LineId => Mode == WatchDrawMode.EditLine ? _originalLine?.Id : null;
+
+    /// <summary>The id of the area drawn, or that the sector or line is drawn in.</summary>
     public string? AreaId { get; private set; }
 
     /// <summary>The corners, in order; the outline closes from the last to the first.</summary>
@@ -72,7 +97,7 @@ internal sealed class WatchAreaEditor
     /// <summary>The name.</summary>
     public string Name { get; private set; } = string.Empty;
 
-    /// <summary>The colour; for a sector, its area's.</summary>
+    /// <summary>The colour; for a sector or line, its area's.</summary>
     public WatchAreaColour Colour { get; private set; }
 
     /// <summary>The limits.</summary>
@@ -84,8 +109,8 @@ internal sealed class WatchAreaEditor
     /// </summary>
     public bool LimitsSuggested { get; private set; }
 
-    /// <summary>Whether the outline has enough corners to be an area.</summary>
-    public bool CanFinish => _vertices.Count >= 3;
+    /// <summary>Whether there are enough corners.</summary>
+    public bool CanFinish => _vertices.Count >= MinimumVertices;
 
     /// <summary>Raised after anything here changes.</summary>
     public event EventHandler? Changed;
@@ -146,6 +171,55 @@ internal sealed class WatchAreaEditor
         return true;
     }
 
+    /// <summary>Starts a new reporting line in an area.</summary>
+    /// <param name="areaId">The area's id.</param>
+    /// <returns>Whether the drawing began.</returns>
+    public bool BeginNewLine(string areaId)
+    {
+        if (_state.Current.Find(areaId) is not { } entry)
+            return false;
+        Reset(WatchDrawMode.NewLine);
+        AreaId = areaId;
+        Name = string.Format(CultureInfo.CurrentCulture, Strings.Watch_NewLineNameFormat, entry.Area.ReportingLines.Count + 1);
+        Colour = entry.Colour;
+        Begin();
+        return true;
+    }
+
+    /// <summary>
+    /// Moves a reporting line's points. One charted as a line can't be moved:
+    /// where it is, is chart data.
+    /// </summary>
+    /// <param name="areaId">The area's id.</param>
+    /// <param name="lineId">The line's id.</param>
+    /// <returns>Whether the drawing began.</returns>
+    public bool BeginEditLine(string areaId, string lineId)
+    {
+        if (_state.Current.Find(areaId) is not { } entry
+            || entry.Area.ReportingLines.FirstOrDefault(l => l.Id == lineId) is not { } line
+            || !CanMove(line))
+        {
+            return false;
+        }
+
+        Reset(WatchDrawMode.EditLine);
+        _originalLine = line;
+        AreaId = areaId;
+        Name = line.Name;
+        Colour = entry.Colour;
+        _vertices.AddRange(line.Positions);
+        Begin();
+        return true;
+    }
+
+    /// <summary>Whether a line's points can be moved: it was drawn, or made from a point.</summary>
+    /// <param name="line">The line.</param>
+    public static bool CanMove(ReportingLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return line.IsFromPoint || line.Source is null;
+    }
+
     /// <summary>Adds a corner after the last.</summary>
     /// <param name="position">Where.</param>
     public void AddVertex(GeoPosition position)
@@ -181,12 +255,12 @@ internal sealed class WatchAreaEditor
         OnChanged();
     }
 
-    /// <summary>Removes a corner, while three stay when reshaping.</summary>
+    /// <summary>Removes a corner, while enough stay when reshaping.</summary>
     /// <param name="index">The corner.</param>
     /// <returns>Whether it was removed.</returns>
     public bool RemoveVertex(int index)
     {
-        if (!IsActive || index < 0 || index >= _vertices.Count || (!AddsCorners && _vertices.Count <= 3))
+        if (!IsActive || index < 0 || index >= _vertices.Count || (!AddsCorners && _vertices.Count <= MinimumVertices))
             return false;
         _vertices.RemoveAt(index);
         SelectedVertex = null;
@@ -240,7 +314,7 @@ internal sealed class WatchAreaEditor
     }
 
     /// <summary>Done: puts the area or sector in the watch and closes the drawing.</summary>
-    /// <returns>Whether there was enough to put; with fewer than three corners the drawing stays open.</returns>
+    /// <returns>Whether there was enough to put; with too few corners the drawing stays open.</returns>
     public bool Finish()
     {
         if (!IsActive || !CanFinish || AreaId is not { } areaId)
@@ -277,6 +351,17 @@ internal sealed class WatchAreaEditor
     {
         var ring = (IReadOnlyList<GeoPosition>)[.. _vertices];
         var name = string.IsNullOrWhiteSpace(Name) ? AreaId ?? string.Empty : Name.Trim();
+        if (IsLine && _state.Current.Find(areaId) is { } owner)
+        {
+            var line = _originalLine is { } moved
+                ? new ReportingLine(moved) { Name = name, Positions = ring }
+                : new ReportingLine(WatchAreaState.NewLineId(owner.Area), name, ring);
+            IReadOnlyList<ReportingLine> lines = _originalLine is null
+                ? [.. owner.Area.ReportingLines, line]
+                : [.. owner.Area.ReportingLines.Select(l => l.Id == line.Id ? line : l)];
+            return (new WatchArea(owner.Area) { ReportingLines = lines }, owner.Colour);
+        }
+
         switch (Mode)
         {
             case WatchDrawMode.NewSector when _state.Current.Find(areaId) is { } entry:
@@ -285,10 +370,27 @@ internal sealed class WatchAreaEditor
 
             case WatchDrawMode.EditArea when _original is { } original:
                 var reshaped = new WatchArea(areaId, name, [new SurfacePart(ring, _holes)]);
-                return (new WatchArea(reshaped) { Sectors = original.Sectors, Limits = Limits, Source = original.Source }, Colour);
+                var kept = new WatchArea(reshaped)
+                {
+                    Sectors = original.Sectors,
+                    Limits = Limits,
+                    // A charted line the area no longer reaches goes; a drawn one is the operator's.
+                    ReportingLines = [.. original.ReportingLines.Where(l =>
+                        l.Source is null || reshaped.Contains(l.Midpoint) || l.Positions.Any(reshaped.Contains))],
+                    Source = original.Source,
+                };
+                // Only the lines newly reached: one the operator removed stays away.
+                var before = _addChartLines(original).ReportingLines.Select(l => l.Source).ToHashSet();
+                return (
+                    new WatchArea(kept)
+                    {
+                        ReportingLines = [.. _addChartLines(kept).ReportingLines.Where(l =>
+                            kept.ReportingLines.Contains(l) || !before.Contains(l.Source))],
+                    },
+                    Colour);
 
             default:
-                return (new WatchArea(areaId, name, ring) { Limits = Limits }, Colour);
+                return (_addChartLines(new WatchArea(areaId, name, ring) { Limits = Limits }), Colour);
         }
     }
 
@@ -315,6 +417,7 @@ internal sealed class WatchAreaEditor
         _vertices.Clear();
         _holes = [];
         _original = null;
+        _originalLine = null;
         SelectedVertex = null;
         Name = string.Empty;
         Limits = WatchLimits.Standard;

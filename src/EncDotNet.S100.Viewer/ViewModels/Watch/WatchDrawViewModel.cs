@@ -77,16 +77,26 @@ internal sealed class WatchDrawViewModel : ViewModelBase
     /// <summary>Whether a sector's name shows instead.</summary>
     public bool ShowsSectorName => _editor.Mode == WatchDrawMode.NewSector;
 
-    /// <summary>"Draw watch area", "Edit Kestrel inner" or "Draw a sector".</summary>
+    /// <summary>"Draw watch area", "Edit Kestrel inner", "Draw a sector" or "Draw a reporting line".</summary>
     public string Title => _editor.Mode switch
     {
-        WatchDrawMode.EditArea => string.Format(CultureInfo.CurrentCulture, Strings.Watch_Draw_EditTitleFormat, _editor.Name),
+        WatchDrawMode.EditArea or WatchDrawMode.EditLine => string.Format(CultureInfo.CurrentCulture, Strings.Watch_Draw_EditTitleFormat, _editor.Name),
         WatchDrawMode.NewSector => Strings.Watch_Draw_SectorTitle,
+        WatchDrawMode.NewLine => Strings.Watch_Draw_LineTitle,
         _ => Strings.Watch_Draw_NewTitle,
     };
 
     /// <summary>What to do next.</summary>
-    public string Hint => _editor.Mode == WatchDrawMode.EditArea ? Strings.Watch_Draw_EditHint : Strings.Watch_Draw_NewHint;
+    public string Hint => _editor.Mode switch
+    {
+        WatchDrawMode.EditArea => Strings.Watch_Draw_EditHint,
+        WatchDrawMode.NewLine => Strings.Watch_Draw_LineHint,
+        WatchDrawMode.EditLine => Strings.Watch_Draw_EditLineHint,
+        _ => Strings.Watch_Draw_NewHint,
+    };
+
+    /// <summary>What Done does, and from how many points.</summary>
+    public string DoneTooltip => _editor.IsLine ? Strings.Tooltip_Watch_DrawLineDone : Strings.Tooltip_Watch_DrawDone;
 
     /// <summary>The name.</summary>
     public string Name
@@ -109,7 +119,7 @@ internal sealed class WatchDrawViewModel : ViewModelBase
     /// <summary>Whether <see cref="LimitsHint"/> shows.</summary>
     public bool HasLimitsHint => LimitsHint is not null;
 
-    /// <summary>Done: puts the area in the watch. Enabled from three corners.</summary>
+    /// <summary>Done: puts the area in the watch. Enabled from three corners, or two points of a line.</summary>
     public IRelayCommand DoneCommand { get; }
 
     /// <summary>Cancel: closes the drawing and changes nothing.</summary>
@@ -137,6 +147,7 @@ internal sealed class WatchDrawViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowsSectorName));
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(Hint));
+        OnPropertyChanged(nameof(DoneTooltip));
         OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(Limits));
         OnPropertyChanged(nameof(LimitsHint));

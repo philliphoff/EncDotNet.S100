@@ -1061,6 +1061,11 @@ calling-in points its reporting lines come from. `SuggestLimits(area)` gives
 the encounter limits a new area should start at: **Harbour** when it overlaps
 an anchorage or fairway, otherwise **Standard**.
 
+`AddReportingLines(area)` returns the area with the lines of the calling-in
+points in it, and of those its S-127 service area consists of. It leaves out
+the points the area already has a line for, and a point charted twice (within
+50 m, with the same traffic flow and orientations).
+
 `ToReportingLines()` makes a calling-in point's `ReportingLine`s: a solid
 line per curve, and per point a line across its first `orientationValue`,
 half a nautical mile each side, flagged `IsFromPoint`. Each line takes the

@@ -539,6 +539,8 @@ internal sealed class MapView : IMapViewCapabilities, ILinkableMapView, IMapView
                 Host,
                 watchState,
                 watchEditor,
+                services.GetRequiredService<Watch.IWatchReports>(),
+                services.GetRequiredService<TimeProvider>(),
                 services.GetRequiredService<IMeasureOverlayAppearanceProvider>(),
                 UiThread.RunOrPost,
                 Host.RequestRedraw);

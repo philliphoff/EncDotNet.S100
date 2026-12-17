@@ -29,6 +29,8 @@ public sealed class WatchAreaTests
             Limits = WatchLimits.Harbour,
         };
 
+    private static readonly Dictionary<(string AreaId, string LineId), WatchLineStatus> NoReports = [];
+
     private WatchAreaState State() => new(_settings);
 
     [Fact]
@@ -223,19 +225,19 @@ public sealed class WatchAreaTests
         var state = State();
         state.Put(Kestrel(), WatchAreaColour.Indigo);
 
-        var all = WatchAreaOverlayScene.Build(state.Current, null, PaletteType.Day);
+        var all = WatchAreaOverlayScene.Build(state.Current, null, NoReports, PaletteType.Day);
         Assert.All(all.Areas[0].Sectors, s => Assert.True(s.IsOperators));
 
         state.SetMine(new WatchSectorKey("area-1", "sector-1"), true);
-        var mine = WatchAreaOverlayScene.Build(state.Current, null, PaletteType.Day);
+        var mine = WatchAreaOverlayScene.Build(state.Current, null, NoReports, PaletteType.Day);
         Assert.Equal([true, false], mine.Areas[0].Sectors.Select(s => s.IsOperators));
         Assert.Equal(WatchAreaColours.Other(PaletteType.Day), mine.Areas[0].Sectors[1].Colour);
 
         state.SetShowOnMap(false);
-        Assert.Empty(WatchAreaOverlayScene.Build(state.Current, null, PaletteType.Day).Areas);
+        Assert.Empty(WatchAreaOverlayScene.Build(state.Current, null, NoReports, PaletteType.Day).Areas);
         var editor = new WatchAreaEditor(state);
         editor.BeginEditArea("area-1");
-        var drawing = WatchAreaOverlayScene.Build(state.Current, editor, PaletteType.Day);
+        var drawing = WatchAreaOverlayScene.Build(state.Current, editor, NoReports, PaletteType.Day);
         Assert.NotNull(drawing.Draft);
         Assert.True(drawing.Draft.ShowMidpoints);
         Assert.Empty(drawing.Areas[0].Surfaces);
@@ -303,7 +305,7 @@ public sealed class WatchAreaTests
         await using var rig = new WatchRig();
         var state = State();
         var editor = new WatchAreaEditor(state);
-        var panel = new WatchPanelViewModel(state, rig.Encounters, new WatchPanelActions { Editor = editor });
+        var panel = new WatchPanelViewModel(state, rig.Encounters, rig.Reports, new WatchPanelActions { Editor = editor });
         Assert.True(panel.IsEmpty);
         Assert.False(panel.ShowsAreas);
 

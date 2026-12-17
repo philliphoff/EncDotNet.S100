@@ -386,7 +386,7 @@ public sealed class TrafficAlertToastTests : IDisposable
     {
         var tab = new ActivityTab<object, UserControl>(
             "Vessels", 60, "VESSELS", "AIS vessels", () => new Border(), new object(),
-            persistAsLastSelected: false, visibility: null, name: "Vessels", badge: new TrafficAlertBadge(_alerts, isWatch: false));
+            persistAsLastSelected: false, visibility: null, name: "Vessels", badge: TrafficAlertBadge.ForOwnShip(_alerts));
         var changed = new List<string?>();
         tab.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
         Assert.Equal("Vessels", ((IActivityTab)tab).NameWithBadge);
@@ -402,9 +402,11 @@ public sealed class TrafficAlertToastTests : IDisposable
     }
 
     private readonly List<string> _fixes = [];
+    private readonly FakeWatchReports _reports = new();
+    private int _openedReports;
 
     private TrafficIndicatorViewModel Cell() =>
-        new(_alerts, () => _opened++, () => _openedWatch++, () => _fixes.Add("own ship"), () => _fixes.Add("alerts"));
+        new(_alerts, _reports, () => _opened++, () => _openedWatch++, () => _openedReports++, () => _fixes.Add("own ship"), () => _fixes.Add("alerts"));
 
     [Fact]
     public void The_cell_says_how_many_and_how_many_are_new()
@@ -497,10 +499,54 @@ public sealed class TrafficAlertToastTests : IDisposable
     }
 
     [Fact]
+    public void Overdue_reports_turn_the_cell_amber_and_open_reports()
+    {
+        var cell = Cell();
+        _alerts.AreaWatch = AreaWatchState.Watching;
+        _alerts.Set(TrafficWatchState.OwnShipOff);
+        _reports.Set(FakeWatchReports.Overdue(isMine: true), FakeWatchReports.Overdue(isMine: false));
+
+        Assert.Equal("1 report overdue", cell.Text);
+        Assert.True(cell.IsCaution && cell.IsOnlyOverdue);
+        Assert.False(cell.IsNotWatching || cell.HasNew || cell.IsQuiet);
+        Assert.Contains("West (yours): 1 report overdue", cell.Tooltip);
+        Assert.Contains("East: 1 report overdue, not counted", cell.Tooltip);
+        cell.OpenCommand.Execute(null);
+        Assert.Equal((0, 0, 1), (_opened, _openedWatch, _openedReports));
+
+        // A new encounter is red and comes first; once seen, the report does.
+        _alerts.Set(TrafficWatchState.OwnShipOff, FakeTrafficAlerts.Pair);
+        Assert.Equal("1 new · 1 encounter · 1 report overdue", cell.Text);
+        Assert.True(cell.HasNew);
+        Assert.False(cell.IsCaution);
+        cell.OpenCommand.Execute(null);
+        _alerts.Acknowledge(FakeTrafficAlerts.Pair.Subject);
+        cell.OpenCommand.Execute(null);
+        Assert.Equal((0, 1, 2), (_opened, _openedWatch, _openedReports));
+
+        // With own ship watched too, only what there is is counted.
+        _alerts.Set(TrafficWatchState.Watching);
+        Assert.Equal("1 report overdue", cell.Text);
+        _alerts.Set(TrafficWatchState.Watching, Petrel);
+        Assert.Equal("Own ship 1, 1 new · 1 report overdue", cell.Text);
+    }
+
+    [Fact]
+    public void The_watch_badge_adds_the_overdue_reports_of_my_sectors()
+    {
+        var badge = TrafficAlertBadge.ForWatch(_alerts, _reports);
+        _reports.Set(FakeWatchReports.Overdue(isMine: true), FakeWatchReports.Overdue(isMine: false));
+        Assert.Equal((1, "1 report overdue"), (badge.BadgeCount, badge.BadgeName));
+
+        _alerts.Set(FakeTrafficAlerts.Pair, Petrel);
+        Assert.Equal((2, "1 new encounter, 1 report overdue"), (badge.BadgeCount, badge.BadgeName));
+    }
+
+    [Fact]
     public void Each_badge_counts_its_own_new_alerts()
     {
-        var vessels = new TrafficAlertBadge(_alerts, isWatch: false);
-        var watch = new TrafficAlertBadge(_alerts, isWatch: true);
+        var vessels = TrafficAlertBadge.ForOwnShip(_alerts);
+        var watch = TrafficAlertBadge.ForWatch(_alerts, _reports);
         _alerts.OtherSectorAlerts = [FakeTrafficAlerts.OtherPair];
         _alerts.Set(Petrel, Marrow, FakeTrafficAlerts.Pair);
 
