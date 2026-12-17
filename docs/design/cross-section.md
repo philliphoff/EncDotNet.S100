@@ -1,7 +1,7 @@
 # Depth cross section
 
-> Status: **Proposed** (2026-12-16). Nothing here is built. D1–D20 are the
-> proposed design. §8 lists what still needs an answer.
+> Status: **Design settled, not built** (2026-12-17). §8 records the answers to
+> the questions the first draft left open.
 
 A cross section shows the depth along a line between two points on the map,
 such as across a narrow channel, with the water surface at the view time. As
@@ -297,13 +297,14 @@ Tests that matter most:
   **Draft**, and the section uses their word.
 - **The vessel outline** is in the prototype, but isn't in the first slices.
 
-## 8. Open questions
+## 8. Settled questions
 
-1. **How far from the line should a danger count (D10)?** 50 m is a guess.
-   Half the vessel's length might suit better, since a vessel turning or
-   crossing occupies more than the line.
-2. **Is stopping at a danger too strict when its depth is unknown?** Proposed:
-   yes, keep it. The route check always treats one as a danger too, and the mark
-   says why the stretch ends.
-3. **Should the dock open smaller for this tab?** The dock keeps one height for
-   all its tabs. Proposed: leave it, and see whether 45% is a problem in use.
+1. **How far from the line does a danger count (D10)?** 50 m. It's a starting
+   value, to be checked against real channels. Using half the vessel's length
+   instead is a possible refinement, since a vessel turning or crossing
+   occupies more than the line.
+2. **Does a danger of unknown depth always end the stretch (D10)?** Yes. The
+   route check always treats one as a danger too, and the mark says why the
+   stretch ends.
+3. **Does the dock open smaller for this tab (D4)?** No. The dock keeps one
+   height for all its tabs. This can change if 45% is a problem in use.
