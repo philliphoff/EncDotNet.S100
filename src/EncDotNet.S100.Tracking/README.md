@@ -183,6 +183,44 @@ File.WriteAllText("traffic-log.csv", monitor.Log.ToCsv());
 makes these lines from charted calling-in points, with their rule seeded from
 `categoryOfVessel` and `categoryOfCargo`.
 
+## Example: anchor watch
+
+`AnchorWatch` keeps where each vessel in a watch area anchored, and says when
+it drags or lies where it shouldn't. Call `Update` with the vessels' latest
+reports, about once a second.
+
+```csharp
+using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Quantities;
+using EncDotNet.S100.Tracking;
+using EncDotNet.S100.Tracking.Watch;
+
+GeoPosition[] box = [new(49.9, -0.1), new(50.1, -0.1), new(50.1, 0.1), new(49.9, 0.1), new(49.9, -0.1)];
+var watch = new AnchorWatch(new WatchAreaSet([new WatchArea("approach", "Approach", box)]));
+var vessel = new ReportingVessel(TargetId.ForMmsi(235000001)) { Length = Length.FromMetres(150) };
+var t0 = DateTimeOffset.UtcNow;
+
+AnchorWatchVessel At(double longitude, DateTimeOffset time) =>
+    new(vessel, new GeoPosition(50.0, longitude), time) { ReportsAtAnchor = true };
+
+watch.Update(t0, [At(0.0, t0)]);                                         // anchored here
+watch.Update(t0.AddMinutes(3), [At(0.01, t0.AddMinutes(3))]);            // outside its circle
+var anchored = watch.Update(t0.AddMinutes(4), [At(0.01, t0.AddMinutes(4))])[0];
+Console.WriteLine($"{anchored.IsDragging}, {anchored.OutsideBy?.TotalNauticalMiles:0.00} NM out");
+```
+
+- **Anchored** vessels report At anchor, or stay under 0.5 kn for 5 minutes
+  away from a berth. `AnchorWatchOptions` has these limits.
+- **Swing circle.** The vessel's length plus 0.1 NM around its anchor
+  position. `SetSwingRadius` changes it and `MoveAnchorToVessel` moves it.
+- **Dragging** is outside the circle for a minute; being back inside for a
+  minute ends it.
+- **Charted areas.** Set `Grounds` for `Anchorage`, `IsOutsideAnchorage` and
+  `Fairway`, and to leave out vessels at a berth.
+  `ChartWatchFeatureSource.GetAnchorGrounds` in
+  [`EncDotNet.S100.Datasets.Pipelines`](../EncDotNet.S100.Datasets.Pipelines/README.md#shore-watch-features)
+  reads them from charts.
+
 ## Main entry points
 
 | Type | Purpose |
@@ -212,6 +250,9 @@ makes these lines from charted calling-in points, with their rule seeded from
 | `Watch.ReportingMonitor` | Finds crossings and area entries and exits from consecutive vessel positions (`Observe`), keeps `ReportItem`s that go Due → Overdue (`Update`) → Reported or Not required (`Answer`), and raises `ItemsChanged`. |
 | `Watch.ReportItem` | A report the operator expects: vessel, area, line, crossing time and place, course, `State` and `DueBy`. |
 | `Watch.TrafficLog` | The session's crossings, area entries and exits and answers, in memory only, with `WriteCsv` / `ToCsv`. |
+| `Watch.AnchorWatch` | The vessels at anchor in watch areas: their anchor position and swing circle, whether they drag, and the anchorage or fairway they're in. `Update` returns them as `AnchoredVessel`s. |
+| `Watch.AnchorWatchVessel` / `Watch.AnchorWatchOptions` | A vessel as the anchor watch sees it (last report, speed, whether it reports At anchor or fast), and the watch's limits. |
+| `Watch.AnchorGrounds` | The charted `Anchorages`, `Fairways` (`AnchorGround`) and `Berths` (`AnchorBerth`) an anchor watch compares positions with. |
 
 ## See also
 

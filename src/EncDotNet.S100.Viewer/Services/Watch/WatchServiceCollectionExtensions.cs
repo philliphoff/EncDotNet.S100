@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace EncDotNet.S100.Viewer.Services.Watch;
 
-/// <summary>Registers the shore watch: its areas' state and drawing, the encounters and reports in them, map menu, Layer stack row, AIS subscription and the Watch panel.</summary>
+/// <summary>Registers the shore watch: its areas' state and drawing, the encounters, reports and anchored vessels in them, map menu, Layer stack row, AIS subscription and the Watch panel.</summary>
 internal static class WatchServiceCollectionExtensions
 {
     /// <summary>The Watch activity tab's id.</summary>
@@ -63,6 +63,32 @@ internal static class WatchServiceCollectionExtensions
             sp.GetRequiredService<WatchAreaState>(),
             sp.GetRequiredService<TimeProvider>(),
             UiThread.Post));
+        // The charts are looked up when first read: the catalogue's vessels are
+        // drawn with the alerts, so asking for it here would never return.
+        services.AddSingleton(sp => new WatchAnchorService(
+            sp.GetRequiredService<AisLayerSession>(),
+            sp.GetRequiredService<WatchAreaState>(),
+            () => sp.GetRequiredService<ChartWatchFeatures>().Current,
+            sp.GetRequiredService<TimeProvider>(),
+            static read => _ = Task.Run(read),
+            UiThread.Post));
+        services.AddSingleton(sp => new WatchAnchorDrawing(
+            sp.GetRequiredService<WatchAnchorService>(),
+            sp.GetRequiredService<WatchAreaState>(),
+            sp.GetRequiredService<SelectedVessel>()));
+        services.AddSingleton(sp => new WatchAnchoredViewModel(
+            sp.GetRequiredService<ITrafficAlertService>(),
+            sp.GetRequiredService<WatchAnchorService>(),
+            new WatchAnchoredServices
+            {
+                Areas = sp.GetRequiredService<WatchAreaState>(),
+                Vessels = sp.GetRequiredService<WatchVessels>(),
+                Selection = sp.GetRequiredService<SelectedVessel>(),
+                TimeFormat = sp.GetRequiredService<ITimeFormatProvider>(),
+                Time = sp.GetRequiredService<TimeProvider>(),
+                CenterOn = position => sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current
+                    ?.CenterOn(position.Latitude, position.Longitude),
+            }));
         services.AddSingleton<IWatchReports>(sp => sp.GetRequiredService<WatchReportingService>());
         services.AddSingleton(sp => new WatchVessels(
             sp.GetRequiredService<AisLayerSession>(),
@@ -110,6 +136,7 @@ internal static class WatchServiceCollectionExtensions
             sp.GetRequiredService<WatchAreaState>(),
             sp.GetRequiredService<WatchEncountersViewModel>(),
             sp.GetRequiredService<WatchReportsViewModel>(),
+            sp.GetRequiredService<WatchAnchoredViewModel>(),
             new WatchPanelActions
             {
                 Editor = sp.GetRequiredService<WatchAreaEditor>(),

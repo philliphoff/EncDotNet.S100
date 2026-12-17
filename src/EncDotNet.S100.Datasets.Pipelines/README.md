@@ -1039,7 +1039,7 @@ other:
 | `.Spec` | `FeatureDescriberRegistry`, which `DescribeFeatureService` uses to describe a feature per product, and the `FeatureAccessor`, `FeatureGeometryQuery` and `FeatureNames` helpers. |
 | `.Time` | `FeatureValidity` and the time window query helpers. |
 | `.Navigation` | `CatalogRouteCheckSources`, which builds the `RouteCheckSources` every route check in `EncDotNet.S100.Navigation` reads (S-101 charts and areas, S-102 depth with S-101 fallback, S-104 water level with harmonic tide predictions after it when `RouteCheckSourceOptions.TidePredictions` is set, the charts' water mask, S-122 protected areas, S-124 warnings, and wind and waves from GRIB2 and NetCDF weather grids) from a catalog snapshot, and `RouteCheckSourceCache`, which keeps one per snapshot and lets a host switch tide predictions on and off; `TidePredictionWaterLevelSource`, the predicted water level of an `EncDotNet.S100.Tides.Stations` catalogue, nearest station by water; and `PassagePlaceNames`, which labels a point on a passage from named S-101 water and land areas ("Thorn Channel · off Calshot"). |
-| `.Watch` | `ChartWatchFeatureSource`, which finds the charted features a shore watch uses in a catalog snapshot, as `ChartWatchFeature`s: VTS areas, S-127 ship reporting services, calling-in points (with orientation, traffic flow, channels, call sign and the vessel and cargo categories that must report, and the `ReportingLine`s they make), anchorages, fairways and TSS parts; and `ChartReportingRules`, which maps those categories to AIS ship types. See [Shore watch features](#shore-watch-features). |
+| `.Watch` | `ChartWatchFeatureSource`, which finds the charted features a shore watch uses in a catalog snapshot, as `ChartWatchFeature`s: VTS areas, S-127 ship reporting services, calling-in points (with orientation, traffic flow, channels, call sign and the vessel and cargo categories that must report, and the `ReportingLine`s they make), anchorages, fairways, TSS parts and berths, which `GetAnchorGrounds` gathers for an `AnchorWatch`; and `ChartReportingRules`, which maps those categories to AIS ship types. See [Shore watch features](#shore-watch-features). |
 
 SoundCharts' `ViewerDatasetCatalog` and the headless `FileDatasetCatalog` both
 use `LoadedDatasetProjector`, so a pick from `s100` produces the same catalog
@@ -1064,6 +1064,7 @@ geometry and the attributes a watch reads:
 | `AnchorageArea` | `AnchorageArea` (`ACHARE`), point or surface | — |
 | `Fairway` | `Fairway` (`FAIRWY`) | — |
 | `TrafficSeparationSchemePart` | `TrafficSeparationSchemeLanePart`, `SeparationZoneOrLine` surfaces, `TrafficSeparationSchemeCrossing`, `TrafficSeparationSchemeRoundabout` | — |
+| `Berth` | `Berth` (`BERTHS`), `MooringArea` | — |
 
 Calling-in points carry every `orientationValue`, their `trafficFlow` (as
 `TrafficFlow`) and their `communicationChannel`s. `ToWatchArea()` makes a
@@ -1071,7 +1072,9 @@ Calling-in points carry every `orientationValue`, their `trafficFlow` (as
 it; `In(area)` lists the features that reach into a watch area, such as the
 calling-in points its reporting lines come from. `SuggestLimits(area)` gives
 the encounter limits a new area should start at: **Harbour** when it overlaps
-an anchorage or fairway, otherwise **Standard**.
+an anchorage or fairway, otherwise **Standard**. `GetAnchorGrounds(areas)` gives
+the anchorages, fairways, TSS parts and berths that reach into the watch areas,
+for an `AnchorWatch`.
 
 `AddReportingLines(area)` returns the area with the lines of the calling-in
 points in it, and of those its S-127 service area consists of. It leaves out

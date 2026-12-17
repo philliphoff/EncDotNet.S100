@@ -762,12 +762,13 @@ internal sealed class ShellLayoutViewModel : ViewModelBase
     /// <summary>
     /// Selects the tab with the given <see cref="IActivityTab.Id"/>, or
     /// no-ops if no such tab is registered. Routes to whichever dock
-    /// owns the tab.
+    /// owns the tab. Unlike the activity bar button it never closes the dock.
     /// </summary>
     public void SelectTab(string id)
     {
         ArgumentException.ThrowIfNullOrEmpty(id);
-        if (_tabsById.TryGetValue(id, out var tab))
+        if (_tabsById.TryGetValue(id, out var tab)
+            && !(ReferenceEquals(_selectedLeftTab, tab) && IsLeftDockOpen))
         {
             RouteSelection(tab);
         }

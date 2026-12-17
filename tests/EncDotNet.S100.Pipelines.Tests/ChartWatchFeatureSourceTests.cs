@@ -328,6 +328,42 @@ public sealed class ChartWatchFeatureSourceTests
     }
 
     [Fact]
+    public void Anchor_grounds_are_the_charted_areas_near_the_watch_areas()
+    {
+        var builder = new S101DocumentBuilder(agency: 550, subdivision: 1);
+        builder.AddPoint("AnchorageArea", new GeoPosition(50.02, 0.05));
+        builder.AddPoint("Berth", new GeoPosition(50.02, 0.10));
+        builder.AddCurve("Berth", [new GeoPosition(50.03, 0.10), new GeoPosition(50.03, 0.12)]);
+        builder.AddSurface("MooringArea", Box(50.04, 0.10, 50.05, 0.12), []);
+        builder.AddSurface("Berth", Box(51.04, 0.10, 51.05, 0.12), []);
+        var source = ChartWatchFeatureSource.FromDatasets([S101Cell(), Loaded("berths", "S-101/2.0.0", builder), S127Watch()]);
+
+        var grounds = source.GetAnchorGrounds(new WatchAreaSet([new WatchArea("a", "A", Box(50.0, 0.0, 50.1, 0.2))]));
+
+        Assert.Single(grounds.Anchorages);
+        Assert.NotNull(grounds.AnchorageAt(new GeoPosition(50.01, 0.01)));
+        Assert.Equal(3, grounds.Fairways.Count);
+        Assert.NotNull(grounds.FairwayAt(new GeoPosition(50.06, 0.1)));
+        Assert.NotNull(grounds.FairwayAt(new GeoPosition(50.075, 0.1)));
+        Assert.Equal(3, grounds.Berths.Count);
+
+        var elsewhere = source.GetAnchorGrounds(new WatchAreaSet([new WatchArea("b", "B", Box(10, 10, 11, 11))]));
+        Assert.Empty(elsewhere.Anchorages);
+        Assert.Empty(elsewhere.Berths);
+    }
+
+    [Fact]
+    public void A_dataset_is_read_once_for_every_source_that_has_it()
+    {
+        var cell = S101Cell();
+
+        var first = ChartWatchFeatureSource.FromDatasets([cell]).Features;
+        var second = ChartWatchFeatureSource.FromDatasets([cell, S127Watch()]).Features;
+
+        Assert.All(first, f => Assert.Contains(second, s => ReferenceEquals(f, s)));
+    }
+
+    [Fact]
     public void Other_products_are_ignored()
     {
         var source = ChartWatchFeatureSource.FromDatasets([]);

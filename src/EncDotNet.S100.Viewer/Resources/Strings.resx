@@ -13615,10 +13615,10 @@ Click to open Own ship.</value>
     <value>Nothing due</value>
   </data>
   <data name="Watch_Anchored_EmptyTitle" xml:space="preserve">
-    <value>No anchored vessels</value>
+    <value>No vessels at anchor</value>
   </data>
   <data name="Watch_Anchored_EmptyBody" xml:space="preserve">
-    <value>Vessels at anchor in your watch areas will show here, with how long they have been there.</value>
+    <value>A vessel appears here when it reports At anchor, or stays under 0.5 kn for 5 min away from a berth.</value>
   </data>
   <data name="Watch_AreasSummaryFormat" xml:space="preserve">
     <value>Areas watched: {0}</value>
@@ -14617,5 +14617,167 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   </data>
   <data name="FilePicker_CsvType" xml:space="preserve">
     <value>CSV file</value>
+  </data>
+  <data name="Watch_Anchor_Dragging" xml:space="preserve">
+    <value>Dragging</value>
+  </data>
+  <data name="Watch_Anchor_Alert" xml:space="preserve">
+    <value>Alert</value>
+  </data>
+  <data name="Watch_Anchor_Notice" xml:space="preserve">
+    <value>Notice</value>
+  </data>
+  <data name="Watch_Anchor_InFairway" xml:space="preserve">
+    <value>In a fairway</value>
+  </data>
+  <data name="Watch_Anchor_OutsideAnchorage" xml:space="preserve">
+    <value>Outside an anchorage</value>
+  </data>
+  <data name="Watch_Anchor_BackInside" xml:space="preserve">
+    <value>Back inside its circle</value>
+  </data>
+  <data name="Watch_Anchor_OutFormat" xml:space="preserve">
+    <value>{0} out</value>
+  </data>
+  <data name="Watch_Anchor_MapLabelFormat" xml:space="preserve">
+    <value>Dragging · {0} out</value>
+  </data>
+  <data name="Watch_Anchor_UnderAMinute" xml:space="preserve">
+    <value>under 1 min</value>
+  </data>
+  <data name="Watch_Anchor_HoursMinutesFormat" xml:space="preserve">
+    <value>{0} h {1} min</value>
+  </data>
+  <data name="Watch_Anchor_SinceFormat" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Watch_Anchor_RadiusFormat" xml:space="preserve">
+    <value>{0:0} m + {1:0.0} NM</value>
+  </data>
+  <data name="Watch_Anchor_RadiusNoLength" xml:space="preserve">
+    <value>length not sent</value>
+  </data>
+  <data name="Watch_Anchor_RadiusSet" xml:space="preserve">
+    <value>set by you</value>
+  </data>
+  <data name="Watch_Anchor_OutsideForFormat" xml:space="preserve">
+    <value>{0}, for {1}</value>
+  </data>
+  <data name="Watch_Anchor_UnnamedAnchorage" xml:space="preserve">
+    <value>Unnamed anchorage</value>
+  </data>
+  <data name="Watch_Anchor_NoAnchorage" xml:space="preserve">
+    <value>Outside every charted anchorage</value>
+  </data>
+  <data name="Watch_Anchor_NoneCharted" xml:space="preserve">
+    <value>None charted in this area</value>
+  </data>
+  <data name="Watch_Anchor_UnnamedFairway" xml:space="preserve">
+    <value>Unnamed</value>
+  </data>
+  <data name="Watch_Anchor_TaggedFormat" xml:space="preserve">
+    <value>tagged {0}</value>
+  </data>
+  <data name="Watch_Anchor_Label_Anchored" xml:space="preserve">
+    <value>Anchored</value>
+  </data>
+  <data name="Watch_Anchor_Label_Circle" xml:space="preserve">
+    <value>Swing circle</value>
+  </data>
+  <data name="Watch_Anchor_Label_Outside" xml:space="preserve">
+    <value>Outside it</value>
+  </data>
+  <data name="Watch_Anchor_Label_Now" xml:space="preserve">
+    <value>Now</value>
+  </data>
+  <data name="Watch_Anchor_Label_Anchorage" xml:space="preserve">
+    <value>Anchorage</value>
+  </data>
+  <data name="Watch_Anchor_Label_Fairway" xml:space="preserve">
+    <value>Fairway or lane</value>
+  </data>
+  <data name="Watch_Anchor_EditCircle" xml:space="preserve">
+    <value>Edit swing circle…</value>
+  </data>
+  <data name="Tooltip_Watch_EditCircle" xml:space="preserve">
+    <value>Change how far this vessel may swing before it counts as dragging</value>
+  </data>
+  <data name="Watch_Anchor_RadiusLabel" xml:space="preserve">
+    <value>Radius (NM)</value>
+  </data>
+  <data name="Tooltip_Watch_Radius" xml:space="preserve">
+    <value>Kept until the vessel weighs anchor</value>
+  </data>
+  <data name="Watch_Anchor_ResetRadius" xml:space="preserve">
+    <value>Use length + 0.1 NM</value>
+  </data>
+  <data name="Tooltip_Watch_ResetRadius" xml:space="preserve">
+    <value>Set the radius back to the vessel's length plus 0.1 NM</value>
+  </data>
+  <data name="Watch_Anchor_MoveCircle" xml:space="preserve">
+    <value>Move circle to vessel</value>
+  </data>
+  <data name="Tooltip_Watch_MoveCircle" xml:space="preserve">
+    <value>Centre the circle on where the vessel is now, such as once its anchor holds again</value>
+  </data>
+  <data name="Tooltip_Watch_AcknowledgeAnchor" xml:space="preserve">
+    <value>Stop messages about this vessel until it drags again</value>
+  </data>
+  <data name="Tooltip_Watch_ShowAnchored" xml:space="preserve">
+    <value>Centre the map on this vessel</value>
+  </data>
+  <data name="Watch_Anchored_ShowCircles" xml:space="preserve">
+    <value>Show swing circles on the map</value>
+  </data>
+  <data name="Tooltip_Watch_ShowCircles" xml:space="preserve">
+    <value>The circles of dragging vessels and of the selected one always show</value>
+  </data>
+  <data name="Label_Watch_MyAnchored" xml:space="preserve">
+    <value>Anchored vessels in my sectors</value>
+  </data>
+  <data name="Label_Watch_OtherAnchored" xml:space="preserve">
+    <value>Anchored vessels in other sectors</value>
+  </data>
+  <data name="AnchorAlert_DraggingTitleFormat" xml:space="preserve">
+    <value>Anchor dragging: {0}</value>
+  </data>
+  <data name="AnchorAlert_FairwayTitleFormat" xml:space="preserve">
+    <value>Anchored in a fairway: {0}</value>
+  </data>
+  <data name="AnchorAlert_LostTitleFormat" xml:space="preserve">
+    <value>{0} stopped reporting at anchor</value>
+  </data>
+  <data name="AnchorAlert_DraggingDetailFormat" xml:space="preserve">
+    <value>{0} outside its swing circle for {1}, in {2}.</value>
+  </data>
+  <data name="AnchorAlert_BackInsideDetailFormat" xml:space="preserve">
+    <value>Back inside its swing circle, in {0}.</value>
+  </data>
+  <data name="AnchorAlert_FairwayDetailFormat" xml:space="preserve">
+    <value>At anchor for {0} in {1}.</value>
+  </data>
+  <data name="AnchorAlert_LostDetailFormat" xml:space="preserve">
+    <value>Last seen {0} outside its swing circle, in {1}.</value>
+  </data>
+  <data name="AnchorAlert_SeveralTitleFormat" xml:space="preserve">
+    <value>{0} anchor alerts</value>
+  </data>
+  <data name="AnchorAlert_MixedTitleFormat" xml:space="preserve">
+    <value>{0} traffic alerts</value>
+  </data>
+  <data name="AnchorAlert_DraggingFirst" xml:space="preserve">
+    <value>Dragging first.</value>
+  </data>
+  <data name="AnchorAlert_CloseApproachesFirst" xml:space="preserve">
+    <value>Close approaches first.</value>
+  </data>
+  <data name="AnchorAlert_AnnounceSeveralFormat" xml:space="preserve">
+    <value>{0} new traffic alerts. {1}</value>
+  </data>
+  <data name="Traffic_DraggingFormat" xml:space="preserve">
+    <value>{0} dragging</value>
+  </data>
+  <data name="Traffic_InFairwayFormat" xml:space="preserve">
+    <value>{0} anchored in a fairway</value>
   </data>
 </root>

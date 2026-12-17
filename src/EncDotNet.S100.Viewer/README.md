@@ -2296,7 +2296,7 @@ stopped** is off by default. For the design, see
 A shore watch looks after areas rather than one ship. The **Watch** panel
 (the radar icon in the activity bar) shows while AIS targets are added. Its
 tabs are **Encounters**, **Reports**, **Anchored** and **Areas**; a tab shows a
-count only when it has something. **Anchored** says what it will hold.
+count only when it has something.
 
 To watch an area, do one of these:
 
@@ -2408,6 +2408,45 @@ amber when nothing else needs you. They don't make a notification.
 **TRAFFIC LOG** keeps every crossing, area entry and exit, and answer until
 SoundCharts closes. The tab shows the latest 50 entries; **Export CSV…** saves
 them all, with times in UTC.
+
+### Vessels at anchor
+
+The **Anchored** tab lists the vessels at anchor in your watch areas: those
+that report At anchor, and those that stay under 0.5 kn for 5 minutes away from
+a charted berth. SoundCharts takes where a vessel was when that began as its
+anchor position, and draws a **swing circle** around it: the vessel's length
+plus 0.1 NM.
+
+| State | When | Notification |
+|---|---|---|
+| **Dragging** | Outside its swing circle for 1 minute. | Yes |
+| **Alert** | Anchored in a fairway or a traffic separation scheme, outside any anchorage. | Yes |
+| **Notice** | Outside every charted anchorage, where the area has one. | No |
+| **At anchor** | Otherwise. | No |
+
+**MY SECTORS** lists the vessels in your sectors, dragging first. **OTHER
+SECTORS** lists the rest in grey; they aren't counted and don't make
+notifications. The anchorages, fairways and berths come from the loaded S-101
+and S-57 charts.
+
+Select a row to see when the vessel anchored, its circle and where it is now,
+and to:
+
+- **Acknowledge** its alert. It comes back if the vessel stops dragging and
+  starts again.
+- **Edit swing circle…**: set the radius, choose **Use length + 0.1 NM** to set
+  it back, or choose **Move circle to vessel** once the anchor holds in a new
+  place. Both last until the vessel gets under way or SoundCharts closes.
+- **Show on chart** to center the map on the vessel. Double-clicking the row
+  does the same.
+
+On the map, each circle is dashed with an anchor in its middle, red while the
+vessel drags. Uncheck **Show swing circles on the map** to keep only those of
+dragging vessels and of the selected one.
+
+Dragging vessels and vessels anchored in a fairway share the close approach
+notification, and are counted on the **Watch** icon and in **TRAFFIC**. They
+can't be muted.
 
 ### Start from or shadow an AIS vessel
 

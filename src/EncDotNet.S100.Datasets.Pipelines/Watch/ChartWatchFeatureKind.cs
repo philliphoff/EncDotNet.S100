@@ -43,4 +43,11 @@ public enum ChartWatchFeatureKind
     /// S-57 <c>TSSLPT</c>, <c>TSEZNE</c>, <c>TSSCRS</c> and <c>TSSRON</c>.
     /// </summary>
     TrafficSeparationSchemePart,
+
+    /// <summary>
+    /// A place vessels lie made fast: S-101 <c>Berth</c> or <c>MooringArea</c>
+    /// (FC 2.0.0/2.1.0, point, curve or surface); S-57 <c>BERTHS</c> through
+    /// the translation.
+    /// </summary>
+    Berth,
 }

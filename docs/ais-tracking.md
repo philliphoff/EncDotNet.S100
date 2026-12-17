@@ -231,6 +231,10 @@ To find close approaches between vessels in an area, with no own ship, pass
 pass each of `GetReportedVessels()` to `ReportingMonitor.Observe`: it gives
 their last reported positions and times, not positions projected to now.
 
+To watch vessels at anchor, pass the same vessels to `AnchorWatch.Update`
+through `ReportedVessel.ToAnchorWatchVessel()`. See the
+[Tracking README](../src/EncDotNet.S100.Tracking/README.md#example-anchor-watch).
+
 ## How AIS tracking works
 
 The AIS stack separates wire decoding, target tracking, portrayal and hosting

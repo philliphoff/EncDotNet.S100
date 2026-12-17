@@ -31,6 +31,11 @@ namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 /// rules, and is lost when either vessel is. It goes at once when the pair
 /// becomes quiet or its area is no longer watched.
 /// </para>
+/// <para>
+/// <b>Anchors.</b> An alert about a vessel at anchor lasts while the anchor
+/// watch finds it, and one acknowledged comes back only when the vessel drags
+/// again. When the vessel goes silent, a new one stays until it's acknowledged.
+/// </para>
 /// </remarks>
 internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
 {
@@ -46,10 +51,12 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
     private readonly VesselTrafficState _traffic;
     private readonly IAisInputMonitor _inputs;
     private readonly WatchEncounterService _watch;
+    private readonly WatchAnchorService _anchors;
     private readonly TimeProvider _time;
     private readonly Action<Action> _post;
     private readonly ITimer _timer;
     private readonly Dictionary<TrafficAlertSubject, Record> _records = [];
+    private readonly Dictionary<TrafficAlertSubject, AnchorRecord> _anchorRecords = [];
     private readonly Dictionary<TrafficAlertSubject, DateTimeOffset> _mutes = [];
     private readonly Dictionary<TargetId, string> _names = [];
     private int _refreshPending;
@@ -60,6 +67,7 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
     /// <param name="traffic">The user's vessel settings.</param>
     /// <param name="inputs">Whether the inputs receive.</param>
     /// <param name="watch">The encounters in the watch areas.</param>
+    /// <param name="anchors">The vessels at anchor in them.</param>
     /// <param name="timeProvider">The clock.</param>
     /// <param name="post">Runs an action on the UI thread later.</param>
     public TrafficAlertService(
@@ -67,6 +75,7 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
         VesselTrafficState traffic,
         IAisInputMonitor inputs,
         WatchEncounterService watch,
+        WatchAnchorService anchors,
         TimeProvider timeProvider,
         Action<Action> post)
     {
@@ -74,18 +83,21 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
         ArgumentNullException.ThrowIfNull(traffic);
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentNullException.ThrowIfNull(watch);
+        ArgumentNullException.ThrowIfNull(anchors);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(post);
         _session = session;
         _traffic = traffic;
         _inputs = inputs;
         _watch = watch;
+        _anchors = anchors;
         _time = timeProvider;
         _post = post;
         _session.CurrentChanged += OnInputChanged;
         _traffic.Changed += OnInputChanged;
         _inputs.Changed += OnInputChanged;
         _watch.Changed += OnInputChanged;
+        _anchors.Changed += OnInputChanged;
         Refresh();
         _timer = timeProvider.CreateTimer(_ => ScheduleRefresh(), null, Interval, Interval);
     }
@@ -95,6 +107,12 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
 
     /// <inheritdoc />
     public IReadOnlyList<TrafficAlert> OtherSectorAlerts { get; private set; } = [];
+
+    /// <inheritdoc />
+    public IReadOnlyList<AnchorAlert> AnchorAlerts { get; private set; } = [];
+
+    /// <inheritdoc />
+    public IReadOnlyList<AnchorAlert> OtherSectorAnchorAlerts { get; private set; } = [];
 
     /// <inheritdoc />
     public TrafficWatchState WatchState { get; private set; }
@@ -108,10 +126,31 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
     /// <inheritdoc />
     public void Acknowledge(TrafficAlertSubject subject)
     {
+        if (AcknowledgeAnchor(subject))
+        {
+            Refresh();
+            return;
+        }
+
         if (!_records.TryGetValue(subject, out var record))
             return;
         record.Acknowledge();
         Refresh();
+    }
+
+    private bool AcknowledgeAnchor(TrafficAlertSubject subject)
+    {
+        if (subject.Anchor is not { } anchor || !_anchorRecords.TryGetValue(subject, out var record))
+            return false;
+        record.IsAcknowledged = true;
+        // The dragging alert says where it is too.
+        if (anchor.Kind == AnchorAlertKind.Dragging
+            && _anchorRecords.TryGetValue(TrafficAlertSubject.AtAnchor(anchor.Vessel, AnchorAlertKind.InFairway), out var inFairway))
+        {
+            inFairway.IsAcknowledged = true;
+        }
+
+        return true;
     }
 
     /// <inheritdoc />
@@ -122,6 +161,9 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
             if (alert.Response == TrafficAlertResponse.New && _records.TryGetValue(alert.Subject, out var record))
                 record.Acknowledge();
         }
+
+        foreach (var alert in AnchorAlerts)
+            AcknowledgeAnchor(alert.Subject);
 
         Refresh();
     }
@@ -175,9 +217,15 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
             : _inputs.ReceivingCount == 0 ? AreaWatchState.NoInputReceiving
             : AreaWatchState.Watching;
         if (source is null)
+        {
             _records.Clear();
+            _anchorRecords.Clear();
+        }
         else
+        {
+            UpdateAnchorRecords(source);
             UpdateRecords(source, traffic, watchState is not (TrafficWatchState.AlertsOff or TrafficWatchState.OwnShipOff), now);
+        }
 
         var all = _records
             .Where(r => !r.Value.IsOver)
@@ -188,12 +236,24 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
             .ToLookup(a => a.Watch is not { IsMine: false });
         TrafficAlert[] alerts = [.. all[true]];
         TrafficAlert[] others = [.. all[false]];
+        var anchors = _anchorRecords
+            .Where(r => r.Key.Anchor is not { Kind: AnchorAlertKind.InFairway, Vessel: var id }
+                || !_anchorRecords.ContainsKey(TrafficAlertSubject.AtAnchor(id, AnchorAlertKind.Dragging)))
+            .Select(r => r.Value.ToAlert(r.Key))
+            .OrderBy(a => a.Kind)
+            .ThenBy(a => a.Since)
+            .ThenBy(a => a.Name, StringComparer.Ordinal)
+            .ToLookup(a => a.Anchor.IsMine);
+        AnchorAlert[] anchorAlerts = [.. anchors[true]];
+        AnchorAlert[] otherAnchors = [.. anchors[false]];
         // A lost vessel's prediction stays the same while the time to it runs on.
         if (!mutesChanged
             && watchState == WatchState
             && areaWatch == AreaWatch
             && alerts.SequenceEqual(Alerts)
             && others.SequenceEqual(OtherSectorAlerts)
+            && anchorAlerts.SequenceEqual(AnchorAlerts)
+            && otherAnchors.SequenceEqual(OtherSectorAnchorAlerts)
             && !alerts.Concat(others).Any(a => a.IsSignalLost))
         {
             return;
@@ -201,6 +261,8 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
 
         Alerts = alerts;
         OtherSectorAlerts = others;
+        AnchorAlerts = anchorAlerts;
+        OtherSectorAnchorAlerts = otherAnchors;
         WatchState = watchState;
         AreaWatch = areaWatch;
         Changed?.Invoke(this, EventArgs.Empty);
@@ -285,6 +347,41 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
             ReadNames(source);
     }
 
+    private void UpdateAnchorRecords(AggregatedAisFeatureSource source)
+    {
+        var anchors = _anchors.Current;
+        var active = new Dictionary<TrafficAlertSubject, (WatchAnchor Anchor, DateTimeOffset Since)>();
+        foreach (var anchor in anchors.Vessels)
+        {
+            if (anchor.Vessel.DraggingSince is { } since)
+                active[TrafficAlertSubject.AtAnchor(anchor.Vessel.Id, AnchorAlertKind.Dragging)] = (anchor, since);
+            if (anchor.Vessel.Fairway is not null)
+                active[TrafficAlertSubject.AtAnchor(anchor.Vessel.Id, AnchorAlertKind.InFairway)] = (anchor, anchor.Vessel.AnchoredAt);
+        }
+
+        foreach (var (subject, record) in _anchorRecords)
+        {
+            if (active.ContainsKey(subject))
+                continue;
+            record.IsSignalLost = !subject.Targets.Any(id => source.Tracker.TryGetTarget(id, out _));
+            if (!record.IsSignalLost
+                || record is { IsAcknowledged: true } or { Anchor.IsMine: false }
+                || anchors.Areas.Find(record.Anchor.Location.Area.Id) is null)
+            {
+                _anchorRecords.Remove(subject);
+            }
+        }
+
+        foreach (var (subject, (anchor, since)) in active)
+        {
+            // Dragging that ended and began again between two looks is another alert.
+            if (!_anchorRecords.TryGetValue(subject, out var record) || record.Since != since)
+                _anchorRecords[subject] = record = new AnchorRecord(anchor, since);
+            record.Anchor = anchor;
+            record.IsSignalLost = false;
+        }
+    }
+
     private void ReadNames(AggregatedAisFeatureSource source)
     {
         var wanted = _records.Keys.SelectMany(s => s.Targets).ToHashSet();
@@ -338,11 +435,35 @@ internal sealed class TrafficAlertService : ITrafficAlertService, IDisposable
         _traffic.Changed -= OnInputChanged;
         _inputs.Changed -= OnInputChanged;
         _watch.Changed -= OnInputChanged;
+        _anchors.Changed -= OnInputChanged;
     }
 
     /// <summary>What the trackers say about an alert now.</summary>
     private sealed record ActiveAlert(
         EncounterAssessment Latest, DateTimeOffset? TriggeredAt, TimeSpan Debounce, AreaEncounter? Encounter);
+
+    /// <summary>One alert about a vessel at anchor, from when it starts until it clears.</summary>
+    private sealed class AnchorRecord(WatchAnchor anchor, DateTimeOffset since)
+    {
+        public WatchAnchor Anchor { get; set; } = anchor;
+
+        public DateTimeOffset Since { get; } = since;
+
+        public bool IsAcknowledged { get; set; }
+
+        public bool IsSignalLost { get; set; }
+
+        public AnchorAlert ToAlert(TrafficAlertSubject subject) => new()
+        {
+            Subject = subject,
+            Kind = subject.Anchor?.Kind ?? AnchorAlertKind.Dragging,
+            Anchor = Anchor,
+            Name = WatchAnchorText.Name(Anchor.Vessel),
+            Since = Since,
+            Response = IsAcknowledged ? TrafficAlertResponse.Acknowledged : TrafficAlertResponse.New,
+            IsSignalLost = IsSignalLost,
+        };
+    }
 
     /// <summary>One alert, from when it starts until it clears.</summary>
     private sealed class Record(EncounterAssessment assessment, DateTimeOffset since)
