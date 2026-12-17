@@ -61,6 +61,7 @@ foreach (var station in typed.RadioStations)
 | `S123RadioServicesDataset` | The typed model, in the `DataModel` namespace. See [Typed data model](#typed-data-model). |
 | `S123RadioInformation` | The radio information of one feature. See [Radio information](#radio-information). |
 | `S123RadioServicesRules` | The validation rule set. See [Validate](#validate). |
+| `S123PortrayalWorkarounds` | The portrayal workarounds of the bundled catalogue. See [Portrayal](#portrayal). |
 
 ## Reading rules
 
@@ -144,6 +145,12 @@ var report = S123RadioServicesRules.Validate(typed);
 
 The bundled S-123 Edition 2.0.0 portrayal catalogue is Lua (S-100 Part 9A).
 `S123DatasetProcessor` in `EncDotNet.S100.Datasets.Pipelines` runs it through
-the generic GML Lua host; this package has no portrayal code. The catalogue's
-provenance and known defects are in
+the generic GML Lua host. The catalogue's provenance and known defects are in
 [`content/S123/README.md`](../EncDotNet.S100.Specifications/content/S123/README.md).
+
+`S123PortrayalWorkarounds` holds the product's portrayal workarounds, which
+`PortrayalProfiles.S123` registers:
+
+| Workaround | Hook | What it does |
+|---|---|---|
+| `s123.viewing-group-layer` (`ViewingGroupLayer`) | H1, overlay of `portrayal_catalogue.xml` | Adds the viewing groups the rules draw in (11, 32, 21010, 31020, 90020, 90021, 90022) to the catalogue's single viewing-group layer, which every display mode lists, so S-123 draws the same in Display Base, Standard, Other and All (S-100 Part 9 §9-11.1.3, §9-13.3.16, §9-13.3.18). Applies while a group the rules emit is in no display mode. Upstream: [iho-ohi/S-123-Product-Specification-Development#45](https://github.com/iho-ohi/S-123-Product-Specification-Development/issues/45). |

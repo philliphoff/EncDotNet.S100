@@ -30,7 +30,8 @@ Load `s100-gml-products` too; this skill records only S-123 specifics.
   `DataModel/S123RadioInformation`, `Validation/S123RadioServicesRules`.
 - Processor: `src/EncDotNet.S100.Datasets.Pipelines/S123DatasetProcessor.cs`
   — a thin `VectorDatasetProcessor<S123Feature>` with
-  `PortrayalProfile.Default`; no product-specific portrayal code.
+  `PortrayalProfiles.S123` (one catalogue workaround); no product-specific
+  portrayal code.
   `BuildPickSections` adds a `RadioServiceSection` built by
   `S123RadioServiceInfo` (internal).
 - `RadioServiceSection` / `RadioServiceInfo` live in Core
@@ -91,10 +92,22 @@ Load `s100-gml-products` too; this skill records only S-123 specifics.
   `RadioStation` emits `RDOSTA02`/`TOWERS15` and sector legs via
   `AugmentedRay`; areas emit dashed `CHBRN` lines and a name label;
   DataCoverage/Quality emit `NullInstruction`. Fix host gaps in Core.
-- Every S-123 feature rule draws in viewing group 31020 (labels 32 and
-  11), which the PC doesn't declare; by id it falls in Other, so the
-  **Standard** display category shows nothing. Use Other or All
-  (`set_display_category` `All` over MCP) to see S-123 in the viewer.
+- Viewing groups: every feature rule draws in 31020, labels add text
+  groups 11 and 32, `Default.lua` uses 21010 and `S100Scripting.lua` adds
+  90020/90021/90022. The upstream PC declares only 11 and 38010 and its one
+  layer (id `1`, listed by DisplayBase, StandardDisplay and
+  OtherInformation) holds only 38010. Categories map to groups through the
+  catalogue's mode → layer → group membership (`DisplayModeMembership`,
+  Part 9 §9-13.3.16/18), never by group number, and an instruction hides
+  when any of its groups does (Part 9 §9-11.1.3), so upstream S-123 draws
+  only under **All**. `S123PortrayalWorkarounds.ViewingGroupLayer`
+  (`s123.viewing-group-layer`, H1 overlay of `portrayal_catalogue.xml`,
+  `PortrayalProfiles.S123`) adds the unshown groups to layer 1, so S-123
+  draws identically in every category. Upstream:
+  iho-ohi/S-123-Product-Specification-Development#45. Its defect check
+  (`PortrayalDefectChecks.ViewingGroupsOutsideDisplayModes`) scans the Lua
+  rules statically (`ViewingGroupCoverage.ScanLua`); a new group computed
+  at run time would be missed.
 - MCP `identify_features`/`describe_feature` `sections` come from pick
   contributors, not processor `BuildPickSections`, so they don't carry the
   radio card; the viewer's Object Information does.

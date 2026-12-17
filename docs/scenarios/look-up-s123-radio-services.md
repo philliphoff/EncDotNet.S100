@@ -16,13 +16,10 @@ and contacts, then how to read the same information in code.
 
 1. Choose **File** > **Open Dataset...** and select the `.gml` file, or drag
    it onto the window.
-2. Select the **Display Settings** button at the top right of the map and,
-   under **Display base**, choose **Other** or **All**. The S-123 portrayal
-   catalogue puts everything it draws in viewing groups of the Other
-   category, so the **Standard** display shows nothing. Radio stations then
-   appear as a radio mast symbol with their sector limits, and service areas
-   (NAVAREA, METAREA, NAVTEX and GMDSS sea areas, search and rescue regions)
-   as dashed brown outlines with their names.
+2. Find the dataset on the map. S-123 draws the same under every display
+   category. Radio stations appear as a radio mast symbol with their sector
+   limits, and service areas (NAVAREA, METAREA, NAVTEX and GMDSS sea areas,
+   search and rescue regions) as dashed brown outlines with their names.
 3. Turn on pick mode: press <kbd>I</kbd>, select the **Pick mode** button at
    the top right of the map, or choose **View** > **Appearance** >
    **Pick Mode**.
@@ -46,7 +43,7 @@ one's radio information in the panel.
 
 ## If nothing appears
 
-Check the display category (step 2). If the map is still empty, check which product the file was detected as:
+Check which product the file was detected as:
 
 ```bash
 s100 info path/to/radio.gml

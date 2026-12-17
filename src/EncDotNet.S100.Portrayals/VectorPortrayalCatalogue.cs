@@ -73,8 +73,22 @@ public sealed class VectorPortrayalCatalogue : IVectorPortrayalCatalogue
         _provider = provider;
         _cache = provider.AssetCache;
         Spec = new SpecRef(product, default);
-        DisplayModeMembership.Bind(DisplayModes, ViewingGroups, _provider.Catalogue);
+        Document = _provider.Catalogue;
+        _displayModeBinding = DisplayModeMembership.Bind(DisplayModes, ViewingGroups, Document);
     }
+
+    // The handler that keeps ViewingGroups in step with DisplayModes for Document.
+    private Action _displayModeBinding;
+
+    /// <summary>
+    /// The catalogue document whose viewing groups, foundation mode,
+    /// viewing-group layers and display modes (S-100 Part 9 §9-13.3.12 to
+    /// §9-13.3.18) the catalogue's display modes resolve against: the
+    /// upstream <c>portrayal_catalogue.xml</c>, or, after
+    /// <see cref="ApplyOverlay"/> with a <see cref="CatalogueOverlay.Document"/>,
+    /// the upstream one with those sections taken from the overlay.
+    /// </summary>
+    public PortrayalCatalogue Document { get; private set; }
 
     /// <summary>The product specification this catalogue portrays (edition unspecified).</summary>
     public SpecRef Spec { get; }
@@ -299,11 +313,46 @@ public sealed class VectorPortrayalCatalogue : IVectorPortrayalCatalogue
     /// catalogues over the same asset cache with different overlays don't
     /// share them.
     /// </summary>
+    /// <remarks>
+    /// An overlay with a <see cref="CatalogueOverlay.Document"/> replaces the
+    /// catalogue's viewing groups, foundation mode, viewing-group layers and
+    /// display modes (Part 9 §9-13.3.12 to §9-13.3.18) with the overlay's, in
+    /// <see cref="Document"/>, and rebinds <see cref="DisplayModes"/> to
+    /// <see cref="ViewingGroups"/> over them, keeping the active mode. Rule
+    /// files, assets and context parameters are still those of the upstream
+    /// document: the engine and entry rule are chosen before workarounds are
+    /// matched.
+    /// </remarks>
     /// <param name="overlay">The overlay, usually <see cref="PortrayalWorkaroundSet.Overlay"/>.</param>
     public void ApplyOverlay(CatalogueOverlay overlay)
     {
         ArgumentNullException.ThrowIfNull(overlay);
         _overlay = overlay;
+
+        var document = overlay.Document is { } replacement
+            ? _provider.Catalogue.WithDisplayGrouping(replacement)
+            : _provider.Catalogue;
+        if (ReferenceEquals(document, Document))
+            return;
+
+        DisplayModes.Changed -= _displayModeBinding;
+        Document = document;
+        _displayModeBinding = DisplayModeMembership.Bind(DisplayModes, ViewingGroups, document);
+    }
+
+    /// <summary>
+    /// Reads the upstream bytes of the catalogue document,
+    /// <c>portrayal_catalogue.xml</c> (S-100 Part 9 §9-13.2), never an
+    /// overlay, for a workaround's defect check or overlay.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The bytes.</returns>
+    public async ValueTask<byte[]> ReadCatalogueDocumentAsync(CancellationToken cancellationToken = default)
+    {
+        using var stream = await _provider.OpenCatalogueXmlAsync(cancellationToken).ConfigureAwait(false);
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+        return buffer.ToArray();
     }
 
     /// <summary>

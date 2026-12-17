@@ -826,6 +826,7 @@ products that differ:
 | Profile | Adds |
 |---|---|
 | `PortrayalProfiles.S101`, `S401`, `S57` | `S101PortrayalWorkarounds.All` (feature-name and span-clearance preludes, the two S-401 preludes, legacy feature names, `SAFCON` labels). |
+| `PortrayalProfiles.S123` | `S123PortrayalWorkarounds.ViewingGroupLayer` (an overlay of `portrayal_catalogue.xml` that adds the viewing groups the rules draw in to the catalogue's single layer, so every display mode shows S-123). |
 | `PortrayalProfiles.S125` | `S125PortrayalWorkarounds.AidsPass` for the supplemental S-101 Lua pass over the aids. |
 | `PortrayalProfiles.S128` | `S128PortrayalWorkarounds.OutlineOnly` (the `outlineOnly.xsl` adapter on `main`). |
 | `PortrayalProfiles.S201` | Entry rule `main_PaperChart`; `S201PortrayalWorkarounds.ListedValueCodes` wraps the data view in `S201ListedValueDataView` (listed-value labels as FC codes, IALA-A shape and colour defaults). |
@@ -844,7 +845,7 @@ the editions it was tested against, and one hook:
 | Hook | Type | What it does |
 |---|---|---|
 | H0 input form | `InputFormHook` | Replaces the FeatureXML (S-100 Part 9 §9-7) the XSLT rules read, for example with the source GML. |
-| H1 catalogue overlay | `CatalogueOverlayHook` | Serves replacement or extra rule files over the catalogue, optionally as a rule id's entry file. |
+| H1 catalogue overlay | `CatalogueOverlayHook` | Serves replacement or extra XSLT rule files over the catalogue, optionally as a rule id's entry file, or replaces the viewing groups, layers and display modes of `portrayal_catalogue.xml` (Part 9 §9-13.3.12 to §9-13.3.18) for either engine. |
 | H2 engine prelude | `EnginePreludeHook` | Runs a Lua script after the rules load (Part 9a). |
 | H3 data-view decorator | `DataViewDecoratorHook` | Wraps the `IPortrayalDataView` both engines read. |
 | H4 context-parameter override | `ContextParameterOverrideHook` | Replaces the binding of a declared context parameter (Part 9 §9-13.3.22). |

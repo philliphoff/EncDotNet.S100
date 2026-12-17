@@ -15,7 +15,11 @@ public enum PortrayalHookKind
     /// <summary>H0: replaces the Part 9 §9-7 FeatureXML with another XSLT input, such as the dataset's source GML. XSLT only.</summary>
     InputForm = 0,
 
-    /// <summary>H1: adds or replaces catalogue files by name in a layer above the upstream files.</summary>
+    /// <summary>
+    /// H1: adds or replaces catalogue files by name in a layer above the
+    /// upstream files: XSLT rule files and their includes, or the catalogue
+    /// document's viewing groups, layers and display modes (either engine).
+    /// </summary>
     CatalogueOverlay = 1,
 
     /// <summary>H2: Lua run after the standard host shims and before the rules (S-100 Part 9a). Lua only.</summary>
@@ -120,9 +124,12 @@ public sealed class InputFormHook(Func<PortrayalInput, IFeatureXmlSource?> creat
 /// <summary>
 /// One file of a <see cref="CatalogueOverlayHook"/>: served by name above the
 /// upstream catalogue files, so a rule's <c>xsl:include</c> or
-/// <c>xsl:import</c> of that name finds it.
+/// <c>xsl:import</c> of that name finds it. An entry named
+/// <see cref="CatalogueOverlay.CatalogueDocumentFileName"/> replaces the
+/// catalogue document's viewing groups, foundation mode, viewing-group layers
+/// and display modes instead (S-100 Part 9 §9-13.3.12 to §9-13.3.18).
 /// </summary>
-/// <param name="fileName">The file name it is served under, e.g. <c>main.xsl</c>.</param>
+/// <param name="fileName">The file name it is served under, e.g. <c>main.xsl</c> or <c>portrayal_catalogue.xml</c>.</param>
 /// <param name="content">Produces the file's bytes at catalogue load; it may read the upstream files.</param>
 /// <param name="ruleId">
 /// The rule this file is compiled for instead of the rule's own file, or
@@ -145,6 +152,13 @@ public sealed class CatalogueOverlayEntry(
 
     /// <summary>The rule compiled from this file instead of its own, or <see langword="null"/>.</summary>
     public string? RuleId { get; } = ruleId;
+
+    /// <summary>
+    /// Whether the entry replaces the catalogue document
+    /// (<see cref="CatalogueOverlay.CatalogueDocumentFileName"/>) rather than
+    /// serving a rule file.
+    /// </summary>
+    public bool IsCatalogueDocument => CatalogueOverlay.IsCatalogueDocument(FileName);
 
     /// <summary>An entry whose bytes are an embedded resource of <paramref name="assembly"/>.</summary>
     /// <param name="assembly">The assembly holding the resource.</param>
@@ -172,7 +186,9 @@ public sealed class CatalogueOverlayEntry(
 /// <summary>
 /// H1: adds or replaces catalogue files by name in a layer above the upstream
 /// catalogue, whose bytes stay untouched. Serves XSLT rule files and their
-/// includes; Lua rules are adapted through <see cref="EnginePreludeHook"/>.
+/// includes (Lua rules are adapted through <see cref="EnginePreludeHook"/>),
+/// and the catalogue document <c>portrayal_catalogue.xml</c>, whose viewing
+/// groups, layers and display modes apply to either engine.
 /// </summary>
 /// <param name="entries">The files of the layer.</param>
 /// <param name="defectCheck">
@@ -186,7 +202,13 @@ public sealed class CatalogueOverlayHook(IReadOnlyList<CatalogueOverlayEntry> en
     public IReadOnlyList<CatalogueOverlayEntry> Entries { get; } = entries ?? throw new ArgumentNullException(nameof(entries));
 
     /// <inheritdoc/>
-    public override PortrayalRuleType? RequiredEngine => PortrayalRuleType.Xslt;
+    /// <remarks>
+    /// XSLT, unless every entry is the catalogue document: only XSLT rules are
+    /// read through the overlay, while the document's display metadata
+    /// (Part 9 §9-13.3.12 to §9-13.3.18) is the same for both engines.
+    /// </remarks>
+    public override PortrayalRuleType? RequiredEngine =>
+        Entries.Count > 0 && Entries.All(e => e.IsCatalogueDocument) ? null : PortrayalRuleType.Xslt;
 }
 
 /// <summary>

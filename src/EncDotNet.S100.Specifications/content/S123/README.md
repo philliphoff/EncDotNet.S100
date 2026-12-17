@@ -49,18 +49,32 @@ dataset library rather than in this folder.
 
 ## Known defects in the published catalogue
 
-The bundled files keep the published edition. Workarounds, if any, belong to
-the portrayal workaround registry
-([#2087](https://github.com/philliphoff/EncDotNet.S100/issues/2087)).
+The bundled files keep the published edition. Workarounds belong to the
+portrayal workaround registry (encoding-independent portrayal design note §6)
+and are registered in `S123PortrayalWorkarounds` in
+`src/EncDotNet.S100.Datasets.S123/`.
 
 - `Rules/SectorLimit.lua` emits `ArcByRadius` and `AugmentedPath` for the arc
   between a station's two sector legs, but no `LineInstruction` after them,
   so the arc draws nothing. The two legs draw.
-- The rules use viewing groups 31020 and 32 (and 21010 in the `Default`
-  fallback rule), which `portrayal_catalogue.xml` doesn't declare (it
-  declares 11 and 38010 only). Every feature rule draws in 31020, which by
-  number is in the Other display category, so an S-123 dataset draws nothing
-  in the Standard display.
+- The display modes leave out every viewing group the rules draw in. Every
+  feature rule draws in 31020, labels add text groups 11 (`RadioStation.lua`)
+  and 32 (`main.lua`), the `Default` fallback rule draws in 21010, and
+  `S100Scripting.lua` adds 90020, 90021 and 90022 to information and
+  date-dependent symbols. `portrayal_catalogue.xml` declares only 11 and
+  38010, and its single viewing-group layer (id `1`), which `DisplayBase`,
+  `StandardDisplay` and `OtherInformation` all list, holds only 38010 (S-100
+  Part 9 §9-13.3.12 to §9-13.3.18). The viewer resolves a display category
+  through the catalogue's display mode, layer and viewing group, not by the
+  group's number, and hides an instruction when any of its groups is hidden
+  (Part 9 §9-11.1.3). So the published catalogue draws S-123 only under the
+  **All** category. The `s123.viewing-group-layer` workaround (hook H1)
+  serves an overlay of `portrayal_catalogue.xml` that adds 11, 32, 21010,
+  31020, 90020, 90021 and 90022 to layer `1` and declares those that aren't
+  declared, so S-123 draws the same in Display Base, Standard, Other and All.
+  It applies while a group the rules emit is in no display mode; the files
+  here are unchanged. Upstream issue:
+  [iho-ohi/S-123-Product-Specification-Development#45](https://github.com/iho-ohi/S-123-Product-Specification-Development/issues/45).
 - The rules spell the display plane `OverRADAR` and `OverRadar`; the
   catalogue declares `OverRadar`. The drawing-instruction parser reads the
   plane name case-insensitively, so both work.

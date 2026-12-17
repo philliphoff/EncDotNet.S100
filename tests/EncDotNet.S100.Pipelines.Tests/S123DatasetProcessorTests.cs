@@ -59,6 +59,54 @@ public class S123DatasetProcessorTests
     }
 
     [Fact]
+    public async Task BuildVectorPortrayal_DrawsTheSameUnderEveryDisplayCategory()
+    {
+        // The catalogue's display modes hold none of the groups the rules draw
+        // in; s123.viewing-group-layer adds them to the single layer every
+        // mode lists (S-100 Part 9 §9-11.1.3, §9-13.3.16, §9-13.3.18).
+        var counts = new Dictionary<EcdisDisplayCategory, (int All, int Text)>();
+        foreach (var category in new[]
+        {
+            EcdisDisplayCategory.DisplayBase,
+            EcdisDisplayCategory.Standard,
+            EcdisDisplayCategory.OtherInformation,
+            EcdisDisplayCategory.All,
+        })
+        {
+            var processor = CreateProcessor("radio_services.gml");
+            var context = new RenderContext { EcdisDisplay = new EcdisDisplaySettings { Category = category } };
+
+            var result = await processor.BuildVectorPortrayalAsync(context, TestContext.Current.CancellationToken);
+
+            var instructions = result.SubLayers.SelectMany(l => l.Instructions).ToList();
+            counts[category] = (instructions.Count, instructions.OfType<TextInstruction>().Count());
+            Assert.EndsWith("|wa:s123.viewing-group-layer", result.ContentScope);
+        }
+
+        var all = counts[EcdisDisplayCategory.All];
+        Assert.True(all.All > 0);
+        Assert.True(all.Text > 0);
+        Assert.All(counts, c => Assert.Equal(all, c.Value));
+    }
+
+    [Fact]
+    public async Task BuildVectorPortrayal_KeepsCategorySwitchesOnOneProcessor()
+    {
+        var processor = CreateProcessor("radio_services.gml");
+
+        async Task<int> CountAsync(EcdisDisplayCategory category) =>
+            (await processor.BuildVectorPortrayalAsync(
+                new RenderContext { EcdisDisplay = new EcdisDisplaySettings { Category = category } },
+                TestContext.Current.CancellationToken)).SubLayers.Sum(l => l.Instructions.Count);
+
+        var standard = await CountAsync(EcdisDisplayCategory.Standard);
+
+        Assert.True(standard > 0);
+        Assert.Equal(standard, await CountAsync(EcdisDisplayCategory.All));
+        Assert.Equal(standard, await CountAsync(EcdisDisplayCategory.DisplayBase));
+    }
+
+    [Fact]
     public void GetFeatureInfo_RadioStation_CarriesRadioServiceSection()
     {
         var info = CreateProcessor("radio_services.gml").GetFeatureInfo("RS.1");

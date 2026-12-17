@@ -139,6 +139,48 @@ public sealed class PortrayalWorkaroundRegistryTests
     }
 
     [Fact]
+    public async Task Upstream_S123DisplayModesStillLeaveOutTheRuleGroups()
+    {
+        var catalogue = new VectorPortrayalCatalogue(await OpenBundledAsync("S-123"), "S-123");
+
+        // Every feature rule draws in 31020, labels add 11 and 32, Default.lua
+        // draws in 21010 and S100Scripting.lua adds 90020-90022; the
+        // catalogue's display modes hold only 38010. Upstream:
+        // https://github.com/iho-ohi/S-123-Product-Specification-Development/issues/45
+        var unshown = await ViewingGroupCoverage.FindUnshownAsync(catalogue, TestContext.Current.CancellationToken);
+
+        Assert.True(
+            unshown.Count > 0,
+            "Every viewing group the S-123 rules emit is in a display mode upstream "
+            + "(iho-ohi/S-123-Product-Specification-Development#45 fixed): delete s123.viewing-group-layer.");
+        Assert.Equal([11, 32, 21010, 31020, 90020, 90021, 90022], unshown);
+    }
+
+    [Fact]
+    public async Task S123_overlay_puts_the_rule_groups_in_every_display_mode()
+    {
+        var catalogue = new VectorPortrayalCatalogue(await OpenBundledAsync("S-123"), "S-123");
+
+        var set = await PortrayalProfiles.S123.MatchWorkaroundsAsync(catalogue, null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["s123.viewing-group-layer"], set.Applied.Select(w => w.Id));
+        Assert.Equal("s123.viewing-group-layer", set.Key);
+        Assert.NotNull(set.Overlay.Document);
+        Assert.Equal(
+            ["38010", "11", "32", "21010", "31020", "90020", "90021", "90022"],
+            catalogue.Document.ViewingGroupLayers.Single(l => l.Id == S123PortrayalWorkaroundsLayerId).ViewingGroupIds);
+        foreach (var mode in new[] { "DisplayBase", "StandardDisplay", "OtherInformation" })
+        {
+            Assert.Superset(
+                new HashSet<int> { 11, 32, 21010, 31020, 38010, 90020, 90021, 90022 },
+                new HashSet<int>(DisplayModeMembership.Resolve(catalogue.Document, mode)));
+        }
+
+        // The upstream document is untouched.
+        Assert.Equal(["38010"], (await OpenBundledAsync("S-123")).Catalogue.ViewingGroupLayers.Single().ViewingGroupIds);
+    }
+
+    [Fact]
     public async Task S129_areas_draw_filled_without_a_workaround()
     {
         // The S-129 area-fill fallback was retired: the bundled 2.0.0 rules
@@ -201,6 +243,9 @@ public sealed class PortrayalWorkaroundRegistryTests
             (processor as IDisposable)?.Dispose();
         }
     }
+
+    // S123PortrayalWorkarounds.LayerId, which is internal to the S-123 library.
+    private const string S123PortrayalWorkaroundsLayerId = "1";
 
     private static Task<PortrayalCatalogueProvider> OpenBundledAsync(string product) =>
         PortrayalCatalogueProvider.OpenAsync(

@@ -403,7 +403,7 @@ The hooks, in pipeline order:
 | Hook | Acts on | Contract |
 |---|---|---|
 | **H0 Input form** | The XSLT input | Replaces the Part 9 §9-7 FeatureXML with the dataset's source GML, for catalogues whose rules are written against the encoding. XSLT only. |
-| **H1 Catalogue overlay** | The catalogue's asset source | Adds or replaces files by name in a layer above the upstream source. Upstream bytes are untouched. |
+| **H1 Catalogue overlay** | The catalogue's asset source | Adds or replaces files by name in a layer above the upstream source. Upstream bytes are untouched. XSLT rule files and includes need the XSLT engine; an overlay of `portrayal_catalogue.xml` replaces the viewing groups, foundation mode, viewing-group layers and display modes (Part 9 §9-13.3.12 to §9-13.3.18) for either engine. |
 | **H2 Engine prelude** | The engine after the catalogue loads | Lua: scripts run after the standard shims and before context parameters. XSLT: extension objects and parameters. |
 | **H3 Data-view decorator** | `IPortrayalDataView` | Wraps the view to rename, translate or project data. |
 | **H4 Context-parameter override** | One declared parameter | Replaces the shared binding for this product. |
@@ -419,7 +419,8 @@ Rules:
   exactly the workarounds whose defects it still has. `S401PortrayalPatches`
   already works this way. The check depends on the hook:
   - H1: a hash of the upstream file it replaces, or the absence of the file it
-    supplies.
+    supplies; for an overlay of `portrayal_catalogue.xml`, the content defect
+    it repairs (S-123: a viewing group the rules emit is in no display mode).
   - H2: a runtime check in the script, for example
     `if WaterwayProfile == nil then`.
   - H0, H3 and H5: a condition naming the defect in the data or output, for
@@ -461,6 +462,7 @@ note planned, and where it is now. Workaround ids are those of
 | `FeatureNamePatch` (optional `nameUsage`), `SpanClearanceGuard` (PC 2.1.0 missing `verticalClearance`) | S-101 | H2 | `s101.feature-name-usage` (S-101, S-401) and `s101.span-clearance-guard`, H2. Runtime checks in the scripts. |
 | `S401PortrayalPatches` (IEHG #40, #41) | S-401 | H2 | `s401.waterway-profile-entry-point` and `s401.communication-area-viewing-group`, H2. |
 | `S201` listed-value label → code, and IALA-A shape and colour defaults (`S201ListedValueDataView`) | S-201 | H3 | `s201.listed-value-codes`, H3. A producer defect, checked per value; no load-time check. |
+| S-123 display modes leave out every viewing group the rules draw in (31020, 21010, 11, 32, 90020–90022), so only **All** draws ([#2114](https://github.com/philliphoff/EncDotNet.S100/issues/2114); upstream [iho-ohi/S-123-Product-Specification-Development#45](https://github.com/iho-ohi/S-123-Product-Specification-Development/issues/45)) | S-123 | New | `s123.viewing-group-layer`, H1: an overlay of `portrayal_catalogue.xml` adds the groups to the single layer every mode lists. Checked by `ViewingGroupsOutsideDisplayModes`, a static scan of the Lua rules (`ViewingGroupCoverage`) against the upstream modes and `Chart text` layer. |
 | `S101LegacyFeatureNames` | S-101 | H3 | `s101.legacy-feature-names`, H3 (`S101LegacyFeatureNameView`), separated from the water-level view. A data defect, checked per feature. |
 | `S125AtonPortrayalProjection` (S-125 aids as S-101 types) | S-125 | H3 | **Not a workaround.** The projection builds the input view of the library's own S-101 pass over the aids; it corrects no defect and has no defect to check. It stays in `S125AtonLuaRuleExecutor`. The aids pass gets `s101.feature-name-usage` (`S125PortrayalWorkarounds.AidsPass`), matched against the S-101 catalogue. |
 | `TwoShades = !FourShades` | S-131 | Shared table | Shared table ([§5.6](#56-product-portrayal-profile)). |
