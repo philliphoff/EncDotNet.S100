@@ -184,6 +184,15 @@ month. For package versions and release assets, see
   published catalogue are listed in
   `src/EncDotNet.S100.Specifications/content/S131/README.md`.
 
+- **Encounters between vessels.** The **Watch** panel's **Encounters** tab
+  lists pairs of vessels predicted to pass close to each other in a watch
+  area, with or without own ship: your sectors first, then other sectors in
+  grey. Each pair can be acknowledged, muted or ignored, is ringed on the map
+  with a line between the predicted positions, and shares the close approach
+  notification and **TRAFFIC** with own ship's alerts. In the libraries,
+  `AggregatedAisFeatureSource.GetWatchVessels` gives `AreaEncounterMonitor`
+  its vessels, and `VesselPortrayalOptions.Approaches` draws the pairs.
+
 - **Watch areas.** SoundCharts has a **Watch** panel for a shore watch.
   Its **Areas** tab lists the areas you watch, made with **Watch this area**
   on a charted VTS area, ship reporting area or anchorage, or drawn on the map

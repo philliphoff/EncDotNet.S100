@@ -21,6 +21,10 @@ namespace EncDotNet.S100.Portrayals.Application;
 /// <item><description>for a vessel with a close approach alert, a ring, a label
 /// with its name and the predicted distance and time, and a labelled line
 /// between the two vessels' predicted positions;</description></item>
+/// <item><description>for a vessel <see cref="VesselPortrayalOptions.Approaches"/>
+/// says is in a close approach with another vessel, a ring, its name and a
+/// labelled line between the two vessels' predicted positions, in grey when
+/// it's subdued;</description></item>
 /// <item><description>for a vessel <see cref="VesselPortrayalOptions.Marks"/>
 /// marks, a ring in the mark's colour and its label after the vessel's
 /// name.</description></item>
@@ -58,7 +62,8 @@ namespace EncDotNet.S100.Portrayals.Application;
 /// Each vessel class has its own pair of palette tokens, <c>VSL{class}</c>
 /// for the stroke and <c>VSL{class}F</c> for the fill, and its own symbols:
 /// <c>VSLDISC_{class}</c>, <c>VSLARRW_{class}</c> and <c>VSLCCRP_{class}</c>.
-/// Alerts use <c>VSLALERT</c> on a <c>VSLALERTH</c> halo. A mark uses
+/// Alerts use <c>VSLALERT</c>, or <c>VSLOTHER</c> for a subdued approach,
+/// on a <c>VSLALERTH</c> halo. A mark uses
 /// <c>VSLMK{colour}</c> and the symbol <c>VSLMARK_{colour}</c>, with
 /// <c>{colour}</c> the upper-case <see cref="VesselMarkColour"/> name.
 /// </para>
@@ -108,6 +113,9 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
     private const string AlertHaloToken = "VSLALERTH";
     private const string AlertRingSymbol = "VSLRING";
     private const string PredictedPositionSymbol = "VSLPRED";
+    private const string SubduedToken = "VSLOTHER";
+    private const string SubduedRingSymbol = "VSLRING_OTHER";
+    private const string SubduedPositionSymbol = "VSLPRED_OTHER";
     private const string MarkTokenPrefix = "VSLMK";
     private const string MarkSymbolPrefix = "VSLMARK_";
 
@@ -280,7 +288,10 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
 
         var dashLength = isEstimated ? 1.4 : 0.0;
         var gapLength = isEstimated ? 1.0 : 0.0;
-        var vector = CourseVector(feature);
+        var approaches = Options.Approaches?.Invoke(feature) ?? [];
+        var vector = approaches.FirstOrDefault(e => e.IsSelected) is { } selected
+            ? [position, selected.PredictedPosition]
+            : CourseVector(feature);
         if (vector.Count >= 2)
         {
             var bearing = InitialBearingDegrees(vector[^2], vector[^1]);
@@ -290,8 +301,10 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
 
         if (isAlerting)
             AddAlert(instructions, feature, vector, stroke);
+        if (approaches.Count > 0)
+            AddApproaches(instructions, feature, approaches, isAlerting);
         if (Options.Marks?.Invoke(feature) is { } mark)
-            AddMark(instructions, feature, mark, isAlerting);
+            AddMark(instructions, feature, mark, hasName: isAlerting || approaches.Count > 0);
 
         if (feature.VesselGeometry is { LengthMetres: > 0, BeamMetres: > 0 } geometry)
         {
@@ -365,11 +378,8 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
             instructions.Add(_vector.PointAt(feature.Id, PredictedPositionSymbol, target));
             if (miles is { } length)
             {
-                var middle = new GeoPosition(
-                    (reference.Latitude + target.Latitude) / 2.0,
-                    reference.Longitude + (Math.IEEERemainder(target.Longitude - reference.Longitude, 360.0) / 2.0));
                 instructions.Add((_vessel with { DrawingPriority = LinkLabelPriority }).TextAt(
-                    feature.Id, string.Format(text.FormatProvider, text.LinkFormat, length), middle, LinkStyle));
+                    feature.Id, string.Format(text.FormatProvider, text.LinkFormat, length), Middle(reference, target), LinkStyle));
             }
         }
 
@@ -389,9 +399,46 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         }
     }
 
+    // Close approaches with other vessels. The vessel has one ring and one
+    // name however many it's in, in the alert colour when any isn't subdued;
+    // an alert with own ship has drawn both already.
+    private void AddApproaches(
+        List<DrawingInstruction> instructions, DynamicFeature feature, IReadOnlyList<VesselApproach> approaches, bool isAlerting)
+    {
+        foreach (var approach in approaches)
+        {
+            if (approach.LinkLabel is not { } label)
+                continue;
+            var (token, symbol) = approach.IsSubdued
+                ? (SubduedToken, SubduedPositionSymbol)
+                : (AlertToken, PredictedPositionSymbol);
+            var (here, there) = (approach.PredictedPosition, approach.OtherPredictedPosition);
+            instructions.Add(_vector.Path(
+                feature.Id, [here, there], token, 1.5 * DisplayPixelMillimetres, dashLength: 1.2, gapLength: 1.0));
+            instructions.Add(_vector.PointAt(feature.Id, symbol, here));
+            instructions.Add(_vector.PointAt(feature.Id, symbol, there));
+            instructions.Add((_vessel with { DrawingPriority = LinkLabelPriority }).TextAt(
+                feature.Id, label, Middle(here, there), LinkStyle with { FontColor = token }));
+        }
+
+        if (isAlerting)
+            return;
+        var isSubdued = approaches.All(e => e.IsSubdued);
+        instructions.Add(_vessel.Point(feature.Id, isSubdued ? SubduedRingSymbol : AlertRingSymbol));
+        if (NameOf(feature) is { } name)
+        {
+            instructions.Add((_vessel with { DrawingPriority = isSubdued ? MarkLabelPriority : AlertLabelPriority }).Text(
+                feature.Id, name, NameStyle with { FontColor = isSubdued ? SubduedToken : AlertToken }));
+        }
+    }
+
+    private static GeoPosition Middle(GeoPosition a, GeoPosition b) => new(
+        (a.Latitude + b.Latitude) / 2.0,
+        a.Longitude + (Math.IEEERemainder(b.Longitude - a.Longitude, 360.0) / 2.0));
+
     // The ring goes under the vessel. Beside an alert's name the label goes
     // on the other side, so the two don't collide.
-    private void AddMark(List<DrawingInstruction> instructions, DynamicFeature feature, VesselMark mark, bool isAlerting)
+    private void AddMark(List<DrawingInstruction> instructions, DynamicFeature feature, VesselMark mark, bool hasName)
     {
         var name = Name(mark.Colour);
         instructions.Add(_vessel.Point(feature.Id, MarkSymbolPrefix + name));
@@ -399,7 +446,7 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
             return;
         var style = MarkStyle with { FontColor = MarkTokenPrefix + name };
         var labels = _vessel with { DrawingPriority = MarkLabelPriority };
-        if (isAlerting)
+        if (hasName)
         {
             instructions.Add(labels.Text(feature.Id, mark.Label, style with
             {
@@ -572,6 +619,7 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
 
         // The alert keeps its contrast on the darker charts rather than being dimmed with the vessels.
         tokens[AlertToken] = PaletteColors.FromHex(day: "#C8102E", dusk: "#FF5A5F", night: "#B23A44");
+        tokens[SubduedToken] = PaletteColors.FromHex(day: "#5B6570", dusk: "#A3ADB8", night: "#6B747E");
         tokens[AlertHaloToken] = PaletteColors.FromHex(day: "#FFFFFF", dusk: "#101418", night: "#000000");
 
         foreach (var (colour, (day, dark)) in MarkColours)
@@ -604,8 +652,12 @@ public sealed class VesselPortrayal : IDynamicFeaturePortrayal
         {
             case AlertRingSymbol:
                 return Svg(name, 5, $"""<circle class="s{AlertHaloToken}" fill="none" stroke-width="1.3" cx="0" cy="0" r="3.8"/><circle class="s{AlertToken}" fill="none" stroke-width="0.7" cx="0" cy="0" r="3.8"/>""");
+            case SubduedRingSymbol:
+                return Svg(name, 5, $"""<circle class="s{AlertHaloToken}" fill="none" stroke-width="1.3" cx="0" cy="0" r="3.8"/><circle class="s{SubduedToken}" fill="none" stroke-width="0.7" cx="0" cy="0" r="3.8"/>""");
             case PredictedPositionSymbol:
                 return Svg(name, 3, $"""<circle class="f{AlertHaloToken} s{AlertToken}" stroke-width="0.4" cx="0" cy="0" r="0.8"/>""");
+            case SubduedPositionSymbol:
+                return Svg(name, 3, $"""<circle class="f{AlertHaloToken} s{SubduedToken}" stroke-width="0.4" cx="0" cy="0" r="0.8"/>""");
             case OwnShipStaleDiscSymbol:
                 return Svg(name, 3, $"""<circle class="s{OwnShipHaloToken}" fill="none" stroke-width="1.1" cx="0" cy="0" r="2.2"/><circle class="f{OwnShipStaleFillToken} s{OwnShipStaleStrokeToken}" stroke-width="0.48" stroke-dasharray="1.1 0.8" cx="0" cy="0" r="2.2"/>""");
             case OwnShipStaleArrowSymbol:

@@ -12,18 +12,21 @@ internal sealed record WatchAreaEntry(WatchArea Area, WatchAreaColour Colour);
 internal sealed class WatchAreaSnapshot
 {
     /// <summary>No areas.</summary>
-    public static WatchAreaSnapshot Empty { get; } = new([], WatchSectorSelection.None, showOnMap: true);
+    public static WatchAreaSnapshot Empty { get; } = new([], WatchSectorSelection.None, showOnMap: true, quietServicePairs: true);
 
     /// <summary>Creates a snapshot.</summary>
     /// <param name="entries">The areas, in the Areas tab's order.</param>
     /// <param name="mySectors">The ticked sectors.</param>
     /// <param name="showOnMap">Whether the map draws the areas.</param>
-    public WatchAreaSnapshot(IReadOnlyList<WatchAreaEntry> entries, WatchSectorSelection mySectors, bool showOnMap)
+    /// <param name="quietServicePairs">Whether tugs, pilots and tows are quiet near other vessels.</param>
+    public WatchAreaSnapshot(
+        IReadOnlyList<WatchAreaEntry> entries, WatchSectorSelection mySectors, bool showOnMap, bool quietServicePairs)
     {
         Entries = entries;
         Areas = new WatchAreaSet(entries.Select(e => e.Area));
         MySectors = mySectors;
         ShowOnMap = showOnMap;
+        QuietServicePairs = quietServicePairs;
     }
 
     /// <summary>The areas and their colours, in the Areas tab's order.</summary>
@@ -37,6 +40,9 @@ internal sealed class WatchAreaSnapshot
 
     /// <summary>Whether the map draws the areas.</summary>
     public bool ShowOnMap { get; }
+
+    /// <summary>Whether a tug, pilot boat or tow close to another vessel is quiet, in every area.</summary>
+    public bool QuietServicePairs { get; }
 
     /// <summary>Whether anything is watched.</summary>
     public bool IsEmpty => Entries.Count == 0;
@@ -117,7 +123,7 @@ internal sealed class WatchAreaState
 
         // A sector that went keeps no tick.
         var ticks = _current.MySectors.Ticked.Where(k => k.AreaId != area.Id || area.FindSector(k.SectorId) is not null);
-        Set(new WatchAreaSnapshot(entries, new WatchSectorSelection(ticks), _current.ShowOnMap));
+        Set(new WatchAreaSnapshot(entries, new WatchSectorSelection(ticks), _current.ShowOnMap, _current.QuietServicePairs));
     }
 
     /// <summary>Stops watching an area. Call it on the UI thread.</summary>
@@ -130,7 +136,7 @@ internal sealed class WatchAreaState
         Set(new WatchAreaSnapshot(
             [.. _current.Entries.Where(e => e.Area.Id != areaId)],
             new WatchSectorSelection(_current.MySectors.Ticked.Where(k => k.AreaId != areaId)),
-            _current.ShowOnMap));
+            _current.ShowOnMap, _current.QuietServicePairs));
     }
 
     /// <summary>Ticks or clears a sector in My sectors. Call it on the UI thread.</summary>
@@ -144,7 +150,7 @@ internal sealed class WatchAreaState
             return;
         }
 
-        Set(new WatchAreaSnapshot(_current.Entries, _current.MySectors.With(key, ticked), _current.ShowOnMap));
+        Set(new WatchAreaSnapshot(_current.Entries, _current.MySectors.With(key, ticked), _current.ShowOnMap, _current.QuietServicePairs));
     }
 
     /// <summary>Turns the areas on the map on or off. Call it on the UI thread.</summary>
@@ -153,7 +159,16 @@ internal sealed class WatchAreaState
     {
         if (_current.ShowOnMap == show)
             return;
-        Set(new WatchAreaSnapshot(_current.Entries, _current.MySectors, show));
+        Set(new WatchAreaSnapshot(_current.Entries, _current.MySectors, show, _current.QuietServicePairs));
+    }
+
+    /// <summary>Makes tugs, pilots and tows quiet near other vessels, or not. Call it on the UI thread.</summary>
+    /// <param name="quiet">Whether they're quiet.</param>
+    public void SetQuietServicePairs(bool quiet)
+    {
+        if (_current.QuietServicePairs == quiet)
+            return;
+        Set(new WatchAreaSnapshot(_current.Entries, _current.MySectors, _current.ShowOnMap, quiet));
     }
 
     private void Set(WatchAreaSnapshot next)
@@ -167,6 +182,7 @@ internal sealed class WatchAreaState
                 .ThenBy(k => k.SectorId, StringComparer.Ordinal)
                 .Select(k => new SavedWatchSectorKey { AreaId = k.AreaId, SectorId = k.SectorId })],
             ShowOnMap = next.ShowOnMap,
+            QuietServicePairs = next.QuietServicePairs,
         };
         try
         {
@@ -195,7 +211,7 @@ internal sealed class WatchAreaState
         var ticks = (saved.MySectors ?? [])
             .Where(k => k is not null && entries.Any(e => e.Area.Id == k.AreaId && e.Area.FindSector(k.SectorId ?? string.Empty) is not null))
             .Select(k => new WatchSectorKey(k.AreaId, k.SectorId));
-        return new WatchAreaSnapshot(entries, new WatchSectorSelection(ticks), saved.ShowOnMap);
+        return new WatchAreaSnapshot(entries, new WatchSectorSelection(ticks), saved.ShowOnMap, saved.QuietServicePairs);
     }
 
     private static string NewId(string prefix, Func<string, bool> isFree)

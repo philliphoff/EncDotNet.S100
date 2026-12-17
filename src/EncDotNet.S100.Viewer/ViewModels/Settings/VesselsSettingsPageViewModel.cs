@@ -330,7 +330,7 @@ internal sealed class VesselsSettingsPageViewModel : SettingsPageViewModel
                 thresholds.ExitTcpa.TotalMinutes);
             if (_alerts is not { WatchState: TrafficWatchState.Watching })
                 return clears;
-            var current = _alerts.Alerts.Count switch
+            var current = _alerts.Alerts.Count(a => a.Watch is null) switch
             {
                 0 => Strings.Settings_CloseApproach_CurrentNone,
                 1 => Strings.Settings_CloseApproach_CurrentOne,

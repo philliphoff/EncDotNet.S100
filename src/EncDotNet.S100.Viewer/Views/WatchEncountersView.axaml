@@ -1,0 +1,338 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels.Watch"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.WatchEncountersView"
+             x:DataType="vm:WatchEncountersViewModel">
+
+    <!--
+      The Watch panel's Encounters tab (shore watch, #2045): the operator's
+      sectors, other sectors in grey, the selected pair's detail and the pairs
+      kept quiet. Double-clicking a row does what Show on chart does.
+    -->
+    <UserControl.Resources>
+        <DataTemplate x:Key="EncounterRow" x:DataType="vm:WatchEncounterRow">
+            <Grid ColumnDefinitions="11,*,Auto" Background="Transparent">
+                <Border Classes="alertBar"
+                        Classes.urgent="{Binding IsUrgent}"
+                        Width="3" Height="34"
+                        CornerRadius="1.5"
+                        HorizontalAlignment="Left" />
+                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="rowTitle accentListTitle" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                        <views:VesselTagChips Grid.Column="1" Margin="6,0,0,0" Chips="{Binding Chips}" />
+                    </Grid>
+                    <TextBlock Classes="rowDetail" Text="{Binding Detail}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Margin="8,0,4,0" Spacing="1" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="3" Height="17" HorizontalAlignment="Right">
+                        <ic:FluentIcon Icon="Warning" IsVisible="{Binding IsNew}" FontSize="14"
+                                       Foreground="{DynamicResource DestructiveColor}" VerticalAlignment="Center" />
+                        <ic:FluentIcon Icon="Checkmark" IsVisible="{Binding IsAcknowledged}" FontSize="14" VerticalAlignment="Center" />
+                        <ic:FluentIcon Icon="AlertOff" IsVisible="{Binding IsMuted}" FontSize="14" VerticalAlignment="Center" />
+                        <TextBlock Classes="number" Classes.urgent="{Binding IsUrgent}" Text="{Binding Distance}"
+                                   FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Classes="rowDetail number" Text="{Binding Time}" HorizontalAlignment="Right" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.watchHeader">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="0.5" />
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="TextBlock.watchMuted">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.rowTitle">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock.rowDetail">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock.number">
+            <Setter Property="FontFamily" Value="{StaticResource MonoFontFamily}" />
+        </Style>
+        <!-- Red until muted, then gray, and always gray in other sectors. The icon says the same without colour. -->
+        <Style Selector="Border.alertBar">
+            <Setter Property="Background" Value="{DynamicResource MutedColor}" />
+        </Style>
+        <Style Selector="Border.alertBar.urgent">
+            <Setter Property="Background" Value="{DynamicResource DestructiveColor}" />
+        </Style>
+        <Style Selector="TextBlock.number.urgent">
+            <Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" />
+        </Style>
+        <!-- Rows are named after their vessels, not WatchEncounterRow; their marks and values are in the help text. -->
+        <Style Selector="ListBox.accentList ListBoxItem" x:DataType="vm:WatchEncounterRow">
+            <Setter Property="Height" Value="50" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding SpokenTitle}" />
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding HelpText}" />
+        </Style>
+        <!-- The bar at the left is the alert's here. -->
+        <Style Selector="ListBox.accentList ListBoxItem:selected /template/ Border#PART_Bar">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="8">
+
+        <!-- Nothing close in the operator's sectors. -->
+        <StackPanel Spacing="4"
+                    IsVisible="{Binding !HasMine}"
+                    AutomationProperties.AutomationId="Watch.Encounters.Empty">
+            <TextBlock Text="{Binding ClearTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Classes="watchMuted" Text="{Binding ClearBody}" AutomationProperties.AutomationId="Watch.Encounters.Checking" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasMine}">
+            <TextBlock Classes="watchHeader" Text="{x:Static loc:Strings.Watch_MySectorsHeader}" />
+            <TextBlock Classes="watchMuted" Text="{Binding MineCountText}" />
+        </StackPanel>
+        <ListBox AutomationProperties.AutomationId="Watch.Encounters.Mine"
+                 AutomationProperties.Name="{x:Static loc:Strings.Label_Watch_MyEncounters}"
+                 ItemsSource="{Binding Mine}"
+                 SelectedItem="{Binding SelectedMine, Mode=TwoWay}"
+                 ItemTemplate="{StaticResource EncounterRow}"
+                 IsVisible="{Binding HasMine}"
+                 DoubleTapped="OnRowDoubleTapped"
+                 Classes="accentList"
+                 SelectionMode="Single"
+                 BorderThickness="0"
+                 Background="Transparent"
+                 Padding="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+
+        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasOthers}">
+            <TextBlock Classes="watchHeader" Text="{x:Static loc:Strings.Watch_OtherSectorsHeader}" />
+            <TextBlock Classes="watchMuted" Text="{Binding OthersCountText}" />
+        </StackPanel>
+        <ListBox AutomationProperties.AutomationId="Watch.Encounters.Others"
+                 AutomationProperties.Name="{x:Static loc:Strings.Label_Watch_OtherEncounters}"
+                 ItemsSource="{Binding Others}"
+                 SelectedItem="{Binding SelectedOther, Mode=TwoWay}"
+                 ItemTemplate="{StaticResource EncounterRow}"
+                 IsVisible="{Binding HasOthers}"
+                 DoubleTapped="OnRowDoubleTapped"
+                 Classes="accentList"
+                 Opacity="0.7"
+                 SelectionMode="Single"
+                 BorderThickness="0"
+                 Background="Transparent"
+                 Padding="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+
+        <!-- The selected pair. -->
+        <StackPanel Spacing="6"
+                    IsVisible="{Binding HasSelected}"
+                    AutomationProperties.AutomationId="Watch.Encounter">
+            <Border Height="1" Background="{DynamicResource BorderColor}" />
+            <TextBlock Text="{Binding Selected.Title, FallbackValue={x:Null}}" FontWeight="SemiBold" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="Watch.Encounter.Title" />
+            <TextBlock Classes="watchMuted" Text="{Binding Selected.StatusText, FallbackValue={x:Null}}"
+                       AutomationProperties.AutomationId="Watch.Encounter.Status" />
+            <TextBlock Text="{Binding ResponseText}"
+                       IsVisible="{Binding ResponseText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       FontSize="12" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="Watch.Encounter.Response" />
+            <WrapPanel Orientation="Horizontal">
+            <Button Classes="Primary"
+                    Margin="0,0,6,6"
+                    Content="{x:Static loc:Strings.Vessels_Acknowledge}"
+                    IsVisible="{Binding CanAcknowledge}"
+                    AutomationProperties.AutomationId="Watch.Encounter.Acknowledge"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_VesselAcknowledge}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_VesselAcknowledge}"
+                    Command="{Binding AcknowledgeCommand}" />
+            <Button Classes="Outline"
+                    Margin="0,0,6,6"
+                    Content="{x:Static loc:Strings.Vessels_Mute}"
+                    IsVisible="{Binding CanMute}"
+                    AutomationProperties.AutomationId="Watch.Encounter.Mute"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_MutePair}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_MutePair}">
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                        <MenuItem Header="{x:Static loc:Strings.Vessels_Mute_HalfHour}"
+                                  AutomationProperties.AutomationId="Watch.Encounter.Mute.30"
+                                  Command="{Binding MuteCommand}">
+                            <MenuItem.CommandParameter>
+                                <x:Int32>30</x:Int32>
+                            </MenuItem.CommandParameter>
+                        </MenuItem>
+                        <MenuItem Header="{x:Static loc:Strings.Vessels_Mute_Hour}"
+                                  AutomationProperties.AutomationId="Watch.Encounter.Mute.60"
+                                  Command="{Binding MuteCommand}">
+                            <MenuItem.CommandParameter>
+                                <x:Int32>60</x:Int32>
+                            </MenuItem.CommandParameter>
+                        </MenuItem>
+                        <MenuItem Header="{x:Static loc:Strings.Vessels_Mute_TwoHours}"
+                                  AutomationProperties.AutomationId="Watch.Encounter.Mute.120"
+                                  Command="{Binding MuteCommand}">
+                            <MenuItem.CommandParameter>
+                                <x:Int32>120</x:Int32>
+                            </MenuItem.CommandParameter>
+                        </MenuItem>
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+            <Button Classes="Outline"
+                    Margin="0,0,6,6"
+                    Content="{x:Static loc:Strings.Vessels_Unmute}"
+                    IsVisible="{Binding CanUnmute}"
+                    AutomationProperties.AutomationId="Watch.Encounter.Unmute"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_UnmutePair}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_UnmutePair}"
+                    Command="{Binding UnmuteCommand}" />
+            <Button Classes="Outline"
+                    Margin="0,0,6,6"
+                    Content="{x:Static loc:Strings.Watch_IgnorePair}"
+                    IsVisible="{Binding CanIgnore}"
+                    AutomationProperties.AutomationId="Watch.Encounter.Ignore"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_IgnorePair}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_IgnorePair}">
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                        <MenuItem Header="{x:Static loc:Strings.Watch_Ignore_UntilLeaves}"
+                                  AutomationProperties.AutomationId="Watch.Encounter.Ignore.Area"
+                                  Command="{Binding IgnoreCommand}">
+                            <MenuItem.CommandParameter>
+                                <x:Int32>0</x:Int32>
+                            </MenuItem.CommandParameter>
+                        </MenuItem>
+                        <MenuItem Header="{x:Static loc:Strings.Vessels_Mute_HalfHour}"
+                                  AutomationProperties.AutomationId="Watch.Encounter.Ignore.30"
+                                  Command="{Binding IgnoreCommand}">
+                            <MenuItem.CommandParameter>
+                                <x:Int32>30</x:Int32>
+                            </MenuItem.CommandParameter>
+                        </MenuItem>
+                        <MenuItem Header="{x:Static loc:Strings.Vessels_Mute_Hour}"
+                                  AutomationProperties.AutomationId="Watch.Encounter.Ignore.60"
+                                  Command="{Binding IgnoreCommand}">
+                            <MenuItem.CommandParameter>
+                                <x:Int32>60</x:Int32>
+                            </MenuItem.CommandParameter>
+                        </MenuItem>
+                        <MenuItem Header="{x:Static loc:Strings.Vessels_Mute_TwoHours}"
+                                  AutomationProperties.AutomationId="Watch.Encounter.Ignore.120"
+                                  Command="{Binding IgnoreCommand}">
+                            <MenuItem.CommandParameter>
+                                <x:Int32>120</x:Int32>
+                            </MenuItem.CommandParameter>
+                        </MenuItem>
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+            <Button Classes="Outline"
+                    Margin="0,0,6,6"
+                    Content="{x:Static loc:Strings.TrafficAlert_ShowOnChart}"
+                    IsVisible="{Binding HasSelected}"
+                    AutomationProperties.AutomationId="Watch.Encounter.ShowOnChart"
+                    AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_ShowEncounter}"
+                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_ShowEncounter}"
+                    Command="{Binding ShowOnChartCommand}" />
+            </WrapPanel>
+            <TextBlock Classes="watchHeader" Text="{x:Static loc:Strings.Watch_EncounterHeader}" />
+            <Grid ColumnDefinitions="120,*">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Vessels_Label_ClosestApproach}" />
+                <TextBlock Grid.Column="1" Text="{Binding ClosestText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Encounter.Closest" />
+            </Grid>
+            <Grid ColumnDefinitions="120,*">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Vessels_Label_Time}" />
+                <TextBlock Grid.Column="1" Text="{Binding TimeText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Encounter.Time" />
+            </Grid>
+            <Grid ColumnDefinitions="120,*">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Vessels_Label_Geometry}" />
+                <TextBlock Grid.Column="1" Text="{Binding GeometryText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Encounter.Geometry" />
+            </Grid>
+            <Grid ColumnDefinitions="120,*">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Label_Where}" />
+                <TextBlock Grid.Column="1" Text="{Binding WhereText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Encounter.Where" />
+            </Grid>
+            <Grid ColumnDefinitions="120,*">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Label_Watch_Limits}" />
+                <TextBlock Grid.Column="1" Text="{Binding LimitsText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Encounter.Limits" />
+            </Grid>
+            <TextBlock Classes="watchHeader" Text="{x:Static loc:Strings.Watch_VesselsHeader}" />
+            <StackPanel Spacing="1" DataContext="{Binding First}" x:DataType="vm:WatchEncounterVessel">
+                <Grid ColumnDefinitions="Auto,*">
+                    <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"
+                               AutomationProperties.AutomationId="Watch.Encounter.Vessel" />
+                    <views:VesselTagChips Grid.Column="1" Margin="6,0,0,0" HorizontalAlignment="Left" ClipToBounds="True" Chips="{Binding Chips}" />
+                </Grid>
+                <TextBlock Classes="watchMuted" Text="{Binding Summary}" />
+            </StackPanel>
+            <StackPanel Spacing="1" DataContext="{Binding Second}" x:DataType="vm:WatchEncounterVessel">
+                <Grid ColumnDefinitions="Auto,*">
+                    <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"
+                               AutomationProperties.AutomationId="Watch.Encounter.Vessel" />
+                    <views:VesselTagChips Grid.Column="1" Margin="6,0,0,0" HorizontalAlignment="Left" ClipToBounds="True" Chips="{Binding Chips}" />
+                </Grid>
+                <TextBlock Classes="watchMuted" Text="{Binding Summary}" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- The pairs that don't alert, so quiet isn't unseen. -->
+        <StackPanel Spacing="4" IsVisible="{Binding HasQuiet}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Classes="watchMuted" Text="{Binding QuietText}" VerticalAlignment="Center"
+                           AutomationProperties.AutomationId="Watch.Encounters.QuietCount" />
+                <Button Classes="panelLink"
+                        Content="{Binding ToggleQuietText}"
+                        Command="{Binding ToggleQuietCommand}"
+                        AutomationProperties.AutomationId="Watch.Encounters.ToggleQuiet"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_QuietPairs}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_QuietPairs}" />
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding Quiet}"
+                          IsVisible="{Binding ShowsQuiet}"
+                          AutomationProperties.AutomationId="Watch.Encounters.Quiet">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WatchQuietPair">
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="watchMuted" Text="{Binding Reason}" />
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    Classes="panelLink"
+                                    IsVisible="{Binding IsIgnored}"
+                                    Content="{x:Static loc:Strings.Watch_StopIgnoring}"
+                                    Command="{Binding $parent[views:WatchEncountersView].((vm:WatchEncountersViewModel)DataContext).UnignoreCommand}"
+                                    CommandParameter="{Binding}"
+                                    AutomationProperties.AutomationId="Watch.Encounters.StopIgnoring"
+                                    AutomationProperties.Name="{Binding UnignoreName}"
+                                    ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_StopIgnoring}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

@@ -152,13 +152,17 @@ catalogue does:
   and gets a ring, its name or MMSI, the predicted distance and time, and a
   labelled link between the two predicted positions. A vessel the host marks
   gets a ring in the mark's colour and the mark's label after its name.
+  Two vessels that pass close to each other both get a ring and a name, and
+  one of them the labelled link: red, or grey when the pair is subdued.
 - `VesselPortrayalOptions` sets the length of the course vectors (six minutes
   by default, zero for none), which vessels have a past track
   (`VesselPastTracks`), the alert texts (`VesselAlertText`) and the marked
   vessels (`Marks`, a `VesselMarkProvider` that returns a `VesselMark`: one
   of the `VesselMarkColour` values, none of which is the alert red or amber,
   and a short label). `VesselPortrayal.MarkColourToken` names a mark colour's
-  palette token, so a host can show the same colour elsewhere.
+  palette token, so a host can show the same colour elsewhere. `Approaches`
+  returns a vessel's `VesselApproach`es with other vessels; while one is
+  selected, the vessel's course vector ends at the closest approach.
   `VesselPortrayal.With` returns a portrayal with other options. A vector
   always reaches where the vessel will be after the whole time, however fast
   it is.

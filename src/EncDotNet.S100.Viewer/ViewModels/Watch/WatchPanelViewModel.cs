@@ -69,8 +69,8 @@ internal sealed class WatchTabHeader : ViewModelBase
 /// in the activity bar whenever AIS is on, with Encounters, Reports,
 /// Anchored and Areas tabs. With nothing watched it says so and offers both
 /// ways in: New area, and picking a charted area to watch from Object
-/// information. The Encounters, Reports and Anchored tabs say what will
-/// appear in them; later slices fill them.
+/// information. The Reports and Anchored tabs say what will appear in them;
+/// later slices fill them.
 /// </summary>
 internal sealed class WatchPanelViewModel : ViewModelBase
 {
@@ -89,26 +89,36 @@ internal sealed class WatchPanelViewModel : ViewModelBase
     private readonly WatchAreaState _state;
     private readonly WatchPanelActions _actions;
     private readonly Action<Action> _post;
-    private int _selectedTab = AreasTab;
+    private int _selectedTab;
     private bool _wasEmpty;
 
     /// <summary>Creates the panel.</summary>
     /// <param name="state">The watch areas.</param>
+    /// <param name="encounters">What the Encounters tab shows.</param>
     /// <param name="actions">What its buttons do outside it.</param>
     /// <param name="post">Runs an action on the UI thread; inline when omitted (tests).</param>
-    public WatchPanelViewModel(WatchAreaState state, WatchPanelActions actions, Action<Action>? post = null)
+    public WatchPanelViewModel(
+        WatchAreaState state, WatchEncountersViewModel encounters, WatchPanelActions actions, Action<Action>? post = null)
     {
         ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(encounters);
         ArgumentNullException.ThrowIfNull(actions);
+        EncounterList = encounters;
         _state = state;
         _actions = actions;
         _post = post ?? (a => a());
         NewAreaCommand = new RelayCommand(() => _actions.Editor.BeginNewArea());
         PickOnChartCommand = new RelayCommand(() => _actions.PickOnChart());
         _wasEmpty = state.Current.IsEmpty;
+        _selectedTab = _wasEmpty ? AreasTab : EncountersTab;
         _state.Changed += (_, _) => _post(Refresh);
+        EncounterList.PropertyChanged += (_, _) => CountEncounters();
+        CountEncounters();
         Refresh();
     }
+
+    /// <summary>What the Encounters tab shows.</summary>
+    public WatchEncountersViewModel EncounterList { get; }
 
     /// <summary>The Encounters tab's header.</summary>
     public WatchTabHeader Encounters { get; } = new(Strings.Watch_Tab_Encounters);
@@ -158,6 +168,13 @@ internal sealed class WatchPanelViewModel : ViewModelBase
     /// <summary>"2 areas watched" under the Areas tab's buttons.</summary>
     public string AreasSummary => string.Format(CultureInfo.CurrentCulture, Strings.Watch_AreasSummaryFormat, Areas.Count);
 
+    /// <summary>Whether tugs, pilots and tows are quiet near other vessels, in every area.</summary>
+    public bool QuietServicePairs
+    {
+        get => _state.Current.QuietServicePairs;
+        set => _state.SetQuietServicePairs(value);
+    }
+
     /// <summary>Starts drawing a new area on the map.</summary>
     public IRelayCommand NewAreaCommand { get; }
 
@@ -204,7 +221,10 @@ internal sealed class WatchPanelViewModel : ViewModelBase
         RaiseShows();
         OnPropertyChanged(nameof(HasAreas));
         OnPropertyChanged(nameof(AreasSummary));
+        OnPropertyChanged(nameof(QuietServicePairs));
     }
+
+    private void CountEncounters() => Encounters.Count = EncounterList.Mine.Count(r => r.IsNew);
 
     private void RaiseShows()
     {

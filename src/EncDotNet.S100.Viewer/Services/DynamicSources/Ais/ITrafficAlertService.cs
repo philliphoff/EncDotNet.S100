@@ -1,4 +1,5 @@
 using EncDotNet.S100.Tracking;
+using EncDotNet.S100.Tracking.Watch;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
@@ -15,13 +16,60 @@ internal enum TrafficAlertResponse
     Muted,
 }
 
-/// <summary>One vessel's close approach alert.</summary>
+/// <summary>
+/// What an alert is about: one vessel close to own ship, or two vessels close
+/// to each other in a watch area. Acknowledging and muting go by it.
+/// </summary>
+internal readonly record struct TrafficAlertSubject
+{
+    private TrafficAlertSubject(uint? mmsi, TargetPair? pair) => (Mmsi, Pair) = (mmsi, pair);
+
+    /// <summary>The vessel close to own ship, or <see langword="null"/> for a pair.</summary>
+    public uint? Mmsi { get; }
+
+    /// <summary>The two vessels close to each other, or <see langword="null"/> for an own-ship alert.</summary>
+    public TargetPair? Pair { get; }
+
+    /// <summary>A vessel close to own ship.</summary>
+    /// <param name="mmsi">The vessel.</param>
+    public static implicit operator TrafficAlertSubject(uint mmsi) => new(mmsi, null);
+
+    /// <summary>Two vessels close to each other.</summary>
+    /// <param name="pair">The vessels.</param>
+    public static implicit operator TrafficAlertSubject(TargetPair pair) => new(null, pair);
+
+    /// <summary>The AIS targets it's about.</summary>
+    public IEnumerable<TargetId> Targets =>
+        Pair is { } pair ? [pair.First, pair.Second]
+        : Mmsi is { } mmsi ? [TargetId.ForMmsi(mmsi)]
+        : [];
+}
+
+/// <summary>One of the two vessels of a watch alert.</summary>
+/// <param name="Id">The vessel.</param>
+/// <param name="Name">Its name, or its MMSI when it hasn't sent one.</param>
+internal sealed record WatchAlertVessel(TargetId Id, string Name);
+
+/// <summary>What an alert between two vessels in a watch area has besides its prediction.</summary>
+/// <param name="Encounter">The close approach, with its area and sector; the last one before a signal was lost.</param>
+/// <param name="First">The vessel named first: the one in the operator's sectors, else by name.</param>
+/// <param name="Second">The other vessel.</param>
+/// <param name="IsMine">Whether the closest approach is in the operator's sectors, so it counts.</param>
+internal sealed record WatchAlert(AreaEncounter Encounter, WatchAlertVessel First, WatchAlertVessel Second, bool IsMine);
+
+/// <summary>A close approach alert: between own ship and a vessel, or between two vessels in a watch area.</summary>
 internal sealed record TrafficAlert
 {
-    /// <summary>The vessel.</summary>
-    public required uint Mmsi { get; init; }
+    /// <summary>What it's about.</summary>
+    public required TrafficAlertSubject Subject { get; init; }
 
-    /// <summary>The vessel's name, or its MMSI when it hasn't sent one.</summary>
+    /// <summary>The vessel close to own ship, or <see langword="null"/> for a watch alert.</summary>
+    public uint? Mmsi => Subject.Mmsi;
+
+    /// <summary>The watch area's part, or <see langword="null"/> for an own-ship alert.</summary>
+    public WatchAlert? Watch { get; init; }
+
+    /// <summary>The vessel's name, or its MMSI when it hasn't sent one; both vessels' for a watch alert.</summary>
     public required string Name { get; init; }
 
     /// <summary>The latest prediction; the last one before the signal was lost when <see cref="IsSignalLost"/>.</summary>
@@ -65,43 +113,65 @@ internal enum TrafficWatchState
     OwnShipOutsideArea,
 }
 
+/// <summary>Whether the watch areas are being watched.</summary>
+internal enum AreaWatchState
+{
+    /// <summary>There are no watch areas, or AIS targets aren't added.</summary>
+    None,
+
+    /// <summary>Watching.</summary>
+    Watching,
+
+    /// <summary>No AIS input is receiving.</summary>
+    NoInputReceiving,
+}
+
 /// <summary>
-/// Owns every close approach alert. The toast, the TRAFFIC cell, the rail
-/// badge, the Vessels panel and the map show this list and nothing of their
+/// Owns every close approach alert, of own ship and of the watch areas. The toast, the TRAFFIC cell, the rail
+/// badges, the Vessels and Watch panels and the map show this list and nothing of their
 /// own. Responses don't survive a restart.
 /// </summary>
 internal interface ITrafficAlertService
 {
-    /// <summary>The alerts, soonest closest approach first. Acknowledged and muted ones are included.</summary>
+    /// <summary>
+    /// The alerts of own ship and of the operator's sectors, soonest closest
+    /// approach first. Acknowledged and muted ones are included.
+    /// </summary>
     IReadOnlyList<TrafficAlert> Alerts { get; }
 
-    /// <summary>Whether close approaches are being watched for.</summary>
+    /// <summary>The watch alerts in other operators' sectors, soonest first. They're never counted or announced.</summary>
+    IReadOnlyList<TrafficAlert> OtherSectorAlerts { get; }
+
+    /// <summary>Whether close approaches to own ship are being watched for.</summary>
     TrafficWatchState WatchState { get; }
 
+    /// <summary>Whether the watch areas are being watched. Doesn't depend on own ship or its alerts setting.</summary>
+    AreaWatchState AreaWatch { get; }
+
     /// <summary>
-    /// Raised after either changes or a mute starts or ends, on the UI thread.
+    /// Raised after any of these changes or a mute starts or ends, on the UI thread.
     /// Also once a second while a vessel's signal is lost, as the time to its
     /// last prediction runs on.
     /// </summary>
     event EventHandler? Changed;
 
-    /// <summary>Acknowledges a vessel's alert, if it has one.</summary>
-    /// <param name="mmsi">The vessel.</param>
-    void Acknowledge(uint mmsi);
+    /// <summary>Acknowledges an alert, if there is one.</summary>
+    /// <param name="subject">The vessel or pair.</param>
+    void Acknowledge(TrafficAlertSubject subject);
 
-    /// <summary>Acknowledges every new alert.</summary>
+    /// <summary>Acknowledges every new alert in <see cref="Alerts"/>.</summary>
     void AcknowledgeAll();
 
-    /// <summary>Mutes a vessel, whether or not it has an alert.</summary>
-    /// <param name="mmsi">The vessel.</param>
+    /// <summary>Mutes a vessel or a pair, whether or not it has an alert. Muting a vessel doesn't mute its pairs.</summary>
+    /// <param name="subject">The vessel or pair.</param>
     /// <param name="duration">How long for.</param>
-    void Mute(uint mmsi, TimeSpan duration);
+    void Mute(TrafficAlertSubject subject, TimeSpan duration);
 
-    /// <summary>Ends a vessel's mute.</summary>
-    /// <param name="mmsi">The vessel.</param>
-    void Unmute(uint mmsi);
+    /// <summary>Ends a mute.</summary>
+    /// <param name="subject">The vessel or pair.</param>
+    void Unmute(TrafficAlertSubject subject);
 
-    /// <summary>When a vessel's mute ends, or <see langword="null"/> when it isn't muted.</summary>
-    /// <param name="mmsi">The vessel.</param>
-    DateTimeOffset? MutedUntil(uint mmsi);
+    /// <summary>When a mute ends, or <see langword="null"/> when it isn't muted.</summary>
+    /// <param name="subject">The vessel or pair.</param>
+    DateTimeOffset? MutedUntil(TrafficAlertSubject subject);
 }

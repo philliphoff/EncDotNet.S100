@@ -31,6 +31,13 @@ public sealed record VesselPortrayalOptions
     /// </summary>
     public VesselMarkProvider? Marks { get; init; }
 
+    /// <summary>
+    /// Gives the close approaches between two vessels, neither of them own
+    /// ship, such as a shore watch lists. <see langword="null"/> draws none.
+    /// A new provider redraws every vessel.
+    /// </summary>
+    public VesselApproachProvider? Approaches { get; init; }
+
     /// <summary>The text of a vessel with a close approach alert.</summary>
     public VesselAlertText AlertText { get; init; } = new();
 }
