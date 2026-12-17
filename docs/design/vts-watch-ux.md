@@ -1,7 +1,8 @@
 # Shore watch: VTS areas, close approaches between vessels and reporting points
 
 Status: design settled (see Decisions). Watch areas, close approaches
-between vessels and reporting points (P1 to P4) are built; the rest is tracked in
+between vessels, reporting points and the anchor watch (P1 to P5) are built;
+the rest is tracked in
 [#2040](https://github.com/philliphoff/EncDotNet.S100/issues/2040). Board:
 "Shore watch · design pass" on the Navigation page of the design canvas.
 
@@ -189,7 +190,8 @@ Three panels, one rule each:
 - **Outside an anchorage.** Anchored, but not inside any S-101
   `AnchorageArea`. A notice in the Anchored tab, not an alert.
 - **In the fairway.** Anchored inside a traffic separation scheme lane or
-  fairway. An alert.
+  fairway, and not inside an anchorage: charts put anchorages inside harbour
+  fairways (Charleston's Commercial Anchorage A). An alert.
 - The map draws the swing circle as a dashed ring and the anchor position as
   a small anchor glyph, only for vessels in the Anchored tab, so a busy
   anchorage doesn't fill with rings. Selecting a row shows that vessel's ring

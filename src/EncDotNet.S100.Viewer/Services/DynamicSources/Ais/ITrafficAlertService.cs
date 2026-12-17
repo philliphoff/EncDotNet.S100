@@ -1,5 +1,6 @@
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Watch;
+using EncDotNet.S100.Viewer.Services.Watch;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 
@@ -16,32 +17,52 @@ internal enum TrafficAlertResponse
     Muted,
 }
 
+/// <summary>What's wrong with a vessel at anchor.</summary>
+internal enum AnchorAlertKind
+{
+    /// <summary>It's dragging its anchor.</summary>
+    Dragging,
+
+    /// <summary>It's anchored in a fairway or a traffic separation scheme.</summary>
+    InFairway,
+}
+
 /// <summary>
-/// What an alert is about: one vessel close to own ship, or two vessels close
-/// to each other in a watch area. Acknowledging and muting go by it.
+/// What an alert is about: one vessel close to own ship, two vessels close
+/// to each other in a watch area, or a vessel at anchor in one. Acknowledging and muting go by it.
 /// </summary>
 internal readonly record struct TrafficAlertSubject
 {
-    private TrafficAlertSubject(uint? mmsi, TargetPair? pair) => (Mmsi, Pair) = (mmsi, pair);
+    private TrafficAlertSubject(uint? mmsi, TargetPair? pair, (TargetId Vessel, AnchorAlertKind Kind)? anchor) =>
+        (Mmsi, Pair, Anchor) = (mmsi, pair, anchor);
 
-    /// <summary>The vessel close to own ship, or <see langword="null"/> for a pair.</summary>
+    /// <summary>The vessel close to own ship, or <see langword="null"/> for another alert.</summary>
     public uint? Mmsi { get; }
 
-    /// <summary>The two vessels close to each other, or <see langword="null"/> for an own-ship alert.</summary>
+    /// <summary>The two vessels close to each other, or <see langword="null"/> for another alert.</summary>
     public TargetPair? Pair { get; }
+
+    /// <summary>The vessel at anchor and what's wrong, or <see langword="null"/> for a close approach.</summary>
+    public (TargetId Vessel, AnchorAlertKind Kind)? Anchor { get; }
 
     /// <summary>A vessel close to own ship.</summary>
     /// <param name="mmsi">The vessel.</param>
-    public static implicit operator TrafficAlertSubject(uint mmsi) => new(mmsi, null);
+    public static implicit operator TrafficAlertSubject(uint mmsi) => new(mmsi, null, null);
 
     /// <summary>Two vessels close to each other.</summary>
     /// <param name="pair">The vessels.</param>
-    public static implicit operator TrafficAlertSubject(TargetPair pair) => new(null, pair);
+    public static implicit operator TrafficAlertSubject(TargetPair pair) => new(null, pair, null);
+
+    /// <summary>A vessel at anchor.</summary>
+    /// <param name="vessel">The vessel.</param>
+    /// <param name="kind">What's wrong.</param>
+    public static TrafficAlertSubject AtAnchor(TargetId vessel, AnchorAlertKind kind) => new(null, null, (vessel, kind));
 
     /// <summary>The AIS targets it's about.</summary>
     public IEnumerable<TargetId> Targets =>
         Pair is { } pair ? [pair.First, pair.Second]
         : Mmsi is { } mmsi ? [TargetId.ForMmsi(mmsi)]
+        : Anchor is { } anchor ? [anchor.Vessel]
         : [];
 }
 
@@ -91,6 +112,31 @@ internal sealed record TrafficAlert
     public bool IsSignalLost { get; init; }
 }
 
+/// <summary>An alert about a vessel at anchor in a watch area.</summary>
+internal sealed record AnchorAlert
+{
+    /// <summary>What it's about.</summary>
+    public required TrafficAlertSubject Subject { get; init; }
+
+    /// <summary>What's wrong.</summary>
+    public required AnchorAlertKind Kind { get; init; }
+
+    /// <summary>The vessel; as last heard when <see cref="IsSignalLost"/>.</summary>
+    public required WatchAnchor Anchor { get; init; }
+
+    /// <summary>The vessel's name, or its MMSI when it hasn't sent one.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>When it started: for dragging, when the vessel left its swing circle.</summary>
+    public required DateTimeOffset Since { get; init; }
+
+    /// <summary>What the user has done about it. Never muted.</summary>
+    public required TrafficAlertResponse Response { get; init; }
+
+    /// <summary>Whether the vessel stopped reporting during the alert, so nothing says it's clear.</summary>
+    public bool IsSignalLost { get; init; }
+}
+
 /// <summary>Whether close approaches are being watched for and, if not, the first reason why.</summary>
 internal enum TrafficWatchState
 {
@@ -127,7 +173,7 @@ internal enum AreaWatchState
 }
 
 /// <summary>
-/// Owns every close approach alert, of own ship and of the watch areas. The toast, the TRAFFIC cell, the rail
+/// Owns every close approach alert, of own ship and of the watch areas, and the alerts about vessels at anchor. The toast, the TRAFFIC cell, the rail
 /// badges, the Vessels and Watch panels and the map show this list and nothing of their
 /// own. Responses don't survive a restart.
 /// </summary>
@@ -142,6 +188,16 @@ internal interface ITrafficAlertService
     /// <summary>The watch alerts in other operators' sectors, soonest first. They're never counted or announced.</summary>
     IReadOnlyList<TrafficAlert> OtherSectorAlerts { get; }
 
+    /// <summary>
+    /// The alerts about vessels at anchor in the operator's sectors, dragging
+    /// ones first, then the oldest. One vessel has one: that it's dragging
+    /// comes before where it is.
+    /// </summary>
+    IReadOnlyList<AnchorAlert> AnchorAlerts { get; }
+
+    /// <summary>Those in other operators' sectors. They're never counted or announced.</summary>
+    IReadOnlyList<AnchorAlert> OtherSectorAnchorAlerts { get; }
+
     /// <summary>Whether close approaches to own ship are being watched for.</summary>
     TrafficWatchState WatchState { get; }
 
@@ -150,19 +206,22 @@ internal interface ITrafficAlertService
 
     /// <summary>
     /// Raised after any of these changes or a mute starts or ends, on the UI thread.
-    /// Also once a second while a vessel's signal is lost, as the time to its
-    /// last prediction runs on.
+    /// Also once a second while a vessel's signal is lost or an anchor alert
+    /// stands, as their times run on.
     /// </summary>
     event EventHandler? Changed;
 
-    /// <summary>Acknowledges an alert, if there is one.</summary>
-    /// <param name="subject">The vessel or pair.</param>
+    /// <summary>
+    /// Acknowledges an alert, if there is one. Acknowledging that a vessel
+    /// drags also acknowledges that it's in a fairway.
+    /// </summary>
+    /// <param name="subject">What it's about.</param>
     void Acknowledge(TrafficAlertSubject subject);
 
-    /// <summary>Acknowledges every new alert in <see cref="Alerts"/>.</summary>
+    /// <summary>Acknowledges every new alert in <see cref="Alerts"/> and <see cref="AnchorAlerts"/>.</summary>
     void AcknowledgeAll();
 
-    /// <summary>Mutes a vessel or a pair, whether or not it has an alert. Muting a vessel doesn't mute its pairs.</summary>
+    /// <summary>Mutes a vessel or a pair, whether or not it has an alert. Muting a vessel doesn't mute its pairs, and anchor alerts can't be muted.</summary>
     /// <param name="subject">The vessel or pair.</param>
     /// <param name="duration">How long for.</param>
     void Mute(TrafficAlertSubject subject, TimeSpan duration);

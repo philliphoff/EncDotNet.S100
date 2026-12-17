@@ -327,6 +327,85 @@ namespace EncDotNet.S100.Tracking
 }
 namespace EncDotNet.S100.Tracking.Watch
 {
+    public sealed class AnchorBerth
+    {
+        public AnchorBerth(System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> surfaces, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>> lines) { }
+        public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition>> Lines { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces { get; }
+        public bool IsNear(EncDotNet.S100.DataModel.GeoPosition position, EncDotNet.S100.Quantities.Length margin) { }
+    }
+    public sealed class AnchorGround
+    {
+        public AnchorGround(string? name, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> surfaces) { }
+        public string? Name { get; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Features.SurfacePart> Surfaces { get; }
+        public bool Contains(EncDotNet.S100.DataModel.GeoPosition position) { }
+    }
+    public sealed class AnchorGrounds
+    {
+        public AnchorGrounds() { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.AnchorGround> Anchorages { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.AnchorBerth> Berths { get; init; }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.AnchorGround> Fairways { get; init; }
+        public static EncDotNet.S100.Tracking.Watch.AnchorGrounds Empty { get; }
+        public EncDotNet.S100.Tracking.Watch.AnchorGround? AnchorageAt(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public EncDotNet.S100.Tracking.Watch.AnchorGround? FairwayAt(EncDotNet.S100.DataModel.GeoPosition position) { }
+        public bool HasAnchorageIn(EncDotNet.S100.Tracking.Watch.WatchArea area) { }
+        public bool IsAtBerth(EncDotNet.S100.DataModel.GeoPosition position, EncDotNet.S100.Quantities.Length margin) { }
+    }
+    public sealed class AnchorWatch
+    {
+        public AnchorWatch(EncDotNet.S100.Tracking.Watch.WatchAreaSet areas, EncDotNet.S100.Tracking.Watch.AnchorWatchOptions? options = null) { }
+        public EncDotNet.S100.Tracking.Watch.WatchAreaSet Areas { get; set; }
+        public EncDotNet.S100.Tracking.Watch.AnchorGrounds Grounds { get; set; }
+        public void Clear() { }
+        public bool MoveAnchorToVessel(EncDotNet.S100.Tracking.TargetId vesselId) { }
+        public bool SetSwingRadius(EncDotNet.S100.Tracking.TargetId vesselId, EncDotNet.S100.Quantities.Length? radius) { }
+        public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.AnchoredVessel> Update(System.DateTimeOffset now, System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.AnchorWatchVessel> vessels) { }
+    }
+    public sealed class AnchorWatchOptions : System.IEquatable<EncDotNet.S100.Tracking.Watch.AnchorWatchOptions>
+    {
+        public AnchorWatchOptions() { }
+        public EncDotNet.S100.Quantities.Length BerthMargin { get; init; }
+        public System.TimeSpan DragFor { get; init; }
+        public System.TimeSpan FasterFor { get; init; }
+        public System.TimeSpan MaximumGap { get; init; }
+        public System.TimeSpan RememberFor { get; init; }
+        public EncDotNet.S100.Quantities.Length ScopeAllowance { get; init; }
+        public System.TimeSpan SlowFor { get; init; }
+        public EncDotNet.S100.Quantities.Speed SlowSpeed { get; init; }
+        public EncDotNet.S100.Quantities.Speed UnderWaySpeed { get; init; }
+        public static EncDotNet.S100.Tracking.Watch.AnchorWatchOptions Default { get; }
+    }
+    public sealed class AnchorWatchVessel : System.IEquatable<EncDotNet.S100.Tracking.Watch.AnchorWatchVessel>
+    {
+        public AnchorWatchVessel(EncDotNet.S100.Tracking.Watch.ReportingVessel Vessel, EncDotNet.S100.DataModel.GeoPosition Position, System.DateTimeOffset ReportedAt) { }
+        public EncDotNet.S100.Quantities.Angle? CourseOverGround { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition Position { get; init; }
+        public System.DateTimeOffset ReportedAt { get; init; }
+        public bool ReportsAtAnchor { get; init; }
+        public bool ReportsFast { get; init; }
+        public EncDotNet.S100.Quantities.Speed? SpeedOverGround { get; init; }
+        public EncDotNet.S100.Tracking.Watch.ReportingVessel Vessel { get; init; }
+    }
+    public sealed class AnchoredVessel : System.IEquatable<EncDotNet.S100.Tracking.Watch.AnchoredVessel>
+    {
+        public AnchoredVessel() { }
+        public required EncDotNet.S100.DataModel.GeoPosition AnchorPosition { get; init; }
+        public EncDotNet.S100.Tracking.Watch.AnchorGround? Anchorage { get; init; }
+        public required System.DateTimeOffset AnchoredAt { get; init; }
+        public required EncDotNet.S100.Quantities.Length DistanceFromAnchor { get; init; }
+        public System.DateTimeOffset? DraggingSince { get; init; }
+        public EncDotNet.S100.Tracking.Watch.AnchorGround? Fairway { get; init; }
+        public EncDotNet.S100.Tracking.TargetId Id { get; }
+        public bool IsDragging { get; }
+        public bool IsOutsideAnchorage { get; init; }
+        public bool IsSwingRadiusSet { get; init; }
+        public required System.Collections.Generic.IReadOnlyList<EncDotNet.S100.Tracking.Watch.WatchLocation> Locations { get; init; }
+        public EncDotNet.S100.Quantities.Length? OutsideBy { get; }
+        public required EncDotNet.S100.Tracking.Watch.AnchorWatchVessel Report { get; init; }
+        public required EncDotNet.S100.Quantities.Length SwingRadius { get; init; }
+    }
     public sealed class AreaEncounter : System.IEquatable<EncDotNet.S100.Tracking.Watch.AreaEncounter>
     {
         public AreaEncounter() { }

@@ -1,4 +1,5 @@
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Datasets.Pipelines.Watch;
 using EncDotNet.S100.DynamicSources.Ais;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking;
@@ -20,13 +21,15 @@ internal sealed class WatchRig : IAsyncDisposable
     public const uint Star = 12;
     public const double GateLongitude = -122.45;
     public static readonly GeoPosition Middle = new(47.60, -122.40);
+    public static readonly GeoPosition AnchorSpot = new(47.60, -122.46);
     public static readonly TargetPair Pair = new(TargetId.ForMmsi(Sprite), TargetId.ForMmsi(Star));
 
     public WatchRig()
     {
         Areas = new WatchAreaState(new ViewerSettings { IsReadOnly = true });
         Watch = new WatchEncounterService(Fixture.Session, Areas, Fixture.Clock);
-        Alerts = new TrafficAlertService(Fixture.Session, Fixture.Traffic, Fixture.Inputs, Watch, Fixture.Clock, a => a());
+        AnchorWatch = new WatchAnchorService(Fixture.Session, Areas, () => Charts, Fixture.Clock, a => a(), a => a());
+        Alerts = new TrafficAlertService(Fixture.Session, Fixture.Traffic, Fixture.Inputs, Watch, AnchorWatch, Fixture.Clock, a => a());
         Tags = new VesselTagState(new ViewerSettings { IsReadOnly = true }, Fixture.Clock, TimeZoneInfo.Utc);
         Reporting = new WatchReportingService(Fixture.Session, Areas, Fixture.Clock, a => a());
         var vessels = new WatchVessels(Fixture.Session, Tags);
@@ -53,6 +56,16 @@ internal sealed class WatchRig : IAsyncDisposable
                 return Task.FromResult(ExportFile);
             },
         });
+        AnchorDrawing = new WatchAnchorDrawing(AnchorWatch, Areas, SelectedVessel);
+        Anchored = new WatchAnchoredViewModel(Alerts, AnchorWatch, new WatchAnchoredServices
+        {
+            Areas = Areas,
+            Vessels = vessels,
+            Selection = SelectedVessel,
+            TimeFormat = new RouteTrafficFixture.Utc(),
+            Time = Fixture.Clock,
+            CenterOn = Centred.Add,
+        });
     }
 
     public RouteTrafficFixture Fixture { get; } = new();
@@ -72,6 +85,15 @@ internal sealed class WatchRig : IAsyncDisposable
     public WatchReportingService Reporting { get; }
 
     public WatchReportsViewModel Reports { get; }
+
+    /// <summary>The loaded charts' features.</summary>
+    public ChartWatchFeatureSource Charts { get; set; } = ChartWatchFeatureSource.FromDatasets([]);
+
+    public WatchAnchorService AnchorWatch { get; }
+
+    public WatchAnchorDrawing AnchorDrawing { get; }
+
+    public WatchAnchoredViewModel Anchored { get; }
 
     public SelectedVessel SelectedVessel { get; } = new();
 
@@ -131,6 +153,23 @@ internal sealed class WatchRig : IAsyncDisposable
         Fixture.Report(Star, RouteTrafficFixture.At(RouteTrafficFixture.At(Middle, 270, 0.2), 180, 0.9), 0, 12, "NORDIC STAR", shipType: starType);
     }
 
+    /// <summary>A vessel reports At anchor, drifting at 0.1 kn unless told otherwise.</summary>
+    public void Anchor(uint mmsi, GeoPosition position, string? name = null, double knots = 0.1)
+    {
+        Fixture.Report(mmsi, position, 128, knots, name, status: AisNavigationStatus.AtAnchor);
+        Run(1);
+    }
+
+    /// <summary>SEA SPRITE anchors in the west sector and drags half a mile east, 0.4 NM outside its circle.</summary>
+    public void Drag()
+    {
+        Anchor(Sprite, AnchorSpot, "SEA SPRITE");
+        Run(59);
+        Anchor(Sprite, RouteTrafficFixture.At(AnchorSpot, 90, 0.5), knots: 0.8);
+        Run(59);
+        Anchor(Sprite, RouteTrafficFixture.At(AnchorSpot, 90, 0.5), knots: 0.8);
+    }
+
     /// <summary>Runs the clock a second at a time.</summary>
     public void Run(int seconds)
     {
@@ -142,6 +181,8 @@ internal sealed class WatchRig : IAsyncDisposable
     {
         Reporting.Dispose();
         Alerts.Dispose();
+        AnchorDrawing.Dispose();
+        AnchorWatch.Dispose();
         Watch.Dispose();
         return Fixture.DisposeAsync();
     }

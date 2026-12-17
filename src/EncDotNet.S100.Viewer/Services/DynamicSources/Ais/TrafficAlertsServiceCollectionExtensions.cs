@@ -27,6 +27,7 @@ internal static class TrafficAlertsServiceCollectionExtensions
             sp.GetRequiredService<VesselTrafficState>(),
             sp.GetRequiredService<IAisInputMonitor>(),
             sp.GetRequiredService<WatchEncounterService>(),
+            sp.GetRequiredService<WatchAnchorService>(),
             sp.GetRequiredService<TimeProvider>(),
             UiThread.Post));
 
@@ -52,8 +53,10 @@ internal static class TrafficAlertsServiceCollectionExtensions
             sp.GetRequiredService<TimeProvider>(),
             new TrafficAlertToastActions(
                 alert => ShowOnChart(sp, alert),
+                alert => ShowVessel(sp, alert.Anchor.Vessel.Id, alert.Anchor.Vessel.Report.Position),
                 () => OpenVessels(sp),
                 () => OpenWatch(sp, WatchPanelViewModel.EncountersTab),
+                () => OpenWatch(sp, WatchPanelViewModel.AnchoredTab),
                 () => sp.GetService<IOwnShipPositionProvider>()?.IsSimulated ?? true)));
 
         services.AddSingleton(sp => new TrafficIndicatorViewModel(
@@ -62,6 +65,7 @@ internal static class TrafficAlertsServiceCollectionExtensions
             () => OpenVessels(sp),
             () => OpenWatch(sp, WatchPanelViewModel.EncountersTab),
             () => OpenWatch(sp, WatchPanelViewModel.ReportsTab),
+            () => OpenWatch(sp, WatchPanelViewModel.AnchoredTab),
             () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = true,
             () => sp.GetRequiredService<VesselTrafficState>().Update(s => s with { AlertsEnabled = true })));
 
@@ -105,15 +109,24 @@ internal static class TrafficAlertsServiceCollectionExtensions
             return;
         }
 
-        if (alert.Mmsi is not { } mmsi)
-            return;
-        services.GetRequiredService<SelectedVessel>().Select(mmsi);
+        if (alert.Mmsi is { } mmsi)
+            ShowVessel(services, Tracking.TargetId.ForMmsi(mmsi), lastKnown: null);
+    }
+
+    private static void ShowVessel(IServiceProvider services, Tracking.TargetId id, DataModel.GeoPosition? lastKnown)
+    {
+        services.GetRequiredService<SelectedVessel>().Select(WatchVessels.MmsiOf(id));
         if (services.GetRequiredService<AisLayerSession>().Current is { } layer
-            && layer.Tracker.TryGetTarget(Tracking.TargetId.ForMmsi(mmsi), out var target)
+            && layer.Tracker.TryGetTarget(id, out var target)
             && target is not null)
         {
+            lastKnown = target.LastPosition;
+        }
+
+        if (lastKnown is { } position)
+        {
             services.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current
-                ?.CenterOn(target.LastPosition.Latitude, target.LastPosition.Longitude);
+                ?.CenterOn(position.Latitude, position.Longitude);
         }
     }
 }

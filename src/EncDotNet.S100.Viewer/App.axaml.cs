@@ -900,7 +900,7 @@ public partial class App : Application
         services.GetRequiredService<SettingsViewModel>().ShowSetting(SettingsCategory.Chart, code);
     }
 
-    private static IServiceProvider ConfigureServices()
+    internal static IServiceProvider ConfigureServices()
     {
         var services = new ServiceCollection();
 

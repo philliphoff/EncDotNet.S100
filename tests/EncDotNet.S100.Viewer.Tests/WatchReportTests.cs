@@ -20,7 +20,7 @@ public sealed class WatchReportTests : IAsyncDisposable
     public ValueTask DisposeAsync() => _rig.DisposeAsync();
 
     private WatchPanelViewModel Panel(Func<WatchArea, WatchArea>? addChartLines = null) => new(
-        _rig.Areas, _rig.Encounters, _rig.Reports,
+        _rig.Areas, _rig.Encounters, _rig.Reports, _rig.Anchored,
         new WatchPanelActions { Editor = new WatchAreaEditor(_rig.Areas), AddChartLines = addChartLines ?? (a => a) });
 
     private void Cross()
@@ -245,7 +245,7 @@ public sealed class WatchReportTests : IAsyncDisposable
         _rig.CrossGate(99, name: null, latitude: 47.61);
 
         WatchAreaOverlayScene.SceneLine Line() => Assert.Single(WatchAreaOverlayScene.Build(
-            _rig.Areas.Current, null, WatchLineStatus.Of(_rig.Reporting.Current, _rig.Fixture.Clock.GetUtcNow()), PaletteType.Day).Areas[0].Lines);
+            _rig.Areas.Current, null, WatchLineStatus.Of(_rig.Reporting.Current, _rig.Fixture.Clock.GetUtcNow()), [], PaletteType.Day).Areas[0].Lines);
         var due = Line();
         Assert.Equal((WatchAreaColours.Due(PaletteType.Day), 2, null), (due.Colour, due.Status?.Open, due.Status?.OverdueText));
         Assert.Equal([90], due.Arrows);
@@ -267,7 +267,7 @@ public sealed class WatchReportTests : IAsyncDisposable
         _rig.Areas.PutLine("harbour", new ReportingLine(WatchRig.Gate()) { TrafficFlow = TrafficFlow.TwoWay });
         var editor = new WatchAreaEditor(_rig.Areas);
         WatchAreaOverlayScene Scene() => WatchAreaOverlayScene.Build(
-            _rig.Areas.Current, editor, new Dictionary<(string, string), WatchLineStatus>(), PaletteType.Day);
+            _rig.Areas.Current, editor, new Dictionary<(string, string), WatchLineStatus>(), [], PaletteType.Day);
 
         Assert.Equal([90, 270], Scene().Areas[0].Lines[0].Arrows);
         Assert.True(editor.BeginEditLine("harbour", "gate"));

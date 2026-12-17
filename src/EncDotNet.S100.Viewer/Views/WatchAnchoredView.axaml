@@ -1,0 +1,269 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels.Watch"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.WatchAnchoredView"
+             x:DataType="vm:WatchAnchoredViewModel">
+
+    <!--
+      The Watch panel's Anchored tab (shore watch, #2048): the vessels at
+      anchor in the operator's sectors, those in other sectors in grey, and the
+      selected one's swing circle. Double-clicking a row does what Show on
+      chart does.
+    -->
+    <UserControl.Resources>
+        <DataTemplate x:Key="AnchorRow" x:DataType="vm:WatchAnchorRow">
+            <Grid ColumnDefinitions="11,*,Auto" Background="Transparent">
+                <Border Classes="anchorBar"
+                        Classes.urgent="{Binding IsUrgent}"
+                        Classes.notice="{Binding IsNotice}"
+                        Width="3" Height="34"
+                        CornerRadius="1.5"
+                        HorizontalAlignment="Left" />
+                <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="rowTitle accentListTitle" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                        <views:VesselTagChips Grid.Column="1" Margin="6,0,0,0" Chips="{Binding Chips}" />
+                    </Grid>
+                    <TextBlock Classes="rowDetail" Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Margin="8,0,4,0" Spacing="1" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="3" Height="17" HorizontalAlignment="Right">
+                        <ic:FluentIcon Icon="Warning" IsVisible="{Binding IsNew}" FontSize="14"
+                                       Foreground="{DynamicResource DestructiveColor}" VerticalAlignment="Center" />
+                        <ic:FluentIcon Icon="Checkmark" IsVisible="{Binding IsAcknowledged}" FontSize="14" VerticalAlignment="Center" />
+                        <ic:FluentIcon Icon="Info" IsVisible="{Binding IsNotice}" FontSize="14"
+                                       Foreground="{DynamicResource DepthBasisCautionForegroundBrush}" VerticalAlignment="Center" />
+                        <TextBlock Classes="state" Classes.urgent="{Binding IsUrgent}" Classes.notice="{Binding IsNotice}"
+                                   Text="{Binding StateText}" />
+                    </StackPanel>
+                    <TextBlock Classes="rowDetail" Text="{Binding Time}" FontFeatures="+tnum" HorizontalAlignment="Right" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.watchHeader">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="0.5" />
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="TextBlock.watchMuted">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.rowTitle">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock.rowDetail">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock.state">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- Red for an alert, amber for a notice; the icon and the word say the same without colour. -->
+        <Style Selector="TextBlock.state.urgent">
+            <Setter Property="Foreground" Value="{DynamicResource DestructiveColor}" />
+        </Style>
+        <Style Selector="TextBlock.state.notice">
+            <Setter Property="Foreground" Value="{DynamicResource DepthBasisCautionForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.anchorBar">
+            <Setter Property="Background" Value="{DynamicResource BorderColor}" />
+        </Style>
+        <Style Selector="Border.anchorBar.urgent">
+            <Setter Property="Background" Value="{DynamicResource DestructiveColor}" />
+        </Style>
+        <Style Selector="Border.anchorBar.notice">
+            <Setter Property="Background" Value="{DynamicResource DepthBasisCautionBorderBrush}" />
+        </Style>
+        <Style Selector="ListBox.accentList ListBoxItem" x:DataType="vm:WatchAnchorRow">
+            <Setter Property="Height" Value="50" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding HelpText}" />
+        </Style>
+        <!-- The bar at the left is the vessel's state here. -->
+        <Style Selector="ListBox.accentList ListBoxItem:selected /template/ Border#PART_Bar">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="8">
+
+        <!-- No vessel at anchor in the operator's sectors. -->
+        <StackPanel Spacing="4"
+                    IsVisible="{Binding !HasMine}"
+                    AutomationProperties.AutomationId="Watch.Anchored.Empty">
+            <TextBlock Text="{Binding EmptyTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Classes="watchMuted" Text="{Binding EmptyBody}" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasMine}">
+            <TextBlock Classes="watchHeader" Text="{x:Static loc:Strings.Watch_MySectorsHeader}" />
+            <TextBlock Classes="watchMuted" Text="{Binding MineCountText}" />
+        </StackPanel>
+        <ListBox AutomationProperties.AutomationId="Watch.Anchored.Mine"
+                 AutomationProperties.Name="{x:Static loc:Strings.Label_Watch_MyAnchored}"
+                 ItemsSource="{Binding Mine}"
+                 SelectedItem="{Binding SelectedMine, Mode=TwoWay}"
+                 ItemTemplate="{StaticResource AnchorRow}"
+                 IsVisible="{Binding HasMine}"
+                 DoubleTapped="OnRowDoubleTapped"
+                 Classes="accentList"
+                 SelectionMode="Single"
+                 BorderThickness="0"
+                 Background="Transparent"
+                 Padding="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+
+        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasOthers}">
+            <TextBlock Classes="watchHeader" Text="{x:Static loc:Strings.Watch_OtherSectorsHeader}" />
+            <TextBlock Classes="watchMuted" Text="{Binding OthersCountText}" />
+        </StackPanel>
+        <ListBox AutomationProperties.AutomationId="Watch.Anchored.Others"
+                 AutomationProperties.Name="{x:Static loc:Strings.Label_Watch_OtherAnchored}"
+                 ItemsSource="{Binding Others}"
+                 SelectedItem="{Binding SelectedOther, Mode=TwoWay}"
+                 ItemTemplate="{StaticResource AnchorRow}"
+                 IsVisible="{Binding HasOthers}"
+                 DoubleTapped="OnRowDoubleTapped"
+                 Classes="accentList"
+                 Opacity="0.7"
+                 SelectionMode="Single"
+                 BorderThickness="0"
+                 Background="Transparent"
+                 Padding="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+
+        <!-- The selected vessel. -->
+        <StackPanel Spacing="6"
+                    IsVisible="{Binding HasSelected}"
+                    AutomationProperties.AutomationId="Watch.Anchor">
+            <Border Height="1" Background="{DynamicResource BorderColor}" />
+            <TextBlock Text="{Binding Selected.Title, FallbackValue={x:Null}}" FontWeight="SemiBold" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="Watch.Anchor.Title" />
+            <TextBlock Classes="watchMuted" Text="{Binding SummaryText}"
+                       AutomationProperties.AutomationId="Watch.Anchor.Summary" />
+            <WrapPanel Orientation="Horizontal">
+                <Button Classes="Primary"
+                        Margin="0,0,6,6"
+                        Content="{x:Static loc:Strings.Vessels_Acknowledge}"
+                        IsVisible="{Binding CanAcknowledge}"
+                        AutomationProperties.AutomationId="Watch.Anchor.Acknowledge"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_AcknowledgeAnchor}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_AcknowledgeAnchor}"
+                        Command="{Binding AcknowledgeCommand}" />
+                <Button Classes="Outline"
+                        Margin="0,0,6,6"
+                        Content="{x:Static loc:Strings.Watch_Anchor_EditCircle}"
+                        IsVisible="{Binding CanEditCircle}"
+                        AutomationProperties.AutomationId="Watch.Anchor.EditCircle"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_EditCircle}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_EditCircle}">
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedLeft">
+                            <StackPanel Spacing="8" Width="250">
+                                <Grid ColumnDefinitions="*,150">
+                                    <TextBlock Text="{x:Static loc:Strings.Watch_Anchor_RadiusLabel}" FontSize="12" VerticalAlignment="Center" />
+                                    <NumericUpDown Grid.Column="1"
+                                                   Value="{Binding RadiusNauticalMiles, Mode=TwoWay}"
+                                                   Minimum="0.02" Maximum="5"
+                                                   Increment="0.02" FormatString="0.00"
+                                                   FontSize="12"
+                                                   AutomationProperties.AutomationId="Watch.Anchor.Radius"
+                                                   AutomationProperties.Name="{x:Static loc:Strings.Watch_Anchor_RadiusLabel}"
+                                                   ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_Radius}">
+                                        <NumericUpDown.Styles>
+                                            <Style Selector="NumericUpDown /template/ ButtonSpinner /template/ RepeatButton#PART_IncreaseButton">
+                                                <Setter Property="AutomationProperties.Name" Value="{x:Static loc:Strings.Label_Watch_Increase}" />
+                                            </Style>
+                                            <Style Selector="NumericUpDown /template/ ButtonSpinner /template/ RepeatButton#PART_DecreaseButton">
+                                                <Setter Property="AutomationProperties.Name" Value="{x:Static loc:Strings.Label_Watch_Decrease}" />
+                                            </Style>
+                                        </NumericUpDown.Styles>
+                                    </NumericUpDown>
+                                </Grid>
+                                <Button Classes="Outline"
+                                        HorizontalAlignment="Stretch"
+                                        Content="{x:Static loc:Strings.Watch_Anchor_ResetRadius}"
+                                        IsEnabled="{Binding CanResetRadius}"
+                                        AutomationProperties.AutomationId="Watch.Anchor.ResetRadius"
+                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_ResetRadius}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_ResetRadius}"
+                                        Command="{Binding ResetRadiusCommand}" />
+                                <Button Classes="Outline"
+                                        HorizontalAlignment="Stretch"
+                                        Content="{x:Static loc:Strings.Watch_Anchor_MoveCircle}"
+                                        AutomationProperties.AutomationId="Watch.Anchor.MoveCircle"
+                                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_MoveCircle}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_MoveCircle}"
+                                        Command="{Binding MoveCircleCommand}" />
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
+                <Button Classes="Outline"
+                        Margin="0,0,6,6"
+                        Content="{x:Static loc:Strings.TrafficAlert_ShowOnChart}"
+                        AutomationProperties.AutomationId="Watch.Anchor.ShowOnChart"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_ShowAnchored}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_ShowAnchored}"
+                        Command="{Binding ShowOnChartCommand}" />
+            </WrapPanel>
+            <Grid ColumnDefinitions="120,*">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Anchor_Label_Anchored}" />
+                <TextBlock Grid.Column="1" Text="{Binding AnchoredText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Anchor.Since" />
+            </Grid>
+            <Grid ColumnDefinitions="120,*">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Anchor_Label_Circle}" />
+                <TextBlock Grid.Column="1" Text="{Binding CircleText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Anchor.Circle" />
+            </Grid>
+            <Grid ColumnDefinitions="120,*" IsVisible="{Binding OutsideText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Anchor_Label_Outside}" />
+                <TextBlock Grid.Column="1" Text="{Binding OutsideText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Anchor.Outside" />
+            </Grid>
+            <Grid ColumnDefinitions="120,*">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Anchor_Label_Now}" />
+                <TextBlock Grid.Column="1" Text="{Binding NowText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Anchor.Now" />
+            </Grid>
+            <Grid ColumnDefinitions="120,*">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Anchor_Label_Anchorage}" />
+                <TextBlock Grid.Column="1" Text="{Binding AnchorageText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Anchor.Anchorage" />
+            </Grid>
+            <Grid ColumnDefinitions="120,*" IsVisible="{Binding FairwayText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Anchor_Label_Fairway}" />
+                <TextBlock Grid.Column="1" Text="{Binding FairwayText}" FontSize="12" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="Watch.Anchor.Fairway" />
+            </Grid>
+        </StackPanel>
+
+        <CheckBox IsChecked="{Binding ShowSwingCircles, Mode=TwoWay}"
+                  FontSize="12"
+                  IsVisible="{Binding HasAny}"
+                  AutomationProperties.AutomationId="Watch.Anchored.ShowCircles"
+                  AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_ShowCircles}"
+                  ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_ShowCircles}"
+                  Content="{x:Static loc:Strings.Watch_Anchored_ShowCircles}" />
+    </StackPanel>
+</UserControl>

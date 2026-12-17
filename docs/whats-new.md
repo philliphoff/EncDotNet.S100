@@ -184,6 +184,17 @@ month. For package versions and release assets, see
   published catalogue are listed in
   `src/EncDotNet.S100.Specifications/content/S131/README.md`.
 
+- **Anchor watch.** The **Watch** panel's **Anchored** tab lists the vessels
+  at anchor in your watch areas with a swing circle for each, and alerts when
+  one drags or is anchored in a fairway or traffic separation scheme. A vessel
+  outside every charted anchorage is a notice. You can change a vessel's
+  circle or move it to where the vessel is now. In the libraries, `AnchorWatch`
+  (`EncDotNet.S100.Tracking.Watch`) does the calculations,
+  `ChartWatchFeatureSource.GetAnchorGrounds` reads the anchorages, fairways and
+  berths from charts, and `ReportedVessel` gained `SpeedOverGround`,
+  `CourseOverGround` and `NavigationStatus`. See the
+  [viewer README](../src/EncDotNet.S100.Viewer/README.md#vessels-at-anchor).
+
 - **Reporting lines and reports.** The **Watch** panel's **Reports** tab lists
   the vessels that crossed a reporting line in your sectors and must report,
   with **Reported** and **Not required** for each, and keeps a traffic log you

@@ -9,7 +9,7 @@
 
     <!--
       The Watch panel (shore watch, #2043): Encounters, Reports, Anchored and
-      Areas. Anchored shows what it will hold. With nothing watched the panel shows the two ways to start: draw an area, or pick a
+      Areas. With nothing watched the panel shows the two ways to start: draw an area, or pick a
       charted one.
     -->
     <UserControl.Styles>
@@ -47,10 +47,10 @@
                     IsEnabled="{Binding HasAreas}"
                     AutomationProperties.AutomationId="Watch.Tabs"
                     SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
-            <!-- Equal widths would cut off Encounters and its count. -->
+            <!-- Equal widths would cut off the longer tabs and their counts. -->
             <TabControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <Grid ColumnDefinitions="Auto,*,*,*" />
+                    <Grid ColumnDefinitions="Auto,Auto,Auto,*" />
                 </ItemsPanelTemplate>
             </TabControl.ItemsPanel>
             <TabItem AutomationProperties.AutomationId="Watch.Tab.Encounters"
@@ -133,13 +133,9 @@
                                         IsVisible="{Binding $parent[views:WatchPanelView].((vm:WatchPanelViewModel)DataContext).ShowsReports, FallbackValue=False}"
                                         AutomationProperties.AutomationId="Watch.Reports" />
 
-                <!-- Anchored: what it will hold. -->
-                <StackPanel Spacing="6"
-                            IsVisible="{Binding ShowsAnchored}"
-                            AutomationProperties.AutomationId="Watch.Anchored.Empty">
-                    <TextBlock Text="{x:Static loc:Strings.Watch_Anchored_EmptyTitle}" FontWeight="SemiBold" />
-                    <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Anchored_EmptyBody}" />
-                </StackPanel>
+                <views:WatchAnchoredView DataContext="{Binding AnchoredList}"
+                                         IsVisible="{Binding $parent[views:WatchPanelView].((vm:WatchPanelViewModel)DataContext).ShowsAnchored, FallbackValue=False}"
+                                         AutomationProperties.AutomationId="Watch.Anchored" />
 
                 <!-- Areas. -->
                 <StackPanel Spacing="10"

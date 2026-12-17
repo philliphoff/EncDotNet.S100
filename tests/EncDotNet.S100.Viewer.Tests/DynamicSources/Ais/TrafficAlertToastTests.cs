@@ -1,11 +1,13 @@
 using System.Globalization;
 using Avalonia.Controls;
 using EncDotNet.S100.DataModel;
+using EncDotNet.S100.Features;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Watch;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Notifications;
+using EncDotNet.S100.Viewer.Services.Watch;
 using EncDotNet.S100.Viewer.Tests.Headless;
 using EncDotNet.S100.Viewer.Tests.Notifications;
 using EncDotNet.S100.Viewer.ViewModels;
@@ -28,6 +30,10 @@ internal sealed class FakeTrafficAlerts : ITrafficAlertService
 
     public IReadOnlyList<TrafficAlert> OtherSectorAlerts { get; set; } = [];
 
+    public IReadOnlyList<AnchorAlert> AnchorAlerts { get; set; } = [];
+
+    public IReadOnlyList<AnchorAlert> OtherSectorAnchorAlerts { get; set; } = [];
+
     public AreaWatchState AreaWatch { get; set; }
 
     public List<(TrafficAlertSubject Subject, TimeSpan Duration)> Mutes { get; } = [];
@@ -43,9 +49,17 @@ internal sealed class FakeTrafficAlerts : ITrafficAlertService
 
     public void Set(params TrafficAlert[] alerts) => Set(TrafficWatchState.Watching, alerts);
 
-    public void Acknowledge(TrafficAlertSubject subject) => Set(
-        WatchState,
-        [.. Alerts.Select(a => a.Subject == subject ? a with { Response = TrafficAlertResponse.Acknowledged } : a)]);
+    public void Acknowledge(TrafficAlertSubject subject)
+    {
+        AnchorAlerts = [.. AnchorAlerts.Select(a => a.Subject == subject ? a with { Response = TrafficAlertResponse.Acknowledged } : a)];
+        Set(WatchState, [.. Alerts.Select(a => a.Subject == subject ? a with { Response = TrafficAlertResponse.Acknowledged } : a)]);
+    }
+
+    public void SetAnchors(params AnchorAlert[] alerts)
+    {
+        AnchorAlerts = alerts;
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
 
     public void AcknowledgeAll() => throw new NotSupportedException("It would acknowledge alerts the user hasn't seen.");
 
@@ -121,6 +135,41 @@ internal sealed class FakeTrafficAlerts : ITrafficAlertService
         };
     }
 
+    /// <summary>A vessel dragging its anchor for 2 minutes, 0.06 NM outside its circle.</summary>
+    public static AnchorAlert Dragging { get; } = AtAnchor(21, "HOLLIN BANK", AnchorAlertKind.Dragging);
+
+    /// <summary>A vessel anchored in a fairway.</summary>
+    public static AnchorAlert InFairway { get; } = AtAnchor(22, "GANNET ISLE", AnchorAlertKind.InFairway);
+
+    private static AnchorAlert AtAnchor(uint mmsi, string name, AnchorAlertKind kind)
+    {
+        GeoPosition[] ring = [new(0, 0), new(0, 1), new(1, 1), new(1, 0), new(0, 0)];
+        var location = new WatchLocation(new WatchArea("a", "Inner harbour", ring), null);
+        var isDragging = kind == AnchorAlertKind.Dragging;
+        return new AnchorAlert
+        {
+            Subject = TrafficAlertSubject.AtAnchor(TargetId.ForMmsi(mmsi), kind),
+            Kind = kind,
+            Name = name,
+            Since = Now.AddMinutes(-2),
+            Response = TrafficAlertResponse.New,
+            Anchor = new WatchAnchor(
+                new AnchoredVessel
+                {
+                    Report = new AnchorWatchVessel(new ReportingVessel(TargetId.ForMmsi(mmsi)) { Name = name }, new GeoPosition(0.5, 0.5), Now),
+                    Locations = [location],
+                    AnchorPosition = new GeoPosition(0.5, 0.5),
+                    AnchoredAt = Now.AddHours(-3),
+                    SwingRadius = Length.FromNauticalMiles(0.18),
+                    DistanceFromAnchor = Length.FromNauticalMiles(isDragging ? 0.24 : 0),
+                    DraggingSince = isDragging ? Now.AddMinutes(-2) : null,
+                    Fairway = isDragging ? null : new AnchorGround("North channel", [new SurfacePart(ring, [])]),
+                },
+                location,
+                IsMine: true),
+        };
+    }
+
     public static TrafficAlert Petrel { get; } = Alert(1, "NORTHERN PETREL", 0.2, 8);
 
     public static TrafficAlert Marrow { get; } = Alert(2, "ISLA MARROW", 0.34, 6);
@@ -139,6 +188,7 @@ public sealed class TrafficAlertToastTests : IDisposable
     private readonly List<TrafficAlertSubject> _shown = [];
     private int _opened;
     private int _openedWatch;
+    private int _openedAnchored;
     private bool _simulated = true;
 
     public TrafficAlertToastTests() => CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
@@ -156,7 +206,7 @@ public sealed class TrafficAlertToastTests : IDisposable
         _notifications.Announced += (_, text) => _announced.Add(text);
         return new TrafficAlertToast(
             _alerts, _notifications, _time, new TrafficAlertToastActions(
-                a => _shown.Add(a.Subject), () => _opened++, () => _openedWatch++, () => _simulated));
+                a => _shown.Add(a.Subject), a => _shown.Add(a.Subject), () => _opened++, () => _openedWatch++, () => _openedAnchored++, () => _simulated));
     }
 
     private NotificationViewModel Card => Assert.Single(_notifications.Active);
@@ -262,6 +312,53 @@ public sealed class TrafficAlertToastTests : IDisposable
 
         _alerts.Set(FakeTrafficAlerts.Pair, Marrow, Petrel, Reach);
         Assert.Equal("+1 more in Watch and Vessels", Assert.IsType<TrafficAlertListViewModel>(Card.CustomContent).MoreText);
+    }
+
+    [Fact]
+    public void A_dragging_anchor_is_acknowledged_but_never_muted()
+    {
+        using var toast = Toast();
+        _alerts.SetAnchors(FakeTrafficAlerts.Dragging);
+
+        Assert.Equal("Anchor dragging: HOLLIN BANK", Card.Title);
+        Assert.Equal("0.06 NM outside its swing circle for 2 min, in Inner harbour.", Card.Message);
+        Assert.Equal(["Show on chart", "Acknowledge"], Card.Actions.Select(a => a.Label));
+        Assert.Equal([$"{Card.Title}. {Card.Message}"], _announced);
+
+        Click("Show on chart");
+        Assert.Equal([FakeTrafficAlerts.Dragging.Subject], _shown);
+        Click("Acknowledge");
+        Assert.Empty(_notifications.Active);
+    }
+
+    [Fact]
+    public void A_vessel_anchored_in_a_fairway_says_which()
+    {
+        using var toast = Toast();
+        _alerts.SetAnchors(FakeTrafficAlerts.InFairway);
+
+        Assert.Equal("Anchored in a fairway: GANNET ISLE", Card.Title);
+        Assert.Equal("At anchor for 3 h 0 min in North channel.", Card.Message);
+
+        _alerts.SetAnchors(FakeTrafficAlerts.Dragging with { IsSignalLost = true });
+        Assert.Equal("HOLLIN BANK stopped reporting at anchor", Card.Title);
+    }
+
+    [Fact]
+    public void Anchor_alerts_and_close_approaches_share_the_notification()
+    {
+        using var toast = Toast();
+        _alerts.SetAnchors(FakeTrafficAlerts.Dragging, FakeTrafficAlerts.InFairway);
+        Assert.Equal(("2 anchor alerts", "Dragging first."), (Card.Title, Card.Message));
+        Click("Open Watch");
+        Assert.Equal((0, 1), (_openedWatch, _openedAnchored));
+
+        _alerts.Set(FakeTrafficAlerts.Pair);
+        Assert.Equal(("3 traffic alerts", "Close approaches first."), (Card.Title, Card.Message));
+        var rows = Assert.IsType<TrafficAlertListViewModel>(Card.CustomContent).Rows;
+        Assert.Equal(new TrafficAlertRow("HOLLIN BANK", "Dragging", "2 min"), rows[1]);
+        Click("Acknowledge all 3");
+        Assert.Empty(_notifications.Active);
     }
 
     [Fact]
@@ -406,7 +503,7 @@ public sealed class TrafficAlertToastTests : IDisposable
     private int _openedReports;
 
     private TrafficIndicatorViewModel Cell() =>
-        new(_alerts, _reports, () => _opened++, () => _openedWatch++, () => _openedReports++, () => _fixes.Add("own ship"), () => _fixes.Add("alerts"));
+        new(_alerts, _reports, () => _opened++, () => _openedWatch++, () => _openedReports++, () => _openedAnchored++, () => _fixes.Add("own ship"), () => _fixes.Add("alerts"));
 
     [Fact]
     public void The_cell_says_how_many_and_how_many_are_new()
@@ -529,6 +626,36 @@ public sealed class TrafficAlertToastTests : IDisposable
         Assert.Equal("1 report overdue", cell.Text);
         _alerts.Set(TrafficWatchState.Watching, Petrel);
         Assert.Equal("Own ship 1, 1 new · 1 report overdue", cell.Text);
+    }
+
+    [Fact]
+    public void A_dragging_anchor_is_counted_in_the_cell_and_opens_the_anchored_tab()
+    {
+        var cell = Cell();
+        var badge = TrafficAlertBadge.ForWatch(_alerts, _reports);
+        _alerts.AreaWatch = AreaWatchState.Watching;
+        _alerts.OtherSectorAnchorAlerts = [FakeTrafficAlerts.InFairway];
+        _alerts.SetAnchors(FakeTrafficAlerts.Dragging);
+        _alerts.Set(TrafficWatchState.OwnShipOff);
+
+        Assert.Equal("1 new · 1 dragging", cell.Text);
+        Assert.True(cell.HasNew);
+        Assert.Contains("Inner harbour (yours): 1 dragging", cell.Tooltip);
+        Assert.Contains("Inner harbour: 1 anchored in a fairway, not counted", cell.Tooltip);
+        Assert.Equal((1, "1 dragging"), (badge.BadgeCount, badge.BadgeName));
+        cell.OpenCommand.Execute(null);
+        Assert.Equal((0, 0, 0, 1), (_opened, _openedWatch, _openedReports, _openedAnchored));
+
+        _reports.Set(FakeWatchReports.Overdue(isMine: true));
+        _alerts.Set(TrafficWatchState.OwnShipOff, FakeTrafficAlerts.Pair);
+        Assert.Equal("2 new · 1 encounter · 1 dragging · 1 report overdue", cell.Text);
+        Assert.Equal("1 new encounter, 1 dragging, 1 report overdue", badge.BadgeName);
+
+        _alerts.Acknowledge(FakeTrafficAlerts.Dragging.Subject);
+        _alerts.Set(TrafficWatchState.Watching);
+        Assert.Equal("1 dragging · 1 report overdue", cell.Text);
+        Assert.True(cell.IsQuiet);
+        Assert.Equal((1, "1 report overdue"), (badge.BadgeCount, badge.BadgeName));
     }
 
     [Fact]
