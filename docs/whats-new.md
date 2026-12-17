@@ -6,6 +6,16 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **S-57 to S-101 conversion passes more S-158 checks.** Four Critical
+  findings that `s100 validate` reported on converted cells are fixed. A wreck
+  with both `VALSOU` and `CATWRK` keeps only the sounding, or the category when
+  the sounding is empty (S-65 Annex B §6.2.1); because S-57 cells are drawn from
+  the translation, such a wreck now draws by its depth whatever its category.
+  Text on meta features such as `QualityOfBathymetricData` goes in the feature's
+  own `information` attribute. Only the first value of a `COLPAT` list is kept.
+  Nodes and edges that no converted feature uses are left out, counted by the
+  new `S57TranslationDiagnostics.UnusedSpatialRecordsRemoved`. See
+  [Known fidelity gaps](s57-to-s101.md#known-fidelity-gaps).
 - **Portrayal workarounds.** Fixes for defects in upstream portrayal
   catalogues are now named `PortrayalWorkaround`s registered on a product's
   portrayal profile, each acting through one hook: the XSLT input, a
