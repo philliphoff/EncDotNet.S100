@@ -123,6 +123,9 @@ public sealed class WatchAnchorTests : IAsyncLifetime
         _rig.Anchored.ResetRadiusCommand.Execute(null);
         Assert.Equal(0.1m, _rig.Anchored.RadiusNauticalMiles);
         Assert.False(_rig.Anchored.CanResetRadius);
+
+        _rig.Anchored.RadiusNauticalMiles = 0.1m;
+        Assert.False(_rig.Anchored.CanResetRadius);
     }
 
     [Fact]

@@ -196,7 +196,8 @@ internal sealed class WatchAnchoredViewModel : ViewModelBase
     /// <summary>The selected vessel's swing circle radius, in nautical miles to two decimals.</summary>
     public decimal? RadiusNauticalMiles
     {
-        get => Vessel is { } vessel ? (decimal)Math.Round(vessel.SwingRadius.TotalNauticalMiles, 2) : null;
+        // Rounded as a decimal: from .NET 11 the conversion keeps every digit of the double.
+        get => Vessel is { } vessel ? Math.Round((decimal)vessel.SwingRadius.TotalNauticalMiles, 2) : null;
         set
         {
             if (value is { } miles and > 0 && miles != RadiusNauticalMiles)
