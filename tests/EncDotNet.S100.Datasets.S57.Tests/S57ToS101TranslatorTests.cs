@@ -155,7 +155,10 @@ public class S57ToS101TranslatorTests
     public void Translate_NodeBecomesPointRecord()
     {
         var n1 = Node(1, 100, 200);
-        var doc = BuildDocument(vectorRecords: new[] { n1 });
+        var feature = Feat(
+            recordId: 1, primitive: 1, objectClass: 5, // BCNCAR → CardinalBeacon
+            spatialPointers: new[] { Sp(RcnmConnectedNode, 1, 1, 0, 0) });
+        var doc = BuildDocument(vectorRecords: new[] { n1 }, features: new[] { feature });
 
         var s101 = new S57ToS101Translator().Translate(doc);
 
@@ -172,7 +175,11 @@ public class S57ToS101TranslatorTests
         var n2 = Node(2, 100, 100);
         var e1 = Edge(10, 1, 2, (50, 50));
 
-        var doc = BuildDocument(vectorRecords: new[] { n1, n2, e1 });
+        var feature = Feat(
+            recordId: 1, primitive: 2, objectClass: 30, // COALNE → Coastline
+            spatialPointers: new[] { Sp(RcnmEdge, 10, 1, 0, 0) });
+
+        var doc = BuildDocument(vectorRecords: new[] { n1, n2, e1 }, features: new[] { feature });
         var s101 = new S57ToS101Translator().Translate(doc);
 
         Assert.Equal(2, s101.Points.Count);

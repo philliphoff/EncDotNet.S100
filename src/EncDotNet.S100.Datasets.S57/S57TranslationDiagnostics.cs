@@ -227,6 +227,13 @@ public sealed class S57TranslationDiagnostics
     public int DataCoverageNotCut { get; internal set; }
 
     /// <summary>
+    /// Number of S-101 spatial records left out because no translated feature
+    /// uses them (S-100 Part 7 §7-4.2; S-158:100 check 100_0030), such as the
+    /// edges only a CATCOV 2 M_COVR, which isn't translated, uses.
+    /// </summary>
+    public int UnusedSpatialRecordsRemoved { get; internal set; }
+
+    /// <summary>
     /// S-57 master/slave pairs not converted because the target Feature
     /// Catalogue doesn't bind the slave's class as <c>theEquipment</c> of the
     /// master's class, keyed by the S-101 pair → occurrence count.

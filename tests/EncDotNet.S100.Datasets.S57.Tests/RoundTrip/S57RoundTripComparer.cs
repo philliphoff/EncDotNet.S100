@@ -623,6 +623,17 @@ internal sealed class S57RoundTripComparer
         if ((acronym, sourceValue.Trim(), resultValue) is ("CONRAD", "3", "1") or ("CATDIS", "2" or "3", "4"))
             return D(RoundTripClass.ExpectedLoss, $"Annex C §{(acronym == "CONRAD" ? "27.146" : "27.90")} (S-101 Boolean)");
 
+        // Annex B §6.2.1: an S-101 Wreck takes a sounding or a category, and
+        // the sounding wins.
+        if (resultValue is null && name == "WRECKS" && acronym == "CATWRK"
+            && Attributes(source).TryGetValue(179, out var wreckSounding) && !string.IsNullOrWhiteSpace(wreckSounding))
+            return D(RoundTripClass.ExpectedLoss, "Annex B §6.2.1 (VALSOU converts, not CATWRK)");
+
+        // Annex B §2.4: colourPattern takes one value; the first is kept.
+        if (acronym == "COLPAT" && resultValue is not null
+            && sourceValue.Contains(',') && sourceValue.Split(',')[0].Trim() == resultValue.Trim())
+            return D(RoundTripClass.ExpectedLoss, "Annex B §2.4 (colourPattern takes one value)");
+
         if (resultValue is not null && !S101ToS57Rules.IsS57ListAttribute(acronym)
             && sourceValue.Contains(',') && sourceValue.Split(',')[0].Trim() == resultValue.Trim())
             return D(RoundTripClass.ExpectedLoss, "Annex C §2.4.1 (Enumerated keeps first value)");
