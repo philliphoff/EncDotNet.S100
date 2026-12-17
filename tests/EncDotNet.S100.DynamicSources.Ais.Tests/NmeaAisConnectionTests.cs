@@ -16,6 +16,7 @@ public sealed class NmeaAisConnectionTests
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         var source = new NmeaAisMessageSource(new NmeaTcpLineSource("127.0.0.1", TimeProvider.System, port, TimeSpan.FromMinutes(1)));
         await using var subscription = source.Subscribe(new AisSubscriptionRequest());
+        subscription.Start();
 
         using (await listener.AcceptTcpClientAsync(TestContext.Current.CancellationToken))
         {
@@ -39,6 +40,7 @@ public sealed class NmeaAisConnectionTests
 
         var source = new NmeaAisMessageSource(new NmeaTcpLineSource("127.0.0.1", TimeProvider.System, port, TimeSpan.FromMinutes(1)));
         await using var subscription = source.Subscribe(new AisSubscriptionRequest());
+        subscription.Start();
 
         Assert.NotNull((await WaitForAsync(subscription, AisConnectionState.WaitingToRetry)).Error);
     }

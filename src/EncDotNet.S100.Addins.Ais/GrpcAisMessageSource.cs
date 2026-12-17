@@ -134,7 +134,8 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
         private readonly Channel<AisClientCommand> _outbound = Channel.CreateUnbounded<AisClientCommand>(
             new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
         private readonly CancellationTokenSource _cts = new();
-        private readonly Task _pumpTask;
+        private Task? _pumpTask;
+        private bool _disposed;
         private AisSubscriptionRequest _activeRequest;
         private volatile AisConnectionStatus _streamStatus = AisConnectionStatus.Connecting;
 
@@ -160,8 +161,15 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
             {
                 _host.StatusChanged += OnHostStatusChanged;
             }
+        }
 
-            _pumpTask = Task.Run(() => RunStreamLoopAsync(_cts.Token));
+        public void Start()
+        {
+            lock (_requestLock)
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                _pumpTask ??= Task.Run(() => RunStreamLoopAsync(_cts.Token));
+            }
         }
 
         public AisSubscriptionRequest ActiveRequest
@@ -495,6 +503,18 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
 
         public async ValueTask DisposeAsync()
         {
+            Task? pumpTask;
+            lock (_requestLock)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
+                pumpTask = _pumpTask;
+            }
+
             if (_host is not null)
             {
                 _host.StatusChanged -= OnHostStatusChanged;
@@ -504,7 +524,10 @@ public sealed class GrpcAisMessageSource : IAisMessageSource
             await _cts.CancelAsync().ConfigureAwait(false);
             try
             {
-                await _pumpTask.ConfigureAwait(false);
+                if (pumpTask is not null)
+                {
+                    await pumpTask.ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException)
             {

@@ -6,6 +6,14 @@ month. For package versions and release assets, see
 
 ## December 2026
 
+- **AIS subscriptions start explicitly.** `IAisMessageSource.Subscribe` now
+  returns an idle `IAisSubscription`; call its new `Start()` once the event
+  handlers are attached. Drivers previously began reading in `Subscribe`, so a
+  fast input such as a local NMEA stream could raise its first reports before
+  any handler was attached, and those reports were lost.
+  `AisDynamicFeatureSource` and `AggregatedAisFeatureSource` start their
+  subscriptions themselves; a custom driver must implement `Start()` and open
+  its transport there.
 - **S-57 to S-101 conversion passes more S-158 checks.** Four Critical
   findings that `s100 validate` reported on converted cells are fixed. A wreck
   with both `VALSOU` and `CATWRK` keeps only the sounding, or the category when

@@ -71,7 +71,6 @@ public sealed class OpenWatersMessageSource : IAisMessageSource
             _transportFactory,
             request,
             _loggerFactory.CreateLogger<OpenWatersSubscription>());
-        subscription.Start();
         return subscription;
     }
 }

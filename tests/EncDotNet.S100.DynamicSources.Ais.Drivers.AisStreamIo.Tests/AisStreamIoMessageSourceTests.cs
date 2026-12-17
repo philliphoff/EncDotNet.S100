@@ -42,6 +42,7 @@ public class AisStreamIoMessageSourceTests
         });
         var positions = CapturePositions(sub);
 
+        sub.Start();
         var transport = await factory.NextAsync();
         var frames = await transport.WaitForOutboundFramesAsync(1);
         Assert.Contains("\"APIKey\":\"TEST-KEY\"", frames[0]);
@@ -70,6 +71,7 @@ public class AisStreamIoMessageSourceTests
                 refused.TrySetResult(status);
         };
 
+        sub.Start();
         var transport = await factory.NextAsync();
         await transport.WaitForOutboundFramesAsync(1);
         transport.EnqueueInbound("""{"error":"Api Key TEST-KEY Is Not Valid"}""");
@@ -91,6 +93,7 @@ public class AisStreamIoMessageSourceTests
         {
             Areas = [new BoundingBox(0, 0, 1, 1)],
         });
+        sub.Start();
         var transport = await factory.NextAsync();
         await transport.WaitForOutboundFramesAsync(1);
 
@@ -118,6 +121,7 @@ public class AisStreamIoMessageSourceTests
         var source = new AisStreamIoMessageSource(Options(), factory.Create);
 
         await using var sub = source.Subscribe(new AisSubscriptionRequest());
+        sub.Start();
         var first = await factory.NextAsync();
         await first.WaitForOutboundFramesAsync(1);
 
@@ -143,6 +147,7 @@ public class AisStreamIoMessageSourceTests
         });
         var positions = CapturePositions(sub);
 
+        sub.Start();
         var transport = await factory.NextAsync();
         await transport.WaitForOutboundFramesAsync(1);
 
@@ -167,6 +172,7 @@ public class AisStreamIoMessageSourceTests
         var factory = new FakeWebSocketTextTransportFactory();
         var source = new AisStreamIoMessageSource(Options(), factory.Create);
         var sub = source.Subscribe(new AisSubscriptionRequest());
+        sub.Start();
         var transport = await factory.NextAsync();
         await transport.WaitForOutboundFramesAsync(1);
 
@@ -196,6 +202,7 @@ public class AisStreamIoMessageSourceTests
             Areas = [new BoundingBox(30, -120, 40, -110)],
         });
 
+        sub.Start();
         var transport = await factory.NextAsync();
         var frames = await transport.WaitForOutboundFramesAsync(1);
 
@@ -220,6 +227,7 @@ public class AisStreamIoMessageSourceTests
         var options = Options();
         var source = new AisStreamIoMessageSource(options, factory.Create);
         await using var sub = source.Subscribe(new AisSubscriptionRequest());
+        sub.Start();
         var transport = await factory.NextAsync();
         var frames = await transport.WaitForOutboundFramesAsync(1);
 

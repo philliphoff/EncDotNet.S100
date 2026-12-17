@@ -446,6 +446,10 @@ public sealed class TrafficAlertServiceTests : IAsyncDisposable
             return this;
         }
 
+        public void Start()
+        {
+        }
+
         public bool TryUpdateAreas(IReadOnlyList<BoundingBox>? areas)
         {
             ActiveRequest = ActiveRequest with { Areas = areas };

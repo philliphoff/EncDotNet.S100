@@ -212,6 +212,7 @@ public sealed class OutOfProcGrpcAisAddinTests
             }
         };
 
+        subscription.Start();
         await firstBatch.Task.WaitAsync(SampleAddinCollection.WaitTimeout, ct);
 
         // Simulate an abrupt add-in crash by sending Shutdown directly without telling the host supervisor.
