@@ -17,9 +17,13 @@ namespace EncDotNet.S100.Viewer.Services.ChartReference;
 /// <para>
 /// An index is keyed by the feature and portrayal catalogue content hashes
 /// (<see cref="FeatureCatalogueManager.GetCatalogueHashAsync"/>,
-/// <see cref="PortrayalCatalogueManager.GetCatalogueHashAsync"/>) and
+/// <see cref="PortrayalCatalogueManager.GetCatalogueHashAsync"/>), the
+/// portrayal workarounds applied to the catalogue and
 /// <see cref="IndexFormatVersion"/>, so a catalogue whose files change is
-/// rebuilt even when its declared version doesn't.
+/// rebuilt even when its declared version doesn't. Viewing groups and display
+/// modes are read from the effective catalogue
+/// (<see cref="PortrayalCatalogueManager.GetEffectiveCatalogueAsync"/>), the
+/// one the product is drawn with.
 /// </para>
 /// <para>
 /// The Chart reference activity and MCP <c>search_chart_reference</c> and
@@ -286,7 +290,26 @@ internal sealed class ChartReferenceService : IDisposable
         if (portrayal is null)
             return null;
         var features = await _features.GetCatalogueHashAsync(slots.Feature).ConfigureAwait(false);
-        return new Hashes($"{IndexFormatVersion}:{features ?? "-"}:{portrayal}", features, portrayal, slots);
+        // The applied portrayal workarounds change the effective catalogue's
+        // viewing groups and display modes, so they're part of the key.
+        var workarounds = await EffectiveCatalogueAsync(slots.Portrayal).ConfigureAwait(false) is { } effective
+            ? effective.Workarounds.Key
+            : "-";
+        return new Hashes($"{IndexFormatVersion}:{features ?? "-"}:{portrayal}:{workarounds}", features, portrayal, slots);
+    }
+
+    // The catalogue the product is drawn with (upstream + workaround overlays),
+    // or null when it can't be read.
+    private async Task<EffectivePortrayalCatalogue?> EffectiveCatalogueAsync(SpecRef portrayal)
+    {
+        try
+        {
+            return await _portrayals.GetEffectiveCatalogueAsync(portrayal).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or DirectoryNotFoundException)
+        {
+            return null;
+        }
     }
 
     /// <summary>
@@ -327,7 +350,10 @@ internal sealed class ChartReferenceService : IDisposable
         }
 
         var features = _features.GetCatalogue(hashes.Slots.Feature);
-        var index = await ChartReferenceIndex.BuildAsync(spec, features, provider).ConfigureAwait(false);
+        // Viewing groups and display modes come from the effective catalogue,
+        // so groups a workaround's overlay adds are placed where they're drawn.
+        var effective = await EffectiveCatalogueAsync(hashes.Slots.Portrayal).ConfigureAwait(false);
+        var index = await ChartReferenceIndex.BuildAsync(spec, features, provider, effective?.Document).ConfigureAwait(false);
         if (hashes.FeatureCatalogue is not { } fc || features is null || spec.Name is null)
             return index;
 

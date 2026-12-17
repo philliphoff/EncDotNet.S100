@@ -39,6 +39,18 @@ month. For package versions and release assets, see
   XSLT catalogues; `ViewingGroupCoverage` finds the groups a Lua catalogue's
   rules emit that no display mode shows. See the
   [Datasets.S123 README](../src/EncDotNet.S100.Datasets.S123/README.md#portrayal).
+- **Display controls list the viewing groups S-123 draws in.** SoundCharts'
+  **Display controls** panel, **Text** toolbar and **Chart reference** read
+  viewing groups and display modes from the catalogue a product is drawn with,
+  workaround overlays applied, not the upstream file. With S-123 loaded the
+  panel lists 31020, 32, 21010 and 90020–90022 beside 11 and 38010, marks the
+  added ones **Added by workaround s123.viewing-group-layer**, and hiding one
+  hides it on the chart; Chart reference places them in Display Base,
+  Standard and Other. `PortrayalCatalogueManager.GetEffectiveCatalogueAsync`
+  returns that catalogue (`EffectivePortrayalCatalogue`) when the manager is
+  built with `ProductRegistry.ResolveEffectiveCatalogueAsync`, and
+  `ChartReferenceIndex.BuildAsync` takes its document. `s100 reference export`
+  uses it too.
 - **S-57 cells convert to S-101 2.1.0, and now say so.** `s100 s57 convert`
   and `S57ToS101Translator` have written S-101 2.1.0 content since 0.32.0 but
   still declared Edition 2.0.0. Validation checks a dataset against the

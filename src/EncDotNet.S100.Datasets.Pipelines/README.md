@@ -864,6 +864,17 @@ without a workaround. Every outcome except `OutOfScope` is logged through
 `IPortrayalWorkaroundSource`, which the viewer's dataset inspector and the MCP
 `select_dataset` tool read.
 
+Hosts that list a product's viewing groups or display modes without a
+dataset read the same overlaid document through the effective catalogue:
+construct `PortrayalCatalogueManager` with
+`ProductRegistry.ResolveEffectiveCatalogueAsync`, then call
+`GetEffectiveCatalogueAsync(spec)`. The registry picks the profile of the
+product registered under the catalogue's spec (`PortrayalProfileFor`), and
+`PortrayalProfile.ResolveEffectiveCatalogueAsync` opens the catalogue, calls
+`MatchWorkaroundsAsync` and keeps `VectorPortrayalCatalogue.Document`, as a
+processor does. SoundCharts' Display controls, Text toolbar and Chart
+reference, and `s100 reference export`, use it.
+
 Two former product-specific fixes are now catalogue defaults: rule includes
 resolve case-insensitively and from the catalogue's sub-folders
 (`IAssetSource.FindPathIgnoringCase`), and includes not listed in the
@@ -1394,6 +1405,21 @@ and code):
   types whose rules test it.
 - `DisplaySettingEntry`: a portrayal context parameter, such as Simplified
   symbols, and the feature types whose rules branch on it.
+
+Viewing group names and display categories come from the catalogue document
+you pass as `document`, or from the provider's upstream one when you pass
+none. Pass the effective catalogue's document so that groups a portrayal
+workaround's overlay adds are named and placed in the display modes the
+renderer shows them in (for S-123, `s123.viewing-group-layer` puts 31020 and
+the other rule groups in all three modes):
+
+```csharp
+using var portrayals = new PortrayalCatalogueManager(ProductRegistry.Default.ResolveEffectiveCatalogueAsync);
+portrayals.SetSource("S-123", Specification.CreatePortrayalCatalogueSource("S-123"));
+var spec = new SpecRef("S-123", default);
+var effective = await portrayals.GetEffectiveCatalogueAsync(spec);
+var s123 = await ChartReferenceIndex.BuildAsync(spec, null, portrayals.GetProvider(spec), effective.Document);
+```
 
 The rules are read statically, without running them. Lua rules (S-101, S-123, S-131,
 S-401) give each item the conditions of its enclosing `if`/`elseif`/`else`

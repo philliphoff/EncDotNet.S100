@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using EncDotNet.S100.Core;
 using EncDotNet.S100.Datasets.Pipelines.Interoperability;
 using EncDotNet.S100.Interoperability;
+using EncDotNet.S100.Portrayals;
 
 namespace EncDotNet.S100.Datasets.Pipelines;
 
@@ -160,6 +161,41 @@ public sealed class ProductRegistry : IProductPlaneTable
         !string.IsNullOrWhiteSpace(spec) && TryResolve(spec, out var registration)
             ? registration.Portrayal
             : PortrayalBasis.Catalogue;
+
+    /// <summary>
+    /// The <see cref="PortrayalProfile"/> a portrayal catalogue registered
+    /// under <paramref name="portrayalSpec"/> is run with: the profile of the
+    /// product registered under that spec (S-101's for the S-101 catalogue),
+    /// or <see cref="PortrayalProfile.Default"/> when none is registered or it
+    /// has no profile.
+    /// </summary>
+    /// <param name="portrayalSpec">The portrayal specification, e.g. <c>"S-123"</c>.</param>
+    /// <returns>The profile.</returns>
+    public PortrayalProfile PortrayalProfileFor(string? portrayalSpec) =>
+        !string.IsNullOrWhiteSpace(portrayalSpec)
+        && TryResolve(portrayalSpec, out var registration)
+        && registration.PortrayalProfile is { } profile
+            ? profile
+            : PortrayalProfile.Default;
+
+    /// <summary>
+    /// Builds the effective catalogue of a portrayal catalogue registered
+    /// under <paramref name="spec"/> with <see cref="PortrayalProfileFor"/>'s
+    /// workarounds (<see cref="PortrayalProfile.ResolveEffectiveCatalogueAsync"/>).
+    /// Matches <see cref="EffectivePortrayalCatalogueResolver"/>: pass it to
+    /// <see cref="PortrayalCatalogueManager(EffectivePortrayalCatalogueResolver?)"/>.
+    /// </summary>
+    /// <param name="spec">The portrayal specification.</param>
+    /// <param name="provider">The upstream catalogue.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>The effective catalogue.</returns>
+    public Task<EffectivePortrayalCatalogue> ResolveEffectiveCatalogueAsync(
+        SpecRef spec, PortrayalCatalogueProvider provider, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentException.ThrowIfNullOrWhiteSpace(spec.Name, nameof(spec));
+        return PortrayalProfileFor(spec.Name).ResolveEffectiveCatalogueAsync(provider, spec.Name, cancellationToken);
+    }
 
     /// <summary>
     /// Returns the portrayal specification for <paramref name="product"/>: the

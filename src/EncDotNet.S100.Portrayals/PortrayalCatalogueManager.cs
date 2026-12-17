@@ -34,6 +34,27 @@ public sealed class PortrayalCatalogueManager : IDisposable, ICatalogueProvider<
     // that keys a cache on portrayal content; invalidated on SetPath/SetSource.
     private readonly ConcurrentDictionary<SpecRef, Lazy<Task<string?>>> _catalogueHashes = new();
 
+    // The effective catalogue per spec (upstream + applied catalogue overlays),
+    // built once by _resolveEffective and evicted with the provider.
+    private readonly ConcurrentDictionary<SpecRef, Lazy<Task<EffectivePortrayalCatalogue>>> _effective = new();
+    private readonly EffectivePortrayalCatalogueResolver? _resolveEffective;
+
+    /// <summary>
+    /// Creates a manager with no catalogues registered.
+    /// </summary>
+    /// <param name="resolveEffectiveCatalogue">
+    /// Builds a spec's <see cref="EffectivePortrayalCatalogue"/> (its portrayal
+    /// workarounds matched and their catalogue overlay applied) for
+    /// <see cref="GetEffectiveCatalogueAsync"/>; hosts pass
+    /// <c>ProductRegistry.ResolveEffectiveCatalogueAsync</c> from
+    /// <c>EncDotNet.S100.Datasets.Pipelines</c>. <see langword="null"/>
+    /// (the default) applies no workarounds: the effective catalogue is the upstream one.
+    /// </param>
+    public PortrayalCatalogueManager(EffectivePortrayalCatalogueResolver? resolveEffectiveCatalogue = null)
+    {
+        _resolveEffective = resolveEffectiveCatalogue;
+    }
+
     private static SpecRef ToSpec(string productSpec)
     {
         ArgumentException.ThrowIfNullOrEmpty(productSpec);
@@ -70,6 +91,7 @@ public sealed class PortrayalCatalogueManager : IDisposable, ICatalogueProvider<
         }
         _assetCaches.TryRemove(spec, out _);
         _catalogueHashes.TryRemove(spec, out _);
+        _effective.TryRemove(spec, out _);
 
         CataloguesChanged?.Invoke(this, new CataloguesChangedEventArgs(spec));
     }
@@ -93,6 +115,7 @@ public sealed class PortrayalCatalogueManager : IDisposable, ICatalogueProvider<
         }
         _assetCaches.TryRemove(spec, out _);
         _catalogueHashes.TryRemove(spec, out _);
+        _effective.TryRemove(spec, out _);
         if (!hadPath && !hadProvider)
             return false;
 
@@ -173,6 +196,7 @@ public sealed class PortrayalCatalogueManager : IDisposable, ICatalogueProvider<
         }
         _assetCaches.TryRemove(spec, out _);
         _catalogueHashes.TryRemove(spec, out _);
+        _effective.TryRemove(spec, out _);
 
         _paths.TryRemove(spec, out _);
 
@@ -206,6 +230,7 @@ public sealed class PortrayalCatalogueManager : IDisposable, ICatalogueProvider<
         }
         _assetCaches.TryRemove(spec, out _);
         _catalogueHashes.TryRemove(spec, out _);
+        _effective.TryRemove(spec, out _);
         _paths.TryRemove(spec, out _);
 
         _providers[spec] = new Lazy<PortrayalCatalogueProvider>(
@@ -281,6 +306,77 @@ public sealed class PortrayalCatalogueManager : IDisposable, ICatalogueProvider<
         return lazy.Value;
     }
 
+    /// <summary>
+    /// Gets the effective catalogue of a product spec; see
+    /// <see cref="GetEffectiveCatalogueAsync"/>. Blocks until it is built.
+    /// </summary>
+    /// <param name="productSpec">The product specification identifier (e.g. "S-123").</param>
+    /// <returns>The effective catalogue.</returns>
+    /// <exception cref="InvalidOperationException">No catalogue path registered for the spec.</exception>
+    /// <exception cref="DirectoryNotFoundException">The registered path does not exist.</exception>
+    public EffectivePortrayalCatalogue GetEffectiveCatalogue(string productSpec) =>
+        GetEffectiveCatalogue(ToSpec(productSpec));
+
+    /// <summary>
+    /// Gets the effective catalogue of the given spec reference; see
+    /// <see cref="GetEffectiveCatalogueAsync"/>. Blocks until it is built.
+    /// </summary>
+    /// <param name="spec">The spec reference.</param>
+    /// <returns>The effective catalogue.</returns>
+    /// <exception cref="InvalidOperationException">No catalogue path registered for the spec.</exception>
+    /// <exception cref="DirectoryNotFoundException">The registered path does not exist.</exception>
+    public EffectivePortrayalCatalogue GetEffectiveCatalogue(SpecRef spec) =>
+        // SYNC BRIDGE: like GetProvider, for sync UI callers. The resolver runs
+        // on the thread pool (GetEffectiveCatalogueAsync), so blocking can't deadlock.
+        GetEffectiveCatalogueAsync(spec).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Gets the catalogue <paramref name="spec"/>'s datasets are drawn with:
+    /// the upstream catalogue (<see cref="GetProvider(SpecRef)"/>) with the
+    /// catalogue overlay of the portrayal workarounds that apply to it, built
+    /// by the resolver given to the constructor. Read viewing groups,
+    /// viewing-group layers and display modes (S-100 Part 9 §9-13.3.12 to
+    /// §9-13.3.18) from its <see cref="EffectivePortrayalCatalogue.Document"/>,
+    /// not from <see cref="PortrayalCatalogueProvider.Catalogue"/>, so they
+    /// match what the renderer resolves.
+    /// </summary>
+    /// <param name="spec">The spec reference.</param>
+    /// <param name="cancellationToken">Stops waiting; a build already started still finishes for the next caller.</param>
+    /// <returns>The effective catalogue.</returns>
+    /// <remarks>
+    /// Built at most once per spec and kept until <see cref="SetPath(SpecRef, string)"/>,
+    /// <see cref="SetSource(SpecRef, IAssetSource)"/> or <see cref="Remove(SpecRef)"/>
+    /// replaces the catalogue. A build that fails isn't kept, so a later call retries.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">No catalogue path registered for the spec.</exception>
+    /// <exception cref="DirectoryNotFoundException">The registered path does not exist.</exception>
+    public async Task<EffectivePortrayalCatalogue> GetEffectiveCatalogueAsync(
+        SpecRef spec, CancellationToken cancellationToken = default)
+    {
+        if (spec.Name is null) throw new ArgumentException("SpecRef must have a name.", nameof(spec));
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var provider = GetProvider(spec);
+        if (_resolveEffective is not { } resolve)
+            return EffectivePortrayalCatalogue.FromUpstream(provider.Catalogue);
+
+        // CancellationToken.None: the build is shared by every caller.
+        var lazy = _effective.GetOrAdd(
+            spec,
+            key => new Lazy<Task<EffectivePortrayalCatalogue>>(
+                () => Task.Run(() => resolve(key, GetProvider(key), CancellationToken.None)),
+                LazyThreadSafetyMode.ExecutionAndPublication));
+        try
+        {
+            return await lazy.Value.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            _effective.TryRemove(KeyValuePair.Create(spec, lazy));
+            throw;
+        }
+    }
+
     // PR-3: ensure every provider for a given SpecRef hands its
     // catalogue wrapper the same IPortrayalAssetCache instance.
     private IPortrayalAssetCache GetOrCreateAssetCache(SpecRef spec) =>
@@ -318,6 +414,7 @@ public sealed class PortrayalCatalogueManager : IDisposable, ICatalogueProvider<
 
         _providers.Clear();
         _assetCaches.Clear();
+        _effective.Clear();
     }
 
     /// <summary>

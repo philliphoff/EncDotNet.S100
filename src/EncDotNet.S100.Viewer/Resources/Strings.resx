@@ -2276,6 +2276,10 @@
   <data name="EcdisPanel_CategoryHeader" xml:space="preserve">
     <value>Display Category</value>
   </data>
+  <data name="EcdisPanel_AddedByWorkaroundFormat" xml:space="preserve">
+    <value>Added by workaround {0}</value>
+    <comment>Secondary label and tooltip line of a viewing group the upstream portrayal catalogue doesn't declare and a portrayal workaround's catalogue overlay adds. {0} is the workaround id (or a comma-separated list), e.g. s123.viewing-group-layer; not translated.</comment>
+  </data>
   <data name="EcdisPanel_SynthesizedLabelFormat" xml:space="preserve">
     <value>Viewing group {0}</value>
     <comment>Fallback label when neither a curated override nor a usable Portrayal Catalogue name/description is available. {0} is the numeric viewing-group id.</comment>

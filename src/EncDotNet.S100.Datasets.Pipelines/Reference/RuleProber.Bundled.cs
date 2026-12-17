@@ -68,7 +68,7 @@ public static partial class RuleProber
 
         using var portrayal = await PortrayalCatalogueProvider.OpenAsync(
             Specification.CreatePortrayalCatalogueSource(spec), cancellationToken: cancellationToken).ConfigureAwait(false);
-        var index = await ChartReferenceIndex.BuildAsync(new SpecRef(spec, default), features, portrayal, cancellationToken)
+        var index = await ChartReferenceIndex.BuildAsync(new SpecRef(spec, default), features, portrayal, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
         return await ProbeAsync(index, features, portrayal, traceEngine, fcHash, pcHash, options, progress, cancellationToken)
             .ConfigureAwait(false);

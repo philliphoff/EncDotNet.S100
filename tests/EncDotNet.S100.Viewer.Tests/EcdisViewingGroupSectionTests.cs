@@ -60,7 +60,7 @@ public class EcdisViewingGroupSectionTests
         var catalogue = CatalogueWith("33010", "13010", "12010");
 
         var vm = new EcdisSpecViewModel(
-            new EcdisDisplayState(), "S-101", catalogue, new EcdisLabelOverrideProvider());
+            new EcdisDisplayState(), "S-101", EffectivePortrayalCatalogue.FromUpstream(catalogue), new EcdisLabelOverrideProvider());
 
         var titles = vm.Sections.Select(s => s.Title).ToList();
         Assert.Equal(new[] { "Land & coastline", "Depths, contours & soundings" }, titles);
@@ -78,7 +78,7 @@ public class EcdisViewingGroupSectionTests
         var catalogue = CatalogueWith("13010", "99999");
 
         var vm = new EcdisSpecViewModel(
-            new EcdisDisplayState(), "S-101", catalogue, new EcdisLabelOverrideProvider());
+            new EcdisDisplayState(), "S-101", EffectivePortrayalCatalogue.FromUpstream(catalogue), new EcdisLabelOverrideProvider());
 
         var other = vm.Sections.Last();
         Assert.Equal("Other", other.Title);
@@ -91,7 +91,7 @@ public class EcdisViewingGroupSectionTests
         var catalogue = CatalogueWith("31010", "31020");
 
         var vm = new EcdisSpecViewModel(
-            new EcdisDisplayState(), "S-124", catalogue, new EcdisLabelOverrideProvider());
+            new EcdisDisplayState(), "S-124", EffectivePortrayalCatalogue.FromUpstream(catalogue), new EcdisLabelOverrideProvider());
 
         var section = Assert.Single(vm.Sections);
         Assert.Null(section.Title);
@@ -105,7 +105,7 @@ public class EcdisViewingGroupSectionTests
         var catalogue = CatalogueWith("31010", "31020");
 
         var vm = new EcdisSpecViewModel(
-            new EcdisDisplayState(), "S-124", catalogue, new EcdisLabelOverrideProvider());
+            new EcdisDisplayState(), "S-124", EffectivePortrayalCatalogue.FromUpstream(catalogue), new EcdisLabelOverrideProvider());
 
         Assert.True(vm.HasViewingGroups);
     }
@@ -119,7 +119,7 @@ public class EcdisViewingGroupSectionTests
         var catalogue = CatalogueWith();
 
         var vm = new EcdisSpecViewModel(
-            new EcdisDisplayState(), "S-411", catalogue, new EcdisLabelOverrideProvider());
+            new EcdisDisplayState(), "S-411", EffectivePortrayalCatalogue.FromUpstream(catalogue), new EcdisLabelOverrideProvider());
 
         Assert.False(vm.HasViewingGroups);
     }
