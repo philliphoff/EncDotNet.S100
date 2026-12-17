@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking;
+using EncDotNet.S100.Tracking.Watch;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Tests.Headless;
@@ -25,7 +26,11 @@ internal sealed class FakeTrafficAlerts : ITrafficAlertService
 
     public TrafficWatchState WatchState { get; private set; } = TrafficWatchState.Watching;
 
-    public List<(uint Mmsi, TimeSpan Duration)> Mutes { get; } = [];
+    public IReadOnlyList<TrafficAlert> OtherSectorAlerts { get; set; } = [];
+
+    public AreaWatchState AreaWatch { get; set; }
+
+    public List<(TrafficAlertSubject Subject, TimeSpan Duration)> Mutes { get; } = [];
 
     public event EventHandler? Changed;
 
@@ -38,23 +43,23 @@ internal sealed class FakeTrafficAlerts : ITrafficAlertService
 
     public void Set(params TrafficAlert[] alerts) => Set(TrafficWatchState.Watching, alerts);
 
-    public void Acknowledge(uint mmsi) => Set(
+    public void Acknowledge(TrafficAlertSubject subject) => Set(
         WatchState,
-        [.. Alerts.Select(a => a.Mmsi == mmsi ? a with { Response = TrafficAlertResponse.Acknowledged } : a)]);
+        [.. Alerts.Select(a => a.Subject == subject ? a with { Response = TrafficAlertResponse.Acknowledged } : a)]);
 
     public void AcknowledgeAll() => throw new NotSupportedException("It would acknowledge alerts the user hasn't seen.");
 
-    public void Mute(uint mmsi, TimeSpan duration)
+    public void Mute(TrafficAlertSubject subject, TimeSpan duration)
     {
-        Mutes.Add((mmsi, duration));
-        Set(WatchState, [.. Alerts.Select(a => a.Mmsi == mmsi ? a with { Response = TrafficAlertResponse.Muted } : a)]);
+        Mutes.Add((subject, duration));
+        Set(WatchState, [.. Alerts.Select(a => a.Subject == subject ? a with { Response = TrafficAlertResponse.Muted } : a)]);
     }
 
-    public void Unmute(uint mmsi)
+    public void Unmute(TrafficAlertSubject subject)
     {
     }
 
-    public DateTimeOffset? MutedUntil(uint mmsi) => null;
+    public DateTimeOffset? MutedUntil(TrafficAlertSubject subject) => null;
 
     public static TrafficAlert Alert(
         uint mmsi,
@@ -63,7 +68,7 @@ internal sealed class FakeTrafficAlerts : ITrafficAlertService
         double minutes,
         ColregsEncounterKind kind = ColregsEncounterKind.CrossingGiveWay) => new()
         {
-            Mmsi = mmsi,
+            Subject = mmsi,
             Name = name,
             Since = Now,
             Response = TrafficAlertResponse.New,
@@ -84,6 +89,38 @@ internal sealed class FakeTrafficAlerts : ITrafficAlertService
             },
         };
 
+    /// <summary>Two vessels crossing in the operator's sector.</summary>
+    public static TrafficAlert Pair { get; } = Between(11, "SEA SPRITE", 12, "NORDIC STAR", "Inner harbour", isMine: true);
+
+    /// <summary>Two vessels crossing in someone else's.</summary>
+    public static TrafficAlert OtherPair { get; } = Between(13, "FERRY", 14, "TUG", "Approaches", isMine: false);
+
+    private static TrafficAlert Between(uint first, string firstName, uint second, string secondName, string place, bool isMine)
+    {
+        var pair = new TargetPair(TargetId.ForMmsi(first), TargetId.ForMmsi(second));
+        var alert = Alert(first, $"{firstName} ↔ {secondName}", 0.12, 7);
+        var area = new WatchArea(
+            place,
+            place,
+            new GeoPosition[] { new(0, 0), new(0, 1), new(1, 1), new(1, 0), new(0, 0) });
+        return alert with
+        {
+            Subject = pair,
+            Watch = new WatchAlert(
+                new AreaEncounter
+                {
+                    Pair = pair,
+                    Location = new WatchLocation(area, null),
+                    ClosestApproachPosition = new GeoPosition(0.5, 0.5),
+                    Assessment = alert.Assessment,
+                    State = EncounterAlertState.Alerting,
+                },
+                new WatchAlertVessel(pair.First, firstName),
+                new WatchAlertVessel(pair.Second, secondName),
+                isMine),
+        };
+    }
+
     public static TrafficAlert Petrel { get; } = Alert(1, "NORTHERN PETREL", 0.2, 8);
 
     public static TrafficAlert Marrow { get; } = Alert(2, "ISLA MARROW", 0.34, 6);
@@ -99,8 +136,9 @@ public sealed class TrafficAlertToastTests : IDisposable
     private readonly FakeTimeProvider _time = new(FakeTrafficAlerts.Now);
     private readonly NotificationService _notifications = TestNotifications.Create();
     private readonly List<string> _announced = [];
-    private readonly List<uint> _shown = [];
+    private readonly List<TrafficAlertSubject> _shown = [];
     private int _opened;
+    private int _openedWatch;
     private bool _simulated = true;
 
     public TrafficAlertToastTests() => CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
@@ -117,7 +155,8 @@ public sealed class TrafficAlertToastTests : IDisposable
     {
         _notifications.Announced += (_, text) => _announced.Add(text);
         return new TrafficAlertToast(
-            _alerts, _notifications, _time, new TrafficAlertToastActions(_shown.Add, () => _opened++, () => _simulated));
+            _alerts, _notifications, _time, new TrafficAlertToastActions(
+                a => _shown.Add(a.Subject), () => _opened++, () => _openedWatch++, () => _simulated));
     }
 
     private NotificationViewModel Card => Assert.Single(_notifications.Active);
@@ -194,6 +233,38 @@ public sealed class TrafficAlertToastTests : IDisposable
     }
 
     [Fact]
+    public void A_pair_is_named_with_its_geometry_and_place_and_never_mentions_own_ship()
+    {
+        using var toast = Toast();
+        _alerts.Set(FakeTrafficAlerts.Pair);
+
+        Assert.Equal("Possible close approach: SEA SPRITE ↔ NORDIC STAR", Card.Title);
+        Assert.Equal("Predicted 0.12 NM in 7 min, crossing, Inner harbour.", Card.Message);
+        Assert.Equal(
+            ["Possible close approach: SEA SPRITE and NORDIC STAR. Predicted 0.12 NM in 7 min, crossing, Inner harbour."],
+            _announced);
+
+        Click("Show on chart");
+        Assert.Equal([FakeTrafficAlerts.Pair.Subject], _shown);
+        Click("Acknowledge");
+        Assert.Empty(_notifications.Active);
+    }
+
+    [Fact]
+    public void Own_ship_and_watch_alerts_share_the_notification_and_open_their_own_panels()
+    {
+        using var toast = Toast();
+        _alerts.Set(FakeTrafficAlerts.Pair, Petrel);
+        Assert.Equal("Soonest first. Own ship is simulated.", Card.Message);
+        Assert.Equal(["Open Watch", "Open Vessels", "Acknowledge all 2"], Card.Actions.Select(a => a.Label));
+        Click("Open Watch");
+        Assert.Equal((0, 1), (_opened, _openedWatch));
+
+        _alerts.Set(FakeTrafficAlerts.Pair, Marrow, Petrel, Reach);
+        Assert.Equal("+1 more in Watch and Vessels", Assert.IsType<TrafficAlertListViewModel>(Card.CustomContent).MoreText);
+    }
+
+    [Fact]
     public void Closing_it_acknowledges_nothing_and_it_returns_only_for_another_alert()
     {
         using var toast = Toast();
@@ -213,7 +284,7 @@ public sealed class TrafficAlertToastTests : IDisposable
     {
         using var toast = Toast();
         _alerts.Set(Petrel);
-        _alerts.Acknowledge(Petrel.Mmsi);
+        _alerts.Acknowledge(Petrel.Subject);
         Assert.Empty(_notifications.Active);
 
         _alerts.Set(FakeTrafficAlerts.Alert(1, "NORTHERN PETREL", 0.08, 5) with { IsCloserThanAcknowledged = true });
@@ -315,7 +386,7 @@ public sealed class TrafficAlertToastTests : IDisposable
     {
         var tab = new ActivityTab<object, UserControl>(
             "Vessels", 60, "VESSELS", "AIS vessels", () => new Border(), new object(),
-            persistAsLastSelected: false, visibility: null, name: "Vessels", badge: new TrafficAlertBadge(_alerts));
+            persistAsLastSelected: false, visibility: null, name: "Vessels", badge: new TrafficAlertBadge(_alerts, isWatch: false));
         var changed = new List<string?>();
         tab.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
         Assert.Equal("Vessels", ((IActivityTab)tab).NameWithBadge);
@@ -333,7 +404,7 @@ public sealed class TrafficAlertToastTests : IDisposable
     private readonly List<string> _fixes = [];
 
     private TrafficIndicatorViewModel Cell() =>
-        new(_alerts, () => _opened++, () => _fixes.Add("own ship"), () => _fixes.Add("alerts"));
+        new(_alerts, () => _opened++, () => _openedWatch++, () => _fixes.Add("own ship"), () => _fixes.Add("alerts"));
 
     [Fact]
     public void The_cell_says_how_many_and_how_many_are_new()
@@ -347,7 +418,7 @@ public sealed class TrafficAlertToastTests : IDisposable
         Assert.Equal("Traffic: 3 close approaches · 1 new", cell.AccessibleName);
         Assert.True(cell.HasNew);
 
-        _alerts.Acknowledge(Petrel.Mmsi);
+        _alerts.Acknowledge(Petrel.Subject);
         Assert.Equal("3 close approaches", cell.Text);
         Assert.True(cell.IsQuiet);
 
@@ -369,6 +440,72 @@ public sealed class TrafficAlertToastTests : IDisposable
 
         Assert.Equal(expected, cell.Text);
         Assert.True(cell.IsVisible && cell.IsNotWatching);
+    }
+
+    [Fact]
+    public void With_only_a_watch_the_cell_counts_encounters_and_doesnt_ask_for_own_ship()
+    {
+        var cell = Cell();
+        _alerts.AreaWatch = AreaWatchState.Watching;
+        _alerts.Set(TrafficWatchState.OwnShipOff);
+        Assert.Equal("Watch clear", cell.Text);
+        Assert.False(cell.HasFix || cell.IsNotWatching || cell.HasNew);
+
+        var pair = FakeTrafficAlerts.Pair;
+        _alerts.OtherSectorAlerts = [FakeTrafficAlerts.OtherPair];
+        _alerts.Set(TrafficWatchState.OwnShipOff, pair);
+        Assert.Equal("1 new · 1 encounter", cell.Text);
+        Assert.True(cell.HasNew);
+        Assert.Equal(
+            ["Inner harbour (yours): 1 encounter, 1 new", "Approaches: 1 encounter, not counted", "Click to open Watch"],
+            cell.Tooltip.Split(Environment.NewLine));
+        cell.OpenCommand.Execute(null);
+        Assert.Equal((0, 1), (_opened, _openedWatch));
+
+        _alerts.Acknowledge(pair.Subject);
+        Assert.Equal("1 encounter", cell.Text);
+        Assert.True(cell.IsQuiet);
+
+        _alerts.AreaWatch = AreaWatchState.NoInputReceiving;
+        _alerts.Set(TrafficWatchState.OwnShipOff);
+        Assert.Equal("Not watching: no AIS input receiving", cell.Text);
+        Assert.True(cell.IsNotWatching);
+    }
+
+    [Fact]
+    public void With_own_ship_and_a_watch_the_cell_counts_each()
+    {
+        var cell = Cell();
+        _alerts.AreaWatch = AreaWatchState.Watching;
+        _alerts.Set();
+        Assert.Equal("None within limits", cell.Text);
+
+        _alerts.Set(Petrel with { Response = TrafficAlertResponse.Acknowledged }, FakeTrafficAlerts.Pair);
+        Assert.Equal("Own ship 1 · Watch 1, 1 new", cell.Text);
+        cell.OpenCommand.Execute(null);
+        Assert.Equal((0, 1), (_opened, _openedWatch));
+
+        // A new one of own ship's comes first.
+        _alerts.Set(Petrel, FakeTrafficAlerts.Pair);
+        cell.OpenCommand.Execute(null);
+        Assert.Equal((1, 1), (_opened, _openedWatch));
+
+        // The watch being clear mustn't hide that own ship isn't watched.
+        _alerts.Set(TrafficWatchState.OwnShipOutsideArea);
+        Assert.Equal("Watch clear · own ship not watched", cell.Text);
+        Assert.True(cell.IsNotWatching);
+    }
+
+    [Fact]
+    public void Each_badge_counts_its_own_new_alerts()
+    {
+        var vessels = new TrafficAlertBadge(_alerts, isWatch: false);
+        var watch = new TrafficAlertBadge(_alerts, isWatch: true);
+        _alerts.OtherSectorAlerts = [FakeTrafficAlerts.OtherPair];
+        _alerts.Set(Petrel, Marrow, FakeTrafficAlerts.Pair);
+
+        Assert.Equal((2, 1), (vessels.BadgeCount, watch.BadgeCount));
+        Assert.Equal("1 new encounter", watch.BadgeName);
     }
 
     [AvaloniaFact]

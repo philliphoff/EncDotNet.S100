@@ -2,7 +2,9 @@ using System.Runtime.CompilerServices;
 using EncDotNet.S100.Viewer.Services.DynamicSources.OwnShip;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Services.Sources;
+using EncDotNet.S100.Viewer.Services.Watch;
 using EncDotNet.S100.Viewer.ViewModels;
+using EncDotNet.S100.Viewer.ViewModels.Watch;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
@@ -24,6 +26,7 @@ internal static class TrafficAlertsServiceCollectionExtensions
             sp.GetRequiredService<AisLayerSession>(),
             sp.GetRequiredService<VesselTrafficState>(),
             sp.GetRequiredService<IAisInputMonitor>(),
+            sp.GetRequiredService<WatchEncounterService>(),
             sp.GetRequiredService<TimeProvider>(),
             UiThread.Post));
 
@@ -31,10 +34,16 @@ internal static class TrafficAlertsServiceCollectionExtensions
         // With no alert there's nothing to filter for, so the panel keeps its list.
         static void OpenVessels(IServiceProvider sp)
         {
-            if (sp.GetRequiredService<ITrafficAlertService>().Alerts.Count > 0)
+            if (sp.GetRequiredService<ITrafficAlertService>().Alerts.Any(a => a.Watch is null))
                 sp.GetRequiredService<VesselListViewModel>().ShowCloseApproaches();
             else
                 sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(VesselsPanelServiceCollectionExtensions.PanelId);
+        }
+
+        static void OpenWatch(IServiceProvider sp)
+        {
+            sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(WatchServiceCollectionExtensions.PanelId);
+            sp.GetRequiredService<WatchPanelViewModel>().SelectedTab = WatchPanelViewModel.EncountersTab;
         }
 
         services.AddSingleton(sp => new TrafficAlertToast(
@@ -42,13 +51,15 @@ internal static class TrafficAlertsServiceCollectionExtensions
             sp.GetRequiredService<INotificationService>(),
             sp.GetRequiredService<TimeProvider>(),
             new TrafficAlertToastActions(
-                mmsi => ShowOnChart(sp, mmsi),
+                alert => ShowOnChart(sp, alert),
                 () => OpenVessels(sp),
+                () => OpenWatch(sp),
                 () => sp.GetService<IOwnShipPositionProvider>()?.IsSimulated ?? true)));
 
         services.AddSingleton(sp => new TrafficIndicatorViewModel(
             sp.GetRequiredService<ITrafficAlertService>(),
             () => OpenVessels(sp),
+            () => OpenWatch(sp),
             () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = true,
             () => sp.GetRequiredService<VesselTrafficState>().Update(s => s with { AlertsEnabled = true })));
 
@@ -82,8 +93,18 @@ internal static class TrafficAlertsServiceCollectionExtensions
         return services;
     }
 
-    private static void ShowOnChart(IServiceProvider services, uint mmsi)
+    private static void ShowOnChart(IServiceProvider services, TrafficAlert alert)
     {
+        if (alert.Watch is { } watch)
+        {
+            services.GetRequiredService<SelectedEncounter>().Select(watch.Encounter.Pair);
+            services.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current?.CenterOn(
+                watch.Encounter.ClosestApproachPosition.Latitude, watch.Encounter.ClosestApproachPosition.Longitude);
+            return;
+        }
+
+        if (alert.Mmsi is not { } mmsi)
+            return;
         services.GetRequiredService<SelectedVessel>().Select(mmsi);
         if (services.GetRequiredService<AisLayerSession>().Current is { } layer
             && layer.Tracker.TryGetTarget(Tracking.TargetId.ForMmsi(mmsi), out var target)

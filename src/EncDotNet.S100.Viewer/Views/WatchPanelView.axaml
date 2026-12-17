@@ -2,15 +2,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ic="using:FluentIcons.Avalonia"
              xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels.Watch"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
              xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
              x:Class="EncDotNet.S100.Viewer.Views.WatchPanelView"
              x:DataType="vm:WatchPanelViewModel">
 
     <!--
       The Watch panel (shore watch, #2043): Encounters, Reports, Anchored and
-      Areas. This slice fills Areas; the other three show what they will
-      hold. With nothing watched the panel shows the two ways to start: draw
-      an area, or pick a charted one.
+      Areas. Reports and Anchored show what they will hold. With nothing
+      watched the panel shows the two ways to start: draw an area, or pick a
+      charted one.
     -->
     <UserControl.Styles>
         <Style Selector="TextBlock.watchHeader">
@@ -47,6 +48,12 @@
                     IsEnabled="{Binding HasAreas}"
                     AutomationProperties.AutomationId="Watch.Tabs"
                     SelectedIndex="{Binding SelectedTab, Mode=TwoWay}">
+            <!-- Equal widths would cut off Encounters and its count. -->
+            <TabControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <Grid ColumnDefinitions="Auto,*,*,*" />
+                </ItemsPanelTemplate>
+            </TabControl.ItemsPanel>
             <TabItem AutomationProperties.AutomationId="Watch.Tab.Encounters"
                      AutomationProperties.Name="{Binding Encounters.Name}"
                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_Encounters}">
@@ -57,7 +64,8 @@
                     </StackPanel>
                 </TabItem.Header>
             </TabItem>
-            <TabItem AutomationProperties.AutomationId="Watch.Tab.Reports"
+            <TabItem Grid.Column="1"
+                     AutomationProperties.AutomationId="Watch.Tab.Reports"
                      AutomationProperties.Name="{Binding Reports.Name}"
                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_Reports}">
                 <TabItem.Header>
@@ -67,7 +75,8 @@
                     </StackPanel>
                 </TabItem.Header>
             </TabItem>
-            <TabItem AutomationProperties.AutomationId="Watch.Tab.Anchored"
+            <TabItem Grid.Column="2"
+                     AutomationProperties.AutomationId="Watch.Tab.Anchored"
                      AutomationProperties.Name="{Binding Anchored.Name}"
                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_Anchored}">
                 <TabItem.Header>
@@ -77,7 +86,8 @@
                     </StackPanel>
                 </TabItem.Header>
             </TabItem>
-            <TabItem AutomationProperties.AutomationId="Watch.Tab.Areas"
+            <TabItem Grid.Column="3"
+                     AutomationProperties.AutomationId="Watch.Tab.Areas"
                      AutomationProperties.Name="{Binding AreasHeader.Name}"
                      ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_Areas}">
                 <TabItem.Header>
@@ -116,13 +126,11 @@
                     <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Empty_Hint}" />
                 </StackPanel>
 
-                <!-- Encounters, Reports, Anchored: what they will hold. -->
-                <StackPanel Spacing="6"
-                            IsVisible="{Binding ShowsEncounters}"
-                            AutomationProperties.AutomationId="Watch.Encounters.Empty">
-                    <TextBlock Text="{x:Static loc:Strings.Watch_Encounters_EmptyTitle}" FontWeight="SemiBold" />
-                    <TextBlock Classes="watchMuted" Text="{x:Static loc:Strings.Watch_Encounters_EmptyBody}" />
-                </StackPanel>
+                <views:WatchEncountersView DataContext="{Binding EncounterList}"
+                                           IsVisible="{Binding $parent[views:WatchPanelView].((vm:WatchPanelViewModel)DataContext).ShowsEncounters, FallbackValue=False}"
+                                           AutomationProperties.AutomationId="Watch.Encounters" />
+
+                <!-- Reports, Anchored: what they will hold. -->
                 <StackPanel Spacing="6"
                             IsVisible="{Binding ShowsReports}"
                             AutomationProperties.AutomationId="Watch.Reports.Empty">
@@ -325,6 +333,17 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+
+                    <!-- Settings of every area. -->
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="watchHeader" Text="{x:Static loc:Strings.Watch_EveryAreaHeader}" />
+                        <CheckBox IsChecked="{Binding QuietServicePairs, Mode=TwoWay}"
+                                  FontSize="12"
+                                  AutomationProperties.AutomationId="Watch.Areas.QuietServicePairs"
+                                  AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_QuietServicePairs}"
+                                  ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_QuietServicePairs}"
+                                  Content="{x:Static loc:Strings.Watch_QuietServicePairs}" />
+                    </StackPanel>
                 </StackPanel>
             </Panel>
         </ScrollViewer>

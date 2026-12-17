@@ -2291,8 +2291,8 @@ stopped** is off by default. For the design, see
 A shore watch looks after areas rather than one ship. The **Watch** panel
 (the radar icon in the activity bar) shows while AIS targets are added. Its
 tabs are **Encounters**, **Reports**, **Anchored** and **Areas**; a tab shows a
-count only when it has something. This version fills **Areas**; the other
-three say what they will hold.
+count only when it has something. **Reports** and **Anchored** say what they
+will hold.
 
 To watch an area, do one of these:
 
@@ -2329,6 +2329,42 @@ Areas, sectors, limits and **My sectors** are saved in your settings and come
 back when SoundCharts starts. SoundCharts asks the AIS sources for vessels in
 every watch area, at any zoom, as it does for the map's view. For the design,
 see [Shore watch (VTS)](../../docs/design/vts-watch-ux.md).
+
+### Encounters between vessels
+
+The **Encounters** tab of the **Watch** panel lists pairs of vessels predicted
+to pass within an area's limits of each other. It needs a watch area and
+**AIS targets**, not the own ship.
+
+**MY SECTORS** lists the pairs in your sectors, soonest first. **OTHER
+SECTORS** lists the rest in grey; they aren't counted and don't make
+notifications. The vessel in your sector is named first. A row shows how the
+vessels meet (meeting head-on, crossing or overtaking), the sector or area, the
+predicted distance and the time to it. SoundCharts doesn't say which vessel
+gives way.
+
+Select a row to see both vessels, the place and the limits that apply, and to:
+
+- **Acknowledge** or **Mute…** the pair, as for the own ship's alerts.
+- **Ignore this pair…** until a vessel leaves the area, or for 30 minutes,
+  1 hour or 2 hours. Use it for two vessels working together.
+- **Show on chart** to center the map on the closest approach. Double-clicking
+  the row does the same.
+
+On the map, both vessels are ringed and a line joins their predicted positions
+with the distance and time. While a row is selected, both course vectors end at
+the closest approach.
+
+Tugs, pilot vessels, port tenders and vessels towing are quiet near vessels of
+other types. To change that, uncheck **Keep tugs, pilots and tows quiet** in
+**Areas**. Quiet and ignored pairs are counted at the bottom
+of the tab; choose **Show** to list them, and **Stop ignoring** to let a pair
+alert again.
+
+New encounters share the close approach notification with the own ship's
+alerts. The **Watch** icon counts them, and the **Vessels** icon counts the own
+ship's. **TRAFFIC** shows **Watch clear**, the number of encounters, or both
+counts while the own ship is on; its tooltip lists them by sector.
 
 ### Start from or shadow an AIS vessel
 

@@ -83,4 +83,21 @@ internal static partial class Strings
     public static string Settings_CloseApproach_CurrentOne => Get(nameof(Settings_CloseApproach_CurrentOne));
     public static string Settings_CloseApproach_CurrentFormat => Get(nameof(Settings_CloseApproach_CurrentFormat));
     public static string Settings_CloseApproach_Disclaimer => Get(nameof(Settings_CloseApproach_Disclaimer));
+    public static string TrafficAlert_Crossing => Get(nameof(TrafficAlert_Crossing));
+    public static string TrafficAlert_Overtaking => Get(nameof(TrafficAlert_Overtaking));
+    public static string TrafficAlert_MoreInWatchFormat => Get(nameof(TrafficAlert_MoreInWatchFormat));
+    public static string TrafficAlert_MoreInBothFormat => Get(nameof(TrafficAlert_MoreInBothFormat));
+    public static string TrafficAlert_OpenWatch => Get(nameof(TrafficAlert_OpenWatch));
+    public static string Traffic_WatchClear => Get(nameof(Traffic_WatchClear));
+    public static string Traffic_NewFirstFormat => Get(nameof(Traffic_NewFirstFormat));
+    public static string Traffic_EncounterOne => Get(nameof(Traffic_EncounterOne));
+    public static string Traffic_EncountersFormat => Get(nameof(Traffic_EncountersFormat));
+    public static string Traffic_OwnShipCountFormat => Get(nameof(Traffic_OwnShipCountFormat));
+    public static string Traffic_WatchCountFormat => Get(nameof(Traffic_WatchCountFormat));
+    public static string Traffic_CountWithNewFormat => Get(nameof(Traffic_CountWithNewFormat));
+    public static string Traffic_WithOwnShipNotWatchedFormat => Get(nameof(Traffic_WithOwnShipNotWatchedFormat));
+    public static string Tooltip_Traffic_MySectorFormat => Get(nameof(Tooltip_Traffic_MySectorFormat));
+    public static string Tooltip_Traffic_OtherSectorFormat => Get(nameof(Tooltip_Traffic_OtherSectorFormat));
+    public static string Tooltip_Traffic_ClickWatch => Get(nameof(Tooltip_Traffic_ClickWatch));
+    public static string Tooltip_Traffic_ClickVessels => Get(nameof(Tooltip_Traffic_ClickVessels));
 }

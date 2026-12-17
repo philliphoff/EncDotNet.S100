@@ -225,6 +225,10 @@ You can also add or remove providers at runtime (`AddProvider`,
 (`SetProviderPriority`), exclude own vessel's MMSI from encounters
 (`SetEncounterExclusions`) and adjust limits live via `TrafficOptions`.
 
+To find close approaches between vessels in an area, with no own ship, pass
+`GetWatchVessels()` to an `AreaEncounterMonitor`
+(`EncDotNet.S100.Tracking.Watch`).
+
 ## How AIS tracking works
 
 The AIS stack separates wire decoding, target tracking, portrayal and hosting

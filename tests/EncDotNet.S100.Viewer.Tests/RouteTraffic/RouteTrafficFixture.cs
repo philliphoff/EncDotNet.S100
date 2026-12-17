@@ -95,7 +95,8 @@ internal sealed class RouteTrafficFixture : IAsyncDisposable
         double knots,
         string? name = null,
         bool isOwnVessel = false,
-        AisNavigationStatus? status = null)
+        AisNavigationStatus? status = null,
+        AisShipType shipType = AisShipType.NotAvailable)
     {
         _input.Subscription.Emit(new AisPositionReport
         {
@@ -115,6 +116,7 @@ internal sealed class RouteTrafficFixture : IAsyncDisposable
                 Mmsi = mmsi,
                 Timestamp = Clock.GetUtcNow(),
                 VesselName = name,
+                ShipType = shipType,
                 ShipTypeClass = AisShipTypeClass.Cargo,
             });
         }

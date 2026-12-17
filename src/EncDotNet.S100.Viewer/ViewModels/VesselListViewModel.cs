@@ -530,7 +530,7 @@ internal sealed class VesselListViewModel : ViewModelBase
     /// <summary>Refreshes if anything shows the vessels, or an alert's vessel has to be remembered.</summary>
     internal void RefreshIfNeeded()
     {
-        if (IsShown || _isSourceNew || _cards.Count > 0 || _services.Alerts?.Alerts.Count > 0)
+        if (IsShown || _isSourceNew || _cards.Count > 0 || _services.Alerts?.Alerts.Any(a => a.Watch is null) == true)
             Refresh();
     }
 
@@ -611,7 +611,14 @@ internal sealed class VesselListViewModel : ViewModelBase
             return;
         }
 
-        var alerts = (_services.Alerts?.Alerts ?? []).ToDictionary(a => AisDynamicFeatureSource.FeatureIdForMmsi(a.Mmsi));
+        // Only own ship's: those between two other vessels are in the Watch panel.
+        var alerts = new Dictionary<string, TrafficAlert>(StringComparer.Ordinal);
+        foreach (var own in _services.Alerts?.Alerts ?? [])
+        {
+            if (own.Mmsi is { } mmsi)
+                alerts.Add(AisDynamicFeatureSource.FeatureIdForMmsi(mmsi), own);
+        }
+
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var feature in ais.CurrentFeatures)
         {

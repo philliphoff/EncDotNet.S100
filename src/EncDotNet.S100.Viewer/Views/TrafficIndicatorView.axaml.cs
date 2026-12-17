@@ -24,7 +24,7 @@ public partial class TrafficIndicatorView : UserControl
         if (traffic.HasFix)
             FlyoutBase.ShowAttachedFlyout(button);
         else
-            traffic.OpenVesselsCommand.Execute(null);
+            traffic.OpenCommand.Execute(null);
     }
 
     private void OnFlyoutClick(object? sender, RoutedEventArgs e)

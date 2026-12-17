@@ -2815,7 +2815,8 @@ public partial class App : Application
                     sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisPresence>()),
             badgeFactory: static sp =>
                 new EncDotNet.S100.Viewer.ViewModels.Activities.TrafficAlertBadge(
-                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.ITrafficAlertService>()));
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.ITrafficAlertService>(),
+                    isWatch: false));
         // Watch (shore watch design note P2, #2043): next to Vessels, shown
         // whenever AIS is on, so "Nothing watched" has a home.
         services.AddActivityTab<EncDotNet.S100.Viewer.ViewModels.Watch.WatchPanelViewModel, EncDotNet.S100.Viewer.Views.WatchPanelView>(
@@ -2828,7 +2829,11 @@ public partial class App : Application
             persistAsLastSelected: false,
             visibilitySourceFactory: static sp =>
                 new EncDotNet.S100.Viewer.ViewModels.Activities.AisOverlayVisibilitySource(
-                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisPresence>()));
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.AisPresence>()),
+            badgeFactory: static sp =>
+                new EncDotNet.S100.Viewer.ViewModels.Activities.TrafficAlertBadge(
+                    sp.GetRequiredService<EncDotNet.S100.Viewer.Services.DynamicSources.Ais.ITrafficAlertService>(),
+                    isWatch: true));
         // Own ship tab (own-ship UX design P4) — always there: with own ship
         // off it says so and offers to show it.
         services.AddActivityTab<OwnShipPanelViewModel, OwnShipPanelView>(

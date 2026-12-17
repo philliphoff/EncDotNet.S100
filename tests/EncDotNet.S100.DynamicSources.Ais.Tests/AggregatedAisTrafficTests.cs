@@ -103,6 +103,40 @@ public sealed class AggregatedAisTrafficTests : IAsyncDisposable
     }
 
     [Fact]
+    public void Watch_vessels_are_projected_and_need_no_own_ship()
+    {
+        EmitHeadOn();
+        _clock.Advance(TimeSpan.FromMinutes(1));
+
+        var vessel = Assert.Single(_source.GetWatchVessels());
+
+        Assert.Equal(TargetId.ForMmsi(Mmsi), vessel.Id);
+        Assert.False(vessel.IsStationary);
+        Assert.Null(vessel.ShipType);
+        // 12 kn for a minute is 0.2 NM, of the 2 NM it started at.
+        var range = Wgs84Geodesy.GeodesicDistanceMetres(Own, vessel.Participant.Position) / 1852;
+        Assert.Equal(1.8, range, 2);
+        Assert.Equal(
+            2.0,
+            Wgs84Geodesy.GeodesicDistanceMetres(Own, Assert.Single(_source.GetWatchVessels(T0)).Participant.Position) / 1852,
+            2);
+    }
+
+    [Fact]
+    public void Watch_vessels_leave_out_own_transponder_and_exclusions_and_mark_stationary_ones()
+    {
+        EmitHeadOn(status: AisNavigationStatus.Moored, knots: 0);
+        Assert.True(Assert.Single(_source.GetWatchVessels()).IsStationary);
+
+        _source.SetEncounterExclusions([Mmsi]);
+        Assert.Empty(_source.GetWatchVessels());
+        _source.SetEncounterExclusions([]);
+
+        EmitHeadOn(ownVessel: true);
+        Assert.Empty(_source.GetWatchVessels());
+    }
+
+    [Fact]
     public void Own_transponder_has_no_encounter()
     {
         EmitHeadOn(ownVessel: true);

@@ -9,17 +9,21 @@ using EncDotNet.S100.Viewer.Views;
 namespace EncDotNet.S100.Viewer.Tests;
 
 /// <summary>The Watch panel (#2043), driven through its automation ids.</summary>
-public sealed class WatchPanelViewTests
+public sealed class WatchPanelViewTests : IAsyncDisposable
 {
+    private readonly WatchRig _rig = new();
+
+    public ValueTask DisposeAsync() => _rig.DisposeAsync();
+
     private static GeoPosition[] Box(double south, double west, double north, double east) =>
         [new(south, west), new(north, west), new(north, east), new(south, east), new(south, west)];
 
-    private static (WatchAreaState State, WatchAreaEditor Editor, WatchPanelViewModel Panel, Func<int> Picks) Create()
+    private (WatchAreaState State, WatchAreaEditor Editor, WatchPanelViewModel Panel, Func<int> Picks) Create()
     {
         var state = new WatchAreaState(new ViewerSettings { IsReadOnly = true });
         var editor = new WatchAreaEditor(state);
         var picks = 0;
-        var panel = new WatchPanelViewModel(state, new WatchPanelActions { Editor = editor, PickOnChart = () => picks++ });
+        var panel = new WatchPanelViewModel(state, _rig.Encounters, new WatchPanelActions { Editor = editor, PickOnChart = () => picks++ });
         return (state, editor, panel, () => picks);
     }
 

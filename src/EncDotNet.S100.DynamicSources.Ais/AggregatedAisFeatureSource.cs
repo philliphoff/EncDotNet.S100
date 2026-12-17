@@ -3,6 +3,7 @@ using EncDotNet.S100.Interoperability;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
 using EncDotNet.S100.Tracking;
+using EncDotNet.S100.Tracking.Watch;
 
 namespace EncDotNet.S100.DynamicSources.Ais;
 
@@ -574,6 +575,26 @@ public sealed class AggregatedAisFeatureSource :
     }
 
     /// <summary>
+    /// The tracked vessels at a time, for a shore watch such as
+    /// <see cref="AreaEncounterMonitor"/>: each projected from its last
+    /// report, with its dimensions, its ship type and whether it's stationary.
+    /// </summary>
+    /// <remarks>
+    /// Leaves out what own-ship close approaches leave out: ship types the
+    /// subscription filters, own ship's transponder and the vessels given to
+    /// <see cref="SetEncounterExclusions"/>. Needs no own ship. Vessels that
+    /// went silent stay until the tracker drops them.
+    /// </remarks>
+    /// <param name="time">The time; now when omitted.</param>
+    public IReadOnlyList<WatchVessel> GetWatchVessels(DateTimeOffset? time = null)
+    {
+        lock (_gate)
+        {
+            return _disposed ? [] : WatchVesselsLocked(time ?? _timeProvider.GetUtcNow());
+        }
+    }
+
+    /// <summary>
     /// How far from now a time still stands for now. A live map's time moves
     /// by the minute, so without this its vessels would be drawn where they
     /// were at the start of the minute and jump once a minute. A time further
@@ -878,6 +899,46 @@ public sealed class AggregatedAisFeatureSource :
         }
     }
 
+    // The vessels that take part in close approaches, projected to a time.
+    private List<WatchVessel> WatchVesselsLocked(DateTimeOffset now)
+    {
+        var snapshots = _tracker.GetSnapshot();
+        var vessels = new List<WatchVessel>(snapshots.Count);
+        foreach (var snap in snapshots)
+        {
+            if (!TryParseMmsi(snap.Id, out var mmsi)
+                || !IsClassAllowedLocked(mmsi)
+                || _ownVesselMmsis.Contains(mmsi)
+                || _encounterExclusions.Contains(mmsi))
+            {
+                continue;
+            }
+
+            _staticByMmsi.TryGetValue(mmsi, out var staticData);
+            DynamicVesselGeometry? geometry = null;
+            if (staticData?.Dimensions is { LengthMetres: > 0, BeamMetres: > 0 } dims)
+            {
+                geometry = new DynamicVesselGeometry
+                {
+                    LengthMetres = dims.LengthMetres,
+                    BeamMetres = dims.BeamMetres,
+                    BowOffsetMetres = dims.BowOffsetMetres,
+                    PortOffsetMetres = dims.PortOffsetMetres,
+                };
+            }
+
+            vessels.Add(new WatchVessel
+            {
+                Participant = EncounterParticipant.FromProjected(
+                    TargetKinematics.Project(snap, now, _tracker.Options), geometry),
+                IsStationary = snap.IsStationary,
+                ShipType = staticData is { ShipType: not AisShipType.NotAvailable } ? (int)staticData.ShipType : null,
+            });
+        }
+
+        return vessels;
+    }
+
     private (IReadOnlyList<EncounterAssessment> Assessments, bool Changed) RecomputeEncountersLocked(DateTimeOffset now)
     {
         if (_ownShip is null)
@@ -889,40 +950,18 @@ public sealed class AggregatedAisFeatureSource :
             return ([], hadAny);
         }
 
-        var snapshots = _tracker.GetSnapshot();
-        var participants = new List<EncounterParticipant>(snapshots.Count);
+        var vessels = WatchVesselsLocked(now);
+        var participants = new List<EncounterParticipant>(vessels.Count);
         var silent = new HashSet<TargetId>();
-        foreach (var snap in snapshots)
+        foreach (var vessel in vessels)
         {
-            if (!TryParseMmsi(snap.Id, out var mmsi)
-                || !IsClassAllowedLocked(mmsi)
-                || _ownVesselMmsis.Contains(mmsi)
-                || _encounterExclusions.Contains(mmsi))
-            {
-                continue;
-            }
-
             if (!_trafficOptions.AlertsEnabled
-                || (snap.IsStationary && !_trafficOptions.IncludeStationaryTargets))
+                || (vessel.IsStationary && !_trafficOptions.IncludeStationaryTargets))
             {
-                silent.Add(snap.Id);
+                silent.Add(vessel.Id);
             }
 
-            var projected = TargetKinematics.Project(snap, now, _tracker.Options);
-            DynamicVesselGeometry? geometry = null;
-            if (_staticByMmsi.TryGetValue(mmsi, out var staticData)
-                && staticData.Dimensions is { LengthMetres: > 0, BeamMetres: > 0 } dims)
-            {
-                geometry = new DynamicVesselGeometry
-                {
-                    LengthMetres = dims.LengthMetres,
-                    BeamMetres = dims.BeamMetres,
-                    BowOffsetMetres = dims.BowOffsetMetres,
-                    PortOffsetMetres = dims.PortOffsetMetres,
-                };
-            }
-
-            participants.Add(EncounterParticipant.FromProjected(projected, geometry));
+            participants.Add(vessel.Participant);
         }
 
         var assessments = EncounterAnalyzer.EvaluateAgainstReference(
