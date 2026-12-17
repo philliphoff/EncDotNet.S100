@@ -18,7 +18,7 @@ here: adapt them in the dataset library instead.
 |---|---|
 | Feature catalogue | `1.2.1/fc/FeatureCatalogue.xml` |
 | Portrayal catalogue `version` | 1.2.1 |
-| Portrayal | XSLT. Its `mainRule` is replaced at load time by the adapter in `EncDotNet.S100.Datasets.S411/Adapter`. |
+| Portrayal | XSLT. Its `mainRule` is replaced at load time by the adapter in `EncDotNet.S100.Datasets.S411/Adapter`, through the `s411.adapter-main-rule` portrayal workaround. |
 
 The upstream repository and commit weren't recorded when this edition was
 copied. Record them here when the edition is next refreshed.

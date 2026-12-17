@@ -1,6 +1,8 @@
+using System.Globalization;
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
+using EncDotNet.S100.Tracking.Watch;
 using EncDotNet.S100.Viewer.Services.Watch;
 using Mapsui;
 using Mapsui.Extensions;
@@ -20,8 +22,8 @@ namespace EncDotNet.S100.Viewer.Tools;
 /// <summary>
 /// What the watch overlay draws at one moment (shore watch design note P1):
 /// each watch area as a thin outline in its colour with its sectors inside,
-/// another operator's sectors in grey, and the drawing in progress with its
-/// handles. Built from <see cref="WatchAreaState"/> and <see cref="WatchAreaEditor"/>;
+/// another operator's sectors in grey, its reporting lines with the chart's
+/// calling-in symbol, and the drawing in progress with its handles. Built from <see cref="WatchAreaState"/> and <see cref="WatchAreaEditor"/>;
 /// replaced, never changed.
 /// </summary>
 /// <param name="Areas">The watch areas, in the Areas tab's order.</param>
@@ -40,7 +42,24 @@ internal sealed record WatchAreaOverlayScene(
     /// <param name="Surfaces">Its surfaces.</param>
     /// <param name="Colour">Its outline colour in the palette.</param>
     /// <param name="Sectors">Its sectors.</param>
-    internal sealed record SceneArea(string Name, IReadOnlyList<SurfacePart> Surfaces, SKColor Colour, IReadOnlyList<SceneSector> Sectors);
+    /// <param name="Lines">Its reporting lines.</param>
+    internal sealed record SceneArea(
+        string Name, IReadOnlyList<SurfacePart> Surfaces, SKColor Colour, IReadOnlyList<SceneSector> Sectors, IReadOnlyList<SceneLine> Lines);
+
+    /// <summary>
+    /// A reporting line to draw: grey while nothing is due, amber with a count
+    /// when something is, red when a report is overdue.
+    /// </summary>
+    /// <param name="Name">Its name, labelled beside its symbol.</param>
+    /// <param name="Positions">Its points.</param>
+    /// <param name="Symbol">Where its calling-in symbol goes.</param>
+    /// <param name="IsFromPoint">Whether it was made from a point: dashed, with handles at its ends.</param>
+    /// <param name="Arrows">The directions the symbol's arrows point, in degrees from true north; empty when it has none to show.</param>
+    /// <param name="Colour">Its colour.</param>
+    /// <param name="Status">The reports waiting in the operator's sectors, or <see langword="null"/>.</param>
+    internal sealed record SceneLine(
+        string Name, IReadOnlyList<GeoPosition> Positions, GeoPosition Symbol, bool IsFromPoint, IReadOnlyList<double> Arrows,
+        SKColor Colour, WatchLineStatus? Status);
 
     /// <summary>A sector to draw.</summary>
     /// <param name="Name">Its name, labelled along the inside of its longest edge.</param>
@@ -54,15 +73,22 @@ internal sealed record WatchAreaOverlayScene(
     /// <param name="Selected">The selected corner.</param>
     /// <param name="Colour">Its colour.</param>
     /// <param name="ShowMidpoints">Whether the midpoints have handles (reshaping).</param>
-    internal sealed record SceneDraft(IReadOnlyList<GeoPosition> Vertices, int? Selected, SKColor Colour, bool ShowMidpoints);
+    /// <param name="IsLine">Whether it's an open line rather than an outline.</param>
+    internal sealed record SceneDraft(IReadOnlyList<GeoPosition> Vertices, int? Selected, SKColor Colour, bool ShowMidpoints, bool IsLine);
 
     /// <summary>Builds the scene.</summary>
     /// <param name="watch">The watch areas.</param>
     /// <param name="editor">The drawing in progress, if any.</param>
+    /// <param name="reports">The reports waiting at each line, by area and line id.</param>
     /// <param name="palette">The chart palette.</param>
-    public static WatchAreaOverlayScene Build(WatchAreaSnapshot watch, WatchAreaEditor? editor, PaletteType palette)
+    public static WatchAreaOverlayScene Build(
+        WatchAreaSnapshot watch,
+        WatchAreaEditor? editor,
+        IReadOnlyDictionary<(string AreaId, string LineId), WatchLineStatus> reports,
+        PaletteType palette)
     {
         ArgumentNullException.ThrowIfNull(watch);
+        ArgumentNullException.ThrowIfNull(reports);
         var reshaping = editor is { Mode: WatchDrawMode.EditArea } ? editor.AreaId : null;
         var areas = new List<SceneArea>();
         if (watch.ShowOnMap || editor is { IsActive: true })
@@ -80,15 +106,38 @@ internal sealed record WatchAreaOverlayScene(
                     })
                     .ToList();
                 // The area being reshaped is drawn as the draft.
-                areas.Add(new SceneArea(area.Name, area.Id == reshaping ? [] : area.Surfaces, colour, sectors));
+                areas.Add(new SceneArea(
+                    area.Name,
+                    area.Id == reshaping ? [] : area.Surfaces,
+                    colour,
+                    sectors,
+                    [.. area.ReportingLines
+                        .Where(l => editor?.LineId != l.Id || editor.AreaId != area.Id)
+                        .Select(l => ToLine(l, reports.GetValueOrDefault((area.Id, l.Id)), palette))]));
             }
         }
 
         SceneDraft? draft = editor is { IsActive: true }
-            ? new SceneDraft([.. editor.Vertices], editor.SelectedVertex, WatchAreaColours.Of(editor.Colour, palette), !editor.AddsCorners)
+            ? new SceneDraft([.. editor.Vertices], editor.SelectedVertex, WatchAreaColours.Of(editor.Colour, palette), editor.HasMidpoints, editor.IsLine)
             : null;
         var casing = Tools.MeasureOverlayAppearance.ChartBackgroundFor(palette);
         return new WatchAreaOverlayScene(areas, draft, new SKColor(casing.R, casing.G, casing.B));
+    }
+
+    // RDOCAL02's arrow points the charted way; RDOCAL03's two, both ways along it.
+    private static SceneLine ToLine(ReportingLine line, WatchLineStatus? status, PaletteType palette)
+    {
+        var directions = line.Directions.Select(d => d.Normalized().TotalDegrees);
+        return new SceneLine(
+            line.Name,
+            line.Positions,
+            line.Midpoint,
+            line.IsFromPoint,
+            [.. (line.IsDirectional ? directions : directions.SelectMany(d => new[] { d, (d + 180) % 360 })).Distinct()],
+            status is null ? WatchAreaColours.Other(palette)
+                : status.OverdueText is null ? WatchAreaColours.Due(palette)
+                : WatchAreaColours.Overdue(palette),
+            status);
     }
 }
 
@@ -140,8 +189,10 @@ internal static class WatchAreaOverlayLayer
 /// <summary>
 /// Draws the watch overlay in screen space each frame: 2 px outlines cased in
 /// the chart's water, dashed sector outlines, names along the inside of an
-/// edge (an area's top edge, a sector's longest), and while drawing, the
-/// outline with square corner handles and round midpoint handles.
+/// edge (an area's top edge, a sector's longest), reporting lines with the
+/// chart's calling-in symbol (S-101 PC <c>RDOCAL02</c>, <c>RDOCAL03</c>), and
+/// while drawing, the outline with square corner handles and round midpoint
+/// handles.
 /// </summary>
 internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
 {
@@ -149,6 +200,13 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
     private const float LabelInset = 9f;
     private const float CornerHandle = 9f;
     private const float MidpointRadius = 4.5f;
+    private const float EndHandle = 6f;
+
+    // The symbol's own sizes (RDOCAL02: radius 2.18 mm, apex at 5.19 mm), at 96 px to the inch.
+    private const float SymbolRadius = 8.2f;
+    private const float ArrowApex = 19.6f;
+    private const float ArrowBase = 6.1f;
+    private const float ArrowHalfWidth = 6.4f;
 
     private static readonly SKTypeface LabelTypeface =
         SKTypeface.FromFamilyName("Inter", SKFontStyle.Bold) ?? SKTypeface.Default;
@@ -198,6 +256,12 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
             }
 
             Label(canvas, font, area.Name, area.Surfaces, ToScreen, area.Colour, scene.Casing, opacity, top: true);
+        }
+
+        // Over every outline, so a line on an area's edge stays visible.
+        foreach (var line in scene.Areas.SelectMany(a => a.Lines))
+        {
+            DrawLine(canvas, font, line, ToScreen, viewport.Rotation, scene.Casing, opacity);
         }
 
         if (scene.Draft is { } draft)
@@ -300,6 +364,83 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
         canvas.Restore();
     }
 
+    private static void DrawLine(
+        SKCanvas canvas, SKFont font, WatchAreaOverlayScene.SceneLine line, Func<GeoPosition, Point?> toScreen, double rotation, SKColor casing, float opacity)
+    {
+        using var path = new SKPath();
+        if (!AddRing(path, line.Positions, toScreen, close: false) || toScreen(line.Symbol) is not { } at)
+            return;
+
+        using var under = Stroke(casing.WithAlpha(Alpha(0.7f * opacity)), 5f);
+        canvas.DrawPath(path, under);
+        using var stroke = Stroke(line.Colour.WithAlpha(Alpha(opacity)), 2f);
+        if (line.IsFromPoint)
+        {
+            using var effect = SKPathEffect.CreateDash([6f, 4f], 0);
+            stroke.PathEffect = effect;
+            canvas.DrawPath(path, stroke);
+            stroke.PathEffect = null;
+        }
+        else
+        {
+            canvas.DrawPath(path, stroke);
+        }
+
+        using var face = new SKPaint { IsAntialias = true, Color = casing.WithAlpha(Alpha(opacity)) };
+        using var ink = new SKPaint { IsAntialias = true, Color = line.Colour.WithAlpha(Alpha(opacity)) };
+        if (line.IsFromPoint)
+        {
+            foreach (var end in new[] { line.Positions[0], line.Positions[^1] })
+            {
+                if (toScreen(end) is not { } p)
+                    continue;
+                var rect = SKRect.Create((float)p.X - (EndHandle / 2), (float)p.Y - (EndHandle / 2), EndHandle, EndHandle);
+                canvas.DrawRect(rect, face);
+                canvas.DrawRect(rect, stroke);
+            }
+        }
+
+        var (x, y) = ((float)at.X, (float)at.Y);
+        canvas.DrawCircle(x, y, SymbolRadius, face);
+        foreach (var direction in line.Arrows)
+        {
+            canvas.Save();
+            canvas.Translate(x, y);
+            canvas.RotateDegrees((float)(direction + rotation));
+            using var arrow = new SKPath();
+            arrow.MoveTo(-ArrowHalfWidth, -ArrowBase);
+            arrow.LineTo(0, -ArrowApex);
+            arrow.LineTo(ArrowHalfWidth, -ArrowBase);
+            canvas.DrawPath(arrow, under);
+            canvas.DrawPath(arrow, stroke);
+            canvas.Restore();
+        }
+
+        // Due: filled with the count. Overdue: outlined in red around the count, which also reads without colour.
+        var isOverdue = line.Status?.OverdueText is not null;
+        if (line.Status is not null && !isOverdue)
+            canvas.DrawCircle(x, y, SymbolRadius, ink);
+        canvas.DrawCircle(x, y, SymbolRadius, stroke);
+        if (isOverdue)
+            canvas.DrawCircle(x, y, SymbolRadius + 3.5f, stroke);
+        if (line.Status is { } status)
+        {
+            canvas.DrawText(
+                status.Open.ToString(CultureInfo.CurrentCulture), x, y + (font.Size * 0.35f), SKTextAlign.Center, font, isOverdue ? ink : face);
+        }
+
+        using var halo = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3f, Color = casing.WithAlpha(Alpha(0.85f * opacity)) };
+        var labelY = y + SymbolRadius + (line.Arrows.Count > 0 ? ArrowApex - SymbolRadius : 5f) + font.Size;
+        foreach (var text in new[] { line.Name, line.Status?.OverdueText })
+        {
+            if (string.IsNullOrWhiteSpace(text))
+                continue;
+            canvas.DrawText(text, x, labelY, SKTextAlign.Center, font, halo);
+            canvas.DrawText(text, x, labelY, SKTextAlign.Center, font, ink);
+            labelY += font.Size + 3f;
+        }
+    }
+
     private static void DrawDraft(SKCanvas canvas, WatchAreaOverlayScene.SceneDraft draft, Func<GeoPosition, Point?> toScreen, SKColor casing, float opacity)
     {
         var corners = draft.Vertices.Select(toScreen).ToList();
@@ -319,7 +460,7 @@ internal sealed class WatchAreaOverlayRenderer : ISkiaStyleRenderer
             started = true;
         }
 
-        if (corners.Count >= 3)
+        if (corners.Count >= 3 && !draft.IsLine)
         {
             path.Close();
             using var fill = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Fill, Color = draft.Colour.WithAlpha(Alpha(0.12f * opacity)) };

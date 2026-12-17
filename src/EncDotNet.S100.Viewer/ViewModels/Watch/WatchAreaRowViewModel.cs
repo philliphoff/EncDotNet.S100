@@ -37,6 +37,8 @@ internal sealed class WatchAreaRowViewModel : ViewModelBase
             _state.Put(new WatchArea(_entry.Area) { Limits = limits }, _entry.Colour));
         EditCommand = new RelayCommand(() => actions.Editor.BeginEditArea(Id), () => CanEdit);
         DrawSectorCommand = new RelayCommand(() => actions.Editor.BeginNewSector(Id));
+        DrawLineCommand = new RelayCommand(() => actions.Editor.BeginNewLine(Id));
+        FindLinesCommand = new RelayCommand(FindLines);
         ShowCommand = new RelayCommand(() => actions.ShowArea(_entry.Area));
         RemoveCommand = new RelayCommand(() => _state.Remove(Id));
         Update(entry, mySectors);
@@ -71,6 +73,15 @@ internal sealed class WatchAreaRowViewModel : ViewModelBase
     /// <summary>What having no sector means: the whole area is the operator's.</summary>
     public string NoSectorsText => Strings.Watch_NoSectors;
 
+    /// <summary>Its reporting lines.</summary>
+    public ObservableCollection<WatchLineRowViewModel> Lines { get; } = [];
+
+    /// <summary>Whether it has reporting lines.</summary>
+    public bool HasLines => Lines.Count > 0;
+
+    /// <summary>What the last look for calling-in points found, or <see langword="null"/>.</summary>
+    public string? FindLinesResult { get; private set; }
+
     /// <summary>Whether it can be reshaped: one with several surfaces can't.</summary>
     public bool CanEdit => _entry.Area.Surfaces.Count == 1;
 
@@ -79,6 +90,18 @@ internal sealed class WatchAreaRowViewModel : ViewModelBase
 
     /// <summary>Draws a sector inside it.</summary>
     public IRelayCommand DrawSectorCommand { get; }
+
+    /// <summary>Draws a reporting line.</summary>
+    public IRelayCommand DrawLineCommand { get; }
+
+    /// <summary>Adds the reporting lines of the loaded charts' calling-in points in it.</summary>
+    public IRelayCommand FindLinesCommand { get; }
+
+    /// <summary>The Find on charts button's accessible name.</summary>
+    public string FindLinesName => string.Format(CultureInfo.CurrentCulture, Strings.Label_Watch_FindLinesFormat, Name);
+
+    /// <summary>The Draw a line button's accessible name.</summary>
+    public string DrawLineName => string.Format(CultureInfo.CurrentCulture, Strings.Label_Watch_DrawLineFormat, Name);
 
     /// <summary>Shows the whole area on the map.</summary>
     public IRelayCommand ShowCommand { get; }
@@ -122,6 +145,18 @@ internal sealed class WatchAreaRowViewModel : ViewModelBase
                 Sectors.Add(new WatchSectorRowViewModel(area, sector, mySectors.IsTicked(area, sector), anyTicked, _state));
         }
 
+        var lines = Lines.ToDictionary(l => l.Id, StringComparer.Ordinal);
+        WatchVessels.Arrange(Lines, [.. area.ReportingLines.Select(line =>
+        {
+            if (!lines.TryGetValue(line.Id, out var row))
+                return new WatchLineRowViewModel(area.Id, line, _state, _actions);
+            row.Update(line);
+            return row;
+        })]);
+
+        OnPropertyChanged(nameof(HasLines));
+        OnPropertyChanged(nameof(FindLinesName));
+        OnPropertyChanged(nameof(DrawLineName));
         OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(SourceText));
         OnPropertyChanged(nameof(ColourBrush));
@@ -133,6 +168,19 @@ internal sealed class WatchAreaRowViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowName));
         OnPropertyChanged(nameof(LimitsName));
         EditCommand.NotifyCanExecuteChanged();
+    }
+
+    private void FindLines()
+    {
+        var before = _entry.Area.ReportingLines.Count;
+        var area = _actions.AddChartLines(_entry.Area);
+        var added = area.ReportingLines.Count - before;
+        FindLinesResult = added == 0 ? Strings.Watch_FindLines_None
+            : added == 1 ? Strings.Watch_FindLines_One
+            : string.Format(CultureInfo.CurrentCulture, Strings.Watch_FindLines_AddedFormat, added);
+        OnPropertyChanged(nameof(FindLinesResult));
+        if (added > 0)
+            _state.Put(area, _entry.Colour);
     }
 
     /// <summary>A colour as the panels show it, for the current theme.</summary>

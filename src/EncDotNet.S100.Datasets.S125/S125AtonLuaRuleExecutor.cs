@@ -1,5 +1,4 @@
 using EncDotNet.S100.DataModel;
-using EncDotNet.S100.Datasets.S101;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
@@ -34,13 +33,18 @@ public sealed class S125AtonLuaRuleExecutor : ILuaVectorRuleExecutor
     /// <param name="dataset">The S-125 dataset whose aids are portrayed.</param>
     /// <param name="s101Catalogue">The S-101 portrayal catalogue (Lua rule source).</param>
     /// <param name="s101FeatureCatalogue">The S-101 feature catalogue the rules are written against.</param>
+    /// <param name="workarounds">
+    /// The workarounds matched for <paramref name="s101Catalogue"/>, or
+    /// <see langword="null"/> to match <see cref="S125PortrayalWorkarounds.AidsPass"/> here.
+    /// </param>
     /// <exception cref="ArgumentException"><paramref name="s101Catalogue"/> is not a Lua catalogue.</exception>
     /// <exception cref="PortrayalCatalogueLoadException"><paramref name="s101Catalogue"/> has no single entry rule.</exception>
     public S125AtonLuaRuleExecutor(
         ILuaEngine luaEngine,
         S125Dataset dataset,
         VectorPortrayalCatalogue s101Catalogue,
-        FeatureCatalogue s101FeatureCatalogue)
+        FeatureCatalogue s101FeatureCatalogue,
+        PortrayalWorkaroundSet? workarounds = null)
     {
         ArgumentNullException.ThrowIfNull(luaEngine);
         ArgumentNullException.ThrowIfNull(dataset);
@@ -55,18 +59,19 @@ public sealed class S125AtonLuaRuleExecutor : ILuaVectorRuleExecutor
                 nameof(s101Catalogue));
         }
 
-        var view = new S125AtonPortrayalView(dataset, s101FeatureCatalogue);
+        workarounds ??= PortrayalWorkaroundSet.Match(
+            S125PortrayalWorkarounds.AidsPass, PortrayalWorkaroundContext.For(s101Catalogue, s101FeatureCatalogue));
+        var view = workarounds.Decorate(new S125AtonPortrayalView(dataset, s101FeatureCatalogue));
         FeatureCount = view.FeatureHandles.Length;
 
         _inner = new LuaRuleExecutor(
             luaEngine,
             s101Catalogue,
-            // The S-101 rules need the S-101 FeatureNamePatch (an optional
-            // nameUsage) after the standard host shims, as for an ENC.
-            new PortrayalLuaDataProviderFactory(view, s101FeatureCatalogue, [S101LuaPortrayal.FeatureNamePatch]),
+            new PortrayalLuaDataProviderFactory(view, s101FeatureCatalogue, workarounds.PreludeScripts),
             "S-125",
-            LuaContextParameterBindings.All,
+            workarounds.ApplyContextParameters(LuaContextParameterBindings.All),
             new AnchorProvider(dataset.Features),
+            workarounds.CreateTransforms(view),
             entryFileName: selection.EntryRule.FileName);
     }
 

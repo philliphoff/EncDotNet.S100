@@ -7,8 +7,8 @@ using EncDotNet.S100.Viewer.Services.Watch;
 namespace EncDotNet.S100.Viewer.Tools;
 
 /// <summary>
-/// Draws and reshapes a watch area or sector on the map (shore watch design
-/// note P1, mocks A4 and A5), for <see cref="WatchAreaEditor"/>. Drawing a new
+/// Draws and reshapes a watch area, sector or reporting line on the map
+/// (shore watch design note P1 and P4, mocks A4 and A5), for <see cref="WatchAreaEditor"/>. Drawing a new
 /// outline, a click adds a corner; a double-click or Enter finishes, Backspace
 /// removes the last corner. Corners are square handles that drag; the round
 /// handle at each side's midpoint adds a corner there. Delete removes the
@@ -85,7 +85,7 @@ internal sealed class WatchAreaDrawTool : IMapTool
         _press = at;
         _dragging = false;
         _dragVertex = WatchAreaHandles.HitVertex(_editor.Vertices, _context.LatLonToScreen, at);
-        _pressMidpoint = _dragVertex is null && !_editor.AddsCorners
+        _pressMidpoint = _dragVertex is null && _editor.HasMidpoints
             ? WatchAreaHandles.HitMidpoint(_editor.Vertices, _context.LatLonToScreen, at)
             : null;
         return _dragVertex is not null || _pressMidpoint is not null;
@@ -177,7 +177,7 @@ internal sealed class WatchAreaDrawTool : IMapTool
     {
         // Each click of the double-click may have added a corner at the same place: keep one.
         var corners = _editor.Vertices;
-        if (_editor.AddsCorners && corners.Count > 3 && _context is { } context
+        if (_editor.AddsCorners && corners.Count > _editor.MinimumVertices && _context is { } context
             && context.LatLonToScreen(corners[^1]) is { } last
             && context.LatLonToScreen(corners[^2]) is { } before
             && Math.Abs(last.X - before.X) <= WatchAreaHandles.HitRadius

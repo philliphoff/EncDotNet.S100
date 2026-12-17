@@ -207,7 +207,7 @@ makes these lines from charted calling-in points, with their rule seeded from
 | `Watch.AreaEncounter` | One pair's close approach: `Pair`, `Location` (area and sector), `Assessment`, alert `State` and `Quiet` reason. |
 | `TargetPair` | An unordered pair of target ids, the key of an encounter between two vessels. |
 | `Watch.TrafficFlow` | The `trafficFlow` of a reporting point (inbound, outbound, one way, two way). |
-| `Watch.ReportingLine` | A line vessels report on: a curve, or `FromPoint` across a calling-in point's orientation (half a nautical mile each side by default, `IsFromPoint` for a dashed line). `Directions` and `TrafficFlow` decide which crossings report; `Rule`, `OverdueAfter`, `CommunicationChannels` and `CallSign` go with it. `Cross` finds a track step's crossing. |
+| `Watch.ReportingLine` | A line vessels report on: a curve, or `FromPoint` across a calling-in point's orientation (half a nautical mile each side by default, `IsFromPoint` for a dashed line). `Directions` and `TrafficFlow` decide which crossings report; `Rule`, `OverdueAfter`, `CommunicationChannels` and `CallSign` go with it. `Midpoint` is where its symbol goes. `Cross` finds a track step's crossing. |
 | `Watch.ReportingRule` | Who must report: `All`, or a `MinimumLength` plus included AIS `ShipTypes` (ITU-R M.1371-5 Table 53). An unknown length or type counts. |
 | `Watch.ReportingMonitor` | Finds crossings and area entries and exits from consecutive vessel positions (`Observe`), keeps `ReportItem`s that go Due → Overdue (`Update`) → Reported or Not required (`Answer`), and raises `ItemsChanged`. |
 | `Watch.ReportItem` | A report the operator expects: vessel, area, line, crossing time and place, course, `State` and `DueBy`. |

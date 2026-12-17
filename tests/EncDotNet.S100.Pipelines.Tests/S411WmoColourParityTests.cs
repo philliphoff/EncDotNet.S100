@@ -122,7 +122,7 @@ public class S411WmoColourParityTests
     /// </summary>
     private static IReadOnlyDictionary<int, string> ReadAdapterInlineTable(string templateName)
     {
-        var asm = typeof(S411PortrayalCatalogue).Assembly;
+        var asm = typeof(S411PortrayalWorkarounds).Assembly;
         const string resourceName = "EncDotNet.S100.Datasets.S411.Adapter.main.xsl";
         using var stream = asm.GetManifestResourceStream(resourceName)
             ?? throw new InvalidOperationException($"Embedded resource '{resourceName}' not found.");

@@ -169,7 +169,7 @@ public sealed class WatchEncounterTests : IAsyncDisposable
     public void The_tab_lists_the_pair_and_its_detail_acknowledges_and_ignores_it()
     {
         var panel = new WatchPanelViewModel(
-            _rig.Areas, _rig.Encounters, new WatchPanelActions { Editor = new WatchAreaEditor(_rig.Areas) });
+            _rig.Areas, _rig.Encounters, _rig.Reports, new WatchPanelActions { Editor = new WatchAreaEditor(_rig.Areas) });
         Alert("west");
         Assert.Equal(1, panel.Encounters.Count);
         panel.SelectedTab = WatchPanelViewModel.EncountersTab;
@@ -229,7 +229,7 @@ public sealed class WatchEncounterTests : IAsyncDisposable
     {
         _rig.PutHarbour();
         var panel = new WatchPanelViewModel(
-            _rig.Areas, _rig.Encounters, new WatchPanelActions { Editor = new WatchAreaEditor(_rig.Areas) })
+            _rig.Areas, _rig.Encounters, _rig.Reports, new WatchPanelActions { Editor = new WatchAreaEditor(_rig.Areas) })
         {
             SelectedTab = WatchPanelViewModel.AreasTab,
         };

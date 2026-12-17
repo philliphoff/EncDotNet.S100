@@ -40,10 +40,10 @@ internal static class TrafficAlertsServiceCollectionExtensions
                 sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(VesselsPanelServiceCollectionExtensions.PanelId);
         }
 
-        static void OpenWatch(IServiceProvider sp)
+        static void OpenWatch(IServiceProvider sp, int tab)
         {
             sp.GetRequiredService<ShellLayoutViewModel>().SelectTab(WatchServiceCollectionExtensions.PanelId);
-            sp.GetRequiredService<WatchPanelViewModel>().SelectedTab = WatchPanelViewModel.EncountersTab;
+            sp.GetRequiredService<WatchPanelViewModel>().SelectedTab = tab;
         }
 
         services.AddSingleton(sp => new TrafficAlertToast(
@@ -53,13 +53,15 @@ internal static class TrafficAlertsServiceCollectionExtensions
             new TrafficAlertToastActions(
                 alert => ShowOnChart(sp, alert),
                 () => OpenVessels(sp),
-                () => OpenWatch(sp),
+                () => OpenWatch(sp, WatchPanelViewModel.EncountersTab),
                 () => sp.GetService<IOwnShipPositionProvider>()?.IsSimulated ?? true)));
 
         services.AddSingleton(sp => new TrafficIndicatorViewModel(
             sp.GetRequiredService<ITrafficAlertService>(),
+            sp.GetRequiredService<IWatchReports>(),
             () => OpenVessels(sp),
-            () => OpenWatch(sp),
+            () => OpenWatch(sp, WatchPanelViewModel.EncountersTab),
+            () => OpenWatch(sp, WatchPanelViewModel.ReportsTab),
             () => sp.GetRequiredService<ViewerSettingsService>().OwnShipOverlayEnabled = true,
             () => sp.GetRequiredService<VesselTrafficState>().Update(s => s with { AlertsEnabled = true })));
 

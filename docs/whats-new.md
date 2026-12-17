@@ -16,6 +16,19 @@ month. For package versions and release assets, see
   Nodes and edges that no converted feature uses are left out, counted by the
   new `S57TranslationDiagnostics.UnusedSpatialRecordsRemoved`. See
   [Known fidelity gaps](s57-to-s101.md#known-fidelity-gaps).
+- **Portrayal workarounds.** Fixes for defects in upstream portrayal
+  catalogues are now named `PortrayalWorkaround`s registered on a product's
+  portrayal profile, each acting through one hook: the XSLT input, a
+  catalogue overlay, a Lua prelude, a data-view decorator, a context-parameter
+  override or an instruction transform. A workaround applies only while its
+  defect is present, so it switches itself off when an upstream catalogue
+  fixes the defect. The existing S-101, S-401, S-128, S-201, S-411 and S-412
+  fixes moved onto it; the S-129 fallback fill was retired because the bundled
+  catalogue no longer needs it. Case-insensitive rule includes and the
+  undeclared-include fallback are now defaults for every catalogue. In
+  SoundCharts the dataset inspector's **Workarounds** line lists the ones
+  applied, and the MCP `select_dataset` tool returns them as `workarounds`.
+  See the [encoding-independent portrayal design note](design/encoding-independent-portrayal.md#61-existing-workarounds-mapped-to-hooks).
 - **S-123 Marine Radio Services.** The new `EncDotNet.S100.Datasets.S123`
   package reads S-123 Edition 2.0.0 GML: radio stations, NAVAREAs, METAREAs,
   NAVTEX and GMDSS sea areas, search and rescue regions and the information
@@ -180,6 +193,19 @@ month. For package versions and release assets, see
   alone, such as `theInformation` for `AdditionalInformation`. Known defects in the
   published catalogue are listed in
   `src/EncDotNet.S100.Specifications/content/S131/README.md`.
+
+- **Reporting lines and reports.** The **Watch** panel's **Reports** tab lists
+  the vessels that crossed a reporting line in your sectors and must report,
+  with **Reported** and **Not required** for each, and keeps a traffic log you
+  can export as CSV. The chart's calling-in points become an area's reporting
+  lines; **Areas** lists them with who must report and when a report is
+  overdue, and you can draw your own. The map draws the lines grey, amber with
+  a count when a report is due, and red when one is overdue. Overdue reports
+  count on the **Watch** icon and in **TRAFFIC**, without a notification. In
+  the libraries, `ChartWatchFeatureSource.AddReportingLines` adds an area's
+  charted lines, `AggregatedAisFeatureSource.GetReportedVessels` gives
+  `ReportingMonitor` its vessels, and `ReportingLine.Midpoint` places a line's
+  symbol.
 
 - **Encounters between vessels.** The **Watch** panel's **Encounters** tab
   lists pairs of vessels predicted to pass close to each other in a watch

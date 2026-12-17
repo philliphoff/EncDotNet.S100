@@ -64,4 +64,9 @@ internal interface IFileDialogService
     /// <param name="formatName">The format, for the file type's label.</param>
     /// <param name="extension">The extension, with its dot.</param>
     Task<string?> SaveRouteAsync(TopLevel? topLevel, string suggestedName, string formatName, string extension);
+
+    /// <summary>Picks where the Watch panel's Export CSV… writes the traffic log (#2047).</summary>
+    /// <param name="topLevel">The window.</param>
+    /// <param name="suggestedName">The suggested file name, with its extension.</param>
+    Task<string?> SaveTrafficLogAsync(TopLevel? topLevel, string suggestedName);
 }

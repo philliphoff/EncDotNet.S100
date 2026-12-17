@@ -2,6 +2,7 @@ using EncDotNet.S100.DataModel;
 using EncDotNet.S100.Interoperability;
 using EncDotNet.S100.Pipelines;
 using EncDotNet.S100.Pipelines.Vector;
+using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Watch;
 
@@ -595,6 +596,20 @@ public sealed class AggregatedAisFeatureSource :
     }
 
     /// <summary>
+    /// The tracked vessels where they last reported, for a
+    /// <see cref="ReportingMonitor"/>: crossings are found between reports,
+    /// not between predictions.
+    /// </summary>
+    /// <remarks>Leaves out the vessels <see cref="GetWatchVessels"/> leaves out.</remarks>
+    public IReadOnlyList<ReportedVessel> GetReportedVessels()
+    {
+        lock (_gate)
+        {
+            return _disposed ? [] : ReportedVesselsLocked();
+        }
+    }
+
+    /// <summary>
     /// How far from now a time still stands for now. A live map's time moves
     /// by the minute, so without this its vessels would be drawn where they
     /// were at the start of the minute and jump once a minute. A time further
@@ -899,6 +914,38 @@ public sealed class AggregatedAisFeatureSource :
         }
     }
 
+    private List<ReportedVessel> ReportedVesselsLocked()
+    {
+        var snapshots = _tracker.GetSnapshot();
+        var vessels = new List<ReportedVessel>(snapshots.Count);
+        foreach (var snap in snapshots)
+        {
+            if (!IsWatchedLocked(snap, out var mmsi))
+            {
+                continue;
+            }
+
+            _staticByMmsi.TryGetValue(mmsi, out var staticData);
+            vessels.Add(new ReportedVessel(
+                new ReportingVessel(snap.Id)
+                {
+                    Name = string.IsNullOrWhiteSpace(staticData?.VesselName) ? null : staticData.VesselName.Trim(),
+                    Length = staticData?.Dimensions is { LengthMetres: > 0 } dims ? Length.FromMetres(dims.LengthMetres) : null,
+                    ShipType = staticData is { ShipType: not AisShipType.NotAvailable } ? (int)staticData.ShipType : null,
+                },
+                snap.LastPosition,
+                snap.LastObserved));
+        }
+
+        return vessels;
+    }
+
+    private bool IsWatchedLocked(TrackedTargetSnapshot snap, out uint mmsi) =>
+        TryParseMmsi(snap.Id, out mmsi)
+        && IsClassAllowedLocked(mmsi)
+        && !_ownVesselMmsis.Contains(mmsi)
+        && !_encounterExclusions.Contains(mmsi);
+
     // The vessels that take part in close approaches, projected to a time.
     private List<WatchVessel> WatchVesselsLocked(DateTimeOffset now)
     {
@@ -906,10 +953,7 @@ public sealed class AggregatedAisFeatureSource :
         var vessels = new List<WatchVessel>(snapshots.Count);
         foreach (var snap in snapshots)
         {
-            if (!TryParseMmsi(snap.Id, out var mmsi)
-                || !IsClassAllowedLocked(mmsi)
-                || _ownVesselMmsis.Contains(mmsi)
-                || _encounterExclusions.Contains(mmsi))
+            if (!IsWatchedLocked(snap, out var mmsi))
             {
                 continue;
             }

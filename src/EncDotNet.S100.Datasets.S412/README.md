@@ -59,8 +59,9 @@ foreach (var warning in model.Warnings)
   code as its value and the text as its `Label`.
 - **`S412MarineWeatherWarnings`**: the typed model. See
   [Typed data model](#typed-data-model).
-- **`S412PortrayalCatalogue`**: a `VectorPortrayalCatalogue` that loads the
-  catalogue's XSLT rules and colour profile.
+- **`S412PortrayalWorkarounds`**: the S-412 portrayal workarounds.
+  `WaveHeightRule` (`s412.wave-height-rule`, a catalogue overlay) serves the
+  corrected significant wave height rule. See [Portrayal](#portrayal).
 
 S-100 Part 10b 5.0 writes an enumeration as its label with a `code` attribute,
 such as `<windWarningThreshold code="3">storm force</windWarningThreshold>`.
@@ -132,8 +133,9 @@ plane the rules name.
 
 The draft catalogue's `main.xsl` includes a significant wave height rule file
 that isn't there, and the file that is there matches the wrong feature and
-attribute names. `S412PortrayalCatalogue` serves a corrected copy at load time,
-without editing the bundled files. The catalogue's
+attribute names. The `s412.wave-height-rule` portrayal workaround on
+`PortrayalProfiles.S412` serves a corrected copy at load time, without editing
+the bundled files. The catalogue's
 [README](../EncDotNet.S100.Specifications/content/S412/README.md) lists this
 correction and the other known gaps in the draft.
 

@@ -77,7 +77,9 @@ foreach (var diagnostic in diagnostics)
   (`Starboard-Hand Lateral Mark`) as the Feature Catalogue codes the upstream
   XSLT matches (`2`), and adds the `buoyShape` and `colour` IALA-A defaults a
   buoy or beacon with only a category needs for a specific symbol. Codes and
-  unknown values pass through. `PortrayalProfiles.S201` applies it, so both
+  unknown values pass through. The `s201.listed-value-codes` portrayal
+  workaround (`S201PortrayalWorkarounds.ListedValueCodes`, a data-view
+  decorator registered on `PortrayalProfiles.S201`) applies it, so both
   engines see the same values; Core's `FeatureXmlWriter` writes the Part 9
   FeatureXML (`Dataset/Features/*` and `Dataset/InformationTypes/*`) from it.
 - The portrayal catalogue is the product-neutral `VectorPortrayalCatalogue`

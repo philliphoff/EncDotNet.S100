@@ -51,10 +51,6 @@ foreach (var cp in typed.ControlPoints)
 - **`S129UnderKeelClearancePlan`**: the typed plan. See
   [Typed data model](#typed-data-model).
 - **`S129UkcRules`**: the validation rule set. See [Validate](#validate).
-- **`S129PortrayalCatalogue`**: a `VectorPortrayalCatalogue` that loads the
-  catalogue's rules, symbols, line styles, area fills and colour palettes, and
-  adds a Dusk and Night palette. The processor runs the engine its rule files
-  use (XSLT, S-100 Part 9; or Lua, Part 9a) from the single entry rule `main`.
 
 ## Typed data model
 
@@ -137,7 +133,11 @@ rule that needs other datasets would reach them through
 ## Portrayal
 
 The S-129 dataset processor in `EncDotNet.S100.Datasets.Pipelines` runs the
-bundled S-129 portrayal catalogue's XSLT rules over the dataset.
+bundled S-129 portrayal catalogue's XSLT rules over the dataset. It uses the
+default portrayal profile with no workarounds: the catalogue's `templates/`
+sub-folder includes resolve through the generic rule resolver of
+`VectorPortrayalCatalogue`, and the bundled 2.0.0 rules fill every area, so the
+library no longer adds a fallback fill.
 
 ## See also
 

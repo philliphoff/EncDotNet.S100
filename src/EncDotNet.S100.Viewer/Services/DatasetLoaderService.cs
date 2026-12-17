@@ -585,6 +585,9 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
 
             entry.IsLoaded = true;
             entry.Info = result?.Info;
+            // Matched on the first render, so normally cached by now (design
+            // note encoding-independent-portrayal.md §6).
+            entry.SetPortrayalWorkarounds(await ReadPortrayalWorkaroundsAsync(processor, token).ConfigureAwait(true));
             // Run the spec's normative validation rule pack against
             // the parsed dataset. Validation is a pure function of the
             // parsed model so we only do this once per load; ECDIS
@@ -2029,5 +2032,24 @@ internal sealed class DatasetLoaderService : IDatasetLoaderService, IMapDepthAdj
     private sealed class LoadGeneration
     {
         public long Value;
+    }
+
+    // The portrayal workarounds the processor matched for its catalogue, read
+    // off the UI thread (a GML catalogue matches on first use, which reads
+    // rule files); null when it has none or the match fails.
+    private static async Task<EncDotNet.S100.Portrayals.PortrayalWorkaroundSet?> ReadPortrayalWorkaroundsAsync(
+        IDatasetProcessor processor, CancellationToken token)
+    {
+        if (processor is not IPortrayalWorkaroundSource source)
+            return null;
+        try
+        {
+            return await Task.Run(() => source.GetPortrayalWorkaroundsAsync(token).AsTask(), token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Couldn't read the portrayal workarounds: {0}", ex.Message);
+            return null;
+        }
     }
 }

@@ -33,9 +33,8 @@ internal static class WatchAreaSettingsMapping
             {
                 Sectors = sectors,
                 Limits = Limits(saved.Limits, saved.CustomDistanceNauticalMiles, saved.CustomTimeMinutes),
-                Source = saved.Source is { } source && !string.IsNullOrEmpty(source.FeatureId)
-                    ? new WatchFeatureLink(source.DatasetId ?? string.Empty, source.FeatureId, source.FeatureType ?? string.Empty)
-                    : null,
+                ReportingLines = ToLines(saved.ReportingLines),
+                Source = ToLink(saved.Source),
             };
         }
         catch (ArgumentException)
@@ -61,9 +60,8 @@ internal static class WatchAreaSettingsMapping
             Limits = area.Limits.Preset,
             CustomDistanceNauticalMiles = distance,
             CustomTimeMinutes = minutes,
-            Source = area.Source is { } source
-                ? new SavedWatchFeatureLink { DatasetId = source.DatasetId, FeatureId = source.FeatureId, FeatureType = source.FeatureType }
-                : null,
+            ReportingLines = [.. area.ReportingLines.Select(ToSaved)],
+            Source = ToSaved(area.Source),
         };
     }
 
@@ -87,6 +85,66 @@ internal static class WatchAreaSettingsMapping
         ArgumentNullException.ThrowIfNull(limits);
         return (limits.Thresholds.MaxCpa.TotalNauticalMiles, limits.Thresholds.MaxTcpa.TotalMinutes);
     }
+
+    // A line that can't be read is dropped; its area stays.
+    private static List<ReportingLine> ToLines(IReadOnlyList<SavedWatchReportingLine>? saved)
+    {
+        var lines = new List<ReportingLine>();
+        foreach (var line in saved ?? [])
+        {
+            if (line?.Positions is not { Count: >= 2 } positions
+                || positions.Any(p => p is null || !IsPosition(p))
+                || string.IsNullOrWhiteSpace(line.Id)
+                || lines.Any(l => l.Id == line.Id))
+            {
+                continue;
+            }
+
+            lines.Add(new ReportingLine(line.Id, line.Name ?? string.Empty, [.. positions.Select(ToPosition)])
+            {
+                IsFromPoint = line.IsFromPoint,
+                Directions = [.. (line.DirectionsDegrees ?? []).Where(double.IsFinite).Select(Angle.FromDegrees)],
+                TrafficFlow = line.TrafficFlow is { } flow && Enum.IsDefined(flow) ? flow : null,
+                Rule = new ReportingRule(
+                    line.MinimumLengthMetres is { } length && double.IsFinite(length)
+                        ? Length.FromMetres(Math.Clamp(length, 0, WatchAreaSettings.MaxReportLengthMetres))
+                        : null,
+                    (line.ShipTypes ?? []).Where(t => t is >= 0 and <= 99)),
+                OverdueAfter = TimeSpan.FromMinutes(ClampOr(
+                    line.OverdueAfterMinutes, WatchAreaSettings.MinOverdueMinutes, WatchAreaSettings.MaxOverdueMinutes,
+                    ReportingLine.DefaultOverdueAfter.TotalMinutes)),
+                CommunicationChannels = [.. (line.CommunicationChannels ?? []).Where(c => !string.IsNullOrWhiteSpace(c))],
+                CallSign = line.CallSign,
+                Source = ToLink(line.Source),
+            });
+        }
+
+        return lines;
+    }
+
+    private static SavedWatchReportingLine ToSaved(ReportingLine line) => new()
+    {
+        Id = line.Id,
+        Name = line.Name,
+        Positions = [.. line.Positions.Select(ToSaved)],
+        IsFromPoint = line.IsFromPoint,
+        DirectionsDegrees = [.. line.Directions.Select(d => d.TotalDegrees)],
+        TrafficFlow = line.TrafficFlow,
+        MinimumLengthMetres = line.Rule.MinimumLength?.TotalMetres,
+        ShipTypes = line.Rule.ShipTypes,
+        OverdueAfterMinutes = line.OverdueAfter.TotalMinutes,
+        CommunicationChannels = line.CommunicationChannels,
+        CallSign = line.CallSign,
+        Source = ToSaved(line.Source),
+    };
+
+    private static WatchFeatureLink? ToLink(SavedWatchFeatureLink? saved) => saved is { } link && !string.IsNullOrEmpty(link.FeatureId)
+        ? new WatchFeatureLink(link.DatasetId ?? string.Empty, link.FeatureId, link.FeatureType ?? string.Empty)
+        : null;
+
+    private static SavedWatchFeatureLink? ToSaved(WatchFeatureLink? link) => link is null
+        ? null
+        : new SavedWatchFeatureLink { DatasetId = link.DatasetId, FeatureId = link.FeatureId, FeatureType = link.FeatureType };
 
     private static SavedWatchSurface ToSaved(SurfacePart part) => new()
     {

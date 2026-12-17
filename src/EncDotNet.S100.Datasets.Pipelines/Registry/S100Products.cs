@@ -83,7 +83,7 @@ public static class S100Products
         ReadMetadata = S101Dataset.ReadMetadata,
         OpenData = OpenS101,
         DefaultPlanes = BaseChartPlanes,
-        PortrayalProfile = PortrayalProfile.Default,
+        PortrayalProfile = PortrayalProfiles.S101,
     };
 
     /// <summary>
@@ -108,7 +108,7 @@ public static class S100Products
         // specification.
         OpenData = OpenS101,
         DefaultPlanes = BaseChartPlanes,
-        PortrayalProfile = PortrayalProfile.Default,
+        PortrayalProfile = PortrayalProfiles.S401,
     };
 
     /// <summary>Legacy S-57 ENC (translated in-memory to S-101).</summary>
@@ -145,7 +145,7 @@ public static class S100Products
         ReadMetadata = S57Dataset.ReadMetadata,
         OpenData = OpenS57,
         DefaultPlanes = BaseChartPlanes,
-        PortrayalProfile = PortrayalProfile.Default,
+        PortrayalProfile = PortrayalProfiles.S57,
     };
 
     /// <summary>
@@ -322,7 +322,8 @@ public static class S100Products
         static d => Ns(d, "S-125", "S125") || Local(d, "S125")
             || DataSetAttr(d, "S125", "S-125"),
         static (stream, _) => new S125DatasetData(S125Dataset.Open(stream)),
-        S125Dataset.ReadMetadata);
+        S125Dataset.ReadMetadata,
+        portrayalProfile: PortrayalProfiles.S125);
 
     /// <summary>S-127 Marine Traffic Management.</summary>
     public static ProductRegistration S127 { get; } = Gml(
@@ -368,8 +369,7 @@ public static class S100Products
         static (stream, _) => new S129DatasetData(S129Dataset.Open(stream)),
         S129Dataset.ReadMetadata,
         // PR-L1 placement.
-        Planes((ProductRegistration.AnyLayerKind, S98DisplayPlane.OnDemandSurface)),
-        portrayalProfile: PortrayalProfiles.S129);
+        Planes((ProductRegistration.AnyLayerKind, S98DisplayPlane.OnDemandSurface)));
 
     /// <summary>S-131 Marine Harbour Infrastructure.</summary>
     public static ProductRegistration S131 { get; } = Gml(

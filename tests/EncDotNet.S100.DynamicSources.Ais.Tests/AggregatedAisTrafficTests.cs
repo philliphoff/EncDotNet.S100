@@ -137,6 +137,25 @@ public sealed class AggregatedAisTrafficTests : IAsyncDisposable
     }
 
     [Fact]
+    public void Reported_vessels_are_where_they_last_reported_with_the_same_exclusions()
+    {
+        EmitHeadOn();
+        _clock.Advance(TimeSpan.FromMinutes(1));
+
+        var vessel = Assert.Single(_source.GetReportedVessels());
+
+        Assert.Equal(TargetId.ForMmsi(Mmsi), vessel.Vessel.Id);
+        Assert.Equal(T0, vessel.ReportedAt);
+        Assert.Equal(2, Wgs84Geodesy.GeodesicDistanceMetres(Own, vessel.Position) / 1852, 2);
+
+        _source.SetEncounterExclusions([Mmsi]);
+        Assert.Empty(_source.GetReportedVessels());
+        _source.SetEncounterExclusions([]);
+        EmitHeadOn(ownVessel: true);
+        Assert.Empty(_source.GetReportedVessels());
+    }
+
+    [Fact]
     public void Own_transponder_has_no_encounter()
     {
         EmitHeadOn(ownVessel: true);

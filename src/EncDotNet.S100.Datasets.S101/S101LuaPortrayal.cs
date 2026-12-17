@@ -17,17 +17,17 @@ namespace EncDotNet.S100.Datasets.S101;
 /// <see cref="S101PortrayalDataView"/>, with the S-101 seams added.
 /// </summary>
 /// <remarks>
-/// <para>The S-101 seams are:</para>
-/// <list type="bullet">
-///   <item>the legacy feature-name mapping and water-level shift, applied to
-///   the data view (<see cref="CreateDataView"/>);</item>
-///   <item>the catalogue patches run after the standard host shims
-///   (<see cref="PostLoadScripts"/>);</item>
-///   <item>the shared <see cref="LuaContextParameterBindings"/>, a feature
-///   anchor provider for augmented arcs and rays, a spatial-reference resolver
-///   that honours curve masks (S-100 Part 9a §9a-11.2.1; S-101 PS §4.8.3),
-///   and the SAFCON contour-label merge.</item>
-/// </list>
+/// <para>
+/// The S-101 workarounds (<see cref="S101PortrayalWorkarounds"/>, design note
+/// §6) are matched once per catalogue and applied through their hooks: the
+/// legacy feature-name view (H3), the catalogue preludes run after the
+/// standard host shims (H2) and the SAFCON label merge (H5). The water-level
+/// shift is a feature, applied to the data view below them
+/// (<see cref="CreateDataView"/>). The executor also gets the shared
+/// <see cref="LuaContextParameterBindings"/>, a feature anchor provider for
+/// augmented arcs and rays and a spatial-reference resolver that honours
+/// curve masks (S-100 Part 9a §9a-11.2.1; S-101 PS §4.8.3).
+/// </para>
 /// <para>
 /// Lua names features by number, <c>1</c> to <c>N</c> in dataset order;
 /// drawing instructions name them by record id (<c>RCID</c>), the view's
@@ -43,13 +43,17 @@ public static class S101LuaPortrayal
     /// <summary>
     /// Creates the rule executor for a dataset: the catalogue's entry rule
     /// (<see cref="VectorPortrayalCatalogue.SelectEngine"/>, S-100 Part 9a
-    /// §9a-13) run over the dataset's adjusted data view.
+    /// §9a-13) run over the dataset's data view with the matched workarounds.
     /// </summary>
     /// <param name="luaEngine">The sandboxed Lua engine.</param>
     /// <param name="dataset">The S-101 dataset to portray.</param>
     /// <param name="catalogue">The S-101 or S-401 portrayal catalogue (Lua rules).</param>
     /// <param name="featureCatalogue">The matching feature catalogue (ISO 19110).</param>
     /// <param name="verticalShift">The water level to apply to depths and vertical clearances, or <see langword="null"/> for charted values.</param>
+    /// <param name="workarounds">
+    /// The workarounds matched for <paramref name="catalogue"/>, or
+    /// <see langword="null"/> to match <see cref="S101PortrayalWorkarounds.All"/> here.
+    /// </param>
     /// <returns>The executor.</returns>
     /// <exception cref="ArgumentException"><paramref name="catalogue"/> is not a Lua catalogue.</exception>
     /// <exception cref="PortrayalCatalogueLoadException"><paramref name="catalogue"/> has no single entry rule.</exception>
@@ -58,7 +62,8 @@ public static class S101LuaPortrayal
         S101Dataset dataset,
         VectorPortrayalCatalogue catalogue,
         FeatureCatalogue featureCatalogue,
-        S101VerticalShift? verticalShift = null)
+        S101VerticalShift? verticalShift = null,
+        PortrayalWorkaroundSet? workarounds = null)
     {
         ArgumentNullException.ThrowIfNull(luaEngine);
         ArgumentNullException.ThrowIfNull(dataset);
@@ -73,39 +78,52 @@ public static class S101LuaPortrayal
                 nameof(catalogue));
         }
 
+        workarounds ??= S101PortrayalWorkarounds.Match(catalogue, featureCatalogue);
+        var view = CreateDataView(dataset, featureCatalogue, verticalShift, workarounds);
         return new LuaRuleExecutor(
             luaEngine,
             catalogue,
-            CreateDataProviderFactory(dataset, featureCatalogue, verticalShift),
+            new PortrayalLuaDataProviderFactory(view, featureCatalogue, workarounds.PreludeScripts),
             ProductTag,
-            LuaContextParameterBindings.All,
+            workarounds.ApplyContextParameters(LuaContextParameterBindings.All),
             new S101FeatureAnchorProvider(dataset),
-            [new S101SafconTransform()],
+            workarounds.CreateTransforms(view),
             new S101SpatialReferenceResolver(dataset),
             selection.EntryRule.FileName);
     }
 
     /// <summary>
     /// Creates the data view the S-101 rules read: the dataset's
-    /// <see cref="S101PortrayalDataView"/> with legacy feature names mapped to
-    /// the catalogue's (<see cref="S101LegacyFeatureNames"/>) and, when given,
-    /// the water level applied (design note §6, hook H3).
+    /// <see cref="S101PortrayalDataView"/>, with the water level applied when
+    /// given, wrapped in the matched data-view workarounds (design note §6,
+    /// hook H3), such as <see cref="S101PortrayalWorkarounds.LegacyFeatureNames"/>.
     /// </summary>
     /// <param name="dataset">The S-101 dataset.</param>
     /// <param name="featureCatalogue">The feature catalogue the rules are written against.</param>
     /// <param name="verticalShift">The water level to apply, or <see langword="null"/> for charted values.</param>
+    /// <param name="workarounds">
+    /// The matched workarounds, or <see langword="null"/> to match
+    /// <see cref="S101PortrayalWorkarounds.All"/> for the feature catalogue's product.
+    /// </param>
     /// <returns>The view; build it once per dataset and share it between renders.</returns>
     public static IPortrayalDataView CreateDataView(
-        S101Dataset dataset, FeatureCatalogue featureCatalogue, S101VerticalShift? verticalShift = null)
+        S101Dataset dataset,
+        FeatureCatalogue featureCatalogue,
+        S101VerticalShift? verticalShift = null,
+        PortrayalWorkaroundSet? workarounds = null)
     {
         ArgumentNullException.ThrowIfNull(dataset);
         ArgumentNullException.ThrowIfNull(featureCatalogue);
-        return new S101PortrayalAdjustedView(new S101PortrayalDataView(dataset, featureCatalogue), featureCatalogue, verticalShift);
+        var records = new S101PortrayalDataView(dataset, featureCatalogue);
+        IPortrayalDataView view = verticalShift is { } shift ? new S101WaterLevelView(records, shift) : records;
+        return (workarounds ?? MatchFor(featureCatalogue)).Decorate(view);
     }
 
     /// <summary>
-    /// Creates a render-scoped Part 13 host over the dataset's adjusted data
-    /// view (<see cref="CreateDataView"/>), with the S-101 catalogue patches.
+    /// Creates a render-scoped Part 13 host over the dataset's data view
+    /// (<see cref="CreateDataView"/>), with the workarounds of
+    /// <see cref="S101PortrayalWorkarounds.All"/> that apply to the Lua
+    /// catalogue of the feature catalogue's product (S-101 or S-401).
     /// </summary>
     /// <param name="dataset">The S-101 dataset.</param>
     /// <param name="featureCatalogue">The feature catalogue the rules are written against.</param>
@@ -122,31 +140,26 @@ public static class S101LuaPortrayal
         S101Dataset dataset,
         FeatureCatalogue featureCatalogue,
         S101VerticalShift? verticalShift = null,
-        Action<string>? trace = null) =>
-        new(CreateDataView(dataset, featureCatalogue, verticalShift), featureCatalogue, trace, PostLoadScripts(featureCatalogue));
-
-    /// <summary>
-    /// The Lua the S-101 rules need after the standard host shims
-    /// (<see cref="PortrayalLuaShims.Standard"/>): <see cref="FeatureNamePatch"/>
-    /// and <see cref="SpanClearanceGuard"/>, then, for the S-401 catalogue,
-    /// <c>S401PortrayalPatches</c> (design note §6, hook H2).
-    /// </summary>
-    /// <param name="featureCatalogue">The feature catalogue; its product picks the S-401 patches.</param>
-    /// <returns>The scripts, in the order they run.</returns>
-    public static IReadOnlyList<string> PostLoadScripts(FeatureCatalogue featureCatalogue)
+        Action<string>? trace = null)
     {
         ArgumentNullException.ThrowIfNull(featureCatalogue);
-        return string.Equals(featureCatalogue.ProductId, S401PortrayalPatches.ProductId, StringComparison.Ordinal)
-            ? [.. S101Patches, .. S401PortrayalPatches.Scripts]
-            : S101Patches;
+        var workarounds = MatchFor(featureCatalogue);
+        return new(CreateDataView(dataset, featureCatalogue, verticalShift, workarounds), featureCatalogue, trace, workarounds.PreludeScripts);
     }
 
     internal static ILuaDataProviderFactory CreateDataProviderFactory(
-        S101Dataset dataset, FeatureCatalogue featureCatalogue, S101VerticalShift? verticalShift) =>
-        new PortrayalLuaDataProviderFactory(
-            CreateDataView(dataset, featureCatalogue, verticalShift), featureCatalogue, PostLoadScripts(featureCatalogue));
+        S101Dataset dataset, FeatureCatalogue featureCatalogue, S101VerticalShift? verticalShift)
+    {
+        var workarounds = MatchFor(featureCatalogue);
+        return new PortrayalLuaDataProviderFactory(
+            CreateDataView(dataset, featureCatalogue, verticalShift, workarounds), featureCatalogue, workarounds.PreludeScripts);
+    }
 
-    private static readonly IReadOnlyList<string> S101Patches = [FeatureNamePatch, SpanClearanceGuard];
+    // The workarounds for the Lua catalogue of the feature catalogue's product.
+    private static PortrayalWorkaroundSet MatchFor(FeatureCatalogue featureCatalogue) =>
+        S101PortrayalWorkarounds.Match(
+            string.Equals(featureCatalogue.ProductId, S401PortrayalPatches.ProductId, StringComparison.Ordinal) ? "S-401" : "S-101",
+            featureCatalogue);
 
     /// <summary>
     /// Lua patch that corrects the upstream <c>GetFeatureName</c> and

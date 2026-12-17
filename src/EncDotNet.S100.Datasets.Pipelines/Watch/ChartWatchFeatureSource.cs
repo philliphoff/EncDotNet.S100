@@ -51,6 +51,8 @@ namespace EncDotNet.S100.Datasets.Pipelines.Watch;
 /// </remarks>
 public sealed class ChartWatchFeatureSource
 {
+    private const double SamePointMetres = 50;
+
     private readonly Lazy<IReadOnlyList<ChartWatchFeature>> _features;
 
     private ChartWatchFeatureSource(IReadOnlyList<LoadedDataset> datasets)
@@ -130,6 +132,66 @@ public sealed class ChartWatchFeatureSource
 
         return WatchLimits.Standard;
     }
+
+    /// <summary>
+    /// A watch area with the reporting lines of the charted calling-in points
+    /// in it (design note <c>vts-watch-ux.md</c>, P4) added after its own.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The calling-in points are those <see cref="In"/> finds and, for an area
+    /// made from an S-127 service area, those that service consists of
+    /// (S-127 FC 2.0.0 <c>TrafficControlServiceAggregation</c>), which may lie
+    /// just outside it.
+    /// </para>
+    /// <para>
+    /// A point the area already has a line for is left alone, so the
+    /// operator's changes stay. So is one charted twice, as by two cells or by
+    /// an ENC and an S-127 dataset: within 50 m of another, with the same
+    /// <c>trafficFlow</c> and <c>orientationValue</c>.
+    /// </para>
+    /// </remarks>
+    /// <param name="area">The watch area.</param>
+    /// <returns>The area with the new lines, or <paramref name="area"/> itself when there are none.</returns>
+    public WatchArea AddReportingLines(WatchArea area)
+    {
+        ArgumentNullException.ThrowIfNull(area);
+        var found = In(area, ChartWatchFeatureKind.RadioCallingInPoint);
+        if (area.Source is { } source)
+        {
+            found = [.. found.Union(_features.Value.Where(f =>
+                f.Kind == ChartWatchFeatureKind.RadioCallingInPoint
+                && f.DatasetId == source.DatasetId
+                && f.ComponentOfId == source.FeatureId))];
+        }
+
+        var lines = area.ReportingLines.ToList();
+        foreach (var feature in found)
+        {
+            if (lines.Any(l => l.Source == feature.Link))
+            {
+                continue;
+            }
+
+            foreach (var line in feature.ToReportingLines())
+            {
+                if (!lines.Any(l => l.Id == line.Id || IsSameCallingInPoint(l, line)))
+                {
+                    lines.Add(line);
+                }
+            }
+        }
+
+        return lines.Count == area.ReportingLines.Count ? area : new WatchArea(area) { ReportingLines = lines };
+    }
+
+    // Two points at one place may report opposite ways, so the direction counts.
+    private static bool IsSameCallingInPoint(ReportingLine a, ReportingLine b) =>
+        a.Source is not null
+        && a.TrafficFlow == b.TrafficFlow
+        && a.Directions.Select(d => Math.Round(d.Normalized().TotalDegrees))
+            .SequenceEqual(b.Directions.Select(d => Math.Round(d.Normalized().TotalDegrees)))
+        && Wgs84Geodesy.GeodesicDistanceMetres(a.Midpoint, b.Midpoint) <= SamePointMetres;
 
     /// <summary>A watch feature by its dataset and feature ids, such as a picked feature's.</summary>
     /// <param name="datasetId">The loaded dataset's id.</param>

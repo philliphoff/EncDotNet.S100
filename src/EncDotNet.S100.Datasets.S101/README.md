@@ -69,8 +69,13 @@ detail.
   with the S-101 parts added: the bindings from mariner settings to context
   parameters, a feature-anchor provider for augmented line geometry, a
   spatial-reference resolver that honours curve masks, and the `SAFCON`
-  contour label transform. `CreateDataView`, `CreateDataProvider` and
-  `PostLoadScripts` expose the pieces for hosts that build their own.
+  contour label transform. `CreateDataView` and `CreateDataProvider` expose
+  the pieces for hosts that build their own. Both `CreateRuleExecutor` and
+  `CreateDataView` take an optional `PortrayalWorkaroundSet`; without one they
+  match `S101PortrayalWorkarounds` for the feature catalogue's product.
+- **`S101PortrayalWorkarounds`**: the portrayal workarounds registered on the
+  S-101, S-401 and S-57 profiles. See
+  [Workarounds for the bundled Lua rules](#workarounds-for-the-bundled-lua-rules).
 - **`S101SoundingSampler`**: returns the charted sounding nearest to a WGS 84
   position. S-101 stores soundings as multipoint records (`RCNM` = 115) with
   many depths per feature, so the search compares individual depth points, not
@@ -243,32 +248,49 @@ A feature without masks costs nothing more: `StrokeCurves` stays
 `null`, and nothing is built for it. A feature with masks looks each curve up
 in its own masks: a short list is scanned, a long one is put in a set once.
 
-### Patches to the bundled Lua rules
+### Workarounds for the bundled Lua rules
 
 The files in `content/S101/<version>/pc/` in `EncDotNet.S100.Specifications` are
 byte-identical to the IHO S-101 portrayal catalogue. When an upstream rule has
-a defect that breaks real cells, `S101LuaPortrayal.PostLoadScripts` patches the
-affected global function after loading, in order, instead
-of editing the catalogue. The current patches are:
+a defect that breaks real cells, a portrayal workaround in
+`S101PortrayalWorkarounds` corrects it instead of an edit to the catalogue. Each
+is a `PortrayalWorkaround` (from `EncDotNet.S100.Portrayals`) with an id, the
+reason, the upstream issue where there is one and the hook it uses. The
+engine-prelude (H2) workarounds patch the affected global function after the
+rules load, in order. The current workarounds are:
 
 - **`contains`** (Core's `PortrayalLuaShims.ContainsGuard`, run for every Lua
   catalogue): defines a global function that the upstream rules use but don't
   define.
-- **`GetFeatureName` and `PortrayFeatureName`**: the upstream rules only pick a
+- **`GetFeatureName` and `PortrayFeatureName`** (`s101.feature-name-usage`,
+  H2, S-101 and S-401): the upstream rules only pick a
   name when both `name` and `nameUsage` are present, but the S-101 feature
   catalogue declares `nameUsage` as optional (`0..1`). Cells that omit it are
   valid but render without names. The patch treats a missing `nameUsage` as the
   default `1`, so area and point feature names (built-up areas, named sea
   areas, churches, and so on) are drawn. It matches languages in the order of
   `PreferredLanguage` (2.1.0) or, for a 2.0.0 catalogue, `NationalLanguage`.
-- **`SpanFixed` and `SpanOpening`** (2.1.0): the rules read
+- **`SpanFixed` and `SpanOpening`** (`s101.span-clearance-guard`, H2,
+  2.1.0): the rules read
   `verticalClearanceFixed.verticalClearanceValue` (and the closed and open
   clearances) without checking that the complex is present, so a span without
   a clearance fails and gets the default symbol. The patch passes the rule an
   empty complex in that case, and the span is drawn and raises `NavHazard` as
   the rule intends for an unknown clearance.
 
-A patch is removed when upstream fixes the defect.
+- **Legacy feature names** (`s101.legacy-feature-names`, data-view decorator,
+  H3): see [Feature names from earlier editions](#feature-names-from-earlier-editions).
+- **`SAFCON` contour labels** (`s101.safcon-label-merge`, instruction transform,
+  H5): `S101SafconTransform` merges the per-digit `SAFCON` label symbols into
+  one text label. This is a presentation choice rather than a catalogue defect.
+- **S-401 only** (`s401.waterway-profile-entry-point` and
+  `s401.communication-area-viewing-group`, H2): the `S401PortrayalPatches`
+  scripts, scoped to the S-401 catalogue.
+
+`PortrayalWorkaroundRegistryTests` in
+`EncDotNet.S100.Pipelines.Tests` fails when a bundled catalogue no longer has a
+defect, so the workaround can be removed.
+
 
 ### Portrayal trace messages
 
@@ -316,8 +338,9 @@ of complexes: `orientationValue` on `TidalStreamFloodEbb` and
 `multiplicityOfFeatures` complex. The data provider resolves a simple attribute
 at the top level of a feature even when the cell nests it in a complex, so a
 2.0.0 stream still draws its arrow at the encoded orientation. The mapping applies only where the portrayal
-asks for the feature code (`HostFeatureGetCode`, through the data view of
-`S101LuaPortrayal.CreateDataView`). The
+asks for the feature code (`HostFeatureGetCode`), through the
+`s101.legacy-feature-names` data-view decorator that
+`S101LuaPortrayal.CreateDataView` applies. The
 reader, vector source, validation and feature info keep the names as encoded.
 
 `MooringWarpingFacility` was removed in 2.0.0, so its mapping depends on

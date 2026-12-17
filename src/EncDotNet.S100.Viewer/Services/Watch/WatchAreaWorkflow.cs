@@ -59,9 +59,12 @@ internal sealed class WatchAreaWorkflow
             return null;
         }
 
-        var area = new WatchArea(made) { Limits = source.SuggestLimits(made) };
+        var area = ChartWatchFeatures.WithNames(
+            source.AddReportingLines(new WatchArea(made) { Limits = source.SuggestLimits(made) }));
         _state.Put(area, _state.NextColour());
-        _notifications?.Announce(string.Format(CultureInfo.CurrentCulture, Strings.Watch_WatchingAnnouncement, area.Name));
+        _notifications?.Announce(area.ReportingLines.Count == 0
+            ? string.Format(CultureInfo.CurrentCulture, Strings.Watch_WatchingAnnouncement, area.Name)
+            : string.Format(CultureInfo.CurrentCulture, Strings.Watch_WatchingWithLinesAnnouncement, area.Name, area.ReportingLines.Count));
         Watched?.Invoke(this, area.Id);
         return area.Id;
     }

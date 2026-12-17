@@ -13575,7 +13575,7 @@ Click to open Own ship.</value>
     <value>Close approaches between vessels in your sectors</value>
   </data>
   <data name="Tooltip_Watch_Reports" xml:space="preserve">
-    <value>Vessels entering or leaving your watch areas</value>
+    <value>Vessels that must report after crossing a reporting line, and the traffic log</value>
   </data>
   <data name="Tooltip_Watch_Anchored" xml:space="preserve">
     <value>Vessels at anchor in your watch areas</value>
@@ -13608,10 +13608,7 @@ Click to open Own ship.</value>
     <value>Turn on Pick, then click a VTS area, reporting area or anchorage and choose Watch this area</value>
   </data>
   <data name="Watch_Reports_EmptyTitle" xml:space="preserve">
-    <value>No reports</value>
-  </data>
-  <data name="Watch_Reports_EmptyBody" xml:space="preserve">
-    <value>Vessels entering, leaving or crossing between your sectors will show here.</value>
+    <value>Nothing due</value>
   </data>
   <data name="Watch_Anchored_EmptyTitle" xml:space="preserve">
     <value>No anchored vessels</value>
@@ -14120,6 +14117,38 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   <data name="OwnShip_LocationUnavailableMessage" xml:space="preserve">
     <value>No position fix was received from your enabled position inputs.</value>
   </data>
+  <data name="Pane_DatasetField_Workarounds" xml:space="preserve">
+    <value>Workarounds</value>
+    <comment>Dataset inspector label for the portrayal workarounds line</comment>
+  </data>
+  <data name="Workarounds_AppliedFormat" xml:space="preserve">
+    <value>Applied: {0}</value>
+    <comment>Dataset inspector, Workarounds line; {0} = comma-separated workaround ids</comment>
+  </data>
+  <data name="Workarounds_NoneApplied" xml:space="preserve">
+    <value>None applied</value>
+    <comment>Dataset inspector, Workarounds line, when the product has workarounds but none applies</comment>
+  </data>
+  <data name="Workarounds_TooltipHeader" xml:space="preserve">
+    <value>Adaptations of known defects in the upstream portrayal catalogue. Each applies only while its defect is present.</value>
+    <comment>Dataset inspector, Workarounds line tooltip, first line</comment>
+  </data>
+  <data name="Workarounds_TooltipLineFormat" xml:space="preserve">
+    <value>{0} ({1}): {2}</value>
+    <comment>Dataset inspector, Workarounds tooltip; {0} = workaround id, {1} = status, {2} = reason</comment>
+  </data>
+  <data name="Workarounds_Status_Applied" xml:space="preserve">
+    <value>applied</value>
+    <comment>Workaround status in the inspector tooltip</comment>
+  </data>
+  <data name="Workarounds_Status_DefectAbsent" xml:space="preserve">
+    <value>not needed, the catalogue no longer has the defect</value>
+    <comment>Workaround status in the inspector tooltip</comment>
+  </data>
+  <data name="Workarounds_Status_CheckFailed" xml:space="preserve">
+    <value>not applied, its check failed</value>
+    <comment>Workaround status in the inspector tooltip</comment>
+  </data>
   <data name="TrafficAlert_Crossing" xml:space="preserve">
     <value>crossing</value>
   </data>
@@ -14308,5 +14337,281 @@ COG {2:000}° · SOG {3:0.0} kn</value>
   </data>
   <data name="Tooltip_Watch_QuietServicePairs" xml:space="preserve">
     <value>Don’t alert when one is close to a vessel of another type (AIS ship types 31, 32, 50, 52 and 53). Two of them close to each other still alert.</value>
+  </data>
+  <data name="Watch_Reports_EmptyBodyFormat" xml:space="preserve">
+    <value>{0} in {1}. A vessel that crosses one appears here until you answer.</value>
+  </data>
+  <data name="Watch_Reports_EmptyBodySeveralFormat" xml:space="preserve">
+    <value>{0} in your areas. A vessel that crosses one appears here until you answer.</value>
+  </data>
+  <data name="Watch_Reports_NoLines" xml:space="preserve">
+    <value>Your areas have no reporting lines. Add them in the Areas tab.</value>
+  </data>
+  <data name="Watch_LineOne" xml:space="preserve">
+    <value>1 reporting line</value>
+  </data>
+  <data name="Watch_LinesFormat" xml:space="preserve">
+    <value>{0} reporting lines</value>
+  </data>
+  <data name="Watch_DueHeader" xml:space="preserve">
+    <value>DUE</value>
+  </data>
+  <data name="Watch_AnsweredHeader" xml:space="preserve">
+    <value>ANSWERED</value>
+  </data>
+  <data name="Watch_LogHeader" xml:space="preserve">
+    <value>TRAFFIC LOG</value>
+  </data>
+  <data name="Watch_Log_Export" xml:space="preserve">
+    <value>Export CSV…</value>
+  </data>
+  <data name="Tooltip_Watch_ExportLog" xml:space="preserve">
+    <value>Save the whole traffic log as a CSV file</value>
+  </data>
+  <data name="Watch_Log_NoteOne" xml:space="preserve">
+    <value>1 entry. Kept until SoundCharts closes.</value>
+  </data>
+  <data name="Watch_Log_NoteFormat" xml:space="preserve">
+    <value>{0} entries. Kept until SoundCharts closes.</value>
+  </data>
+  <data name="Watch_Log_ExportedTitle" xml:space="preserve">
+    <value>Traffic log exported</value>
+  </data>
+  <data name="Watch_Log_ExportFailedTitle" xml:space="preserve">
+    <value>Couldn’t export the traffic log</value>
+  </data>
+  <data name="Watch_Log_CrossedFormat" xml:space="preserve">
+    <value>{0} crossed {1}, {2}</value>
+  </data>
+  <data name="Watch_Log_EnteredFormat" xml:space="preserve">
+    <value>{0} entered {1}</value>
+  </data>
+  <data name="Watch_Log_LeftFormat" xml:space="preserve">
+    <value>{0} left {1}</value>
+  </data>
+  <data name="Watch_Log_ReportedFormat" xml:space="preserve">
+    <value>{0} reported at {1}</value>
+  </data>
+  <data name="Watch_Log_NotRequiredFormat" xml:space="preserve">
+    <value>{0} at {1}: not required</value>
+  </data>
+  <data name="Watch_Report_Due" xml:space="preserve">
+    <value>Due</value>
+  </data>
+  <data name="Watch_Report_Overdue" xml:space="preserve">
+    <value>Overdue</value>
+  </data>
+  <data name="Watch_Report_Reported" xml:space="preserve">
+    <value>Reported</value>
+  </data>
+  <data name="Watch_Report_NotRequired" xml:space="preserve">
+    <value>Not required</value>
+  </data>
+  <data name="Watch_Report_JustNow" xml:space="preserve">
+    <value>just now</value>
+  </data>
+  <data name="Watch_MinutesFormat" xml:space="preserve">
+    <value>{0:0} min</value>
+  </data>
+  <data name="Watch_Report_ChannelsFormat" xml:space="preserve">
+    <value>VHF {0}</value>
+  </data>
+  <data name="Watch_Report_Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Tooltip_Watch_Reported" xml:space="preserve">
+    <value>The vessel has reported</value>
+  </data>
+  <data name="Tooltip_Watch_NotRequired" xml:space="preserve">
+    <value>This vessel doesn’t need to report</value>
+  </data>
+  <data name="Tooltip_Watch_ChangeAnswer" xml:space="preserve">
+    <value>Give the other answer. The traffic log keeps both.</value>
+  </data>
+  <data name="Label_Watch_ReportedFormat" xml:space="preserve">
+    <value>{0} reported</value>
+  </data>
+  <data name="Label_Watch_NotRequiredFormat" xml:space="preserve">
+    <value>{0} not required</value>
+  </data>
+  <data name="Label_Watch_DueReports" xml:space="preserve">
+    <value>Reports due</value>
+  </data>
+  <data name="Label_Watch_OtherReports" xml:space="preserve">
+    <value>Reports in other sectors</value>
+  </data>
+  <data name="Watch_ReportOverdueOne" xml:space="preserve">
+    <value>1 report overdue</value>
+  </data>
+  <data name="Watch_ReportsOverdueFormat" xml:space="preserve">
+    <value>{0} reports overdue</value>
+  </data>
+  <data name="Watch_Map_OverdueFormat" xml:space="preserve">
+    <value>Overdue {0}</value>
+  </data>
+  <data name="Watch_Direction_Inbound" xml:space="preserve">
+    <value>inbound</value>
+  </data>
+  <data name="Watch_Direction_Outbound" xml:space="preserve">
+    <value>outbound</value>
+  </data>
+  <data name="Watch_Direction_Northbound" xml:space="preserve">
+    <value>northbound</value>
+  </data>
+  <data name="Watch_Direction_Eastbound" xml:space="preserve">
+    <value>eastbound</value>
+  </data>
+  <data name="Watch_Direction_Southbound" xml:space="preserve">
+    <value>southbound</value>
+  </data>
+  <data name="Watch_Direction_Westbound" xml:space="preserve">
+    <value>westbound</value>
+  </data>
+  <data name="Watch_Rule_All" xml:space="preserve">
+    <value>all vessels</value>
+  </data>
+  <data name="Watch_Rule_ByType" xml:space="preserve">
+    <value>by ship type</value>
+  </data>
+  <data name="Watch_Rule_LengthFormat" xml:space="preserve">
+    <value>from {0:0} m</value>
+  </data>
+  <data name="Watch_Rule_LengthOrTypeFormat" xml:space="preserve">
+    <value>from {0:0} m or by ship type</value>
+  </data>
+  <data name="Watch_Line_FromPoint" xml:space="preserve">
+    <value>From a point</value>
+  </data>
+  <data name="Watch_Line_FromChart" xml:space="preserve">
+    <value>Chart line</value>
+  </data>
+  <data name="Watch_Line_UnnamedFormat" xml:space="preserve">
+    <value>Calling-in point {0}</value>
+  </data>
+  <data name="Watch_Line_OverdueAfterFormat" xml:space="preserve">
+    <value>overdue after {0:0} min</value>
+  </data>
+  <data name="Watch_Line_ForAll" xml:space="preserve">
+    <value>All vessels must report</value>
+  </data>
+  <data name="Tooltip_Watch_ForAll" xml:space="preserve">
+    <value>Clear it to choose vessels by length and ship type</value>
+  </data>
+  <data name="Watch_Line_OrTypes" xml:space="preserve">
+    <value>Or, whatever their length:</value>
+  </data>
+  <data name="Watch_LinesHeader" xml:space="preserve">
+    <value>REPORTING LINES</value>
+  </data>
+  <data name="Tooltip_Watch_Lines" xml:space="preserve">
+    <value>A vessel that crosses one must report. They come from the chart’s calling-in points, or you draw them.</value>
+  </data>
+  <data name="Watch_Lines_None" xml:space="preserve">
+    <value>No reporting lines.</value>
+  </data>
+  <data name="Watch_DrawLine" xml:space="preserve">
+    <value>Draw a line</value>
+  </data>
+  <data name="Tooltip_Watch_DrawLine" xml:space="preserve">
+    <value>Draw a reporting line on the map</value>
+  </data>
+  <data name="Label_Watch_DrawLineFormat" xml:space="preserve">
+    <value>Draw a line in {0}</value>
+  </data>
+  <data name="Watch_FindLines" xml:space="preserve">
+    <value>Find on charts</value>
+  </data>
+  <data name="Tooltip_Watch_FindLines" xml:space="preserve">
+    <value>Add the calling-in points of the loaded charts that this area doesn’t have yet</value>
+  </data>
+  <data name="Label_Watch_FindLinesFormat" xml:space="preserve">
+    <value>Find lines for {0}</value>
+  </data>
+  <data name="Watch_FindLines_None" xml:space="preserve">
+    <value>No other calling-in points in the loaded charts.</value>
+  </data>
+  <data name="Watch_FindLines_One" xml:space="preserve">
+    <value>1 reporting line added.</value>
+  </data>
+  <data name="Watch_FindLines_AddedFormat" xml:space="preserve">
+    <value>{0} reporting lines added.</value>
+  </data>
+  <data name="Label_Watch_LineName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Label_Watch_OverdueAfter" xml:space="preserve">
+    <value>Overdue after (min)</value>
+  </data>
+  <data name="Tooltip_Watch_OverdueAfter" xml:space="preserve">
+    <value>How long after the crossing a report is overdue, in minutes</value>
+  </data>
+  <data name="Label_Watch_MinimumLength" xml:space="preserve">
+    <value>From length (m)</value>
+  </data>
+  <data name="Tooltip_Watch_MinimumLength" xml:space="preserve">
+    <value>Vessels this long or longer must report. Empty: length doesn’t count.</value>
+  </data>
+  <data name="Tooltip_Watch_EditLine" xml:space="preserve">
+    <value>Show or hide the line’s settings</value>
+  </data>
+  <data name="Label_Watch_LineSettingsFormat" xml:space="preserve">
+    <value>Settings of {0}</value>
+  </data>
+  <data name="Tooltip_Watch_RemoveLine" xml:space="preserve">
+    <value>Remove this reporting line</value>
+  </data>
+  <data name="Label_Watch_RemoveLineFormat" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Watch_MoveLine" xml:space="preserve">
+    <value>Move on the map</value>
+  </data>
+  <data name="Tooltip_Watch_MoveLine" xml:space="preserve">
+    <value>Drag the line’s points on the map</value>
+  </data>
+  <data name="Label_Watch_MoveLineFormat" xml:space="preserve">
+    <value>Move {0} on the map</value>
+  </data>
+  <data name="Watch_ShipTypes_Passenger" xml:space="preserve">
+    <value>Passenger</value>
+  </data>
+  <data name="Watch_ShipTypes_Cargo" xml:space="preserve">
+    <value>Cargo</value>
+  </data>
+  <data name="Watch_ShipTypes_Tanker" xml:space="preserve">
+    <value>Tankers</value>
+  </data>
+  <data name="Watch_ShipTypes_Dangerous" xml:space="preserve">
+    <value>Dangerous cargo</value>
+  </data>
+  <data name="Watch_ShipTypes_Towing" xml:space="preserve">
+    <value>Tugs and towing</value>
+  </data>
+  <data name="Watch_ShipTypes_Fishing" xml:space="preserve">
+    <value>Fishing</value>
+  </data>
+  <data name="Watch_WatchingWithLinesAnnouncement" xml:space="preserve">
+    <value>Watching {0}. Reporting lines: {1}</value>
+  </data>
+  <data name="Watch_NewLineNameFormat" xml:space="preserve">
+    <value>Reporting line {0}</value>
+  </data>
+  <data name="Watch_Draw_LineTitle" xml:space="preserve">
+    <value>Draw a reporting line</value>
+  </data>
+  <data name="Watch_Draw_LineHint" xml:space="preserve">
+    <value>Click two or more points. Vessels that cross the line must report.</value>
+  </data>
+  <data name="Watch_Draw_EditLineHint" xml:space="preserve">
+    <value>Drag an end to move it.</value>
+  </data>
+  <data name="Tooltip_Watch_DrawLineDone" xml:space="preserve">
+    <value>Save the line (Enter). It needs at least two points.</value>
+  </data>
+  <data name="FilePicker_ExportTrafficLogTitle" xml:space="preserve">
+    <value>Export traffic log</value>
+  </data>
+  <data name="FilePicker_CsvType" xml:space="preserve">
+    <value>CSV file</value>
   </data>
 </root>

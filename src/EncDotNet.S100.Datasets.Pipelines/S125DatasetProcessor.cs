@@ -116,7 +116,7 @@ public sealed class S125DatasetProcessor : VectorDatasetProcessor<S125Feature>
         ILuaEngine? luaEngine,
         CatalogueEditions? catalogueEditions)
         : base(
-            PortrayalProfile.Default,
+            PortrayalProfiles.S125,
             catalogueManager,
             featureCatalogueManager,
             catalogueEditions,
@@ -158,6 +158,7 @@ public sealed class S125DatasetProcessor : VectorDatasetProcessor<S125Feature>
         public VectorPortrayalCatalogue Catalogue { get; } = catalogue;
         public FeatureCatalogueManager FeatureCatalogues { get; } = featureCatalogues;
         public S125AtonLuaRuleExecutor? Executor { get; set; }
+        public PortrayalWorkaroundSet? Workarounds { get; set; }
     }
 
     // ECDIS settings that hide nothing, for renders without explicit display
@@ -179,13 +180,13 @@ public sealed class S125DatasetProcessor : VectorDatasetProcessor<S125Feature>
         if (_atonPortrayal is not { } aton)
             return null;
 
-        var fc = aton.FeatureCatalogues.GetCatalogue("S-101");
-        // The AtoN pass runs the S-101 Lua rules; a custom XSLT S-101
-        // catalogue has none, so the S-125 catalogue draws alone.
-        if (fc is null || aton.Catalogue.SelectEngine().Engine != PortrayalRuleType.Lua)
+        if (await MatchAtonWorkaroundsAsync(cancellationToken).ConfigureAwait(false) is not { } workarounds
+            || aton.FeatureCatalogues.GetCatalogue("S-101") is not { } fc)
+        {
             return null;
+        }
 
-        aton.Executor ??= new S125AtonLuaRuleExecutor(aton.LuaEngine, _dataset, aton.Catalogue, fc);
+        aton.Executor ??= new S125AtonLuaRuleExecutor(aton.LuaEngine, _dataset, aton.Catalogue, fc, workarounds);
         if (aton.Executor.FeatureCount == 0)
             return null;
 
@@ -210,6 +211,34 @@ public sealed class S125DatasetProcessor : VectorDatasetProcessor<S125Feature>
             prewarm.ResolveLineStyle,
             prewarm.ResolveAreaFill,
             $"AtoN symbology: S-101 rules ({aton.Executor.FeatureCount} aids, {instructions.Count} instructions)");
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// When the aids are drawn by the S-101 rules, the workarounds of that
+    /// pass (<see cref="S125PortrayalWorkarounds.AidsPass"/>); the S-125
+    /// catalogue itself has none.
+    /// </remarks>
+    public override async ValueTask<PortrayalWorkaroundSet> GetPortrayalWorkaroundsAsync(CancellationToken cancellationToken = default) =>
+        await MatchAtonWorkaroundsAsync(cancellationToken).ConfigureAwait(false)
+        ?? await MatchCatalogueWorkaroundsAsync(cancellationToken).ConfigureAwait(false);
+
+    // The workarounds of the AtoN pass over the S-101 catalogue, matched once;
+    // null when the aids aren't drawn by the S-101 Lua rules.
+    private async ValueTask<PortrayalWorkaroundSet?> MatchAtonWorkaroundsAsync(CancellationToken cancellationToken)
+    {
+        if (_atonPortrayal is not { } aton)
+            return null;
+        if (aton.Workarounds is { } matched)
+            return matched;
+
+        var fc = aton.FeatureCatalogues.GetCatalogue("S-101");
+        // The AtoN pass runs the S-101 Lua rules; a custom XSLT S-101
+        // catalogue has none, so the S-125 catalogue draws alone.
+        if (fc is null || aton.Catalogue.SelectEngine().Engine != PortrayalRuleType.Lua)
+            return null;
+
+        return aton.Workarounds = await PortrayalProfiles.S125.MatchWorkaroundsAsync(aton.Catalogue, fc, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

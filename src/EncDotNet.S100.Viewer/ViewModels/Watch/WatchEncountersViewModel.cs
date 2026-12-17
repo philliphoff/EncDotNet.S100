@@ -15,11 +15,8 @@ namespace EncDotNet.S100.Viewer.ViewModels.Watch;
 /// <summary>What the Encounters tab uses besides the alerts.</summary>
 internal sealed class WatchEncountersServices
 {
-    /// <summary>The loaded AIS layer, for the vessels' values.</summary>
-    public required AisLayerSession Session { get; init; }
-
-    /// <summary>The tags on vessels.</summary>
-    public required VesselTagState Tags { get; init; }
+    /// <summary>The vessels' values and tags.</summary>
+    public required WatchVessels Vessels { get; init; }
 
     /// <summary>The user's Local/UTC setting.</summary>
     public required ITimeFormatProvider TimeFormat { get; init; }
@@ -87,7 +84,7 @@ internal sealed class WatchEncountersViewModel : ViewModelBase
         });
         _alerts.Changed += (_, _) => Refresh();
         _watch.Changed += (_, _) => ScheduleRefresh();
-        _services.Tags.Changed += (_, _) => ScheduleRefresh();
+        _services.Vessels.TagsChanged += (_, _) => ScheduleRefresh();
         _services.TimeFormat.TimeFormatChanged += _ => ScheduleRefresh();
         _selection.Changed += (_, _) => ShowSelection();
         Refresh();
@@ -308,9 +305,9 @@ internal sealed class WatchEncountersViewModel : ViewModelBase
         _isUpdating = true;
         try
         {
-            Arrange(Mine, mine);
-            Arrange(Others, others);
-            Arrange(Quiet, QuietPairs(traffic, features));
+            WatchVessels.Arrange(Mine, mine);
+            WatchVessels.Arrange(Others, others);
+            WatchVessels.Arrange(Quiet, QuietPairs(traffic, features));
         }
         finally
         {
@@ -366,48 +363,14 @@ internal sealed class WatchEncountersViewModel : ViewModelBase
         }
     }
 
-    private Dictionary<TargetId, DynamicFeature> FeaturesOf(IReadOnlyList<TargetPair> pairs)
-    {
-        var found = new Dictionary<TargetId, DynamicFeature>();
-        if (pairs.Count == 0 || _services.Session.Current is not { } source)
-            return found;
-        var wanted = pairs.SelectMany(p => new[] { p.First, p.Second }).ToHashSet();
-        foreach (var feature in source.CurrentFeatures)
-        {
-            var id = new TargetId(feature.Id);
-            if (wanted.Contains(id))
-                found[id] = feature;
-        }
-
-        return found;
-    }
+    private Dictionary<TargetId, DynamicFeature> FeaturesOf(IReadOnlyList<TargetPair> pairs) =>
+        _services.Vessels.Find(pairs.SelectMany(p => new[] { p.First, p.Second }));
 
     private IReadOnlyList<VesselTagChip> ChipsOf(TargetId id, Dictionary<TargetId, DynamicFeature> features) =>
-        features.GetValueOrDefault(id) is { } feature && VesselSnapshot.From(feature, own: null) is { } vessel
-            ? VesselTagChip.From(_services.Tags.TagsOf(vessel.Mmsi, vessel.TagFacts))
-            : [];
+        _services.Vessels.ChipsOf(id, features);
 
     private static string NameOf(TargetId id, Dictionary<TargetId, DynamicFeature> features) =>
         features.GetValueOrDefault(id) is { } feature && VesselSnapshot.From(feature, own: null) is { } vessel
             ? VesselText.Name(vessel.Name, vessel.Mmsi)
             : id.Value;
-
-    // Moves what's there rather than refilling the list, so the rows keep the focus.
-    private static void Arrange<T>(ObservableCollection<T> list, IReadOnlyList<T> wanted)
-    {
-        for (var i = list.Count - 1; i >= 0; i--)
-        {
-            if (!wanted.Contains(list[i]))
-                list.RemoveAt(i);
-        }
-
-        for (var i = 0; i < wanted.Count; i++)
-        {
-            var at = list.IndexOf(wanted[i]);
-            if (at < 0)
-                list.Insert(i, wanted[i]);
-            else if (at != i)
-                list.Move(at, i);
-        }
-    }
 }

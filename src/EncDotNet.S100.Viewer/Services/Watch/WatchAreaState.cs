@@ -126,6 +126,41 @@ internal sealed class WatchAreaState
         Set(new WatchAreaSnapshot(entries, new WatchSectorSelection(ticks), _current.ShowOnMap, _current.QuietServicePairs));
     }
 
+    /// <summary>An id for a line drawn in <paramref name="area"/>.</summary>
+    /// <param name="area">The area.</param>
+    public static string NewLineId(WatchArea area)
+    {
+        ArgumentNullException.ThrowIfNull(area);
+        return NewId("line-", id => area.ReportingLines.All(l => l.Id != id));
+    }
+
+    /// <summary>Adds a reporting line to an area, or replaces the one with its id, keeping its place. Call it on the UI thread.</summary>
+    /// <param name="areaId">The area's id.</param>
+    /// <param name="line">The line.</param>
+    public void PutLine(string areaId, ReportingLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        if (_current.Find(areaId) is not { } entry)
+            return;
+        var lines = entry.Area.ReportingLines.ToList();
+        var index = lines.FindIndex(l => l.Id == line.Id);
+        if (index >= 0)
+            lines[index] = line;
+        else
+            lines.Add(line);
+        Put(new WatchArea(entry.Area) { ReportingLines = lines }, entry.Colour);
+    }
+
+    /// <summary>Removes a reporting line from an area. Call it on the UI thread.</summary>
+    /// <param name="areaId">The area's id.</param>
+    /// <param name="lineId">The line's id.</param>
+    public void RemoveLine(string areaId, string lineId)
+    {
+        if (_current.Find(areaId) is not { } entry || entry.Area.ReportingLines.All(l => l.Id != lineId))
+            return;
+        Put(new WatchArea(entry.Area) { ReportingLines = [.. entry.Area.ReportingLines.Where(l => l.Id != lineId)] }, entry.Colour);
+    }
+
     /// <summary>Stops watching an area. Call it on the UI thread.</summary>
     /// <param name="areaId">The area's id.</param>
     public void Remove(string areaId)

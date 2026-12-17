@@ -1,0 +1,229 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             xmlns:vm="using:EncDotNet.S100.Viewer.ViewModels.Watch"
+             xmlns:views="using:EncDotNet.S100.Viewer.Views"
+             xmlns:loc="using:EncDotNet.S100.Viewer.Resources"
+             x:Class="EncDotNet.S100.Viewer.Views.WatchReportsView"
+             x:DataType="vm:WatchReportsViewModel">
+
+    <!--
+      The Watch panel's Reports tab (shore watch, #2047): the reports waiting
+      in the operator's sectors, other sectors in grey, the ones answered, and
+      the traffic log. Double-clicking a row does what its Show on chart
+      button does.
+    -->
+    <UserControl.Resources>
+        <DataTemplate x:Key="ReportRow" x:DataType="vm:WatchReportRow">
+            <Grid ColumnDefinitions="11,*" Background="Transparent" Margin="0,5">
+                <Border Classes="reportBar"
+                        Classes.overdue="{Binding IsOverdue}"
+                        Width="3"
+                        CornerRadius="1.5"
+                        HorizontalAlignment="Left" />
+                <StackPanel Grid.Column="1" Spacing="2">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBlock Classes="rowTitle" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" />
+                        <views:VesselTagChips Grid.Column="1" Margin="6,0,0,0" Chips="{Binding Chips}" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" Margin="8,0,4,0">
+                            <ic:FluentIcon Icon="Clock" IsVisible="{Binding IsOverdue}" FontSize="13"
+                                           Foreground="{DynamicResource DepthBasisCautionForegroundBrush}" VerticalAlignment="Center" />
+                            <TextBlock Classes="state" Classes.overdue="{Binding IsOverdue}" Text="{Binding StateText}" />
+                            <TextBlock Classes="state" Classes.overdue="{Binding IsOverdue}" Text="{Binding Time}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Classes="rowDetail" Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" />
+                    <TextBlock Classes="rowDetail" Text="{Binding Expect}" IsVisible="{Binding HasExpect}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,3,0,0" IsVisible="{Binding CanAnswer}">
+                        <Button Classes="Outline" Padding="8,3" FontSize="12"
+                                Content="{x:Static loc:Strings.Watch_Report_Reported}"
+                                Command="{Binding $parent[views:WatchReportsView].((vm:WatchReportsViewModel)DataContext).ReportedCommand}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.AutomationId="Watch.Report.Reported"
+                                AutomationProperties.Name="{Binding ReportedName}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_Reported}" />
+                        <Button Classes="Outline" Padding="8,3" FontSize="12"
+                                Content="{x:Static loc:Strings.Watch_Report_NotRequired}"
+                                Command="{Binding $parent[views:WatchReportsView].((vm:WatchReportsViewModel)DataContext).NotRequiredCommand}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.AutomationId="Watch.Report.NotRequired"
+                                AutomationProperties.Name="{Binding NotRequiredName}"
+                                ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_NotRequired}" />
+                        <Button Classes="Ghost" Padding="5,3"
+                                Command="{Binding $parent[views:WatchReportsView].((vm:WatchReportsViewModel)DataContext).ShowOnChartCommand}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.AutomationId="Watch.Report.ShowOnChart"
+                                AutomationProperties.Name="{Binding ShowName}"
+                                ToolTip.Tip="{x:Static loc:Strings.TrafficAlert_ShowOnChart}">
+                            <ic:FluentIcon Icon="Location" IconVariant="Regular" FontSize="14" />
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.watchHeader">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="0.5" />
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="TextBlock.watchMuted">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.rowTitle">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock.rowDetail">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="{DynamicResource MutedColor}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock.state">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontFeatures" Value="+tnum" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- Amber when overdue; the clock and the word say the same without colour. -->
+        <Style Selector="TextBlock.state.overdue">
+            <Setter Property="Foreground" Value="{DynamicResource DepthBasisCautionForegroundBrush}" />
+        </Style>
+        <Style Selector="Border.reportBar">
+            <Setter Property="Background" Value="{DynamicResource BorderColor}" />
+        </Style>
+        <Style Selector="Border.reportBar.overdue">
+            <Setter Property="Background" Value="{DynamicResource DepthBasisCautionBorderBrush}" />
+        </Style>
+        <Style Selector="ListBox.accentList ListBoxItem" x:DataType="vm:WatchReportRow">
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+            <Setter Property="AutomationProperties.HelpText" Value="{Binding HelpText}" />
+        </Style>
+        <!-- The bar at the left is the report's here. -->
+        <Style Selector="ListBox.accentList ListBoxItem:selected /template/ Border#PART_Bar">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+    </UserControl.Styles>
+
+    <StackPanel Spacing="8">
+
+        <!-- Nothing waiting in the operator's sectors. -->
+        <StackPanel Spacing="4"
+                    IsVisible="{Binding !HasDue}"
+                    AutomationProperties.AutomationId="Watch.Reports.Empty">
+            <TextBlock Text="{Binding EmptyTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Classes="watchMuted" Text="{Binding EmptyBody}" AutomationProperties.AutomationId="Watch.Reports.EmptyBody" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasDue}">
+            <TextBlock Classes="watchHeader" Text="{x:Static loc:Strings.Watch_DueHeader}" />
+            <TextBlock Classes="watchMuted" Text="{Binding DueCountText}" />
+        </StackPanel>
+        <ListBox AutomationProperties.AutomationId="Watch.Reports.Due"
+                 AutomationProperties.Name="{x:Static loc:Strings.Label_Watch_DueReports}"
+                 ItemsSource="{Binding Due}"
+                 SelectedItem="{Binding SelectedDue, Mode=TwoWay}"
+                 ItemTemplate="{StaticResource ReportRow}"
+                 IsVisible="{Binding HasDue}"
+                 DoubleTapped="OnRowDoubleTapped"
+                 Classes="accentList"
+                 SelectionMode="Single"
+                 BorderThickness="0"
+                 Background="Transparent"
+                 Padding="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+
+        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasOthers}">
+            <TextBlock Classes="watchHeader" Text="{x:Static loc:Strings.Watch_OtherSectorsHeader}" />
+            <TextBlock Classes="watchMuted" Text="{Binding OthersCountText}" />
+        </StackPanel>
+        <ListBox AutomationProperties.AutomationId="Watch.Reports.Others"
+                 AutomationProperties.Name="{x:Static loc:Strings.Label_Watch_OtherReports}"
+                 ItemsSource="{Binding Others}"
+                 SelectedItem="{Binding SelectedOther, Mode=TwoWay}"
+                 ItemTemplate="{StaticResource ReportRow}"
+                 IsVisible="{Binding HasOthers}"
+                 DoubleTapped="OnRowDoubleTapped"
+                 Classes="accentList"
+                 Opacity="0.7"
+                 SelectionMode="Single"
+                 BorderThickness="0"
+                 Background="Transparent"
+                 Padding="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Disabled" />
+
+        <!-- Answered: the last ones, whose answers can be corrected. -->
+        <StackPanel Spacing="4" IsVisible="{Binding HasAnswered}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Classes="watchHeader" Text="{x:Static loc:Strings.Watch_AnsweredHeader}" />
+                <TextBlock Classes="watchMuted" Text="{Binding AnsweredCountText}" />
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding Answered}" AutomationProperties.AutomationId="Watch.Reports.Answered">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WatchReportRow">
+                        <StackPanel Margin="0,3" Spacing="1">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="{Binding Title}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="8,0,4,0">
+                                    <TextBlock Classes="rowDetail" Text="{Binding StateText}" VerticalAlignment="Center" />
+                                    <TextBlock Classes="rowDetail" Text="{Binding Time}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Grid>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Classes="rowDetail" Text="{Binding Detail}" VerticalAlignment="Center" />
+                                <Button Grid.Column="1"
+                                        Classes="panelLink"
+                                        Content="{x:Static loc:Strings.Watch_Report_Change}"
+                                        Command="{Binding $parent[views:WatchReportsView].((vm:WatchReportsViewModel)DataContext).ChangeAnswerCommand}"
+                                        CommandParameter="{Binding}"
+                                        AutomationProperties.AutomationId="Watch.Report.Change"
+                                        AutomationProperties.Name="{Binding ChangeName}"
+                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_ChangeAnswer}" />
+                            </Grid>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <!-- The traffic log: in memory, the latest entries here and all of them in the export. -->
+        <StackPanel Spacing="4">
+            <Border Height="1" Background="{DynamicResource BorderColor}" />
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="watchHeader" Text="{x:Static loc:Strings.Watch_LogHeader}" VerticalAlignment="Center" />
+                <Button Grid.Column="1"
+                        Classes="panelLink"
+                        Content="{x:Static loc:Strings.Watch_Log_Export}"
+                        Command="{Binding ExportCommand}"
+                        AutomationProperties.AutomationId="Watch.Log.Export"
+                        AutomationProperties.HelpText="{x:Static loc:Strings.Tooltip_Watch_ExportLog}"
+                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_ExportLog}"
+                        ToolTip.ShowOnDisabled="True" />
+            </Grid>
+            <TextBlock Classes="watchMuted" Text="{Binding LogNote}" AutomationProperties.AutomationId="Watch.Log.Note" />
+            <ItemsControl ItemsSource="{Binding Log}"
+                          IsVisible="{Binding HasLog}"
+                          AutomationProperties.AutomationId="Watch.Log">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WatchLogRow">
+                        <Grid ColumnDefinitions="Auto,*" Margin="0,2">
+                            <TextBlock Classes="rowDetail" FontFeatures="+tnum" MinWidth="44" Margin="0,0,8,0" Text="{Binding Time}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="12" TextWrapping="Wrap" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

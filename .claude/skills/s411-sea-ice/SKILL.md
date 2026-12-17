@@ -22,7 +22,7 @@ Load `s100-gml-products` too; this skill records only S-411 specifics.
 ## Code map
 - Reader/model/catalogue: `src/EncDotNet.S100.Datasets.S411/`
   (`S411DatasetReader`, `S411Dataset`, typed `S411SeaIceInventory`,
-  `S411FeatureXmlSource`, `S411PortrayalCatalogue`, `S411IceColours`).
+  `S411PortrayalWorkarounds`, `S411IceColours`).
 - Adapter: `src/EncDotNet.S100.Datasets.S411/Adapter/main.xsl`
   (embedded resource — not under the `content/` tree).
 - Processor and modes: `src/EncDotNet.S100.Datasets.Pipelines/`
@@ -52,9 +52,11 @@ Load `s100-gml-products` too; this skill records only S-411 specifics.
 
 `S100Products.S411` detects either (root `IceDataSet`, the JCOMM
 namespace, or `productIdentifier`). The reader keeps the parsed
-`XDocument` as `S411Dataset.SourceDocument`, and `S411FeatureXmlSource`
-hands it unchanged to XSLT — S-411 does not use the neutral FeatureXML
-form. Other reader quirks: leading whitespace before the XML
+`XDocument` as `S411Dataset.SourceDocument`; `S411DatasetProcessor`
+exposes it as `SourceDocument`, and the H0 workaround
+`s411.source-gml-input` hands it unchanged to XSLT through Core's
+`SourceDocumentFeatureXmlSource` — S-411 does not use the neutral
+FeatureXML form while the upstream `main.xsl` declares `xmlns:ice=`. Other reader quirks: leading whitespace before the XML
 declaration is tolerated; `datasetReferenceDate` gives `IssueDate`.
 S-411 has no information types — don't add info-type plumbing.
 
@@ -65,11 +67,14 @@ S-411 has no information types — don't add info-type plumbing.
   `http://www.jcomm.info/ice`, so they match nothing), and it emits
   `<symbol><symbolReference>X</symbolReference></symbol>` instead of the
   `Part9DisplayListReader` dialect. Do not "fix" upstream.
-- `S411PortrayalCatalogue.GetCompiledRuleAsync("mainRule")` substitutes
-  the embedded `Adapter/main.xsl`, which has entry templates for both
-  shapes (`/ice:IceDataSet` and `/Dataset`). The PC marks all 41 rules
-  top-level; `PortrayalEngineSelector` runs only `mainRule` (conventional
-  id), and `PortrayalProfiles.S411` opens `S411PortrayalCatalogue`.
+- The H1 workaround `s411.adapter-main-rule` overlays the embedded
+  `Adapter/main.xsl` as `main.xsl` (only while upstream `main.xsl` has
+  the SHA-256 the adapter was written against), so
+  `GetCompiledRuleAsync("mainRule")` returns the adapter, which has entry
+  templates for both shapes (`/ice:IceDataSet` and `/Dataset`). The PC
+  marks all 41 rules top-level; `PortrayalEngineSelector` runs only
+  `mainRule` (conventional id), and `PortrayalProfiles.S411` registers
+  `S411PortrayalWorkarounds.All`.
   Class-specific rules stay loadable by name.
 - The WMO concentration (`iceact`) and stage-of-development (`icesod`)
   colour tables are inline in the adapter, mirrored from upstream
@@ -78,5 +83,5 @@ S-411 has no information types — don't add info-type plumbing.
 - Display modes (`S411DisplayModes`): total concentration (default),
   stage of development, and a provisional navigational preview — shared
   by CLI `render --display-mode` and the viewer.
-- No colour profiles ship; `S411PortrayalCatalogue` loads only
-  explicitly named palettes.
+- No colour profiles ship; the catalogue loads only explicitly named
+  palettes.

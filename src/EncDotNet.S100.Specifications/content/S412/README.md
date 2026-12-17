@@ -94,17 +94,18 @@ At the commit above:
 
 ## Host-side corrections
 
-Rather than edit the files here, `S412PortrayalCatalogue` in
-`EncDotNet.S100.Datasets.S412` corrects the significant wave height rule at
-load time:
+Rather than edit the files here, the `s412.wave-height-rule` portrayal
+workaround (`S412PortrayalWorkarounds.WaveHeightRule` in
+`EncDotNet.S100.Datasets.S412`, a catalogue overlay) corrects the significant
+wave height rule at load time:
 
 | Rule | Defect | Correction |
 |---|---|---|
 | `SignificantWaveHeightWarning.xsl` | Missing; the upstream file is `WaveHeightWarning.xsl`, which matches the wrong feature and attribute names | Served from `WaveHeightWarning.xsl`, with `WaveHeightWarning` and `waveHeightWarningThreshold` renamed to the feature catalogue's names |
 
-The correction does nothing once the catalogue has a
+The workaround applies only while the catalogue has no
 `SignificantWaveHeightWarning.xsl` of its own, and
-`S412PortrayalCatalogueTests` fails when a refreshed catalogue fixes the defect,
-as the cue to delete it.
+`WaveHeightRule_DefectIsStillPresent` in `S412PortrayalCatalogueTests` fails
+when a refreshed catalogue fixes the defect, as the cue to delete it.
 
 Refresh these files when the IHO and WMO publish an approved S-412 edition.

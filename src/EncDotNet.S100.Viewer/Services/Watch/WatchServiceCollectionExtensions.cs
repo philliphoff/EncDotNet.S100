@@ -1,3 +1,6 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
 using EncDotNet.S100.Viewer.Services.Notifications;
 using EncDotNet.S100.Viewer.Services.Sources;
@@ -9,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace EncDotNet.S100.Viewer.Services.Watch;
 
-/// <summary>Registers the shore watch: its areas' state and drawing, the encounters in them, map menu, Layer stack row, AIS subscription and the Watch panel.</summary>
+/// <summary>Registers the shore watch: its areas' state and drawing, the encounters and reports in them, map menu, Layer stack row, AIS subscription and the Watch panel.</summary>
 internal static class WatchServiceCollectionExtensions
 {
     /// <summary>The Watch activity tab's id.</summary>
@@ -26,7 +29,7 @@ internal static class WatchServiceCollectionExtensions
         services.AddSingleton(sp =>
         {
             var features = sp.GetRequiredService<ChartWatchFeatures>();
-            return new WatchAreaEditor(sp.GetRequiredService<WatchAreaState>(), features.SuggestLimits);
+            return new WatchAreaEditor(sp.GetRequiredService<WatchAreaState>(), features.SuggestLimits, features.AddReportingLines);
         });
         services.AddSingleton(sp =>
         {
@@ -55,6 +58,15 @@ internal static class WatchServiceCollectionExtensions
             sp.GetRequiredService<AisLayerSession>(),
             sp.GetRequiredService<WatchAreaState>(),
             sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(sp => new WatchReportingService(
+            sp.GetRequiredService<AisLayerSession>(),
+            sp.GetRequiredService<WatchAreaState>(),
+            sp.GetRequiredService<TimeProvider>(),
+            UiThread.Post));
+        services.AddSingleton<IWatchReports>(sp => sp.GetRequiredService<WatchReportingService>());
+        services.AddSingleton(sp => new WatchVessels(
+            sp.GetRequiredService<AisLayerSession>(),
+            sp.GetRequiredService<VesselTagState>()));
         services.AddSingleton<SelectedEncounter>();
         services.AddSingleton(sp => new WatchEncounterDrawing(
             sp.GetRequiredService<ITrafficAlertService>(),
@@ -66,8 +78,7 @@ internal static class WatchServiceCollectionExtensions
             sp.GetRequiredService<SelectedEncounter>(),
             new WatchEncountersServices
             {
-                Session = sp.GetRequiredService<AisLayerSession>(),
-                Tags = sp.GetRequiredService<VesselTagState>(),
+                Vessels = sp.GetRequiredService<WatchVessels>(),
                 TimeFormat = sp.GetRequiredService<ITimeFormatProvider>(),
                 Time = sp.GetRequiredService<TimeProvider>(),
                 Post = UiThread.Post,
@@ -75,12 +86,34 @@ internal static class WatchServiceCollectionExtensions
                     ?.CenterOn(position.Latitude, position.Longitude),
             }));
 
+        services.AddSingleton(sp => new WatchReportsViewModel(
+            sp.GetRequiredService<WatchReportingService>(),
+            new WatchReportsServices
+            {
+                Areas = sp.GetRequiredService<WatchAreaState>(),
+                Alerts = sp.GetRequiredService<ITrafficAlertService>(),
+                Vessels = sp.GetRequiredService<WatchVessels>(),
+                Selection = sp.GetRequiredService<SelectedVessel>(),
+                TimeFormat = sp.GetRequiredService<ITimeFormatProvider>(),
+                Time = sp.GetRequiredService<TimeProvider>(),
+                CenterOn = position => sp.GetRequiredService<ICapabilityAccessor<IMapViewportController>>().Current
+                    ?.CenterOn(position.Latitude, position.Longitude),
+                PickExportFile = name =>
+                    sp.GetRequiredService<ViewerSettings>().McpTestHooks
+                    && Environment.GetEnvironmentVariable(RouteDialogs.TestSaveVariable) is { Length: > 0 } path
+                        ? Task.FromResult<string?>(path)
+                        : sp.GetRequiredService<IFileDialogService>().SaveTrafficLogAsync(MainTopLevel(), name),
+                Notifications = sp.GetService<INotificationService>(),
+            }));
+
         services.AddSingleton(sp => new WatchPanelViewModel(
             sp.GetRequiredService<WatchAreaState>(),
             sp.GetRequiredService<WatchEncountersViewModel>(),
+            sp.GetRequiredService<WatchReportsViewModel>(),
             new WatchPanelActions
             {
                 Editor = sp.GetRequiredService<WatchAreaEditor>(),
+                AddChartLines = sp.GetRequiredService<ChartWatchFeatures>().AddReportingLines,
                 PickOnChart = () => sp.GetRequiredService<MapToolsViewModel>().IsPickModeActive = true,
                 ShowArea = area =>
                 {
@@ -93,4 +126,7 @@ internal static class WatchServiceCollectionExtensions
             UiThread.Post));
         return services;
     }
+
+    private static TopLevel? MainTopLevel() =>
+        Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } window } ? window : null;
 }
