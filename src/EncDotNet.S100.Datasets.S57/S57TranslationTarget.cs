@@ -1,3 +1,5 @@
+using EncDotNet.S100.Specifications;
+
 namespace EncDotNet.S100.Datasets.S57;
 
 /// <summary>
@@ -18,13 +20,22 @@ namespace EncDotNet.S100.Datasets.S57;
 public sealed record S57TranslationTarget
 {
     /// <summary>
-    /// Translation into S-101, validated against the bundled S-101 Feature
-    /// Catalogue (edition 2.0.0).
+    /// Translation into S-101, validated against the latest bundled S-101
+    /// Feature Catalogue and declaring that edition.
     /// </summary>
+    /// <remarks>
+    /// The edition comes from the bundled catalogue, because the mapping and the
+    /// binding lookups follow the latest one: FC 2.1.0, for example, renames
+    /// <c>SweptArea</c> to <c>HighConfidenceDepthArea</c> and binds
+    /// <c>orientationValue</c> directly on <c>TidalStreamFloodEbb</c>, so the
+    /// output isn't a valid 2.0.0 dataset.
+    /// </remarks>
     public static S57TranslationTarget S101 { get; } = new()
     {
         Spec = "S-101",
-        Edition = "2.0.0",
+        Edition = (Specification.GetLatestCatalogueVersion("S-101")
+            ?? throw new InvalidOperationException(
+                "Bundled S-101 Feature Catalogue not found in EncDotNet.S100.Specifications.")).ToString(),
     };
 
     /// <summary>
@@ -47,7 +58,10 @@ public sealed record S57TranslationTarget
 
     /// <summary>
     /// The product specification edition the translated document declares (its
-    /// <c>DSID</c> product specification edition).
+    /// <c>DSID</c> product specification edition). It must be the edition of the
+    /// latest Feature Catalogue bundled for <see cref="Spec"/>, which is the one
+    /// the translation is checked against; validation reads the output against
+    /// the edition declared here.
     /// </summary>
     public required string Edition { get; init; }
 
