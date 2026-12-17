@@ -149,7 +149,7 @@ public sealed class CliTelemetryTests : IDisposable
         Assert.Contains(spans, s => s.Name == "s100.cli.s101.write" && s.ParentSpanId == convert.SpanId);
         var translate = Assert.Single(spans, s => s.Name == "s100.s57.translate");
         Assert.Equal(convert.SpanId, translate.ParentSpanId);
-        Assert.Equal("S-101 2.0.0", translate.Tags["s100.s57.target"]);
+        Assert.Equal("S-101 2.1.0", translate.Tags["s100.s57.target"]);
         Assert.Contains(spans, s => s.Name == "s100.s57.translate.features" && s.ParentSpanId == translate.SpanId);
     }
 

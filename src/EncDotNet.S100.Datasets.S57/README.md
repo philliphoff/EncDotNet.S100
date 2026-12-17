@@ -67,8 +67,9 @@ To convert a cell from the command line, use `s100 s57 convert`. See
 - **`S57TranslationTarget`**: the S-100 product a translation produces: the
   bundled feature catalogue the output is checked against, and the product
   specification and edition the translated document declares. `S101` is the
-  default. `S401` (edition 1.3.0) is for inland ENCs. Both share the S-101
-  document model. A target whose catalogue has no `RangeSystem` class (S-401)
+  default and declares the edition of the latest bundled S-101 catalogue
+  (2.1.0), which the mapping follows. `S401` (edition 1.3.0) is for inland
+  ENCs. Both share the S-101 document model. A target whose catalogue has no `RangeSystem` class (S-401)
   skips the `C_AGGR` → `RangeSystem` step and reports those aggregations as
   unmapped.
 - **`S57ProductSpecification`**: the codes a cell can declare in its
