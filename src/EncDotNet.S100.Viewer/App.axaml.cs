@@ -943,7 +943,10 @@ public partial class App : Application
             StartupSettingsFactory.Create(StartupOptions, sp.GetRequiredService<ViewerDataPaths>()));
 
         // Shared application-level state
-        services.AddSingleton<PortrayalCatalogueManager>();
+        // The manager builds each product's effective catalogue (its portrayal
+        // workarounds' overlays applied), which the ECDIS panel, text toolbar
+        // and Chart reference list viewing groups and display modes from (#2117).
+        services.AddSingleton(_ => new PortrayalCatalogueManager(ProductRegistry.Default.ResolveEffectiveCatalogueAsync));
 
         // Dataset collections (issue #655): indexed metadata of local folders,
         // exchange sets, online feeds and S-128 catalogues, never the data.

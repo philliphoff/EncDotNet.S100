@@ -104,6 +104,19 @@ another path. The provider disposes the source when you dispose it.
   - `SetPath` and `SetSource` then raise `CataloguesChanged` with the
     product's `SpecRef`, so a cache keyed on the catalogue can drop its entry.
     A handler already sees the new catalogue and its new hash.
+  - `GetEffectiveCatalogueAsync(spec)` (and the blocking
+    `GetEffectiveCatalogue`) returns the `EffectivePortrayalCatalogue` the
+    product is drawn with: `Upstream` is the provider's document, `Document`
+    the one after the catalogue overlay of the portrayal workarounds that apply
+    (the same `VectorPortrayalCatalogue.Document` a dataset processor draws
+    with), `Workarounds` the matched set, and `AddedViewingGroups` the groups
+    the overlay declares that upstream doesn't, each with the ids of the
+    workarounds that add it. List viewing groups, layers and display modes
+    from `Document`. The manager builds it with the
+    `EffectivePortrayalCatalogueResolver` passed to its constructor
+    (`ProductRegistry.ResolveEffectiveCatalogueAsync` in
+    `EncDotNet.S100.Datasets.Pipelines`), once per product, and drops it with
+    the provider. Without a resolver, `Document` is `Upstream`.
 
 ## Code-defined portrayal
 

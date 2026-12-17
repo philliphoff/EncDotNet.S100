@@ -10,6 +10,9 @@ namespace EncDotNet.S100.Viewer.ViewModels;
 /// <summary>
 /// Represents a single product specification in the ECDIS display panel.
 /// Holds a flat list of viewing-group checkboxes and a per-spec reset command.
+/// The groups are the effective catalogue's
+/// (<see cref="EffectivePortrayalCatalogue.Document"/>), so a group a portrayal
+/// workaround's overlay adds is listed, marked with the workaround's id.
 /// </summary>
 internal sealed class EcdisSpecViewModel : ViewModelBase
 {
@@ -18,7 +21,7 @@ internal sealed class EcdisSpecViewModel : ViewModelBase
     public EcdisSpecViewModel(
         EcdisDisplayState state,
         string specCode,
-        PortrayalCatalogue catalogue,
+        EffectivePortrayalCatalogue catalogue,
         EcdisLabelOverrideProvider? labels)
     {
         _state = state;
@@ -28,7 +31,7 @@ internal sealed class EcdisSpecViewModel : ViewModelBase
         // group's curated section id (when any) for grouping below.
         var items = new List<EcdisViewingGroupViewModel>();
         var sectionById = new Dictionary<int, string?>();
-        foreach (var vg in catalogue.ViewingGroups)
+        foreach (var vg in catalogue.Document.ViewingGroups)
         {
             if (int.TryParse(vg.Id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id))
             {
@@ -50,7 +53,8 @@ internal sealed class EcdisSpecViewModel : ViewModelBase
                     id,
                     vg.Description.Name,
                     vg.Description.DescriptionText,
-                    overrideLabel));
+                    overrideLabel,
+                    catalogue.AddedViewingGroups.GetValueOrDefault(vg.Id)));
                 sectionById[id] = sectionId;
             }
         }

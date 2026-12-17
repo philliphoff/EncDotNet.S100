@@ -486,12 +486,22 @@
                                                                 <Grid Classes="settingRow" ColumnDefinitions="*,Auto"
                                                                       Margin="12,1,12,1"
                                                                       ToolTip.Tip="{Binding Tooltip}">
-                                                                    <TextBlock Grid.Column="0"
-                                                                               Text="{Binding DisplayLabel}"
-                                                                               TextWrapping="NoWrap"
-                                                                               TextTrimming="CharacterEllipsis" />
+                                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                                        <TextBlock Text="{Binding DisplayLabel}"
+                                                                                   TextWrapping="NoWrap"
+                                                                                   TextTrimming="CharacterEllipsis" />
+                                                                        <!-- A group a portrayal workaround's overlay added (#2117). -->
+                                                                        <TextBlock Text="{Binding AddedByLabel}"
+                                                                                   IsVisible="{Binding IsAddedByWorkaround}"
+                                                                                   AutomationProperties.AutomationId="Ecdis.Group.AddedBy"
+                                                                                   FontSize="11"
+                                                                                   Opacity="0.7"
+                                                                                   TextWrapping="NoWrap"
+                                                                                   TextTrimming="CharacterEllipsis" />
+                                                                    </StackPanel>
                                                                     <ToggleSwitch Grid.Column="1"
                                                                                   AutomationProperties.Name="{Binding DisplayLabel}"
+                                                                                  AutomationProperties.HelpText="{Binding AddedByLabel}"
                                                                                   AutomationProperties.AutomationId="Ecdis.Group.Visible"
                                                                                   Classes="setting"
                                                                                   IsChecked="{Binding IsVisible}" />

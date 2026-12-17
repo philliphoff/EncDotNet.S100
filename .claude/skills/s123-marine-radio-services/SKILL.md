@@ -108,6 +108,9 @@ Load `s100-gml-products` too; this skill records only S-123 specifics.
   (`PortrayalDefectChecks.ViewingGroupsOutsideDisplayModes`) scans the Lua
   rules statically (`ViewingGroupCoverage.ScanLua`); a new group computed
   at run time would be missed.
+  UI that lists groups or modes (Display controls, Text toolbar, Chart
+  reference) reads `PortrayalCatalogueManager.GetEffectiveCatalogue`, never
+  `GetProvider(spec).Catalogue`, so it sees the overlaid groups (#2117).
 - MCP `identify_features`/`describe_feature` `sections` come from pick
   contributors, not processor `BuildPickSections`, so they don't carry the
   radio card; the viewer's Object Information does.

@@ -766,6 +766,7 @@ internal static partial class Strings
     public static string EcdisPanel_NoSpecsDescription => Get(nameof(EcdisPanel_NoSpecsDescription));
     public static string EcdisPanel_OverrideCountFormat => Get(nameof(EcdisPanel_OverrideCountFormat));
     public static string EcdisPanel_CategoryHeader => Get(nameof(EcdisPanel_CategoryHeader));
+    public static string EcdisPanel_AddedByWorkaroundFormat => Get(nameof(EcdisPanel_AddedByWorkaroundFormat));
     public static string EcdisPanel_SynthesizedLabelFormat => Get(nameof(EcdisPanel_SynthesizedLabelFormat));
     public static string EcdisPanel_SectionOther => Get(nameof(EcdisPanel_SectionOther));
     public static string Menu_MeasureMode => Get(nameof(Menu_MeasureMode));

@@ -1,4 +1,5 @@
 using EncDotNet.S100.Core;
+using EncDotNet.S100.Datasets.Pipelines;
 using EncDotNet.S100.Features;
 using EncDotNet.S100.Portrayals;
 using EncDotNet.S100.Specifications;
@@ -26,7 +27,8 @@ public sealed class ChartReferenceServiceTests
         private Fixture(bool probes, string[] specs)
         {
             Features = new FeatureCatalogueManager((string spec) => probes ? Specification.TryOpenFeatureCatalogue(spec) : Changed(spec));
-            Portrayals = new PortrayalCatalogueManager();
+            // As the viewer builds it: effective catalogues apply the workarounds' overlays.
+            Portrayals = new PortrayalCatalogueManager(ProductRegistry.Default.ResolveEffectiveCatalogueAsync);
             foreach (var spec in specs.Length > 0 ? specs : Specification.AvailableSpecs)
             {
                 if (Specification.HasPortrayalCatalogue(spec))
@@ -69,6 +71,26 @@ public sealed class ChartReferenceServiceTests
             Portrayals.Dispose();
             Features.Dispose();
         }
+    }
+
+    [Fact]
+    public async Task S123_groups_are_placed_in_the_display_modes_of_the_overlay()
+    {
+        // The upstream S-123 catalogue's display modes hold none of the groups
+        // its rules draw in; s123.viewing-group-layer adds them to the layer
+        // every mode lists, and Chart reference reads the effective catalogue (#2117).
+        using var f = new Fixture("S-123");
+
+        var index = await f.Service.GetIndexAsync(new SpecRef("S-123", default), TestContext.Current.CancellationToken);
+
+        Assert.NotNull(index);
+        var groups = index.FeatureTypes
+            .SelectMany(t => t.ViewingGroups)
+            .Select(u => u.ViewingGroup)
+            .Where(g => g.Id is "31020" or "21010")
+            .ToList();
+        Assert.NotEmpty(groups);
+        Assert.All(groups, g => Assert.Contains(g.DisplayModeId, new[] { "DisplayBase", "StandardDisplay", "OtherInformation" }));
     }
 
     [Fact]

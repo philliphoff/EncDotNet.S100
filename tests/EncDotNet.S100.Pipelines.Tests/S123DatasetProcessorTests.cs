@@ -107,6 +107,34 @@ public class S123DatasetProcessorTests
     }
 
     [Fact]
+    public async Task BuildVectorPortrayal_HidingAGroupTheOverlayAddsRemovesItsInstructions()
+    {
+        // The ECDIS panel lists 31020, which only the s123.viewing-group-layer
+        // overlay declares (#2117); switching it off writes it to the hidden
+        // viewing groups, which must reach the renderer (S-100 Part 9 §9-11.1.3).
+        var processor = CreateProcessor("radio_services.gml");
+
+        async Task<int> CountAsync(IReadOnlySet<int> hidden) =>
+            (await processor.BuildVectorPortrayalAsync(
+                new RenderContext
+                {
+                    EcdisDisplay = new EcdisDisplaySettings
+                    {
+                        Category = EcdisDisplayCategory.Standard,
+                        HiddenViewingGroups = new Dictionary<string, IReadOnlySet<int>> { ["S-123"] = hidden },
+                    },
+                },
+                TestContext.Current.CancellationToken)).SubLayers.Sum(l => l.Instructions.Count);
+
+        var shown = await CountAsync(new HashSet<int>());
+        var hidden = await CountAsync(new HashSet<int> { 31020 });
+
+        Assert.True(shown > 0);
+        Assert.True(hidden < shown, $"Hiding 31020 left {hidden} of {shown} instructions.");
+        Assert.Equal(shown, await CountAsync(new HashSet<int>()));
+    }
+
+    [Fact]
     public void GetFeatureInfo_RadioStation_CarriesRadioServiceSection()
     {
         var info = CreateProcessor("radio_services.gml").GetFeatureInfo("RS.1");

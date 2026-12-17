@@ -912,6 +912,11 @@ groups, so you can hide or show particular symbol families:
   keep the chart readable and panning smooth: the shallow water pattern
   (90000), survey accuracy and quality (90010), and the low-accuracy marker
   (90011). Turn them on in this panel.
+- The list comes from the catalogue the product is drawn with, including
+  groups a portrayal workaround adds. Those are named like **Viewing group
+  31020** and marked **Added by workaround** with the workaround's id (for
+  S-123, `s123.viewing-group-layer`). Hiding one hides what the rules draw in
+  it. The **Text** toolbar and **Chart reference** read the same catalogue.
 - **Reset overrides** clears hidden viewing groups for one product, and
   **Reset all overrides** clears them for every product.
 

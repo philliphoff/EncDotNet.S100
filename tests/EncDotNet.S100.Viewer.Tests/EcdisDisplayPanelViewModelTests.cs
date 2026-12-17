@@ -246,4 +246,55 @@ public class EcdisDisplayPanelViewModelTests
 
         Assert.Equal(["S-101", "S-401"], vm.Specs.Select(s => s.SpecCode));
     }
+
+    [Fact]
+    public void RebuildSpecs_S123_ListsTheGroupsTheWorkaroundOverlayAdds()
+    {
+        // The upstream S-123 catalogue declares only 11 and 38010; the rules
+        // draw in 31020, 32, 21010 and 90020-90022, which s123.viewing-group-layer
+        // declares and puts in every display mode (#2117).
+        var state = new EcdisDisplayState();
+        using var catalogues = new PortrayalCatalogueManager(ProductRegistry.Default.ResolveEffectiveCatalogueAsync);
+        catalogues.SetSource("S-123", Specification.CreatePortrayalCatalogueSource("S-123"));
+        var datasets = new DatasetsViewModel(new StubDatasetLoaderService());
+
+        using var vm = new EcdisDisplayPanelViewModel(state, catalogues, datasets, labelOverrides: new EcdisLabelOverrideProvider(), displayModeToolbar: null, displayCombinations: null, amlDisplay: null);
+        datasets.Add("radio_services.gml", "S-123");
+
+        var spec = Assert.Single(vm.Specs);
+        Assert.Equal("S-123", spec.SpecCode);
+        Assert.Superset(
+            new HashSet<int> { 11, 32, 21010, 31020, 38010, 90020, 90021, 90022 },
+            spec.ViewingGroups.Select(g => g.Id).ToHashSet());
+
+        var added = spec.ViewingGroups.Single(g => g.Id == 31020);
+        Assert.True(added.IsAddedByWorkaround);
+        Assert.Equal(["s123.viewing-group-layer"], added.AddedByWorkarounds);
+        Assert.Contains("s123.viewing-group-layer", added.AddedByLabel, StringComparison.Ordinal);
+        Assert.Contains("s123.viewing-group-layer", added.Tooltip, StringComparison.Ordinal);
+        Assert.False(spec.ViewingGroups.Single(g => g.Id == 38010).IsAddedByWorkaround);
+        Assert.Null(spec.ViewingGroups.Single(g => g.Id == 11).AddedByLabel);
+
+        // Switching an added group off hides it for S-123, which the renderer reads.
+        added.IsVisible = false;
+        Assert.Contains(31020, state.GetHidden("S-123"));
+    }
+
+    [Fact]
+    public void RebuildSpecs_NonOverlaidSpec_ListsTheUpstreamGroups()
+    {
+        var state = new EcdisDisplayState();
+        using var catalogues = new PortrayalCatalogueManager(ProductRegistry.Default.ResolveEffectiveCatalogueAsync);
+        catalogues.SetSource("S-122", Specification.CreatePortrayalCatalogueSource("S-122"));
+        var datasets = new DatasetsViewModel(new StubDatasetLoaderService());
+
+        using var vm = new EcdisDisplayPanelViewModel(state, catalogues, datasets, labelOverrides: new EcdisLabelOverrideProvider(), displayModeToolbar: null, displayCombinations: null, amlDisplay: null);
+        datasets.Add("mpa.gml", "S-122");
+
+        var spec = Assert.Single(vm.Specs);
+        Assert.Equal(
+            catalogues.GetProvider("S-122").Catalogue.ViewingGroups.Select(g => g.Id),
+            spec.ViewingGroups.Select(g => g.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.DoesNotContain(spec.ViewingGroups, g => g.IsAddedByWorkaround);
+    }
 }
