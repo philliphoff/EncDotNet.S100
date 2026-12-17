@@ -74,6 +74,19 @@ month. For package versions and release assets, see
   Object Information shows a **RADIO** card with frequencies, schedules and
   contacts, from the new `RadioServiceSection` pick section. See
   [Look up radio services in S-123](scenarios/look-up-s123-radio-services.md).
+- **Low-accuracy S-101 linework and symbols.** Since S-101 moved to the
+  generic Lua host, a curve or point whose `SpatialQuality` has a
+  `qualityOfHorizontalMeasurement` other than 1, 10 or 11 draws as low
+  accuracy, as S-52 has it: dashed depth contours and safety-contour edges,
+  `LOWACC21` coastline and land-area edges, and the `LOWACC01` symbol on
+  obstructions and wrecks. Before, the host returned no information
+  associations for spatial records and these drew as surveyed. A rule that
+  asks for one association role also no longer sees the feature's other roles,
+  so a light on a structure no longer takes the structure's text placement.
+  Of the 36 distinct S-164 2.0.0 S-101 cells, the three with spatial-quality
+  records changed in this way and the rest are identical. S-57 cells don't
+  change: their translation has no spatial-quality records. See the
+  [S-101 README](../src/EncDotNet.S100.Datasets.S101/README.md#portrayal).
 - **S-101, S-401 and S-57 on the generic Lua host.** The S-101 Lua pass, which
   S-401 and translated S-57 cells share, now runs on Core's
   `PortrayalLuaDataProvider` over the dataset's `S101PortrayalDataView`, as

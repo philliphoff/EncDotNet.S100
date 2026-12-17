@@ -1,0 +1,15 @@
+# fixture: S101/Synthetic/101AA00HA0001.000
+# catalogue edition: 2.1.0
+# product: S-101 (S-101/0.0.0)
+
+## layer s101.areas plane=BaseChartUnder priority=0 instructions=0
+
+## layer s101.linework plane=BaseChartOver priority=0 instructions=8
+Line "2" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" dashes="0:3.6" dashInterval=5.4 coordinates="55.01,10.005;55.011,10.02;55.01,10.035"
+Line "3" vg=33020 priority=15 style="_simple_" width=0.32 color="DEPCN" coordinates="55.02,10.005;55.021,10.02;55.02,10.035"
+Point "4" vg=12410 priority=15 alert="NavHazard",, symbol="PILPNT02"
+Text "2" vg=33020 vgMore="90031" priority=15 text="10" color="DEPCN" linePosition=0.5
+Text "3" vg=33020 vgMore="90031" priority=15 text="20" color="DEPCN" linePosition=0.5
+Point "6" vg=27080 priority=18 symbol="FOGSIG01"
+Point "5" vg=27070 priority=24 symbol="LIGHTS12" rotation=135
+Text "5" vg=23 vgMore="27070" priority=24 text="Fl G" hAlign="Start" offsetX=7.02
