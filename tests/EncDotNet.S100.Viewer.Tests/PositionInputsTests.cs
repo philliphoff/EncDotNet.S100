@@ -274,10 +274,15 @@ public sealed class PositionInputsTests
                 addinsDirectory: dir.FullName);
             service.Start();
 
+            // Saving an input reconnects it on a background task, which raises
+            // the service's Changed on a thread-pool thread. The viewer posts that
+            // to its UI thread; UiThread stands in for it, so the view model's
+            // updates and this test's edits and checks run one at a time.
+            var ui = new UiThread();
             using var vm = new PositionInputsViewModel(
                 service,
                 reviewShell: null,
-                dispatch: action => action(),
+                dispatch: ui.Post,
                 probe: (uri, _) => Task.FromResult(new PositionEndpointProbeResult
                 {
                     Manifest = new AddinManifest
@@ -287,26 +292,36 @@ public sealed class PositionInputsTests
                     },
                 }));
 
-            vm.BeginAddGpsdCommand.Execute(null);
-            Assert.True(vm.IsEditing);
-            Assert.Equal("localhost:2947", vm.EditorAddress);
-            vm.EditorName = "Pi gpsd";
-            vm.SaveEditorCommand.Execute(null);
+            ui.Run(() =>
+            {
+                vm.BeginAddGpsdCommand.Execute(null);
+                Assert.True(vm.IsEditing);
+                Assert.Equal("localhost:2947", vm.EditorAddress);
+                vm.EditorName = "Pi gpsd";
+                vm.SaveEditorCommand.Execute(null);
 
-            Assert.False(vm.IsEditing);
-            Assert.Single(vm.Items);
-            Assert.Equal("Pi gpsd", vm.Items[0].Name);
+                Assert.False(vm.IsEditing);
+                Assert.Single(vm.Items);
+                Assert.Equal("Pi gpsd", vm.Items[0].Name);
 
-            vm.BeginAddRemoteCommand.Execute(null);
-            vm.EditorAddress = "https://gps.example.com:50051";
-            await vm.TestEndpointCommand.ExecuteAsync(null);
-            Assert.Equal("Remote Ship GPS", vm.EditorName);
-            Assert.True(vm.HasProbeMessage);
-            vm.SaveEditorCommand.Execute(null);
+                vm.BeginAddRemoteCommand.Execute(null);
+                vm.EditorAddress = "https://gps.example.com:50051";
+            });
 
-            Assert.Equal(2, vm.Items.Count);
-            vm.Items[1].MoveUpCommand.Execute(null);
-            Assert.Equal("Remote Ship GPS", vm.Items[0].Name);
+            // The probe completes synchronously, so the whole command runs under
+            // the UI lock.
+            await ui.Run(() => vm.TestEndpointCommand.ExecuteAsync(null));
+
+            ui.Run(() =>
+            {
+                Assert.Equal("Remote Ship GPS", vm.EditorName);
+                Assert.True(vm.HasProbeMessage);
+                vm.SaveEditorCommand.Execute(null);
+
+                Assert.Equal(2, vm.Items.Count);
+                vm.Items[1].MoveUpCommand.Execute(null);
+                Assert.Equal("Remote Ship GPS", vm.Items[0].Name);
+            });
         }
         finally
         {
@@ -446,6 +461,34 @@ public sealed class PositionInputsTests
             onReadStart?.Invoke();
             await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken).ConfigureAwait(false);
             yield break;
+        }
+    }
+
+    /// <summary>
+    /// Stands in for the UI thread the viewer posts to: the view model's posted
+    /// updates and the test's own edits run one at a time, never alongside each
+    /// other on the thread pool.
+    /// </summary>
+    private sealed class UiThread
+    {
+        private readonly Lock _lock = new();
+
+        public void Post(Action action)
+        {
+            lock (_lock)
+            {
+                action();
+            }
+        }
+
+        public void Run(Action action) => Post(action);
+
+        public T Run<T>(Func<T> action)
+        {
+            lock (_lock)
+            {
+                return action();
+            }
         }
     }
 }
