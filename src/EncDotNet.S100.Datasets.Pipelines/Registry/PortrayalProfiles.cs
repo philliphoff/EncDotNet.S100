@@ -1,4 +1,5 @@
 using EncDotNet.S100.Datasets.S101;
+using EncDotNet.S100.Datasets.S123;
 using EncDotNet.S100.Datasets.S125;
 using EncDotNet.S100.Datasets.S128;
 using EncDotNet.S100.Datasets.S201;
@@ -41,6 +42,16 @@ public static class PortrayalProfiles
     public static PortrayalProfile S57 { get; } = new()
     {
         Workarounds = S101PortrayalWorkarounds.All,
+    };
+
+    /// <summary>
+    /// S-123: the catalogue's single viewing-group layer gains the viewing
+    /// groups the rules draw in, so every display mode shows S-123
+    /// (<see cref="S123PortrayalWorkarounds.ViewingGroupLayer"/>).
+    /// </summary>
+    public static PortrayalProfile S123 { get; } = new()
+    {
+        Workarounds = S123PortrayalWorkarounds.All,
     };
 
     /// <summary>

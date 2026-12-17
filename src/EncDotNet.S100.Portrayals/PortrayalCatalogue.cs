@@ -99,4 +99,38 @@ public sealed class PortrayalCatalogue
 
     /// <summary>XSLT or Lua portrayal rule files, from <c>rules/ruleFile</c>.</summary>
     public IReadOnlyList<RuleFile> RuleFiles { get; init; } = [];
+
+    /// <summary>
+    /// A copy of this catalogue with the viewing groups, foundation mode,
+    /// viewing-group layers and display modes (S-100 Part 9 §9-13.3.12 to
+    /// §9-13.3.18) of <paramref name="source"/>; everything else is this
+    /// catalogue's. Used by a catalogue-document overlay
+    /// (<see cref="CatalogueOverlay.Document"/>).
+    /// </summary>
+    /// <param name="source">The catalogue whose display grouping replaces this one's.</param>
+    /// <returns>The copy.</returns>
+    public PortrayalCatalogue WithDisplayGrouping(PortrayalCatalogue source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return new PortrayalCatalogue
+        {
+            ProductId = ProductId,
+            Version = Version,
+            CatalogueRef = CatalogueRef,
+            AlertCatalog = AlertCatalog,
+            Pixmaps = Pixmaps,
+            ColorProfiles = ColorProfiles,
+            Symbols = Symbols,
+            StyleSheets = StyleSheets,
+            LineStyles = LineStyles,
+            AreaFills = AreaFills,
+            ViewingGroups = source.ViewingGroups,
+            FoundationModeViewingGroupIds = source.FoundationModeViewingGroupIds,
+            ViewingGroupLayers = source.ViewingGroupLayers,
+            DisplayModes = source.DisplayModes,
+            DisplayPlanes = DisplayPlanes,
+            ContextParameters = ContextParameters,
+            RuleFiles = RuleFiles,
+        };
+    }
 }

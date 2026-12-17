@@ -29,6 +29,16 @@ month. For package versions and release assets, see
   SoundCharts the dataset inspector's **Workarounds** line lists the ones
   applied, and the MCP `select_dataset` tool returns them as `workarounds`.
   See the [encoding-independent portrayal design note](design/encoding-independent-portrayal.md#61-existing-workarounds-mapped-to-hooks).
+- **S-123 draws in every display category.** The bundled S-123 2.0.0
+  portrayal catalogue's display modes leave out every viewing group its rules
+  draw in, so S-123 drew only under **All**. The `s123.viewing-group-layer`
+  workaround overlays `portrayal_catalogue.xml` to add those groups to the
+  catalogue's single viewing-group layer, so S-123 draws the same in Display
+  Base, Standard, Other and All. A catalogue overlay (hook H1) can now replace
+  a catalogue's viewing groups, layers and display modes, for Lua as well as
+  XSLT catalogues; `ViewingGroupCoverage` finds the groups a Lua catalogue's
+  rules emit that no display mode shows. See the
+  [Datasets.S123 README](../src/EncDotNet.S100.Datasets.S123/README.md#portrayal).
 - **S-123 Marine Radio Services.** The new `EncDotNet.S100.Datasets.S123`
   package reads S-123 Edition 2.0.0 GML: radio stations, NAVAREAs, METAREAs,
   NAVTEX and GMDSS sea areas, search and rescue regions and the information
