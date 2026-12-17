@@ -44,6 +44,24 @@ internal static class WatchAreaColours
         _ => new SKColor(0x71, 0x71, 0x7A),
     };
 
+    /// <summary>The amber of a reporting line with reports waiting.</summary>
+    /// <param name="palette">The chart palette.</param>
+    public static SKColor Due(PaletteType palette) => palette switch
+    {
+        PaletteType.Dusk => new SKColor(0xFB, 0xBF, 0x24),
+        PaletteType.Night => new SKColor(0x9A, 0x73, 0x1C),
+        _ => new SKColor(0xB4, 0x53, 0x09),
+    };
+
+    /// <summary>The red of a reporting line with a report overdue: the vessels' alert red.</summary>
+    /// <param name="palette">The chart palette.</param>
+    public static SKColor Overdue(PaletteType palette) => palette switch
+    {
+        PaletteType.Dusk => new SKColor(0xFF, 0x5A, 0x5F),
+        PaletteType.Night => new SKColor(0xB2, 0x3A, 0x44),
+        _ => new SKColor(0xC8, 0x10, 0x2E),
+    };
+
     /// <summary>A colour for the panels: the Day colour on a light theme, the Dusk colour on a dark one.</summary>
     /// <param name="colour">The area's colour.</param>
     /// <param name="isDarkTheme">Whether the chrome is dark.</param>

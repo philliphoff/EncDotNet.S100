@@ -427,6 +427,7 @@ namespace EncDotNet.S100.Tracking.Watch
         public string Id { get; }
         public bool IsDirectional { get; }
         public bool IsFromPoint { get; init; }
+        public EncDotNet.S100.DataModel.GeoPosition Midpoint { get; }
         public string Name { get; init; }
         public System.TimeSpan OverdueAfter { get; init; }
         public System.Collections.Generic.IReadOnlyList<EncDotNet.S100.DataModel.GeoPosition> Positions { get; init; }

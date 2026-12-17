@@ -227,7 +227,9 @@ You can also add or remove providers at runtime (`AddProvider`,
 
 To find close approaches between vessels in an area, with no own ship, pass
 `GetWatchVessels()` to an `AreaEncounterMonitor`
-(`EncDotNet.S100.Tracking.Watch`).
+(`EncDotNet.S100.Tracking.Watch`). To find vessels crossing reporting lines,
+pass each of `GetReportedVessels()` to `ReportingMonitor.Observe`: it gives
+their last reported positions and times, not positions projected to now.
 
 ## How AIS tracking works
 

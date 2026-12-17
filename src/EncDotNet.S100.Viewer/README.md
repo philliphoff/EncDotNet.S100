@@ -2291,8 +2291,7 @@ stopped** is off by default. For the design, see
 A shore watch looks after areas rather than one ship. The **Watch** panel
 (the radar icon in the activity bar) shows while AIS targets are added. Its
 tabs are **Encounters**, **Reports**, **Anchored** and **Areas**; a tab shows a
-count only when it has something. **Reports** and **Anchored** say what they
-will hold.
+count only when it has something. **Anchored** says what it will hold.
 
 To watch an area, do one of these:
 
@@ -2315,6 +2314,8 @@ Each row in **Areas** has:
 - **My sectors**: the area's sectors, each with a check box. Tick the sectors
   you cover; the others are drawn in grey and aren't counted. With none
   ticked, the whole area counts. **Draw a sector** adds one inside the area.
+- **Reporting lines**: the lines vessels report on (see
+  [Reporting lines and reports](#reporting-lines-and-reports)).
 - Buttons to zoom the map to the area, to **Edit** its corners (drag a corner
   to move it, drag a midpoint to add one, Delete removes the selected
   corner), and to stop watching it.
@@ -2325,7 +2326,7 @@ The colours stay clear of the vessel tag colours and of alert red and amber in
 Day, Dusk and Night. **Watch areas** in the layer stack's mariner overlay
 plane hides them from the map without forgetting them.
 
-Areas, sectors, limits and **My sectors** are saved in your settings and come
+Areas, sectors, limits, reporting lines and **My sectors** are saved in your settings and come
 back when SoundCharts starts. SoundCharts asks the AIS sources for vessels in
 every watch area, at any zoom, as it does for the map's view. For the design,
 see [Shore watch (VTS)](../../docs/design/vts-watch-ux.md).
@@ -2365,6 +2366,43 @@ New encounters share the close approach notification with the own ship's
 alerts. The **Watch** icon counts them, and the **Vessels** icon counts the own
 ship's. **TRAFFIC** shows **Watch clear**, the number of encounters, or both
 counts while the own ship is on; its tooltip lists them by sector.
+
+### Reporting lines and reports
+
+A vessel that crosses a reporting line must report to the watch. A new area
+takes the calling-in points in it from the loaded charts: a charted line as it
+is, and a charted point as a line through it, half a nautical mile each side.
+If you load the chart later, choose **Find on charts** in **Areas**. **Draw a
+line** adds your own: click two or more points, then press Enter or choose
+**Done**.
+
+Each line in **Areas** shows who must report and when a report is overdue. The
+gear button opens its settings:
+
+- **Name**.
+- **Overdue after (min)**: 5 minutes unless you change it.
+- **All vessels must report**. Clear it to choose vessels by length or by
+  ship type. A charted point that names vessel or cargo categories starts with
+  the matching ship types.
+- **Move on the map**: drag the line's points. A line charted as a line can't
+  be moved.
+
+The **Reports** tab lists the vessels that crossed a line. **DUE** has those in
+your sectors, overdue first, with the line, the direction, the time and the
+VHF channel and call sign to expect. Choose **Reported** or **Not required**;
+the report moves to **ANSWERED**, where **Change** gives the other answer.
+**OTHER SECTORS** lists the rest in grey; they aren't counted.
+
+On the map, each line has the chart's calling-in symbol in its middle. It's
+grey when nothing is due, amber with a count when a report is, and red when
+one is overdue. A line made from a point is dashed, with a handle at each end.
+
+Overdue reports are counted on the **Watch** icon and in **TRAFFIC**, which is
+amber when nothing else needs you. They don't make a notification.
+
+**TRAFFIC LOG** keeps every crossing, area entry and exit, and answer until
+SoundCharts closes. The tab shows the latest 50 entries; **Export CSV…** saves
+them all, with times in UTC.
 
 ### Start from or shadow an AIS vessel
 

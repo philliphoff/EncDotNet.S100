@@ -171,6 +171,19 @@ month. For package versions and release assets, see
   published catalogue are listed in
   `src/EncDotNet.S100.Specifications/content/S131/README.md`.
 
+- **Reporting lines and reports.** The **Watch** panel's **Reports** tab lists
+  the vessels that crossed a reporting line in your sectors and must report,
+  with **Reported** and **Not required** for each, and keeps a traffic log you
+  can export as CSV. The chart's calling-in points become an area's reporting
+  lines; **Areas** lists them with who must report and when a report is
+  overdue, and you can draw your own. The map draws the lines grey, amber with
+  a count when a report is due, and red when one is overdue. Overdue reports
+  count on the **Watch** icon and in **TRAFFIC**, without a notification. In
+  the libraries, `ChartWatchFeatureSource.AddReportingLines` adds an area's
+  charted lines, `AggregatedAisFeatureSource.GetReportedVessels` gives
+  `ReportingMonitor` its vessels, and `ReportingLine.Midpoint` places a line's
+  symbol.
+
 - **Encounters between vessels.** The **Watch** panel's **Encounters** tab
   lists pairs of vessels predicted to pass close to each other in a watch
   area, with or without own ship: your sectors first, then other sectors in

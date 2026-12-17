@@ -98,7 +98,51 @@ internal sealed record SavedWatchArea
     /// <summary>With <see cref="WatchLimitsPreset.Custom"/>, the time to it to alert within, in minutes.</summary>
     public double CustomTimeMinutes { get; set; } = 15;
 
+    /// <summary>Its reporting lines.</summary>
+    public IReadOnlyList<SavedWatchReportingLine> ReportingLines { get; set; } = [];
+
     /// <summary>The chart feature it was made from; <see langword="null"/> when drawn.</summary>
+    public SavedWatchFeatureLink? Source { get; set; }
+}
+
+/// <summary>A saved reporting line of a watch area.</summary>
+internal sealed record SavedWatchReportingLine
+{
+    /// <summary>The line's id, unique within its area.</summary>
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Its name.</summary>
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Its vertices.</summary>
+    public IReadOnlyList<SavedWatchPoint> Positions { get; set; } = [];
+
+    /// <summary>Whether it was made from a calling-in point rather than charted or drawn as a line.</summary>
+    public bool IsFromPoint { get; set; }
+
+    /// <summary>The charted directions of traffic, in degrees from true north.</summary>
+    public IReadOnlyList<double> DirectionsDegrees { get; set; } = [];
+
+    /// <summary>The charted traffic flow, if any.</summary>
+    [JsonConverter(typeof(JsonStringEnumConverter<TrafficFlow>))]
+    public TrafficFlow? TrafficFlow { get; set; }
+
+    /// <summary>The length from which vessels must report, in metres, if length counts.</summary>
+    public double? MinimumLengthMetres { get; set; }
+
+    /// <summary>The AIS ship types that must report. With no length either, every vessel must.</summary>
+    public IReadOnlyList<int> ShipTypes { get; set; } = [];
+
+    /// <summary>How long a report may wait before it's overdue, in minutes.</summary>
+    public double OverdueAfterMinutes { get; set; } = 5;
+
+    /// <summary>The channels to expect the report on, as charted.</summary>
+    public IReadOnlyList<string> CommunicationChannels { get; set; } = [];
+
+    /// <summary>The call sign vessels call, if charted.</summary>
+    public string? CallSign { get; set; }
+
+    /// <summary>The calling-in point it was made from; <see langword="null"/> when drawn.</summary>
     public SavedWatchFeatureLink? Source { get; set; }
 }
 
@@ -132,6 +176,15 @@ internal sealed record WatchAreaSettings
 
     /// <summary>The longest custom time limit, in minutes.</summary>
     public const double MaxTimeMinutes = VesselTrafficSettings.MaxTimeMinutes;
+
+    /// <summary>The shortest time a report may wait before it's overdue, in minutes.</summary>
+    public const double MinOverdueMinutes = 1;
+
+    /// <summary>The longest time a report may wait before it's overdue, in minutes.</summary>
+    public const double MaxOverdueMinutes = 120;
+
+    /// <summary>The largest length a reporting rule can start at, in metres.</summary>
+    public const double MaxReportLengthMetres = 500;
 
     /// <summary>The watch areas, in the order the Areas tab lists them.</summary>
     public IReadOnlyList<SavedWatchArea> Areas { get; set; } = [];

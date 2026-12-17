@@ -278,6 +278,39 @@ public sealed class ChartWatchFeatureSourceTests
     }
 
     [Fact]
+    public void An_areas_reporting_lines_are_its_calling_in_points_each_once()
+    {
+        var source = ChartWatchFeatureSource.FromDatasets([S127Watch(), S101Cell()]);
+        var vts = source.Find("s127", "vts1")?.ToWatchArea();
+        Assert.NotNull(vts);
+
+        var area = source.AddReportingLines(vts);
+
+        // rcp1 and the cell's Alpha are at one place but report different ways, so both stay.
+        Assert.Equal(4, area.ReportingLines.Count);
+        Assert.Same(area, source.AddReportingLines(area));
+
+        // The operator's change to a line stays.
+        var changed = new ReportingLine(area.ReportingLines[0]) { Name = "Mine", OverdueAfter = TimeSpan.FromMinutes(9) };
+        var edited = new WatchArea(area) { ReportingLines = [changed] };
+        Assert.Same(changed, source.AddReportingLines(edited).ReportingLines[0]);
+        Assert.Equal(4, source.AddReportingLines(edited).ReportingLines.Count);
+
+        // The same cell loaded twice adds nothing.
+        var twice = ChartWatchFeatureSource.FromDatasets([S101Cell(), S101Cell("copy")]);
+        Assert.Equal(2, twice.AddReportingLines(vts).ReportingLines.Count);
+    }
+
+    [Fact]
+    public void A_service_areas_own_calling_in_points_count_when_outside_it()
+    {
+        var source = ChartWatchFeatureSource.FromDatasets([S127Watch()]);
+        var area = new WatchArea("a", "Elsewhere", Box(50.28, 0.0, 50.29, 0.1)) { Source = source.Find("s127", "srs1")?.Link };
+
+        Assert.Equal("rcp3", Assert.Single(source.AddReportingLines(area).ReportingLines).Source?.FeatureId);
+    }
+
+    [Fact]
     public void A_new_area_over_an_anchorage_or_fairway_starts_at_harbour_limits()
     {
         var source = ChartWatchFeatureSource.FromDatasets([S101Cell()]);
@@ -303,7 +336,7 @@ public sealed class ChartWatchFeatureSourceTests
         Assert.Empty(source.Near(Everywhere));
     }
 
-    private static LoadedDataset S101Cell()
+    private static LoadedDataset S101Cell(string id = "cell")
     {
         var builder = new S101DocumentBuilder(agency: 550, subdivision: 1);
         builder.AddSurface("VesselTrafficServiceArea", Box(50.0, 0.0, 50.1, 0.2), [Box(50.04, 0.08, 50.06, 0.12)], FeatureAttribute.FeatureName("Synthetic VTS"));
@@ -323,7 +356,7 @@ public sealed class ChartWatchFeatureSourceTests
             new FeatureAttribute("communicationChannel", "16"));
         builder.AddCurve("RadioCallingInPoint", [new GeoPosition(50.09, 0.15), new GeoPosition(50.09, 0.19)], new FeatureAttribute("trafficFlow", "4"));
         builder.AddPoint("Wreck", new GeoPosition(50.01, 0.01));
-        return Loaded("cell", "S-101/2.0.0", builder);
+        return Loaded(id, "S-101/2.0.0", builder);
     }
 
     private static LoadedDataset Loaded(string id, string spec, S101DocumentBuilder builder)

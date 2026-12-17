@@ -891,7 +891,7 @@
                                         AutomationProperties.AutomationId="Watch.Draw.Done"
                                         AutomationProperties.AcceleratorKey="Enter"
                                         ToolTip.ShowOnDisabled="True"
-                                        ToolTip.Tip="{x:Static loc:Strings.Tooltip_Watch_DrawDone}" />
+                                        ToolTip.Tip="{Binding DoneTooltip}" />
                             </StackPanel>
                         </Grid>
                         <!-- Name: the area's, or the new sector's. -->

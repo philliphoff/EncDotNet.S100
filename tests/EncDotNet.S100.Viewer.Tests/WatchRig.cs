@@ -1,5 +1,6 @@
 using EncDotNet.S100.DataModel;
 using EncDotNet.S100.DynamicSources.Ais;
+using EncDotNet.S100.Quantities;
 using EncDotNet.S100.Tracking;
 using EncDotNet.S100.Tracking.Watch;
 using EncDotNet.S100.Viewer.Services.DynamicSources.Ais;
@@ -17,6 +18,7 @@ internal sealed class WatchRig : IAsyncDisposable
 {
     public const uint Sprite = 11;
     public const uint Star = 12;
+    public const double GateLongitude = -122.45;
     public static readonly GeoPosition Middle = new(47.60, -122.40);
     public static readonly TargetPair Pair = new(TargetId.ForMmsi(Sprite), TargetId.ForMmsi(Star));
 
@@ -26,14 +28,30 @@ internal sealed class WatchRig : IAsyncDisposable
         Watch = new WatchEncounterService(Fixture.Session, Areas, Fixture.Clock);
         Alerts = new TrafficAlertService(Fixture.Session, Fixture.Traffic, Fixture.Inputs, Watch, Fixture.Clock, a => a());
         Tags = new VesselTagState(new ViewerSettings { IsReadOnly = true }, Fixture.Clock, TimeZoneInfo.Utc);
+        Reporting = new WatchReportingService(Fixture.Session, Areas, Fixture.Clock, a => a());
+        var vessels = new WatchVessels(Fixture.Session, Tags);
         Encounters = new WatchEncountersViewModel(Alerts, Watch, Selection, new WatchEncountersServices
         {
-            Session = Fixture.Session,
-            Tags = Tags,
+            Vessels = vessels,
             TimeFormat = new RouteTrafficFixture.Utc(),
             Time = Fixture.Clock,
             Post = a => a(),
             CenterOn = Centred.Add,
+        });
+        Reports = new WatchReportsViewModel(Reporting, new WatchReportsServices
+        {
+            Areas = Areas,
+            Alerts = Alerts,
+            Vessels = vessels,
+            Selection = SelectedVessel,
+            TimeFormat = new RouteTrafficFixture.Utc(),
+            Time = Fixture.Clock,
+            CenterOn = Centred.Add,
+            PickExportFile = name =>
+            {
+                SuggestedExport = name;
+                return Task.FromResult(ExportFile);
+            },
         });
     }
 
@@ -51,6 +69,16 @@ internal sealed class WatchRig : IAsyncDisposable
 
     public WatchEncountersViewModel Encounters { get; }
 
+    public WatchReportingService Reporting { get; }
+
+    public WatchReportsViewModel Reports { get; }
+
+    public SelectedVessel SelectedVessel { get; } = new();
+
+    public string? ExportFile { get; set; }
+
+    public string? SuggestedExport { get; private set; }
+
     public List<GeoPosition> Centred { get; } = [];
 
     public void PutHarbour(params string[] mySectors)
@@ -67,6 +95,29 @@ internal sealed class WatchRig : IAsyncDisposable
             WatchAreaColour.Indigo);
         foreach (var sector in mySectors)
             Areas.SetMine(new WatchSectorKey("harbour", sector), true);
+    }
+
+    /// <summary>Puts a north-south reporting line on the harbour, half way across its west sector.</summary>
+    public void PutGate() => Areas.PutLine("harbour", Gate());
+
+    /// <summary>The line of <see cref="PutGate"/>: inbound eastward, overdue after 2 minutes.</summary>
+    public static ReportingLine Gate() => new("gate", "RP 1 Gull Point", [new(47.56, GateLongitude), new(47.64, GateLongitude)])
+    {
+        Directions = [Angle.FromDegrees(90)],
+        TrafficFlow = TrafficFlow.Inbound,
+        OverdueAfter = TimeSpan.FromMinutes(2),
+        CommunicationChannels = ["VHF0012"],
+        CallSign = "KESTREL VTS",
+    };
+
+    /// <summary>Sails a vessel over <see cref="PutGate"/>'s line in a minute, eastbound.</summary>
+    public void CrossGate(uint mmsi = Sprite, string? name = "SEA SPRITE", double latitude = 47.60)
+    {
+        var gate = new GeoPosition(latitude, GateLongitude);
+        Fixture.Report(mmsi, RouteTrafficFixture.At(gate, 270, 0.1), 90, 12, name);
+        Run(60);
+        Fixture.Report(mmsi, RouteTrafficFixture.At(gate, 90, 0.1), 90, 12, name);
+        Run(1);
     }
 
     /// <summary>
@@ -89,6 +140,7 @@ internal sealed class WatchRig : IAsyncDisposable
 
     public ValueTask DisposeAsync()
     {
+        Reporting.Dispose();
         Alerts.Dispose();
         Watch.Dispose();
         return Fixture.DisposeAsync();

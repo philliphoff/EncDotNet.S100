@@ -13,6 +13,21 @@ public sealed class ReportingLineTests
     private static readonly GeoPosition North = new(50.01, 0.0);
 
     [Fact]
+    public void The_midpoint_is_half_way_along_the_line()
+    {
+        var fromPoint = ReportingLine.FromPoint("l", "Alpha", Point, Angle.FromDegrees(30)).Midpoint;
+        Assert.Equal(Point.Latitude, fromPoint.Latitude, 4);
+        Assert.Equal(Point.Longitude, fromPoint.Longitude, 4);
+
+        // The second leg is three times the first: half way is a third of the way along it.
+        var bent = new ReportingLine("b", "Bent", [new(50, 0), new(50.01, 0), new(50.04, 0)]).Midpoint;
+        Assert.Equal(50.02, bent.Latitude, 4);
+
+        var antimeridian = new ReportingLine("c", "Across", [new(0, 179.9), new(0, -179.8)]).Midpoint;
+        Assert.Equal(-179.95, antimeridian.Longitude, 4);
+    }
+
+    [Fact]
     public void A_line_from_a_point_reaches_half_a_mile_each_side_across_the_orientation()
     {
         var line = ReportingLine.FromPoint("l", "Alpha", Point, Angle.FromDegrees(0));
